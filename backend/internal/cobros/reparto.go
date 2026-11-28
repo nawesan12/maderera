@@ -536,7 +536,12 @@ func RepartirCobros(eventos []EventoDeCuenta) ResultadoDelReparto {
 					libre = r2(rep.Anticipo - sena)
 				}
 				if sena > 0.005 {
-					b := &Bolsa{Clave: e.Clave, Recibo: e.ID, Fecha: e.Fecha, Monto: sena, Destinos: destinos, PorRegla: e.Pedido != "" && e.Pedido != "*"}
+					// Sin nada a lo que esperar (la retención sola de un cliente
+					// sin facturas) no es una seña: es un saldo a favor. Salía en
+					// «Señas del mes» y en «Anticipos sin aplicar» a la vez
+					// (recorrido 3).
+					b := &Bolsa{Clave: e.Clave, Recibo: e.ID, Fecha: e.Fecha, Monto: sena, Destinos: destinos,
+						PorRegla: (e.Pedido != "" && e.Pedido != "*") || len(destinos) == 0}
 					bolsas[e.Clave] = append(bolsas[e.Clave], b)
 					deRecibo[e.ID] = append(deRecibo[e.ID], b)
 				}

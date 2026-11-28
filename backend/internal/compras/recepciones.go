@@ -41,6 +41,9 @@ type RecepcionListada struct {
 	// (recorrido 2).
 	OrdenNumero  *string    `json:"ordenNumero"`
 	ConfirmadaAt *time.Time `json:"confirmadaAt"`
+	// Contenido es la primera medida del remito: dos remitos sin número de la
+	// misma orden y del mismo minuto sólo se distinguen por lo que trajeron.
+	Contenido *string `json:"contenido"`
 }
 
 // FacturaDeLaRecepcion es, para EXISTS, la factura de compra viva que cubre
@@ -59,7 +62,10 @@ func FacturaDeLaRecepcion(g string) string {
 func (s *Servicio) ListarRecepciones(ctx context.Context, limite int) ([]RecepcionListada, error) {
 	filas, err := s.pool.Query(ctx, `
 		SELECT r.id, r.numero_remito, r.fecha, r.estado::text, r.gastos::text, s.nombre, r.supplier_id, b.name, coalesce(t.lineas, 0), t.neto, r.gastos,
-		  EXISTS (`+FacturaDeLaRecepcion("r")+`), o.numero, r.confirmada_at
+		  EXISTS (`+FacturaDeLaRecepcion("r")+`), o.numero, r.confirmada_at,
+		  (SELECT trim(coalesce(p.name, '') || ' ' || coalesce(v.label, '')) FROM goods_receipt_items i
+		    LEFT JOIN product_variants v ON v.id = i.variant_id LEFT JOIN products p ON p.id = v.product_id
+		    WHERE i.receipt_id = r.id ORDER BY i.orden LIMIT 1)
 		FROM goods_receipts r
 		JOIN suppliers s ON s.id = r.supplier_id
 		LEFT JOIN branches b ON b.id = r.branch_id
@@ -74,7 +80,7 @@ func (s *Servicio) ListarRecepciones(ctx context.Context, limite int) ([]Recepci
 		var x RecepcionListada
 		var neto *jsmath.Num
 		var gastos jsmath.Num
-		err := r.Scan(&x.ID, &x.NumeroRemito, &x.Fecha, &x.Estado, &x.Gastos, &x.Proveedor, &x.SupplierID, &x.Sucursal, &x.Lineas, &neto, &gastos, &x.Facturada, &x.OrdenNumero, &x.ConfirmadaAt)
+		err := r.Scan(&x.ID, &x.NumeroRemito, &x.Fecha, &x.Estado, &x.Gastos, &x.Proveedor, &x.SupplierID, &x.Sucursal, &x.Lineas, &neto, &gastos, &x.Facturada, &x.OrdenNumero, &x.ConfirmadaAt, &x.Contenido)
 		x.Neto = numOCero(neto) + float64(gastos)
 		x.Faltantes = []Faltante{}
 		return x, err

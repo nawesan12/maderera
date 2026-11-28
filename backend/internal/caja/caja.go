@@ -152,7 +152,9 @@ type Movimiento struct {
 	Quien     *string   `json:"quien"`
 	Destino   *string   `json:"destino"`
 	// Anulado: el gasto (o el pago) del renglón se anuló después; su
-	// efectivo volvió con otro renglón. Se ve tachado (M2S1-182).
+	// efectivo volvió con otro renglón. Se ve tachado (M2S1-182). También la
+	// venta anulada en el mismo turno y su devolución, que los recuadros ya no
+	// cuentan (recorrido 3).
 	Anulado bool `json:"anulado"`
 	// OtroPuesto: lo cargó alguien que no es quien mira (en el mostrador,
 	// quien está en la terminal) o, en el panel, quien abrió el turno: un
@@ -166,7 +168,7 @@ type Movimiento struct {
 // al más viejo; %s filtra (es siempre de este archivo).
 const consultaDeMovimientos = `
 		SELECT m.session_id::text, m.id, m.tipo::text, m.monto, m.motivo, m.order_id, m.created_at, u.name, m.destino,
-		       coalesce(e.anulado_at IS NOT NULL, false) OR coalesce(sp.anulado_at IS NOT NULL, false),
+		       coalesce(e.anulado_at IS NOT NULL, false) OR coalesce(sp.anulado_at IS NOT NULL, false) OR ` + DeUnaAnuladaEnElTurno + `,
 		       coalesce(m.tipo <> 'apertura' AND m.creado_por <> coalesce($2::text, s.abierta_por), false)
 		FROM cash_movements m
 		JOIN cash_sessions s ON s.id = m.session_id

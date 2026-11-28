@@ -371,3 +371,25 @@ func TestElResumenCuentaLoQueEsperaElCae(t *testing.T) {
 		t.Errorf("ventas %+v, sin CAE %+v", r.Ventas, r.VentasSinCae)
 	}
 }
+
+// Recorrido 3: la retención sola de un cliente sin facturas (Naval, $ 8.000)
+// salía en «Señas del mes sin factura» y en «Anticipos sin aplicar» a la
+// vez. Sin pedido ni factura a la que esperar es un saldo a favor, como el
+// cheque a cuenta de Carla.
+func TestLaRetencionSolaEsSaldoAFavor(t *testing.T) {
+	e := armar(t)
+	naval := e.id(t, `insert into customers (nombre) values ('Naval') returning id`)
+	e.reciboDe(t, &naval, nil, "REC-0020", "2026-11-28T15:00:00Z", [2]any{"retencion", 8000.0})
+	p := PeriodoDelCierre("2026-11", ahoraDePrueba)
+	pendientes, err := e.s.PendientesDelCierre(context.Background(), p.Desde, p.Hasta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claves := map[string]bool{}
+	for _, x := range pendientes {
+		claves[x.Clave] = true
+	}
+	if claves["senas-del-mes"] || claves["anticipos-sin-aplicar"] || !claves["saldos-a-favor"] {
+		t.Errorf("la retención sola: %v", claves)
+	}
+}

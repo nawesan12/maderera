@@ -1137,6 +1137,8 @@ export interface components {
             ordenNumero?: string | null;
             /** Format: date-time */
             confirmadaAt?: string | null;
+            /** @description La primera medida del remito */
+            contenido?: string | null;
         };
         Recepcion: {
             id: string;

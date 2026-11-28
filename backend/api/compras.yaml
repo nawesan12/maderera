@@ -1168,6 +1168,7 @@ components:
         facturada: { type: boolean, description: Si ya hay una factura de compra vinculada }
         ordenNumero: { type: string, nullable: true }
         confirmadaAt: { type: string, format: date-time, nullable: true }
+        contenido: { type: string, nullable: true, description: La primera medida del remito }
     Recepcion:
       type: object
       required: [id, numeroRemito, fecha, estado, gastos, notas, confirmadaAt, supplierId, proveedor, branchId, sucursal, items]

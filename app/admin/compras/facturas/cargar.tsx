@@ -120,6 +120,7 @@ export function CargarFactura({
     /** La orden de la que vino y cuándo se confirmó: separan los remitos sin número. */
     ordenNumero?: string | null;
     confirmadaAt?: string | null;
+    contenido?: string | null;
     /** Lo que de su orden no llegó y su neto al costo pedido. */
     faltantes?: { descripcion: string; cantidad: number; unidad: string | null }[];
     faltanteNeto?: number;
@@ -539,13 +540,13 @@ export function CargarFactura({
           {delProveedor.length > 0 && !esNota && (
             <fieldset className="md:col-span-2">
               <legend className="text-base font-medium">Remitos que cubre</legend>
-              <div className="mt-1 grid gap-2 sm:grid-cols-2">
+              <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {delProveedor.map((r) => {
                   const tildado = remitos.includes(r.id);
                   return (
                     <label
                       key={r.id}
-                      className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${
+                      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${
                         tildado ? "tarjeta-hundida" : "border border-linea"
                       }`}
                     >
@@ -567,6 +568,7 @@ export function CargarFactura({
                             fechaCorta.format(r.fecha),
                             r.numeroRemito ? null : r.ordenNumero,
                             !r.numeroRemito && r.confirmadaAt ? hora.format(new Date(r.confirmadaAt)) : null,
+                            r.numeroRemito ? null : r.contenido,
                           ]
                             .filter(Boolean)
                             .join(" · ")}

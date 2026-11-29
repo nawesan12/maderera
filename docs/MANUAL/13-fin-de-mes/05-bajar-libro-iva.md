@@ -11,7 +11,7 @@ para: contador, admin
 
    ![](/manual/bajar-libro-iva-2.jpg)
 
-3. Tocá **Exportar** para bajar la planilla de ventas.
+3. Tocá **CSV**, o **Excel** al lado, para bajar la planilla de ventas.
 
    ![](/manual/bajar-libro-iva-3.jpg)
 
@@ -19,7 +19,7 @@ para: contador, admin
 
    ![](/manual/bajar-libro-iva-4.jpg)
 
-5. Para las compras, tocá **Libro IVA compras** y después **CSV**.
+5. Para las compras, tocá **Libro IVA compras** y después **CSV** o **Excel**.
 
    ![](/manual/bajar-libro-iva-5.jpg)
 

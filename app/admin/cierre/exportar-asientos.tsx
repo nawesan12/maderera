@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -34,14 +34,26 @@ export function ExportarAsientos({
   const href = `/admin/cierre/exportar?periodo=${periodo}`;
 
   if (rotos === 0) {
+    // Con su Excel al lado (entrega A). Con asientos que no cierran, solo el
+    // CSV y con el aviso: que nadie se lleve el archivo roto de un toque.
     return (
-      <a
-        href={href}
-        className={`inline-flex h-11 items-center gap-1.5 ${estilo} px-4 text-base font-medium transition-colors`}
-      >
-        <Download className="h-4 w-4" />
-        Asientos en CSV
-      </a>
+      <span className="inline-flex">
+        <a
+          href={href}
+          className={`inline-flex h-11 items-center gap-1.5 ${estilo} rounded-r-none px-4 text-base font-medium transition-colors`}
+        >
+          <Download className="h-4 w-4" />
+          Asientos en CSV
+        </a>
+        <a
+          href={`${href}&formato=xlsx`}
+          aria-label="Asientos en Excel"
+          className={`inline-flex h-11 items-center gap-1.5 ${estilo} rounded-l-none border-l border-linea px-3 text-base font-medium transition-colors`}
+        >
+          <FileSpreadsheet className="h-4 w-4" />
+          Excel
+        </a>
+      </span>
     );
   }
 

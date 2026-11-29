@@ -8,6 +8,7 @@ import { leerPeriodoMensual } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { nombreComprobante, numeroFormateado } from "@/lib/fiscal/comprobantes";
 import { requireStaffRole } from "@/lib/dal/session";
+import { Descarga } from "@/components/admin/descarga";
 
 export const metadata: Metadata = { title: "Libro IVA ventas" };
 
@@ -70,13 +71,8 @@ export default async function LibroIvaPage({
             impuestos: antes era una tira de doce enlaces y no llegaba a un
             mes de hace dos años. */}
         <SelectorDeMes actual={actual} />
-        <a
-          href={`/admin/arca/libro-iva/exportar?periodo=${actual}`}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
-        >
-          <Download className="h-5 w-5" />
-          Exportar
-        </a>
+        {/* «CSV» y «Excel», como el libro de compras (decía «Exportar»). */}
+        <Descarga href={`/admin/arca/libro-iva/exportar?periodo=${actual}`} texto="CSV" clase="border border-linea hover:bg-muted" />
         {/* Los archivos de la RG 4597 (ventas y compras juntos) que el
             contador importa en el aplicativo de ARCA. */}
         <a

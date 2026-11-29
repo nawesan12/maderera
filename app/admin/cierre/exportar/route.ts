@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/servidor";
-import { cabecerasCsv } from "@/lib/csv-excel";
+import { cabecerasDeArchivo } from "@/lib/csv-excel";
 import { leerPeriodoMensual } from "@/lib/periodos";
 
 /**
@@ -15,9 +15,14 @@ export async function GET(request: NextRequest) {
   // El del circuito B es otro archivo y lleva la B en el nombre: que nunca
   // se confunda con el del estudio.
   const negro = request.nextUrl.searchParams.get("circuito") === "negro";
+  const excel = request.nextUrl.searchParams.get("formato") === "xlsx";
   const r = await (await api()).GET("/api/v1/admin/cierre/asientos-csv", {
     params: {
-      query: { ...(crudo ? { periodo: crudo } : {}), ...(negro ? { circuito: "negro" as const } : {}) },
+      query: {
+        ...(crudo ? { periodo: crudo } : {}),
+        ...(negro ? { circuito: "negro" as const } : {}),
+        ...(excel ? { formato: "xlsx" as const } : {}),
+      },
     },
     parseAs: "arrayBuffer",
   });
@@ -26,5 +31,5 @@ export async function GET(request: NextRequest) {
   }
   const periodo = leerPeriodoMensual(crudo, new Date());
   const nombre = negro ? `asientos-B-${periodo.clave}.csv` : `asientos-${periodo.clave}.csv`;
-  return new NextResponse(r.data, { headers: cabecerasCsv(nombre) });
+  return new NextResponse(r.data, { headers: cabecerasDeArchivo(nombre, excel) });
 }

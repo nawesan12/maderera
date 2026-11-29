@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"mjbj/internal/planilla"
 )
 
 // El contador ve solo el circuito blanco (repasada contable, decisión de
@@ -69,6 +71,18 @@ func TestElContadorNoVeElB(t *testing.T) {
 	}
 	if h := encabezado(csvCont); len(h) != 9 || h[len(h)-1] != `"Anticipos (2.1.06)"` {
 		t.Fatalf("el contador baja sin el B: %v", h)
+	}
+
+	// En Excel (entrega A): el mismo archivo, que se abre sin importar nada.
+	st, cuerpo, cab := pedir(t, cont, e.u+"cierre/asientos-csv?periodo=2026-09&formato=xlsx")
+	if st != 200 || !strings.Contains(cab.Get("Content-Disposition"), "asientos-2026-09.xlsx") {
+		t.Fatalf("asientos en Excel: %d %v", st, cab)
+	}
+	if filas, _, err := planilla.LeerXlsx([]byte(cuerpo)); err != nil || len(filas) < 2 {
+		t.Fatalf("el Excel no se lee: %v %d", err, len(filas))
+	}
+	if st, cuerpo, _ := pedir(t, cont, e.u+"contador/deudores-csv?formato=xlsx"); st != 200 || !strings.HasPrefix(cuerpo, "PK") {
+		t.Fatalf("deudores en Excel: %d", st)
 	}
 
 	var resumen ResumenDelMes

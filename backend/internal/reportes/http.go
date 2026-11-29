@@ -15,6 +15,7 @@ import (
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/pdf"
+	"mjbj/internal/planilla"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/reglas"
 	"mjbj/internal/roles"
@@ -61,6 +62,19 @@ func ok(v any) respuesta { return respuesta{v: v} }
 func csv(nombre, texto string) respuesta {
 	return respuesta{datos: []byte(texto), tipo: "application/octet-stream", nombre: nombre}
 }
+
+// exportar es el CSV de lo que se le manda al estudio, o el mismo en Excel
+// con ?formato=xlsx (repasada contable, entrega A): sale del CSV, así las
+// dos salidas dicen lo mismo.
+func exportar(nombre, texto, formato, hoja string) (respuesta, error) {
+	if formato != "xlsx" {
+		return csv(nombre, texto), nil
+	}
+	b, err := planilla.XlsxDesdeCsv(texto, hoja)
+	return respuesta{datos: b, tipo: "application/octet-stream",
+		nombre: strings.TrimSuffix(nombre, ".csv") + ".xlsx"}, err
+}
+
 func pdfDe(nombre string, b []byte) respuesta {
 	return respuesta{datos: b, tipo: "application/pdf", nombre: nombre}
 }
@@ -290,10 +304,10 @@ func (a *API) AsientosCsv(ctx context.Context, r reportesapi.AsientosCsvRequestO
 			return nil, plataforma.NuevoProblema(http.StatusForbidden, "Tu usuario no tiene permiso para esto.")
 		}
 		a.exportado(ctx, ses, "cierre", "los asientos B de "+p.Clave)
-		return csv("asientos-B-"+p.Clave+".csv", CsvAsientos(v, CircuitoNegro)), nil
+		return exportar("asientos-B-"+p.Clave+".csv", CsvAsientos(v, CircuitoNegro), texto(r.Params.Formato), "Asientos B "+p.Clave)
 	}
 	a.exportado(ctx, ses, "cierre", "los asientos de "+p.Clave)
-	return csv("asientos-"+p.Clave+".csv", CsvAsientos(v, "blanco")), nil
+	return exportar("asientos-"+p.Clave+".csv", CsvAsientos(v, "blanco"), texto(r.Params.Formato), "Asientos "+p.Clave)
 }
 
 func (a *API) PendientesDelCierre(ctx context.Context, r reportesapi.PendientesDelCierreRequestObject) (reportesapi.PendientesDelCierreResponseObject, error) {
@@ -529,7 +543,7 @@ func ArchivoDelDia(prefijo string, ahora time.Time) string {
 }
 
 // DeudoresCsv y CuentasAPagarCsv: los listados del contador. Solo el admin.
-func (a *API) DeudoresCsv(ctx context.Context, _ reportesapi.DeudoresCsvRequestObject) (reportesapi.DeudoresCsvResponseObject, error) {
+func (a *API) DeudoresCsv(ctx context.Context, r reportesapi.DeudoresCsvRequestObject) (reportesapi.DeudoresCsvResponseObject, error) {
 	ses, err := pantalla(ctx, "/admin/cierre")
 	if err != nil {
 		return nil, err
@@ -540,10 +554,10 @@ func (a *API) DeudoresCsv(ctx context.Context, _ reportesapi.DeudoresCsvRequestO
 		return nil, err
 	}
 	a.exportado(ctx, ses, "cierre", "los deudores")
-	return csv(ArchivoDelDia("deudores", ahora), v), nil
+	return exportar(ArchivoDelDia("deudores", ahora), v, texto(r.Params.Formato), "Deudores")
 }
 
-func (a *API) CuentasAPagarCsv(ctx context.Context, _ reportesapi.CuentasAPagarCsvRequestObject) (reportesapi.CuentasAPagarCsvResponseObject, error) {
+func (a *API) CuentasAPagarCsv(ctx context.Context, r reportesapi.CuentasAPagarCsvRequestObject) (reportesapi.CuentasAPagarCsvResponseObject, error) {
 	ses, err := pantalla(ctx, "/admin/cierre")
 	if err != nil {
 		return nil, err
@@ -554,7 +568,7 @@ func (a *API) CuentasAPagarCsv(ctx context.Context, _ reportesapi.CuentasAPagarC
 		return nil, err
 	}
 	a.exportado(ctx, ses, "cierre", "las cuentas a pagar")
-	return csv(ArchivoDelDia("cuentas-a-pagar", ahora), v), nil
+	return exportar(ArchivoDelDia("cuentas-a-pagar", ahora), v, texto(r.Params.Formato), "Cuentas a pagar")
 }
 
 // CargarLiquidacion anota lo que liquidó la tarjeta (M2S1-058): la fecha es

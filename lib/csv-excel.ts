@@ -58,6 +58,19 @@ export function armarCsv(
 }
 
 /** Las cabeceras de la respuesta, con el nombre del archivo. */
+/**
+ * Las de un archivo para el estudio: el CSV, o el mismo en Excel (la API lo
+ * convierte con ?formato=xlsx; repasada contable, entrega A).
+ */
+export function cabecerasDeArchivo(nombreCsv: string, excel: boolean): HeadersInit {
+  if (!excel) return cabecerasCsv(nombreCsv);
+  return {
+    "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "Content-Disposition": `attachment; filename="${nombreCsv.replace(/\.csv$/, ".xlsx")}"`,
+    "Cache-Control": "private, no-store",
+  };
+}
+
 export function cabecerasCsv(nombre: string): HeadersInit {
   return {
     "Content-Type": "text/csv; charset=utf-8",

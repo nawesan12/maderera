@@ -12,6 +12,7 @@ import {
 import { leerPeriodoMensual } from "@/lib/periodos";
 import { fechaCorta, formatearMontoContable as formatearMonto, hoyEnArgentina, plural } from "@/lib/formato";
 import { ExportarAsientos } from "./exportar-asientos";
+import { Descarga } from "@/components/admin/descarga";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { CerrarMes } from "./cerrar-mes";
 import { LiquidarTarjetas } from "./liquidar-tarjetas";
@@ -102,20 +103,8 @@ export default async function CierrePage({
           />
           {/* Lo que pide el contador además de los asientos: quién debe y
               desde cuándo, y a quién se le debe. Son de hoy, no del mes. */}
-          <a
-            href="/admin/cierre/deudores"
-            className="tarjeta-hundida inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-base font-medium"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Deudores
-          </a>
-          <a
-            href="/admin/cierre/cuentas-a-pagar"
-            className="tarjeta-hundida inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-base font-medium"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Cuentas a pagar
-          </a>
+          <Descarga href="/admin/cierre/deudores" texto="Deudores" />
+          <Descarga href="/admin/cierre/cuentas-a-pagar" texto="Cuentas a pagar" />
         </div>
       </header>
 

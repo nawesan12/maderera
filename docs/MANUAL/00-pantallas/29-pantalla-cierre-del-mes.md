@@ -9,7 +9,7 @@ El resumen del mes para cerrarlo: lo ganado, el IVA y lo que se le pasa al conta
 ![](/manual/pantalla-cierre-del-mes-1.jpg)
 
 - **El mes**: se elige arriba; las flechas pasan al anterior o al siguiente.
-- **Asientos en CSV**, **Deudores** y **Cuentas a pagar**: los archivos que se bajan para el contador.
+- **Asientos en CSV**, **Deudores** y **Cuentas a pagar**: los archivos para el contador; **Excel**, al lado, baja cada uno en planilla.
 - **Resultado del mes**: lo vendido, el costo, los gastos y lo que quedó; avisa **Faltan costos** si hay ventas sin costo cargado.
 - **IVA**: el débito, el crédito y el saldo que queda.
 - **Avisos antes de cerrar**: lo que conviene revisar antes de dar el mes por cerrado.

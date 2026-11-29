@@ -9,7 +9,7 @@ Todas las facturas y notas de crédito emitidas en el mes, con su IVA.
 ![](/manual/pantalla-libro-iva-ventas-1.jpg)
 
 - **Mes**: el mes del libro; se puede elegir otro.
-- **Exportar** y **Libro IVA Digital**: bajan el libro para el contador o para cargarlo en ARCA.
+- **CSV**, **Excel** y **Libro IVA Digital**: bajan el libro para el contador o para cargarlo en ARCA.
 - **La lista**: cada comprobante con fecha, número, cliente, CUIT, neto, IVA y total.
 - **Totales del período**: la suma del mes y el IVA a declarar.
 

@@ -109,7 +109,7 @@ paths:
   /api/v1/admin/cierre/asientos-csv:
     get:
       operationId: AsientosCsv
-      parameters: [{ $ref: "#/components/parameters/Mes" }, { $ref: "#/components/parameters/Circuito" }]
+      parameters: [{ $ref: "#/components/parameters/Mes" }, { $ref: "#/components/parameters/Circuito" }, { name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }]
       responses:
         "200":
           description: Los asientos del mes en CSV, un renglón por línea
@@ -119,6 +119,7 @@ paths:
   /api/v1/admin/contador/deudores-csv:
     get:
       operationId: DeudoresCsv
+      parameters: [{ name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }]
       responses:
         "200":
           description: La deuda de cada cliente por antigüedad, en CSV
@@ -128,6 +129,7 @@ paths:
   /api/v1/admin/contador/cuentas-a-pagar-csv:
     get:
       operationId: CuentasAPagarCsv
+      parameters: [{ name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }]
       responses:
         "200":
           description: Las facturas de compra con saldo, por vencimiento, en CSV

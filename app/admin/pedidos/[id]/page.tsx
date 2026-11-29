@@ -1,4 +1,4 @@
-import { cantidadConUnidad, telefonoLegible } from "@/lib/formato";
+import { cantidadConUnidad, telefonoLegible, whatsappDestino } from "@/lib/formato";
 import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
 import { valorDeRegla } from "@/lib/reglas";
@@ -51,11 +51,6 @@ const MEDIOS: Record<string, string> = {
 };
 
 /** El teléfono como lo marca WhatsApp: solo dígitos, con el 54 adelante. */
-function paraWhatsapp(telefono: string): string {
-  const d = telefono.replace(/\D/g, "");
-  return d.startsWith("54") ? d : `54${d.replace(/^0/, "")}`;
-}
-
 export default async function FichaPedidoPage({
   params,
   searchParams,
@@ -856,7 +851,7 @@ export default async function FichaPedidoPage({
                   {telefonoLegible(pedido.telefono)}
                 </a>
                 <a
-                  href={`https://wa.me/${paraWhatsapp(pedido.telefono)}`}
+                  href={`https://wa.me/${whatsappDestino(pedido.telefono)}`}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Escribirle por WhatsApp"

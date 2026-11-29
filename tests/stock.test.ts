@@ -113,10 +113,11 @@ describe("el ajuste rápido (comité de T4)", () => {
     expect(estadoEnSucursal(3, 0)).toBe("bien");
   });
 
-  it("la devolución está para los dos lados", async () => {
+  it("la devolución del cliente suma; la del proveedor va por su nota de crédito", async () => {
     const { MOTIVOS_QUE_RESTAN, MOTIVOS_QUE_SUMAN } = await import("@/lib/stock-ajuste");
     expect(MOTIVOS_QUE_SUMAN.map((m) => m.valor)).toContain("devolucion");
-    expect(MOTIVOS_QUE_RESTAN.map((m) => m.valor)).toContain("devolucion");
+    // Con «Al proveedor» y la nota de crédito se restaba dos veces (manual, 28/11).
+    expect(MOTIVOS_QUE_RESTAN.map((m) => m.valor)).not.toContain("devolucion");
   });
 
   it("el aviso dice de qué producto es", async () => {

@@ -51,6 +51,13 @@ export function AdminSidebar({
    * encuentra la que necesita.
    */
   const visibles = seccionesPara(rol);
+  const elActivo =
+    pathname === "/admin"
+      ? "/admin"
+      : visibles
+          .flatMap((sec) => sec.items.map((it) => it.href))
+          .filter((href) => href !== "/admin" && (pathname === href || pathname.startsWith(href + "/")))
+          .sort((a, b) => b.length - a.length)[0];
 
   const contenido = (
     <>
@@ -68,15 +75,14 @@ export function AdminSidebar({
       <nav className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-2.5 pb-10 pt-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]">
         {visibles.map((seccion) => (
           <div key={seccion.titulo}>
+            {/* Activo, solo el de dirección más larga: en Seguimiento
+                (/admin/clientes/seguimiento) se marcaba también Clientes. */}
             <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-[0.09em] text-sidebar-foreground/50">
               {seccion.titulo}
             </p>
             <div className="flex flex-col gap-0.5">
               {seccion.items.map((item) => {
-                const activo =
-                  item.href === "/admin"
-                    ? pathname === "/admin"
-                    : pathname.startsWith(item.href);
+                const activo = item.href === elActivo;
 
                 return (
                   <Link
@@ -113,8 +119,7 @@ export function AdminSidebar({
       </nav>
 
       {/* La ayuda va al pie y separada del resto: no es una sección del
-          negocio, es a dónde se va cuando algo no se entiende. Las guías son
-          de la operación: el contador no entra. */}
+          negocio, es a dónde se va cuando algo no se entiende: el manual. */}
       {(!rol || puedeEntrar("/admin/ayuda", rol)) && (
         <Link
           href="/admin/ayuda"
@@ -129,7 +134,7 @@ export function AdminSidebar({
           <CircleQuestionMark
             className={`h-5 w-5 ${pathname.startsWith("/admin/ayuda") ? "text-brand-orange" : ""}`}
           />
-          Ayuda
+          Manual
         </Link>
       )}
 

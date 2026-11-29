@@ -93,7 +93,7 @@ export default async function TallerPage({
         {/* La guía, acá: el aserradero no tiene panel detrás, así que este
             encabezado es todo lo que tiene. */}
         <Link
-          href="/admin/ayuda/cortes-y-whatsapp#la-pantalla-del-taller"
+          href="/admin/ayuda/pantalla-taller"
           aria-label="Cómo se usa"
           className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
         >

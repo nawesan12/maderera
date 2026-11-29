@@ -1,0 +1,22 @@
+---
+pregunta: ¿Cómo le cambio el puesto o lo doy de baja?
+para: admin
+---
+
+1. Tocá **Personal** en el menú de la izquierda y buscá a la persona en la lista.
+
+2. Para cambiarle el puesto, elegí el nuevo en la lista que está al lado de su nombre.
+
+   ![](/manual/puesto-o-baja-1.jpg)
+
+3. Para que no entre más, tocá **Dar de baja**.
+
+   ![](/manual/puesto-o-baja-2.jpg)
+
+4. Tocá **Sí, dar de baja**: deja de entrar en ese mismo momento.
+
+   ![](/manual/puesto-o-baja-3.jpg)
+
+> Ojo: pasar a alguien a **Administración** le deja ver y cambiar todo, también precios y personal.
+
+Ver también: [¿Cómo le doy usuario a un empleado nuevo?](usuario-nuevo), [¿Cómo veo quién hizo qué?](quien-hizo-que)

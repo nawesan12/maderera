@@ -535,7 +535,7 @@ func (a *API) DeudoresCsv(ctx context.Context, _ reportesapi.DeudoresCsvRequestO
 		return nil, err
 	}
 	ahora := a.s.ahora()
-	v, err := a.s.CsvDeudores(ctx, ahora)
+	v, err := a.s.CsvDeudores(ctx, ahora, roles.EsContador(ses.RolStaff))
 	if err != nil {
 		return nil, err
 	}

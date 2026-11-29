@@ -120,8 +120,8 @@ func TestCarteraCobroYRecibo(t *testing.T) {
 	ven := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
 	u := e.srv.URL + "/api/v1/admin/"
 
-	// Alta con el límite en formato argentino.
-	if c, b := pedir(t, ven, "POST", u+"clientes", map[string]string{"nombre": "Carpintería Sur", "cuit": "30-58944525-9",
+	// Alta con el límite en formato argentino (el crédito lo da el admin).
+	if c, b := pedir(t, adm, "POST", u+"clientes", map[string]string{"nombre": "Carpintería Sur", "cuit": "30-58944525-9",
 		"limiteCredito": "1.500.000", "condicionIva": "responsable_inscripto"}); c != 200 || !strings.Contains(b, "Cliente creado.") {
 		t.Fatalf("alta: %d %s", c, b)
 	}

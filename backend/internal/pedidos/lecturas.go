@@ -513,22 +513,25 @@ func (s *Servicio) totalDeHoy(ctx context.Context, id string, cliente *string, e
 
 // PedidoListado es una tarjeta del tablero de pedidos.
 type PedidoListado struct {
-	ID               string    `json:"id"`
-	Numero           string    `json:"numero"`
-	Cliente          string    `json:"cliente"`
-	Empresa          *string   `json:"empresa"`
-	Sucursal         *string   `json:"sucursal"`
-	SucursalSlug     *string   `json:"sucursalSlug"`
-	Estado           string    `json:"estado"`
-	TipoEntrega      string    `json:"tipoEntrega"`
-	DireccionEntrega *string   `json:"direccionEntrega"`
-	ZonaEnvio        *string   `json:"zonaEnvio"`
-	MedioPago        *string   `json:"medioPago"`
-	EstadoPago       string    `json:"estadoPago"`
-	Total            float64   `json:"total"`
-	Items            int       `json:"items"`
-	CustomerID       *string   `json:"customerId"`
-	CreatedAt        time.Time `json:"createdAt"`
+	ID               string  `json:"id"`
+	Numero           string  `json:"numero"`
+	Cliente          string  `json:"cliente"`
+	Empresa          *string `json:"empresa"`
+	Sucursal         *string `json:"sucursal"`
+	SucursalSlug     *string `json:"sucursalSlug"`
+	Estado           string  `json:"estado"`
+	TipoEntrega      string  `json:"tipoEntrega"`
+	DireccionEntrega *string `json:"direccionEntrega"`
+	// Telefono es el del contacto del pedido o el de la ficha: la hoja de
+	// ruta lo lleva para llamar desde el camión (manual, 28/11/2026).
+	Telefono   *string   `json:"telefono"`
+	ZonaEnvio  *string   `json:"zonaEnvio"`
+	MedioPago  *string   `json:"medioPago"`
+	EstadoPago string    `json:"estadoPago"`
+	Total      float64   `json:"total"`
+	Items      int       `json:"items"`
+	CustomerID *string   `json:"customerId"`
+	CreatedAt  time.Time `json:"createdAt"`
 	// SinCobrar es lo que falta cobrar fuera de la cuenta corriente
 	// (fragmentos.SinCobrarDelPedido): la confirmación al entregar y el
 	// «Cobrar $X» del reparto lo leen de acá, con la misma regla que «Me
@@ -778,7 +781,7 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		            FROM cutting_orders co WHERE co.order_id = o.id AND co.estado IN ('en-cola', 'en-proceso')) ELSE '{}' END,
 		       o.comprobante,
 		       EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id AND f.estado NOT IN ('anulada', 'borrador') AND f.tipo::text LIKE 'factura%'),
-		       `+sqlAcopio+`, o.a_cuenta::float8
+		       `+sqlAcopio+`, o.a_cuenta::float8, coalesce(nullif(o.contacto_telefono, ''), c.telefono)
 		FROM orders o
 		LEFT JOIN customers c ON c.id = o.customer_id
 		LEFT JOIN branches b ON b.id = o.branch_id
@@ -797,7 +800,7 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		var salioAlgo bool
 		if err := filas.Scan(&p.ID, &p.Numero, &p.Cliente, &p.Empresa, &p.Sucursal, &p.SucursalSlug, &p.Estado, &p.TipoEntrega,
 			&p.DireccionEntrega, &p.MedioPago, &p.EstadoPago, &total, &p.CreatedAt, &p.Items, &p.CustomerID, &p.ZonaEnvio, &p.SinCobrar,
-			&p.PagoEnRevision, &p.EntregadoAt, &p.EntregarEl, &salioAlgo, &p.CortesSinTerminar, &p.Comprobante, &p.Facturado, &p.Acopio, &p.ACuenta); err != nil {
+			&p.PagoEnRevision, &p.EntregadoAt, &p.EntregarEl, &salioAlgo, &p.CortesSinTerminar, &p.Comprobante, &p.Facturado, &p.Acopio, &p.ACuenta, &p.Telefono); err != nil {
 			return nil, err
 		}
 		p.Total = jsmath.Numero(total)

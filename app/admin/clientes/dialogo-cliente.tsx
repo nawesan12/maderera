@@ -91,6 +91,7 @@ export function DialogoCliente({
   vendedores = [],
   abrirDeEntrada = false,
   cliente,
+  daCredito = true,
 }: {
   listas: { id: string; name: string; isDefault: boolean }[];
   vendedores?: { id: string; nombre: string; tipo: "salon" | "calle" }[];
@@ -106,6 +107,8 @@ export function DialogoCliente({
    * un CUIT o un teléfono mal cargado quedaba así para siempre.
    */
   cliente?: ClienteParaEditar;
+  /** El límite de cuenta corriente es crédito: lo pone el admin (Go lo exige). */
+  daCredito?: boolean;
 }) {
   const [abierto, setAbierto] = useState(abrirDeEntrada);
   const [, accion, pendiente] = useAccionDeDialogo(
@@ -382,7 +385,14 @@ export function DialogoCliente({
                   name="limiteCredito"
                   defaultValue={cliente ? String(Number(cliente.limiteCredito)) : "0"}
                   inputMode="decimal"
+                  readOnly={!daCredito}
+                  aria-describedby={daCredito ? undefined : "limite-admin"}
                 />
+                {!daCredito && (
+                  <p id="limite-admin" className="text-sm text-muted-foreground">
+                    Lo pone administración.
+                  </p>
+                )}
               </div>
             </Seccion>
 

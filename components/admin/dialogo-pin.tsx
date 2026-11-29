@@ -8,6 +8,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cargarPin } from "@/app/admin/pin-actions";
@@ -69,9 +70,13 @@ export function DialogoPin({
 
   return (
     <Dialog open={abierto} onOpenChange={(a) => !a && !pendiente && cerrar()}>
-      <DialogContent className="sm:max-w-sm" aria-describedby={undefined}>
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>PIN de autorización</DialogTitle>
+          {/* Para qué sirve, en una línea (manual, 28/11/2026). */}
+          <DialogDescription className="text-base">
+            Lo escribís en el mostrador para autorizar lo que necesita tu permiso.
+          </DialogDescription>
         </DialogHeader>
         {sinClave ? (
           <div className="flex justify-end gap-2 pt-1">
@@ -83,7 +88,7 @@ export function DialogoPin({
               Mejor no
             </button>
             <Link
-              href="/mi-cuenta/datos"
+              href="/admin/mi-contrasena"
               className="boton-accion inline-flex h-11 items-center rounded-lg px-4 text-base font-medium"
             >
               Ponerle contraseña
@@ -103,7 +108,7 @@ export function DialogoPin({
               />
             </label>
             <label className="block text-sm text-muted-foreground">
-              PIN nuevo
+              PIN nuevo, de 6 a 8 números
               <input
                 type="password"
                 inputMode="numeric"

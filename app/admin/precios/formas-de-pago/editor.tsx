@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useRef } from "react";
 import {
   ArrowRightLeft,
   Banknote,
@@ -51,6 +51,14 @@ export function EditorDeDescuento({
     inicial,
   );
   const id = useId();
+  // «Cómo se lee» sigue al porcentaje: se guardaba «10% en efectivo» con un
+  // 12 de descuento (manual, 28/11/2026). Solo si empieza con un número.
+  const etiqueta = useRef<HTMLInputElement>(null);
+  function seguirElPorcentaje(valor: string) {
+    const campo = etiqueta.current;
+    if (!campo || !/^\s*\d+([.,]\d+)?\s*%/.test(campo.value) || !/^\d+([.,]\d+)?$/.test(valor.trim())) return;
+    campo.value = campo.value.replace(/^\s*\d+([.,]\d+)?\s*%/, `${valor.trim()}%`);
+  }
 
   return (
     <form action={guardar} className="space-y-4">
@@ -99,6 +107,7 @@ export function EditorDeDescuento({
               name="porcentaje"
               required
               defaultValue={descuento?.porcentaje ?? ""}
+              onChange={(e) => seguirElPorcentaje(e.target.value)}
               placeholder="10"
               className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-base"
             />
@@ -114,6 +123,7 @@ export function EditorDeDescuento({
             <input
               id={`${id}-etiqueta`}
               name="etiqueta"
+              ref={etiqueta}
               defaultValue={descuento?.etiqueta ?? ""}
               placeholder="10% por transferencia"
               className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-base"

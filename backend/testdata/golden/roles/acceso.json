@@ -174,7 +174,15 @@
    "admin",
    "vendedor",
    "deposito",
-   "aserradero"
+   "aserradero",
+   "contador"
+  ],
+  "/admin/mi-contrasena": [
+   "admin",
+   "vendedor",
+   "deposito",
+   "aserradero",
+   "contador"
   ]
  },
  "manejanPlata": [
@@ -220,7 +228,8 @@
    "admin",
    "vendedor",
    "deposito",
-   "aserradero"
+   "aserradero",
+   "contador"
   ],
   "/admin/ayuda/algo": null,
   "/admin/ayuda/nuevo/123": null,
@@ -330,6 +339,15 @@
   ],
   "/admin/facturacion/algo": null,
   "/admin/facturacion/nuevo/123": null,
+  "/admin/mi-contrasena": [
+   "admin",
+   "vendedor",
+   "deposito",
+   "aserradero",
+   "contador"
+  ],
+  "/admin/mi-contrasena/algo": null,
+  "/admin/mi-contrasena/nuevo/123": null,
   "/admin/migracion": [
    "admin"
   ],
@@ -950,7 +968,7 @@
   {
    "ruta": "/admin/ayuda",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/ayuda",
@@ -980,7 +998,7 @@
   {
    "ruta": "/admin/ayuda/algo",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/ayuda/algo",
@@ -1010,7 +1028,7 @@
   {
    "ruta": "/admin/ayuda/nuevo/123",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/ayuda/nuevo/123",
@@ -2784,6 +2802,96 @@
   },
   {
    "ruta": "/admin/facturacion/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mi-contrasena",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mi-contrasena/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/algo",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/algo",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/algo",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/algo",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mi-contrasena/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/nuevo/123",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/nuevo/123",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/nuevo/123",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/nuevo/123",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mi-contrasena/nuevo/123",
    "rol": null,
    "puede": false
   },

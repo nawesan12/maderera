@@ -258,7 +258,7 @@ export default async function CajaPage({
                           {t.puesto && <span className="codigo ml-1.5 text-sm text-muted-foreground">{t.puesto}</span>}
                         </span>
                         <span className="block truncate text-sm text-muted-foreground">
-                          {t.abiertaPor} · {t.cerradaAt ? fechaHora.format(t.cerradaAt) : "—"}
+                          {t.cerradaPor ? `Cerró ${t.cerradaPor}` : t.abiertaPor} · {t.cerradaAt ? fechaHora.format(t.cerradaAt) : "—"}
                         </span>
                       </span>
                       <span className="tabular hidden text-right text-base sm:block">{formatearImporte(esperado)}</span>

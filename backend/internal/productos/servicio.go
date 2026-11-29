@@ -20,6 +20,7 @@ import (
 	"mjbj/internal/jsmath"
 	"mjbj/internal/listado"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
 )
@@ -630,6 +631,13 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 				previo := 0.0
 				if antes != nil {
 					previo = jsmath.Numero(*antes)
+				}
+				// El precio de una medida que ya tenía lo cambia quien entra a
+				// Precios (el admin). El vendedor da de alta productos con su
+				// precio, pero cambiaba la lista desde la ficha (manual, 28/11).
+				if antes != nil && math.Abs(nuevo-previo) > 0.005 && !ses.Tiene(roles.QuienEntra("/admin/precios")...) {
+					return &ErrorDeCampo{"El precio de una medida que ya existe lo cambia administración.",
+						"variantes." + strconv.Itoa(orden) + ".precioGeneral"}
 				}
 				if (nuevo > 0 || previo > 0) && math.Abs(nuevo-previo) > 0.005 {
 					cual := v.SKU

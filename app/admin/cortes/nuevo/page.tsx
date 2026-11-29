@@ -176,7 +176,10 @@ export default async function NuevoCortePage({
       enOtrosCortes: otrosCortes
         .filter((k) => k.variantId === it.variantId && k.estado !== "cancelado" && !k.sinCargo && k.id !== corregido?.corte.id)
         .reduce((t, k) => t + k.placasEnteras, 0),
-    }));
+    }))
+    // La más grande primero: un tirante también trae largo y ancho, y si
+    // venía primero en el pedido el corte arrancaba con él (manual, 28/11).
+    .sort((a, b) => (b.largoMm ?? 0) * (b.anchoMm ?? 0) - (a.largoMm ?? 0) * (a.anchoMm ?? 0));
 
   // Un pedido que no vende la placa (la venta de un corte, que cobró las
   // pasadas): la reposición arranca con la placa de sus cortes, no con una

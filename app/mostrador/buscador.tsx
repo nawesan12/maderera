@@ -423,7 +423,7 @@ function FilaDeResultado({
               {r.producto} — {medidaEnOrden(r.medida)}
             </span>
             <span className="block text-sm text-muted-foreground">
-              {r.sku} · {r.stock > 0 ? `${formatearCantidad(r.stock)} disponibles acá` : "sin stock acá"}
+              {r.sku} · {r.stock > 0 ? `${formatearCantidad(r.stock)} ${r.stock === 1 ? "disponible" : "disponibles"} acá` : "sin stock acá"}
             </span>
           </span>
           <span className="tabular shrink-0 text-right text-lg font-semibold">

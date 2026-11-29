@@ -3686,3 +3686,22 @@ Primera pieza del plan de la repasada contable: el rol `contador` en `staff_role
 - Se da de alta desde Personal como cualquier puesto.
 
 Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados y XLSX.
+
+## 28/11/2026: el manual de uso, la hoja de ruta y los arreglos de usarlo (rama `manual`, 00470)
+
+- **Manual** (`docs/MANUAL`, `/admin/ayuda`, `/manual` para imprimir): reemplaza a `docs/GUIAS`.
+  44 páginas de pantalla (qué es y para qué sirve cada una) y 99 preguntas («¿Cómo facturo
+  un pedido?») con pasos y capturas reales, hechas usando el panel con cada puesto. Arriba,
+  «Tus pantallas» según el puesto; se imprime entero o por puesto. `tests/manual.test.ts`
+  cuida el formato, las capturas, los enlaces y las palabras prohibidas; después de tocar
+  páginas, `npx tsx scripts/manual-indice.ts`. Cómo se escribe: `docs/MANUAL/LEEME.md`.
+- **Hoja de ruta del reparto** (00470 `viajes_de_reparto`, `paradas_de_reparto`): viajes con
+  día, chofer, camión y paradas en orden; hoja para imprimir (`/hoja-de-ruta/<id>`) y el
+  recorrido en Google Maps. Un pedido va en un solo viaje.
+- **Arreglos de usar el sistema para escribir el manual**: el vendedor ya no cambia precios
+  de medidas existentes ni da crédito (límite de cuenta corriente: solo admin, también al
+  aprobar profesionales); el contador baja Deudores sin la columna del B; confirmar antes de
+  mover plata del cajón, acreditar una transferencia y depositar un cheque; «Más» con nombres
+  en las ventas de hoy; «Anotar a cuenta»; cambiar la contraseña desde el menú; quién cerró
+  cada turno; WhatsApp con el 9; «18mm» encuentra «18 mm»; «Al proveedor» fuera de Restar
+  (la devolución va por la nota de crédito); y textos sin jerga.

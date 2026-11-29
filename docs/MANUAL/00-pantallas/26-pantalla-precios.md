@@ -1,0 +1,17 @@
+---
+pantalla: Precios
+ruta: /admin/precios
+para: admin
+---
+
+El precio de cada medida, para el público y para los profesionales.
+
+![](/manual/pantalla-precios-1.jpg)
+
+- **Ajustar precios**: sube o baja muchos precios a la vez; **Deshacer el último ajuste** lo vuelve atrás.
+- **Lista en PDF** y **Exportar**: la lista para imprimir o mandar.
+- **Formas de pago**: el descuento o recargo de cada forma de pago.
+- **Para revisar**: los precios que conviene mirar, por ejemplo cuando el de profesional quedó más caro.
+- **Lista** y **Profesional**: los dos precios de cada medida; se cambian tocando el precio.
+
+Ver también: [¿Cómo cambio el precio de un producto?](cambiar-precio) · [¿Cómo aumento muchos precios a la vez?](aumentar-precios) · [¿Cómo imprimo o mando la lista de precios?](lista-de-precios) · [¿Cómo cambio el descuento por forma de pago?](descuento-forma-de-pago)

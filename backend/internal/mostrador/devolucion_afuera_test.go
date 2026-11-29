@@ -154,7 +154,7 @@ func TestLaDevolucionPorAfueraConTarjetaTieneReintegro(t *testing.T) {
 	if p := e.pendientes(t); contiene(p, "deudores-mayor") || contiene(p, "deudores") {
 		t.Errorf("pendientes: %v", p)
 	}
-	csv, err := reportes.Nuevo(e.pool, silencio).CsvDeudores(context.Background(), time.Now())
+	csv, err := reportes.Nuevo(e.pool, silencio).CsvDeudores(context.Background(), time.Now(), false)
 	if err != nil {
 		t.Fatal(err)
 	}

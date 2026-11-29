@@ -18,6 +18,8 @@ import {
 import { LinkDeAcceso } from "./link-acceso";
 import { ResolverSolicitud } from "./resolver";
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
+import { requireStaff } from "@/lib/dal/session";
+import { puedeEntrar } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Profesionales" };
 
@@ -40,6 +42,8 @@ const RUBROS: Record<string, string> = {
  * se acumulen sin responder.
  */
 export default async function ProfesionalesAdminPage() {
+  // Precios es del admin: al vendedor el botón lo rebotaba (manual, 28/11).
+  const cambiaPrecios = puedeEntrar("/admin/precios", (await requireStaff()).staffRole);
   const [solicitudes, listas, resumen] = await Promise.all([
     listarSolicitudes(),
     listasAsignables(),
@@ -54,13 +58,15 @@ export default async function ProfesionalesAdminPage() {
       <EncabezadoPanel
         titulo="Profesionales"
       >
-        <Link
-          href="/admin/precios"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
-        >
-          <Tags className="h-5 w-5" />
-          Precios
-        </Link>
+        {cambiaPrecios && (
+          <Link
+            href="/admin/precios"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          >
+            <Tags className="h-5 w-5" />
+            Precios
+          </Link>
+        )}
       </EncabezadoPanel>
 
       <div className="grid gap-4 sm:grid-cols-3">

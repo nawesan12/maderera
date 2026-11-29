@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, PackageMinus, PackagePlus, Printer, RotateCcw, Undo2 } from "lucide-react";
+import { ChevronDown, Loader2, PackageMinus, PackagePlus, Printer, RotateCcw, Undo2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Devolucion } from "@/app/admin/facturacion/[id]/devolucion";
 import type { DatosDeDevolucion } from "@/lib/dal/admin/facturacion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -175,7 +176,7 @@ export function VentasDeHoy({
               </span>
 
               {/* Los íconos en su lugar fijo, aunque falte alguno. */}
-              <span className="flex w-[9.5rem] shrink-0 items-center justify-end">
+              <span className="flex w-[7.5rem] shrink-0 items-center justify-end gap-1">
                 <Link
                   href={`/ticket/${v.id}`}
                   target="_blank"
@@ -186,44 +187,45 @@ export function VentasDeHoy({
                 </Link>
 
                 {!anulada && !sinNada ? (
-                  <>
-                    {/* Una parte, con o sin factura (M3S2-060). */}
-                    <button
-                      onClick={() => abrirDevolucion(v)}
+                  // Con el nombre de cada cosa: eran tres íconos parecidos y
+                  // «Anular» era una flechita (manual, 28/11/2026).
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
                       disabled={trabajando}
-                      aria-label={`Devolver una parte de ${v.numero}`}
-                      title="Devolver una parte"
-                      className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-hundida hover:text-foreground"
+                      aria-label={`Más de ${v.numero}`}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hundida hover:text-foreground"
                     >
-                      <PackageMinus className="h-4 w-4" />
-                    </button>
-                    {/* Lo que le faltó al cliente se repone sin cargo, atado a
-                        la venta: el único camino era el Stock (M3S3-021). */}
-                    <Link
-                      href={`/admin/pedidos/${v.id}?falto=1`}
-                      target="_blank"
-                      aria-label={`Le faltó algo de ${v.numero}`}
-                      title="Le faltó algo"
-                      className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-hundida hover:text-foreground"
-                    >
-                      <PackagePlus className="h-4 w-4" />
-                    </Link>
-                    <button
-                      onClick={() => {
-                        setAnulando(v);
-                        setMotivo("");
-                        setVolvio(true);
-                        setPidePin(null);
-                        setRehaciendo(false);
-                      }}
-                      aria-label={`Anular ${v.numero}`}
-                      className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-hundida hover:text-foreground"
-                    >
-                      <Undo2 className="h-4 w-4" />
-                    </button>
-                  </>
+                      Más
+                      <ChevronDown className="h-4 w-4" aria-hidden />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuItem onClick={() => abrirDevolucion(v)}>
+                        <PackageMinus className="h-5 w-5" />
+                        Devolver una parte
+                      </DropdownMenuItem>
+                      {/* Lo que le faltó al cliente se repone sin cargo, atado a
+                          la venta: el único camino era el Stock (M3S3-021). */}
+                      <DropdownMenuItem onClick={() => window.open(`/admin/pedidos/${v.id}?falto=1`, "_blank")}>
+                        <PackagePlus className="h-5 w-5" />
+                        Le faltó algo
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => {
+                          setAnulando(v);
+                          setMotivo("");
+                          setVolvio(true);
+                          setPidePin(null);
+                          setRehaciendo(false);
+                        }}
+                      >
+                        <Undo2 className="h-5 w-5" />
+                        Anular la venta
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 ) : (
-                  <span className="w-24" aria-hidden="true" />
+                  <span className="w-16" aria-hidden="true" />
                 )}
               </span>
             </li>

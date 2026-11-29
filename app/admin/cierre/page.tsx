@@ -213,7 +213,9 @@ export default async function CierrePage({
                 factura, con la palabra de la regla para el circuito sin
                 factura (M2S1-062). */}
             <Linea
-              titulo={resultado.actual.conDescuento ? "Vendido sin IVA ni descuentos" : "Vendido sin IVA"}
+              // «con costo»: lo que entra al resultado. Reportes da todo lo
+              // vendido y las dos cifras no coincidían (manual, 28/11).
+              titulo={resultado.actual.conDescuento ? "Vendido con costo, sin IVA ni descuentos" : "Vendido con costo, sin IVA"}
               valor={resultado.actual.ventasNetas - resultado.actual.ventasSinCosto}
             />
             {(resumen.vendido.total !== 0 || resultado.actual.ventasSinCosto > 0) && (

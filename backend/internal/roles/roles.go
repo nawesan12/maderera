@@ -69,7 +69,8 @@ var Acceso = map[string][]sqlc.StaffRole{
 	"/admin/bitacora":               {sqlc.StaffRoleAdmin},
 	"/admin/sistema":                {sqlc.StaffRoleAdmin},
 	"/admin/personal":               {sqlc.StaffRoleAdmin},
-	"/admin/ayuda":                  {sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor, sqlc.StaffRoleDeposito, sqlc.StaffRoleAserradero},
+	"/admin/ayuda":                  {sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor, sqlc.StaffRoleDeposito, sqlc.StaffRoleAserradero, sqlc.StaffRoleContador},
+	"/admin/mi-contrasena":          {sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor, sqlc.StaffRoleDeposito, sqlc.StaffRoleAserradero, sqlc.StaffRoleContador},
 }
 
 // Operativos es OPERATIVOS de lib/roles.ts: todo el personal menos el

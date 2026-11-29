@@ -35,7 +35,7 @@ export default async function ContenidoPage() {
   return (
     <div className="space-y-6">
       <EncabezadoPanel
-        titulo="Contenido"
+        titulo="Tienda y contenido"
       >
         <Link
           href="/admin/contenido/banners"

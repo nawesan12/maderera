@@ -252,6 +252,13 @@ func (s *Servicio) Aprobar(ctx context.Context, ses *auth.Sesion, id string, lis
 	if math.IsNaN(limite) || math.IsInf(limite, 0) || limite < 0 {
 		return "", invalido("Revisá el límite de cuenta corriente.")
 	}
+	// El límite es crédito: lo da el admin, como en la ficha (manual,
+	// 28/11/2026). Si aprueba otro, la ficha conserva el que tenía (o
+	// ninguno, si es nueva): ni lo sube ni lo borra.
+	fijaLimite := ses == nil || !ses.EsStaff() || ses.Tiene(sqlc.StaffRoleAdmin)
+	if !fijaLimite {
+		limite = 0
+	}
 	if op.CondicionIva != "" && !slices.Contains(CondicionesIva, op.CondicionIva) {
 		return "", invalido("Elegí la condición frente al IVA.")
 	}
@@ -362,11 +369,12 @@ func (s *Servicio) Aprobar(ctx context.Context, ses *auth.Sesion, id string, lis
 			}
 			// Los datos de contacto de la solicitud son más nuevos, pero no
 			// pisan el nombre (la ficha puede estar a nombre de la empresa).
-			if _, err := tx.Exec(ctx, `update customers set tipo = 'profesional', rubro = $2, price_list_id = $3, limite_credito = $4,
+			if _, err := tx.Exec(ctx, `update customers set tipo = 'profesional', rubro = $2, price_list_id = $3,
+				limite_credito = case when $10 then $4 else limite_credito end,
 				updated_at = now(), email = $5, telefono = $6, razon_social = coalesce($7, razon_social),
 				user_id = case when $8 then $9 else user_id end
 				where id = $1`, *d.Destino, sol.rubro, lista, limiteFijo, sol.email, sol.telefono, sol.razonSocial,
-				d.VincularCuentaWeb, sol.userID); err != nil {
+				d.VincularCuentaWeb, sol.userID, fijaLimite); err != nil {
 				return err
 			}
 			// El CUIT de la solicitud pasa a la ficha que no tenía (M2S1-020):

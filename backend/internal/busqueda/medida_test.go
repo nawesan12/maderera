@@ -30,3 +30,31 @@ func TestMedidaPorPor(t *testing.T) {
 		t.Error("pino no es una medida")
 	}
 }
+
+func TestMedida(t *testing.T) {
+	casos := []struct {
+		termino, texto string
+		encuentra      bool
+	}{
+		{"18mm", "Tablero Pino 18 mm", true},
+		{"18mm", "MDF 18mm", true},
+		{"18mm", "MDF 1830 x 2600 - 3 mm", false},
+		{"18", "MDF 18 mm", true},
+		{"18", "MDF 1830 x 2600 - 3 mm", false},
+		{"2.40m", "Zócalo 7cm x 2,40m", true},
+		{"7cm", "Zócalo 7 cm x 2,40m", true},
+		{"2x4", `Tirante 2" x 4"`, true},
+	}
+	for _, c := range casos {
+		re, ok := Medida(c.termino)
+		if !ok {
+			t.Fatalf("%q no es una medida", c.termino)
+		}
+		if got := regexp.MustCompile("(?i)" + re).MatchString(c.texto); got != c.encuentra {
+			t.Errorf("%q en %q: %v", c.termino, c.texto, got)
+		}
+	}
+	if _, ok := Medida("392"); ok {
+		t.Error("un código de tres cifras se busca como texto")
+	}
+}

@@ -181,7 +181,9 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
    * `/admin`, que no incluye al aserradero. Es el mismo mecanismo que ya se
    * documentó para las de compras: no declarar **también** decide.
    */
-  "/admin/ayuda": ["admin", "vendedor", "deposito", "aserradero"],
+  "/admin/ayuda": ["admin", "vendedor", "deposito", "aserradero", "contador"],
+  // La contraseña de cada uno, desde el menú de su nombre.
+  "/admin/mi-contrasena": ["admin", "vendedor", "deposito", "aserradero", "contador"],
 };
 
 /**

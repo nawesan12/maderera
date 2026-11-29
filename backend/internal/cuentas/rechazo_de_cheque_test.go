@@ -30,7 +30,7 @@ func TestLaVendedoraRegistraElRechazoDeUnCheque(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := e.srv.URL + "/api/v1/admin/"
-	if c, b := pedir(t, ven, "POST", u+"clientes", map[string]string{"nombre": "Constructora Sur", "limiteCredito": "1.000.000"}); c != 200 {
+	if c, b := pedir(t, adm, "POST", u+"clientes", map[string]string{"nombre": "Constructora Sur", "limiteCredito": "1.000.000"}); c != 200 {
 		t.Fatalf("alta: %d %s", c, b)
 	}
 	var id string

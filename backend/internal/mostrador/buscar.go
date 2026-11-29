@@ -68,7 +68,7 @@ func (a *args) coincide(texto string, columnas ...string) string {
 	for _, t := range terminos {
 		// «2x4» encuentra el tirante de 2" x 4" (M2S3-028): la medida se
 		// escribe sin comillas ni espacios.
-		if re, ok := busqueda.MedidaPorPor(t); ok {
+		if re, ok := busqueda.Medida(t); ok {
 			p := a.poner(re)
 			var col []string
 			for _, c := range columnas {

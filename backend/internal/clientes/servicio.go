@@ -224,6 +224,11 @@ func (s *Servicio) GuardarConID(ctx context.Context, ses *auth.Sesion, f FormCli
 		}
 	}
 	id := c.ID
+	// El límite es crédito: lo da quien bloquea la cuenta, el admin (manual,
+	// 28/11/2026: el vendedor se lo ponía desde «Editar datos»).
+	if id == "" && jsmath.Numero(c.LimiteCredito) > 0 && !daCredito(ses) {
+		return "", "", mal("limiteCredito", "El límite de cuenta corriente lo pone administración.")
+	}
 	// Lo que cambió de la ficha, para la bitácora (mes simulado, M2S2-087):
 	// «Editó a Constructora» no decía que le habían cambiado la lista.
 	var cambios []string
@@ -242,6 +247,9 @@ func (s *Servicio) GuardarConID(ctx context.Context, ses *auth.Sesion, f FormCli
 				cambios = append(cambios, "vendedor: "+vacioComo(vendedor, "ninguno")+" → "+vacioComo(nuevoVendedor, "ninguno"))
 			}
 			if l := c.LimiteCredito; jsmath.Numero(l) != jsmath.Numero(limite) && !(l == "" && limite == "") {
+				if !daCredito(ses) {
+					return "", "", mal("limiteCredito", "El límite de cuenta corriente lo pone administración.")
+				}
 				cambios = append(cambios, "límite de crédito: "+limiteEnPesos(limite)+" → "+limiteEnPesos(l))
 			}
 		}
@@ -672,4 +680,10 @@ func vacioComo(s, siVacio string) string {
 		return siVacio
 	}
 	return s
+}
+
+// daCredito: el límite de cuenta corriente lo fija el admin (o una tarea sin
+// sesión, como la migración de planillas).
+func daCredito(ses *auth.Sesion) bool {
+	return ses == nil || !ses.EsStaff() || ses.Tiene(sqlc.StaffRoleAdmin)
 }

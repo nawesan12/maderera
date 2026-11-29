@@ -344,7 +344,7 @@ func (s *Servicio) claves(ctx context.Context, f Filtros, l listaParaConsulta) (
 			// «2x4» es una medida: está en el nombre o en una medida como
 			// «2" x 4"» (el bot buscaba «pino 2x4», no encontraba nada y
 			// caía a todo el pino, con el machimbre primero).
-			if re, ok := busqueda.MedidaPorPor(t); ok {
+			if re, ok := busqueda.Medida(t); ok {
 				r := arg(re)
 				porTermino = append(porTermino, "(p.name ~* "+r+" OR EXISTS (SELECT 1 FROM product_variants mv WHERE mv.product_id = p.id AND mv.active AND mv.label ~* "+r+"))")
 				continue

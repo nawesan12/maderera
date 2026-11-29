@@ -21,7 +21,7 @@ func TestLaDeudaDeUnaASinCaeNoVaAlB(t *testing.T) {
 	e.reciboDe(t, &cli, nil, "REC-0070", "2026-11-12T15:00:00Z", [2]any{"transferencia", 179345.0})
 	e.exec(t, `insert into account_movements (customer_id, tipo, monto, created_at) values ($1, 'pago', -179345, '2026-11-12T15:00:00Z')`, cli)
 
-	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 11, 30, 12, 0, 0, 0, Argentina))
+	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 11, 30, 12, 0, 0, 0, Argentina), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestLaDeudaDeUnaASinCaeCobradaAntesNoVaAlB(t *testing.T) {
 	e.exec(t, `insert into account_movements (customer_id, tipo, monto, created_at) values ($1, 'pago', -179345, '2026-11-11T15:00:00Z')`, cli)
 	e.facturaSinCae(t, &cli, &pedido, 70, 363000, "2026-11-12T15:00:00Z")
 
-	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 11, 30, 12, 0, 0, 0, Argentina))
+	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 11, 30, 12, 0, 0, 0, Argentina), false)
 	if err != nil {
 		t.Fatal(err)
 	}

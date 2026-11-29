@@ -179,14 +179,14 @@ export async function cambiarNovedades(recibir: boolean): Promise<{ ok?: string;
 export async function cambiarClave(_previo: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
   const actual = String(formData.get("actual") ?? "");
   const nueva = String(formData.get("nueva") ?? "");
-  if (nueva.length < 8) return { error: "La clave necesita 8 caracteres o más." };
-  if (nueva !== String(formData.get("repetida") ?? "")) return { error: "Las dos claves no coinciden." };
+  if (nueva.length < 8) return { error: "La contraseña necesita 8 caracteres o más." };
+  if (nueva !== String(formData.get("repetida") ?? "")) return { error: "Las dos contraseñas no coinciden." };
   try {
     const r = await (await api()).PUT("/api/v1/sesion/clave", { body: { nueva, ...(actual ? { actual } : {}) } });
-    if (!r.response.ok) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos guardar la clave.") };
+    if (!r.response.ok) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos guardar la contraseña.") };
   } catch {
-    return { error: "No pudimos guardar la clave. Probá en un rato." };
+    return { error: "No pudimos guardar la contraseña. Probá en un rato." };
   }
   revalidatePath("/mi-cuenta/datos");
-  return { ok: "Listo, ya podés entrar con tu correo y esta clave." };
+  return { ok: "Listo, ya podés entrar con tu correo y esta contraseña." };
 }

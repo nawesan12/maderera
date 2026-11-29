@@ -574,7 +574,7 @@ func TestAvisos(t *testing.T) {
 	}
 
 	// El estado del correo.
-	if _, c := pedir(t, adm, "GET", e.srv.URL+"/api/v1/admin/avisos/correo", nil); c["enVivo"] != true || c["detalle"] != "Los correos salen por el servidor de correo propio." {
+	if _, c := pedir(t, adm, "GET", e.srv.URL+"/api/v1/admin/avisos/correo", nil); c["enVivo"] != true || c["detalle"] != "Los correos salen por el correo de la maderera." {
 		t.Fatalf("estado del correo: %v", c)
 	}
 

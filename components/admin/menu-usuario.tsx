@@ -70,6 +70,10 @@ export function MenuUsuario({
               Destrabar el PIN
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem onClick={() => router.push("/admin/mi-contrasena")}>
+            <KeyRound className="h-5 w-5" />
+            Cambiar la contraseña
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={cerrarSesion} disabled={saliendo}>
             <LogOut className="h-5 w-5" />
             {saliendo ? "Cerrando…" : "Cerrar sesión"}

@@ -1,0 +1,24 @@
+---
+pregunta: ¿Cómo apruebo una transferencia que mandó un cliente?
+para: admin
+---
+
+1. En **Resumen**, tocá **transferencia a verificar** (o entrá a **Cobranzas**).
+
+   ![](/manual/aprobar-transferencia-1.jpg)
+
+2. En **A verificar**, tocá **Comprobante** y fijate en el banco que la plata haya entrado.
+
+   ![](/manual/aprobar-transferencia-2.jpg)
+
+3. Si entró, tocá **Acreditar** y después **Sí, acreditar**.
+
+   ![](/manual/aprobar-transferencia-3.jpg)
+
+4. Listo: dice **Cobro acreditado**, sale el recibo y baja lo que debe el cliente.
+
+   ![](/manual/aprobar-transferencia-4.jpg)
+
+> Ojo: si la plata no entró, tocá **Rechazar** y escribí el motivo: el cliente lo lee en su cuenta.
+
+Ver también: [¿Cómo cobro lo que me debe un cliente?](cobrar-recibo) · [¿Cómo veo cuánto me debe un cliente?](cuanto-debe)

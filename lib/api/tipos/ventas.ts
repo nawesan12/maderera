@@ -487,6 +487,8 @@ export interface components {
             tipoEntrega: string;
             zonaEnvio: string | null;
             direccionEntrega: string | null;
+            /** @description El del contacto del pedido o el de la ficha */
+            telefono?: string | null;
             medioPago: string | null;
             estadoPago: string;
             /** Format: double */

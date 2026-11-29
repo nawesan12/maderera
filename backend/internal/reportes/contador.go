@@ -48,7 +48,11 @@ import (
 // primero), así no quedan en cero mientras no haya CAE. Van también los
 // saldos a favor, en negativo (M3S1-018): sin ellos el total no llega al
 // mayor. Abajo, lo que deben, los saldos a favor y el total.
-func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time) (string, error) {
+//
+// Con soloBlanco (el que baja el contador, repasada contable 25/11) no va
+// la columna del circuito B ni lo que se debe de él, y tampoco la
+// antigüedad, que sale de la cuenta entera y lo mezcla.
+func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco bool) (string, error) {
 	reparto, err := s.repartoHasta(ctx, ahora)
 	if err != nil {
 		return "", err
@@ -178,6 +182,9 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time) (string, er
 		resto = jsmath.Redondear2(resto - pf)
 		ant := jsmath.Redondear2(max(min(resto, 0), -max(reparto.Anticipos[k], 0)))
 		f := fila{c: datos[k], aging: a, total: total, mayor: mayor, sinCae: sc, porFacturar: pf, ant: ant, b: jsmath.Redondear2(resto - ant)}
+		if soloBlanco {
+			f.total, f.b = jsmath.Redondear2(f.total-f.b), 0
+		}
 		if math.Abs(f.total) > 0.005 || math.Abs(f.mayor) > 0.005 {
 			filas = append(filas, f)
 		}
@@ -221,12 +228,17 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time) (string, er
 			cuit = pdf.Cuit(cuit)
 		}
 		r := []string{csvexcel.Texto(f.c.codigo), csvexcel.Texto(f.c.nombre), csvexcel.Texto(cuit), csvexcel.Texto(f.c.telefono)}
-		for _, t := range f.aging.Tramos {
-			r = append(r, csvexcel.NumeroCsv(t.Monto, 2))
+		if soloBlanco {
+			out = append(out, append(r, csvexcel.NumeroCsv(f.total, 2), csvexcel.NumeroCsv(f.mayor, 2), csvexcel.NumeroCsv(f.sinCae, 2),
+				csvexcel.NumeroCsv(f.porFacturar, 2), csvexcel.NumeroCsv(f.ant, 2)))
+		} else {
+			for _, t := range f.aging.Tramos {
+				r = append(r, csvexcel.NumeroCsv(t.Monto, 2))
+			}
+			r = append(r, csvexcel.NumeroCsv(f.total, 2), dias, csvexcel.NumeroCsv(f.mayor, 2), csvexcel.NumeroCsv(f.sinCae, 2),
+				csvexcel.NumeroCsv(f.porFacturar, 2), csvexcel.NumeroCsv(f.ant, 2), csvexcel.NumeroCsv(f.b, 2))
+			out = append(out, r)
 		}
-		r = append(r, csvexcel.NumeroCsv(f.total, 2), dias, csvexcel.NumeroCsv(f.mayor, 2), csvexcel.NumeroCsv(f.sinCae, 2),
-			csvexcel.NumeroCsv(f.porFacturar, 2), csvexcel.NumeroCsv(f.ant, 2), csvexcel.NumeroCsv(f.b, 2))
-		out = append(out, r)
 		if f.total >= 0 {
 			sumar(&deben, f)
 		} else {
@@ -236,6 +248,11 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time) (string, er
 	}
 	renglon := func(nombre string, x suma) []string {
 		r := []string{"", csvexcel.Texto(nombre), "", ""}
+		if soloBlanco {
+			return append(r, csvexcel.NumeroCsv(jsmath.Redondear2(x.total), 2), csvexcel.NumeroCsv(jsmath.Redondear2(x.mayor), 2),
+				csvexcel.NumeroCsv(jsmath.Redondear2(x.sinCae), 2), csvexcel.NumeroCsv(jsmath.Redondear2(x.porFacturar), 2),
+				csvexcel.NumeroCsv(jsmath.Redondear2(x.ant), 2))
+		}
 		for _, t := range x.tramos {
 			r = append(r, csvexcel.NumeroCsv(jsmath.Redondear2(t), 2))
 		}
@@ -244,6 +261,12 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time) (string, er
 			csvexcel.NumeroCsv(jsmath.Redondear2(x.ant), 2), csvexcel.NumeroCsv(jsmath.Redondear2(x.b), 2))
 	}
 	out = append(out, renglon("Deben", deben), renglon("Saldos a favor", aFavor))
+	if soloBlanco {
+		return csvexcel.ArmarCsv(
+			[]string{"Código", "Cliente", "CUIT", "Teléfono", "Total", "Con CAE (1.1.03)", "Facturas sin CAE", "Pedidos sin entregar ni facturar", "Anticipos (2.1.06)"},
+			out, renglon("Total", todo),
+		), nil
+	}
 	circuito := reglas.Circuito(ctx, s.pool)
 	return csvexcel.ArmarCsv(
 		[]string{"Código", "Cliente", "CUIT", "Teléfono", "Al día (0-30)", "31 a 60 días", "61 a 90 días", "Más de 90 días", "Total", "Días de la más vieja",

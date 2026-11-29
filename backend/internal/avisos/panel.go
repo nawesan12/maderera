@@ -126,11 +126,11 @@ func (s *Servicio) Estado() EstadoCorreo {
 	e := EstadoCorreo{EnVivo: s.envio.Real(), Remitente: s.remitente}
 	switch s.envio.Nombre() {
 	case "smtp":
-		e.Detalle = "Los correos salen por el servidor de correo propio."
+		e.Detalle = "Los correos salen por el correo de la maderera."
 	case "resend":
 		e.Detalle = "Los correos salen por Resend."
 	default:
-		e.Detalle = "Falta conectar el envío (el servidor de correo propio o Resend). Los avisos se arman y quedan registrados, pero no se envían."
+		e.Detalle = "Los correos todavía no salen: se arman y quedan anotados, pero no se mandan hasta que se conecte el correo."
 	}
 	return e
 }

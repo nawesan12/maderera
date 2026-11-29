@@ -55,7 +55,7 @@ func TestDeudoresElSaldoAFavorEnAnticiposNoEsDelB(t *testing.T) {
 	if a := cuenta(nov, Cuentas.AnticiposDeClientes); a != -29000 {
 		t.Fatalf("Anticipos del estudio %v (−29.000)", a)
 	}
-	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 11, 27, 12, 0, 0, 0, Argentina))
+	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 11, 27, 12, 0, 0, 0, Argentina), false)
 	if err != nil {
 		t.Fatal(err)
 	}

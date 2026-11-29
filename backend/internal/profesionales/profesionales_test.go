@@ -275,7 +275,10 @@ func TestSolicitudYAprobacion(t *testing.T) {
 	if st, p := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/profesionales/aprobacion", map[string]any{"id": sol, "limiteCredito": "x"}); st != 422 || p["detail"] != "Revisá el límite de cuenta corriente." {
 		t.Fatalf("límite: %d %v", st, p)
 	}
-	st, p := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/profesionales/aprobacion", map[string]any{"id": sol, "priceListId": lista, "limiteCredito": "1.500.000"})
+	// Aprueba el admin: el límite de cuenta corriente es crédito y lo da él
+	// (manual, 28/11/2026; el del vendedor no se pone, TestElVendedorNoDaCredito).
+	adm := e.staff(t, "admin-aprueba@prueba.test", sqlc.StaffRoleAdmin)
+	st, p := pedir(t, adm, "POST", e.srv.URL+"/api/v1/admin/profesionales/aprobacion", map[string]any{"id": sol, "priceListId": lista, "limiteCredito": "1.500.000"})
 	// Pidió el acceso sin cuenta: la aprobación le crea una sin clave. El
 	// CUIT es de una ficha del mostrador con otro correo: el CUIT es público,
 	// así que no alcanza para darle esa ficha (con su cuenta corriente) a

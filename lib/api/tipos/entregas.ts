@@ -262,6 +262,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reparto/viajes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los viajes desde hace una semana, con sus paradas en orden */
+        get: operations["ViajesDeReparto"];
+        /** @description Alta (sin id) o edición. Las paradas se reemplazan por las que vienen, en ese orden. */
+        put: operations["GuardarViajeDeReparto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reparto/viajes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["BorrarViajeDeReparto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -459,6 +493,24 @@ export interface components {
             envioGratisDesde: string;
             orden: string;
             activa: boolean;
+        };
+        ViajeDeReparto: {
+            id: string;
+            /** Format: date */
+            fecha: string;
+            chofer: string;
+            vehiculo: string;
+            /** @description Los ids de los pedidos */
+            pedidos: string[];
+        };
+        FormularioDeViaje: {
+            /** Format: uuid */
+            id?: string | null;
+            /** Format: date */
+            fecha: string;
+            chofer?: string;
+            vehiculo?: string;
+            pedidos: string[];
         };
     };
     responses: {
@@ -826,6 +878,75 @@ export interface operations {
             401: components["responses"]["Problema"];
             403: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
+        };
+    };
+    ViajesDeReparto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los viajes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViajeDeReparto"][];
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+        };
+    };
+    GuardarViajeDeReparto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormularioDeViaje"];
+            };
+        };
+        responses: {
+            /** @description El viaje guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            409: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    BorrarViajeDeReparto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["HechoEntrega"];
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
         };
     };
 }

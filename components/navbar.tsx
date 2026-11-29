@@ -19,7 +19,6 @@ import {
   Wrench,
   Footprints,
   Building,
-  Umbrella,
   ArrowRight,
   UserRound,
   LayoutDashboard,
@@ -65,9 +64,8 @@ const productLinks: {
     propia: true,
   },
   { name: "Ferretería", slug: "ferreteria", icon: Wrench, desc: "Herrajes y accesorios" },
-  { name: "Decks y Escaleras", slug: "decks-y-escaleras", icon: Footprints, desc: "Madera y PVC" },
+  { name: "Pisos deck", slug: "decks-y-escaleras", icon: Footprints, desc: "Madera y PVC" },
   { name: "Construcción en Seco", slug: "construccion-en-seco", icon: Building, desc: "Durlock, perfiles, aislantes" },
-  { name: "Cubiertas", slug: "cubiertas", icon: Umbrella, desc: "Chapas y tejas Curvin" },
 ];
 
 /**

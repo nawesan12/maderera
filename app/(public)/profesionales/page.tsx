@@ -14,7 +14,6 @@ import {
   Clock,
   FileText,
   Download,
-  MessageCircle,
   Package,
   Percent,
   Scissors,
@@ -38,12 +37,7 @@ import { creditoDisponible } from "@/lib/dal/cuenta";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { DONDE_SE_CORTA } from "@/lib/sucursales";
-import {
-  TEXTO_PRESUPUESTO_PROFESIONAL,
-  bajadaDelProfesional,
-  beneficiosDelProfesional,
-  type Beneficio,
-} from "@/lib/profesionales/beneficios";
+import { bajadaDelProfesional, beneficiosDeLaCuenta } from "@/lib/profesionales/beneficios";
 import fenolicoBanda from "@/lib/sitio/fenolico-banda.webp";
 
 export const metadata: Metadata = {
@@ -56,14 +50,6 @@ export const metadata: Metadata = {
       "Cuenta corriente, presupuestos para la obra y documentación técnica para arquitectos, constructoras y carpinteros de Mar del Plata.",
     ruta: "/profesionales",
   }),
-};
-
-/** El ícono de cada beneficio. Cuáles van lo decide `beneficiosDelProfesional`. */
-const ICONO_DEL_BENEFICIO: Record<Beneficio["clave"], typeof Percent> = {
-  precios: Percent,
-  cuenta: Wallet,
-  presupuesto: Clock,
-  documentacion: FileText,
 };
 
 // «La revisamos» va sin plazo, por la misma razón que el presupuesto en
@@ -102,10 +88,7 @@ const PREGUNTAS = [
  * trae a alguien acá es siempre la misma: "¿esto para mí qué es?".
  */
 export default async function ProfesionalesPage() {
-  const [whatsapp, whatsappPresupuesto] = await Promise.all([
-    enlaceWhatsapp(),
-    enlaceWhatsapp(TEXTO_PRESUPUESTO_PROFESIONAL),
-  ]);
+  const whatsapp = await enlaceWhatsapp();
   /* El teléfono estaba escrito a mano —"(0223) 474-3328"— y no era el de
      ninguna de las dos sucursales. Sale de `branches` como el resto del sitio. */
   const [casaCentral] = await listarSucursalesPublicas();
@@ -158,49 +141,23 @@ export default async function ProfesionalesPage() {
         ) : (
           <div className="grid items-start gap-12 lg:grid-cols-[1fr_27rem]">
             <div className="space-y-14">
-              {/* Si quedan tres, la última ocupa el renglón entero: una
-                  tarjeta sola con un hueco al lado parece que falta algo. */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                {beneficiosDelProfesional(laTienda.activa).map((b, i, todos) => {
-                  const Icono = ICONO_DEL_BENEFICIO[b.clave];
-                  const contenido = (
-                    <>
-                      {/* La que abre WhatsApp lleva la señal de WhatsApp
-                          (hallazgo 27): el verde y el globo, no un reloj. */}
-                      {b.aWhatsapp ? (
-                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-whatsapp-boton text-white">
-                          <MessageCircle className="h-6 w-6" />
-                        </span>
-                      ) : (
-                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-naranja-claro text-acento-texto">
-                          <Icono className="h-6 w-6" />
-                        </span>
-                      )}
-                      <h2 className="mt-4 flex items-center gap-2 text-[22px] font-bold tracking-[-0.02em]">
-                        {b.titulo}
-                        {b.aWhatsapp && <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />}
-                      </h2>
-                      <p className="mt-1 text-base text-texto-2">{b.detalle}</p>
-                    </>
-                  );
-                  const ancho = todos.length % 2 === 1 && i === todos.length - 1 ? "sm:col-span-2" : "";
-                  return b.aWhatsapp ? (
-                    <a
-                      key={b.clave}
-                      href={whatsappPresupuesto}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`group block rounded-2xl superficie p-6 transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md ${ancho}`}
-                    >
-                      {contenido}
-                    </a>
-                  ) : (
-                    <article key={b.clave} className={`rounded-2xl superficie p-6 ${ancho}`}>
-                      {contenido}
-                    </article>
-                  );
-                })}
-              </div>
+              {/* Una lista con tildes y no cuatro tarjetas (la clienta,
+                  28/11/2026): se lee de un vistazo qué se gana. */}
+              <section>
+                <h2 className="text-[28px] font-bold tracking-[-0.03em]">Beneficios de crear tu cuenta mayorista</h2>
+                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {beneficiosDeLaCuenta(
+                    preciosDelProfesional(laTienda, valorDeRegla(ajustes, "precios_profesional_sin_tienda"), true),
+                  ).map((b) => (
+                    <li key={b} className="flex items-center gap-3 rounded-2xl superficie p-5 text-lg font-semibold">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-green text-white">
+                        <Check className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
               <section>
                 <h2 className="text-[28px] font-bold tracking-[-0.03em]">Cómo funciona</h2>
@@ -325,7 +282,7 @@ export default async function ProfesionalesPage() {
         <section className="mt-14 rounded-xl border border-brand-orange/20 bg-brand-orange/5 p-8 text-center">
           <h2 className="text-2xl font-bold">¿Preferís hablar con alguien?</h2>
           <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
-            Contanos qué obra tenés entre manos y te asignamos un asesor.
+            Escribinos por WhatsApp y te asignamos un asesor.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <BotonWhatsapp enlace={whatsapp}>Escribir por WhatsApp</BotonWhatsapp>

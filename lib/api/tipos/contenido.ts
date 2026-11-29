@@ -460,6 +460,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contenido/catalogo-moldava": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Quien baja el catálogo de Moldava deja nombre y WhatsApp: se guarda,
+         *     avisa a la casilla de la maderera y devuelve la dirección del PDF.
+         */
+        post: operations["PedirCatalogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/catalogo-moldava": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Quiénes pidieron el catálogo de Moldava (el ACCESO de /admin/profesionales). */
+        get: operations["PedidosDelCatalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/catalogo-moldava/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AtenderPedidoDelCatalogo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contenido/sucursales": {
         parameters: {
             query?: never;
@@ -612,6 +665,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PedidoDelCatalogo: {
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            telefono: string;
+            /** @description El wa.me para escribirle */
+            whatsapp: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            atendidoAt: string | null;
+        };
         Problema: {
             title: string;
             status: number;
@@ -1724,6 +1789,84 @@ export interface operations {
             };
             422: components["responses"]["Problema"];
             429: components["responses"]["Problema"];
+        };
+    };
+    PedirCatalogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nombre: string;
+                    telefono: string;
+                };
+            };
+        };
+        responses: {
+            /** @description La dirección del catálogo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+            422: components["responses"]["Problema"];
+            429: components["responses"]["Problema"];
+        };
+    };
+    PedidosDelCatalogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los últimos cien, primero los pendientes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoDelCatalogo"][];
+                };
+            };
+        };
+    };
+    AtenderPedidoDelCatalogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    atendido: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Guardado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
         };
     };
     Sucursales: {

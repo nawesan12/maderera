@@ -177,7 +177,7 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:` + blanco + `;border-radius:14px;overflow:hidden;border:1px solid ` + borde + `;">
     <tr><td style="background:` + gris + `;padding:20px 28px;">
       <span style="font-family:` + fuente + `;font-size:17px;font-weight:700;color:` + blanco + `;letter-spacing:-0.2px;">Maderera Juan B. Justo</span><br>
-      <span style="font-family:` + fuente + `;font-size:12px;color:#B9AFA4;">Tu proyecto. Nuestra madera.</span>
+      <span style="font-family:` + fuente + `;font-size:12px;color:#B9AFA4;">Construí con propósito y respaldo.</span>
     </td></tr>
     ` + imagen + `
     <tr><td style="padding:28px;font-family:` + fuente + `;">

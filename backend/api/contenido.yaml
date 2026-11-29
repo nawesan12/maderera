@@ -449,6 +449,63 @@ paths:
                   resultado: { type: string, enum: [enviada, simulada, fallida] }
         "422": { $ref: "#/components/responses/Problema" }
         "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/contenido/catalogo-moldava:
+    post:
+      operationId: PedirCatalogo
+      description: |
+        Quien baja el catálogo de Moldava deja nombre y WhatsApp: se guarda,
+        avisa a la casilla de la maderera y devuelve la dirección del PDF.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, telefono]
+              additionalProperties: false
+              properties:
+                nombre: { type: string }
+                telefono: { type: string }
+      responses:
+        "200":
+          description: La dirección del catálogo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string }
+        "422": { $ref: "#/components/responses/Problema" }
+        "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/catalogo-moldava:
+    get:
+      operationId: PedidosDelCatalogo
+      description: Quiénes pidieron el catálogo de Moldava (el ACCESO de /admin/profesionales).
+      responses:
+        "200":
+          description: Los últimos cien, primero los pendientes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PedidoDelCatalogo" } }
+  /api/v1/admin/contenido/catalogo-moldava/{id}:
+    put:
+      operationId: AtenderPedidoDelCatalogo
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [atendido]
+              additionalProperties: false
+              properties:
+                atendido: { type: boolean }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problema" }
   /api/v1/contenido/sucursales:
     get:
       operationId: Sucursales
@@ -624,6 +681,16 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problema" }
   schemas:
+    PedidoDelCatalogo:
+      type: object
+      required: [id, nombre, telefono, whatsapp, createdAt, atendidoAt]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        telefono: { type: string }
+        whatsapp: { type: string, description: El wa.me para escribirle, o vacío }
+        createdAt: { type: string, format: date-time }
+        atendidoAt: { type: string, format: date-time, nullable: true }
     Problema:
       type: object
       required: [title, status]

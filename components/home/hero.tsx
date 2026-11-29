@@ -90,17 +90,21 @@ export function Hero({
                 className="h-[7px] w-[7px] rounded-full bg-brand-orange motion-safe:animate-pulse"
                 aria-hidden="true"
               />
-              Maderera en Mar del Plata desde 1981
+              Desde 1981 creando soluciones
             </span>{" "}
+            {/* Los textos son los de la clienta (28/11/2026). Lo que se busca
+                —«maderera en Mar del Plata»— sigue en el título para los
+                buscadores y los lectores de pantalla, sin verse. */}
+            <span className="sr-only">Maderera en Mar del Plata: </span>
             <span className="mt-[22px] block text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] text-balance sm:text-5xl lg:text-[60px]">
-              Tu proyecto.
+              Construí con propósito
               <br />
-              <span className="text-brand-orange-light">Nuestra madera.</span>
+              <span className="text-brand-orange-light">y respaldo.</span>
             </span>
           </h1>
 
           <p className="mt-5 max-w-[440px] text-lg leading-relaxed text-white/75">
-            Maderas, placas y ferretería para obra y carpintería, con corte a
+            Placas, maderas y ferretería para obra y carpintería. Cortes a
             medida y entrega en toda la ciudad.
           </p>
 

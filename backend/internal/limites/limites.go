@@ -63,6 +63,9 @@ const (
 	// profesional del wifi de un taller se frenaba en su primer evento pago
 	// (mes 23, el mismo caso que M3S2-033).
 	EventoPorIP Accion = "evento-ip"
+	// Catalogo: los pedidos del catálogo de Moldava (solo de Go), por IP y
+	// por WhatsApp.
+	Catalogo Accion = "catalogo"
 )
 
 // Los valores de LIMITES en lib/limites/index.ts.
@@ -85,6 +88,7 @@ var limites = map[Accion]Limite{
 	// oficina con varias personas pide sin chocar.
 	ProfesionalPorIP: {20, 24 * time.Hour},
 	EventoPorIP:      {30, time.Hour},
+	Catalogo:         {5, time.Hour},
 }
 
 // porIP es el tope de los intentos que se cuentan por IP cuando no es el de

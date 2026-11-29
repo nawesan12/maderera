@@ -80,6 +80,11 @@ const sql185 = readFileSync(
   new URL("../backend/db/migraciones/00185_portadas_propias.sql", import.meta.url),
   "utf8",
 );
+const sql474 = readFileSync(
+  new URL("../backend/db/migraciones/00474_portadas_techos_y_seco.sql", import.meta.url),
+  "utf8",
+);
+const up474 = sql474.slice(sql474.indexOf("-- +goose Up"), sql474.indexOf("-- +goose Down"));
 const portadasGo = readFileSync(
   new URL("../backend/internal/catalogo/portadas.go", import.meta.url),
   "utf8",
@@ -90,9 +95,10 @@ describe("migración 00185 y la tabla de Go", () => {
   const up = sql185.slice(sql185.indexOf("-- +goose Up"), sql185.indexOf("-- +goose Down"));
   const propias = Object.entries(PORTADA).filter(([, url]) => url.startsWith("/sitio/"));
 
+  // Las que cambiaron después van en su propia migración (la 00474).
   it("pone cada portada propia de portadas-datos.ts", () => {
     expect(propias.length).toBeGreaterThan(0);
-    for (const [rubro, url] of propias) expect(up, rubro).toContain(`('${rubro}', '${url}')`);
+    for (const [rubro, url] of propias) expect(up + up474, rubro).toContain(`('${rubro}', '${url}'`);
   });
 
   it("solo pisa portadas de banco, y la de ferretería vacía (la 00180)", () => {

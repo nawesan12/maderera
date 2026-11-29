@@ -68,7 +68,9 @@ const RUBROS: Record<string, string> = {
   "decks-y-escaleras": "decks-y-escaleras",
   "construccion-en-seco": "construccion-en-seco",
   "costruccion-en-seco": "construccion-en-seco",
-  cubiertas: "cubiertas",
+  // Cubiertas salió del catálogo (la clienta, 28/11/2026): lo más cercano
+  // son los techos.
+  cubiertas: "techos",
 };
 
 const categoria = (slug: string) => `/catalogo?cat=${RUBROS[slug]}`;

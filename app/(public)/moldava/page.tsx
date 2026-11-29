@@ -10,6 +10,7 @@ import { listarProductosPublicos, POR_PAGINA } from "@/lib/dal/catalog";
 import { enlaceWhatsapp, numeroWhatsapp } from "@/lib/whatsapp/enlace";
 import { ALCANCE_MOLDAVA } from "@/lib/empresa";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { DescargarCatalogo } from "./catalogo";
 import moldavaEstanteria from "@/lib/sitio/moldava-estanteria.webp";
 import moldavaPuntas from "@/lib/sitio/moldava-puntas.webp";
 
@@ -55,8 +56,8 @@ const PROCESO = [
   },
   {
     icono: Truck,
-    titulo: "Mayorista con entrega en puerta",
-    detalle: `Entrega en puerta en ${ALCANCE_MOLDAVA}.`,
+    titulo: "Mayorista con envíos",
+    detalle: `Envíos a ${ALCANCE_MOLDAVA}.`,
   },
 ];
 
@@ -99,31 +100,34 @@ export default async function MoldavaPage() {
       />
 
       <div className="contenedor space-y-14 py-12">
-        {/* El acceso mayorista, arriba de todo.
+        <div className="space-y-4">
+          <DescargarCatalogo />
+          {/* El acceso mayorista, arriba de todo.
 
-            Estaba al final de la página, en un bloque discreto: quien viene a
-            Moldava buscando precio mayorista es justo el visitante que la
-            clienta quiere captar, y le hacía falta bajar la página entera para
-            encontrar cómo. */}
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] superficie p-6">
-          <div>
-            <h2 className="text-lg font-bold">¿Comprás al por mayor?</h2>
-            <p className="mt-1 text-[15px] text-texto-2">
-              Entrega en puerta en {ALCANCE_MOLDAVA}, con precio mayorista.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/profesionales"
-              className="inline-flex h-11 items-center rounded-[10px] bg-accion px-5 font-semibold text-white transition-colors hover:bg-accion-hover"
-            >
-              Pedir cuenta mayorista
-            </Link>
-            <BotonWhatsapp enlace={whatsapp} variante="secundario">
-              Consultar por WhatsApp
-            </BotonWhatsapp>
-          </div>
-        </section>
+              Estaba al final de la página, en un bloque discreto: quien viene a
+              Moldava buscando precio mayorista es justo el visitante que la
+              clienta quiere captar, y le hacía falta bajar la página entera para
+              encontrar cómo. */}
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] superficie p-6">
+            <div>
+              <h2 className="text-lg font-bold">¿Comprás al por mayor?</h2>
+              <p className="mt-1 text-[15px] text-texto-2">
+                Envíos a {ALCANCE_MOLDAVA}, con precio mayorista.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/profesionales"
+                className="inline-flex h-11 items-center rounded-[10px] bg-accion px-5 font-semibold text-white transition-colors hover:bg-accion-hover"
+              >
+                Pedir cuenta mayorista
+              </Link>
+              <BotonWhatsapp enlace={whatsapp} variante="secundario">
+                Consultar por WhatsApp
+              </BotonWhatsapp>
+            </div>
+          </section>
+        </div>
 
         {/* La moldura a la vista y el proceso en tres renglones: eran tres
             tarjetas de párrafo y ninguna foto del producto propio. */}

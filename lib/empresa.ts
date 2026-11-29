@@ -32,11 +32,10 @@ export function masDeAnios(hoy: Date = new Date()): string {
 /**
  * Hasta dónde llega Moldava.
  *
- * El brief del cliente es explícito: se vende a consumidores finales y a
- * mayoristas **de toda la Provincia de Buenos Aires**, con entrega en puerta.
- * El sitio decía "distribución nacional", que era del prototipo.
+ * El brief decía **toda la Provincia de Buenos Aires**; el 28/11/2026 la
+ * clienta lo amplió: «Envíos a todo el país».
  */
-export const ALCANCE_MOLDAVA = "toda la Provincia de Buenos Aires";
+export const ALCANCE_MOLDAVA = "todo el país";
 
 /**
  * El logo con el nombre, para los papeles: factura, remito, recibo,

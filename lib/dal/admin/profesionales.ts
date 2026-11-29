@@ -42,3 +42,18 @@ export interface ResumenProfesionales {
 export async function resumenProfesionales(): Promise<ResumenProfesionales> {
   return datos(await (await api()).GET("/api/v1/admin/profesionales/resumen"));
 }
+
+/** Quien bajó el catálogo de Moldava (backend/internal/contenido/catalogo.go). */
+export type PedidoDelCatalogo = Omit<Esquemas["PedidoDelCatalogo"], "createdAt" | "atendidoAt"> & {
+  createdAt: Date;
+  atendidoAt: Date | null;
+};
+
+export async function pedidosDelCatalogo(): Promise<PedidoDelCatalogo[]> {
+  const filas = datos(await (await api()).GET("/api/v1/admin/contenido/catalogo-moldava"));
+  return filas.map((f) => ({
+    ...f,
+    createdAt: new Date(f.createdAt),
+    atendidoAt: f.atendidoAt ? new Date(f.atendidoAt) : null,
+  }));
+}

@@ -59,3 +59,14 @@ export async function linkDeAcceso(
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo generar el link.") };
   return r.data;
 }
+
+/** Marca un pedido del catálogo de Moldava como atendido (o lo vuelve). */
+export async function atenderPedidoDelCatalogo(id: string, atendido: boolean): Promise<EstadoProfesionales> {
+  const r = await (await api()).PUT("/api/v1/admin/contenido/catalogo-moldava/{id}", {
+    params: { path: { id } },
+    body: { atendido },
+  });
+  if (r.error) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo guardar.") };
+  revalidatePath("/admin/profesionales");
+  return { ok: atendido ? "Atendido." : "Vuelve a pendientes." };
+}

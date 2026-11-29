@@ -169,7 +169,7 @@ export function envolver(opciones: OpcionesEnvoltura): {
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:${MARCA.blanco};border-radius:14px;overflow:hidden;border:1px solid ${MARCA.borde};">
     <tr><td style="background:${MARCA.gris};padding:20px 28px;">
       <span style="font-family:${FUENTE};font-size:17px;font-weight:700;color:${MARCA.blanco};letter-spacing:-0.2px;">Maderera Juan B. Justo</span><br>
-      <span style="font-family:${FUENTE};font-size:12px;color:#B9AFA4;">Tu proyecto. Nuestra madera.</span>
+      <span style="font-family:${FUENTE};font-size:12px;color:#B9AFA4;">Construí con propósito y respaldo.</span>
     </td></tr>
     ${opciones.imagen ? `<tr><td><img src="${escapar(opciones.imagen.url)}" alt="${escapar(opciones.imagen.alt)}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>` : ""}
     <tr><td style="padding:28px;font-family:${FUENTE};">

@@ -84,3 +84,42 @@ func TestCorregirRecalculaElDescuentoPorFormaDePago(t *testing.T) {
 		t.Errorf("el de a mano: %v", d)
 	}
 }
+
+// Corregir quita un renglón que ya estaba (cantidad cero): sale del pedido y
+// lo reservado vuelve. Dejar el pedido vacío, no: eso es cancelarlo (manual,
+// 28/11/2026).
+func TestCorregirQuitaUnRenglon(t *testing.T) {
+	e := armar(t)
+	ven, ses := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
+	pedido := e.pedido(t, ses, 3)
+	item := e.texto(t, `select id::text from order_items where order_id = $1 and variant_id = $2`, pedido, e.placa)
+	reservado := e.reservado(t, e.placa)
+	antes := e.numero(t, `select count(*) from order_items where order_id = $1`, pedido)
+	total := e.numero(t, `select total from orders where id = $1`, pedido)
+	subtotalPlaca := e.numero(t, `select subtotal from order_items where id = $1`, item)
+	u := e.srv.URL + "/api/v1/admin/pedidos/" + pedido + "/correccion"
+
+	var todos []any
+	for _, id := range strings.Split(e.texto(t, `select string_agg(id::text, ',') from order_items where order_id = $1`, pedido), ",") {
+		todos = append(todos, map[string]any{"orderItemId": id, "cantidad": 0, "precioUnitario": 1})
+	}
+	sinNada := map[string]any{"renglones": todos, "motivo": "No va"}
+	if c, b := pedir(t, ven, "POST", u, sinNada); c != 422 || !strings.Contains(b, "cancelalo") {
+		t.Fatalf("sin renglones: %d %s", c, b)
+	}
+	cambio := map[string]any{"renglones": []any{map[string]any{"orderItemId": item, "cantidad": 0, "precioUnitario": 84500}},
+		"nuevos": []any{map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 2, "precioUnitario": 84500}},
+		"motivo": "Eran dos, no tres"}
+	if c, b := pedir(t, ven, "POST", u, cambio); c != 200 {
+		t.Fatalf("corregir: %d %s", c, b)
+	}
+	if n := e.numero(t, `select count(*) from order_items where order_id = $1`, pedido); n != antes {
+		t.Errorf("renglones: %v (uno sale, uno entra)", n)
+	}
+	if d := e.reservado(t, e.placa) - reservado; d != -1 {
+		t.Errorf("reserva: %v (quitó 3, sumó 2)", d)
+	}
+	if nuevo := e.numero(t, `select total from orders where id = $1`, pedido); nuevo != total-subtotalPlaca+2*84500 {
+		t.Errorf("total: %v, antes %v", nuevo, total)
+	}
+}

@@ -171,7 +171,7 @@ func TestCorregirLaOrdenEnBorrador(t *testing.T) {
 	if c, b := pedir(t, adm, "PUT", e.u+"compras/ordenes/"+orden, map[string]any{"supplierId": e.proveedor, "branchId": e.central, "lineas": []any{linea}}); c != 200 {
 		t.Fatalf("corregir: %d %s", c, b)
 	}
-	if _, b := pedir(t, adm, "GET", e.u+"compras/ordenes/"+orden, nil); !strings.Contains(b, `"costoUnitario":"17050.0000"`) || !strings.Contains(b, `"numero":"OC-1"`) {
+	if _, b := pedir(t, adm, "GET", e.u+"compras/ordenes/"+orden, nil); !strings.Contains(b, `"costoUnitario":"17050.0000"`) || !strings.Contains(b, `"numero":"OC-0001"`) {
 		t.Errorf("corregida: %s", b)
 	}
 	pedir(t, adm, "POST", e.u+"compras/ordenes/"+orden+"/enviada", nil)
@@ -410,7 +410,7 @@ func TestElDepositoRecibeSinPrecios(t *testing.T) {
 	adm := e.staff(t, "admin@prueba.test", "admin")
 	dep := e.staff(t, "deposito@prueba.test", "deposito")
 	orden := e.ordenEnviada(t, adm)
-	if _, b := pedir(t, dep, "GET", e.u+"recepciones/por-recibir", nil); !strings.Contains(b, `"numero":"OC-1"`) || strings.Contains(b, "costo") {
+	if _, b := pedir(t, dep, "GET", e.u+"recepciones/por-recibir", nil); !strings.Contains(b, `"numero":"OC-0001"`) || strings.Contains(b, "costo") {
 		t.Errorf("por recibir: %s", b)
 	}
 	c, b := pedir(t, dep, "POST", e.u+"compras/ordenes/"+orden+"/recibir", map[string]string{"numeroRemito": "R-5"})

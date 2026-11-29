@@ -181,8 +181,14 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 			if !ok {
 				return fallo("Uno de los renglones no es de este pedido.")
 			}
-			if !(r.Cantidad > 0) || math.IsInf(r.Cantidad, 0) || r.Cantidad >= 1e7 {
+			// Cantidad cero quita el renglón (manual, 28/11/2026: solo se podía
+			// sacar uno recién agregado). Lo que ya salió no se quita.
+			quita := r.Cantidad == 0
+			if !quita && (!(r.Cantidad > 0) || math.IsInf(r.Cantidad, 0) || r.Cantidad >= 1e7) {
 				return fallo(`Revisá la cantidad de "` + x.descripcion + `".`)
+			}
+			if quita && x.salio > 1e-9 {
+				return fallo(`De "` + x.descripcion + `" ya salió una parte: no se puede quitar.`)
 			}
 			if r.PrecioUnitario < 0 || math.IsNaN(r.PrecioUnitario) || math.IsInf(r.PrecioUnitario, 0) || r.PrecioUnitario >= 1e10 {
 				return fallo(`Revisá el precio de "` + x.descripcion + `".`)
@@ -196,6 +202,11 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 			}
 			cambiados = append(cambiados, cambio{id: r.OrderItemID, cantidad: cantidad, precio: precio, antes: *x})
 			var n []string
+			if quita {
+				notas = append(notas, "Saca "+x.descripcion)
+				x.cantidad = 0
+				continue
+			}
 			if cantidad != x.cantidad {
 				n = append(n, jsmath.Texto(x.cantidad)+" → "+jsmath.Texto(cantidad))
 			}
@@ -322,6 +333,15 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 		if len(notas) == 0 {
 			return fallo("No cambió nada.")
 		}
+		quedan := len(c.Nuevos)
+		for _, id := range orden {
+			if items[id].cantidad > 0 {
+				quedan++
+			}
+		}
+		if quedan == 0 {
+			return fallo("El pedido se queda sin nada: si no va, cancelalo.")
+		}
 
 		// Lo que se deja de cobrar contra la lista, como en el mostrador.
 		renglones := make([]ventas.LineaDeVenta, 0, len(orden)+len(nuevos))
@@ -416,6 +436,25 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 			}
 		}
 		for _, ch := range cambiados {
+			if ch.cantidad == 0 {
+				// Se quita: primero vuelve lo reservado, después el renglón.
+				if ch.antes.variante != nil {
+					enReserva, err := reservas.ReservasDelRenglon(ctx, tx, ch.id)
+					if err != nil {
+						return err
+					}
+					if err := reservas.BloquearEnOrden(ctx, tx, enReserva); err != nil {
+						return err
+					}
+					if _, _, err := reservas.ReducirReserva(ctx, tx, ch.id, ventas.UnidadesDeStock(ch.antes.cantidad, ch.antes.factor)); err != nil {
+						return err
+					}
+				}
+				if _, err := tx.Exec(ctx, `DELETE FROM order_items WHERE id = $1`, ch.id); err != nil {
+					return fallo(`"` + ch.antes.descripcion + `" ya tiene un remito: no se puede quitar.`)
+				}
+				continue
+			}
 			if _, err := tx.Exec(ctx, `UPDATE order_items SET cantidad = $2::numeric, precio_unitario = $3::numeric, subtotal = $4::numeric WHERE id = $1`,
 				ch.id, jsmath.Fijo2(ch.cantidad), jsmath.Fijo2(ch.precio), jsmath.Fijo2(ventas.ACentavos(float64(ch.cantidad*ch.precio)))); err != nil {
 				return err

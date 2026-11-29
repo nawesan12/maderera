@@ -457,7 +457,9 @@ function FormularioDeRemito({
         />
         <Campo
           nombre="receptorDocumento"
-          etiqueta="Documento"
+          // En un retiro es obligatorio: que se sepa antes de tocar «Generar»
+          // (manual, 28/11/2026).
+          etiqueta={envio ? "Documento" : "Documento (obligatorio)"}
           valor={campos.receptorDocumento}
           alCambiar={(v) => {
             setCampos((c) => ({ ...c, receptorDocumento: v }));

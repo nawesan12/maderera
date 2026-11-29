@@ -370,7 +370,7 @@ type libroConPeriodo struct {
 // lo leía cualquier persona del panel, y es la facturación entera del mes
 // con los CUIT de los clientes.
 func libroIva(ctx context.Context) (*auth.Sesion, error) {
-	return auth.Exigir(ctx, roles.QuienEntra("/admin/arca")...)
+	return auth.Exigir(ctx, roles.QuienEntra("/admin/arca/libro-iva")...)
 }
 
 func (a *API) LibroIvaVentas(ctx context.Context, r facturacionapi.LibroIvaVentasRequestObject) (facturacionapi.LibroIvaVentasResponseObject, error) {

@@ -8,7 +8,7 @@
 import { writeFileSync } from "node:fs";
 import { ACCESO, DECIDEN_EN_LA_COLA, MANEJAN_PLATA, inicioDelRol, puedeEntrar, quienEntra, type RolStaff } from "../../lib/roles";
 
-const roles: (RolStaff | null)[] = ["admin", "vendedor", "deposito", "aserradero", null];
+const roles: (RolStaff | null)[] = ["admin", "vendedor", "deposito", "aserradero", "contador", null];
 const rutas = new Set<string>(Object.keys(ACCESO));
 for (const r of Object.keys(ACCESO)) {
   rutas.add(r + "/algo");

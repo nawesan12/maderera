@@ -696,7 +696,7 @@ components:
   schemas:
     Puesto:
       type: string
-      enum: [admin, vendedor, deposito, aserradero]
+      enum: [admin, vendedor, deposito, aserradero, contador]
     Problema:
       type: object
       required: [title, status]

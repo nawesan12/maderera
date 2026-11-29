@@ -687,7 +687,7 @@ func (a *API) CargarFacturaDeCompra(ctx context.Context, r comprasapi.CargarFact
 }
 
 func (a *API) LibroIvaCompras(ctx context.Context, r comprasapi.LibroIvaComprasRequestObject) (comprasapi.LibroIvaComprasResponseObject, error) {
-	if _, err := admin(ctx, "/admin/arca"); err != nil {
+	if _, err := admin(ctx, "/admin/arca/libro-iva-compras"); err != nil {
 		return nil, err
 	}
 	filas, totales, err := a.s.LibroIvaCompras(ctx, r.Params.Desde, r.Params.Hasta)
@@ -698,7 +698,7 @@ func (a *API) LibroIvaCompras(ctx context.Context, r comprasapi.LibroIvaComprasR
 }
 
 func (a *API) LibroIvaComprasCsv(ctx context.Context, r comprasapi.LibroIvaComprasCsvRequestObject) (comprasapi.LibroIvaComprasCsvResponseObject, error) {
-	ses, err := admin(ctx, "/admin/arca")
+	ses, err := admin(ctx, "/admin/arca/libro-iva-compras")
 	if err != nil {
 		return nil, err
 	}

@@ -163,7 +163,7 @@ export interface components {
             /** @enum {string} */
             rol: "cliente" | "profesional" | "staff";
             /** @enum {string|null} */
-            rolStaff: "admin" | "vendedor" | "deposito" | "aserradero" | null;
+            rolStaff: "admin" | "vendedor" | "deposito" | "aserradero" | "contador" | null;
             /** @description id de la lista de precios del profesional */
             listaDePrecios: string | null;
         };

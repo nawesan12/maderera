@@ -250,7 +250,7 @@ func TestAccesoPorPantalla(t *testing.T) {
 				quiero[q] = true
 			}
 		case "personal":
-			for _, r := range sqlc.AllStaffRoleValues() {
+			for _, r := range roles.Operativos {
 				quiero[string(r)] = true
 			}
 		case "admin":

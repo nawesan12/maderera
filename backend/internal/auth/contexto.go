@@ -73,9 +73,16 @@ func ExigirSesion(ctx context.Context) (*Sesion, error) {
 	return ses, nil
 }
 
-// ExigirStaff pide que sea personal, con cualquier rol.
+// ExigirStaff pide que sea personal de la operación: cualquier rol menos el
+// contador, que entra solo a las pantallas que lo nombran (roles.Operativos).
 func ExigirStaff(ctx context.Context) (*Sesion, error) {
-	return Exigir(ctx, sqlc.AllStaffRoleValues()...)
+	var operativos []sqlc.StaffRole
+	for _, r := range sqlc.AllStaffRoleValues() {
+		if r != sqlc.StaffRoleContador {
+			operativos = append(operativos, r)
+		}
+	}
+	return Exigir(ctx, operativos...)
 }
 
 // Panel cierra /api/v1/admin/ antes de que el pedido llegue a la validación

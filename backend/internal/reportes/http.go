@@ -249,13 +249,23 @@ func (a *API) mes(p *reportesapi.Mes) PeriodoMensual {
 }
 
 func (a *API) AsientosDelPeriodo(ctx context.Context, r reportesapi.AsientosDelPeriodoRequestObject) (reportesapi.AsientosDelPeriodoResponseObject, error) {
-	if _, err := pantalla(ctx, "/admin/cierre"); err != nil {
+	ses, err := pantalla(ctx, "/admin/cierre")
+	if err != nil {
 		return nil, err
 	}
 	p := a.mes(r.Params.Periodo)
 	v, err := a.s.AsientosDelPeriodo(ctx, p.Desde, p.Hasta)
-	return ok(DelCircuito(v, texto(r.Params.Circuito))), err
+	circuito := texto(r.Params.Circuito)
+	if roles.EsContador(ses.RolStaff) {
+		circuito = "blanco"
+	}
+	return ok(DelCircuito(v, circuito)), err
 }
+
+// soloDelDueno son los avisos del cierre que hablan del circuito B: el
+// contador no los ve (repasada contable, 25/11).
+var soloDelDueno = map[string]bool{"pagos-b": true, "retenciones-b": true, "banco-b": true,
+	"b-facturadas-despues": true, "recibos-partidos": true}
 
 // exportado anota en la bitácora un archivo que sale para el estudio: solo
 // quedaban los libros IVA y no lo demás (recorrido, M4-107).
@@ -276,6 +286,9 @@ func (a *API) AsientosCsv(ctx context.Context, r reportesapi.AsientosCsvRequestO
 	// El del circuito B es otro archivo, con la B en el nombre: que nadie
 	// le mande al estudio el equivocado.
 	if circuito := texto(r.Params.Circuito); circuito == CircuitoNegro {
+		if roles.EsContador(ses.RolStaff) {
+			return nil, plataforma.NuevoProblema(http.StatusForbidden, "Tu usuario no tiene permiso para esto.")
+		}
 		a.exportado(ctx, ses, "cierre", "los asientos B de "+p.Clave)
 		return csv("asientos-B-"+p.Clave+".csv", CsvAsientos(v, CircuitoNegro)), nil
 	}
@@ -284,13 +297,23 @@ func (a *API) AsientosCsv(ctx context.Context, r reportesapi.AsientosCsvRequestO
 }
 
 func (a *API) PendientesDelCierre(ctx context.Context, r reportesapi.PendientesDelCierreRequestObject) (reportesapi.PendientesDelCierreResponseObject, error) {
-	if _, err := pantalla(ctx, "/admin/cierre"); err != nil {
+	ses, err := pantalla(ctx, "/admin/cierre")
+	if err != nil {
 		return nil, err
 	}
 	p := a.mes(r.Params.Periodo)
 	v, err := a.s.PendientesDelCierre(ctx, p.Desde, p.Hasta)
 	if err != nil {
 		return nil, err
+	}
+	if roles.EsContador(ses.RolStaff) {
+		blancos := v[:0]
+		for _, x := range v {
+			if !soloDelDueno[x.Clave] {
+				blancos = append(blancos, x)
+			}
+		}
+		v = blancos
 	}
 	// La palabra del circuito sin factura la pone la regla (H167).
 	if regla, _ := reglas.Valor(ctx, a.s.pool, reglas.EtiquetaDelCircuito); regla != "b" {
@@ -303,13 +326,21 @@ func (a *API) PendientesDelCierre(ctx context.Context, r reportesapi.PendientesD
 }
 
 func (a *API) ResumenDelMes(ctx context.Context, r reportesapi.ResumenDelMesRequestObject) (reportesapi.ResumenDelMesResponseObject, error) {
-	if _, err := pantalla(ctx, "/admin/cierre"); err != nil {
+	ses, err := pantalla(ctx, "/admin/cierre")
+	if err != nil {
 		return nil, err
 	}
 	p := a.mes(r.Params.Periodo)
 	v, err := a.s.ResumenDelMes(ctx, p.Desde, p.Hasta)
 	if err != nil {
 		return nil, err
+	}
+	// Lo vendido, el resultado, los gastos B y las tarjetas mezclan los dos
+	// circuitos: al contador le llega solo lo del estudio.
+	if roles.EsContador(ses.RolStaff) {
+		v.Vendido, v.GastosB, v.TarjetasSinLiquidar = VendidoDelMes{}, Totales{}, 0
+		v.Cerrado, err = a.s.EstadoDelMes(ctx, p.Clave)
+		return ok(v), err
 	}
 	v.Resultado, err = a.s.ResultadoDelMes(ctx, p)
 	if err != nil {
@@ -331,6 +362,10 @@ func (a *API) CerrarElMes(ctx context.Context, r reportesapi.CerrarElMesRequestO
 	motivo := ""
 	if r.Body.Motivo != nil {
 		motivo = strings.TrimSpace(*r.Body.Motivo)
+	}
+	// Reabre solo el admin: el contador cierra (repasada contable, 25/11).
+	if !r.Body.Cerrado && ses.Tiene(sqlc.StaffRoleContador) {
+		return nil, plataforma.NuevoProblema(http.StatusForbidden, "Un mes cerrado lo reabre la administración.")
 	}
 	if !r.Body.Cerrado && motivo == "" {
 		return nil, plataforma.Invalido(map[string]string{"motivo": "Escribí por qué se reabre el mes."})
@@ -495,7 +530,7 @@ func ArchivoDelDia(prefijo string, ahora time.Time) string {
 
 // DeudoresCsv y CuentasAPagarCsv: los listados del contador. Solo el admin.
 func (a *API) DeudoresCsv(ctx context.Context, _ reportesapi.DeudoresCsvRequestObject) (reportesapi.DeudoresCsvResponseObject, error) {
-	ses, err := auth.Exigir(ctx, sqlc.StaffRoleAdmin)
+	ses, err := pantalla(ctx, "/admin/cierre")
 	if err != nil {
 		return nil, err
 	}
@@ -509,7 +544,7 @@ func (a *API) DeudoresCsv(ctx context.Context, _ reportesapi.DeudoresCsvRequestO
 }
 
 func (a *API) CuentasAPagarCsv(ctx context.Context, _ reportesapi.CuentasAPagarCsvRequestObject) (reportesapi.CuentasAPagarCsvResponseObject, error) {
-	ses, err := auth.Exigir(ctx, sqlc.StaffRoleAdmin)
+	ses, err := pantalla(ctx, "/admin/cierre")
 	if err != nil {
 		return nil, err
 	}
@@ -525,7 +560,8 @@ func (a *API) CuentasAPagarCsv(ctx context.Context, _ reportesapi.CuentasAPagarC
 // CargarLiquidacion anota lo que liquidó la tarjeta (M2S1-058): la fecha es
 // el día argentino de la acreditación.
 func (a *API) CargarLiquidacion(ctx context.Context, r reportesapi.CargarLiquidacionRequestObject) (reportesapi.CargarLiquidacionResponseObject, error) {
-	ses, err := pantalla(ctx, "/admin/cierre")
+	// La liquidación de la tarjeta es de los dos circuitos: la carga el admin.
+	ses, err := auth.Exigir(ctx, sqlc.StaffRoleAdmin)
 	if err != nil {
 		return nil, err
 	}

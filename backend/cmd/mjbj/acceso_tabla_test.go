@@ -20,7 +20,8 @@ package main
 //   - "cola": lo que se decide en la cola de corte (urgente, anular, pasadas,
 //     acomodo, disco y el alta):
 //     roles.DecidenEnLaCola, todo /admin/cortes menos el aserradero.
-//   - "personal": todo el personal, a propósito. Hoy: el push (cada uno
+//   - "personal": todo el personal de la operación (roles.Operativos: el
+//     contador no), a propósito. Hoy: el push (cada uno
 //     activa el suyo), el buscador del encabezado (filtra adentro según el
 //     rol), los datos del emisor (van en todo lo que se imprime) y el pedido
 //     para el taller (sin plata: lo abre el aserradero desde
@@ -85,7 +86,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"CargarCheque":                    "/admin/cheques",                // POST /api/v1/admin/cheques
 	"AsientosCsv":                     "/admin/cierre",                 // GET /api/v1/admin/cierre/asientos-csv
 	"CerrarElMes":                     "/admin/cierre",                 // POST /api/v1/admin/cierre/cerrado
-	"CargarLiquidacion":               "/admin/cierre",                 // POST /api/v1/admin/cierre/liquidaciones
+	"CargarLiquidacion":               "admin",                         // POST /api/v1/admin/cierre/liquidaciones
 	"AsientosDelPeriodo":              "/admin/cierre",                 // GET /api/v1/admin/cierre/asientos
 	"PendientesDelCierre":             "/admin/cierre",                 // GET /api/v1/admin/cierre/pendientes
 	"ResumenDelMes":                   "/admin/cierre",                 // GET /api/v1/admin/cierre/resumen
@@ -111,8 +112,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"ListarGastos":                    "/admin/compras",                // GET /api/v1/admin/compras/gastos
 	"CargarGasto":                     "/admin/compras",                // POST /api/v1/admin/compras/gastos
 	"AnularGasto":                     "admin",                         // POST /api/v1/admin/compras/gastos/{id}/anular
-	"LibroIvaComprasCsv":              "/admin/compras",                // GET /api/v1/admin/compras/libro-iva/csv
-	"LibroIvaCompras":                 "/admin/compras",                // GET /api/v1/admin/compras/libro-iva
+	"LibroIvaComprasCsv":              "/admin/arca/libro-iva-compras", // GET /api/v1/admin/compras/libro-iva/csv
+	"LibroIvaCompras":                 "/admin/arca/libro-iva-compras", // GET /api/v1/admin/compras/libro-iva
 	"AplicarLista":                    "/admin/compras",                // POST /api/v1/admin/compras/lista-proveedor/aplicar
 	"VistaPreviaDeLista":              "/admin/compras",                // POST /api/v1/admin/compras/lista-proveedor/vista-previa
 	"BuscarMercaderia":                "/admin/compras",                // GET /api/v1/admin/compras/mercaderia
@@ -214,9 +215,9 @@ var pantallaDeCadaRuta = map[string]string{
 	"ListarComprobantes":              "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes
 	"EmitirComprobanteManual":         "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes
 	"GuardarEmisorFiscal":             "/admin/facturacion",            // PUT /api/v1/admin/facturacion/emisor
-	"LibroIvaVentasCsv":               "/admin/facturacion",            // GET /api/v1/admin/facturacion/libro-iva/csv
-	"LibroIvaVentas":                  "/admin/facturacion",            // GET /api/v1/admin/facturacion/libro-iva
-	"LibroIvaDigital":                 "/admin/arca",                   // GET /api/v1/admin/facturacion/libro-iva/digital
+	"LibroIvaVentasCsv":               "/admin/arca/libro-iva",         // GET /api/v1/admin/facturacion/libro-iva/csv
+	"LibroIvaVentas":                  "/admin/arca/libro-iva",         // GET /api/v1/admin/facturacion/libro-iva
+	"LibroIvaDigital":                 "/admin/arca/libro-iva",         // GET /api/v1/admin/facturacion/libro-iva/digital
 	"FacturarPedido":                  "plata",                         // POST /api/v1/admin/facturacion/pedidos/{id}/facturar
 	"PedidoParaFacturar":              "plata",                         // GET /api/v1/admin/facturacion/pedidos/{id}
 	"DevolucionDesdeElPedido":         "plata",                         // GET /api/v1/admin/facturacion/pedidos/{id}/devolucion
@@ -229,8 +230,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"BorrarImagen":                    "/admin/productos",              // DELETE /api/v1/admin/imagenes/{id}
 	"ActividadReciente":               "/admin/reportes",               // GET /api/v1/admin/inicio/actividad
 	"MetricasDelResumen":              "/admin/reportes",               // GET /api/v1/admin/inicio/metricas
-	"DeudoresCsv":                     "/admin/reportes",               // GET /api/v1/admin/contador/deudores-csv
-	"CuentasAPagarCsv":                "/admin/reportes",               // GET /api/v1/admin/contador/cuentas-a-pagar-csv
+	"DeudoresCsv":                     "/admin/cierre",                 // GET /api/v1/admin/contador/deudores-csv
+	"CuentasAPagarCsv":                "/admin/cierre",                 // GET /api/v1/admin/contador/cuentas-a-pagar-csv
 	"PendientesDelRol":                "personal",                      // GET /api/v1/admin/inicio/pendientes
 	"StockParaReponer":                "/admin/reportes",               // GET /api/v1/admin/inicio/reponer
 	"InicioVentasPorSucursal":         "/admin/reportes",               // GET /api/v1/admin/inicio/ventas-por-sucursal

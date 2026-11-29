@@ -155,6 +155,7 @@ func (e CargarLiquidacionJSONBodyCircuito) Valid() bool {
 const (
 	Admin      PendientesDelRolParamsRol = "admin"
 	Aserradero PendientesDelRolParamsRol = "aserradero"
+	Contador   PendientesDelRolParamsRol = "contador"
 	Deposito   PendientesDelRolParamsRol = "deposito"
 	Vendedor   PendientesDelRolParamsRol = "vendedor"
 )
@@ -165,6 +166,8 @@ func (e PendientesDelRolParamsRol) Valid() bool {
 	case Admin:
 		return true
 	case Aserradero:
+		return true
+	case Contador:
 		return true
 	case Deposito:
 		return true
@@ -3439,19 +3442,19 @@ var swaggerSpec = []string{
 	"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",
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -223,7 +223,7 @@ components:
         rolStaff:
           type: string
           nullable: true
-          enum: [admin, vendedor, deposito, aserradero]
+          enum: [admin, vendedor, deposito, aserradero, contador]
         listaDePrecios: { type: string, nullable: true, description: id de la lista de precios del profesional }
     Entrada:
       type: object

@@ -306,7 +306,7 @@ paths:
     get:
       operationId: PendientesDelRol
       parameters:
-        - { name: rol, in: query, description: Solo con el secreto interno, schema: { type: string, enum: [admin, vendedor, deposito, aserradero] } }
+        - { name: rol, in: query, description: Solo con el secreto interno, schema: { type: string, enum: [admin, vendedor, deposito, aserradero, contador] } }
       responses:
         "200":
           description: Lo que hay que hacer hoy, lo urgente arriba

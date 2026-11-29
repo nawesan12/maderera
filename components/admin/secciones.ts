@@ -72,6 +72,11 @@ export interface ItemNav {
   label: string;
   /** El único contador del menú; sale de la base. */
   contador?: "whatsapp";
+  /**
+   * Un atajo para quien no entra a la sección que lo contiene: los libros IVA
+   * están dentro de ARCA, y el contador no entra a ARCA.
+   */
+  atajoDe?: string;
   /*
    * Quién la ve **no se declara acá**: sale de `ACCESO`, que es la misma lista
    * que exigen las páginas. Tenerla en dos lugares fue justamente el problema:
@@ -164,6 +169,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       { href: "/admin/reportes", icon: BarChart3, label: "Reportes" },
       { href: "/admin/cierre", icon: CalendarCheck, label: "Cierre del mes" },
       { href: "/admin/arca", icon: Landmark, label: "ARCA e impuestos" },
+      { href: "/admin/arca/libro-iva", icon: BookOpen, label: "Libro IVA ventas", atajoDe: "/admin/arca" },
+      { href: "/admin/arca/libro-iva-compras", icon: ReceiptText, label: "Libro IVA compras", atajoDe: "/admin/arca" },
       { href: "/admin/sucursales", icon: Building2, label: "Sucursales" },
     ],
   },
@@ -205,7 +212,11 @@ export function seccionesPara(rol?: RolStaff | null) {
       // mismo que pregunta la página. Vendedores y Seguimiento no tienen
       // clave propia y heredan la de `/admin/clientes`; con la clave exacta
       // le aparecían al depósito y al tocarlas rebotaba.
-      items: seccion.items.filter((item) => !rol || puedeEntrar(item.href, rol)),
+      items: seccion.items.filter(
+        (item) =>
+          (!rol || puedeEntrar(item.href, rol)) &&
+          !(item.atajoDe && rol && puedeEntrar(item.atajoDe, rol)),
+      ),
     }))
     .filter((seccion) => seccion.items.length > 0);
 }

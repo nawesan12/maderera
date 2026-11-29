@@ -2,6 +2,7 @@ import { AlertTriangle, ChevronDown, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaffRole } from "@/lib/dal/session";
+import { puedeEntrar } from "@/lib/roles";
 import {
   asientosDelPeriodo,
   asientosDesbalanceados,
@@ -34,7 +35,11 @@ export default async function CierrePage({
 }: {
   searchParams: Promise<{ periodo?: string }>;
 }) {
-  await requireStaffRole("admin");
+  const usuario = await requireStaffRole("admin", "contador");
+  // El contador ve lo del estudio: Go ya le saca lo del circuito B, y la
+  // pantalla no le muestra lo que mezcla los dos (repasada contable, 25/11).
+  const esContador = usuario.staffRole === "contador";
+  const entra = (ruta: string) => puedeEntrar(ruta.split("?")[0], usuario.staffRole);
 
   const { periodo: crudo } = await searchParams;
   const periodo = leerPeriodoMensual(crudo, new Date());
@@ -43,7 +48,7 @@ export default async function CierrePage({
     resumenDelMes(periodo.clave),
     pendientesDelCierre(periodo.clave),
     asientosDelPeriodo(periodo.clave),
-    asientosDelPeriodo(periodo.clave, "negro"),
+    esContador ? Promise.resolve([]) : asientosDelPeriodo(periodo.clave, "negro"),
     nombreDelCircuito(),
   ]);
 
@@ -88,6 +93,7 @@ export default async function CierrePage({
             }
             terminado={periodo.clave < hoyEnArgentina().slice(0, 7)}
             pendientes={pendientes.length}
+            puedeReabrir={!esContador}
           />
           <ExportarAsientos
             periodo={periodo.clave}
@@ -168,7 +174,8 @@ export default async function CierrePage({
         «Facturado neto», más abajo, es lo fiscal del mes: va por la fecha de
         la factura y lleva el envío.
       */}
-      <section className="grid gap-3 lg:grid-cols-2">
+      <section className={`grid gap-3 ${esContador ? "" : "lg:grid-cols-2"}`}>
+        {!esContador && (
         <article className="tarjeta p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">Resultado del mes</h2>
@@ -254,6 +261,7 @@ export default async function CierrePage({
             />
           </dl>
         </article>
+        )}
 
         {/* Lo primero que se mira es cuánto hay que depositar: grande. Si no
             hay nada, el saldo a favor que pasa al mes que viene. Abajo, más
@@ -262,7 +270,9 @@ export default async function CierrePage({
           <h2 className="text-lg font-semibold">IVA</h2>
           {/* Sin los saldos de la última DDJJ el número no parte de lo
               presentado: no se muestra uno inventado. */}
-          {resumen.iva.sinArranque ? (
+          {resumen.iva.sinArranque && esContador ? (
+            <p className="estado-espera mt-2 text-base font-medium">Falta la última DDJJ</p>
+          ) : resumen.iva.sinArranque ? (
             <Link
               href="/admin/arca/configuracion"
               className="mt-2 inline-block text-base font-medium text-acento-texto hover:underline"
@@ -364,15 +374,25 @@ export default async function CierrePage({
                     <ul className="mt-2 space-y-0.5">
                       {p.casos.map((c, i) => (
                         <li key={`${c.donde}-${i}`}>
-                          <Link
-                            href={c.donde}
-                            className="flex min-h-9 items-center justify-between gap-3 rounded-lg px-2 text-sm hover:bg-hundida"
-                          >
-                            <span className="min-w-0 truncate">{c.nombre}</span>
-                            {c.importe !== undefined && (
-                              <span className="tabular shrink-0 font-medium">{formatearMonto(c.importe)}</span>
-                            )}
-                          </Link>
+                          {/* A donde no entra (el contador), el caso sin enlace. */}
+                          {entra(c.donde) ? (
+                            <Link
+                              href={c.donde}
+                              className="flex min-h-9 items-center justify-between gap-3 rounded-lg px-2 text-sm hover:bg-hundida"
+                            >
+                              <span className="min-w-0 truncate">{c.nombre}</span>
+                              {c.importe !== undefined && (
+                                <span className="tabular shrink-0 font-medium">{formatearMonto(c.importe)}</span>
+                              )}
+                            </Link>
+                          ) : (
+                            <p className="flex min-h-9 items-center justify-between gap-3 px-2 text-sm">
+                              <span className="min-w-0 truncate">{c.nombre}</span>
+                              {c.importe !== undefined && (
+                                <span className="tabular shrink-0 font-medium">{formatearMonto(c.importe)}</span>
+                              )}
+                            </p>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -380,7 +400,7 @@ export default async function CierrePage({
                 </details>
                 {/* Un «Resolver» que vuelve a esta misma pantalla no
                     resuelve nada: sin otro lugar, el aviso queda solo. */}
-                {p.donde.split("?")[0] !== "/admin/cierre" && (
+                {p.donde.split("?")[0] !== "/admin/cierre" && entra(p.donde) && (
                   <Link
                     href={p.donde}
                     className="inline-flex h-10 shrink-0 items-center rounded-lg border border-linea px-3.5 text-sm font-medium hover:bg-hundida"
@@ -394,7 +414,7 @@ export default async function CierrePage({
         </details>
       )}
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className={`grid gap-3 sm:grid-cols-2 ${esContador ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
         {/* Lo facturado, no lo vendido: con el mismo nombre que el
             «Vendido sin IVA» de arriba, «Ventas netas $0» parecía un error.
             Lo vendido sin factura va arriba, partiendo lo vendido: acá se
@@ -417,9 +437,9 @@ export default async function CierrePage({
           titulo="Gastos"
           valor={resumen.gastos.total}
           detalle={plural(resumen.gastos.cantidad, "anotado")}
-          href={`/admin/compras/gastos?periodo=${periodo.clave}`}
+          href={esContador ? undefined : `/admin/compras/gastos?periodo=${periodo.clave}`}
         />
-        <LiquidarTarjetas saldo={resumen.tarjetasSinLiquidar} hoy={hoyEnArgentina()} />
+        {!esContador && <LiquidarTarjetas saldo={resumen.tarjetasSinLiquidar} hoy={hoyEnArgentina()} />}
       </section>
 
       <section className="tarjeta overflow-hidden">
@@ -442,7 +462,7 @@ export default async function CierrePage({
             detalle={plural(resumen.retencionesPracticadas.cantidad, "certificado entregado", "certificados entregados")}
             valor={resumen.retencionesPracticadas.total}
             // El CSV del mes elegido, para el estudio (M4-120).
-            descarga={`/admin/compras/pagos/exportar?periodo=${periodo.clave}`}
+            descarga={esContador ? undefined : `/admin/compras/pagos/exportar?periodo=${periodo.clave}`}
           />
           <Renglon
             titulo="Retenciones sufridas"

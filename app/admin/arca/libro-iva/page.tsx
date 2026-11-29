@@ -7,6 +7,7 @@ import { fechaCorta, formatearCuit, moneda, plural } from "@/lib/formato";
 import { leerPeriodoMensual } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { nombreComprobante, numeroFormateado } from "@/lib/fiscal/comprobantes";
+import { requireStaffRole } from "@/lib/dal/session";
 
 export const metadata: Metadata = { title: "Libro IVA ventas" };
 
@@ -28,6 +29,8 @@ export default async function LibroIvaPage({
   searchParams: Promise<{ periodo?: string }>;
 }) {
   const { periodo } = await searchParams;
+  // El contador lo abre desde el cierre: no entra a ARCA ni a Facturación.
+  const esContador = (await requireStaffRole("admin", "contador")).staffRole === "contador";
 
   const hoy = new Date();
   // La misma lectura que usa la exportación: estaba escrita dos veces con la
@@ -44,19 +47,19 @@ export default async function LibroIvaPage({
   const hasta = new Date(new Date(`${anio + (mes === 12 ? 1 : 0)}-${String((mes % 12) + 1).padStart(2, "0")}-01T00:00:00-03:00`).getTime() - 1);
   const [libro, sinCae, rechazados] = await Promise.all([
     libroIvaVentas(actual),
-    listarComprobantesPagina({ estado: "emitida", desde, hasta }, 1, 1),
-    listarComprobantesPagina({ estado: "rechazada", desde, hasta }, 1, 1),
+    esContador ? { total: 0 } : listarComprobantesPagina({ estado: "emitida", desde, hasta }, 1, 1),
+    esContador ? { total: 0 } : listarComprobantesPagina({ estado: "rechazada", desde, hasta }, 1, 1),
   ]);
   const sinAutorizar = sinCae.total + rechazados.total;
 
   return (
     <div className="space-y-5">
       <Link
-        href={`/admin/arca?periodo=${actual}`}
+        href={esContador ? `/admin/cierre?periodo=${actual}` : `/admin/arca?periodo=${actual}`}
         className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" />
-        Volver a ARCA
+        {esContador ? "Volver al cierre" : "Volver a ARCA"}
       </Link>
 
       <EncabezadoPanel
@@ -128,17 +131,28 @@ export default async function LibroIvaPage({
                       {fechaCorta.format(fila.fechaEmision)}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3">
-                      <Link
-                        href={`/admin/facturacion/${fila.id}`}
-                        className="block hover:text-brand-orange"
-                      >
-                        <span className="tabular block text-base">
-                          {numeroFormateado(fila.puntoVenta, fila.numero)}
-                        </span>
-                        <span className="block text-sm text-muted-foreground">
-                          {nombreComprobante(fila.tipo)}
-                        </span>
-                      </Link>
+                      {esContador ? (
+                        <>
+                          <span className="tabular block text-base">
+                            {numeroFormateado(fila.puntoVenta, fila.numero)}
+                          </span>
+                          <span className="block text-sm text-muted-foreground">
+                            {nombreComprobante(fila.tipo)}
+                          </span>
+                        </>
+                      ) : (
+                        <Link
+                          href={`/admin/facturacion/${fila.id}`}
+                          className="block hover:text-brand-orange"
+                        >
+                          <span className="tabular block text-base">
+                            {numeroFormateado(fila.puntoVenta, fila.numero)}
+                          </span>
+                          <span className="block text-sm text-muted-foreground">
+                            {nombreComprobante(fila.tipo)}
+                          </span>
+                        </Link>
+                      )}
                     </td>
                     <td className="px-3 py-3 text-base">{fila.receptorNombre}</td>
                     <td className="tabular whitespace-nowrap px-3 py-3 text-base text-muted-foreground">

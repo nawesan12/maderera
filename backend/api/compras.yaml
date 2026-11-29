@@ -175,6 +175,26 @@ paths:
                     diasPago: { type: integer }
                     condicionGanancias: { type: string, nullable: true, enum: [inscripto, no_inscripto, exento, null] }
                     exentoGananciasHasta: { type: string, nullable: true, description: Último día de la exención (YYYY-MM-DD) }
+  /api/v1/admin/compras/mis-comprobantes:
+    post:
+      operationId: CruzarMisComprobantes
+      description: Cruza el archivo de Mis Comprobantes recibidos de ARCA (CSV o Excel) con las facturas de compra cargadas. No guarda nada.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                archivo: { type: string, format: binary }
+      responses:
+        "200":
+          description: Lo que falta de cada lado (o el error del archivo)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CruceMisComprobantes" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/compras/lista-proveedor/vista-previa:
     post:
       operationId: VistaPreviaDeLista
@@ -1502,3 +1522,35 @@ components:
         clave: { type: string, description: la categoría o el circuito }
         cantidad: { type: integer }
         total: { type: string }
+    CruceMisComprobantes:
+      type: object
+      required: [desde, hasta, coinciden, faltanAca, noEstanEnArca, distintoTotal]
+      properties:
+        error: { type: string }
+        desde: { type: string }
+        hasta: { type: string }
+        coinciden: { type: integer }
+        faltanAca:
+          type: array
+          items:
+            type: object
+            required: [fecha, tipo, numero, emisor, cuit, total]
+            properties:
+              fecha: { type: string }
+              tipo: { type: string }
+              numero: { type: string }
+              emisor: { type: string }
+              cuit: { type: string }
+              total: { type: number, format: double }
+        noEstanEnArca: { type: array, items: { $ref: "#/components/schemas/ComprobanteCargadoDeCompra" } }
+        distintoTotal: { type: array, items: { $ref: "#/components/schemas/ComprobanteCargadoDeCompra" } }
+    ComprobanteCargadoDeCompra:
+      type: object
+      required: [id, fecha, tipo, numero, proveedor, total]
+      properties:
+        id: { type: string }
+        fecha: { type: string }
+        tipo: { type: string }
+        numero: { type: string }
+        proveedor: { type: string }
+        total: { type: number, format: double }

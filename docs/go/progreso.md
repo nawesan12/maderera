@@ -3731,3 +3731,12 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   anterior). Van con el libro (`controles`); con alguno, la pantalla muestra «Antes de bajar
   el Libro IVA Digital» con cada caso enlazado y no ofrece el archivo.
   `TestControlesDelLibro`.
+
+## 29/11/2026: repasada contable, entrega B — cruce con Mis Comprobantes de ARCA
+
+- `compras.CruzarMisComprobantes` (POST `/api/v1/admin/compras/mis-comprobantes`, admin y
+  contador): lee el archivo de recibidos de ARCA (CSV o Excel, con el título arriba), cruza
+  por CUIT + punto de venta + número con las facturas de compra sin anular de esas fechas y
+  devuelve lo que falta acá, lo que ARCA no tiene y lo que tiene otro total. No guarda nada.
+  `TestCruzarMisComprobantes`. En el libro IVA compras, con su página del manual.
+- El campo de archivo de Documentación y del cruce usa `CampoArchivo` (decía «Choose File»).

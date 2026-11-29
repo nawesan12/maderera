@@ -139,6 +139,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "que-mandar-al-contador": ["admin"],
   "bajar-libro-iva": ["contador","admin"],
   "bajar-asientos": ["contador","admin"],
+  "cruzar-con-arca": ["admin","contador"],
   "usuario-nuevo": ["admin"],
   "puesto-o-baja": ["admin"],
   "regla-del-negocio": ["admin"],

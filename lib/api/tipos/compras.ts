@@ -199,6 +199,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/compras/mis-comprobantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cruza el archivo de Mis Comprobantes recibidos de ARCA (CSV o Excel) con las facturas de compra cargadas. No guarda nada. */
+        post: operations["CruzarMisComprobantes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/compras/lista-proveedor/vista-previa": {
         parameters: {
             query?: never;
@@ -1496,6 +1513,32 @@ export interface components {
             cantidad: number;
             total: string;
         };
+        CruceMisComprobantes: {
+            error?: string;
+            desde: string;
+            hasta: string;
+            coinciden: number;
+            faltanAca: {
+                fecha: string;
+                tipo: string;
+                numero: string;
+                emisor: string;
+                cuit: string;
+                /** Format: double */
+                total: number;
+            }[];
+            noEstanEnArca: components["schemas"]["ComprobanteCargadoDeCompra"][];
+            distintoTotal: components["schemas"]["ComprobanteCargadoDeCompra"][];
+        };
+        ComprobanteCargadoDeCompra: {
+            id: string;
+            fecha: string;
+            tipo: string;
+            numero: string;
+            proveedor: string;
+            /** Format: double */
+            total: number;
+        };
     };
     responses: {
         /** @description Hecho, con el mensaje para mostrar */
@@ -1832,6 +1875,35 @@ export interface operations {
                     }[];
                 };
             };
+        };
+    };
+    CruzarMisComprobantes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Lo que falta de cada lado (o el error del archivo) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CruceMisComprobantes"];
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
         };
     };
     VistaPreviaDeLista: {

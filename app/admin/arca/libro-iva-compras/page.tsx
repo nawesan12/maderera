@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Download } from "lucide-react";
 import { requireStaffRole } from "@/lib/dal/session";
 import { Descarga } from "@/components/admin/descarga";
+import { MisComprobantes } from "./mis-comprobantes";
 import { libroIvaCompras } from "@/lib/dal/admin/compras-fiscal";
 import { leerPeriodoMensual } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
@@ -95,6 +96,10 @@ export default async function LibroIvaComprasPage({
           </div>
         </header>
       </div>
+
+      {/* El cruce con ARCA, arriba de los totales: es lo que se hace antes
+          de mandar el libro (entrega B). */}
+      <MisComprobantes conEnlaces={!esContador} />
 
       <section className="grid gap-3 sm:grid-cols-3">
         <article className="tarjeta p-4">

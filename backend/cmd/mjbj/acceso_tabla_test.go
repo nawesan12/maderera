@@ -32,6 +32,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"CambiarFechaDeOrden":             "/admin/compras",                // POST /api/v1/admin/compras/ordenes/{id}/fecha
 	"CerrarOrdenConFaltante":          "/admin/compras",                // POST /api/v1/admin/compras/ordenes/{id}/cerrar
 	"RenglonesDevolvibles":            "/admin/compras",                // GET /api/v1/admin/compras/devolucion
+	"CruzarMisComprobantes":           "/admin/arca/libro-iva-compras", // POST /api/v1/admin/compras/mis-comprobantes
 	"SimularRetenciones":              "/admin/compras",                // POST /api/v1/admin/compras/pagos/simular
 	"CargarSaldoDelBanco":             "admin",                         // POST /api/v1/admin/inicio/saldo-banco
 	"DatosDeDevolucionDelPedido":      "plata",                         // GET /api/v1/admin/pedidos/{id}/devolucion

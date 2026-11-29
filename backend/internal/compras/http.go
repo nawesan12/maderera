@@ -401,6 +401,24 @@ func (a *API) VistaPreviaDeLista(ctx context.Context, r comprasapi.VistaPreviaDe
 	return ok(v), err
 }
 
+func (o respuesta) VisitCruzarMisComprobantesResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+
+// CruzarMisComprobantes es de quien abre el libro IVA compras (el admin y el
+// contador): las compras no tienen circuito B.
+func (a *API) CruzarMisComprobantes(ctx context.Context, r comprasapi.CruzarMisComprobantesRequestObject) (comprasapi.CruzarMisComprobantesResponseObject, error) {
+	if _, err := admin(ctx, "/admin/arca/libro-iva-compras"); err != nil {
+		return nil, err
+	}
+	archivo, _, err := leerFormulario(r.Body)
+	if err != nil {
+		return nil, err
+	}
+	v, err := a.s.CruzarMisComprobantes(ctx, archivo)
+	return ok(v), err
+}
+
 // AplicarLista exige el admin (como la pantalla): el TS solo pedía que fuera
 // personal, y cualquier vendedor podía reescribir la lista general.
 func (a *API) AplicarLista(ctx context.Context, r comprasapi.AplicarListaRequestObject) (comprasapi.AplicarListaResponseObject, error) {

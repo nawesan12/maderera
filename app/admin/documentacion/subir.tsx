@@ -1,5 +1,6 @@
 "use client";
 
+import { CampoArchivo } from "@/components/campo-archivo";
 import { useActionState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import {
@@ -97,13 +98,13 @@ export function SubirDocumento({ categorias }: { categorias: string[] }) {
               <label htmlFor="archivo" className="block text-base font-medium">
                 Archivo
               </label>
-              <input
+              {/* En castellano: el del navegador decía «Choose File» (manual, 28/11). */}
+              <CampoArchivo
                 id="archivo"
                 name="archivo"
-                type="file"
                 required
                 accept="application/pdf,image/jpeg,image/png,.xlsx,text/csv"
-                className="mt-1 h-10 w-full rounded-lg border bg-background px-3 py-1.5 text-base"
+                className="mt-1 w-full text-base"
               />
             </div>
           </Seccion>

@@ -93,8 +93,12 @@ func TestReglasQueEsperanAlContador(t *testing.T) {
 		if err := e.pool.QueryRow(ctx, `select valor from site_settings where clave = $1`, clave).Scan(&v); err != nil {
 			t.Fatalf("%s sin fila: %v", clave, err)
 		}
-		if v != opciones[0] {
-			t.Errorf("%s arranca en %q, no en %q", clave, v, opciones[0])
+		quiere := opciones[0]
+		if clave == "precios_profesional_sin_tienda" {
+			quiere = "si" // la prendió 00475, a pedido de la clienta
+		}
+		if v != quiere {
+			t.Errorf("%s arranca en %q, no en %q", clave, v, quiere)
 		}
 	}
 	if c, b := pedir(t, adm, "PUT", u+"venta_reconocida", map[string]string{"valor": "cuando_quiera"}); c != 422 {

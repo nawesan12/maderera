@@ -9,7 +9,7 @@ Las facturas de los proveedores cargadas en el mes, con el IVA que se puede desc
 ![](/manual/pantalla-libro-iva-compras-1.jpg)
 
 - **Mes**: el mes del libro; se puede elegir otro.
-- **CSV** y **Libro IVA Digital**: bajan el libro para el contador o para ARCA.
+- **CSV**, **Excel** y **Libro IVA Digital**: bajan el libro para el contador o para ARCA.
 - **Neto de compras**, **IVA crédito computable** y **Percepciones sufridas**: los totales del mes.
 - **La lista**: cada factura o nota de crédito con proveedor, CUIT, neto, IVA y total.
 

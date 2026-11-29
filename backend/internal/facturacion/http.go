@@ -16,6 +16,7 @@ import (
 	"mjbj/internal/bitacora"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/formato"
+	"mjbj/internal/planilla"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
@@ -394,6 +395,15 @@ func (a *API) LibroIvaVentasCsv(ctx context.Context, r facturacionapi.LibroIvaVe
 	}
 	nombre := "libro-iva-ventas-" + p.Clave + ".csv"
 	bitacora.Anotar(ctx, a.s.q, a.s.log, ses, sqlc.AccionAuditoriaExportar, "libro_iva", "", "Exportó el libro IVA ventas de "+p.Clave, nil)
+	// En Excel con ?formato=xlsx: el mismo CSV, convertido (entrega A).
+	if r.Params.Formato != nil && *r.Params.Formato == facturacionapi.Xlsx {
+		b, err := planilla.XlsxDesdeCsv(CsvLibroIva(l), "Libro IVA ventas "+p.Clave)
+		if err != nil {
+			return nil, err
+		}
+		nombre = "libro-iva-ventas-" + p.Clave + ".xlsx"
+		return respuesta{datos: b, tipo: "application/octet-stream", disposicion: `attachment; filename="` + nombre + `"`}, nil
+	}
 	return respuesta{datos: []byte(CsvLibroIva(l)), tipo: "application/octet-stream", disposicion: `attachment; filename="` + nombre + `"`}, nil
 }
 

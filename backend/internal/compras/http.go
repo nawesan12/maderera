@@ -16,6 +16,7 @@ import (
 	"mjbj/internal/documentos"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/pdf"
+	"mjbj/internal/planilla"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/reglas"
 	"mjbj/internal/roles"
@@ -710,6 +711,13 @@ func (a *API) LibroIvaComprasCsv(ctx context.Context, r comprasapi.LibroIvaCompr
 	// Lo que sale para el estudio queda en la bitácora, como el de ventas
 	// (recorrido, M4-107).
 	bitacora.Anotar(ctx, a.s.q, a.s.log, ses, sqlc.AccionAuditoriaExportar, "libro_iva", "", "Exportó el libro IVA compras de "+p.Clave, nil)
+	if r.Params.Formato != nil && *r.Params.Formato == comprasapi.LibroIvaComprasCsvParamsFormatoXlsx {
+		b, err := planilla.XlsxDesdeCsv(CsvLibroIva(filas, totales), "Libro IVA compras "+p.Clave)
+		if err != nil {
+			return nil, err
+		}
+		return respuesta{csv: string(b), nombre: "libro-iva-compras-" + p.Clave + ".xlsx"}, nil
+	}
 	return respuesta{csv: CsvLibroIva(filas, totales), nombre: "libro-iva-compras-" + p.Clave + ".csv"}, nil
 }
 
@@ -823,7 +831,7 @@ func (a *API) RetencionesPracticadasCsv(ctx context.Context, r comprasapi.Retenc
 	// (M2S2-012, M2S3-001, M2S3-004).
 	p := LeerPeriodoMensual(deTexto(r.Params.Periodo), time.Now().In(fiscal.Argentina))
 	desde, hasta := MesArgentino(p)
-	if r.Params.Formato != nil && *r.Params.Formato == comprasapi.Sicore {
+	if r.Params.Formato != nil && *r.Params.Formato == comprasapi.RetencionesPracticadasCsvParamsFormatoSicore {
 		if !reglas.Es(ctx, a.s.pool, reglas.ExportarSicore, "si") {
 			return nil, fallo("El TXT de SICORE está apagado en Reglas del negocio.")
 		}

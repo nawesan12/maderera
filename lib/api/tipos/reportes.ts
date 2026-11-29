@@ -1162,6 +1162,8 @@ export interface operations {
                 periodo?: components["parameters"]["Mes"];
                 /** @description blanco (si falta) son los asientos del estudio; negro, los del circuito B: los gastos y pagos marcados así y la parte de los recibos que paga ventas sin factura. El CSV del B se llama asientos-B-aaaa-mm.csv. */
                 circuito?: components["parameters"]["Circuito"];
+                /** @description csv (por omisión) o xlsx */
+                formato?: "csv" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -1182,7 +1184,10 @@ export interface operations {
     };
     DeudoresCsv: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description csv (por omisión) o xlsx */
+                formato?: "csv" | "xlsx";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1202,7 +1207,10 @@ export interface operations {
     };
     CuentasAPagarCsv: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description csv (por omisión) o xlsx */
+                formato?: "csv" | "xlsx";
+            };
             header?: never;
             path?: never;
             cookie?: never;

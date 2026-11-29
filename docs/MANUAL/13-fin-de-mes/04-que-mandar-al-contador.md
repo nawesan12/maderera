@@ -5,7 +5,7 @@ para: admin
 
 1. En **Cierre del mes**, elegí el mes arriba.
 
-2. Bajá los tres archivos: **Asientos en CSV**, **Deudores** y **Cuentas a pagar**.
+2. Bajá los tres archivos: **Asientos en CSV**, **Deudores** y **Cuentas a pagar**. Al lado de cada uno, **Excel** baja el mismo en planilla.
 
    ![](/manual/que-mandar-al-contador-1.jpg)
 

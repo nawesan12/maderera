@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/servidor";
-import { cabecerasCsv } from "@/lib/csv-excel";
+import { cabecerasDeArchivo } from "@/lib/csv-excel";
 import { leerPeriodoMensual } from "@/lib/periodos";
 
 /**
@@ -10,13 +10,14 @@ import { leerPeriodoMensual } from "@/lib/periodos";
  */
 export async function GET(request: NextRequest) {
   const crudo = request.nextUrl.searchParams.get("periodo");
+  const excel = request.nextUrl.searchParams.get("formato") === "xlsx";
   const r = await (await api()).GET("/api/v1/admin/compras/libro-iva/csv", {
-    params: { query: crudo ? { periodo: crudo } : {} },
+    params: { query: { ...(crudo ? { periodo: crudo } : {}), ...(excel ? { formato: "xlsx" as const } : {}) } },
     parseAs: "arrayBuffer",
   });
   if (!r.response.ok || !r.data) {
     return new NextResponse("No se pudo armar el archivo.", { status: r.response.status === 403 ? 403 : 500 });
   }
   const periodo = leerPeriodoMensual(crudo, new Date());
-  return new NextResponse(r.data, { headers: cabecerasCsv(`libro-iva-compras-${periodo.clave}.csv`) });
+  return new NextResponse(r.data, { headers: cabecerasDeArchivo(`libro-iva-compras-${periodo.clave}.csv`, excel) });
 }

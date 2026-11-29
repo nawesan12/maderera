@@ -3705,3 +3705,13 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   en las ventas de hoy; «Anotar a cuenta»; cambiar la contraseña desde el menú; quién cerró
   cada turno; WhatsApp con el 9; «18mm» encuentra «18 mm»; «Al proveedor» fuera de Restar
   (la devolución va por la nota de crédito); y textos sin jerga.
+
+## 28/11/2026: repasada contable, entrega A — Excel para el estudio (rama `contable-xlsx`)
+
+- `planilla.XlsxDesdeCsv`: escritor de .xlsx a mano (zip + XML, sin excelize: el binario no
+  crece). Toma el CSV que ya arma cada exportación, así las dos salidas no pueden diferir:
+  texto en línea (sin el apóstrofo anti fórmula), números con miles y dos decimales, fechas
+  como fechas, encabezado en negrita, fijo y con filtro. `TestXlsxDesdeCsv` lo lee de vuelta
+  con `LeerXlsx`.
+- `?formato=xlsx` en asientos, deudores, cuentas a pagar y los dos libros IVA; en pantalla,
+  cada descarga es «CSV | Excel». El libro de ventas dice «CSV» como el de compras.

@@ -2435,6 +2435,8 @@ export interface operations {
             query?: {
                 /** @description aaaa-mm (si falta */
                 periodo?: string;
+                /** @description csv (por omisión) o xlsx */
+                formato?: "csv" | "xlsx";
             };
             header?: never;
             path?: never;

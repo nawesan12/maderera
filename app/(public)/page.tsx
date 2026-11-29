@@ -39,7 +39,7 @@ import { metadatosDePagina } from "@/lib/seo";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 // Fotos propias del Drive de la clienta (docs/fotos.md), importadas: Next les
 // pone hash y caché permanente, y el desenfoque mientras cargan.
-import corteCantos from "@/lib/sitio/corte-cantos.webp";
+import seccionadora from "@/lib/sitio/seccionadora.webp";
 import fenolico from "@/lib/sitio/fenolico.webp";
 import galponPasillo from "@/lib/sitio/galpon-pasillo.webp";
 import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
@@ -350,9 +350,8 @@ async function Destacados({
  * ferretería, y hasta ahora solo aparecía como una tarjeta más entre las
  * herramientas.
  *
- * El panel de la derecha es una veta dibujada, no una foto con leyenda de
- * relleno: no hay imagen para este bloque en la base, y un recuadro que dice
- * "foto acá" en producción se lee como algo que falló.
+ * El panel de la derecha es la seccionadora de la maderera (Drive de la
+ * clienta, 28/11/2026): la máquina que corta es lo que se ofrece.
  */
 function BannerCorte() {
   return (
@@ -389,7 +388,7 @@ function BannerCorte() {
             </div>
             <div className="relative order-first min-h-[200px] md:order-none md:min-h-[260px]" aria-hidden="true">
               <Image
-                src={corteCantos}
+                src={seccionadora}
                 alt=""
                 fill
                 placeholder="blur"
@@ -742,12 +741,10 @@ function Historia({ anios }: { anios: number }) {
             </div>
             <div className="superficie absolute -bottom-6 -left-2 max-w-[240px] rounded-2xl p-6 sm:-left-6">
               <p className="mb-1 text-lg font-bold">Moldava</p>
-              {/* Decía "distribución nacional", que venía del prototipo. El
-                  alcance real es el que dio la clienta y vive en
-                  `lib/empresa.ts`: la Provincia de Buenos Aires. */}
+              {/* El alcance es el que dio la clienta y vive en
+                  `lib/empresa.ts`. */}
               <p className="text-sm text-muted-foreground">
-                Nuestra marca propia de molduras, con entrega en puerta en{" "}
-                {ALCANCE_MOLDAVA}.
+                Nuestra marca propia de molduras, con envíos a {ALCANCE_MOLDAVA}.
               </p>
             </div>
           </div>

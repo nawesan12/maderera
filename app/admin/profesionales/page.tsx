@@ -12,11 +12,13 @@ import { formatearCuitLargo } from "@/lib/cuit";
 import {
   listarSolicitudes,
   listasAsignables,
+  pedidosDelCatalogo,
   resumenProfesionales,
   type SolicitudListada,
 } from "@/lib/dal/admin/profesionales";
 import { LinkDeAcceso } from "./link-acceso";
 import { ResolverSolicitud } from "./resolver";
+import { AtenderCatalogo } from "./atender-catalogo";
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
@@ -44,11 +46,13 @@ const RUBROS: Record<string, string> = {
 export default async function ProfesionalesAdminPage() {
   // Precios es del admin: al vendedor el botón lo rebotaba (manual, 28/11).
   const cambiaPrecios = puedeEntrar("/admin/precios", (await requireStaff()).staffRole);
-  const [solicitudes, listas, resumen] = await Promise.all([
+  const [solicitudes, listas, resumen, catalogo] = await Promise.all([
     listarSolicitudes(),
     listasAsignables(),
     resumenProfesionales(),
+    pedidosDelCatalogo(),
   ]);
+  const catalogoPendientes = catalogo.filter((p) => !p.atendidoAt);
 
   const pendientes = solicitudes.filter((s) => s.estado === "pendiente");
   const resueltas = solicitudes.filter((s) => s.estado !== "pendiente");
@@ -109,6 +113,39 @@ export default async function ProfesionalesAdminPage() {
                 listas={listas}
                 resoluble
               />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Quien bajó el catálogo de Moldava dejó su WhatsApp para que lo
+          llamen (la clienta, 28/11/2026): queda acá hasta que alguien le
+          escribe y lo marca. */}
+      {catalogo.length > 0 && (
+        <section className={catalogoPendientes.length > 0 ? "tarjeta-atencion" : "tarjeta"}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
+            <h2 className="text-base font-medium">Bajaron el catálogo de Moldava</h2>
+            <p className="text-base text-muted-foreground">
+              {catalogoPendientes.length > 0 ? plural(catalogoPendientes.length, "para llamar", "para llamar") : "Todos atendidos"}
+            </p>
+          </div>
+          <ul className="divide-y">
+            {catalogo.slice(0, 30).map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                <div className={`min-w-0 flex-1 ${p.atendidoAt ? "text-muted-foreground" : ""}`}>
+                  <p className="text-base font-medium">{p.nombre}</p>
+                  <p className="text-sm text-muted-foreground">{fechaHora.format(p.createdAt)}</p>
+                </div>
+                <a
+                  href={enlaceDeWhatsapp(p.telefono, `Hola ${nombreDeSaludo(p.nombre)}, te escribimos de Maderera Juan B. Justo por el catálogo de Moldava.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tabular text-base font-medium text-acento-texto hover:underline"
+                >
+                  {telefonoLegible(p.telefono)}
+                </a>
+                <AtenderCatalogo id={p.id} atendido={Boolean(p.atendidoAt)} />
+              </li>
             ))}
           </ul>
         </section>

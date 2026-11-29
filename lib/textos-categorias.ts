@@ -104,10 +104,10 @@ export const TEXTOS_DE_CATEGORIA: Record<string, TextoDeCategoria> = {
     ],
   },
   "decks-y-escaleras": {
-    titulo: "Decks de madera y PVC, y escaleras",
+    titulo: "Pisos deck de madera y PVC",
     parrafos: [
       "Decks para galerías, bordes de pileta, balcones y terrazas: en madera maciza —con tablas de cantos redondeados para elegir la cara— o en PVC, que no se astilla y casi no pide mantenimiento.",
-      "Además del tablado está la tirantería para la estructura, los tornillos y herrajes, y los protectores para la madera. Las escaleras y los proyectos de medidas especiales se hacen a medida en el aserradero.",
+      "Además del tablado está la tirantería para la estructura, los tornillos y herrajes, y los protectores para la madera. Los proyectos de medidas especiales se hacen a medida en el aserradero.",
     ],
     incluye: [
       "Tablas para deck de madera",

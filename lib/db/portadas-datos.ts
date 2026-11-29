@@ -23,8 +23,9 @@
  * el importador; tests/portadas-migracion.test.ts vigila que digan lo mismo.
  */
 export const PORTADA: Record<string, string> = {
-  // Machimbre y tirantes a la vista, que es lo que se vende para un techo.
-  techos: "/fotos/photo-1776624383828-e1bf5d141aa7.jpg",
+  // Tirantería de pino tratado y vigas multilaminadas a la vista, hecha con
+  // IA a pedido de la clienta (28/11/2026; la 00474).
+  techos: "/sitio/techos-v1.webp",
   // Fotos propias (Drive de la clienta, 19/11/2026; docs/fotos.md y la
   // migración 00185). Llevan versión en el nombre: la caché de imágenes de
   // Next dura 30 días, así que un recorte nuevo va con otro nombre.
@@ -32,8 +33,9 @@ export const PORTADA: Record<string, string> = {
   placas: "/sitio/placas-v1.webp",
   // Los accesorios de cortinería que la clienta marcó con 👆.
   ferreteria: "/sitio/ferreteria-v1.webp",
-  // OSB con el canto.
-  "construccion-en-seco": "/sitio/seco-v1.webp",
+  // Una obra de wood frame en estructura (IA, 28/11/2026; la 00474). Antes,
+  // OSB con el canto: no decía qué es el rubro.
+  "construccion-en-seco": "/sitio/seco-v2.webp",
   // Un zócalo Moldava de punta, sobre blanco: no la estantería, que ya está
   // en la tarjeta grande de Moldava, al lado.
   molduras: "/sitio/molduras-v1.webp",

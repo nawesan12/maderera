@@ -3756,3 +3756,17 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   reservado vuelve. No se quita lo que ya salió, ni todo (eso es cancelar). `TestCorregirQuitaUnRenglon`.
 - Las órdenes de compra se numeran `OC-0001`, como las de la demo (seguía `OC-3`).
 - En un retiro, el remito dice «Documento (obligatorio)» desde el principio.
+
+## 29/11/2026: lo que pidió la clienta por WhatsApp (28/11)
+
+- Portada: «Desde 1981 creando soluciones», «Construí con propósito y respaldo» y la bajada nueva;
+  «maderera en Mar del Plata» sigue en el título, oculto, para los buscadores. El lema del pie de los
+  correos también cambió (goldens).
+- Rubros (00473): «Decks y Escaleras» → «Pisos deck»; Cubiertas y sus productos, apagados; el
+  `/cubiertas/` del sitio viejo va a Techos. Portadas nuevas de techos y construcción en seco (00474).
+- El banner del corte con la seccionadora.
+- Moldava: «Envíos a todo el país» (`ALCANCE_MOLDAVA`) y «Descargar el catálogo», que pide nombre y
+  WhatsApp, los guarda (00472, `pedidos_del_catalogo`), avisa a la casilla y los muestra en
+  Profesionales hasta marcarlos atendidos. `TestCatalogoDeMoldava`.
+- Profesionales: «Beneficios de crear tu cuenta mayorista» con tildes; la lista de precios aparece
+  solo si el profesional la puede ver (tienda prendida o la regla de precios sin tienda).

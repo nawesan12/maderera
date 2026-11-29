@@ -218,3 +218,15 @@ cubre. Se puede volver a correr después de que la maderera importe.
     lisa) y para techos, pisos y decks, que siguen con fotos de banco.
 13. Si la foto del galpón con las cajas de LP Mult-Plac se puede mostrar
     entera. La portada la usa recortada por debajo de las cajas.
+
+## 28/11/2026: lo que pidió la clienta por WhatsApp
+
+- **Banner del corte**: la seccionadora (Drive, «SECCIONADORA PARA CORTES DE PLACAS») en
+  `lib/sitio/seccionadora.webp`.
+- **Techos** (`techos-v1.webp`) y **Construcción en seco** (`seco-v2.webp`): hechas con IA
+  (ChatGPT), porque las fotos de obra que tiene la clienta son de estudios de arquitectura y no se
+  pueden publicar. Sin metadatos, como las demás.
+- **Catálogo Moldava 2026** (`public/moldava/catalogo-moldava-2026.pdf`): sin precios, se baja
+  dejando nombre y WhatsApp.
+- Pendientes: la foto de placas que mandó por WhatsApp (dijo que la sube al Drive) y la carpeta de
+  pisos, que no está compartida.

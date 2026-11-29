@@ -60,9 +60,8 @@ export async function Footer() {
                 ["Pisos", "/catalogo?cat=pisos"],
                 ["Molduras", "/catalogo?cat=molduras"],
                 ["Ferretería", "/catalogo?cat=ferreteria"],
-                ["Decks y Escaleras", "/catalogo?cat=decks-y-escaleras"],
+                ["Pisos deck", "/catalogo?cat=decks-y-escaleras"],
                 ["Construcción en Seco", "/catalogo?cat=construccion-en-seco"],
-                ["Cubiertas", "/catalogo?cat=cubiertas"],
               ].map(([name, href]) => (
                 <li key={href}>
                   <Link href={href} className="transition-colors hover:text-brand-orange-light">

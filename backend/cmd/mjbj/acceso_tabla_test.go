@@ -315,6 +315,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"RechazarSolicitud":               "/admin/profesionales",          // POST /api/v1/admin/profesionales/rechazo
 	"ResumenProfesionales":            "/admin/profesionales",          // GET /api/v1/admin/profesionales/resumen
 	"ListarSolicitudesProfesionales":  "/admin/profesionales",          // GET /api/v1/admin/profesionales/solicitudes
+	"PedidosDelCatalogo":              "/admin/profesionales",          // GET /api/v1/admin/contenido/catalogo-moldava
+	"AtenderPedidoDelCatalogo":        "/admin/profesionales",          // PUT /api/v1/admin/contenido/catalogo-moldava/{id}
 	"AcumuladoDelMes":                 "/admin/proveedores",            // GET /api/v1/admin/proveedores/{id}/acumulado-del-mes
 	"DarDeBajaProveedor":              "/admin/proveedores",            // POST /api/v1/admin/proveedores/{id}/baja
 	"BorrarCondicion":                 "/admin/proveedores",            // DELETE /api/v1/admin/proveedores/{id}/condiciones/{condicion}
@@ -443,6 +445,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"Ajustes":                         "publico",                       // GET /api/v1/contenido/ajustes
 	"Banners":                         "publico",                       // GET /api/v1/contenido/banners
 	"EnviarConsulta":                  "publico",                       // POST /api/v1/contenido/contacto
+	"PedirCatalogo":                   "publico",                       // POST /api/v1/contenido/catalogo-moldava
 	"EstadoDelContacto":               "publico",                       // GET /api/v1/contenido/contacto
 	"DocumentosReservados":            "publico",                       // GET /api/v1/contenido/documentos/reservados
 	"Documentos":                      "publico",                       // GET /api/v1/contenido/documentos

@@ -9,6 +9,7 @@ Los carpinteros, arquitectos y demás profesionales que piden precio especial de
 ![](/manual/pantalla-profesionales-1.jpg)
 
 - **Esperando respuesta**: los pedidos de alta que todavía nadie contestó.
+- **Bajaron el catálogo de Moldava**: quienes dejaron su nombre y WhatsApp para bajarlo. Tocá el número para escribirle y después **Atendido**.
 - **Clientes profesionales**: cuántos compran con precio de profesional.
 - **Resueltas**: los que ya se aceptaron o rechazaron, con **Ver ficha** para abrir al cliente.
 - **Link de acceso**: un enlace para que el profesional entre al sitio sin contraseña.

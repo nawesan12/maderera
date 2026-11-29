@@ -21,6 +21,7 @@ import (
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
+	"mjbj/internal/whatsapp"
 )
 
 // API son las rutas del contenido (api/contenido.yaml).
@@ -102,12 +103,17 @@ func (o respuesta) VisitDocumentosResponse(w http.ResponseWriter) error    { ret
 func (o respuesta) VisitDocumentosReservadosResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
-func (o respuesta) VisitEventosProximosResponse(w http.ResponseWriter) error   { return o.escribir(w) }
-func (o respuesta) VisitSlugsDeEventosResponse(w http.ResponseWriter) error    { return o.escribir(w) }
-func (o respuesta) VisitEventoPorSlugResponse(w http.ResponseWriter) error     { return o.escribir(w) }
-func (o respuesta) VisitEventoVisibleResponse(w http.ResponseWriter) error     { return o.escribir(w) }
-func (o respuesta) VisitSitemapResponse(w http.ResponseWriter) error           { return o.escribir(w) }
-func (o respuesta) VisitEnviarConsultaResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitEventosProximosResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitSlugsDeEventosResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitEventoPorSlugResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitEventoVisibleResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitSitemapResponse(w http.ResponseWriter) error            { return o.escribir(w) }
+func (o respuesta) VisitEnviarConsultaResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitPedirCatalogoResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitPedidosDelCatalogoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitAtenderPedidoDelCatalogoResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitEstadoDelContactoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 
 // EstadoDelContacto dice si la consulta sale por correo de verdad (H211):
@@ -600,6 +606,47 @@ func (a *API) EnviarConsulta(ctx context.Context, r contenidoapi.EnviarConsultaR
 		return nil, err
 	}
 	return ok(map[string]ResultadoConsulta{"resultado": res}), nil
+}
+
+// PedirCatalogo cuenta por IP y por WhatsApp, como el contacto.
+func (a *API) PedirCatalogo(ctx context.Context, r contenidoapi.PedirCatalogoRequestObject) (contenidoapi.PedirCatalogoResponseObject, error) {
+	if _, _, err := validarPedidoDelCatalogo(r.Body.Nombre, r.Body.Telefono); err != nil {
+		return nil, err
+	}
+	ip := plataforma.IPDelCliente(plataforma.PedidoDe(ctx))
+	if v := a.lim.PorAmbos(ctx, limites.Catalogo, ip, "telefono", whatsapp.AWaId(r.Body.Telefono)); !v.Permitido {
+		return nil, plataforma.NuevoProblema(http.StatusTooManyRequests, limites.AvisoDeEspera(v))
+	}
+	u, err := a.s.PedirCatalogo(ctx, a.envio, a.contacto, r.Body.Nombre, r.Body.Telefono)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"url": u}), nil
+}
+
+// Los pedidos del catálogo se atienden desde Profesionales: los ve quien
+// entra ahí (dueño y vendedor), no solo quien edita el contenido.
+func panelDelCatalogo(ctx context.Context) (*auth.Sesion, error) {
+	return auth.Exigir(ctx, roles.QuienEntra("/admin/profesionales")...)
+}
+
+func (a *API) PedidosDelCatalogo(ctx context.Context, _ contenidoapi.PedidosDelCatalogoRequestObject) (contenidoapi.PedidosDelCatalogoResponseObject, error) {
+	if _, err := panelDelCatalogo(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.s.PedidosDelCatalogo(ctx)
+	return ok(v), err
+}
+
+func (a *API) AtenderPedidoDelCatalogo(ctx context.Context, r contenidoapi.AtenderPedidoDelCatalogoRequestObject) (contenidoapi.AtenderPedidoDelCatalogoResponseObject, error) {
+	ses, err := panelDelCatalogo(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.s.AtenderPedidoDelCatalogo(ctx, r.Id.String(), ses.UserID, r.Body.Atendido); err != nil {
+		return nil, err
+	}
+	return respuesta{codigo: http.StatusNoContent}, nil
 }
 
 // --- sucursales, envíos y descuentos por medio de pago ---

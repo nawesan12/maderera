@@ -75,3 +75,21 @@ export function bannerDelProfesional(tiendaActiva: boolean): { titulo: string; b
  */
 export const CUENTA_PROFESIONAL_EN_EL_ASISTENTE =
   "Si trabajás del rubro —carpintería, construcción, arquitectura— podés pedir la cuenta profesional: cuenta corriente, presupuestos para la obra y documentación técnica. Se pide desde el portal y lo aprobamos nosotros.";
+
+/**
+ * «Beneficios de crear tu cuenta mayorista», la lista con tildes que pidió la
+ * clienta (28/11/2026) en lugar de las tarjetas.
+ *
+ * La lista de precios va **solo si se cumple**: con la tienda prendida, o con
+ * la regla «precios para profesionales sin tienda» en sí (`/admin/reglas`).
+ * Apagadas las dos, el profesional aprobado no ve ningún precio, y prometerlo
+ * es la promesa que el hallazgo 28 sacó.
+ */
+export function beneficiosDeLaCuenta(conPrecios: boolean): string[] {
+  return [
+    ...(conPrecios ? ["Listas de precios mayoristas vigentes"] : []),
+    "Cuenta corriente",
+    "Eventos exclusivos",
+    "Documentación técnica para descargar",
+  ];
+}

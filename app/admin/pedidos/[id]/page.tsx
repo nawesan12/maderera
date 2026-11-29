@@ -23,6 +23,7 @@ import { DiaDeEntrega } from "./dia-de-entrega";
 import { configuracionFiscalActual, devolucionDesdeElPedido, pedidoParaFacturar } from "@/lib/dal/admin/facturacion";
 import { letraQueCorresponde, type CondicionIva } from "@/lib/fiscal/comprobantes";
 import { BotonFacturar } from "./facturar";
+import { api } from "@/lib/api/servidor";
 import { CorregirPedido, DevolverPedido } from "./corregir-devolver";
 import { FaltoAlgo } from "./falto-algo";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
@@ -92,7 +93,11 @@ export default async function FichaPedidoPage({
   const porEmitir =
     datosFactura && !facturado
       ? await (async () => {
-          const [emisor, ajustesFiscales] = await Promise.all([configuracionFiscalActual(), ajustesDelSitio()]);
+          const [emisor, ajustesFiscales, puntos] = await Promise.all([
+            configuracionFiscalActual(),
+            ajustesDelSitio(),
+            (await api()).GET("/api/v1/admin/facturacion/puntos-de-venta").then((r) => r.data ?? []),
+          ]);
           const p = datosFactura.pedido;
           return {
             letra: letraQueCorresponde(
@@ -104,6 +109,13 @@ export default async function FichaPedidoPage({
             cuit: p.clienteCuit,
             condicion: p.clienteCondicionIva,
             total: Number(p.total),
+            // Lo que falta para poder facturar, dicho antes de abrir el
+            // diálogo: avisaba recién al tocar «Emitir» (manual, 28/11/2026).
+            falta: !emisor?.cuit
+              ? "Falta el CUIT de la empresa"
+              : !puntos.some((x) => x.activo)
+                ? "Falta el punto de venta"
+                : null,
           };
         })()
       : null;

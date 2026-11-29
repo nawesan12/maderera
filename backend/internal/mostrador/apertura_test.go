@@ -48,6 +48,12 @@ func TestElTurnoArrancaConLoContado(t *testing.T) {
 		join cash_sessions s on s.id = m.session_id where s.estado = 'abierta'`); s != "apertura 1600.00 Quedó del turno anterior | retiro -600.00 Entre turnos: Depósito en el banco" {
 		t.Errorf("movimientos: %s", s)
 	}
+	// Con el motivo del botón, el retiro lleva su destino (manual, 28/11/2026):
+	// el de la caja fuerte la hace subir; era solo una nota.
+	if d := e.txt(t, `select coalesce(m.destino, '-') from cash_movements m join cash_sessions s on s.id = m.session_id
+		where s.estado = 'abierta' and m.tipo = 'retiro'`); d != "banco" {
+		t.Errorf("destino del retiro entre turnos: %s", d)
+	}
 	if c := e.txt(t, `select d.codigo from cash_sessions s join pos_devices d on d.id = s.pos_device_id where s.estado = 'abierta'`); c != "CAJA2" {
 		t.Errorf("puesto: %s", c)
 	}

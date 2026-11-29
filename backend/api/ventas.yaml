@@ -834,6 +834,7 @@ components:
         tipoEntrega: { type: string }
         entregarEl: { type: string, nullable: true }
         notas: { type: string, nullable: true }
+        telefono: { type: string, nullable: true, description: Solo para quien ve clientes }
         items:
           type: array
           items:

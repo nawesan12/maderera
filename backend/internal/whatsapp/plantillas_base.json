@@ -269,7 +269,7 @@
    },
    {
     "type": "BODY",
-    "text": "Hola {{nombre}}, te mandamos {{documento}} de tu compra en la maderera. Si tenés alguna duda, respondé este mensaje.",
+    "text": "Hola {{nombre}}, te mandamos {{documento}}. Si tenés alguna duda, respondé este mensaje.",
     "example": {
      "body_text_named_params": [
       {

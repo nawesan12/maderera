@@ -127,11 +127,21 @@ func (s *Servicio) AbrirCaja(ctx context.Context, ses *auth.Sesion, sucursal str
 			return err
 		}
 		tipo := "retiro"
+		motivos := MotivoDelDestino
 		if diferencia < 0 {
-			tipo = "ingreso"
+			tipo, motivos = "ingreso", MotivoDelOrigen
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO cash_movements (session_id, tipo, monto, motivo, creado_por) VALUES ($1, $2, $3::numeric, $4, $5)`,
-			sesion, tipo, f2(-diferencia), "Entre turnos: "+motivo, ses.UserID)
+		// Con el motivo de la caja fuerte o del banco (los botones de la
+		// apertura), el movimiento lleva su destino y la caja fuerte lo
+		// suma: era solo una nota (manual, 28/11/2026).
+		var destino *string
+		for d, m := range motivos {
+			if strings.EqualFold(motivo, m) {
+				destino = &d
+			}
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO cash_movements (session_id, tipo, monto, motivo, creado_por, destino) VALUES ($1, $2, $3::numeric, $4, $5, $6)`,
+			sesion, tipo, f2(-diferencia), "Entre turnos: "+motivo, ses.UserID, destino)
 		return err
 	})
 	var pg *pgconn.PgError

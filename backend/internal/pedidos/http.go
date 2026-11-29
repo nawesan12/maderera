@@ -137,7 +137,8 @@ func (a *API) FichaDePedido(ctx context.Context, r ventasapi.FichaDePedidoReques
 // PedidoParaElTaller: todo el personal (el aserradero carga el corte de un
 // pedido desde /admin/cortes/nuevo). Sin plata ni datos de contacto.
 func (a *API) PedidoParaElTaller(ctx context.Context, r ventasapi.PedidoParaElTallerRequestObject) (ventasapi.PedidoParaElTallerResponseObject, error) {
-	if _, err := auth.ExigirStaff(ctx); err != nil {
+	ses, err := auth.ExigirStaff(ctx)
+	if err != nil {
 		return nil, err
 	}
 	p, err := a.s.ParaElTaller(ctx, r.Id.String())
@@ -146,6 +147,9 @@ func (a *API) PedidoParaElTaller(ctx context.Context, r ventasapi.PedidoParaElTa
 	}
 	if p == nil {
 		return nil, noEsta("No se encontró el pedido.")
+	}
+	if !ses.Tiene(roles.QuienEntra("/admin/clientes")...) {
+		p.Telefono = nil
 	}
 	return ok(p), nil
 }

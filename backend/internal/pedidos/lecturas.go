@@ -1229,18 +1229,22 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 // corta y para quién. La ficha completa le mostraba los precios, el saldo de
 // la cuenta, el mail y el teléfono del cliente.
 type PedidoParaElTaller struct {
-	ID          string          `json:"id"`
-	Numero      string          `json:"numero"`
-	Cliente     string          `json:"cliente"`
-	Empresa     *string         `json:"empresa"`
-	CustomerID  *string         `json:"customerId"`
-	BranchID    *string         `json:"branchId"`
-	Sucursal    *string         `json:"sucursal"`
-	Estado      string          `json:"estado"`
-	TipoEntrega string          `json:"tipoEntrega"`
-	EntregarEl  *string         `json:"entregarEl"`
-	Notas       *string         `json:"notas"`
-	Items       []ItemDelTaller `json:"items"`
+	ID          string  `json:"id"`
+	Numero      string  `json:"numero"`
+	Cliente     string  `json:"cliente"`
+	Empresa     *string `json:"empresa"`
+	CustomerID  *string `json:"customerId"`
+	BranchID    *string `json:"branchId"`
+	Sucursal    *string `json:"sucursal"`
+	Estado      string  `json:"estado"`
+	TipoEntrega string  `json:"tipoEntrega"`
+	EntregarEl  *string `json:"entregarEl"`
+	Notas       *string `json:"notas"`
+	// Telefono es el del contacto del pedido o el de la ficha, para el
+	// aviso de «corte listo». Solo para quien ve clientes: el handler lo
+	// borra para el aserradero (manual, 28/11/2026: el alta salía vacía).
+	Telefono *string         `json:"telefono"`
+	Items    []ItemDelTaller `json:"items"`
 }
 
 // ItemDelTaller es un renglón sin precio. La medida y el color de la placa
@@ -1262,12 +1266,13 @@ func (s *Servicio) ParaElTaller(ctx context.Context, id string) (*PedidoParaElTa
 	var p PedidoParaElTaller
 	err := s.pool.QueryRow(ctx, `
 		SELECT o.id, o.numero, o.contacto_nombre, c.razon_social, o.customer_id, o.branch_id, b.name, o.estado::text,
-		       o.tipo_entrega::text, to_char(o.entregar_el, 'YYYY-MM-DD'), o.notas
+		       o.tipo_entrega::text, to_char(o.entregar_el, 'YYYY-MM-DD'), o.notas,
+		       coalesce(nullif(o.contacto_telefono, ''), c.telefono)
 		FROM orders o
 		LEFT JOIN customers c ON c.id = o.customer_id
 		LEFT JOIN branches b ON b.id = o.branch_id
 		WHERE o.id = $1`, id).Scan(&p.ID, &p.Numero, &p.Cliente, &p.Empresa, &p.CustomerID, &p.BranchID, &p.Sucursal,
-		&p.Estado, &p.TipoEntrega, &p.EntregarEl, &p.Notas)
+		&p.Estado, &p.TipoEntrega, &p.EntregarEl, &p.Notas, &p.Telefono)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

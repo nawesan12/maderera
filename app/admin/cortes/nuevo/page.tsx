@@ -337,7 +337,7 @@ export default async function NuevoCortePage({
                 numero: pedido.numero,
                 branchId: pedido.branchId,
                 contactoNombre: pedido.cliente,
-                telefono: clienteDelPedido?.telefono ?? null,
+                telefono: clienteDelPedido?.telefono ?? pedido.telefono ?? null,
                 entregarEl: pedido.entregarEl,
                 placas: placasDelPedido,
                 placaDeSusCortes,

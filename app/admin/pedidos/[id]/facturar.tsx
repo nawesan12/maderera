@@ -16,6 +16,8 @@ export interface FacturaPorEmitir {
   cuit: string | null;
   condicion: string | null;
   total: number;
+  /** Lo que falta configurar para facturar («Falta el punto de venta»). */
+  falta?: string | null;
 }
 
 const CONDICION: Record<string, string> = {
@@ -58,6 +60,20 @@ export function BotonFacturar({
       >
         <ReceiptText className="h-5 w-5" />
         Ver comprobante
+      </Link>
+    );
+  }
+
+  // Sin CUIT o sin punto de venta no se puede emitir: en vez del botón, qué
+  // falta y dónde se carga.
+  if (porEmitir?.falta) {
+    return (
+      <Link
+        href="/admin/arca"
+        className="estado-espera inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--estado-fondo)] px-3 text-base font-medium text-[var(--estado-tinta)]"
+      >
+        <FileText className="h-5 w-5" />
+        {porEmitir.falta} para facturar
       </Link>
     );
   }

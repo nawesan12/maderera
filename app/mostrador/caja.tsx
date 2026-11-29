@@ -378,6 +378,26 @@ export function PanelDeCaja({
                       </button>
                     ))}
                   </div>
+                  {/* Adónde fue (o de dónde vino) de un toque: con estas
+                      palabras, Go le pone el destino y la caja fuerte lo
+                      suma (manual, 28/11/2026). */}
+                  {!contoMal && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {(entreTurnos > 0 ? ["A la caja fuerte", "Depósito en el banco"] : ["De la caja fuerte", "Extracción del banco"]).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          aria-pressed={motivoApertura === m}
+                          onClick={() => setMotivoApertura(m)}
+                          className={`h-10 rounded-lg border px-3 text-base font-medium transition-colors ${
+                            motivoApertura === m ? "border-accion bg-accion text-white" : "border-linea hover:bg-hundida"
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <input
                     data-foco="entre-turnos"
                     value={motivoApertura}

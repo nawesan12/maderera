@@ -138,7 +138,10 @@ export function DialogoCliente({
   // Tocada la casilla, manda lo que se eligió: el rubro elegido después ya no
   // la vuelve a marcar (mes simulado: una constructora quedaba «Profesional»
   // con la casilla desmarcada antes de elegir el rubro).
-  const [tipoElegido, setTipoElegido] = useState(Boolean(cliente));
+  // Al editar, un cliente particular al que se le pone un rubro del gremio
+  // también recibe la propuesta (manual, 28/11/2026: solo pasaba en el alta);
+  // uno que ya es profesional queda como está.
+  const [tipoElegido, setTipoElegido] = useState(Boolean(cliente) && cliente?.tipo === "profesional");
   const [rubro, setRubro] = useState(cliente?.rubro ?? "particular");
   const [condicion, setCondicion] = useState(cliente?.condicionIva ?? "consumidor_final");
   const [lista, setLista] = useState(cliente?.priceListId ?? "");

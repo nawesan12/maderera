@@ -614,6 +614,8 @@ export interface components {
             tipoEntrega: string;
             entregarEl: string | null;
             notas: string | null;
+            /** @description Solo para quien ve clientes */
+            telefono?: string | null;
             items: {
                 variantId: string | null;
                 descripcion: string;

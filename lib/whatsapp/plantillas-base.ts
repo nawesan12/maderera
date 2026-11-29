@@ -171,7 +171,7 @@ const PLANTILLAS: Base[] = [
     componentes: [
       ENCABEZADO_PDF,
       cuerpo(
-        "Hola {{nombre}}, te mandamos {{documento}} de tu compra en la maderera. Si tenés alguna duda, respondé este mensaje.",
+        "Hola {{nombre}}, te mandamos {{documento}}. Si tenés alguna duda, respondé este mensaje.",
         { nombre: "Marta", documento: "el remito REM-0043" },
       ),
       PIE,

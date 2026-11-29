@@ -81,7 +81,13 @@ export default async function SistemaPage() {
 
       <section>
         <h2 className="mb-3 text-[19px] font-bold tracking-tight">Tareas</h2>
-        <ul className="tarjeta divide-y divide-linea-suave overflow-hidden">
+        {/* Sin ninguna corrida todavía, decirlo: era una caja vacía (manual, 28/11). */}
+        {estado.tareas.length === 0 && (
+          <p className="tarjeta-hundida rounded-xl px-5 py-6 text-base text-muted-foreground">
+            Las tareas automáticas todavía no corrieron.
+          </p>
+        )}
+        <ul className={`tarjeta divide-y divide-linea-suave overflow-hidden ${estado.tareas.length === 0 ? "hidden" : ""}`}>
           {estado.tareas.map((t) => (
             <li key={t.tarea} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3">
               <span className="min-w-0 text-base font-semibold">{nombreDeLaTarea(t.tarea)}</span>

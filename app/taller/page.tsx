@@ -79,10 +79,10 @@ export default async function TallerPage({
 
         {pendientes.length > 0 && (
           <span
-            className="tabular flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-accion px-[7px] text-sm font-semibold text-white"
-            aria-label={`${plural(pendientes.length, "trabajo")} por hacer`}
+            className="tabular flex h-7 shrink-0 items-center justify-center rounded-full bg-accion px-3 text-sm font-semibold text-white"
           >
-            {pendientes.length}
+            {/* Con su palabra: el número solo no decía qué contaba (manual, 28/11). */}
+            {plural(pendientes.length, "por hacer", "por hacer")}
           </span>
         )}
 

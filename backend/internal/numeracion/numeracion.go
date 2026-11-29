@@ -49,11 +49,12 @@ func Presupuesto(ctx context.Context, tx pgx.Tx, ahora time.Time) (string, error
 	return fmt.Sprintf("P-%d-%04d", anio, n+1), err
 }
 
-// OrdenDeCompra es OC-1, OC-2…
+// OrdenDeCompra es OC-0001, OC-0002…, como las de la demo (manual,
+// 28/11/2026: después de OC-0002 seguía OC-3).
 func OrdenDeCompra(ctx context.Context, tx pgx.Tx) (string, error) {
 	n, err := maximo(ctx, tx, SerieOrdenesDeCompra,
 		`SELECT coalesce(max(nullif(regexp_replace(numero, '\D', '', 'g'), '')::bigint), 0)::int FROM purchase_orders`)
-	return fmt.Sprintf("OC-%d", n+1), err
+	return fmt.Sprintf("OC-%04d", n+1), err
 }
 
 // Corte es CRT-1, CRT-2…

@@ -7,7 +7,7 @@ para: admin, vendedor
 
    ![](/manual/cambiar-pedido-1.jpg)
 
-2. Cambiá la **Cantidad** o el **Precio**. Para sumar un producto, buscalo abajo y tocalo.
+2. Cambiá la **Cantidad** o el **Precio**. Para sacar un producto, tocá **Quitar**. Para sumar uno, buscalo abajo y tocalo.
 
    ![](/manual/cambiar-pedido-2.jpg)
 

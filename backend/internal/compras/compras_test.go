@@ -211,13 +211,13 @@ func TestOrdenYRecepcion(t *testing.T) {
 		t.Fatalf("orden: %d %s", c, b)
 	}
 	orden := idDe(t, b)
-	if _, b := pedir(t, adm, "GET", e.u+"compras/ordenes/"+orden, nil); !strings.Contains(b, `"numero":"OC-1"`) || !strings.Contains(b, `"cantidad":"10.0000"`) {
+	if _, b := pedir(t, adm, "GET", e.u+"compras/ordenes/"+orden, nil); !strings.Contains(b, `"numero":"OC-0001"`) || !strings.Contains(b, `"cantidad":"10.0000"`) {
 		t.Errorf("orden: %s", b)
 	}
 	if c, b := pedir(t, adm, "POST", e.u+"compras/ordenes/"+orden+"/recibir", map[string]string{"numeroRemito": "R-1"}); c != 422 || !strings.Contains(b, "Marcá la orden como enviada") {
 		t.Errorf("recibir un borrador: %d %s", c, b)
 	}
-	if c, b := pedir(t, adm, "POST", e.u+"compras/ordenes/"+orden+"/enviada", nil); c != 200 || !strings.Contains(b, "OC-1 quedó como enviada.") {
+	if c, b := pedir(t, adm, "POST", e.u+"compras/ordenes/"+orden+"/enviada", nil); c != 200 || !strings.Contains(b, "OC-0001 quedó como enviada.") {
 		t.Fatalf("enviar: %d %s", c, b)
 	}
 	if _, b := pedir(t, adm, "GET", e.u+"compras/por-llegar", nil); !strings.Contains(b, `"pendiente":"10.0000"`) {

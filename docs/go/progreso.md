@@ -3749,3 +3749,10 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   identificar va con la leyenda «CONSUMIDOR FINAL» (`TestConsumidorFinalSinIdentificar`).
 - No hay archivo de anulados: una factura electrónica con CAE no se anula, se corrige con una
   nota de crédito, y las dos van al libro.
+
+## 29/11/2026: pulido 2, lo que encontró el manual
+
+- **Corregir** quita un renglón que ya estaba (cantidad cero, botón «Quitar»): sale del pedido y lo
+  reservado vuelve. No se quita lo que ya salió, ni todo (eso es cancelar). `TestCorregirQuitaUnRenglon`.
+- Las órdenes de compra se numeran `OC-0001`, como las de la demo (seguía `OC-3`).
+- En un retiro, el remito dice «Documento (obligatorio)» desde el principio.

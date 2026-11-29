@@ -277,7 +277,9 @@ export function CorregirPedido({
   });
   const fleteLeido = flete.trim() === "" ? 0 : parsearImporte(flete);
   const mal =
-    leidos.some((x) => !(x.cantidad > 0) || !Number.isFinite(x.precio) || x.precio < 0) ||
+    // Cero quita el renglón (Go lo saca y devuelve lo reservado).
+    leidos.some((x) => !(x.cantidad >= 0) || !Number.isFinite(x.precio) || x.precio < 0) ||
+    (leidos.every((x) => x.cantidad === 0) && nuevos.length === 0) ||
     nuevos.some((n) => !(n.cantidad > 0) || !Number.isFinite(n.precioUnitario) || n.precioUnitario < 0) ||
     !Number.isFinite(fleteLeido) ||
     fleteLeido < 0 ||
@@ -368,7 +370,30 @@ export function CorregirPedido({
           <div className="space-y-3">
             {renglones.map((r) => (
               <fieldset key={r.id} className="space-y-1.5">
-                <legend className="text-base">{r.descripcion}</legend>
+                {/* «Quitar» deja la cantidad en cero; volver a tocarlo, la de
+                    antes (manual, 28/11/2026: solo se sacaban los nuevos). */}
+                <legend className="flex w-full items-center justify-between gap-2 text-base">
+                  <span className={`min-w-0 ${valores[r.id]?.cantidad?.trim() === "0" ? "text-muted-foreground line-through" : ""}`}>
+                    {r.descripcion}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      cambiar(() =>
+                        setValores((v) => ({
+                          ...v,
+                          [r.id]: {
+                            ...v[r.id],
+                            cantidad: v[r.id]?.cantidad?.trim() === "0" ? String(r.cantidad).replace(".", ",") : "0",
+                          },
+                        })),
+                      )
+                    }
+                    className="h-9 shrink-0 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-hundida hover:text-foreground"
+                  >
+                    {valores[r.id]?.cantidad?.trim() === "0" ? "Volver a poner" : "Quitar"}
+                  </button>
+                </legend>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="space-y-1 text-sm text-muted-foreground">
                     Cantidad

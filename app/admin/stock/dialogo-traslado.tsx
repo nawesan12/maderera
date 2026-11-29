@@ -219,7 +219,9 @@ export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name
                     </p>
                     <label
                       htmlFor={`traslado-cant-${r.medida.id}`}
-                      className="ml-auto flex h-11 w-40 shrink-0 items-center gap-1.5 rounded-md bg-hundida pr-3 focus-within:ring-2 focus-within:ring-ring sm:ml-0"
+                      // Con su borde, como los campos del resto del panel: sobre
+                      // el fondo hundido no se veía dónde escribir (manual, 28/11).
+                      className="ml-auto flex h-11 w-40 shrink-0 items-center gap-1.5 rounded-md border border-linea bg-background pr-3 shadow-sm focus-within:ring-2 focus-within:ring-ring sm:ml-0"
                     >
                       <span className="sr-only">Cantidad de {nombre}</span>
                       <input
@@ -403,7 +405,7 @@ export function BuscadorDeMedida({
                   {v.producto} — {v.medida} · <span className="tabular text-muted-foreground">{v.sku}</span>
                 </span>
                 <span className="tabular shrink-0 text-sm text-muted-foreground">
-                  {formatearCantidad(Math.max(v.disponible[origen] ?? 0, 0))}
+                  hay {formatearCantidad(Math.max(v.disponible[origen] ?? 0, 0))}
                 </span>
               </button>
             </li>

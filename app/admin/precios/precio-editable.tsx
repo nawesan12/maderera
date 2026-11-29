@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { editarPrecio } from "./actions";
@@ -34,15 +34,24 @@ export function PrecioEditable({
   const router = useRouter();
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState(() => textoParaEditar(valor));
+  /*
+   * Enter guardaba y, al deshabilitarse el campo, el blur guardaba otra vez:
+   * dos avisos. Y hasta que volvía la página se veía el precio viejo
+   * (manual, 28/11/2026): el nuevo se muestra apenas se guarda.
+   */
+  const guardandoYa = useRef(false);
+  const [recienGuardado, setRecienGuardado] = useState<{ de: string; a: number } | null>(null);
+  const mostrado = recienGuardado && recienGuardado.de === valor ? String(recienGuardado.a) : valor;
   const [guardando, startTransition] = useTransition();
 
   const formateado = new Intl.NumberFormat("es-AR", {
     style: "currency",
     currency: "ARS",
     maximumFractionDigits: 0,
-  }).format(Number(valor));
+  }).format(Number(mostrado));
 
   function guardar() {
+    if (guardandoYa.current) return;
     const nuevo = precioTipeado(texto, valor);
 
     if (nuevo === null) {
@@ -57,6 +66,7 @@ export function PrecioEditable({
       return;
     }
 
+    guardandoYa.current = true;
     startTransition(async () => {
       const datos = new FormData();
       datos.set("variantId", variantId);
@@ -70,9 +80,11 @@ export function PrecioEditable({
         setTexto(textoParaEditar(valor));
       } else {
         toast.success(resultado.ok ?? "Precio actualizado.");
+        setRecienGuardado({ de: valor, a: nuevo });
         router.refresh();
       }
       setEditando(false);
+      guardandoYa.current = false;
     });
   }
 
@@ -89,7 +101,7 @@ export function PrecioEditable({
         className={`tabular w-full whitespace-nowrap rounded-md px-2 ${alto} text-right text-base transition-colors hover:bg-muted`}
         aria-label={`Editar precio${de}, actualmente ${formateado}`}
       >
-        {Number(valor) > 0 ? formateado : "—"}
+        {Number(mostrado) > 0 ? formateado : "—"}
       </button>
     );
   }

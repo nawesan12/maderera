@@ -712,6 +712,7 @@ components:
         tipoEntrega: { type: string }
         zonaEnvio: { type: string, nullable: true }
         direccionEntrega: { type: string, nullable: true }
+        telefono: { type: string, nullable: true, description: El del contacto del pedido o el de la ficha }
         medioPago: { type: string, nullable: true }
         estadoPago: { type: string }
         total: { type: number, format: double }

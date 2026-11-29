@@ -28,7 +28,9 @@ export const MOTIVOS_QUE_RESTAN: { valor: MotivoDeAjuste; texto: string }[] = [
   { valor: "rotura", texto: "Rotura" },
   { valor: "faltante", texto: "Faltante" },
   { valor: "taller", texto: "Taller" },
-  { valor: "devolucion", texto: "Al proveedor" },
+  // «Al proveedor» no va: la devolución se anota con la nota de crédito del
+  // proveedor («Devuelve mercadería»), que resta y corrige el costo; con las
+  // dos se restaba dos veces (manual, 28/11/2026).
   { valor: "reposicion", texto: "A cliente" },
 ];
 

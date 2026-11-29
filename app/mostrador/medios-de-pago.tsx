@@ -47,7 +47,9 @@ export function CamposDeCheque({
             onClick={() => onCambio({ ...valor, tipo })}
             aria-pressed={valor.tipo === tipo}
             className={`h-9 flex-1 rounded-md font-medium transition-colors ${
-              valor.tipo === tipo ? "bg-hundida" : "text-muted-foreground hover:text-foreground"
+              // El elegido, con el color de lo elegido en el resto del cobro:
+              // un gris apenas más oscuro no se distinguía (manual, 28/11).
+              valor.tipo === tipo ? "bg-accion text-white" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {texto}

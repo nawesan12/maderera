@@ -24,6 +24,8 @@ import {
   atributosUsados,
 } from "@/lib/dal/admin/products";
 import { FormularioProducto } from "../formulario";
+import { requireStaff } from "@/lib/dal/session";
+import { puedeEntrar } from "@/lib/roles";
 import { stocksDeFicha } from "../stocks";
 import { ProductosSugeridos } from "../sugeridos";
 
@@ -37,6 +39,8 @@ export default async function EditarProductoPage({
   const { id } = await params;
   if (!esUuid(id)) notFound();
   const { guardado, pestana } = await searchParams;
+  const usuario = await requireStaff();
+  const cambiaPrecios = puedeEntrar("/admin/precios", usuario.staffRole);
   const [producto, categorias, rubros, sugeridos, candidatos, imputaciones, atributos] =
     await Promise.all([
       obtenerProductoAdmin(id),
@@ -197,18 +201,21 @@ export default async function EditarProductoPage({
             <Barcode className="h-4 w-4" />
             Etiquetas
           </Link>
-          <Link
-            href={`/admin/precios?buscar=${encodeURIComponent(producto.name)}`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
-          >
-            <Tags className="h-4 w-4" />
-            Precios
-          </Link>
+          {cambiaPrecios && (
+            <Link
+              href={`/admin/precios?buscar=${encodeURIComponent(producto.name)}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            >
+              <Tags className="h-4 w-4" />
+              Precios
+            </Link>
+          )}
         </div>
       </div>
 
       <FormularioProducto
         key={guardado ?? "ficha"}
+        cambiaPrecios={cambiaPrecios}
         categorias={categorias}
         rubros={rubros}
         imputaciones={imputaciones}

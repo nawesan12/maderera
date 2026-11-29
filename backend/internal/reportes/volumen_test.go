@@ -101,7 +101,7 @@ func TestVolumenDelCierre(t *testing.T) {
 		return err
 	})
 	medir(t, "PendientesDelCierre (oct)", func() error { _, err := s.PendientesDelCierre(ctx, octubre.Desde, octubre.Hasta); return err })
-	medir(t, "CsvDeudores", func() error { _, err := s.CsvDeudores(ctx, ahoraDelVolumen); return err })
+	medir(t, "CsvDeudores", func() error { _, err := s.CsvDeudores(ctx, ahoraDelVolumen, false); return err })
 
 	// Las cuatro llamadas de /admin/cierre a la vez, como las hace la página.
 	var wg sync.WaitGroup
@@ -156,7 +156,7 @@ func fotoDelCierre(t *testing.T, s *Servicio, dir string, escribir bool) {
 		j, _ := json.MarshalIndent(pend, "", "  ")
 		archivos["pendientes-"+mes+".json"] = string(j)
 	}
-	d, err := s.CsvDeudores(ctx, ahoraDelVolumen)
+	d, err := s.CsvDeudores(ctx, ahoraDelVolumen, false)
 	if err != nil {
 		t.Fatal(err)
 	}

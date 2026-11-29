@@ -181,11 +181,10 @@ export function AvisosPush({ soloSiFaltan = false }: { soloSiFaltan?: boolean } 
 
   if (estado === "sin-claves") {
     return (
+      // Sin las claves VAPID en el servidor (se generan una vez y no
+      // vencen): para quien lo lee, que no está prendido (manual, 28/11).
       <p className="text-base text-muted-foreground">
-        {/* Se generan una vez y no vencen. */}
-        Faltan en el servidor las claves{" "}
-        <code className="tabular">VAPID_PUBLIC_KEY</code> y{" "}
-        <code className="tabular">VAPID_PRIVATE_KEY</code>.
+        Los avisos al teléfono todavía no están prendidos. Pedíselo a quien instaló el sistema.
       </p>
     );
   }

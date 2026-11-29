@@ -159,7 +159,13 @@ export default async function FacturasDeCompraPage({
       {historial && pago !== "pendiente" && (
         <section className="tarjeta overflow-hidden">
           <h2 className="px-5 pt-5 text-[19px] font-bold tracking-tight">
-            {pago === "todas" ? "Todas" : "Pagadas"}
+            {/* Las notas de crédito del proveedor caen acá: dicho en el
+                título, no parecen facturas pagadas (manual, 28/11). */}
+            {pago === "todas"
+              ? "Todas"
+              : historial.facturas.some((f) => f.tipo.startsWith("nota_credito"))
+                ? "Pagadas y notas de crédito"
+                : "Pagadas"}
           </h2>
           {historial.facturas.length === 0 ? (
             <Vacio

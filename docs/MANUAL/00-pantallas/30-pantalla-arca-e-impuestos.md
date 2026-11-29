@@ -1,0 +1,18 @@
+---
+pantalla: ARCA e impuestos
+ruta: /admin/arca
+para: admin
+---
+
+Los impuestos de cada mes y cómo está la conexión con ARCA para facturar.
+
+![](/manual/pantalla-arca-e-impuestos-1.jpg)
+
+- **Mes**: el mes a declarar; se puede elegir otro.
+- **Sin conexión con ARCA** y **Ver qué falta**: avisa si las facturas todavía no salen autorizadas y qué hay que completar.
+- **IVA débito**, **IVA crédito computable** e **IVA a pagar**: las tres cuentas del IVA del mes.
+- **IVA por alícuota** e **Ingresos Brutos**: el detalle de lo facturado y lo percibido.
+- **Retenciones sufridas**: las que nos hicieron los clientes; **Ver y cargar** para anotarlas.
+- **Abajo**: los accesos a los dos libros IVA y al cierre del mes.
+
+Ver también: [¿Qué hago si una factura no se autoriza?](factura-no-autorizada) · [¿Cómo bajo el libro IVA?](bajar-libro-iva)

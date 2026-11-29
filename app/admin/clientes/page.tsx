@@ -143,6 +143,7 @@ export default async function ClientesPage({
           listas={listas}
           vendedores={vendedores}
           abrirDeEntrada={params.nuevo === "1"}
+          daCredito={usuario.staffRole === "admin"}
         />
       </EncabezadoPanel>
 

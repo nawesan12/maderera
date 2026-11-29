@@ -97,7 +97,9 @@ export function AccionesCobro({
           <form
             action={conciliar}
             onSubmit={(e) => {
-              if (revisar && !confirmando) {
+              // Siempre pide el «sí»: acreditar mueve la plata y era un toque
+              // (manual, 28/11/2026).
+              if (!confirmando) {
                 e.preventDefault();
                 setConfirmando(true);
               }
@@ -105,9 +107,12 @@ export function AccionesCobro({
           >
             <input type="hidden" name="pagoId" value={pagoId} />
             <input type="hidden" name="decision" value="aprobar" />
-            {confirmando && revisar && (
-              <span className="estado-problema mb-1.5 block max-w-72 text-right text-base font-medium" role="alert">
-                {revisar}
+            {confirmando && (
+              <span
+                className={`${revisar ? "estado-problema" : ""} mb-1.5 block max-w-72 text-right text-base font-medium`}
+                role="alert"
+              >
+                {revisar ?? "¿Ya viste la plata en el banco?"}
               </span>
             )}
             <button
@@ -120,7 +125,7 @@ export function AccionesCobro({
               ) : (
                 <Check className="h-4 w-4" />
               )}
-              {confirmando ? "Acreditar igual" : "Acreditar"}
+              {confirmando ? (revisar ? "Acreditar igual" : "Sí, acreditar") : "Acreditar"}
             </button>
           </form>
 

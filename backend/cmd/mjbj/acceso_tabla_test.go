@@ -188,6 +188,9 @@ var pantallaDeCadaRuta = map[string]string{
 	"AdminDocumentos":                 "/admin/documentacion",          // GET /api/v1/admin/documentos
 	"SubirDocumento":                  "/admin/documentacion",          // POST /api/v1/admin/documentos
 	"ZonasDeEnvioDelPanel":            "/admin/envios",                 // GET /api/v1/admin/envios
+	"ViajesDeReparto":                 "/admin/reparto",                // GET /api/v1/admin/reparto/viajes
+	"GuardarViajeDeReparto":           "/admin/reparto",                // PUT /api/v1/admin/reparto/viajes
+	"BorrarViajeDeReparto":            "/admin/reparto",                // DELETE /api/v1/admin/reparto/viajes/{id}
 	"GuardarZonaDeEnvio":              "/admin/envios",                 // POST /api/v1/admin/envios
 	"MarcarAsistencia":                "/admin/eventos",                // PUT /api/v1/admin/eventos/asistencia
 	"CambiarEstadoEvento":             "/admin/eventos",                // PUT /api/v1/admin/eventos/estado

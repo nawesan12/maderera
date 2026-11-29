@@ -335,7 +335,7 @@ func TestElListadoDeDeudoresContraElMayor(t *testing.T) {
 	if strings.Contains(pend, `"clave":"deudores-mayor"`) {
 		t.Errorf("el cheque rechazado separa el listado del mayor: %s", pend)
 	}
-	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 10, 31, 12, 0, 0, 0, Argentina))
+	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 10, 31, 12, 0, 0, 0, Argentina), false)
 	if err != nil {
 		t.Fatal(err)
 	}

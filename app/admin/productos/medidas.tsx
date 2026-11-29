@@ -32,6 +32,7 @@ export function GrillaDeMedidas({
   atributos,
   sucursales,
   campoConError,
+  cambiaPrecios = true,
 }: {
   variantes: VarianteForm[];
   /** Las sucursales activas de la base: una columna de stock por cada una. */
@@ -42,6 +43,8 @@ export function GrillaDeMedidas({
   atributos: Atributos;
   /** «variantes.2.sku»: la celda que el servidor rechazó. */
   campoConError?: string;
+  /** Sin Precios, el de una medida que ya existe se ve y no se toca. */
+  cambiaPrecios?: boolean;
 }) {
   const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set());
   const [aQuitar, setAQuitar] = useState<number | null>(null);
@@ -246,8 +249,10 @@ export function GrillaDeMedidas({
                         inputMode="decimal"
                         value={v.precioGeneral === "0" ? "" : v.precioGeneral}
                         placeholder="0"
+                        readOnly={!cambiaPrecios && !!v.id}
+                        title={!cambiaPrecios && v.id ? "El precio lo cambia administración" : undefined}
                         onChange={(e) => cambiar(i, "precioGeneral", e.target.value)}
-                        className={`${celda(i, "precioGeneral")} text-right`}
+                        className={`${celda(i, "precioGeneral")} text-right read-only:text-muted-foreground`}
                       />
                     </td>
                     {sucursales.map((s, k) => (
@@ -314,6 +319,7 @@ export function GrillaDeMedidas({
                               inputMode="decimal"
                               value={v.precioProfesional === "0" ? "" : v.precioProfesional}
                               placeholder="por lista"
+                              readOnly={!cambiaPrecios && !!v.id}
                               onChange={(e) => cambiar(i, "precioProfesional", e.target.value)}
                               className={`${celda(i, "precioProfesional", "bg-card shadow-sm")} text-right text-foreground`}
                             />

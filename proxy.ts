@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SENAL_ESTADO } from "@/lib/senal-navegador";
-import { guiaVisible } from "@/lib/guias-para";
+import { preguntaVisible } from "@/lib/manual-indice";
 import type { RolStaff } from "@/lib/roles";
 
 /**
@@ -182,16 +182,16 @@ async function hojaAjena(request: NextRequest, que: "comprobante" | "remito", id
 }
 
 /**
- * La guía que no existe o es de otro puesto da un 404 de verdad (mes 23): la
+ * La pregunta del manual que no existe o es de otro puesto da un 404 de verdad (mes 23): la
  * página decide adentro del `<Suspense>` del panel, con la respuesta ya en
  * 200, como el seguimiento de arriba. Reescribe a una dirección sin ruta,
  * que sale con su 404 (app/not-found.tsx). Sin rol (Go no contestó, o no
  * es del personal) decide la página.
  */
 async function guiaAjena(request: NextRequest, slug: string): Promise<NextResponse | null> {
-  if (guiaVisible(slug, null)) return null;
+  if (preguntaVisible(slug, null)) return null;
   let rol: RolStaff | null = null;
-  if (guiaVisible(slug, "admin")) {
+  if (preguntaVisible(slug, "admin")) {
     try {
       const cabeceras: Record<string, string> = {};
       const cookie = request.headers.get("cookie");
@@ -206,7 +206,7 @@ async function guiaAjena(request: NextRequest, slug: string): Promise<NextRespon
     } catch {
       return null;
     }
-    if (rol === null || guiaVisible(slug, rol)) return null;
+    if (rol === null || preguntaVisible(slug, rol)) return null;
   }
   return NextResponse.rewrite(new URL("/admin-ayuda-no-encontrada", request.url));
 }

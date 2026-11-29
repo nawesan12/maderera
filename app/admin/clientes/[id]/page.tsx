@@ -140,7 +140,7 @@ export default async function FichaClientePage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DialogoCliente listas={listas} vendedores={vendedores} cliente={cliente} />
+          <DialogoCliente listas={listas} vendedores={vendedores} cliente={cliente} daCredito={esAdmin} />
           {whatsapp && (
             <a
               href={whatsapp}

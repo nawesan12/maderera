@@ -194,7 +194,10 @@ function LinkDeClave({ url, nombre }: { url: string; nombre: string }) {
   const [copiado, setCopiado] = useState(false);
   const mensaje = `Hola ${nombre.split(" ")[0]}! Ya tenés tu usuario en el panel de la maderera. Elegí tu contraseña con este link (sirve una vez): ${url}`;
   return (
-    <div className="flex flex-wrap gap-2 sm:col-span-3">
+    <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+      {/* Para quién es: el formulario ya se vació y el aviso se va solo
+          (manual, 28/11/2026). */}
+      <p className="w-full text-base font-medium">El link para que {nombre} elija su contraseña:</p>
       <button
         type="button"
         onClick={() => {

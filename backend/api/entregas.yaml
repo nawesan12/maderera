@@ -224,6 +224,46 @@ paths:
         "401": { $ref: "#/components/responses/Problema" }
         "403": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/reparto/viajes:
+    get:
+      operationId: ViajesDeReparto
+      summary: Los viajes desde hace una semana, con sus paradas en orden
+      responses:
+        "200":
+          description: Los viajes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ViajeDeReparto" } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+    put:
+      operationId: GuardarViajeDeReparto
+      description: Alta (sin id) o edición. Las paradas se reemplazan por las que vienen, en ese orden.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FormularioDeViaje" }
+      responses:
+        "200":
+          description: El viaje guardado
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string } } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/reparto/viajes/{id}:
+    delete:
+      operationId: BorrarViajeDeReparto
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { $ref: "#/components/responses/HechoEntrega" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
 components:
   requestBodies:
     FormularioDeEntrega:
@@ -433,3 +473,21 @@ components:
         envioGratisDesde: { type: string }
         orden: { type: string }
         activa: { type: boolean }
+    ViajeDeReparto:
+      type: object
+      required: [id, fecha, chofer, vehiculo, pedidos]
+      properties:
+        id: { type: string }
+        fecha: { type: string, format: date }
+        chofer: { type: string }
+        vehiculo: { type: string }
+        pedidos: { type: array, items: { type: string }, description: Los ids de los pedidos, en el orden de las paradas }
+    FormularioDeViaje:
+      type: object
+      required: [fecha, pedidos]
+      properties:
+        id: { type: string, format: uuid, nullable: true }
+        fecha: { type: string, format: date }
+        chofer: { type: string, maxLength: 80 }
+        vehiculo: { type: string, maxLength: 80 }
+        pedidos: { type: array, maxItems: 60, items: { type: string, format: uuid } }

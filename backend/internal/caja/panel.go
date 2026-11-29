@@ -96,7 +96,10 @@ type TurnoCerrado struct {
 	Contado    *float64   `json:"contado"`
 	Notas      *string    `json:"notas"`
 	AbiertaPor string     `json:"abiertaPor"`
-	Esperado   float64    `json:"esperado"`
+	// CerradaPor es quien cerró el turno: la lista mostraba a quien lo
+	// abrió con la hora del cierre (manual, 28/11/2026).
+	CerradaPor *string `json:"cerradaPor"`
+	Esperado   float64 `json:"esperado"`
 	// Esperado es lo que tendría que haber habido al arquear: lo que entró
 	// hasta cerrada_at. Tardios son los movimientos que llegaron después
 	// (ventas y retiros sin conexión): van aparte, con su monto (T3,
@@ -193,15 +196,17 @@ const consultaDeTurnos = `
 		       (SELECT count(*)::int FROM orders o WHERE o.credito_sin_autorizar > 0 AND coalesce(o.caja_branch_id, o.branch_id) = s.branch_id
 		          AND coalesce(o.cobrada_at, o.created_at) BETWEEN s.abierta_at AND s.cerrada_at),
 		       (SELECT coalesce(sum(o.credito_sin_autorizar), 0) FROM orders o WHERE o.credito_sin_autorizar > 0 AND coalesce(o.caja_branch_id, o.branch_id) = s.branch_id
-		          AND coalesce(o.cobrada_at, o.created_at) BETWEEN s.abierta_at AND s.cerrada_at)
+		          AND coalesce(o.cobrada_at, o.created_at) BETWEEN s.abierta_at AND s.cerrada_at),
+		       cz.name
 		FROM cash_sessions s
 		JOIN branches b ON b.id = s.branch_id
 		JOIN "user" u ON u.id = s.abierta_por
 		LEFT JOIN pos_devices d ON d.id = s.pos_device_id
 		LEFT JOIN "user" cu ON cu.id = s.corregido_por
+		LEFT JOIN "user" cz ON cz.id = s.cerrada_por
 		LEFT JOIN cash_movements m ON m.session_id = s.id
 		WHERE s.estado = 'cerrada' AND %s
-		GROUP BY s.id, b.name, s.abierta_at, s.cerrada_at, s.contado, s.notas, u.name, d.codigo, cu.name
+		GROUP BY s.id, b.name, s.abierta_at, s.cerrada_at, s.contado, s.notas, u.name, d.codigo, cu.name, cz.name
 		ORDER BY s.cerrada_at DESC
 		%s`
 
@@ -221,7 +226,7 @@ func turnosCerrados(ctx context.Context, c Consultador, donde, limite string, ar
 		if err := filas.Scan(&t.ID, &t.Sucursal, &t.AbiertaAt, &t.CerradaAt, &contado, &t.Notas, &t.AbiertaPor,
 			&corregido, &t.CorreccionMotivo, &t.CorregidoPor, &t.CorregidoAt, &esperado,
 			&fondo, &ventas, &ingresos, &cobrosDelTurno, &retiros, &devoluciones, &gastos, &t.Puesto, &t.Tardios, &tardios,
-			&t.BajoLista, &bajoLista, &t.CreditoSinAutorizar, &credito); err != nil {
+			&t.BajoLista, &bajoLista, &t.CreditoSinAutorizar, &credito, &t.CerradaPor); err != nil {
 			return nil, err
 		}
 		t.Esperado, t.TardiosMonto, t.BajoListaMonto, t.CreditoSinAutorizarMonto = esperado.F(), tardios.F(), bajoLista.F(), credito.F()

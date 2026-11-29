@@ -140,7 +140,8 @@ async function PanelConSesion({
     // La ayuda también, porque es de todo el personal y no estaba declarada en
     // `ACCESO`: la excepción se la llevaba puesta y el aserradero quedaba sin
     // poder abrir una guía. La 8 —"Cortes y WhatsApp"— está escrita para él.
-    !ruta.startsWith("/admin/ayuda")
+    !ruta.startsWith("/admin/ayuda") &&
+    !ruta.startsWith("/admin/mi-contrasena")
   ) {
     redirect(rebote("/taller", ruta));
   }

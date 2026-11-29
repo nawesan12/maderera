@@ -181,6 +181,11 @@ export function PanelDeCaja({
   const [notas, setNotas] = useState("");
   const [monto, setMonto] = useState("");
   const [motivo, setMotivo] = useState("");
+  /*
+   * El movimiento espera el «sí»: eran seis botones iguales que movían la
+   * plata al primer toque, y uno mal tocado quedaba anotado (manual, 28/11).
+   */
+  const [porMover, setPorMover] = useState<{ tipo: "ingreso" | "retiro"; destino: Destino; texto: string; categoria?: string } | null>(null);
 
   const efectivoContado = importeDeCaja(contado);
   const diferencia =
@@ -471,25 +476,28 @@ export function PanelDeCaja({
                       className="h-12 min-w-0 flex-1 rounded-lg border border-linea bg-background px-3 text-base"
                     />
                   </div>
-                  {/* Lo que entra y lo que sale, cada uno en su fila. */}
-                  <div className="flex flex-wrap gap-2">
+                  {/* Lo que entra y lo que sale, cada uno en su fila y con su
+                      rótulo. */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="w-12 text-sm font-semibold text-saldo-favor">Entra</span>
                     {ENTRA.map(({ destino, texto }) => (
                       <button
                         key={`entra-${destino}`}
                         disabled={trabajando || !(importeDelMovimiento !== null && importeDelMovimiento > 0) || (destino === "otro" && !motivo.trim())}
-                        onClick={() => mover(turno, "ingreso", destino)}
+                        onClick={() => setPorMover({ tipo: "ingreso", destino, texto })}
                         className="h-12 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida disabled:opacity-40"
                       >
                         {texto}
                       </button>
                     ))}
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="w-12 text-sm font-semibold text-saldo-debe">Sale</span>
                     {SALE.map(({ destino, texto }) => (
                       <button
                         key={`sale-${destino}`}
                         disabled={trabajando || !(importeDelMovimiento !== null && importeDelMovimiento > 0) || (destino === "otro" && !motivo.trim())}
-                        onClick={() => mover(turno, "retiro", destino)}
+                        onClick={() => setPorMover({ tipo: "retiro", destino, texto })}
                         className="h-12 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida disabled:opacity-40"
                       >
                         {texto}
@@ -503,7 +511,8 @@ export function PanelDeCaja({
                         value=""
                         disabled={trabajando || !enLinea || !(importeDelMovimiento !== null && importeDelMovimiento > 0) || !motivo.trim()}
                         onChange={(e) => {
-                          if (e.target.value) mover(turno, "retiro", "otro", e.target.value);
+                          const pago = PAGOS.find(([v]) => v === e.target.value);
+                          if (pago) setPorMover({ tipo: "retiro", destino: "otro", texto: `Pago: ${pago[1]}`, categoria: pago[0] });
                         }}
                         className="h-12 rounded-lg border border-linea bg-background px-3 text-base font-medium transition-colors hover:bg-hundida disabled:opacity-40"
                       >
@@ -516,6 +525,33 @@ export function PanelDeCaja({
                       </select>
                     </label>
                   </div>
+                  {porMover && importeDelMovimiento !== null && (
+                    <div role="alert" className="tarjeta-atencion flex flex-wrap items-center gap-3 rounded-xl px-4 py-3">
+                      <p className="min-w-0 flex-1 text-base">
+                        {porMover.tipo === "ingreso" ? "Entra" : "Sale"}{" "}
+                        <strong className="tabular">{formatearImporte(importeDelMovimiento)}</strong> · {porMover.texto}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setPorMover(null)}
+                        className="h-11 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        autoFocus
+                        disabled={trabajando}
+                        onClick={() => {
+                          mover(turno, porMover.tipo, porMover.destino, porMover.categoria);
+                          setPorMover(null);
+                        }}
+                        className="boton-accion h-11 rounded-lg px-5 text-base font-semibold"
+                      >
+                        Confirmar
+                      </button>
+                    </div>
+                  )}
                 </div>
               </section>
 
@@ -545,7 +581,7 @@ export function PanelDeCaja({
                   <p className="mt-2 flex items-baseline justify-between text-lg">
                     <span className="text-muted-foreground">
                       {nombreDeLaDiferencia(diferencia) === "sin diferencia"
-                        ? "Arqueo"
+                        ? "La plata"
                         : nombreDeLaDiferencia(diferencia) === "faltante"
                           ? "Falta"
                           : "Sobra"}
@@ -559,10 +595,12 @@ export function PanelDeCaja({
                             : "text-saldo-favor"
                       }`}
                     >
+                      {/* «da justo» y no «cierra»: «Arqueo — cierra» era jerga
+                          de caja (manual, 28/11/2026). */}
                       {Math.abs(diferencia) < 0.005
-                        ? "cierra"
+                        ? "da justo"
                         : Math.abs(diferencia) <= TOLERANCIA_ARQUEO
-                          ? `cierra · ${formatearImporte(diferencia)}`
+                          ? `da justo · ${formatearImporte(diferencia)}`
                           : formatearImporte(Math.abs(diferencia))}
                     </span>
                   </p>

@@ -130,6 +130,8 @@ export function AccionesDeCheque({
   const [aceptando, setAceptando] = useState(false);
   /** «Debitó» o «Lo cobró el proveedor» piden confirmar (M3S1-012). */
   const [cobrando, setCobrando] = useState(false);
+  /** Depositar también pide confirmar: era un toque (manual, 28/11/2026). */
+  const [depositando, setDepositando] = useState(false);
   /** El rechazo pide motivo: lo lee el cliente en el correo y en Mi cuenta. */
   const [rechazando, setRechazando] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -173,11 +175,16 @@ export function AccionesDeCheque({
       setCobrando(true);
       return;
     }
+    if (a === "depositado" && !confirmado) {
+      setDepositando(true);
+      return;
+    }
     empezar(async () => {
       const r = await cambiarEstadoDeCheque(id, a, conMotivo);
       setConfirmando(false);
       setAceptando(false);
       setCobrando(false);
+      setDepositando(false);
       if (!r.error) {
         setRechazando(false);
         setMotivo("");
@@ -367,6 +374,17 @@ export function AccionesDeCheque({
         cancelar="Volver"
         pendiente={pendiente}
         alConfirmar={() => cambiar("acreditado", undefined, true)}
+      />
+
+      <Confirmar
+        abierto={depositando}
+        alCerrar={() => setDepositando(false)}
+        titulo={`Depositar el cheque ${numero} por ${pesos(importe)}`}
+        detalle="Queda depositado, esperando que el banco lo acredite."
+        confirmar="Sí, lo deposité"
+        cancelar="Volver"
+        pendiente={pendiente}
+        alConfirmar={() => cambiar("depositado", undefined, true)}
       />
 
       <Confirmar

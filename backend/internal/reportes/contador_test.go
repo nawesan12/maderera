@@ -57,6 +57,20 @@ func TestElContadorNoVeElB(t *testing.T) {
 		t.Fatalf("el CSV del B al admin: %d", st)
 	}
 
+	// Los deudores: sin la columna del circuito ni la antigüedad, que la
+	// mezcla (la columna se llamaba «B», «Sin factura»…, según la regla).
+	_, csvAdmin, _ := pedir(t, adm, e.u+"contador/deudores-csv")
+	_, csvCont, _ := pedir(t, cont, e.u+"contador/deudores-csv")
+	encabezado := func(csv string) []string {
+		return strings.Split(strings.TrimSpace(strings.SplitN(strings.TrimPrefix(csv, "\ufeff"), "\n", 2)[0]), ";")
+	}
+	if n := len(encabezado(csvAdmin)); n != 15 {
+		t.Fatalf("el admin baja las 15 columnas: %d %v", n, encabezado(csvAdmin))
+	}
+	if h := encabezado(csvCont); len(h) != 9 || h[len(h)-1] != `"Anticipos (2.1.06)"` {
+		t.Fatalf("el contador baja sin el B: %v", h)
+	}
+
 	var resumen ResumenDelMes
 	_, cuerpo, _ = pedir(t, cont, e.u+"cierre/resumen?periodo=2026-09")
 	if err := json.Unmarshal([]byte(cuerpo), &resumen); err != nil {

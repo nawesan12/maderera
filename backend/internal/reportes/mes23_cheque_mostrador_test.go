@@ -29,7 +29,7 @@ func TestElChequeRechazadoDeUnaVentaConFacturaSinCae(t *testing.T) {
 	e.recibir(t, &cli, "REC-0030", "2026-11-13T15:00:00Z", [2]any{"retencion", 8000.0})
 	e.exec(t, `insert into account_movements (customer_id, tipo, monto, created_at) values ($1, 'pago', -8000, '2026-11-13T15:00:00Z')`, cli)
 
-	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 11, 30, 12, 0, 0, 0, Argentina))
+	d, err := e.s.CsvDeudores(context.Background(), time.Date(2026, 11, 30, 12, 0, 0, 0, Argentina), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestElRechazoAntesDelCaeSaleDeAnticipos(t *testing.T) {
 		t.Errorf("Valores a depositar: %v", n)
 	}
 	fila := func(cuando time.Time) string {
-		d, err := e.s.CsvDeudores(context.Background(), cuando)
+		d, err := e.s.CsvDeudores(context.Background(), cuando, false)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -10,6 +10,9 @@ import { requireStaff } from "@/lib/dal/session";
 import { AccionesPedido } from "../pedidos/acciones";
 import { cobroDelPedido } from "../pedidos/cobro";
 import { MANEJAN_PLATA } from "@/lib/roles";
+import { api, datos } from "@/lib/api/servidor";
+import { hoyEnArgentina } from "@/lib/formato";
+import { Viajes } from "./viajes";
 
 export const metadata = { title: "Reparto" };
 
@@ -40,7 +43,11 @@ export default async function RepartoPage() {
   const { staffRole } = await requireStaff();
   // El depósito reparte pero no cobra (MANEJAN_PLATA).
   const cobra = staffRole != null && MANEJAN_PLATA.includes(staffRole);
-  const [todos, zonasDeEnvio] = await Promise.all([listarPedidos({ vista: "tablero" }), listarZonasDeEnvio()]);
+  const [todos, zonasDeEnvio, viajes] = await Promise.all([
+    listarPedidos({ vista: "tablero" }),
+    listarZonasDeEnvio(),
+    (await api()).GET("/api/v1/admin/reparto/viajes").then(datos),
+  ]);
   const pedidos = todos.filter((p) => p.tipoEntrega === "envio" && !["entregado", "cancelado"].includes(p.estado));
 
   // Solo las zonas de reparto configuradas agrupan: un texto suelto («Mar del
@@ -73,6 +80,14 @@ export default async function RepartoPage() {
 
   const listos = pedidos.filter((p) => p.estado === "listo").length;
 
+  // En qué viaje y en qué parada va cada pedido.
+  const enViaje = new Map<string, string>();
+  for (const v of viajes) {
+    v.pedidos.forEach((id, i) => {
+      enViaje.set(id, `${diaConSemana.format(new Date(`${v.fecha}T00:00:00Z`))} · parada ${i + 1}${v.chofer ? ` · ${v.chofer}` : ""}`);
+    });
+  }
+
   return (
     <div>
       <EncabezadoPanel
@@ -82,6 +97,19 @@ export default async function RepartoPage() {
             ? "Nada para llevar"
             : `${plural(listos, "pedido")} listo${listos === 1 ? "" : "s"} para cargar · ${plural(pedidos.length, "envío")} en total`
         }
+      />
+
+      <Viajes
+        hoy={hoyEnArgentina()}
+        viajes={viajes.map((v) => ({ id: v.id, fecha: v.fecha, chofer: v.chofer, vehiculo: v.vehiculo, pedidos: v.pedidos }))}
+        pedidos={pedidos.map((p) => ({
+          id: p.id,
+          numero: p.numero,
+          cliente: p.cliente,
+          direccion: p.direccionEntrega ?? null,
+          zona: zonaDe(p),
+          entregarEl: p.entregarEl ?? null,
+        }))}
       />
 
       {zonas.length === 0 ? (
@@ -112,7 +140,7 @@ export default async function RepartoPage() {
               </h2>
               <ul className="tarjeta overflow-hidden">
                 {ps.map((p) => (
-                  <FilaDeReparto key={p.id} pedido={p} cobra={cobra} />
+                  <FilaDeReparto key={p.id} pedido={p} cobra={cobra} viaje={enViaje.get(p.id)} />
                 ))}
               </ul>
             </section>
@@ -123,7 +151,7 @@ export default async function RepartoPage() {
   );
 }
 
-function FilaDeReparto({ pedido: p, cobra }: { pedido: PedidoListado; cobra: boolean }) {
+function FilaDeReparto({ pedido: p, cobra, viaje }: { pedido: PedidoListado; cobra: boolean; viaje?: string }) {
   const efectivo = p.medioPago === "efectivo";
   const enElCamion = p.enElCamion ?? [];
   const aLlevar = p.aLlevar ?? [];
@@ -151,6 +179,14 @@ function FilaDeReparto({ pedido: p, cobra }: { pedido: PedidoListado; cobra: boo
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         <span className="codigo">{p.numero}</span>
         {p.sucursal && <span>Sale de {p.sucursal}</span>}
+        {viaje ? (
+          <span className="inline-flex items-center gap-1 font-medium text-foreground">
+            <Truck className="h-4 w-4" aria-hidden="true" />
+            {viaje}
+          </span>
+        ) : (
+          <span>Sin viaje</span>
+        )}
         <EtiquetaEstado estado={p.estado} contexto="pedido" />
         {/* Sin día comprometido: el depósito no puede ponérselo y no se
             distinguía de uno con día (M4-080). */}

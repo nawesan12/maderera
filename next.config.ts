@@ -115,13 +115,14 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: idDeBuild },
 
   /**
-   * Las guías del panel se leen del disco en tiempo de pedido. Sin esto, el
+   * El manual del panel (docs/MANUAL) se lee del disco en tiempo de pedido. Sin esto, el
    * empaquetado no las incluye —nada las importa, así que el rastreo de
    * dependencias no las ve— y `/admin/ayuda` sale vacía en producción.
    */
   outputFileTracingIncludes: {
-    "/admin/ayuda": ["./docs/GUIAS/**/*"],
-    "/admin/ayuda/[slug]": ["./docs/GUIAS/**/*"],
+    "/admin/ayuda": ["./docs/MANUAL/**/*"],
+    "/admin/ayuda/[slug]": ["./docs/MANUAL/**/*"],
+    "/manual": ["./docs/MANUAL/**/*"],
   },
   /**
    * El ayudante del mostrador no se cachea nunca.

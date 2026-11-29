@@ -822,7 +822,8 @@ export function Cobro({
               </>
             ) : (
               <>
-                {acopio ? "Cobrar y dejar en acopio" : "Cobrar"}
+                {/* A cuenta no se cobra nada: se anota (manual, 28/11). */}
+                {acopio ? "Cobrar y dejar en acopio" : medio === "cuenta_corriente" && !partes ? "Anotar a cuenta" : "Cobrar"}
                 <kbd className="rounded border border-white/40 px-1.5 py-0.5 text-xs font-medium">
                   Ctrl + Enter
                 </kbd>

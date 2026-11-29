@@ -1,0 +1,20 @@
+---
+pregunta: ¿Cómo bajo los asientos del mes?
+para: contador, admin
+---
+
+1. En el menú, tocá **Cierre del mes**.
+
+   ![](/manual/bajar-asientos-1.jpg)
+
+2. Elegí el mes en el selector de arriba.
+
+   ![](/manual/bajar-asientos-2.jpg)
+
+3. Tocá **Asientos en CSV**: se baja una planilla que abre en Excel.
+
+   ![](/manual/bajar-asientos-3.jpg)
+
+> Ojo: si el mes todavía no está cerrado, los asientos pueden cambiar. Bajalos de nuevo después del cierre.
+
+Ver también: [¿Cómo bajo el libro IVA?](bajar-libro-iva), [¿Cómo cierro el mes?](cerrar-mes)

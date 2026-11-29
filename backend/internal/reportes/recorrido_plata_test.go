@@ -283,7 +283,7 @@ func TestDeudoresElPedidoSinEntregarNoEsDelB(t *testing.T) {
 	// La factura del pedido viejo ya tiene su CAE.
 	e.exec(t, `update invoices set cae = '7612', estado = 'autorizada', fecha_emision = '2026-11-05T15:00:00Z' where id = $1`, f)
 
-	d, err := e.s.CsvDeudores(ctx, time.Date(2026, 11, 27, 12, 0, 0, 0, Argentina))
+	d, err := e.s.CsvDeudores(ctx, time.Date(2026, 11, 27, 12, 0, 0, 0, Argentina), false)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -31,7 +31,9 @@ export const metadata: Metadata = { title: "Cheques" };
  * sin cheques no se muestra.
  */
 const TRAMOS: { titulo: string; hasta: number }[] = [
-  { titulo: "Vencidos", hasta: -1 },
+  // «Vencidos» asustaba: son los que ya llegaron a su fecha de pago y se
+  // pueden depositar (manual, 28/11/2026).
+  { titulo: "Ya se pueden cobrar", hasta: -1 },
   { titulo: "Esta semana", hasta: 7 },
   { titulo: "Hasta 30 días", hasta: 30 },
   { titulo: "Hasta 60 días", hasta: 60 },

@@ -376,3 +376,61 @@ func (a *API) GuardarZonaDeEnvio(ctx context.Context, r entregasapi.GuardarZonaD
 	}
 	return hecho("Zona guardada."), nil
 }
+
+// --- la hoja de ruta ---
+
+func reparto(ctx context.Context) (*auth.Sesion, error) {
+	return auth.Exigir(ctx, roles.QuienEntra("/admin/reparto")...)
+}
+
+func (o respuesta) VisitViajesDeRepartoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitGuardarViajeDeRepartoResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitBorrarViajeDeRepartoResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+
+func (a *API) ViajesDeReparto(ctx context.Context, _ entregasapi.ViajesDeRepartoRequestObject) (entregasapi.ViajesDeRepartoResponseObject, error) {
+	if _, err := reparto(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.s.Viajes(ctx)
+	return ok(v), err
+}
+
+func (a *API) GuardarViajeDeReparto(ctx context.Context, r entregasapi.GuardarViajeDeRepartoRequestObject) (entregasapi.GuardarViajeDeRepartoResponseObject, error) {
+	ses, err := reparto(ctx)
+	if err != nil {
+		return nil, err
+	}
+	f := FormViaje{Fecha: r.Body.Fecha.Time}
+	if r.Body.Id != nil {
+		f.ID = r.Body.Id.String()
+	}
+	if r.Body.Chofer != nil {
+		f.Chofer = *r.Body.Chofer
+	}
+	if r.Body.Vehiculo != nil {
+		f.Vehiculo = *r.Body.Vehiculo
+	}
+	for _, p := range r.Body.Pedidos {
+		f.Pedidos = append(f.Pedidos, p.String())
+	}
+	id, err := a.s.GuardarViaje(ctx, ses, f)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"id": id}), nil
+}
+
+func (a *API) BorrarViajeDeReparto(ctx context.Context, r entregasapi.BorrarViajeDeRepartoRequestObject) (entregasapi.BorrarViajeDeRepartoResponseObject, error) {
+	ses, err := reparto(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.s.BorrarViaje(ctx, ses, r.Id.String()); err != nil {
+		return nil, err
+	}
+	return hecho("Viaje borrado."), nil
+}

@@ -167,6 +167,7 @@ export function FormularioProducto({
   atributos = { material: [], color: [], terminacion: [], calidad: [] },
   pestanaInicial = "datos",
   sucursales,
+  cambiaPrecios = true,
 }: {
   inicial: ProductoForm;
   /** Las sucursales activas, en orden: salen de la base, no de una lista fija. */
@@ -181,6 +182,8 @@ export function FormularioProducto({
   /** Todos los rubros; el select muestra los de la categoría elegida. */
   rubros: { id: string; categoryId: string; name: string; active: boolean }[];
   galeria?: ImagenProducto[];
+  /** Quien no entra a Precios no cambia el precio de una medida que ya está. */
+  cambiaPrecios?: boolean;
 }) {
   const [estado, accion, pendiente] = useActionState(
     guardarProducto,
@@ -578,6 +581,7 @@ export function FormularioProducto({
             atributos={atributos}
             sucursales={sucursales}
             campoConError={estado.campo}
+            cambiaPrecios={cambiaPrecios}
           />
         </CardContent>
       </Card>

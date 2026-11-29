@@ -306,6 +306,8 @@ export interface components {
             contado: number | null;
             notas: string | null;
             abiertaPor: string;
+            /** @description Quien cerró el turno */
+            cerradaPor?: string | null;
             /**
              * Format: double
              * @description Lo que entró hasta el arqueo

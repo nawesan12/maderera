@@ -279,6 +279,7 @@ components:
         contado: { type: number, format: double, nullable: true }
         notas: { type: string, nullable: true }
         abiertaPor: { type: string }
+        cerradaPor: { type: string, nullable: true, description: Quien cerró el turno }
         esperado: { type: number, format: double, description: Lo que entró hasta el arqueo }
         tardios: { type: integer, description: Movimientos que entraron después del arqueo }
         tardiosMonto: { type: number, format: double, description: Su suma; no cambia la diferencia del cierre }

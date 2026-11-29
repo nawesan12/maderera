@@ -39,7 +39,10 @@ func TestPreciosDelProfesionalSinTienda(t *testing.T) {
 		return string(b)
 	}
 
-	// Arranque: «no», nadie ve precios.
+	// Con «no», nadie ve precios (00475 la prendió a pedido de la clienta).
+	if err := reglas.Fijar(ctx, e.pool, reglas.PreciosProfesionalSinTienda, "no"); err != nil {
+		t.Fatal(err)
+	}
 	if c, _ := pedir(t, juan, u+"mi-lista"); c != 403 {
 		t.Errorf("arranque, mi-lista: %d", c)
 	}

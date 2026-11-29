@@ -20,6 +20,7 @@ export function CerrarMes({
   cuando,
   terminado,
   pendientes,
+  puedeReabrir = true,
 }: {
   periodo: string;
   /** «noviembre». */
@@ -31,6 +32,8 @@ export function CerrarMes({
   terminado: boolean;
   /** Los avisos de «Antes de cerrar» que quedan. */
   pendientes: number;
+  /** El contador cierra; reabrir es de la administración. */
+  puedeReabrir?: boolean;
 }) {
   const [estado, accion, pendiente] = useActionState<EstadoDelCierre, FormData>(cerrarElMes, {});
   const [confirmando, setConfirmando] = useState(false);
@@ -62,7 +65,7 @@ export function CerrarMes({
           Cerrado{cuando ? ` · ${cuando}` : ""}
         </span>
       )}
-      {!confirmando ? (
+      {cerrado && !puedeReabrir ? null : !confirmando ? (
         <button
           type="button"
           onClick={() => setConfirmando(true)}

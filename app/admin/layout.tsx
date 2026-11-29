@@ -195,11 +195,15 @@ async function PanelConSesion({
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="textura sticky top-0 z-30 flex h-[60px] items-center gap-2 border-b border-linea bg-background/90 px-4 backdrop-blur-lg sm:gap-4 lg:px-7">
           <div className="flex min-w-0 max-w-[420px] flex-1 items-center gap-3 pl-12 lg:pl-0">
-            <BuscadorGlobal
-              // Sin «Buscar»: la lupa ya lo dice, y a 375 px «Buscar corte o
-              // pedido…» se cortaba en «Buscar corte o pe» (recorrido, M4-092).
-              queBusca={usuario.staffRole === "aserradero" ? "Corte o pedido…" : undefined}
-            />
+            {/* El buscador recorre clientes y pedidos de los dos circuitos: el
+                contador no lo tiene (la API le contesta 403). */}
+            {usuario.staffRole !== "contador" && (
+              <BuscadorGlobal
+                // Sin «Buscar»: la lupa ya lo dice, y a 375 px «Buscar corte o
+                // pedido…» se cortaba en «Buscar corte o pe» (recorrido, M4-092).
+                queBusca={usuario.staffRole === "aserradero" ? "Corte o pedido…" : undefined}
+              />
+            )}
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3.5">
             {/* El interruptor de tema también acá: el único que había estaba en
@@ -217,7 +221,7 @@ async function PanelConSesion({
               <Suspense fallback={<ActivityBellSkeleton />}>
                 <ActivityBell />
               </Suspense>
-            ) : (
+            ) : usuario.staffRole === "contador" ? null : (
               <Suspense fallback={<ActivityBellSkeleton />}>
                 <CampanaDePendientes />
               </Suspense>

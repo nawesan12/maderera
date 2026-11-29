@@ -3625,6 +3625,7 @@ const (
 	StaffRoleVendedor   StaffRole = "vendedor"
 	StaffRoleDeposito   StaffRole = "deposito"
 	StaffRoleAserradero StaffRole = "aserradero"
+	StaffRoleContador   StaffRole = "contador"
 )
 
 func (e *StaffRole) Scan(src interface{}) error {
@@ -3667,7 +3668,8 @@ func (e StaffRole) Valid() bool {
 	case StaffRoleAdmin,
 		StaffRoleVendedor,
 		StaffRoleDeposito,
-		StaffRoleAserradero:
+		StaffRoleAserradero,
+		StaffRoleContador:
 		return true
 	}
 	return false
@@ -3679,6 +3681,7 @@ func AllStaffRoleValues() []StaffRole {
 		StaffRoleVendedor,
 		StaffRoleDeposito,
 		StaffRoleAserradero,
+		StaffRoleContador,
 	}
 }
 

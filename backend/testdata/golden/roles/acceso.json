@@ -81,6 +81,14 @@
   "/admin/arca": [
    "admin"
   ],
+  "/admin/arca/libro-iva": [
+   "admin",
+   "contador"
+  ],
+  "/admin/arca/libro-iva-compras": [
+   "admin",
+   "contador"
+  ],
   "/admin/avisos": [
    "admin"
   ],
@@ -119,7 +127,8 @@
    "admin"
   ],
   "/admin/cierre": [
-   "admin"
+   "admin",
+   "contador"
   ],
   "/admin/reportes": [
    "admin"
@@ -189,6 +198,18 @@
    "admin"
   ],
   "/admin/arca/algo": null,
+  "/admin/arca/libro-iva": [
+   "admin",
+   "contador"
+  ],
+  "/admin/arca/libro-iva-compras": [
+   "admin",
+   "contador"
+  ],
+  "/admin/arca/libro-iva-compras/algo": null,
+  "/admin/arca/libro-iva-compras/nuevo/123": null,
+  "/admin/arca/libro-iva/algo": null,
+  "/admin/arca/libro-iva/nuevo/123": null,
   "/admin/arca/nuevo/123": null,
   "/admin/avisos": [
    "admin"
@@ -224,7 +245,8 @@
   "/admin/cheques/algo": null,
   "/admin/cheques/nuevo/123": null,
   "/admin/cierre": [
-   "admin"
+   "admin",
+   "contador"
   ],
   "/admin/cierre/algo": null,
   "/admin/cierre/nuevo/123": null,
@@ -451,6 +473,7 @@
   "vendedor": "/admin",
   "deposito": "/admin",
   "aserradero": "/taller",
+  "contador": "/admin/cierre",
   "null": "/admin"
  },
  "matriz": [
@@ -476,6 +499,11 @@
   },
   {
    "ruta": "/",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/",
    "rol": null,
    "puede": false
   },
@@ -501,6 +529,11 @@
   },
   {
    "ruta": "/admin",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin",
    "rol": null,
    "puede": false
   },
@@ -526,6 +559,11 @@
   },
   {
    "ruta": "/admin/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/algo",
    "rol": null,
    "puede": false
   },
@@ -551,6 +589,11 @@
   },
   {
    "ruta": "/admin/arca",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca",
    "rol": null,
    "puede": false
   },
@@ -576,6 +619,191 @@
   },
   {
    "ruta": "/admin/arca/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/algo",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/nuevo/123",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva-compras/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/algo",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/nuevo/123",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/libro-iva/nuevo/123",
    "rol": null,
    "puede": false
   },
@@ -597,6 +825,11 @@
   {
    "ruta": "/admin/arca/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -622,6 +855,11 @@
   {
    "ruta": "/admin/avisos",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/avisos",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -647,6 +885,11 @@
   {
    "ruta": "/admin/avisos/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/avisos/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -672,6 +915,11 @@
   {
    "ruta": "/admin/avisos/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/avisos/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -698,6 +946,11 @@
    "ruta": "/admin/ayuda",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/admin/ayuda",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/admin/ayuda",
@@ -723,6 +976,11 @@
    "ruta": "/admin/ayuda/algo",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/admin/ayuda/algo",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/admin/ayuda/algo",
@@ -748,6 +1006,11 @@
    "ruta": "/admin/ayuda/nuevo/123",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/admin/ayuda/nuevo/123",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/admin/ayuda/nuevo/123",
@@ -772,6 +1035,11 @@
   {
    "ruta": "/admin/bitacora",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/bitacora",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -797,6 +1065,11 @@
   {
    "ruta": "/admin/bitacora/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/bitacora/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -822,6 +1095,11 @@
   {
    "ruta": "/admin/bitacora/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/bitacora/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -847,6 +1125,11 @@
   {
    "ruta": "/admin/caja",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/caja",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -872,6 +1155,11 @@
   {
    "ruta": "/admin/caja/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/caja/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -897,6 +1185,11 @@
   {
    "ruta": "/admin/caja/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/caja/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -922,6 +1215,11 @@
   {
    "ruta": "/admin/campanas",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/campanas",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -947,6 +1245,11 @@
   {
    "ruta": "/admin/campanas/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/campanas/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -972,6 +1275,11 @@
   {
    "ruta": "/admin/campanas/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/campanas/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -997,6 +1305,11 @@
   {
    "ruta": "/admin/cheques",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cheques",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1022,6 +1335,11 @@
   {
    "ruta": "/admin/cheques/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cheques/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1047,6 +1365,11 @@
   {
    "ruta": "/admin/cheques/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cheques/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1073,6 +1396,11 @@
    "ruta": "/admin/cierre",
    "rol": "aserradero",
    "puede": false
+  },
+  {
+   "ruta": "/admin/cierre",
+   "rol": "contador",
+   "puede": true
   },
   {
    "ruta": "/admin/cierre",
@@ -1098,6 +1426,11 @@
    "ruta": "/admin/cierre/algo",
    "rol": "aserradero",
    "puede": false
+  },
+  {
+   "ruta": "/admin/cierre/algo",
+   "rol": "contador",
+   "puede": true
   },
   {
    "ruta": "/admin/cierre/algo",
@@ -1123,6 +1456,11 @@
    "ruta": "/admin/cierre/nuevo/123",
    "rol": "aserradero",
    "puede": false
+  },
+  {
+   "ruta": "/admin/cierre/nuevo/123",
+   "rol": "contador",
+   "puede": true
   },
   {
    "ruta": "/admin/cierre/nuevo/123",
@@ -1147,6 +1485,11 @@
   {
    "ruta": "/admin/clientes",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1172,6 +1515,11 @@
   {
    "ruta": "/admin/clientes/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1197,6 +1545,11 @@
   {
    "ruta": "/admin/clientes/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1222,6 +1575,11 @@
   {
    "ruta": "/admin/compras",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1247,6 +1605,11 @@
   {
    "ruta": "/admin/compras/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1272,6 +1635,11 @@
   {
    "ruta": "/admin/compras/facturas",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/facturas",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1297,6 +1665,11 @@
   {
    "ruta": "/admin/compras/facturas/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/facturas/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1322,6 +1695,11 @@
   {
    "ruta": "/admin/compras/facturas/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/facturas/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1347,6 +1725,11 @@
   {
    "ruta": "/admin/compras/gastos",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/gastos",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1372,6 +1755,11 @@
   {
    "ruta": "/admin/compras/gastos/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/gastos/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1397,6 +1785,11 @@
   {
    "ruta": "/admin/compras/gastos/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/gastos/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1422,6 +1815,11 @@
   {
    "ruta": "/admin/compras/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1447,6 +1845,11 @@
   {
    "ruta": "/admin/compras/ordenes",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/ordenes",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1472,6 +1875,11 @@
   {
    "ruta": "/admin/compras/ordenes/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/ordenes/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1497,6 +1905,11 @@
   {
    "ruta": "/admin/compras/ordenes/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/ordenes/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1522,6 +1935,11 @@
   {
    "ruta": "/admin/compras/pagos",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/pagos",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1547,6 +1965,11 @@
   {
    "ruta": "/admin/compras/pagos/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/pagos/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1572,6 +1995,11 @@
   {
    "ruta": "/admin/compras/pagos/certificado/12",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/pagos/certificado/12",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1597,6 +2025,11 @@
   {
    "ruta": "/admin/compras/pagos/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/pagos/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1622,6 +2055,11 @@
   {
    "ruta": "/admin/contenido",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/contenido",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1647,6 +2085,11 @@
   {
    "ruta": "/admin/contenido/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/contenido/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1672,6 +2115,11 @@
   {
    "ruta": "/admin/contenido/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/contenido/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1698,6 +2146,11 @@
    "ruta": "/admin/cortes",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/admin/cortes",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/admin/cortes",
@@ -1723,6 +2176,11 @@
    "ruta": "/admin/cortes/algo",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/algo",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/admin/cortes/algo",
@@ -1747,6 +2205,11 @@
   {
    "ruta": "/admin/cortes/nuevo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/nuevo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1772,6 +2235,11 @@
   {
    "ruta": "/admin/cortes/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1797,6 +2265,11 @@
   {
    "ruta": "/admin/cortes/nuevo/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/nuevo/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1822,6 +2295,11 @@
   {
    "ruta": "/admin/cortes/nuevo/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/nuevo/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1847,6 +2325,11 @@
   {
    "ruta": "/admin/cortes/tarifas",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/tarifas",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1872,6 +2355,11 @@
   {
    "ruta": "/admin/cortes/tarifas/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/tarifas/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1897,6 +2385,11 @@
   {
    "ruta": "/admin/cortes/tarifas/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/tarifas/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1922,6 +2415,11 @@
   {
    "ruta": "/admin/cortes/tarifas/x",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/tarifas/x",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1947,6 +2445,11 @@
   {
    "ruta": "/admin/documentacion",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/documentacion",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1972,6 +2475,11 @@
   {
    "ruta": "/admin/documentacion/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/documentacion/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -1997,6 +2505,11 @@
   {
    "ruta": "/admin/documentacion/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/documentacion/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2022,6 +2535,11 @@
   {
    "ruta": "/admin/envios",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/envios",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2047,6 +2565,11 @@
   {
    "ruta": "/admin/envios/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/envios/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2072,6 +2595,11 @@
   {
    "ruta": "/admin/envios/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/envios/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2097,6 +2625,11 @@
   {
    "ruta": "/admin/eventos",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/eventos",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2122,6 +2655,11 @@
   {
    "ruta": "/admin/eventos/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/eventos/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2147,6 +2685,11 @@
   {
    "ruta": "/admin/eventos/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/eventos/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2172,6 +2715,11 @@
   {
    "ruta": "/admin/facturacion",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2197,6 +2745,11 @@
   {
    "ruta": "/admin/facturacion/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2222,6 +2775,11 @@
   {
    "ruta": "/admin/facturacion/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2247,6 +2805,11 @@
   {
    "ruta": "/admin/migracion",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/migracion",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2272,6 +2835,11 @@
   {
    "ruta": "/admin/migracion/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/migracion/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2297,6 +2865,11 @@
   {
    "ruta": "/admin/migracion/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/migracion/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2322,6 +2895,11 @@
   {
    "ruta": "/admin/nada",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/nada",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2347,6 +2925,11 @@
   {
    "ruta": "/admin/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2372,6 +2955,11 @@
   {
    "ruta": "/admin/pagos",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/pagos",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2397,6 +2985,11 @@
   {
    "ruta": "/admin/pagos/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/pagos/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2422,6 +3015,11 @@
   {
    "ruta": "/admin/pagos/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/pagos/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2447,6 +3045,11 @@
   {
    "ruta": "/admin/pedidos",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/pedidos",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2472,6 +3075,11 @@
   {
    "ruta": "/admin/pedidos/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/pedidos/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2497,6 +3105,11 @@
   {
    "ruta": "/admin/pedidos/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/pedidos/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2522,6 +3135,11 @@
   {
    "ruta": "/admin/personal",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/personal",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2547,6 +3165,11 @@
   {
    "ruta": "/admin/personal/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/personal/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2572,6 +3195,11 @@
   {
    "ruta": "/admin/personal/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/personal/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2597,6 +3225,11 @@
   {
    "ruta": "/admin/precios",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/precios",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2622,6 +3255,11 @@
   {
    "ruta": "/admin/precios/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/precios/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2647,6 +3285,11 @@
   {
    "ruta": "/admin/precios/formas-de-pago",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/precios/formas-de-pago",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2672,6 +3315,11 @@
   {
    "ruta": "/admin/precios/formas-de-pago/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/precios/formas-de-pago/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2697,6 +3345,11 @@
   {
    "ruta": "/admin/precios/formas-de-pago/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/precios/formas-de-pago/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2722,6 +3375,11 @@
   {
    "ruta": "/admin/precios/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/precios/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2747,6 +3405,11 @@
   {
    "ruta": "/admin/presupuestos",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/presupuestos",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2772,6 +3435,11 @@
   {
    "ruta": "/admin/presupuestos/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/presupuestos/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2797,6 +3465,11 @@
   {
    "ruta": "/admin/presupuestos/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/presupuestos/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2822,6 +3495,11 @@
   {
    "ruta": "/admin/productos",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2847,6 +3525,11 @@
   {
    "ruta": "/admin/productos/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2872,6 +3555,11 @@
   {
    "ruta": "/admin/productos/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2897,6 +3585,11 @@
   {
    "ruta": "/admin/profesionales",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/profesionales",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2922,6 +3615,11 @@
   {
    "ruta": "/admin/profesionales/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/profesionales/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2947,6 +3645,11 @@
   {
    "ruta": "/admin/profesionales/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/profesionales/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2972,6 +3675,11 @@
   {
    "ruta": "/admin/proveedores",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/proveedores",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -2997,6 +3705,11 @@
   {
    "ruta": "/admin/proveedores/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/proveedores/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3022,6 +3735,11 @@
   {
    "ruta": "/admin/proveedores/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/proveedores/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3047,6 +3765,11 @@
   {
    "ruta": "/admin/recepciones",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/recepciones",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3072,6 +3795,11 @@
   {
    "ruta": "/admin/recepciones/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/recepciones/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3097,6 +3825,11 @@
   {
    "ruta": "/admin/recepciones/nueva",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/recepciones/nueva",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3122,6 +3855,11 @@
   {
    "ruta": "/admin/recepciones/nueva/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/recepciones/nueva/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3147,6 +3885,11 @@
   {
    "ruta": "/admin/recepciones/nueva/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/recepciones/nueva/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3172,6 +3915,11 @@
   {
    "ruta": "/admin/recepciones/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/recepciones/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3197,6 +3945,11 @@
   {
    "ruta": "/admin/reglas",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reglas",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3222,6 +3975,11 @@
   {
    "ruta": "/admin/reglas/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reglas/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3247,6 +4005,11 @@
   {
    "ruta": "/admin/reglas/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reglas/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3272,6 +4035,11 @@
   {
    "ruta": "/admin/reparto",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reparto",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3297,6 +4065,11 @@
   {
    "ruta": "/admin/reparto/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reparto/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3322,6 +4095,11 @@
   {
    "ruta": "/admin/reparto/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reparto/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3347,6 +4125,11 @@
   {
    "ruta": "/admin/reportes",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3372,6 +4155,11 @@
   {
    "ruta": "/admin/reportes/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3397,6 +4185,11 @@
   {
    "ruta": "/admin/reportes/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3422,6 +4215,11 @@
   {
    "ruta": "/admin/sistema",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/sistema",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3447,6 +4245,11 @@
   {
    "ruta": "/admin/sistema/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/sistema/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3472,6 +4275,11 @@
   {
    "ruta": "/admin/sistema/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/sistema/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3497,6 +4305,11 @@
   {
    "ruta": "/admin/stock",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3522,6 +4335,11 @@
   {
    "ruta": "/admin/stock/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3547,6 +4365,11 @@
   {
    "ruta": "/admin/stock/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3572,6 +4395,11 @@
   {
    "ruta": "/admin/sucursales",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/sucursales",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3597,6 +4425,11 @@
   {
    "ruta": "/admin/sucursales/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/sucursales/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3622,6 +4455,11 @@
   {
    "ruta": "/admin/sucursales/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/sucursales/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3647,6 +4485,11 @@
   {
    "ruta": "/admin/whatsapp",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/whatsapp",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3672,6 +4515,11 @@
   {
    "ruta": "/admin/whatsapp/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/whatsapp/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3697,6 +4545,11 @@
   {
    "ruta": "/admin/whatsapp/configuracion",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/whatsapp/configuracion",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3722,6 +4575,11 @@
   {
    "ruta": "/admin/whatsapp/configuracion/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/whatsapp/configuracion/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3747,6 +4605,11 @@
   {
    "ruta": "/admin/whatsapp/configuracion/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/whatsapp/configuracion/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3772,6 +4635,11 @@
   {
    "ruta": "/admin/whatsapp/configuracion/plantillas",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/whatsapp/configuracion/plantillas",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3797,6 +4665,11 @@
   {
    "ruta": "/admin/whatsapp/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/whatsapp/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3823,6 +4696,11 @@
    "ruta": "/adminx",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/adminx",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/adminx",
@@ -3847,6 +4725,11 @@
   {
    "ruta": "/atencion",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/atencion",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3872,6 +4755,11 @@
   {
    "ruta": "/atencion/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/atencion/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3897,6 +4785,11 @@
   {
    "ruta": "/atencion/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/atencion/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3923,6 +4816,11 @@
    "ruta": "/mi-cuenta",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/mi-cuenta",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/mi-cuenta",
@@ -3947,6 +4845,11 @@
   {
    "ruta": "/mostrador",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/mostrador",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3972,6 +4875,11 @@
   {
    "ruta": "/mostrador/algo",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/mostrador/algo",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -3997,6 +4905,11 @@
   {
    "ruta": "/mostrador/nuevo/123",
    "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/mostrador/nuevo/123",
+   "rol": "contador",
    "puede": false
   },
   {
@@ -4023,6 +4936,11 @@
    "ruta": "/mostradorx",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/mostradorx",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/mostradorx",
@@ -4048,6 +4966,11 @@
    "ruta": "/taller",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/taller",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/taller",
@@ -4073,6 +4996,11 @@
    "ruta": "/taller/algo",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/taller/algo",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/taller/algo",
@@ -4098,6 +5026,11 @@
    "ruta": "/taller/nuevo/123",
    "rol": "aserradero",
    "puede": true
+  },
+  {
+   "ruta": "/taller/nuevo/123",
+   "rol": "contador",
+   "puede": false
   },
   {
    "ruta": "/taller/nuevo/123",

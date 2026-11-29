@@ -587,7 +587,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        Puesto: "admin" | "vendedor" | "deposito" | "aserradero";
+        Puesto: "admin" | "vendedor" | "deposito" | "aserradero" | "contador";
         Problema: {
             title: string;
             status: number;

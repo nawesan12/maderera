@@ -35,7 +35,7 @@ export default async function LibroIvaComprasPage({
 }: {
   searchParams: Promise<{ periodo?: string }>;
 }) {
-  await requireStaffRole("admin");
+  const esContador = (await requireStaffRole("admin", "contador")).staffRole === "contador";
 
   const { periodo: crudo } = await searchParams;
   const periodo = leerPeriodoMensual(crudo, new Date());
@@ -56,11 +56,11 @@ export default async function LibroIvaComprasPage({
     <div className="space-y-6">
       <div>
         <Link
-          href={`/admin/arca?periodo=${periodo.clave}`}
+          href={esContador ? `/admin/cierre?periodo=${periodo.clave}` : `/admin/arca?periodo=${periodo.clave}`}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          ARCA
+          {esContador ? "Cierre del mes" : "ARCA"}
         </Link>
 
         <header className="mt-2 flex flex-wrap items-end justify-between gap-3">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { inicioDelRol, type RolStaff } from "@/lib/roles";
+import { inicioDelRol, puedeEntrar, type RolStaff } from "@/lib/roles";
 import {
   ArrowUpRight,
   CircleQuestionMark,
@@ -113,22 +113,25 @@ export function AdminSidebar({
       </nav>
 
       {/* La ayuda va al pie y separada del resto: no es una sección del
-          negocio, es a dónde se va cuando algo no se entiende. */}
-      <Link
-        href="/admin/ayuda"
-        onClick={() => setAbierto(false)}
-        aria-current={pathname.startsWith("/admin/ayuda") ? "page" : undefined}
-        className={`mx-2.5 mb-1 flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[15px] transition-colors ${
-          pathname.startsWith("/admin/ayuda")
-            ? "nav-activa bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-            : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-        }`}
-      >
-        <CircleQuestionMark
-          className={`h-5 w-5 ${pathname.startsWith("/admin/ayuda") ? "text-brand-orange" : ""}`}
-        />
-        Ayuda
-      </Link>
+          negocio, es a dónde se va cuando algo no se entiende. Las guías son
+          de la operación: el contador no entra. */}
+      {(!rol || puedeEntrar("/admin/ayuda", rol)) && (
+        <Link
+          href="/admin/ayuda"
+          onClick={() => setAbierto(false)}
+          aria-current={pathname.startsWith("/admin/ayuda") ? "page" : undefined}
+          className={`mx-2.5 mb-1 flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[15px] transition-colors ${
+            pathname.startsWith("/admin/ayuda")
+              ? "nav-activa bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+              : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+          }`}
+        >
+          <CircleQuestionMark
+            className={`h-5 w-5 ${pathname.startsWith("/admin/ayuda") ? "text-brand-orange" : ""}`}
+          />
+          Ayuda
+        </Link>
+      )}
 
       <Link
         href="/"

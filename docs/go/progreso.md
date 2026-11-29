@@ -3666,3 +3666,23 @@ números de recibos, remitos y cheques).
   mueve a `hechos/` lo que ya no está ni en la cola ni en la máquina.
 - PDF: presupuesto con el vendedor que lo armó, sin repetir la empresa ni el
   código vacío y la lata por unidad; lista sin «Lista Lista» ni «$0».
+
+## 28/11/2026: repasada contable, entrega A1 — el rol contador (rama `contable-a`, 00469)
+
+Primera pieza del plan de la repasada contable: el rol `contador` en `staff_role`.
+
+- **Entra solo a lo que lo nombra** en `roles.Acceso` / `ACCESO`: `/admin/cierre`,
+  `/admin/arca/libro-iva` y `/admin/arca/libro-iva-compras`. Una ruta sin declarar
+  deja entrar a todo el personal **menos** al contador (`roles.Operativos`), y
+  `auth.ExigirStaff` tampoco lo deja pasar: buscador, push, campana y taller no son suyos.
+- **Ve solo el circuito blanco, filtrado en Go** (`reportes/http.go`): los asientos
+  salen siempre blancos, el CSV del B le da 403, los avisos del cierre que hablan del
+  B (`soloDelDueno`) no le llegan, y del resumen no recibe lo vendido, el resultado,
+  los gastos B ni las tarjetas, que mezclan los dos. `TestElContadorNoVeElB`.
+- **Cierra el mes; reabrir es del admin** (403). La liquidación de tarjetas la carga el admin.
+- Entra directo al cierre (`inicioDelRol`); el menú le muestra el cierre y los dos
+  libros IVA (`atajoDe`: el admin los sigue viendo dentro de ARCA). Los enlaces a
+  pantallas a las que no entra se muestran sin enlace.
+- Se da de alta desde Personal como cualquier puesto.
+
+Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados y XLSX.

@@ -44,10 +44,11 @@ describe("etiquetaDeEntidad", () => {
 });
 
 describe("etiquetaDeRol", () => {
-  it("nombra los cuatro roles como la barra del panel", () => {
+  it("nombra los cinco roles como la barra del panel", () => {
     expect(etiquetaDeRol("deposito")).toBe("Depósito");
     expect(etiquetaDeRol("admin")).toBe("Administración");
-    expect(Object.keys(ETIQUETA_ROL)).toHaveLength(4);
+    expect(etiquetaDeRol("contador")).toBe("Contador");
+    expect(Object.keys(ETIQUETA_ROL)).toHaveLength(5);
   });
 
   it("sin rol no inventa nada", () => {

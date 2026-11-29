@@ -6,7 +6,7 @@
  * proteger: es el tipo y una función pura, y las dos partes necesitan las
  * mismas para no escribir la lista de roles dos veces.
  */
-export type RolStaff = "admin" | "vendedor" | "deposito" | "aserradero";
+export type RolStaff = "admin" | "vendedor" | "deposito" | "aserradero" | "contador";
 
 /**
  * A dónde va cada rol cuando entra o cuando lo rebotan de una sección.
@@ -27,6 +27,7 @@ export const ETIQUETA_ROL: Record<RolStaff, string> = {
   vendedor: "Ventas",
   deposito: "Depósito",
   aserradero: "Aserradero",
+  contador: "Contador",
 };
 
 /** El nombre de un rol, tolerando los que vengan sueltos de la base. */
@@ -36,6 +37,7 @@ export function etiquetaDeRol(rol: string | null): string | null {
 }
 
 export function inicioDelRol(rol: RolStaff | null): string {
+  if (rol === "contador") return "/admin/cierre";
   return rol === "aserradero" ? "/taller" : "/admin";
 }
 
@@ -104,6 +106,13 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/admin/pagos": ["admin"],
   "/admin/facturacion": ["admin"],
   "/admin/arca": ["admin"],
+  /*
+   * El contador (repasada contable, 25/11) entra solo a lo que lo nombra: el
+   * cierre del mes y los dos libros IVA. De eso ve el circuito blanco, y el
+   * filtro está en Go, no en la pantalla.
+   */
+  "/admin/arca/libro-iva": ["admin", "contador"],
+  "/admin/arca/libro-iva-compras": ["admin", "contador"],
   "/admin/avisos": ["admin"],
   // Una campaña sale a toda la cartera de una vez: un error ahí no se
   // deshace, así que la manda quien decide qué dice la maderera hacia afuera.
@@ -138,7 +147,7 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/admin/compras/gastos": ["admin"],
   // La cartera de cheques es plata en juego: mismo criterio que Pagos.
   "/admin/cheques": ["admin"],
-  "/admin/cierre": ["admin"],
+  "/admin/cierre": ["admin", "contador"],
   // Los reportes son los números del negocio: quién compra, cuánto se vende y
   // a qué margen. Es la misma sensibilidad que precios y cobros.
   "/admin/reportes": ["admin"],
@@ -219,9 +228,10 @@ export function puedeEntrar(ruta: string, rol: RolStaff | null): boolean {
     }
   }
 
-  // Sin regla declarada entra todo el personal: una sección nueva no queda
-  // trabada por olvido, pero tampoco abierta sin que se note en esta lista.
-  return mejor ? mejor.includes(rol) : true;
+  // Sin regla declarada entra todo el personal menos el contador: una
+  // sección nueva no queda trabada por olvido, pero tampoco abierta sin que
+  // se note en esta lista. El contador entra solo a lo que lo nombra.
+  return mejor ? mejor.includes(rol) : rol !== "contador";
 }
 
 /**

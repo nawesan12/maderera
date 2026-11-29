@@ -1531,7 +1531,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Solo con el secreto interno */
-                rol?: "admin" | "vendedor" | "deposito" | "aserradero";
+                rol?: "admin" | "vendedor" | "deposito" | "aserradero" | "contador";
             };
             header?: never;
             path?: never;

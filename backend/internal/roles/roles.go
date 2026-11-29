@@ -42,6 +42,8 @@ var Acceso = map[string][]sqlc.StaffRole{
 	"/admin/pagos":                  {sqlc.StaffRoleAdmin},
 	"/admin/facturacion":            {sqlc.StaffRoleAdmin},
 	"/admin/arca":                   {sqlc.StaffRoleAdmin},
+	"/admin/arca/libro-iva":         {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
+	"/admin/arca/libro-iva-compras": {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
 	"/admin/avisos":                 {sqlc.StaffRoleAdmin},
 	"/admin/campanas":               {sqlc.StaffRoleAdmin},
 	"/admin/caja":                   {sqlc.StaffRoleAdmin},
@@ -54,7 +56,7 @@ var Acceso = map[string][]sqlc.StaffRole{
 	"/admin/compras/pagos":          {sqlc.StaffRoleAdmin},
 	"/admin/compras/gastos":         {sqlc.StaffRoleAdmin},
 	"/admin/cheques":                {sqlc.StaffRoleAdmin},
-	"/admin/cierre":                 {sqlc.StaffRoleAdmin},
+	"/admin/cierre":                 {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
 	"/admin/reportes":               {sqlc.StaffRoleAdmin},
 	"/admin/sucursales":             {sqlc.StaffRoleAdmin},
 	"/admin/envios":                 {sqlc.StaffRoleAdmin},
@@ -68,6 +70,17 @@ var Acceso = map[string][]sqlc.StaffRole{
 	"/admin/sistema":                {sqlc.StaffRoleAdmin},
 	"/admin/personal":               {sqlc.StaffRoleAdmin},
 	"/admin/ayuda":                  {sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor, sqlc.StaffRoleDeposito, sqlc.StaffRoleAserradero},
+}
+
+// Operativos es OPERATIVOS de lib/roles.ts: todo el personal menos el
+// contador. Es lo que deja entrar una ruta sin declarar y lo que pide
+// auth.ExigirStaff: el contador entra solo a lo que lo nombra en Acceso.
+var Operativos = []sqlc.StaffRole{sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor, sqlc.StaffRoleDeposito, sqlc.StaffRoleAserradero}
+
+// EsContador dice si la sesión es del contador: de lo que ve, solo el
+// circuito blanco (repasada contable, decisión de Nahuel del 25/11).
+func EsContador(rol *sqlc.StaffRole) bool {
+	return rol != nil && *rol == sqlc.StaffRoleContador
 }
 
 // ManejanPlata es MANEJAN_PLATA de lib/roles.ts: quién cobra, emite recibos
@@ -88,7 +101,7 @@ var DecidenEnLaCola = []sqlc.StaffRole{sqlc.StaffRoleAdmin, sqlc.StaffRoleVended
 func QuienEntra(ruta string) []sqlc.StaffRole { return Acceso[ruta] }
 
 // PuedeEntrar es puedeEntrar del TS: busca la clave más larga que contiene a
-// la ruta; sin ninguna, entra todo el personal.
+// la ruta; sin ninguna, entra todo el personal menos el contador.
 func PuedeEntrar(ruta string, rol *sqlc.StaffRole) bool {
 	if rol == nil {
 		return false
@@ -105,7 +118,7 @@ func PuedeEntrar(ruta string, rol *sqlc.StaffRole) bool {
 		}
 	}
 	if largo < 0 {
-		return true
+		return !EsContador(rol)
 	}
 	for _, r := range mejor {
 		if r == *rol {
@@ -116,10 +129,13 @@ func PuedeEntrar(ruta string, rol *sqlc.StaffRole) bool {
 }
 
 // InicioDelRol es a dónde va cada rol al entrar: el aserradero, a su
-// pantalla; el resto, al panel.
+// pantalla; el contador, al cierre del mes; el resto, al panel.
 func InicioDelRol(rol *sqlc.StaffRole) string {
 	if rol != nil && *rol == sqlc.StaffRoleAserradero {
 		return "/taller"
+	}
+	if EsContador(rol) {
+		return "/admin/cierre"
 	}
 	return "/admin"
 }

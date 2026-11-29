@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Download } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
-import { libroIvaVentas, listarComprobantesPagina } from "@/lib/dal/admin/facturacion";
+import { libroIvaVentas } from "@/lib/dal/admin/facturacion";
 import { fechaCorta, formatearCuit, moneda, plural } from "@/lib/formato";
 import { leerPeriodoMensual } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
@@ -41,17 +41,11 @@ export default async function LibroIvaPage({
   // El mes lo corta Go en hora argentina (una factura de las 22 del último
   // día es de ese mes, no del siguiente).
   const actual = `${anio}-${String(mes).padStart(2, "0")}`;
-  // Lo emitido en el mes que espera el CAE no entra al libro: se cuenta y se
-  // lleva a Facturación. Antes decía «No hay comprobantes emitidos» con 133
-  // emitidos sin CAE (simulación del mes, H421).
-  const desde = new Date(`${actual}-01T00:00:00-03:00`);
-  const hasta = new Date(new Date(`${anio + (mes === 12 ? 1 : 0)}-${String((mes % 12) + 1).padStart(2, "0")}-01T00:00:00-03:00`).getTime() - 1);
-  const [libro, sinCae, rechazados] = await Promise.all([
-    libroIvaVentas(actual),
-    esContador ? { total: 0 } : listarComprobantesPagina({ estado: "emitida", desde, hasta }, 1, 1),
-    esContador ? { total: 0 } : listarComprobantesPagina({ estado: "rechazada", desde, hasta }, 1, 1),
-  ]);
-  const sinAutorizar = sinCae.total + rechazados.total;
+  // Lo que ARCA rechazaría (sin CAE, CUIT inválido, saltos de numeración)
+  // lo dice Go con el libro (entrega B): con algo, el Libro IVA Digital no se
+  // ofrece hasta corregirlo. Lo sin CAE antes era un enlace suelto (H421).
+  const libro = await libroIvaVentas(actual);
+  const listo = libro.controles.length === 0;
 
   return (
     <div className="space-y-5">
@@ -75,24 +69,62 @@ export default async function LibroIvaPage({
         <Descarga href={`/admin/arca/libro-iva/exportar?periodo=${actual}`} texto="CSV" clase="border border-linea hover:bg-muted" />
         {/* Los archivos de la RG 4597 (ventas y compras juntos) que el
             contador importa en el aplicativo de ARCA. */}
-        <a
-          href={`/admin/arca/libro-iva/digital?periodo=${actual}`}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
-        >
-          <Download className="h-5 w-5" />
-          {/* Sin ventas autorizadas, el archivo trae solo las compras
-              (M2S4-045): el botón lo dice. */}
-          {libro.filas.length === 0 ? "Libro IVA Digital · compras" : "Libro IVA Digital"}
-        </a>
-        {sinAutorizar > 0 && (
-          <Link
-            href="/admin/facturacion?estado=emitida"
-            className="tarjeta-atencion inline-flex h-10 items-center rounded-lg px-3.5 text-base font-medium"
+        {listo ? (
+          <a
+            href={`/admin/arca/libro-iva/digital?periodo=${actual}`}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
           >
-            {plural(sinAutorizar, "comprobante")} sin CAE
-          </Link>
+            <Download className="h-5 w-5" />
+            {/* Sin ventas autorizadas, el archivo trae solo las compras
+                (M2S4-045): el botón lo dice. */}
+            {libro.filas.length === 0 ? "Libro IVA Digital · compras" : "Libro IVA Digital"}
+          </a>
+        ) : (
+          <span
+            aria-disabled="true"
+            className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-lg border px-3.5 text-base font-medium text-muted-foreground opacity-60"
+            title="Corregí lo de abajo antes de bajarlo"
+          >
+            <Download className="h-5 w-5" />
+            Libro IVA Digital
+          </span>
         )}
       </EncabezadoPanel>
+
+      {!listo && (
+        <section className="tarjeta overflow-hidden" aria-labelledby="antes-de-bajar">
+          <header className="estado-problema border-b border-linea bg-[var(--estado-fondo)] px-5 py-3.5">
+            <h2 id="antes-de-bajar" className="text-base font-semibold text-[var(--estado-tinta)]">
+              Antes de bajar el Libro IVA Digital
+            </h2>
+          </header>
+          <ul className="divide-y divide-linea">
+            {libro.controles.map((c) => (
+              <li key={c.clave} className="px-5 py-3.5">
+                <p className="text-base font-semibold">
+                  {c.titulo} · {c.casos.length}
+                </p>
+                <ul className="mt-1.5 space-y-0.5">
+                  {c.casos.slice(0, 6).map((caso, i) => (
+                    <li key={i}>
+                      {esContador ? (
+                        <span className="text-base text-texto-2">{caso.texto}</span>
+                      ) : (
+                        <Link href={caso.donde} className="text-base text-acento-texto hover:underline">
+                          {caso.texto}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                  {c.casos.length > 6 && (
+                    <li className="text-sm text-muted-foreground">y {plural(c.casos.length - 6, "más", "más")}</li>
+                  )}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {libro.filas.length === 0 ? (
         <section className="tarjeta px-6 py-14 text-center">

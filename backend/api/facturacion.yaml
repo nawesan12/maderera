@@ -1050,7 +1050,7 @@ components:
         estado: { type: string }
     LibroIvaVentas:
       type: object
-      required: [filas, totales, desde, hasta, clave]
+      required: [filas, totales, desde, hasta, clave, controles]
       properties:
         filas: { type: array, items: { $ref: "#/components/schemas/RenglonLibroVentas" } }
         totales:
@@ -1067,6 +1067,23 @@ components:
         desde: { type: string, format: date-time }
         hasta: { type: string, format: date-time }
         clave: { type: string }
+        controles:
+          type: array
+          description: Lo que ARCA rechazaría (sin CAE, CUIT inválido, saltos de numeración); vacío, el libro está listo
+          items:
+            type: object
+            required: [clave, titulo, casos]
+            properties:
+              clave: { type: string }
+              titulo: { type: string }
+              casos:
+                type: array
+                items:
+                  type: object
+                  required: [texto, donde]
+                  properties:
+                    texto: { type: string }
+                    donde: { type: string }
     PedidoParaFacturar:
       type: object
       required: [pedido, items, yaFacturado]

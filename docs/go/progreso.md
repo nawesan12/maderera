@@ -3723,3 +3723,11 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   Reabrir los borra (cascade) y el mes se recalcula. Un mes cerrado antes de esto se congela
   la primera vez que se lee. `TestLosAsientosDeUnMesCerradoNoCambian`.
 - Quedan los avisos del cierre y el resumen calculados al vuelo (no van al estudio).
+
+## 29/11/2026: repasada contable, entrega B — controles del libro IVA ventas
+
+- `facturacion.ControlesDelLibro`: comprobantes sin CAE, CUIT del receptor que no verifica (o
+  una A sin CUIT) y saltos de numeración por punto de venta y tipo (desde el último del mes
+  anterior). Van con el libro (`controles`); con alguno, la pantalla muestra «Antes de bajar
+  el Libro IVA Digital» con cada caso enlazado y no ofrece el archivo.
+  `TestControlesDelLibro`.

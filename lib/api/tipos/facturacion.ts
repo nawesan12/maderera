@@ -1005,6 +1005,15 @@ export interface components {
             /** Format: date-time */
             hasta: string;
             clave: string;
+            /** @description Lo que ARCA rechazaría (sin CAE, CUIT inválido, saltos de numeración); vacío, el libro está listo */
+            controles: {
+                clave: string;
+                titulo: string;
+                casos: {
+                    texto: string;
+                    donde: string;
+                }[];
+            }[];
         };
         PedidoParaFacturar: {
             pedido: {

@@ -31,29 +31,35 @@ import (
 // textos a la izquierda con espacios. Una nota de crédito va en positivo: el
 // tipo de comprobante ya dice que resta.
 //
-// Dudas del formato que no se pudieron confirmar contra el diseño oficial (la
-// lista está también en la respuesta del cambio, para el contador):
+// Contra el diseño de registros y las especificaciones oficiales de ARCA
+// (Libro IVA Digital, que IVA Simple importa igual, RG 5705; revisado el
+// 29/11/2026):
 //
-//   - Código de operación: «0» cuando hay IVA; «E» si todo es exento y «N» si
-//     todo es no gravado. Hay versiones del instructivo que piden un espacio
-//     en vez del cero.
-//   - Un comprobante A o B sin nada gravado (todo exento) se informa con una
-//     alícuota de 0 % (código 3) con neto e impuesto en cero.
-//   - Fecha de vencimiento de pago (ventas): en ceros. Solo es obligatoria
-//     para servicios y la maderera factura con concepto 1 (productos).
-//   - Los tributos de la factura de venta se reparten por su código de WSFE:
-//     6 (percepción de IVA) y 1 a nacionales, 2/5/7 a Ingresos Brutos, 3/8 a
-//     municipales, 4 a internos, 13 a no categorizados y el resto a «otros
-//     tributos».
-//   - En compras, una factura de antes de la 00101 tiene las percepciones sin
-//     discriminar: van a «otros tributos».
-//   - En compras, el neto gravado por alícuota no se guarda: con una sola
-//     alícuota es el neto entero; con varias se deduce del IVA (IVA / tasa) y
-//     la diferencia de redondeo queda en la de más IVA.
-//   - Los textos se pasan a ASCII (sin tildes ni eñes) para que el ancho en
-//     bytes sea exacto, y los renglones terminan en CRLF.
-//   - Los tiques y los «otros» de compras no tienen un código de ARCA seguro:
-//     no van a los archivos y se listan en OMITIDOS.txt dentro del .zip.
+//   - Largos y posiciones: los de arriba, campo por campo.
+//   - Código de operación: «en blanco o cero» con IVA; «E» exento, «N» no
+//     gravado (alícuota cero).
+//   - Un comprobante todo exento va con una alícuota de 0 % (código 3) y la
+//     «E»; cantidad de alícuotas 1.
+//   - Fecha de vencimiento o pago: solo obligatoria para servicios públicos
+//     (017, 018); para el resto, opcional: en ceros.
+//   - Importes en positivo, 13 enteros y 2 decimales; una nota de crédito
+//     también (el tipo ya dice que resta).
+//   - Compras B o C: cantidad de alícuotas 0. Ventas B: con su IVA contenido,
+//     también a consumidor final.
+//   - Comprador sin identificar (código 99): número en cero y la leyenda
+//     «CONSUMIDOR FINAL» en mayúsculas.
+//   - ANSI (ISO 8859-1 o Windows-1252): se escribe ASCII, que es compatible,
+//     con CRLF.
+//   - Los «comprobantes anulados» son los de papel o controlador fiscal: una
+//     factura electrónica con CAE no se anula, se corrige con una nota de
+//     crédito, y las dos van al libro. No hay archivo de anulados.
+//
+// Queda de criterio propio: el reparto de los tributos de WSFE por código
+// (6 y 1 nacionales; 2/5/7 Ingresos Brutos; 3/8 municipales; 4 internos; 13
+// no categorizados; el resto, otros), las percepciones sin discriminar de
+// las compras de antes de la 00101 (a otros tributos), el neto por alícuota
+// de las compras con varias (deducido del IVA) y que los tiques y «otros» de
+// compras no van (se listan en OMITIDOS.txt).
 
 // Largos de cada registro.
 const (
@@ -217,14 +223,19 @@ func RegistroVentaCbte(c ComprobanteDelLibro) string {
 	al := alicuotasAInformar(c)
 	tipoDoc, nroDoc := documento(c.Documento)
 	var b strings.Builder
-	b.WriteString(FechaArca(c.Fecha))                        // 1 fecha
-	b.WriteString(ceros(int64(c.Codigo), 3))                 // 2 tipo
-	b.WriteString(ceros(c.PuntoVenta, 5))                    // 3 punto de venta
-	b.WriteString(ceros(c.Numero, 20))                       // 4 número
-	b.WriteString(ceros(c.Numero, 20))                       // 5 número hasta
-	b.WriteString(tipoDoc)                                   // 6 código de documento del comprador
-	b.WriteString(nroDoc)                                    // 7 número de identificación
-	b.WriteString(textoLibro(c.Nombre, 30))                  // 8 apellido y nombre o denominación
+	b.WriteString(FechaArca(c.Fecha))        // 1 fecha
+	b.WriteString(ceros(int64(c.Codigo), 3)) // 2 tipo
+	b.WriteString(ceros(c.PuntoVenta, 5))    // 3 punto de venta
+	b.WriteString(ceros(c.Numero, 20))       // 4 número
+	b.WriteString(ceros(c.Numero, 20))       // 5 número hasta
+	b.WriteString(tipoDoc)                   // 6 código de documento del comprador
+	b.WriteString(nroDoc)                    // 7 número de identificación
+	nombre := c.Nombre
+	if tipoDoc == "99" {
+		// Sin identificar: la leyenda que pide ARCA.
+		nombre = "CONSUMIDOR FINAL"
+	}
+	b.WriteString(textoLibro(nombre, 30))                    // 8 apellido y nombre o denominación
 	b.WriteString(importeLibro(c.Total))                     // 9 total
 	b.WriteString(importeLibro(c.NoGravado))                 // 10 no integra el neto gravado
 	b.WriteString(importeLibro(c.PercepcionNoCategorizados)) // 11 percepción a no categorizados

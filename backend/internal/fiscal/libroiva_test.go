@@ -171,3 +171,16 @@ func TestZipDelLibro(t *testing.T) {
 		t.Fatal(nombres)
 	}
 }
+
+// Un comprador sin identificar va con la leyenda que pide ARCA (campo 8 de
+// VENTAS_CBTE), aunque el comprobante tenga otro nombre escrito.
+func TestConsumidorFinalSinIdentificar(t *testing.T) {
+	r := RegistroVentaCbte(ComprobanteDelLibro{Fecha: time.Date(2026, 10, 5, 15, 0, 0, 0, time.UTC), Codigo: 6, PuntoVenta: 3, Numero: 1,
+		Nombre: "Mostrador", Total: 1000, Discrimina: true, Alicuotas: []IvaDeAlicuota{{Alicuota: 21, Base: 826.45, Importe: 173.55}}})
+	if len(r) != LargoVentasCbte {
+		t.Fatalf("largo %d", len(r))
+	}
+	if doc, nombre := r[56:58], r[78:108]; doc != "99" || nombre != "CONSUMIDOR FINAL              " {
+		t.Fatalf("documento %q, nombre %q", doc, nombre)
+	}
+}

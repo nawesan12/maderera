@@ -3740,3 +3740,12 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   devuelve lo que falta acá, lo que ARCA no tiene y lo que tiene otro total. No guarda nada.
   `TestCruzarMisComprobantes`. En el libro IVA compras, con su página del manual.
 - El campo de archivo de Documentación y del cruce usa `CampoArchivo` (decía «Choose File»).
+
+## 29/11/2026: repasada contable, entrega B — el Libro IVA Digital contra el diseño oficial (IVA Simple)
+
+- Se leyó el diseño de registros y las especificaciones oficiales de ARCA (IVA Simple, RG 5705,
+  importa los mismos archivos). Largos y posiciones coinciden campo por campo; las dudas
+  quedaron resueltas en el encabezado de `fiscal/libroiva.go`. Único cambio: el comprador sin
+  identificar va con la leyenda «CONSUMIDOR FINAL» (`TestConsumidorFinalSinIdentificar`).
+- No hay archivo de anulados: una factura electrónica con CAE no se anula, se corrige con una
+  nota de crédito, y las dos van al libro.

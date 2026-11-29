@@ -364,6 +364,9 @@ type libroConPeriodo struct {
 	Desde time.Time `json:"desde"`
 	Hasta time.Time `json:"hasta"`
 	Clave string    `json:"clave"`
+	// Controles son los que no pasan (entrega B): con alguno, no se ofrece
+	// el Libro IVA Digital.
+	Controles []ControlDelLibro `json:"controles"`
 }
 
 // libroIva es el permiso de los dos libros IVA: el de quien entra a
@@ -380,7 +383,11 @@ func (a *API) LibroIvaVentas(ctx context.Context, r facturacionapi.LibroIvaVenta
 	}
 	p := LeerPeriodo(texto2(r.Params.Periodo), a.s.ahora())
 	l, err := a.s.LibroIva(ctx, p.Desde, p.Hasta)
-	return ok(libroConPeriodo{l, p.Desde, p.Hasta, p.Clave}), err
+	if err != nil {
+		return nil, err
+	}
+	controles, err := a.s.ControlesDelLibro(ctx, p.Desde, p.Hasta)
+	return ok(libroConPeriodo{l, p.Desde, p.Hasta, p.Clave, controles}), err
 }
 
 func (a *API) LibroIvaVentasCsv(ctx context.Context, r facturacionapi.LibroIvaVentasCsvRequestObject) (facturacionapi.LibroIvaVentasCsvResponseObject, error) {

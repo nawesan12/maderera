@@ -283,7 +283,7 @@ export async function libroIvaVentas(periodo?: string | null) {
     }),
   );
   const filas: RenglonLibroVentas[] = libro.filas.map((f) => ({ ...f, fechaEmision: new Date(f.fechaEmision) }));
-  return { filas, totales: libro.totales, clave: libro.clave };
+  return { filas, totales: libro.totales, clave: libro.clave, controles: libro.controles };
 }
 
 /** Pedido listo para facturar, con sus ítems y la condición fiscal del cliente. */

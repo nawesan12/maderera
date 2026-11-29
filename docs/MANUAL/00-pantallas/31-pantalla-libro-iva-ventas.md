@@ -12,5 +12,6 @@ Todas las facturas y notas de crédito emitidas en el mes, con su IVA.
 - **CSV**, **Excel** y **Libro IVA Digital**: bajan el libro para el contador o para cargarlo en ARCA.
 - **La lista**: cada comprobante con fecha, número, cliente, CUIT, neto, IVA y total.
 - **Totales del período**: la suma del mes y el IVA a declarar.
+- **Antes de bajar el Libro IVA Digital**: aparece si algo del mes lo haría rechazar en ARCA (una factura sin autorizar, un CUIT mal escrito, un número salteado); hasta corregirlo, el archivo no se baja.
 
 Ver también: [¿Cómo bajo el libro IVA?](bajar-libro-iva) · [¿Qué le mando al contador?](que-mandar-al-contador)

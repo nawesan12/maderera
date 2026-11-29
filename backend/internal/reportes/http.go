@@ -268,7 +268,7 @@ func (a *API) AsientosDelPeriodo(ctx context.Context, r reportesapi.AsientosDelP
 		return nil, err
 	}
 	p := a.mes(r.Params.Periodo)
-	v, err := a.s.AsientosDelPeriodo(ctx, p.Desde, p.Hasta)
+	v, _, err := a.s.AsientosDelMes(ctx, p)
 	circuito := texto(r.Params.Circuito)
 	if roles.EsContador(ses.RolStaff) {
 		circuito = "blanco"
@@ -293,7 +293,7 @@ func (a *API) AsientosCsv(ctx context.Context, r reportesapi.AsientosCsvRequestO
 		return nil, err
 	}
 	p := a.mes(r.Params.Periodo)
-	v, err := a.s.AsientosDelPeriodo(ctx, p.Desde, p.Hasta)
+	v, _, err := a.s.AsientosDelMes(ctx, p)
 	if err != nil {
 		return nil, err
 	}

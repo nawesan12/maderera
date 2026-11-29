@@ -3715,3 +3715,11 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   con `LeerXlsx`.
 - `?formato=xlsx` en asientos, deudores, cuentas a pagar y los dos libros IVA; en pantalla,
   cada descarga es «CSV | Excel». El libro de ventas dice «CSV» como el de compras.
+
+## 29/11/2026: repasada contable, entrega A — asientos congelados al cerrar el mes (00471)
+
+- Cerrar el mes guarda sus asientos (`asientos_congelados`, JSON con el «instante» de cada
+  fecha); la pantalla y el CSV/Excel del estudio leen los guardados (`AsientosDelMes`).
+  Reabrir los borra (cascade) y el mes se recalcula. Un mes cerrado antes de esto se congela
+  la primera vez que se lee. `TestLosAsientosDeUnMesCerradoNoCambian`.
+- Quedan los avisos del cierre y el resumen calculados al vuelo (no van al estudio).

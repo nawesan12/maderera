@@ -1965,6 +1965,10 @@ func (s *Servicio) CerrarElMes(ctx context.Context, mes string, cerrar bool, usu
 			ON CONFLICT (mes) DO NOTHING`, mes, usuario, nombre); err != nil {
 			return MesCerrado{}, err
 		}
+		// Los asientos quedan como están hoy (00471): reabrir los borra.
+		if err := s.congelarAsientos(ctx, mes); err != nil {
+			return MesCerrado{}, err
+		}
 	} else if _, err := s.pool.Exec(ctx, `DELETE FROM meses_cerrados WHERE mes = $1`, mes); err != nil {
 		return MesCerrado{}, err
 	}

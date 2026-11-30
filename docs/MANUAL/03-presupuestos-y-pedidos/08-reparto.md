@@ -3,7 +3,7 @@ pregunta: ¿Cómo despacho un envío y hago firmar el remito?
 para: admin, vendedor, deposito
 ---
 
-1. En el menú, entrá a **Reparto**: abajo de los viajes están los envíos, por zona y por día.
+1. En el menú, entrá a **Stock y productos** y después **Reparto**: abajo de los viajes están los envíos, por zona y por día.
 
    ![](/manual/reparto-1.jpg)
 

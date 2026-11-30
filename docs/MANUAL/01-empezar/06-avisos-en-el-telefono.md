@@ -5,7 +5,7 @@ para: admin
 
 1. Poné primero el panel en el celular, con el ícono en la pantalla de inicio.
 
-2. Abrilo desde el ícono y, en **Para hoy**, tocá **Activar los avisos en tu teléfono**.
+2. Abrilo desde el ícono y, arriba de todo en el **Inicio**, tocá **Activar los avisos en tu teléfono**.
 
    ![](/manual/avisos-en-el-telefono-1.jpg)
 

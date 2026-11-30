@@ -24,7 +24,7 @@ test("entra al panel, la sesión sobrevive a recargar, y sale", async ({ page, c
   await page.goto("/ingresar");
   await entrar(page);
   await expect(page).toHaveURL(/\/admin/);
-  await expect(page.getByText("Para hoy")).toBeVisible();
+  await expect(page.getByText("¿Qué querés hacer?")).toBeVisible();
 
   // La cookie es la de Go, firmada como la firmaba better-auth.
   const cookie = (await context.cookies()).find((c) => c.name.endsWith("better-auth.session_token"));
@@ -32,7 +32,7 @@ test("entra al panel, la sesión sobrevive a recargar, y sale", async ({ page, c
   expect(decodeURIComponent(cookie!.value)).toMatch(/^[A-Za-z0-9]{32}\.[A-Za-z0-9+/]{43}=$/);
 
   await page.reload();
-  await expect(page.getByText("Para hoy")).toBeVisible();
+  await expect(page.getByText("¿Qué querés hacer?")).toBeVisible();
 
   // Salir por la API (el menú cambia entre escritorio y teléfono): después
   // el panel manda a entrar.

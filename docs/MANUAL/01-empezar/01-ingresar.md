@@ -11,7 +11,7 @@ para: admin, vendedor, deposito, aserradero, contador
 
    ![](/manual/ingresar-2.jpg)
 
-3. Listo: se abre el **Resumen** con lo que hay para hoy.
+3. Listo: se abre el **Inicio** con lo que hay para hoy.
 
    ![](/manual/ingresar-3.jpg)
 

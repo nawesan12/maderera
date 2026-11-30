@@ -17,7 +17,9 @@ const TOPE = 5;
  * abajo, a lo ancho (H107: con el botón al lado, «Sim Sergio Q…» no decía de
  * quién era el pedido). Desde `sm` vuelven a la misma línea.
  */
-const RENGLON = "flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-3";
+// Cada pedido es una tarjeta suelta y no un renglón de una hoja (30/11:
+// «las tablas muy descriptivas no son»).
+const RENGLON = "tarjeta flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5";
 const BOTON = "shrink-0 [&_button]:max-sm:w-full [&_a]:max-sm:w-full";
 
 /*
@@ -28,7 +30,7 @@ const BOTON = "shrink-0 [&_button]:max-sm:w-full [&_a]:max-sm:w-full";
  */
 // flex-wrap: a 375 px el botón baja abajo antes de dejarle al nombre una
 // columna de una letra («E2E ventas 1794…» se partía letra por letra).
-const FILA = "relative flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-hundida/60";
+const FILA = "tarjeta relative flex flex-wrap items-center gap-3 p-4 transition-colors sm:p-5";
 const BOTON_CHICO = "relative z-10 shrink-0";
 
 /**
@@ -79,9 +81,9 @@ export async function InicioDelDeposito() {
         href={entregar.total >= terminados.length ? "/admin/pedidos?estado=listo" : "/admin/cortes"}
       >
         {totalEntregar === 0 && entregar.enAcopio === 0 ? (
-          <Vacio titulo="Nada para entregar" />
+          <div className="tarjeta"><Vacio titulo="Nada para entregar" /></div>
         ) : totalEntregar === 0 ? null : (
-          <ul className="divide-y divide-linea-suave">
+          <ul className="grid grid-cols-1 gap-3">
             {entregar.renglones.map((p) => (
               <li key={p.id} className={RENGLON}>
                 <Pedido {...p} sinCobrar={(p.sinCobrar ?? 0) > 0.009} />
@@ -133,9 +135,9 @@ export async function InicioDelDeposito() {
 
       <Lista titulo="Para preparar" total={preparar.total} href="/admin/pedidos?estado=por-preparar">
         {preparar.total === 0 ? (
-          <Vacio titulo="Nada para preparar" />
+          <div className="tarjeta"><Vacio titulo="Nada para preparar" /></div>
         ) : (
-          <ul className="divide-y divide-linea-suave">
+          <ul className="grid grid-cols-1 gap-3">
             {preparar.renglones.map((p) => (
               <li key={p.id} className={FILA}>
                 {/* El que ya se está armando lo dice: «Marcar listo» al lado
@@ -167,7 +169,7 @@ export async function InicioDelDeposito() {
         {enLaMaquina.map((c) => (
           <div
             key={c.id}
-            className={`${RENGLON} border-b border-linea-suave bg-hundida/60`}
+            className={`${RENGLON} mb-3 ring-2 ring-[var(--accion)]`}
           >
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-acento-texto">En la máquina</p>
@@ -184,9 +186,9 @@ export async function InicioDelDeposito() {
           </div>
         ))}
         {cola.length === 0 ? (
-          <Vacio titulo="Nada en la cola" />
+          <div className="tarjeta"><Vacio titulo="Nada en la cola" /></div>
         ) : (
-          <ul className="divide-y divide-linea-suave">
+          <ul className="grid grid-cols-1 gap-3">
             {cola.slice(0, TOPE).map((c, i) => (
               <li key={c.id} className={RENGLON}>
                 <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -271,9 +273,9 @@ function Pedido({
         >
           {numero}
         </Link>
-        <span className="min-w-0 [overflow-wrap:anywhere] text-base font-semibold sm:truncate">{cliente}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere] text-lg font-semibold sm:truncate">{cliente}</span>
       </p>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-2">
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-texto-2">
         <span>
           {preparando && <span className="font-semibold text-acento-texto">Preparando · </span>}
           {tipoEntrega === "retiro" ? "Retira" : `Envío${zonaEnvio ? ` · ${zonaEnvio}` : ""}`}
@@ -330,7 +332,7 @@ function Lista({
           </Link>
         )}
       </div>
-      <div className="tarjeta overflow-hidden">{children}</div>
+      <div>{children}</div>
     </section>
   );
 }

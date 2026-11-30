@@ -7,6 +7,7 @@ import { SaltarAlContenido } from "@/components/saltar-al-contenido";
 import { headers } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/sidebar";
+import { PestanasDeSeccion } from "@/components/admin/pestanas-de-seccion";
 import { AvisoSinAcceso } from "@/components/admin/aviso-sin-acceso";
 import { rebote } from "@/components/admin/secciones";
 import { BuscadorGlobal } from "@/components/admin/buscador-global";
@@ -248,6 +249,7 @@ async function PanelConSesion({
            * además es lo que permite cambiar de sección sin esperar.
            */}
           <ProveedorDelCircuito nombre={circuito}>
+            <PestanasDeSeccion rol={usuario.staffRole} />
             <Suspense fallback={<CargandoPantalla />}>{children}</Suspense>
           </ProveedorDelCircuito>
         </main>

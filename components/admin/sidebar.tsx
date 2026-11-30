@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 
-import { seccionesPara } from "./secciones";
+import { grupoActivo, menuPara } from "./secciones";
 import { Marca } from "@/components/marca";
 
 /**
@@ -50,14 +50,8 @@ export function AdminSidebar({
    * las que solo tres son suyas no es un problema de permisos: es que no
    * encuentra la que necesita.
    */
-  const visibles = seccionesPara(rol);
-  const elActivo =
-    pathname === "/admin"
-      ? "/admin"
-      : visibles
-          .flatMap((sec) => sec.items.map((it) => it.href))
-          .filter((href) => href !== "/admin" && (pathname === href || pathname.startsWith(href + "/")))
-          .sort((a, b) => b.length - a.length)[0];
+  const grupos = menuPara(rol);
+  const activo = grupoActivo(grupos, pathname);
 
   const contenido = (
     <>
@@ -69,53 +63,38 @@ export function AdminSidebar({
         <Marca tamano="panel" tono="oscuro" etiqueta="Panel" />
       </Link>
 
-      {/* Abajo se desvanece: a 1280×900 «Proveedores» quedaba cortado contra
-          «Ayuda» y Comprar parecía vacía (mes simulado, H075). El relleno de
-          abajo deja que el último renglón suba por encima del desvanecido. */}
-      <nav className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-2.5 pb-10 pt-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]">
-        {visibles.map((seccion) => (
-          <div key={seccion.titulo}>
-            {/* Activo, solo el de dirección más larga: en Seguimiento
-                (/admin/clientes/seguimiento) se marcaba también Clientes. */}
-            <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-[0.09em] text-sidebar-foreground/50">
-              {seccion.titulo}
-            </p>
-            <div className="flex flex-col gap-0.5">
-              {seccion.items.map((item) => {
-                const activo = item.href === elActivo;
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setAbierto(false)}
-                    aria-current={activo ? "page" : undefined}
-                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[15px] transition-colors ${
-                      activo
-                        ? "nav-activa bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-                    }`}
-                  >
-                    <item.icon
-                      className={`h-5 w-5 ${activo ? "text-brand-orange" : ""}`}
-                    />
-                    {item.label}
-                    {"contador" in item &&
-                      item.contador === "whatsapp" &&
-                      whatsappSinLeer > 0 && (
-                        <span
-                          className="tabular ml-auto flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-verde-whatsapp px-1.5 text-[13px] font-semibold text-white"
-                          aria-label={`${whatsappSinLeer} conversaciones sin leer`}
-                        >
-                          {whatsappSinLeer}
-                        </span>
-                      )}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      {/* Once entradas sueltas, sin títulos de grupo (30/11): adentro de
+          cada una se pasa de pantalla con las pestañas. Letra de 17 px y
+          renglones de 48: la usa gente grande. Abajo se sigue desvaneciendo
+          por si una pantalla baja no llega a mostrar la última. */}
+      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-10 pt-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]">
+        {grupos.map((g) => {
+          const esActivo = g === activo;
+          return (
+            <Link
+              key={g.label}
+              href={g.href}
+              onClick={() => setAbierto(false)}
+              aria-current={esActivo ? "page" : undefined}
+              className={`flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[17px] leading-tight transition-colors ${
+                esActivo
+                  ? "nav-activa bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              }`}
+            >
+              <g.icon className={`h-[22px] w-[22px] shrink-0 ${esActivo ? "text-brand-orange" : ""}`} />
+              {g.label}
+              {g.contador === "whatsapp" && whatsappSinLeer > 0 && (
+                <span
+                  className="tabular ml-auto flex h-[24px] min-w-[24px] items-center justify-center rounded-full bg-verde-whatsapp px-1.5 text-[14px] font-semibold text-white"
+                  aria-label={`${whatsappSinLeer} conversaciones sin leer`}
+                >
+                  {whatsappSinLeer}
+                </span>
+              )}
+            </Link>
+          );
+        })}
       </nav>
 
       {/* La ayuda va al pie y separada del resto: no es una sección del
@@ -125,14 +104,14 @@ export function AdminSidebar({
           href="/admin/ayuda"
           onClick={() => setAbierto(false)}
           aria-current={pathname.startsWith("/admin/ayuda") ? "page" : undefined}
-          className={`mx-2.5 mb-1 flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[15px] transition-colors ${
+          className={`mx-2.5 mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[17px] transition-colors ${
             pathname.startsWith("/admin/ayuda")
               ? "nav-activa bg-sidebar-accent font-medium text-sidebar-accent-foreground"
               : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
           }`}
         >
           <CircleQuestionMark
-            className={`h-5 w-5 ${pathname.startsWith("/admin/ayuda") ? "text-brand-orange" : ""}`}
+            className={`h-[22px] w-[22px] ${pathname.startsWith("/admin/ayuda") ? "text-brand-orange" : ""}`}
           />
           Manual
         </Link>
@@ -152,7 +131,7 @@ export function AdminSidebar({
   return (
     <>
       {/* Escritorio */}
-      <aside className="textura sticky top-0 hidden h-screen w-[244px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
+      <aside className="textura sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
         {contenido}
       </aside>
 
@@ -172,7 +151,7 @@ export function AdminSidebar({
             onClick={() => setAbierto(false)}
             aria-label="Cerrar menú"
           />
-          <aside className="textura relative flex h-full w-[244px] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+          <aside className="textura relative flex h-full w-[260px] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
             <button
               onClick={() => setAbierto(false)}
               className="absolute right-3 top-4 rounded-lg p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"

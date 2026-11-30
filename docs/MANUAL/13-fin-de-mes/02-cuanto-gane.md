@@ -3,7 +3,7 @@ pregunta: ¿Cómo veo cuánto gané?
 para: admin
 ---
 
-1. En el menú, tocá **Cierre del mes**.
+1. En el menú, tocá **Números del negocio** y después **Cierre del mes**.
 
    ![](/manual/cuanto-gane-1.jpg)
 

@@ -3,7 +3,7 @@ pregunta: ¿Cómo le doy usuario a un empleado nuevo?
 para: admin
 ---
 
-1. Tocá **Personal** en el menú de la izquierda.
+1. Tocá **Configuración** en el menú de la izquierda y después **Personal**.
 
    ![](/manual/usuario-nuevo-1.jpg)
 

@@ -3,7 +3,7 @@ pregunta: ¿Cómo prendo o apago la tienda online?
 para: admin
 ---
 
-1. Tocá **Tienda y contenido** en el menú de la izquierda.
+1. Tocá **Configuración** en el menú de la izquierda y después **Tienda y contenido**.
 
    ![](/manual/tienda-online-1.jpg)
 

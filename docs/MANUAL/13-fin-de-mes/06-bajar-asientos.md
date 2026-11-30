@@ -3,7 +3,7 @@ pregunta: ¿Cómo bajo los asientos del mes?
 para: contador, admin
 ---
 
-1. En el menú, tocá **Cierre del mes**.
+1. En el menú, tocá **Números del negocio** y después **Cierre del mes**.
 
    ![](/manual/bajar-asientos-1.jpg)
 

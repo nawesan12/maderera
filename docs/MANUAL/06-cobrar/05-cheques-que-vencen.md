@@ -3,7 +3,7 @@ pregunta: ¿Cómo veo los cheques que vencen?
 para: admin
 ---
 
-1. Tocá **Cheques** en el menú.
+1. Tocá **Cobrar y facturar** en el menú y después **Cheques**.
 
    ![](/manual/cheques-que-vencen-1.jpg)
 

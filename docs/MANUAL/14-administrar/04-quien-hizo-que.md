@@ -3,7 +3,7 @@ pregunta: ¿Cómo veo quién hizo qué?
 para: admin
 ---
 
-1. Tocá **Bitácora** en el menú de la izquierda.
+1. Tocá **Configuración** en el menú de la izquierda y después **Quién hizo qué**.
 
    ![](/manual/quien-hizo-que-1.jpg)
 

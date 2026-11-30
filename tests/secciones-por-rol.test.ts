@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { secciones, seccionesPara } from "@/components/admin/secciones";
+import { menuPara, pestanasPara, secciones, seccionesPara } from "@/components/admin/secciones";
 import { puedeEntrar, type RolStaff } from "@/lib/roles";
 
 /**
@@ -44,5 +44,46 @@ describe("el menú de cada rol", () => {
     expect(seccionesPara(null).flatMap((s) => s.items)).toHaveLength(
       secciones.flatMap((s) => s.items).length,
     );
+  });
+});
+
+/**
+ * El menú corto (30/11/2026): once grupos y pestañas adentro. Cada grupo
+ * lleva a una pantalla que el rol puede abrir y ninguna pantalla del catálogo
+ * queda sin grupo: lo que sale del menú tiene que poder encontrarse.
+ */
+describe("el menú corto", () => {
+  for (const rol of ROLES) {
+    it(`${rol}: cada grupo lleva a algo que puede abrir, y no se pierde ninguna pantalla`, () => {
+      const grupos = menuPara(rol);
+      for (const g of grupos) expect(puedeEntrar(g.href, rol), g.href).toBe(true);
+      const enGrupos = new Set(grupos.flatMap((g) => g.hrefs));
+      for (const href of hrefs(rol)) expect(enGrupos.has(href), href).toBe(true);
+    });
+  }
+
+  it("el admin ve once entradas; el depósito, las suyas", () => {
+    expect(menuPara("admin")).toHaveLength(11);
+    expect(menuPara("deposito").map((g) => g.label)).toEqual([
+      "Inicio",
+      "Pedidos y presupuestos",
+      "Cortes",
+      "Stock y productos",
+    ]);
+    expect(menuPara("contador").map((g) => g.label)).toEqual(["Números del negocio"]);
+  });
+
+  it("las pestañas: solo en la pantalla de lista y con hermanas", () => {
+    expect(pestanasPara("admin", "/admin/caja").map((p) => p.label)).toEqual([
+      "Cobranzas",
+      "Facturación",
+      "Caja",
+      "Cheques",
+    ]);
+    expect(pestanasPara("admin", "/admin/pedidos/123")).toEqual([]);
+    expect(pestanasPara("admin", "/admin/cortes")).toEqual([]);
+    expect(pestanasPara("admin", "/admin/reglas")).toEqual([]);
+    // El vendedor no ve Precios entre las pestañas de Stock.
+    expect(pestanasPara("vendedor", "/admin/stock").map((p) => p.href)).not.toContain("/admin/precios");
   });
 });

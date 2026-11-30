@@ -3,7 +3,7 @@ pregunta: ¿Qué hago si me dice que no tengo permiso?
 para: admin, vendedor, deposito, aserradero, contador
 ---
 
-1. Si aparece «No tenés acceso a…», esa pantalla no es de tu puesto: el panel te vuelve al **Resumen**.
+1. Si aparece «No tenés acceso a…», esa pantalla no es de tu puesto: el panel te vuelve al **Inicio**.
 
    ![](/manual/sin-permiso-1.jpg)
 

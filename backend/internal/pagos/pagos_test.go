@@ -53,11 +53,18 @@ type simuladorMP struct {
 	idempotencia []string
 	pagos        map[string]map[string]any
 	consultas    atomic.Int32
+	// oauth atiende /oauth/token y /users/me, que no llevan el token de
+	// siempre (conexion_test.go).
+	oauth http.HandlerFunc
 }
 
 func nuevoSimulador(t *testing.T) *simuladorMP {
 	s := &simuladorMP{pagos: map[string]map[string]any{}}
 	s.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.oauth != nil && (r.URL.Path == "/oauth/token" || r.URL.Path == "/users/me") {
+			s.oauth(w, r)
+			return
+		}
 		if r.Header.Get("Authorization") != "Bearer "+tokenMP {
 			w.WriteHeader(401)
 			_, _ = w.Write([]byte(`{"message":"invalid_token","error":"unauthorized","status":401,"cause":[]}`))
@@ -133,12 +140,16 @@ func armar(t *testing.T, conMP bool) *entorno {
 }
 
 func armarCon(t *testing.T, ajustar func(*Config)) *entorno {
+	return armarConBase(t, func(c *Config, _ *pgxpool.Pool, _ *simuladorMP) { ajustar(c) })
+}
+
+func armarConBase(t *testing.T, ajustar func(*Config, *pgxpool.Pool, *simuladorMP)) *entorno {
 	t.Helper()
 	pool := pruebas.Base(t)
 	ses := auth.Nuevo(auth.Config{Secreto: "secreto-de-prueba-de-pagos-de-32-caracteres", URL: "http://localhost"}, pool)
 	mp := nuevoSimulador(t)
 	cfg := Config{API: mp.srv.URL, Sitio: "https://mjbj.com.ar/", WebhookSecret: claveMP}
-	ajustar(&cfg)
+	ajustar(&cfg, pool, mp)
 	s := Nuevo(pool, cfg, silencio)
 	ahora := time.Now()
 	q := sqlc.New(pool)

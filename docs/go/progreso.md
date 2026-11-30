@@ -1418,6 +1418,29 @@ Falta correr la e2e (`e2e/checkout.spec.ts`).
    «rechazado»; pendiente → sigue pendiente. Reintentar el aviso desde el
    panel de MP no tiene que cambiar nada.
 4. «Reconsultar» desde `/admin/pagos` un cobro con el aviso perdido.
+
+### La cuenta conectada por OAuth (30/11/2026)
+
+En vez de copiar el access token de la clienta, la cuenta se conecta desde
+`/admin/pagos` → «Conectar Mercado Pago» con la aplicación «MJBJ Plataforma»
+(id 1370039936975514, en la cuenta de Nahuel; PKCE y `offline_access`).
+`internal/pagos/conexion.go` y `conexion_http.go`:
+
+- `GET /api/v1/admin/mercadopago/conectar` → `auth.mercadopago.com.ar/authorization`
+  con state y PKCE S256 en una cookie sellada (10 min, `SameSite=Lax`, ruta
+  propia); `GET …/vuelta` cambia el código por los tokens; `POST …/desconectar`.
+  Las tres solo del rol admin, con bitácora.
+- Los tokens van cifrados (AES-256-GCM, `MP_CLAVE_CIFRADO`, el nombre del
+  campo como dato asociado) en `mercadopago_conexion` (00476, una fila).
+- `Config.token()`: `MP_ACCESS_TOKEN` si está, si no el de la cuenta
+  conectada mientras no venza. La API y el worker releen la fila cada 30 s.
+- La tarea `mercadopago-renovar` del worker (diaria, 4 h) renueva cuando
+  faltan menos de 60 días, con la fila bloqueada: el refresh token sirve una
+  sola vez (`TestConectarMercadoPagoPorOAuth`, cinco renovaciones a la vez).
+- El webhook es el de la aplicación: `MP_WEBHOOK_SECRET` es la clave de
+  Webhooks de «MJBJ Plataforma», con la URL `https://<dominio>/api/pagos/webhook`.
+- Entorno de `api` y `worker`: `MP_CLIENT_ID`, `MP_CLIENT_SECRET`,
+  `MP_CLAVE_CIFRADO` (y `MP_OAUTH_PRUEBA=1` para conectar con tokens de prueba).
 5. Producción: las credenciales de la cuenta real y la clave del webhook de
    producción.
 

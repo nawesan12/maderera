@@ -330,12 +330,29 @@ export interface components {
             alias: string;
             instrucciones: string | null;
         } | null;
+        /** @description Con qué cuenta cobra Mercado Pago; nunca el token */
+        CuentaMercadoPago: {
+            /** @enum {string} */
+            origen: "entorno" | "oauth" | "ninguno";
+            /** @description Hay aplicación OAuth configurada para conectar una cuenta */
+            conectable: boolean;
+            cuenta: string;
+            dePrueba: boolean;
+            /** Format: date-time */
+            vence: string | null;
+            vencida: boolean;
+            /** Format: date-time */
+            conectadaAt: string | null;
+            /** Format: date-time */
+            renovadaAt: string | null;
+        };
         PanelDePagos: {
             /**
              * @description Si el checkout de Mercado Pago está abierto; sin el secreto del webhook queda apagado
              * @enum {string}
              */
             mercadoPago: "encendido" | "sin_secreto" | "apagado" | "demo";
+            cuentaMercadoPago: components["schemas"]["CuentaMercadoPago"];
             pagos: components["schemas"]["CobroListado"][];
             resumen: components["schemas"]["ResumenPagos"];
             avisos: components["schemas"]["AvisoDePago"][];

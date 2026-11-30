@@ -261,7 +261,7 @@ func (a *API) PanelDePagos(ctx context.Context, r pagosapi.PanelDePagosRequestOb
 		return nil, err
 	}
 	return ok(map[string]any{"pagos": pagos, "resumen": resumen, "avisos": avisos, "datosBancarios": datos,
-		"mercadoPago": a.s.cfg.EstadoMercadoPago()}), nil
+		"mercadoPago": a.s.cfg.EstadoMercadoPago(), "cuentaMercadoPago": a.s.CuentaDelPanel(ctx)}), nil
 }
 
 func (a *API) GuardarDatosBancarios(ctx context.Context, r pagosapi.GuardarDatosBancariosRequestObject) (pagosapi.GuardarDatosBancariosResponseObject, error) {
@@ -306,6 +306,7 @@ func (a *API) ReconsultarCobro(ctx context.Context, r pagosapi.ReconsultarCobroR
 func (a *API) Rutas(m *http.ServeMux) {
 	m.HandleFunc("POST /api/pagos/webhook", a.webhook)
 	m.HandleFunc("GET /api/v1/admin/pagos/{id}/comprobante", a.comprobante)
+	a.rutasDeConexion(m)
 }
 
 // URLDelComprobante es el enlace que ve la conciliación: la ruta con sesión,

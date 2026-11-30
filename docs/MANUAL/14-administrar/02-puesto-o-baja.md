@@ -3,7 +3,7 @@ pregunta: ¿Cómo le cambio el puesto o lo doy de baja?
 para: admin
 ---
 
-1. Tocá **Personal** en el menú de la izquierda y buscá a la persona en la lista.
+1. Tocá **Configuración** en el menú de la izquierda, después **Personal**, y buscá a la persona en la lista.
 
 2. Para cambiarle el puesto, elegí el nuevo en la lista que está al lado de su nombre.
 

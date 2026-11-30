@@ -146,6 +146,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "quien-hizo-que": ["admin"],
   "dia-en-cada-sucursal": ["admin"],
   "tienda-online": ["admin"],
+  "conectar-mercado-pago": ["admin"],
   "sin-internet": ["admin","vendedor"],
   "me-equivoque": ["admin","vendedor"],
   "sin-permiso": ["admin","vendedor","deposito","aserradero","contador"],

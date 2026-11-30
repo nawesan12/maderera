@@ -3,7 +3,7 @@ pregunta: ¿Cómo bajo el libro IVA?
 para: contador, admin
 ---
 
-1. En el menú, tocá **Libro IVA ventas**.
+1. En el menú, tocá **Números del negocio** y después **Libro IVA ventas**.
 
    ![](/manual/bajar-libro-iva-1.jpg)
 

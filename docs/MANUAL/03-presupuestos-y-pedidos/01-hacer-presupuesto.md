@@ -3,7 +3,7 @@ pregunta: ¿Cómo hago un presupuesto?
 para: admin, vendedor
 ---
 
-1. En el menú, entrá a **Presupuestos** y tocá **Nuevo presupuesto**.
+1. En el menú, entrá a **Pedidos y presupuestos** y después **Presupuestos** y tocá **Nuevo presupuesto**.
 
    ![](/manual/hacer-presupuesto-1.jpg)
 

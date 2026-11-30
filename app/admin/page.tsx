@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import {
+  BarChart3,
   Banknote,
   BellRing,
+  Truck,
   Boxes,
   ClipboardList,
   FileText,
@@ -14,6 +16,7 @@ import {
   Users,
   Wallet,
   Warehouse,
+  type LucideIcon,
 } from "lucide-react";
 import { NumerosDelNegocio } from "@/components/admin/numeros-del-negocio";
 import { FiltroPeriodo } from "@/components/admin/filtro-periodo";
@@ -96,27 +99,61 @@ const ACCIONES = [
   { href: "/admin/productos/nuevo", icon: Boxes, label: "Nuevo producto" },
 ] as const;
 
-/*
- * Una celda de «Para hoy». La grilla dibuja las rayas con el borde de arriba
- * y el de la izquierda de cada celda, corrida un píxel: así no queda una raya
- * suelta al borde ni un hueco gris cuando la última fila no se llena.
+/**
+ * Los cuatro botones grandes de «¿Qué querés hacer?», por rol (menú corto,
+ * 30/11/2026). Nahuel: «es gente grande la que trabaja ahí». Son las cuatro
+ * cosas que cada puesto empieza todos los días; el resto de `ACCIONES` sigue
+ * abajo, en pastillas, para no perderlo.
+ *
+ * El primero es el naranja. El mostrador no va en el teléfono (ver
+ * `soloPantallaGrande`): ahí el naranja pasa al siguiente.
  */
-const CELDA =
-  "group flex min-w-0 flex-col gap-1.5 border-l border-t border-linea-suave px-4 py-4 transition-colors hover:bg-hundida/60 sm:gap-2 sm:px-6 sm:py-5";
+const PRINCIPALES: Partial<Record<string, { href: string; icon: LucideIcon; label: string; texto: string; soloPantallaGrande?: boolean }[]>> = {
+  admin: [
+    { href: "/mostrador", icon: Store, label: "Nueva venta", texto: "Abre el mostrador", soloPantallaGrande: true },
+    { href: "/admin/presupuestos/nuevo", icon: FileText, label: "Nuevo presupuesto", texto: "Para mandar por WhatsApp" },
+    { href: "/admin/compras/facturas", icon: ReceiptText, label: "Cargar una compra", texto: "La factura del proveedor" },
+    { href: "/admin/reportes", icon: BarChart3, label: "Ver cómo va el mes", texto: "Ventas, cobros y gastos" },
+  ],
+  vendedor: [
+    { href: "/mostrador", icon: Store, label: "Nueva venta", texto: "Abre el mostrador", soloPantallaGrande: true },
+    { href: "/admin/presupuestos/nuevo", icon: FileText, label: "Nuevo presupuesto", texto: "Para mandar por WhatsApp" },
+    { href: "/admin/cortes/nuevo", icon: Scissors, label: "Tomar un corte", texto: "Placas a medida" },
+    { href: "/admin/stock", icon: Warehouse, label: "¿Hay stock?", texto: "Buscar un producto" },
+  ],
+  deposito: [
+    { href: "/admin/pedidos?estado=por-preparar", icon: PackageCheck, label: "Preparar pedidos", texto: "El más viejo primero" },
+    { href: "/admin/recepciones", icon: ClipboardList, label: "Recibir mercadería", texto: "Llegó un camión" },
+    { href: "/admin/reparto", icon: Truck, label: "Salir a repartir", texto: "La hoja del recorrido" },
+    { href: "/admin/stock", icon: Warehouse, label: "Corregir el stock", texto: "Se rompió o sobró algo" },
+  ],
+};
+
+/*
+ * Una tarjeta de «Lo que te espera hoy»: el número grande, qué es y por qué
+ * importa. Tarjetas sueltas y no una hoja con columnas (30/11: «las tablas
+ * muy descriptivas no son»); se toca la tarjeta entera.
+ */
+const TARJETA_HOY =
+  "tarjeta group flex min-h-[104px] min-w-0 items-center gap-5 p-5 transition-colors hover:bg-hundida/60";
 
 export default async function ResumenPage({
   searchParams,
 }: {
   searchParams: Promise<{ periodo?: string }>;
 }) {
-  const [{ staffRole }, pendientes] = await Promise.all([
+  const [{ staffRole, name }, pendientes] = await Promise.all([
     requireStaff(),
     trabajoPendiente(),
   ]);
 
   const periodo = resolverPeriodo(leerPeriodo((await searchParams).periodo));
-  const acciones = ACCIONES.filter((a) =>
+  const principales = (PRINCIPALES[staffRole ?? ""] ?? []).filter((a) =>
     puedeEntrar(a.href.split("?")[0], staffRole),
+  );
+  const yaArriba = new Set(principales.map((a) => a.href));
+  const acciones = ACCIONES.filter(
+    (a) => !yaArriba.has(a.href) && puedeEntrar(a.href.split("?")[0], staffRole),
   );
 
   /*
@@ -135,79 +172,57 @@ export default async function ResumenPage({
     ? (await (await api()).GET("/api/v1/sesion/clave").then(datos)).tieneClave
     : true;
 
-  const seccionParaHoy = paraHoy.length > 0 && (
-    <section>
-      <Encabezado titulo="Para hoy" />
-      {/* Una hoja con los números en columnas, no una caja por número: en el
-          teléfono van de a dos (de a una, tres cifras llenaban la pantalla).
-          Todo lo de acá es de hoy; el rojo queda para lo vencido (Go lo
-          marca), así sigue diciendo algo: con «3 pedidos por preparar»
-          también en rojo, la hoja era una alarma todas las mañanas. */}
-      <div className="tarjeta overflow-hidden">
-        <div className="-ml-px -mt-px grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-          {paraHoy.map((p) =>
-            p.clave === "pin" ? (
-              <CeldaPin key={p.clave} texto={p.texto} tieneClave={tieneClave} className={CELDA} />
-            ) : (
-              <Link
-                key={p.clave}
-                href={p.href}
-                className={`${CELDA} ${p.vencido ? "estado-problema" : ""}`}
-              >
-                <span
-                  className={`tabular text-[32px] font-extrabold leading-none tracking-[-0.04em] sm:text-[44px] ${
-                    p.vencido ? "text-[var(--estado-tinta)]" : ""
-                  }`}
-                >
-                  {p.clave === "avisos" ? (
-                    <BellRing className="h-8 w-8 text-acento-texto sm:h-11 sm:w-11" aria-hidden="true" />
-                  ) : (
-                    p.cantidad
-                  )}
-                </span>
-                <span className="text-[15px] font-semibold leading-tight group-hover:underline sm:text-base">
-                  {p.texto}
-                </span>
-              </Link>
-            ),
-          )}
-        </div>
-      </div>
-    </section>
+  const saludo = (
+    <header className="flex flex-col gap-1">
+      <span className="text-base text-texto-2 first-letter:uppercase">{fechaDeHoy()}</span>
+      <h1 className="text-[30px] font-bold leading-tight tracking-tight sm:text-[36px]">
+        {saludoDeLaHora()}, {name.split(" ")[0]}
+      </h1>
+    </header>
   );
 
   /*
    * La acción principal es la primera que se puede usar en ese ancho: con el
    * mostrador primero, en el teléfono pasa a la segunda.
    */
-  const conMostrador = acciones[0]?.href === "/mostrador";
-  const seccionEmpezar = acciones.length > 0 && (
+  const conMostrador = principales[0]?.soloPantallaGrande === true;
+  const seccionHacer = principales.length > 0 && (
     <section>
-      <Encabezado titulo="Empezar algo" />
-      <div className="flex flex-wrap gap-2.5">
-        {acciones.map((a, n) => {
-          const principal = n === 0;
-          const principalEnElTelefono = conMostrador && n === 1;
+      <Encabezado titulo="¿Qué querés hacer?" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {principales.map((a, n) => {
+          const naranja = n === 0;
+          const naranjaEnElTelefono = conMostrador && n === 1;
           return (
             <Link
               key={a.href}
               href={a.href}
-              className={`group/accion items-center gap-2 rounded-full px-4 text-[15px] font-semibold h-11 ${
-                "soloPantallaGrande" in a && a.soloPantallaGrande ? "hidden md:inline-flex" : "inline-flex"
+              className={`flex min-h-[124px] flex-col justify-between gap-4 rounded-2xl p-4 sm:min-h-[148px] sm:p-6 ${
+                a.soloPantallaGrande ? "hidden md:flex" : ""
               } ${
-                principal
-                  ? "bg-accion text-white"
-                  : principalEnElTelefono
-                    ? "max-md:bg-accion max-md:text-white md:border md:bg-card"
-                    : "border bg-card"
+                naranja
+                  ? "bg-accion text-white hover:bg-[var(--accion-hover)]"
+                  : naranjaEnElTelefono
+                    ? "bg-card shadow-[var(--sombra-hoja)] max-md:bg-accion max-md:text-white md:hover:bg-hundida/60"
+                    : "bg-card shadow-[var(--sombra-hoja)] hover:bg-hundida/60"
               }`}
             >
               <a.icon
-                className={`h-[18px] w-[18px] ${
-                  principal ? "" : principalEnElTelefono ? "md:text-acento-texto" : "text-acento-texto"
+                className={`h-9 w-9 sm:h-10 sm:w-10 ${
+                  naranja ? "" : naranjaEnElTelefono ? "md:text-acento-texto" : "text-acento-texto"
                 }`}
+                aria-hidden="true"
               />
-              {a.label}
+              <span className="flex flex-col gap-1">
+                <span className="text-[19px] font-bold leading-tight sm:text-2xl">{a.label}</span>
+                <span
+                  className={`text-[15px] leading-snug sm:text-base ${
+                    naranja ? "text-white/85" : naranjaEnElTelefono ? "max-md:text-white/85 md:text-texto-2" : "text-texto-2"
+                  }`}
+                >
+                  {a.texto}
+                </span>
+              </span>
             </Link>
           );
         })}
@@ -215,19 +230,55 @@ export default async function ResumenPage({
     </section>
   );
 
+  const seccionParaHoy = paraHoy.length > 0 && (
+    <section>
+      <Encabezado titulo={staffRole === "admin" ? "Necesita tu decisión" : "Lo que te espera hoy"} />
+      {/* El rojo queda para lo vencido (Go lo marca), así sigue diciendo
+          algo: con «3 pedidos por preparar» también en rojo, el inicio era
+          una alarma todas las mañanas. */}
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        {paraHoy.map((p) =>
+          p.clave === "pin" ? (
+            <CeldaPin key={p.clave} texto={p.texto} tieneClave={tieneClave} className={TARJETA_HOY} />
+          ) : (
+            <Link
+              key={p.clave}
+              href={p.href}
+              className={`${TARJETA_HOY} ${p.vencido ? "estado-problema" : ""}`}
+            >
+              <span
+                className={`tabular min-w-[2ch] text-[44px] font-extrabold leading-none tracking-[-0.04em] ${
+                  p.vencido ? "text-[var(--estado-tinta)]" : "text-acento-texto"
+                }`}
+              >
+                {p.clave === "avisos" ? (
+                  <BellRing className="h-11 w-11" aria-hidden="true" />
+                ) : (
+                  p.cantidad
+                )}
+              </span>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-lg font-semibold leading-tight group-hover:underline">{p.texto}</span>
+                {p.detalle && <span className="text-[15px] leading-snug text-texto-2">{p.detalle}</span>}
+              </span>
+            </Link>
+          ),
+        )}
+      </div>
+    </section>
+  );
+
   const seccionPendientes = sinApuro.length > 0 && (
     <section>
-      <Encabezado titulo="Pendientes" />
-      {/* Pastillas quietas, el mismo idioma que «Empezar algo» sin el
-          fondo: se toca cada una con el dedo, y un renglón con «·»
-          se cortaba en cualquier lado en el teléfono. El orden lo da Go:
+      <Encabezado titulo="Sin apuro" />
+      {/* Pastillas quietas: se toca cada una con el dedo. El orden lo da Go:
           lo vencido y lo grande primero, la carga del catálogo al final. */}
       <ul className="flex flex-wrap gap-2.5">
         {sinApuro.map((p) => (
           <li key={p.clave}>
             <Link
               href={p.href}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-linea-suave px-4 text-[15px] text-texto-2 transition-colors hover:bg-hundida/60 hover:text-foreground"
+              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-linea-suave px-4 text-base text-texto-2 transition-colors hover:bg-hundida/60 hover:text-foreground"
             >
               <span className="tabular font-bold text-foreground">{p.cantidad}</span>
               {p.texto}
@@ -238,22 +289,41 @@ export default async function ResumenPage({
     </section>
   );
 
+  const seccionOtras = acciones.length > 0 && (
+    <section>
+      <Encabezado titulo="Otras cosas para empezar" />
+      <div className="flex flex-wrap gap-2.5">
+        {acciones.map((a) => (
+          <Link
+            key={a.href}
+            href={a.href}
+            className={`items-center gap-2 rounded-full border bg-card px-4 text-base font-semibold h-12 ${
+              "soloPantallaGrande" in a && a.soloPantallaGrande ? "hidden md:inline-flex" : "inline-flex"
+            }`}
+          >
+            <a.icon className="h-5 w-5 text-acento-texto" aria-hidden="true" />
+            {a.label}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
-    <div className="space-y-8">
-      <h1 className="sr-only">Panel</h1>
+    <div className="space-y-9">
+      {saludo}
 
       {staffRole === "admin" && <AvisosPush soloSiFaltan />}
 
-      {seccionParaHoy}
-
-      {staffRole === "deposito" && (
-        <Suspense fallback={<InicioDelDepositoCargando />}>
-          <InicioDelDeposito />
-        </Suspense>
-      )}
-
       {veLosNumeros ? (
+        /*
+         * La dueña abre el panel para saber qué atender y cómo está la plata:
+         * primero lo que necesita su decisión, después los botones y los
+         * números (mes simulado, H298).
+         */
         <>
+          {seccionParaHoy}
+          {seccionHacer}
           <section>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
               <Encabezado titulo="Los números" sinMargen />
@@ -266,16 +336,48 @@ export default async function ResumenPage({
             </Suspense>
           </section>
           {seccionPendientes}
-          {seccionEmpezar}
+          {seccionOtras}
         </>
       ) : (
+        /* Quien vende o prepara viene a empezar algo: los botones primero. */
         <>
-          {seccionEmpezar}
+          {seccionHacer}
+          {seccionParaHoy}
+          {staffRole === "deposito" && (
+            <Suspense fallback={<InicioDelDepositoCargando />}>
+              <InicioDelDeposito />
+            </Suspense>
+          )}
           {seccionPendientes}
+          {seccionOtras}
         </>
       )}
     </div>
   );
+}
+
+/** «Lunes 30 de noviembre», en hora argentina (Next corre en UTC). */
+function fechaDeHoy() {
+  return new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  })
+    .format(new Date())
+    .replace(",", "");
+}
+
+/** Buen día hasta las 13, buenas tardes hasta las 20, buenas noches después. */
+function saludoDeLaHora() {
+  const hora = Number(
+    new Intl.DateTimeFormat("es-AR", {
+      timeZone: "America/Argentina/Buenos_Aires",
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(new Date()),
+  );
+  return hora < 13 ? "Buen día" : hora < 20 ? "Buenas tardes" : "Buenas noches";
 }
 
 function Encabezado({

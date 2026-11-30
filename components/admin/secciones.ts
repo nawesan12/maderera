@@ -35,6 +35,8 @@ import {
   Store,
   Tags,
   Truck,
+  Settings,
+  House,
   IdCard,
   UserCog,
   Users,
@@ -219,6 +221,153 @@ export function seccionesPara(rol?: RolStaff | null) {
       ),
     }))
     .filter((seccion) => seccion.items.length > 0);
+}
+
+/**
+ * El menú lateral: once entradas en vez de cuarenta.
+ *
+ * Nahuel, 30/11/2026: «es gente grande la que trabaja ahí». El menú tenía
+ * siete grupos y hacía falta scroll para llegar a Proveedores. Ahora cada
+ * entrada es un **grupo de pantallas** que comparten tarea —Cobranzas,
+ * Facturación, Caja y Cheques son «cobrar»— y adentro se pasa de una a otra
+ * con las pestañas de arriba (`pestanasPara`). Lo que se toca una vez por mes
+ * o nunca va a Configuración, una página con tarjetas.
+ *
+ * `secciones` sigue siendo el catálogo completo: de ahí salen los nombres de
+ * las pestañas, el buscador y el aviso del rebote. Quién ve qué sigue
+ * saliendo de `ACCESO` (por `seccionesPara`): un grupo aparece si el rol entra
+ * a alguna de sus pantallas, y lleva a la primera que puede abrir.
+ */
+export interface GrupoMenu {
+  label: string;
+  icon: LucideIcon;
+  /** Las pantallas del grupo, en el orden de las pestañas. */
+  hrefs: string[];
+  contador?: "whatsapp";
+  /** Configuración no lleva pestañas: son doce, y tiene su página. */
+  sinPestanas?: boolean;
+  /** A dónde lleva siempre, aunque no sea la primera pantalla. */
+  destino?: string;
+}
+
+export const RUTA_CONFIGURACION = "/admin/configuracion";
+
+export const menu: GrupoMenu[] = [
+  { label: "Inicio", icon: House, hrefs: ["/admin"] },
+  { label: "Mostrador", icon: Store, hrefs: ["/mostrador"] },
+  { label: "Pedidos y presupuestos", icon: ShoppingBag, hrefs: ["/admin/pedidos", "/admin/presupuestos"] },
+  {
+    label: "Clientes",
+    icon: Users,
+    hrefs: ["/admin/clientes", "/admin/clientes/seguimiento", "/admin/profesionales", "/admin/eventos", "/admin/clientes/vendedores"],
+  },
+  { label: "Cortes", icon: Scissors, hrefs: ["/admin/cortes"] },
+  { label: "WhatsApp", icon: MessageCircle, hrefs: ["/admin/whatsapp"], contador: "whatsapp" },
+  {
+    label: "Cobrar y facturar",
+    icon: HandCoins,
+    hrefs: ["/admin/pagos", "/admin/facturacion", "/admin/caja", "/admin/cheques"],
+  },
+  {
+    label: "Compras y proveedores",
+    icon: Wallet,
+    hrefs: ["/admin/proveedores", "/admin/compras/ordenes", "/admin/compras/facturas", "/admin/compras/pagos", "/admin/compras/gastos"],
+  },
+  {
+    label: "Stock y productos",
+    icon: Package,
+    hrefs: ["/admin/stock", "/admin/recepciones", "/admin/reparto", "/admin/productos", "/admin/precios", "/admin/documentacion"],
+  },
+  {
+    label: "Números del negocio",
+    icon: BarChart3,
+    hrefs: ["/admin/reportes", "/admin/cierre", "/admin/arca", "/admin/arca/libro-iva", "/admin/arca/libro-iva-compras"],
+  },
+  {
+    label: "Configuración",
+    icon: Settings,
+    destino: RUTA_CONFIGURACION,
+    sinPestanas: true,
+    hrefs: [
+      RUTA_CONFIGURACION,
+      "/admin/contenido",
+      "/admin/envios",
+      "/admin/avisos",
+      "/admin/campanas",
+      "/admin/reglas",
+      "/admin/sucursales",
+      "/admin/personal",
+      "/admin/migracion",
+      "/admin/bitacora",
+      "/admin/sistema",
+    ],
+  },
+];
+
+/** El renglón del catálogo para una ruta (nombre e ícono de la pestaña). */
+export function itemDe(href: string): ItemNav | undefined {
+  for (const s of secciones) for (const i of s.items) if (i.href === href) return i;
+  return undefined;
+}
+
+export interface GrupoVisible {
+  label: string;
+  icon: LucideIcon;
+  href: string;
+  hrefs: string[];
+  contador?: "whatsapp";
+  sinPestanas?: boolean;
+}
+
+/**
+ * Los grupos que ve un rol, cada uno con las pantallas que puede abrir y el
+ * enlace a la primera. Las mismas reglas que `seccionesPara` (atajos
+ * incluidos): el contador ve «Números» y adentro el cierre y los libros IVA.
+ */
+export function menuPara(rol?: RolStaff | null): GrupoVisible[] {
+  const permitidas = new Set(seccionesPara(rol).flatMap((s) => s.items.map((i) => i.href)));
+  const puede = (href: string) =>
+    href === RUTA_CONFIGURACION ? !rol || puedeEntrar(href, rol) : permitidas.has(href);
+  return menu.flatMap((g) => {
+    const hrefs = g.hrefs.filter(puede);
+    // Configuración aparece si el rol entra a alguna de sus pantallas, no por
+    // la página de tarjetas sola.
+    const propias = hrefs.filter((h) => h !== RUTA_CONFIGURACION);
+    if (propias.length === 0) return [];
+    return [{
+      label: g.label,
+      icon: g.icon,
+      href: g.destino && hrefs.includes(g.destino) ? g.destino : propias[0],
+      hrefs,
+      contador: g.contador,
+      sinPestanas: g.sinPestanas,
+    }];
+  });
+}
+
+/** La ruta del grupo que contiene a `ruta` (el href más largo que la contiene). */
+function hrefQueContiene(hrefs: string[], ruta: string): string | undefined {
+  return hrefs
+    .filter((h) => (h === "/admin" ? ruta === "/admin" : ruta === h || ruta.startsWith(h + "/")))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+/** El grupo del menú en el que está `ruta`, o undefined. */
+export function grupoActivo(grupos: GrupoVisible[], ruta: string): GrupoVisible | undefined {
+  const todas = grupos.flatMap((g) => g.hrefs);
+  const h = hrefQueContiene(todas, ruta);
+  return h ? grupos.find((g) => g.hrefs.includes(h)) : undefined;
+}
+
+/**
+ * Las pestañas de la pantalla: las otras del mismo grupo, solo en la pantalla
+ * de lista (en la ficha de un pedido no hacen falta) y si hay más de una.
+ */
+export function pestanasPara(rol: RolStaff | null | undefined, ruta: string) {
+  const grupos = menuPara(rol);
+  const g = grupoActivo(grupos, ruta);
+  if (!g || g.sinPestanas || g.hrefs.length < 2 || !g.hrefs.includes(ruta)) return [];
+  return g.hrefs.map((href) => ({ href, label: itemDe(href)?.label ?? href, activa: href === ruta }));
 }
 
 /**

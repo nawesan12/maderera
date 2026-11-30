@@ -3,7 +3,7 @@ pregunta: ¿Cómo cambio una regla del negocio?
 para: admin
 ---
 
-1. Tocá **Reglas del negocio** en el menú de la izquierda.
+1. Tocá **Configuración** en el menú de la izquierda y después **Reglas del negocio**.
 
    ![](/manual/regla-del-negocio-1.jpg)
 

@@ -3,7 +3,7 @@ pregunta: ¿Cómo veo cómo viene el día en cada sucursal?
 para: admin
 ---
 
-1. Tocá **Sucursales** en el menú de la izquierda.
+1. Tocá **Configuración** en el menú de la izquierda y después **Sucursales**.
 
    ![](/manual/dia-en-cada-sucursal-1.jpg)
 

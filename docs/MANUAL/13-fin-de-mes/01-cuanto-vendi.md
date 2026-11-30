@@ -3,7 +3,7 @@ pregunta: ¿Cómo veo cuánto vendí?
 para: admin
 ---
 
-1. En el menú, tocá **Reportes**.
+1. En el menú, tocá **Números del negocio** y después **Reportes**.
 
    ![](/manual/cuanto-vendi-1.jpg)
 

@@ -3,7 +3,7 @@ pregunta: ¿Cómo apruebo una transferencia que mandó un cliente?
 para: admin
 ---
 
-1. En **Resumen**, tocá **transferencia a verificar** (o entrá a **Cobranzas**).
+1. En **Inicio**, tocá **transferencia a verificar** (o entrá a **Cobrar y facturar**).
 
    ![](/manual/aprobar-transferencia-1.jpg)
 

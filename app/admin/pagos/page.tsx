@@ -18,6 +18,8 @@ import { leerPagina, Paginador, POR_PAGINA } from "@/components/admin/paginador"
 import { AccionesCobro } from "./acciones";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
 import { DatosBancarios } from "./banco";
+import { ConexionMercadoPago, RESULTADOS_MP } from "./mercadopago";
+import { staffOrNull } from "@/lib/dal/session";
 
 export const metadata: Metadata = { title: "Cobranzas" };
 
@@ -76,16 +78,21 @@ const ORIGENES: Record<string, string> = {
 export default async function PagosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodo?: string; pagina?: string }>;
+  searchParams: Promise<{ periodo?: string; pagina?: string; mp?: string }>;
 }) {
   const params = await searchParams;
   const periodo = resolverPeriodo(leerPeriodo(params.periodo));
   const pagina = leerPagina(params.pagina);
 
-  const [{ pagos, resumen, datosBancarios: banco, mercadoPago }, cobranzas] = await Promise.all([
+  const [{ pagos, resumen, datosBancarios: banco, mercadoPago, cuentaMercadoPago }, cobranzas, sesion] = await Promise.all([
     panelDePagos(periodo.clave),
     cobranzasDelPeriodo(periodo.clave, pagina, POR_PAGINA),
+    staffOrNull(),
   ]);
+  const esAdmin = sesion?.staffRole === "admin";
+  const resultadoMP = params.mp ? RESULTADOS_MP[params.mp] : undefined;
+  // El botón «Conectar» ya dice que falta Mercado Pago.
+  const ofreceConectar = esAdmin && cuentaMercadoPago.origen === "ninguno" && cuentaMercadoPago.conectable;
 
   const aVerificar = pagos.filter((p) => p.estado === "en_revision");
   const rechazados = pagos.filter((p) => p.estado === "rechazado");
@@ -106,7 +113,7 @@ export default async function PagosPage({
         <FiltroPeriodo actual={periodo.clave} />
         {/* Sin token, o con token y sin el secreto del webhook (los avisos se
             descartarían): el checkout no se ofrece. */}
-        {(mercadoPago === "apagado" || mercadoPago === "sin_secreto") && (
+        {(mercadoPago === "apagado" || mercadoPago === "sin_secreto") && !ofreceConectar && (
           <span className="estado-problema inline-flex h-11 items-center rounded-full bg-[var(--estado-fondo)] px-4 text-base font-medium text-[var(--estado-tinta)]">
             Mercado Pago apagado
           </span>
@@ -118,6 +125,7 @@ export default async function PagosPage({
             Faltan los datos para transferir
           </span>
         )}
+        <ConexionMercadoPago cuenta={cuentaMercadoPago} esAdmin={esAdmin} />
         <DatosBancarios datos={banco} />
         <Link
           href="/admin/facturacion"
@@ -127,6 +135,15 @@ export default async function PagosPage({
           Facturación
         </Link>
       </EncabezadoPanel>
+
+      {resultadoMP && (
+        <p
+          role="status"
+          className={`${resultadoMP.problema ? "estado-problema" : "estado-ok"} rounded-xl bg-[var(--estado-fondo)] px-4 py-3 text-base font-medium text-[var(--estado-tinta)]`}
+        >
+          {resultadoMP.texto}
+        </p>
+      )}
 
       {mercadoPago === "demo" && !resumen.enVivo && (
         <section className="tarjeta-atencion flex items-center gap-3 p-4">

@@ -142,6 +142,12 @@ func correrAPI() error {
 		return err
 	}
 	defer poolMigracion.Close()
+	// La cuenta de Mercado Pago conectada por OAuth (pagos.Conexion).
+	conexionMP, err := pagos.NuevaConexion(pool, cfg.Pagos.ClaveCifrado)
+	if err != nil {
+		return err
+	}
+	cfg.Pagos = cfg.Pagos.ConConexion(conexionMP)
 
 	q := sqlc.New(pool)
 	sesiones := auth.Nuevo(cfg.Auth, pool)

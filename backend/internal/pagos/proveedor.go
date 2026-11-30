@@ -26,6 +26,48 @@ type Config struct {
 	API          string `env:"MP_API_URL" envDefault:"https://api.mercadopago.com"`
 	Sitio        string `env:"APP_URL"`
 	SitioPublico string `env:"NEXT_PUBLIC_APP_URL"`
+
+	// El OAuth con la aplicación «MJBJ Plataforma» (conexion.go): la
+	// maderera conecta su cuenta desde /admin/pagos y el token se guarda
+	// cifrado con ClaveCifrado.
+	ClienteID      string `env:"MP_CLIENT_ID"`
+	ClienteSecreto string `env:"MP_CLIENT_SECRET"`
+	ClaveCifrado   string `env:"MP_CLAVE_CIFRADO"`
+	// OAuthDePrueba pide tokens de prueba (TEST-…) al conectar.
+	OAuthDePrueba bool   `env:"MP_OAUTH_PRUEBA"`
+	AuthURL       string `env:"MP_AUTH_URL" envDefault:"https://auth.mercadopago.com.ar"`
+
+	conexion *Conexion
+}
+
+// ConConexion devuelve la configuración que cobra también con la cuenta
+// conectada por OAuth.
+func (c Config) ConConexion(cx *Conexion) Config {
+	c.conexion = cx
+	return c
+}
+
+// Conexion es la cuenta conectada por OAuth, o nil.
+func (c Config) Conexion() *Conexion { return c.conexion }
+
+// OAuthConfigurado: hay aplicación y clave para guardar el token.
+func (c Config) OAuthConfigurado() bool {
+	return c.ClienteID != "" && c.ClienteSecreto != "" && c.conexion != nil
+}
+
+// URLVuelta es la redirección registrada en la aplicación de Mercado Pago.
+func (c Config) URLVuelta() string { return c.URLBase() + "/api/v1/admin/mercadopago/vuelta" }
+
+// token es con qué se cobra: MP_ACCESS_TOKEN si está puesto (manda sobre la
+// cuenta conectada), si no el de la cuenta conectada mientras no venza.
+func (c Config) token() string {
+	if c.AccessToken != "" {
+		return c.AccessToken
+	}
+	if cu := c.conexion.Vigente(context.Background()); cu != nil && cu.Vence.After(time.Now()) {
+		return cu.Token
+	}
+	return ""
 }
 
 // URLBase es urlBase() del TS: la base pública del sitio, para los retornos.
@@ -76,8 +118,8 @@ func (c Config) Elegir() Proveedor {
 	if c.ModoDemo() {
 		return demo{c}
 	}
-	if c.AccessToken != "" && c.WebhookSecret != "" {
-		return &mercadoPago{c, &http.Client{Timeout: 20 * time.Second}}
+	if t := c.token(); t != "" && c.WebhookSecret != "" {
+		return &mercadoPago{c, t, &http.Client{Timeout: 20 * time.Second}}
 	}
 	return nil
 }
@@ -93,12 +135,14 @@ const (
 // EstadoMercadoPago dice si el checkout de Mercado Pago está abierto y, si
 // no, por qué: sin token, o con token y sin el secreto del webhook.
 func (c Config) EstadoMercadoPago() string {
-	switch {
-	case c.ModoDemo():
+	if c.ModoDemo() {
 		return MercadoPagoDemo
-	case c.AccessToken != "" && c.WebhookSecret != "":
+	}
+	t := c.token()
+	switch {
+	case t != "" && c.WebhookSecret != "":
 		return MercadoPagoEncendido
-	case c.AccessToken != "":
+	case t != "":
 		return MercadoPagoSinSecreto
 	}
 	return MercadoPagoApagado
@@ -112,8 +156,8 @@ func (c Config) PorNombre(nombre string) Proveedor {
 			return demo{c}
 		}
 	case "mercado_pago":
-		if c.AccessToken != "" {
-			return &mercadoPago{c, &http.Client{Timeout: 20 * time.Second}}
+		if t := c.token(); t != "" {
+			return &mercadoPago{c, t, &http.Client{Timeout: 20 * time.Second}}
 		}
 	}
 	return nil
@@ -138,8 +182,9 @@ func (demo) InterpretarAviso(cuerpo any, _ url.Values) *AvisoEntrante {
 // --- Mercado Pago por HTTP, sin SDK ---
 
 type mercadoPago struct {
-	c   Config
-	cli *http.Client
+	c     Config
+	token string
+	cli   *http.Client
 }
 
 func (*mercadoPago) Nombre() string { return "mercado_pago" }
@@ -158,7 +203,7 @@ func (m *mercadoPago) pedir(ctx context.Context, metodo, ruta string, cuerpo any
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+m.c.AccessToken)
+	req.Header.Set("Authorization", "Bearer "+m.token)
 	req.Header.Set("Content-Type", "application/json")
 	// Si la red corta después de que Mercado Pago creó la preferencia, el
 	// reintento devuelve la misma.
@@ -199,7 +244,7 @@ func (m *mercadoPago) CrearPreferencia(ctx context.Context, s SolicitudPreferenc
 	}
 	// Con credenciales de prueba, init_point no acepta las tarjetas de prueba.
 	u := r.InitPoint
-	if strings.HasPrefix(m.c.AccessToken, "TEST-") && r.SandboxInitPoint != nil {
+	if strings.HasPrefix(m.token, "TEST-") && r.SandboxInitPoint != nil {
 		u = *r.SandboxInitPoint
 	}
 	return Preferencia{ID: zodjs.TextoJS(r.ID), URL: u}, nil

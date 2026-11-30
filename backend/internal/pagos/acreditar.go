@@ -51,6 +51,15 @@ type Servicio struct {
 	SinCandado bool
 	// Proveedor reemplaza al que elige la configuración (pruebas).
 	Proveedor func(nombre string) Proveedor
+	// HTTP es con qué se habla con el OAuth de Mercado Pago (pruebas).
+	HTTP *http.Client
+}
+
+func (s *Servicio) clienteHTTP() *http.Client {
+	if s.HTTP != nil {
+		return s.HTTP
+	}
+	return &http.Client{Timeout: 20 * time.Second}
 }
 
 // Nuevo arma el servicio.

@@ -14,6 +14,7 @@ export type PagoListado = Omit<Esquemas["CobroListado"], "createdAt" | "acredita
   acreditadoAt: Date | null;
 };
 export type ResumenPagos = Esquemas["ResumenPagos"];
+export type CuentaMercadoPago = Esquemas["CuentaMercadoPago"];
 export type AvisoListado = Omit<Esquemas["AvisoDePago"], "createdAt" | "procesadoAt"> & {
   createdAt: Date;
   procesadoAt: Date | null;
@@ -56,5 +57,6 @@ export async function panelDePagos(periodo: string, estado?: string) {
     ),
     datosBancarios: (p.datosBancarios ?? null) as DatosBancariosDelPanel | null,
     mercadoPago: p.mercadoPago,
+    cuentaMercadoPago: p.cuentaMercadoPago,
   };
 }

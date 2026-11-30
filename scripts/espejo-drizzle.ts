@@ -52,6 +52,9 @@ const SOLO_EN_GO = new Set([
   "invoices_dadas_de_baja",
   // El candado del cierre del mes (00221): lo leen y escriben Go y los triggers.
   "meses_cerrados",
+  // La cuenta de Mercado Pago conectada por OAuth (00476), con los tokens
+  // cifrados: ninguna semilla la escribe.
+  "mercadopago_conexion",
   "padron_iibb",
   "padron_iibb_importaciones",
   "payment_refunds",

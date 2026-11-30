@@ -61,6 +61,12 @@ func correrWorker() error {
 		return err
 	}
 	defer pool.Close()
+	// La cuenta de Mercado Pago conectada por OAuth (pagos.Conexion).
+	conexionMP, err := pagos.NuevaConexion(pool, cfg.Pagos.ClaveCifrado)
+	if err != nil {
+		return err
+	}
+	cfg.Pagos = cfg.Pagos.ConConexion(conexionMP)
 	q := sqlc.New(pool)
 
 	avisos := push.Nuevo(cfg.Push, q, log)
@@ -224,6 +230,16 @@ func correrWorker() error {
 			Nombre: "correo-certificado", Frecuencia: tareas.Dia, DesdeHora: 5,
 			Ejecutar: func(ctx context.Context) (map[string]any, error) {
 				return nil, recargarCertificadoDelCorreo(ctx, cfg.Correo, &http.Client{Timeout: 30 * time.Second})
+			},
+		})
+	}
+	if cfg.Pagos.OAuthConfigurado() {
+		lista = append(lista, tareas.Tarea{
+			// El token de la cuenta conectada dura 180 días: se renueva
+			// cuando faltan 60 (pagos.RenovarAntes).
+			Nombre: "mercadopago-renovar", Frecuencia: tareas.Dia, DesdeHora: 4,
+			Ejecutar: func(ctx context.Context) (map[string]any, error) {
+				return conexionMP.Renovar(ctx, cfg.Pagos, &http.Client{Timeout: 30 * time.Second})
 			},
 		})
 	}

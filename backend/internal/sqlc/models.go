@@ -4713,7 +4713,8 @@ func (e UnitOfSale) Valid() bool {
 		UnitOfSalePar,
 		UnitOfSaleJuego,
 		UnitOfSaleKg,
-		UnitOfSaleLitro:
+		UnitOfSaleLitro,
+		UnitOfSaleTira:
 		return true
 	}
 	return false
@@ -4731,6 +4732,7 @@ func AllUnitOfSaleValues() []UnitOfSale {
 		UnitOfSaleJuego,
 		UnitOfSaleKg,
 		UnitOfSaleLitro,
+		UnitOfSaleTira,
 	}
 }
 

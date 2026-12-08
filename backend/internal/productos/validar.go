@@ -144,7 +144,7 @@ func visto(s string) *float64 {
 }
 
 // UnidadesDeProducto en el orden del enum del TS.
-var UnidadesDeProducto = []string{"unidad", "metro_lineal", "metro_cuadrado", "tabla", "placa", "rollo", "par", "juego", "kg", "litro"}
+var UnidadesDeProducto = []string{"unidad", "metro_lineal", "metro_cuadrado", "tabla", "placa", "rollo", "par", "juego", "kg", "litro", "tira"}
 
 // AdmiteDecimales: las unidades que se fraccionan (lib/unidades.ts).
 func AdmiteDecimales(u string) bool {
@@ -314,7 +314,7 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 		unidadValida = unidadValida || u == f.Unit
 	}
 	if !unidadValida {
-		v.mal("unit", `Invalid option: expected one of "unidad"|"metro_lineal"|"metro_cuadrado"|"tabla"|"placa"|"rollo"|"par"|"juego"|"kg"|"litro"`)
+		v.mal("unit", `Invalid option: expected one of "unidad"|"metro_lineal"|"metro_cuadrado"|"tabla"|"placa"|"rollo"|"par"|"juego"|"kg"|"litro"|"tira"`)
 	}
 	p.FormaDeVenta = f.FormaDeVenta
 	if p.FormaDeVenta == "" {

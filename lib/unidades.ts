@@ -98,6 +98,7 @@ const NOMBRE_LARGO: Record<string, string> = {
   juego: "juego",
   kg: "kilo",
   litro: "litro",
+  tira: "tira",
   // Las líneas que arma un corte (Go, cortes/a_pedido.go): el tapacanto va
   // en metros y el corte por pasada, que en los papeles se dice «corte»
   // (lib/formato.ts, H145). Salían «19 ms» y «6 pasadas» al lado de «6
@@ -138,6 +139,7 @@ const NOMBRE_PLURAL: Record<string, string> = {
   juego: "juegos",
   kg: "kilos",
   litro: "litros",
+  tira: "tiras",
   m: "metros",
   pasada: "cortes",
 };

@@ -9,6 +9,7 @@ import {
   Columns2,
   Cylinder,
   Droplet,
+  MoveHorizontal,
   Eye,
   Globe,
   Grid2x2,
@@ -147,6 +148,8 @@ const UNIDADES = [
   { valor: "juego", texto: "Por juego", nombre: "juegos", icono: Boxes },
   { valor: "kg", texto: "Por kilo", nombre: "kilos", icono: Weight },
   { valor: "litro", texto: "Por litro", nombre: "litros", icono: Droplet },
+  // La moldura y el listón de Moldava: la tira entera, con su largo como medida.
+  { valor: "tira", texto: "Por tira", nombre: "tiras", icono: MoveHorizontal },
 ];
 
 /** Cómo se nombra la unidad al lado de una cantidad. */

@@ -67,10 +67,21 @@ export function estadoDeProducto(v: string | undefined): EstadoDeProducto | unde
   return ESTADOS_DE_PRODUCTO.find((e) => e === v);
 }
 
-/** Una página del listado. `porPagina` lo achica quien busca para sugerir. */
-export async function listarProductosAdmin(filtros: FiltrosDeCatalogo = {}, porPagina = PRODUCTOS_POR_PAGINA) {
+/**
+ * Una página del listado. `porPagina` lo achica quien busca para sugerir.
+ * `rubro` (el id de la subcategoría) es solo de este listado: es a donde
+ * lleva cada subcategoría desde Categorías y subcategorías.
+ */
+export async function listarProductosAdmin(
+  filtros: FiltrosDeCatalogo & { rubro?: string } = {},
+  porPagina = PRODUCTOS_POR_PAGINA,
+) {
   const estado = estadoDeProducto(filtros.estado);
-  const query = { ...consultaDeCatalogo(filtros, porPagina), ...(estado ? { estado } : {}) };
+  const query = {
+    ...consultaDeCatalogo(filtros, porPagina),
+    ...(estado ? { estado } : {}),
+    ...(filtros.rubro && filtros.rubro !== "todos" ? { rubro: filtros.rubro.slice(0, 40) } : {}),
+  };
   const r = datos(await (await api()).GET("/api/v1/admin/productos", { params: { query } }));
   return { ...r, filas: r.filas as ProductoAdmin[] };
 }

@@ -49,6 +49,8 @@ export function BuscadorProductos({
   estadoActual = "todos",
   sucursales,
   sucursalActual = "todas",
+  rubros = [],
+  rubroActual = "todos",
 }: {
   categorias: { slug: string; name: string }[];
   busquedaActual: string;
@@ -63,6 +65,12 @@ export function BuscadorProductos({
   /** Stock: los grupos de una sola sucursal. */
   sucursales?: { slug: string; nombre: string }[];
   sucursalActual?: string;
+  /**
+   * Productos: las subcategorías de la categoría elegida. Aparece solo con una
+   * categoría puesta; es a donde lleva cada subcategoría desde su pantalla.
+   */
+  rubros?: { id: string; name: string; active: boolean }[];
+  rubroActual?: string;
 }) {
   const ruta = usePathname();
   const { texto, setTexto, actualizar } = useFiltrosDeLista({
@@ -75,6 +83,7 @@ export function BuscadorProductos({
   // simulado, H397). Con alguno puesto, el botón lo cuenta.
   const puestos =
     (categoriaActual !== "todos" ? 1 : 0) +
+    (rubroActual !== "todos" ? 1 : 0) +
     (marcaActual !== "todas" ? 1 : 0) +
     (proveedorActual !== "todos" ? 1 : 0) +
     (sucursalActual !== "todas" ? 1 : 0);
@@ -126,7 +135,7 @@ export function BuscadorProductos({
           )}
           <Select
             value={categoriaActual}
-            onValueChange={(v) => v && actualizar({ cat: v })}
+            onValueChange={(v) => v && actualizar({ cat: v, rubro: null })}
             items={{
               todos: "Todas las categorías",
               ...Object.fromEntries(categorias.map((c) => [c.slug, c.name])),
@@ -144,6 +153,26 @@ export function BuscadorProductos({
               ))}
             </SelectContent>
           </Select>
+          {rubros.length > 0 && (
+            <Select
+              value={rubroActual}
+              onValueChange={(v) => v && actualizar({ rubro: v })}
+              items={{ todos: "Todas las subcategorías", ...Object.fromEntries(rubros.map((r) => [r.id, r.name])) }}
+            >
+              <SelectTrigger className="h-11 w-56 max-sm:w-full" aria-label="Subcategoría">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todas las subcategorías</SelectItem>
+                {rubros.map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.name}
+                    {!r.active && <span className="text-muted-foreground">apagada</span>}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {marcas.length > 0 && (
             <Select
               value={marcaActual}

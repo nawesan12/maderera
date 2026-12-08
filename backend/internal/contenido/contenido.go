@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"math"
+	"net/mail"
 	"slices"
 	"strconv"
 	"strings"
@@ -349,7 +350,40 @@ func (s *Servicio) GuardarAjusteNormalizado(ctx context.Context, clave, valor st
 		}
 		valor = n
 	}
+	if clave == ClaveMailsDelReporte {
+		mails, ok := MailsDeLaLista(valor)
+		if !ok {
+			return "", plataforma.Invalido(map[string]string{"valor": "Revisá los mails: uno o varios, separados por coma."})
+		}
+		valor = strings.Join(mails, ", ")
+	}
 	return valor, s.guardarAjuste(ctx, clave, valor)
+}
+
+// ClaveMailsDelReporte es a quién le llega el reporte semanal del catálogo
+// de Moldava (00499): uno o varios mails, separados por coma. Vacío, a la
+// casilla de la maderera (EMAIL_CONTACTO). Nahuel, 8/12/2026: «configurable».
+const ClaveMailsDelReporte = "mails_reporte_catalogo"
+
+// MailsDeLaLista separa una lista de mails por coma, punto y coma o renglón,
+// sin repetir. Vacía vale (queda la casilla de la maderera); uno mal escrito,
+// no.
+func MailsDeLaLista(v string) ([]string, bool) {
+	out := []string{}
+	for _, m := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ';' || r == '\n' || r == ' ' }) {
+		m = strings.ToLower(strings.TrimSpace(m))
+		if m == "" {
+			continue
+		}
+		a, err := mail.ParseAddress(m)
+		if err != nil || a.Address != m || !strings.Contains(m[strings.LastIndex(m, "@"):], ".") {
+			return nil, false
+		}
+		if !slices.Contains(out, m) {
+			out = append(out, m)
+		}
+	}
+	return out, true
 }
 
 func (s *Servicio) guardarAjuste(ctx context.Context, clave, valor string) error {

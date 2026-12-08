@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { RotateCcw, TriangleAlert } from "lucide-react";
+import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva";
 
 /**
  * Algo se rompió en una página pública.
@@ -24,6 +25,11 @@ export default function ErrorPublico({
 }) {
   useEffect(() => {
     console.error("Error en una página pública:", error);
+  }, [error]);
+  // Una pestaña de antes del último despliegue: no es la pantalla, es la
+  // versión. Se recarga sola una vez (lib/version-nueva.ts).
+  useEffect(() => {
+    if (esVersionVieja(error)) recargarUnaVez();
   }, [error]);
 
   return (
@@ -55,7 +61,7 @@ export default function ErrorPublico({
 
       <div className="mt-7 flex flex-wrap justify-center gap-3">
         <button
-          onClick={reset}
+          onClick={() => reintentar(error, reset)}
           className="flex h-12 items-center gap-2 rounded-[10px] bg-accion px-6 text-[15px] font-semibold text-white transition-colors hover:bg-accion-hover"
         >
           <RotateCcw className="h-4 w-4" />

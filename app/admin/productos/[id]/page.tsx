@@ -135,7 +135,7 @@ export default async function EditarProductoPage({
 
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
           <Dato
-            etiqueta="Medidas"
+            etiqueta="Variantes"
             valor={String(producto.variantes.length)}
             detalle={sinPrecio > 0 ? `${sinPrecio} sin precio` : undefined}
             alerta={sinPrecio > 0}
@@ -221,7 +221,7 @@ export default async function EditarProductoPage({
         imputaciones={imputaciones}
         atributos={atributos}
         pestanaInicial={pestana === "fotos" || pestana === "medidas" ? pestana : "datos"}
-        galeria={producto.galeria}
+        galeria={producto.galeria.map((g) => ({ ...g, varianteId: g.varianteId ?? null }))}
         inicial={{
           id: producto.id,
           name: producto.name,
@@ -246,7 +246,9 @@ export default async function EditarProductoPage({
           aPedido: producto.aPedido,
           active: producto.active,
           imagen: producto.imagen,
-          variantes: producto.variantes.map((v) => ({ ...v, stocks: stocksDeFicha(v.stocks) })),
+          atributos: producto.atributos ?? [],
+          atributoLibre: producto.atributoLibre ?? "",
+          variantes: producto.variantes.map((v) => ({ ...v, valorLibre: v.valorLibre ?? "", stocks: stocksDeFicha(v.stocks) })),
         }}
         sucursales={producto.sucursales}
       />

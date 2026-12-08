@@ -33,7 +33,9 @@ function cuerpo(formData: FormData) {
     brand: texto(formData, "brand"),
     unit: texto(formData, "unit"),
     formaDeVenta: texto(formData, "formaDeVenta") || "entera",
-    precioMediaPct: (texto(formData, "precioMediaPct") || "62.5").replace(",", "."),
+    // Con la coma como se escribe: Go lee todos los números de la ficha en
+    // un solo lugar (NumeroDelCampo).
+    precioMediaPct: texto(formData, "precioMediaPct") || "62,5",
     fracciones: formData.getAll("fracciones").map(String),
     alicuotaIva: texto(formData, "alicuotaIva") || "21",
     recargoElaboracionPct: texto(formData, "recargoElaboracionPct"),
@@ -44,8 +46,22 @@ function cuerpo(formData: FormData) {
     aPedido: formData.get("aPedido") === "on",
     active: formData.get("active") === "on",
     imagen: texto(formData, "imagen"),
+    atributos: formData.getAll("atributos").map(String),
+    atributoLibre: texto(formData, "atributoLibre"),
+    fotos: leerFotos(formData.get("fotos")),
     variantes: variantes ? JSON.parse(String(variantes)) : [],
   };
+}
+
+/** Las fotos del alta: el id de cada pendiente y la posición de su variante. */
+function leerFotos(crudo: FormDataEntryValue | null): { id: string; variante?: number }[] {
+  if (!crudo) return [];
+  try {
+    const lista = JSON.parse(String(crudo)) as { id: string; variante?: number }[];
+    return Array.isArray(lista) ? lista.filter((f) => typeof f?.id === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function guardarProducto(_previo: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {

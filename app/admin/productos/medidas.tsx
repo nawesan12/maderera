@@ -617,12 +617,12 @@ export function EditorDeVariantes({
               onKeyDown={navegar}
             >
               <thead>
-                <tr className="text-left align-bottom text-sm text-muted-foreground">
+                <tr className="whitespace-nowrap text-left align-bottom text-sm text-muted-foreground">
                   <th className="w-8" />
                   <th className="min-w-52 font-medium">Código</th>
                   {sinAtributos && <th className="min-w-56 font-medium">Cómo se muestra</th>}
                   {columnas.map((a) => (
-                    <th key={a} className={`font-medium ${a === "medida" ? "min-w-48" : a === "largo" || a === "ancho" || a === "espesor" ? "w-24" : "min-w-32"}`}>
+                    <th key={a} className={`font-medium ${a === "medida" ? "min-w-48" : a === "largo" || a === "ancho" || a === "espesor" ? "w-24" : "min-w-40"}`}>
                       {nombreDeAtributo(a, libre)}
                       {UNIDAD_DE_COLUMNA[a] && <span className="font-normal"> ({UNIDAD_DE_COLUMNA[a]})</span>}
                     </th>
@@ -958,6 +958,7 @@ function Generador({
         <label className="space-y-1 text-sm text-muted-foreground">
           <span>Código base</span>
           <input
+            id="codigo-base"
             value={codigoBase}
             onChange={(e) => setPrefijo(e.target.value.toUpperCase())}
             className="h-11 w-40 rounded-lg bg-hundida px-3 font-mono text-base text-foreground outline-none focus:ring-2 focus:ring-brand-orange"

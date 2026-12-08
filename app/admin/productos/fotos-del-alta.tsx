@@ -103,7 +103,7 @@ export function FotosDelAlta({
   return (
     <div className="space-y-4">
       {fotos.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
           {fotos.map((f, i) => (
             <li key={f.id} className="space-y-2">
               <div className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">

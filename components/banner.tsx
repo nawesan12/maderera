@@ -42,7 +42,14 @@ export function Banner({
   // A todo el ancho la imagen ocupa la pantalla entera: con el tope de 1200 px
   // de la tarjeta, en un monitor de 1920 salía blanda.
   const ancho = deBordeABorde ? "100vw" : "(max-width: 1024px) 100vw, 1200px";
-  const zoom = "object-cover transition-transform duration-700 group-hover/banner:scale-[1.03]";
+  // **En el carrusel la foto va tal cual** (8/12/2026, la clienta: «no tiene
+  // que haber sombra ni nada»): sin velo, sin grano y sin el zoom al pasar el
+  // mouse, que le comía los bordes a una pieza diseñada. Si el banner tiene
+  // texto, va en su propio recuadro, apoyado sobre la foto sin oscurecerla.
+  const fotoLimpia = deBordeABorde && !!banner.imagenUrl;
+  const zoom = fotoLimpia
+    ? "object-cover"
+    : "object-cover transition-transform duration-700 group-hover/banner:scale-[1.03]";
 
   const contenido = (
     <>
@@ -70,7 +77,7 @@ export function Banner({
               foto se ve del otro lado. En vertical el degradado va de abajo,
               que es donde el texto cae en un teléfono. Sin texto no hay nada
               que hacer legible, y el velo solo apagaría la pieza. */}
-          {!soloImagen && (
+          {!soloImagen && !fotoLimpia && (
             <span
               aria-hidden
               className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.55)_55%,rgb(28_25_22_/_0.25)_100%)] sm:bg-[linear-gradient(to_right,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.7)_45%,rgb(28_25_22_/_0.15)_100%)]"
@@ -91,7 +98,7 @@ export function Banner({
       {/* El grano va arriba de todo: es lo que saca el aspecto de bloque de
           color plano, que es lo que hace que un banner parezca sin terminar.
           Sobre la pieza de la clienta no: la ensuciaría. */}
-      {!soloImagen && <span aria-hidden className="grain-overlay absolute inset-0" />}
+      {!soloImagen && !fotoLimpia && <span aria-hidden className="grain-overlay absolute inset-0" />}
 
       {!soloImagen && (
       <span
@@ -108,6 +115,7 @@ export function Banner({
             : "justify-end px-6 py-6 sm:px-8"
         }`}
       >
+        <Recuadro activo={fotoLimpia}>
         {banner.etiqueta && (
           <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.09em] text-white backdrop-blur-sm">
             {banner.etiqueta}
@@ -144,6 +152,7 @@ export function Banner({
             <ArrowRight className="h-4 w-4" />
           </span>
         )}
+        </Recuadro>
       </span>
       )}
     </>
@@ -174,6 +183,25 @@ export function Banner({
     >
       {contenido}
     </Link>
+  );
+}
+
+/**
+ * El recuadro del texto sobre una foto limpia: un bloque oscuro con las
+ * esquinas de las tarjetas del sitio, del ancho del texto y no de la foto.
+ * Sin foto limpia no agrega nada (`contents`): el texto queda como estaba.
+ */
+function Recuadro({ activo, children }: { activo: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={
+        activo
+          ? "flex max-w-[600px] flex-col items-start gap-3 rounded-2xl bg-oscuro-marca/90 p-6 sm:p-8"
+          : "contents"
+      }
+    >
+      {children}
+    </span>
   );
 }
 

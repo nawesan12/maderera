@@ -4857,6 +4857,12 @@ type ArcaToken struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
+type AsientosCongelado struct {
+	Mes       string             `json:"mes"`
+	Asientos  json.RawMessage    `json:"asientos"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+}
+
 type AuditLog struct {
 	ID            string          `json:"id"`
 	UsuarioID     *string         `json:"usuarioId"`
@@ -4893,20 +4899,21 @@ type BankPromotion struct {
 }
 
 type Banner struct {
-	ID          string          `json:"id"`
-	Ubicacion   UbicacionBanner `json:"ubicacion"`
-	Titulo      string          `json:"titulo"`
-	Bajada      string          `json:"bajada"`
-	Enlace      *string         `json:"enlace"`
-	TextoEnlace string          `json:"textoEnlace"`
-	ImagenUrl   *string         `json:"imagenUrl"`
-	Desde       *time.Time      `json:"desde"`
-	Hasta       *time.Time      `json:"hasta"`
-	Orden       int32           `json:"orden"`
-	Activo      bool            `json:"activo"`
-	CreatedAt   time.Time       `json:"createdAt"`
-	UpdatedAt   time.Time       `json:"updatedAt"`
-	Etiqueta    string          `json:"etiqueta"`
+	ID             string          `json:"id"`
+	Ubicacion      UbicacionBanner `json:"ubicacion"`
+	Titulo         string          `json:"titulo"`
+	Bajada         string          `json:"bajada"`
+	Enlace         *string         `json:"enlace"`
+	TextoEnlace    string          `json:"textoEnlace"`
+	ImagenUrl      *string         `json:"imagenUrl"`
+	Desde          *time.Time      `json:"desde"`
+	Hasta          *time.Time      `json:"hasta"`
+	Orden          int32           `json:"orden"`
+	Activo         bool            `json:"activo"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
+	Etiqueta       string          `json:"etiqueta"`
+	ImagenMovilUrl *string         `json:"imagenMovilUrl"`
 }
 
 type BasesDeRetencion struct {
@@ -5692,6 +5699,21 @@ type LiquidacionesTarjetum struct {
 	AnuladaAt       pgtype.Timestamptz `json:"anuladaAt"`
 }
 
+type MercadopagoConexion struct {
+	ID                  int16              `json:"id"`
+	MpUserID            string             `json:"mpUserId"`
+	Cuenta              string             `json:"cuenta"`
+	AccessTokenCifrado  string             `json:"accessTokenCifrado"`
+	RefreshTokenCifrado string             `json:"refreshTokenCifrado"`
+	PublicKey           string             `json:"publicKey"`
+	DePrueba            bool               `json:"dePrueba"`
+	VenceAt             pgtype.Timestamptz `json:"venceAt"`
+	RenovadoAt          pgtype.Timestamptz `json:"renovadoAt"`
+	ConectadoPor        *string            `json:"conectadoPor"`
+	CreatedAt           pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt           pgtype.Timestamptz `json:"updatedAt"`
+}
+
 type MesesCerrado struct {
 	Mes              string             `json:"mes"`
 	CerradoAt        pgtype.Timestamptz `json:"cerradoAt"`
@@ -5841,6 +5863,12 @@ type PadronIibbImportacione struct {
 	CargadoAt     pgtype.Timestamptz `json:"cargadoAt"`
 }
 
+type ParadasDeReparto struct {
+	ViajeID string `json:"viajeId"`
+	OrderID string `json:"orderId"`
+	Orden   int32  `json:"orden"`
+}
+
 type Payment struct {
 	ID                 string          `json:"id"`
 	OrderID            *string         `json:"orderId"`
@@ -5897,6 +5925,15 @@ type PaymentRefund struct {
 	AccountMovementID *string            `json:"accountMovementId"`
 	CreatedAt         pgtype.Timestamptz `json:"createdAt"`
 	DevolucionID      *string            `json:"devolucionId"`
+}
+
+type PedidosDelCatalogo struct {
+	ID          string             `json:"id"`
+	Nombre      string             `json:"nombre"`
+	Telefono    string             `json:"telefono"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	AtendidoAt  pgtype.Timestamptz `json:"atendidoAt"`
+	AtendidoPor *string            `json:"atendidoPor"`
 }
 
 type PosDevice struct {
@@ -6625,6 +6662,16 @@ type Verification struct {
 	ExpiresAt  time.Time `json:"expiresAt"`
 	CreatedAt  time.Time `json:"createdAt"`
 	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
+type ViajesDeReparto struct {
+	ID        string             `json:"id"`
+	Fecha     pgtype.Date        `json:"fecha"`
+	Chofer    string             `json:"chofer"`
+	Vehiculo  string             `json:"vehiculo"`
+	CreadoPor *string            `json:"creadoPor"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
 }
 
 type VolumeDiscount struct {

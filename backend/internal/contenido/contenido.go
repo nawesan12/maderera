@@ -98,14 +98,16 @@ func (s *Servicio) Promos(ctx context.Context) ([]PromoVigente, error) {
 
 // Banner es el que se publica.
 type Banner struct {
-	ID          string    `json:"id"`
-	Etiqueta    string    `json:"etiqueta"`
-	Titulo      string    `json:"titulo"`
-	Bajada      string    `json:"bajada"`
-	Enlace      *string   `json:"enlace"`
-	TextoEnlace string    `json:"textoEnlace"`
-	ImagenURL   *string   `json:"imagenUrl"`
-	Actualizado time.Time `json:"actualizado"`
+	ID          string  `json:"id"`
+	Etiqueta    string  `json:"etiqueta"`
+	Titulo      string  `json:"titulo"`
+	Bajada      string  `json:"bajada"`
+	Enlace      *string `json:"enlace"`
+	TextoEnlace string  `json:"textoEnlace"`
+	ImagenURL   *string `json:"imagenUrl"`
+	// La misma pieza para el celular; sin ella el teléfono usa ImagenURL.
+	ImagenMovilURL *string   `json:"imagenMovilUrl"`
+	Actualizado    time.Time `json:"actualizado"`
 }
 
 // Banners es bannersDe: los de una ubicación, dentro de sus fechas.
@@ -117,7 +119,7 @@ func (s *Servicio) Banners(ctx context.Context, ubicacion string) ([]Banner, err
 	out := make([]Banner, len(filas))
 	for i, f := range filas {
 		out[i] = Banner{ID: f.ID, Etiqueta: f.Etiqueta, Titulo: f.Titulo, Bajada: f.Bajada, Enlace: f.Enlace,
-			TextoEnlace: f.TextoEnlace, ImagenURL: f.ImagenUrl, Actualizado: f.UpdatedAt}
+			TextoEnlace: f.TextoEnlace, ImagenURL: f.ImagenUrl, ImagenMovilURL: f.ImagenMovilUrl, Actualizado: f.UpdatedAt}
 	}
 	return out, nil
 }
@@ -439,12 +441,17 @@ type Imagen struct {
 
 // guardarImagen sube la imagen (si vino) y devuelve la URL nueva.
 func (s *Servicio) guardarImagen(img *Imagen, prefijo string) (*string, error) {
+	return s.guardarImagenDe(img, prefijo, "imagen")
+}
+
+// guardarImagenDe es guardarImagen con el error en otro campo del formulario.
+func (s *Servicio) guardarImagenDe(img *Imagen, prefijo, campo string) (*string, error) {
 	if img == nil || len(img.Datos) == 0 {
 		return nil, nil
 	}
 	url, err := s.disco.GuardarImagen(img.Datos, img.Tipo, prefijo)
 	if err != nil {
-		return nil, subidaInvalida("imagen", err)
+		return nil, subidaInvalida(campo, err)
 	}
 	return &url, nil
 }
@@ -477,9 +484,17 @@ type FormBanner struct {
 	Orden                                       int
 	Activo                                      bool
 	Imagen                                      *Imagen
+	// La versión para el celular, y si se saca la que tenía.
+	ImagenMovil       *Imagen
+	QuitarImagenMovil bool
 }
 
 // GuardarBanner crea o edita un banner, con su imagen.
+//
+// **El título es opcional si hay imagen.** En el carrusel de la portada un
+// banner puede ser la pieza gráfica sola, diseñada afuera con el texto adentro
+// (pedido de la clienta, 8/12/2026). Sin imagen, el título es lo único que
+// tiene para mostrar.
 func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBanner) error {
 	recorte := func(v string) string { return strings.TrimSpace(v) }
 	f.Etiqueta, f.Titulo, f.Bajada, f.Enlace, f.TextoEnlace = recorte(f.Etiqueta), recorte(f.Titulo), recorte(f.Bajada), recorte(f.Enlace), recorte(f.TextoEnlace)
@@ -487,13 +502,16 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	switch {
 	case f.Ubicacion != "franja" && f.Ubicacion != "portada" && f.Ubicacion != "catalogo":
 		return plataforma.Invalido(map[string]string{"ubicacion": "Elegí dónde va el aviso."})
-	case largo(f.Titulo) < 2 || largo(f.Titulo) > 120:
+	case largo(f.Titulo) > 120:
+		return plataforma.Invalido(map[string]string{"titulo": "El título quedó muy largo."})
+	case largo(f.Titulo) == 1:
 		return plataforma.Invalido(map[string]string{"titulo": "Poné el texto del aviso."})
 	case largo(f.Etiqueta) > 30 || largo(f.Bajada) > 200 || largo(f.Enlace) > 300 || largo(f.TextoEnlace) > 40:
 		return plataforma.Invalido(map[string]string{"titulo": "Revisá los datos: algún texto quedó muy largo."})
 	case f.Orden < 0 || f.Orden > 99:
 		return plataforma.Invalido(map[string]string{"orden": "El orden va de 0 a 99."})
 	}
+	var err error
 	desde, err1 := fechaDelFormulario(f.Desde, 0, 0, 0)
 	hasta, err2 := fechaDelFormulario(f.Hasta, 23, 59, 59)
 	if err1 != nil || err2 != nil {
@@ -506,8 +524,26 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	if f.Enlace != "" {
 		enlace = &f.Enlace
 	}
+	var previo sqlc.Banner
+	if f.ID != "" {
+		previo, err = s.q.BannerPorID(ctx, f.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if f.Titulo == "" && f.Imagen == nil && previo.ImagenUrl == nil {
+		return plataforma.Invalido(map[string]string{"titulo": "Poné un título o subí una imagen."})
+	}
 	nueva, err := s.guardarImagen(f.Imagen, "banner")
 	if err != nil {
+		return err
+	}
+	nuevaMovil, err := s.guardarImagenDe(f.ImagenMovil, "banner-movil", "imagenMovil")
+	if err != nil {
+		s.borrarImagenVieja(nueva, nil)
 		return err
 	}
 	detalle := map[string]any{"ubicacion": f.Ubicacion, "etiqueta": f.Etiqueta, "titulo": f.Titulo, "bajada": f.Bajada,
@@ -516,35 +552,49 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 		id, err := s.q.CrearBanner(ctx, sqlc.CrearBannerParams{
 			Ubicacion: sqlc.UbicacionBanner(f.Ubicacion), Etiqueta: f.Etiqueta, Titulo: f.Titulo, Bajada: f.Bajada,
 			Enlace: enlace, TextoEnlace: f.TextoEnlace, Desde: desde, Hasta: hasta, Orden: int32(f.Orden), Activo: f.Activo, ImagenUrl: nueva,
+			ImagenMovilUrl: nuevaMovil,
 		})
 		if err != nil {
 			return err
 		}
-		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "banner", id, `Banner en `+f.Ubicacion+`: "`+f.Titulo+`"`, detalle)
+		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "banner", id, `Banner en `+f.Ubicacion+`: `+nombreDeBanner(f.Titulo), detalle)
 		return nil
-	}
-	previo, err := s.q.BannerPorID(ctx, f.ID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return plataforma.NuevoProblema(404, "Ese banner ya no está.")
-	}
-	if err != nil {
-		return err
 	}
 	imagen := previo.ImagenUrl
 	if nueva != nil {
 		imagen = nueva
 	}
+	movil := previo.ImagenMovilUrl
+	switch {
+	case nuevaMovil != nil:
+		movil = nuevaMovil
+	case f.QuitarImagenMovil:
+		movil = nil
+	}
 	if err := s.q.EditarBanner(ctx, sqlc.EditarBannerParams{
 		ID: f.ID, Ubicacion: sqlc.UbicacionBanner(f.Ubicacion), Etiqueta: f.Etiqueta, Titulo: f.Titulo, Bajada: f.Bajada,
 		Enlace: enlace, TextoEnlace: f.TextoEnlace, Desde: desde, Hasta: hasta, Orden: int32(f.Orden), Activo: f.Activo, ImagenUrl: imagen,
+		ImagenMovilUrl: movil,
 	}); err != nil {
 		return err
 	}
 	if nueva != nil {
 		s.borrarImagenVieja(previo.ImagenUrl, nueva)
 	}
-	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "banner", f.ID, `Banner en `+f.Ubicacion+`: "`+f.Titulo+`"`, detalle)
+	if movil != previo.ImagenMovilUrl {
+		s.borrarImagenVieja(previo.ImagenMovilUrl, movil)
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "banner", f.ID, `Banner en `+f.Ubicacion+`: `+nombreDeBanner(f.Titulo), detalle)
 	return nil
+}
+
+// nombreDeBanner es cómo se nombra en la bitácora: el título, o que es una
+// imagen sola.
+func nombreDeBanner(titulo string) string {
+	if titulo == "" {
+		return "imagen sin título"
+	}
+	return `"` + titulo + `"`
 }
 
 // BorrarBanner borra el banner y su imagen.
@@ -560,7 +610,8 @@ func (s *Servicio) BorrarBanner(ctx context.Context, ses *auth.Sesion, id string
 		return err
 	}
 	s.borrarImagenVieja(previo.ImagenUrl, nil)
-	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEliminar, "banner", id, `Banner borrado: "`+previo.Titulo+`"`, nil)
+	s.borrarImagenVieja(previo.ImagenMovilUrl, nil)
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEliminar, "banner", id, `Banner borrado: `+nombreDeBanner(previo.Titulo), nil)
 	return nil
 }
 

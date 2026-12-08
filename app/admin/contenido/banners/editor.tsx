@@ -12,6 +12,7 @@ import {
   Megaphone,
   PanelTop,
   Power,
+  Smartphone,
   Trash2,
 } from "lucide-react";
 import { borrarBanner, guardarBanner, type EstadoBanner } from "./actions";
@@ -43,6 +44,7 @@ export interface BannerEditable {
   enlace: string | null;
   textoEnlace: string;
   imagenUrl: string | null;
+  imagenMovilUrl: string | null;
   desde: string;
   hasta: string;
   orden: number;
@@ -80,12 +82,13 @@ export function EditorDeBanner({
 
       <Hoja plana>
         <Seccion titulo="Qué dice" icono={Megaphone}>
+          {/* Vacío, el banner es la imagen sola: la pieza que ya trae el
+              texto adentro (8/12/2026). */}
           <Campo
             nombre="titulo"
             etiqueta="Título"
             valorInicial={banner?.titulo ?? ""}
-            placeholder="30% de descuento con MODO los martes"
-            requerido
+            placeholder="Vacío si la imagen ya trae el texto"
           />
           <Campo
             nombre="bajada"
@@ -130,12 +133,29 @@ export function EditorDeBanner({
             placeholder="Ver la promo"
           />
         </Seccion>
-        <Seccion titulo="Imagen" icono={ImageIcon} columnas={1}>
+        {/* Las medidas son las del carrusel de la portada (12:5 y 4:5): una
+            imagen de otra proporción se recorta por los bordes. */}
+        <Seccion titulo="Imagen" icono={ImageIcon}>
           <ElegirImagen
             nombre="imagen"
-            etiqueta="Imagen de fondo"
+            etiqueta="Computadora · 1920 × 800"
             actual={banner?.imagenUrl ?? null}
           />
+          <div className="space-y-3">
+            <ElegirImagen
+              nombre="imagenMovil"
+              etiqueta="Celular · 1080 × 1350 (opcional)"
+              actual={banner?.imagenMovilUrl ?? null}
+            />
+            {banner?.imagenMovilUrl && (
+              <Interruptor
+                nombre="quitarImagenMovil"
+                etiqueta="Sacar la del celular"
+                icono={Smartphone}
+                defecto={false}
+              />
+            )}
+          </div>
         </Seccion>
         <Seccion titulo="Cuándo" icono={CalendarDays} columnas={3}>
           <Campo

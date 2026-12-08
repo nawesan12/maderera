@@ -67,6 +67,9 @@ func (o respuesta) VisitRubrosAdminResponse(w http.ResponseWriter) error        
 func (o respuesta) VisitCrearRubroResponse(w http.ResponseWriter) error         { return o.escribir(w) }
 func (o respuesta) VisitCrearCategoriaResponse(w http.ResponseWriter) error     { return o.escribir(w) }
 func (o respuesta) VisitRenombrarCategoriaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitCambiarFotoDeCategoriaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitRubrosPorCategoriaResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitActivarRubroResponse(w http.ResponseWriter) error       { return o.escribir(w) }
 func (o respuesta) VisitEngancharRubroResponse(w http.ResponseWriter) error     { return o.escribir(w) }
@@ -343,6 +346,22 @@ func (a *API) RenombrarCategoria(ctx context.Context, r productosapi.RenombrarCa
 		return nil, err
 	}
 	return listo(), a.s.RenombrarCategoria(ctx, ses, r.Id.String(), r.Body.Name)
+}
+
+func (a *API) CambiarFotoDeCategoria(ctx context.Context, r productosapi.CambiarFotoDeCategoriaRequestObject) (productosapi.CambiarFotoDeCategoriaResponseObject, error) {
+	ses, err := gestion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	datos, tipo, err := leerArchivo(r.Body)
+	if err != nil {
+		return nil, err
+	}
+	url, err := a.s.CambiarFotoDeCategoria(ctx, ses, r.Id.String(), datos, tipo)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"url": url}), nil
 }
 
 func (a *API) RubrosPorCategoria(ctx context.Context, _ productosapi.RubrosPorCategoriaRequestObject) (productosapi.RubrosPorCategoriaResponseObject, error) {

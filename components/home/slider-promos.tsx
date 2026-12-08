@@ -29,36 +29,21 @@ const DURACION = 7000;
  *
  * Con un solo aviso no dibuja controles: sería un carrusel de uno.
  *
- * **El hero es el primer slide.** La clienta pidió que la portada abra con un
- * slider a todo el ancho, "cosa de que sea lo primero que se ve". Antes eran
- * dos bloques apilados: el hero a sangre y, más abajo y dentro del contenedor,
- * un carrusel de promociones que casi nadie llegaba a ver. Ahora la promoción
- * está donde mira la gente, y el hero sigue siendo lo primero.
+ * **Es todo banners, sin hero fijo.** La clienta pidió que la portada abra con
+ * un carrusel a todo el ancho y, el 8/12/2026, que no quede el texto de la
+ * izquierda: cada diapositiva es un banner que se carga y se cambia desde
+ * Contenido › Avisos y promociones, con texto o como imagen sola.
+ *
+ * **Todas miden lo mismo**: 4:5 en el teléfono y 12:5 en la computadora
+ * (1080 × 1350 y 1920 × 800 son los tamaños que pide el panel). Con alturas
+ * distintas la página salta cada vez que avanza.
  */
-export function SliderDePromos({
-  hero,
-  banners,
-}: {
-  /** El hero, que entra como primer slide. */
-  hero: React.ReactNode;
-  banners: BannerPublicado[];
-}) {
-  /*
-   * Una sola lista de slides: el hero y las promociones.
-   *
-   * Los controles cuentan sobre esta lista y no sobre `banners`, que es lo que
-   * hace que los puntos, las flechas y el autoplay traten al hero como un
-   * slide más en vez de como una excepción con la que hay que tener cuidado en
-   * cinco lugares distintos.
-   */
-  const slides = [
-    { clave: "hero", titulo: "Maderera Juan B. Justo", contenido: hero },
-    ...banners.map((banner) => ({
-      clave: banner.id,
-      titulo: banner.titulo,
-      contenido: <Banner banner={banner} alto deBordeABorde />,
-    })),
-  ];
+export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
+  const slides = banners.map((banner, i) => ({
+    clave: banner.id,
+    titulo: banner.titulo || banner.textoEnlace || `Imagen ${i + 1}`,
+    contenido: <Banner banner={banner} alto deBordeABorde prioridad={i === 0} />,
+  }));
   const pista = useRef<HTMLDivElement>(null);
   const [actual, setActual] = useState(0);
   const [enPausa, setEnPausa] = useState(false);
@@ -141,7 +126,7 @@ export function SliderDePromos({
   return (
     <section
       aria-roledescription="carrusel"
-      aria-label="Promociones"
+      aria-label="Novedades y promociones"
       className="relative"
       onMouseEnter={() => setEnPausa(true)}
       onMouseLeave={() => setEnPausa(false)}
@@ -170,18 +155,15 @@ export function SliderDePromos({
             role="group"
             aria-roledescription="diapositiva"
             aria-label={`${i + 1} de ${slides.length}`}
-            // El hero nunca se oculta a los lectores de pantalla: lleva el h1
-            // de la página, y esconderlo cuando el carrusel avanza dejaría la
-            // portada sin encabezado.
-            aria-hidden={varios && i !== actual && slide.clave !== "hero"}
+            aria-hidden={varios && i !== actual}
             // Y fuera del teclado: escondida pero con sus enlaces alcanzables
             // con Tab, el foco caía en algo que no se ve. `actual` sigue al
             // desplazamiento, así que la que entra en pantalla se habilita.
-            inert={varios && i !== actual && slide.clave !== "hero"}
-            // `[&>*]:h-full` empareja las alturas: el hero es más alto que un
-            // banner, y sin esto los banners dejan una franja de fondo abajo
-            // que hace saltar la página cada vez que el carrusel avanza.
-            className="w-full shrink-0 snap-start [&>*]:h-full"
+            inert={varios && i !== actual}
+            // La proporción la pone la diapositiva y el banner la llena
+            // (`[&>*]:h-full`). El tope de alto es para los monitores anchos:
+            // a 2560 px, 12:5 serían 1070 px y la portada sería solo esto.
+            className="aspect-[4/5] w-full shrink-0 snap-start sm:aspect-[12/5] sm:max-h-[720px] [&>*]:h-full"
           >
             {slide.contenido}
           </div>

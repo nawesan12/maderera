@@ -262,13 +262,14 @@ func (q *Queries) CandidatosParaSugerir(ctx context.Context, id string) ([]Candi
 }
 
 const categoriasAdmin = `-- name: CategoriasAdmin :many
-SELECT id, slug, name FROM categories ORDER BY sort_order
+SELECT id, slug, name, image FROM categories ORDER BY sort_order
 `
 
 type CategoriasAdminRow struct {
-	ID   string `json:"id"`
-	Slug string `json:"slug"`
-	Name string `json:"name"`
+	ID    string  `json:"id"`
+	Slug  string  `json:"slug"`
+	Name  string  `json:"name"`
+	Image *string `json:"image"`
 }
 
 func (q *Queries) CategoriasAdmin(ctx context.Context) ([]CategoriasAdminRow, error) {
@@ -280,7 +281,12 @@ func (q *Queries) CategoriasAdmin(ctx context.Context) ([]CategoriasAdminRow, er
 	items := []CategoriasAdminRow{}
 	for rows.Next() {
 		var i CategoriasAdminRow
-		if err := rows.Scan(&i.ID, &i.Slug, &i.Name); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.Image,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

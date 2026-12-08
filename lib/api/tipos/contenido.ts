@@ -706,11 +706,14 @@ export interface components {
         Banner: {
             id: string;
             etiqueta: string;
+            /** @description vacío si el banner es solo la imagen */
             titulo: string;
             bajada: string;
             enlace: string | null;
             textoEnlace: string;
             imagenUrl: string | null;
+            /** @description la versión para el celular */
+            imagenMovilUrl: string | null;
             /** Format: date-time */
             actualizado: string;
         };
@@ -772,6 +775,7 @@ export interface components {
             enlace: string | null;
             textoEnlace: string;
             imagenUrl: string | null;
+            imagenMovilUrl: string | null;
             /** Format: date-time */
             desde: string | null;
             /** Format: date-time */
@@ -909,10 +913,11 @@ export interface components {
             id: string;
             nombre: string;
         };
+        /** @description El título es obligatorio salvo que el banner tenga imagen. */
         FormBanner: {
             ubicacion: string;
             etiqueta?: string;
-            titulo: string;
+            titulo?: string;
             bajada?: string;
             enlace?: string;
             textoEnlace?: string;
@@ -925,6 +930,13 @@ export interface components {
             activo?: string;
             /** Format: binary */
             imagen?: string;
+            /**
+             * Format: binary
+             * @description la versión para el celular
+             */
+            imagenMovil?: string;
+            /** @description «on» para sacar la del celular */
+            quitarImagenMovil?: string;
         };
         FormPromo: {
             medio: string;

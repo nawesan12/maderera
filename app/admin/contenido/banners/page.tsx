@@ -63,7 +63,7 @@ export default async function BannersPage() {
         const deAca = filas.filter((b) => b.ubicacion === ubicacion.valor);
 
         return (
-          <section key={ubicacion.valor} className="space-y-3">
+          <section key={ubicacion.valor} id={ubicacion.valor} className="scroll-mt-20 space-y-3">
             <h2 className="text-base font-semibold">{ubicacion.etiqueta}</h2>
 
             {deAca.length === 0 ? (
@@ -83,8 +83,20 @@ export default async function BannersPage() {
                   return (
                     <details key={b.id} className="group">
                       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-muted/40">
+                        {/* Una imagen sola no tiene título: se reconoce por
+                            la miniatura. */}
+                        {b.imagenUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={b.imagenUrl}
+                            alt=""
+                            className="h-10 w-[96px] shrink-0 rounded-md bg-muted object-cover"
+                          />
+                        )}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-base font-semibold">{b.titulo}</span>
+                          <span className="block truncate text-base font-semibold">
+                            {b.titulo || "Imagen sin título"}
+                          </span>
                           <span className="tabular block text-sm text-muted-foreground">
                             {vigencia(b.desde, b.hasta)}
                           </span>
@@ -102,6 +114,7 @@ export default async function BannersPage() {
                             enlace: b.enlace,
                             textoEnlace: b.textoEnlace,
                             imagenUrl: b.imagenUrl,
+                            imagenMovilUrl: b.imagenMovilUrl,
                             desde: paraInput(b.desde),
                             hasta: paraInput(b.hasta),
                             orden: b.orden,

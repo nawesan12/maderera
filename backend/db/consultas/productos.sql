@@ -32,7 +32,7 @@ SELECT price_list_id, variant_id, price::text AS price FROM price_list_items WHE
 SELECT variant_id, branch_id, qty, min_qty FROM inventory WHERE variant_id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: CategoriasAdmin :many
-SELECT id, slug, name FROM categories ORDER BY sort_order;
+SELECT id, slug, name, image FROM categories ORDER BY sort_order;
 
 -- name: RubrosAdmin :many
 SELECT id, category_id, slug, name, active FROM subcategories ORDER BY sort_order, name;

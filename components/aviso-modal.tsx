@@ -91,7 +91,18 @@ export function AvisoModal({
   return (
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent className="overflow-hidden p-0 sm:max-w-lg">
-        {banner.imagenUrl && (
+        {/* Sin título es la pieza gráfica sola: va entera, con su
+            proporción, en vez de recortada a 16:9. */}
+        {banner.imagenUrl && !banner.titulo ? (
+          <Image
+            src={banner.imagenUrl}
+            alt=""
+            width={1024}
+            height={1024}
+            sizes="(max-width: 640px) 100vw, 512px"
+            className="h-auto w-full"
+          />
+        ) : banner.imagenUrl ? (
           <div className="relative aspect-[16/9] w-full">
             <Image
               src={banner.imagenUrl}
@@ -101,7 +112,7 @@ export function AvisoModal({
               className="object-cover"
             />
           </div>
-        )}
+        ) : null}
 
         <div className="flex flex-col gap-3 p-6">
           {banner.etiqueta && (
@@ -110,7 +121,10 @@ export function AvisoModal({
             </span>
           )}
 
-          <DialogTitle className="text-[22px]">{banner.titulo}</DialogTitle>
+          {/* El diálogo necesita un título aunque la imagen no lo traiga. */}
+          <DialogTitle className={banner.titulo ? "text-[22px]" : "sr-only"}>
+            {banner.titulo || banner.etiqueta || "Aviso de Maderera Juan B. Justo"}
+          </DialogTitle>
 
           {banner.bajada && (
             <DialogDescription className="text-base leading-relaxed">

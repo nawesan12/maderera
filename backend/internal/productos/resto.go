@@ -345,6 +345,44 @@ func (s *Servicio) CrearCategoria(ctx context.Context, ses *auth.Sesion, nombre 
 	return nil
 }
 
+// CambiarFotoDeCategoria reemplaza la foto de la categoría: la de su
+// recuadro en la portada y la del menú Categorías, que leen la misma
+// columna. La anterior se borra si era una subida; las de `/sitio/` son del
+// repositorio y quedan.
+func (s *Servicio) CambiarFotoDeCategoria(ctx context.Context, ses *auth.Sesion, id string, datos []byte, tipo string) (string, error) {
+	if len(datos) == 0 {
+		return "", plataforma.Invalido(map[string]string{"archivo": "Elegí una imagen."})
+	}
+	var nombre string
+	var anterior *string
+	err := s.pool.QueryRow(ctx, `SELECT name, image FROM categories WHERE id = $1`, id).Scan(&nombre, &anterior)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", plataforma.NuevoProblema(http.StatusNotFound, "No se encontró la categoría.")
+	}
+	if err != nil {
+		return "", err
+	}
+	url, err := s.disco.GuardarImagen(datos, tipo, "categoria")
+	var e *subidas.ErrSubida
+	if errors.As(err, &e) {
+		return "", plataforma.Invalido(map[string]string{"archivo": e.Mensaje})
+	}
+	if err != nil {
+		return "", err
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE categories SET image = $2, updated_at = now() WHERE id = $1`, id, url); err != nil {
+		_ = s.disco.Borrar(url)
+		return "", err
+	}
+	if anterior != nil && *anterior != url {
+		if err := s.disco.Borrar(*anterior); err != nil {
+			s.log.Warn("no se pudo borrar la foto anterior de la categoría", "url", *anterior, "error", err)
+		}
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "producto", id, `Cambió la foto de la categoría "`+nombre+`"`, nil)
+	return url, nil
+}
+
 // RenombrarCategoria cambia el nombre que se ve, no la dirección web.
 func (s *Servicio) RenombrarCategoria(ctx context.Context, ses *auth.Sesion, id, nombre string) error {
 	nombre, err := nombreDeCategoria(nombre)

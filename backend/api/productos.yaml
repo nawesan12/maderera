@@ -216,11 +216,12 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, slug, name]
+                  required: [id, slug, name, image]
                   properties:
                     id: { type: string }
                     slug: { type: string }
                     name: { type: string }
+                    image: { type: string, nullable: true, description: la foto de la portada y del menú }
     post:
       operationId: CrearCategoria
       requestBody:
@@ -254,6 +255,32 @@ paths:
                 name: { type: string }
       responses:
         "204": { description: Renombrada }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/categorias/{id}/imagen:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: CambiarFotoDeCategoria
+      description: La foto de la categoría en la portada y en el menú Categorías. Reemplaza la anterior.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                archivo: { type: string, format: binary }
+      responses:
+        "200":
+          description: Cambiada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/rubros:

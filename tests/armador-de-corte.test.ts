@@ -36,7 +36,8 @@ describe("el enlace al cortador", () => {
 
   it("la veta llega a la fila", () => {
     const [f] = filasDelEnlace(leerPiezasDelEnlace("600x400x4c21v"));
-    expect(f).toMatchObject({ largo: "600", ancho: "400", cantidad: "4", veta: true });
+    // El enlace viaja en mm; la planilla del sitio está en metros (8/12/2026).
+    expect(f).toMatchObject({ largo: "0,60", ancho: "0,40", cantidad: "4", veta: true });
     expect(f!.lados).toEqual({ arriba: true, abajo: true, izquierda: true, derecha: false });
   });
 });
@@ -130,8 +131,8 @@ describe("el mensaje de WhatsApp", () => {
     expect(texto).toBe(
       [
         "Hola! Quería pedir este corte:",
-        "Placa: Melamina Blanca — 2750 × 1830 mm — 18mm",
-        "• Lateral: 2 de 700 × 400 mm, con veta, canto en 1 largo",
+        "Placa: Melamina Blanca — 2,75 × 1,83 m — 18mm",
+        "• Lateral: 2 de 0,70 × 0,40 m, con veta, canto en 1 largo",
         "Tapacanto: PVC Blanco 0,45 mm",
         "https://mjbj.test/corte/c/abc",
       ].join("\n"),
@@ -158,11 +159,11 @@ describe("el mensaje de WhatsApp", () => {
       [
         "Hola! Quería pedir este corte:",
         "Placa: Melamina 18",
-        "• 1 de 700 × 400 mm, canto en 2 largos y 2 anchos",
+        "• 1 de 0,70 × 0,40 m, canto en 2 largos y 2 anchos",
         "Tapacanto: PVC Blanco",
         "",
         "Placa: Fibrofácil 3 (media, al largo)",
-        "• 1 de 690 × 390 mm, sin canto",
+        "• 1 de 0,69 × 0,39 m, sin canto",
         "https://mjbj.test/corte/c/abc",
       ].join("\n"),
     );
@@ -246,5 +247,39 @@ describe("el canto en el armador público (comité final)", () => {
     expect(vista).toContain("<SelectorDeCanto grande");
     expect(vista).toContain("Tocá cada lado de la pieza");
     expect(vista).toContain('placeholder="Tapacanto: blanco, o el de la placa"');
+  });
+});
+
+describe("en metros, para quien compra (8/12/2026)", () => {
+  it("escribe los milímetros en metros y los lee de vuelta", async () => {
+    const { metros, medidaEnMetros, descripcionEnMetros } = await import("@/lib/cortes/metros");
+    const { mmDeMetros } = await import("@/lib/cortes/armador");
+    expect(metros(2600)).toBe("2,60");
+    expect(metros(606)).toBe("0,606");
+    expect(medidaEnMetros(700, 400)).toBe("0,70 × 0,40 m");
+    expect(descripcionEnMetros("MDF — 2600 × 1830 mm — 18mm")).toBe("MDF — 2,60 × 1,83 m — 18mm");
+    expect(mmDeMetros("0,70")).toBe(700);
+    expect(mmDeMetros("1.2")).toBe(1200);
+    expect(mmDeMetros("2,155")).toBe(2155);
+  });
+
+  it("se da cuenta de que se tipeó en mm o en cm y lo pasa a metros", async () => {
+    const { unidadSospechosa, filasEnMetros, filaVacia, leerListaPegada } = await import("@/lib/cortes/armador");
+    const fila = (largo: string, ancho: string) => ({ ...filaVacia(), largo, ancho });
+    expect(unidadSospechosa([fila("0,70", "0,40")])).toBeNull();
+    expect(unidadSospechosa([fila("700", "400")])).toBe("mm");
+    expect(unidadSospechosa([fila("70", "40")])).toBe("cm");
+    expect(filasEnMetros([fila("700", "400")], "mm")[0]).toMatchObject({ largo: "0,70", ancho: "0,40" });
+    expect(filasEnMetros([fila("70", "40")], "cm")[0]).toMatchObject({ largo: "0,70", ancho: "0,40" });
+    // Lo pegado de una planilla en mm entra en metros.
+    expect(leerListaPegada("Lateral\t700\t400\t2\nEstante\t560\t380\t3")?.[0]).toMatchObject({ nombre: "Lateral", largo: "0,70", ancho: "0,40", cantidad: "2" });
+  });
+
+  it("el borrador de antes, en milímetros, se retoma en metros", async () => {
+    const { leerBorrador } = await import("@/lib/cortes/armador");
+    const b = leerBorrador(JSON.stringify({ grupos: [{ variantId: "v", filas: [{ largo: "700", ancho: "400" }] }] }))!;
+    expect(b.grupos[0]!.filas[0]).toMatchObject({ largo: "0,70", ancho: "0,40" });
+    const nuevo = leerBorrador(JSON.stringify({ unidad: "m", grupos: [{ variantId: "v", filas: [{ largo: "0,7", ancho: "0,4" }] }] }))!;
+    expect(nuevo.grupos[0]!.filas[0]).toMatchObject({ largo: "0,7", ancho: "0,4" });
   });
 });

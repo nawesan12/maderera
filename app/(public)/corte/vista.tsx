@@ -15,8 +15,13 @@ import {
   leerBorrador,
   leerListaPegada,
   medidasDelBorrador,
-  medidasSospechosas,
+  descripcionEnMetros,
+  filasEnMetros,
+  medidaEnMetros,
+  metros,
+  mmDeMetros,
   nombreDelTapacanto,
+  unidadSospechosa,
   textoDelPedido,
   type Borrador,
   type Fila,
@@ -26,7 +31,7 @@ import {
 } from "@/lib/cortes/armador";
 import type { PresupuestoDeCorte } from "@/lib/cortes/tipos";
 import { LeyendaDelPlano, PlanoSimple } from "@/components/cortes/plano-simple";
-import { PreguntaMm } from "@/components/cortes/pregunta-mm";
+import { PreguntaUnidad } from "@/components/cortes/pregunta-mm";
 import { contarCanto, SelectorDeCanto, SIN_CANTO, type LadosConCanto } from "@/components/cortes/selector-canto";
 import { formatearMonto } from "@/lib/formato";
 import { agregarCorteAlCarrito, guardarConsultaDeCorte } from "./actions";
@@ -127,8 +132,9 @@ function VistaConPrecios({
 function piezasDelGrupo(g: GrupoDelArmador): PiezaDelPedido[] {
   return g.filas
     .map((f) => ({
-      largoMm: Math.round(Number(f.largo) || 0),
-      anchoMm: Math.round(Number(f.ancho) || 0),
+      // Se carga en metros (8/12/2026); la API sigue en milímetros.
+      largoMm: mmDeMetros(f.largo),
+      anchoMm: mmDeMetros(f.ancho),
       cantidad: Math.round(Number(f.cantidad) || 0),
       respetaVeta: f.veta ? 1 : 0,
       ...contarCanto(f.lados),
@@ -281,7 +287,7 @@ function VistaDeCorte({
   useEffect(() => {
     if (!hayCarga) return;
     try {
-      localStorage.setItem(BORRADOR, JSON.stringify({ grupos } satisfies Borrador));
+      localStorage.setItem(BORRADOR, JSON.stringify({ grupos, unidad: "m" } satisfies Borrador));
     } catch {
       // Sin almacenamiento (modo privado) el armador anda igual.
     }
@@ -371,11 +377,11 @@ function VistaDeCorte({
    * menos de 300 (T4, hallazgo 22; la regla en `medidasSospechosas`). Una sola vez por armado: contestado que
    * sí, no se vuelve a preguntar.
    */
-  const [mmConfirmado, setMmConfirmado] = useState(false);
   const [preguntaMm, setPreguntaMm] = useState<"whatsapp" | "carrito" | "pdf" | null>(null);
-  const sospechosas = medidasSospechosas(grupos.flatMap((g) => g.filas));
+  // En metros, un lado de 10 o más se tipeó en mm o en cm (unidadSospechosa).
+  const sospechosas = unidadSospechosa(grupos.flatMap((g) => g.filas));
   function antesPreguntar(que: "whatsapp" | "carrito" | "pdf") {
-    if (!mmConfirmado && sospechosas) {
+    if (sospechosas) {
       setPreguntaMm(que);
       return;
     }
@@ -383,14 +389,11 @@ function VistaDeCorte({
     else if (que === "pdf") descargarPdf();
     else comprar();
   }
-  function contestarSi() {
-    const que = preguntaMm;
-    setMmConfirmado(true);
+  // «Pasar a metros»: todas las placas, desde la unidad que se detectó.
+  function pasarAMetros() {
+    if (!sospechosas) return;
+    setGrupos((previos) => previos.map((g) => ({ ...g, filas: filasEnMetros(g.filas, sospechosas) })));
     setPreguntaMm(null);
-    // Dentro del mismo toque: el WhatsApp abre su ventana en el clic.
-    if (que === "whatsapp") pedirPorWhatsapp();
-    else if (que === "pdf") descargarPdf();
-    else if (que === "carrito") comprar();
   }
   function corregir() {
     setPreguntaMm(null);
@@ -495,7 +498,7 @@ function VistaDeCorte({
         )}
 
         {preguntaMm ? (
-          <PreguntaMm className="hidden lg:flex" onSi={contestarSi} onCorregir={corregir} />
+          <PreguntaUnidad className="hidden lg:flex" unidad={sospechosas ?? "mm"} onPasar={pasarAMetros} onCorregir={corregir} />
         ) : (
           <div className="hidden gap-2 lg:flex">
             {activa && (
@@ -608,7 +611,7 @@ function VistaDeCorte({
               {planoActual.noEntran.length === 1
                 ? "Una medida no entra en la placa"
                 : `${planoActual.noEntran.length} medidas no entran en la placa`}
-              : {planoActual.noEntran.map((p) => `${p.largoMm} × ${p.anchoMm} mm`).join(", ")}.
+              : {planoActual.noEntran.map((p) => medidaEnMetros(p.largoMm, p.anchoMm)).join(", ")}.
             </p>
           )}
           {compraActual && compraActual.placas.length > 0 ? (
@@ -628,11 +631,11 @@ function VistaDeCorte({
               <CuentaDelCorte compra={compraActual} conPrecios={conPrecios} />
             </>
           ) : planoActual.placas.length > 0 ? (
-            <PlanoSimple plano={planoActual} unaColumna piezas={actual.piezas} />
+            <PlanoSimple plano={planoActual} unaColumna piezas={actual.piezas} enMetros />
           ) : (
             <div className="flex h-full min-h-[220px] items-center justify-center rounded-xl bg-hundida">
               <span className="tabular-nums text-texto-3">
-                {actual.medida.largo} × {actual.medida.ancho} mm
+                {medidaEnMetros(actual.medida.largo, actual.medida.ancho)}
               </span>
             </div>
           )}
@@ -652,7 +655,7 @@ function VistaDeCorte({
             : `${totales.pasadas} ${totales.pasadas === 1 ? "pasada" : "pasadas"}`}
         </p>
         {preguntaMm ? (
-          <PreguntaMm onSi={contestarSi} onCorregir={corregir} />
+          <PreguntaUnidad unidad={sospechosas ?? "mm"} onPasar={pasarAMetros} onCorregir={corregir} />
         ) : (
           <>
             {/* Con la tienda encendida, el carrito también acá: arriba vive en
@@ -713,13 +716,13 @@ function PlacaComprada({
             {numero}. {f.nombre}
           </span>
           <span className="tabular-nums block text-[13.5px] text-texto-2">
-            {f.largo} × {f.ancho} mm · {placa.piezas} {placa.piezas === 1 ? "pieza" : "piezas"} · {placa.pasadas}{" "}
+            {medidaEnMetros(f.largo, f.ancho)} · {placa.piezas} {placa.piezas === 1 ? "pieza" : "piezas"} · {placa.pasadas}{" "}
             {placa.pasadas === 1 ? "pasada" : "pasadas"}
           </span>
         </span>
         {conPrecios && <span className="tabular-nums text-base font-semibold">{formatearMonto(placa.precio)}</span>}
       </figcaption>
-      <PlanoSimple plano={placa.plano} unaColumna piezas={piezas} sinTitulo sinLeyenda />
+      <PlanoSimple plano={placa.plano} unaColumna piezas={piezas} sinTitulo sinLeyenda enMetros />
     </figure>
   );
 }
@@ -828,7 +831,7 @@ function EditorDeGrupo({
           >
             {placas.map((p) => (
               <option key={p.variantId} value={p.variantId}>
-                {activa ? `${p.descripcion} — ${formatearMonto(p.precio)}` : p.descripcion}
+                {activa ? `${descripcionEnMetros(p.descripcion)} — ${formatearMonto(p.precio)}` : descripcionEnMetros(p.descripcion)}
               </option>
             ))}
           </select>
@@ -848,7 +851,7 @@ function EditorDeGrupo({
             <ElegirTapacanto key={grupo.clave} grupo={grupo} tapacantos={tapacantos} alCambiar={alCambiar} />
           </div>
           <span className="pb-3 text-sm tabular-nums text-texto-3">
-            Placa de {medida.largo} × {medida.ancho} mm
+            Placa de {medidaEnMetros(medida.largo, medida.ancho)}
           </span>
         </div>
       </div>
@@ -859,8 +862,8 @@ function EditorDeGrupo({
           {queEsVeta && <ExplicacionDeVeta alCerrar={() => setQueEsVeta(false)} />}
           <div className={`sticky top-0 z-10 hidden bg-card py-2 text-[13px] font-semibold uppercase tracking-[0.04em] text-texto-3 ${columnas}`}>
             <span>Nombre (opcional)</span>
-            <span>Largo (mm)</span>
-            <span>Ancho (mm)</span>
+            <span>Largo (m)</span>
+            <span>Ancho (m)</span>
             <span>Cant.</span>
             <span className="text-center">Canto</span>
             <span className="flex items-center justify-center gap-1">
@@ -895,8 +898,8 @@ function EditorDeGrupo({
                   />
                 </label>
                 <div className="grid w-full grid-cols-[1fr_1fr_72px] gap-2 @2xl:contents">
-                  <Numero etiqueta="Largo (mm)" valor={f.largo} alCambiar={(v) => actualizar(i, "largo", v)} placeholder="1200" marca="largo" />
-                  <Numero etiqueta="Ancho (mm)" valor={f.ancho} alCambiar={(v) => actualizar(i, "ancho", v)} placeholder="400" />
+                  <Numero etiqueta="Largo (m)" valor={f.largo} alCambiar={(v) => actualizar(i, "largo", v)} placeholder="1,20" marca="largo" decimal />
+                  <Numero etiqueta="Ancho (m)" valor={f.ancho} alCambiar={(v) => actualizar(i, "ancho", v)} placeholder="0,40" decimal />
                   <Numero etiqueta="Cant." valor={f.cantidad} alCambiar={(v) => actualizar(i, "cantidad", v)} />
                 </div>
                 <div className="flex justify-center">
@@ -922,8 +925,8 @@ function EditorDeGrupo({
                 </button>
                 {cantoAbierto === i && (
                   <EditorDeCanto
-                    largo={Number(f.largo) || 0}
-                    ancho={Number(f.ancho) || 0}
+                    largo={mmDeMetros(f.largo)}
+                    ancho={mmDeMetros(f.ancho)}
                     lados={f.lados}
                     alCambiar={(lados) => actualizar(i, "lados", lados)}
                     alCerrar={() => setCantoAbierto(null)}
@@ -1179,10 +1182,10 @@ function EditorDeCanto({
       <div className="grid grid-cols-[auto_auto] items-center gap-x-2 gap-y-1">
         <span />
         <span className="text-center text-[13px] font-medium tabular-nums text-texto-2">
-          Largo{largo > 0 ? ` · ${largo} mm` : ""}
+          Largo{largo > 0 ? ` · ${metros(largo)} m` : ""}
         </span>
         <span className="text-[13px] font-medium tabular-nums text-texto-2 [writing-mode:vertical-rl] rotate-180">
-          Ancho{ancho > 0 ? ` · ${ancho} mm` : ""}
+          Ancho{ancho > 0 ? ` · ${metros(ancho)} m` : ""}
         </span>
         <SelectorDeCanto grande largo={largo} ancho={ancho} lados={lados} alCambiar={alCambiar} />
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { medidaEnMetros, metros } from "@/lib/cortes/metros";
 import type { PlacaDelPlano, PlanoDeCorte } from "@/lib/cortes/tipos";
 
 /**
@@ -34,6 +35,7 @@ export function PlanoSimple({
   piezas,
   sinTitulo,
   sinLeyenda,
+  enMetros,
 }: {
   plano: PlanoDeCorte;
   /** El despiece, para marcar los lados con canto (M2S1-208). */
@@ -46,6 +48,8 @@ export function PlanoSimple({
   sinTitulo?: boolean;
   /** Sin la leyenda: la pone una sola vez quien dibuja varios planos. */
   sinLeyenda?: boolean;
+  /** Las medidas de las piezas en metros: el sitio (8/12/2026). */
+  enMetros?: boolean;
 }) {
   if (plano.placas.length === 0) return null;
 
@@ -62,7 +66,7 @@ export function PlanoSimple({
             </span>
           </figcaption>
 
-          <Dibujo placa={placa} plano={plano} piezas={piezas} />
+          <Dibujo placa={placa} plano={plano} piezas={piezas} enMetros={enMetros} />
         </figure>
       ))}
       {!sinLeyenda && <LeyendaDelPlano plano={plano} piezas={piezas} />}
@@ -105,10 +109,12 @@ function Dibujo({
   placa,
   plano,
   piezas,
+  enMetros,
 }: {
   placa: PlacaDelPlano;
   plano: PlanoDeCorte;
   piezas?: CantoDeLaPieza[];
+  enMetros?: boolean;
 }) {
   const { placaLargo, placaAncho } = plano;
   const veta = `veta-${useId().replace(/:/g, "")}`;
@@ -142,7 +148,9 @@ function Dibujo({
       {placa.piezas.map((p, i) => {
         // Largo × ancho, en el orden de la planilla: el dibujo rotulaba
         // «560×720» al lado de «720 × 560» en la tabla (mes simulado, M2S1-208).
-        const medida = `${p.largoOriginal}×${p.anchoOriginal}`;
+        const medida = enMetros
+          ? `${metros(p.largoOriginal)}×${metros(p.anchoOriginal)}`
+          : `${p.largoOriginal}×${p.anchoOriginal}`;
         // El texto se achica hasta entrar en vez de desaparecer: una pieza
         // fina sin su medida obliga a ir a buscarla a otro lado.
         // Angosta y alta, la medida va parada: acostada se pisaba con la de
@@ -180,7 +188,7 @@ function Dibujo({
         return (
           <g key={i}>
             <title>
-              {`${p.largoOriginal} × ${p.anchoOriginal} mm${
+              {`${enMetros ? medidaEnMetros(p.largoOriginal, p.anchoOriginal) : `${p.largoOriginal} × ${p.anchoOriginal} mm`}${
                 p.etiqueta ? ` · ${p.etiqueta}` : ""
               }${canto?.respetaVeta === 1 ? " · a la veta" : ""}${p.girada ? " · girada" : ""}`}
             </title>

@@ -6314,6 +6314,12 @@ type RelatedProduct struct {
 	Orden            int32                `json:"orden"`
 }
 
+type ReportesDelCatalogo struct {
+	Semana    pgtype.Date        `json:"semana"`
+	Personas  int32              `json:"personas"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+}
+
 type RetencionesPracticada struct {
 	ID              string             `json:"id"`
 	PaymentID       string             `json:"paymentId"`

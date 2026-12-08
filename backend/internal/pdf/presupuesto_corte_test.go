@@ -30,3 +30,15 @@ func TestPresupuestoDeCorteArmaElPdf(t *testing.T) {
 		t.Logf("páginas detectadas: %d", n)
 	}
 }
+
+func TestLasMedidasDelPresupuestoVanEnMetros(t *testing.T) {
+	casos := map[float64]string{2600: "2,60", 606: "0,606", 700: "0,70", 1830: "1,83", 2150: "2,15", 3050: "3,05", 5: "0,005"}
+	for mm, quiere := range casos {
+		if got := MetrosTexto(mm); got != quiere {
+			t.Errorf("%v mm: %q, quería %q", mm, got, quiere)
+		}
+	}
+	if got := DescripcionEnMetros("Melamina Blanca — 2600 × 1830 mm — 18mm"); got != "Melamina Blanca — 2,60 × 1,83 m — 18mm" {
+		t.Errorf("descripción: %q", got)
+	}
+}

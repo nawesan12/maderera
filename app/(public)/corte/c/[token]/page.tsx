@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Scissors } from "lucide-react";
 import { PlanoSimple } from "@/components/cortes/plano-simple";
+import { medidaEnMetros } from "@/lib/cortes/metros";
 import { consultaDeCorte, type GrupoDeConsulta } from "@/lib/dal/consultas-corte";
 import { staffOrNull } from "@/lib/dal/session";
 import { sucursalPublicada } from "@/lib/sucursales";
@@ -109,11 +110,11 @@ async function Consulta({ params }: { params: Promise<{ token: string }> }) {
                   <li key={i} className="py-2.5 first:pt-0 last:pb-0">
                     <p className="text-base font-semibold">
                       <span className="tabular">{`${p.cantidad} ×`}</span>
-                      {` ${(p.etiqueta || `${p.largoMm} × ${p.anchoMm}`).trim()}`}
+                      {` ${(p.etiqueta || medidaEnMetros(p.largoMm, p.anchoMm)).trim()}`}
                     </p>
                     <p className="tabular text-base text-texto-2">
                       {[
-                        `${p.largoMm} × ${p.anchoMm} mm`,
+                        medidaEnMetros(p.largoMm, p.anchoMm),
                         canto(p.cantoLargo ?? 0, p.cantoAncho ?? 0),
                         p.respetaVeta ? "veta" : "",
                       ]
@@ -130,7 +131,7 @@ async function Consulta({ params }: { params: Promise<{ token: string }> }) {
             </section>
 
             <section className="rounded-xl superficie p-5">
-              <PlanoSimple plano={g.plano} piezas={g.piezas} />
+              <PlanoSimple plano={g.plano} piezas={g.piezas} enMetros />
             </section>
           </div>
         ))}
@@ -140,7 +141,7 @@ async function Consulta({ params }: { params: Promise<{ token: string }> }) {
 }
 
 function medidaDelGrupo(g: GrupoDeConsulta): string {
-  return `${g.placaLargoMm} × ${g.placaAnchoMm} mm${g.mitad ? ` · media, al ${g.mitad}` : ""}`;
+  return `${medidaEnMetros(g.placaLargoMm, g.placaAnchoMm)}${g.mitad ? ` · media, al ${g.mitad}` : ""}`;
 }
 
 function canto(largo: number, ancho: number): string {

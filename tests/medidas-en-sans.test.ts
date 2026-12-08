@@ -28,7 +28,7 @@ describe("las medidas del sitio", () => {
     // La medida de la placa (las tiras y la media elegida a mano se fueron
     // el 8/12/2026: de qué fracción sale lo decide el sistema).
     expect(armador).not.toMatch(/className="tabular [^"]*">\s*\{(nombreDeLaMitad|actual\.medida)/);
-    expect(armador).toMatch(/tabular-nums text-texto-3">\s*Placa de \{medida\.largo\}/);
+    expect(armador).toMatch(/tabular-nums text-texto-3">\s*Placa de \{medidaEnMetros\(medida\.largo/);
   });
 
   it("el estado del canto no se sale de su columna en la planilla", () => {

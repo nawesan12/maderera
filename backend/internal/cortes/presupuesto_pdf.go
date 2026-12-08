@@ -8,7 +8,6 @@ import (
 
 	"mjbj/internal/catalogo"
 	"mjbj/internal/documentos"
-	"mjbj/internal/jsmath"
 	"mjbj/internal/pdf"
 	"mjbj/internal/sucursales"
 )
@@ -102,7 +101,7 @@ func grupoParaElPdf(material string, g GrupoDeConsulta, c Compra) pdf.GrupoDelPr
 		if len(p.Plano.Placas) > 0 {
 			for _, x := range p.Plano.Placas[0].Piezas {
 				placa.Piezas = append(placa.Piezas, pdf.PiezaDibujada{X: x.X, Y: x.Y, Ancho: x.Ancho, Alto: x.Alto, Indice: x.Indice,
-					Girada: x.Girada, Rotulo: jsmath.Texto(x.LargoOriginal) + "×" + jsmath.Texto(x.AnchoOriginal)})
+					Girada: x.Girada, Rotulo: pdf.MetrosTexto(x.LargoOriginal) + "×" + pdf.MetrosTexto(x.AnchoOriginal)})
 			}
 		}
 		out.Placas = append(out.Placas, placa)

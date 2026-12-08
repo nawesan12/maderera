@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -88,7 +89,30 @@ func (a *armadoPresupuesto) lugar(alto float64) {
 	}
 }
 
-func mmTexto(v float64) string { return strconv.FormatFloat(math.Round(v), 'f', -1, 64) }
+var medidaEnMm = regexp.MustCompile(`(\d{3,5})\s*[xX×]\s*(\d{3,5})\s*mm`)
+
+// DescripcionEnMetros pasa a metros las medidas de una descripción del
+// catálogo («Melamina — 2600 × 1830 mm — 18mm» → «… 2,60 × 1,83 m — 18mm»).
+// El espesor queda en milímetros. Es descripcionEnMetros de lib/cortes/metros.ts.
+func DescripcionEnMetros(texto string) string {
+	return medidaEnMm.ReplaceAllStringFunc(texto, func(m string) string {
+		p := medidaEnMm.FindStringSubmatch(m)
+		l, _ := strconv.ParseFloat(p[1], 64)
+		a, _ := strconv.ParseFloat(p[2], 64)
+		return MetrosTexto(l) + " × " + MetrosTexto(a) + " m"
+	})
+}
+
+// MetrosTexto escribe milímetros en metros, como los lee quien compra
+// (8/12/2026): 2600 → «2,60», 606 → «0,606». Dos decimales siempre, tres si
+// hacen falta. Es lo mismo que metros() de lib/cortes/metros.ts.
+func MetrosTexto(mm float64) string {
+	s := strconv.FormatFloat(math.Round(mm)/1000, 'f', 3, 64)
+	if strings.HasSuffix(s, "0") {
+		s = s[:len(s)-1]
+	}
+	return strings.Replace(s, ".", ",", 1)
+}
 
 func cantoTexto(largo, ancho float64) string {
 	n := int(largo + ancho)
@@ -127,7 +151,7 @@ func PresupuestoDeCorte(d DatosPresupuestoDeCorte, ahora time.Time) ([]byte, err
 func (a *armadoPresupuesto) grupo(gi int, g GrupoDelPresupuesto, cuantos int) {
 	h := a.h
 	a.lugar(80)
-	titulo := g.Material
+	titulo := DescripcionEnMetros(g.Material)
 	if cuantos > 1 {
 		titulo = strconv.Itoa(gi+1) + ". " + titulo
 	}
@@ -146,7 +170,7 @@ func (a *armadoPresupuesto) grupo(gi int, g GrupoDelPresupuesto, cuantos int) {
 		x      float64
 		der    bool
 	}{
-		{"Pieza", Margen, false}, {"Largo", Margen + 230, true}, {"Ancho", Margen + 290, true},
+		{"Pieza", Margen, false}, {"Largo (m)", Margen + 230, true}, {"Ancho (m)", Margen + 290, true},
 		{"Cant.", Margen + 335, true}, {"Canto", Margen + 360, false}, {"Veta", Margen + 420, false},
 	}
 	a.lugar(30)
@@ -166,7 +190,7 @@ func (a *armadoPresupuesto) grupo(gi int, g GrupoDelPresupuesto, cuantos int) {
 		if p.Veta {
 			veta = "A la veta"
 		}
-		vals := []string{Elipsis(nombre, Normal, 9, 220), mmTexto(p.LargoMm), mmTexto(p.AnchoMm), mmTexto(p.Cantidad), cantoTexto(p.CantoLargo, p.CantoAncho), veta}
+		vals := []string{Elipsis(nombre, Normal, 9, 220), MetrosTexto(p.LargoMm), MetrosTexto(p.AnchoMm), strconv.FormatFloat(math.Round(p.Cantidad), 'f', -1, 64), cantoTexto(p.CantoLargo, p.CantoAncho), veta}
 		for j, c := range cols {
 			h.Escribir(vals[j], Opciones{X: c.x, Y: a.y, Tamano: 9, Derecha: c.der})
 		}
@@ -221,7 +245,7 @@ func (a *armadoPresupuesto) placa(i int, p PlacaDelPresupuesto, piezas []PiezaDe
 	anchoD, altoD := p.Largo*escala, p.Ancho*escala
 	a.lugar(altoD + 34)
 
-	h.Escribir("Placa "+strconv.Itoa(i+1)+": "+p.Que+" ("+mmTexto(p.Largo)+" × "+mmTexto(p.Ancho)+" mm)", Opciones{X: Margen, Y: a.y, Tamano: 9.5, Fuente: Negrita})
+	h.Escribir("Placa "+strconv.Itoa(i+1)+": "+p.Que+" ("+MetrosTexto(p.Largo)+" × "+MetrosTexto(p.Ancho)+" m)", Opciones{X: Margen, Y: a.y, Tamano: 9.5, Fuente: Negrita})
 	h.Escribir(Moneda(p.Precio), Opciones{X: AnchoA4 - Margen, Y: a.y, Tamano: 9.5, Fuente: Negrita, Derecha: true})
 	a.y -= 12
 	h.Escribir(strconv.Itoa(len(p.Piezas))+" piezas · "+strconv.Itoa(p.Pasadas)+" pasadas", Opciones{X: Margen, Y: a.y, Tamano: 8, Color: TintaSuave})

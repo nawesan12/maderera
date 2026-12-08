@@ -23,16 +23,18 @@ import (
 
 // PlacaCortable es una placa con medida, precio y tarifa ya resueltos.
 type PlacaCortable struct {
-	VariantID           string  `json:"variantId"`
-	Descripcion         string  `json:"descripcion"`
-	LargoMm             float64 `json:"largoMm"`
-	AnchoMm             float64 `json:"anchoMm"`
-	Color               *string `json:"color"`
-	Precio              float64 `json:"precio"`
-	AdmiteMedia         bool    `json:"admiteMedia"`
-	PrecioMediaPct      float64 `json:"precioMediaPct"`
-	PrecioPorPasada     float64 `json:"precioPorPasada"`
-	PrecioPorMetroCanto float64 `json:"precioPorMetroCanto"`
+	VariantID   string  `json:"variantId"`
+	Descripcion string  `json:"descripcion"`
+	LargoMm     float64 `json:"largoMm"`
+	AnchoMm     float64 `json:"anchoMm"`
+	Color       *string `json:"color"`
+	Precio      float64 `json:"precio"`
+	AdmiteMedia bool    `json:"admiteMedia"`
+	// Las fracciones que se venden además de la entera («1/2», «1/3»…).
+	Fracciones          []string `json:"fracciones"`
+	PrecioMediaPct      float64  `json:"precioMediaPct"`
+	PrecioPorPasada     float64  `json:"precioPorPasada"`
+	PrecioPorMetroCanto float64  `json:"precioPorMetroCanto"`
 	// HayStock: alguna disponible en alguna sucursal. Las que no, al final:
 	// el armador arrancaba con el Fenólico de 18, la única sin stock (mes
 	// simulado, M2S1-106).
@@ -49,7 +51,7 @@ func (s *Servicio) Placas(ctx context.Context, l catalogo.Lista) ([]PlacaCortabl
 	}
 	filas, err := s.pool.Query(ctx, `
 		SELECT pv.id::text, p.name, pv.label, pv.largo_mm, pv.ancho_mm, pv.color, c.name, p.forma_de_venta::text,
-		       p.precio_media_pct, coalesce(pp.price, round((pg.price * $3::numeric)::numeric, 2)),
+		       p.precio_media_pct, coalesce(pp.price, round((pg.price * $3::numeric)::numeric, 2)), p.fracciones,
 		       EXISTS (SELECT 1 FROM inventory i WHERE i.variant_id = pv.id AND i.qty - coalesce(i.reservado, 0) > 0)
 		FROM product_variants pv
 		JOIN products p ON p.id = pv.product_id
@@ -66,9 +68,11 @@ func (s *Servicio) Placas(ctx context.Context, l catalogo.Lista) ([]PlacaCortabl
 	for filas.Next() {
 		var p PlacaCortable
 		var producto, medida, categoria, forma string
-		var largo, ancho, pct int32
+		var largo, ancho int32
+		// Numérico: la media puede ser 62,5 (00479); leída como entero se rompía.
+		var pct jsmath.Num
 		var precio *jsmath.Num
-		if err := filas.Scan(&p.VariantID, &producto, &medida, &largo, &ancho, &p.Color, &categoria, &forma, &pct, &precio, &p.HayStock); err != nil {
+		if err := filas.Scan(&p.VariantID, &producto, &medida, &largo, &ancho, &p.Color, &categoria, &forma, &pct, &precio, &p.Fracciones, &p.HayStock); err != nil {
 			return nil, err
 		}
 		if precio == nil || precio.F() <= 0 {
@@ -79,8 +83,11 @@ func (s *Servicio) Placas(ctx context.Context, l catalogo.Lista) ([]PlacaCortabl
 			continue
 		}
 		p.Descripcion = producto + " — " + MedidaEnOrden(medida, largo, ancho)
-		p.LargoMm, p.AnchoMm, p.Precio, p.PrecioMediaPct = float64(largo), float64(ancho), precio.F(), float64(pct)
+		p.LargoMm, p.AnchoMm, p.Precio, p.PrecioMediaPct = float64(largo), float64(ancho), precio.F(), pct.F()
 		p.AdmiteMedia = forma == "entera_o_media"
+		if p.Fracciones == nil {
+			p.Fracciones = []string{}
+		}
 		p.PrecioPorPasada, p.PrecioPorMetroCanto = t.PrecioPorPasada, t.PrecioPorMetroCanto
 		out = append(out, p)
 	}

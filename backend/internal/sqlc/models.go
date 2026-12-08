@@ -6004,6 +6004,7 @@ type Product struct {
 	PrecioMediaPct        jsmath.Num   `json:"precioMediaPct"`
 	Usos                  *string      `json:"usos"`
 	Cuidados              *string      `json:"cuidados"`
+	Fracciones            []string     `json:"fracciones"`
 }
 
 type ProductImage struct {

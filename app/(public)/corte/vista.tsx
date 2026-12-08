@@ -2,11 +2,11 @@
 
 import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Info, Loader2, MessageCircle, Plus, RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
+import { Check, Download, Info, Loader2, MessageCircle, Plus, RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
 import type { PlacaCortable } from "@/lib/dal/cortes-publico";
 import type { PreciosDePlaca } from "@/lib/dal/visitante";
-import { usePlanos, type PedidoDePlano } from "@/lib/cortes/en-vivo";
-import { fraccionDePlaca, medidaDePlaca, nombreDeLaMitad, type MedidaDePlaca, type Mitad } from "@/lib/cortes/placa";
+import { usePlanos, type CompraDeCorte, type PedidoDePlano } from "@/lib/cortes/en-vivo";
+import { medidaDePlaca, type MedidaDePlaca, type Mitad } from "@/lib/cortes/placa";
 import { leerEnlaceDeCorte } from "@/lib/cortes/enlace";
 import {
   filasDelEnlace,
@@ -25,7 +25,7 @@ import {
   type Tapacanto,
 } from "@/lib/cortes/armador";
 import type { PresupuestoDeCorte } from "@/lib/cortes/tipos";
-import { PlanoSimple } from "@/components/cortes/plano-simple";
+import { LeyendaDelPlano, PlanoSimple } from "@/components/cortes/plano-simple";
 import { PreguntaMm } from "@/components/cortes/pregunta-mm";
 import { contarCanto, SelectorDeCanto, SIN_CANTO, type LadosConCanto } from "@/components/cortes/selector-canto";
 import { formatearMonto } from "@/lib/formato";
@@ -78,9 +78,16 @@ interface GrupoResuelto {
  * - **Sin acomodo a mano.** De qué placa sale cada pieza lo decide el taller.
  * - **Enter agrega una medida**, igual que en el mostrador.
  *
- * Termina en WhatsApp: el corte se guarda (`/api/v1/cortes/consulta`) y el
- * mensaje lleva el enlace al plano, que quien atiende convierte en orden de
- * corte desde el panel. Con la tienda encendida, además, al carrito.
+ * - **Cuánto comprar lo decide el sistema** (la clienta, 8/12/2026): no hay
+ *   «Entera / Media»; Go acomoda en placas enteras y, placa por placa, elige
+ *   la fracción más chica que alcanza entre las que vende el producto
+ *   (`cortes.ArmarCompra`). La cuenta cobra esa fracción, cada pasada y cada
+ *   metro de canto.
+ *
+ * Termina en un PDF que se descarga con todo (`/api/v1/cortes/consulta/…/pdf`,
+ * recalculado en Go con la lista de quien lo baja); WhatsApp queda como
+ * segunda opción. Las dos guardan el corte, que quien atiende convierte en
+ * orden de corte desde el panel. Con la tienda encendida, además, al carrito.
  */
 export function VistaDeCorteDeQuienMira({
   precios,
@@ -198,17 +205,17 @@ function VistaDeCorte({
 
   const resueltos: GrupoResuelto[] = grupos.map((grupo) => {
     const placa = placas.find((p) => p.variantId === grupo.variantId) ?? placas[0];
-    // La mitad vale solo sobre una placa que se vende partida.
-    const mitad = placa?.admiteMedia ? grupo.mitad : null;
+    // La placa entera: de qué fracción sale cada placa lo decide Go.
+    const mitad: Mitad = null;
     const medida = medidaDePlaca({ varianteLargo: placa?.largoMm, varianteAncho: placa?.anchoMm, mitad, sierra: anchoSierra });
     return { grupo, placa, mitad, medida, piezas: piezasDelGrupo(grupo) };
   });
 
   // El plano y el precio de cada placa los calcula Go mientras se tipea (ver
   // `lib/cortes/en-vivo.ts`).
-  const { planos, cuentas, calculando } = usePlanos(
+  const { planos, cuentas, compras, calculando } = usePlanos(
     resueltos.map(
-      ({ placa, mitad, medida, piezas }): PedidoDePlano => ({
+      ({ placa, medida, piezas }): PedidoDePlano => ({
         piezas,
         placaLargo: medida.largo,
         placaAncho: medida.ancho,
@@ -223,12 +230,18 @@ function VistaDeCorte({
               }
             : undefined,
           precioPorPlaca: placa?.precio ?? null,
-          fraccion: fraccionDePlaca(mitad, placa?.precioMediaPct),
+          fraccion: 1,
+          fracciones: (placa?.fracciones ?? []) as NonNullable<PedidoDePlano["presupuesto"]>["fracciones"],
+          pctMedia: placa?.precioMediaPct,
         },
       }),
     ),
   );
   const cuentaDe = (i: number) => cuentas[i] ?? CUENTA_VACIA;
+  const compraDe = (i: number): CompraDeCorte | null => compras[i] ?? null;
+  // Con la tienda apagada y la regla de la calculadora apagada, la API manda
+  // los precios en cero: la pantalla no muestra importes.
+  const conPrecios = placas.some((p) => p.precio > 0);
 
   // Un grupo recién agregado y todavía vacío no frena el pedido: se manda lo
   // que tiene piezas.
@@ -328,20 +341,46 @@ function VistaDeCorte({
     });
   }
 
+  /**
+   * El presupuesto en PDF: se guarda el corte y se baja el PDF, que Go arma
+   * de nuevo con la lista de quien lo pide. Es lo principal desde el
+   * 8/12/2026: «la gente no tiene que pedir por WhatsApp».
+   */
+  function descargarPdf() {
+    if (!sePuede) return;
+    empezar(async () => {
+      const r = await guardarConsultaDeCorte({ sucursal, grupos: listos.map(pedidoDe) });
+      if (!r.token) {
+        setAviso(r.error ?? "No se pudo guardar el corte.");
+        return;
+      }
+      setAviso(null);
+      // Un enlace de descarga y no una navegación: es un archivo, no una
+      // página, y el armador queda como estaba.
+      const enlace = document.createElement("a");
+      enlace.href = `/api/v1/cortes/consulta/${encodeURIComponent(r.token)}/pdf`;
+      enlace.download = "";
+      document.body.append(enlace);
+      enlace.click();
+      enlace.remove();
+    });
+  }
+
   /*
    * «¿Están en mm?» antes de mandar, si el lado más largo del despiece mide
    * menos de 300 (T4, hallazgo 22; la regla en `medidasSospechosas`). Una sola vez por armado: contestado que
    * sí, no se vuelve a preguntar.
    */
   const [mmConfirmado, setMmConfirmado] = useState(false);
-  const [preguntaMm, setPreguntaMm] = useState<"whatsapp" | "carrito" | null>(null);
+  const [preguntaMm, setPreguntaMm] = useState<"whatsapp" | "carrito" | "pdf" | null>(null);
   const sospechosas = medidasSospechosas(grupos.flatMap((g) => g.filas));
-  function antesPreguntar(que: "whatsapp" | "carrito") {
+  function antesPreguntar(que: "whatsapp" | "carrito" | "pdf") {
     if (!mmConfirmado && sospechosas) {
       setPreguntaMm(que);
       return;
     }
     if (que === "whatsapp") pedirPorWhatsapp();
+    else if (que === "pdf") descargarPdf();
     else comprar();
   }
   function contestarSi() {
@@ -350,6 +389,7 @@ function VistaDeCorte({
     setPreguntaMm(null);
     // Dentro del mismo toque: el WhatsApp abre su ventana en el clic.
     if (que === "whatsapp") pedirPorWhatsapp();
+    else if (que === "pdf") descargarPdf();
     else if (que === "carrito") comprar();
   }
   function corregir() {
@@ -358,13 +398,17 @@ function VistaDeCorte({
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>("[data-largo]")?.focus());
   }
 
+  // Lo que suma el pedido: lo que hay que comprar, sus pasadas y su canto.
   const totales = resueltos.reduce(
-    (t, _, i) => ({
-      placas: t.placas + planos[i]!.placas.length,
-      pasadas: t.pasadas + planos[i]!.pasadas,
-      metros: t.metros + cuentaDe(i).metrosCanto,
-      total: t.total + cuentaDe(i).total,
-    }),
+    (t, _, i) => {
+      const c = compraDe(i);
+      return {
+        placas: t.placas + (c ? c.placas.length : planos[i]!.placas.length),
+        pasadas: t.pasadas + (c ? c.pasadas : planos[i]!.pasadas),
+        metros: t.metros + (c ? c.metrosCanto : cuentaDe(i).metrosCanto),
+        total: t.total + (c ? c.total : 0),
+      };
+    },
     { placas: 0, pasadas: 0, metros: 0, total: 0 },
   );
 
@@ -387,20 +431,33 @@ function VistaDeCorte({
 
   const actual = resueltos[iActivo]!;
   const planoActual = planos[iActivo]!;
-  const cuentaActual = cuentaDe(iActivo);
+  const compraActual = compraDe(iActivo);
 
+  // El principal: el presupuesto en PDF, con todo.
+  const botonPdf = (
+    <button
+      type="button"
+      onClick={() => antesPreguntar("pdf")}
+      disabled={!sePuede || guardando}
+      className="inline-flex h-[50px] shrink-0 items-center justify-center gap-2 rounded-[10px] bg-accion px-4 text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-50"
+    >
+      {guardando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+      <span className="min-[400px]:hidden">PDF</span>
+      <span className="hidden min-[400px]:inline">Descargar presupuesto</span>
+    </button>
+  );
+  // WhatsApp queda de segunda: un <button> y no `BotonWhatsapp`, porque antes
+  // de abrirlo guarda el corte.
   const botonWhatsapp = (
     <button
       type="button"
       onClick={() => antesPreguntar("whatsapp")}
       disabled={!sePuede || guardando || !destino?.whatsapp}
-      // Un <button> y no `BotonWhatsapp`: antes de abrir WhatsApp guarda el
-      // corte. Se ve igual que todos (hallazgo 27): el mismo verde y el alto
-      // de `tamano="grande"`.
-      className="inline-flex h-[50px] shrink-0 items-center justify-center gap-2 rounded-[10px] bg-whatsapp-boton px-4 text-base font-semibold text-white transition-colors hover:bg-whatsapp-boton-hover disabled:opacity-50"
+      aria-label="Consultar por WhatsApp"
+      title="Consultar por WhatsApp"
+      className="inline-flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[10px] border border-linea text-whatsapp-boton transition-colors hover:bg-sitio-alt disabled:opacity-50"
     >
-      {guardando ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
-      Pedir por WhatsApp
+      <MessageCircle className="h-5 w-5" />
     </button>
   );
 
@@ -424,7 +481,7 @@ function VistaDeCorte({
           <Cifra valor={totales.placas} nombre={totales.placas === 1 ? "placa" : "placas"} />
           <Cifra valor={totales.pasadas} nombre={totales.pasadas === 1 ? "pasada" : "pasadas"} />
           <Cifra valor={Math.round(totales.metros * 100) / 100} nombre="m de canto" />
-          {activa && totales.total > 0 && <Cifra valor={formatearMonto(totales.total)} nombre="total" />}
+          {conPrecios && totales.total > 0 && <Cifra valor={formatearMonto(totales.total)} nombre="total" />}
         </dl>
 
         {ofrecidas.length > 1 && (
@@ -453,6 +510,7 @@ function VistaDeCorte({
               </button>
             )}
             {botonWhatsapp}
+            {botonPdf}
           </div>
         )}
       </header>
@@ -499,11 +557,12 @@ function VistaDeCorte({
                 <span className="block text-[15px] font-semibold leading-snug">{material}</span>
                 <span className={`block text-[13px] ${i === iActivo ? "text-white/70" : "text-texto-2"}`}>
                   {resto.at(-1)}
-                  {r.mitad ? " · media" : ""}
                 </span>
                 <span className={`tabular mt-1.5 block text-[13px] ${i === iActivo ? "text-white/85" : "text-texto-3"}`}>
                   {cuantas} {cuantas === 1 ? "pieza" : "piezas"}
-                  {aprovechado !== null && ` · ${plano.placas.length} ${plano.placas.length === 1 ? "placa" : "placas"} · ${aprovechado}%`}
+                  {compraDe(i)?.placas.length
+                    ? ` · ${queComprar(compraDe(i)!)}`
+                    : aprovechado !== null && ` · ${plano.placas.length} ${plano.placas.length === 1 ? "placa" : "placas"} · ${aprovechado}%`}
                   {plano.noEntran.length > 0 && " · no entra"}
                 </span>
               </button>
@@ -552,7 +611,23 @@ function VistaDeCorte({
               : {planoActual.noEntran.map((p) => `${p.largoMm} × ${p.anchoMm} mm`).join(", ")}.
             </p>
           )}
-          {planoActual.placas.length > 0 ? (
+          {compraActual && compraActual.placas.length > 0 ? (
+            <>
+              <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-texto-3">Qué comprar</h2>
+              <div className="space-y-5">
+                {compraActual.placas.map((p, n) => (
+                  <PlacaComprada key={n} numero={n + 1} placa={p} piezas={actual.piezas} conPrecios={conPrecios} />
+                ))}
+              </div>
+              <div className="mt-3">
+                <LeyendaDelPlano
+                  plano={{ placas: compraActual.placas.flatMap((p) => p.plano.placas) }}
+                  piezas={actual.piezas}
+                />
+              </div>
+              <CuentaDelCorte compra={compraActual} conPrecios={conPrecios} />
+            </>
+          ) : planoActual.placas.length > 0 ? (
             <PlanoSimple plano={planoActual} unaColumna piezas={actual.piezas} />
           ) : (
             <div className="flex h-full min-h-[220px] items-center justify-center rounded-xl bg-hundida">
@@ -560,13 +635,6 @@ function VistaDeCorte({
                 {actual.medida.largo} × {actual.medida.ancho} mm
               </span>
             </div>
-          )}
-          {activa && actual.piezas.length > 0 && (
-            <dl className="mt-4 space-y-1.5 text-[14.5px]">
-              {cuentaActual.placasEnteras > 0 && <Renglon que="Placas" cuanto={cuentaActual.subtotalPlacas} />}
-              {cuentaActual.subtotalCorte > 0 && <Renglon que="Corte" cuanto={cuentaActual.subtotalCorte} />}
-              {cuentaActual.subtotalCanto > 0 && <Renglon que="Tapacanto" cuanto={cuentaActual.subtotalCanto} />}
-            </dl>
           )}
         </section>
       </div>
@@ -579,7 +647,7 @@ function VistaDeCorte({
             {totales.placas} {totales.placas === 1 ? "placa" : "placas"}
           </strong>
           <br />
-          {activa && totales.total > 0
+          {conPrecios && totales.total > 0
             ? formatearMonto(totales.total)
             : `${totales.pasadas} ${totales.pasadas === 1 ? "pasada" : "pasadas"}`}
         </p>
@@ -601,9 +669,96 @@ function VistaDeCorte({
               </button>
             )}
             {botonWhatsapp}
+            {botonPdf}
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** «1 entera + ¼ en cruz», lo que dice la tarjeta de cada placa del pedido. */
+function queComprar(c: CompraDeCorte): string {
+  const cuenta = new Map<string, number>();
+  for (const p of c.placas) {
+    const nombre = p.fraccion.clave === "entera" ? "entera" : p.fraccion.corto;
+    cuenta.set(nombre, (cuenta.get(nombre) ?? 0) + 1);
+  }
+  return [...cuenta]
+    .map(([nombre, n]) => (nombre === "entera" ? `${n} ${n === 1 ? "entera" : "enteras"}` : n === 1 ? nombre : `${n} × ${nombre}`))
+    .join(" + ");
+}
+
+/**
+ * Una placa a comprar: qué es (la entera o la fracción justa), su medida, su
+ * precio y sus pasadas, y su plano a la medida de lo que se compra.
+ */
+function PlacaComprada({
+  numero,
+  placa,
+  piezas,
+  conPrecios,
+}: {
+  numero: number;
+  placa: CompraDeCorte["placas"][number];
+  piezas: PiezaDelPedido[];
+  conPrecios: boolean;
+}) {
+  const f = placa.fraccion;
+  return (
+    <figure className="m-0 space-y-2">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="min-w-0">
+          <span className="block text-base font-semibold">
+            {numero}. {f.nombre}
+          </span>
+          <span className="tabular-nums block text-[13.5px] text-texto-2">
+            {f.largo} × {f.ancho} mm · {placa.piezas} {placa.piezas === 1 ? "pieza" : "piezas"} · {placa.pasadas}{" "}
+            {placa.pasadas === 1 ? "pasada" : "pasadas"}
+          </span>
+        </span>
+        {conPrecios && <span className="tabular-nums text-base font-semibold">{formatearMonto(placa.precio)}</span>}
+      </figcaption>
+      <PlanoSimple plano={placa.plano} unaColumna piezas={piezas} sinTitulo sinLeyenda />
+    </figure>
+  );
+}
+
+/** La cuenta del grupo: material, cada pasada y cada metro de canto. */
+function CuentaDelCorte({ compra, conPrecios }: { compra: CompraDeCorte; conPrecios: boolean }) {
+  const metros = Math.round(compra.metrosCanto * 100) / 100;
+  return (
+    <dl className="mt-5 space-y-1.5 border-t border-linea-tenue pt-4 text-[14.5px]">
+      <Detalle que="Material" detalle={queComprar(compra)} cuanto={conPrecios ? compra.subtotalMaterial : null} />
+      <Detalle
+        que="Corte"
+        detalle={`${compra.pasadas} ${compra.pasadas === 1 ? "pasada" : "pasadas"}${conPrecios ? ` × ${formatearMonto(compra.precioPorPasada)}` : ""}`}
+        cuanto={conPrecios ? compra.subtotalCorte : null}
+      />
+      {compra.metrosCanto > 0 && (
+        <Detalle
+          que="Tapacanto"
+          detalle={`${metros.toLocaleString("es-AR")} m${conPrecios ? ` × ${formatearMonto(compra.precioPorMetroCanto)}` : ""}`}
+          cuanto={conPrecios ? compra.subtotalCanto : null}
+        />
+      )}
+      {conPrecios && (
+        <div className="flex items-baseline justify-between gap-3 pt-1.5 text-base font-bold">
+          <dt>Total</dt>
+          <dd className="tabular-nums">{formatearMonto(compra.total)}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function Detalle({ que, detalle, cuanto }: { que: string; detalle: string; cuanto: number | null }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="min-w-0">
+        <span className="font-medium">{que}</span> <span className="text-texto-2">· {detalle}</span>
+      </dt>
+      {cuanto !== null && <dd className="tabular-nums shrink-0">{formatearMonto(cuanto)}</dd>}
     </div>
   );
 }
@@ -614,7 +769,7 @@ function VistaDeCorte({
  * los encabezados arriba una sola vez.
  */
 function EditorDeGrupo({
-  resuelto: { grupo, placa, mitad, medida },
+  resuelto: { grupo, placa, medida },
   placas,
   tapacantos,
   activa,
@@ -678,15 +833,6 @@ function EditorDeGrupo({
             ))}
           </select>
         </label>
-        {placa?.admiteMedia && (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Placa entera o media">
-            {([null, "largo", "ancho"] as const).map((m) => (
-              <Chip key={m ?? "entera"} activo={mitad === m} onClick={() => alCambiar({ mitad: m })}>
-                {m === null ? "Entera" : m === "largo" ? "Media a lo largo" : "Media al ancho"}
-              </Chip>
-            ))}
-          </div>
-        )}
         {alSacar && (
           <button
             type="button"
@@ -702,7 +848,7 @@ function EditorDeGrupo({
             <ElegirTapacanto key={grupo.clave} grupo={grupo} tapacantos={tapacantos} alCambiar={alCambiar} />
           </div>
           <span className="pb-3 text-sm tabular-nums text-texto-3">
-            {nombreDeLaMitad(mitad)} · {medida.largo} × {medida.ancho} mm
+            Placa de {medida.largo} × {medida.ancho} mm
           </span>
         </div>
       </div>
@@ -953,14 +1099,6 @@ function Cifra({ valor, nombre }: { valor: number | string; nombre: string }) {
   );
 }
 
-function Renglon({ que, cuanto }: { que: string; cuanto: number }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-texto-2">{que}</dt>
-      <dd className="tabular font-medium">{formatearMonto(cuanto)}</dd>
-    </div>
-  );
-}
 
 /** «Sin canto», «1 lado», «4 lados»: lo que entra en la celda de la planilla. */
 function cantoCorto(lados: LadosConCanto): string {

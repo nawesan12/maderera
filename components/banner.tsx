@@ -45,7 +45,7 @@ export function Banner({
   // **En el carrusel la foto va tal cual** (8/12/2026, la clienta: «no tiene
   // que haber sombra ni nada»): sin velo, sin grano y sin el zoom al pasar el
   // mouse, que le comía los bordes a una pieza diseñada. Si el banner tiene
-  // texto, va en su propio recuadro, apoyado sobre la foto sin oscurecerla.
+  // texto, va directo sobre la foto, con sombra solo en las letras.
   const fotoLimpia = deBordeABorde && !!banner.imagenUrl;
   const zoom = fotoLimpia
     ? "object-cover"
@@ -133,7 +133,7 @@ export function Banner({
 
           {banner.bajada && (
             <span
-              className={`mt-2 block leading-snug text-white/85 ${
+              className={`mt-2 block leading-snug ${fotoLimpia ? "font-medium text-white" : "text-white/85"} ${
                 alto ? "text-[15.5px] sm:text-[17px]" : "text-[14.5px]"
               }`}
             >
@@ -144,7 +144,7 @@ export function Banner({
 
         {banner.enlace && (
           <span
-            className={`mt-1 inline-flex shrink-0 items-center gap-2 rounded-[10px] bg-white font-semibold text-[#2c2621] transition-transform group-hover/banner:translate-x-0.5 ${
+            className={`mt-1 inline-flex shrink-0 items-center gap-2 rounded-[10px] bg-white font-semibold [text-shadow:none] text-[#2c2621] transition-transform group-hover/banner:translate-x-0.5 ${
               alto ? "h-12 px-6 text-[15.5px]" : "h-10 px-5 text-[14.5px]"
             }`}
           >
@@ -187,16 +187,17 @@ export function Banner({
 }
 
 /**
- * El recuadro del texto sobre una foto limpia: un bloque oscuro con las
- * esquinas de las tarjetas del sitio, del ancho del texto y no de la foto.
- * Sin foto limpia no agrega nada (`contents`): el texto queda como estaba.
+ * El texto sobre una foto limpia: directo sobre la foto, sin bloque detrás
+ * (la clienta, 8/12/2026: «el texto no tiene que ser un bloque negro que
+ * tape el fondo»). Lo que lo hace legible es una sombra suave en las letras,
+ * que no oscurece la foto. Sin foto limpia no agrega nada (`contents`).
  */
 function Recuadro({ activo, children }: { activo: boolean; children: React.ReactNode }) {
   return (
     <span
       className={
         activo
-          ? "flex max-w-[600px] flex-col items-start gap-3 rounded-2xl bg-oscuro-marca/90 p-6 sm:p-8"
+          ? "flex max-w-[600px] flex-col items-start gap-3 [text-shadow:0_1px_3px_rgb(0_0_0/0.75),0_2px_22px_rgb(0_0_0/0.7)]"
           : "contents"
       }
     >

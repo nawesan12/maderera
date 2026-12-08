@@ -982,7 +982,6 @@ func (s *Servicio) Producto(ctx context.Context, slug string, lista Lista) (*Pro
 	return &p, nil
 }
 
-
 // PreciosPorVariante es preciosPropiosPorVariante: el precio de cada
 // variante para una lista diferenciada; para la general, nada (no hay nada que
 // corregir).

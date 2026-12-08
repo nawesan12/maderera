@@ -33,12 +33,11 @@ describe("lo que promete la página de profesionales (hallazgo 28)", () => {
     expect(presupuesto?.titulo).toBe("Presupuesto por WhatsApp");
   });
 
-  it("con la tienda encendida queda como estaba", () => {
+  it("con la tienda encendida queda como estaba, sin la documentación técnica (8/12/2026)", () => {
     expect(beneficiosDelProfesional(true).map((b) => b.clave)).toEqual([
       "precios",
       "cuenta",
       "presupuesto",
-      "documentacion",
     ]);
   });
 });

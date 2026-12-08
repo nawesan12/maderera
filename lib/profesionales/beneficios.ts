@@ -1,6 +1,7 @@
 /**
  * Lo que la página de profesionales promete, según el interruptor de la
- * tienda (hallazgo 28 del comité, 18/11/2026).
+ * tienda (hallazgo 28 del comité, 18/11/2026). Sin «Documentación técnica»
+ * desde el 8/12/2026 (la clienta).
  *
  * Con la tienda apagada nadie ve precios, ni de público ni de lista: «Precios
  * de gremio» era una promesa que el sitio no podía cumplir. Se muestra lo que
@@ -13,7 +14,7 @@
  * Los íconos los pone la página (`clave`): esto se prueba sin React.
  */
 export interface Beneficio {
-  clave: "precios" | "cuenta" | "presupuesto" | "documentacion";
+  clave: "precios" | "cuenta" | "presupuesto";
   titulo: string;
   detalle: string;
   /** A dónde lleva la tarjeta: hoy solo el presupuesto, a WhatsApp. */
@@ -30,7 +31,6 @@ export function beneficiosDelProfesional(tiendaActiva: boolean): Beneficio[] {
       { clave: "precios", titulo: "Precios de gremio", detalle: "Tu propia lista de precios." },
       { clave: "cuenta", titulo: "Cuenta corriente", detalle: "Comprás ahora y pagás después." },
       { clave: "presupuesto", titulo: "Presupuesto en 24 h", detalle: "Mandás la lista de la obra y te contestamos." },
-      { clave: "documentacion", titulo: "Documentación técnica", detalle: "Fichas y tablas de carga para el pliego." },
     ];
   }
   return [
@@ -41,15 +41,14 @@ export function beneficiosDelProfesional(tiendaActiva: boolean): Beneficio[] {
       aWhatsapp: true,
     },
     { clave: "cuenta", titulo: "Cuenta corriente", detalle: "Comprás ahora y pagás después." },
-    { clave: "documentacion", titulo: "Documentación técnica", detalle: "Fichas y tablas de carga para el pliego." },
   ];
 }
 
 /** La bajada del encabezado, con la misma regla. */
 export function bajadaDelProfesional(tiendaActiva: boolean): string {
   return tiendaActiva
-    ? "Precios de gremio, cuenta corriente y documentación técnica."
-    : "Cuenta corriente, presupuestos y documentación técnica.";
+    ? "Precios de gremio, cuenta corriente y presupuestos para la obra."
+    : "Cuenta corriente y presupuestos para la obra.";
 }
 
 /**
@@ -74,7 +73,7 @@ export function bannerDelProfesional(tiendaActiva: boolean): { titulo: string; b
  * en la portada).
  */
 export const CUENTA_PROFESIONAL_EN_EL_ASISTENTE =
-  "Si trabajás del rubro —carpintería, construcción, arquitectura— podés pedir la cuenta profesional: cuenta corriente, presupuestos para la obra y documentación técnica. Se pide desde el portal y lo aprobamos nosotros.";
+  "Si trabajás del rubro —carpintería, construcción, arquitectura— podés pedir la cuenta profesional: cuenta corriente y presupuestos para la obra. Se pide desde el portal y lo aprobamos nosotros.";
 
 /**
  * «Beneficios de crear tu cuenta mayorista», la lista con tildes que pidió la
@@ -90,6 +89,5 @@ export function beneficiosDeLaCuenta(conPrecios: boolean): string[] {
     ...(conPrecios ? ["Listas de precios mayoristas vigentes"] : []),
     "Cuenta corriente",
     "Eventos exclusivos",
-    "Documentación técnica para descargar",
   ];
 }

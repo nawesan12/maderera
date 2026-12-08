@@ -12,7 +12,6 @@ import {
   CalendarDays,
   Check,
   Clock,
-  FileText,
   Download,
   Package,
   Percent,
@@ -25,7 +24,6 @@ import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { clienteDeLaSesion } from "@/lib/dal/cuenta";
 import { saludoDelCliente } from "@/lib/cuenta/portal";
 import {
-  documentosVisibles,
   estadoProfesional,
   eventosProximos,
 } from "@/lib/dal/profesionales";
@@ -45,9 +43,9 @@ export const metadata: Metadata = {
     // Neutra a propósito: la metadata es una sola y la tienda se prende y se
     // apaga. Con la tienda apagada, «precios de gremio» en Google era una
     // promesa que la página no cumplía (hallazgo 28).
-    titulo: "Portal de profesionales: cuenta corriente y documentación técnica",
+    titulo: "Portal de profesionales: cuenta corriente y presupuestos para la obra",
     descripcion:
-      "Cuenta corriente, presupuestos para la obra y documentación técnica para arquitectos, constructoras y carpinteros de Mar del Plata.",
+      "Cuenta corriente y presupuestos para la obra para arquitectos, constructoras y carpinteros de Mar del Plata.",
     ruta: "/profesionales",
   }),
 };
@@ -92,13 +90,12 @@ export default async function ProfesionalesPage() {
   /* El teléfono estaba escrito a mano —"(0223) 474-3328"— y no era el de
      ninguna de las dos sucursales. Sale de `branches` como el resto del sitio. */
   const [casaCentral] = await listarSucursalesPublicas();
-  const [estado, sesion, cliente, eventos, documentos, laTienda, ajustes, galletas] =
+  const [estado, sesion, cliente, eventos, laTienda, ajustes, galletas] =
     await Promise.all([
       estadoProfesional(),
       getSession(),
       clienteDeLaSesion(),
       eventosProximos(),
-      documentosVisibles(),
       tienda(),
       ajustesDelSitio(),
       cookies(),
@@ -130,7 +127,6 @@ export default async function ProfesionalesPage() {
             limiteCredito={estado.limiteCredito}
             saldo={credito?.saldo ?? 0}
             disponible={credito?.disponible ?? 0}
-            documentos={documentos.length}
             tiendaActiva={laTienda.activa}
             conPrecios={preciosDelProfesional(
               laTienda,
@@ -306,7 +302,6 @@ function PanelDelProfesional({
   limiteCredito,
   saldo,
   disponible,
-  documentos,
   tiendaActiva,
   conPrecios,
 }: {
@@ -314,7 +309,6 @@ function PanelDelProfesional({
   limiteCredito: number;
   saldo: number;
   disponible: number;
-  documentos: number;
   /** Apagada, el presupuesto espera. */
   tiendaActiva: boolean;
   /** Ve su lista en el catálogo y en PDF (`preciosDelProfesional`). */
@@ -343,12 +337,6 @@ function PanelDelProfesional({
       icono: Clock,
       titulo: "Presupuesto express",
       detalle: "Mandá la lista de la obra.",
-    },
-    {
-      href: "/documentacion",
-      icono: FileText,
-      titulo: "Documentación técnica",
-      detalle: `${documentos} documento${documentos === 1 ? "" : "s"} disponible${documentos === 1 ? "" : "s"}.`,
     },
     { href: "/corte", icono: Scissors, titulo: "Corte a medida", detalle: `Armá el despiece y lo cortamos ${DONDE_SE_CORTA.frase}.` },
     { href: "/mi-cuenta/pedidos", icono: Package, titulo: "Tus pedidos", detalle: "En qué está cada uno." },

@@ -1,0 +1,31 @@
+{
+  "_": "Los mismos casos para backend/internal/atributos (Go) y lib/catalogo/atributos.ts (vitest): las dos etiquetas tienen que dar igual.",
+  "etiquetas": [
+    { "atributos": ["medida", "espesor", "color"], "v": { "largoMm": 2600, "anchoMm": 1830, "espesorMm": 18, "color": "Blanco" }, "etiqueta": "2600 x 1830 mm · 18 mm · Blanco" },
+    { "atributos": ["medida", "espesor"], "v": { "largoMm": 2400, "anchoMm": 1200, "espesorMm": 12.5 }, "etiqueta": "2400 x 1200 mm · 12,5 mm" },
+    { "atributos": ["espesor", "medida"], "v": { "largoMm": 2440, "anchoMm": 1220, "espesorMm": 15 }, "etiqueta": "2440 x 1220 mm · 15 mm" },
+    { "atributos": ["medida", "espesor"], "v": { "largoMm": 18000, "anchoMm": 1200, "espesorMm": 50 }, "etiqueta": "18 x 1,20 m · 50 mm" },
+    { "atributos": ["largo"], "v": { "largoMm": 3050, "anchoMm": 44, "espesorMm": 9 }, "etiqueta": "3,05 m" },
+    { "atributos": ["largo", "ancho", "espesor"], "v": { "largoMm": 2900, "anchoMm": 140, "espesorMm": 22 }, "etiqueta": "2,90 m · 140 mm · 22 mm" },
+    { "atributos": ["largo"], "v": { "largoMm": 450 }, "etiqueta": "45 cm" },
+    { "atributos": ["largo"], "v": { "largoMm": 455 }, "etiqueta": "455 mm" },
+    { "atributos": ["largo"], "v": { "largoMm": 3000 }, "etiqueta": "3 m" },
+    { "atributos": ["largo"], "v": { "largoMm": 2155 }, "etiqueta": "2,155 m" },
+    { "atributos": ["medida", "largo", "ancho"], "v": { "largoMm": 2600, "anchoMm": 1830 }, "etiqueta": "2600 x 1830 mm" },
+    { "atributos": ["medida"], "v": { "largoMm": 2600 }, "etiqueta": "2600 mm" },
+    { "atributos": ["libre"], "v": { "libre": " #12 x 2 1/2\" " }, "etiqueta": "#12 x 2 1/2\"" },
+    { "atributos": ["color", "terminacion", "calidad", "material"], "v": { "color": "Roble", "terminacion": "Texturada", "calidad": "Primera", "material": "MDF" }, "etiqueta": "MDF · Roble · Texturada · Primera" },
+    { "atributos": ["espesor", "color"], "v": { "color": "Negro" }, "etiqueta": "Negro" },
+    { "atributos": [], "v": { "largoMm": 2600, "color": "Negro" }, "etiqueta": "" },
+    { "atributos": ["inventado", "color"], "v": { "color": "Gris" }, "etiqueta": "Gris" },
+    { "atributos": ["espesor"], "v": { "espesorMm": 5.55 }, "etiqueta": "5,55 mm" }
+  ],
+  "deducir": [
+    { "unidad": "placa", "vs": [{ "largoMm": 2600, "anchoMm": 1830, "espesorMm": 18 }, { "largoMm": 2600, "anchoMm": 1830, "espesorMm": 15, "color": "Blanco" }], "atributos": ["medida", "espesor", "color"] },
+    { "unidad": "tira", "vs": [{ "largoMm": 2150, "anchoMm": 44, "espesorMm": 9, "material": "Pino" }], "atributos": ["largo", "ancho", "espesor", "material"] },
+    { "unidad": "par", "vs": [{ "largoMm": 450 }, { "largoMm": 500 }], "atributos": ["largo"] },
+    { "unidad": "unidad", "vs": [{ "libre": "1 litro" }], "atributos": ["libre"] },
+    { "unidad": "metro_cuadrado", "vs": [{ "anchoMm": 100, "espesorMm": 12 }], "atributos": ["ancho", "espesor"] },
+    { "unidad": "unidad", "vs": [{}], "atributos": [] }
+  ]
+}

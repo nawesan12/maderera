@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"mjbj/internal/atributos"
 	"strings"
 	"time"
 
@@ -380,21 +381,30 @@ func aplicarProductos(ctx context.Context, tx pgx.Tx, filas []Fila, res *Resulta
 
 		etiqueta := d["medida"]
 		if etiqueta == "" {
+			// Sin columna de medida, la etiqueta se arma con los atributos
+			// del renglón (00490), como la ficha: «2600 x 1830 mm · 18 mm ·
+			// Blanco». Si no trae ninguno, el código, como siempre.
+			etiqueta = etiquetaDelRenglon(d)
+		}
+		if etiqueta == "" {
 			etiqueta = d["sku"]
 		}
 		// Los atributos y el código de barras, si vienen: una columna vacía
 		// no borra lo que ya estaba cargado.
-		medida := []any{producto, d["sku"], etiqueta, enteroONulo(d["largoMm"]), enteroONulo(d["anchoMm"]), enteroONulo(d["espesorMm"]),
-			nulo(d["color"]), nulo(d["material"]), nulo(d["terminacion"]), nulo(d["calidad"]), nulo(d["codigoBarras"])}
+		medida := []any{producto, d["sku"], etiqueta, enteroONulo(d["largoMm"]), enteroONulo(d["anchoMm"]), nulo(d["espesorMm"]),
+			nulo(d["color"]), nulo(d["material"]), nulo(d["terminacion"]), nulo(d["calidad"]), nulo(d["codigoBarras"]), nulo(d["valorLibre"])}
 		if variante != "" {
 			// El producto de antes: si en ISIS la medida pasó a otro producto,
 			// el nuevo no tiene su foto (la del viejo se queda donde está).
 			var antes string
-			if err := tx.QueryRow(ctx, `WITH antes AS (SELECT product_id FROM product_variants WHERE id = $12)
+			// El espesor va al exacto (00490): el disparador deja espesor_mm
+			// en su redondeo.
+			if err := tx.QueryRow(ctx, `WITH antes AS (SELECT product_id FROM product_variants WHERE id = $13)
 				UPDATE product_variants SET product_id = $1, sku = $2, label = $3, largo_mm = $4::integer,
-				ancho_mm = $5::integer, espesor_mm = $6::integer, color = coalesce($7, color), material = coalesce($8, material),
+				ancho_mm = $5::integer, espesor_exacto_mm = round($6::numeric, 2), color = coalesce($7, color), material = coalesce($8, material),
 				terminacion = coalesce($9, terminacion), calidad = coalesce($10, calidad), codigo_barras = coalesce($11, codigo_barras),
-				updated_at = now() WHERE id = $12 RETURNING (SELECT product_id::text FROM antes)`, append(medida, variante)...).Scan(&antes); err != nil {
+				valor_libre = coalesce($12, valor_libre),
+				updated_at = now() WHERE id = $13 RETURNING (SELECT product_id::text FROM antes)`, append(medida, variante)...).Scan(&antes); err != nil {
 				return err
 			}
 			res.Actualizados++
@@ -402,13 +412,20 @@ func aplicarProductos(ctx context.Context, tx pgx.Tx, filas []Fila, res *Resulta
 				res.medidasNuevas = append(res.medidasNuevas, fotos.Medida{ProductoID: producto, Codigo: d["sku"]})
 			}
 		} else {
-			if err := tx.QueryRow(ctx, `INSERT INTO product_variants (product_id, sku, label, largo_mm, ancho_mm, espesor_mm,
-				color, material, terminacion, calidad, codigo_barras, updated_at)
-				VALUES ($1, $2, $3, $4::integer, $5::integer, $6::integer, $7, $8, $9, $10, $11, now()) RETURNING id`, medida...).Scan(&variante); err != nil {
+			if err := tx.QueryRow(ctx, `INSERT INTO product_variants (product_id, sku, label, largo_mm, ancho_mm, espesor_exacto_mm,
+				color, material, terminacion, calidad, codigo_barras, valor_libre, updated_at)
+				VALUES ($1, $2, $3, $4::integer, $5::integer, round($6::numeric, 2), $7, $8, $9, $10, $11, $12, now()) RETURNING id`, medida...).Scan(&variante); err != nil {
 				return err
 			}
 			res.Creados++
 			res.medidasNuevas = append(res.medidasNuevas, fotos.Medida{ProductoID: producto, Codigo: d["sku"]})
+		}
+
+		// El atributo libre necesita un nombre para titularse en la ficha.
+		if d["valorLibre"] != "" {
+			if _, err := tx.Exec(ctx, `UPDATE products SET atributo_libre = 'Presentación' WHERE id = $1 AND atributo_libre IS NULL`, producto); err != nil {
+				return err
+			}
 		}
 
 		// El costo de partida. Si la medida ya tiene compras promediadas, no
@@ -770,4 +787,24 @@ func aplicarComprobantes(ctx context.Context, tx pgx.Tx, filas []Fila, res *Resu
 		contarUpsert(res, insertado)
 	}
 	return nil
+}
+
+// etiquetaDelRenglon arma la etiqueta con los atributos del renglón, con los
+// que deduciría la ficha para un producto de esa unidad.
+func etiquetaDelRenglon(d map[string]string) string {
+	entero := func(s string) *int32 {
+		if s == "" {
+			return nil
+		}
+		n := int32(numeroJS(s))
+		return &n
+	}
+	var espesor *float64
+	if d["espesorMm"] != "" {
+		e := numeroJS(d["espesorMm"])
+		espesor = &e
+	}
+	v := atributos.Valores{LargoMm: entero(d["largoMm"]), AnchoMm: entero(d["anchoMm"]), EspesorMm: espesor,
+		Material: d["material"], Color: d["color"], Terminacion: d["terminacion"], Calidad: d["calidad"], Libre: d["valorLibre"]}
+	return atributos.Etiqueta(atributos.Deducir(d["unidad"], []atributos.Valores{v}), v)
 }

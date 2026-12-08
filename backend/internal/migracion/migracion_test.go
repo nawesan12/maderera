@@ -522,3 +522,37 @@ func TestSaldosSimultaneosSeCarganUnaVez(t *testing.T) {
 		t.Errorf("saldos iniciales cargados: %d", n)
 	}
 }
+
+// El Excel con los atributos de la variante (00490): el espesor con coma
+// decimal («12,5»), el otro atributo, y la etiqueta armada con los atributos
+// cuando el renglón no trae medida. Volver a subirlo no duplica nada.
+func TestExcelConAtributos(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", sqlc.StaffRoleAdmin)
+	planilla := []byte("SKU;Nombre;Rubro;Unidad;Largo;Ancho;Espesor;Color;Otro atributo\r\n" +
+		"PY-125;Placa de yeso;Placas;Placa;2400;1200;12,5;Blanco;\r\n" +
+		"LAC-1;Laca;Pinturas;Litro;;;;;1 litro\r\n")
+	for i := 0; i < 2; i++ {
+		migrar(t, e, adm, "productos", "atributos.csv", planilla)
+	}
+	var etiqueta, exacto string
+	var entero int
+	if err := e.pool.QueryRow(context.Background(), `SELECT label, espesor_exacto_mm::text, espesor_mm FROM product_variants WHERE sku = 'PY-125'`).
+		Scan(&etiqueta, &exacto, &entero); err != nil {
+		t.Fatal(err)
+	}
+	if etiqueta != "2400 x 1200 mm · 12,5 mm · Blanco" || exacto != "12.50" || entero != 13 {
+		t.Errorf("placa: %q %s %d", etiqueta, exacto, entero)
+	}
+	var libre, nombre string
+	if err := e.pool.QueryRow(context.Background(), `SELECT v.label, p.atributo_libre FROM product_variants v JOIN products p ON p.id = v.product_id
+		WHERE v.sku = 'LAC-1'`).Scan(&libre, &nombre); err != nil {
+		t.Fatal(err)
+	}
+	if libre != "1 litro" || nombre != "Presentación" {
+		t.Errorf("laca: %q %q", libre, nombre)
+	}
+	if n := contarFilas(t, e.pool, `SELECT count(*) FROM product_variants`); n != 2 {
+		t.Errorf("variantes: %d", n)
+	}
+}

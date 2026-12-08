@@ -41,7 +41,6 @@ export function DescargarCatalogo() {
         </span>
         <div>
           <h2 className="text-xl font-bold">Catálogo Moldava 2026</h2>
-          <p className="mt-0.5 text-[15px] text-white/70">Todos los perfiles, con código y medida.</p>
         </div>
       </div>
       <button

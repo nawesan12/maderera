@@ -1,0 +1,78 @@
+# El catálogo Moldava 2026 (public/moldava/catalogo-moldava-2026.pdf), pasado
+# a mano: el PDF son curvas, no tiene texto. Sale de las dos grillas (págs. 5,
+# 21 y 22 impresas) y se cotejó con cada página de detalle (6 a 19).
+#
+# tipo	código	sección (mm, espesor x ancho)	sección (pulgadas)
+# El largo no va acá: es 3,05 m para todo y, en los contramarcos, también
+# 2,15 m (lo dice la grilla de molduras).
+Contramarco	9060	9x44	1/2 x 2
+Contramarco	9061	9x56	1/2 x 2 1/2
+Contramarco	9062	9x68	1/2 x 3
+Contramarco	9065	9x44	1/2 x 2
+Contramarco	9066	9x56	1/2 x 2 1/2
+Contramarco	10181	14x68	3/4 x 3
+Zócalo	9071	9x68	1/2 x 3
+Zócalo	9073	9x90	1/2 x 4
+Zócalo	9075	14x68	3/4 x 3
+Zócalo	9076	14x68	3/4 x 3
+Zócalo	9077	14x90	3/4 x 4
+Zócalo	9078	14x90	3/4 x 4
+Tapacintas	9081	20x90	1 x 4
+Rinconero	9079	20x20	1 x 1
+Rinconero	9080	32x32	1 1/2 x 1 1/2
+Rinconero	9110	20x20	1 x 1
+Rinconero	9111	20x32	1 x 1 1/2
+Rinconero	9112	32x32	1 1/2 x 1 1/2
+Esquinero	9100	20x20	1 x 1
+Esquinero	9336	32x32	1 1/2 x 1 1/2
+Esquinero	9101	20x32	1 x 1 1/2
+Esquinero	9338	32x44	1 1/2 x 2
+Tapajuntas	13380	7x20	1/2 x 1
+Tapajuntas	13384	7x32	1/2 x 1 1/2
+Tapajuntas	13388	7x20	1/2 x 1
+Tapajuntas	13392	7x32	1/2 x 1 1/2
+Contravidrio	9133	9x9	1/2 x 1/2
+Contravidrio	9135	9x14	1/2 x 3/4
+Contravidrio	9134	14x14	3/4 x 3/4
+Pasamano	9024	44x56	2 x 2 1/2
+Cornisa	9096	20x32	1 x 1 1/2
+Antepecho	9085	32x56	1 1/2 x 2 1/2
+Botagua	9001	32x44	1 1/2 x 2
+Mediacaña	9040	9x14	1/2 x 3/4
+Mediacaña	9041	9x20	1/2 x 1
+Mediacaña	9042	9x32	1/2 x 1 1/2
+Listón	30105	9x9	1/2 x 1/2
+Listón	30106	9x14	1/2 x 3/4
+Listón	30107	9x22	1/2 x 1
+Listón	30108	9x32	1/2 x 1 1/2
+Listón	30109	9x44	1/2 x 2
+Listón	30110	9x68	1/2 x 3
+Listón	30111	9x90	1/2 x 4
+Listón	30112	9x120	1/2 x 5
+Listón	30113	9x140	1/2 x 6
+Listón	30122	14x14	3/4 x 3/4
+Listón	30123	14x22	3/4 x 1
+Listón	30124	14x32	3/4 x 1 1/2
+Listón	30125	14x44	3/4 x 2
+Listón	30126	14x68	3/4 x 3
+Listón	30127	14x90	3/4 x 4
+Listón	30128	14x120	3/4 x 5
+Listón	30129	14x140	3/4 x 6
+Listón	30138	22x22	1 x 1
+Listón	30139	22x32	1 x 1 1/2
+Listón	30140	22x44	1 x 2
+Listón	30141	22x68	1 x 3
+Listón	30142	22x90	1 x 4
+Listón	30143	22x120	1 x 5
+Listón	30144	22x140	1 x 6
+Listón	30153	32x32	1 1/2 x 1 1/2
+Listón	30154	32x44	1 1/2 x 2
+Listón	30155	32x68	1 1/2 x 3
+Listón	30156	32x90	1 1/2 x 4
+Listón	30157	32x120	1 1/2 x 5
+Listón	30158	32x140	1 1/2 x 6
+Listón	30170	44x44	2 x 2
+Listón	30171	44x68	2 x 3
+Listón	30172	44x90	2 x 4
+Listón	30173	44x120	2 x 5
+Listón	30174	44x140	2 x 6

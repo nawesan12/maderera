@@ -2388,9 +2388,12 @@ type RubrosPorCategoriaResponseObject interface {
 }
 
 type RubrosPorCategoria200JSONResponse []struct {
-	Id     string `json:"id"`
-	Name   string `json:"name"`
-	Rubros []struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+
+	// Productos Todos los de la categoría
+	Productos int `json:"productos"`
+	Rubros    []struct {
 		Active bool   `json:"active"`
 		Id     string `json:"id"`
 
@@ -2401,7 +2404,10 @@ type RubrosPorCategoria200JSONResponse []struct {
 		Slug      string `json:"slug"`
 		Sueltos   int    `json:"sueltos"`
 	} `json:"rubros"`
-	Slug string `json:"slug"`
+
+	// SinRubro Los que no tienen subcategoría
+	SinRubro int    `json:"sinRubro"`
+	Slug     string `json:"slug"`
 }
 
 func (response RubrosPorCategoria200JSONResponse) VisitRubrosPorCategoriaResponse(w http.ResponseWriter) error {
@@ -3744,12 +3750,13 @@ var swaggerSpec = []string{
 	"M1q4/FshbIf9n10U4+Ck1Wa3bKEDYMaduKT+J5fJmuaboIHyXTefs1937HbNmsujQ65kC+243fvznd7c",
 	"csObOJzzqiuX3ZYtmystK3TvnFKI7pLgP6WLY4WsfNROfc/N/ayUS0fliqMub8JpVkjFKNqoMlS70Xj6",
 	"/kVZGrwHk7mGl9NaOzts+YQ+z3urErgmA8HL9ATH16BTxTDFhSBcIVlB7UkmT3HhUNNWLKrX6Vmu9F4H",
-	"m41o+Lla6eW9t8b8QW1tLNMGlmNgsVqXAj2tncwv5ODwjiuUVQX0fnly5E5dq/ug/97IjXocKrMGgXDn",
-	"tmh9YS1vZe2aIzezT7nyuvHdhZJvGwHylWs1VLKkLrP6IlBVGh2R+n6j0+oabK60Bncj2tvRhu3X4Msw",
-	"HBOhGSX8l//s9liwHAzIS7nzD47GCqn+EZOxRWM7vYTOAiurYZcufktWDmZesTiyhwff+Ms4oTasyixP",
-	"6EcpJ46+lFafEdj4NyJmDmb58T5aQTcwpPGXeZWD7rynxWLyzY1Wbb/uXx25w3GPGOB3eX+jZZemJmzH",
-	"9P/3k63dXnjjiY9yQT8MA3qY/k+rIffLga/MFndClhMjFtJZLkdrBis1dPfTc23X6O7dKm/nQLZ+ZSsa",
-	"Z1+mbnCEdc/p8degONuKmYZDoy84dfSpGODoaGNBfeaxGwOHyzpXayqc2eBmsiX/NwA=",
+	"m41o+Lla6eW9t8b8kWtprQJ+/+cZjFOO1SauKI46ylOXLTu/uda+I1Tbvw3s08CRao0NdM528suQg0NV",
+	"rhxXlen7e5xGov57I/f2caiYG4TbnTup9bW4vJUbbI7czD7lYq0R0tugIKXKioizdrLX6zD5wOvvW+i6",
+	"ubR1pnpvG8UWKzeEqPpKDXP1naaqyjuiwP2erdU12FxpDe5yt3cJjWxdg68ocUyEZlS7WP6zS0KWgwF5",
+	"KXf+wdFYIdU/YtInNLbTFumcibIadukOu2TlYOZtBEf28OAbf68o1FFWeZgJrTXlxNGX0rU0goD/RsTM",
+	"wSw/3kdX6wY+If4yb6XQ9f20WEy+hNJqU6hbcUeuo9wjnPldXkVp2aWpuecx/f/9JJ63F6l54qNc0G/c",
+	"gB6m/9NqyP1y4CuzxZ3o68SIhXSWy9GawUo7gPsVvbZrdFeIlbdzIFs/GBaNsy9TNzjCuuf0+GtQnG2F",
+	"f8NR3hecBftUDHB0tLGgPvPYjYHDZZ1bQhXObIAs2ZL/GwA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

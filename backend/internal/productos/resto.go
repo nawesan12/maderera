@@ -39,6 +39,11 @@ type CategoriaConRubros struct {
 	Slug   string             `json:"slug"`
 	Name   string             `json:"name"`
 	Rubros []RubroDeCategoria `json:"rubros"`
+	// Productos son todos los de la categoría (también los ocultos) y
+	// SinRubro, los que no tienen subcategoría: sumando las filas no se
+	// llega al total, y la cabecera mentía.
+	Productos int32 `json:"productos"`
+	SinRubro  int32 `json:"sinRubro"`
 }
 
 // RubrosPorCategoria es rubrosPorCategoria.
@@ -66,13 +71,33 @@ func (s *Servicio) RubrosPorCategoria(ctx context.Context) ([]CategoriaConRubros
 			apagados[*c.SubcategoryID] = c.Inactivos
 		}
 	}
+	totales, sinRubro := map[string]int32{}, map[string]int32{}
+	filas, err := s.pool.Query(ctx, `SELECT category_id, count(*)::int, (count(*) FILTER (WHERE subcategory_id IS NULL))::int
+		FROM products GROUP BY category_id`)
+	if err != nil {
+		return nil, err
+	}
+	for filas.Next() {
+		var id string
+		var n, sin int32
+		if err := filas.Scan(&id, &n, &sin); err != nil {
+			filas.Close()
+			return nil, err
+		}
+		totales[id], sinRubro[id] = n, sin
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return nil, err
+	}
 	porTexto := map[string]int32{}
 	for _, x := range sueltos {
 		porTexto[x.CategoryID+":"+x.Texto] = x.Cuantos
 	}
 	out := make([]CategoriaConRubros, 0, len(cats))
 	for _, c := range cats {
-		g := CategoriaConRubros{ID: c.ID, Slug: c.Slug, Name: c.Name, Rubros: []RubroDeCategoria{}}
+		g := CategoriaConRubros{ID: c.ID, Slug: c.Slug, Name: c.Name, Rubros: []RubroDeCategoria{},
+			Productos: totales[c.ID], SinRubro: sinRubro[c.ID]}
 		for _, r := range rubros {
 			if r.CategoryID == c.ID {
 				g.Rubros = append(g.Rubros, RubroDeCategoria{r.ID, r.Name, r.Slug, r.Active, porRubro[r.ID], apagados[r.ID],

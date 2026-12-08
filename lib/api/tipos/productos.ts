@@ -1131,6 +1131,10 @@ export interface operations {
                         id: string;
                         slug: string;
                         name: string;
+                        /** @description Todos los de la categoría */
+                        productos: number;
+                        /** @description Los que no tienen subcategoría */
+                        sinRubro: number;
                         rubros: {
                             id: string;
                             name: string;

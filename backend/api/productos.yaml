@@ -336,11 +336,13 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, slug, name, rubros]
+                  required: [id, slug, name, rubros, productos, sinRubro]
                   properties:
                     id: { type: string }
                     slug: { type: string }
                     name: { type: string }
+                    productos: { type: integer, description: Todos los de la categoría, también los ocultos }
+                    sinRubro: { type: integer, description: Los que no tienen subcategoría }
                     rubros:
                       type: array
                       items:

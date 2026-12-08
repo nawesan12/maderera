@@ -70,6 +70,49 @@ type Opciones struct {
 	Cierre   string
 	Imagen   *Imagen
 	Pie      *Pie
+	// Tabla es un listado en columnas, debajo de los datos: el reporte de
+	// quienes bajaron el catálogo de Moldava.
+	Tabla *Tabla
+}
+
+// Tabla son columnas con su encabezado, las filas y un pie (el total). Los
+// textos van tal cual: se escapan al armar el correo.
+type Tabla struct {
+	Columnas []string
+	Filas    [][]string
+	Pie      []string
+}
+
+func celdas(xs []string, estilo string, ultima string) string {
+	var b strings.Builder
+	for i, x := range xs {
+		e := estilo
+		if i == len(xs)-1 && ultima != "" {
+			e += ultima
+		}
+		b.WriteString(`<td style="` + e + `">` + Escapar(x) + `</td>`)
+	}
+	return b.String()
+}
+
+func tablaHTML(t *Tabla) string {
+	if t == nil {
+		return ""
+	}
+	base := "padding:9px 8px 9px 0;font-size:14px;vertical-align:top;"
+	derecha := "text-align:right;white-space:nowrap;padding-right:0;"
+	filas := ""
+	for _, f := range t.Filas {
+		filas += `<tr>` + celdas(f, base+"border-bottom:1px solid "+borde+";color:"+gris+";", derecha) + `</tr>`
+	}
+	pie := ""
+	if len(t.Pie) > 0 {
+		pie = `<tr>` + celdas(t.Pie, "padding:14px 8px 0 0;font-size:15px;font-weight:700;color:"+gris+";", derecha) + `</tr>`
+	}
+	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border-collapse:collapse;">
+        <tr>` + celdas(t.Columnas, "padding:0 8px 8px 0;font-size:12px;font-weight:600;color:"+grisSuave+";border-bottom:1px solid "+borde+";", derecha) + `</tr>
+        ` + filas + pie + `
+       </table>`
 }
 
 var etiquetas = regexp.MustCompile(`<[^>]+>`)
@@ -185,7 +228,7 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
       ` + si(o.Saludo != "", `<p style="margin:0 0 14px;font-size:15px;color:`+gris+`;">Hola `+Escapar(o.Saludo)+`,</p>`) + `
       ` + parrafos + `
       ` + datos + `
-      ` + lineas + `
+      ` + lineas + tablaHTML(o.Tabla) + `
       ` + cta + `
       ` + si(o.Cierre != "", `<p style="margin:18px 0 0;font-size:14px;color:`+grisSuave+`;line-height:1.6;">`+o.Cierre+`</p>`) + `
     </td></tr>
@@ -224,6 +267,24 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
 	}
 	if o.Total != nil {
 		t = append(t, "\nTotal: "+importeDelCorreo(*o.Total))
+	}
+	if o.Tabla != nil {
+		filas := make([]string, 0, len(o.Tabla.Filas)+1)
+		for _, f := range o.Tabla.Filas {
+			filas = append(filas, "- "+strings.Join(f, " · "))
+		}
+		// El pie sin las celdas vacías que lo alinean en la tabla:
+		// «Total: 3 personas».
+		var pie []string
+		for _, c := range o.Tabla.Pie {
+			if c != "" {
+				pie = append(pie, c)
+			}
+		}
+		if len(pie) > 0 {
+			filas = append(filas, "\n"+strings.Join(pie, ": "))
+		}
+		t = append(t, "\n"+strings.Join(filas, "\n"))
 	}
 	if o.CTA != nil {
 		t = append(t, "\n"+o.CTA.Texto+": "+o.CTA.URL)

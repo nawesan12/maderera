@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { RotateCcw, TriangleAlert } from "lucide-react";
+import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva";
 
 /**
  * Pantalla de error para las vistas de pantalla completa del local: el
@@ -27,6 +28,11 @@ export function ErrorDePantalla({
   useEffect(() => {
     console.error(`Error en ${donde}:`, error);
   }, [error, donde]);
+  // Una pestaña de antes del último despliegue: no es la pantalla, es la
+  // versión. Se recarga sola una vez (lib/version-nueva.ts).
+  useEffect(() => {
+    if (esVersionVieja(error)) recargarUnaVez();
+  }, [error]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-8 text-center text-foreground">
@@ -44,7 +50,7 @@ export function ErrorDePantalla({
       </div>
 
       <button
-        onClick={reset}
+        onClick={() => reintentar(error, reset)}
         className="inline-flex h-14 items-center gap-2.5 rounded-xl bg-accion px-8 text-lg font-semibold text-white transition-colors hover:bg-accion-hover"
       >
         <RotateCcw className="h-5 w-5" />

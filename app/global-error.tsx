@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva";
 
 /**
  * El último recurso: falló el layout raíz.
@@ -21,6 +22,11 @@ export default function ErrorGlobal({
 }) {
   useEffect(() => {
     console.error("Error global:", error);
+  }, [error]);
+  // Una pestaña de antes del último despliegue: no es la pantalla, es la
+  // versión. Se recarga sola una vez (lib/version-nueva.ts).
+  useEffect(() => {
+    if (esVersionVieja(error)) recargarUnaVez();
   }, [error]);
 
   return (
@@ -44,7 +50,7 @@ export default function ErrorGlobal({
             Probá de nuevo en un momento.
           </p>
           <button
-            onClick={reset}
+            onClick={() => reintentar(error, reset)}
             style={{
               marginTop: "24px",
               height: "48px",

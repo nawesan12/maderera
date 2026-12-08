@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, ImagePlus, Images, LayoutGrid, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cambiarFotoDeCategoria } from "./actions";
+import { prepararImagen } from "@/lib/imagenes/preparar";
+import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
 
 export interface CategoriaConFoto {
   id: string;
@@ -82,13 +84,24 @@ function FotoDeCategoria({ categoria }: { categoria: CategoriaConFoto }) {
   const [vista, setVista] = useState<string | null>(null);
   const foto = vista ?? categoria.image;
 
-  function subir(archivo: File) {
-    const local = URL.createObjectURL(archivo);
+  function subir(original: File) {
+    const local = URL.createObjectURL(original);
     setVista(local);
-    const datos = new FormData();
-    datos.append("archivo", archivo);
     empezar(async () => {
-      const r = await cambiarFotoDeCategoria(categoria.id, datos);
+      // Achicada y en un formato que Go acepta (lib/imagenes/preparar.ts).
+      const datos = new FormData();
+      datos.append("archivo", await prepararImagen(original));
+      let r: Awaited<ReturnType<typeof cambiarFotoDeCategoria>>;
+      try {
+        r = await cambiarFotoDeCategoria(categoria.id, datos);
+      } catch (e) {
+        if (esVersionVieja(e)) {
+          toast.message("Hay una versión nueva del panel. Recargando…");
+          recargarUnaVez();
+          return;
+        }
+        r = { error: "No se pudo subir. Probá de nuevo." };
+      }
       if (r.error) {
         toast.error(r.error);
         setVista(null);

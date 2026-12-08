@@ -60,6 +60,13 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  /**
+   * La versión desplegada (8/12/2026): con ella Next se da cuenta de que una
+   * pestaña quedó de antes del despliegue y recarga al navegar, en vez de
+   * llamar a acciones que ya no existen («la pantalla no cargó»). La pone
+   * `scripts/desplegar.sh` (GIT_SHA); en desarrollo no hay.
+   */
+  deploymentId: process.env.GIT_SHA || undefined,
   // Sin la cabecera `x-powered-by: Next.js`: no le dice a nadie qué corre.
   poweredByHeader: false,
   // Sin el distintivo del modo desarrollo: tapaba contenido en las capturas

@@ -20,6 +20,8 @@ export function ElegirImagen({
   etiqueta,
   actual,
   forma = "ancha",
+  alElegir,
+  invalido = false,
 }: {
   nombre: string;
   etiqueta: string;
@@ -27,6 +29,10 @@ export function ElegirImagen({
   actual: string | null;
   /** «ancha» para un fondo de banner, «logo» para la marca de un banco. */
   forma?: "ancha" | "logo";
+  /** Avisa la imagen recién elegida (una URL local) o que se sacó: para una vista previa. */
+  alElegir?: (url: string | null) => void;
+  /** Marca el botón cuando falta la imagen y es obligatoria. */
+  invalido?: boolean;
 }) {
   const id = useId();
   const [elegida, setElegida] = useState<{ url: string; nombre: string } | null>(null);
@@ -68,18 +74,25 @@ export function ElegirImagen({
             No se encuentra
           </span>
         ) : null}
-        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
+        <label
+          className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted focus-within:ring-2 focus-within:ring-ring ${
+            invalido ? "border-destructive text-destructive" : ""
+          }`}
+        >
           <ImagePlus className="h-4 w-4" aria-hidden />
           {vista ? "Cambiar" : "Elegir imagen"}
           <input
             type="file"
             name={nombre}
             aria-labelledby={`${id}-etiqueta`}
+            aria-invalid={invalido || undefined}
             accept="image/jpeg,image/png,image/webp,image/avif"
             className="sr-only"
             onChange={(e) => {
               const archivo = e.currentTarget.files?.[0];
-              setElegida(archivo ? { url: URL.createObjectURL(archivo), nombre: archivo.name } : null);
+              const nueva = archivo ? { url: URL.createObjectURL(archivo), nombre: archivo.name } : null;
+              setElegida(nueva);
+              alElegir?.(nueva?.url ?? null);
             }}
           />
         </label>

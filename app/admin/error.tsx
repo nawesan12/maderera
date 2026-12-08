@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { RotateCcw, TriangleAlert } from "lucide-react";
+import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva";
 
 /**
  * Algo se rompió en el panel.
@@ -21,6 +22,11 @@ export default function ErrorPanel({
 }) {
   useEffect(() => {
     console.error("Error en el panel:", error);
+  }, [error]);
+  // Una pestaña de antes del último despliegue: no es la pantalla, es la
+  // versión. Se recarga sola una vez (lib/version-nueva.ts).
+  useEffect(() => {
+    if (esVersionVieja(error)) recargarUnaVez();
   }, [error]);
 
   return (
@@ -46,7 +52,7 @@ export default function ErrorPanel({
 
         <div className="mt-6 flex flex-wrap justify-center gap-2.5">
           <button
-            onClick={reset}
+            onClick={() => reintentar(error, reset)}
             className="boton-accion flex h-11 items-center gap-2 rounded-lg px-5 text-base font-medium"
           >
             <RotateCcw className="h-4 w-4" />

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { ImageOff, ImagePlus } from "lucide-react";
+import { prepararImagen } from "@/lib/imagenes/preparar";
 
 /**
  * Elegir una imagen para un formulario del panel.
@@ -77,9 +78,20 @@ export function ElegirImagen({
             aria-labelledby={`${id}-etiqueta`}
             accept="image/jpeg,image/png,image/webp,image/avif"
             className="sr-only"
-            onChange={(e) => {
-              const archivo = e.currentTarget.files?.[0];
-              setElegida(archivo ? { url: URL.createObjectURL(archivo), nombre: archivo.name } : null);
+            onChange={async (e) => {
+              const entrada = e.currentTarget;
+              const original = entrada.files?.[0];
+              setElegida(original ? { url: URL.createObjectURL(original), nombre: original.name } : null);
+              if (!original) return;
+              // La que viaja con el formulario, achicada y en un formato que
+              // Go acepta (lib/imagenes/preparar.ts): una foto del teléfono de
+              // más de 8 MB se rechazaba.
+              const lista = await prepararImagen(original);
+              if (lista !== original && typeof DataTransfer !== "undefined") {
+                const dt = new DataTransfer();
+                dt.items.add(lista);
+                entrada.files = dt.files;
+              }
             }}
           />
         </label>

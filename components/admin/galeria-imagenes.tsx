@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { prepararImagen } from "@/lib/imagenes/preparar";
+import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
 import { ImagePlus, Loader2, Star, Trash2, Upload } from "lucide-react";
 import {
   eliminarImagen,
@@ -43,7 +45,8 @@ export function GaleriaImagenes({
   const [aBorrar, setABorrar] = useState<ImagenProducto | null>(null);
 
   function subir(archivos: FileList | File[]) {
-    const lista = Array.from(archivos).filter((a) => a.type.startsWith("image/"));
+    // Las HEIC del iPhone a veces llegan sin tipo: se las reconoce por el nombre.
+    const lista = Array.from(archivos).filter((a) => a.type.startsWith("image/") || /\.(heic|heif)$/i.test(a.name));
     if (lista.length === 0) {
       toast.error("Arrastrá imágenes, no otro tipo de archivo.");
       return;
@@ -53,12 +56,26 @@ export function GaleriaImagenes({
       let hechas = 0;
       setProgreso({ hechas: 0, total: lista.length });
 
-      for (const archivo of lista) {
+      for (const original of lista) {
+        // Achicada y en un formato que Go acepta (las del iPhone son HEIC).
+        const archivo = await prepararImagen(original);
         const datos = new FormData();
         datos.set("archivo", archivo);
         datos.set("productId", productId);
 
-        const resultado = await subirImagen(datos);
+        let resultado: Awaited<ReturnType<typeof subirImagen>>;
+        try {
+          resultado = await subirImagen(datos);
+        } catch (e) {
+          // La pestaña es de antes de un despliegue: se recarga en vez de
+          // romper la pantalla.
+          if (esVersionVieja(e)) {
+            toast.message("Hay una versión nueva del panel. Recargando…");
+            recargarUnaVez();
+            return;
+          }
+          resultado = { error: "No se pudo subir. Probá de nuevo." };
+        }
 
         if (resultado.error) {
           toast.error(`${archivo.name}: ${resultado.error}`);

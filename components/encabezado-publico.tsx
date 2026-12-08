@@ -95,7 +95,7 @@ export function EncabezadoPublico({
         </nav>
 
         <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.32em] text-brand-orange-light">
-          Juan B. Justo · Desde {ANIO_FUNDACION}
+          Maderera JB Justo · Desde {ANIO_FUNDACION}
         </p>
         <h1 className="mt-1.5 text-[40px] font-extrabold leading-[1.08] tracking-[-0.035em]">
           {titulo}

@@ -25,10 +25,9 @@ describe("las medidas del sitio", () => {
 
   it("las del armador de cortes van en sans", () => {
     const armador = leer("app/(public)/corte/vista.tsx");
-    // Las medidas del armador: la de la placa y la de las tiras.
-    expect(armador).not.toMatch(/className="tabular [^"]*">\s*\{(nombreDeLaMitad|piezas\[0\]\.cantidad|actual\.medida)/);
+    // La medida de la placa (las tiras se fueron el 8/12/2026).
+    expect(armador).not.toMatch(/className="tabular [^"]*">\s*\{(nombreDeLaMitad|actual\.medida)/);
     expect(armador).toMatch(/tabular-nums text-texto-3">\s*\{nombreDeLaMitad/);
-    expect(armador).toMatch(/tabular-nums text-texto-2">\s*\{piezas\[0\]\.cantidad\} tiras/);
   });
 
   it("el estado del canto no se sale de su columna en la planilla", () => {

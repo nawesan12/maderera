@@ -2,12 +2,11 @@
 
 import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, MessageCircle, Plus, RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
+import { Check, Info, Loader2, MessageCircle, Plus, RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
 import type { PlacaCortable } from "@/lib/dal/cortes-publico";
 import type { PreciosDePlaca } from "@/lib/dal/visitante";
 import { usePlanos, type PedidoDePlano } from "@/lib/cortes/en-vivo";
 import { fraccionDePlaca, medidaDePlaca, nombreDeLaMitad, type MedidaDePlaca, type Mitad } from "@/lib/cortes/placa";
-import { tirasDePlaca } from "@/lib/cortes/tiras";
 import { leerEnlaceDeCorte } from "@/lib/cortes/enlace";
 import {
   filasDelEnlace,
@@ -28,11 +27,11 @@ import {
 import type { PresupuestoDeCorte } from "@/lib/cortes/tipos";
 import { PlanoSimple } from "@/components/cortes/plano-simple";
 import { PreguntaMm } from "@/components/cortes/pregunta-mm";
-import { contarCanto, SelectorDeCanto } from "@/components/cortes/selector-canto";
+import { contarCanto, SelectorDeCanto, SIN_CANTO, type LadosConCanto } from "@/components/cortes/selector-canto";
 import { formatearMonto } from "@/lib/formato";
 import { agregarCorteAlCarrito, guardarConsultaDeCorte } from "./actions";
 import { useTienda } from "@/lib/tienda-context";
-import { DONDE_SE_CORTA, HORARIO_CORTES, cortaPlacas, dondeSeCortaEn } from "@/lib/sucursales";
+import { DONDE_SE_CORTA, cortaPlacas } from "@/lib/sucursales";
 
 /**
  * El despiece a medio cargar queda en el navegador: en la obra se corta la
@@ -64,11 +63,14 @@ interface GrupoResuelto {
  * El armador de cortes del sitio: la herramienta principal desde que salieron
  * las calculadoras (notas del 9/11/2026).
  *
- * - **Dos modos.** Piezas, como un despiece de mueble; o tiras por metro
- *   lineal, que se convierten en piezas del largo de la placa
- *   (`lib/cortes/tiras.ts`). El motor no distingue: le llegan piezas.
- * - **El canto se elige por lado** tocando el dibujo de la pieza, y se guarda
- *   como cuántos lados del largo y del ancho (`SelectorDeCanto`).
+ * - **Piezas, como un despiece de mueble.** Las tiras por metro lineal se
+ *   fueron el 8/12/2026 (la clienta): nadie las entendía y una tira es una
+ *   pieza más.
+ * - **El canto se elige por lado**: cada pieza abre su editor con el dibujo
+ *   grande y los atajos (`EditorDeCanto`), y se guarda como cuántos lados del
+ *   largo y del ancho.
+ * - **La veta se explica y se ve**: el botón dice qué hace y el plano raya
+ *   las piezas que la respetan.
  * - **Varias placas en un pedido** (revisión de un carpintero, 18/11/2026):
  *   cada grupo con su placa, su tapacanto, su plano y su cuenta, y un solo
  *   WhatsApp con una sola consulta guardada. La lógica que no es pantalla
@@ -114,19 +116,8 @@ function VistaConPrecios({
   return <VistaDeCorte {...props} propios={use(promesa)} />;
 }
 
-/** Las piezas que manda un grupo: las filas cargadas, o las tiras ya pasadas a piezas. */
-function piezasDelGrupo(g: GrupoDelArmador, largoDePlaca: number): PiezaDelPedido[] {
-  if (g.modo === "tiras") {
-    const t = tirasDePlaca(
-      {
-        anchoMm: Number(g.tiras.ancho) || 0,
-        metros: Number(g.tiras.metros.replace(",", ".")) || 0,
-        cantoLargo: contarCanto(g.tiras.lados).cantoLargo,
-      },
-      largoDePlaca,
-    );
-    return t ? [t] : [];
-  }
+/** Las piezas que manda un grupo: las filas cargadas. */
+function piezasDelGrupo(g: GrupoDelArmador): PiezaDelPedido[] {
   return g.filas
     .map((f) => ({
       largoMm: Math.round(Number(f.largo) || 0),
@@ -210,7 +201,7 @@ function VistaDeCorte({
     // La mitad vale solo sobre una placa que se vende partida.
     const mitad = placa?.admiteMedia ? grupo.mitad : null;
     const medida = medidaDePlaca({ varianteLargo: placa?.largoMm, varianteAncho: placa?.anchoMm, mitad, sierra: anchoSierra });
-    return { grupo, placa, mitad, medida, piezas: piezasDelGrupo(grupo, medida.largo) };
+    return { grupo, placa, mitad, medida, piezas: piezasDelGrupo(grupo) };
   });
 
   // El plano y el precio de cada placa los calcula Go mientras se tipea (ver
@@ -340,12 +331,11 @@ function VistaDeCorte({
   /*
    * «¿Están en mm?» antes de mandar, si el lado más largo del despiece mide
    * menos de 300 (T4, hallazgo 22; la regla en `medidasSospechosas`). Una sola vez por armado: contestado que
-   * sí, no se vuelve a preguntar. Las tiras no cuentan: su largo es el de la
-   * placa.
+   * sí, no se vuelve a preguntar.
    */
   const [mmConfirmado, setMmConfirmado] = useState(false);
   const [preguntaMm, setPreguntaMm] = useState<"whatsapp" | "carrito" | null>(null);
-  const sospechosas = medidasSospechosas(grupos.filter((g) => g.modo === "piezas").flatMap((g) => g.filas));
+  const sospechosas = medidasSospechosas(grupos.flatMap((g) => g.filas));
   function antesPreguntar(que: "whatsapp" | "carrito") {
     if (!mmConfirmado && sospechosas) {
       setPreguntaMm(que);
@@ -425,17 +415,9 @@ function VistaDeCorte({
           título se achica en el teléfono. */}
       <header className="superficie flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl px-4 py-3.5 sm:px-5">
         <div className="mr-auto min-w-0">
+          {/* Sin «En el aserradero» ni los horarios abajo: eran relleno (la
+              clienta, 8/12/2026). */}
           <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[24px]">Corte de placas a medida</h1>
-          <p className="text-sm text-texto-2">
-            {/* Cada tramo entero en su renglón: la «h» quedaba sola abajo a
-                375 px (mes simulado, M2S2-144). */}
-            {[dondeSeCortaEn(sucursal), ...HORARIO_CORTES.split(" · ")].map((tramo, i) => (
-              <span key={i} className="whitespace-nowrap">
-                {i > 0 && " · "}
-                {tramo}
-              </span>
-            ))}
-          </p>
         </div>
 
         <dl className="hidden items-center gap-6 sm:flex">
@@ -632,7 +614,7 @@ function VistaDeCorte({
  * los encabezados arriba una sola vez.
  */
 function EditorDeGrupo({
-  resuelto: { grupo, placa, mitad, medida, piezas },
+  resuelto: { grupo, placa, mitad, medida },
   placas,
   tapacantos,
   activa,
@@ -646,8 +628,11 @@ function EditorDeGrupo({
   alCambiar: (cambio: Partial<GrupoDelArmador>) => void;
   alSacar?: () => void;
 }) {
-  const { filas, tiras, modo } = grupo;
+  const { filas } = grupo;
   const lista = useRef<HTMLDivElement>(null);
+  // Qué pieza tiene abierto el editor del canto (una a la vez).
+  const [cantoAbierto, setCantoAbierto] = useState<number | null>(null);
+  const [queEsVeta, setQueEsVeta] = useState(false);
 
   function actualizar<K extends keyof Fila>(i: number, campo: K, valor: Fila[K]) {
     alCambiar({ filas: filas.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)) });
@@ -674,7 +659,7 @@ function EditorDeGrupo({
   // La planilla se arma según el ancho de su columna (`@container`), no el de
   // la pantalla: a 1024 px la columna del centro mide ~430 px y las columnas
   // fijas se salían de costado.
-  const columnas = "@2xl:grid @2xl:grid-cols-[minmax(120px,1fr)_84px_84px_60px_92px_68px_36px] @2xl:items-center @2xl:gap-2";
+  const columnas = "@2xl:grid @2xl:grid-cols-[minmax(124px,1fr)_84px_84px_56px_120px_124px_36px] @2xl:items-center @2xl:gap-2";
 
   return (
     <>
@@ -713,14 +698,6 @@ function EditorDeGrupo({
           </button>
         )}
         <div className="flex w-full flex-wrap items-end gap-2">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Qué querés cortar">
-            <Chip activo={modo === "piezas"} onClick={() => alCambiar({ modo: "piezas" })}>
-              Piezas
-            </Chip>
-            <Chip activo={modo === "tiras"} onClick={() => alCambiar({ modo: "tiras" })}>
-              Tiras
-            </Chip>
-          </div>
           <div className="min-w-[220px] flex-1">
             <ElegirTapacanto key={grupo.clave} grupo={grupo} tapacantos={tapacantos} alCambiar={alCambiar} />
           </div>
@@ -730,15 +707,20 @@ function EditorDeGrupo({
         </div>
       </div>
 
-      {modo === "piezas" ? (
         <div ref={lista} className="@container min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4">
+          {/* Qué es la veta, a pedido (la clienta, 8/12/2026: «explicar si a
+              favor o en contra»). Plegada para no llenar la planilla. */}
+          {queEsVeta && <ExplicacionDeVeta alCerrar={() => setQueEsVeta(false)} />}
           <div className={`sticky top-0 z-10 hidden bg-card py-2 text-[13px] font-semibold uppercase tracking-[0.04em] text-texto-3 ${columnas}`}>
-            <span>Pieza</span>
+            <span>Nombre (opcional)</span>
             <span>Largo (mm)</span>
             <span>Ancho (mm)</span>
             <span>Cant.</span>
             <span className="text-center">Canto</span>
-            <span className="text-center">Veta</span>
+            <span className="flex items-center justify-center gap-1">
+              Veta
+              <BotonQueEsVeta abierto={queEsVeta} alCambiar={setQueEsVeta} />
+            </span>
             <span />
           </div>
           <div className="divide-y divide-linea-tenue">
@@ -756,12 +738,12 @@ function EditorDeGrupo({
                 }}
               >
                 <label className="block w-full @2xl:w-auto">
-                  <span className="sr-only">Pieza</span>
+                  <span className="sr-only">Nombre de la pieza (opcional)</span>
                   <input
                     type="text"
                     value={f.nombre}
                     onChange={(e) => actualizar(i, "nombre", e.target.value)}
-                    placeholder="Lateral"
+                    placeholder="Nombre de la pieza (opcional)"
                     maxLength={40}
                     className="h-10 w-full rounded-lg border border-linea bg-background px-3 text-base"
                   />
@@ -772,20 +754,17 @@ function EditorDeGrupo({
                   <Numero etiqueta="Cant." valor={f.cantidad} alCambiar={(v) => actualizar(i, "cantidad", v)} />
                 </div>
                 <div className="flex justify-center">
-                  <SelectorDeCanto
-                    chico
-                    rotulo
-                    conEstado
-                    largo={Number(f.largo) || 0}
-                    ancho={Number(f.ancho) || 0}
+                  <BotonDeCanto
                     lados={f.lados}
-                    alCambiar={(lados) => actualizar(i, "lados", lados)}
+                    abierto={cantoAbierto === i}
+                    alTocar={() => setCantoAbierto(cantoAbierto === i ? null : i)}
                   />
                 </div>
-                <div className="flex justify-center">
-                  <Chip activo={f.veta} onClick={() => actualizar(i, "veta", !f.veta)}>
-                    Veta
-                  </Chip>
+                <div className="flex items-center justify-center gap-1">
+                  <BotonDeVeta activo={f.veta} alCambiar={() => actualizar(i, "veta", !f.veta)} />
+                  <span className="@2xl:hidden">
+                    <BotonQueEsVeta abierto={queEsVeta} alCambiar={setQueEsVeta} />
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -795,6 +774,15 @@ function EditorDeGrupo({
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
+                {cantoAbierto === i && (
+                  <EditorDeCanto
+                    largo={Number(f.largo) || 0}
+                    ancho={Number(f.ancho) || 0}
+                    lados={f.lados}
+                    alCambiar={(lados) => actualizar(i, "lados", lados)}
+                    alCerrar={() => setCantoAbierto(null)}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -807,40 +795,6 @@ function EditorDeGrupo({
             Otra medida
           </button>
         </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-          <div className="grid min-w-[15rem] flex-1 grid-cols-2 gap-2">
-            <Numero
-              etiqueta="Ancho de la tira (mm)"
-              valor={tiras.ancho}
-              alCambiar={(v) => alCambiar({ tiras: { ...tiras, ancho: v } })}
-              placeholder="80"
-              visible
-            />
-            <Numero
-              etiqueta="Metros en total"
-              valor={tiras.metros}
-              alCambiar={(v) => alCambiar({ tiras: { ...tiras, metros: v } })}
-              placeholder="12"
-              decimal
-              visible
-            />
-          </div>
-          <SelectorDeCanto
-            largo={medida.largo}
-            ancho={Number(tiras.ancho) || 80}
-            soloLargos
-            conEstado
-            lados={{ ...tiras.lados, izquierda: false, derecha: false }}
-            alCambiar={(lados) => alCambiar({ tiras: { ...tiras, lados: { ...lados, izquierda: false, derecha: false } } })}
-          />
-          {piezas[0] && (
-            <p className="w-full text-sm tabular-nums text-texto-2">
-              {piezas[0].cantidad} tiras de {piezas[0].largoMm} × {piezas[0].anchoMm} mm
-            </p>
-          )}
-        </div>
-      )}
     </>
   );
 }
@@ -1004,6 +958,196 @@ function Renglon({ que, cuanto }: { que: string; cuanto: number }) {
     <div className="flex items-baseline justify-between gap-3">
       <dt className="text-texto-2">{que}</dt>
       <dd className="tabular font-medium">{formatearMonto(cuanto)}</dd>
+    </div>
+  );
+}
+
+/** «Sin canto», «1 lado», «4 lados»: lo que entra en la celda de la planilla. */
+function cantoCorto(lados: LadosConCanto): string {
+  const { cantoLargo, cantoAncho } = contarCanto(lados);
+  const n = cantoLargo + cantoAncho;
+  return n === 0 ? "Sin canto" : n === 1 ? "1 lado" : `${n} lados`;
+}
+
+/**
+ * La celda del canto en la planilla: el dibujo chico con los lados que lleva y
+ * cuántos, como un botón que abre el editor. El dibujo de 64 px con cada lado
+ * tocable no se entendía (la clienta, 8/12/2026): nadie se daba cuenta de que
+ * cada lado se tocaba por separado.
+ */
+function BotonDeCanto({
+  lados,
+  abierto,
+  alTocar,
+}: {
+  lados: LadosConCanto;
+  abierto: boolean;
+  alTocar: () => void;
+}) {
+  const barra = (prendido: boolean, clase: string) => (
+    <span className={`absolute rounded-full ${prendido ? "bg-accion" : "bg-transparent"} ${clase}`} />
+  );
+  return (
+    <button
+      type="button"
+      onClick={alTocar}
+      aria-expanded={abierto}
+      aria-label={`Canto: ${cantoCorto(lados)}. ${abierto ? "Cerrar" : "Elegir los lados"}`}
+      className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg border px-2.5 text-[14px] font-medium transition-colors ${
+        abierto ? "border-accion bg-accion/10 text-foreground" : "border-linea text-texto-2 hover:border-accion"
+      }`}
+    >
+      <span aria-hidden className="relative h-[18px] w-[26px] shrink-0 rounded-[2px] bg-sitio-alt ring-1 ring-linea">
+        {barra(lados.arriba, "inset-x-0 -top-px h-[3px]")}
+        {barra(lados.abajo, "inset-x-0 -bottom-px h-[3px]")}
+        {barra(lados.izquierda, "inset-y-0 -left-px w-[3px]")}
+        {barra(lados.derecha, "inset-y-0 -right-px w-[3px]")}
+      </span>
+      {cantoCorto(lados)}
+    </button>
+  );
+}
+
+/**
+ * El canto de una pieza, grande y con las medidas al costado: cada lado del
+ * dibujo se toca por separado, y los atajos resuelven lo que más se pide.
+ * Ocupa el ancho de la planilla, debajo de su renglón.
+ */
+function EditorDeCanto({
+  largo,
+  ancho,
+  lados,
+  alCambiar,
+  alCerrar,
+}: {
+  largo: number;
+  ancho: number;
+  lados: LadosConCanto;
+  alCambiar: (lados: LadosConCanto) => void;
+  alCerrar: () => void;
+}) {
+  const atajos: { nombre: string; lados: LadosConCanto }[] = [
+    { nombre: "Sin canto", lados: SIN_CANTO },
+    { nombre: "Los 4 lados", lados: { arriba: true, abajo: true, izquierda: true, derecha: true } },
+    { nombre: "Los 2 largos", lados: { arriba: true, abajo: true, izquierda: false, derecha: false } },
+    { nombre: "Los 2 anchos", lados: { arriba: false, abajo: false, izquierda: true, derecha: true } },
+    { nombre: "1 largo", lados: { arriba: true, abajo: false, izquierda: false, derecha: false } },
+  ];
+  const igual = (a: LadosConCanto, b: LadosConCanto) =>
+    a.arriba === b.arriba && a.abajo === b.abajo && a.izquierda === b.izquierda && a.derecha === b.derecha;
+
+  return (
+    <div className="mt-1 flex w-full flex-wrap items-center gap-x-8 gap-y-4 rounded-xl bg-sitio-alt p-4 @2xl:col-span-full">
+      <div className="grid grid-cols-[auto_auto] items-center gap-x-2 gap-y-1">
+        <span />
+        <span className="text-center text-[13px] font-medium tabular-nums text-texto-2">
+          Largo{largo > 0 ? ` · ${largo} mm` : ""}
+        </span>
+        <span className="text-[13px] font-medium tabular-nums text-texto-2 [writing-mode:vertical-rl] rotate-180">
+          Ancho{ancho > 0 ? ` · ${ancho} mm` : ""}
+        </span>
+        <SelectorDeCanto grande largo={largo} ancho={ancho} lados={lados} alCambiar={alCambiar} />
+      </div>
+      <div className="min-w-[220px] flex-1 space-y-3">
+        <p className="text-base font-medium">Tocá cada lado de la pieza para ponerle o sacarle canto.</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Atajos del canto">
+          {atajos.map((a) => (
+            <Chip key={a.nombre} activo={igual(lados, a.lados)} onClick={() => alCambiar(a.lados)}>
+              {a.nombre}
+            </Chip>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={alCerrar}
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-foreground px-4 text-[14.5px] font-semibold text-background transition-opacity hover:opacity-90"
+        >
+          <Check className="h-4 w-4" />
+          Listo
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Respetar la veta: la pieza no se gira. Prendido, con las rayas de la veta. */
+function BotonDeVeta({ activo, alCambiar }: { activo: boolean; alCambiar: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={alCambiar}
+      aria-pressed={activo}
+      title={activo ? "Va a lo largo de la veta: no se gira" : "Se puede girar para aprovechar la placa"}
+      className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg px-2.5 text-[14px] font-medium transition-colors ${
+        activo ? "bg-accion text-white" : "border border-linea text-texto-2 hover:bg-sitio-alt"
+      }`}
+    >
+      <span aria-hidden className="flex h-[14px] w-[18px] flex-col justify-between">
+        {[0, 1, 2].map((r) => (
+          <span key={r} className={`h-[2px] rounded-full ${activo ? "bg-white" : "bg-texto-3"}`} />
+        ))}
+      </span>
+      {activo ? "A la veta" : "Libre"}
+    </button>
+  );
+}
+
+function BotonQueEsVeta({ abierto, alCambiar }: { abierto: boolean; alCambiar: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => alCambiar(!abierto)}
+      aria-expanded={abierto}
+      aria-label="Qué es la veta"
+      className="flex h-8 w-8 items-center justify-center rounded-full text-texto-3 transition-colors hover:bg-sitio-alt hover:text-foreground"
+    >
+      <Info className="h-4 w-4" />
+    </button>
+  );
+}
+
+/**
+ * Qué hace el botón de la veta, con un dibujo: la veta de la placa corre a lo
+ * largo; «A la veta» deja la pieza con su largo en ese sentido (a favor de la
+ * veta) y «Libre» deja que el plano la gire, y entonces puede quedar en contra.
+ */
+function ExplicacionDeVeta({ alCerrar }: { alCerrar: () => void }) {
+  const rayas = (
+    <svg viewBox="0 0 120 60" className="h-[54px] w-[108px] shrink-0 rounded-[3px] ring-1 ring-linea" aria-hidden>
+      <rect width="120" height="60" className="fill-card" />
+      {Array.from({ length: 9 }, (_, k) => (
+        <path
+          key={k}
+          d={`M0 ${4 + k * 6.5} C 30 ${2 + k * 6.5}, 60 ${7 + k * 6.5}, 120 ${4 + k * 6.5}`}
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity={0.28}
+          strokeWidth={1.2}
+        />
+      ))}
+    </svg>
+  );
+  return (
+    <div className="mb-3 mt-2 flex flex-wrap items-start gap-4 rounded-xl bg-sitio-alt p-4">
+      {rayas}
+      <div className="min-w-[220px] flex-1 space-y-1.5 text-[14.5px] leading-snug">
+        <p className="font-semibold">La veta de la placa corre a lo largo.</p>
+        <p className="text-texto-2">
+          <strong className="font-semibold text-foreground">A la veta:</strong> la pieza va con su largo en el mismo
+          sentido que la veta (a favor) y no se gira. Para frentes y laterales con dibujo de madera.
+        </p>
+        <p className="text-texto-2">
+          <strong className="font-semibold text-foreground">Libre:</strong> se puede girar para aprovechar mejor la
+          placa, y la veta puede quedar a lo ancho (en contra). Para fondos, estantes ocultos o placas lisas.
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={alCerrar}
+        className="h-9 rounded-lg px-3 text-[14px] font-medium text-texto-2 transition-colors hover:bg-card"
+      >
+        Entendido
+      </button>
     </div>
   );
 }

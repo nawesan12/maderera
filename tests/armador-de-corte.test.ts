@@ -50,7 +50,7 @@ describe("el borrador del navegador", () => {
     });
     const b = leerBorrador(viejo)!;
     expect(b.grupos).toHaveLength(1);
-    expect(b.grupos[0]).toMatchObject({ variantId: "v1", canto: "Blanco", cantoId: null, modo: "piezas" });
+    expect(b.grupos[0]).toMatchObject({ variantId: "v1", canto: "Blanco", cantoId: null });
     expect(b.grupos[0]!.filas[0]).toMatchObject({ nombre: "Lateral", veta: true, lados: { arriba: false } });
     expect(medidasDelBorrador(b)).toBe(1);
   });
@@ -237,10 +237,14 @@ describe("el canto en el armador público (comité final)", () => {
     expect(estadoDelCanto({ arriba: true, abajo: false, izquierda: true, derecha: true }, true)).toBe("1 largo");
   });
 
-  it("la planilla y las tiras lo muestran, y el tapacanto trae el ejemplo", async () => {
+  it("cada pieza dice cuántos lados lleva y abre su editor, y el tapacanto trae el ejemplo", async () => {
     const { readFileSync } = await import("node:fs");
     const vista = readFileSync(new URL("../app/(public)/corte/vista.tsx", import.meta.url), "utf8");
-    expect(vista.match(/<SelectorDeCanto[\s\S]*?conEstado/g)).toHaveLength(2);
+    // El dibujo de 64 px no se entendía (8/12/2026): la celda dice cuántos
+    // lados y abre el editor grande, lado por lado y con atajos.
+    expect(vista).toContain("<BotonDeCanto");
+    expect(vista).toContain("<SelectorDeCanto grande");
+    expect(vista).toContain("Tocá cada lado de la pieza");
     expect(vista).toContain('placeholder="Tapacanto: blanco, o el de la placa"');
   });
 });

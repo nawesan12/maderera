@@ -44,6 +44,7 @@ export function SelectorDeCanto({
   chico,
   rotulo,
   conEstado,
+  grande,
 }: {
   largo: number;
   ancho: number;
@@ -62,6 +63,8 @@ export function SelectorDeCanto({
    * lados se tocan (comité final); el mostrador no lo necesita.
    */
   conEstado?: boolean;
+  /** En el editor del canto del sitio: el dibujo grande, con franjas anchas. */
+  grande?: boolean;
 }) {
   // La pieza a escala, con un tope para que una tira de 2 m no quede como una
   // raya ni un cuadrado como una estampilla.
@@ -71,7 +74,7 @@ export function SelectorDeCanto({
         // —que es el botón de los cuatro lados— no se podía tocar.
         Math.min(chico ? 1.8 : 2.6, Math.max(chico ? 1.5 : 1.1, largo / ancho))
       : 1.6;
-  const anchoPx = chico ? 64 : 104;
+  const anchoPx = chico ? 64 : grande ? 176 : 104;
   const altoPx = Math.round(anchoPx / proporcion);
 
   /*
@@ -84,12 +87,12 @@ export function SelectorDeCanto({
       aria-pressed={lados[cual]}
       aria-label={`Canto ${nombre}`}
       onClick={() => alCambiar({ ...lados, [cual]: !lados[cual] })}
-      className={`group absolute flex items-center justify-center ${clase}`}
+      className={`group absolute flex cursor-pointer items-center justify-center ${clase}`}
     >
       <span
         className={`transition-colors ${
           lados[cual]
-            ? `rounded-full bg-accion ${horizontal ? "h-[5px] w-full" : "h-full w-[5px]"}`
+            ? `rounded-full bg-accion ${horizontal ? (grande ? "h-[7px] w-full" : "h-[5px] w-full") : grande ? "h-full w-[7px]" : "h-full w-[5px]"}`
             : `border-dashed border-texto-3 group-hover:border-accion ${
                 horizontal ? "h-0 w-full border-t-2" : "h-full w-0 border-l-2"
               }`

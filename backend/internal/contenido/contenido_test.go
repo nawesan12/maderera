@@ -159,8 +159,18 @@ func armarFormulario(campos map[string]string, imagen []byte) formulario {
 
 var png = append([]byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a}, make([]byte, 64)...)
 
+// sinBannersSembrados borra la portada que siembra la 00478 (la del galpón,
+// si no había ninguna al aire): estas pruebas cuentan banners desde cero.
+func sinBannersSembrados(t *testing.T, e *entorno) {
+	t.Helper()
+	if _, err := e.pool.Exec(context.Background(), `DELETE FROM banners`); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestBannersYPromos(t *testing.T) {
 	e := armar(t)
+	sinBannersSembrados(t, e)
 	adm := e.cliente(t, "admin@prueba.test", "admin")
 	dep := e.cliente(t, "deposito@prueba.test", "deposito")
 	anon := &http.Client{}
@@ -429,6 +439,7 @@ func TestResenasDelNegocio(t *testing.T) {
 // Con la base vacía, toda lista sale `[]` y no `null` (la pantalla hace .map).
 func TestListasVacias(t *testing.T) {
 	e := armar(t)
+	sinBannersSembrados(t, e)
 	adm := e.cliente(t, "admin@prueba.test", "admin")
 	for _, ruta := range []string{
 		"contenido/promos", "contenido/banners?ubicacion=portada", "contenido/negocio/resenas",

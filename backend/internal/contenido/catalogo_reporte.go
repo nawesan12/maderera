@@ -238,10 +238,12 @@ func (s *Servicio) ReportarSemana(ctx context.Context, ahora time.Time, d Destin
 	}
 	if d.Correo != nil {
 		html, texto := CorreoDelReporte(d.Contacto.URLDelSitio(), sem, filas, total)
-		d.Correo.Despachar(ctx, avisos.Despacho{
-			Evento: EventoDelReporte, Para: d.Contacto.Casilla, AsuntoPropio: true,
-			Correo: avisos.Correo{Asunto: asuntoDelReporte(total), HTML: html, Texto: texto},
-		})
+		for _, para := range s.mailsDelReporte(ctx, d.Contacto.Casilla) {
+			d.Correo.Despachar(ctx, avisos.Despacho{
+				Evento: EventoDelReporte, Para: para, AsuntoPropio: true,
+				Correo: avisos.Correo{Asunto: asuntoDelReporte(total), HTML: html, Texto: texto},
+			})
+		}
 	}
 	return r, nil
 }
@@ -314,4 +316,16 @@ func CorreoDelReporte(sitio string, sem Semana, filas []PedidoDelCatalogo, total
 		}
 	}
 	return email.Envolver(sitio, o)
+}
+
+// mailsDelReporte son los que cargó la maderera en «Tienda y contenido»
+// (ClaveMailsDelReporte), o su casilla si no cargó ninguno o no se pudo leer.
+func (s *Servicio) mailsDelReporte(ctx context.Context, casilla string) []string {
+	var v string
+	if err := s.pool.QueryRow(ctx, `SELECT valor FROM site_settings WHERE clave = $1`, ClaveMailsDelReporte).Scan(&v); err == nil {
+		if mails, ok := MailsDeLaLista(v); ok && len(mails) > 0 {
+			return mails
+		}
+	}
+	return []string{casilla}
 }

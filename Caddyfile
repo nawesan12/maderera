@@ -41,7 +41,7 @@
 # Solo lo ve Caddy (escucha en el 127.0.0.1 del contenedor, que no se publica).
 http://127.0.0.1:5555 {
 	bind 127.0.0.1
-	@correo query domain=correo.{$CORREO_DOMINIO} domain=autoconfig.{$CORREO_DOMINIO}
+	@correo query domain=correo.{$CORREO_DOMINIO} domain=autoconfig.{$CORREO_DOMINIO} domain={$CORREO_WEB}
 	respond @correo 200
 	respond 404
 }
@@ -107,7 +107,11 @@ mail.{$CORREO_DOMINIO} {
 # arrancar: así Caddy no le pide a Let's Encrypt un nombre que todavía no
 # apunta acá, y el día que se carga el registro A el webmail anda sin tocar
 # nada más. Se renueva igual, con las visitas.
-correo.{$CORREO_DOMINIO} {
+#
+# `CORREO_WEB` es otro nombre para el mismo webmail, mientras el dominio de
+# las casillas no apunta acá (hoy `correo-mjbj.iamnaw.dev`). Vacío, no suma
+# nada. La sesión es una cookie `__Host-`, así que cada nombre tiene la suya.
+correo.{$CORREO_DOMINIO} {$CORREO_WEB} {
 	tls {
 		on_demand
 	}

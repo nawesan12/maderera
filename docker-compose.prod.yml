@@ -316,6 +316,8 @@ services:
       # el del sitio salvo que se diga otro: así el correo se puede montar en
       # `mjbj.com.ar` mientras el sitio sigue en una dirección de prueba.
       CORREO_DOMINIO: ${CORREO_DOMINIO:-${DOMINIO}}
+      # Otro nombre para el webmail, además de `correo.<CORREO_DOMINIO>`.
+      CORREO_WEB: ${CORREO_WEB:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # El mapa de redirecciones del sitio viejo (ver Caddyfile).

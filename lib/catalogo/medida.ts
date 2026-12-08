@@ -24,9 +24,22 @@ export interface MedidaPrincipal {
   resto: number;
 }
 
+/** «Tira de 3,05 m»: la medida de Moldava, que solo cambia de largo. */
+const TIRA = /^Tira de (\d+(?:,\d+)?) m$/i;
+
 export function medidaPrincipal(labels: readonly (string | null | undefined)[]): MedidaPrincipal | null {
   const limpias = labels.map((l) => (l ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
   if (limpias.length === 0) return null;
+  // Las tiras de un perfil difieren solo en el largo: se dicen juntas,
+  // «Tira de 3,05 o 2,15 m», en vez de «Tira de 3,05 m» y un «+1» que
+  // obliga a abrir la ficha para saber cuál es la otra (la clienta,
+  // 8/12/2026).
+  const largos = limpias.map((l) => TIRA.exec(l)?.[1]);
+  if (limpias.length > 1 && largos.every(Boolean)) {
+    const lista = [...new Set(largos as string[])];
+    const texto = `Tira de ${lista.slice(0, -1).join(", ")}${lista.length > 1 ? " o " : ""}${lista.at(-1)} m`;
+    return { texto, partes: [texto], resto: 0 };
+  }
   const texto = limpias[0];
   return {
     texto,

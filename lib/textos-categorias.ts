@@ -175,4 +175,9 @@ export const TEXTOS_DE_RUBRO: Record<string, string> = {
   "pisos-flotantes":
     "Pisos flotantes melamínicos de encastre: no se pegan ni piden albañilería, y se colocan en pocas horas.",
   zocalos: "Zócalos de pino finger joint, sin nudos, listos para pintar o barnizar.",
+  // Moldava (la clienta, 8/12/2026): con zócalos, lo principal de la línea.
+  contramarcos:
+    "Contramarcos de pino finger joint, sin nudos, en tiras de 3,05 m o de 2,15 m, listos para pintar o barnizar.",
+  listoneria:
+    "Listones de pino finger joint, sin nudos y de sección pareja, en tiras de 3,05 m: de 9 × 9 mm a 44 × 140 mm.",
 };

@@ -35,4 +35,18 @@ describe("medida principal de la tarjeta", () => {
     expect(medidaPrincipal(["2x4 — 3,05 m"])?.partes).toEqual(["2x4", "3,05 m"]);
     expect(medidaPrincipal(["finger-joint 70 mm"])?.partes).toEqual(["finger-joint 70 mm"]);
   });
+
+  // Moldava (la clienta, 8/12/2026): las tiras de un perfil solo cambian de
+  // largo, y la tarjeta dice los dos en vez de «+1».
+  it("las tiras de un perfil van juntas", () => {
+    expect(medidaPrincipal(["Tira de 3,05 m"])).toEqual({ texto: "Tira de 3,05 m", partes: ["Tira de 3,05 m"], resto: 0 });
+    expect(medidaPrincipal(["Tira de 3,05 m", "Tira de 2,15 m"])).toEqual({
+      texto: "Tira de 3,05 o 2,15 m",
+      partes: ["Tira de 3,05 o 2,15 m"],
+      resto: 0,
+    });
+    expect(medidaPrincipal(["Tira de 3,05 m", "Tira de 2,44 m", "Tira de 2,15 m"])?.texto).toBe("Tira de 3,05, 2,44 o 2,15 m");
+    // Una tira y otra cosa no se mezclan.
+    expect(medidaPrincipal(["Tira de 3,05 m", "A medida"])?.resto).toBe(1);
+  });
 });

@@ -35,8 +35,8 @@ func TestPerfilesDelCatalogo(t *testing.T) {
 			zocalo = p
 		}
 	}
-	if got := contramarco.Medidas(); len(got) != 2 || got[0].SKU != "9061-215" || got[0].LargoMm != 2150 ||
-		got[1].SKU != "9061" || got[1].Etiqueta != "Tira de 3,05 m" {
+	if got := contramarco.Medidas(); len(got) != 2 || got[0].SKU != "9061" || got[0].Etiqueta != "Tira de 3,05 m" ||
+		got[1].SKU != "9061-215" || got[1].LargoMm != 2150 {
 		t.Errorf("medidas del contramarco: %+v", got)
 	}
 	if got := zocalo.Medidas(); len(got) != 1 || got[0].SKU != "9076" || got[0].LargoMm != 3050 {

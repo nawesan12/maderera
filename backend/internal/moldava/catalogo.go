@@ -121,18 +121,15 @@ func (p Perfil) Descripcion() string {
 // EsContramarco: los únicos que también van de 2,15 m.
 func (p Perfil) EsContramarco() bool { return p.Rubro.Slug == "contramarcos" }
 
-// Medidas del perfil, de la más corta a la más larga. La de 3,05 lleva el
-// código del catálogo tal cual; la de 2,15, el código con «-215».
+// Medidas del perfil. La de 3,05 va primero —es la de siempre, la que la
+// ficha deja elegida— y lleva el código del catálogo tal cual; la de 2,15,
+// el código con «-215».
 func (p Perfil) Medidas() []Medida {
-	m305 := Medida{SKU: p.Codigo, Etiqueta: "Tira de 3,05 m", LargoMm: Largo305, Orden: 1}
+	m305 := Medida{SKU: p.Codigo, Etiqueta: "Tira de 3,05 m", LargoMm: Largo305, Orden: 0}
 	if !p.EsContramarco() {
-		m305.Orden = 0
 		return []Medida{m305}
 	}
-	return []Medida{
-		{SKU: p.Codigo + "-215", Etiqueta: "Tira de 2,15 m", LargoMm: Largo215, Orden: 0},
-		m305,
-	}
+	return []Medida{m305, {SKU: p.Codigo + "-215", Etiqueta: "Tira de 2,15 m", LargoMm: Largo215, Orden: 1}}
 }
 
 // pulgadas: «1/2 x 2 1/2» → «1/2" × 2 1/2"».

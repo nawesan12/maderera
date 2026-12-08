@@ -62,6 +62,8 @@ Puesta en marcha
                                  Se puede volver a correr: lo que ya está no se toca.
   dns                            Los registros DNS que propone el servidor, para el panel del dominio.
   recargar-certificado           Que tome el certificado nuevo de Caddy (el worker lo hace solo cada día).
+  certificado-interno            Mientras mail.$DOMINIO no apunta acá: un certificado propio para
+                                 que el webmail se conecte. «iniciar» lo cambia por el de Caddy.
   respaldar                      Exporta todo (casillas, correos, llaves) a respaldos/correo-<fecha>.tar.gz.
                                  Para el correo unos segundos. Lo corre el cron de las 2:30.
   restaurar <archivo.tar.gz>     Vuelve a un respaldo. BORRA lo que hay ahora. Pide confirmación.
@@ -186,6 +188,38 @@ id_casilla() {
 # del Caddyfile, con el emisor fijo en Let's Encrypt), vista desde Stalwart.
 CERTIFICADOS="/srv/caddy/caddy/certificates/acme-v02.api.letsencrypt.org-directory/$HOST"
 
+# El certificado propio (`certificado-interno`): vive en el volumen de
+# Stalwart, y su parte pública, en el servidor, para que el webmail confíe en
+# él (CORREO_CA). Es *.pem: no entra al repositorio.
+INTERNO="/etc/stalwart/interno"
+INTERNO_PUBLICO="./servidor/correo/interno.pem"
+
+# Que Stalwart use el certificado de esos archivos: crea el objeto la primera
+# vez y después solo cambia las rutas, así pasar del interno al de Caddy es
+# volver a llamar a esto.
+usar_certificado() {
+  local crt="$1" key="$2" id
+  local json="{\"certificate\":{\"@type\":\"File\",\"filePath\":\"$crt\"},\"privateKey\":{\"@type\":\"File\",\"filePath\":\"$key\"}}"
+  id="$(cli query Certificate | awk 'NR > 1 { print $1; exit }')"
+  if [ -z "$id" ]; then
+    cli create Certificate --json "$json" >/dev/null
+    id="$(cli query Certificate | awk 'NR > 1 { print $1; exit }')"
+  else
+    cli update Certificate "$id" --json "$json" >/dev/null
+  fi
+  cli update SystemSettings --json "{\"defaultCertificateId\":\"$id\"}" >/dev/null
+  cli create Action/ReloadTlsCertificates >/dev/null
+}
+
+# CORREO_CA en .env.produccion y el webmail recreado para que la lea (o la
+# deje de leer). Con CORREO_CA el webmail confía SOLO en ese certificado: con
+# el de Let's Encrypt tiene que ir vacía.
+ca_del_webmail() {
+  sed -i '/^CORREO_CA=/d' "$ENTORNO"
+  [ -n "$1" ] && printf 'CORREO_CA="%s"\n' "$1" >>"$ENTORNO"
+  "${COMPOSE[@]}" up -d --no-deps --force-recreate correo-web >/dev/null
+}
+
 iniciar() {
   if [ -z "$ADMIN_CLAVE" ]; then
     echo "En $ENTORNO falta CORREO_ADMIN_CLAVE. Generala con «openssl rand -base64 24» y volvé a correr." >&2
@@ -247,12 +281,12 @@ iniciar() {
   if ! "${COMPOSE[@]}" exec -T correo test -f "$CERTIFICADOS/$HOST.crt"; then
     echo "  Caddy todavía no sacó el certificado de $HOST (¿el registro A de mail apunta acá?)."
     echo "  Cuando lo tenga, volvé a correr «scripts/correo.sh iniciar»."
-  elif [ -z "$(cli query Certificate | awk 'NR > 1 { print $1; exit }')" ]; then
-    cli create Certificate --json "{\"certificate\":{\"@type\":\"File\",\"filePath\":\"$CERTIFICADOS/$HOST.crt\"},\"privateKey\":{\"@type\":\"File\",\"filePath\":\"$CERTIFICADOS/$HOST.key\"}}" >/dev/null
-    local certificado
-    certificado="$(cli query Certificate | awk 'NR > 1 { print $1; exit }')"
-    cli update SystemSettings --json "{\"defaultCertificateId\":\"$certificado\"}" >/dev/null
-    cli create Action/ReloadTlsCertificates >/dev/null
+  else
+    # También reemplaza al interno, si se estaba usando.
+    usar_certificado "$CERTIFICADOS/$HOST.crt" "$CERTIFICADOS/$HOST.key"
+    if grep -q '^CORREO_CA=' "$ENTORNO"; then
+      ca_del_webmail ""
+    fi
   fi
 
   # Un puerto nuevo (el 587) recién escucha después de reiniciar.
@@ -352,6 +386,21 @@ EOF
   recargar-certificado)
     cli create Action/ReloadTlsCertificates >/dev/null
     echo "Listo: las conexiones nuevas usan el certificado que tiene Caddy hoy."
+    ;;
+
+  certificado-interno)
+    # Sin el registro A de mail.<dominio>, Caddy no saca el certificado y
+    # Stalwart se presenta como «localhost»: el webmail, que verifica, no
+    # entra. Este es propio, a nombre de $HOST, y solo confía en él el webmail.
+    # Los programas de afuera (Thunderbird, otros servidores) no: es para
+    # usar el webmail antes de mudar el dominio.
+    "${COMPOSE[@]}" exec -T correo sh -c "mkdir -p $INTERNO && [ -f $INTERNO/$HOST.crt ] || openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 825 -subj /CN=$HOST -addext subjectAltName=DNS:$HOST -keyout $INTERNO/$HOST.key -out $INTERNO/$HOST.crt 2>/dev/null"
+    mkdir -p "$(dirname "$INTERNO_PUBLICO")"
+    "${COMPOSE[@]}" exec -T correo cat "$INTERNO/$HOST.crt" >"$INTERNO_PUBLICO"
+    usar_certificado "$INTERNO/$HOST.crt" "$INTERNO/$HOST.key"
+    ca_del_webmail "$INTERNO_PUBLICO"
+    echo "Listo: el webmail entra con el certificado interno de $HOST."
+    echo "Cuando mail.$DOMINIO apunte acá, «scripts/correo.sh iniciar» pasa al de Let's Encrypt."
     ;;
 
   respaldar)

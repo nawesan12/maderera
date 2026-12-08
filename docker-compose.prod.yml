@@ -449,6 +449,11 @@ services:
       # 32 bytes en base64 (`openssl rand -base64 32`). Sin ella el servicio
       # no arranca, a propósito. Cambiarla cierra todas las sesiones.
       CORREO_CLAVE: ${CORREO_CLAVE:-}
+      # Solo con el certificado interno (`scripts/correo.sh
+      # certificado-interno`): el webmail confía en ese y en ningún otro.
+      CORREO_CA: ${CORREO_CA:+/etc/correo-ca.pem}
+    volumes:
+      - ${CORREO_CA:-/dev/null}:/etc/correo-ca.pem:ro
     healthcheck:
       test: ["CMD", "/mjbj", "salud", "http://127.0.0.1:8090/salud"]
       interval: 30s

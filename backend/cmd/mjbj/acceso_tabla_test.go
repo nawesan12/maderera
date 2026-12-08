@@ -231,6 +231,9 @@ var pantallaDeCadaRuta = map[string]string{
 	"GuardarPuntoDeVenta":             "/admin/facturacion",            // POST /api/v1/admin/facturacion/puntos-de-venta
 	"ResumenDeFacturacion":            "/admin/facturacion",            // GET /api/v1/admin/facturacion/resumen
 	"HacerPrincipal":                  "/admin/productos",              // POST /api/v1/admin/imagenes/{id}/principal
+	"FotoDeVariante":                  "/admin/productos",              // POST /api/v1/admin/imagenes/{id}/variante
+	"SubirFotoPendiente":              "/admin/productos",              // POST /api/v1/admin/fotos-pendientes
+	"BorrarFotoPendiente":             "/admin/productos",              // DELETE /api/v1/admin/fotos-pendientes/{id}
 	"BorrarImagen":                    "/admin/productos",              // DELETE /api/v1/admin/imagenes/{id}
 	"CambiarFotoDeCategoria":          "/admin/productos",              // PUT /api/v1/admin/categorias/{id}/imagen
 	"ActividadReciente":               "/admin/reportes",               // GET /api/v1/admin/inicio/actividad

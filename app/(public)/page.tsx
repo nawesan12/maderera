@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BotonProfesional } from "@/components/sitio/boton-profesional";
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import { FondoDeRubro } from "@/components/catalogo/fondo-de-rubro";
 import { TONOS, tonoDePlaca } from "@/lib/catalogo/placa";
 import { enlaceWhatsapp, numeroWhatsapp } from "@/lib/whatsapp/enlace";
@@ -12,7 +12,6 @@ import {
   MapPin,
   MessageCircle,
   Phone,
-  Layers,
   Scissors,
   Search,
   Truck,
@@ -44,7 +43,6 @@ import fenolico from "@/lib/sitio/fenolico.webp";
 import galponPasillo from "@/lib/sitio/galpon-pasillo.webp";
 import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
 import galpon from "@/lib/sitio/galpon.webp";
-import pegadora from "@/lib/sitio/pegadora.webp";
 
 /**
  * La portada mientras no haya ningún banner cargado (o se venzan todos): la
@@ -147,7 +145,7 @@ export default async function HomePage() {
 
       <Destacados productos={portada.destacados} />
 
-      <ServiciosDelAserradero />
+      <BannerCorte />
 
       <ComoComprar tienda={laTienda} />
 
@@ -368,113 +366,56 @@ async function Destacados({
  * El panel de la derecha es la seccionadora de la maderera (Drive de la
  * clienta, 28/11/2026): la máquina que corta es lo que se ofrece.
  */
-/**
- * Los servicios del aserradero: el corte y el pegado de tapacanto, uno debajo
- * del otro y espejados (8/12/2026, pedido de la clienta en la revisión).
- *
- * **Es una sola pieza con un `espejado`**, no dos copias: lo que cambia es el
- * lado de la foto y el sentido de la trama. El texto va siempre alineado a la
- * izquierda aunque esté del lado derecho: centrado o a la derecha, un párrafo
- * se lee peor y el botón queda flotando.
- *
- * **Las esquinas las pone la tarjeta** (`rounded-2xl` con `overflow-hidden`),
- * no la foto: así la foto llega al borde de cualquier lado sin dejar una
- * esquina recta asomando, en el teléfono arriba y en la computadora al
- * costado.
- */
-function ServiciosDelAserradero() {
+function BannerCorte() {
   return (
     <section className="bg-sitio-fondo pt-11">
-      <div className="contenedor space-y-4">
-        <BannerServicio
-          icono={Scissors}
-          titulo={<>Corte a medida<br />mientras esperás</>}
-          bajada="Cargá las medidas, elegí el canto de cada pieza y mandalo por WhatsApp."
-          enlace="/corte"
-          boton="Pedir un corte"
-          imagen={seccionadora}
-        />
-        {/* La pegadora de cantos del aserradero (foto de la clienta, 8/12). */}
-        <BannerServicio
-          icono={Layers}
-          titulo={<>Pegado de tapacanto<br />listo para armar</>}
-          bajada="Elegí qué lados de cada pieza llevan canto al cargar el corte, y te la entregamos terminada."
-          enlace="/corte"
-          boton="Pedir con tapacanto"
-          imagen={pegadora}
-          espejado
-        />
-      </div>
-    </section>
-  );
-}
-
-function BannerServicio({
-  icono: Icono,
-  titulo,
-  bajada,
-  enlace,
-  boton,
-  imagen,
-  espejado = false,
-}: {
-  icono: typeof Scissors;
-  titulo: React.ReactNode;
-  bajada: string;
-  enlace: string;
-  boton: string;
-  imagen: StaticImageData;
-  /** La foto a la izquierda y la trama en el otro sentido. */
-  espejado?: boolean;
-}) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl bg-oscuro-marca text-white">
-      <div
-        className={`absolute inset-0 ${
-          espejado
-            ? "bg-[repeating-linear-gradient(45deg,rgb(236_125_56_/_0.08)_0_11px,transparent_11px_22px)]"
-            : "bg-[repeating-linear-gradient(-45deg,rgb(236_125_56_/_0.08)_0_11px,transparent_11px_22px)]"
-        }`}
-        aria-hidden="true"
-      />
-      <div
-        className={`relative grid items-stretch ${
-          espejado ? "md:grid-cols-[1fr_1.35fr]" : "md:grid-cols-[1.35fr_1fr]"
-        }`}
-      >
-        <div className="px-8 pb-10 pt-9 sm:px-10">
-          <span className="inline-flex items-center gap-2 rounded-full bg-brand-orange/20 px-3 py-[5px] text-[12.5px] font-semibold uppercase tracking-[0.06em] text-brand-orange-light">
-            <Icono className="h-3.5 w-3.5" />
-            Servicios
-          </span>
-          <h2 className="mt-4 text-[34px] font-bold leading-[1.1] tracking-[-0.03em]">{titulo}</h2>
-          <p className="mt-3 max-w-[420px] text-base leading-relaxed text-white/70">{bajada}</p>
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            <Link
-              href={enlace}
-              className="flex h-12 items-center rounded-[10px] bg-accion px-[22px] text-[15.5px] font-semibold text-white transition-colors hover:bg-accion-hover"
-            >
-              {boton}
-            </Link>
+      <div className="contenedor">
+        <div className="relative overflow-hidden rounded-2xl bg-oscuro-marca text-white">
+          <div
+            className="absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgb(236_125_56_/_0.08)_0_11px,transparent_11px_22px)]"
+            aria-hidden="true"
+          />
+          <div className="relative grid items-stretch md:grid-cols-[1.35fr_1fr]">
+            <div className="px-8 pb-10 pt-9 sm:px-10">
+              {/* «Servicios» a secas, y el título nombra los dos (la clienta,
+                  8/12/2026): antes decía «Servicio del aserradero» y solo el
+                  corte. */}
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand-orange/20 px-3 py-[5px] text-[12.5px] font-semibold uppercase tracking-[0.06em] text-brand-orange-light">
+                <Scissors className="h-3.5 w-3.5" />
+                Servicios
+              </span>
+              <h2 className="mt-4 text-[34px] font-bold leading-[1.1] tracking-[-0.03em]">
+                Cortes a medida
+                <br />
+                y pegado de tapacantos
+              </h2>
+              <p className="mt-3 max-w-[420px] text-base leading-relaxed text-white/70">
+                Cargá las medidas, elegí el canto de cada pieza y mandalo por
+                WhatsApp.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <Link
+                  href="/corte"
+                  className="flex h-12 items-center rounded-[10px] bg-accion px-[22px] text-[15.5px] font-semibold text-white transition-colors hover:bg-accion-hover"
+                >
+                  Pedir un corte
+                </Link>
+              </div>
+            </div>
+            <div className="relative order-first min-h-[200px] md:order-none md:min-h-[260px]" aria-hidden="true">
+              <Image
+                src={seccionadora}
+                alt=""
+                fill
+                placeholder="blur"
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 40vw"
+              />
+            </div>
           </div>
         </div>
-        {/* En el teléfono la foto va siempre arriba; en la computadora, a la
-            derecha o, espejada, a la izquierda. */}
-        <div
-          className={`relative order-first min-h-[200px] md:min-h-[260px] ${espejado ? "" : "md:order-none"}`}
-          aria-hidden="true"
-        >
-          <Image
-            src={imagen}
-            alt=""
-            fill
-            placeholder="blur"
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, 40vw"
-          />
-        </div>
       </div>
-    </div>
+    </section>
   );
 }
 

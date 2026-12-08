@@ -223,8 +223,6 @@ cubre. Se puede volver a correr después de que la maderera importe.
 
 - **Banner del corte**: la seccionadora (Drive, «SECCIONADORA PARA CORTES DE PLACAS») en
   `lib/sitio/seccionadora.webp`.
-- **Banner del tapacanto** (8/12/2026): la pegadora de cantos SCM del aserradero («PEGADORA DE
-  CANTOS», de la clienta) en `lib/sitio/pegadora.webp`, 1920 × 1080.
 - **Pisos, Pisos deck y Placas** (8/12/2026): fotos de la clienta, cargadas como subidas desde
   Tienda y contenido › Portada (`/subidas/categoria-…`), no en el repositorio.
 - **Techos** (`techos-v1.webp`) y **Construcción en seco** (`seco-v2.webp`): hechas con IA

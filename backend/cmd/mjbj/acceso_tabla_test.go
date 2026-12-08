@@ -232,6 +232,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ResumenDeFacturacion":            "/admin/facturacion",            // GET /api/v1/admin/facturacion/resumen
 	"HacerPrincipal":                  "/admin/productos",              // POST /api/v1/admin/imagenes/{id}/principal
 	"BorrarImagen":                    "/admin/productos",              // DELETE /api/v1/admin/imagenes/{id}
+	"CambiarFotoDeCategoria":          "/admin/productos",              // PUT /api/v1/admin/categorias/{id}/imagen
 	"ActividadReciente":               "/admin/reportes",               // GET /api/v1/admin/inicio/actividad
 	"MetricasDelResumen":              "/admin/reportes",               // GET /api/v1/admin/inicio/metricas
 	"DeudoresCsv":                     "/admin/cierre",                 // GET /api/v1/admin/contador/deudores-csv
@@ -317,6 +318,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"ListarSolicitudesProfesionales":  "/admin/profesionales",          // GET /api/v1/admin/profesionales/solicitudes
 	"PedidosDelCatalogo":              "/admin/profesionales",          // GET /api/v1/admin/contenido/catalogo-moldava
 	"AtenderPedidoDelCatalogo":        "/admin/profesionales",          // PUT /api/v1/admin/contenido/catalogo-moldava/{id}
+	"ListadoDelCatalogo":              "/admin/catalogo-moldava",       // GET /api/v1/admin/catalogo-moldava
+	"CatalogoCsv":                     "/admin/catalogo-moldava",       // GET /api/v1/admin/catalogo-moldava/csv
 	"AcumuladoDelMes":                 "/admin/proveedores",            // GET /api/v1/admin/proveedores/{id}/acumulado-del-mes
 	"DarDeBajaProveedor":              "/admin/proveedores",            // POST /api/v1/admin/proveedores/{id}/baja
 	"BorrarCondicion":                 "/admin/proveedores",            // DELETE /api/v1/admin/proveedores/{id}/condiciones/{condicion}

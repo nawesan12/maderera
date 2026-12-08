@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"mjbj/internal/api/contenidoapi"
 	"mjbj/internal/auth"
@@ -18,6 +19,7 @@ import (
 	"mjbj/internal/email"
 	"mjbj/internal/formato"
 	"mjbj/internal/limites"
+	"mjbj/internal/planilla"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
@@ -660,6 +662,75 @@ func (a *API) AtenderPedidoDelCatalogo(ctx context.Context, r contenidoapi.Atend
 	}
 	return respuesta{codigo: http.StatusNoContent}, nil
 }
+
+// --- el listado completo (/admin/catalogo-moldava) ---
+
+// archivo es el CSV o el .xlsx: Next le pone sus cabeceras.
+type archivo struct {
+	datos        []byte
+	tipo, nombre string
+}
+
+func (o archivo) VisitCatalogoCsvResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", o.tipo)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+o.nombre+`"`)
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.WriteHeader(http.StatusOK)
+	_, err := w.Write(o.datos)
+	return err
+}
+
+func panelDelListado(ctx context.Context) (*auth.Sesion, error) {
+	return auth.Exigir(ctx, roles.QuienEntra(PantallaDelCatalogo)...)
+}
+
+func (a *API) ListadoDelCatalogo(ctx context.Context, r contenidoapi.ListadoDelCatalogoRequestObject) (contenidoapi.ListadoDelCatalogoResponseObject, error) {
+	if _, err := panelDelListado(ctx); err != nil {
+		return nil, err
+	}
+	desde, hasta, err := RangoDeDias(r.Params.Desde, r.Params.Hasta, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	filas, total, err := a.s.PedidosEntre(ctx, desde, hasta, topeDelListado)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]any{"filas": filas, "total": total,
+		"desde": desde.Format(time.DateOnly), "hasta": hasta.AddDate(0, 0, -1).Format(time.DateOnly)}), nil
+}
+
+// CatalogoCsv baja el listado filtrado. Son nombres y teléfonos de gente de
+// afuera: la bitácora anota quién se los llevó.
+func (a *API) CatalogoCsv(ctx context.Context, r contenidoapi.CatalogoCsvRequestObject) (contenidoapi.CatalogoCsvResponseObject, error) {
+	ses, err := panelDelListado(ctx)
+	if err != nil {
+		return nil, err
+	}
+	desde, hasta, err := RangoDeDias(r.Params.Desde, r.Params.Hasta, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	filas, _, err := a.s.PedidosEntre(ctx, desde, hasta, topeDelListado)
+	if err != nil {
+		return nil, err
+	}
+	dias := desde.Format(time.DateOnly) + "-al-" + hasta.AddDate(0, 0, -1).Format(time.DateOnly)
+	bitacora.Anotar(ctx, a.s.q, a.s.log, ses, sqlc.AccionAuditoriaExportar, EntidadDelReporte, "",
+		"Exportó quiénes bajaron el catálogo de Moldava ("+formato.Cuantos(len(filas), "persona", "personas")+")", nil)
+	texto := CsvDelCatalogo(filas)
+	nombre := "catalogo-moldava-" + dias + ".csv"
+	if r.Params.Formato != nil && *r.Params.Formato == contenidoapi.Xlsx {
+		b, err := planilla.XlsxDesdeCsv(texto, "Catálogo Moldava")
+		if err != nil {
+			return nil, err
+		}
+		return archivo{datos: b, tipo: "application/octet-stream", nombre: strings.TrimSuffix(nombre, ".csv") + ".xlsx"}, nil
+	}
+	return archivo{datos: []byte(texto), tipo: "application/octet-stream", nombre: nombre}, nil
+}
+
+func (o respuesta) VisitListadoDelCatalogoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 
 // --- sucursales, envíos y descuentos por medio de pago ---
 

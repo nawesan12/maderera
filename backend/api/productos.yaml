@@ -19,6 +19,7 @@ paths:
       parameters:
         - { name: busqueda, in: query, schema: { type: string, maxLength: 200 } }
         - { name: categoria, in: query, schema: { type: string } }
+        - { name: rubro, in: query, description: el id de la subcategoría, schema: { type: string } }
         - { name: estado, in: query, schema: { type: string, enum: [todos, sin-foto, sin-precio, sin-stock, ocultos] } }
         - { name: marca, in: query, schema: { type: string, maxLength: 120 } }
         - { name: proveedor, in: query, schema: { type: string } }
@@ -317,7 +318,11 @@ paths:
                 categoryId: { type: string }
                 name: { type: string }
       responses:
-        "204": { description: Creado }
+        "201":
+          description: Creado; el id, para dejarlo elegido en un desplegable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConID" }
         "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/rubros/por-categoria:
     get:
@@ -331,9 +336,10 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, name, rubros]
+                  required: [id, slug, name, rubros]
                   properties:
                     id: { type: string }
+                    slug: { type: string }
                     name: { type: string }
                     rubros:
                       type: array
@@ -348,6 +354,90 @@ paths:
                           productos: { type: integer }
                           inactivos: { type: integer, description: Los productos apagados del rubro }
                           sueltos: { type: integer }
+  /api/v1/admin/rubros/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: RenombrarRubro
+      description: Cambia el nombre que se ve. El slug queda igual, para no romper los enlaces del filtro del sitio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string }
+      responses:
+        "204": { description: Renombrada }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+    delete:
+      operationId: BorrarRubro
+      description: |
+        La borra. Si tiene productos hay que decir a qué subcategoría pasan
+        (`destino`, de esta categoría o de otra); sin destino responde 409.
+      parameters:
+        - { name: destino, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Qué pasó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mensaje" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/rubros/{id}/mover:
+    post:
+      operationId: MoverRubro
+      summary: La pasa a otra categoría, con sus productos
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [categoryId]
+              additionalProperties: false
+              properties:
+                categoryId: { type: string }
+      responses:
+        "200":
+          description: Qué pasó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mensaje" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/categorias/{id}/orden-de-rubros:
+    put:
+      operationId: OrdenarRubros
+      summary: El orden de las subcategorías de la categoría (el de los filtros del sitio)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              additionalProperties: false
+              properties:
+                ids:
+                  type: array
+                  description: Todas las de la categoría, en el orden nuevo
+                  maxItems: 500
+                  items: { type: string, format: uuid }
+      responses:
+        "204": { description: Ordenadas }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/rubros/{id}/activo:
     post:
       operationId: ActivarRubro

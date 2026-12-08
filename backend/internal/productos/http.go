@@ -73,6 +73,10 @@ func (o respuesta) VisitCambiarFotoDeCategoriaResponse(w http.ResponseWriter) er
 func (o respuesta) VisitRubrosPorCategoriaResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitActivarRubroResponse(w http.ResponseWriter) error       { return o.escribir(w) }
 func (o respuesta) VisitEngancharRubroResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitRenombrarRubroResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitBorrarRubroResponse(w http.ResponseWriter) error        { return o.escribir(w) }
+func (o respuesta) VisitMoverRubroResponse(w http.ResponseWriter) error         { return o.escribir(w) }
+func (o respuesta) VisitOrdenarRubrosResponse(w http.ResponseWriter) error      { return o.escribir(w) }
 func (o respuesta) VisitCandidatosDeBajaResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitGuardarMesesSinVenderResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
@@ -85,6 +89,12 @@ func (o respuesta) VisitDatosDeEtiquetasResponse(w http.ResponseWriter) error   
 // gestion es quien entra a /admin/productos (admin y vendedor).
 func gestion(ctx context.Context) (*auth.Sesion, error) {
 	return auth.Exigir(ctx, roles.QuienEntra("/admin/productos")...)
+}
+
+// deRubros es quien entra a Categorías y subcategorías: lo que se cambia ahí
+// se ve en el sitio al momento.
+func deRubros(ctx context.Context) (*auth.Sesion, error) {
+	return auth.Exigir(ctx, roles.QuienEntra("/admin/productos/rubros")...)
 }
 
 func texto(p *string) string {
@@ -119,7 +129,7 @@ func (a *API) ListarProductos(ctx context.Context, r productosapi.ListarProducto
 		return nil, err
 	}
 	f := listado.Filtros{Busqueda: texto(r.Params.Busqueda), Categoria: texto(r.Params.Categoria),
-		Marca: texto(r.Params.Marca), Proveedor: listado.ProveedorSiCompra(ctx, texto(r.Params.Proveedor)),
+		Rubro: texto(r.Params.Rubro), Marca: texto(r.Params.Marca), Proveedor: listado.ProveedorSiCompra(ctx, texto(r.Params.Proveedor)),
 		Limite: entero(r.Params.Limite), Desde: entero(r.Params.Desplazamiento)}
 	if r.Params.Estado != nil {
 		f.Estado = string(*r.Params.Estado)
@@ -329,7 +339,59 @@ func (a *API) CrearRubro(ctx context.Context, r productosapi.CrearRubroRequestOb
 	if err != nil {
 		return nil, err
 	}
-	return listo(), a.s.CrearRubro(ctx, ses, r.Body.CategoryId, r.Body.Name)
+	id, err := a.s.CrearRubro(ctx, ses, r.Body.CategoryId, r.Body.Name)
+	if err != nil {
+		return nil, err
+	}
+	return creado(map[string]string{"id": id}), nil
+}
+
+func (a *API) RenombrarRubro(ctx context.Context, r productosapi.RenombrarRubroRequestObject) (productosapi.RenombrarRubroResponseObject, error) {
+	ses, err := deRubros(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return listo(), a.s.RenombrarRubro(ctx, ses, r.Id.String(), r.Body.Name)
+}
+
+func (a *API) OrdenarRubros(ctx context.Context, r productosapi.OrdenarRubrosRequestObject) (productosapi.OrdenarRubrosResponseObject, error) {
+	ses, err := deRubros(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(r.Body.Ids))
+	for i, id := range r.Body.Ids {
+		ids[i] = id.String()
+	}
+	return listo(), a.s.OrdenarRubros(ctx, ses, r.Id.String(), ids)
+}
+
+func (a *API) MoverRubro(ctx context.Context, r productosapi.MoverRubroRequestObject) (productosapi.MoverRubroResponseObject, error) {
+	ses, err := deRubros(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.MoverRubro(ctx, ses, r.Id.String(), r.Body.CategoryId)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"ok": m}), nil
+}
+
+func (a *API) BorrarRubro(ctx context.Context, r productosapi.BorrarRubroRequestObject) (productosapi.BorrarRubroResponseObject, error) {
+	ses, err := deRubros(ctx)
+	if err != nil {
+		return nil, err
+	}
+	destino := ""
+	if r.Params.Destino != nil {
+		destino = r.Params.Destino.String()
+	}
+	m, err := a.s.BorrarRubro(ctx, ses, r.Id.String(), destino)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"ok": m}), nil
 }
 
 func (a *API) CrearCategoria(ctx context.Context, r productosapi.CrearCategoriaRequestObject) (productosapi.CrearCategoriaResponseObject, error) {

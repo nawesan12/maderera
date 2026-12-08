@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
@@ -31,9 +32,11 @@ type RubroDeCategoria struct {
 	Sueltos   int32  `json:"sueltos"`
 }
 
-// CategoriaConRubros agrupa los rubros.
+// CategoriaConRubros agrupa los rubros. El slug es para llevar a sus
+// productos con un toque (`/admin/productos?cat=`).
 type CategoriaConRubros struct {
 	ID     string             `json:"id"`
+	Slug   string             `json:"slug"`
 	Name   string             `json:"name"`
 	Rubros []RubroDeCategoria `json:"rubros"`
 }
@@ -69,7 +72,7 @@ func (s *Servicio) RubrosPorCategoria(ctx context.Context) ([]CategoriaConRubros
 	}
 	out := make([]CategoriaConRubros, 0, len(cats))
 	for _, c := range cats {
-		g := CategoriaConRubros{ID: c.ID, Name: c.Name, Rubros: []RubroDeCategoria{}}
+		g := CategoriaConRubros{ID: c.ID, Slug: c.Slug, Name: c.Name, Rubros: []RubroDeCategoria{}}
 		for _, r := range rubros {
 			if r.CategoryID == c.ID {
 				g.Rubros = append(g.Rubros, RubroDeCategoria{r.ID, r.Name, r.Slug, r.Active, porRubro[r.ID], apagados[r.ID],
@@ -81,36 +84,49 @@ func (s *Servicio) RubrosPorCategoria(ctx context.Context) ([]CategoriaConRubros
 	return out, nil
 }
 
-// CrearRubro agrega uno al final de su categoría.
-func (s *Servicio) CrearRubro(ctx context.Context, ses *auth.Sesion, categoria, nombre string) error {
+// CrearRubro agrega uno al final de su categoría y devuelve su id: quien lo
+// crea desde un desplegable (la ficha del producto) lo deja elegido.
+func (s *Servicio) CrearRubro(ctx context.Context, ses *auth.Sesion, categoria, nombre string) (string, error) {
 	nombre = strings.TrimSpace(nombre)
 	switch {
 	case !plataforma.UUIDValido(categoria):
-		return plataforma.Invalido(map[string]string{"categoryId": "Elegí una categoría."})
+		return "", plataforma.Invalido(map[string]string{"categoryId": "Elegí una categoría."})
 	case plataforma.LargoJS(nombre) < 2:
-		return plataforma.Invalido(map[string]string{"name": "El nombre es muy corto."})
+		return "", plataforma.Invalido(map[string]string{"name": "El nombre es muy corto."})
 	case plataforma.LargoJS(nombre) > 80:
-		return plataforma.Invalido(map[string]string{"name": demasiadoLargo(80)})
+		return "", plataforma.Invalido(map[string]string{"name": demasiadoLargo(80)})
 	}
 	slug := GenerarSlug(nombre)
 	if slug == "" {
-		return plataforma.Invalido(map[string]string{"name": "Ese nombre no deja armar una dirección web."})
+		return "", plataforma.Invalido(map[string]string{"name": "Ese nombre no deja armar una dirección web."})
 	}
 	if _, err := s.q.RubroExiste(ctx, sqlc.RubroExisteParams{CategoryID: categoria, Slug: slug}); err == nil {
-		return plataforma.Invalido(map[string]string{"name": "Esa categoría ya tiene un rubro con ese nombre."})
+		return "", plataforma.Invalido(map[string]string{"name": "Esa categoría ya tiene una subcategoría con ese nombre."})
 	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return err
+		return "", err
+	}
+	// Renombrada, una vieja conserva su slug: «Fenolicos» rebautizada
+	// «Placas fenólicas» sigue ocupando `fenolicos`, así que además del slug
+	// se mira el nombre.
+	if _, err := s.q.NombreDeRubroRepetido(ctx, sqlc.NombreDeRubroRepetidoParams{Categoria: categoria, ID: "00000000-0000-0000-0000-000000000000", Nombre: nombre}); err == nil {
+		return "", plataforma.Invalido(map[string]string{"name": "Esa categoría ya tiene una subcategoría con ese nombre."})
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
 	}
 	orden, err := s.q.SiguienteOrdenDeRubro(ctx, categoria)
 	if err != nil {
-		return err
+		return "", err
 	}
 	id, err := s.q.CrearRubro(ctx, sqlc.CrearRubroParams{CategoryID: categoria, Slug: slug, Name: nombre, SortOrder: orden})
-	if err != nil {
-		return err
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23503" {
+		return "", plataforma.Invalido(map[string]string{"categoryId": "Esa categoría ya no existe."})
 	}
-	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "producto", id, `Creó el rubro "`+nombre+`"`, nil)
-	return nil
+	if err != nil {
+		return "", err
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "producto", id, `Creó la subcategoría "`+nombre+`"`, nil)
+	return id, nil
 }
 
 // ActivarRubro lo da de baja o lo reactiva.
@@ -122,11 +138,11 @@ func (s *Servicio) ActivarRubro(ctx context.Context, ses *auth.Sesion, id string
 	if err != nil {
 		return err
 	}
-	accion, verbo := sqlc.AccionAuditoriaEliminar, "Dio de baja"
+	accion, verbo := sqlc.AccionAuditoriaEliminar, "Apagó"
 	if activo {
-		accion, verbo = sqlc.AccionAuditoriaEditar, "Reactivó"
+		accion, verbo = sqlc.AccionAuditoriaEditar, "Prendió"
 	}
-	bitacora.Anotar(ctx, s.q, s.log, ses, accion, "producto", id, verbo+` el rubro "`+nombre+`"`, nil)
+	bitacora.Anotar(ctx, s.q, s.log, ses, accion, "producto", id, verbo+` la subcategoría "`+nombre+`"`, nil)
 	return nil
 }
 

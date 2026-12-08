@@ -23,6 +23,8 @@ import (
 type Filtros struct {
 	Busqueda  string
 	Categoria string
+	// Rubro es el id de la subcategoría: el slug se repite entre categorías.
+	Rubro string
 	// Estado es propio de cada pantalla («sin-precio», «sin-stock»…); lo
 	// interpreta cada servicio.
 	Estado    string
@@ -170,6 +172,14 @@ func (c *Consulta) PrimeroPalabrasEnteras(texto, expr string) string {
 func (c *Consulta) Comunes(f Filtros, variante string) {
 	if f.Categoria != "" && f.Categoria != "todos" {
 		c.Y("c.slug = " + c.Arg(f.Categoria))
+	}
+	if f.Rubro != "" && f.Rubro != "todos" {
+		// Como el proveedor: un rubro que no es un uuid no tiene productos.
+		if plataforma.UUIDValido(f.Rubro) {
+			c.Y("p.subcategory_id = " + c.Arg(f.Rubro) + "::uuid")
+		} else {
+			c.Y("false")
+		}
 	}
 	if m := strings.TrimSpace(f.Marca); m != "" && m != "todas" {
 		c.Y("lower(trim(p.brand)) = lower(" + c.Arg(m) + ")")

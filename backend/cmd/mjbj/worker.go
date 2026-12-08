@@ -29,6 +29,7 @@ import (
 	"mjbj/internal/reportes"
 	"mjbj/internal/revalidar"
 	"mjbj/internal/sqlc"
+	"mjbj/internal/subidas"
 	"mjbj/internal/tareas"
 	"mjbj/internal/whatsapp"
 )
@@ -45,6 +46,9 @@ type configWorker struct {
 	Campanas campanas.Config
 	Pagos    pagos.Config
 	Correo   configCorreo
+	// La carpeta de las fotos: la limpieza de las fotos pendientes borra
+	// los archivos que nadie reclamó.
+	Subidas subidas.Config
 }
 
 // El worker: la cola (todos los tipos: la de Next ya no existe) y las tareas
@@ -188,6 +192,15 @@ func correrWorker() error {
 			}
 			return map[string]any{"parte": len(filas), "limitesBorrados": limpias, "corridasBorradas": corridas.RowsAffected(),
 				"trabajosBorrados": hechos.RowsAffected()}, nil
+		},
+	})
+	lista = append(lista, tareas.Tarea{
+		// Las fotos subidas en un alta que no se guardó (00491): se borran
+		// con su archivo después de un día.
+		Nombre: "fotos-pendientes", Frecuencia: tareas.Hora,
+		Ejecutar: func(ctx context.Context) (map[string]any, error) {
+			n, err := productos.Nuevo(pool, subidas.Nuevo(cfg.Subidas), log).LimpiarFotosPendientes(ctx, productos.VidaDeFotoPendiente)
+			return map[string]any{"fotosPendientesBorradas": n}, err
 		},
 	})
 	lista = append(lista, tareas.Tarea{

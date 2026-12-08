@@ -5506,6 +5506,13 @@ type FotosBibliotecaDescartada struct {
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
+type FotosPendiente struct {
+	ID        string             `json:"id"`
+	Url       string             `json:"url"`
+	SubidaPor *string            `json:"subidaPor"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+}
+
 type GoodsReceipt struct {
 	ID              string          `json:"id"`
 	SupplierID      string          `json:"supplierId"`
@@ -6005,6 +6012,8 @@ type Product struct {
 	Usos                  *string      `json:"usos"`
 	Cuidados              *string      `json:"cuidados"`
 	Fracciones            []string     `json:"fracciones"`
+	Atributos             []string     `json:"atributos"`
+	AtributoLibre         *string      `json:"atributoLibre"`
 }
 
 type ProductImage struct {
@@ -6045,22 +6054,24 @@ type ProductReview struct {
 }
 
 type ProductVariant struct {
-	ID           string    `json:"id"`
-	ProductID    string    `json:"productId"`
-	Sku          string    `json:"sku"`
-	Label        string    `json:"label"`
-	LargoMm      *int32    `json:"largoMm"`
-	AnchoMm      *int32    `json:"anchoMm"`
-	EspesorMm    *int32    `json:"espesorMm"`
-	Material     *string   `json:"material"`
-	Color        *string   `json:"color"`
-	SortOrder    int32     `json:"sortOrder"`
-	Active       bool      `json:"active"`
-	CreatedAt    time.Time `json:"createdAt"`
-	UpdatedAt    time.Time `json:"updatedAt"`
-	Terminacion  *string   `json:"terminacion"`
-	Calidad      *string   `json:"calidad"`
-	CodigoBarras *string   `json:"codigoBarras"`
+	ID              string      `json:"id"`
+	ProductID       string      `json:"productId"`
+	Sku             string      `json:"sku"`
+	Label           string      `json:"label"`
+	LargoMm         *int32      `json:"largoMm"`
+	AnchoMm         *int32      `json:"anchoMm"`
+	EspesorMm       *int32      `json:"espesorMm"`
+	Material        *string     `json:"material"`
+	Color           *string     `json:"color"`
+	SortOrder       int32       `json:"sortOrder"`
+	Active          bool        `json:"active"`
+	CreatedAt       time.Time   `json:"createdAt"`
+	UpdatedAt       time.Time   `json:"updatedAt"`
+	Terminacion     *string     `json:"terminacion"`
+	Calidad         *string     `json:"calidad"`
+	CodigoBarras    *string     `json:"codigoBarras"`
+	ValorLibre      *string     `json:"valorLibre"`
+	EspesorExactoMm *jsmath.Num `json:"espesorExactoMm"`
 }
 
 type ProfessionalApplication struct {
@@ -6312,6 +6323,12 @@ type RelatedProduct struct {
 	RelatedProductID string               `json:"relatedProductId"`
 	Tipo             TipoRelacionProducto `json:"tipo"`
 	Orden            int32                `json:"orden"`
+}
+
+type ReportesDelCatalogo struct {
+	Semana    pgtype.Date        `json:"semana"`
+	Personas  int32              `json:"personas"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
 type RetencionesPracticada struct {

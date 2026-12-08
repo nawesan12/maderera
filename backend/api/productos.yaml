@@ -180,6 +180,60 @@ paths:
                   id: { type: string }
                   url: { type: string }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/fotos-pendientes:
+    post:
+      operationId: SubirFotoPendiente
+      description: Una foto para un producto que todavía no se guardó. Queda sin producto hasta el alta; la que nadie reclama en un día se borra sola.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                archivo: { type: string, format: binary }
+      responses:
+        "201":
+          description: Subida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, url]
+                properties:
+                  id: { type: string }
+                  url: { type: string }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/fotos-pendientes/{id}:
+    delete:
+      operationId: BorrarFotoPendiente
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Borrada (o ya no estaba) }
+  /api/v1/admin/imagenes/{id}/variante:
+    post:
+      operationId: FotoDeVariante
+      description: Ata la foto a una variante del mismo producto (la galería de la ficha pública pasa a esa foto al elegirla), o la suelta con null.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [varianteId]
+              properties:
+                varianteId: { type: string, nullable: true }
+      responses:
+        "200":
+          description: Hecho; el producto, para revalidar su ficha
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConProducto" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/imagenes/{id}:
     delete:
       operationId: BorrarImagen
@@ -540,6 +594,22 @@ components:
         aPedido: { type: boolean }
         active: { type: boolean }
         imagen: { type: string }
+        atributos:
+          type: array
+          maxItems: 9
+          description: Qué atributos usan las variantes (medida, largo, ancho, espesor, material, color, terminacion, calidad, libre). Vacío, se deducen de lo cargado.
+          items: { type: string }
+        atributoLibre: { type: string, description: "El nombre del atributo libre: «Presentación», «Tipo»" }
+        fotos:
+          type: array
+          maxItems: 30
+          description: Las fotos subidas antes de guardar (fotos pendientes), en orden; la primera es la principal. Solo en el alta.
+          items:
+            type: object
+            required: [id]
+            properties:
+              id: { type: string }
+              variante: { type: integer, description: "La posición de la variante a la que va la foto, o -1 para el producto" }
         variantes:
           type: array
           items:
@@ -548,10 +618,11 @@ components:
             properties:
               id: { type: string }
               sku: { type: string }
-              label: { type: string }
+              label: { type: string, description: "Vacío: la arma la API con los atributos" }
               largoMm: { type: string }
               anchoMm: { type: string }
-              espesorMm: { type: string }
+              espesorMm: { type: string, description: "En mm, con coma o punto decimal: «12,5»" }
+              valorLibre: { type: string }
               material: { type: string }
               color: { type: string }
               terminacion: { type: string }
@@ -606,6 +677,8 @@ components:
         formaDeVenta: { type: string, enum: [entera, entera_o_media, metro_cuadrado] }
         precioMediaPct: { type: number, format: double }
         fracciones: { type: array, items: { type: string } }
+        atributos: { type: array, items: { type: string }, description: Los elegidos o, si no eligió, los deducidos de lo cargado }
+        atributoLibre: { type: string, nullable: true }
         imagen: { type: string }
         galeria:
           type: array
@@ -616,19 +689,21 @@ components:
               id: { type: string }
               url: { type: string }
               alt: { type: string, nullable: true }
+              varianteId: { type: string, nullable: true }
         variantes:
           type: array
           items:
             type: object
             required: [id, sku, label, largoMm, anchoMm, espesorMm, material, color, terminacion, calidad, codigoBarras,
-              precioGeneral, precioProfesional, stocks]
+              precioGeneral, precioProfesional, stocks, valorLibre]
             properties:
               id: { type: string }
               sku: { type: string }
               label: { type: string }
               largoMm: { type: integer, nullable: true }
               anchoMm: { type: integer, nullable: true }
-              espesorMm: { type: integer, nullable: true }
+              espesorMm: { type: number, format: double, nullable: true, description: Con decimales (espesor_exacto_mm) }
+              valorLibre: { type: string }
               material: { type: string }
               color: { type: string }
               terminacion: { type: string }

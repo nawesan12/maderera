@@ -13,6 +13,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
+	"mjbj/internal/atributos"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
@@ -21,28 +22,33 @@ import (
 // FormProducto es lo que manda el formulario, todo como texto, igual que lo
 // leía parsearFormulario del TS. Lo vacío de los opcionales es «no vino».
 type FormProducto struct {
-	ID                    string         `json:"id"`
-	Name                  string         `json:"name"`
-	Slug                  string         `json:"slug"`
-	CategoryID            string         `json:"categoryId"`
-	Subcategory           string         `json:"subcategory"`
-	SubcategoryID         string         `json:"subcategoryId"`
-	Description           string         `json:"description"`
-	Brand                 string         `json:"brand"`
-	Unit                  string         `json:"unit"`
-	FormaDeVenta          string         `json:"formaDeVenta"`
-	PrecioMediaPct        string         `json:"precioMediaPct"`
-	Fracciones            []string       `json:"fracciones"`
-	AlicuotaIva           string         `json:"alicuotaIva"`
-	RecargoElaboracionPct string         `json:"recargoElaboracionPct"`
-	Imputacion            string         `json:"imputacion"`
-	Usos                  string         `json:"usos"`
-	Cuidados              string         `json:"cuidados"`
-	Featured              bool           `json:"featured"`
-	APedido               bool           `json:"aPedido"`
-	Active                bool           `json:"active"`
-	Imagen                string         `json:"imagen"`
-	Variantes             []FormVariante `json:"variantes"`
+	ID                    string   `json:"id"`
+	Name                  string   `json:"name"`
+	Slug                  string   `json:"slug"`
+	CategoryID            string   `json:"categoryId"`
+	Subcategory           string   `json:"subcategory"`
+	SubcategoryID         string   `json:"subcategoryId"`
+	Description           string   `json:"description"`
+	Brand                 string   `json:"brand"`
+	Unit                  string   `json:"unit"`
+	FormaDeVenta          string   `json:"formaDeVenta"`
+	PrecioMediaPct        string   `json:"precioMediaPct"`
+	Fracciones            []string `json:"fracciones"`
+	AlicuotaIva           string   `json:"alicuotaIva"`
+	RecargoElaboracionPct string   `json:"recargoElaboracionPct"`
+	Imputacion            string   `json:"imputacion"`
+	Usos                  string   `json:"usos"`
+	Cuidados              string   `json:"cuidados"`
+	Featured              bool     `json:"featured"`
+	APedido               bool     `json:"aPedido"`
+	Active                bool     `json:"active"`
+	Imagen                string   `json:"imagen"`
+	// Atributos son los que usan las variantes (00490); AtributoLibre, el
+	// nombre del libre.
+	Atributos     []string       `json:"atributos"`
+	AtributoLibre string         `json:"atributoLibre"`
+	Fotos         []FotoDelAlta  `json:"fotos"`
+	Variantes     []FormVariante `json:"variantes"`
 }
 
 // FormVariante es una medida o presentación, como texto.
@@ -57,6 +63,7 @@ type FormVariante struct {
 	Color             string `json:"color"`
 	Terminacion       string `json:"terminacion"`
 	Calidad           string `json:"calidad"`
+	ValorLibre        string `json:"valorLibre"`
 	CodigoBarras      string `json:"codigoBarras"`
 	PrecioGeneral     string `json:"precioGeneral"`
 	PrecioProfesional string `json:"precioProfesional"`
@@ -96,7 +103,11 @@ type Producto struct {
 	RecargoElaboracionPct     *float64
 	Featured, APedido, Active bool
 	Imagen                    string
-	Variantes                 []Variante
+	// Atributos ya normalizados; AtributoLibre, nil si no usa el libre.
+	Atributos     []string
+	AtributoLibre *string
+	Fotos         []FotoDelAlta
+	Variantes     []Variante
 }
 
 // Variante ya validada. Las medidas en mm pueden faltar; las cantidades,
@@ -105,6 +116,7 @@ type Variante struct {
 	ID, SKU, Label                        string
 	LargoMm, AnchoMm, EspesorMm           *float64
 	Material, Color, Terminacion, Calidad string
+	ValorLibre                            string
 	CodigoBarras                          string
 	PrecioGeneral, PrecioProfesional      string
 	Stocks                                []StockDeSucursal
@@ -139,7 +151,7 @@ func visto(s string) *float64 {
 	if s == "" {
 		return nil
 	}
-	n := jsmath.Numero(reemplazarComa(s))
+	n := NumeroDelCampo(s)
 	if math.IsNaN(n) || math.IsInf(n, 0) {
 		return nil
 	}
@@ -214,12 +226,24 @@ func positivo(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) && n 
 // reemplazarComa es .replace(",", ".") de JS: solo la primera.
 func reemplazarComa(s string) string { return strings.Replace(s, ",", ".", 1) }
 
-func (v *validador) entero(campo, s string) *float64 {
+// NumeroDelCampo es el único lugar donde la ficha lee un número escrito:
+// «2,15», «18,5» y «0,75» con coma; «1.830» es mil ochocientos treinta y
+// «1.250,5», con decimales. Es la lectura de los campos de plata
+// (precios.ParsearImporte) y la de numeroDelCampo en la pantalla
+// (lib/catalogo/atributos.ts). Antes las medidas y el stock solo cambiaban
+// la primera coma por un punto: «1.250,5» no se entendía y el navegador,
+// con type="number", ni dejaba escribir la coma. Vacío o ilegible es NaN.
+func NumeroDelCampo(s string) float64 {
+	return precios.ParsearImporte(strings.TrimSpace(s))
+}
+
+// medida es un largo, un ancho o un espesor en mm, con decimales.
+func (v *validador) medida(campo, s string) *float64 {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return nil
 	}
-	n := jsmath.Numero(s)
+	n := NumeroDelCampo(s)
 	if !positivo(n) {
 		v.mal(campo, "Tiene que ser un número positivo.")
 		return nil
@@ -232,7 +256,7 @@ func (v *validador) cantidad(campo, s string) *float64 {
 	if s == "" {
 		return nil
 	}
-	n := jsmath.Numero(reemplazarComa(s))
+	n := NumeroDelCampo(s)
 	if !positivo(n) {
 		v.mal(campo, "Tiene que ser un número positivo.")
 		return nil
@@ -327,11 +351,11 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 	if p.FormaDeVenta != "entera" && p.FormaDeVenta != "entera_o_media" && p.FormaDeVenta != "metro_cuadrado" {
 		v.mal("formaDeVenta", `Invalid option: expected one of "entera"|"entera_o_media"|"metro_cuadrado"`)
 	}
-	media := reemplazarComa(f.PrecioMediaPct)
-	if f.PrecioMediaPct == "" {
-		media = "62.5"
+	media := f.PrecioMediaPct
+	if strings.TrimSpace(media) == "" {
+		media = "62,5"
 	}
-	switch p.PrecioMediaPct = jsmath.Numero(media); {
+	switch p.PrecioMediaPct = NumeroDelCampo(media); {
 	case math.IsNaN(p.PrecioMediaPct):
 		v.mal("precioMediaPct", "Invalid input: expected number, received NaN")
 	case p.PrecioMediaPct < 1:
@@ -350,7 +374,7 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 		v.mal("alicuotaIva", `Invalid option: expected one of "0"|"21"|"10.5"`)
 	}
 	if f.RecargoElaboracionPct != "" {
-		switch r := jsmath.Numero(f.RecargoElaboracionPct); {
+		switch r := NumeroDelCampo(f.RecargoElaboracionPct); {
 		case math.IsNaN(r):
 			v.mal("recargoElaboracionPct", "Invalid input: expected number, received NaN")
 		case r < 0:
@@ -372,6 +396,16 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 		}
 	}
 
+	p.Atributos = atributos.Normalizar(f.Atributos)
+	if slices.Contains(p.Atributos, atributos.Libre) {
+		libre := v.texto("atributoLibre", f.AtributoLibre, 1, 40, "Poné cómo se llama el atributo libre: «Presentación», «Tipo».")
+		p.AtributoLibre = &libre
+	}
+	p.Fotos = f.Fotos
+	for i, foto := range p.Fotos {
+		v.uuid("fotos."+strconv.Itoa(i)+".id", foto.ID, "")
+	}
+
 	if len(f.Variantes) == 0 {
 		v.mal("variantes", "Cargá al menos una medida o presentación.")
 	}
@@ -388,14 +422,27 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 				v.mal(c+"sku", "El código "+x.SKU+" ya está en la medida "+strconv.Itoa(k+1)+".")
 			}
 		}
-		x.Label = v.texto(c+"label", fv.Label, 1, 120, "Poné cómo se muestra la medida.")
-		x.LargoMm = v.entero(c+"largoMm", fv.LargoMm)
-		x.AnchoMm = v.entero(c+"anchoMm", fv.AnchoMm)
-		x.EspesorMm = v.entero(c+"espesorMm", fv.EspesorMm)
+		etiqueta := fv.Label
+		if strings.TrimSpace(etiqueta) == "" && len(p.Atributos) > 0 {
+			etiqueta = atributos.Etiqueta(p.Atributos, valoresDe(fv))
+		}
+		x.Label = v.texto(c+"label", etiqueta, 1, 120, "Poné cómo se muestra la medida.")
+		x.LargoMm = v.medida(c+"largoMm", fv.LargoMm)
+		x.AnchoMm = v.medida(c+"anchoMm", fv.AnchoMm)
+		x.EspesorMm = v.medida(c+"espesorMm", fv.EspesorMm)
+		if x.EspesorMm != nil {
+			// La columna guarda dos decimales (00490).
+			e := math.Round(*x.EspesorMm*100) / 100
+			x.EspesorMm = &e
+			if e >= 100000 {
+				v.mal(c+"espesorMm", "Revisá el espesor: va en milímetros.")
+			}
+		}
 		x.Material = v.texto(c+"material", fv.Material, 0, 80, "")
 		x.Color = v.texto(c+"color", fv.Color, 0, 80, "")
 		x.Terminacion = v.texto(c+"terminacion", fv.Terminacion, 0, 80, "")
 		x.Calidad = v.texto(c+"calidad", fv.Calidad, 0, 80, "")
+		x.ValorLibre = v.texto(c+"valorLibre", fv.ValorLibre, 0, 80, "")
 		x.CodigoBarras = v.texto(c+"codigoBarras", fv.CodigoBarras, 0, 60, "")
 		x.PrecioGeneral = v.precio(c+"precioGeneral", fv.PrecioGeneral)
 		x.PrecioProfesional = v.precio(c+"precioProfesional", fv.PrecioProfesional)
@@ -437,6 +484,24 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 	}
 	if v.primero != nil {
 		return Producto{}, v.primero
+	}
+
+	// Dos variantes con los mismos atributos no se pueden elegir en el sitio:
+	// el selector no sabría cuál es cuál.
+	if len(p.Atributos) > 0 {
+		vistas := map[string]int{}
+		for i, x := range p.Variantes {
+			clave := atributos.Etiqueta(p.Atributos, valoresDeVariante(x))
+			if clave == "" {
+				continue
+			}
+			if k, ya := vistas[clave]; ya {
+				v.mal("variantes."+strconv.Itoa(i)+"."+campoDelPrimero(p.Atributos),
+					"La variante "+strconv.Itoa(i+1)+" es igual a la "+strconv.Itoa(k+1)+" ("+clave+"): cambiá algún atributo o sacala.")
+				break
+			}
+			vistas[clave] = i
+		}
 	}
 
 	// El superRefine: solo corre si lo de arriba validó.
@@ -530,4 +595,39 @@ func fraccionesDelFormulario(elegidas []string, unidad, forma string) []string {
 		out = []string{"1/2"}
 	}
 	return out
+}
+
+// valoresDeVariante son los atributos de una variante ya validada.
+func valoresDeVariante(x Variante) atributos.Valores {
+	return atributos.Valores{LargoMm: mm(x.LargoMm), AnchoMm: mm(x.AnchoMm), EspesorMm: x.EspesorMm,
+		Material: x.Material, Color: x.Color, Terminacion: x.Terminacion, Calidad: x.Calidad, Libre: x.ValorLibre}
+}
+
+// valoresDe lee los atributos del formulario para armar la etiqueta; lo
+// ilegible no suma (el error lo da su campo).
+func valoresDe(fv FormVariante) atributos.Valores {
+	var aux validador
+	x := Variante{LargoMm: aux.medida("", fv.LargoMm), AnchoMm: aux.medida("", fv.AnchoMm), EspesorMm: aux.medida("", fv.EspesorMm),
+		Material: fv.Material, Color: fv.Color, Terminacion: fv.Terminacion, Calidad: fv.Calidad, ValorLibre: fv.ValorLibre}
+	if x.EspesorMm != nil {
+		e := math.Round(*x.EspesorMm*100) / 100
+		x.EspesorMm = &e
+	}
+	return valoresDeVariante(x)
+}
+
+// campoDelPrimero es el campo de la grilla donde se marca una variante
+// repetida: el del primer atributo.
+func campoDelPrimero(lista []string) string {
+	switch lista[0] {
+	case atributos.Medida, atributos.Largo:
+		return "largoMm"
+	case atributos.Ancho:
+		return "anchoMm"
+	case atributos.Espesor:
+		return "espesorMm"
+	case atributos.Libre:
+		return "valorLibre"
+	}
+	return lista[0]
 }

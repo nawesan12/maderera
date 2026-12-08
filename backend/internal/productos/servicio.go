@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"mjbj/internal/atributos"
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/formato"
@@ -183,32 +184,35 @@ func (s *Servicio) Marcas(ctx context.Context) ([]string, error) {
 // galería y sus medidas con los precios de las dos listas y el stock de las
 // dos sucursales.
 type Ficha struct {
-	ID                    string            `json:"id"`
-	Slug                  string            `json:"slug"`
-	Name                  string            `json:"name"`
-	CategoryID            string            `json:"categoryId"`
-	Subcategory           *string           `json:"subcategory"`
-	Description           string            `json:"description"`
-	Brand                 *string           `json:"brand"`
-	Unit                  string            `json:"unit"`
-	Featured              bool              `json:"featured"`
-	Active                bool              `json:"active"`
-	CreatedAt             time.Time         `json:"createdAt"`
-	UpdatedAt             time.Time         `json:"updatedAt"`
-	AlicuotaIva           string            `json:"alicuotaIva"`
-	APedido               bool              `json:"aPedido"`
-	SubcategoryID         *string           `json:"subcategoryId"`
-	RecargoElaboracionPct *string           `json:"recargoElaboracionPct"`
-	Imputacion            *string           `json:"imputacion"`
-	Usos                  *string           `json:"usos"`
-	Cuidados              *string           `json:"cuidados"`
-	FormaDeVenta          string            `json:"formaDeVenta"`
-	PrecioMediaPct        float64           `json:"precioMediaPct"`
-	Fracciones            []string          `json:"fracciones"`
-	Imagen                string            `json:"imagen"`
-	Galeria               []ImagenDeGaleria `json:"galeria"`
-	Variantes             []VarianteDeFicha `json:"variantes"`
-	Sucursales            []SucursalDeFicha `json:"sucursales"`
+	ID                    string    `json:"id"`
+	Slug                  string    `json:"slug"`
+	Name                  string    `json:"name"`
+	CategoryID            string    `json:"categoryId"`
+	Subcategory           *string   `json:"subcategory"`
+	Description           string    `json:"description"`
+	Brand                 *string   `json:"brand"`
+	Unit                  string    `json:"unit"`
+	Featured              bool      `json:"featured"`
+	Active                bool      `json:"active"`
+	CreatedAt             time.Time `json:"createdAt"`
+	UpdatedAt             time.Time `json:"updatedAt"`
+	AlicuotaIva           string    `json:"alicuotaIva"`
+	APedido               bool      `json:"aPedido"`
+	SubcategoryID         *string   `json:"subcategoryId"`
+	RecargoElaboracionPct *string   `json:"recargoElaboracionPct"`
+	Imputacion            *string   `json:"imputacion"`
+	Usos                  *string   `json:"usos"`
+	Cuidados              *string   `json:"cuidados"`
+	FormaDeVenta          string    `json:"formaDeVenta"`
+	PrecioMediaPct        float64   `json:"precioMediaPct"`
+	Fracciones            []string  `json:"fracciones"`
+	// Atributos son los que eligió o, si no eligió, los deducidos (00490).
+	Atributos     []string          `json:"atributos"`
+	AtributoLibre *string           `json:"atributoLibre"`
+	Imagen        string            `json:"imagen"`
+	Galeria       []ImagenDeGaleria `json:"galeria"`
+	Variantes     []VarianteDeFicha `json:"variantes"`
+	Sucursales    []SucursalDeFicha `json:"sucursales"`
 }
 
 // ImagenDeGaleria es una foto del producto.
@@ -216,23 +220,27 @@ type ImagenDeGaleria struct {
 	ID  string  `json:"id"`
 	URL string  `json:"url"`
 	Alt *string `json:"alt"`
+	// VarianteID es la variante a la que va atada (la galería del sitio
+	// pasa a esta foto al elegirla), o nil.
+	VarianteID *string `json:"varianteId"`
 }
 
 // VarianteDeFicha es una medida en la ficha.
 type VarianteDeFicha struct {
-	ID                string `json:"id"`
-	SKU               string `json:"sku"`
-	Label             string `json:"label"`
-	LargoMm           *int32 `json:"largoMm"`
-	AnchoMm           *int32 `json:"anchoMm"`
-	EspesorMm         *int32 `json:"espesorMm"`
-	Material          string `json:"material"`
-	Color             string `json:"color"`
-	Terminacion       string `json:"terminacion"`
-	Calidad           string `json:"calidad"`
-	CodigoBarras      string `json:"codigoBarras"`
-	PrecioGeneral     string `json:"precioGeneral"`
-	PrecioProfesional string `json:"precioProfesional"`
+	ID                string   `json:"id"`
+	SKU               string   `json:"sku"`
+	Label             string   `json:"label"`
+	LargoMm           *int32   `json:"largoMm"`
+	AnchoMm           *int32   `json:"anchoMm"`
+	EspesorMm         *float64 `json:"espesorMm"`
+	Material          string   `json:"material"`
+	Color             string   `json:"color"`
+	Terminacion       string   `json:"terminacion"`
+	Calidad           string   `json:"calidad"`
+	ValorLibre        string   `json:"valorLibre"`
+	CodigoBarras      string   `json:"codigoBarras"`
+	PrecioGeneral     string   `json:"precioGeneral"`
+	PrecioProfesional string   `json:"precioProfesional"`
 	// Stocks: uno por sucursal activa, en el orden de Ficha.Sucursales.
 	Stocks []StockDeFicha `json:"stocks"`
 }
@@ -343,7 +351,7 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 		t := strconv.FormatFloat(float64(*p.RecargoElaboracionPct), 'f', 2, 64)
 		f.RecargoElaboracionPct = &t
 	}
-	if err := s.pool.QueryRow(ctx, `SELECT usos, cuidados, fracciones FROM products WHERE id = $1`, id).Scan(&f.Usos, &f.Cuidados, &f.Fracciones); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT usos, cuidados, fracciones, atributos, atributo_libre FROM products WHERE id = $1`, id).Scan(&f.Usos, &f.Cuidados, &f.Fracciones, &f.Atributos, &f.AtributoLibre); err != nil {
 		return nil, err
 	}
 	imgs, err := s.q.ImagenesDelProducto(ctx, id)
@@ -351,7 +359,7 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 		return nil, err
 	}
 	for _, i := range imgs {
-		f.Galeria = append(f.Galeria, ImagenDeGaleria{i.ID, i.Url, i.Alt})
+		f.Galeria = append(f.Galeria, ImagenDeGaleria{i.ID, i.Url, i.Alt, i.VariantID})
 	}
 	if len(imgs) > 0 {
 		f.Imagen = imgs[0].Url
@@ -403,15 +411,42 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 		}
 		return out
 	}
+	var valores []atributos.Valores
 	for _, v := range vs {
-		f.Variantes = append(f.Variantes, VarianteDeFicha{
-			ID: v.ID, SKU: v.Sku, Label: v.Label, LargoMm: v.LargoMm, AnchoMm: v.AnchoMm, EspesorMm: v.EspesorMm,
+		x := VarianteDeFicha{
+			ID: v.ID, SKU: v.Sku, Label: v.Label, LargoMm: v.LargoMm, AnchoMm: v.AnchoMm, EspesorMm: EspesorDe(v.EspesorExactoMm, v.EspesorMm),
 			Material: deref(v.Material), Color: deref(v.Color), Terminacion: deref(v.Terminacion), Calidad: deref(v.Calidad),
-			CodigoBarras: deref(v.CodigoBarras), PrecioGeneral: precio(v.ID, ls.general), PrecioProfesional: precio(v.ID, ls.profesional),
-			Stocks: stocks(v.ID),
-		})
+			ValorLibre: deref(v.ValorLibre), CodigoBarras: deref(v.CodigoBarras), PrecioGeneral: precio(v.ID, ls.general),
+			PrecioProfesional: precio(v.ID, ls.profesional), Stocks: stocks(v.ID),
+		}
+		f.Variantes = append(f.Variantes, x)
+		if v.Active {
+			valores = append(valores, ValoresDeFicha(x))
+		}
+	}
+	if len(f.Atributos) == 0 {
+		f.Atributos = atributos.Deducir(f.Unit, valores)
 	}
 	return f, nil
+}
+
+// EspesorDe es el espesor con decimales (00490) o, si no está, el entero.
+func EspesorDe(exacto *jsmath.Num, entero *int32) *float64 {
+	switch {
+	case exacto != nil:
+		e := exacto.F()
+		return &e
+	case entero != nil:
+		e := float64(*entero)
+		return &e
+	}
+	return nil
+}
+
+// ValoresDeFicha son los atributos de una variante de la ficha.
+func ValoresDeFicha(v VarianteDeFicha) atributos.Valores {
+	return atributos.Valores{LargoMm: v.LargoMm, AnchoMm: v.AnchoMm, EspesorMm: v.EspesorMm, Material: v.Material,
+		Color: v.Color, Terminacion: v.Terminacion, Calidad: v.Calidad, Libre: v.ValorLibre}
 }
 
 // --- guardar la ficha ---
@@ -553,7 +588,9 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 		if fracciones == nil || forma != "entera_o_media" {
 			fracciones = []string{}
 		}
-		if _, err := tx.Exec(ctx, `UPDATE products SET usos = $2, cuidados = $3, fracciones = $4 WHERE id = $1`, id, p.Usos, p.Cuidados, fracciones); err != nil {
+		// Los atributos de las variantes (00490), igual.
+		if _, err := tx.Exec(ctx, `UPDATE products SET usos = $2, cuidados = $3, fracciones = $4, atributos = $5, atributo_libre = $6 WHERE id = $1`,
+			id, p.Usos, p.Cuidados, fracciones, p.Atributos, p.AtributoLibre); err != nil {
 			return err
 		}
 		existentes, err := q.IDsDeVariantes(ctx, id)
@@ -576,6 +613,7 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 				return err
 			}
 		}
+		creadas := make([]string, len(p.Variantes))
 		for orden, v := range p.Variantes {
 			vid := v.ID
 			if vid != "" {
@@ -610,9 +648,18 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 				}
 				return err
 			}
+			creadas[orden] = vid
 			// El código de barras, fuera de sqlc como usos y cuidados: lo
-			// escribe esta pantalla y el importador (migración 00100).
-			if _, err := tx.Exec(ctx, `UPDATE product_variants SET codigo_barras = $2 WHERE id = $1`, vid, nulo(v.CodigoBarras)); err != nil {
+			// escribe esta pantalla y el importador (migración 00100). El
+			// valor libre y el espesor con decimales (00490), igual: el
+			// disparador deja espesor_mm en su redondeo.
+			var espesor *jsmath.Num
+			if v.EspesorMm != nil {
+				e := jsmath.Num(*v.EspesorMm)
+				espesor = &e
+			}
+			if _, err := tx.Exec(ctx, `UPDATE product_variants SET codigo_barras = $2, valor_libre = $3, espesor_exacto_mm = $4 WHERE id = $1`,
+				vid, nulo(v.CodigoBarras), nulo(v.ValorLibre), espesor); err != nil {
 				var pgErr *pgconn.PgError
 				if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 					return &ErrorDeCampo{"El código de barras " + v.CodigoBarras + " ya es de otra medida.",
@@ -709,6 +756,11 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 					}
 				}
 			}
+		}
+		// Las fotos que se subieron antes de guardar: solo en el alta (al
+		// editar, la galería sube directo al producto).
+		if p.ID == "" && len(p.Fotos) > 0 {
+			return reclamarFotos(ctx, tx, id, p.Fotos, creadas)
 		}
 		return nil
 	})

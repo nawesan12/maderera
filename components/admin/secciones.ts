@@ -14,6 +14,7 @@ import {
   DatabaseZap,
   Factory,
   FileText,
+  FolderTree,
   HandCoins,
   HardHat,
   History,
@@ -162,6 +163,12 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
     titulo: "Catálogo",
     items: [
       { href: "/admin/productos", icon: Boxes, label: "Productos" },
+      /*
+       * Pedido de la clienta (8/12/2026): las subcategorías «más fácil». Estaba
+       * escondida detrás de un botón de Productos; ahora es una pestaña de
+       * Stock y productos y una tarjeta de Tienda y contenido.
+       */
+      { href: "/admin/productos/rubros", icon: FolderTree, label: "Categorías y subcategorías" },
       { href: "/admin/precios", icon: Tags, label: "Precios" },
       { href: "/admin/documentacion", icon: BookOpen, label: "Documentación" },
     ],
@@ -290,7 +297,15 @@ export const menu: GrupoMenu[] = [
   {
     label: "Stock y productos",
     icon: Package,
-    hrefs: ["/admin/stock", "/admin/recepciones", "/admin/reparto", "/admin/productos", "/admin/precios", "/admin/documentacion"],
+    hrefs: [
+      "/admin/stock",
+      "/admin/recepciones",
+      "/admin/reparto",
+      "/admin/productos",
+      "/admin/productos/rubros",
+      "/admin/precios",
+      "/admin/documentacion",
+    ],
   },
   {
     label: "Números del negocio",

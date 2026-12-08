@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, ImagePlus, Images, LayoutGrid, Loader2 } from "lucide-react";
+import { ChevronRight, FolderTree, ImagePlus, Images, LayoutGrid, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cambiarFotoDeCategoria } from "./actions";
 import { prepararImagen } from "@/lib/imagenes/preparar";
@@ -57,6 +57,24 @@ export function Portada({
             // eslint-disable-next-line @next/next/no-img-element
             <img key={src} src={src} alt="" className="h-10 w-[96px] rounded-md bg-muted object-cover" />
           ))}
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </Link>
+
+      {/* Las subcategorías son el filtro de cada categoría en el sitio: la
+          clienta las buscaba acá, junto a las fotos (8/12/2026). */}
+      <Link
+        href="/admin/productos/rubros"
+        className="tarjeta-hundida group flex items-center gap-4 rounded-xl p-4 transition-colors hover:bg-muted/60"
+      >
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-naranja-claro text-acento-sobre-claro">
+          <FolderTree className="h-6 w-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">Categorías y subcategorías</span>
+          <span className="block text-sm text-muted-foreground">
+            {categorias.length === 1 ? "1 categoría" : `${categorias.length} categorías`} · nombres, orden y filtros del sitio
+          </span>
         </span>
         <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
       </Link>

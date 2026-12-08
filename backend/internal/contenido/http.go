@@ -8,6 +8,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -320,18 +321,28 @@ type conArchivo struct {
 }
 
 var (
-	conImagen    = conArchivo{"imagen", 9 << 20, "La imagen pesa más de 8 MB."}
-	conDocumento = conArchivo{"archivo", 17 << 20, "El archivo pesa más de 16 MB."}
+	conImagen = conArchivo{"imagen", 9 << 20, "La imagen pesa más de 8 MB."}
+	// El banner lleva dos: la de la computadora y la del celular.
+	conDosImagenes = conArchivo{"imagen", 17 << 20, "Las dos imágenes juntas pesan más de 16 MB."}
+	conDocumento   = conArchivo{"archivo", 17 << 20, "El archivo pesa más de 16 MB."}
 )
 
 func leerFormulario(r *multipart.Reader, f conArchivo) (map[string]string, *Imagen, error) {
+	campos, imgs, err := leerConImagenes(r, f)
+	return campos, imgs[f.campo], err
+}
+
+// leerConImagenes es leerFormulario con más de un archivo: `f.campo` y los
+// `otros`, todos dentro del mismo tope.
+func leerConImagenes(r *multipart.Reader, f conArchivo, otros ...string) (map[string]string, map[string]*Imagen, error) {
 	campos := map[string]string{}
-	var img *Imagen
+	imgs := map[string]*Imagen{}
+	archivo := func(nombre string) bool { return nombre == f.campo || slices.Contains(otros, nombre) }
 	leido := int64(0)
 	for {
 		p, err := r.NextPart()
 		if errors.Is(err, io.EOF) {
-			return campos, img, nil
+			return campos, imgs, nil
 		}
 		if err != nil {
 			return nil, nil, plataforma.NuevoProblema(http.StatusBadRequest, "El formulario llegó cortado.")
@@ -344,9 +355,9 @@ func leerFormulario(r *multipart.Reader, f conArchivo) (map[string]string, *Imag
 		if leido > f.tope {
 			return nil, nil, plataforma.Invalido(map[string]string{f.campo: f.aviso})
 		}
-		if p.FormName() == f.campo {
+		if archivo(p.FormName()) {
 			if len(datos) > 0 {
-				img = &Imagen{Datos: datos, Tipo: p.Header.Get("Content-Type")}
+				imgs[p.FormName()] = &Imagen{Datos: datos, Tipo: p.Header.Get("Content-Type")}
 			}
 			continue
 		}
@@ -366,14 +377,15 @@ func entero(v string) int {
 func marcado(v string) bool { return v == "on" || v == "true" }
 
 func formBanner(id string, r *multipart.Reader) (FormBanner, error) {
-	c, img, err := leerFormulario(r, conImagen)
+	c, imgs, err := leerConImagenes(r, conDosImagenes, "imagenMovil")
 	if err != nil {
 		return FormBanner{}, err
 	}
 	return FormBanner{
 		ID: id, Ubicacion: c["ubicacion"], Etiqueta: c["etiqueta"], Titulo: c["titulo"], Bajada: c["bajada"],
 		Enlace: c["enlace"], TextoEnlace: c["textoEnlace"], Desde: c["desde"], Hasta: c["hasta"],
-		Orden: entero(c["orden"]), Activo: marcado(c["activo"]), Imagen: img,
+		Orden: entero(c["orden"]), Activo: marcado(c["activo"]), Imagen: imgs["imagen"],
+		ImagenMovil: imgs["imagenMovil"], QuitarImagenMovil: marcado(c["quitarImagenMovil"]),
 	}, nil
 }
 

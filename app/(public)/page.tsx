@@ -18,13 +18,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Hero } from "@/components/home/hero";
 import { ResenasDelNegocio } from "@/components/home/resenas";
 import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
 import { ProductCard } from "@/components/product-card";
 import { datosDePortada, numerosDeLaEmpresa } from "@/lib/dal/catalog";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
-import { bannersDe } from "@/lib/dal/banners";
+import { bannersDe, type BannerPublicado } from "@/lib/dal/banners";
 import { promosVigentes, tienda, type PromoVigente } from "@/lib/dal/contenido";
 import type { Tienda } from "@/lib/tienda";
 import { escalasDePagoPublicas } from "@/lib/dal/descuentos-pago";
@@ -43,6 +42,24 @@ import seccionadora from "@/lib/sitio/seccionadora.webp";
 import fenolico from "@/lib/sitio/fenolico.webp";
 import galponPasillo from "@/lib/sitio/galpon-pasillo.webp";
 import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
+import galpon from "@/lib/sitio/galpon.webp";
+
+/**
+ * La portada mientras no haya ningún banner cargado (o se venzan todos): la
+ * del galpón con el lema de la clienta. Sin esto, borrar el último banner
+ * dejaba la página arrancando por la franja de beneficios.
+ */
+const PORTADA_DE_RESPALDO: BannerPublicado = {
+  id: "respaldo",
+  etiqueta: "Desde 1981",
+  titulo: "Construí con propósito y respaldo.",
+  bajada: "Placas, maderas y ferretería para obra y carpintería. Cortes a medida y entrega en toda la ciudad.",
+  enlace: "/catalogo",
+  textoEnlace: "Ver el catálogo",
+  imagenUrl: galpon.src,
+  imagenMovilUrl: null,
+  actualizado: new Date(0),
+};
 
 /**
  * La portada dice primero qué es y dónde: «maderera en Mar del Plata» es lo
@@ -103,23 +120,19 @@ export default async function HomePage() {
   return (
     <div className="overflow-hidden">
       {/*
-        El hero y las promociones, en un solo carrusel a todo el ancho.
-        La clienta lo pidió así: "que el hero esté integrado en el slider, que
-        sea todo un slider enorme que ocupe todo el ancho, cosa de que sea lo
-        primero que se ve".
-
-        Antes eran dos bloques separados —el hero a sangre y, más abajo y
-        metido en el contenedor, un carrusel que casi nadie bajaba a ver—.
+        El encabezado de la página. Lo llevaba el hero, que ya no está: la
+        portada abre con el carrusel de banners, y lo que se busca —«maderera
+        en Mar del Plata»— tiene que seguir siendo el h1.
       */}
-      <SliderDePromos
-        banners={avisos}
-        hero={
-          <Hero
-            sucursales={sucursales.length}
-            anios={numeros.anios}
-          />
-        }
-      />
+      <h1 className="sr-only">Maderera Juan B. Justo: maderera en Mar del Plata desde 1981</h1>
+
+      {/*
+        Un solo carrusel a todo el ancho, hecho de banners que se cargan desde
+        el panel (Contenido › Avisos y promociones › Portada). La clienta: «que
+        sea todo un slider enorme que ocupe todo el ancho», y el 8/12/2026,
+        sin el texto fijo de la izquierda.
+      */}
+      <SliderDePromos banners={avisos.length > 0 ? avisos : [PORTADA_DE_RESPALDO]} />
 
       <FranjaBeneficios />
 
@@ -698,7 +711,8 @@ function ComoComprar({ tienda }: { tienda: Tienda }) {
   );
 }
 
-// Los números (años, sucursales, productos) ya están en el hero: acá se
+// Los años y las sucursales van en el texto, sin contadores: antes estaban
+// en el hero (que el 8/12/2026 pasó a ser un carrusel de banners) y acá se
 // repetían, con un párrafo genérico de «sinónimo de calidad».
 function Historia({ anios }: { anios: number }) {
 

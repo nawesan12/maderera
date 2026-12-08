@@ -719,15 +719,16 @@ components:
         imagenUrl: { type: string, nullable: true }
     Banner:
       type: object
-      required: [id, etiqueta, titulo, bajada, enlace, textoEnlace, imagenUrl, actualizado]
+      required: [id, etiqueta, titulo, bajada, enlace, textoEnlace, imagenUrl, imagenMovilUrl, actualizado]
       properties:
         id: { type: string }
         etiqueta: { type: string }
-        titulo: { type: string }
+        titulo: { type: string, description: vacío si el banner es solo la imagen }
         bajada: { type: string }
         enlace: { type: string, nullable: true }
         textoEnlace: { type: string }
         imagenUrl: { type: string, nullable: true }
+        imagenMovilUrl: { type: string, nullable: true, description: la versión para el celular }
         actualizado: { type: string, format: date-time }
     Resena:
       type: object
@@ -782,7 +783,7 @@ components:
         createdAt: { type: string, format: date-time }
     BannerCompleto:
       type: object
-      required: [id, ubicacion, etiqueta, titulo, bajada, enlace, textoEnlace, imagenUrl, desde, hasta, orden, activo, createdAt, updatedAt]
+      required: [id, ubicacion, etiqueta, titulo, bajada, enlace, textoEnlace, imagenUrl, imagenMovilUrl, desde, hasta, orden, activo, createdAt, updatedAt]
       properties:
         id: { type: string }
         ubicacion: { $ref: "#/components/schemas/Ubicacion" }
@@ -792,6 +793,7 @@ components:
         enlace: { type: string, nullable: true }
         textoEnlace: { type: string }
         imagenUrl: { type: string, nullable: true }
+        imagenMovilUrl: { type: string, nullable: true }
         desde: { type: string, format: date-time, nullable: true }
         hasta: { type: string, format: date-time, nullable: true }
         orden: { type: integer }
@@ -939,7 +941,8 @@ components:
         nombre: { type: string }
     FormBanner:
       type: object
-      required: [ubicacion, titulo]
+      description: El título es obligatorio salvo que el banner tenga imagen.
+      required: [ubicacion]
       properties:
         ubicacion: { type: string }
         etiqueta: { type: string }
@@ -952,6 +955,8 @@ components:
         orden: { type: string }
         activo: { type: string, description: «on» si está marcado }
         imagen: { type: string, format: binary }
+        imagenMovil: { type: string, format: binary, description: la versión para el celular }
+        quitarImagenMovil: { type: string, description: «on» para sacar la del celular }
     FormPromo:
       type: object
       required: [medio, titulo, quienPaga]

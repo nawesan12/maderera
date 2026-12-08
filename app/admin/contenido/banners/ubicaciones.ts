@@ -14,8 +14,9 @@ export const UBICACIONES = [
   },
   {
     valor: "portada",
-    etiqueta: "Portada, debajo del inicio",
-    // El lugar grande: donde va la promoción de la semana.
+    etiqueta: "Carrusel de la portada",
+    // Lo primero que se ve del sitio, a todo el ancho. Con texto o como
+    // imagen sola; el orden es el de las diapositivas.
   },
   {
     valor: "catalogo",

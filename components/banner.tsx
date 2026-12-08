@@ -19,6 +19,10 @@ import type { BannerPublicado } from "@/lib/dal/banners";
  * **Con foto, el velo va en degradado y no parejo.** Un velo uniforme apaga la
  * foto entera; el degradado oscurece donde está el texto y deja la imagen
  * respirar del otro lado, que es como se ve una promoción de tienda de verdad.
+ *
+ * **Sin título es la imagen sola**, sin velo ni texto: la pieza que diseñó
+ * afuera la clienta, con el texto ya adentro (8/12/2026). Si trae una versión
+ * para el celular, el teléfono muestra esa y la computadora la otra.
  */
 export function Banner({
   banner,
@@ -34,25 +38,44 @@ export function Banner({
   /** Solo para el primero del carrusel: es imagen visible al cargar. */
   prioridad?: boolean;
 }) {
+  const soloImagen = !banner.titulo && !!banner.imagenUrl;
+  // A todo el ancho la imagen ocupa la pantalla entera: con el tope de 1200 px
+  // de la tarjeta, en un monitor de 1920 salía blanda.
+  const ancho = deBordeABorde ? "100vw" : "(max-width: 1024px) 100vw, 1200px";
+  const zoom = "object-cover transition-transform duration-700 group-hover/banner:scale-[1.03]";
+
   const contenido = (
     <>
       {banner.imagenUrl ? (
         <>
+          {banner.imagenMovilUrl && (
+            <Image
+              src={banner.imagenMovilUrl}
+              alt=""
+              fill
+              sizes="100vw"
+              className={`${zoom} sm:hidden`}
+              priority={prioridad}
+            />
+          )}
           <Image
             src={banner.imagenUrl}
             alt=""
             fill
-            sizes="(max-width: 1024px) 100vw, 1200px"
-            className="object-cover transition-transform duration-700 group-hover/banner:scale-[1.03]"
+            sizes={ancho}
+            className={`${zoom} ${banner.imagenMovilUrl ? "hidden sm:block" : ""}`}
             priority={prioridad}
           />
           {/* De izquierda a derecha: la columna del texto queda legible y la
               foto se ve del otro lado. En vertical el degradado va de abajo,
-              que es donde el texto cae en un teléfono. */}
-          <span
-            aria-hidden
-            className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.55)_55%,rgb(28_25_22_/_0.25)_100%)] sm:bg-[linear-gradient(to_right,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.7)_45%,rgb(28_25_22_/_0.15)_100%)]"
-          />
+              que es donde el texto cae en un teléfono. Sin texto no hay nada
+              que hacer legible, y el velo solo apagaría la pieza. */}
+          {!soloImagen && (
+            <span
+              aria-hidden
+              className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.55)_55%,rgb(28_25_22_/_0.25)_100%)] sm:bg-[linear-gradient(to_right,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.7)_45%,rgb(28_25_22_/_0.15)_100%)]"
+            />
+          )}
         </>
       ) : (
         <>
@@ -66,19 +89,22 @@ export function Banner({
       )}
 
       {/* El grano va arriba de todo: es lo que saca el aspecto de bloque de
-          color plano, que es lo que hace que un banner parezca sin terminar. */}
-      <span aria-hidden className="grain-overlay absolute inset-0" />
+          color plano, que es lo que hace que un banner parezca sin terminar.
+          Sobre la pieza de la clienta no: la ensuciaría. */}
+      {!soloImagen && <span aria-hidden className="grain-overlay absolute inset-0" />}
 
+      {!soloImagen && (
       <span
         className={`relative flex h-full flex-col items-start gap-3 ${
           alto
-            // Centrado y a toda la altura porque en la portada comparte
-            // carrusel con el hero, que es más alto: pegado abajo, el texto
-            // quedaba flotando con medio banner vacío arriba.
+            // Centrado y a toda la altura: el alto lo pone el carrusel, y
+            // pegado abajo el texto quedaba flotando con medio banner vacío.
             //
-            // El margen lateral grande deja lugar a las flechas del carrusel:
-            // sin él, la de la izquierda queda encima del título.
-            ? "justify-center min-h-[300px] px-7 py-8 sm:min-h-[340px] sm:px-20 sm:py-10 lg:min-h-[380px]"
+            // A todo el ancho el texto arranca donde arranca el resto del
+            // sitio (`contenedor`), y abajo deja lugar a los controles.
+            ? `justify-center min-h-[300px] py-8 pb-16 sm:min-h-[340px] sm:py-10 sm:pb-16 lg:min-h-[380px] ${
+                deBordeABorde ? "contenedor" : "px-7 sm:px-20"
+              }`
             : "justify-end px-6 py-6 sm:px-8"
         }`}
       >
@@ -119,6 +145,7 @@ export function Banner({
           </span>
         )}
       </span>
+      )}
     </>
   );
 
@@ -138,7 +165,13 @@ export function Banner({
   if (!banner.enlace) return <div className={clases}>{contenido}</div>;
 
   return (
-    <Link href={banner.enlace} className={clases}>
+    <Link
+      href={banner.enlace}
+      className={clases}
+      // La imagen sola no tiene texto que nombre el enlace: el lector de
+      // pantalla diría solo «enlace».
+      aria-label={soloImagen ? banner.textoEnlace || banner.bajada || "Ver la promoción" : undefined}
+    >
       {contenido}
     </Link>
   );

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Landmark, Megaphone, Settings2, Star } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
-import { listarAjustes, listarResenas } from "@/lib/dal/admin/contenido";
+import { listarAjustes, listarBannersDelPanel, listarResenas } from "@/lib/dal/admin/contenido";
+import { listarCategoriasAdmin } from "@/lib/dal/admin/products";
+import { Portada } from "./portada";
 import { Ajustes } from "./secciones";
 import { Resenas } from "./resenas";
 import { InterruptoresDeTienda } from "./tienda";
@@ -23,10 +25,20 @@ export const metadata: Metadata = { title: "Contenido" };
  * necesitar un programador.
  */
 export default async function ContenidoPage() {
-  const [resenas, ajustes] = await Promise.all([
+  const [resenas, ajustes, banners, categorias] = await Promise.all([
     listarResenas(),
     listarAjustes(),
+    listarBannersDelPanel(),
+    listarCategoriasAdmin(),
   ]);
+  const ahora = new Date();
+  const carrusel = banners.filter(
+    (b) =>
+      b.ubicacion === "portada" &&
+      b.activo &&
+      (!b.desde || b.desde <= ahora) &&
+      (!b.hasta || b.hasta >= ahora),
+  );
   // Los interruptores tienen su propia tarjeta: en la lista de textos
   // aparecían como un campo donde escribir «si» o «no».
   const tienda = leerTienda(Object.fromEntries(ajustes.map((a) => [a.clave, a.valor])));
@@ -64,6 +76,12 @@ export default async function ContenidoPage() {
       </EncabezadoPanel>
 
       <InterruptoresDeTienda tienda={tienda} />
+
+      <Portada
+        diapositivas={carrusel.length}
+        miniaturas={carrusel.flatMap((b) => (b.imagenUrl ? [b.imagenUrl] : []))}
+        categorias={categorias.map((c) => ({ id: c.id, name: c.name, image: c.image ?? null }))}
+      />
 
       <Resenas resenas={resenas} />
 

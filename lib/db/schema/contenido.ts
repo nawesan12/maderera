@@ -292,6 +292,11 @@ export const banners = pgTable(
      * armar solo desde el celular.
      */
     imagenUrl: text(),
+    /**
+     * La misma pieza diseñada para el celular (00477). Opcional: sin ella el
+     * teléfono recorta `imagenUrl`.
+     */
+    imagenMovilUrl: text(),
     /** Desde cuándo se muestra. Vacío es "ya". */
     desde: timestamp({ withTimezone: true }),
     /** Hasta cuándo. Vacío es "hasta que lo apaguen". */

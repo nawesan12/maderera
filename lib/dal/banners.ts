@@ -11,6 +11,8 @@ export interface BannerPublicado {
   enlace: string | null;
   textoEnlace: string;
   imagenUrl: string | null;
+  /** La versión para el celular. Sin ella, el teléfono recorta `imagenUrl`. */
+  imagenMovilUrl: string | null;
   /**
    * Cuándo se tocó por última vez. Lo usa el modal de aviso para saber si
    * quien ya lo cerró tiene que volver a verlo: si el equipo edita la

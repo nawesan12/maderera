@@ -80,3 +80,25 @@ export async function moderarResena(_previo: EstadoContenido, formData: FormData
           : "Reseña vuelta a pendiente.",
   };
 }
+
+/**
+ * La foto de una categoría: su recuadro en la portada y su renglón del menú
+ * Categorías. La guarda la API de Go (backend/internal/productos), que borra
+ * la anterior si era una subida.
+ */
+export async function cambiarFotoDeCategoria(id: string, formData: FormData): Promise<EstadoContenido> {
+  const archivo = formData.get("archivo");
+  if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elegí una imagen." };
+  const cuerpo = new FormData();
+  cuerpo.append("archivo", archivo);
+  const r = await (await api()).PUT("/api/v1/admin/categorias/{id}/imagen", {
+    params: { path: { id } },
+    body: cuerpo as never,
+    bodySerializer: (b: unknown) => b as FormData,
+  });
+  if (r.error) return { error: mensajeDe(r.error as Problema, "No se pudo cambiar la foto.") };
+  updateTag(ETIQUETAS.catalogo);
+  revalidatePath("/");
+  revalidatePath("/admin/contenido");
+  return { ok: "Foto cambiada." };
+}

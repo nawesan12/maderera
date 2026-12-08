@@ -187,6 +187,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/categorias/{id}/imagen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description La foto de la categoría en la portada y en el menú Categorías. Reemplaza la anterior. */
+        put: operations["CambiarFotoDeCategoria"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/rubros": {
         parameters: {
             query?: never;
@@ -884,6 +903,8 @@ export interface operations {
                         id: string;
                         slug: string;
                         name: string;
+                        /** @description la foto de la portada y del menú */
+                        image: string | null;
                     }[];
                 };
             };
@@ -937,6 +958,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    CambiarFotoDeCategoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Cambiada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
             };
             404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];

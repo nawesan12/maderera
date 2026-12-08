@@ -1,0 +1,142 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronRight, ImagePlus, Images, LayoutGrid, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { cambiarFotoDeCategoria } from "./actions";
+
+export interface CategoriaConFoto {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+/**
+ * Lo primero que se ve del sitio, junto: el carrusel y las fotos de las
+ * categorías (8/12/2026, pedido de la clienta en la revisión). El carrusel
+ * se edita en su pantalla; las fotos, acá mismo, con un toque: elegir la
+ * imagen ya la sube.
+ */
+export function Portada({
+  diapositivas,
+  miniaturas,
+  categorias,
+}: {
+  /** Cuántos banners del carrusel están al aire. */
+  diapositivas: number;
+  miniaturas: string[];
+  categorias: CategoriaConFoto[];
+}) {
+  return (
+    <section className="tarjeta space-y-5 p-5">
+      <h2 className="text-base font-semibold">Portada</h2>
+
+      <Link
+        href="/admin/contenido/banners#portada"
+        className="tarjeta-hundida group flex items-center gap-4 rounded-xl p-4 transition-colors hover:bg-muted/60"
+      >
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-naranja-claro text-acento-sobre-claro">
+          <Images className="h-6 w-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">Carrusel principal</span>
+          <span className="block text-sm text-muted-foreground">
+            {diapositivas === 0
+              ? "Sin imágenes: se ve la del galpón"
+              : diapositivas === 1
+                ? "1 imagen al aire"
+                : `${diapositivas} imágenes al aire`}
+          </span>
+        </span>
+        <span className="hidden gap-1.5 sm:flex" aria-hidden>
+          {miniaturas.slice(0, 4).map((src) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt="" className="h-10 w-[96px] rounded-md bg-muted object-cover" />
+          ))}
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </Link>
+
+      <div>
+        <h3 className="flex items-center gap-2 text-base font-medium">
+          <LayoutGrid className="h-5 w-5 text-muted-foreground" aria-hidden />
+          Fotos de las categorías
+        </h3>
+        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {categorias.map((c) => (
+            <FotoDeCategoria key={c.id} categoria={c} />
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function FotoDeCategoria({ categoria }: { categoria: CategoriaConFoto }) {
+  const router = useRouter();
+  const entrada = useRef<HTMLInputElement>(null);
+  const [subiendo, empezar] = useTransition();
+  // La elegida se ve al instante, antes de que termine de subir.
+  const [vista, setVista] = useState<string | null>(null);
+  const foto = vista ?? categoria.image;
+
+  function subir(archivo: File) {
+    const local = URL.createObjectURL(archivo);
+    setVista(local);
+    const datos = new FormData();
+    datos.append("archivo", archivo);
+    empezar(async () => {
+      const r = await cambiarFotoDeCategoria(categoria.id, datos);
+      if (r.error) {
+        toast.error(r.error);
+        setVista(null);
+      } else {
+        toast.success(`Foto de ${categoria.name} cambiada.`);
+        router.refresh();
+      }
+      URL.revokeObjectURL(local);
+      if (entrada.current) entrada.current.value = "";
+    });
+  }
+
+  return (
+    <li>
+      <label
+        className={`group relative block aspect-[4/3] cursor-pointer overflow-hidden rounded-xl bg-muted focus-within:ring-2 focus-within:ring-ring ${
+          subiendo ? "pointer-events-none" : ""
+        }`}
+      >
+        {foto && (
+          // Una vista previa local (blob:) no pasa por el optimizador de Next.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={foto} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+        <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.85)_0%,rgb(28_25_22_/_0.2)_55%,transparent_100%)]" aria-hidden />
+        <span className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2 text-white">
+          <span className="min-w-0 truncate text-base font-semibold">{categoria.name}</span>
+          <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/20 px-2.5 text-sm font-medium backdrop-blur-sm transition-colors group-hover:bg-white/30">
+            {subiendo ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <ImagePlus className="h-4 w-4" aria-hidden />
+            )}
+            {subiendo ? "Subiendo" : "Cambiar"}
+          </span>
+        </span>
+        <input
+          ref={entrada}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          aria-label={`Cambiar la foto de ${categoria.name}`}
+          className="sr-only"
+          onChange={(e) => {
+            const archivo = e.currentTarget.files?.[0];
+            if (archivo) subir(archivo);
+          }}
+        />
+      </label>
+    </li>
+  );
+}

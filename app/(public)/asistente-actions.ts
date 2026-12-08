@@ -8,7 +8,7 @@ import {
   preciosPropiosPorVariante,
 } from "@/lib/dal/catalog";
 import { listarSucursalesPublicas, listarZonasDeEnvio } from "@/lib/dal/envios";
-import { promosVigentes, tienda } from "@/lib/dal/contenido";
+import { fichaTecnica, promosVigentes, tienda } from "@/lib/dal/contenido";
 import { apiPublica, datos as cuerpo } from "@/lib/api/servidor";
 import { responderLocal, type Entendido } from "@/lib/asistente/respuestas";
 
@@ -202,6 +202,7 @@ export interface EquipajeDelAsistente {
   envios: DatoDelAsistente[];
   pagos: DatoDelAsistente[];
   promociones: DatoDelAsistente[];
+  documentacion: boolean;
 }
 
 /**
@@ -218,15 +219,16 @@ export interface EquipajeDelAsistente {
  * el precio de un profesional.
  */
 export async function equipajeDelAsistente(): Promise<EquipajeDelAsistente> {
-  const [rubros, sucursales, envios, pagos, promociones] = await Promise.all([
+  const [rubros, sucursales, envios, pagos, promociones, documentacion] = await Promise.all([
     rubrosDelAsistente(),
     datosDelAsistente("sucursales"),
     datosDelAsistente("envios"),
     datosDelAsistente("pagos"),
     datosDelAsistente("promociones"),
+    fichaTecnica(),
   ]);
 
-  return { rubros, sucursales, envios, pagos, promociones };
+  return { rubros, sucursales, envios, pagos, promociones, documentacion };
 }
 
 /* -------------------------------------------------------------------------- */

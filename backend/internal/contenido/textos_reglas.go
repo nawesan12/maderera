@@ -47,6 +47,7 @@ var textoDeRegla = map[string]struct {
 	"redondeo_lista_proveedor":         {"El precio que propone la lista del proveedor", map[string]string{"centavos": "Con centavos", "peso": "Al peso", "decena": "A la decena", "centena": "A la centena"}},
 	"deposito_de_efectivo":             {"El efectivo que va al banco sale de", map[string]string{"estudio": "La Caja del estudio", "lo_que_hay": "La del estudio hasta lo que tiene; el resto, del circuito sin factura"}},
 	"retenciones_al_pagar":             {"Al pagarle a un proveedor, arrancan tildadas", map[string]string{"con_base": "Las que ya le retuvieron este mes", "las_que_corresponden": "Las que le corresponden"}},
+	"ficha_tecnica":                    {"La ficha técnica en el sitio", map[string]string{"no": "No se muestra", "si": "Se muestra, con la documentación"}},
 	"reponer_por_sucursal":             {"«Para reponer» cuenta las sucursales", map[string]string{"con_minimo": "Con mínimo puesto", "las_que_la_manejan": "Con mínimo, que tienen o movieron esa medida"}},
 }
 

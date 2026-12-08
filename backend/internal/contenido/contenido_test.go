@@ -24,6 +24,7 @@ import (
 	"mjbj/internal/limites"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/pruebas"
+	reglasdel "mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
 )
@@ -449,6 +450,11 @@ func TestSitio(t *testing.T) {
 	ctx := context.Background()
 	anon := &http.Client{}
 	u := e.srv.URL + "/api/v1/contenido/"
+	// La ficha técnica arranca apagada (00483): estas pruebas son del sitio
+	// que la muestra. Apagada, en TestFichaTecnicaApagada.
+	if err := reglasdel.Fijar(ctx, e.pool, reglasdel.FichaTecnica, "si"); err != nil {
+		t.Fatal(err)
+	}
 
 	// Documentos: los reservados solo los ve un profesional activo.
 	// Con archivo subido (tamaño): sin él no se listan (M2S1-025).
@@ -684,6 +690,9 @@ func TestPanelDeDocumentacion(t *testing.T) {
 	dep := e.cliente(t, "deposito@prueba.test", "deposito")
 	u := e.srv.URL + "/api/v1/admin/documentos"
 	pdf := append([]byte("%PDF-1.7\n"), make([]byte, 200)...)
+	if err := reglasdel.Fijar(context.Background(), e.pool, reglasdel.FichaTecnica, "si"); err != nil {
+		t.Fatal(err)
+	}
 	form := func(tipo string, datos []byte) formulario {
 		var b bytes.Buffer
 		w := multipart.NewWriter(&b)
@@ -843,5 +852,43 @@ func TestBannerQueVenceHoySeVe(t *testing.T) {
 	_ = json.Unmarshal(b, &publicados)
 	if len(publicados) != 1 {
 		t.Fatalf("un banner que vence hoy no se ve: %s", b)
+	}
+}
+
+// La ficha técnica apagada (la clienta, 8/12/2026; arranca así): la
+// biblioteca no lista nada, no cuenta reservados y el archivo no se baja
+// sin entrar al panel.
+func TestFichaTecnicaApagada(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	anon := &http.Client{}
+	var id string
+	if err := e.pool.QueryRow(ctx, `insert into technical_documents (titulo, url, solo_profesionales, orden, tamano_bytes)
+		values ('Ficha del fenólico', '/d/1.pdf', false, 1, 100), ('Tabla de cargas', '/d/2.pdf', true, 2, 100)
+		returning id`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	u := e.srv.URL + "/api/v1/contenido/"
+	for _, valor := range []string{"", "no"} {
+		if valor != "" {
+			if err := reglasdel.Fijar(ctx, e.pool, reglasdel.FichaTecnica, valor); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, b := pedir(t, anon, "GET", u+"documentos", nil); string(b) != "[]\n" {
+			t.Errorf("con la regla en %q se listan: %s", valor, b)
+		}
+		if _, b := pedir(t, anon, "GET", u+"documentos/reservados", nil); string(b) != "0\n" {
+			t.Errorf("con la regla en %q se cuentan: %s", valor, b)
+		}
+		if c, _ := pedir(t, anon, "GET", e.srv.URL+URLDelDocumento(id), nil); c != 404 {
+			t.Errorf("con la regla en %q se baja: %d", valor, c)
+		}
+	}
+	if err := reglasdel.Fijar(ctx, e.pool, reglasdel.FichaTecnica, "si"); err != nil {
+		t.Fatal(err)
+	}
+	if _, b := pedir(t, anon, "GET", u+"documentos", nil); !strings.Contains(string(b), "Ficha del fenólico") {
+		t.Errorf("prendida no se lista: %s", b)
 	}
 }

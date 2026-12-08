@@ -41,7 +41,19 @@ export const OPCIONES_DE_REGLAS = {
   flete_sin_cotizar: ["avisa", "frena"],
   despacho_contra_entrega: ["con_pin", "sin_pin"],
   presupuesto_del_pedido_cancelado: ["queda_aceptado", "se_rechaza"],
+  // La clienta (8/12/2026, 00483): la ficha técnica y la documentación en el
+  // sitio. Arranca en «no» porque así lo pidió: es una decisión suya.
+  ficha_tecnica: ["no", "si"],
 } as const;
+
+/**
+ * Si el sitio muestra la ficha técnica: la tabla de medidas de cada producto,
+ * sus documentos, /documentacion y su enlace en el menú. Go también la mira
+ * (`contenido.FichaTecnicaPublicada`): apagada, ni la API los entrega.
+ */
+export function fichaTecnicaPublicada(ajustes: Record<string, string>): boolean {
+  return valorDeRegla(ajustes, "ficha_tecnica") === "si";
+}
 
 
 export type ReglaPendiente = keyof typeof OPCIONES_DE_REGLAS;

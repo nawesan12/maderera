@@ -18,6 +18,7 @@ import (
 
 	"mjbj/internal/busqueda"
 	"mjbj/internal/jsmath"
+	"mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
 )
 
@@ -851,8 +852,13 @@ func (s *Servicio) Producto(ctx context.Context, slug string, lista Lista) (*Pro
 		return nil, err
 	}
 	p.PrecioMediaPct = float64(media)
-	if err := s.documentosDeFicha(ctx, &p, categoriaID); err != nil {
-		return nil, err
+	p.Documentos, p.Reservados = []DocumentoDeFicha{}, []string{}
+	// Con la ficha técnica apagada (regla ficha_tecnica) los documentos no
+	// salen de acá: no los dibuja la página ni los ve quien lea la API.
+	if reglas.Es(ctx, s.pool, reglas.FichaTecnica, "si") {
+		if err := s.documentosDeFicha(ctx, &p, categoriaID); err != nil {
+			return nil, err
+		}
 	}
 	p.Imagenes = []string{}
 	p.FotoDeMedida = map[string]int{}

@@ -18,6 +18,7 @@ import { degradar } from "@/lib/degradar";
 import { estadoDelVisitante } from "@/lib/dal/visitante";
 import { REDES } from "@/lib/empresa";
 import { leerTienda } from "@/lib/tienda";
+import { fichaTecnicaPublicada } from "@/lib/reglas";
 import { TiendaProvider } from "@/lib/tienda-context";
 
 export default async function PublicLayout({
@@ -106,6 +107,7 @@ export default async function PublicLayout({
         telefono={principal?.telefono}
         horario={principal?.horario}
         whatsapp={whatsapp || null}
+        documentacion={fichaTecnicaPublicada(ajustes)}
         rubros={Object.fromEntries(
           categorias.map((c) => [
             c.slug,

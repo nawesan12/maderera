@@ -20,7 +20,7 @@ describe("detalles del sitio público", () => {
     const directos = barra.slice(barra.indexOf("const enlacesDirectos"), barra.indexOf("];", barra.indexOf("const enlacesDirectos")));
     expect(directos).not.toContain("/sucursales");
     expect(barra).toContain("href={enlaceSucursales.href}");
-    expect(barra).toContain("[...enlacesDirectos, enlaceSucursales, ...enlacesMas]");
+    expect(barra).toContain("[...enlacesDirectos, enlaceSucursales, ...losDeMas]");
   });
 
   it("el WhatsApp flotante se va mientras se escribe en el teléfono", () => {

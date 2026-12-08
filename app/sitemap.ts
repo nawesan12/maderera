@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { urlParaSitemap } from "@/lib/seo";
 import { SUCURSALES } from "@/lib/sucursales";
-import { tienda } from "@/lib/dal/contenido";
+import { fichaTecnica, tienda } from "@/lib/dal/contenido";
 import {
   rutasDeCategorias,
   rutasDeEventos,
@@ -38,6 +38,8 @@ const FIJAS: {
   frecuencia: MetadataRoute.Sitemap[number]["changeFrequency"];
   conElCatalogo?: boolean;
   soloConStock?: boolean;
+  /** Solo con la ficha técnica publicada (regla «ficha_tecnica»). */
+  soloConFichaTecnica?: boolean;
 }[] = [
   { ruta: "/", prioridad: 1, frecuencia: "weekly", conElCatalogo: true },
   { ruta: "/catalogo", prioridad: 0.9, frecuencia: "daily", conElCatalogo: true },
@@ -55,18 +57,19 @@ const FIJAS: {
   { ruta: "/sucursales", prioridad: 0.8, frecuencia: "monthly" },
   { ruta: "/profesionales", prioridad: 0.7, frecuencia: "monthly" },
   { ruta: "/eventos", prioridad: 0.6, frecuencia: "weekly" },
-  { ruta: "/documentacion", prioridad: 0.5, frecuencia: "monthly" },
+  { ruta: "/documentacion", prioridad: 0.5, frecuencia: "monthly", soloConFichaTecnica: true },
   { ruta: "/nosotros", prioridad: 0.5, frecuencia: "yearly" },
   { ruta: "/contacto", prioridad: 0.5, frecuencia: "yearly" },
   { ruta: "/cambios-y-devoluciones", prioridad: 0.3, frecuencia: "yearly" },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [productos, categorias, eventos, { stockVisible }] = await Promise.all([
+  const [productos, categorias, eventos, { stockVisible }, conFichaTecnica] = await Promise.all([
     rutasDelCatalogo(),
     rutasDeCategorias(),
     rutasDeEventos(),
     tienda(),
+    fichaTecnica(),
   ]);
 
   // La consulta viene ordenada por fecha: la primera es el último cambio.
@@ -76,7 +79,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lista && lista.length > 0 ? { images: lista.map((i) => urlParaSitemap(i)) } : {};
 
   return [
-    ...FIJAS.filter((f) => stockVisible || !f.soloConStock).map((f) => ({
+    ...FIJAS.filter((f) => (stockVisible || !f.soloConStock) && (conFichaTecnica || !f.soloConFichaTecnica)).map((f) => ({
       url: urlParaSitemap(f.ruta),
       ...(f.conElCatalogo && ultimoCambio ? { lastModified: ultimoCambio } : {}),
       changeFrequency: f.frecuencia,

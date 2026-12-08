@@ -136,6 +136,12 @@ const (
 	// «queda_aceptado» es lo de siempre (vuelve a «aceptado sin pedido» y
 	// se puede pasar de nuevo); «se_rechaza» lo cierra con el motivo.
 	PresupuestoDelPedidoCancelado = "presupuesto_del_pedido_cancelado"
+	// La clienta (8/12/2026, 00483): si el sitio muestra la ficha técnica
+	// —la tabla de medidas de cada producto, sus documentos y la biblioteca
+	// /documentacion—. Arranca en «no» porque así lo pidió ella: es una
+	// decisión, no lo de antes. Usos y cuidados no son ficha técnica y se
+	// ven igual.
+	FichaTecnica = "ficha_tecnica"
 )
 
 // Opciones son los valores posibles de cada regla, el de arranque primero.
@@ -175,6 +181,7 @@ var Opciones = map[string][]string{
 	FleteSinCotizar:               {"avisa", "frena"},
 	DespachoContraEntrega:         {"con_pin", "sin_pin"},
 	PresupuestoDelPedidoCancelado: {"queda_aceptado", "se_rechaza"},
+	FichaTecnica:                  {"no", "si"},
 }
 
 // Arranque es el valor de una regla cuando la fila no está o tiene algo que

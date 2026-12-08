@@ -559,6 +559,9 @@ func (a *API) Documentos(ctx context.Context, _ contenidoapi.DocumentosRequestOb
 }
 
 func (a *API) DocumentosReservados(ctx context.Context, _ contenidoapi.DocumentosReservadosRequestObject) (contenidoapi.DocumentosReservadosResponseObject, error) {
+	if !FichaTecnicaPublicada(ctx, a.s.pool) {
+		return ok(int32(0)), nil
+	}
 	v, err := a.s.q.DocumentosReservados(ctx)
 	return ok(v), err
 }

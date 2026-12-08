@@ -4,6 +4,7 @@ import { cache } from "react";
 import { cachearPublico, ETIQUETAS } from "@/lib/cache-publico";
 import { apiPublica, datos } from "@/lib/api/servidor";
 import { leerTienda, type Tienda } from "@/lib/tienda";
+import { fichaTecnicaPublicada } from "@/lib/reglas";
 
 /**
  * Los textos editables del sitio.
@@ -57,6 +58,14 @@ export const correoDelContacto = cache(
 export async function ajuste(clave: string, porDefecto = ""): Promise<string> {
   const ajustes = await ajustesDelSitio();
   return ajustes[clave] || porDefecto;
+}
+
+/**
+ * Si el sitio muestra la ficha técnica y la documentación: la regla
+ * «ficha_tecnica» de /admin/reglas (ver `lib/reglas.ts`).
+ */
+export async function fichaTecnica(): Promise<boolean> {
+  return fichaTecnicaPublicada(await ajustesDelSitio());
 }
 
 /** Los interruptores de la tienda (ver `lib/tienda.ts`). */

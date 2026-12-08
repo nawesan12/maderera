@@ -44,7 +44,7 @@ func (q *Queries) Ajustes(ctx context.Context) ([]SiteSetting, error) {
 }
 
 const bannerPorID = `-- name: BannerPorID :one
-SELECT id, ubicacion, titulo, bajada, enlace, texto_enlace, imagen_url, desde, hasta, orden, activo, created_at, updated_at, etiqueta, imagen_movil_url FROM banners WHERE id = $1
+SELECT id, ubicacion, titulo, bajada, enlace, texto_enlace, imagen_url, desde, hasta, orden, activo, created_at, updated_at, etiqueta, imagen_movil_url, posicion_texto FROM banners WHERE id = $1
 `
 
 func (q *Queries) BannerPorID(ctx context.Context, id string) (Banner, error) {
@@ -66,12 +66,13 @@ func (q *Queries) BannerPorID(ctx context.Context, id string) (Banner, error) {
 		&i.UpdatedAt,
 		&i.Etiqueta,
 		&i.ImagenMovilUrl,
+		&i.PosicionTexto,
 	)
 	return i, err
 }
 
 const bannersPublicados = `-- name: BannersPublicados :many
-SELECT id, etiqueta, titulo, bajada, enlace, texto_enlace, imagen_url, imagen_movil_url, updated_at
+SELECT id, etiqueta, titulo, bajada, enlace, texto_enlace, imagen_url, imagen_movil_url, posicion_texto, updated_at
 FROM banners
 WHERE ubicacion = $1 AND activo
   AND (desde IS NULL OR desde <= now()) AND (hasta IS NULL OR hasta >= now())
@@ -87,6 +88,7 @@ type BannersPublicadosRow struct {
 	TextoEnlace    string    `json:"textoEnlace"`
 	ImagenUrl      *string   `json:"imagenUrl"`
 	ImagenMovilUrl *string   `json:"imagenMovilUrl"`
+	PosicionTexto  string    `json:"posicionTexto"`
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
@@ -108,6 +110,7 @@ func (q *Queries) BannersPublicados(ctx context.Context, ubicacion UbicacionBann
 			&i.TextoEnlace,
 			&i.ImagenUrl,
 			&i.ImagenMovilUrl,
+			&i.PosicionTexto,
 			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
@@ -121,7 +124,7 @@ func (q *Queries) BannersPublicados(ctx context.Context, ubicacion UbicacionBann
 }
 
 const bannersTodos = `-- name: BannersTodos :many
-SELECT id, ubicacion, titulo, bajada, enlace, texto_enlace, imagen_url, desde, hasta, orden, activo, created_at, updated_at, etiqueta, imagen_movil_url FROM banners ORDER BY ubicacion, orden, created_at DESC
+SELECT id, ubicacion, titulo, bajada, enlace, texto_enlace, imagen_url, desde, hasta, orden, activo, created_at, updated_at, etiqueta, imagen_movil_url, posicion_texto FROM banners ORDER BY ubicacion, orden, created_at DESC
 `
 
 func (q *Queries) BannersTodos(ctx context.Context) ([]Banner, error) {
@@ -149,6 +152,7 @@ func (q *Queries) BannersTodos(ctx context.Context) ([]Banner, error) {
 			&i.UpdatedAt,
 			&i.Etiqueta,
 			&i.ImagenMovilUrl,
+			&i.PosicionTexto,
 		); err != nil {
 			return nil, err
 		}
@@ -207,8 +211,8 @@ func (q *Queries) ClienteDelUsuario(ctx context.Context, userID *string) (Client
 }
 
 const crearBanner = `-- name: CrearBanner :one
-INSERT INTO banners (ubicacion, etiqueta, titulo, bajada, enlace, texto_enlace, desde, hasta, orden, activo, imagen_url, imagen_movil_url)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id
+INSERT INTO banners (ubicacion, etiqueta, titulo, bajada, enlace, texto_enlace, desde, hasta, orden, activo, imagen_url, imagen_movil_url, posicion_texto)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id
 `
 
 type CrearBannerParams struct {
@@ -224,6 +228,7 @@ type CrearBannerParams struct {
 	Activo         bool            `json:"activo"`
 	ImagenUrl      *string         `json:"imagenUrl"`
 	ImagenMovilUrl *string         `json:"imagenMovilUrl"`
+	PosicionTexto  string          `json:"posicionTexto"`
 }
 
 func (q *Queries) CrearBanner(ctx context.Context, arg CrearBannerParams) (string, error) {
@@ -240,6 +245,7 @@ func (q *Queries) CrearBanner(ctx context.Context, arg CrearBannerParams) (strin
 		arg.Activo,
 		arg.ImagenUrl,
 		arg.ImagenMovilUrl,
+		arg.PosicionTexto,
 	)
 	var id string
 	err := row.Scan(&id)
@@ -340,7 +346,8 @@ func (q *Queries) CrearResenaDelNegocio(ctx context.Context, arg CrearResenaDelN
 
 const editarBanner = `-- name: EditarBanner :exec
 UPDATE banners SET ubicacion = $2, etiqueta = $3, titulo = $4, bajada = $5, enlace = $6, texto_enlace = $7,
-  desde = $8, hasta = $9, orden = $10, activo = $11, imagen_url = $12, imagen_movil_url = $13, updated_at = now()
+  desde = $8, hasta = $9, orden = $10, activo = $11, imagen_url = $12, imagen_movil_url = $13,
+  posicion_texto = $14, updated_at = now()
 WHERE id = $1
 `
 
@@ -358,6 +365,7 @@ type EditarBannerParams struct {
 	Activo         bool            `json:"activo"`
 	ImagenUrl      *string         `json:"imagenUrl"`
 	ImagenMovilUrl *string         `json:"imagenMovilUrl"`
+	PosicionTexto  string          `json:"posicionTexto"`
 }
 
 func (q *Queries) EditarBanner(ctx context.Context, arg EditarBannerParams) error {
@@ -375,6 +383,7 @@ func (q *Queries) EditarBanner(ctx context.Context, arg EditarBannerParams) erro
 		arg.Activo,
 		arg.ImagenUrl,
 		arg.ImagenMovilUrl,
+		arg.PosicionTexto,
 	)
 	return err
 }

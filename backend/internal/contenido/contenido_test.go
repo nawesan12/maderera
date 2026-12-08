@@ -159,8 +159,19 @@ func armarFormulario(campos map[string]string, imagen []byte) formulario {
 
 var png = append([]byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a}, make([]byte, 64)...)
 
+// sinBanners vacía la tabla: la 00478 siembra el hero de siempre como el
+// primer banner de la portada, y los tests que cuentan banners partían de una
+// base sin ninguno.
+func sinBanners(t *testing.T, e *entorno) {
+	t.Helper()
+	if _, err := e.pool.Exec(context.Background(), `delete from banners`); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestBannersYPromos(t *testing.T) {
 	e := armar(t)
+	sinBanners(t, e)
 	adm := e.cliente(t, "admin@prueba.test", "admin")
 	dep := e.cliente(t, "deposito@prueba.test", "deposito")
 	anon := &http.Client{}
@@ -429,6 +440,7 @@ func TestResenasDelNegocio(t *testing.T) {
 // Con la base vacía, toda lista sale `[]` y no `null` (la pantalla hace .map).
 func TestListasVacias(t *testing.T) {
 	e := armar(t)
+	sinBanners(t, e)
 	adm := e.cliente(t, "admin@prueba.test", "admin")
 	for _, ruta := range []string{
 		"contenido/promos", "contenido/banners?ubicacion=portada", "contenido/negocio/resenas",
@@ -843,5 +855,88 @@ func TestBannerQueVenceHoySeVe(t *testing.T) {
 	_ = json.Unmarshal(b, &publicados)
 	if len(publicados) != 1 {
 		t.Fatalf("un banner que vence hoy no se ve: %s", b)
+	}
+}
+
+// El editor de banners del 8/12/2026: «Solo imagen» exige la imagen y vacía
+// el texto, el texto se puede correr de lugar, y el enlace es del sitio o
+// una dirección completa de afuera.
+func TestBannerSoloImagenPosicionYEnlace(t *testing.T) {
+	e := armar(t)
+	sinBanners(t, e)
+	adm := e.cliente(t, "admin@prueba.test", "admin")
+	anon := &http.Client{}
+	u := e.srv.URL + "/api/v1/"
+
+	// Solo imagen, sin imagen: no.
+	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
+		"ubicacion": "portada", "modo": "imagen", "activo": "on",
+	}, nil)); c != 422 || !strings.Contains(string(b), "Subí la imagen") {
+		t.Errorf("solo imagen sin imagen: %d %s", c, b)
+	}
+	// Con texto, sin título: no, aunque traiga imagen.
+	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
+		"ubicacion": "portada", "modo": "texto", "activo": "on",
+	}, png)); c != 422 || !strings.Contains(string(b), "Poné el título") {
+		t.Errorf("con texto sin título: %d %s", c, b)
+	}
+	// Una posición que no está en la grilla: no.
+	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
+		"ubicacion": "portada", "modo": "texto", "titulo": "Fenólicos", "posicionTexto": "afuera", "activo": "on",
+	}, nil)); c != 422 {
+		t.Errorf("posición inválida: %d %s", c, b)
+	}
+	for _, malo := range []string{"javascript:alert(1)", "//otro.sitio/x", "/\\otro.sitio", "catalogo", "https://", "ftp://a.com/x", "https://a b.com", "https://usuario:clave@a.com"} {
+		if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
+			"ubicacion": "portada", "modo": "texto", "titulo": "Fenólicos", "enlace": malo, "activo": "on",
+		}, nil)); c != 422 || !strings.Contains(string(b), "dirección") {
+			t.Errorf("enlace %q: %d %s", malo, c, b)
+		}
+	}
+
+	// Solo imagen con enlace de afuera: lo que se tipeó de texto no se guarda,
+	// la bajada queda como lo que dice la imagen.
+	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
+		"ubicacion": "portada", "modo": "imagen", "titulo": "Quedó de antes", "etiqueta": "Oferta", "textoEnlace": "Ver",
+		"bajada": "15 % en placas de yeso", "enlace": "www.ejemplo.com.ar/promo", "orden": "1", "activo": "on",
+	}, png)); c != 204 {
+		t.Fatalf("solo imagen: %d %s", c, b)
+	}
+	// Con texto a la derecha y abajo, al sitio.
+	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
+		"ubicacion": "portada", "modo": "texto", "titulo": "Fenólicos", "posicionTexto": "derecha-abajo",
+		"enlace": "/catalogo?cat=placas", "orden": "2", "activo": "on",
+	}, nil)); c != 204 {
+		t.Fatalf("con texto: %d %s", c, b)
+	}
+	// Sin modo ni posición (un formulario de antes): a la izquierda y al medio.
+	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
+		"ubicacion": "portada", "titulo": "Como siempre", "orden": "3", "activo": "on",
+	}, nil)); c != 204 {
+		t.Fatalf("sin modo: %d %s", c, b)
+	}
+	_, b := pedir(t, anon, "GET", u+"contenido/banners?ubicacion=portada", nil)
+	var publicados []Banner
+	_ = json.Unmarshal(b, &publicados)
+	if len(publicados) != 3 {
+		t.Fatalf("publicados: %s", b)
+	}
+	imagen, texto, antes := publicados[0], publicados[1], publicados[2]
+	if imagen.Titulo != "" || imagen.Etiqueta != "" || imagen.TextoEnlace != "" || imagen.Bajada != "15 % en placas de yeso" ||
+		imagen.Enlace == nil || *imagen.Enlace != "https://www.ejemplo.com.ar/promo" {
+		t.Errorf("solo imagen guardó: %+v", imagen)
+	}
+	if texto.PosicionTexto != "derecha-abajo" || texto.Enlace == nil || *texto.Enlace != "/catalogo?cat=placas" {
+		t.Errorf("con texto guardó: %+v", texto)
+	}
+	if antes.PosicionTexto != "izquierda-medio" {
+		t.Errorf("sin posición quedó en %q", antes.PosicionTexto)
+	}
+
+	// Editar el de solo imagen sin subir otra: la que tenía alcanza.
+	if c, b := pedir(t, adm, "PUT", u+"admin/contenido/banners/"+imagen.ID, armarFormulario(map[string]string{
+		"ubicacion": "portada", "modo": "imagen", "enlace": "", "orden": "1", "activo": "on",
+	}, nil)); c != 204 {
+		t.Fatalf("editar solo imagen: %d %s", c, b)
 	}
 }

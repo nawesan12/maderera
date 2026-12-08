@@ -4914,6 +4914,7 @@ type Banner struct {
 	UpdatedAt      time.Time       `json:"updatedAt"`
 	Etiqueta       string          `json:"etiqueta"`
 	ImagenMovilUrl *string         `json:"imagenMovilUrl"`
+	PosicionTexto  string          `json:"posicionTexto"`
 }
 
 type BasesDeRetencion struct {

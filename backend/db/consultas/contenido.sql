@@ -33,7 +33,7 @@ WHERE id = $1;
 DELETE FROM bank_promotions WHERE id = $1;
 
 -- name: BannersPublicados :many
-SELECT id, etiqueta, titulo, bajada, enlace, texto_enlace, imagen_url, imagen_movil_url, updated_at
+SELECT id, etiqueta, titulo, bajada, enlace, texto_enlace, imagen_url, imagen_movil_url, posicion_texto, updated_at
 FROM banners
 WHERE ubicacion = $1 AND activo
   AND (desde IS NULL OR desde <= now()) AND (hasta IS NULL OR hasta >= now())
@@ -46,12 +46,13 @@ SELECT * FROM banners ORDER BY ubicacion, orden, created_at DESC;
 SELECT * FROM banners WHERE id = $1;
 
 -- name: CrearBanner :one
-INSERT INTO banners (ubicacion, etiqueta, titulo, bajada, enlace, texto_enlace, desde, hasta, orden, activo, imagen_url, imagen_movil_url)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id;
+INSERT INTO banners (ubicacion, etiqueta, titulo, bajada, enlace, texto_enlace, desde, hasta, orden, activo, imagen_url, imagen_movil_url, posicion_texto)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id;
 
 -- name: EditarBanner :exec
 UPDATE banners SET ubicacion = $2, etiqueta = $3, titulo = $4, bajada = $5, enlace = $6, texto_enlace = $7,
-  desde = $8, hasta = $9, orden = $10, activo = $11, imagen_url = $12, imagen_movil_url = $13, updated_at = now()
+  desde = $8, hasta = $9, orden = $10, activo = $11, imagen_url = $12, imagen_movil_url = $13,
+  posicion_texto = $14, updated_at = now()
 WHERE id = $1;
 
 -- name: BorrarBanner :exec

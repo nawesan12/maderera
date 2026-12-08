@@ -719,7 +719,7 @@ components:
         imagenUrl: { type: string, nullable: true }
     Banner:
       type: object
-      required: [id, etiqueta, titulo, bajada, enlace, textoEnlace, imagenUrl, imagenMovilUrl, actualizado]
+      required: [id, etiqueta, titulo, bajada, enlace, textoEnlace, imagenUrl, imagenMovilUrl, posicionTexto, actualizado]
       properties:
         id: { type: string }
         etiqueta: { type: string }
@@ -729,7 +729,12 @@ components:
         textoEnlace: { type: string }
         imagenUrl: { type: string, nullable: true }
         imagenMovilUrl: { type: string, nullable: true, description: la versión para el celular }
+        posicionTexto: { $ref: "#/components/schemas/PosicionTexto" }
         actualizado: { type: string, format: date-time }
+    PosicionTexto:
+      type: string
+      description: Dónde va el texto en el carrusel, horizontal y vertical.
+      enum: [izquierda-arriba, centro-arriba, derecha-arriba, izquierda-medio, centro-medio, derecha-medio, izquierda-abajo, centro-abajo, derecha-abajo]
     Resena:
       type: object
       required: [id, nombre, estrellas, texto, fecha]
@@ -783,7 +788,7 @@ components:
         createdAt: { type: string, format: date-time }
     BannerCompleto:
       type: object
-      required: [id, ubicacion, etiqueta, titulo, bajada, enlace, textoEnlace, imagenUrl, imagenMovilUrl, desde, hasta, orden, activo, createdAt, updatedAt]
+      required: [id, ubicacion, etiqueta, titulo, bajada, enlace, textoEnlace, imagenUrl, imagenMovilUrl, posicionTexto, desde, hasta, orden, activo, createdAt, updatedAt]
       properties:
         id: { type: string }
         ubicacion: { $ref: "#/components/schemas/Ubicacion" }
@@ -794,6 +799,7 @@ components:
         textoEnlace: { type: string }
         imagenUrl: { type: string, nullable: true }
         imagenMovilUrl: { type: string, nullable: true }
+        posicionTexto: { $ref: "#/components/schemas/PosicionTexto" }
         desde: { type: string, format: date-time, nullable: true }
         hasta: { type: string, format: date-time, nullable: true }
         orden: { type: integer }
@@ -941,14 +947,19 @@ components:
         nombre: { type: string }
     FormBanner:
       type: object
-      description: El título es obligatorio salvo que el banner tenga imagen.
+      description: >-
+        Con modo «texto» el título es obligatorio; con «imagen» la imagen es
+        obligatoria y el título, la etiqueta y el texto del botón se vacían.
+        Sin modo, el título es obligatorio salvo que el banner tenga imagen.
       required: [ubicacion]
       properties:
         ubicacion: { type: string }
+        modo: { type: string, enum: [texto, imagen] }
+        posicionTexto: { type: string, description: una de PosicionTexto; vacío es izquierda-medio }
         etiqueta: { type: string }
         titulo: { type: string }
         bajada: { type: string }
-        enlace: { type: string }
+        enlace: { type: string, description: «/…» del sitio o «https://…» de afuera }
         textoEnlace: { type: string }
         desde: { type: string, description: AAAA-MM-DD }
         hasta: { type: string, description: AAAA-MM-DD }

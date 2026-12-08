@@ -714,9 +714,15 @@ export interface components {
             imagenUrl: string | null;
             /** @description la versión para el celular */
             imagenMovilUrl: string | null;
+            posicionTexto: components["schemas"]["PosicionTexto"];
             /** Format: date-time */
             actualizado: string;
         };
+        /**
+         * @description Dónde va el texto en el carrusel, horizontal y vertical.
+         * @enum {string}
+         */
+        PosicionTexto: "izquierda-arriba" | "centro-arriba" | "derecha-arriba" | "izquierda-medio" | "centro-medio" | "derecha-medio" | "izquierda-abajo" | "centro-abajo" | "derecha-abajo";
         Resena: {
             id: string;
             nombre: string;
@@ -776,6 +782,7 @@ export interface components {
             textoEnlace: string;
             imagenUrl: string | null;
             imagenMovilUrl: string | null;
+            posicionTexto: components["schemas"]["PosicionTexto"];
             /** Format: date-time */
             desde: string | null;
             /** Format: date-time */
@@ -913,12 +920,17 @@ export interface components {
             id: string;
             nombre: string;
         };
-        /** @description El título es obligatorio salvo que el banner tenga imagen. */
+        /** @description Con modo «texto» el título es obligatorio; con «imagen» la imagen es obligatoria y el título, la etiqueta y el texto del botón se vacían. Sin modo, el título es obligatorio salvo que el banner tenga imagen. */
         FormBanner: {
             ubicacion: string;
+            /** @enum {string} */
+            modo?: "texto" | "imagen";
+            /** @description una de PosicionTexto; vacío es izquierda-medio */
+            posicionTexto?: string;
             etiqueta?: string;
             titulo?: string;
             bajada?: string;
+            /** @description «/…» del sitio o «https://…» de afuera */
             enlace?: string;
             textoEnlace?: string;
             /** @description AAAA-MM-DD */

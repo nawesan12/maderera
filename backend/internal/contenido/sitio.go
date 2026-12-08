@@ -47,7 +47,13 @@ func (s *Servicio) esProfesional(ctx context.Context, ses *auth.Sesion) (bool, e
 }
 
 // Documentos son los que esta persona puede ver.
+//
+// Con la ficha técnica apagada (regla ficha_tecnica) no hay ninguno: la
+// biblioteca /documentacion no se publica.
 func (s *Servicio) Documentos(ctx context.Context, ses *auth.Sesion) ([]DocumentoTecnico, error) {
+	if !FichaTecnicaPublicada(ctx, s.pool) {
+		return []DocumentoTecnico{}, nil
+	}
 	pro, err := s.esProfesional(ctx, ses)
 	if err != nil {
 		return nil, err

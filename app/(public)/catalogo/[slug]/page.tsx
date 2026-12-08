@@ -15,7 +15,7 @@ import { GaleriaProducto } from "@/components/catalogo/galeria-producto";
 import { MedidaElegida } from "@/components/catalogo/medida-elegida";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
 import { SelectorVarianteDeQuienMira } from "@/components/catalogo/selector-variante";
-import { tienda } from "@/lib/dal/contenido";
+import { fichaTecnica, tienda } from "@/lib/dal/contenido";
 import { preciosDeFicha } from "@/lib/dal/visitante";
 import {
   obtenerProductoPublico,
@@ -148,7 +148,7 @@ export default async function ProductoPage({
     producto.slug,
   );
 
-  const [whatsapp, numeroDelNegocio, resenas, resumenResenas, hoy, laTienda, placas] =
+  const [whatsapp, numeroDelNegocio, resenas, resumenResenas, hoy, laTienda, placas, conFichaTecnica] =
     await Promise.all([
       // Con el enlace a la ficha: quien atiende ve de qué producto se habla
       // sin preguntar, y WhatsApp lo muestra como tarjeta con la foto.
@@ -161,6 +161,7 @@ export default async function ProductoPage({
       hoyEnCurso(),
       tienda(),
       degradar("las placas cortables", placasCortablesPublicas, []),
+      degradar("la ficha técnica", fichaTecnica, false),
     ]);
   // Las medidas de este producto que el aserradero corta: «Pedila cortada».
   const cortables = placas
@@ -348,7 +349,14 @@ export default async function ProductoPage({
         </ZonaSinFlotante>
         </MedidaElegida>
 
-        <FichaTecnica producto={producto} medidas={conMedidas} />
+        {/* Con la ficha técnica apagada (regla «ficha_tecnica», la clienta
+            8/12/2026) no van la tabla de medidas ni los documentos; usos y
+            cuidados sí, que dicen para qué sirve el producto. */}
+        <FichaTecnica
+          producto={producto}
+          medidas={conFichaTecnica ? conMedidas : []}
+          conDocumentos={conFichaTecnica}
+        />
 
         {/* «Solo de quien compró» con la tienda apagada no tiene a nadie que
             opine: sin opiniones cargadas el bloque no aparece. */}
@@ -411,9 +419,11 @@ export default async function ProductoPage({
 function FichaTecnica({
   producto,
   medidas,
+  conDocumentos,
 }: {
   producto: ProductoDetalle;
   medidas: VarianteDetalle[];
+  conDocumentos: boolean;
 }) {
   const columnas = (
     [
@@ -431,7 +441,8 @@ function FichaTecnica({
     ["Usos", producto.usos],
     ["Cuidados", producto.cuidados],
   ].filter((t): t is [string, string] => Boolean(t[1]));
-  const hayLado = textos.length > 0 || producto.documentos.length > 0 || producto.documentosReservados > 0;
+  const hayDocumentos = conDocumentos && (producto.documentos.length > 0 || producto.documentosReservados > 0);
+  const hayLado = textos.length > 0 || hayDocumentos;
 
   if (medidas.length === 0 && !hayLado) return null;
 
@@ -493,7 +504,7 @@ function FichaTecnica({
             </div>
           ))}
 
-          {(producto.documentos.length > 0 || producto.documentosReservados > 0) && (
+          {hayDocumentos && (
             <div>
               <h2 className="mb-2 text-xl font-bold tracking-[-0.02em]">Documentación</h2>
               <ul className="divide-y divide-linea-tenue rounded-xl superficie">

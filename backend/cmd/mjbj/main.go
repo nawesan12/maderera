@@ -46,6 +46,8 @@ func main() {
 		err = correrRepartos()
 	case "fotos":
 		err = correrFotos(os.Args[2:])
+	case "moldava":
+		err = correrMoldava(os.Args[2:])
 	default:
 		uso()
 		os.Exit(2)
@@ -75,6 +77,9 @@ func uso() {
   fotos adjuntar [--probar]
                   les pone su foto a los productos sin ninguna foto que
                   tengan una medida con código de la biblioteca
+  moldava importar [--probar] [--apagar-fuera]
+                  carga el catálogo Moldava 2026 (perfiles, rubros y tiras);
+                  repetible: la clave es el código de cada perfil
   salud <url>     pide la URL y sale con error si no responde 200 (para el
                   healthcheck de Docker: la imagen no tiene curl)`)
 }

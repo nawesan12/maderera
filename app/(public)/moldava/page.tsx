@@ -1,18 +1,29 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Factory, Ruler, Truck } from "lucide-react";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
-import { ProductCard } from "@/components/product-card";
+import { FondoDeRubro } from "@/components/catalogo/fondo-de-rubro";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { migasJsonLd, metadatosDePagina } from "@/lib/seo";
-import { listarProductosPublicos, POR_PAGINA } from "@/lib/dal/catalog";
-import { enlaceWhatsapp, numeroWhatsapp } from "@/lib/whatsapp/enlace";
+import { listarProductosPublicos, POR_PAGINA, rubrosDeCategoria } from "@/lib/dal/catalog";
+import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
+import { TONOS, tonoDePlaca } from "@/lib/catalogo/placa";
+import {
+  CATEGORIA_MOLDAVA,
+  destinoDeLinea,
+  enlaceDeMolduras,
+  LINEAS_PRINCIPALES,
+  type ClaveDeLinea,
+} from "@/lib/catalogo/moldava";
 import { ALCANCE_MOLDAVA } from "@/lib/empresa";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { DescargarCatalogo } from "./catalogo";
 import moldavaEstanteria from "@/lib/sitio/moldava-estanteria.webp";
 import moldavaPuntas from "@/lib/sitio/moldava-puntas.webp";
+import moldavaContramarcos from "@/lib/sitio/moldava-contramarcos.webp";
+import moldavaZocalo from "@/lib/sitio/moldava-zocalo.webp";
+import moldavaListones from "@/lib/sitio/moldava-listones.webp";
 
 /**
  * Moldava, la línea propia.
@@ -62,27 +73,45 @@ const PROCESO = [
 ];
 
 /**
+ * La foto de cada línea principal. Son recortes de la estantería de Moldava y
+ * el zócalo 9076 (docs/fotos.md): todavía no hay una foto propia de cada línea.
+ */
+const FOTO_DE_LINEA: Record<ClaveDeLinea, { foto: StaticImageData; alt: string }> = {
+  contramarcos: { foto: moldavaContramarcos, alt: "Contramarcos Moldava apilados en la estantería" },
+  zocalos: { foto: moldavaZocalo, alt: "Zócalo Moldava de pino finger joint" },
+  listoneria: { foto: moldavaListones, alt: "Listones Moldava apilados en la estantería" },
+};
+
+/**
  * **Esta página no le pregunta a nadie quién es, y por eso es estática.**
  *
  * Es una presentación fija de la línea propia: el mismo texto y la misma grilla
- * para todo el que entra. Leía la sesión por dos cosas —el precio de lista y si
- * mostrar con IVA o sin IVA— y eso obligaba a armarla de nuevo en cada visita,
- * incluidas las de los buscadores, que es justamente por quienes existe.
- *
- * La página sale armada con el precio de público, y el del profesional y su
- * vista de IVA llegan en la misma respuesta, detrás del `<Suspense>` de cada
- * tarjeta. Ver `components/product-card.tsx`.
+ * para todo el que entra, incluidas las visitas de los buscadores, que es
+ * justamente por quienes existe. No muestra precios ni medidas: todo lo que se
+ * toca lleva al listado del catálogo, que es donde están.
  */
 export default async function MoldavaPage() {
-  // La grilla es una muestra, no el catálogo: debajo está el enlace a la lista
-  // completa filtrada por la marca. Go corta antes de armar las tarjetas.
-  const [productos, whatsapp, numero] = await Promise.all([
-    listarProductosPublicos({ marca: "Moldava", orden: "relevancia", limite: POR_PAGINA }),
+  const [rubros, productos, whatsapp] = await Promise.all([
+    rubrosDeCategoria(CATEGORIA_MOLDAVA),
+    // Solo para la foto de cada rubro: la primera que haya entre sus productos.
+    listarProductosPublicos({ categoria: CATEGORIA_MOLDAVA, orden: "relevancia", limite: POR_PAGINA }),
     enlaceWhatsapp(
       "Hola! Quería consultar por la línea Moldava y precios mayoristas.",
     ),
-    numeroWhatsapp(),
   ]);
+
+  const lineas = LINEAS_PRINCIPALES.map((linea) => ({
+    ...linea,
+    ...FOTO_DE_LINEA[linea.clave],
+    destino: destinoDeLinea(linea, rubros),
+  }));
+
+  const fotoDeRubro = new Map<string, string>();
+  for (const p of productos) {
+    if (p.image && p.subcategorySlug && !fotoDeRubro.has(p.subcategorySlug)) {
+      fotoDeRubro.set(p.subcategorySlug, p.image);
+    }
+  }
 
   return (
     <div className="min-h-screen">
@@ -100,14 +129,60 @@ export default async function MoldavaPage() {
       />
 
       <div className="contenedor space-y-14 py-12">
-        <div className="space-y-4">
+        <div className="space-y-8">
           <DescargarCatalogo />
-          {/* El acceso mayorista, arriba de todo.
+
+          {/* Contramarcos, zócalos y listonería, lo principal (la clienta,
+              8/12/2026). Cada bloque lleva al listado de su rubro, nunca a la
+              ficha de un producto con una sola medida. */}
+          <section aria-labelledby="lineas-principales">
+            <h2 id="lineas-principales" className="text-2xl font-bold">
+              Líneas principales
+            </h2>
+            <ul className="mt-5 grid gap-4 md:grid-cols-3">
+              {lineas.map((linea) => (
+                <li key={linea.clave}>
+                  <Link
+                    href={linea.destino.href}
+                    className="group relative block h-[210px] overflow-hidden rounded-[14px] sm:h-[260px] md:h-[340px]"
+                  >
+                    <Image
+                      src={linea.foto}
+                      alt={linea.alt}
+                      fill
+                      placeholder="blur"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                    />
+                    <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.35)_55%,transparent_100%)]" />
+                    <div className="absolute inset-x-5 bottom-5 text-white">
+                      <h3 className="text-[30px] font-bold leading-none tracking-[-0.03em] md:text-[34px]">
+                        {linea.nombre}
+                      </h3>
+                      <p className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-white/85">
+                        {linea.destino.cantidad === null
+                          ? "Ver la línea"
+                          : linea.destino.cantidad === 1
+                            ? "1 producto"
+                            : `${linea.destino.cantidad} productos`}
+                        <ArrowRight
+                          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </p>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* El acceso mayorista, cerca de arriba.
 
               Estaba al final de la página, en un bloque discreto: quien viene a
               Moldava buscando precio mayorista es justo el visitante que la
               clienta quiere captar, y le hacía falta bajar la página entera para
-              encontrar cómo. */}
+              encontrar cómo. Bajó un lugar, debajo de las líneas principales. */}
           <section className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] superficie p-6">
             <div>
               <h2 className="text-lg font-bold">¿Comprás al por mayor?</h2>
@@ -157,18 +232,21 @@ export default async function MoldavaPage() {
           </ul>
         </section>
 
+        {/* Toda la línea, por rubro. Eran tarjetas de producto y cada una abría
+            la ficha de una sola medida: la clienta (8/12/2026) quiere que tocar
+            «Zócalos» muestre todos los zócalos. */}
         <section>
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-2xl font-bold">La línea</h2>
-              <p className="mt-0.5 text-[15px] text-texto-2">
-                {productos.length > 0
-                  ? "Zócalos, marcos, cornisas y listonería."
-                  : "Consultanos la línea por WhatsApp."}
-              </p>
+              {rubros.length === 0 && (
+                <p className="mt-0.5 text-[15px] text-texto-2">
+                  Consultanos la línea por WhatsApp.
+                </p>
+              )}
             </div>
             <Link
-              href="/catalogo?cat=molduras"
+              href={enlaceDeMolduras()}
               className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-acento-texto"
             >
               Ver todas las molduras
@@ -176,15 +254,58 @@ export default async function MoldavaPage() {
             </Link>
           </div>
 
-          {productos.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {productos.map((p) => (
-                <ProductCard key={p.id} product={p} whatsapp={numero} />
-              ))}
-            </div>
+          {rubros.length > 0 && (
+            <ul className="grid auto-rows-[160px] grid-cols-2 gap-4 sm:auto-rows-[184px] lg:grid-cols-4">
+              {rubros.map((rubro) => {
+                const foto = fotoDeRubro.get(rubro.slug);
+                // El tono sale de la categoría: los rubros no tienen uno propio
+                // y con su slug la placa quedaba gris, sin la veta del pino.
+                const tono = TONOS[tonoDePlaca(CATEGORIA_MOLDAVA)];
+                return (
+                  <li key={rubro.slug}>
+                    <Link
+                      href={enlaceDeMolduras(rubro.slug)}
+                      className="group relative block h-full overflow-hidden rounded-[14px]"
+                    >
+                      {foto ? (
+                        <>
+                          <Image
+                            src={foto}
+                            alt=""
+                            fill
+                            className="object-cover transition-transform duration-500 group-hover:scale-105"
+                            sizes="(max-width: 1024px) 50vw, 25vw"
+                          />
+                          <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.88)_0%,rgb(28_25_22_/_0.28)_52%,transparent_100%)]" />
+                        </>
+                      ) : (
+                        <FondoDeRubro rubro={CATEGORIA_MOLDAVA} />
+                      )}
+                      {/* Sin foto, la placa del rubro y el título en su tinta,
+                          como en la grilla de categorías de la portada. */}
+                      <div
+                        className={`absolute inset-x-4 bottom-3.5 ${foto ? "text-white" : "text-[var(--tinta)] dark:text-[var(--tinta-oscura)]"}`}
+                        style={
+                          foto
+                            ? undefined
+                            : ({
+                                "--tinta": tono.claro.texto,
+                                "--tinta-oscura": tono.oscuro.texto,
+                              } as React.CSSProperties)
+                        }
+                      >
+                        <h3 className="text-[18px] font-bold tracking-[-0.02em]">{rubro.name}</h3>
+                        <p className={`tabular mt-0.5 text-[12.5px] ${foto ? "text-white/70" : "opacity-75"}`}>
+                          {rubro.productCount === 1 ? "1 producto" : `${rubro.productCount} productos`}
+                        </p>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
-
       </div>
     </div>
   );

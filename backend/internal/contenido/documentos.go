@@ -14,6 +14,7 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/plataforma"
+	reglasdel "mjbj/internal/reglas"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
 )
@@ -196,11 +197,13 @@ func (s *Servicio) ArchivoDeDocumento(ctx context.Context, ses *auth.Sesion, id 
 		return nil, "", false, "", err
 	}
 	nombre = NombreDeArchivo(titulo, formato)
-	puede := activo && !reservado
+	// Con la ficha técnica apagada, el archivo solo lo baja el panel.
+	publicada := FichaTecnicaPublicada(ctx, s.pool)
+	puede := publicada && activo && !reservado
 	if !puede && ses.Tiene(roles.QuienEntra("/admin/documentacion")...) {
 		puede = true
 	}
-	if !puede && activo && reservado {
+	if !puede && publicada && activo && reservado {
 		if puede, err = s.esProfesional(ctx, ses); err != nil {
 			return nil, "", false, "", err
 		}
@@ -209,7 +212,14 @@ func (s *Servicio) ArchivoDeDocumento(ctx context.Context, ses *auth.Sesion, id 
 		return nil, "", false, "", nil
 	}
 	datos, tipo = s.disco.LeerGuardado(ref)
-	return datos, tipo, activo && !reservado, nombre, nil
+	return datos, tipo, publicada && activo && !reservado, nombre, nil
+}
+
+// FichaTecnicaPublicada dice si el sitio muestra la ficha técnica y la
+// documentación (regla ficha_tecnica, 00483). Un error de la base la da
+// por apagada, que es como arranca.
+func FichaTecnicaPublicada(ctx context.Context, c reglasdel.Consultador) bool {
+	return reglasdel.Es(ctx, c, reglasdel.FichaTecnica, "si")
 }
 
 // NombreDeArchivo es el título sin tildes, en minúsculas y con guiones, más

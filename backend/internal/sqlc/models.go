@@ -4664,6 +4664,7 @@ const (
 	UnitOfSaleJuego         UnitOfSale = "juego"
 	UnitOfSaleKg            UnitOfSale = "kg"
 	UnitOfSaleLitro         UnitOfSale = "litro"
+	UnitOfSaleTira          UnitOfSale = "tira"
 )
 
 func (e *UnitOfSale) Scan(src interface{}) error {

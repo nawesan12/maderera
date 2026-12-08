@@ -27,6 +27,7 @@ export const UNIDADES_DE_PRODUCTO = [
   "juego",
   "kg",
   "litro",
+  "tira",
 ] as const;
 
 /** Números que vienen de un input: llegan como string y pueden venir vacíos. */

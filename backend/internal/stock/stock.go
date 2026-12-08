@@ -69,6 +69,7 @@ func LeerCantidad(texto string) float64 {
 var nombreLargo = map[string]string{
 	"unidad": "unidad", "metro_lineal": "metro", "metro_cuadrado": "metro cuadrado", "tabla": "tabla",
 	"placa": "placa", "rollo": "rollo", "par": "par", "juego": "juego", "kg": "kilo", "litro": "litro",
+	"tira": "tira",
 }
 
 // UnidadLarga es formatearUnidadLarga: la unidad dicha en una oración.

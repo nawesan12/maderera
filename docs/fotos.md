@@ -232,3 +232,20 @@ cubre. Se puede volver a correr después de que la maderera importe.
   dejando nombre y WhatsApp.
 - Pendientes: la foto de placas que mandó por WhatsApp (dijo que la sube al Drive) y la carpeta de
   pisos, que no está compartida.
+
+## 8/12/2026: las líneas principales de /moldava
+
+La clienta pidió contramarcos, zócalos y listonería como lo principal de la página. No hay una
+foto propia de cada línea, así que van recortes de lo que ya estaba en el repositorio:
+
+- **Contramarcos** (`lib/sitio/moldava-contramarcos.webp`, 640×460): los perfiles planos con la
+  ranura de descarga, de la fila del medio de `moldava-casilleros.webp`.
+- **Zócalos** (`lib/sitio/moldava-zocalo.webp`, 600×450): el zócalo 9076, la misma foto que la
+  portada de Molduras (`public/sitio/molduras-v1.webp`).
+- **Listonería** (`lib/sitio/moldava-listones.webp`, 650×340): la fila de abajo de
+  `moldava-casilleros.webp`.
+
+Son recortes de una copia ya achicada: en un teléfono de alta densidad se ven algo blandos.
+Pendiente: una foto propia de cada línea (o recortarlas del original «ESTANTERIA MOLDURAS.jpg» con
+`scripts/fotos/seleccion.mjs`), y que la clienta confirme que los perfiles de la primera son
+contramarcos.

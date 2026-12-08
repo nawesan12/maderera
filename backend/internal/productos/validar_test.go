@@ -59,7 +59,9 @@ func TestValidarComoZod(t *testing.T) {
 		}
 		p, e := Validar(f)
 		if c.Error != "" {
-			if e == nil || e.Mensaje != c.Error || e.Campo != c.Campo {
+			// La tira (Moldava, 8/12/2026) llegó después de congelar el golden.
+			quiere := strings.Replace(c.Error, `|"litro"`, `|"litro"|"tira"`, 1)
+			if e == nil || e.Mensaje != quiere || e.Campo != c.Campo {
 				t.Errorf("caso %d: Go %+v, zod {%s %s}", i, e, c.Campo, c.Error)
 			}
 			continue

@@ -290,6 +290,7 @@ var abreviaturaUnidad = map[string]string{
 	"juego":          "juego",
 	"kg":             "kg",
 	"litro":          "l",
+	"tira":           "tira",
 	// La línea del corte a medida se cobra por pasada: «4 cortes» (H145).
 	"pasada": "cortes",
 }

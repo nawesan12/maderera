@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"mjbj/internal/reglas"
 )
 
 // La ficha suma usos, cuidados y los documentos públicos del producto y de su
@@ -36,8 +38,20 @@ func TestFichaConUsosYDocumentos(t *testing.T) {
 	ex(`insert into technical_document_targets (document_id, product_id) select $1, id from products where slug = 'fenolico'`, reservado)
 	ex(`insert into technical_document_targets (document_id, product_id) select $1, id from products where slug = 'melamina'`, ajeno)
 
+	// Apagada (como arranca, 00483), la ficha no trae documentos; usos y
+	// cuidados sí, que no son ficha técnica.
 	_, b := pedir(t, &http.Client{}, e.srv.URL+"/api/v1/catalogo/productos/fenolico?publico=true")
 	var p ProductoDetalle
+	_ = json.Unmarshal([]byte(b), &p)
+	if len(p.Documentos) != 0 || p.DocumentosReservados != 0 || len(p.Reservados) != 0 || p.Usos == nil {
+		t.Errorf("con la ficha técnica apagada: %s", b)
+	}
+	if err := reglas.Fijar(ctx, e.pool, reglas.FichaTecnica, "si"); err != nil {
+		t.Fatal(err)
+	}
+
+	_, b = pedir(t, &http.Client{}, e.srv.URL+"/api/v1/catalogo/productos/fenolico?publico=true")
+	p = ProductoDetalle{}
 	_ = json.Unmarshal([]byte(b), &p)
 	if p.Usos == nil || *p.Usos != "Encofrados y muebles de exterior." || p.Cuidados != nil {
 		t.Errorf("usos y cuidados: %s", b)

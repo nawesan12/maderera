@@ -9,15 +9,23 @@ import {
   estadoProfesional,
 } from "@/lib/dal/profesionales";
 import { formatearPeso } from "@/lib/formato";
+import { notFound } from "next/navigation";
+import { fichaTecnica } from "@/lib/dal/contenido";
 
-export const metadata: Metadata = {
-  ...metadatosDePagina({
+/**
+ * Con la ficha técnica apagada (regla «ficha_tecnica») la página no existe, y
+ * el marcado no puede decir lo contrario: sin esto salían dos `robots`, el
+ * «index» de acá y el «noindex» del no encontrado.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  if (!(await fichaTecnica())) return { title: "Página no encontrada", robots: { index: false } };
+  return metadatosDePagina({
     titulo: "Documentación técnica de maderas, placas y molduras",
     descripcion:
       "Fichas de producto, tablas de carga e instructivos de colocación de maderas, placas y molduras, para descargar.",
     ruta: "/documentacion",
-  }),
-};
+  });
+}
 
 /** Peso legible. Avisar antes de que alguien baje 40 MB con datos móviles. */
 const peso = formatearPeso;
@@ -33,6 +41,9 @@ const peso = formatearPeso;
  * de mostrar de más aunque el JSX se equivoque.
  */
 export default async function DocumentacionPage() {
+  // Con la ficha técnica apagada (regla «ficha_tecnica», /admin/reglas) la
+  // biblioteca no existe: ni el menú ni el sitemap la nombran.
+  if (!(await fichaTecnica())) notFound();
   const [documentos, estado, reservados] = await Promise.all([
     documentosVisibles(),
     estadoProfesional(),

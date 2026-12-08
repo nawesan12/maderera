@@ -35,6 +35,12 @@ export const unitOfSale = pgEnum("unit_of_sale", [
   "juego",
   "kg",
   "litro",
+  /**
+   * La tira de moldura o listón de Moldava (la clienta, 8/12/2026): se vende
+   * entera, de 3,05 m (los contramarcos también de 2,15 m). El largo es la
+   * medida, no la unidad: «2 tiras de 3,05 m», nunca «6,1 m».
+   */
+  "tira",
 ]);
 
 /**

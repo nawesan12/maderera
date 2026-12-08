@@ -27,6 +27,8 @@ export interface Equipaje {
   pagos: DatoSuelto[];
   /** Las promociones vigentes de la portada (cuotas, bancos). */
   promociones?: DatoSuelto[];
+  /** Si la documentación está publicada (regla «ficha_tecnica»). */
+  documentacion?: boolean;
 }
 
 export interface RespuestaLocal {
@@ -148,6 +150,14 @@ export function responderLocal(
       };
 
     case "documentacion":
+      // Con la ficha técnica apagada no hay biblioteca a la que mandar: un
+      // enlace a /documentacion daría «no existe».
+      if (!equipaje.documentacion) {
+        return {
+          texto: "La documentación técnica no está publicada en el sitio. Si necesitás una ficha o una tabla de carga, te la pasamos por WhatsApp.",
+          aPersona: true,
+        };
+      }
       return {
         texto: "Las fichas técnicas y tablas de carga están en la biblioteca. Cada producto tiene las suyas en su ficha.",
         enlace: { texto: "Ver la documentación", href: "/documentacion" },

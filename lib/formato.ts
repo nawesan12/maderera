@@ -409,6 +409,7 @@ export const ABREVIATURA_UNIDAD: Record<string, string> = {
   juego: "juego",
   kg: "kg",
   litro: "l",
+  tira: "tira",
 };
 
 export function formatearUnidad(unidad: string | null): string {

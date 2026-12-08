@@ -292,6 +292,16 @@ const SECCIONES: { titulo: string; reglas: Pregunta[] }[] = [
     titulo: "Productos",
     reglas: [
       {
+        // La clienta (8/12/2026): gobierna junto la tabla de medidas de cada
+        // producto, sus documentos, /documentacion y su enlace en el menú.
+        clave: "ficha_tecnica",
+        pregunta: "La ficha técnica en el sitio",
+        opciones: [
+          { valor: "no", texto: "No se muestra" },
+          { valor: "si", texto: "Se muestra, con la documentación" },
+        ],
+      },
+      {
         clave: "alta_de_producto",
         pregunta: "Un producto nuevo arranca",
         opciones: [

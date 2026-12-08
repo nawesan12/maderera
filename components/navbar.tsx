@@ -170,6 +170,8 @@ interface PropsDeLaBarra {
   /** Lo que el catálogo sabe de cada rubro, por slug: cuántos productos tiene
    *  y con qué foto se muestra. Las dos cosas se editan desde el panel. */
   rubros?: Record<string, { cantidad: number; imagen: string | null }>;
+  /** Si «Documentación» va en el menú: la regla «ficha_tecnica» (/admin/reglas). */
+  documentacion?: boolean;
 }
 
 export function Navbar({
@@ -177,6 +179,7 @@ export function Navbar({
   horario,
   whatsapp,
   rubros = {},
+  documentacion = false,
 }: PropsDeLaBarra) {
 
   const [productsOpen, setProductsOpen] = useState(false);
@@ -193,6 +196,7 @@ export function Navbar({
       : "/contacto";
   const externo = presupuesto.startsWith("http");
   const lasHerramientas = herramientas.filter((h) => h.href !== "/stock" || tienda.stockVisible);
+  const losDeMas = enlacesMas.filter((l) => l.href !== "/documentacion" || documentacion);
 
   return (
     <>
@@ -519,7 +523,7 @@ export function Navbar({
                   <div
                     className="entra-en-orden absolute left-0 top-full z-[60] mt-2 w-[200px] animate-in rounded-xl border border-linea-suave bg-popover p-1.5 shadow-[0_18px_40px_-18px_rgb(60_50_40_/_0.4)] duration-200 fade-in slide-in-from-top-2 motion-reduce:animate-none"
                   >
-                    {enlacesMas.map((link, i) => (
+                    {losDeMas.map((link, i) => (
                       <Link
                         key={link.href}
                         href={link.href}
@@ -720,7 +724,7 @@ export function Navbar({
                   <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-texto-3">
                     Navegación
                   </p>
-                  {[...enlacesDirectos, enlaceSucursales, ...enlacesMas].map((link) => (
+                  {[...enlacesDirectos, enlaceSucursales, ...losDeMas].map((link) => (
                     <EnlaceDeSeccion
                       key={link.href}
                       href={link.href}

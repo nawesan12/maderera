@@ -27,10 +27,12 @@ describe("dónde se corta", () => {
     }
   });
 
-  it("el armador filtra los chips y arma el subtítulo con la elegida", () => {
+  it("el armador filtra los chips y no repite dónde ni a qué hora (8/12/2026)", () => {
     const vista = readFileSync(new URL("../app/(public)/corte/vista.tsx", import.meta.url), "utf8");
     expect(vista).toContain("sucursales.filter((s) => cortaPlacas(s.slug))");
     expect(vista).toContain("{ofrecidas.length > 1 && (");
-    expect(vista).toContain("dondeSeCortaEn(sucursal)");
+    // «En el aserradero» y los horarios eran relleno (la clienta).
+    expect(vista).not.toContain("dondeSeCortaEn(sucursal)");
+    expect(vista).not.toContain("HORARIO_CORTES");
   });
 });

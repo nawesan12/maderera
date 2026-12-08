@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import type { PlacaDelPlano, PlanoDeCorte } from "@/lib/cortes/tipos";
 
 /**
@@ -20,8 +21,11 @@ import type { PlacaDelPlano, PlanoDeCorte } from "@/lib/cortes/tipos";
  * sin una sola palabra, por qué dos piezas de 900 no entran en una placa de
  * 1830.
  */
-/** El canto de cada renglón del despiece, por índice: 0, 1 o 2 lados. */
-type CantoDeLaPieza = { cantoLargo?: number | null; cantoAncho?: number | null };
+/**
+ * El canto de cada renglón del despiece, por índice (0, 1 o 2 lados), y si
+ * respeta la veta.
+ */
+type CantoDeLaPieza = { cantoLargo?: number | null; cantoAncho?: number | null; respetaVeta?: number | null };
 
 export function PlanoSimple({
   plano,
@@ -55,7 +59,39 @@ export function PlanoSimple({
           <Dibujo placa={placa} plano={plano} piezas={piezas} />
         </figure>
       ))}
+      <Leyenda plano={plano} piezas={piezas} />
     </div>
+  );
+}
+
+/**
+ * Qué quieren decir las rayas y la flecha, solo si aparecen en el plano: la
+ * veta se pedía y no se veía en ningún lado (la clienta, 8/12/2026).
+ */
+function Leyenda({ plano, piezas }: { plano: PlanoDeCorte; piezas?: CantoDeLaPieza[] }) {
+  const todas = plano.placas.flatMap((p) => p.piezas);
+  const conVeta = todas.some((p) => (piezas?.[p.indice]?.respetaVeta ?? 0) === 1);
+  const giradas = todas.some((p) => p.girada);
+  if (!conVeta && !giradas) return null;
+  return (
+    <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-texto-2 sm:col-span-2">
+      {conVeta && (
+        <span className="inline-flex items-center gap-1.5">
+          <svg viewBox="0 0 18 12" className="h-3 w-[18px] rounded-[2px] ring-1 ring-linea" aria-hidden>
+            {[2.5, 6, 9.5].map((y) => (
+              <line key={y} x1={0} x2={18} y1={y} y2={y} stroke="currentColor" strokeOpacity={0.45} strokeWidth={1.2} />
+            ))}
+          </svg>
+          Rayada: va a la veta (la veta corre a lo largo de la placa)
+        </span>
+      )}
+      {giradas && (
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="font-semibold">↻</span>
+          Girada: la veta le queda a lo ancho
+        </span>
+      )}
+    </p>
   );
 }
 
@@ -69,6 +105,7 @@ function Dibujo({
   piezas?: CantoDeLaPieza[];
 }) {
   const { placaLargo, placaAncho } = plano;
+  const veta = `veta-${useId().replace(/:/g, "")}`;
 
   return (
     <svg
@@ -79,6 +116,12 @@ function Dibujo({
         placa.aprovechado * 100,
       )} por ciento aprovechado`}
     >
+      {/* La veta, a lo largo de la placa: rayas horizontales cada 40 mm. */}
+      <defs>
+        <pattern id={veta} width={400} height={40} patternUnits="userSpaceOnUse">
+          <line x1={0} y1={20} x2={400} y2={20} stroke="currentColor" strokeOpacity={0.22} strokeWidth={5} />
+        </pattern>
+      </defs>
       <rect
         x={0}
         y={0}
@@ -133,7 +176,7 @@ function Dibujo({
             <title>
               {`${p.largoOriginal} × ${p.anchoOriginal} mm${
                 p.etiqueta ? ` · ${p.etiqueta}` : ""
-              }${p.girada ? " · girada" : ""}`}
+              }${canto?.respetaVeta === 1 ? " · a la veta" : ""}${p.girada ? " · girada" : ""}`}
             </title>
             <rect
               x={p.x}
@@ -144,6 +187,14 @@ function Dibujo({
               stroke="currentColor"
               strokeWidth={4}
             />
+            {canto?.respetaVeta === 1 && (
+              <rect x={p.x} y={p.y} width={p.ancho} height={p.alto} fill={`url(#${veta})`} pointerEvents="none" />
+            )}
+            {p.girada && p.ancho > 120 && p.alto > 120 && (
+              <text x={p.x + 24} y={p.y + 70} fontSize={64} fontWeight={700} className="fill-foreground" opacity={0.6}>
+                ↻
+              </text>
+            )}
             {bordes.map(([x1, y1, x2, y2], j) => (
               <line key={j} x1={x1} y1={y1} x2={x2} y2={y2} stroke="currentColor" strokeWidth={22} />
             ))}

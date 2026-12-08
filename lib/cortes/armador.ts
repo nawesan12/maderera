@@ -39,9 +39,7 @@ export interface GrupoDelArmador {
   canto: string;
   /** La variante del catálogo elegida; null es texto libre o ninguno. */
   cantoId: string | null;
-  modo: "piezas" | "tiras";
   filas: Fila[];
-  tiras: { ancho: string; metros: string; lados: LadosConCanto };
 }
 
 // Un contador y no la hora: el primer grupo se arma en el prerender de
@@ -57,9 +55,7 @@ export function grupoNuevo(variantId: string, filas: Fila[] = [filaVacia()]): Gr
     mitad: null,
     canto: "",
     cantoId: null,
-    modo: "piezas",
     filas,
-    tiras: { ancho: "", metros: "", lados: SIN_LADOS },
   };
 }
 
@@ -165,7 +161,7 @@ export function nombreDelTapacanto(t: Pick<Tapacanto, "descripcion" | "tipo" | "
   return extras.length ? `${t.descripcion} · ${extras.join(" · ")}` : t.descripcion;
 }
 
-/** Una pieza como la pide la API: lo que sale de las filas o de las tiras. */
+/** Una pieza como la pide la API: lo que sale de las filas. */
 export interface PiezaDelPedido {
   largoMm: number;
   anchoMm: number;

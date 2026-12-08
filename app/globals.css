@@ -1810,34 +1810,15 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   background-color: var(--accion);
 }
 
-/* En /corte (la página se marca con
-   `data-sin-flotantes`) el WhatsApp flotante sobra: cada una tiene su propio
-   botón de WhatsApp con el texto ya armado, y en el teléfono el flotante
-   tapaba el canto de la pieza o «Consultar precio por WhatsApp». Va en CSS y
-   no con `usePathname`: leer la ruta en el layout frena el prerender de
-   /corte/c/[token]. */
-/* En la ficha, solo mientras el selector se ve: lo maneja `ZonaSinFlotante`,
-   porque ahí el botón de la ficha queda arriba y al bajar hace falta el
-   flotante. */
-body:has([data-sin-flotantes]) .flotante-whatsapp,
-html[data-zona-sin-flotante] .flotante-whatsapp {
-  display: none;
-}
-
-/* En Mi cuenta, en el teléfono, el flotante tapaba el importe del envío, la
-   barra del límite y los controles de los formularios (mes simulado, H092).
-   Cada pantalla que lo necesita trae su propio WhatsApp con el texto armado. */
+/* El WhatsApp flotante va en todas las páginas (la clienta, 8/12/2026: «que
+   esté en todos lados»). Antes se escondía en /corte, en la ficha y en Mi
+   cuenta. Donde la página tiene una barra fija abajo en el teléfono —/corte,
+   marcada con `data-sin-flotantes`— sube por encima de ella en vez de
+   taparla. Va en CSS y no con `usePathname`: leer la ruta en el layout frena
+   el prerender de /corte/c/[token]. */
 @media (max-width: 1023px) {
-  body:has([data-sin-flotante-en-celular]) .flotante-whatsapp {
-    display: none;
-  }
-}
-
-/* En el catálogo, mientras la fila de categorías se ve: en el teléfono el
-   flotante tapaba el último chip (ZonaSinFlotante soloEnCelular). */
-@media (max-width: 639px) {
-  html[data-zona-sin-flotante-celular] .flotante-whatsapp {
-    display: none;
+  body:has([data-sin-flotantes]) .flotante-whatsapp {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom));
   }
 }
 

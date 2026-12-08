@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { Suspense, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -184,6 +184,21 @@ export function Navbar({
 
   const [productsOpen, setProductsOpen] = useState(false);
   const [masOpen, setMasOpen] = useState(false);
+  /*
+   * Los desplegables se cierran con un instante de demora (8/12/2026, «que
+   * sea fácil clickear lo de adentro»): al bajar el mouse hacia las opciones,
+   * un desvío de un par de píxeles fuera del menú lo cerraba. Si el mouse
+   * vuelve antes, no se cierra.
+   */
+  const cierre = useRef<{ productos?: ReturnType<typeof setTimeout>; mas?: ReturnType<typeof setTimeout> }>({});
+  const abrirMenu = (cual: "productos" | "mas") => {
+    clearTimeout(cierre.current[cual]);
+    (cual === "productos" ? setProductsOpen : setMasOpen)(true);
+  };
+  const cerrarMenu = (cual: "productos" | "mas") => {
+    clearTimeout(cierre.current[cual]);
+    cierre.current[cual] = setTimeout(() => (cual === "productos" ? setProductsOpen : setMasOpen)(false), 220);
+  };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Con la tienda apagada no hay carrito: «Pedir presupuesto» abre WhatsApp
@@ -276,8 +291,8 @@ export function Navbar({
             */}
             <div
               className="relative"
-              onMouseEnter={() => setProductsOpen(true)}
-              onMouseLeave={() => setProductsOpen(false)}
+              onMouseEnter={() => abrirMenu("productos")}
+              onMouseLeave={() => cerrarMenu("productos")}
               onFocus={() => setProductsOpen(true)}
               onBlur={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget as Node)) {
@@ -322,8 +337,12 @@ export function Navbar({
                   anima: dura 180 ms, se dispara al sacar el mouse y nadie la
                   mira, y mantenerla era el único motivo para tener montada una
                   librería de animación en todas las páginas del sitio. */}
+              {/* El desplegable cuelga de un puente invisible (`pt-2`): el
+                  hueco entre el botón y el menú era de nadie, y pasar el mouse
+                  por ahí lo cerraba. */}
               {productsOpen && (
-                <div className="absolute left-0 top-full z-[60] mt-2 flex w-[760px] max-w-[calc(100vw-2rem)] animate-in overflow-hidden rounded-2xl border border-linea-suave bg-popover shadow-[0_24px_50px_-20px_rgb(60_50_40_/_0.4)] duration-200 fade-in slide-in-from-top-2 motion-reduce:animate-none">
+                <div className="absolute left-0 top-full z-[60] pt-2">
+                <div className="flex w-[760px] max-w-[calc(100vw-2rem)] animate-in overflow-hidden rounded-2xl border border-linea-suave bg-popover shadow-[0_24px_50px_-20px_rgb(60_50_40_/_0.4)] duration-200 fade-in slide-in-from-top-2 motion-reduce:animate-none">
                   {/* Lo que se vende */}
                   <div className="min-w-0 flex-1 p-3">
                     <div className="flex items-center justify-between px-3 pb-2 pt-1">
@@ -468,6 +487,7 @@ export function Navbar({
                     )}
                   </div>
                 </div>
+                </div>
                 )}
             </div>
 
@@ -503,10 +523,14 @@ export function Navbar({
                   setMasOpen(false);
                 }
               }}
-              onMouseEnter={() => setMasOpen(true)}
-              onMouseLeave={() => setMasOpen(false)}
+              onMouseEnter={() => abrirMenu("mas")}
+              onMouseLeave={() => cerrarMenu("mas")}
             >
+              {/* También abre y cierra con un clic: con un trackpad o una
+                  pantalla táctil grande no siempre hay «pasar por encima». */}
               <button
+                type="button"
+                onClick={() => setMasOpen((v) => !v)}
                 className={`flex h-10 items-center gap-1.5 rounded-[9px] px-[9px] text-[13.5px] font-bold uppercase tracking-[0.04em] transition-colors ${
                   masOpen ? "bg-sitio-alt text-acento-texto" : "text-texto-2"
                 }`}
@@ -519,22 +543,27 @@ export function Navbar({
                   }`}
                 />
               </button>
+              {/* El mismo puente invisible que en Productos (`pt-2`), y
+                  opciones más altas y anchas: costaba acertarles. */}
               {masOpen && (
+                <div className="absolute left-0 top-full z-[60] pt-2">
                   <div
-                    className="entra-en-orden absolute left-0 top-full z-[60] mt-2 w-[200px] animate-in rounded-xl border border-linea-suave bg-popover p-1.5 shadow-[0_18px_40px_-18px_rgb(60_50_40_/_0.4)] duration-200 fade-in slide-in-from-top-2 motion-reduce:animate-none"
+                    className="entra-en-orden w-[248px] animate-in rounded-xl border border-linea-suave bg-popover p-2 shadow-[0_18px_40px_-18px_rgb(60_50_40_/_0.4)] duration-200 fade-in slide-in-from-top-2 motion-reduce:animate-none"
                   >
                     {losDeMas.map((link, i) => (
                       <Link
                         key={link.href}
                         href={link.href}
+                        onClick={() => setMasOpen(false)}
                         style={{ "--i": i } as React.CSSProperties}
-                        className="block rounded-[9px] px-[11px] py-[9px] text-[13px] font-semibold uppercase tracking-[0.045em] text-foreground transition-colors hover:bg-sitio-alt hover:text-acento-texto"
+                        className="flex min-h-11 items-center rounded-[10px] px-3.5 text-[14px] font-semibold uppercase tracking-[0.045em] text-foreground transition-colors hover:bg-sitio-alt hover:text-acento-texto focus-visible:bg-sitio-alt"
                       >
                         {link.name}
                       </Link>
                     ))}
                   </div>
-                )}
+                </div>
+              )}
             </div>
           </div>
 

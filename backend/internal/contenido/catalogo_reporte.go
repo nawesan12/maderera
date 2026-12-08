@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -163,7 +164,7 @@ func CsvDelCatalogo(filas []PedidoDelCatalogo) string {
 		}
 		salida = append(salida, []string{
 			csvexcel.FechaCsv(&creado), csvexcel.Texto(creado.In(argentina).Format("15:04")),
-			csvexcel.Texto(p.Nombre), csvexcel.Texto(formato.Telefono(p.Telefono)), csvexcel.Texto(atendido),
+			csvexcel.Texto(p.Nombre), csvexcel.Texto(telefonoLegible(p.Telefono)), csvexcel.Texto(atendido),
 		})
 	}
 	return csvexcel.ArmarCsv([]string{"Fecha", "Hora", "Nombre", "WhatsApp", "Atendido"}, salida, nil)
@@ -245,6 +246,23 @@ func (s *Servicio) ReportarSemana(ctx context.Context, ahora time.Time, d Destin
 	return r, nil
 }
 
+// telefonoLegible es el WhatsApp como lo escribe la gente, «223 555-0483»,
+// aunque lo hayan cargado «+54 9 223 555-0483»: formato.Telefono deja como
+// vino lo que trae espacios, y en el CSV un «+» adelante salía con el
+// apóstrofo contra fórmulas. Lo que no se entiende queda como vino.
+func telefonoLegible(t string) string {
+	var digitos strings.Builder
+	for _, r := range t {
+		if r >= '0' && r <= '9' {
+			digitos.WriteRune(r)
+		}
+	}
+	if d := digitos.String(); formato.Telefono(d) != d {
+		return formato.Telefono(d)
+	}
+	return t
+}
+
 func personas(n int) string { return formato.Cuantos(n, "persona", "personas") }
 
 func tituloDelAviso(n int) string {
@@ -288,7 +306,7 @@ func CorreoDelReporte(sitio string, sem Semana, filas []PedidoDelCatalogo, total
 		t := &email.Tabla{Columnas: []string{"Nombre", "WhatsApp", "Cuándo"}, Pie: []string{"Total", "", personas(total)}}
 		for i := len(filas) - 1; i >= 0; i-- {
 			p := filas[i]
-			t.Filas = append(t.Filas, []string{p.Nombre, formato.Telefono(p.Telefono), diaYHora(p.CreatedAt)})
+			t.Filas = append(t.Filas, []string{p.Nombre, telefonoLegible(p.Telefono), diaYHora(p.CreatedAt)})
 		}
 		o.Tabla = t
 		if total > len(filas) {

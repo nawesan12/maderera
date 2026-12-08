@@ -100,7 +100,7 @@ func TestReporteDelCatalogo(t *testing.T) {
 	if m.Para != "info@prueba.test" || m.Asunto != "Catálogo Moldava: 2 personas lo bajaron la semana pasada" {
 		t.Errorf("correo: %s / %s", m.Para, m.Asunto)
 	}
-	for _, quiere := range []string{"Lunes Temprano", "Domingo De Noche", "223 555-0002", "lun 30/11 00:00", "dom 6/12 23:59", "2 personas",
+	for _, quiere := range []string{"Lunes Temprano", "Domingo De Noche", "223 555-0002", "223 555-0003", "lun 30/11 00:00", "dom 6/12 23:59", "2 personas",
 		"del lunes 30 de noviembre al domingo 6 de diciembre", "https://mjbj.com.ar/admin/catalogo-moldava?desde=2026-11-30&hasta=2026-12-06"} {
 		if !strings.Contains(m.HTML, quiere) {
 			t.Errorf("el correo no dice %q", quiere)

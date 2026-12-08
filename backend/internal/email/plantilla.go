@@ -87,6 +87,11 @@ func celdas(xs []string, estilo string, ultima string) string {
 	var b strings.Builder
 	for i, x := range xs {
 		e := estilo
+		// Solo la primera columna (el nombre) parte en renglones: un
+		// teléfono o una fecha cortados al medio no se leen.
+		if i > 0 {
+			e += "white-space:nowrap;"
+		}
 		if i == len(xs)-1 && ultima != "" {
 			e += ultima
 		}

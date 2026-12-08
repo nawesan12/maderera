@@ -18,8 +18,11 @@ import { MessageCircle } from "lucide-react";
  * invisible durante esa espera; sin eso aparece, desaparece y vuelve a
  * aparecer. Con `prefers-reduced-motion` no se anima nada.
  *
- * Las páginas que ya tienen su propio WhatsApp —/corte y la ficha— se marcan
- * con `data-sin-flotantes` y este no se dibuja (globals.css).
+ * **Está en todas las páginas y es grande** (la clienta, 8/12/2026): antes se
+ * escondía en /corte, en la ficha y en Mi cuenta en el teléfono. Ahora solo
+ * sube donde la página tiene una barra fija abajo (`data-sin-flotantes`,
+ * globals.css), para no taparla. En el teléfono es un círculo de 60 px; en la
+ * computadora, una píldora que dice «WhatsApp».
  */
 export function WhatsAppButton({ enlace }: { enlace: string }) {
   return (
@@ -28,9 +31,10 @@ export function WhatsAppButton({ enlace }: { enlace: string }) {
       aria-label="Escribinos por WhatsApp"
       target="_blank"
       rel="noopener noreferrer"
-      className="flotante-whatsapp fixed bottom-4 right-4 z-50 flex h-12 w-12 sm:bottom-6 sm:right-6 sm:h-14 sm:w-14 animate-in items-center justify-center rounded-full bg-whatsapp-boton text-white shadow-lg transition-all zoom-in fill-mode-backwards duration-300 [animation-delay:1s] hover:scale-110 hover:bg-whatsapp-boton-hover hover:shadow-xl active:scale-95 motion-reduce:animate-none"
+      className="flotante-whatsapp fixed bottom-4 right-4 z-50 flex h-[60px] min-w-[60px] animate-in items-center justify-center gap-2.5 rounded-full bg-whatsapp-boton text-white shadow-[0_10px_30px_-8px_rgb(0_0_0_/_0.45)] ring-4 ring-white/70 transition-all zoom-in fill-mode-backwards duration-300 [animation-delay:1s] hover:scale-105 hover:bg-whatsapp-boton-hover active:scale-95 motion-reduce:animate-none sm:bottom-6 sm:right-6 lg:h-16 lg:px-6 dark:ring-black/30"
     >
-      <MessageCircle className="h-7 w-7" />
+      <MessageCircle className="h-8 w-8 shrink-0" />
+      <span className="hidden text-[17px] font-bold tracking-[-0.01em] lg:inline">WhatsApp</span>
     </a>
   );
 }

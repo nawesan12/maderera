@@ -68,5 +68,6 @@ export async function atenderPedidoDelCatalogo(id: string, atendido: boolean): P
   });
   if (r.error) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo guardar.") };
   revalidatePath("/admin/profesionales");
+  revalidatePath("/admin/catalogo-moldava");
   return { ok: atendido ? "Atendido." : "Vuelve a pendientes." };
 }

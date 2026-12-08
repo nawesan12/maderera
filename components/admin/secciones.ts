@@ -4,6 +4,7 @@ import {
   Banknote,
   BarChart3,
   BookOpen,
+  BookOpenText,
   Boxes,
   Building2,
   CalendarCheck,
@@ -181,6 +182,12 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
     titulo: "Sitio y configuración",
     items: [
       { href: "/admin/contenido", icon: Newspaper, label: "Tienda y contenido" },
+      /*
+       * Quiénes bajaron el catálogo de Moldava (8/12/2026). Es del sitio,
+       * pero en el menú va con Clientes, al lado de Profesionales: lo usa
+       * quien los llama, y el vendedor no entra a Configuración.
+       */
+      { href: "/admin/catalogo-moldava", icon: BookOpenText, label: "Catálogo Moldava" },
       { href: "/admin/eventos", icon: CalendarDays, label: "Eventos" },
       { href: "/admin/avisos", icon: Mail, label: "Avisos" },
       { href: "/admin/campanas", icon: Megaphone, label: "Campañas" },
@@ -259,7 +266,14 @@ export const menu: GrupoMenu[] = [
   {
     label: "Clientes",
     icon: Users,
-    hrefs: ["/admin/clientes", "/admin/clientes/seguimiento", "/admin/profesionales", "/admin/eventos", "/admin/clientes/vendedores"],
+    hrefs: [
+      "/admin/clientes",
+      "/admin/clientes/seguimiento",
+      "/admin/profesionales",
+      "/admin/catalogo-moldava",
+      "/admin/eventos",
+      "/admin/clientes/vendedores",
+    ],
   },
   { label: "Cortes", icon: Scissors, hrefs: ["/admin/cortes"] },
   { label: "WhatsApp", icon: MessageCircle, hrefs: ["/admin/whatsapp"], contador: "whatsapp" },

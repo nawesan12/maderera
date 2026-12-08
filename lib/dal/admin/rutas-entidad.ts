@@ -1,3 +1,5 @@
+import { enlaceDelListado, esDia, RUTA_CATALOGO_MOLDAVA, sumarDias } from "@/lib/catalogo-moldava";
+
 /**
  * A dónde lleva cada cosa que anota la bitácora.
  *
@@ -71,12 +73,18 @@ const LISTADOS: Record<string, string> = {
   banco: "/admin/pagos",
   devolucion: "/admin/pedidos",
   trabajo: "/admin/sistema",
+  catalogo_moldava: RUTA_CATALOGO_MOLDAVA,
 };
 
 export function rutaDeEntidad(
   entidad: string,
   entidadId?: string | null,
 ): string | null {
+  // El reporte de los lunes anota el lunes de su semana: la campana abre el
+  // listado de esa semana, no el de los últimos 30 días.
+  if (entidad === "catalogo_moldava" && esDia(entidadId)) {
+    return enlaceDelListado(entidadId, sumarDias(entidadId, 6));
+  }
   const ficha = FICHAS[entidad];
   if (ficha) {
     if (entidadId && UUID.test(entidadId)) return `${ficha}/${entidadId}`;
@@ -152,6 +160,7 @@ const ETIQUETAS: Record<string, string> = {
   traslado: "Traslado",
   usuario: "Usuario",
   whatsapp: "WhatsApp",
+  catalogo_moldava: "Catálogo Moldava",
 };
 
 /**

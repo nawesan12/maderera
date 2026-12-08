@@ -25,6 +25,7 @@ var textoDeRegla = map[string]struct {
 	"corte_chico_material":           {"El material de un corte de menos de media placa", map[string]string{"sin_cargo": "Sin cargo", "cobrar": "Se cobra"}},
 	"sucursal_del_corte_suelto":      {"Dónde se corta un corte suelto", map[string]string{"primera": "La primera sucursal, ya marcada", "preguntar": "Se elige siempre"}},
 	"precios_profesional_sin_tienda": {"Con la tienda apagada, el profesional ve sus precios", map[string]string{"no": "No", "si": "Sí"}},
+	"precios_de_corte_sin_tienda":    {"Con la tienda apagada, la calculadora de cortes muestra precios", map[string]string{"si": "Sí", "no": "No"}},
 	"aceptar_presupuesto_pendiente":  {"El cliente acepta un presupuesto que no se le envió", map[string]string{"no": "No", "si": "Sí"}},
 	"datos_fiscales_del_cliente":     {"CUIT, razón social y condición frente al IVA", map[string]string{"hasta_facturar": "Los cambia hasta su primera factura", "ninguno": "Los cambia solo la casa"}},
 	"anular_compra_con_pagos":        {"Al anular una factura de compra que ya se pagó…", map[string]string{"a_cuenta": "Los pagos quedan a cuenta del proveedor", "bloquear": "No se puede: primero se anulan los pagos"}},

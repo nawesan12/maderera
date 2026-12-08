@@ -405,6 +405,8 @@ export interface components {
             unit: string;
             formaDeVenta?: string;
             precioMediaPct?: string;
+            /** @description Las fracciones que se venden además de la entera (1/2, 1/3, 2/3, 1/4, 3/4): solo una placa que se vende partida */
+            fracciones?: string[];
             alicuotaIva?: string;
             recargoElaboracionPct?: string;
             imputacion?: string;
@@ -471,6 +473,7 @@ export interface components {
             formaDeVenta: "entera" | "entera_o_media" | "metro_cuadrado";
             /** Format: double */
             precioMediaPct: number;
+            fracciones?: string[];
             imagen: string;
             galeria: {
                 id: string;

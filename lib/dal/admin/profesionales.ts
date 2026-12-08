@@ -57,3 +57,24 @@ export async function pedidosDelCatalogo(): Promise<PedidoDelCatalogo[]> {
     atendidoAt: f.atendidoAt ? new Date(f.atendidoAt) : null,
   }));
 }
+
+/**
+ * Todos los que bajaron el catálogo entre dos días (los dos incluidos, hora
+ * de acá), para /admin/catalogo-moldava. Sin días, la API da los últimos 30.
+ */
+export async function listadoDelCatalogo(dias: { desde?: string; hasta?: string }): Promise<{
+  filas: PedidoDelCatalogo[];
+  total: number;
+  desde: string;
+  hasta: string;
+}> {
+  const r = datos(await (await api()).GET("/api/v1/admin/catalogo-moldava", { params: { query: dias } }));
+  return {
+    ...r,
+    filas: r.filas.map((f) => ({
+      ...f,
+      createdAt: new Date(f.createdAt),
+      atendidoAt: f.atendidoAt ? new Date(f.atendidoAt) : null,
+    })),
+  };
+}

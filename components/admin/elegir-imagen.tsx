@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { ImageOff, ImagePlus } from "lucide-react";
+import { prepararImagen } from "@/lib/imagenes/preparar";
 
 /**
  * Elegir una imagen para un formulario del panel.
@@ -88,11 +89,27 @@ export function ElegirImagen({
             aria-invalid={invalido || undefined}
             accept="image/jpeg,image/png,image/webp,image/avif"
             className="sr-only"
-            onChange={(e) => {
-              const archivo = e.currentTarget.files?.[0];
-              const nueva = archivo ? { url: URL.createObjectURL(archivo), nombre: archivo.name } : null;
+            onChange={async (e) => {
+              const entrada = e.currentTarget;
+              const original = entrada.files?.[0];
+              const nueva = original ? { url: URL.createObjectURL(original), nombre: original.name } : null;
               setElegida(nueva);
               alElegir?.(nueva?.url ?? null);
+              if (!original) return;
+              // La que viaja con el formulario, achicada y en un formato que
+              // Go acepta (lib/imagenes/preparar.ts): una foto del teléfono de
+              // más de 8 MB se rechazaba.
+              const lista = await prepararImagen(original);
+              if (lista !== original && typeof DataTransfer !== "undefined") {
+                const dt = new DataTransfer();
+                dt.items.add(lista);
+                entrada.files = dt.files;
+                // La vista previa pasa a la preparada: una HEIC el navegador
+                // no la dibuja, la WebP sí, y es la que se va a ver en el sitio.
+                const preparada = { url: URL.createObjectURL(lista), nombre: original.name };
+                setElegida(preparada);
+                alElegir?.(preparada.url);
+              }
             }}
           />
         </label>

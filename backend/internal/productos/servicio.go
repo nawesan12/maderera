@@ -204,6 +204,7 @@ type Ficha struct {
 	Cuidados              *string           `json:"cuidados"`
 	FormaDeVenta          string            `json:"formaDeVenta"`
 	PrecioMediaPct        float64           `json:"precioMediaPct"`
+	Fracciones            []string          `json:"fracciones"`
 	Imagen                string            `json:"imagen"`
 	Galeria               []ImagenDeGaleria `json:"galeria"`
 	Variantes             []VarianteDeFicha `json:"variantes"`
@@ -342,7 +343,7 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 		t := strconv.FormatFloat(float64(*p.RecargoElaboracionPct), 'f', 2, 64)
 		f.RecargoElaboracionPct = &t
 	}
-	if err := s.pool.QueryRow(ctx, `SELECT usos, cuidados FROM products WHERE id = $1`, id).Scan(&f.Usos, &f.Cuidados); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT usos, cuidados, fracciones FROM products WHERE id = $1`, id).Scan(&f.Usos, &f.Cuidados, &f.Fracciones); err != nil {
 		return nil, err
 	}
 	imgs, err := s.q.ImagenesDelProducto(ctx, id)
@@ -547,7 +548,12 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 		}
 		// Fuera de sqlc a propósito: son dos columnas de texto que solo
 		// escribe esta pantalla (migración 00095).
-		if _, err := tx.Exec(ctx, `UPDATE products SET usos = $2, cuidados = $3 WHERE id = $1`, id, p.Usos, p.Cuidados); err != nil {
+		// Las fracciones (00479), igual: solo las escribe esta pantalla.
+		fracciones := p.Fracciones
+		if fracciones == nil || forma != "entera_o_media" {
+			fracciones = []string{}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE products SET usos = $2, cuidados = $3, fracciones = $4 WHERE id = $1`, id, p.Usos, p.Cuidados, fracciones); err != nil {
 			return err
 		}
 		existentes, err := q.IDsDeVariantes(ctx, id)

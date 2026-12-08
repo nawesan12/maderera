@@ -13,5 +13,6 @@ Las decisiones de la casa que el panel respeta en todas las pantallas.
 - **Ganancia del mes**: cuándo cuenta una venta y cómo entran los gastos en la ganancia.
 - **Facturación**: qué factura se le hace al monotributista.
 - **Mostrador**: el descuento que se puede dar sin autorización, el redondeo del efectivo y quién pide el PIN.
+- **Cortes › La calculadora de cortes muestra precios con la tienda apagada**: prendida, el sitio y el PDF del corte dicen cuánto sale aunque la tienda esté apagada.
 
 Ver también: [¿Cómo cambio una regla del negocio?](regla-del-negocio)

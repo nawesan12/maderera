@@ -506,6 +506,45 @@ paths:
       responses:
         "204": { description: Guardado }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/catalogo-moldava:
+    get:
+      operationId: ListadoDelCatalogo
+      description: |
+        Todos los que bajaron el catálogo de Moldava entre dos días (hora de
+        Buenos Aires, los dos incluidos), los más nuevos primero. Es la
+        pantalla /admin/catalogo-moldava; sin fechas, los últimos 30 días.
+      parameters:
+        - { $ref: "#/components/parameters/DesdeDia" }
+        - { $ref: "#/components/parameters/HastaDia" }
+      responses:
+        "200":
+          description: Las filas (hasta 1000) y cuántos son en total
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [filas, total, desde, hasta]
+                properties:
+                  filas: { type: array, items: { $ref: "#/components/schemas/PedidoDelCatalogo" } }
+                  total: { type: integer }
+                  desde: { type: string, description: El primer día, AAAA-MM-DD }
+                  hasta: { type: string, description: El último día, AAAA-MM-DD }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/catalogo-moldava/csv:
+    get:
+      operationId: CatalogoCsv
+      description: El mismo listado, en CSV para Excel (o .xlsx con formato=xlsx).
+      parameters:
+        - { $ref: "#/components/parameters/DesdeDia" }
+        - { $ref: "#/components/parameters/HastaDia" }
+        - { name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }
+      responses:
+        "200":
+          description: El archivo
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/contenido/sucursales:
     get:
       operationId: Sucursales
@@ -674,6 +713,11 @@ paths:
         "204": { description: Hecho }
         "404": { $ref: "#/components/responses/Problema" }
 components:
+  parameters:
+    DesdeDia:
+      { name: desde, in: query, description: El primer día (AAAA-MM-DD), schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+    HastaDia:
+      { name: hasta, in: query, description: El último día (AAAA-MM-DD), schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
   responses:
     Problema:
       description: Error (RFC 9457)

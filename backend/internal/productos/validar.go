@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -31,6 +32,7 @@ type FormProducto struct {
 	Unit                  string         `json:"unit"`
 	FormaDeVenta          string         `json:"formaDeVenta"`
 	PrecioMediaPct        string         `json:"precioMediaPct"`
+	Fracciones            []string       `json:"fracciones"`
 	AlicuotaIva           string         `json:"alicuotaIva"`
 	RecargoElaboracionPct string         `json:"recargoElaboracionPct"`
 	Imputacion            string         `json:"imputacion"`
@@ -89,10 +91,12 @@ type Producto struct {
 	Usos, Cuidados                               *string
 	Description, Unit, FormaDeVenta, AlicuotaIva string
 	PrecioMediaPct                               float64
-	RecargoElaboracionPct                        *float64
-	Featured, APedido, Active                    bool
-	Imagen                                       string
-	Variantes                                    []Variante
+	// Las fracciones que se venden además de la entera (00479).
+	Fracciones                []string
+	RecargoElaboracionPct     *float64
+	Featured, APedido, Active bool
+	Imagen                    string
+	Variantes                 []Variante
 }
 
 // Variante ya validada. Las medidas en mm pueden faltar; las cantidades,
@@ -325,7 +329,7 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 	}
 	media := reemplazarComa(f.PrecioMediaPct)
 	if f.PrecioMediaPct == "" {
-		media = "50"
+		media = "62.5"
 	}
 	switch p.PrecioMediaPct = jsmath.Numero(media); {
 	case math.IsNaN(p.PrecioMediaPct):
@@ -335,6 +339,7 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 	case p.PrecioMediaPct > 100:
 		v.mal("precioMediaPct", "La media no puede costar más que la entera.")
 	}
+	p.Fracciones = fraccionesDelFormulario(f.Fracciones, p.Unit, p.FormaDeVenta)
 	p.AlicuotaIva = f.AlicuotaIva
 	if p.AlicuotaIva == "" {
 		p.AlicuotaIva = "21"
@@ -502,4 +507,27 @@ func quitarTildes(s string) string {
 		b.WriteRune(r)
 	}
 	return b.String()
+}
+
+// FraccionesQueSeVenden son las fracciones de placa que se pueden elegir, en
+// el orden de la ficha (las mismas que cortes.FraccionesQueSeVenden).
+var FraccionesQueSeVenden = []string{"1/2", "1/3", "2/3", "1/4", "3/4"}
+
+// fraccionesDelFormulario deja las conocidas, sin repetir y en orden. Solo
+// una placa que se vende partida tiene fracciones, y por lo menos la media:
+// «entera o media» sin ninguna marcada es la media sola, como siempre.
+func fraccionesDelFormulario(elegidas []string, unidad, forma string) []string {
+	out := []string{}
+	if unidad != "placa" || forma != "entera_o_media" {
+		return out
+	}
+	for _, f := range FraccionesQueSeVenden {
+		if slices.Contains(elegidas, f) {
+			out = append(out, f)
+		}
+	}
+	if len(out) == 0 {
+		out = []string{"1/2"}
+	}
+	return out
 }

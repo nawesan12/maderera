@@ -38,11 +38,13 @@ type configWorker struct {
 	Revalidar revalidar.Config
 	Push      push.Config
 	Google    contenido.ConfigGoogle
-	WhatsApp  whatsapp.Config
-	Email     email.Config
-	Campanas  campanas.Config
-	Pagos     pagos.Config
-	Correo    configCorreo
+	// La casilla de la maderera (EMAIL_CONTACTO): el reporte del catálogo.
+	Contacto contenido.ConfigContacto
+	WhatsApp whatsapp.Config
+	Email    email.Config
+	Campanas campanas.Config
+	Pagos    pagos.Config
+	Correo   configCorreo
 }
 
 // El worker: la cola (todos los tipos: la de Next ya no existe) y las tareas
@@ -256,6 +258,21 @@ func correrWorker() error {
 		Ejecutar: func(ctx context.Context) (map[string]any, error) {
 			n, err := eventos.EnviarRecordatorios(ctx)
 			return map[string]any{"recordatorios": n}, err
+		},
+	})
+	lista = append(lista, tareas.Tarea{
+		// Quiénes bajaron el catálogo de Moldava la semana pasada, de lunes a
+		// domingo (la clienta, 8/12/2026): a la casilla de la maderera, a la
+		// campana del panel y al teléfono. Una vez por semana aunque corra
+		// dos (contenido.ReportarSemana).
+		Nombre: "reporte-catalogo", Frecuencia: tareas.Semana, DesdeHora: 8, DesdeDia: time.Monday,
+		Ejecutar: func(ctx context.Context) (map[string]any, error) {
+			r, err := contenido.Nuevo(pool, nil, log).ReportarSemana(ctx, time.Now(), contenido.DestinoDelReporte{
+				Correo:   avisosT10.Nuevo(pool, correoT10, cfg.Email.Remitente, log),
+				Push:     avisos,
+				Contacto: cfg.Contacto,
+			})
+			return map[string]any{"semana": r.Semana, "personas": r.Personas, "yaReportada": r.YaReportada}, err
 		},
 	})
 	go func() {

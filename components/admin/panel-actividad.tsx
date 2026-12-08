@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Bell,
   Building2,
+  BookOpenText,
   ClipboardList,
   DollarSign,
   FileText,
@@ -50,6 +51,8 @@ const ICONOS: Record<string, LucideIcon> = {
   factura: FileText,
   pago: DollarSign,
   sucursal: Building2,
+  // El reporte de los lunes: quiénes bajaron el catálogo de Moldava.
+  catalogo_moldava: BookOpenText,
 };
 
 /**
@@ -67,6 +70,7 @@ const COLORES: Record<string, string> = {
   cliente: "estado-ok bg-[var(--estado-fondo)] text-[var(--estado-tinta)]",
   precio: "estado-cerrado bg-[var(--estado-fondo)] text-[var(--estado-tinta)]",
   stock: "estado-problema bg-[var(--estado-fondo)] text-[var(--estado-tinta)]",
+  catalogo_moldava: "estado-marca bg-[var(--estado-fondo)] text-[var(--estado-tinta)]",
 };
 
 export function PanelDeActividad({ eventos }: { eventos: EventoDeActividad[] }) {

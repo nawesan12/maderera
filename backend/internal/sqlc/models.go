@@ -6005,6 +6005,7 @@ type Product struct {
 	PrecioMediaPct        jsmath.Num   `json:"precioMediaPct"`
 	Usos                  *string      `json:"usos"`
 	Cuidados              *string      `json:"cuidados"`
+	Fracciones            []string     `json:"fracciones"`
 }
 
 type ProductImage struct {
@@ -6312,6 +6313,12 @@ type RelatedProduct struct {
 	RelatedProductID string               `json:"relatedProductId"`
 	Tipo             TipoRelacionProducto `json:"tipo"`
 	Orden            int32                `json:"orden"`
+}
+
+type ReportesDelCatalogo struct {
+	Semana    pgtype.Date        `json:"semana"`
+	Personas  int32              `json:"personas"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
 type RetencionesPracticada struct {

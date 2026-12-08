@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { borrarBanner, guardarBanner, type EstadoBanner } from "./actions";
 import { Confirmar } from "@/components/admin/confirmar";
+import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
 import { ElegirImagen } from "@/components/admin/elegir-imagen";
 import { UBICACIONES } from "./ubicaciones";
 import { PosicionDelTexto } from "./posicion-texto";
@@ -416,7 +417,19 @@ export function EditorDeBanner({
             alConfirmar={() => {
               setConfirmarBorrado(false);
               empezarBorrado(async () => {
-                const r = await borrarBanner(banner.id);
+                // Fuera de un formulario: si la pestaña quedó de antes de un
+                // despliegue, la acción ya no existe y se recarga una vez.
+                let r: EstadoBanner;
+                try {
+                  r = await borrarBanner(banner.id);
+                } catch (e) {
+                  if (esVersionVieja(e)) {
+                    toast.message("Hay una versión nueva del panel. Recargando…");
+                    recargarUnaVez();
+                    return;
+                  }
+                  r = { error: "No se pudo borrar. Probá de nuevo." };
+                }
                 setAvisoBorrado(r.error ?? r.ok ?? null);
               });
             }}

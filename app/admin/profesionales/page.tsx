@@ -127,6 +127,10 @@ export default async function ProfesionalesAdminPage() {
             <h2 className="text-base font-medium">Bajaron el catálogo de Moldava</h2>
             <p className="text-base text-muted-foreground">
               {catalogoPendientes.length > 0 ? plural(catalogoPendientes.length, "para llamar", "para llamar") : "Todos atendidos"}
+              {" · "}
+              <Link href="/admin/catalogo-moldava" className="font-medium text-acento-texto hover:underline">
+                Ver todos
+              </Link>
             </p>
           </div>
           <ul className="divide-y">

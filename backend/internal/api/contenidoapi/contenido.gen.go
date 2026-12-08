@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -211,6 +212,24 @@ func (e Ubicacion) Valid() bool {
 	case UbicacionFranja:
 		return true
 	case UbicacionPortada:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CatalogoCsvParamsFormato.
+const (
+	Csv  CatalogoCsvParamsFormato = "csv"
+	Xlsx CatalogoCsvParamsFormato = "xlsx"
+)
+
+// Valid indicates whether the value is a known member of the CatalogoCsvParamsFormato enum.
+func (e CatalogoCsvParamsFormato) Valid() bool {
+	switch e {
+	case Csv:
+		return true
+	case Xlsx:
 		return true
 	default:
 		return false
@@ -642,6 +661,36 @@ type RutaSitemap struct {
 // Ubicacion defines model for Ubicacion.
 type Ubicacion string
 
+// DesdeDia defines model for DesdeDia.
+type DesdeDia = string
+
+// HastaDia defines model for HastaDia.
+type HastaDia = string
+
+// ListadoDelCatalogoParams defines parameters for ListadoDelCatalogo.
+type ListadoDelCatalogoParams struct {
+	// Desde El primer día (AAAA-MM-DD)
+	Desde *DesdeDia `form:"desde,omitempty" json:"desde,omitempty"`
+
+	// Hasta El último día (AAAA-MM-DD)
+	Hasta *HastaDia `form:"hasta,omitempty" json:"hasta,omitempty"`
+}
+
+// CatalogoCsvParams defines parameters for CatalogoCsv.
+type CatalogoCsvParams struct {
+	// Desde El primer día (AAAA-MM-DD)
+	Desde *DesdeDia `form:"desde,omitempty" json:"desde,omitempty"`
+
+	// Hasta El último día (AAAA-MM-DD)
+	Hasta *HastaDia `form:"hasta,omitempty" json:"hasta,omitempty"`
+
+	// Formato csv (por omisión) o xlsx
+	Formato *CatalogoCsvParamsFormato `form:"formato,omitempty" json:"formato,omitempty"`
+}
+
+// CatalogoCsvParamsFormato defines parameters for CatalogoCsv.
+type CatalogoCsvParamsFormato string
+
 // GuardarAjusteJSONBody defines parameters for GuardarAjuste.
 type GuardarAjusteJSONBody struct {
 	Valor string `json:"valor"`
@@ -788,6 +837,12 @@ type DejarResenaJSONRequestBody DejarResenaJSONBody
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+
+	// (GET /api/v1/admin/catalogo-moldava)
+	ListadoDelCatalogo(w http.ResponseWriter, r *http.Request, params ListadoDelCatalogoParams)
+
+	// (GET /api/v1/admin/catalogo-moldava/csv)
+	CatalogoCsv(w http.ResponseWriter, r *http.Request, params CatalogoCsvParams)
 
 	// (GET /api/v1/admin/contenido/ajustes)
 	AdminAjustes(w http.ResponseWriter, r *http.Request)
@@ -945,6 +1000,111 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ListadoDelCatalogo operation middleware
+func (siw *ServerInterfaceWrapper) ListadoDelCatalogo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListadoDelCatalogoParams
+
+	// ------------- Optional query parameter "desde" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "desde", r.URL.Query(), &params.Desde, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "desde"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "desde", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "hasta" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "hasta", r.URL.Query(), &params.Hasta, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hasta"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hasta", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListadoDelCatalogo(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CatalogoCsv operation middleware
+func (siw *ServerInterfaceWrapper) CatalogoCsv(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CatalogoCsvParams
+
+	// ------------- Optional query parameter "desde" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "desde", r.URL.Query(), &params.Desde, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "desde"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "desde", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "hasta" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "hasta", r.URL.Query(), &params.Hasta, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hasta"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hasta", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "formato" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "formato", r.URL.Query(), &params.Formato, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "formato"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "formato", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CatalogoCsv(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // AdminAjustes operation middleware
 func (siw *ServerInterfaceWrapper) AdminAjustes(w http.ResponseWriter, r *http.Request) {
@@ -2057,6 +2217,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/contenido/catalogo-moldava", wrapper.PedirCatalogo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/contenido/catalogo-moldava", wrapper.PedidosDelCatalogo)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/contenido/catalogo-moldava/{id}", wrapper.AtenderPedidoDelCatalogo)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/catalogo-moldava", wrapper.ListadoDelCatalogo)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/catalogo-moldava/csv", wrapper.CatalogoCsv)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/contenido/sucursales", wrapper.Sucursales)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/contenido/zonas-envio", wrapper.ZonasDeEnvio)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/contenido/escalas-pago", wrapper.EscalasDePago)
@@ -2072,6 +2234,96 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type ProblemaApplicationProblemPlusJSONResponse Problema
+
+type ListadoDelCatalogoRequestObject struct {
+	Params ListadoDelCatalogoParams
+}
+
+type ListadoDelCatalogoResponseObject interface {
+	VisitListadoDelCatalogoResponse(w http.ResponseWriter) error
+}
+
+type ListadoDelCatalogo200JSONResponse struct {
+	// Desde El primer día
+	Desde string              `json:"desde"`
+	Filas []PedidoDelCatalogo `json:"filas"`
+
+	// Hasta El último día
+	Hasta string `json:"hasta"`
+	Total int    `json:"total"`
+}
+
+func (response ListadoDelCatalogo200JSONResponse) VisitListadoDelCatalogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListadoDelCatalogo422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response ListadoDelCatalogo422ApplicationProblemPlusJSONResponse) VisitListadoDelCatalogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CatalogoCsvRequestObject struct {
+	Params CatalogoCsvParams
+}
+
+type CatalogoCsvResponseObject interface {
+	VisitCatalogoCsvResponse(w http.ResponseWriter) error
+}
+
+type CatalogoCsv200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response CatalogoCsv200ApplicationoctetStreamResponse) VisitCatalogoCsvResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type CatalogoCsv422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response CatalogoCsv422ApplicationProblemPlusJSONResponse) VisitCatalogoCsvResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type AdminAjustesRequestObject struct {
 }
@@ -3574,6 +3826,12 @@ func (response ZonasDeEnvio200JSONResponse) VisitZonasDeEnvioResponse(w http.Res
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
+	// (GET /api/v1/admin/catalogo-moldava)
+	ListadoDelCatalogo(ctx context.Context, request ListadoDelCatalogoRequestObject) (ListadoDelCatalogoResponseObject, error)
+
+	// (GET /api/v1/admin/catalogo-moldava/csv)
+	CatalogoCsv(ctx context.Context, request CatalogoCsvRequestObject) (CatalogoCsvResponseObject, error)
+
 	// (GET /api/v1/admin/contenido/ajustes)
 	AdminAjustes(ctx context.Context, request AdminAjustesRequestObject) (AdminAjustesResponseObject, error)
 
@@ -3759,6 +4017,58 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// ListadoDelCatalogo operation middleware
+func (sh *strictHandler) ListadoDelCatalogo(w http.ResponseWriter, r *http.Request, params ListadoDelCatalogoParams) {
+	var request ListadoDelCatalogoRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListadoDelCatalogo(ctx, request.(ListadoDelCatalogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListadoDelCatalogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListadoDelCatalogoResponseObject); ok {
+		if err := validResponse.VisitListadoDelCatalogoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CatalogoCsv operation middleware
+func (sh *strictHandler) CatalogoCsv(w http.ResponseWriter, r *http.Request, params CatalogoCsvParams) {
+	var request CatalogoCsvRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CatalogoCsv(ctx, request.(CatalogoCsvRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CatalogoCsv")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CatalogoCsvResponseObject); ok {
+		if err := validResponse.VisitCatalogoCsvResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // AdminAjustes operation middleware
@@ -5110,85 +5420,91 @@ func (sh *strictHandler) ZonasDeEnvio(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"RM9cWisKK2JtJSBZQM78/f8A",
+	"5D3bbhy3kr9C9J4HCdvSyE6CRWTsgywpl4M4UeIkC+yxF6jpLo0osMkxyZ4jWRCwT/sB+wd5WSAw8rDw",
+	"wwLrN82fnC85INn3Zl9mNBoLPn6xZppNFquKdWNVzU0QiWQuOHKtgsObYA4SEtQo7acTVDGeUDB/x6gi",
+	"SeeaCh4cBqeMzCVNUJJ4+QeQnaOjo6O9Fy/2Tk52gzCgZsibFOV1EAYcEgwOzfsxBmGgogtMwK2lNUoz",
+	"9D9evYpvPr/dM/89zf/7UxAG+npu3lVaUj4Lbm/D4BtQGrpAWv4/0zQRo2G6MJPdF6bbMJCo5oIrtEg7",
+	"k2LKsukiwTVybf6E+ZzRCAywk7kb8s+XykB+U1n/TxLPg8PgnyYlWSbuqZoUE9s1G5uXUkiy89NXx+TL",
+	"z7/4l12Lq+xFM+/RZao02h1KMUepqQM2YrCwXzd2VcwfUQciTxmDKcPgUMsUw/b4dB6DxvjIbvZcyAS0",
+	"oTpo3NM0wcDzygKYkJ7FLUbfpFRiHBz+JYMxH16HrLru62IJMb3ESJslngPnKNv7hkinwOhbiMV4eKdw",
+	"CTF4sYWcQYSjEIWavklR++ehsf/rBGbIX4gFZb9I1uZ9BmSBUtHle07MESbISIQsZWAQNgiSmz6beXD0",
+	"XChqkP8zXmkxyLS1wbdhoM0fpwW6WrNrqlMm2ltcQLT8QxBFzd6mlqwEFVGCCcKAuC0E4QAv0TioUKBY",
+	"raBtQck6oFUUtajRxEhY465urjwWyZyhFl7upAtRQc9UCIbAB5gwkrjqEXRSuWv4MC9viO2dIF4bjNGn",
+	"ZsMnQcgYeWVpyjXOUG7zkLQepVMaQS61+xb9pRi4jvT2naty6S2csdyeyHW4o0WYn53qaRhSEseCv2Tp",
+	"rH0OVfZtXRKhsX1EnEYWDituJS6A0RgkUSk5p9EFBIeGe4bQZhfwgXSCSlPuEQ0drM5FMpU4rEstnbLB",
+	"3nVFlCbItThBdgYc2WrCKQKNMyFph3zKn7qdaEzUEJPmeLgtYAUp4Xp9abeSTeNmFato6pwzNrJFo9zO",
+	"pDhHRQUH5vDfxrqGBLh4fq1R9WyrIpz6xIdknu99XFQc67o9VrKAm6zEYh1Q3+46Tm+J0xoP9fLvzxhx",
+	"GnkOUD+LboFD/tGI6iPT6cLQ6FjwE9TAmBVcwNgP58HhX/pPi3vzLJ0yQ93bsEneVQmISmc+API0MXiY",
+	"27nNl2EQoZTZX8AjZHWDrpwlod/y3nXrQJaLjmMarxGrdB2aErvXcAbKK6EbE9WJnM3Y3E0xX3up1wUp",
+	"c4K0j1s6F34LqddoG22vcRpRGK8BqNtYJp8jwc+pTCAGRa7JmxQJKKo0RWmo6BR4Xff/hArlwrwQ+M4g",
+	"S2cgxzlREiPa8D1Fat4oBvM0mbppJSoj1UZNnNssa8sdlAnl9zDGO+WQj4sttBWxk++0bgw6tBbULoEM",
+	"HX8V6PQrlQrRfcflKyGTMk5Qp/ex4CQRsSB376ytevfBuJ96+YeB1/ifYsroDLSQVDwjkeDk7p2D/O5D",
+	"6ZbWBwK5rkwSmmG5tZw9MSuR2Pi5QhuXXiGx7i/wffKSOojCbkCIArYQlp9LX1kjn+Xw7Adhp1FX3//d",
+	"O2F2YrxupZe/kQRkJhpXiY4UXmZ98jJAF/T6lk2QJn/7z/+5+2ARpKimghjyXGg9V4eT4hmB8xQlBGu7",
+	"oqvA6tBaOzNTykFedw+2rs2qkZwRsxveqKoznflLGYivR7ixPaGeOrApB4Ppmvv6jGSRGlSEvn2TUpQx",
+	"7CUYUy/XvEmpBvltH0oyHrTYUBCBNCcmruGlNe2mHOh+EVYO7ZIrZ1IkvQGetY9bXFpO7WeZi3U/PnU0",
+	"O7xZhWEMvfkZzKDraUHse22+h3wLOkMeUfhm9XPcoG7Bs7lyKjfXRW5jHnD4HmciU+4Qx0ZCcWBnFQY4",
+	"B6ZaRiGk2hsNt4aZRMZqNK0YHecYXay407CwcqHLCrjSI3S4g7kKYVgInHIFH7bOMKaxiTIcgwYmZr5D",
+	"opGbQUd6fWNkjSABjWtj05TGvmGdEReDAYbngvv5868XoBXM594LrL/CfoKZ3DePplRai1BkQnVcVKka",
+	"5KlAU1m77l9XEO0lVb8SOFm+57ExUErTxVg8jEQgZaqQheRCSPpWcA2MXBv1pmkEbD8ICyVVKgqQkk6t",
+	"YYdcS1F+jlEaPi+/aCuX7JX8Y/5G/rmyyBQuKy/kH4sl7Gefpqze7TX9Tg2U+Y+vlEKi6hYHnndaRFAa",
+	"dNohADTVbETszw0rpvKS2qir7F4CVgz9rROOW0eFbcJtHK/aKmiu6bacc6fAI2GPmxJa1jyMcdbGGtem",
+	"TQ23jmj0iYyWwssJlJGjuXQVJXWH7R7BeMuCv5p1fPfVj5FlHoQvBsyYu3dxPEmSCcDdh/X0w6aI7aVh",
+	"1bhYwQTqNUoam+g3L5wh1uafsabUKqbCaqbBKLuqrsF91pWDtHvrJ8gqZuimLc1x6DkXWowO5MUd4phm",
+	"vkJ+sBLgKRgZMxNixtB/rlbAcp8J6/ZbQFHuaAzee9RoJ/7XUKIDJMMrjZKLb+Nx1xkfgcCd+nY92q/p",
+	"2GzoCnwlbippU6KyuoFSj45Xn44Lz0DCCxGjBE/u03pM1rwlMS6D1dF1iK0F/bYulkczawePJMJYET/Z",
+	"mcUoZuuRwDxNUArnfvbe4PY+fNkVZV9F9FSzCKrzDoj+8p6mhpfG1qpM080oU4ZeJQmxKFVo3fQoKB+S",
+	"gvBEkILwRQBQUcKFi9VdLt93RZhi8AVBFXHPlI1im3tAuXxvYo2osMi+sH6m+ZzveKN8YM6e/Lb3lr/j",
+	"aecVzDU4pMZjLufKNYprkoItcthaNK+sUKA3rBO0gxm6Lpiat+dc0xjijqQnKQozedS11hykFiMc48oa",
+	"DdjbSCuiATmo5UI9W68YSwMYSIHrLgG2EgJ6QM/W8MKbanhJNSYw70trXcWKtbY81jNWuiISRW6KTL0X",
+	"KI1N2VFhDa7Kgr79/VINv+fa5lwCvwSbBSa1myTK44avvSnZlJ97YlXfuVsxBiSBGCVKIBhTDZW7JEU5",
+	"STmJUc0ZxVmKhwRs8rQKjeBJDJdwVK+48fBAUlBhdsVm7pAlKlz+Lygjqoq0lX3yHShiUKHIBOZ0sngy",
+	"gTih3FxWESX4K27Wt1+RnaPj49OXP5gJskEuiZzGYnf/FQ+KcE/w4s/P/0zu/o8c58+Nz4ZSua0+sTJs",
+	"jhzmNDgMPts/2P/MIBD0hSVwHZAcm3uJYDEsLGVnqNsY/FnEQhEmnGA2d35SZNE+vfzNTGEgf+FmIci1",
+	"RGLeMCn5iuxcCGmQ/Yo/T5ELRY6oNIg185lRlEcspbFQu+67ZPmbIjzFhVBZvYHYJ6eKMHjF5+aMMAak",
+	"YwvPLCmt0ZWtkJUHKPLZgYPH4dMcIJuXb8R58B21wrIamQ5rZREdCSrlkElRNnEbDo4t6hluXzfqCJ4e",
+	"HPSUELRLB1p5MO7KtXIN4M1oqFdyeK18ylbI2GsH9j3Co7hkHQFdtajDB54WGphPHDdEkdtGPr6ZQNoW",
+	"Re0iC3OK7Sxkx75EnhwcHOySaxKly9+4FsqcZWOUuCVuw+Dzp0+78FXQulbXcRsOHMxJpBadh/OUkYSq",
+	"RBDmmDg0wBy//NXdKJxeRcjIjiD7V0xd2WSFLIvrX80Xu/uts5CT8FgttnQIwuaWIrUgO3MhiUiovRXf",
+	"JYIYcDtKesq8tPJk5FokstuwL3uUxmrnT0Qa9Z7SEiGpn8PBm1VP9Q4jIKMLEyrdDNPkGmGSqa4Kx9Qp",
+	"fGTGH2WD7imARokHt1ZbJrSRUmqafBOjtjq5sfVCty6e6Nny1ynIGGQGSIutLVMZLVnyVF6AVEoTZxiW",
+	"W/fy0psUlX4u4uuVsLhCuHRk/ZQb5hdw9S3dtjjg87aQcfiLHasefN5FcB+rbpa3M6urn7efZ4O2wduN",
+	"sp6VeDzfjB00F8qzn2OJIN0aQR9/JSnTdA5ST4wo2ovBqdpxRYaVZLh1GcTAGYsHovbkhsa3bk2GGttY",
+	"ei6krKBp+HTTuPdoDyQC3L4egxIL1FpHxrKDT4ydGr9l2/t8rCz3aGTSaD/qx5Quf+eoyJzGFPt8qB1k",
+	"pOUTzqsprh7LzVnhqu7FPLwEHGH8e8zqqmsWUeRh7utZyVjEG9WKuC9Ehff8HGnkMco2xB/7LG3MPMjT",
+	"ekbEGouhj8FK6CUyL+N03UrfRTpV5Q50G8zfeQE4zhCAYeXfXCFYn4+GBHI9k3EUFxxsDIAyf8CDqoyz",
+	"Ni66M86aZHeLhzcdlPhZAsoT/NoN22jQxkS6ukLLWgKN/Q8bhzkfGebzjYptuMiolnC5lukWBipNEpDX",
+	"GYaICZMU0VAHiNFfDm1kB7mWwG2ILrtFkrvBGPKMs/88J+UxWYLDht1H28A/tDj5mKZjlcEn+ZnoFkPZ",
+	"pj4lRmnQaQ2r4xuMLjZucthbn4Eww5kbsxUbu5ajO9a2sPK4cn81aGvYZR42zuCWuFeYYeOn0BF7pJbJ",
+	"cfTIVMumgwzb3eYjZbdHoyekc25GeUBb9HuqKWdjnP6KeVjx92EFfz9DhFOYSSXbzSvUMtgcsJ+Ok9/d",
+	"v6CejRdWMva8HQxEo7Sj4zKhs+3Adk26vGWPh7McodeUgy12i/OGIgMH7qQct40z1+7TM/a2oR5ccwUa",
+	"vdbAy3RKZbHe/SyCRoAqu/McV466UuOWcd0PNl9/erup+NlZ0YVkI+qjZONJvQuTl6OPiyEn+ACMPZBb",
+	"5lcWGdg2jQg5SZUY2qjVC2XJmp+7j8xzqPH3pxL+7SzWawZ/3cCNhX436IS1qFlKjJycDU5BYpYggjAk",
+	"ESRTastSs/cI2NS+fFIb8boGd9zbdyhH7qXvTfrZCT4eDnlAKXv7sXlgw7LOMk3sGqypylVQo1KevEmX",
+	"v5f5muS6Jm0UEtCWjYqZnxGJmMwZvAWnRrlGSYVE1WajrL+bOsFPUMh0tPQbrJ5P4OpbN/iLg3Z6oL+J",
+	"3gqTPj1ozerPrh/uKff4hOCCKjqlLE/D9+u1X8tBnyDbjepl1aD4mM50H5PYKyTtbSZfb91mBG37zCbI",
+	"kb/9138Tl2vWtbGhjK0yWcvHp41Mz2q32W5+HdkB997Z1yskiI3NicirCoARoBJdtROQbN/L97wTz74s",
+	"FL+99KOp6bZp/J35JzFeAnGVR+Sa/NsFaHU0nx8atTizMbHwFYcFVUDAFFZEoCizRV+1MotrEuMiRbaw",
+	"X8dUYmT3YCsvzk6+8qXim9wMWctfeXDBsl5Xl4akabde2Ua4pL6RUS0/U28ps8//alKs4JQ1TDbzwpcb",
+	"EJPmL8gKNb05Vi9tr3ijsVIGklquzl8iCfDYcukCZQyxa6wXCSlRmEEYaYiFKzRZ/jaj3JwBIs4lRkju",
+	"3p3yBQV59+GQMGECKjyic2AEVXFAyE6Ciihq1jaZ+N88ffJk18flp0W9Sb6fjTKC29II/ZgNHMMPLym5",
+	"gOsWtvqiSA5hx4KrlGnYzmHGpKslT4JcwSX2VBuv3thhZemQLVRCs30pIdGSox5ARkMqGzLOuNf8eQ7M",
+	"GJO+won69sopx3DSj9bxArV8b+tRkGVMtU/u3uWrm56brtyMCy/fGX9N8AVFjsXx2/+IgmlEzPhjhYvz",
+	"ttgjTZAsPPzMOrky630rsl/dsIFSUslEbaQBfWeL+vJ9Er383a7tSGmbyZjkVyTzFJ0YDobQOSlBGIHZ",
+	"n8rB98RxK+HKpyGLeuM6Fo7z2jDDuRUU2pKsWhpvaLOhYoyotBVlDFUHRlBFwEDtzWHWnQl56gad4Bls",
+	"MPvXU2X4QnA9tuS7t/Vqd4uluZARcp2J7FUrq8uGcAW0tSkrYPkqksdEp+1BsTeZQtrWBUYoJXYpz6FA",
+	"FaXuUJTDzUGAWf01D+UX/XLFdeNWZ1Jc0W0lpDRbso+SLEWX9UKyz0GBFN1OTbb1PRv+YD3usbkYVCeY",
+	"oWKcM8loQnV/jVcCVzQxGvILE1xKKHefnrT7gG/OmVz9psQIZ7N/63/V8SxI1s6+iXLbStqWWkcoI+Ai",
+	"vyIcosXkxqx1O8CNZ0JmbU2Go09Zo4sVK+0e6JK59SsFfsFvf+8ltPaL6fidt853rlKm6BIqYXMBojr6",
+	"J9mJGCDDr9moR0mGlm/i8znwiiptghDcdpeeuqKq7nBTQtXeULbMC6qKTjjbTJcxlBgrKot7iTjvdaNc",
+	"Z4WZNW4sWz1ZO1v7u6JTfMRsfkjRbuc6M82yPJ38d618RhdeVlJrtpP20tdIqtK7Z/DWoNbLZ3D0yP5O",
+	"5aQlMNVuTuu5ek+2kT/zY4rx8n2ZhkUsByxc9f0azGZe+HJ7d4DthOohEfA4qoXGWppFepcKSdaF4ukY",
+	"FOT9nbpQYJ5vDgUDO692XPL3Q8i7IYVEENMYJOsmZpwoTvnM/PLAvJou7t1+ITndxdl4Rjir/77blnN7",
+	"H4zb1uExk5L5xUHZiQfUCugex3RlsuqjR/YIvh5gaPcTL1lHsvtyd19dwrZLEvKezWN5rKxFIAv3ajdn",
+	"KdfwbHKjzCWE4N0uR94abZSV6ybrZaiid0x5DVVJFwiD3CF//bEOdqUd3EjMu0Zk7n5OZZc63ZhPo1Qq",
+	"6PW3yyEPE2Vavc1yz49gSf2DjFGOqKOkvs6L5QTrhIrOhCSup2vDBgdFSkzn0SSyk/+6sek69cz9EV1U",
+	"ZIP5yua7fY9XercjZvRWcFB7JqrfHSz8d2EV36kd9DBUhGOh6VuQHT8fINToIGKMiZBwqjRNskaHI36o",
+	"eEHF12bD6qT9k8edK23w11bzLXpgae0oLJG1kYBkznLm398HAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

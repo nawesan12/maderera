@@ -234,6 +234,7 @@ export default async function EditarProductoPage({
           unit: producto.unit,
           formaDeVenta: producto.formaDeVenta,
           precioMediaPct: String(producto.precioMediaPct),
+          fracciones: producto.fracciones ?? [],
           alicuotaIva: String(Number(producto.alicuotaIva ?? 21)),
           recargoElaboracionPct: producto.recargoElaboracionPct
             ? String(Number(producto.recargoElaboracionPct))

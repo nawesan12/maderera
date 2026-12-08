@@ -96,6 +96,8 @@ export interface ProductoForm {
   formaDeVenta: "entera" | "entera_o_media" | "metro_cuadrado";
   /** Precio de la media placa, en % de la entera. */
   precioMediaPct: string;
+  /** Las fracciones que se venden además de la entera (00479): «1/2», «1/3»… */
+  fracciones: string[];
   /** "21", "10.5" o "0". */
   alicuotaIva: string;
   /** Recargo por elaboración sobre el costo, en %. Vacío: no se elabora. */
@@ -227,6 +229,7 @@ export function FormularioProducto({
   const [unidad, setUnidad] = useState(inicial.unit);
   const [forma, setForma] = useState(inicial.formaDeVenta);
   const [pctMedia, setPctMedia] = useState(inicial.precioMediaPct);
+  const [fracciones, setFracciones] = useState(inicial.fracciones);
   const [categoria, setCategoria] = useState(inicial.categoryId);
   const [rubro, setRubro] = useState(inicial.subcategoryId);
   const [descripcion, setDescripcion] = useState(inicial.description);
@@ -307,6 +310,8 @@ export function FormularioProducto({
         value={unidad === "placa" ? forma : "entera"}
       />
       <input type="hidden" name="precioMediaPct" value={pctMedia} />
+      {unidad === "placa" && forma === "entera_o_media" &&
+        fracciones.map((f) => <input key={f} type="hidden" name="fracciones" value={f} />)}
       <input type="hidden" name="categoryId" value={categoria} />
 
       {estado.error && (
@@ -422,6 +427,8 @@ export function FormularioProducto({
                   onForma={setForma}
                   pct={pctMedia}
                   onPct={setPctMedia}
+                  fracciones={fracciones}
+                  onFracciones={setFracciones}
                   precioEjemplo={importeDelCampo(variantes[0]?.precioGeneral)}
                   sinMedidas={
                     variantes.filter((v) => !v.largoMm || !v.anchoMm).length
@@ -650,6 +657,8 @@ function FormaDeVentaDePlaca({
   onForma,
   pct,
   onPct,
+  fracciones,
+  onFracciones,
   precioEjemplo,
   sinMedidas,
 }: {
@@ -657,6 +666,8 @@ function FormaDeVentaDePlaca({
   onForma: (f: ProductoForm["formaDeVenta"]) => void;
   pct: string;
   onPct: (v: string) => void;
+  fracciones: string[];
+  onFracciones: (f: string[]) => void;
   precioEjemplo: number;
   sinMedidas: number;
 }) {
@@ -725,6 +736,15 @@ function FormaDeVentaDePlaca({
         </div>
       )}
 
+      {forma === "entera_o_media" && (
+        <FraccionesDePlaca
+          elegidas={fracciones}
+          alCambiar={onFracciones}
+          pct={Number.isFinite(pctNumero) ? pctNumero : 62.5}
+          precioEjemplo={precioEjemplo}
+        />
+      )}
+
       {forma === "metro_cuadrado" && sinMedidas > 0 && (
         <p className="estado-espera text-sm font-medium">
           {sinMedidas === 1
@@ -734,6 +754,71 @@ function FormaDeVentaDePlaca({
         </p>
       )}
     </fieldset>
+  );
+}
+
+/**
+ * Qué fracciones se venden de la placa, además de la entera (la clienta,
+ * 8/12/2026: el fenólico y los tableros solo la media; el resto, también
+ * tercios y cuartos). Las usa la calculadora de cortes del sitio para elegir
+ * sola cuánto comprar. Cada una sale en la misma proporción que la media: con
+ * la media al 62,5 %, su parte y un 25 % encima, nunca más que la entera.
+ */
+const FRACCIONES = [
+  { valor: "1/2", texto: "Media", parte: 1 / 2 },
+  { valor: "1/3", texto: "Un tercio", parte: 1 / 3 },
+  { valor: "2/3", texto: "Dos tercios", parte: 2 / 3 },
+  { valor: "1/4", texto: "Un cuarto", parte: 1 / 4 },
+  { valor: "3/4", texto: "Tres cuartos", parte: 3 / 4 },
+] as const;
+
+function FraccionesDePlaca({
+  elegidas,
+  alCambiar,
+  pct,
+  precioEjemplo,
+}: {
+  elegidas: string[];
+  alCambiar: (f: string[]) => void;
+  pct: number;
+  precioEjemplo: number;
+}) {
+  // La media siempre: «entera o media» sin la media no tiene sentido.
+  const marcadas = elegidas.length === 0 ? ["1/2"] : elegidas;
+  return (
+    <div className="space-y-2">
+      <p className="text-base font-medium">Fracciones que se venden</p>
+      <div className="grid gap-2 sm:grid-cols-5" role="group" aria-label="Fracciones que se venden">
+        {FRACCIONES.map((f) => {
+          const activa = marcadas.includes(f.valor);
+          const precio = precioEjemplo > 0 ? Math.round(precioEjemplo * Math.min(1, (f.parte * pct) / 50)) : null;
+          return (
+            <label
+              key={f.valor}
+              className={`flex cursor-pointer flex-col gap-0.5 rounded-lg border bg-card px-3 py-2.5 transition-colors ${
+                activa ? "border-brand-orange ring-1 ring-brand-orange" : "hover:border-foreground/30"
+              } ${f.valor === "1/2" ? "cursor-default" : ""}`}
+            >
+              <span className="flex items-center gap-2 text-base font-medium">
+                <input
+                  type="checkbox"
+                  checked={activa}
+                  disabled={f.valor === "1/2"}
+                  onChange={() =>
+                    alCambiar(
+                      FRACCIONES.map((x) => x.valor).filter((v) => (v === f.valor ? !activa : marcadas.includes(v))),
+                    )
+                  }
+                  className="accent-brand-orange"
+                />
+                {f.texto}
+              </span>
+              {precio !== null && <span className="tabular text-sm text-muted-foreground">{formatearPesos(precio)}</span>}
+            </label>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

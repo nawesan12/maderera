@@ -28,6 +28,8 @@ import * as schema from "../lib/db/schema";
  */
 const SOLO_EN_GO = new Set([
   "goose_db_version",
+  // Las fotos subidas en un alta que todavía no se guardó (00491).
+  "fotos_pendientes",
   "bases_de_retencion",
   // Lo que sale de la caja fuerte al banco (00350): lo escribe solo Go.
   "caja_fuerte_movimientos",

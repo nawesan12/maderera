@@ -513,6 +513,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalogo-moldava": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Todos los que bajaron el catálogo de Moldava entre dos días (hora de
+         *     Buenos Aires, los dos incluidos), los más nuevos primero. Es la
+         *     pantalla /admin/catalogo-moldava; sin fechas, los últimos 30 días.
+         */
+        get: operations["ListadoDelCatalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalogo-moldava/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description El mismo listado, en CSV para Excel (o .xlsx con formato=xlsx). */
+        get: operations["CatalogoCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contenido/sucursales": {
         parameters: {
             query?: never;
@@ -966,7 +1004,12 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /** @description El primer día (AAAA-MM-DD) */
+        DesdeDia: string;
+        /** @description El último día (AAAA-MM-DD) */
+        HastaDia: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -1879,6 +1922,67 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["Problema"];
+        };
+    };
+    ListadoDelCatalogo: {
+        parameters: {
+            query?: {
+                /** @description El primer día (AAAA-MM-DD) */
+                desde?: components["parameters"]["DesdeDia"];
+                /** @description El último día (AAAA-MM-DD) */
+                hasta?: components["parameters"]["HastaDia"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las filas (hasta 1000) y cuántos son en total */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        filas: components["schemas"]["PedidoDelCatalogo"][];
+                        total: number;
+                        /** @description El primer día */
+                        desde: string;
+                        /** @description El último día */
+                        hasta: string;
+                    };
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    CatalogoCsv: {
+        parameters: {
+            query?: {
+                /** @description El primer día (AAAA-MM-DD) */
+                desde?: components["parameters"]["DesdeDia"];
+                /** @description El último día (AAAA-MM-DD) */
+                hasta?: components["parameters"]["HastaDia"];
+                /** @description csv (por omisión) o xlsx */
+                formato?: "csv" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            422: components["responses"]["Problema"];
         };
     };
     Sucursales: {

@@ -100,6 +100,11 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/admin/precios": ["admin"],
   "/admin/clientes": ["admin", "vendedor"],
   "/admin/profesionales": ["admin", "vendedor"],
+  /*
+   * Quienes bajaron el catálogo de Moldava: los llaman los mismos que
+   * atienden Profesionales, donde aparecen los pendientes.
+   */
+  "/admin/catalogo-moldava": ["admin", "vendedor"],
   "/admin/documentacion": ["admin", "vendedor"],
   "/admin/contenido": ["admin"],
   "/admin/eventos": ["admin", "vendedor"],

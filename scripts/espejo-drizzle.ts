@@ -56,6 +56,10 @@ const SOLO_EN_GO = new Set([
   // cifrados: ninguna semilla la escribe.
   "mercadopago_conexion",
   "padron_iibb",
+  // Quien bajó el catálogo de Moldava (00472) y las semanas ya reportadas
+  // (00480): los escribe solo Go.
+  "pedidos_del_catalogo",
+  "reportes_del_catalogo",
   "padron_iibb_importaciones",
   "payment_refunds",
   // Copia de respaldo que dejó la 00150 al normalizar los rubros.

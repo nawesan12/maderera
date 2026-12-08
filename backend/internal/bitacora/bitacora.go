@@ -53,6 +53,25 @@ func Anotar(ctx context.Context, q *sqlc.Queries, log *slog.Logger, ses *auth.Se
 	}
 }
 
+// DelSistema es el nombre con que firma la bitácora lo que no hizo nadie del
+// personal: el reporte de los lunes, por ejemplo.
+const DelSistema = "Sistema"
+
+// AnotarDelSistema escribe una línea de una tarea automática, sin sesión: la
+// campana del panel lee la bitácora, y lo que el sistema le quiere avisar al
+// admin aparece ahí como un renglón más, firmado por «Sistema».
+func AnotarDelSistema(ctx context.Context, q *sqlc.Queries, log *slog.Logger, accion Accion, entidad, entidadID, descripcion string) {
+	var id *string
+	if entidadID != "" {
+		id = &entidadID
+	}
+	if err := q.AnotarEnBitacora(ctx, sqlc.AnotarEnBitacoraParams{
+		UsuarioNombre: DelSistema, Accion: accion, Entidad: entidad, EntidadID: id, Descripcion: recortar(descripcion, 500),
+	}); err != nil {
+		log.Error("bitácora: no se pudo anotar", "accion", accion, "entidad", entidad, "error", err)
+	}
+}
+
 // recortar corta en caracteres, como String.slice del TS en el texto común
 // (sin partir una letra por la mitad).
 func recortar(s string, n int) string {

@@ -10,10 +10,12 @@ import (
 	"log/slog"
 	"math"
 	"net/mail"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -107,8 +109,10 @@ type Banner struct {
 	TextoEnlace string  `json:"textoEnlace"`
 	ImagenURL   *string `json:"imagenUrl"`
 	// La misma pieza para el celular; sin ella el teléfono usa ImagenURL.
-	ImagenMovilURL *string   `json:"imagenMovilUrl"`
-	Actualizado    time.Time `json:"actualizado"`
+	ImagenMovilURL *string `json:"imagenMovilUrl"`
+	// Dónde va el texto en el carrusel: «izquierda-medio», «derecha-abajo»…
+	PosicionTexto string    `json:"posicionTexto"`
+	Actualizado   time.Time `json:"actualizado"`
 }
 
 // Banners es bannersDe: los de una ubicación, dentro de sus fechas.
@@ -120,7 +124,8 @@ func (s *Servicio) Banners(ctx context.Context, ubicacion string) ([]Banner, err
 	out := make([]Banner, len(filas))
 	for i, f := range filas {
 		out[i] = Banner{ID: f.ID, Etiqueta: f.Etiqueta, Titulo: f.Titulo, Bajada: f.Bajada, Enlace: f.Enlace,
-			TextoEnlace: f.TextoEnlace, ImagenURL: f.ImagenUrl, ImagenMovilURL: f.ImagenMovilUrl, Actualizado: f.UpdatedAt}
+			TextoEnlace: f.TextoEnlace, ImagenURL: f.ImagenUrl, ImagenMovilURL: f.ImagenMovilUrl, PosicionTexto: f.PosicionTexto,
+			Actualizado: f.UpdatedAt}
 	}
 	return out, nil
 }
@@ -521,6 +526,53 @@ type FormBanner struct {
 	// La versión para el celular, y si se saca la que tenía.
 	ImagenMovil       *Imagen
 	QuitarImagenMovil bool
+	// «texto» o «imagen» (la pieza sola). Vacío, como antes del 8/12/2026:
+	// el título es opcional si hay imagen.
+	Modo string
+	// Dónde va el texto. Vacío es a la izquierda y al medio.
+	PosicionTexto string
+}
+
+// posicionesDelTexto son las nueve de la grilla del panel; las mismas del
+// CHECK de la 00481.
+var posicionesDelTexto = []string{
+	"izquierda-arriba", "centro-arriba", "derecha-arriba",
+	"izquierda-medio", "centro-medio", "derecha-medio",
+	"izquierda-abajo", "centro-abajo", "derecha-abajo",
+}
+
+// normalizarEnlace deja el enlace de un banner listo para guardar, o dice que
+// no sirve. Valen dos formas:
+//
+//   - Una dirección del sitio, que empieza con «/»: «/catalogo?cat=seco».
+//   - Una de afuera, completa: «https://…» (o «http://…»). Con «www.» al
+//     principio se completa con https, que es como la pega cualquiera.
+//
+// Lo demás no: «javascript:», «//otro.sitio» (que el navegador lee como
+// externo aunque parezca del sitio) o una dirección con espacios, que es un
+// texto pegado en el campo equivocado.
+func normalizarEnlace(v string) (string, bool) {
+	if v == "" {
+		return "", true
+	}
+	if strings.ContainsFunc(v, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+		return "", false
+	}
+	if strings.HasPrefix(strings.ToLower(v), "www.") {
+		v = "https://" + v
+	}
+	if strings.HasPrefix(v, "/") {
+		if strings.HasPrefix(v, "//") || strings.HasPrefix(v, "/\\") {
+			return "", false
+		}
+		_, err := url.Parse(v)
+		return v, err == nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || !strings.Contains(u.Hostname(), ".") {
+		return "", false
+	}
+	return v, true
 }
 
 // GuardarBanner crea o edita un banner, con su imagen.
@@ -533,9 +585,28 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	recorte := func(v string) string { return strings.TrimSpace(v) }
 	f.Etiqueta, f.Titulo, f.Bajada, f.Enlace, f.TextoEnlace = recorte(f.Etiqueta), recorte(f.Titulo), recorte(f.Bajada), recorte(f.Enlace), recorte(f.TextoEnlace)
 	largo := utf8.RuneCountInString
+	// Solo imagen: la pieza ya trae el texto adentro. Lo que se haya tipeado
+	// antes de cambiar de modo no se guarda —en el sitio no se vería—, salvo
+	// la bajada, que es lo que la imagen dice para quien no la ve (el lector
+	// de pantalla la lee como nombre del enlace).
+	if f.Modo == "imagen" {
+		f.Titulo, f.Etiqueta, f.TextoEnlace = "", "", ""
+	}
+	if f.PosicionTexto == "" {
+		f.PosicionTexto = "izquierda-medio"
+	}
+	enlaceLimpio, enlaceOk := normalizarEnlace(f.Enlace)
 	switch {
 	case f.Ubicacion != "franja" && f.Ubicacion != "portada" && f.Ubicacion != "catalogo":
 		return plataforma.Invalido(map[string]string{"ubicacion": "Elegí dónde va el aviso."})
+	case f.Modo != "" && f.Modo != "texto" && f.Modo != "imagen":
+		return plataforma.Invalido(map[string]string{"modo": "Elegí si el banner lleva texto o es la imagen sola."})
+	case !slices.Contains(posicionesDelTexto, f.PosicionTexto):
+		return plataforma.Invalido(map[string]string{"posicionTexto": "Elegí dónde va el texto."})
+	case f.Modo == "texto" && largo(f.Titulo) < 2:
+		return plataforma.Invalido(map[string]string{"titulo": "Poné el título."})
+	case !enlaceOk:
+		return plataforma.Invalido(map[string]string{"enlace": "Poné una dirección del sitio (/catalogo…) o una completa (https://…)."})
 	case largo(f.Titulo) > 120:
 		return plataforma.Invalido(map[string]string{"titulo": "El título quedó muy largo."})
 	case largo(f.Titulo) == 1:
@@ -555,8 +626,8 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 		return plataforma.Invalido(map[string]string{"hasta": "La fecha de fin es anterior a la de inicio."})
 	}
 	var enlace *string
-	if f.Enlace != "" {
-		enlace = &f.Enlace
+	if enlaceLimpio != "" {
+		enlace = &enlaceLimpio
 	}
 	var previo sqlc.Banner
 	if f.ID != "" {
@@ -567,6 +638,9 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 		if err != nil {
 			return err
 		}
+	}
+	if f.Modo == "imagen" && f.Imagen == nil && previo.ImagenUrl == nil {
+		return plataforma.Invalido(map[string]string{"imagen": "Subí la imagen."})
 	}
 	if f.Titulo == "" && f.Imagen == nil && previo.ImagenUrl == nil {
 		return plataforma.Invalido(map[string]string{"titulo": "Poné un título o subí una imagen."})
@@ -581,12 +655,12 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 		return err
 	}
 	detalle := map[string]any{"ubicacion": f.Ubicacion, "etiqueta": f.Etiqueta, "titulo": f.Titulo, "bajada": f.Bajada,
-		"enlace": enlace, "textoEnlace": f.TextoEnlace, "desde": desde, "hasta": hasta, "orden": f.Orden, "activo": f.Activo}
+		"enlace": enlace, "textoEnlace": f.TextoEnlace, "posicionTexto": f.PosicionTexto, "desde": desde, "hasta": hasta, "orden": f.Orden, "activo": f.Activo}
 	if f.ID == "" {
 		id, err := s.q.CrearBanner(ctx, sqlc.CrearBannerParams{
 			Ubicacion: sqlc.UbicacionBanner(f.Ubicacion), Etiqueta: f.Etiqueta, Titulo: f.Titulo, Bajada: f.Bajada,
 			Enlace: enlace, TextoEnlace: f.TextoEnlace, Desde: desde, Hasta: hasta, Orden: int32(f.Orden), Activo: f.Activo, ImagenUrl: nueva,
-			ImagenMovilUrl: nuevaMovil,
+			ImagenMovilUrl: nuevaMovil, PosicionTexto: f.PosicionTexto,
 		})
 		if err != nil {
 			return err
@@ -608,7 +682,7 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	if err := s.q.EditarBanner(ctx, sqlc.EditarBannerParams{
 		ID: f.ID, Ubicacion: sqlc.UbicacionBanner(f.Ubicacion), Etiqueta: f.Etiqueta, Titulo: f.Titulo, Bajada: f.Bajada,
 		Enlace: enlace, TextoEnlace: f.TextoEnlace, Desde: desde, Hasta: hasta, Orden: int32(f.Orden), Activo: f.Activo, ImagenUrl: imagen,
-		ImagenMovilUrl: movil,
+		ImagenMovilUrl: movil, PosicionTexto: f.PosicionTexto,
 	}); err != nil {
 		return err
 	}

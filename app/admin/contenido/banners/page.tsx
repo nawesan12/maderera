@@ -71,7 +71,10 @@ export default async function BannersPage() {
                 Sin avisos acá.
               </p>
             ) : (
-              <div className="tarjeta divide-y overflow-hidden">
+              // `overflow-clip`: con `hidden` la vista previa del editor no
+              // se quedaba quieta al bajar (vuelve a la tarjeta un
+              // contenedor de desplazamiento).
+              <div className="tarjeta divide-y overflow-clip">
                 {deAca.map((b) => {
                   const estado = !b.activo
                     ? "apagado"
@@ -84,7 +87,7 @@ export default async function BannersPage() {
                     <details key={b.id} className="group">
                       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-muted/40">
                         {/* Una imagen sola no tiene título: se reconoce por
-                            la miniatura. */}
+                            la miniatura y por lo que dice (su bajada). */}
                         {b.imagenUrl && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -95,7 +98,7 @@ export default async function BannersPage() {
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-base font-semibold">
-                            {b.titulo || "Imagen sin título"}
+                            {b.titulo || b.bajada || "Imagen sin título"}
                           </span>
                           <span className="tabular block text-sm text-muted-foreground">
                             {vigencia(b.desde, b.hasta)}
@@ -115,6 +118,7 @@ export default async function BannersPage() {
                             textoEnlace: b.textoEnlace,
                             imagenUrl: b.imagenUrl,
                             imagenMovilUrl: b.imagenMovilUrl,
+                            posicionTexto: b.posicionTexto,
                             desde: paraInput(b.desde),
                             hasta: paraInput(b.hasta),
                             orden: b.orden,

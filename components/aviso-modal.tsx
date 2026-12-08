@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { BannerPublicado } from "@/lib/dal/banners";
+import { esEnlaceExterno } from "@/lib/banner-texto";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -91,60 +92,120 @@ export function AvisoModal({
   return (
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent className="overflow-hidden p-0 sm:max-w-lg">
-        {/* Sin título es la pieza gráfica sola: va entera, con su
-            proporción, en vez de recortada a 16:9. */}
-        {banner.imagenUrl && !banner.titulo ? (
-          <Image
-            src={banner.imagenUrl}
-            alt=""
-            width={1024}
-            height={1024}
-            sizes="(max-width: 640px) 100vw, 512px"
-            className="h-auto w-full"
-          />
-        ) : banner.imagenUrl ? (
-          <div className="relative aspect-[16/9] w-full">
+        <PiezaDelAviso banner={banner} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Lo que va adentro del diálogo. Aparte para que la vista previa del panel
+ * dibuje esto mismo (`vistaPrevia`), sin el diálogo alrededor: los títulos y
+ * los botones de cierre del diálogo no existen fuera de uno.
+ */
+export function PiezaDelAviso({
+  banner,
+  vistaPrevia = false,
+}: {
+  banner: Pick<BannerPublicado, "etiqueta" | "titulo" | "bajada" | "enlace" | "textoEnlace" | "imagenUrl">;
+  vistaPrevia?: boolean;
+}) {
+  const soloImagen = !!banner.imagenUrl && !banner.titulo;
+  const Titulo = vistaPrevia ? "p" : DialogTitle;
+  const Descripcion = vistaPrevia ? "p" : DialogDescription;
+  // Una dirección de afuera se abre en otra pestaña, como en el banner.
+  const externo = esEnlaceExterno(banner.enlace);
+  const aDonde = (hijo: React.ReactElement) =>
+    vistaPrevia ? (
+      hijo
+    ) : (
+      <DialogClose
+        render={
+          externo ? (
+            <a href={banner.enlace!} target="_blank" rel="noopener noreferrer">
+              {hijo}
+            </a>
+          ) : (
+            <Link href={banner.enlace!}>{hijo}</Link>
+          )
+        }
+      />
+    );
+
+  return (
+    <>
+      {/* Sin título es la pieza gráfica sola: va entera, con su proporción,
+          en vez de recortada a 16:9. Con enlace, toda la imagen lleva ahí. */}
+      {banner.imagenUrl && soloImagen ? (
+        (() => {
+          const imagen = (
             <Image
               src={banner.imagenUrl}
               alt=""
-              fill
+              width={1024}
+              height={1024}
               sizes="(max-width: 640px) 100vw, 512px"
-              className="object-cover"
+              className="h-auto w-full"
             />
-          </div>
-        ) : null}
+          );
+          return banner.enlace ? aDonde(<span className="block cursor-pointer">{imagen}</span>) : imagen;
+        })()
+      ) : banner.imagenUrl ? (
+        <div className="relative aspect-[16/9] w-full">
+          <Image
+            src={banner.imagenUrl}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 100vw, 512px"
+            className="object-cover"
+          />
+        </div>
+      ) : null}
 
-        <div className="flex flex-col gap-3 p-6">
-          {banner.etiqueta && (
-            <span className="w-fit rounded-full bg-naranja-claro px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.06em] text-acento-sobre-claro">
-              {banner.etiqueta}
-            </span>
-          )}
+      <div className="flex flex-col gap-3 p-6">
+        {banner.etiqueta && (
+          <span className="w-fit rounded-full bg-naranja-claro px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.06em] text-acento-sobre-claro">
+            {banner.etiqueta}
+          </span>
+        )}
 
-          {/* El diálogo necesita un título aunque la imagen no lo traiga. */}
-          <DialogTitle className={banner.titulo ? "text-[22px]" : "sr-only"}>
-            {banner.titulo || banner.etiqueta || "Aviso de Maderera Juan B. Justo"}
-          </DialogTitle>
+        {/* El diálogo necesita un título aunque la imagen no lo traiga. */}
+        {/* Fuera del diálogo, la vista previa pone a mano lo que el título y
+            la descripción del diálogo traen de base. */}
+        <Titulo
+          className={`${vistaPrevia ? "font-heading font-semibold leading-tight tracking-[-0.02em] " : ""}${
+            banner.titulo ? "text-[22px]" : "sr-only"
+          }`}
+        >
+          {banner.titulo || banner.etiqueta || "Aviso de Maderera Juan B. Justo"}
+        </Titulo>
 
-          {banner.bajada && (
-            <DialogDescription className="text-base leading-relaxed">
-              {banner.bajada}
-            </DialogDescription>
-          )}
+        {/* Con la imagen sola, la bajada es lo que dice la imagen: para el
+            lector de pantalla, no para repetirlo debajo. */}
+        {banner.bajada && (
+          <Descripcion
+            className={`${vistaPrevia ? "text-texto-2 " : ""}${soloImagen ? "sr-only" : "text-base leading-relaxed"}`}
+          >
+            {banner.bajada}
+          </Descripcion>
+        )}
 
-          <div className="mt-1 flex flex-wrap gap-2.5">
-            {banner.enlace && (
-              <DialogClose
-                render={
-                  <Link href={banner.enlace}>
-                    <Button className="h-11 rounded-[10px] bg-accion px-5 font-semibold text-white hover:bg-accion-hover">
-                      {banner.textoEnlace || "Ver"}
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                }
-              />
+        <div className="mt-1 flex flex-wrap gap-2.5">
+          {banner.enlace &&
+            aDonde(
+              <Button
+                tabIndex={vistaPrevia ? -1 : undefined}
+                className="h-11 rounded-[10px] bg-accion px-5 font-semibold text-white hover:bg-accion-hover"
+              >
+                {banner.textoEnlace || "Ver"}
+                <ArrowRight className="h-4 w-4" />
+              </Button>,
             )}
+          {vistaPrevia ? (
+            <Button variant="ghost" tabIndex={-1} className="h-11 rounded-[10px] px-4">
+              Ahora no
+            </Button>
+          ) : (
             <DialogClose
               render={
                 <Button variant="ghost" className="h-11 rounded-[10px] px-4">
@@ -152,9 +213,9 @@ export function AvisoModal({
                 </Button>
               }
             />
-          </div>
+          )}
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </>
   );
 }

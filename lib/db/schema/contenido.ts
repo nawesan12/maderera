@@ -297,6 +297,11 @@ export const banners = pgTable(
      * teléfono recorta `imagenUrl`.
      */
     imagenMovilUrl: text(),
+    /**
+     * Dónde va el texto en el carrusel, horizontal y vertical (00481):
+     * «izquierda-medio», «derecha-abajo»… Por omisión, donde estuvo siempre.
+     */
+    posicionTexto: text().notNull().default("izquierda-medio"),
     /** Desde cuándo se muestra. Vacío es "ya". */
     desde: timestamp({ withTimezone: true }),
     /** Hasta cuándo. Vacío es "hasta que lo apaguen". */

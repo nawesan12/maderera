@@ -388,6 +388,7 @@ func formBanner(id string, r *multipart.Reader) (FormBanner, error) {
 		Enlace: c["enlace"], TextoEnlace: c["textoEnlace"], Desde: c["desde"], Hasta: c["hasta"],
 		Orden: entero(c["orden"]), Activo: marcado(c["activo"]), Imagen: imgs["imagen"],
 		ImagenMovil: imgs["imagenMovil"], QuitarImagenMovil: marcado(c["quitarImagenMovil"]),
+		Modo: c["modo"], PosicionTexto: c["posicionTexto"],
 	}, nil
 }
 

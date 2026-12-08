@@ -41,7 +41,8 @@ const DURACION = 7000;
 export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
   const slides = banners.map((banner, i) => ({
     clave: banner.id,
-    titulo: banner.titulo || banner.textoEnlace || `Imagen ${i + 1}`,
+    // La imagen sola se nombra por lo que dice (su bajada).
+    titulo: banner.titulo || banner.textoEnlace || banner.bajada || `Imagen ${i + 1}`,
     contenido: <Banner banner={banner} alto deBordeABorde prioridad={i === 0} />,
   }));
   const pista = useRef<HTMLDivElement>(null);

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { BannerPublicado } from "@/lib/dal/banners";
+import { esEnlaceExterno, partes, posicionDe } from "@/lib/banner-texto";
 
 /**
  * Un aviso de promoción.
@@ -23,12 +24,19 @@ import type { BannerPublicado } from "@/lib/dal/banners";
  * **Sin título es la imagen sola**, sin velo ni texto: la pieza que diseñó
  * afuera la clienta, con el texto ya adentro (8/12/2026). Si trae una versión
  * para el celular, el teléfono muestra esa y la computadora la otra.
+ *
+ * **Responde a su ancho, no al de la pantalla** (consultas de contenedor). En
+ * el sitio da lo mismo —el carrusel ocupa la pantalla entera—, pero así la
+ * vista previa del panel puede dibujarlo «como en el celular» dentro de una
+ * computadora: es este mismo componente en un marco de 375 px, no una copia
+ * que se desactualiza. `@min-[40rem]` y `@min-[64rem]` son el `sm` y el `lg`.
  */
 export function Banner({
   banner,
   alto = false,
   prioridad = false,
   deBordeABorde = false,
+  vistaPrevia = false,
 }: {
   banner: BannerPublicado;
   /** El tamaño del carrusel de la portada. */
@@ -37,8 +45,13 @@ export function Banner({
   deBordeABorde?: boolean;
   /** Solo para el primero del carrusel: es imagen visible al cargar. */
   prioridad?: boolean;
+  /** En el editor del panel: se ve igual, pero tocarlo no lleva a ningún lado. */
+  vistaPrevia?: boolean;
 }) {
   const soloImagen = !banner.titulo && !!banner.imagenUrl;
+  // Dónde va el texto (8/12/2026). Solo en el carrusel: la franja del
+  // catálogo tiene el alto de su texto y no hay a dónde correrlo.
+  const [horizontal, vertical] = partes(alto ? posicionDe(banner.posicionTexto) : "izquierda-medio");
   // A todo el ancho la imagen ocupa la pantalla entera: con el tope de 1200 px
   // de la tarjeta, en un monitor de 1920 salía blanda.
   const ancho = deBordeABorde ? "100vw" : "(max-width: 1024px) 100vw, 1200px";
@@ -61,7 +74,7 @@ export function Banner({
               alt=""
               fill
               sizes="100vw"
-              className={`${zoom} sm:hidden`}
+              className={`${zoom} @min-[40rem]:hidden`}
               priority={prioridad}
             />
           )}
@@ -70,7 +83,7 @@ export function Banner({
             alt=""
             fill
             sizes={ancho}
-            className={`${zoom} ${banner.imagenMovilUrl ? "hidden sm:block" : ""}`}
+            className={`${zoom} ${banner.imagenMovilUrl ? "hidden @min-[40rem]:block" : ""}`}
             priority={prioridad}
           />
           {/* De izquierda a derecha: la columna del texto queda legible y la
@@ -80,7 +93,7 @@ export function Banner({
           {!soloImagen && !fotoLimpia && (
             <span
               aria-hidden
-              className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.55)_55%,rgb(28_25_22_/_0.25)_100%)] sm:bg-[linear-gradient(to_right,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.7)_45%,rgb(28_25_22_/_0.15)_100%)]"
+              className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.55)_55%,rgb(28_25_22_/_0.25)_100%)] @min-[40rem]:bg-[linear-gradient(to_right,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.7)_45%,rgb(28_25_22_/_0.15)_100%)]"
             />
           )}
         </>
@@ -102,20 +115,23 @@ export function Banner({
 
       {!soloImagen && (
       <span
-        className={`relative flex h-full flex-col items-start gap-3 ${
+        className={`relative flex h-full flex-col gap-3 ${COLUMNA[horizontal]} ${
           alto
-            // Centrado y a toda la altura: el alto lo pone el carrusel, y
-            // pegado abajo el texto quedaba flotando con medio banner vacío.
+            // A toda la altura: el alto lo pone el carrusel, y el texto va
+            // arriba, al medio o abajo según lo que eligieron en el panel.
+            // Abajo deja lugar a los controles, y la columna arranca y
+            // termina donde arranca y termina el resto del sitio
+            // (`contenedor`): a la derecha, el texto cierra con el encabezado.
             //
-            // A todo el ancho el texto arranca donde arranca el resto del
-            // sitio (`contenedor`), y abajo deja lugar a los controles.
-            ? `justify-center min-h-[300px] py-8 pb-16 sm:min-h-[340px] sm:py-10 sm:pb-16 lg:min-h-[380px] ${
-                deBordeABorde ? "contenedor" : "px-7 sm:px-20"
+            // En el teléfono vale lo mismo: la columna ocupa casi todo el
+            // ancho, así que el lado elegido se lee como la alineación.
+            ? `${FILA[vertical]} min-h-[300px] py-8 pb-16 @min-[40rem]:min-h-[340px] @min-[40rem]:py-10 @min-[40rem]:pb-16 @min-[64rem]:min-h-[380px] ${
+                deBordeABorde ? "contenedor" : "px-7 @min-[40rem]:px-20"
               }`
-            : "justify-end px-6 py-6 sm:px-8"
+            : "justify-end px-6 py-6 @min-[40rem]:px-8"
         }`}
       >
-        <Recuadro activo={fotoLimpia}>
+        <Recuadro activo={fotoLimpia} alineacion={COLUMNA[horizontal]}>
         {banner.etiqueta && (
           <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.09em] text-white backdrop-blur-sm">
             {banner.etiqueta}
@@ -125,7 +141,7 @@ export function Banner({
         <span className="max-w-[560px]">
           <span
             className={`block font-bold leading-[1.08] tracking-[-0.02em] text-white ${
-              alto ? "text-[28px] sm:text-[38px] lg:text-[44px]" : "text-[20px] sm:text-[23px]"
+              alto ? "text-[28px] @min-[40rem]:text-[38px] @min-[64rem]:text-[44px]" : "text-[20px] @min-[40rem]:text-[23px]"
             }`}
           >
             {banner.titulo}
@@ -134,7 +150,7 @@ export function Banner({
           {banner.bajada && (
             <span
               className={`mt-2 block leading-snug ${fotoLimpia ? "font-medium text-white" : "text-white/85"} ${
-                alto ? "text-[15.5px] sm:text-[17px]" : "text-[14.5px]"
+                alto ? "text-[15.5px] @min-[40rem]:text-[17px]" : "text-[14.5px]"
               }`}
             >
               {banner.bajada}
@@ -167,24 +183,55 @@ export function Banner({
    * al avanzar la diapositiva, aparecían dos esquinas redondas sobre el borde
    * de la pantalla. Es lo mismo que se ve al costado en `slider-promos`.
    */
-  const clases = `group/banner relative block overflow-hidden bg-[#2c2621] isolate ${
+  const clases = `@container group/banner relative block overflow-hidden bg-[#2c2621] isolate ${
     deBordeABorde ? "" : "rounded-[16px]"
   }`;
 
-  if (!banner.enlace) return <div className={clases}>{contenido}</div>;
+  // La imagen sola no tiene texto que la nombre: lo que dice va en la bajada
+  // (el panel la pide como «Qué dice la imagen»). Sin eso, el lector de
+  // pantalla diría solo «enlace», o nada.
+  const nombre = soloImagen ? banner.textoEnlace || banner.bajada || "Ver la promoción" : undefined;
+
+  if (!banner.enlace || vistaPrevia) {
+    // Sin enlace, la imagen sola se nombra como imagen, si dice algo.
+    const dice = soloImagen ? banner.bajada || undefined : undefined;
+    return (
+      <div className={clases} role={dice ? "img" : undefined} aria-label={dice}>
+        {contenido}
+      </div>
+    );
+  }
+
+  // Una dirección de afuera (la promo de un banco) se abre en otra pestaña:
+  // quien la toca no pierde la tienda. `Link` es para las del sitio.
+  if (esEnlaceExterno(banner.enlace)) {
+    return (
+      <a href={banner.enlace} target="_blank" rel="noopener noreferrer" className={clases} aria-label={nombre}>
+        {contenido}
+      </a>
+    );
+  }
 
   return (
-    <Link
-      href={banner.enlace}
-      className={clases}
-      // La imagen sola no tiene texto que nombre el enlace: el lector de
-      // pantalla diría solo «enlace».
-      aria-label={soloImagen ? banner.textoEnlace || banner.bajada || "Ver la promoción" : undefined}
-    >
+    <Link href={banner.enlace} className={clases} aria-label={nombre}>
       {contenido}
     </Link>
   );
 }
+
+/** El lado elegido: dónde se apoya la columna y cómo se alinean sus renglones. */
+const COLUMNA = {
+  izquierda: "items-start text-left",
+  centro: "items-center text-center",
+  derecha: "items-end text-right",
+} as const;
+
+/** La altura elegida, en la columna que ocupa todo el alto del banner. */
+const FILA = {
+  arriba: "justify-start",
+  medio: "justify-center",
+  abajo: "justify-end",
+} as const;
 
 /**
  * El texto sobre una foto limpia: directo sobre la foto, sin bloque detrás
@@ -192,12 +239,21 @@ export function Banner({
  * tape el fondo»). Lo que lo hace legible es una sombra suave en las letras,
  * que no oscurece la foto. Sin foto limpia no agrega nada (`contents`).
  */
-function Recuadro({ activo, children }: { activo: boolean; children: React.ReactNode }) {
+function Recuadro({
+  activo,
+  alineacion,
+  children,
+}: {
+  activo: boolean;
+  /** La de la columna: el recuadro se apoya del mismo lado. */
+  alineacion: string;
+  children: React.ReactNode;
+}) {
   return (
     <span
       className={
         activo
-          ? "flex max-w-[600px] flex-col items-start gap-3 [text-shadow:0_1px_3px_rgb(0_0_0/0.75),0_2px_22px_rgb(0_0_0/0.7)]"
+          ? `flex max-w-[600px] flex-col gap-3 ${alineacion} [text-shadow:0_1px_3px_rgb(0_0_0/0.75),0_2px_22px_rgb(0_0_0/0.7)]`
           : "contents"
       }
     >

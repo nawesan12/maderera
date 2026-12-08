@@ -2,6 +2,7 @@ import "server-only";
 
 import { cachearPublico, ETIQUETAS } from "@/lib/cache-publico";
 import { apiPublica, datos } from "@/lib/api/servidor";
+import type { PosicionTexto } from "@/lib/banner-texto";
 
 export interface BannerPublicado {
   id: string;
@@ -13,6 +14,8 @@ export interface BannerPublicado {
   imagenUrl: string | null;
   /** La versión para el celular. Sin ella, el teléfono recorta `imagenUrl`. */
   imagenMovilUrl: string | null;
+  /** Dónde va el texto en el carrusel (00481). */
+  posicionTexto: PosicionTexto;
   /**
    * Cuándo se tocó por última vez. Lo usa el modal de aviso para saber si
    * quien ya lo cerró tiene que volver a verlo: si el equipo edita la

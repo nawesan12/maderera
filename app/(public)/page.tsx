@@ -58,6 +58,7 @@ const PORTADA_DE_RESPALDO: BannerPublicado = {
   textoEnlace: "Ver el catálogo",
   imagenUrl: galpon.src,
   imagenMovilUrl: null,
+  posicionTexto: "izquierda-medio",
   actualizado: new Date(0),
 };
 

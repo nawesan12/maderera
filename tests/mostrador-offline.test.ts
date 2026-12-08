@@ -4,6 +4,7 @@ import {
   buscarVariantes,
   coincideLocal,
   normalizar,
+  raiz,
   terminosDe,
   type ClienteLocal,
   type VarianteLocal,
@@ -213,5 +214,41 @@ describe("proximoAlVincular: desvincular no reinicia la numeración", () => {
   it("sin dato del servidor, como antes", () => {
     expect(proximoAlVincular("CAJA1", null, null, undefined)).toBe(1);
     expect(proximoAlVincular("CAJA1", null, null, Number.NaN)).toBe(1);
+  });
+});
+
+describe("búsqueda por atributos (8/12/2026)", () => {
+  const variante = (sku: string, medida: string, busqueda: string): VarianteLocal => ({
+    variantId: sku,
+    sku,
+    producto: "Melamina",
+    medida,
+    unidad: "placa",
+    busqueda: normalizar(busqueda),
+    sortOrder: 0,
+  });
+  // El campo `busqueda` lo arma Go con los atributos (atributos.Buscable).
+  const indice = [
+    variante("MEL-18-BL", "2600 x 1830 mm · 18 mm", "Melamina 2600 x 1830 mm · 18 mm MEL-18-BL Placas 18 mm Blanco"),
+    variante("MEL-18-NE", "2600 x 1830 mm · 18 mm", "Melamina 2600 x 1830 mm · 18 mm MEL-18-NE Placas 18 mm Negro"),
+    variante("MEL-15-BL", "2600 x 1830 mm · 15 mm", "Melamina 2600 x 1830 mm · 15 mm MEL-15-BL Placas 15 mm Blanco"),
+  ];
+
+  it("«melamina 18 blanca» trae primero la blanca de 18, aunque el color sea Blanco, y no la negra", () => {
+    // La de 15 también aparece (el 18 está en el 1830), pero después: el 18
+    // entero va primero, como en buscar.go.
+    expect(buscarVariantes(indice, "melamina 18 blanca").map((v) => v.sku)).toEqual(["MEL-18-BL", "MEL-15-BL"]);
+  });
+
+  it("la raíz saca el género y el número, y deja las palabras cortas", () => {
+    expect(["blanca", "blancos", "negras", "pino", "laca", "gris", "18"].map(raiz)).toEqual([
+      "blanc",
+      "blanc",
+      "negr",
+      "pino",
+      "laca",
+      "gris",
+      "18",
+    ]);
   });
 });

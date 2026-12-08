@@ -459,7 +459,8 @@ components:
         calidad: { type: string, nullable: true }
         largoMm: { type: integer, nullable: true }
         anchoMm: { type: integer, nullable: true }
-        espesorMm: { type: integer, nullable: true }
+        espesorMm: { type: number, format: double, nullable: true, description: "Con decimales: 12,5" }
+        valorLibre: { type: string, nullable: true, description: El valor del atributo libre del producto }
         precio: { type: string, nullable: true }
         precioAnterior: { type: string, nullable: true, description: "en oferta: el precio de antes" }
         stock:
@@ -490,6 +491,11 @@ components:
         categoryName: { type: string }
         imagenes: { type: array, items: { type: string } }
         variantes: { type: array, items: { $ref: "#/components/schemas/VarianteDetalle" } }
+        atributos:
+          type: array
+          items: { type: string }
+          description: Qué distingue a las variantes (medida, largo, ancho, espesor, material, color, terminacion, calidad, libre), para elegir por atributo
+        atributoLibre: { type: string, nullable: true, description: "El nombre del atributo libre: «Presentación»" }
         usos: { type: string, nullable: true }
         cuidados: { type: string, nullable: true }
         documentos: { type: array, items: { $ref: "#/components/schemas/DocumentoDeFicha" } }

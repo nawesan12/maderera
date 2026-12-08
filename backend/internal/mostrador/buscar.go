@@ -77,7 +77,7 @@ func (a *args) coincide(texto string, columnas ...string) string {
 			por = append(por, "("+strings.Join(col, " OR ")+")")
 			continue
 		}
-		p := a.poner("%" + t + "%")
+		p := a.poner("%" + busqueda.Raiz(t) + "%")
 		var col []string
 		for _, c := range columnas {
 			col = append(col, "f_unaccent("+c+") ILIKE f_unaccent("+p+")")
@@ -99,7 +99,7 @@ func (a *args) coincidePalabra(texto string, columnas ...string) string {
 	}
 	var por []string
 	for _, t := range terminos {
-		p := a.poner("(^|[^[:alnum:]])" + regexp.QuoteMeta(t))
+		p := a.poner("(^|[^[:alnum:]])" + regexp.QuoteMeta(busqueda.Raiz(t)))
 		var col []string
 		for _, c := range columnas {
 			col = append(col, "f_unaccent("+c+") ~* f_unaccent("+p+")")
@@ -133,6 +133,13 @@ func anterior(a *args, l Lista, propia, general string) string {
 		" WHEN " + general + ".oferta_hasta > now() THEN round((" + general + ".precio_anterior * " + a.poner(jsmath.Texto(l.FactorDerivado)) + "::numeric)::numeric, 2) END)"
 }
 
+// AtributosBuscables son los atributos de la variante como texto (00490):
+// la búsqueda la encuentra por cualquiera, aunque la etiqueta diga otra cosa
+// («melamina 18 blanca» encuentra «2600 x 1830 mm · 18 mm» de color Blanco).
+// Es atributos.Buscable en SQL; la copia local usa el de Go.
+const AtributosBuscables = `concat_ws(' ', replace(trim_scale(coalesce(v.espesor_exacto_mm, v.espesor_mm))::text, '.', ',') || ' mm',
+	v.material, v.color, v.terminacion, v.calidad, v.valor_libre)`
+
 // numerosSueltos cuenta los números tipeados que no aparecen enteros en el
 // nombre y la medida: «mdf 18» pone primero el de «18 mm» y no el de «1830 x
 // 2600mm» (mes simulado, H017). Cero si no se tipeó ningún número.
@@ -143,7 +150,7 @@ func numerosSueltos(a *args, consulta string) string {
 			continue
 		}
 		p := a.poner("(^|[^0-9])" + t + "([^0-9]|$)")
-		partes = append(partes, "CASE WHEN (p.name || ' ' || coalesce(v.label, '')) ~ "+p+" THEN 0 ELSE 1 END")
+		partes = append(partes, "CASE WHEN (p.name || ' ' || coalesce(v.label, '') || ' ' || "+AtributosBuscables+") ~ "+p+" THEN 0 ELSE 1 END")
 		if len(partes) == 6 {
 			break
 		}
@@ -201,7 +208,7 @@ func (s *Servicio) buscar(ctx context.Context, texto, sucursal string, cliente *
 	if porPalabra {
 		coincide = a.coincidePalabra
 	}
-	if t := coincide(consulta, "p.name", "v.label", "p.brand", "c.name"); t != "" {
+	if t := coincide(consulta, "p.name", "v.label", "p.brand", "c.name", AtributosBuscables); t != "" {
 		cond = "(" + cond + " OR " + t + ")"
 	}
 

@@ -2,6 +2,7 @@ package mostrador
 
 import (
 	"context"
+	"mjbj/internal/atributos"
 	"strings"
 	"time"
 
@@ -127,7 +128,8 @@ func (s *Servicio) Copia(ctx context.Context, desde *time.Time) (CopiaDelMostrad
 	}
 	filas, err := s.pool.Query(ctx, `
 		SELECT v.id, v.sku, p.name, v.label, p.unit::text, p.brand, c.name, v.sort_order, v.largo_mm, v.ancho_mm,
-		       p.forma_de_venta::text, p.precio_media_pct
+		       p.forma_de_venta::text, p.precio_media_pct,
+		       coalesce(v.espesor_exacto_mm, v.espesor_mm)::float8, v.material, v.color, v.terminacion, v.calidad, v.valor_libre
 		FROM product_variants v JOIN products p ON p.id = v.product_id JOIN categories c ON c.id = p.category_id
 		WHERE v.active = true AND p.active = true AND `+cambiadas+`
 		ORDER BY v.sort_order`, args...)
@@ -137,13 +139,19 @@ func (s *Servicio) Copia(ctx context.Context, desde *time.Time) (CopiaDelMostrad
 	for filas.Next() {
 		var v VarianteDeLaCopia
 		var pct jsmath.Num
+		var at atributos.Valores
+		var material, color, terminacion, calidad, libre *string
 		if err := filas.Scan(&v.VariantID, &v.Sku, &v.Producto, &v.Medida, &v.Unidad, &v.Marca, &v.Categoria, &v.SortOrder,
-			&v.LargoMm, &v.AnchoMm, &v.FormaDeVenta, &pct); err != nil {
+			&v.LargoMm, &v.AnchoMm, &v.FormaDeVenta, &pct, &at.EspesorMm, &material, &color, &terminacion, &calidad, &libre); err != nil {
 			filas.Close()
 			return c, err
 		}
 		v.PrecioMediaPct = pct.F()
-		v.Busqueda = ventas.Normalizar(unir(&v.Producto, &v.Medida, &v.Sku, v.Marca, &v.Categoria))
+		at.Material, at.Color, at.Terminacion, at.Calidad, at.Libre = sinNulo(material), sinNulo(color), sinNulo(terminacion), sinNulo(calidad), sinNulo(libre)
+		// Con los atributos (00490): «melamina 18 blanca» la encuentra
+		// aunque la etiqueta no diga el color.
+		buscable := atributos.Buscable(at)
+		v.Busqueda = ventas.Normalizar(unir(&v.Producto, &v.Medida, &v.Sku, v.Marca, &v.Categoria, &buscable))
 		c.Variantes = append(c.Variantes, v)
 	}
 	filas.Close()
@@ -312,4 +320,11 @@ func (s *Servicio) Padron(ctx context.Context, desde *time.Time) (PadronDelMostr
 		p.Clientes = append(p.Clientes, c)
 	}
 	return p, filas.Err()
+}
+
+func sinNulo(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

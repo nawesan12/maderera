@@ -23,7 +23,7 @@ import { getSession } from "@/lib/dal/session";
 import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
 import { cobroDelPedido, datosParaTransferir } from "@/lib/dal/pagos";
 import { BloquePago } from "@/components/pagos/bloque-pago";
-import { fechaCorta, formatearPrecio } from "@/lib/formato";
+import { fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
@@ -194,7 +194,7 @@ async function Seguimiento({
                     <span className="tabular text-muted-foreground">
                       {Number(item.cantidad)}×
                     </span>{" "}
-                    {item.descripcion}
+                    {medidasEnMetros(item.descripcion)}
                   </span>
                   <span className="tabular shrink-0">
                     {formatearPrecio(item.subtotal)}

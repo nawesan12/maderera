@@ -396,7 +396,13 @@ export interface components {
             calidad: string | null;
             largoMm: number | null;
             anchoMm: number | null;
+            /**
+             * Format: double
+             * @description Con decimales: 12,5
+             */
             espesorMm: number | null;
+            /** @description El valor del atributo libre del producto */
+            valorLibre?: string | null;
             precio: string | null;
             /** @description en oferta: el precio de antes */
             precioAnterior: string | null;
@@ -427,6 +433,10 @@ export interface components {
             categoryName: string;
             imagenes: string[];
             variantes: components["schemas"]["VarianteDetalle"][];
+            /** @description Qué distingue a las variantes (medida, largo, ancho, espesor, material, color, terminacion, calidad, libre), para elegir por atributo */
+            atributos?: string[];
+            /** @description El nombre del atributo libre: «Presentación» */
+            atributoLibre?: string | null;
             usos: string | null;
             cuidados: string | null;
             documentos: components["schemas"]["DocumentoDeFicha"][];

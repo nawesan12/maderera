@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { formatearPrecio } from "@/lib/formato";
+import { formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { PrecioSecundario } from "@/components/precio";
 import {
   descuentoPorMedioDePago,
@@ -484,7 +484,7 @@ export function FormularioDeCompra({
                     <span className="tabular text-muted-foreground">
                       {item.cantidad}×
                     </span>{" "}
-                    {item.descripcion}
+                    {medidasEnMetros(item.descripcion)}
                   </span>
                   <span className="tabular shrink-0">
                     {formatearPrecio(String(item.subtotal))}

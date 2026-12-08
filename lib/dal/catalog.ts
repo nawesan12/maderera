@@ -11,6 +11,7 @@ import { normalizarBusqueda } from "@/lib/busqueda";
 import { api, apiInterna, apiPublica, apiPublicaDelVisitante, datos } from "@/lib/api/servidor";
 import { listaVigente } from "@/lib/dal/precios-sesion";
 import type { StockLevel } from "@/lib/stock-level";
+import { etiquetaPublica, type ValoresDeVariante } from "@/lib/catalogo/atributos";
 
 /**
  * El catálogo público.
@@ -114,7 +115,10 @@ export interface VarianteDetalle {
   calidad: string | null;
   largoMm: number | null;
   anchoMm: number | null;
+  /** Con decimales: 12,5 (00490). */
   espesorMm: number | null;
+  /** El valor del atributo libre del producto: «1 litro». */
+  valorLibre: string | null;
   precio: string | null;
   /** El de antes de la oferta vigente, para tacharlo; null sin oferta. */
   precioAnterior: string | null;
@@ -152,6 +156,13 @@ export interface ProductoDetalle {
   /** Por id de medida, la posición de su foto en `imagenes` (migración 00186). */
   fotoDeMedida?: Record<string, number>;
   variantes: VarianteDetalle[];
+  /**
+   * Qué distingue a las variantes (00490): el selector de la ficha elige por
+   * cada uno («Medida», «Espesor», «Color») en vez de una lista de etiquetas.
+   */
+  atributos: string[];
+  /** El nombre del atributo libre: «Presentación». */
+  atributoLibre: string | null;
   /** Para qué sirve y cómo se cuida, con el formato de `lib/markdown.ts`. */
   usos: string | null;
   cuidados: string | null;
@@ -418,8 +429,41 @@ const fichaCacheada = cachearPublico(
 
 export const obtenerProductoPublico = cache(async (slug: string): Promise<ProductoDetalle | null> => {
   const p = await fichaCacheada(slug);
-  return p && { ...p, usos: p.usos ?? null, cuidados: p.cuidados ?? null, documentos: p.documentos ?? [], documentosReservados: p.documentosReservados ?? 0, reservados: p.reservados ?? [] };
+  if (!p) return null;
+  const atributos = p.atributos ?? [];
+  return {
+    ...p,
+    atributos,
+    atributoLibre: p.atributoLibre ?? null,
+    // El cliente ve las medidas en metros (8/12/2026): la etiqueta que
+    // guarda el panel está en mm. Así llega en metros al selector, a la
+    // ficha técnica, al carrito y al marcado para Google.
+    variantes: p.variantes.map((v) => ({
+      ...v,
+      valorLibre: v.valorLibre ?? null,
+      label: etiquetaPublica(v.label, atributos, valoresDeDetalle(v)),
+    })),
+    usos: p.usos ?? null,
+    cuidados: p.cuidados ?? null,
+    documentos: p.documentos ?? [],
+    documentosReservados: p.documentosReservados ?? 0,
+    reservados: p.reservados ?? [],
+  };
 });
+
+/** Los atributos de una variante de la ficha pública. */
+export function valoresDeDetalle(v: VarianteDetalle): ValoresDeVariante {
+  return {
+    largoMm: v.largoMm,
+    anchoMm: v.anchoMm,
+    espesorMm: v.espesorMm,
+    material: v.material,
+    color: v.color,
+    terminacion: v.terminacion,
+    calidad: v.calidad,
+    libre: v.valorLibre,
+  };
+}
 
 /**
  * Qué precio tiene cada variante para la lista de quien pide. Vacío para la

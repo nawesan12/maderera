@@ -17,6 +17,8 @@ import { cantidadDeConsulta, enlaceDeConsulta, problemaDeCantidad, textoDeConsul
 import { presentarComparado, presentarPrecio, type VistaDePrecio } from "@/lib/precios/vista";
 import type { PreciosDeFicha } from "@/lib/dal/visitante";
 import type { VarianteDetalle } from "@/lib/dal/catalog";
+import { valorDeAtributo, type ValoresDeVariante } from "@/lib/catalogo/atributos";
+import { elegirPorAtributo, gruposDeEleccion } from "@/lib/catalogo/elegir";
 import {
   admiteMedia,
   areaDePlacaM2,
@@ -57,10 +59,19 @@ export function SelectorVariante({
   formaDeVenta = "entera",
   precioMediaPct = 50,
   precios,
+  atributos = [],
+  atributoLibre = null,
 }: {
   productName: string;
   unit: string;
   variantes: VarianteDetalle[];
+  /**
+   * Qué distingue a las variantes (00490). Con atributos que cambian, se elige
+   * por cada uno («Medida», «Espesor», «Color»); sin ellos, de la lista de
+   * etiquetas de siempre.
+   */
+  atributos?: string[];
+  atributoLibre?: string | null;
   whatsapp: string;
   /**
    * El número del negocio, en dígitos. Con la tienda apagada la consulta sale
@@ -185,9 +196,63 @@ export function SelectorVariante({
   const sinStock = agotadaLaMedida(elegida);
   const subtotal = sinPrecio ? 0 : precioElegido * cantidad;
 
+  const elegibles = variantes.map((v) => ({ v, id: v.id, valores: valoresDeDetalle(v), agotada: agotadaLaMedida(v) }));
+  const elegibleDe = (v: VarianteDetalle) => elegibles.find((e) => e.id === v.id) ?? elegibles[0];
+  const grupos = gruposDeEleccion(atributos, atributoLibre, elegibles, elegibleDe(elegida));
+
   return (
     <div className="space-y-5">
-      {variantes.length > 1 && (
+      {grupos && (
+        <div className="space-y-4">
+          {grupos.map((g) => {
+            const actual = valorDeAtributo(g.atributo, elegibleDe(elegida).valores);
+            return (
+              <fieldset key={g.atributo}>
+                <legend className="mb-2.5 text-[15px] font-semibold">
+                  {g.nombre}
+                  <span className="ml-1.5 font-normal text-texto-3">
+                    {g.opciones.find((o) => o.valor === actual)?.texto}
+                  </span>
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {g.opciones.map((o) => {
+                    const activa = o.valor === actual;
+                    const apagada = !o.combina || o.agotada;
+                    return (
+                      <button
+                        key={o.valor}
+                        type="button"
+                        onClick={() =>
+                          setElegida(elegirPorAtributo(atributos, elegibles, elegibleDe(elegida), g.atributo, o.valor).v)
+                        }
+                        aria-pressed={activa}
+                        aria-label={`${g.nombre}: ${o.texto}${!o.combina ? ", no viene con lo elegido" : o.agotada ? ", sin existencia" : ""}`}
+                        className={`min-h-11 rounded-[10px] px-3.5 py-2 text-left transition-colors ${
+                          activa
+                            ? "border-[1.5px] border-accion bg-naranja-claro font-semibold text-acento-sobre-claro"
+                            : apagada
+                              ? "border border-dashed border-linea bg-chip text-texto-3 hover:border-accion/40"
+                              : "superficie hover:border-accion/40"
+                        }`}
+                      >
+                        <span className={`flex items-center gap-1.5 text-[14.5px] tabular-nums ${!o.combina && !activa ? "line-through decoration-texto-3/60" : ""}`}>
+                          {activa && <Check className="h-3.5 w-3.5" />}
+                          {o.texto}
+                        </span>
+                        {o.combina && o.agotada && (
+                          <span className="mt-0.5 block text-[11.5px] text-texto-3">sin existencia</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            );
+          })}
+        </div>
+      )}
+
+      {!grupos && variantes.length > 1 && (
         <div>
           <p className="mb-2.5 text-[15px] font-semibold">
             Medida
@@ -672,4 +737,18 @@ function BotonConsultarPrecioDeQuienMira({
   const { sesion } = useEstado();
   const quien = quienConsulta(sesion);
   return <BotonConsultarPrecio enlace={enlace(mensajeDeConsulta(texto, quien))} deshabilitado={deshabilitado} />;
+}
+
+/** Los atributos de una variante de la ficha (como `valoresDeDetalle` del DAL, que es del servidor). */
+function valoresDeDetalle(v: VarianteDetalle): ValoresDeVariante {
+  return {
+    largoMm: v.largoMm,
+    anchoMm: v.anchoMm,
+    espesorMm: v.espesorMm,
+    material: v.material,
+    color: v.color,
+    terminacion: v.terminacion,
+    calidad: v.calidad,
+    libre: v.valorLibre,
+  };
 }

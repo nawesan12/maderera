@@ -120,6 +120,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/fotos-pendientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Una foto para un producto que todavía no se guardó. Queda sin producto hasta el alta; la que nadie reclama en un día se borra sola. */
+        post: operations["SubirFotoPendiente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/fotos-pendientes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["BorrarFotoPendiente"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/imagenes/{id}/variante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ata la foto a una variante del mismo producto (la galería de la ficha pública pasa a esa foto al elegirla), o la suelta con null. */
+        post: operations["FotoDeVariante"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/imagenes/{id}": {
         parameters: {
             query?: never;
@@ -416,13 +466,26 @@ export interface components {
             aPedido?: boolean;
             active?: boolean;
             imagen?: string;
+            /** @description Qué atributos usan las variantes (medida, largo, ancho, espesor, material, color, terminacion, calidad, libre). Vacío, se deducen de lo cargado. */
+            atributos?: string[];
+            /** @description El nombre del atributo libre: «Presentación», «Tipo» */
+            atributoLibre?: string;
+            /** @description Las fotos subidas antes de guardar (fotos pendientes), en orden; la primera es la principal. Solo en el alta. */
+            fotos?: {
+                id: string;
+                /** @description La posición de la variante a la que va la foto, o -1 para el producto */
+                variante?: number;
+            }[];
             variantes: {
                 id?: string;
                 sku: string;
+                /** @description Vacío: la arma la API con los atributos */
                 label: string;
                 largoMm?: string;
                 anchoMm?: string;
+                /** @description En mm, con coma o punto decimal: «12,5» */
                 espesorMm?: string;
+                valorLibre?: string;
                 material?: string;
                 color?: string;
                 terminacion?: string;
@@ -474,11 +537,15 @@ export interface components {
             /** Format: double */
             precioMediaPct: number;
             fracciones?: string[];
+            /** @description Los elegidos o */
+            atributos?: string[];
+            atributoLibre?: string | null;
             imagen: string;
             galeria: {
                 id: string;
                 url: string;
                 alt: string | null;
+                varianteId?: string | null;
             }[];
             variantes: {
                 id: string;
@@ -486,7 +553,12 @@ export interface components {
                 label: string;
                 largoMm: number | null;
                 anchoMm: number | null;
+                /**
+                 * Format: double
+                 * @description Con decimales (espesor_exacto_mm)
+                 */
                 espesorMm: number | null;
+                valorLibre: string;
                 material: string;
                 color: string;
                 terminacion: string;
@@ -838,6 +910,87 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["Problema"];
+        };
+    };
+    SubirFotoPendiente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Subida */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        url: string;
+                    };
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    BorrarFotoPendiente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrada (o ya no estaba) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FotoDeVariante: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    varianteId: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Hecho; el producto, para revalidar su ficha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConProducto"];
+                };
+            };
+            404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
         };
     };

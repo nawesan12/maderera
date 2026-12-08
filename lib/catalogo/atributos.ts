@@ -8,7 +8,7 @@
  * la etiqueta que se ve al cargar es la que guarda Go.
  */
 
-import { parsearImporte } from "@/lib/formato";
+import { medidaEnMetros, medidasEnMetros, metros, parsearImporte } from "@/lib/formato";
 
 export const ATRIBUTOS = [
   "medida",
@@ -167,4 +167,38 @@ export function combinaciones<T>(ejes: T[][]): T[][] {
   return ejes
     .filter((e) => e.length > 0)
     .reduce<T[][]>((acc, eje) => acc.flatMap((c) => eje.map((x) => [...c, x])), [[]]);
+}
+
+/**
+ * Cómo ve el cliente un atributo (8/12/2026): el largo y el ancho en metros
+ * («2,60 × 1,83 m», «3,05 m», «0,044 m»), el espesor en milímetros.
+ */
+export function valorPublico(a: Atributo, v: ValoresDeVariante): string {
+  switch (a) {
+    case "medida":
+      return medidaEnMetros(v.largoMm, v.anchoMm);
+    case "largo":
+      return positivo(v.largoMm) ? `${metros(v.largoMm)} m` : "";
+    case "ancho":
+      return positivo(v.anchoMm) ? `${metros(v.anchoMm)} m` : "";
+    default:
+      return valorDeAtributo(a, v);
+  }
+}
+
+/**
+ * La etiqueta de la variante para el cliente. Si es la que arman los
+ * atributos, se vuelve a armar en metros; si alguien la escribió a mano
+ * («Tira de 3,05 m», «Estándar 1200 x 2400mm — 12.5mm»), se pasan a metros
+ * las medidas que tenga escritas en mm.
+ */
+export function etiquetaPublica(label: string, lista: readonly string[], v: ValoresDeVariante): string {
+  const atributos = normalizarAtributos(lista);
+  if (atributos.length > 0 && label === etiquetaDeAtributos(atributos, v)) {
+    return atributos
+      .map((a) => valorPublico(a, v))
+      .filter(Boolean)
+      .join(" · ");
+  }
+  return medidasEnMetros(label);
 }

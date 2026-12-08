@@ -110,6 +110,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "bloquear-cuenta-corriente": ["admin"],
   "precio-profesional": ["admin","vendedor"],
   "seguimiento": ["admin","vendedor"],
+  "catalogo-moldava": ["admin","vendedor"],
   "ver-cuanto-hay": ["admin","vendedor","deposito"],
   "recibir-camion": ["admin","deposito"],
   "camion-sin-orden": ["admin"],

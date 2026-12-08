@@ -8,6 +8,9 @@ import type { LadosConCanto } from "@/components/cortes/selector-canto";
 import type { Esquemas } from "@/lib/api/tipos";
 import type { Mitad } from "@/lib/cortes/placa";
 import type { PiezaDelEnlace } from "@/lib/cortes/enlace";
+import { descripcionEnMetros, medidaEnMetros, metros } from "@/lib/cortes/metros";
+
+export { descripcionEnMetros, medidaEnMetros, metros };
 
 export type Tapacanto = Esquemas["Tapacanto"];
 
@@ -63,8 +66,9 @@ export function grupoNuevo(variantId: string, filas: Fila[] = [filaVacia()]): Gr
 export function filasDelEnlace(piezas: PiezaDelEnlace[]): Fila[] {
   return piezas.map((p) => ({
     nombre: "",
-    largo: String(p.largo),
-    ancho: String(p.ancho),
+    // El enlace viaja en milímetros; la planilla del sitio, en metros.
+    largo: metros(p.largo),
+    ancho: metros(p.ancho),
     cantidad: String(p.cantidad),
     veta: p.veta,
     lados: { arriba: p.cantoLargo >= 1, abajo: p.cantoLargo >= 2, izquierda: p.cantoAncho >= 1, derecha: p.cantoAncho >= 2 },
@@ -80,6 +84,8 @@ const conMedidas = (filas: Fila[]) => filas.filter((f) => f.largo && f.ancho);
  */
 export interface Borrador {
   grupos: GrupoDelArmador[];
+  /** «m» desde el 8/12/2026; sin esto, el borrador está en milímetros. */
+  unidad?: "m";
 }
 
 export function leerBorrador(crudo: string | null): Borrador | null {
@@ -99,7 +105,9 @@ export function leerBorrador(crudo: string | null): Borrador | null {
         canto: typeof g.canto === "string" ? g.canto : "",
         cantoId: typeof g.cantoId === "string" ? g.cantoId : null,
         filas: g.filas!.map((f) => ({ ...filaVacia(), ...f })),
-      }));
+      }))
+      // Los borradores de antes del 8/12/2026 estaban en milímetros.
+      .map((g) => (b.unidad === "m" ? g : { ...g, filas: unidadSospechosa(g.filas) ? filasEnMetros(g.filas, "mm") : g.filas }));
     return sanos.some((g) => conMedidas(g.filas).length > 0) ? { grupos: sanos } : null;
   } catch {
     return null;
@@ -126,8 +134,11 @@ export function leerListaPegada(texto: string): Fila[] | null {
     if (numeros.length < 2) continue;
     const primero = renglon.search(/\d/);
     const nombre = renglon.slice(0, primero).replace(/[\t;:,|-]+$/, "").trim();
-    const [largo, ancho, cantidad = "1"] = numeros.map((n) => String(Math.round(Number(n.replace(",", ".")))));
-    filas.push({ ...filaVacia(), nombre, largo, ancho, cantidad });
+    // Lo pegado viene casi siempre de una planilla en milímetros: un lado de
+    // 10 o más no está en metros y se pasa (ver unidadSospechosa).
+    const [l, a, c = 1] = numeros.map((n) => Number(n.replace(",", ".")));
+    const aMetros = (n: number) => metros(n >= 100 ? n : n >= 10 ? n * 10 : n * 1000);
+    filas.push({ ...filaVacia(), nombre, largo: aMetros(l!), ancho: aMetros(a!), cantidad: String(Math.round(c!)) });
   }
   return filas.length > 0 ? filas : null;
 }
@@ -207,10 +218,10 @@ export function textoDelPedido(grupos: GrupoDelMensaje[], enlace: string): strin
   };
   const bloques = grupos.map((g) =>
     [
-      `Placa: ${g.placa}${g.mitad ? ` (media, al ${g.mitad})` : ""}`,
+      `Placa: ${descripcionEnMetros(g.placa)}${g.mitad ? ` (media, al ${g.mitad})` : ""}`,
       ...g.piezas.map(
         (p) =>
-          `• ${p.etiqueta ? `${p.etiqueta}: ` : ""}${p.cantidad} de ${p.largoMm} × ${p.anchoMm} mm${p.respetaVeta ? ", con veta" : ""}${lados(p)}`,
+          `• ${p.etiqueta ? `${p.etiqueta}: ` : ""}${p.cantidad} de ${medidaEnMetros(p.largoMm, p.anchoMm)}${p.respetaVeta ? ", con veta" : ""}${lados(p)}`,
       ),
       // Sin ninguna pieza con canto, el tapacanto no se nombra (M2S2-145).
       ...(g.canto.trim() && g.piezas.some((p) => p.cantoLargo > 0 || p.cantoAncho > 0)
@@ -254,4 +265,41 @@ export function medidasSospechosas(piezas: { largo: string | number; ancho: stri
     .map((p) => ({ largo: medidaTipeada(p.largo), ancho: medidaTipeada(p.ancho) }))
     .filter((p) => p.largo > 0 && p.ancho > 0);
   return cargadas.length > 0 && Math.max(...cargadas.map((p) => Math.max(p.largo, p.ancho))) < SOSPECHA_DE_CM;
+}
+
+
+/* -------------------------------------------------------------------------- */
+/*  En metros (8/12/2026, la clienta: «para los usuarios finales, metros»).   */
+/*  El sitio carga y muestra metros; por dentro, la API y el plano siguen en  */
+/*  milímetros. El mostrador y el panel siguen en milímetros.                 */
+/* -------------------------------------------------------------------------- */
+
+/** De metros tipeados («0,70», «1.2», «2,6») a milímetros enteros. */
+export function mmDeMetros(v: string | number): number {
+  return Math.round(medidaTipeada(v) * 1000);
+}
+
+/**
+ * Si el despiece del sitio parece cargado en otra unidad: en metros ninguna
+ * pieza pasa de lo que mide una placa (3,66 m la más larga), así que un lado
+ * de 10 o más no está en metros. De 100 para arriba es milímetros (el
+ * carpintero tipea «700»); entre 10 y 100, centímetros («70 por 40»).
+ */
+export function unidadSospechosa(piezas: { largo: string; ancho: string }[]): "mm" | "cm" | null {
+  const lados = piezas.flatMap((p) => [medidaTipeada(p.largo), medidaTipeada(p.ancho)]).filter((n) => n > 0);
+  if (lados.length === 0) return null;
+  const mayor = Math.max(...lados);
+  if (mayor >= 100) return "mm";
+  if (mayor >= 10) return "cm";
+  return null;
+}
+
+/** Las filas pasadas a metros desde la unidad en que se tipearon. */
+export function filasEnMetros(filas: Fila[], desde: "mm" | "cm"): Fila[] {
+  const divisor = desde === "mm" ? 1000 : 100;
+  const pasar = (v: string) => {
+    const n = medidaTipeada(v);
+    return n > 0 ? metros((n / divisor) * 1000) : v;
+  };
+  return filas.map((f) => ({ ...f, largo: pasar(f.largo), ancho: pasar(f.ancho) }));
 }

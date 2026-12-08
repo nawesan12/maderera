@@ -40,3 +40,42 @@ export function PreguntaMm({
     </div>
   );
 }
+
+/**
+ * En el sitio, que carga en metros (8/12/2026): si un lado mide 10 o más,
+ * no está en metros. Se ofrece pasarlo de una, que es lo que quiere casi
+ * siempre quien tipeó «700 × 400» o «70 × 40»; «Corregir» lleva al primer
+ * campo. El foco cae en «Pasar a metros».
+ */
+export function PreguntaUnidad({
+  unidad,
+  onPasar,
+  onCorregir,
+  className = "",
+}: {
+  unidad: "mm" | "cm";
+  onPasar: () => void;
+  onCorregir: () => void;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label="Las medidas no parecen estar en metros" className={`flex flex-wrap items-center gap-2 ${className}`}>
+      <span className="text-base font-semibold">¿Están en {unidad === "mm" ? "milímetros" : "centímetros"}?</span>
+      <button
+        type="button"
+        onClick={onCorregir}
+        className="h-12 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+      >
+        Corregir
+      </button>
+      <button
+        type="button"
+        autoFocus
+        onClick={onPasar}
+        className="h-12 rounded-lg bg-accion px-4 text-base font-semibold text-white transition-colors hover:bg-accion-hover"
+      >
+        Pasar a metros
+      </button>
+    </div>
+  );
+}

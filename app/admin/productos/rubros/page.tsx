@@ -1,35 +1,38 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { FolderTree } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
+import { Vacio } from "@/components/admin/vacio";
 import { rubrosPorCategoria } from "@/lib/dal/admin/products";
+import { plural } from "@/lib/formato";
 import { ListaDeRubros } from "./lista";
 
-export const metadata = { title: "Categorías y rubros" };
+export const metadata = { title: "Categorías y subcategorías" };
 
 /**
- * Los rubros del catálogo.
+ * Las categorías del catálogo y sus subcategorías (en el código, «rubros»).
  *
- * La clienta trajo los 43 con los que la ferretería ya trabajaba en el sitio
- * anterior. Antes de esto la subcategoría era un campo de texto en cada
- * producto: no se podía filtrar por ella desde el sitio, y bastaba una tilde de
- * diferencia para partir un rubro en dos.
+ * La clienta trajo los 43 rubros con los que la ferretería ya trabajaba en el
+ * sitio anterior. Antes de esto la subcategoría era un campo de texto en cada
+ * producto: no se podía filtrar por ella desde el sitio, y bastaba una tilde
+ * de diferencia para partir un rubro en dos.
+ *
+ * El 8/12/2026 pidió poder manejarlas «en todos lados, más fácil»: desde acá
+ * se crean, se renombran, se ordenan, se pasan de categoría y se borran, sin
+ * ir a otra pantalla. Se llega desde Productos y desde Tienda y contenido.
  */
 export default async function RubrosPage() {
   const categorias = await rubrosPorCategoria();
+  const subcategorias = categorias.reduce((n, c) => n + c.rubros.length, 0);
 
   return (
-    <div className="space-y-6">
-      <Link
-        href="/admin/productos"
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-5 w-5" />
-        Volver a productos
-      </Link>
-
+    <div>
       <EncabezadoPanel
-        titulo="Categorías y rubros"
+        titulo="Categorías y subcategorías"
+        resumen={`${plural(categorias.length, "categoría")} · ${plural(subcategorias, "subcategoría")}`}
       />
+
+      {categorias.length === 0 ? (
+        <Vacio icono={FolderTree} titulo="Todavía no hay categorías" />
+      ) : null}
 
       <ListaDeRubros categorias={categorias} />
     </div>

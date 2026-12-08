@@ -124,6 +124,32 @@ paths:
         "204": { description: Guardado }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/cupon-de-salida:
+    put:
+      operationId: GuardarCuponDeSalida
+      description: >-
+        El aviso «No te vayas» entero (00520), en una transacción. El título,
+        el texto y el mensaje aceptan {codigo}, {porcentaje} y {horas}; el
+        mensaje tiene que llevar el código.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activo, titulo, texto, codigo, porcentaje, horas, mensaje]
+              additionalProperties: false
+              properties:
+                activo: { type: boolean }
+                titulo: { type: string }
+                texto: { type: string }
+                codigo: { type: string }
+                porcentaje: { type: integer }
+                horas: { type: integer }
+                mensaje: { type: string }
+      responses:
+        "204": { description: Guardado }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/contenido/resenas:
     get:
       operationId: AdminResenas

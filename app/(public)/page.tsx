@@ -44,6 +44,7 @@ import fenolico from "@/lib/sitio/fenolico.webp";
 import galponPasillo from "@/lib/sitio/galpon-pasillo.webp";
 import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
 import galpon from "@/lib/sitio/galpon.webp";
+import pegadora from "@/lib/sitio/pegadora.webp";
 
 /**
  * La portada mientras no haya ningún banner cargado (o se venzan todos): la
@@ -393,15 +394,14 @@ function ServiciosDelAserradero() {
           boton="Pedir un corte"
           imagen={seccionadora}
         />
-        {/* La foto es provisoria: los cantos de una pila de fenólicos, hasta
-            que haya una del pegado de tapacanto en el aserradero. */}
+        {/* La pegadora de cantos del aserradero (foto de la clienta, 8/12). */}
         <BannerServicio
           icono={Layers}
           titulo={<>Pegado de tapacanto<br />listo para armar</>}
           bajada="Elegí qué lados de cada pieza llevan canto al cargar el corte, y te la entregamos terminada."
           enlace="/corte"
           boton="Pedir con tapacanto"
-          imagen={fenolico}
+          imagen={pegadora}
           espejado
         />
       </div>

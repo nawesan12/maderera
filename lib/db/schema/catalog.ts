@@ -149,7 +149,12 @@ export const products = pgTable(
      */
     precioMediaPct: numeric({ precision: 5, scale: 2, mode: "number" })
       .notNull()
-      .default(50),
+      .default(62.5),
+    /**
+     * Las fracciones que se venden además de la entera (00479): «1/2», «1/3»,
+     * «2/3», «1/4», «3/4». Cada una en la proporción de `precioMediaPct`.
+     */
+    fracciones: text().array().notNull().default([]),
     /**
      * Alicuota de IVA con la que se factura este producto.
      *

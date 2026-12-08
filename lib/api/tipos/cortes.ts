@@ -486,6 +486,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cortes/consulta/{token}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El presupuesto del corte armado en el sitio, en PDF
+         * @description Se recalcula con la lista de quien lo baja: qué comprar de cada placa,
+         *     cada pasada y cada metro de tapacanto. Con el freno «corte» por IP.
+         */
+        get: operations["PresupuestoDeConsultaPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -816,6 +837,53 @@ export interface components {
             pasadasCobrables: number;
             fijadasDescartadas: components["schemas"]["PiezaFijada"][];
         };
+        Fraccion: {
+            /** @description entera, 1/2-largo, 1/2-ancho, 1/3-largo, …, 1/4-cruz */
+            clave: string;
+            /** Format: double */
+            parte: number;
+            /**
+             * Format: double
+             * @description Del precio de la entera
+             */
+            factor: number;
+            nombre: string;
+            corto: string;
+            /** Format: double */
+            largo: number;
+            /** Format: double */
+            ancho: number;
+        };
+        PlacaAComprar: {
+            fraccion: components["schemas"]["Fraccion"];
+            /** Format: double */
+            precio: number;
+            pasadas: number;
+            piezas: number;
+            plano: components["schemas"]["Plano"];
+        };
+        Compra: {
+            placas: components["schemas"]["PlacaAComprar"][];
+            /** Format: double */
+            precioPorPlaca: number;
+            /** Format: double */
+            subtotalMaterial: number;
+            pasadas: number;
+            /** Format: double */
+            precioPorPasada: number;
+            /** Format: double */
+            subtotalCorte: number;
+            /** Format: double */
+            metrosCanto: number;
+            /** Format: double */
+            precioPorMetroCanto: number;
+            /** Format: double */
+            subtotalCanto: number;
+            /** Format: double */
+            total: number;
+            noEntran: components["schemas"]["NoEntra"][];
+            faltan: string[];
+        };
         Presupuesto: {
             placasEnteras: number;
             /** Format: double */
@@ -1066,6 +1134,8 @@ export interface components {
             admiteMedia: boolean;
             /** Format: double */
             precioMediaPct: number;
+            /** @description Las fracciones que se venden además de la entera: 1/2, 1/3, 2/3, 1/4, 3/4 */
+            fracciones: string[];
             /** Format: double */
             precioPorPasada: number;
             /** Format: double */
@@ -1845,6 +1915,13 @@ export interface operations {
                         precioPorPlaca: number | null;
                         /** Format: double */
                         fraccion: number;
+                        /** @description Con esto, el sitio: además del plano, qué comprar de cada placa (la fracción justa o la entera) y la cuenta con todas las pasadas (compra) */
+                        fracciones?: ("1/2" | "1/3" | "2/3" | "1/4" | "3/4")[];
+                        /**
+                         * Format: double
+                         * @description El precio de la media en % de la entera: marca la proporción de todas las fracciones (por omisión, 62,5)
+                         */
+                        pctMedia?: number;
                     };
                 };
             };
@@ -1870,6 +1947,7 @@ export interface operations {
                         /** @description Las placas del plano que se cobra que no pasan la mitad: no se venden, se cobra su corte */
                         placasParciales?: number;
                         cuenta?: components["schemas"]["Presupuesto"];
+                        compra?: components["schemas"]["Compra"];
                         hoja?: components["schemas"]["HojaDeCorte"];
                         superficies?: number[];
                     };
@@ -1981,6 +2059,31 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problema"];
+        };
+    };
+    PresupuestoDeConsultaPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El PDF */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["Problema"];
+            429: components["responses"]["Problema"];
         };
     };
 }

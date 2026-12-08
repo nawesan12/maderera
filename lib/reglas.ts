@@ -16,6 +16,7 @@ export const OPCIONES_DE_REGLAS = {
   descuento_al_flete: ["no", "si"],
   factura_al_monotributista: ["a", "b"],
   precios_profesional_sin_tienda: ["no", "si"],
+  precios_de_corte_sin_tienda: ["si", "no"],
   sucursal_del_corte_suelto: ["primera", "preguntar"],
   firma_sin_pin: ["contrasena", "solo_pin"],
   aceptar_presupuesto_pendiente: ["no", "si"],

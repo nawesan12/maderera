@@ -48,6 +48,10 @@ const (
 	FacturaAlMonotributista = "factura_al_monotributista"
 	// H086: si el profesional ve sus precios con la tienda apagada.
 	PreciosProfesionalSinTienda = "precios_profesional_sin_tienda"
+	// 8/12/2026: si la calculadora de cortes del sitio y su PDF muestran los
+	// precios con la tienda apagada. Arranca en «si» (Nahuel, en la revisión
+	// con la clienta): la calculadora tiene que decir cuánto sale.
+	PreciosDeCorteSinTienda = "precios_de_corte_sin_tienda"
 	// H045: si el corte suelto pregunta dónde se corta.
 	SucursalDelCorteSuelto = "sucursal_del_corte_suelto"
 	// H016: si la contraseña de un admin firma mientras nadie cargó un PIN.
@@ -150,6 +154,7 @@ var Opciones = map[string][]string{
 	DescuentoAlFlete:              {"no", "si"},
 	FacturaAlMonotributista:       {"a", "b"},
 	PreciosProfesionalSinTienda:   {"no", "si"},
+	PreciosDeCorteSinTienda:       {"si", "no"},
 	SucursalDelCorteSuelto:        {"primera", "preguntar"},
 	FirmaSinPIN:                   {"contrasena", "solo_pin"},
 	AceptarPresupuestoPendiente:   {"no", "si"},

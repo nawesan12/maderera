@@ -340,7 +340,9 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Corte, error) {
 		return nil, nil
 	}
 	var c Corte
-	var vl, va, pl, pa, pct *int32
+	var vl, va, pl, pa *int32
+	// Numérico: la media puede ser 62,5 (00479).
+	var pct *jsmath.Num
 	var sierra jsmath.Num
 	var urgente int32
 	err := s.pool.QueryRow(ctx, `
@@ -373,7 +375,7 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Corte, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.VarianteLargoMm, c.VarianteAnchoMm, c.PropiaLargoMm, c.PropiaAnchoMm, c.PrecioMediaPct = i32f(vl), i32f(va), i32f(pl), i32f(pa), i32f(pct)
+	c.VarianteLargoMm, c.VarianteAnchoMm, c.PropiaLargoMm, c.PropiaAnchoMm, c.PrecioMediaPct = i32f(vl), i32f(va), i32f(pl), i32f(pa), numF(pct)
 	c.Material = MaterialEnOrden(c.Material, vl, va)
 	c.AnchoSierraMm = sierra.F()
 	c.Urgente = urgente == 1
@@ -1107,4 +1109,13 @@ func (s *Servicio) CambiarSierra(ctx context.Context, ses *auth.Sesion, id, valo
 		return fmt.Sprintf("Disco cambiado. Ojo: con %s mm hay %d pieza(s) que no entran.", jsmath.Texto(*ancho), n), nil
 	}
 	return fmt.Sprintf("Disco cambiado: el plano se rehizo con %s mm.", jsmath.Texto(*ancho)), nil
+}
+
+// numF es el numérico nulo como puntero a float64.
+func numF(n *jsmath.Num) *float64 {
+	if n == nil {
+		return nil
+	}
+	f := n.F()
+	return &f
 }

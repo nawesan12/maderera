@@ -530,6 +530,7 @@ components:
         unit: { type: string }
         formaDeVenta: { type: string }
         precioMediaPct: { type: string }
+        fracciones: { type: array, maxItems: 5, items: { type: string }, description: "Las fracciones que se venden además de la entera (1/2, 1/3, 2/3, 1/4, 3/4): solo una placa que se vende partida" }
         alicuotaIva: { type: string }
         recargoElaboracionPct: { type: string }
         imputacion: { type: string }
@@ -604,6 +605,7 @@ components:
         cuidados: { type: string, nullable: true }
         formaDeVenta: { type: string, enum: [entera, entera_o_media, metro_cuadrado] }
         precioMediaPct: { type: number, format: double }
+        fracciones: { type: array, items: { type: string } }
         imagen: { type: string }
         galeria:
           type: array

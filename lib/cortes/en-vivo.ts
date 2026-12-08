@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { paths } from "@/lib/api/tipos";
 import type { PlanoDeCorte, PresupuestoDeCorte } from "@/lib/cortes/tipos";
+import type { components } from "@/lib/api/tipos/cortes";
+
+/** Qué comprar de cada placa y la cuenta con todas las pasadas (cortes.ArmarCompra). */
+export type CompraDeCorte = components["schemas"]["Compra"];
+export type PlacaAComprar = components["schemas"]["PlacaAComprar"];
 
 /**
  * El plano mientras alguien tipea, calculado por Go.
@@ -146,7 +151,7 @@ export function usePlano(pedido: PedidoDePlano): {
   };
 }
 
-type Calculado = { plano: PlanoDeCorte; cuenta?: PresupuestoDeCorte } | { error: string };
+type Calculado = { plano: PlanoDeCorte; cuenta?: PresupuestoDeCorte; compra?: CompraDeCorte } | { error: string };
 
 /**
  * Los planos de varios despieces a la vez: el armador del sitio con varias
@@ -158,6 +163,8 @@ type Calculado = { plano: PlanoDeCorte; cuenta?: PresupuestoDeCorte } | { error:
 export function usePlanos(pedidos: PedidoDePlano[]): {
   planos: PlanoDeCorte[];
   cuentas: (PresupuestoDeCorte | null)[];
+  /** Con `presupuesto.fracciones`: qué comprar y la cuenta entera. */
+  compras: (CompraDeCorte | null)[];
   calculando: boolean;
 } {
   const claves = pedidos.map((p) => JSON.stringify(p));
@@ -214,14 +221,16 @@ export function usePlanos(pedidos: PedidoDePlano[]): {
 
   const planos: PlanoDeCorte[] = [];
   const cuentas: (PresupuestoDeCorte | null)[] = [];
+  const compras: (CompraDeCorte | null)[] = [];
   pedidos.forEach((p, i) => {
     const propio = hechos.porClave[claves[i]!];
     const ultimo = propio && !("error" in propio) ? propio : hechos.porIndice[i];
     const bueno = ultimo && !("error" in ultimo) ? ultimo : null;
     planos.push(bueno?.plano ?? planoVacio(p.placaLargo, p.placaAncho, p.anchoSierra ?? 5));
     cuentas.push(bueno?.cuenta ?? null);
+    compras.push(bueno?.compra ?? null);
   });
-  return { planos, cuentas, calculando: pendientes.length > 0 };
+  return { planos, cuentas, compras, calculando: pendientes.length > 0 };
 }
 
 /** Las piezas como las pide el plano: solo lo que el contrato acepta. */

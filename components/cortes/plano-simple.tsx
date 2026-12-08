@@ -32,6 +32,8 @@ export function PlanoSimple({
   unaColumna,
   media,
   piezas,
+  sinTitulo,
+  sinLeyenda,
 }: {
   plano: PlanoDeCorte;
   /** El despiece, para marcar los lados con canto (M2S1-208). */
@@ -40,6 +42,10 @@ export function PlanoSimple({
   unaColumna?: boolean;
   /** Sale de media placa: cada recuadro es una media. */
   media?: boolean;
+  /** Sin «Placa 1 · 3 piezas»: quien lo usa pone su propio título. */
+  sinTitulo?: boolean;
+  /** Sin la leyenda: la pone una sola vez quien dibuja varios planos. */
+  sinLeyenda?: boolean;
 }) {
   if (plano.placas.length === 0) return null;
 
@@ -47,7 +53,7 @@ export function PlanoSimple({
     <div className={`grid gap-4 ${unaColumna ? "" : "sm:grid-cols-2"}`}>
       {plano.placas.map((placa) => (
         <figure key={placa.numero} className="m-0 space-y-1.5">
-          <figcaption className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <figcaption className={sinTitulo ? "sr-only" : "flex flex-wrap items-baseline gap-x-2 gap-y-1"}>
             <span className="text-base font-medium">{media ? "Media" : "Placa"} {placa.numero}</span>
             <span className="text-sm text-muted-foreground">
               {placa.piezas.length}{" "}
@@ -59,7 +65,7 @@ export function PlanoSimple({
           <Dibujo placa={placa} plano={plano} piezas={piezas} />
         </figure>
       ))}
-      <Leyenda plano={plano} piezas={piezas} />
+      {!sinLeyenda && <LeyendaDelPlano plano={plano} piezas={piezas} />}
     </div>
   );
 }
@@ -68,7 +74,7 @@ export function PlanoSimple({
  * Qué quieren decir las rayas y la flecha, solo si aparecen en el plano: la
  * veta se pedía y no se veía en ningún lado (la clienta, 8/12/2026).
  */
-function Leyenda({ plano, piezas }: { plano: PlanoDeCorte; piezas?: CantoDeLaPieza[] }) {
+export function LeyendaDelPlano({ plano, piezas }: { plano: Pick<PlanoDeCorte, "placas">; piezas?: CantoDeLaPieza[] }) {
   const todas = plano.placas.flatMap((p) => p.piezas);
   const conVeta = todas.some((p) => (piezas?.[p.indice]?.respetaVeta ?? 0) === 1);
   const giradas = todas.some((p) => p.girada);

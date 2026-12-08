@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -17,6 +18,7 @@ import (
 	"mjbj/internal/catalogo"
 	"mjbj/internal/limites"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/reglas"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
 )
@@ -524,10 +526,11 @@ func (a *API) PlacasCortables(ctx context.Context, r cortesapi.PlacasCortablesRe
 	}
 	// Con la tienda apagada el armador dibuja el plano y cuenta placas,
 	// pasadas y metros de canto, pero no cobra: los precios salen en cero y
-	// la pantalla no muestra el total (ver catalogo/tienda.go).
+	// la pantalla no muestra el total (ver catalogo/tienda.go). Salvo que la
+	// regla diga que la calculadora muestra precios igual (8/12/2026).
 	if t, err := a.s.cat.Tienda(ctx); err != nil {
 		return nil, err
-	} else if !t.Activa {
+	} else if !t.Activa && !reglas.Es(ctx, a.s.pool, reglas.PreciosDeCorteSinTienda, "si") {
 		for i := range v {
 			v[i].Precio, v[i].PrecioPorPasada, v[i].PrecioPorMetroCanto = 0, 0, 0
 		}
@@ -640,8 +643,88 @@ func (a *API) CalcularPlano(ctx context.Context, r cortesapi.CalcularPlanoReques
 			pres[i] = PiezaPresupuestada{p.LargoMm, p.AnchoMm, p.Cantidad, p.CantoLargo, p.CantoAncho}
 		}
 		out["cuenta"] = Presupuestar(plano, tarifa, pr.PrecioPorPlaca, pres, pr.Fraccion)
+		// El sitio (8/12/2026): qué comprar de cada placa y la cuenta con todas
+		// las pasadas. Los precios son los que muestra la pantalla; el PDF los
+		// vuelve a calcular con la lista de quien lo baja.
+		if pr.Fracciones != nil {
+			datos := DatosDeCompra{Piezas: piezas, PlacaLargo: b.PlacaLargo, PlacaAncho: b.PlacaAncho, AnchoSierra: AnchoDeSierraMm}
+			if b.AnchoSierra != nil {
+				datos.AnchoSierra = *b.AnchoSierra
+			}
+			for _, f := range *pr.Fracciones {
+				datos.Fracciones = append(datos.Fracciones, string(f))
+			}
+			if pr.PrecioPorPlaca != nil {
+				datos.PrecioPorPlaca = *pr.PrecioPorPlaca
+			}
+			if pr.PctMedia != nil {
+				datos.PctMedia = *pr.PctMedia
+			}
+			if tarifa != nil {
+				datos.PrecioPorPasada, datos.PrecioPorMetroCanto = tarifa.PrecioPorPasada, tarifa.PrecioPorMetroCanto
+			}
+			_, out["compra"] = ArmarCompra(datos)
+		}
 	}
 	return ok(out), nil
+}
+
+// PresupuestoDeConsultaPdf es el presupuesto del corte del sitio, en PDF:
+// se recalcula con la lista de quien lo baja.
+func (a *API) PresupuestoDeConsultaPdf(ctx context.Context, r cortesapi.PresupuestoDeConsultaPdfRequestObject) (cortesapi.PresupuestoDeConsultaPdfResponseObject, error) {
+	req := plataforma.PedidoDe(ctx)
+	ip := plataforma.IPDelCliente(req)
+	if v := a.lim.Permitido(ctx, limites.Corte, "ip:"+ip); !v.Permitido {
+		return nil, plataforma.NuevoProblema(http.StatusTooManyRequests, limites.AvisoDeEspera(v))
+	}
+	l, err := a.lista(ctx, nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	conPrecios := true
+	if t, err := a.s.cat.Tienda(ctx); err != nil {
+		return nil, err
+	} else if !t.Activa && !reglas.Es(ctx, a.s.pool, reglas.PreciosDeCorteSinTienda, "si") {
+		conPrecios = false
+	}
+	// El dominio del sitio: detrás de Caddy (o del proxy de Next en
+	// desarrollo) el Host es el de la API, y el del sitio viene aparte.
+	enlace := ""
+	if req != nil {
+		host := req.Header.Get("X-Forwarded-Host")
+		if host == "" {
+			host = req.Host
+		}
+		if host != "" {
+			enlace = "https://" + host + "/corte/c/" + r.Token
+		}
+	}
+	ahora := time.Now()
+	b, err := a.s.PresupuestoDeConsulta(ctx, l, r.Token, enlace, conPrecios, ahora)
+	if err != nil {
+		return nil, err
+	}
+	if b == nil {
+		return nil, plataforma.NuevoProblema(http.StatusNotFound, "Ese corte ya no está.")
+	}
+	return pdfDeCorte{datos: b, nombre: "presupuesto-corte-" + codigoDeConsulta(r.Token) + ".pdf"}, nil
+}
+
+// pdfDeCorte es la respuesta del PDF: se descarga con su nombre y no se
+// guarda en una caché compartida (el precio depende de quién lo baja).
+type pdfDeCorte struct {
+	datos  []byte
+	nombre string
+}
+
+func (p pdfDeCorte) VisitPresupuestoDeConsultaPdfResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+p.nombre+`"`)
+	w.Header().Set("Cache-Control", "no-store, private")
+	w.Header().Set("Content-Length", fmt.Sprint(len(p.datos)))
+	w.WriteHeader(http.StatusOK)
+	_, err := w.Write(p.datos)
+	return err
 }
 
 func (a *API) CotizarCorte(ctx context.Context, r cortesapi.CotizarCorteRequestObject) (cortesapi.CotizarCorteResponseObject, error) {

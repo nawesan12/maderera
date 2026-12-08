@@ -247,6 +247,14 @@ const SECCIONES: { titulo: string; reglas: Pregunta[] }[] = [
     titulo: "Cortes",
     reglas: [
       {
+        clave: "precios_de_corte_sin_tienda",
+        pregunta: "Con la tienda apagada, la calculadora de cortes muestra precios",
+        opciones: [
+          { valor: "si", texto: "Sí" },
+          { valor: "no", texto: "No" },
+        ],
+      },
+      {
         clave: "corte_chico_material",
         pregunta: "El material de un corte de menos de media placa",
         opciones: [

@@ -8,13 +8,11 @@ import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { ETAPAS_PRESUPUESTO, Pasos } from "@/components/admin/pasos";
 import { clienteDeLaSesion, miPresupuesto } from "@/lib/dal/cuenta";
 import { mensajeDeConsulta } from "@/lib/cuenta/portal";
-import {
-  diasHasta,
+import { diasHasta,
   fechaLarga,
   formatearMonto,
   cantidadConUnidad,
-  plural,
-} from "@/lib/formato";
+  plural, medidasEnMetros } from "@/lib/formato";
 import { RespuestaPresupuesto } from "../respuesta";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
@@ -186,7 +184,7 @@ export default async function DetallePresupuestoPage({
             <li key={item.id} className="px-5 py-3.5">
               <div className="flex items-baseline justify-between gap-4">
                 <div className="min-w-0">
-                  <p>{item.descripcion}</p>
+                  <p>{medidasEnMetros(item.descripcion)}</p>
                   <p className="tabular mt-0.5 text-sm text-muted-foreground">
                     {cantidadConUnidad(Number(item.cantidad), item.unidad, item.descripcion)} ×{" "}
                     {formatearMonto(item.precioUnitario)}

@@ -162,6 +162,14 @@ export const products = pgTable(
      */
     fracciones: text().array().notNull().default([]),
     /**
+     * Qué atributos tienen sus variantes (00490), en el orden fijo de
+     * `lib/catalogo/atributos.ts`: medida, largo, ancho, espesor, material,
+     * color, terminacion, calidad y libre. Vacío: se deducen de lo cargado.
+     */
+    atributos: text().array().notNull().default([]),
+    /** El nombre del atributo libre: «Presentación», «Tipo». */
+    atributoLibre: text(),
+    /**
      * Alicuota de IVA con la que se factura este producto.
      *
      * Vive en el producto y no en la linea de factura porque es una propiedad
@@ -260,6 +268,10 @@ export const productVariants = pgTable(
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /* Columnas que goose sumó después y el espejo no tenía (ver scripts/espejo-drizzle.ts). */
     codigoBarras: text(),
+    /** El valor del atributo libre del producto (00490): «1 litro», «#12 x 2 1/2"». */
+    valorLibre: text(),
+    /** El espesor con decimales (00490); `espesorMm` es su redondeo, por disparador. */
+    espesorExactoMm: numeric({ precision: 7, scale: 2 }),
   },
   (t) => [
     uniqueIndex("product_variants_sku_idx").on(t.sku),

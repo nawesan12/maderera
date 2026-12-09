@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"golang.org/x/sync/errgroup"
 	"math"
+	"mjbj/internal/atributos"
 	"sort"
 	"strings"
 	"sync"
@@ -767,8 +768,10 @@ type VarianteDetalle struct {
 	Calidad     *string `json:"calidad"`
 	LargoMm     *int32  `json:"largoMm"`
 	AnchoMm     *int32  `json:"anchoMm"`
-	EspesorMm   *int32  `json:"espesorMm"`
-	Precio      *string `json:"precio"`
+	// EspesorMm con decimales (espesor_exacto_mm, 00490).
+	EspesorMm  *float64 `json:"espesorMm"`
+	ValorLibre *string  `json:"valorLibre"`
+	Precio     *string  `json:"precio"`
 	// PrecioAnterior es el de antes de la oferta vigente; nil sin oferta.
 	PrecioAnterior *string `json:"precioAnterior"`
 	// Stock es el nivel en cada sucursal activa, como en ProductoListado.
@@ -802,8 +805,13 @@ type ProductoDetalle struct {
 	// galería cambia de foto cuando se elige otra medida.
 	FotoDeMedida map[string]int    `json:"fotoDeMedida"`
 	Variantes    []VarianteDetalle `json:"variantes"`
-	Usos         *string           `json:"usos"`
-	Cuidados     *string           `json:"cuidados"`
+	// Atributos son los que distinguen a las variantes (00490): los que
+	// eligió el producto o, si no eligió, los deducidos de lo cargado. El
+	// selector de la ficha elige por cada uno.
+	Atributos     []string `json:"atributos"`
+	AtributoLibre *string  `json:"atributoLibre"`
+	Usos          *string  `json:"usos"`
+	Cuidados      *string  `json:"cuidados"`
 	// Documentos son los técnicos atados al producto o a su categoría
 	// (migración 00095). **Solo los públicos**: la ficha se guarda en la
 	// caché compartida de Next, y un documento reservado ahí quedaría a la
@@ -837,14 +845,16 @@ func (s *Servicio) Producto(ctx context.Context, slug string, lista Lista) (*Pro
 		SELECT p.id, p.slug, p.name, p.description, p.subcategory, p.brand, p.unit::text,
 		       p.alicuota_iva::text, p.a_pedido, p.forma_de_venta::text, p.precio_media_pct,
 		       p.featured, c.slug, c.name, s.slug, s.name,
-		       nullif(btrim(p.usos), ''), nullif(btrim(p.cuidados), ''), p.category_id::text
+		       nullif(btrim(p.usos), ''), nullif(btrim(p.cuidados), ''), p.category_id::text,
+		       p.atributos, nullif(btrim(p.atributo_libre), '')
 		FROM products p
 		JOIN categories c ON c.id = p.category_id
 		LEFT JOIN subcategories s ON s.id = p.subcategory_id
 		WHERE p.slug = $1 AND p.active
 		LIMIT 1`, slug).Scan(&p.ID, &p.Slug, &p.Name, &p.Description, &p.Subcategory, &p.Brand, &p.Unit,
 		&p.AlicuotaIva, &p.APedido, &p.FormaDeVenta, &media, &p.Featured,
-		&p.CategorySlug, &p.CategoryName, &p.SubcategorySlug, &p.SubcategoryName, &p.Usos, &p.Cuidados, &categoriaID)
+		&p.CategorySlug, &p.CategoryName, &p.SubcategorySlug, &p.SubcategoryName, &p.Usos, &p.Cuidados, &categoriaID,
+		&p.Atributos, &p.AtributoLibre)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoExiste
 	}
@@ -895,7 +905,7 @@ func (s *Servicio) Producto(ctx context.Context, slug string, lista Lista) (*Pro
 	}
 	filas, err := s.pool.Query(ctx, `
 		SELECT v.id, v.sku, v.label, v.material, v.color, v.terminacion, v.calidad,
-		       v.largo_mm, v.ancho_mm, v.espesor_mm,
+		       v.largo_mm, v.ancho_mm, coalesce(v.espesor_exacto_mm, v.espesor_mm)::float8, nullif(btrim(v.valor_libre), ''),
 		       coalesce(pr.price, round((g.price * $3::numeric)::numeric, 2))::text,
 		       (CASE WHEN pr.price IS NOT NULL
 		             THEN CASE WHEN pr.oferta_hasta IS NULL OR pr.oferta_hasta > now() THEN pr.precio_anterior END
@@ -921,7 +931,7 @@ func (s *Servicio) Producto(ctx context.Context, slug string, lista Lista) (*Pro
 		var precio, anterior, sucursal *string
 		var qty, reservado, minQty *jsmath.Num
 		if err := filas.Scan(&v.ID, &v.Sku, &v.Label, &v.Material, &v.Color, &v.Terminacion, &v.Calidad,
-			&v.LargoMm, &v.AnchoMm, &v.EspesorMm, &precio, &anterior, &sucursal, &qty, &reservado, &minQty); err != nil {
+			&v.LargoMm, &v.AnchoMm, &v.EspesorMm, &v.ValorLibre, &precio, &anterior, &sucursal, &qty, &reservado, &minQty); err != nil {
 			return nil, err
 		}
 		i, ok := indice[v.ID]
@@ -965,6 +975,15 @@ func (s *Servicio) Producto(ctx context.Context, slug string, lista Lista) (*Pro
 		})
 		v.StockCentral = NivelEn(v.Stock, slugCentral)
 		v.StockAserradero = NivelEn(v.Stock, slugAserradero)
+	}
+	if len(p.Atributos) == 0 {
+		vs := make([]atributos.Valores, len(p.Variantes))
+		for i, v := range p.Variantes {
+			vs[i] = atributos.Valores{LargoMm: v.LargoMm, AnchoMm: v.AnchoMm, EspesorMm: v.EspesorMm,
+				Material: deref(v.Material), Color: deref(v.Color), Terminacion: deref(v.Terminacion),
+				Calidad: deref(v.Calidad), Libre: deref(v.ValorLibre)}
+		}
+		p.Atributos = atributos.Deducir(p.Unit, vs)
 	}
 	return &p, nil
 }

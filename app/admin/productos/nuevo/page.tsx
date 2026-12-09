@@ -60,8 +60,11 @@ export default async function NuevoProductoPage({
         aPedido: original.aPedido,
         active: original.active,
         imagen: "",
+        atributos: original.atributos ?? [],
+        atributoLibre: original.atributoLibre ?? "",
         variantes: original.variantes.map((v) => ({
           ...v,
+          valorLibre: v.valorLibre ?? "",
           id: undefined,
           sku: "",
           codigoBarras: "",
@@ -126,6 +129,8 @@ export default async function NuevoProductoPage({
           // Cómo arranca lo decide la regla «alta_de_producto» (M3S2-036).
           active: valorDeRegla(ajustes, "alta_de_producto") === "activo",
           imagen: "",
+          atributos: [],
+          atributoLibre: "",
           variantes: [],
         }}
       />

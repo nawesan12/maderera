@@ -1,3 +1,5 @@
+import { medidasEnMetros } from "@/lib/formato";
+
 /**
  * La medida que la tarjeta muestra en el lugar del precio (hallazgo 26 del
  * comité, 18/11/2026).
@@ -28,7 +30,8 @@ export interface MedidaPrincipal {
 const TIRA = /^Tira de (\d+(?:,\d+)?) m$/i;
 
 export function medidaPrincipal(labels: readonly (string | null | undefined)[]): MedidaPrincipal | null {
-  const limpias = labels.map((l) => (l ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  // En metros para el cliente (8/12/2026): «2600 x 1830 mm» es «2,60 × 1,83 m».
+  const limpias = labels.map((l) => medidasEnMetros((l ?? "").replace(/\s+/g, " ").trim())).filter(Boolean);
   if (limpias.length === 0) return null;
   // Las tiras de un perfil difieren solo en el largo: se dicen juntas,
   // «Tira de 3,05 o 2,15 m», en vez de «Tira de 3,05 m» y un «+1» que
@@ -44,7 +47,7 @@ export function medidaPrincipal(labels: readonly (string | null | undefined)[]):
   return {
     texto,
     partes: texto
-      .split(/\s+[—–]\s+/)
+      .split(/\s+[—–·]\s+/)
       .map((p) => p.trim())
       .filter(Boolean),
     resto: limpias.length - 1,

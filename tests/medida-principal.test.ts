@@ -7,17 +7,19 @@ describe("medida principal de la tarjeta", () => {
     expect(medidaPrincipal(["", "  ", null, undefined])).toBeNull();
   });
 
-  it("una sola, sin contador", () => {
+  it("una sola, sin contador, en metros para el cliente", () => {
     expect(medidaPrincipal(["1220 × 2440 mm — 18 mm"])).toEqual({
-      texto: "1220 × 2440 mm — 18 mm",
-      partes: ["1220 × 2440 mm", "18 mm"],
+      texto: "1,22 × 2,44 m — 18 mm",
+      partes: ["1,22 × 2,44 m", "18 mm"],
       resto: 0,
     });
+    // La que arman los atributos (00490) se parte en el «·».
+    expect(medidaPrincipal(["2600 x 1830 mm · 18 mm · Blanco"])?.partes).toEqual(["2,60 × 1,83 m", "18 mm", "Blanco"]);
   });
 
   it("varias: la primera y el resto como contador", () => {
     const m = medidaPrincipal(["1220 × 2440 mm — 18 mm", "1220 × 2440 mm — 15 mm", "1830 × 2600 mm — 18 mm"]);
-    expect(m?.texto).toBe("1220 × 2440 mm — 18 mm");
+    expect(m?.texto).toBe("1,22 × 2,44 m — 18 mm");
     expect(m?.resto).toBe(2);
   });
 

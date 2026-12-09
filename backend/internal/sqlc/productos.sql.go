@@ -721,7 +721,7 @@ func (q *Queries) ImagenPorID(ctx context.Context, id string) (ImagenPorIDRow, e
 }
 
 const imagenesDelProducto = `-- name: ImagenesDelProducto :many
-SELECT id, url, alt, sort_order FROM product_images WHERE product_id = $1 ORDER BY sort_order
+SELECT id, url, alt, sort_order, variant_id FROM product_images WHERE product_id = $1 ORDER BY sort_order
 `
 
 type ImagenesDelProductoRow struct {
@@ -729,6 +729,7 @@ type ImagenesDelProductoRow struct {
 	Url       string  `json:"url"`
 	Alt       *string `json:"alt"`
 	SortOrder int32   `json:"sortOrder"`
+	VariantID *string `json:"variantId"`
 }
 
 func (q *Queries) ImagenesDelProducto(ctx context.Context, productID string) ([]ImagenesDelProductoRow, error) {
@@ -745,6 +746,7 @@ func (q *Queries) ImagenesDelProducto(ctx context.Context, productID string) ([]
 			&i.Url,
 			&i.Alt,
 			&i.SortOrder,
+			&i.VariantID,
 		); err != nil {
 			return nil, err
 		}
@@ -1476,7 +1478,7 @@ func (q *Queries) UnidadDeVariante(ctx context.Context, id string) (string, erro
 }
 
 const variantesDelProducto = `-- name: VariantesDelProducto :many
-SELECT id, product_id, sku, label, largo_mm, ancho_mm, espesor_mm, material, color, sort_order, active, created_at, updated_at, terminacion, calidad, codigo_barras FROM product_variants WHERE product_id = $1 ORDER BY sort_order
+SELECT id, product_id, sku, label, largo_mm, ancho_mm, espesor_mm, material, color, sort_order, active, created_at, updated_at, terminacion, calidad, codigo_barras, valor_libre, espesor_exacto_mm FROM product_variants WHERE product_id = $1 ORDER BY sort_order
 `
 
 func (q *Queries) VariantesDelProducto(ctx context.Context, productID string) ([]ProductVariant, error) {
@@ -1505,6 +1507,8 @@ func (q *Queries) VariantesDelProducto(ctx context.Context, productID string) ([
 			&i.Terminacion,
 			&i.Calidad,
 			&i.CodigoBarras,
+			&i.ValorLibre,
+			&i.EspesorExactoMm,
 		); err != nil {
 			return nil, err
 		}

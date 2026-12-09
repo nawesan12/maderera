@@ -15,6 +15,8 @@ import { GaleriaProducto } from "@/components/catalogo/galeria-producto";
 import { MedidaElegida } from "@/components/catalogo/medida-elegida";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
 import { SelectorVarianteDeQuienMira } from "@/components/catalogo/selector-variante";
+import { metros } from "@/lib/formato";
+import { numeroDeEtiqueta } from "@/lib/catalogo/atributos";
 import { fichaTecnica, tienda } from "@/lib/dal/contenido";
 import { preciosDeFicha } from "@/lib/dal/visitante";
 import {
@@ -303,6 +305,8 @@ export default async function ProductoPage({
                 productName={producto.name}
                 unit={producto.unit}
                 variantes={producto.variantes}
+                atributos={producto.atributos}
+                atributoLibre={producto.atributoLibre}
                 whatsapp={whatsapp}
                 numeroWhatsapp={numeroDelNegocio}
                 cortables={cortables}
@@ -427,9 +431,11 @@ function FichaTecnica({
 }) {
   const columnas = (
     [
-      ["Largo", (v) => (v.largoMm ? `${v.largoMm} mm` : null), true],
-      ["Ancho", (v) => (v.anchoMm ? `${v.anchoMm} mm` : null), true],
-      ["Espesor", (v) => (v.espesorMm ? `${v.espesorMm} mm` : null), true],
+      // El largo y el ancho en metros para el cliente; el espesor, en mm,
+      // que es como se nombra en el rubro (8/12/2026).
+      ["Largo", (v) => (v.largoMm ? `${metros(v.largoMm)} m` : null), true],
+      ["Ancho", (v) => (v.anchoMm ? `${metros(v.anchoMm)} m` : null), true],
+      ["Espesor", (v) => (v.espesorMm ? `${numeroDeEtiqueta(v.espesorMm)} mm` : null), true],
       ["Material", (v) => v.material, false],
       ["Color", (v) => v.color, false],
       ["Terminación", (v) => v.terminacion, false],

@@ -34,6 +34,19 @@ export function terminosDe(texto: string): string[] {
     .slice(0, TOPE_TERMINOS);
 }
 
+/**
+ * La palabra sin la terminación de género y número: «blanca», «blancos» y
+ * «blanco» buscan «blanc», así «melamina 18 blanca» encuentra la variante de
+ * color Blanco (8/12/2026). Solo de cinco letras para arriba: «pino» y
+ * «laca» quedan como están. Es `busqueda.Raiz` de Go.
+ */
+export function raiz(t: string): string {
+  if (t.length < 5 || !/^\p{L}+$/u.test(t)) return t;
+  if (t.length > 5 && /[ao]s$/i.test(t)) return t.slice(0, -2);
+  if (/[ao]$/i.test(t)) return t.slice(0, -1);
+  return t;
+}
+
 /** ¿El heno ya normalizado contiene todos los términos? */
 export function coincideLocal(terminos: string[], heno: string): boolean {
   return terminos.every((termino) => heno.includes(termino));
@@ -116,8 +129,9 @@ export function buscarVariantes(
 
   // Primero lo que tiene una palabra que empieza con cada término; si no hay
   // nada, lo que lo contiene en cualquier lado (como buscar.go).
-  const contienen = indice.filter((v) => coincideLocal(terminos, v.busqueda));
-  const porPalabra = contienen.filter((v) => coincidePorPalabra(terminos, v.busqueda));
+  const raices = terminos.map(raiz);
+  const contienen = indice.filter((v) => coincideLocal(raices, v.busqueda));
+  const porPalabra = contienen.filter((v) => coincidePorPalabra(raices, v.busqueda));
   return (porPalabra.length > 0 ? porPalabra : contienen)
     .map((v) => ({ v, p: puntaje(v) }))
 

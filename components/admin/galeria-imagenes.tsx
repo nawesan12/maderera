@@ -9,6 +9,7 @@ import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
 import { ImagePlus, Loader2, Star, Trash2, Upload } from "lucide-react";
 import {
   eliminarImagen,
+  fotoDeVariante,
   hacerPrincipal,
   subirImagen,
 } from "@/app/admin/productos/imagenes-actions";
@@ -18,6 +19,8 @@ export interface ImagenProducto {
   id: string;
   url: string;
   alt: string | null;
+  /** La variante a la que va atada (la ficha pública pasa a esta foto al elegirla). */
+  varianteId?: string | null;
 }
 
 /**
@@ -31,9 +34,12 @@ export interface ImagenProducto {
 export function GaleriaImagenes({
   productId,
   imagenes,
+  variantes = [],
 }: {
   productId: string;
   imagenes: ImagenProducto[];
+  /** Las variantes guardadas: con más de una, cada foto puede ir atada a una. */
+  variantes?: { id: string; nombre: string }[];
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -112,53 +118,76 @@ export function GaleriaImagenes({
       {imagenes.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {imagenes.map((imagen, i) => (
-            <li key={imagen.id} className="group relative">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted">
-                <Image
-                  src={imagen.url}
-                  alt={imagen.alt ?? ""}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 640px) 50vw, 200px"
-                />
-              </div>
+            <li key={imagen.id} className="group">
+              <div className="relative">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+                  <Image
+                    src={imagen.url}
+                    alt={imagen.alt ?? ""}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 640px) 50vw, 200px"
+                  />
+                </div>
 
-              {i === 0 && (
-                <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-accion px-2 py-0.5 text-sm font-medium text-white">
-                  <Star className="h-3.5 w-3.5" fill="currentColor" />
-                  Principal
-                </span>
-              )}
+                {i === 0 && (
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-accion px-2 py-0.5 text-sm font-medium text-white">
+                    <Star className="h-3.5 w-3.5" fill="currentColor" />
+                    Principal
+                  </span>
+                )}
 
-              {/* Los controles aparecen al pasar por encima, pero siguen siendo
-                  alcanzables con el teclado. */}
-              <div className="absolute inset-x-2 bottom-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                {i !== 0 && (
+                {/* Los controles aparecen al pasar por encima, pero siguen siendo
+                    alcanzables con el teclado. */}
+                <div className="absolute inset-x-2 bottom-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                  {i !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        accion(
+                          () => hacerPrincipal(imagen.id),
+                          "Ahora es la foto principal.",
+                        )
+                      }
+                      disabled={subiendo}
+                      className="flex h-9 flex-1 items-center justify-center gap-1 rounded-md bg-card/95 text-sm font-medium shadow-sm backdrop-blur transition-colors hover:bg-card"
+                    >
+                      <Star className="h-4 w-4" />
+                      Principal
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() =>
-                      accion(
-                        () => hacerPrincipal(imagen.id),
-                        "Ahora es la foto principal.",
-                      )
-                    }
+                    onClick={() => setABorrar(imagen)}
                     disabled={subiendo}
-                    className="flex h-9 flex-1 items-center justify-center gap-1 rounded-md bg-card/95 text-sm font-medium shadow-sm backdrop-blur transition-colors hover:bg-card"
+                    className="flex h-9 items-center justify-center rounded-md bg-card/95 px-3 text-destructive shadow-sm backdrop-blur transition-colors hover:bg-card"
+                    aria-label="Eliminar esta foto"
                   >
-                    <Star className="h-4 w-4" />
-                    Principal
+                    <Trash2 className="h-4 w-4" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setABorrar(imagen)}
-                  disabled={subiendo}
-                  className="flex h-9 items-center justify-center rounded-md bg-card/95 px-3 text-destructive shadow-sm backdrop-blur transition-colors hover:bg-card"
-                  aria-label="Eliminar esta foto"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                </div>
               </div>
+              {variantes.length > 1 && (
+                <select
+                  aria-label={`A qué variante va la foto ${i + 1}`}
+                  value={imagen.varianteId ?? ""}
+                  disabled={subiendo}
+                  onChange={(e) =>
+                    accion(
+                      () => fotoDeVariante(imagen.id, e.target.value || null),
+                      e.target.value ? "La foto quedó con su variante." : "La foto es de todo el producto.",
+                    )
+                  }
+                  className="mt-2 h-10 w-full rounded-lg bg-hundida px-2 text-sm outline-none focus:ring-2 focus:ring-brand-orange"
+                >
+                  <option value="">Todo el producto</option>
+                  {variantes.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.nombre}
+                    </option>
+                  ))}
+                </select>
+              )}
             </li>
           ))}
         </ul>

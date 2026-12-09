@@ -36,6 +36,7 @@ const TAREAS: Record<string, string> = {
   "vencer-portada": "Vencer avisos de la portada",
   "vencer-ofertas": "Vencer ofertas",
   "parte-y-limpieza": "Parte del día y limpieza",
+  "fotos-pendientes": "Fotos de altas sin guardar",
   "plantillas-whatsapp": "Plantillas de WhatsApp",
   "correo-certificado": "Certificado del correo",
   "vencer-presupuestos": "Vencer presupuestos",

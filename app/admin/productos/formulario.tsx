@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { GrillaDeMedidas, etiquetaSugerida, vacia, type Atributos } from "./medidas";
+import { EditorDeVariantes, atributosPorUnidad, etiquetaSugerida, vacia, type Atributos } from "./medidas";
+import { FotosDelAlta, type FotoPendiente } from "./fotos-del-alta";
+import { normalizarAtributos, type Atributo } from "@/lib/catalogo/atributos";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -66,6 +68,8 @@ export interface VarianteForm {
   color: string;
   terminacion: string;
   calidad: string;
+  /** El valor del atributo libre del producto (00490). */
+  valorLibre: string;
   codigoBarras: string;
   precioGeneral: string;
   precioProfesional: string;
@@ -112,6 +116,9 @@ export interface ProductoForm {
   aPedido: boolean;
   active: boolean;
   imagen: string;
+  /** Qué atributos usan las variantes (00490) y el nombre del libre. */
+  atributos: string[];
+  atributoLibre: string;
   variantes: VarianteForm[];
 }
 
@@ -169,7 +176,7 @@ export function FormularioProducto({
   categorias,
   rubros,
   galeria = [],
-  atributos = { material: [], color: [], terminacion: [], calidad: [] },
+  atributos: sugerencias = { material: [], color: [], terminacion: [], calidad: [] },
   pestanaInicial = "datos",
   sucursales,
   cambiaPrecios = true,
@@ -211,7 +218,7 @@ export function FormularioProducto({
     const st = /^variantes\.(\d+)\.stocks\.(\d+)\.(stock|minimo|sucursal)$/.exec(campo);
     const suc = st ? sucursales[Number(st[2])] : undefined;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- responde a la respuesta del servidor, no a un render
-    setPestana(m || st ? "medidas" : "datos");
+    setPestana(m || st || campo === "atributoLibre" ? "medidas" : campo.startsWith("fotos") ? "fotos" : "datos");
     const id = st
       ? `v-${st[1]}-${st[3] === "minimo" ? "min" : "stock"}-${suc?.slug ?? ""}`
       : m
@@ -252,15 +259,47 @@ export function FormularioProducto({
     : "";
   // Los precios llegan de la base como «55000.00» y se muestran como se
   // escriben («55.000»), que es como Go los vuelve a leer (M4-001).
+  const [atributos, setAtributos] = useState<Atributo[]>(() => normalizarAtributos(inicial.atributos));
+  // En el alta, los atributos siguen a la unidad hasta que alguien los toca.
+  const [atributosTocados, setAtributosTocados] = useState(Boolean(inicial.id) || inicial.atributos.length > 0);
+  const [libre, setLibre] = useState(inicial.atributoLibre);
+  const [fotos, setFotos] = useState<FotoPendiente[]>([]);
   const [variantes, setVariantes] = useState<VarianteForm[]>(
     inicial.variantes.length > 0
       ? inicial.variantes.map((v) => ({
           ...v,
+          // La etiqueta que es la de los atributos se deja vacía: así sigue
+          // a los atributos si se cambian. La escrita a mano se respeta.
+          label: v.label === etiquetaSugerida(v, normalizarAtributos(inicial.atributos)) ? "" : v.label,
           precioGeneral: importeParaElCampo(v.precioGeneral) || "0",
           precioProfesional: importeParaElCampo(v.precioProfesional),
         }))
       : [varianteVacia()],
   );
+  const atributosVigentes = atributosTocados ? atributos : atributosPorUnidad(unidad);
+
+  /** Un número que no se entiende no se manda: se marca y se enfoca. */
+  const [numeroMalo, setNumeroMalo] = useState<string | null>(null);
+  function revisarNumeros(e: React.FormEvent<HTMLFormElement>) {
+    const malo = (n: number | null | undefined) => typeof n === "number" && Number.isNaN(n);
+    for (const [i, v] of variantes.entries()) {
+      const campo = (["largoMm", "anchoMm", "espesorMm"] as const).find((c) => malo(v[c]));
+      const suc = sucursales.find((s) => malo(v.stocks[s.id]?.stock) || malo(v.stocks[s.id]?.minimo));
+      if (campo || suc) {
+        e.preventDefault();
+        const id = campo ? `v-${i}-${campo}` : `v-${i}-${malo(v.stocks[suc!.id]?.stock) ? "stock" : "min"}-${suc!.slug}`;
+        setNumeroMalo("Hay un número que no se entiende: se escribe «2,15», «18,5» o «1830».");
+        setPestana("medidas");
+        requestAnimationFrame(() => {
+          const el = document.getElementById(id);
+          el?.scrollIntoView({ block: "center" });
+          el?.focus();
+        });
+        return;
+      }
+    }
+    setNumeroMalo(null);
+  }
 
   // En el alta el slug sigue al nombre; al editar no se toca.
   function cambiarNombre(valor: string) {
@@ -269,7 +308,7 @@ export function FormularioProducto({
   }
 
   return (
-    <form {...sinReiniciar(accion)} className="space-y-6">
+    <form {...sinReiniciar(accion)} onSubmitCapture={revisarNumeros} className="space-y-6">
       {inicial.id && <input type="hidden" name="id" value={inicial.id} />}
       <input
         type="hidden"
@@ -285,11 +324,12 @@ export function FormularioProducto({
               : undefined;
             return {
               ...v,
-              // Sin texto propio, el que se arma con las medidas y el color.
-              label: v.label.trim() || etiquetaSugerida(v),
-              largoMm: v.largoMm === null ? "" : String(v.largoMm),
-              anchoMm: v.anchoMm === null ? "" : String(v.anchoMm),
-              espesorMm: v.espesorMm === null ? "" : String(v.espesorMm),
+              // Sin texto propio, el que arman los atributos (Go lo vuelve
+              // a armar igual) o, sin atributos, las medidas y el color.
+              label: v.label.trim() || etiquetaSugerida(v, atributosVigentes),
+              largoMm: numeroParaMandar(v.largoMm),
+              anchoMm: numeroParaMandar(v.anchoMm),
+              espesorMm: numeroParaMandar(v.espesorMm),
               // Una entrada por sucursal activa, en el orden de la pantalla:
               // Go señala el error por esa posición.
               stocks: sucursales.map((s) => {
@@ -297,13 +337,28 @@ export function FormularioProducto({
                 const vio = visto?.stocks[s.id];
                 return {
                   sucursal: s.id,
-                  stock: st.stock === null ? "" : String(st.stock),
-                  minimo: String(st.minimo ?? 0),
+                  stock: numeroParaMandar(st.stock),
+                  minimo: numeroParaMandar(st.minimo ?? 0),
                   ...(visto ? { visto: String(vio?.stock ?? 0) } : {}),
                 };
               }),
             };
           }),
+        )}
+      />
+      {atributosVigentes.map((a) => (
+        <input key={a} type="hidden" name="atributos" value={a} />
+      ))}
+      <input type="hidden" name="atributoLibre" value={atributosVigentes.includes("libre") ? libre : ""} />
+      {/* Las fotos del alta: su id y a qué variante van, por posición. */}
+      <input
+        type="hidden"
+        name="fotos"
+        value={JSON.stringify(
+          fotos.map((f) => ({
+            id: f.id,
+            variante: f.variante ? variantes.findIndex((v) => (v.id ?? v.clave) === f.variante) : -1,
+          })),
         )}
       />
       <input type="hidden" name="unit" value={unidad} />
@@ -317,13 +372,13 @@ export function FormularioProducto({
         fracciones.map((f) => <input key={f} type="hidden" name="fracciones" value={f} />)}
       <input type="hidden" name="categoryId" value={categoria} />
 
-      {estado.error && (
+      {(numeroMalo ?? estado.error) && (
         <p
           role="alert"
           className="flex items-center gap-2 rounded-lg bg-brand-red/10 px-4 py-3 text-base text-brand-red"
         >
           <AlertCircle className="h-5 w-5 shrink-0" />
-          {estado.error}
+          {numeroMalo ?? estado.error}
         </p>
       )}
 
@@ -567,28 +622,50 @@ export function FormularioProducto({
             <div>
               <h2 className="text-base font-semibold">Fotos</h2>
             </div>
-            <GaleriaImagenes productId={inicial.id} imagenes={galeria} />
+            <GaleriaImagenes
+              productId={inicial.id}
+              imagenes={galeria}
+              variantes={inicial.variantes
+                .filter((v): v is VarianteForm & { id: string } => Boolean(v.id))
+                .map((v) => ({ id: v.id, nombre: v.label || etiquetaSugerida(v, atributosVigentes) || v.sku }))}
+            />
           </CardContent>
         </Card>
       ) : (
-        <Card hidden={pestana !== "fotos"} className="tarjeta-hundida border-0">
-          <CardContent className="p-6 text-center">
-            <p className="text-base text-muted-foreground">
-              Las fotos se cargan apenas se guarda el producto.
-            </p>
+        <Card hidden={pestana !== "fotos"} className="tarjeta border-0">
+          <CardContent className="space-y-4 p-6">
+            <h2 className="text-base font-semibold">Fotos</h2>
+            {/* Se suben apenas se eligen y pasan al producto al guardar
+                (la clienta, 8/12/2026). */}
+            <FotosDelAlta
+              fotos={fotos}
+              setFotos={setFotos}
+              variantes={variantes.map((v, i) => ({
+                clave: v.id ?? v.clave ?? `pos-${i}`,
+                nombre: v.label.trim() || etiquetaSugerida(v, atributosVigentes) || v.sku || `Variante ${i + 1}`,
+              }))}
+            />
           </CardContent>
         </Card>
       )}
 
-      {/* Medidas */}
+      {/* Variantes */}
       <Card hidden={pestana !== "medidas"} className="tarjeta border-0">
-        <CardContent className="p-5">
-          <GrillaDeMedidas
+        <CardContent className="p-4 sm:p-5">
+          <EditorDeVariantes
             variantes={variantes}
             setVariantes={setVariantes}
+            elegidos={atributosVigentes}
+            setElegidos={(a) => {
+              setAtributos(a);
+              setAtributosTocados(true);
+            }}
+            libre={libre}
+            setLibre={setLibre}
             unidad={unidad}
             nombreUnidad={textoDeUnidad(unidad)}
-            atributos={atributos}
+            nombreProducto={nombre}
+            sugerencias={sugerencias}
             sucursales={sucursales}
             campoConError={estado.campo}
             cambiaPrecios={cambiaPrecios}
@@ -625,7 +702,7 @@ export function FormularioProducto({
 const PESTANAS = [
   { id: "datos", nombre: "Datos" },
   { id: "fotos", nombre: "Fotos" },
-  { id: "medidas", nombre: "Medidas y precios" },
+  { id: "medidas", nombre: "Variantes y precios" },
 ] as const;
 
 const FORMAS_DE_VENTA = [
@@ -823,6 +900,17 @@ function FraccionesDePlaca({
       </div>
     </div>
   );
+}
+
+/**
+ * Un número de la grilla como viaja: con punto, que Go lee igual que la coma
+ * (NumeroDelCampo). Lo ilegible va como está escrito para que Go lo rechace
+ * con su campo, aunque la pantalla ya no lo deja mandar.
+ */
+function numeroParaMandar(n: number | null | undefined): string {
+  if (n === null || n === undefined) return "";
+  if (Number.isNaN(n)) return "ilegible";
+  return String(n);
 }
 
 const PESOS = new Intl.NumberFormat("es-AR", {

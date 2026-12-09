@@ -23,14 +23,12 @@ import { ETAPAS_PEDIDO, ETAPAS_RETIRO, Pasos } from "@/components/admin/pasos";
 import { clienteDeLaSesion, miPedido } from "@/lib/dal/cuenta";
 import { datosParaTransferir, pagoOnlineDisponible } from "@/lib/dal/pagos";
 import { sucursalPublicada } from "@/lib/sucursales";
-import {
-  fechaCorta,
+import { fechaCorta,
   fechaHora,
   fechaLarga,
   formatearMonto,
   cantidadConUnidad,
-  plural,
-} from "@/lib/formato";
+  plural, medidasEnMetros } from "@/lib/formato";
 import {
   nombreComprobante,
   numeroFormateado,
@@ -229,7 +227,7 @@ export default async function DetallePedidoPage({
               return (
                 <li key={r.orderItemId}>
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0">{r.descripcion}</span>
+                    <span className="min-w-0">{medidasEnMetros(r.descripcion)}</span>
                     <span className="tabular shrink-0 text-right">
                       <strong className="text-xl">
                         {cantidadConUnidad(r.pendiente, null)}
@@ -412,7 +410,7 @@ export default async function DetallePedidoPage({
                     className="flex items-baseline justify-between gap-4 px-5 py-3.5"
                   >
                     <div className="min-w-0">
-                      <p>{item.descripcion}</p>
+                      <p>{medidasEnMetros(item.descripcion)}</p>
                       <p className="tabular mt-0.5 text-sm text-muted-foreground">
                         {cantidadConUnidad(Number(item.cantidad), item.unidad, item.descripcion)} ×{" "}
                         {formatearMonto(item.precioUnitario)}

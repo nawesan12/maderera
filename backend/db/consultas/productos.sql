@@ -9,7 +9,7 @@ SELECT id, slug, name, category_id, subcategory, description, brand, unit::text 
 FROM products WHERE id = $1;
 
 -- name: ImagenesDelProducto :many
-SELECT id, url, alt, sort_order FROM product_images WHERE product_id = $1 ORDER BY sort_order;
+SELECT id, url, alt, sort_order, variant_id FROM product_images WHERE product_id = $1 ORDER BY sort_order;
 
 -- name: VariantesDelProducto :many
 SELECT * FROM product_variants WHERE product_id = $1 ORDER BY sort_order;

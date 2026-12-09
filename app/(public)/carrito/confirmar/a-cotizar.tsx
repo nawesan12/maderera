@@ -3,6 +3,7 @@ import { ArrowLeft, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { quitarLosQueSeCotizan } from "./actions";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { medidasEnMetros } from "@/lib/formato";
 
 export interface ItemACotizar {
   id: string;
@@ -55,7 +56,7 @@ export function ACotizar({
             key={item.id}
             className="flex items-baseline justify-between gap-3 rounded-xl border border-linea-tenue px-4 py-3 text-sm"
           >
-            <span className="font-medium">{item.descripcion}</span>
+            <span className="font-medium">{medidasEnMetros(item.descripcion)}</span>
             <span className="tabular shrink-0 text-texto-3">
               {item.cantidad} {item.unidad.replace("_", " ")}
             </span>

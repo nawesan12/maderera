@@ -736,3 +736,40 @@ export function hayFiltro(params: Record<string, string | string[] | undefined>)
       valor !== "todas",
   );
 }
+
+/**
+ * Una medida en metros, como se le muestra al cliente (la clienta, 8/12/2026:
+ * «para los usuarios finales, las medidas en metros»): 2600 → «2,60», 3050 →
+ * «3,05», 610 → «0,61», 3000 → «3», 2155 → «2,155». Hasta tres decimales,
+ * con coma, y los centímetros siempre escritos («2,60», no «2,6»), que es
+ * como se dice en el corralón. El panel, el mostrador y el taller siguen en
+ * milímetros; en la base todo es mm. El espesor no pasa por acá: va en mm.
+ */
+export function metros(mm: number): string {
+  const m = Math.round(mm) / 1000;
+  if (Number.isInteger(m)) return String(m);
+  if (Math.round(m * 100) / 100 === m) return m.toFixed(2).replace(".", ",");
+  return String(m).replace(".", ",");
+}
+
+/** «2,60 × 1,83 m», o «3,05 m» si hay una sola. */
+export function medidaEnMetros(largoMm?: number | null, anchoMm?: number | null): string {
+  const partes = [largoMm, anchoMm].filter((n): n is number => typeof n === "number" && n > 0).map(metros);
+  return partes.length ? `${partes.join(" × ")} m` : "";
+}
+
+const RE_PLANO_MM = /(\d{3,5})\s*[x×]\s*(\d{3,5})\s*mm\b/gi;
+const RE_LARGO_MM = /(^|[^\d.,])(\d{3,5})\s*mm\b/gi;
+
+/**
+ * Un texto escrito en milímetros, pasado a metros para el cliente: «2600 x
+ * 1830 mm · 18 mm» → «2,60 × 1,83 m · 18 mm». Pasa las medidas de 100 mm para
+ * arriba y deja las chicas, que son espesores («18 mm», «50 mm»). Para las
+ * etiquetas de variante que se escribieron a mano y las líneas de un pedido
+ * hecho en el mostrador; lo que sale de los atributos usa `metros` directo.
+ */
+export function medidasEnMetros(texto: string): string {
+  return texto
+    .replace(RE_PLANO_MM, (_, l: string, a: string) => `${metros(Number(l))} × ${metros(Number(a))} m`)
+    .replace(RE_LARGO_MM, (_, antes: string, n: string) => `${antes}${metros(Number(n))} m`);
+}

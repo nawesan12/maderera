@@ -114,7 +114,8 @@ var Entidades = []Entidad{
 			{Clave: "alicuotaIva", Etiqueta: "Alícuota de IVA", Tipo: "numero", PorDefecto: p("21"), Alias: []string{"alicuota", "alicuotaiva", "iva", "porcentajeiva"}},
 			{Clave: "largoMm", Etiqueta: "Largo (mm)", Tipo: "entero", Ayuda: "Sale en la ficha técnica del producto, en Medidas disponibles.", Alias: []string{"largo", "largomm", "longitud"}},
 			{Clave: "anchoMm", Etiqueta: "Ancho (mm)", Tipo: "entero", Alias: []string{"ancho", "anchomm"}},
-			{Clave: "espesorMm", Etiqueta: "Espesor (mm)", Tipo: "entero", Alias: []string{"espesor", "espesormm", "alto", "altura"}},
+			{Clave: "espesorMm", Etiqueta: "Espesor (mm)", Tipo: "numero", Ayuda: "Con decimales si hace falta: 12,5.", Alias: []string{"espesor", "espesormm", "alto", "altura"}},
+			{Clave: "valorLibre", Etiqueta: "Otro atributo", Tipo: "texto", Ayuda: "Lo que distingue a la medida y no es medida, espesor ni color: «1 litro», «#12 x 2 1/2\"». En la ficha se titula «Presentación»; se cambia desde el producto.", Alias: []string{"otroatributo", "valorlibre", "atributo", "variedad", "atributolibre"}},
 		},
 	},
 	{

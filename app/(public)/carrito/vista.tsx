@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCarrito } from "@/lib/carrito-context";
 import { actualizarPrecios } from "@/app/(public)/carrito-actions";
-import { cantidadConUnidad, formatearPrecio, formatearUnidad, unidadDeVenta } from "@/lib/formato";
+import { cantidadConUnidad, formatearPrecio, formatearUnidad, unidadDeVenta, medidasEnMetros } from "@/lib/formato";
 import { admiteDecimales, formatearCantidad, leerCantidad } from "@/lib/unidades";
 import { nombreDePresentacion } from "@/lib/ventas/forma-de-venta";
 import { PrecioSecundario } from "@/components/precio";
@@ -274,10 +274,10 @@ export function VistaDelCarrito({
                             href={`/catalogo/${item.slug}`}
                             className="font-medium hover:text-brand-orange"
                           >
-                            {item.descripcion}
+                            {medidasEnMetros(item.descripcion)}
                           </Link>
                         ) : (
-                          <p className="font-medium">{item.descripcion}</p>
+                          <p className="font-medium">{medidasEnMetros(item.descripcion)}</p>
                         )}
                         <p className="tabular mt-0.5 text-[13px] text-texto-3">
                           {item.presentacion

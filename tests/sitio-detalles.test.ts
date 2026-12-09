@@ -25,7 +25,8 @@ describe("detalles del sitio público", () => {
 
   it("el WhatsApp flotante se va mientras se escribe en el teléfono", () => {
     const css = leer("app/globals.css");
-    expect(css).toMatch(/@media \(max-width: 639px\) \{\s*body:has\(:is\(input[^)]*\)[^{]*:focus\) \.flotante-whatsapp \{\s*display: none;/);
+    // Con la píldora del cupón «No te vayas» (8/12/2026), que se va con él.
+    expect(css).toMatch(/@media \(max-width: 639px\) \{\s*body:has\(:is\(input[^)]*\)[^{]*:focus\) :is\(\.flotante-whatsapp, \.flotante-cupon\) \{\s*display: none;/);
   });
 
   it("el verde de WhatsApp queda para WhatsApp", () => {

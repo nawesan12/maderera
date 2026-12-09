@@ -19,19 +19,15 @@ para: admin, vendedor
 
    ![](/manual/alta-producto-3.jpg)
 
-6. En **Generar variantes**, escribí los valores de cada uno y apretá Enter después de cada uno: las medidas como **2600 x 1830**, los espesores como **15** o **12,5**, los colores separados por coma. Tocá **Generar**: dos medidas por dos espesores por dos colores son 8 variantes, cada una con su código.
+6. En **Generar variantes**, escribí cada valor y apretá Enter: medidas como **2600 x 1830**, espesores como **12,5**, colores por coma. Tocá **Generar**: 2 medidas × 2 espesores × 2 colores son 8 variantes.
 
 7. En la grilla completá el **Precio lista** y el stock de cada sucursal. Enter baja a la variante de abajo; la flecha del encabezado copia el primer valor a todas. Si una combinación no existe, sacala con el tachito.
 
    ![](/manual/alta-producto-4.jpg)
 
-8. Tocá **Guardar producto**.
+8. Tocá **Guardar producto**. Listo: aparece **Producto creado**.
 
    ![](/manual/alta-producto-5.jpg)
-
-9. Listo: aparece **Producto creado**.
-
-   ![](/manual/alta-producto-6.jpg)
 
 > Ojo: el precio va con IVA incluido, tal cual lo paga el cliente.
 

@@ -29,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ElegirSubcategoria } from "@/components/admin/elegir-subcategoria";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -244,19 +245,9 @@ export function FormularioProducto({
   const [rubro, setRubro] = useState(inicial.subcategoryId);
   const [descripcion, setDescripcion] = useState(inicial.description);
 
-  const rubrosDeLaCategoria = rubros.filter((r) => r.categoryId === categoria);
-
-  /*
-   * El rubro que realmente vale, calculado en el render.
-   *
-   * Cambiar de categoría deja el rubro anterior sin sentido, porque pertenece a
-   * otra. Se resuelve derivándolo en vez de sincronizarlo con un efecto: un
-   * `setState` dentro de un efecto encadena un render de más y, sobre todo,
-   * deja un instante en el que el campo oculto todavía manda el rubro viejo.
-   */
-  const rubroValido = rubrosDeLaCategoria.some((r) => r.id === rubro)
-    ? rubro
-    : "";
+  // Las subcategorías, con las que se crean desde el mismo formulario. El
+  // rubro de otra categoría lo descarta `ElegirSubcategoria`.
+  const [listaDeRubros, setListaDeRubros] = useState(rubros);
   // Los precios llegan de la base como «55000.00» y se muestran como se
   // escriben («55.000»), que es como Go los vuelve a leer (M4-001).
   const [atributos, setAtributos] = useState<Atributo[]>(() => normalizarAtributos(inicial.atributos));
@@ -429,36 +420,18 @@ export function FormularioProducto({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="rubro">Rubro</Label>
-              {/* El valor viaja en un campo oculto: `Select` no es un
-                  `<select>` nativo y no se envía solo con el formulario. */}
-              <input type="hidden" name="subcategoryId" value={rubroValido} />
-              <Select
-                value={rubroValido}
-                onValueChange={(v) => setRubro(v ?? "")}
-                items={Object.fromEntries([
-                  ["", "Sin rubro"],
-                  ...rubrosDeLaCategoria.map((r) => [r.id, r.name]),
-                ])}
-              >
-                <SelectTrigger id="rubro" className="w-full">
-                  <SelectValue placeholder="Sin rubro" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Sin rubro</SelectItem>
-                  {rubrosDeLaCategoria.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>
-                      {r.name}
-                      {r.active ? "" : " (dado de baja)"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {rubrosDeLaCategoria.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  Esta categoría todavía no tiene rubros cargados.
-                </p>
-              )}
+              <Label htmlFor="rubro">Subcategoría</Label>
+              {/* El desplegable que además la crea en el momento (8/12/2026,
+                  «subcategorías editables en todos lados»). Manda
+                  `subcategoryId` en su propio campo oculto. */}
+              <ElegirSubcategoria
+                id="rubro"
+                categoriaId={categoria}
+                subcategorias={listaDeRubros}
+                valor={rubro}
+                alCambiar={setRubro}
+                alCrear={(nueva) => setListaDeRubros((previas) => [...previas, nueva])}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="brand">Marca</Label>

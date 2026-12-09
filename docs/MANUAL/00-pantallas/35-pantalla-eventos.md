@@ -4,7 +4,7 @@ ruta: /admin/eventos
 para: admin, vendedor
 ---
 
-Talleres y capacitaciones para los clientes, con su cupo y quién se anotó. Los que ya pasaron se siguen viendo en el sitio, en «Así fueron», con sus fotos.
+Talleres y capacitaciones para los clientes, con su cupo y quién se anotó. Los que ya pasaron se siguen viendo en el sitio, en «Así fueron», apenas tienen al menos una foto.
 
 ![](/manual/pantalla-eventos-1.jpg)
 

@@ -42,10 +42,14 @@ export const metadata: Metadata = {
  * el servidor y es también lo que se ve mientras carga el calendario.
  */
 export default async function EventosPage() {
-  const [proximos, pasados] = await Promise.all([
+  const [proximos, todosLosPasados] = await Promise.all([
     eventosProximos(),
     degradar("los eventos que ya pasaron", () => eventosPasados(), []),
   ]);
+  // «Así fueron» es para mostrar la experiencia: un evento pasado sin una
+  // sola foto no la muestra, así que espera hasta que le carguen alguna
+  // (9/12/2026). Su ficha sigue abriendo por la dirección.
+  const pasados = todosLosPasados.filter((e) => e.fotos > 0 || e.imagenUrl);
   const whatsapp = proximos.length === 0 ? await enlaceWhatsapp("Hola, quiero enterarme de las próximas capacitaciones.") : null;
 
   const lista = (

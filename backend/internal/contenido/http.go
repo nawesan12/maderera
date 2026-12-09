@@ -595,6 +595,38 @@ func (a *API) EventoVisible(ctx context.Context, r contenidoapi.EventoVisibleReq
 	return ok(v), err
 }
 
+func (o respuesta) VisitEventosPasadosResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// EventosPasados son los de «Así fueron», con su portada y cuántas fotos
+// tienen.
+func (a *API) EventosPasados(ctx context.Context, _ contenidoapi.EventosPasadosRequestObject) (contenidoapi.EventosPasadosResponseObject, error) {
+	v, err := a.s.EventosPasados(ctx)
+	return ok(v), err
+}
+
+// ics es el archivo de «Agregar a mi calendario».
+type ics struct{ a *ArchivoDeCalendario }
+
+func (i ics) VisitCalendarioDeEventoResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+i.a.Nombre+`"`)
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	w.WriteHeader(http.StatusOK)
+	_, err := w.Write(i.a.Datos)
+	return err
+}
+
+func (a *API) CalendarioDeEvento(ctx context.Context, r contenidoapi.CalendarioDeEventoRequestObject) (contenidoapi.CalendarioDeEventoResponseObject, error) {
+	v, err := a.s.CalendarioDeEvento(ctx, r.Slug, a.contacto.URLDelSitio())
+	if err != nil {
+		return nil, err
+	}
+	if v == nil {
+		return nil, plataforma.NuevoProblema(http.StatusNotFound, "Ese evento no está publicado.")
+	}
+	return ics{v}, nil
+}
+
 func (a *API) Sitemap(ctx context.Context, r contenidoapi.SitemapRequestObject) (contenidoapi.SitemapResponseObject, error) {
 	v, err := a.s.Sitemap(ctx, string(r.Seccion))
 	return ok(v), err

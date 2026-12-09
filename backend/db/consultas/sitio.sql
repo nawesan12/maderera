@@ -23,7 +23,11 @@ ORDER BY orden, titulo;
 SELECT count(*)::int FROM technical_documents WHERE activo AND solo_profesionales AND tamano_bytes IS NOT NULL;
 
 -- name: EventosProximos :many
-SELECT e.id, e.slug, e.titulo, e.resumen, e.imagen_url, e.lugar, e.inicia, e.termina, e.cupo, e.precio,
+-- La imagen es la portada de la galería (la primera foto) y, si no tiene,
+-- la imagen_url de antes de la galería (00530).
+SELECT e.id, e.slug, e.titulo, e.resumen,
+       coalesce((SELECT p.url FROM event_photos p WHERE p.event_id = e.id ORDER BY p.orden, p.created_at LIMIT 1), e.imagen_url) AS imagen_url,
+       e.lugar, e.inicia, e.termina, e.cupo, e.precio,
        e.solo_profesionales,
        (SELECT count(*)::int FROM event_registrations er
         WHERE er.event_id = e.id AND er.estado IN ('reservada', 'confirmada', 'asistio')) AS inscriptos
@@ -32,7 +36,9 @@ WHERE e.estado = 'publicado' AND e.inicia >= now()
 ORDER BY e.inicia;
 
 -- name: EventoPorSlug :one
-SELECT e.id, e.slug, e.titulo, e.resumen, e.descripcion, e.imagen_url, e.lugar, e.inicia, e.termina, e.cupo,
+SELECT e.id, e.slug, e.titulo, e.resumen, e.descripcion,
+       coalesce((SELECT p.url FROM event_photos p WHERE p.event_id = e.id ORDER BY p.orden, p.created_at LIMIT 1), e.imagen_url) AS imagen_url,
+       e.cronica, e.lugar, e.inicia, e.termina, e.cupo,
        e.precio, e.solo_profesionales, e.estado,
        (SELECT count(*)::int FROM event_registrations er
         WHERE er.event_id = e.id AND er.estado IN ('reservada', 'confirmada', 'asistio')) AS inscriptos
@@ -45,10 +51,32 @@ SELECT id, estado::text AS estado FROM event_registrations WHERE event_id = $1 A
 SELECT EXISTS (SELECT 1 FROM events WHERE slug = $1 AND estado <> 'borrador');
 
 -- name: SlugsDeEventosVisibles :many
--- Los que se pueden ver y no pasaron, como /eventos: devolvía los que ya
--- pasaron mientras /eventos decía que no había ninguno (mes simulado,
--- M2S1-207). El de un evento pasado se sigue abriendo por su dirección.
-SELECT slug FROM events WHERE estado IN ('publicado', 'cerrado') AND inicia >= now() ORDER BY inicia LIMIT $1;
+-- Los mismos que lista /eventos: los próximos y los que ya pasaron (con sus
+-- fotos, en «Así fueron»). Antes eran solo los que no pasaron, porque
+-- /eventos no mostraba los pasados y devolverlos acá lo contradecía (mes
+-- simulado, M2S1-207). Desde el pedido de la clienta del 8/12/2026 los
+-- pasados se muestran a propósito: son la experiencia que hubo. Un
+-- cancelado no: no pasó. Los más nuevos primero, para la muestra del build.
+SELECT slug FROM events WHERE estado IN ('publicado', 'cerrado') ORDER BY inicia DESC LIMIT $1;
+
+-- name: EventosPasados :many
+-- Los que ya pasaron, del más reciente al más viejo, para «Así fueron» de
+-- /eventos: con su portada, cuántas fotos tiene y si hay crónica. Un
+-- borrador o un cancelado no se muestran.
+SELECT e.id, e.slug, e.titulo, e.resumen, e.lugar, e.inicia, e.termina,
+       coalesce((SELECT p.url FROM event_photos p WHERE p.event_id = e.id ORDER BY p.orden, p.created_at LIMIT 1), e.imagen_url) AS imagen_url,
+       (SELECT count(*)::int FROM event_photos p WHERE p.event_id = e.id) AS fotos,
+       (e.cronica IS NOT NULL AND jsonb_array_length(e.cronica) > 0)::boolean AS con_cronica
+FROM events e
+WHERE e.estado IN ('publicado', 'cerrado') AND e.inicia < now()
+ORDER BY e.inicia DESC;
+
+-- name: FotosDelEventoPublico :many
+SELECT url, alt FROM event_photos WHERE event_id = $1 ORDER BY orden, created_at;
+
+-- name: EventoParaCalendario :one
+-- Lo que lleva el .ics de «Agregar a mi calendario». Solo uno publicado.
+SELECT slug, titulo, resumen, lugar, inicia, termina, updated_at FROM events WHERE slug = $1 AND estado = 'publicado';
 
 -- name: SitemapCatalogo :many
 SELECT p.slug,
@@ -85,7 +113,18 @@ WHERE s.active
 GROUP BY c.slug, s.slug;
 
 -- name: SitemapEventos :many
-SELECT slug, updated_at AS actualizada, imagen_url FROM events WHERE estado = 'publicado' AND inicia >= now();
+-- Los próximos y los que ya pasaron (estos se indexan desde el 8/12/2026:
+-- con sus fotos y su crónica son contenido propio, no una inscripción
+-- vencida). Las fotos van al sitemap de imágenes, hasta diez.
+SELECT e.slug, greatest(e.updated_at, coalesce(e.cronica_actualizada, e.updated_at))::timestamptz AS actualizada,
+       coalesce((
+         SELECT array_agg(u.url ORDER BY u.n) FROM (
+           SELECT p.url, row_number() OVER (ORDER BY p.orden, p.created_at) AS n
+           FROM event_photos p WHERE p.event_id = e.id
+         ) u WHERE u.n <= 10
+       ), CASE WHEN e.imagen_url IS NULL OR e.imagen_url = '' THEN '{}' ELSE ARRAY[e.imagen_url] END)::text[] AS imagenes
+FROM events e
+WHERE e.estado = 'publicado' OR (e.estado = 'cerrado' AND e.inicia < now());
 
 -- name: RegistrarConsultaWeb :exec
 INSERT INTO notifications_log (canal, evento, destinatario, asunto, estado, proveedor_mensaje_id, error)

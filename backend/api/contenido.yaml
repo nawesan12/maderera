@@ -359,6 +359,30 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/EventoPublico" } }
+  /api/v1/contenido/eventos/pasados:
+    get:
+      operationId: EventosPasados
+      responses:
+        "200":
+          description: Los publicados o cerrados que ya pasaron, del más reciente al más viejo, con su portada y cuántas fotos tienen
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/EventoPasado" } }
+  /api/v1/contenido/eventos/{slug}/calendario:
+    get:
+      operationId: CalendarioDeEvento
+      description: El evento en iCalendar, para «Agregar a mi calendario». Solo uno publicado.
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: El archivo .ics
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            text/calendar:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Problema" }
   /api/v1/contenido/eventos-visibles:
     get:
       operationId: SlugsDeEventos
@@ -366,7 +390,7 @@ paths:
         - { name: limite, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 500 } }
       responses:
         "200":
-          description: Los slugs de los publicados o cerrados que no pasaron, el más cercano primero
+          description: Los slugs de los publicados o cerrados, próximos y pasados, el más nuevo primero
           content:
             application/json:
               schema: { type: array, items: { type: string } }
@@ -948,8 +972,16 @@ components:
       allOf:
         - $ref: "#/components/schemas/EventoPublico"
         - type: object
-          required: [descripcion, estado, miInscripcion, yaPaso]
+          required: [descripcion, estado, miInscripcion, yaPaso, fotos, cronica]
           properties:
+            fotos:
+              type: array
+              description: La galería completa, en orden; la primera es la portada
+              items: { $ref: "#/components/schemas/FotoDeEvento" }
+            cronica:
+              type: array
+              description: Cómo fue, por bloques (internal/bloques); sin las fotos que ya no están
+              items: { $ref: "#/components/schemas/Bloque" }
             descripcion: { type: string, nullable: true }
             estado: { type: string, enum: [publicado, cerrado, cancelado] }
             miInscripcion:
@@ -960,6 +992,43 @@ components:
                 id: { type: string }
                 estado: { type: string }
             yaPaso: { type: boolean }
+    FotoDeEvento:
+      type: object
+      required: [url, alt]
+      properties:
+        url: { type: string }
+        alt: { type: string, nullable: true }
+    EventoPasado:
+      type: object
+      required: [id, slug, titulo, resumen, lugar, inicia, termina, imagenUrl, fotos, conCronica]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        titulo: { type: string }
+        resumen: { type: string, nullable: true }
+        lugar: { type: string, nullable: true }
+        inicia: { type: string, format: date-time }
+        termina: { type: string, format: date-time, nullable: true }
+        imagenUrl: { type: string, nullable: true, description: La portada (la primera foto) }
+        fotos: { type: integer, description: Cuántas fotos tiene la galería }
+        conCronica: { type: boolean }
+    Bloque:
+      type: object
+      description: Un bloque de un texto armado por bloques (internal/bloques). Cada tipo usa algunos campos.
+      required: [id, tipo]
+      properties:
+        id: { type: string }
+        tipo: { type: string, enum: [titulo, parrafo, foto, galeria, cita, boton, separador, video] }
+        nivel: { type: integer, enum: [2, 3] }
+        texto: { type: string, description: "En el párrafo, con **negrita**, _cursiva_ y [texto](enlace)" }
+        autor: { type: string }
+        url: { type: string }
+        alt: { type: string }
+        epigrafe: { type: string }
+        ancho: { type: string, enum: [texto, completo] }
+        fotos: { type: array, items: { type: string } }
+        enlace: { type: string }
+        youtube: { type: string, description: El id del video }
     RutaSitemap:
       type: object
       required: [ruta, actualizada, imagenes]

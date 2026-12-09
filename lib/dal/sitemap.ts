@@ -40,5 +40,5 @@ export const rutasDelCatalogo = seccion("catalogo", ETIQUETAS.catalogo);
 /** Las categorías y rubros que tienen algún producto activo. */
 export const rutasDeCategorias = seccion("categorias", ETIQUETAS.catalogo);
 
-/** Los eventos publicados que no pasaron. */
+/** Los eventos publicados: los próximos y los que ya pasaron, con sus fotos. */
 export const rutasDeEventos = seccion("eventos", ETIQUETAS.eventos);

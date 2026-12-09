@@ -349,6 +349,11 @@ type BannerCompleto struct {
 	UpdatedAt     time.Time     `json:"updatedAt"`
 }
 
+// ConID defines model for ConID.
+type ConID struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
 // ConSlug defines model for ConSlug.
 type ConSlug struct {
 	// Slug el producto
@@ -696,6 +701,11 @@ type GuardarAjusteJSONBody struct {
 	Valor string `json:"valor"`
 }
 
+// PrenderBannerJSONBody defines parameters for PrenderBanner.
+type PrenderBannerJSONBody struct {
+	Activo bool `json:"activo"`
+}
+
 // AtenderPedidoDelCatalogoJSONBody defines parameters for AtenderPedidoDelCatalogo.
 type AtenderPedidoDelCatalogoJSONBody struct {
 	Atendido bool `json:"atendido"`
@@ -710,6 +720,13 @@ type GuardarCuponDeSalidaJSONBody struct {
 	Porcentaje int    `json:"porcentaje"`
 	Texto      string `json:"texto"`
 	Titulo     string `json:"titulo"`
+}
+
+// OrdenarBannersJSONBody defines parameters for OrdenarBanners.
+type OrdenarBannersJSONBody struct {
+	// Ids Todos los de esa ubicación, en el orden nuevo
+	Ids       []openapi_types.UUID `json:"ids"`
+	Ubicacion Ubicacion            `json:"ubicacion"`
 }
 
 // ModerarResenaJSONBody defines parameters for ModerarResena.
@@ -801,6 +818,9 @@ type CrearBannerMultipartRequestBody = FormBanner
 // EditarBannerMultipartRequestBody defines body for EditarBanner for multipart/form-data ContentType.
 type EditarBannerMultipartRequestBody = FormBanner
 
+// PrenderBannerJSONRequestBody defines body for PrenderBanner for application/json ContentType.
+type PrenderBannerJSONRequestBody PrenderBannerJSONBody
+
 // AtenderPedidoDelCatalogoJSONRequestBody defines body for AtenderPedidoDelCatalogo for application/json ContentType.
 type AtenderPedidoDelCatalogoJSONRequestBody AtenderPedidoDelCatalogoJSONBody
 
@@ -815,6 +835,9 @@ type EditarResenaDelNegocioJSONRequestBody = FormResenaNegocio
 
 // PublicarResenaDelNegocioJSONRequestBody defines body for PublicarResenaDelNegocio for application/json ContentType.
 type PublicarResenaDelNegocioJSONRequestBody = Publicada
+
+// OrdenarBannersJSONRequestBody defines body for OrdenarBanners for application/json ContentType.
+type OrdenarBannersJSONRequestBody OrdenarBannersJSONBody
 
 // CrearPromoMultipartRequestBody defines body for CrearPromo for multipart/form-data ContentType.
 type CrearPromoMultipartRequestBody = FormPromo
@@ -875,6 +898,12 @@ type ServerInterface interface {
 
 	// (PUT /api/v1/admin/contenido/banners/{id})
 	EditarBanner(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// PrenderBanner Prenderlo o apagarlo sin tocar lo demás
+	// (POST /api/v1/admin/contenido/banners/{id}/activo)
+	PrenderBanner(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// DuplicarBanner Una copia apagada, justo después del original
+	// (POST /api/v1/admin/contenido/banners/{id}/duplicar)
+	DuplicarBanner(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 
 	// (GET /api/v1/admin/contenido/catalogo-moldava)
 	PedidosDelCatalogo(w http.ResponseWriter, r *http.Request)
@@ -902,6 +931,9 @@ type ServerInterface interface {
 
 	// (POST /api/v1/admin/contenido/negocio/{id}/publicar)
 	PublicarResenaDelNegocio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// OrdenarBanners El orden de los banners de una ubicación (el de las diapositivas del carrusel)
+	// (PUT /api/v1/admin/contenido/orden-de-banners)
+	OrdenarBanners(w http.ResponseWriter, r *http.Request)
 
 	// (GET /api/v1/admin/contenido/promos)
 	AdminPromos(w http.ResponseWriter, r *http.Request)
@@ -1243,6 +1275,58 @@ func (siw *ServerInterfaceWrapper) EditarBanner(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// PrenderBanner operation middleware
+func (siw *ServerInterfaceWrapper) PrenderBanner(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PrenderBanner(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DuplicarBanner operation middleware
+func (siw *ServerInterfaceWrapper) DuplicarBanner(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DuplicarBanner(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PedidosDelCatalogo operation middleware
 func (siw *ServerInterfaceWrapper) PedidosDelCatalogo(w http.ResponseWriter, r *http.Request) {
 
@@ -1408,6 +1492,20 @@ func (siw *ServerInterfaceWrapper) PublicarResenaDelNegocio(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PublicarResenaDelNegocio(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OrdenarBanners operation middleware
+func (siw *ServerInterfaceWrapper) OrdenarBanners(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OrdenarBanners(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2223,6 +2321,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/contenido/resenas/{id}/moderar", wrapper.ModerarResena)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/contenido/banners", wrapper.AdminBanners)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/contenido/banners", wrapper.CrearBanner)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/contenido/orden-de-banners", wrapper.OrdenarBanners)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/contenido/banners/{id}/activo", wrapper.PrenderBanner)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/contenido/banners/{id}/duplicar", wrapper.DuplicarBanner)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/contenido/banners/{id}", wrapper.BorrarBanner)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/contenido/banners/{id}", wrapper.EditarBanner)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/contenido/promos", wrapper.AdminPromos)
@@ -2454,12 +2555,18 @@ type CrearBannerResponseObject interface {
 	VisitCrearBannerResponse(w http.ResponseWriter) error
 }
 
-type CrearBanner204Response struct {
-}
+type CrearBanner201JSONResponse ConID
 
-func (response CrearBanner204Response) VisitCrearBannerResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
+func (response CrearBanner201JSONResponse) VisitCrearBannerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type CrearBanner422ApplicationProblemPlusJSONResponse struct {
@@ -2546,6 +2653,91 @@ func (response EditarBanner404ApplicationProblemPlusJSONResponse) VisitEditarBan
 type EditarBanner422ApplicationProblemPlusJSONResponse Problema
 
 func (response EditarBanner422ApplicationProblemPlusJSONResponse) VisitEditarBannerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PrenderBannerRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *PrenderBannerJSONRequestBody
+}
+
+type PrenderBannerResponseObject interface {
+	VisitPrenderBannerResponse(w http.ResponseWriter) error
+}
+
+type PrenderBanner204Response struct {
+}
+
+func (response PrenderBanner204Response) VisitPrenderBannerResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PrenderBanner404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response PrenderBanner404ApplicationProblemPlusJSONResponse) VisitPrenderBannerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicarBannerRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DuplicarBannerResponseObject interface {
+	VisitDuplicarBannerResponse(w http.ResponseWriter) error
+}
+
+type DuplicarBanner201JSONResponse ConID
+
+func (response DuplicarBanner201JSONResponse) VisitDuplicarBannerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicarBanner404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response DuplicarBanner404ApplicationProblemPlusJSONResponse) VisitDuplicarBannerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicarBanner422ApplicationProblemPlusJSONResponse Problema
+
+func (response DuplicarBanner422ApplicationProblemPlusJSONResponse) VisitDuplicarBannerResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -2840,6 +3032,52 @@ func (response PublicarResenaDelNegocio404ApplicationProblemPlusJSONResponse) Vi
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrdenarBannersRequestObject struct {
+	Body *OrdenarBannersJSONRequestBody
+}
+
+type OrdenarBannersResponseObject interface {
+	VisitOrdenarBannersResponse(w http.ResponseWriter) error
+}
+
+type OrdenarBanners204Response struct {
+}
+
+func (response OrdenarBanners204Response) VisitOrdenarBannersResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type OrdenarBanners409ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response OrdenarBanners409ApplicationProblemPlusJSONResponse) VisitOrdenarBannersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrdenarBanners422ApplicationProblemPlusJSONResponse Problema
+
+func (response OrdenarBanners422ApplicationProblemPlusJSONResponse) VisitOrdenarBannersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3913,6 +4151,12 @@ type StrictServerInterface interface {
 
 	// (PUT /api/v1/admin/contenido/banners/{id})
 	EditarBanner(ctx context.Context, request EditarBannerRequestObject) (EditarBannerResponseObject, error)
+	// PrenderBanner Prenderlo o apagarlo sin tocar lo demás
+	// (POST /api/v1/admin/contenido/banners/{id}/activo)
+	PrenderBanner(ctx context.Context, request PrenderBannerRequestObject) (PrenderBannerResponseObject, error)
+	// DuplicarBanner Una copia apagada, justo después del original
+	// (POST /api/v1/admin/contenido/banners/{id}/duplicar)
+	DuplicarBanner(ctx context.Context, request DuplicarBannerRequestObject) (DuplicarBannerResponseObject, error)
 
 	// (GET /api/v1/admin/contenido/catalogo-moldava)
 	PedidosDelCatalogo(ctx context.Context, request PedidosDelCatalogoRequestObject) (PedidosDelCatalogoResponseObject, error)
@@ -3940,6 +4184,9 @@ type StrictServerInterface interface {
 
 	// (POST /api/v1/admin/contenido/negocio/{id}/publicar)
 	PublicarResenaDelNegocio(ctx context.Context, request PublicarResenaDelNegocioRequestObject) (PublicarResenaDelNegocioResponseObject, error)
+	// OrdenarBanners El orden de los banners de una ubicación (el de las diapositivas del carrusel)
+	// (PUT /api/v1/admin/contenido/orden-de-banners)
+	OrdenarBanners(ctx context.Context, request OrdenarBannersRequestObject) (OrdenarBannersResponseObject, error)
 
 	// (GET /api/v1/admin/contenido/promos)
 	AdminPromos(ctx context.Context, request AdminPromosRequestObject) (AdminPromosResponseObject, error)
@@ -4309,6 +4556,65 @@ func (sh *strictHandler) EditarBanner(w http.ResponseWriter, r *http.Request, id
 	}
 }
 
+// PrenderBanner operation middleware
+func (sh *strictHandler) PrenderBanner(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request PrenderBannerRequestObject
+
+	request.Id = id
+
+	var body PrenderBannerJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PrenderBanner(ctx, request.(PrenderBannerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PrenderBanner")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PrenderBannerResponseObject); ok {
+		if err := validResponse.VisitPrenderBannerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DuplicarBanner operation middleware
+func (sh *strictHandler) DuplicarBanner(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DuplicarBannerRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DuplicarBanner(ctx, request.(DuplicarBannerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DuplicarBanner")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DuplicarBannerResponseObject); ok {
+		if err := validResponse.VisitDuplicarBannerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PedidosDelCatalogo operation middleware
 func (sh *strictHandler) PedidosDelCatalogo(w http.ResponseWriter, r *http.Request) {
 	var request PedidosDelCatalogoRequestObject
@@ -4561,6 +4867,37 @@ func (sh *strictHandler) PublicarResenaDelNegocio(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PublicarResenaDelNegocioResponseObject); ok {
 		if err := validResponse.VisitPublicarResenaDelNegocioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OrdenarBanners operation middleware
+func (sh *strictHandler) OrdenarBanners(w http.ResponseWriter, r *http.Request) {
+	var request OrdenarBannersRequestObject
+
+	var body OrdenarBannersJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.OrdenarBanners(ctx, request.(OrdenarBannersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OrdenarBanners")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OrdenarBannersResponseObject); ok {
+		if err := validResponse.VisitOrdenarBannersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -5518,94 +5855,98 @@ func (sh *strictHandler) ZonasDeEnvio(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"vge8daUtvoI4R9EDSwOjsCTWVgKSuciZf38fAA==",
+	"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",
+	"FbI24pAsWM78+58BAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

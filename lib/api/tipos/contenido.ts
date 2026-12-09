@@ -198,6 +198,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/contenido/orden-de-banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** El orden de los banners de una ubicación (el de las diapositivas del carrusel) */
+        put: operations["OrdenarBanners"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/banners/{id}/activo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prenderlo o apagarlo sin tocar lo demás */
+        post: operations["PrenderBanner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/banners/{id}/duplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Una copia apagada, justo después del original */
+        post: operations["DuplicarBanner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/contenido/banners/{id}": {
         parameters: {
             query?: never;
@@ -742,6 +793,10 @@ export interface components {
         };
         /** @enum {string} */
         Ubicacion: "franja" | "portada" | "catalogo";
+        ConID: {
+            /** Format: uuid */
+            id: string;
+        };
         ConSlug: {
             /** @description el producto */
             slug: string;
@@ -1372,12 +1427,93 @@ export interface operations {
         };
         responses: {
             /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConID"];
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    OrdenarBanners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ubicacion: components["schemas"]["Ubicacion"];
+                    /** @description Todos los de esa ubicación, en el orden nuevo */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Ordenados */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
+            409: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    PrenderBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Hecho */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    DuplicarBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La copia */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConID"];
+                };
+            };
+            404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
         };
     };

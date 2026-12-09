@@ -388,14 +388,14 @@ type AvisarInscripcionPorPagoJSONBody struct {
 // CrearEventoJSONRequestBody defines body for CrearEvento for application/json ContentType.
 type CrearEventoJSONRequestBody = FormularioLibre
 
+// DescribirFotoDeEventoJSONRequestBody defines body for DescribirFotoDeEvento for application/json ContentType.
+type DescribirFotoDeEventoJSONRequestBody DescribirFotoDeEventoJSONBody
+
 // MarcarAsistenciaJSONRequestBody defines body for MarcarAsistencia for application/json ContentType.
 type MarcarAsistenciaJSONRequestBody = FormularioLibre
 
 // CambiarEstadoEventoJSONRequestBody defines body for CambiarEstadoEvento for application/json ContentType.
 type CambiarEstadoEventoJSONRequestBody = FormularioLibre
-
-// DescribirFotoDeEventoJSONRequestBody defines body for DescribirFotoDeEvento for application/json ContentType.
-type DescribirFotoDeEventoJSONRequestBody DescribirFotoDeEventoJSONBody
 
 // GuardarCronicaDeEventoJSONRequestBody defines body for GuardarCronicaDeEvento for application/json ContentType.
 type GuardarCronicaDeEventoJSONRequestBody GuardarCronicaDeEventoJSONBody
@@ -430,17 +430,17 @@ type ServerInterface interface {
 	// (POST /api/v1/admin/eventos)
 	CrearEvento(w http.ResponseWriter, r *http.Request)
 
+	// (DELETE /api/v1/admin/eventos-fotos/{fotoId})
+	BorrarFotoDeEvento(w http.ResponseWriter, r *http.Request, fotoId openapi_types.UUID)
+
+	// (PUT /api/v1/admin/eventos-fotos/{fotoId})
+	DescribirFotoDeEvento(w http.ResponseWriter, r *http.Request, fotoId openapi_types.UUID)
+
 	// (PUT /api/v1/admin/eventos/asistencia)
 	MarcarAsistencia(w http.ResponseWriter, r *http.Request)
 
 	// (PUT /api/v1/admin/eventos/estado)
 	CambiarEstadoEvento(w http.ResponseWriter, r *http.Request)
-
-	// (DELETE /api/v1/admin/eventos/fotos/{fotoId})
-	BorrarFotoDeEvento(w http.ResponseWriter, r *http.Request, fotoId openapi_types.UUID)
-
-	// (PUT /api/v1/admin/eventos/fotos/{fotoId})
-	DescribirFotoDeEvento(w http.ResponseWriter, r *http.Request, fotoId openapi_types.UUID)
 
 	// (POST /api/v1/admin/eventos/recordatorios)
 	MandarRecordatorios(w http.ResponseWriter, r *http.Request)
@@ -537,34 +537,6 @@ func (siw *ServerInterfaceWrapper) CrearEvento(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
-// MarcarAsistencia operation middleware
-func (siw *ServerInterfaceWrapper) MarcarAsistencia(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.MarcarAsistencia(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// CambiarEstadoEvento operation middleware
-func (siw *ServerInterfaceWrapper) CambiarEstadoEvento(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CambiarEstadoEvento(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // BorrarFotoDeEvento operation middleware
 func (siw *ServerInterfaceWrapper) BorrarFotoDeEvento(w http.ResponseWriter, r *http.Request) {
 
@@ -608,6 +580,34 @@ func (siw *ServerInterfaceWrapper) DescribirFotoDeEvento(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DescribirFotoDeEvento(w, r, fotoId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MarcarAsistencia operation middleware
+func (siw *ServerInterfaceWrapper) MarcarAsistencia(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarcarAsistencia(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CambiarEstadoEvento operation middleware
+func (siw *ServerInterfaceWrapper) CambiarEstadoEvento(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CambiarEstadoEvento(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1127,8 +1127,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/eventos/{id}/fotos", wrapper.FotosDeEvento)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/eventos/{id}/fotos", wrapper.SubirFotoDeEvento)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/eventos/{id}/fotos", wrapper.OrdenarFotosDeEvento)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/eventos/fotos/{fotoId}", wrapper.BorrarFotoDeEvento)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/eventos/fotos/{fotoId}", wrapper.DescribirFotoDeEvento)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/eventos-fotos/{fotoId}", wrapper.BorrarFotoDeEvento)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/eventos-fotos/{fotoId}", wrapper.DescribirFotoDeEvento)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/eventos/{id}/cronica", wrapper.CronicaDeEvento)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/eventos/{id}/cronica", wrapper.GuardarCronicaDeEvento)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/eventos/estado", wrapper.CambiarEstadoEvento)
@@ -1194,82 +1194,6 @@ type CrearEvento422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CrearEvento422ApplicationProblemPlusJSONResponse) VisitCrearEventoResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type MarcarAsistenciaRequestObject struct {
-	Body *MarcarAsistenciaJSONRequestBody
-}
-
-type MarcarAsistenciaResponseObject interface {
-	VisitMarcarAsistenciaResponse(w http.ResponseWriter) error
-}
-
-type MarcarAsistencia200JSONResponse struct{ ListoJSONResponse }
-
-func (response MarcarAsistencia200JSONResponse) VisitMarcarAsistenciaResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type MarcarAsistencia422ApplicationProblemPlusJSONResponse struct {
-	ProblemaApplicationProblemPlusJSONResponse
-}
-
-func (response MarcarAsistencia422ApplicationProblemPlusJSONResponse) VisitMarcarAsistenciaResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CambiarEstadoEventoRequestObject struct {
-	Body *CambiarEstadoEventoJSONRequestBody
-}
-
-type CambiarEstadoEventoResponseObject interface {
-	VisitCambiarEstadoEventoResponse(w http.ResponseWriter) error
-}
-
-type CambiarEstadoEvento200JSONResponse struct{ ListoJSONResponse }
-
-func (response CambiarEstadoEvento200JSONResponse) VisitCambiarEstadoEventoResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CambiarEstadoEvento422ApplicationProblemPlusJSONResponse struct {
-	ProblemaApplicationProblemPlusJSONResponse
-}
-
-func (response CambiarEstadoEvento422ApplicationProblemPlusJSONResponse) VisitCambiarEstadoEventoResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -1361,6 +1285,82 @@ func (response DescribirFotoDeEvento404ApplicationProblemPlusJSONResponse) Visit
 type DescribirFotoDeEvento422ApplicationProblemPlusJSONResponse Problema
 
 func (response DescribirFotoDeEvento422ApplicationProblemPlusJSONResponse) VisitDescribirFotoDeEventoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarcarAsistenciaRequestObject struct {
+	Body *MarcarAsistenciaJSONRequestBody
+}
+
+type MarcarAsistenciaResponseObject interface {
+	VisitMarcarAsistenciaResponse(w http.ResponseWriter) error
+}
+
+type MarcarAsistencia200JSONResponse struct{ ListoJSONResponse }
+
+func (response MarcarAsistencia200JSONResponse) VisitMarcarAsistenciaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarcarAsistencia422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response MarcarAsistencia422ApplicationProblemPlusJSONResponse) VisitMarcarAsistenciaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CambiarEstadoEventoRequestObject struct {
+	Body *CambiarEstadoEventoJSONRequestBody
+}
+
+type CambiarEstadoEventoResponseObject interface {
+	VisitCambiarEstadoEventoResponse(w http.ResponseWriter) error
+}
+
+type CambiarEstadoEvento200JSONResponse struct{ ListoJSONResponse }
+
+func (response CambiarEstadoEvento200JSONResponse) VisitCambiarEstadoEventoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CambiarEstadoEvento422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response CambiarEstadoEvento422ApplicationProblemPlusJSONResponse) VisitCambiarEstadoEventoResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -2033,17 +2033,17 @@ type StrictServerInterface interface {
 	// (POST /api/v1/admin/eventos)
 	CrearEvento(ctx context.Context, request CrearEventoRequestObject) (CrearEventoResponseObject, error)
 
+	// (DELETE /api/v1/admin/eventos-fotos/{fotoId})
+	BorrarFotoDeEvento(ctx context.Context, request BorrarFotoDeEventoRequestObject) (BorrarFotoDeEventoResponseObject, error)
+
+	// (PUT /api/v1/admin/eventos-fotos/{fotoId})
+	DescribirFotoDeEvento(ctx context.Context, request DescribirFotoDeEventoRequestObject) (DescribirFotoDeEventoResponseObject, error)
+
 	// (PUT /api/v1/admin/eventos/asistencia)
 	MarcarAsistencia(ctx context.Context, request MarcarAsistenciaRequestObject) (MarcarAsistenciaResponseObject, error)
 
 	// (PUT /api/v1/admin/eventos/estado)
 	CambiarEstadoEvento(ctx context.Context, request CambiarEstadoEventoRequestObject) (CambiarEstadoEventoResponseObject, error)
-
-	// (DELETE /api/v1/admin/eventos/fotos/{fotoId})
-	BorrarFotoDeEvento(ctx context.Context, request BorrarFotoDeEventoRequestObject) (BorrarFotoDeEventoResponseObject, error)
-
-	// (PUT /api/v1/admin/eventos/fotos/{fotoId})
-	DescribirFotoDeEvento(ctx context.Context, request DescribirFotoDeEventoRequestObject) (DescribirFotoDeEventoResponseObject, error)
 
 	// (POST /api/v1/admin/eventos/recordatorios)
 	MandarRecordatorios(ctx context.Context, request MandarRecordatoriosRequestObject) (MandarRecordatoriosResponseObject, error)
@@ -2197,6 +2197,65 @@ func (sh *strictHandler) CrearEvento(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// BorrarFotoDeEvento operation middleware
+func (sh *strictHandler) BorrarFotoDeEvento(w http.ResponseWriter, r *http.Request, fotoId openapi_types.UUID) {
+	var request BorrarFotoDeEventoRequestObject
+
+	request.FotoId = fotoId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.BorrarFotoDeEvento(ctx, request.(BorrarFotoDeEventoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BorrarFotoDeEvento")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BorrarFotoDeEventoResponseObject); ok {
+		if err := validResponse.VisitBorrarFotoDeEventoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DescribirFotoDeEvento operation middleware
+func (sh *strictHandler) DescribirFotoDeEvento(w http.ResponseWriter, r *http.Request, fotoId openapi_types.UUID) {
+	var request DescribirFotoDeEventoRequestObject
+
+	request.FotoId = fotoId
+
+	var body DescribirFotoDeEventoJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DescribirFotoDeEvento(ctx, request.(DescribirFotoDeEventoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DescribirFotoDeEvento")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DescribirFotoDeEventoResponseObject); ok {
+		if err := validResponse.VisitDescribirFotoDeEventoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // MarcarAsistencia operation middleware
 func (sh *strictHandler) MarcarAsistencia(w http.ResponseWriter, r *http.Request) {
 	var request MarcarAsistenciaRequestObject
@@ -2252,65 +2311,6 @@ func (sh *strictHandler) CambiarEstadoEvento(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CambiarEstadoEventoResponseObject); ok {
 		if err := validResponse.VisitCambiarEstadoEventoResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// BorrarFotoDeEvento operation middleware
-func (sh *strictHandler) BorrarFotoDeEvento(w http.ResponseWriter, r *http.Request, fotoId openapi_types.UUID) {
-	var request BorrarFotoDeEventoRequestObject
-
-	request.FotoId = fotoId
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.BorrarFotoDeEvento(ctx, request.(BorrarFotoDeEventoRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "BorrarFotoDeEvento")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(BorrarFotoDeEventoResponseObject); ok {
-		if err := validResponse.VisitBorrarFotoDeEventoResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// DescribirFotoDeEvento operation middleware
-func (sh *strictHandler) DescribirFotoDeEvento(w http.ResponseWriter, r *http.Request, fotoId openapi_types.UUID) {
-	var request DescribirFotoDeEventoRequestObject
-
-	request.FotoId = fotoId
-
-	var body DescribirFotoDeEventoJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.DescribirFotoDeEvento(ctx, request.(DescribirFotoDeEventoRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "DescribirFotoDeEvento")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(DescribirFotoDeEventoResponseObject); ok {
-		if err := validResponse.VisitDescribirFotoDeEventoResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2853,61 +2853,61 @@ func (sh *strictHandler) SolicitarAccesoProfesional(w http.ResponseWriter, r *ht
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"7DvNjxTHd/9KqZPDLmkYjIkiL6dlWTtYYK/AVg4GWW+63s4+XF2vXVU9YkD7x3CMIg4Rh0jOzfOPRVXV",
+	"09M9XTPb+wXRz77A7NTX+/6e91nBZcUatbPZwfvMoK1YWwx/PCPr2H8oWDvUzn+EqlJUgCPWkzeWtf/O",
+	"FmdYgv9UGa7QOIrn+Tf/r1tUmB1k1hnSs+z8PM8M/l6TQZkd/OL3vM5Xe3j6BguXnftNEm1hqPIPZQfZ",
+	"v2NxxrkoWAtUokRt4Q2KCgwIBaIC7UApyM7z7MTwVDXgbIG7ilv+ZQj/Pxs8zQ6yf5qsqTKJq3bSXpwA",
+	"79gYNmLvxbdH4puH//pv+wHN5qC/99CS9ZDg8Ry14yGpCoPgUB4GWE/ZlOCyg0yCw7uOSszyTTLmGZZA",
+	"KkHgPEPrQHJyiWTya83l1GByyWDBRoLkHbDpWimYKswOnKkxAatDhaesA0wXbN6QD5JZC94K5859LbJ9",
+	"QPMOQYfilWePFf9eB3z7fPxZi2lYEhJFrYXDt44FmBIki4pNs2rFHmmHRoOaNN/s3xNHIEE4qljUFgSo",
+	"Wa3ZigLKiu29LN/gOCiXpDfo4izQCXVdegoEGDxGXFYKHXcQ6pyqHZu0MGgFRZq1WNHMwGl68ZQdB0DJ",
+	"YWmTW5ovwBhY7BIumqPqYPQg/3qNgqfjDE0UkreOhzw5DipfLT8YA6eNDbhzR+PMkIM7d3Lxa1EbS3P4",
+	"VSzEL+GS13sR6/2U3ngO9ehLrlaewBWEF7KIe5ZnM1BoCDztyfn/puxYZ3lm0VseySbLszlJTPOkNmn1",
+	"XHDt6mlC+o6VICkkKhEuFXugxKwGI8EIiwIKrBx4YkTsBHoZ5P1slA4FtFO6cMR6m1VC//1TebEVX21M",
+	"3m9YU5FwD1C4GhS9AwlDWhT18oOW7PGu6qmiYvkpKODyD+WoBDHHd1l+RWs0ZRO515XuXaa/MRcJkY+w",
+	"NRhc8y5L+iReZ4b0QCVWYAtHqNEblimxFd5aoRKWHLHQLOYdbzFlVgh6wK+WAl0M8h5H+vCkGHscLO+J",
+	"4VO0xBpUgsXe1fZ9UQtSnhW1dVyiiRJ2IdsUleTwyKCkKKxr7nPtD7ZndF1Oo01ZO7YLr49bfcwDo/ZX",
+	"hoqwfST4lhUV5Ork7utHA63PX9m1CrUk1M5vb/gA0U2eQeBwymZtMeElO5rzi3D0qk68ddT9y3a76o2L",
+	"WnnqCU8nQOgypc/STfnpMiQp3cEmHsqSdEKuLVlHaFgPNVWxFSWYAiRb8ed/zUnzn/+bpRxewbpjHPu3",
+	"NDpulp/8uuhqaUKRWJ9SCFK6jrr7Ul1xeqV5tSDWI/jqI7AK3yW89AJEWFp+EnsSrUQBZ8uP3nw7LkFA",
+	"DIALgv0kBjtC1jYQSTgIB1aE9cYmKhDBaS8/QpLiW8SbNBUE45WNdIRkG7lVPQMzipwlaNAJ9mNZEb4D",
+	"UcLyv/2GPEMtztiAD0wf1+gjy0MyXhr9GymSVmxexJDYpIUUNDuQjQdxLGG+/AjegxgsaBqk2zuWJq52",
+	"bIiTRK3YuKQP95mZoRINBCYJucmgETYWCxpr6yvDb6nc4msMFlBLkGMvM2jRzLdrlEFblzhOZyzp594g",
+	"bOFDIL8X30DuIDti0WOIxWBRlp+EJTEnHS1PihdW1bOkiFtWXVeNNk0mW/tgGtQovByakjRcIy2MoffB",
+	"+zH+I6CWr8P1FQf6NmylfB1UWv1eQ9xYxFbAUvTpeKyOvveNbU9OukK2lsbWZLbK3lfNvOtMurKysnxr",
+	"Bet5jJTP+pZNWSswxM+oCXtASh8YalAnHQ8W+dEXxWccUo/T9g7hQImCSxaKRQlaLj91iy2PxHdhZQ6K",
+	"JMSN71hmSbgcb8sxmjz4QlnZYrrZSNSdlY4upPOvlGj5nXmAZHVhirpPdStmRwYbi9dHZmv4pN14w/N7",
+	"TWjwBGZJU5aCv3dm9VwKhRAKHVqa6UjrTfjRfocaDai0dbhs9Wh3Lad9KwVpt4zXh1Gi21r4MoYN2u1y",
+	"v72IsX7ZOnD1FqvvyKkRiMZt7VUp/F5E6zUwyen8yT7HbZGdCjG+3WbbO1vbhCC5voFCZ3PeB2Pbmyks",
+	"X65C7J1ZYnPf8dumSDoiQWItySvi03ki7ngGTahxSsUZPBJzWBWOj35++tMYx7RF0AcZ6KB+o5Yf/Rb/",
+	"flGjdv5lYwJ6fZh8XcNwxRoFKHEGU1LkgtXfkcNeRr16JNoEPcWrKySdRU3jjPclM33JhVcOxz/UJZp0",
+	"WtDu+Wmjnic1ZQ1or69YNr+NFFpxERylHJkXOENFrcaVIpp+yLi9l0zldzcH4B3rl1zQyIjRoLzUbluj",
+	"ctfqPJh6ukWAuj2JweKclZeuY+uLjfLafYsunTZFdyjujfQm2x0Rn66ADIHtCluX5mtB2VWN6dZVBpa5",
+	"ayZ6DEo38Uifpu1kCGmVN4lV14mIPQWircuIavlHKHvkoegdIPZHfLCjX+mSDORi4dcq0KhCIgWVqXEK",
+	"gkWjpftiIXyWFUrUvh/DWvjgX+ytzuWvtAJBq+hu+Um3D6/8RgFarlpA8aLmVpiTZd/8Ofah8tTwKx07",
+	"R80ufz7mGMLSzFdqtfgB3zqx9xxDiUj4mG3/QECx/OCdQpNPCFSvdMhk7okTD+SBB+Pw6Oj45Y+eBBPw",
+	"halJn3iL1dcNrvde6ayNWbLn3z/+Xvz5P+Jk40yz2csRGhs59FUIrSvUUFF2kH197/69r0OHxJ0F/zuB",
+	"iibzr/rP+YUZBl31vjr0Wr3Bj1GniQmAjRW1vN9pfnD//qX6zKMq7d0K3qDcPuzh/sSSbR5yoHL5wQpd",
+	"45wFNH/NCd80zSdbBylyyDbeU7FNYO1zhAbpJkRH6x6zXFwK010IbqZ7530j5M3UeZrQqVvbfZPY9z/P",
+	"s4cPHly8u9sXP8/TonE3pLKT9/6/p/I8mgSFDodke8zGgPEZ4xPsUO8awrKLhOvmV0IiAigSNupWYhFk",
+	"RJIt+FEwTOGCPE4jGIz5cIjcHt5/eDn6hSYklOjQ2Ozgl/cZeTi82mV5pqHE7CCLNMw2OZ13MG5dZV2T",
+	"TLQHX/u2T0JknwT0pzQk/9WEd0zHe7PCr7b5klGCfftC8V1oyEq4WdbfoK5N1rX2wIMUo2OJ6XC98a9u",
+	"oCbr4D9JsCPfbAUTW55/G/VIs25nIACSdoTPffBkXvQ2XwODHQC9pzG+ZadXuSUi5pmtyxLMYgWFjxHb",
+	"hr4l3XZjslFOgK7pAHaScGVBHG6P6dqJNntTbnpUTLc5SDcirnvWaXXlIYIPJd7g1RXOQI72vLdL9GLd",
+	"Ck5SvCn8f5aoqAElNenYmUNZCNXtTN9WwEM3FeykHLnoDtb4lDAUyIxvbJxBgT4ZZVESamfA+gQthki4",
+	"LxYxG2jwN7k/UkGY/IvDOH7mr8/C+KRJcfImAqxmFPHmxprMiAbE6tHOoS8ev20X32fcTNRJzsUChKKy",
+	"Iv7CAVtQ/3bMIan8PiD/vJa207MbY2TX+VHuaxzBxD4SnQkAtOGvppX5+VQ/GZK8rC+T5JS1clSBcRP/",
+	"4F0JcUJsa55jijOa9/t9U9Le+aeqhldQla9uMNpcc3nIVU8mCbm3aKekQW1kwp9Hbbbkqj96CQMzVIyb",
+	"sKQk+1b0AkEb6MdmLdhexyZ+hpD0Cb6BXo0DtUCLTaS051iCV9/VsJVsU9/tKr6fXWDwenNFB++/oDVY",
+	"zWJ86cQgJEqbI1cCRG9Yq1de3pzcUt3hrQQDevXiSWxprUb/0rQ5DHtM28j962a9fdopsg4uKHnbdtLC",
+	"fhaXvTHdMcptWxExia0YLMjLWuFoDnYEFcy6jbhVtXwT5m/5GVKunR9MClByPuQWY+bkewmJOWnnQnLR",
+	"joUItA5FGdpJ/ZZUECUeI0pt1w8vaiS9XO+8UfKM0rHkRMtITWt+u2LFg/v3Y/K4mgcJhtyPUIdGa1jy",
+	"7jeMq1xMuuBO17/zWmni4KdtivRvXs+jfsdOZ+xyhfp1rbvMa7kbqlOFgjk2de4y1PNU7Ib+xxk4e1hV",
+	"w2T3OAD0BA+LAm3z+6pbd/DXEoB+DLhj7GHn6MCoscM6TBy28wHthWN+C3usIicXwssNLf9Ttyy5rqVq",
+	"Wwi+rX23YnO3asYQ00L10ldHUAnfsyZfQZHYtLctFgYdi/g7Sd4PSQQUYf4IjMXYtZ9xjGf67fehLB3O",
+	"yYLpDGCesGmGHa/qTdIDgqeg7HDarDe9dJEU9hndOXvbKUCSk6R7v+/YEuRpDkw5/H/a2biR54fju+k6",
+	"Rm8QZG813w1+9P4MFsFSVzADs38FZfMHvrmydvat/rpjlfSVw1/n3SJth4+lqgkUJ3dESTFZTHmbXNg6",
+	"hqRi4T+uh4HQz+0YyzuJ0vuR3ZbaT9wCJjqmTQr948emVxHC8/P/GwA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -528,11 +528,54 @@ func TestSitio(t *testing.T) {
 	if _, b := pedir(t, juan, "GET", u+"eventos/taller-de-melamina", nil); !strings.Contains(string(b), `"estado":"reservada"`) {
 		t.Errorf("la inscripción de quien mira: %s", b)
 	}
-	if _, b := pedir(t, anon, "GET", u+"eventos-visibles?limite=5", nil); string(b) != `["taller-de-melamina"]`+"\n" {
+	// Desde el 8/12/2026 los que ya pasaron se muestran («Así fueron», con
+	// sus fotos): entran a la muestra del build y al sitemap. El borrador,
+	// nunca.
+	if _, b := pedir(t, anon, "GET", u+"eventos-visibles?limite=5", nil); string(b) != `["taller-de-melamina","el-de-ayer"]`+"\n" {
 		t.Errorf("slugs: %s", b)
 	}
-	if _, b := pedir(t, anon, "GET", u+"sitemap/eventos", nil); !strings.Contains(string(b), `"ruta":"/eventos/taller-de-melamina"`) || strings.Contains(string(b), "el-de-ayer") {
+	if _, b := pedir(t, anon, "GET", u+"sitemap/eventos", nil); !strings.Contains(string(b), `"ruta":"/eventos/taller-de-melamina"`) ||
+		!strings.Contains(string(b), "el-de-ayer") || strings.Contains(string(b), "/eventos/borrador") {
 		t.Errorf("sitemap de eventos: %s", b)
+	}
+
+	// La galería del de ayer: la primera foto es la portada, en la lista, en
+	// la ficha y en el sitemap. La crónica no pide la foto que se borró.
+	var ayer string
+	_ = e.pool.QueryRow(ctx, `select id from events where slug = 'el-de-ayer'`).Scan(&ayer)
+	_, _ = e.pool.Exec(ctx, `insert into event_photos (event_id, url, alt, orden) values
+		($1, '/subidas/evento-b.webp', null, 1), ($1, '/subidas/evento-a.webp', 'El taller', 0)`, ayer)
+	_, _ = e.pool.Exec(ctx, `update events set cronica = $2 where id = $1`, ayer,
+		`[{"id":"a","tipo":"parrafo","texto":"Vinieron muchos."},{"id":"b","tipo":"foto","url":"/subidas/borrada.webp"},
+		  {"id":"c","tipo":"galeria","fotos":["/subidas/borrada.webp","/subidas/evento-b.webp"]}]`)
+	_, b = pedir(t, anon, "GET", u+"eventos/pasados", nil)
+	var pasados []EventoPasado
+	_ = json.Unmarshal(b, &pasados)
+	if len(pasados) != 1 || pasados[0].Slug != "el-de-ayer" || pasados[0].Fotos != 2 || !pasados[0].ConCronica ||
+		pasados[0].ImagenURL == nil || *pasados[0].ImagenURL != "/subidas/evento-a.webp" {
+		t.Errorf("pasados: %s", b)
+	}
+	_, b = pedir(t, anon, "GET", u+"eventos/el-de-ayer", nil)
+	var ficha EventoConDetalle
+	_ = json.Unmarshal(b, &ficha)
+	if len(ficha.Fotos) != 2 || ficha.Fotos[0].URL != "/subidas/evento-a.webp" || *ficha.ImagenURL != "/subidas/evento-a.webp" {
+		t.Errorf("la galería de la ficha: %s", b)
+	}
+	if len(ficha.Cronica) != 2 || ficha.Cronica[1].Tipo != "galeria" || len(ficha.Cronica[1].Fotos) != 1 {
+		t.Errorf("la crónica con una foto borrada: %s", b)
+	}
+	if _, b := pedir(t, anon, "GET", u+"sitemap/eventos", nil); !strings.Contains(string(b), `"imagenes":["/subidas/evento-a.webp","/subidas/evento-b.webp"]`) {
+		t.Errorf("las fotos en el sitemap: %s", b)
+	}
+
+	// «Agregar a mi calendario»: el .ics del publicado; el borrador no.
+	c, ics := pedir(t, anon, "GET", u+"eventos/taller-de-melamina/calendario", nil)
+	if c != 200 || !strings.Contains(string(ics), "BEGIN:VEVENT\r\n") || !strings.Contains(string(ics), "SUMMARY:Taller de melamina\r\n") ||
+		!strings.Contains(string(ics), "/eventos/taller-de-melamina") {
+		t.Errorf("ics: %d %q", c, ics)
+	}
+	if c, _ := pedir(t, anon, "GET", u+"eventos/borrador/calendario", nil); c != 404 {
+		t.Errorf("el ics de un borrador: %d", c)
 	}
 	for _, sec := range []string{"catalogo", "categorias"} {
 		if c, b := pedir(t, anon, "GET", u+"sitemap/"+sec, nil); c != 200 || string(b) != "[]\n" {

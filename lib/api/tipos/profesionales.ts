@@ -224,7 +224,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/eventos/fotos/{fotoId}": {
+    "/api/v1/admin/eventos-fotos/{fotoId}": {
         parameters: {
             query?: never;
             header?: never;

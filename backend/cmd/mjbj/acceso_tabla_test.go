@@ -204,8 +204,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"FotosDeEvento":                   "/admin/eventos",                // GET /api/v1/admin/eventos/{id}/fotos
 	"SubirFotoDeEvento":               "/admin/eventos",                // POST /api/v1/admin/eventos/{id}/fotos
 	"OrdenarFotosDeEvento":            "/admin/eventos",                // PUT /api/v1/admin/eventos/{id}/fotos
-	"DescribirFotoDeEvento":           "/admin/eventos",                // PUT /api/v1/admin/eventos/fotos/{fotoId}
-	"BorrarFotoDeEvento":              "/admin/eventos",                // DELETE /api/v1/admin/eventos/fotos/{fotoId}
+	"DescribirFotoDeEvento":           "/admin/eventos",                // PUT /api/v1/admin/eventos-fotos/{fotoId}
+	"BorrarFotoDeEvento":              "/admin/eventos",                // DELETE /api/v1/admin/eventos-fotos/{fotoId}
 	"CronicaDeEvento":                 "/admin/eventos",                // GET /api/v1/admin/eventos/{id}/cronica
 	"GuardarCronicaDeEvento":          "/admin/eventos",                // PUT /api/v1/admin/eventos/{id}/cronica
 	"EstadoDeArca":                    "/admin/facturacion",            // GET /api/v1/admin/facturacion/arca

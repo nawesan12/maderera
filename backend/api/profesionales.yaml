@@ -190,7 +190,7 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Listo" }
         "422": { $ref: "#/components/responses/Problema" }
-  /api/v1/admin/eventos/fotos/{fotoId}:
+  /api/v1/admin/eventos-fotos/{fotoId}:
     parameters:
       - { name: fotoId, in: path, required: true, schema: { type: string, format: uuid } }
     put:

@@ -146,6 +146,114 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/AsistenteEvento" } }
+  /api/v1/admin/eventos/{id}/fotos:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: FotosDeEvento
+      responses:
+        "200":
+          description: La galería, en orden; la primera es la portada
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/FotoEvento" } }
+    post:
+      operationId: SubirFotoDeEvento
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                archivo: { type: string, format: binary }
+      responses:
+        "201":
+          description: Subida, al final de la galería
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FotoEvento" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+    put:
+      operationId: OrdenarFotosDeEvento
+      summary: Deja la galería en ese orden (todas las fotos del evento; la primera es la portada)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        "200": { $ref: "#/components/responses/Listo" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/eventos/fotos/{fotoId}:
+    parameters:
+      - { name: fotoId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: DescribirFotoDeEvento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alt]
+              properties:
+                alt: { type: string }
+      responses:
+        "200":
+          description: Guardada; el evento, para revalidar
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConEvento" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+    delete:
+      operationId: BorrarFotoDeEvento
+      responses:
+        "200":
+          description: Borrada de la galería y del disco; el evento, para revalidar
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConEvento" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/eventos/{id}/cronica:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: CronicaDeEvento
+      responses:
+        "200":
+          description: El borrador y la publicada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cronica" }
+        "404": { $ref: "#/components/responses/Problema" }
+    put:
+      operationId: GuardarCronicaDeEvento
+      description: Guarda el borrador (el editor lo hace solo mientras se escribe) y, con publicar, lo pasa al sitio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bloques, publicar]
+              properties:
+                bloques: { type: array, items: { $ref: "#/components/schemas/Bloque" } }
+                publicar: { type: boolean }
+      responses:
+        "200":
+          description: Lo guardado, ya limpio
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cronica" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/eventos/estado:
     put:
       operationId: CambiarEstadoEvento
@@ -303,7 +411,7 @@ components:
     EventoAdmin:
       type: object
       required: [id, slug, titulo, resumen, descripcion, lugar, sucursal, inicia, termina, cupo, precio, soloProfesionales, estado,
-        inscriptos, confirmados, reservados, recaudado, proximo, empezo, manana, porRecordar, asistieron, sinMarcar]
+        inscriptos, confirmados, reservados, recaudado, proximo, empezo, manana, porRecordar, asistieron, sinMarcar, fotos, portada, conCronica]
       properties:
         asistieron: { type: integer, description: los marcados «vino» }
         sinMarcar: { type: integer, description: los que tienen el lugar y todavía no se marcó si vinieron }
@@ -328,6 +436,47 @@ components:
         reservados: { type: integer }
         recaudado: { type: number, format: double }
         proximo: { type: boolean }
+        fotos: { type: integer, description: cuántas fotos tiene la galería }
+        portada: { type: string, nullable: true, description: la primera foto de la galería }
+        conCronica: { type: boolean, description: tiene crónica publicada }
+    FotoEvento:
+      type: object
+      required: [id, url, alt, orden]
+      properties:
+        id: { type: string }
+        url: { type: string }
+        alt: { type: string, nullable: true }
+        orden: { type: integer }
+    ConEvento:
+      type: object
+      required: [eventId]
+      properties:
+        eventId: { type: string }
+    Cronica:
+      type: object
+      required: [borrador, publicada, actualizada, sinPublicar]
+      properties:
+        borrador: { type: array, items: { $ref: "#/components/schemas/Bloque" } }
+        publicada: { type: array, items: { $ref: "#/components/schemas/Bloque" } }
+        actualizada: { type: string, format: date-time, nullable: true, description: cuándo se publicó por última vez }
+        sinPublicar: { type: boolean, description: el borrador tiene cambios que el sitio no ve }
+    Bloque:
+      type: object
+      description: Un bloque de un texto armado por bloques (internal/bloques). Cada tipo usa algunos campos.
+      required: [id, tipo]
+      properties:
+        id: { type: string }
+        tipo: { type: string, enum: [titulo, parrafo, foto, galeria, cita, boton, separador, video] }
+        nivel: { type: integer, enum: [2, 3] }
+        texto: { type: string, description: "En el párrafo, con **negrita**, _cursiva_ y [texto](enlace)" }
+        autor: { type: string }
+        url: { type: string }
+        alt: { type: string }
+        epigrafe: { type: string }
+        ancho: { type: string, enum: [texto, completo] }
+        fotos: { type: array, items: { type: string } }
+        enlace: { type: string }
+        youtube: { type: string, description: El id del video (al guardar se acepta el enlace entero) }
     AsistenteEvento:
       type: object
       required: [id, nombre, email, telefono, estado, recordadoAt, createdAt]

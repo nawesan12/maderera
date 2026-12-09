@@ -205,6 +205,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/eventos/{id}/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["FotosDeEvento"];
+        /** Deja la galería en ese orden (todas las fotos del evento; la primera es la portada) */
+        put: operations["OrdenarFotosDeEvento"];
+        post: operations["SubirFotoDeEvento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/eventos/fotos/{fotoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fotoId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["DescribirFotoDeEvento"];
+        post?: never;
+        delete: operations["BorrarFotoDeEvento"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/eventos/{id}/cronica": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["CronicaDeEvento"];
+        /** @description Guarda el borrador (el editor lo hace solo mientras se escribe) y, con publicar, lo pasa al sitio. */
+        put: operations["GuardarCronicaDeEvento"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/eventos/estado": {
         parameters: {
             query?: never;
@@ -395,6 +451,52 @@ export interface components {
             /** Format: double */
             recaudado: number;
             proximo: boolean;
+            /** @description cuántas fotos tiene la galería */
+            fotos: number;
+            /** @description la primera foto de la galería */
+            portada: string | null;
+            /** @description tiene crónica publicada */
+            conCronica: boolean;
+        };
+        FotoEvento: {
+            id: string;
+            url: string;
+            alt: string | null;
+            orden: number;
+        };
+        ConEvento: {
+            eventId: string;
+        };
+        Cronica: {
+            borrador: components["schemas"]["Bloque"][];
+            publicada: components["schemas"]["Bloque"][];
+            /**
+             * Format: date-time
+             * @description cuándo se publicó por última vez
+             */
+            actualizada: string | null;
+            /** @description el borrador tiene cambios que el sitio no ve */
+            sinPublicar: boolean;
+        };
+        /** @description Un bloque de un texto armado por bloques (internal/bloques). Cada tipo usa algunos campos. */
+        Bloque: {
+            id: string;
+            /** @enum {string} */
+            tipo: "titulo" | "parrafo" | "foto" | "galeria" | "cita" | "boton" | "separador" | "video";
+            /** @enum {integer} */
+            nivel?: 2 | 3;
+            /** @description En el párrafo, con **negrita**, _cursiva_ y [texto](enlace) */
+            texto?: string;
+            autor?: string;
+            url?: string;
+            alt?: string;
+            epigrafe?: string;
+            /** @enum {string} */
+            ancho?: "texto" | "completo";
+            fotos?: string[];
+            enlace?: string;
+            /** @description El id del video (al guardar se acepta el enlace entero) */
+            youtube?: string;
         };
         AsistenteEvento: {
             id: string;
@@ -689,6 +791,187 @@ export interface operations {
                     "application/json": components["schemas"]["AsistenteEvento"][];
                 };
             };
+        };
+    };
+    FotosDeEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La galería, en orden; la primera es la portada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoEvento"][];
+                };
+            };
+        };
+    };
+    OrdenarFotosDeEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Listo"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    SubirFotoDeEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Subida, al final de la galería */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoEvento"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    DescribirFotoDeEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fotoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alt: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Guardada; el evento, para revalidar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConEvento"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    BorrarFotoDeEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fotoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrada de la galería y del disco; el evento, para revalidar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConEvento"];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    CronicaDeEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El borrador y la publicada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cronica"];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    GuardarCronicaDeEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bloques: components["schemas"]["Bloque"][];
+                    publicar: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Lo guardado, ya limpio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cronica"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
     CambiarEstadoEvento: {

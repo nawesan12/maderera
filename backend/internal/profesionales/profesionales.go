@@ -21,6 +21,7 @@ import (
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
 	"mjbj/internal/sqlc"
+	"mjbj/internal/subidas"
 )
 
 // Servicio son los profesionales y los eventos.
@@ -37,6 +38,8 @@ type Servicio struct {
 	// PagoOnline dice si hay con qué cobrar en línea (pagos.Config.Elegir);
 	// nil es que sí. Sin eso, un evento pago no reserva lugar.
 	PagoOnline func() bool
+	// disco guarda las fotos de los eventos (ConDisco).
+	disco *subidas.Disco
 }
 
 // MsjEventoSinPago es lo que se contesta al anotarse a un evento pago con el

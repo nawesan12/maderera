@@ -376,6 +376,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contenido/eventos/pasados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EventosPasados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contenido/eventos/{slug}/calendario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description El evento en iCalendar, para «Agregar a mi calendario». Solo uno publicado. */
+        get: operations["CalendarioDeEvento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contenido/eventos-visibles": {
         parameters: {
             query?: never;
@@ -924,6 +957,10 @@ export interface components {
             inscriptos: number;
         };
         EventoConDetalle: components["schemas"]["EventoPublico"] & {
+            /** @description La galería completa, en orden; la primera es la portada */
+            fotos: components["schemas"]["FotoDeEvento"][];
+            /** @description Cómo fue, por bloques (internal/bloques); sin las fotos que ya no están */
+            cronica: components["schemas"]["Bloque"][];
             descripcion: string | null;
             /** @enum {string} */
             estado: "publicado" | "cerrado" | "cancelado";
@@ -932,6 +969,46 @@ export interface components {
                 estado: string;
             } | null;
             yaPaso: boolean;
+        };
+        FotoDeEvento: {
+            url: string;
+            alt: string | null;
+        };
+        EventoPasado: {
+            id: string;
+            slug: string;
+            titulo: string;
+            resumen: string | null;
+            lugar: string | null;
+            /** Format: date-time */
+            inicia: string;
+            /** Format: date-time */
+            termina: string | null;
+            /** @description La portada (la primera foto) */
+            imagenUrl: string | null;
+            /** @description Cuántas fotos tiene la galería */
+            fotos: number;
+            conCronica: boolean;
+        };
+        /** @description Un bloque de un texto armado por bloques (internal/bloques). Cada tipo usa algunos campos. */
+        Bloque: {
+            id: string;
+            /** @enum {string} */
+            tipo: "titulo" | "parrafo" | "foto" | "galeria" | "cita" | "boton" | "separador" | "video";
+            /** @enum {integer} */
+            nivel?: 2 | 3;
+            /** @description En el párrafo, con **negrita**, _cursiva_ y [texto](enlace) */
+            texto?: string;
+            autor?: string;
+            url?: string;
+            alt?: string;
+            epigrafe?: string;
+            /** @enum {string} */
+            ancho?: "texto" | "completo";
+            fotos?: string[];
+            enlace?: string;
+            /** @description El id del video */
+            youtube?: string;
         };
         RutaSitemap: {
             ruta: string;
@@ -1712,6 +1789,50 @@ export interface operations {
             };
         };
     };
+    EventosPasados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los publicados o cerrados que ya pasaron, del más reciente al más viejo, con su portada y cuántas fotos tienen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventoPasado"][];
+                };
+            };
+        };
+    };
+    CalendarioDeEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El archivo .ics */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
     SlugsDeEventos: {
         parameters: {
             query: {
@@ -1723,7 +1844,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Los slugs de los publicados o cerrados que no pasaron, el más cercano primero */
+            /** @description Los slugs de los publicados o cerrados, próximos y pasados, el más nuevo primero */
             200: {
                 headers: {
                     [name: string]: unknown;

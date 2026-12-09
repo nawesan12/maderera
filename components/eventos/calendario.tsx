@@ -200,7 +200,7 @@ export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[
                       onClick={() => setElegido(seleccionado ? null : dia)}
                       aria-label={etiqueta}
                       aria-pressed={seleccionado}
-                      className={`relative flex h-11 w-full flex-col items-center justify-center rounded-xl text-base tabular transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange sm:h-13 ${
+                      className={`relative flex h-11 w-full flex-col items-center justify-center rounded-xl text-base tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange sm:h-13 ${
                         seleccionado
                           ? "bg-brand-orange font-semibold text-white"
                           : proximos > 0
@@ -281,7 +281,7 @@ export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[
                       }`}
                       aria-hidden
                     >
-                      <span className="text-xl font-bold tabular">{d}</span>
+                      <span className="text-xl font-bold tabular-nums">{d}</span>
                       <span className="mt-0.5 text-[0.7rem] font-medium uppercase">
                         {new Intl.DateTimeFormat("es-AR", { weekday: "short", timeZone: "UTC" }).format(fecha).replace(".", "")}
                       </span>
@@ -289,7 +289,7 @@ export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{e.titulo}</span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                        <span className="tabular">{horaAR.format(new Date(e.inicia))}</span>
+                        <span className="tabular-nums">{horaAR.format(new Date(e.inicia))}</span>
                         {e.lugar && (
                           <span className="flex min-w-0 items-center gap-1">
                             <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />

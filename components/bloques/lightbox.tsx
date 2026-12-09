@@ -88,7 +88,7 @@ export function Lightbox({
       role="dialog"
       aria-modal="true"
       aria-label={`Foto ${actual + 1} de ${total}`}
-      className="fixed inset-0 z-[100] flex flex-col bg-black/95 text-white"
+      className="fixed inset-0 z-[100] flex flex-col bg-[#0b0907] text-white"
       onClick={(e) => {
         if (e.target === e.currentTarget) alCerrar();
       }}

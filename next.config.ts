@@ -49,8 +49,9 @@ const CSP = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
-  // El mapa de la ficha de cada sucursal.
-  "frame-src 'self' https://www.google.com https://maps.google.com",
+  // El mapa de la ficha de cada sucursal y los videos de las crónicas de
+  // eventos (solo el dominio sin cookies de YouTube).
+  "frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube-nocookie.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "media-src 'self' blob:",

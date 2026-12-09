@@ -45,6 +45,10 @@
    "admin",
    "vendedor"
   ],
+  "/admin/productos/rubros": [
+   "admin",
+   "vendedor"
+  ],
   "/admin/stock": [
    "admin",
    "vendedor",
@@ -412,6 +416,12 @@
   ],
   "/admin/productos/algo": null,
   "/admin/productos/nuevo/123": null,
+  "/admin/productos/rubros": [
+   "admin",
+   "vendedor"
+  ],
+  "/admin/productos/rubros/algo": null,
+  "/admin/productos/rubros/nuevo/123": null,
   "/admin/profesionales": [
    "admin",
    "vendedor"
@@ -3870,6 +3880,96 @@
   },
   {
    "ruta": "/admin/productos/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/productos/rubros",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/productos/rubros",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/productos/rubros/algo",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/productos/rubros/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/productos/rubros/nuevo/123",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/productos/rubros/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/productos/rubros/nuevo/123",
    "rol": null,
    "puede": false
   },

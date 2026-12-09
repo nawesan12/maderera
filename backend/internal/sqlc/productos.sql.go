@@ -132,6 +132,15 @@ func (q *Queries) BorrarImagenDeProducto(ctx context.Context, id string) error {
 	return err
 }
 
+const borrarRubro = `-- name: BorrarRubro :exec
+DELETE FROM subcategories WHERE id = $1
+`
+
+func (q *Queries) BorrarRubro(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, borrarRubro, id)
+	return err
+}
+
 const cambiarActivo = `-- name: CambiarActivo :one
 UPDATE products SET active = $2, updated_at = now() WHERE id = $1 RETURNING name
 `
@@ -146,6 +155,38 @@ func (q *Queries) CambiarActivo(ctx context.Context, arg CambiarActivoParams) (s
 	var name string
 	err := row.Scan(&name)
 	return name, err
+}
+
+const cambiarCategoriaDeProductosDelRubro = `-- name: CambiarCategoriaDeProductosDelRubro :execrows
+UPDATE products SET category_id = $1, updated_at = now() WHERE subcategory_id = $2
+`
+
+type CambiarCategoriaDeProductosDelRubroParams struct {
+	Categoria string  `json:"categoria"`
+	Rubro     *string `json:"rubro"`
+}
+
+func (q *Queries) CambiarCategoriaDeProductosDelRubro(ctx context.Context, arg CambiarCategoriaDeProductosDelRubroParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cambiarCategoriaDeProductosDelRubro, arg.Categoria, arg.Rubro)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const cambiarCategoriaDeRubro = `-- name: CambiarCategoriaDeRubro :exec
+UPDATE subcategories SET category_id = $2, sort_order = $3, updated_at = now() WHERE id = $1
+`
+
+type CambiarCategoriaDeRubroParams struct {
+	ID         string `json:"id"`
+	CategoryID string `json:"categoryId"`
+	SortOrder  int32  `json:"sortOrder"`
+}
+
+func (q *Queries) CambiarCategoriaDeRubro(ctx context.Context, arg CambiarCategoriaDeRubroParams) error {
+	_, err := q.db.Exec(ctx, cambiarCategoriaDeRubro, arg.ID, arg.CategoryID, arg.SortOrder)
+	return err
 }
 
 const cambiarRubroActivo = `-- name: CambiarRubroActivo :one
@@ -298,11 +339,12 @@ func (q *Queries) CategoriasAdmin(ctx context.Context) ([]CategoriasAdminRow, er
 }
 
 const categoriasOrdenadas = `-- name: CategoriasOrdenadas :many
-SELECT id, name FROM categories ORDER BY sort_order
+SELECT id, slug, name FROM categories ORDER BY sort_order
 `
 
 type CategoriasOrdenadasRow struct {
 	ID   string `json:"id"`
+	Slug string `json:"slug"`
 	Name string `json:"name"`
 }
 
@@ -315,7 +357,7 @@ func (q *Queries) CategoriasOrdenadas(ctx context.Context) ([]CategoriasOrdenada
 	items := []CategoriasOrdenadasRow{}
 	for rows.Next() {
 		var i CategoriasOrdenadasRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(&i.ID, &i.Slug, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -829,6 +871,17 @@ func (q *Queries) MesesSinVender(ctx context.Context) (string, error) {
 	return valor, err
 }
 
+const nombreDeCategoria = `-- name: NombreDeCategoria :one
+SELECT name FROM categories WHERE id = $1
+`
+
+func (q *Queries) NombreDeCategoria(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, nombreDeCategoria, id)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const nombreDeProducto = `-- name: NombreDeProducto :one
 SELECT name FROM products WHERE id = $1
 `
@@ -838,6 +891,28 @@ func (q *Queries) NombreDeProducto(ctx context.Context, id string) (string, erro
 	var name string
 	err := row.Scan(&name)
 	return name, err
+}
+
+const nombreDeRubroRepetido = `-- name: NombreDeRubroRepetido :one
+SELECT id FROM subcategories
+WHERE category_id = $1 AND id <> $2
+  AND lower(f_unaccent(name)) = lower(f_unaccent($3::text))
+LIMIT 1
+`
+
+type NombreDeRubroRepetidoParams struct {
+	Categoria string `json:"categoria"`
+	ID        string `json:"id"`
+	Nombre    string `json:"nombre"`
+}
+
+// Otro rubro de la misma categoría que se llama igual, sin tildes ni
+// mayúsculas: «Fenolicos» y «Fenólicos» son el mismo para quien busca.
+func (q *Queries) NombreDeRubroRepetido(ctx context.Context, arg NombreDeRubroRepetidoParams) (string, error) {
+	row := q.db.QueryRow(ctx, nombreDeRubroRepetido, arg.Categoria, arg.ID, arg.Nombre)
+	var id string
+	err := row.Scan(&id)
+	return id, err
 }
 
 const ordenarImagen = `-- name: OrdenarImagen :exec
@@ -853,6 +928,46 @@ type OrdenarImagenParams struct {
 func (q *Queries) OrdenarImagen(ctx context.Context, arg OrdenarImagenParams) error {
 	_, err := q.db.Exec(ctx, ordenarImagen, arg.ID, arg.ProductID, arg.SortOrder)
 	return err
+}
+
+const ordenarRubro = `-- name: OrdenarRubro :exec
+UPDATE subcategories SET sort_order = $2, updated_at = now() WHERE id = $1
+`
+
+type OrdenarRubroParams struct {
+	ID        string `json:"id"`
+	SortOrder int32  `json:"sortOrder"`
+}
+
+func (q *Queries) OrdenarRubro(ctx context.Context, arg OrdenarRubroParams) error {
+	_, err := q.db.Exec(ctx, ordenarRubro, arg.ID, arg.SortOrder)
+	return err
+}
+
+const pasarProductosDeRubro = `-- name: PasarProductosDeRubro :execrows
+UPDATE products SET subcategory_id = $1, category_id = $2,
+  subcategory = $3::text, updated_at = now()
+WHERE subcategory_id = $4
+`
+
+type PasarProductosDeRubroParams struct {
+	Destino   *string `json:"destino"`
+	Categoria string  `json:"categoria"`
+	Nombre    string  `json:"nombre"`
+	Rubro     *string `json:"rubro"`
+}
+
+func (q *Queries) PasarProductosDeRubro(ctx context.Context, arg PasarProductosDeRubroParams) (int64, error) {
+	result, err := q.db.Exec(ctx, pasarProductosDeRubro,
+		arg.Destino,
+		arg.Categoria,
+		arg.Nombre,
+		arg.Rubro,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const preciosDeVariantes = `-- name: PreciosDeVariantes :many
@@ -945,6 +1060,17 @@ func (q *Queries) ProductoPorID(ctx context.Context, id string) (ProductoPorIDRo
 	return i, err
 }
 
+const productosDelRubro = `-- name: ProductosDelRubro :one
+SELECT count(*)::int FROM products WHERE subcategory_id = $1
+`
+
+func (q *Queries) ProductosDelRubro(ctx context.Context, subcategoryID *string) (int32, error) {
+	row := q.db.QueryRow(ctx, productosDelRubro, subcategoryID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const quitarPrecio = `-- name: QuitarPrecio :exec
 DELETE FROM price_list_items WHERE price_list_id = $1 AND variant_id = $2
 `
@@ -1004,6 +1130,20 @@ func (q *Queries) RegistrarMovimiento(ctx context.Context, arg RegistrarMovimien
 	return err
 }
 
+const renombrarRubro = `-- name: RenombrarRubro :exec
+UPDATE subcategories SET name = $2, updated_at = now() WHERE id = $1
+`
+
+type RenombrarRubroParams struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func (q *Queries) RenombrarRubro(ctx context.Context, arg RenombrarRubroParams) error {
+	_, err := q.db.Exec(ctx, renombrarRubro, arg.ID, arg.Name)
+	return err
+}
+
 const rubroExiste = `-- name: RubroExiste :one
 SELECT id FROM subcategories WHERE category_id = $1 AND slug = $2 LIMIT 1
 `
@@ -1018,6 +1158,35 @@ func (q *Queries) RubroExiste(ctx context.Context, arg RubroExisteParams) (strin
 	var id string
 	err := row.Scan(&id)
 	return id, err
+}
+
+const rubroParaCambiar = `-- name: RubroParaCambiar :one
+SELECT s.id, s.name, s.slug, s.category_id, c.name AS categoria
+FROM subcategories s JOIN categories c ON c.id = s.category_id
+WHERE s.id = $1 FOR UPDATE OF s
+`
+
+type RubroParaCambiarRow struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Slug       string `json:"slug"`
+	CategoryID string `json:"categoryId"`
+	Categoria  string `json:"categoria"`
+}
+
+// El rubro con su categoría, bloqueado hasta el final de la transacción: dos
+// personas moviendo o borrando el mismo a la vez no se pisan.
+func (q *Queries) RubroParaCambiar(ctx context.Context, id string) (RubroParaCambiarRow, error) {
+	row := q.db.QueryRow(ctx, rubroParaCambiar, id)
+	var i RubroParaCambiarRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.CategoryID,
+		&i.Categoria,
+	)
+	return i, err
 }
 
 const rubroPorID = `-- name: RubroPorID :one
@@ -1068,6 +1237,30 @@ func (q *Queries) RubrosAdmin(ctx context.Context) ([]RubrosAdminRow, error) {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const rubrosDeCategoriaParaOrdenar = `-- name: RubrosDeCategoriaParaOrdenar :many
+SELECT id FROM subcategories WHERE category_id = $1 ORDER BY sort_order, name FOR UPDATE
+`
+
+func (q *Queries) RubrosDeCategoriaParaOrdenar(ctx context.Context, categoryID string) ([]string, error) {
+	rows, err := q.db.Query(ctx, rubrosDeCategoriaParaOrdenar, categoryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1395,6 +1588,23 @@ type SumarCantidadParams struct {
 
 func (q *Queries) SumarCantidad(ctx context.Context, arg SumarCantidadParams) error {
 	_, err := q.db.Exec(ctx, sumarCantidad, arg.VariantID, arg.BranchID, arg.Qty)
+	return err
+}
+
+const textoDelRubroEnProductos = `-- name: TextoDelRubroEnProductos :exec
+UPDATE products SET subcategory = $1::text WHERE subcategory_id = $2
+`
+
+type TextoDelRubroEnProductosParams struct {
+	Nombre string  `json:"nombre"`
+	Rubro  *string `json:"rubro"`
+}
+
+// El rubro como texto en cada producto (`products.subcategory`) es lo que
+// muestra la ficha pública debajo del nombre: si no se lo actualiza, el
+// producto sigue diciendo el nombre viejo.
+func (q *Queries) TextoDelRubroEnProductos(ctx context.Context, arg TextoDelRubroEnProductosParams) error {
+	_, err := q.db.Exec(ctx, textoDelRubroEnProductos, arg.Nombre, arg.Rubro)
 	return err
 }
 

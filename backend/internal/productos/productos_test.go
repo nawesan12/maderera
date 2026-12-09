@@ -294,10 +294,10 @@ func TestRubrosSugeridosImagenesYCandidatos(t *testing.T) {
 	_, _ = e.pool.Exec(ctx, `update products set subcategory = 'Fenólicos' where id = $1`, ids[0])
 
 	// Rubros: crear, el repetido no, enganchar el que estaba como texto.
-	if c, b := pedir(t, ven, "POST", u+"rubros", map[string]string{"categoryId": e.cat, "name": "Fenolicos"}); c != 204 {
+	if c, b := pedir(t, ven, "POST", u+"rubros", map[string]string{"categoryId": e.cat, "name": "Fenolicos"}); c != 201 || !strings.Contains(b, `"id":`) {
 		t.Fatalf("rubro: %d %s", c, b)
 	}
-	if c, b := pedir(t, ven, "POST", u+"rubros", map[string]string{"categoryId": e.cat, "name": "Fenólicos"}); c != 422 || !strings.Contains(b, "ya tiene un rubro") {
+	if c, b := pedir(t, ven, "POST", u+"rubros", map[string]string{"categoryId": e.cat, "name": "Fenólicos"}); c != 422 || !strings.Contains(b, "ya tiene una subcategoría") {
 		t.Errorf("rubro repetido: %d %s", c, b)
 	}
 	_, b := pedir(t, ven, "GET", u+"rubros/por-categoria", nil)

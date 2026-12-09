@@ -51,7 +51,7 @@ FROM products WHERE subcategory_id IS NULL AND subcategory IS NOT NULL
 GROUP BY category_id, 2;
 
 -- name: CategoriasOrdenadas :many
-SELECT id, name FROM categories ORDER BY sort_order;
+SELECT id, slug, name FROM categories ORDER BY sort_order;
 
 -- name: SlugOcupado :one
 SELECT id FROM products WHERE slug = $1 LIMIT 1;
@@ -182,6 +182,56 @@ UPDATE subcategories SET active = $2, updated_at = now() WHERE id = $1 RETURNING
 
 -- name: RubroPorID :one
 SELECT id, name, category_id FROM subcategories WHERE id = $1;
+
+-- name: RubroParaCambiar :one
+-- El rubro con su categoría, bloqueado hasta el final de la transacción: dos
+-- personas moviendo o borrando el mismo a la vez no se pisan.
+SELECT s.id, s.name, s.slug, s.category_id, c.name AS categoria
+FROM subcategories s JOIN categories c ON c.id = s.category_id
+WHERE s.id = $1 FOR UPDATE OF s;
+
+-- name: NombreDeRubroRepetido :one
+-- Otro rubro de la misma categoría que se llama igual, sin tildes ni
+-- mayúsculas: «Fenolicos» y «Fenólicos» son el mismo para quien busca.
+SELECT id FROM subcategories
+WHERE category_id = sqlc.arg(categoria) AND id <> sqlc.arg(id)
+  AND lower(f_unaccent(name)) = lower(f_unaccent(sqlc.arg(nombre)::text))
+LIMIT 1;
+
+-- name: RenombrarRubro :exec
+UPDATE subcategories SET name = $2, updated_at = now() WHERE id = $1;
+
+-- name: TextoDelRubroEnProductos :exec
+-- El rubro como texto en cada producto (`products.subcategory`) es lo que
+-- muestra la ficha pública debajo del nombre: si no se lo actualiza, el
+-- producto sigue diciendo el nombre viejo.
+UPDATE products SET subcategory = sqlc.arg(nombre)::text WHERE subcategory_id = sqlc.arg(rubro);
+
+-- name: RubrosDeCategoriaParaOrdenar :many
+SELECT id FROM subcategories WHERE category_id = $1 ORDER BY sort_order, name FOR UPDATE;
+
+-- name: OrdenarRubro :exec
+UPDATE subcategories SET sort_order = $2, updated_at = now() WHERE id = $1;
+
+-- name: NombreDeCategoria :one
+SELECT name FROM categories WHERE id = $1;
+
+-- name: CambiarCategoriaDeRubro :exec
+UPDATE subcategories SET category_id = $2, sort_order = $3, updated_at = now() WHERE id = $1;
+
+-- name: CambiarCategoriaDeProductosDelRubro :execrows
+UPDATE products SET category_id = sqlc.arg(categoria), updated_at = now() WHERE subcategory_id = sqlc.arg(rubro);
+
+-- name: ProductosDelRubro :one
+SELECT count(*)::int FROM products WHERE subcategory_id = $1;
+
+-- name: PasarProductosDeRubro :execrows
+UPDATE products SET subcategory_id = sqlc.arg(destino), category_id = sqlc.arg(categoria),
+  subcategory = sqlc.arg(nombre)::text, updated_at = now()
+WHERE subcategory_id = sqlc.arg(rubro);
+
+-- name: BorrarRubro :exec
+DELETE FROM subcategories WHERE id = $1;
 
 -- name: EngancharPorTexto :execrows
 UPDATE products SET subcategory_id = sqlc.arg(rubro), updated_at = now()

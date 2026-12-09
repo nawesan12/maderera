@@ -289,6 +289,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/rubros/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Cambia el nombre que se ve. El slug queda igual, para no romper los enlaces del filtro del sitio. */
+        put: operations["RenombrarRubro"];
+        post?: never;
+        /**
+         * @description La borra. Si tiene productos hay que decir a qué subcategoría pasan
+         *     (`destino`, de esta categoría o de otra); sin destino responde 409.
+         */
+        delete: operations["BorrarRubro"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rubros/{id}/mover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** La pasa a otra categoría, con sus productos */
+        post: operations["MoverRubro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categorias/{id}/orden-de-rubros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** El orden de las subcategorías de la categoría (el de los filtros del sitio) */
+        put: operations["OrdenarRubros"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/rubros/{id}/activo": {
         parameters: {
             query?: never;
@@ -648,6 +705,8 @@ export interface operations {
             query?: {
                 busqueda?: string;
                 categoria?: string;
+                /** @description el id de la subcategoría */
+                rubro?: string;
                 estado?: "todos" | "sin-foto" | "sin-precio" | "sin-stock" | "ocultos";
                 marca?: string;
                 proveedor?: string;
@@ -1194,12 +1253,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Creado */
-            204: {
+            /** @description Creado; el id, para dejarlo elegido en un desplegable */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ConID"];
+                };
             };
             422: components["responses"]["Problema"];
         };
@@ -1221,7 +1282,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         id: string;
+                        slug: string;
                         name: string;
+                        /** @description Todos los de la categoría */
+                        productos: number;
+                        /** @description Los que no tienen subcategoría */
+                        sinRubro: number;
                         rubros: {
                             id: string;
                             name: string;
@@ -1235,6 +1301,120 @@ export interface operations {
                     }[];
                 };
             };
+        };
+    };
+    RenombrarRubro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Renombrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    BorrarRubro: {
+        parameters: {
+            query?: {
+                destino?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Qué pasó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensaje"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            409: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    MoverRubro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    categoryId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Qué pasó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensaje"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    OrdenarRubros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Todas las de la categoría, en el orden nuevo */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Ordenadas */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+            409: components["responses"]["Problema"];
         };
     };
     ActivarRubro: {

@@ -374,6 +374,12 @@ type CambiarFotoDeCategoriaMultipartBody struct {
 	Archivo *openapi_types.File `json:"archivo,omitempty"`
 }
 
+// OrdenarRubrosJSONBody defines parameters for OrdenarRubros.
+type OrdenarRubrosJSONBody struct {
+	// Ids Todas las de la categoría, en el orden nuevo
+	Ids []openapi_types.UUID `json:"ids"`
+}
+
 // DatosDeEtiquetasParams defines parameters for DatosDeEtiquetas.
 type DatosDeEtiquetasParams struct {
 	// Medidas Ids de medidas separados por coma
@@ -396,8 +402,11 @@ type FotoDeVarianteJSONBody struct {
 
 // ListarProductosParams defines parameters for ListarProductos.
 type ListarProductosParams struct {
-	Busqueda       *string                      `form:"busqueda,omitempty" json:"busqueda,omitempty"`
-	Categoria      *string                      `form:"categoria,omitempty" json:"categoria,omitempty"`
+	Busqueda  *string `form:"busqueda,omitempty" json:"busqueda,omitempty"`
+	Categoria *string `form:"categoria,omitempty" json:"categoria,omitempty"`
+
+	// Rubro el id de la subcategoría
+	Rubro          *string                      `form:"rubro,omitempty" json:"rubro,omitempty"`
 	Estado         *ListarProductosParamsEstado `form:"estado,omitempty" json:"estado,omitempty"`
 	Marca          *string                      `form:"marca,omitempty" json:"marca,omitempty"`
 	Proveedor      *string                      `form:"proveedor,omitempty" json:"proveedor,omitempty"`
@@ -430,6 +439,21 @@ type CrearRubroJSONBody struct {
 	Name       string `json:"name"`
 }
 
+// BorrarRubroParams defines parameters for BorrarRubro.
+type BorrarRubroParams struct {
+	Destino *openapi_types.UUID `form:"destino,omitempty" json:"destino,omitempty"`
+}
+
+// RenombrarRubroJSONBody defines parameters for RenombrarRubro.
+type RenombrarRubroJSONBody struct {
+	Name string `json:"name"`
+}
+
+// MoverRubroJSONBody defines parameters for MoverRubro.
+type MoverRubroJSONBody struct {
+	CategoryId string `json:"categoryId"`
+}
+
 // CrearCategoriaJSONRequestBody defines body for CrearCategoria for application/json ContentType.
 type CrearCategoriaJSONRequestBody CrearCategoriaJSONBody
 
@@ -438,6 +462,9 @@ type RenombrarCategoriaJSONRequestBody RenombrarCategoriaJSONBody
 
 // CambiarFotoDeCategoriaMultipartRequestBody defines body for CambiarFotoDeCategoria for multipart/form-data ContentType.
 type CambiarFotoDeCategoriaMultipartRequestBody CambiarFotoDeCategoriaMultipartBody
+
+// OrdenarRubrosJSONRequestBody defines body for OrdenarRubros for application/json ContentType.
+type OrdenarRubrosJSONRequestBody OrdenarRubrosJSONBody
 
 // SubirFotoPendienteMultipartRequestBody defines body for SubirFotoPendiente for multipart/form-data ContentType.
 type SubirFotoPendienteMultipartRequestBody SubirFotoPendienteMultipartBody
@@ -466,8 +493,14 @@ type AgregarSugeridoJSONRequestBody AgregarSugeridoJSONBody
 // CrearRubroJSONRequestBody defines body for CrearRubro for application/json ContentType.
 type CrearRubroJSONRequestBody CrearRubroJSONBody
 
+// RenombrarRubroJSONRequestBody defines body for RenombrarRubro for application/json ContentType.
+type RenombrarRubroJSONRequestBody RenombrarRubroJSONBody
+
 // ActivarRubroJSONRequestBody defines body for ActivarRubro for application/json ContentType.
 type ActivarRubroJSONRequestBody = Activo
+
+// MoverRubroJSONRequestBody defines body for MoverRubro for application/json ContentType.
+type MoverRubroJSONRequestBody MoverRubroJSONBody
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -483,6 +516,9 @@ type ServerInterface interface {
 
 	// (PUT /api/v1/admin/categorias/{id}/imagen)
 	CambiarFotoDeCategoria(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// OrdenarRubros El orden de las subcategorías de la categoría (el de los filtros del sitio)
+	// (PUT /api/v1/admin/categorias/{id}/orden-de-rubros)
+	OrdenarRubros(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 
 	// (GET /api/v1/admin/etiquetas)
 	DatosDeEtiquetas(w http.ResponseWriter, r *http.Request, params DatosDeEtiquetasParams)
@@ -556,11 +592,20 @@ type ServerInterface interface {
 	// (GET /api/v1/admin/rubros/por-categoria)
 	RubrosPorCategoria(w http.ResponseWriter, r *http.Request)
 
+	// (DELETE /api/v1/admin/rubros/{id})
+	BorrarRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params BorrarRubroParams)
+
+	// (PUT /api/v1/admin/rubros/{id})
+	RenombrarRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+
 	// (POST /api/v1/admin/rubros/{id}/activo)
 	ActivarRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// EngancharRubro Asigna el rubro a los productos de su categoría que lo nombran como texto
 	// (POST /api/v1/admin/rubros/{id}/enganchar)
 	EngancharRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// MoverRubro La pasa a otra categoría, con sus productos
+	// (POST /api/v1/admin/rubros/{id}/mover)
+	MoverRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -643,6 +688,32 @@ func (siw *ServerInterfaceWrapper) CambiarFotoDeCategoria(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CambiarFotoDeCategoria(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OrdenarRubros operation middleware
+func (siw *ServerInterfaceWrapper) OrdenarRubros(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OrdenarRubros(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -860,6 +931,19 @@ func (siw *ServerInterfaceWrapper) ListarProductos(w http.ResponseWriter, r *htt
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "categoria"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "categoria", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "rubro" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rubro", r.URL.Query(), &params.Rubro, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "rubro"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rubro", Err: err})
 		}
 		return
 	}
@@ -1283,6 +1367,74 @@ func (siw *ServerInterfaceWrapper) RubrosPorCategoria(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// BorrarRubro operation middleware
+func (siw *ServerInterfaceWrapper) BorrarRubro(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params BorrarRubroParams
+
+	// ------------- Optional query parameter "destino" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "destino", r.URL.Query(), &params.Destino, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "destino"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "destino", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BorrarRubro(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenombrarRubro operation middleware
+func (siw *ServerInterfaceWrapper) RenombrarRubro(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenombrarRubro(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ActivarRubro operation middleware
 func (siw *ServerInterfaceWrapper) ActivarRubro(w http.ResponseWriter, r *http.Request) {
 
@@ -1326,6 +1478,32 @@ func (siw *ServerInterfaceWrapper) EngancharRubro(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.EngancharRubro(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoverRubro operation middleware
+func (siw *ServerInterfaceWrapper) MoverRubro(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoverRubro(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1477,6 +1655,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/rubros", wrapper.RubrosAdmin)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/rubros", wrapper.CrearRubro)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/rubros/por-categoria", wrapper.RubrosPorCategoria)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/rubros/{id}", wrapper.BorrarRubro)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/rubros/{id}", wrapper.RenombrarRubro)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/rubros/{id}/mover", wrapper.MoverRubro)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/categorias/{id}/orden-de-rubros", wrapper.OrdenarRubros)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/rubros/{id}/activo", wrapper.ActivarRubro)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/rubros/{id}/enganchar", wrapper.EngancharRubro)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/productos-candidatos", wrapper.CandidatosDeBaja)
@@ -1649,6 +1831,53 @@ func (response CambiarFotoDeCategoria422ApplicationProblemPlusJSONResponse) Visi
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrdenarRubrosRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *OrdenarRubrosJSONRequestBody
+}
+
+type OrdenarRubrosResponseObject interface {
+	VisitOrdenarRubrosResponse(w http.ResponseWriter) error
+}
+
+type OrdenarRubros204Response struct {
+}
+
+func (response OrdenarRubros204Response) VisitOrdenarRubrosResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type OrdenarRubros404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response OrdenarRubros404ApplicationProblemPlusJSONResponse) VisitOrdenarRubrosResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrdenarRubros409ApplicationProblemPlusJSONResponse Problema
+
+func (response OrdenarRubros409ApplicationProblemPlusJSONResponse) VisitOrdenarRubrosResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2352,12 +2581,18 @@ type CrearRubroResponseObject interface {
 	VisitCrearRubroResponse(w http.ResponseWriter) error
 }
 
-type CrearRubro204Response struct {
-}
+type CrearRubro201JSONResponse ConID
 
-func (response CrearRubro204Response) VisitCrearRubroResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
+func (response CrearRubro201JSONResponse) VisitCrearRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type CrearRubro422ApplicationProblemPlusJSONResponse struct {
@@ -2384,9 +2619,12 @@ type RubrosPorCategoriaResponseObject interface {
 }
 
 type RubrosPorCategoria200JSONResponse []struct {
-	Id     string `json:"id"`
-	Name   string `json:"name"`
-	Rubros []struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+
+	// Productos Todos los de la categoría
+	Productos int `json:"productos"`
+	Rubros    []struct {
 		Active bool   `json:"active"`
 		Id     string `json:"id"`
 
@@ -2397,6 +2635,10 @@ type RubrosPorCategoria200JSONResponse []struct {
 		Slug      string `json:"slug"`
 		Sueltos   int    `json:"sueltos"`
 	} `json:"rubros"`
+
+	// SinRubro Los que no tienen subcategoría
+	SinRubro int    `json:"sinRubro"`
+	Slug     string `json:"slug"`
 }
 
 func (response RubrosPorCategoria200JSONResponse) VisitRubrosPorCategoriaResponse(w http.ResponseWriter) error {
@@ -2407,6 +2649,120 @@ func (response RubrosPorCategoria200JSONResponse) VisitRubrosPorCategoriaRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BorrarRubroRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params BorrarRubroParams
+}
+
+type BorrarRubroResponseObject interface {
+	VisitBorrarRubroResponse(w http.ResponseWriter) error
+}
+
+type BorrarRubro200JSONResponse Mensaje
+
+func (response BorrarRubro200JSONResponse) VisitBorrarRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BorrarRubro404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response BorrarRubro404ApplicationProblemPlusJSONResponse) VisitBorrarRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BorrarRubro409ApplicationProblemPlusJSONResponse Problema
+
+func (response BorrarRubro409ApplicationProblemPlusJSONResponse) VisitBorrarRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BorrarRubro422ApplicationProblemPlusJSONResponse Problema
+
+func (response BorrarRubro422ApplicationProblemPlusJSONResponse) VisitBorrarRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenombrarRubroRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *RenombrarRubroJSONRequestBody
+}
+
+type RenombrarRubroResponseObject interface {
+	VisitRenombrarRubroResponse(w http.ResponseWriter) error
+}
+
+type RenombrarRubro204Response struct {
+}
+
+func (response RenombrarRubro204Response) VisitRenombrarRubroResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RenombrarRubro404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response RenombrarRubro404ApplicationProblemPlusJSONResponse) VisitRenombrarRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenombrarRubro422ApplicationProblemPlusJSONResponse Problema
+
+func (response RenombrarRubro422ApplicationProblemPlusJSONResponse) VisitRenombrarRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2482,6 +2838,59 @@ func (response EngancharRubro404ApplicationProblemPlusJSONResponse) VisitEnganch
 	return err
 }
 
+type MoverRubroRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *MoverRubroJSONRequestBody
+}
+
+type MoverRubroResponseObject interface {
+	VisitMoverRubroResponse(w http.ResponseWriter) error
+}
+
+type MoverRubro200JSONResponse Mensaje
+
+func (response MoverRubro200JSONResponse) VisitMoverRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoverRubro404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response MoverRubro404ApplicationProblemPlusJSONResponse) VisitMoverRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoverRubro422ApplicationProblemPlusJSONResponse Problema
+
+func (response MoverRubro422ApplicationProblemPlusJSONResponse) VisitMoverRubroResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
@@ -2496,6 +2905,9 @@ type StrictServerInterface interface {
 
 	// (PUT /api/v1/admin/categorias/{id}/imagen)
 	CambiarFotoDeCategoria(ctx context.Context, request CambiarFotoDeCategoriaRequestObject) (CambiarFotoDeCategoriaResponseObject, error)
+	// OrdenarRubros El orden de las subcategorías de la categoría (el de los filtros del sitio)
+	// (PUT /api/v1/admin/categorias/{id}/orden-de-rubros)
+	OrdenarRubros(ctx context.Context, request OrdenarRubrosRequestObject) (OrdenarRubrosResponseObject, error)
 
 	// (GET /api/v1/admin/etiquetas)
 	DatosDeEtiquetas(ctx context.Context, request DatosDeEtiquetasRequestObject) (DatosDeEtiquetasResponseObject, error)
@@ -2569,11 +2981,20 @@ type StrictServerInterface interface {
 	// (GET /api/v1/admin/rubros/por-categoria)
 	RubrosPorCategoria(ctx context.Context, request RubrosPorCategoriaRequestObject) (RubrosPorCategoriaResponseObject, error)
 
+	// (DELETE /api/v1/admin/rubros/{id})
+	BorrarRubro(ctx context.Context, request BorrarRubroRequestObject) (BorrarRubroResponseObject, error)
+
+	// (PUT /api/v1/admin/rubros/{id})
+	RenombrarRubro(ctx context.Context, request RenombrarRubroRequestObject) (RenombrarRubroResponseObject, error)
+
 	// (POST /api/v1/admin/rubros/{id}/activo)
 	ActivarRubro(ctx context.Context, request ActivarRubroRequestObject) (ActivarRubroResponseObject, error)
 	// EngancharRubro Asigna el rubro a los productos de su categoría que lo nombran como texto
 	// (POST /api/v1/admin/rubros/{id}/enganchar)
 	EngancharRubro(ctx context.Context, request EngancharRubroRequestObject) (EngancharRubroResponseObject, error)
+	// MoverRubro La pasa a otra categoría, con sus productos
+	// (POST /api/v1/admin/rubros/{id}/mover)
+	MoverRubro(ctx context.Context, request MoverRubroRequestObject) (MoverRubroResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -2729,6 +3150,39 @@ func (sh *strictHandler) CambiarFotoDeCategoria(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CambiarFotoDeCategoriaResponseObject); ok {
 		if err := validResponse.VisitCambiarFotoDeCategoriaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OrdenarRubros operation middleware
+func (sh *strictHandler) OrdenarRubros(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request OrdenarRubrosRequestObject
+
+	request.Id = id
+
+	var body OrdenarRubrosJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.OrdenarRubros(ctx, request.(OrdenarRubrosRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OrdenarRubros")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OrdenarRubrosResponseObject); ok {
+		if err := validResponse.VisitOrdenarRubrosResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -3404,6 +3858,66 @@ func (sh *strictHandler) RubrosPorCategoria(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// BorrarRubro operation middleware
+func (sh *strictHandler) BorrarRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params BorrarRubroParams) {
+	var request BorrarRubroRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.BorrarRubro(ctx, request.(BorrarRubroRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BorrarRubro")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BorrarRubroResponseObject); ok {
+		if err := validResponse.VisitBorrarRubroResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenombrarRubro operation middleware
+func (sh *strictHandler) RenombrarRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RenombrarRubroRequestObject
+
+	request.Id = id
+
+	var body RenombrarRubroJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RenombrarRubro(ctx, request.(RenombrarRubroRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenombrarRubro")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenombrarRubroResponseObject); ok {
+		if err := validResponse.VisitRenombrarRubroResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ActivarRubro operation middleware
 func (sh *strictHandler) ActivarRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request ActivarRubroRequestObject
@@ -3463,87 +3977,126 @@ func (sh *strictHandler) EngancharRubro(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// MoverRubro operation middleware
+func (sh *strictHandler) MoverRubro(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request MoverRubroRequestObject
+
+	request.Id = id
+
+	var body MoverRubroJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MoverRubro(ctx, request.(MoverRubroRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoverRubro")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoverRubroResponseObject); ok {
+		if err := validResponse.VisitMoverRubroResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"wP8bAA==",
+	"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",
+	"5Wc2jizpkv8dAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

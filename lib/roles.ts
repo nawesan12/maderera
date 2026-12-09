@@ -96,6 +96,12 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/atencion": ["admin", "vendedor"],
   "/taller": ["admin", "vendedor", "deposito", "aserradero"],
   "/admin/productos": ["admin", "vendedor"],
+  /*
+   * Categorías y subcategorías: las ordena quien carga productos, que es quien
+   * se da cuenta de que falta una. Se declara aunque herede lo mismo porque es
+   * pantalla del menú, y el permiso de la API de Go sale de esta clave.
+   */
+  "/admin/productos/rubros": ["admin", "vendedor"],
   "/admin/stock": ["admin", "vendedor", "deposito"],
   "/admin/precios": ["admin"],
   "/admin/clientes": ["admin", "vendedor"],

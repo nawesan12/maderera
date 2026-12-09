@@ -12,6 +12,7 @@ import {
   estadoDeProducto,
   listarCategoriasAdmin,
   listarProductosAdmin,
+  listarRubrosAdmin,
   marcasDeProductos,
   PRODUCTOS_POR_PAGINA,
   type ProductoAdmin,
@@ -22,6 +23,7 @@ import { BuscadorProductos } from "./buscador";
 type Params = {
   buscar?: string;
   cat?: string;
+  rubro?: string;
   estado?: string;
   marca?: string;
   prov?: string;
@@ -38,10 +40,12 @@ export default async function AdminProductosPage({
   // Los proveedores son de Compras: quien no entra ahí no los ve ni filtra.
   const conProveedores = puedeEntrar("/admin/compras", usuario.staffRole);
   const pagina = leerPagina(params.pagina);
-  const [lista, categorias, marcas, proveedores] = await Promise.all([
+  const [lista, categorias, marcas, proveedores, rubros] = await Promise.all([
     listarProductosAdmin({
       busqueda: params.buscar,
       categoria: params.cat,
+      // La subcategoría vale dentro de su categoría: sin categoría no filtra.
+      rubro: params.cat ? params.rubro : undefined,
       estado: params.estado,
       marca: params.marca,
       proveedor: params.prov,
@@ -50,7 +54,12 @@ export default async function AdminProductosPage({
     listarCategoriasAdmin(),
     marcasDeProductos(),
     conProveedores ? proveedoresParaElegir() : Promise.resolve(undefined),
+    params.cat ? listarRubrosAdmin() : Promise.resolve([]),
   ]);
+  const categoriaElegida = categorias.find((c) => c.slug === params.cat);
+  const rubrosDeLaCategoria = categoriaElegida
+    ? rubros.filter((r) => r.categoryId === categoriaElegida.id)
+    : [];
   const { filas: productos, total, conteos } = lista;
   const estado = estadoDeProducto(params.estado) ?? "todos";
 
@@ -104,6 +113,8 @@ export default async function AdminProductosPage({
         categorias={categorias}
         busquedaActual={params.buscar ?? ""}
         categoriaActual={params.cat ?? "todos"}
+        rubros={rubrosDeLaCategoria}
+        rubroActual={rubrosDeLaCategoria.some((r) => r.id === params.rubro) ? params.rubro : "todos"}
         marcas={marcas}
         marcaActual={params.marca ?? "todas"}
         proveedores={proveedores?.map((p) => ({ id: p.id, nombre: p.nombre }))}

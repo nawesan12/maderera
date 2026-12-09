@@ -358,6 +358,10 @@ var pantallaDeCadaRuta = map[string]string{
 	"EngancharRubro":                  "/admin/productos",              // POST /api/v1/admin/rubros/{id}/enganchar
 	"RubrosAdmin":                     "/admin/productos",              // GET /api/v1/admin/rubros
 	"CrearRubro":                      "/admin/productos",              // POST /api/v1/admin/rubros
+	"RenombrarRubro":                  "/admin/productos/rubros",       // PUT /api/v1/admin/rubros/{id}
+	"BorrarRubro":                     "/admin/productos/rubros",       // DELETE /api/v1/admin/rubros/{id}
+	"MoverRubro":                      "/admin/productos/rubros",       // POST /api/v1/admin/rubros/{id}/mover
+	"OrdenarRubros":                   "/admin/productos/rubros",       // PUT /api/v1/admin/categorias/{id}/orden-de-rubros
 	"CrearCategoria":                  "/admin/productos",              // POST /api/v1/admin/categorias
 	"RenombrarCategoria":              "/admin/productos",              // PUT /api/v1/admin/categorias/{id}
 	"GestionesVencidas":               "/admin/clientes",               // GET /api/v1/admin/seguimiento/vencidas

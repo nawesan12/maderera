@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { ETIQUETAS } from "@/lib/cache-publico";
 import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
+import type { CuponDeSalida } from "@/lib/cupon-de-salida";
 
 /*
  * Los ajustes del sitio y la moderación de reseñas. Los hace la API de Go
@@ -13,6 +14,8 @@ import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 export interface EstadoContenido {
   error?: string;
   ok?: string;
+  /** Los mensajes por campo, para mostrarlos al lado de cada uno. */
+  errores?: Record<string, string>;
 }
 
 function refrescar() {
@@ -54,6 +57,30 @@ export async function cambiarInterruptor(
   updateTag(ETIQUETAS.catalogo);
   revalidatePath("/", "layout");
   return { ok: encender ? "Listo, quedó encendido." : "Listo, quedó apagado." };
+}
+
+/**
+ * El aviso «No te vayas» entero (migración 00520). Go lo valida y lo guarda
+ * en una transacción: o queda todo o nada, y un solo renglón en la bitácora.
+ */
+export async function guardarCuponDeSalida(cupon: CuponDeSalida): Promise<EstadoContenido> {
+  // Campo por campo: lo que manda el navegador puede traer de más.
+  const body = {
+    activo: cupon.activo === true,
+    titulo: String(cupon.titulo ?? ""),
+    texto: String(cupon.texto ?? ""),
+    codigo: String(cupon.codigo ?? ""),
+    porcentaje: Math.trunc(Number(cupon.porcentaje)) || 0,
+    horas: Math.trunc(Number(cupon.horas)) || 0,
+    mensaje: String(cupon.mensaje ?? ""),
+  };
+  const r = await (await api()).PUT("/api/v1/admin/contenido/cupon-de-salida", { body });
+  if (r.error) {
+    const p = r.error as Problema;
+    return { error: mensajeDe(p, "No se pudo guardar."), errores: p.errores };
+  }
+  refrescar();
+  return { ok: body.activo ? "Guardado. El aviso está encendido." : "Guardado. El aviso está apagado." };
 }
 
 export async function moderarResena(_previo: EstadoContenido, formData: FormData): Promise<EstadoContenido> {

@@ -264,6 +264,15 @@ var enOtraPantalla = map[string]bool{
 	"whatsapp_bot":                   true,
 	"whatsapp_numero_humano":         true,
 	"catalogo.meses_sin_vender_baja": true,
+	// El aviso «No te vayas» (00520) tiene su tarjeta en Contenido, con la
+	// vista previa: suelto, el porcentaje era un campo de texto más.
+	ClaveCuponActivo:     true,
+	ClaveCuponTitulo:     true,
+	ClaveCuponTexto:      true,
+	ClaveCuponCodigo:     true,
+	ClaveCuponPorcentaje: true,
+	ClaveCuponHoras:      true,
+	ClaveCuponMensaje:    true,
 }
 
 // interruptores son los ajustes de la tienda (migración 00093): valen «si» o
@@ -361,6 +370,12 @@ func (s *Servicio) GuardarAjusteNormalizado(ctx context.Context, clave, valor st
 			return "", plataforma.Invalido(map[string]string{"valor": "Revisá los mails: uno o varios, separados por coma."})
 		}
 		valor = strings.Join(mails, ", ")
+	}
+	if v, delCupon, err := campoDelCupon(clave, valor); delCupon {
+		if err != nil {
+			return "", err
+		}
+		valor = v
 	}
 	return valor, s.guardarAjuste(ctx, clave, valor)
 }

@@ -74,6 +74,9 @@ func (o respuesta) VisitMisResenablesResponse(w http.ResponseWriter) error      
 func (o respuesta) VisitDejarResenaResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitAdminAjustesResponse(w http.ResponseWriter) error       { return o.escribir(w) }
 func (o respuesta) VisitGuardarAjusteResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitGuardarCuponDeSalidaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitDestinosDeDocumentoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -270,6 +273,22 @@ func (a *API) GuardarAjuste(ctx context.Context, r contenidoapi.GuardarAjusteReq
 	default:
 		bitacora.Anotar(ctx, a.s.q, a.s.log, ses, sqlc.AccionAuditoriaEditar, "sitio", r.Clave,
 			"Cambió «"+NombreDelAjuste(r.Clave, descripcion)+"»: "+vacio(resumirTexto(r.Body.Valor, 80)), cambio)
+	}
+	return listo(), nil
+}
+
+// GuardarCuponDeSalida guarda el aviso «No te vayas» entero (cupon.go).
+func (a *API) GuardarCuponDeSalida(ctx context.Context, r contenidoapi.GuardarCuponDeSalidaRequestObject) (contenidoapi.GuardarCuponDeSalidaResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	b := r.Body
+	if err := a.s.GuardarCupon(ctx, ses, CuponDeSalida{
+		Activo: b.Activo, Titulo: b.Titulo, Texto: b.Texto, Codigo: b.Codigo,
+		Porcentaje: b.Porcentaje, Horas: b.Horas, Mensaje: b.Mensaje,
+	}); err != nil {
+		return nil, err
 	}
 	return listo(), nil
 }

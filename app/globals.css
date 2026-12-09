@@ -1814,11 +1814,15 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    esté en todos lados»). Antes se escondía en /corte, en la ficha y en Mi
    cuenta. Donde la página tiene una barra fija abajo en el teléfono —/corte,
    marcada con `data-sin-flotantes`— sube por encima de ella en vez de
-   taparla. Va en CSS y no con `usePathname`: leer la ruta en el layout frena
-   el prerender de /corte/c/[token]. */
+   taparla, y la píldora del aviso «No te vayas», que va arriba del botón,
+   sube con él. Va en CSS y no con `usePathname`: leer la ruta en el layout
+   frena el prerender de /corte/c/[token]. */
 @media (max-width: 1023px) {
   body:has([data-sin-flotantes]) .flotante-whatsapp {
     bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-sin-flotantes]) .flotante-cupon {
+    bottom: calc(5.75rem + 60px + 0.625rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -1826,7 +1830,7 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    teclado abierto quedaba encima del campo o del botón de mandar (comité
    final, a 390 px). Vuelve apenas se sale del campo. */
 @media (max-width: 639px) {
-  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) .flotante-whatsapp {
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) :is(.flotante-whatsapp, .flotante-cupon) {
     display: none;
   }
 }

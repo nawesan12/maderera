@@ -9,6 +9,10 @@ import { Ajustes } from "./secciones";
 import { Resenas } from "./resenas";
 import { InterruptoresDeTienda } from "./tienda";
 import { leerTienda } from "@/lib/tienda";
+import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
+import { leerCuponDeSalida } from "@/lib/cupon-de-salida";
+import { TarjetaCuponDeSalida } from "./cupon";
 
 export const metadata: Metadata = { title: "Contenido" };
 
@@ -25,11 +29,15 @@ export const metadata: Metadata = { title: "Contenido" };
  * necesitar un programador.
  */
 export default async function ContenidoPage() {
-  const [resenas, ajustes, banners, categorias] = await Promise.all([
+  const [resenas, ajustes, banners, categorias, delSitio, whatsapp] = await Promise.all([
     listarResenas(),
     listarAjustes(),
     listarBannersDelPanel(),
     listarCategoriasAdmin(),
+    // El aviso «No te vayas» no viene en `listarAjustes` (tiene su tarjeta,
+    // ver `enOtraPantalla` en Go): se lee como lo lee el sitio.
+    ajustesDelSitio(),
+    enlaceWhatsapp(),
   ]);
   const ahora = new Date();
   const carrusel = banners.filter(
@@ -76,6 +84,8 @@ export default async function ContenidoPage() {
       </EncabezadoPanel>
 
       <InterruptoresDeTienda tienda={tienda} />
+
+      <TarjetaCuponDeSalida cupon={leerCuponDeSalida(delSitio)} whatsapp={whatsapp} />
 
       <Portada
         diapositivas={carrusel.length}

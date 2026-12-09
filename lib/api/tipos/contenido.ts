@@ -133,6 +133,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/contenido/cupon-de-salida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description El aviso «No te vayas» entero (00520), en una transacción. El título, el texto y el mensaje aceptan {codigo}, {porcentaje} y {horas}; el mensaje tiene que llevar el código. */
+        put: operations["GuardarCuponDeSalida"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/contenido/resenas": {
         parameters: {
             query?: never;
@@ -1236,6 +1253,37 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    GuardarCuponDeSalida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo: boolean;
+                    titulo: string;
+                    texto: string;
+                    codigo: string;
+                    porcentaje: number;
+                    horas: number;
+                    mensaje: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Guardado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             422: components["responses"]["Problema"];
         };
     };

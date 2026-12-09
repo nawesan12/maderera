@@ -52,6 +52,11 @@ type EventoAdmin struct {
 	Manana bool `json:"manana"`
 	// PorRecordar: los anotados que todavía no recibieron el recordatorio.
 	PorRecordar int `json:"porRecordar"`
+	// Fotos de la galería, la portada (la primera) y si tiene crónica
+	// publicada: lo que muestra el sitio de un evento que ya pasó.
+	Fotos      int     `json:"fotos"`
+	Portada    *string `json:"portada"`
+	ConCronica bool    `json:"conCronica"`
 }
 
 // QuienesSeRecuerdan son los estados de una inscripción que reciben el
@@ -69,7 +74,10 @@ func (s *Servicio) Eventos(ctx context.Context) ([]EventoAdmin, error) {
 		(select count(*)::int from event_registrations er where er.event_id = e.id and er.estado in `+QuienesSeRecuerdan+` and er.recordado_at is null),
 		(select count(*)::int from event_registrations er where er.event_id = e.id and er.estado = 'asistio'),
 		(select count(*)::int from event_registrations er where er.event_id = e.id and er.estado = 'confirmada'),
-		(select count(*)::int from event_registrations er where er.event_id = e.id and er.estado in `+QuienesSeRecuerdan+`)
+		(select count(*)::int from event_registrations er where er.event_id = e.id and er.estado in `+QuienesSeRecuerdan+`),
+		(select count(*)::int from event_photos p where p.event_id = e.id),
+		(select p.url from event_photos p where p.event_id = e.id order by p.orden, p.created_at limit 1),
+		(e.cronica is not null and jsonb_array_length(e.cronica) > 0)
 		from events e left join branches b on b.id = e.branch_id
 		order by e.inicia desc`)
 	if err != nil {
@@ -83,7 +91,8 @@ func (s *Servicio) Eventos(ctx context.Context) ([]EventoAdmin, error) {
 		var precio jsmath.Num
 		var pagaron int
 		if err := filas.Scan(&e.ID, &e.Slug, &e.Titulo, &e.Resumen, &e.Descripcion, &e.Lugar, &e.Sucursal, &e.Inicia, &e.Termina, &e.Cupo, &precio,
-			&e.SoloProfesionales, &e.Estado, &e.Inscriptos, &e.Confirmados, &e.Reservados, &e.PorRecordar, &e.Asistieron, &e.SinMarcar, &pagaron); err != nil {
+			&e.SoloProfesionales, &e.Estado, &e.Inscriptos, &e.Confirmados, &e.Reservados, &e.PorRecordar, &e.Asistieron, &e.SinMarcar, &pagaron,
+			&e.Fotos, &e.Portada, &e.ConCronica); err != nil {
 			return nil, err
 		}
 		e.Precio = precio.F()

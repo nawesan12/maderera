@@ -7,6 +7,7 @@ package sqlc
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -268,8 +269,40 @@ func (q *Queries) EscalasDePago(ctx context.Context) ([]EscalasDePagoRow, error)
 	return items, nil
 }
 
+const eventoParaCalendario = `-- name: EventoParaCalendario :one
+SELECT slug, titulo, resumen, lugar, inicia, termina, updated_at FROM events WHERE slug = $1 AND estado = 'publicado'
+`
+
+type EventoParaCalendarioRow struct {
+	Slug      string     `json:"slug"`
+	Titulo    string     `json:"titulo"`
+	Resumen   *string    `json:"resumen"`
+	Lugar     *string    `json:"lugar"`
+	Inicia    time.Time  `json:"inicia"`
+	Termina   *time.Time `json:"termina"`
+	UpdatedAt time.Time  `json:"updatedAt"`
+}
+
+// Lo que lleva el .ics de «Agregar a mi calendario». Solo uno publicado.
+func (q *Queries) EventoParaCalendario(ctx context.Context, slug string) (EventoParaCalendarioRow, error) {
+	row := q.db.QueryRow(ctx, eventoParaCalendario, slug)
+	var i EventoParaCalendarioRow
+	err := row.Scan(
+		&i.Slug,
+		&i.Titulo,
+		&i.Resumen,
+		&i.Lugar,
+		&i.Inicia,
+		&i.Termina,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const eventoPorSlug = `-- name: EventoPorSlug :one
-SELECT e.id, e.slug, e.titulo, e.resumen, e.descripcion, e.imagen_url, e.lugar, e.inicia, e.termina, e.cupo,
+SELECT e.id, e.slug, e.titulo, e.resumen, e.descripcion,
+       coalesce((SELECT p.url FROM event_photos p WHERE p.event_id = e.id ORDER BY p.orden, p.created_at LIMIT 1), e.imagen_url) AS imagen_url,
+       e.cronica, e.lugar, e.inicia, e.termina, e.cupo,
        e.precio, e.solo_profesionales, e.estado,
        (SELECT count(*)::int FROM event_registrations er
         WHERE er.event_id = e.id AND er.estado IN ('reservada', 'confirmada', 'asistio')) AS inscriptos
@@ -277,20 +310,21 @@ FROM events e WHERE e.slug = $1 LIMIT 1
 `
 
 type EventoPorSlugRow struct {
-	ID                string       `json:"id"`
-	Slug              string       `json:"slug"`
-	Titulo            string       `json:"titulo"`
-	Resumen           *string      `json:"resumen"`
-	Descripcion       *string      `json:"descripcion"`
-	ImagenUrl         *string      `json:"imagenUrl"`
-	Lugar             *string      `json:"lugar"`
-	Inicia            time.Time    `json:"inicia"`
-	Termina           *time.Time   `json:"termina"`
-	Cupo              int32        `json:"cupo"`
-	Precio            jsmath.Num   `json:"precio"`
-	SoloProfesionales bool         `json:"soloProfesionales"`
-	Estado            EstadoEvento `json:"estado"`
-	Inscriptos        int32        `json:"inscriptos"`
+	ID                string          `json:"id"`
+	Slug              string          `json:"slug"`
+	Titulo            string          `json:"titulo"`
+	Resumen           *string         `json:"resumen"`
+	Descripcion       *string         `json:"descripcion"`
+	ImagenUrl         *string         `json:"imagenUrl"`
+	Cronica           json.RawMessage `json:"cronica"`
+	Lugar             *string         `json:"lugar"`
+	Inicia            time.Time       `json:"inicia"`
+	Termina           *time.Time      `json:"termina"`
+	Cupo              int32           `json:"cupo"`
+	Precio            jsmath.Num      `json:"precio"`
+	SoloProfesionales bool            `json:"soloProfesionales"`
+	Estado            EstadoEvento    `json:"estado"`
+	Inscriptos        int32           `json:"inscriptos"`
 }
 
 func (q *Queries) EventoPorSlug(ctx context.Context, slug string) (EventoPorSlugRow, error) {
@@ -303,6 +337,7 @@ func (q *Queries) EventoPorSlug(ctx context.Context, slug string) (EventoPorSlug
 		&i.Resumen,
 		&i.Descripcion,
 		&i.ImagenUrl,
+		&i.Cronica,
 		&i.Lugar,
 		&i.Inicia,
 		&i.Termina,
@@ -326,8 +361,67 @@ func (q *Queries) EventoVisible(ctx context.Context, slug string) (bool, error) 
 	return exists, err
 }
 
+const eventosPasados = `-- name: EventosPasados :many
+SELECT e.id, e.slug, e.titulo, e.resumen, e.lugar, e.inicia, e.termina,
+       coalesce((SELECT p.url FROM event_photos p WHERE p.event_id = e.id ORDER BY p.orden, p.created_at LIMIT 1), e.imagen_url) AS imagen_url,
+       (SELECT count(*)::int FROM event_photos p WHERE p.event_id = e.id) AS fotos,
+       (e.cronica IS NOT NULL AND jsonb_array_length(e.cronica) > 0)::boolean AS con_cronica
+FROM events e
+WHERE e.estado IN ('publicado', 'cerrado') AND e.inicia < now()
+ORDER BY e.inicia DESC
+`
+
+type EventosPasadosRow struct {
+	ID         string     `json:"id"`
+	Slug       string     `json:"slug"`
+	Titulo     string     `json:"titulo"`
+	Resumen    *string    `json:"resumen"`
+	Lugar      *string    `json:"lugar"`
+	Inicia     time.Time  `json:"inicia"`
+	Termina    *time.Time `json:"termina"`
+	ImagenUrl  *string    `json:"imagenUrl"`
+	Fotos      int32      `json:"fotos"`
+	ConCronica bool       `json:"conCronica"`
+}
+
+// Los que ya pasaron, del más reciente al más viejo, para «Así fueron» de
+// /eventos: con su portada, cuántas fotos tiene y si hay crónica. Un
+// borrador o un cancelado no se muestran.
+func (q *Queries) EventosPasados(ctx context.Context) ([]EventosPasadosRow, error) {
+	rows, err := q.db.Query(ctx, eventosPasados)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []EventosPasadosRow{}
+	for rows.Next() {
+		var i EventosPasadosRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Titulo,
+			&i.Resumen,
+			&i.Lugar,
+			&i.Inicia,
+			&i.Termina,
+			&i.ImagenUrl,
+			&i.Fotos,
+			&i.ConCronica,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const eventosProximos = `-- name: EventosProximos :many
-SELECT e.id, e.slug, e.titulo, e.resumen, e.imagen_url, e.lugar, e.inicia, e.termina, e.cupo, e.precio,
+SELECT e.id, e.slug, e.titulo, e.resumen,
+       coalesce((SELECT p.url FROM event_photos p WHERE p.event_id = e.id ORDER BY p.orden, p.created_at LIMIT 1), e.imagen_url) AS imagen_url,
+       e.lugar, e.inicia, e.termina, e.cupo, e.precio,
        e.solo_profesionales,
        (SELECT count(*)::int FROM event_registrations er
         WHERE er.event_id = e.id AND er.estado IN ('reservada', 'confirmada', 'asistio')) AS inscriptos
@@ -351,6 +445,8 @@ type EventosProximosRow struct {
 	Inscriptos        int32      `json:"inscriptos"`
 }
 
+// La imagen es la portada de la galería (la primera foto) y, si no tiene,
+// la imagen_url de antes de la galería (00530).
 func (q *Queries) EventosProximos(ctx context.Context) ([]EventosProximosRow, error) {
 	rows, err := q.db.Query(ctx, eventosProximos)
 	if err != nil {
@@ -374,6 +470,35 @@ func (q *Queries) EventosProximos(ctx context.Context) ([]EventosProximosRow, er
 			&i.SoloProfesionales,
 			&i.Inscriptos,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const fotosDelEventoPublico = `-- name: FotosDelEventoPublico :many
+SELECT url, alt FROM event_photos WHERE event_id = $1 ORDER BY orden, created_at
+`
+
+type FotosDelEventoPublicoRow struct {
+	Url string  `json:"url"`
+	Alt *string `json:"alt"`
+}
+
+func (q *Queries) FotosDelEventoPublico(ctx context.Context, eventID string) ([]FotosDelEventoPublicoRow, error) {
+	rows, err := q.db.Query(ctx, fotosDelEventoPublico, eventID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FotosDelEventoPublicoRow{}
+	for rows.Next() {
+		var i FotosDelEventoPublicoRow
+		if err := rows.Scan(&i.Url, &i.Alt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -524,15 +649,26 @@ func (q *Queries) SitemapCategorias(ctx context.Context) ([]SitemapCategoriasRow
 }
 
 const sitemapEventos = `-- name: SitemapEventos :many
-SELECT slug, updated_at AS actualizada, imagen_url FROM events WHERE estado = 'publicado' AND inicia >= now()
+SELECT e.slug, greatest(e.updated_at, coalesce(e.cronica_actualizada, e.updated_at))::timestamptz AS actualizada,
+       coalesce((
+         SELECT array_agg(u.url ORDER BY u.n) FROM (
+           SELECT p.url, row_number() OVER (ORDER BY p.orden, p.created_at) AS n
+           FROM event_photos p WHERE p.event_id = e.id
+         ) u WHERE u.n <= 10
+       ), CASE WHEN e.imagen_url IS NULL OR e.imagen_url = '' THEN '{}' ELSE ARRAY[e.imagen_url] END)::text[] AS imagenes
+FROM events e
+WHERE e.estado = 'publicado' OR (e.estado = 'cerrado' AND e.inicia < now())
 `
 
 type SitemapEventosRow struct {
-	Slug        string    `json:"slug"`
-	Actualizada time.Time `json:"actualizada"`
-	ImagenUrl   *string   `json:"imagenUrl"`
+	Slug        string             `json:"slug"`
+	Actualizada pgtype.Timestamptz `json:"actualizada"`
+	Imagenes    []string           `json:"imagenes"`
 }
 
+// Los próximos y los que ya pasaron (estos se indexan desde el 8/12/2026:
+// con sus fotos y su crónica son contenido propio, no una inscripción
+// vencida). Las fotos van al sitemap de imágenes, hasta diez.
 func (q *Queries) SitemapEventos(ctx context.Context) ([]SitemapEventosRow, error) {
 	rows, err := q.db.Query(ctx, sitemapEventos)
 	if err != nil {
@@ -542,7 +678,7 @@ func (q *Queries) SitemapEventos(ctx context.Context) ([]SitemapEventosRow, erro
 	items := []SitemapEventosRow{}
 	for rows.Next() {
 		var i SitemapEventosRow
-		if err := rows.Scan(&i.Slug, &i.Actualizada, &i.ImagenUrl); err != nil {
+		if err := rows.Scan(&i.Slug, &i.Actualizada, &i.Imagenes); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -554,12 +690,15 @@ func (q *Queries) SitemapEventos(ctx context.Context) ([]SitemapEventosRow, erro
 }
 
 const slugsDeEventosVisibles = `-- name: SlugsDeEventosVisibles :many
-SELECT slug FROM events WHERE estado IN ('publicado', 'cerrado') AND inicia >= now() ORDER BY inicia LIMIT $1
+SELECT slug FROM events WHERE estado IN ('publicado', 'cerrado') ORDER BY inicia DESC LIMIT $1
 `
 
-// Los que se pueden ver y no pasaron, como /eventos: devolvía los que ya
-// pasaron mientras /eventos decía que no había ninguno (mes simulado,
-// M2S1-207). El de un evento pasado se sigue abriendo por su dirección.
+// Los mismos que lista /eventos: los próximos y los que ya pasaron (con sus
+// fotos, en «Así fueron»). Antes eran solo los que no pasaron, porque
+// /eventos no mostraba los pasados y devolverlos acá lo contradecía (mes
+// simulado, M2S1-207). Desde el pedido de la clienta del 8/12/2026 los
+// pasados se muestran a propósito: son la experiencia que hubo. Un
+// cancelado no: no pasó. Los más nuevos primero, para la muestra del build.
 func (q *Queries) SlugsDeEventosVisibles(ctx context.Context, limit int32) ([]string, error) {
 	rows, err := q.db.Query(ctx, slugsDeEventosVisibles, limit)
 	if err != nil {

@@ -27,3 +27,23 @@ export async function asistentesDe(eventId: string): Promise<Asistente[]> {
   );
   return filas.map((a) => ({ ...a, recordadoAt: a.recordadoAt ? new Date(a.recordadoAt) : null, createdAt: new Date(a.createdAt) }));
 }
+
+export type FotoEvento = Esquemas["FotoEvento"];
+
+/** La galería de un evento, en orden: la primera es la portada. */
+export async function fotosDe(eventId: string): Promise<FotoEvento[]> {
+  return datos(await (await api()).GET("/api/v1/admin/eventos/{id}/fotos", { params: { path: { id: eventId } } }));
+}
+
+export type Cronica = Omit<Esquemas["Cronica"], "actualizada"> & { actualizada: Date | null };
+
+/** La crónica: el borrador que se escribe y la que ve el sitio. */
+export async function cronicaDe(eventId: string): Promise<Cronica> {
+  const c = datos(await (await api()).GET("/api/v1/admin/eventos/{id}/cronica", { params: { path: { id: eventId } } }));
+  return { ...c, actualizada: c.actualizada ? new Date(c.actualizada) : null };
+}
+
+/** Un evento del panel, por su id (null si no existe). */
+export async function eventoAdmin(eventId: string): Promise<EventoAdmin | null> {
+  return (await listarEventos()).find((e) => e.id === eventId) ?? null;
+}

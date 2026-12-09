@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { api, apiPublica, datos } from "@/lib/api/servidor";
 import { degradar } from "@/lib/degradar";
 import { SENAL_ESTADO } from "@/lib/senal-cliente";
+import type { Bloque } from "@/lib/bloques/bloques";
 
 /**
  * Lecturas del portal de profesionales, del lado público.
@@ -142,8 +143,45 @@ function conFechas<T extends { inicia: string; termina: string | null }>(e: T) {
   return { ...e, inicia: new Date(e.inicia), termina: e.termina ? new Date(e.termina) : null };
 }
 
+/** Un evento que ya pasó, para «Así fueron» en /eventos. */
+export interface EventoPasado {
+  id: string;
+  slug: string;
+  titulo: string;
+  resumen: string | null;
+  lugar: string | null;
+  inicia: Date;
+  termina: Date | null;
+  /** La portada: la primera foto de su galería. */
+  imagenUrl: string | null;
+  /** Cuántas fotos tiene la galería. */
+  fotos: number;
+  conCronica: boolean;
+}
+
+/**
+ * Los que ya pasaron, del más reciente al más viejo (pedido de la clienta,
+ * 8/12/2026: «para que la gente vea la experiencia que hubo»). Al caché
+ * compartido con la misma etiqueta: subir una foto o publicar la crónica la
+ * invalidan.
+ */
+const pasadosCacheados = cachearPublico(
+  async () => datos(await apiPublica.GET("/api/v1/contenido/eventos/pasados")),
+  ["eventos-pasados"],
+  ETIQUETAS.eventos,
+);
+
+export async function eventosPasados(): Promise<EventoPasado[]> {
+  return (await pasadosCacheados()).map(conFechas);
+}
+
 export interface EventoConDetalle extends EventoPublico {
   descripcion: string | null;
+  /** La galería completa, en orden: la primera es la portada. */
+  fotos: { url: string; alt: string | null }[];
+  /** Cómo fue, por bloques (sin las fotos que ya no están). */
+  cronica: Bloque[];
+  estado: "publicado" | "cerrado" | "cancelado";
   /** Si quien mira ya está anotado. */
   miInscripcion: { id: string; estado: string } | null;
   /**
@@ -158,7 +196,8 @@ export interface EventoConDetalle extends EventoPublico {
 export async function eventoPorSlug(slug: string): Promise<EventoConDetalle | null> {
   const r = await (await api()).GET("/api/v1/contenido/eventos/{slug}", { params: { path: { slug } } });
   if (r.response.status === 404) return null;
-  return conFechas(datos(r));
+  const e = conFechas(datos(r));
+  return { ...e, cronica: e.cronica as Bloque[] };
 }
 
 /**

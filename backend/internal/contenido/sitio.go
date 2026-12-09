@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/auth"
+	"mjbj/internal/bloques"
 	"mjbj/internal/email"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/sqlc"
@@ -109,13 +110,49 @@ type Inscripcion struct {
 	Estado string `json:"estado"`
 }
 
-// EventoConDetalle es la ficha.
+// FotoDeEvento es una foto de la galería de un evento.
+type FotoDeEvento struct {
+	URL string  `json:"url"`
+	Alt *string `json:"alt"`
+}
+
+// EventoConDetalle es la ficha. Fotos y Cronica son lo de un evento que ya
+// pasó: la galería completa y el relato armado por bloques.
 type EventoConDetalle struct {
 	EventoPublico
-	Descripcion   *string      `json:"descripcion"`
-	Estado        string       `json:"estado"`
-	MiInscripcion *Inscripcion `json:"miInscripcion"`
-	YaPaso        bool         `json:"yaPaso"`
+	Descripcion   *string          `json:"descripcion"`
+	Estado        string           `json:"estado"`
+	MiInscripcion *Inscripcion     `json:"miInscripcion"`
+	YaPaso        bool             `json:"yaPaso"`
+	Fotos         []FotoDeEvento   `json:"fotos"`
+	Cronica       []bloques.Bloque `json:"cronica"`
+}
+
+// EventoPasado es uno de «Así fueron», en /eventos.
+type EventoPasado struct {
+	ID         string     `json:"id"`
+	Slug       string     `json:"slug"`
+	Titulo     string     `json:"titulo"`
+	Resumen    *string    `json:"resumen"`
+	Lugar      *string    `json:"lugar"`
+	Inicia     time.Time  `json:"inicia"`
+	Termina    *time.Time `json:"termina"`
+	ImagenURL  *string    `json:"imagenUrl"`
+	Fotos      int32      `json:"fotos"`
+	ConCronica bool       `json:"conCronica"`
+}
+
+// EventosPasados son los que ya pasaron, del más reciente al más viejo.
+func (s *Servicio) EventosPasados(ctx context.Context) ([]EventoPasado, error) {
+	filas, err := s.q.EventosPasados(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]EventoPasado, len(filas))
+	for i, f := range filas {
+		out[i] = EventoPasado{f.ID, f.Slug, f.Titulo, f.Resumen, f.Lugar, f.Inicia, f.Termina, f.ImagenUrl, f.Fotos, f.ConCronica}
+	}
+	return out, nil
 }
 
 // EventoPorSlug es nil si no existe o es un borrador: un borrador no existe
@@ -132,7 +169,20 @@ func (s *Servicio) EventoPorSlug(ctx context.Context, ses *auth.Sesion, slug str
 		EventoPublico: EventoPublico{f.ID, f.Slug, f.Titulo, f.Resumen, f.ImagenUrl, f.Lugar, f.Inicia, f.Termina, f.Cupo,
 			float64(f.Precio), f.SoloProfesionales, f.Inscriptos},
 		Descripcion: f.Descripcion, Estado: string(f.Estado), YaPaso: f.Inicia.Before(time.Now()),
+		Fotos: []FotoDeEvento{}, Cronica: []bloques.Bloque{},
 	}
+	fotos, err := s.q.FotosDelEventoPublico(ctx, f.ID)
+	if err != nil {
+		return nil, err
+	}
+	hay := make(map[string]bool, len(fotos))
+	for _, ft := range fotos {
+		e.Fotos = append(e.Fotos, FotoDeEvento{ft.Url, ft.Alt})
+		hay[ft.Url] = true
+	}
+	// La crónica sin las fotos que se borraron de la galería después de
+	// escribirla: el sitio no pide una foto que ya no está.
+	e.Cronica = bloques.Limpiar(bloques.Decodificar(f.Cronica), func(u string) bool { return hay[u] })
 	if ses != nil {
 		mia, err := s.q.MiInscripcion(ctx, sqlc.MiInscripcionParams{EventID: f.ID, UserID: &ses.UserID})
 		if err == nil {
@@ -190,11 +240,7 @@ func (s *Servicio) Sitemap(ctx context.Context, seccion string) ([]RutaSitemap, 
 			return nil, err
 		}
 		for _, f := range filas {
-			r := RutaSitemap{Ruta: "/eventos/" + f.Slug, Actualizada: f.Actualizada, Imagenes: []string{}}
-			if f.ImagenUrl != nil && *f.ImagenUrl != "" {
-				r.Imagenes = []string{*f.ImagenUrl}
-			}
-			out = append(out, r)
+			out = append(out, RutaSitemap{"/eventos/" + f.Slug, f.Actualizada.Time, f.Imagenes})
 		}
 	}
 	return out, nil

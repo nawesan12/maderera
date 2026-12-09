@@ -614,6 +614,10 @@ export interface EventoSeo {
   cupo: number;
   inscriptos: number;
   precio: string | number;
+  /** Las fotos de la galería (un evento que ya pasó): van todas, hasta diez. */
+  fotos?: { url: string }[];
+  /** Ya pasó: sin la oferta de inscripción, que ya no se puede tomar. */
+  yaPaso?: boolean;
 }
 
 /**
@@ -650,15 +654,23 @@ export function eventoJsonLd(evento: EventoSeo): JsonLd {
         addressCountry: "AR",
       },
     },
-    ...(evento.imagenUrl ? { image: [urlAbsoluta(evento.imagenUrl)] } : {}),
+    ...(evento.fotos && evento.fotos.length > 0
+      ? { image: evento.fotos.slice(0, 10).map((f) => urlAbsoluta(f.url)) }
+      : evento.imagenUrl
+        ? { image: [urlAbsoluta(evento.imagenUrl)] }
+        : {}),
     organizer: { "@id": idOrganizacion(), "@type": "Organization", name: NOMBRE, url: urlSitio() },
-    offers: {
-      "@type": "Offer",
-      url,
-      price: precio.toFixed(2),
-      priceCurrency: "ARS",
-      availability: lleno ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
-    },
+    ...(evento.yaPaso
+      ? {}
+      : {
+          offers: {
+            "@type": "Offer",
+            url,
+            price: precio.toFixed(2),
+            priceCurrency: "ARS",
+            availability: lleno ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+          },
+        }),
   };
 }
 

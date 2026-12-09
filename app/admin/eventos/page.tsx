@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ExternalLink, MapPin, Users } from "lucide-react";
+import Image from "next/image";
+import { CalendarDays, ExternalLink, Images, MapPin, Users } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { fechaLarga, hora, moneda } from "@/lib/formato";
@@ -116,6 +117,7 @@ export default async function EventosAdminPage() {
                     <RecordarEvento id={evento.id} titulo={evento.titulo} porRecordar={evento.porRecordar} />
                   )}
                   <CrearEvento evento={evento} />
+                  <FotosYCronica id={evento.id} fotos={evento.fotos} />
                   {evento.estado === "publicado" && (
                     <Link
                       href={`/eventos/${evento.slug}`}
@@ -144,10 +146,22 @@ export default async function EventosAdminPage() {
                   return (
                   <li key={evento.id}>
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
-                      <span className="min-w-[14rem] flex-1 text-base">
-                        {evento.titulo}
-                        <span className="block text-muted-foreground">
-                          {fechaLarga.format(evento.inicia)}
+                      <span className="flex min-w-[14rem] flex-1 items-center gap-3 text-base">
+                        {/* La portada: de un vistazo se ve cuál ya tiene sus
+                            fotos para «Así fueron» y cuál no. */}
+                        <span className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
+                          {evento.portada ? (
+                            <Image src={evento.portada} alt="" fill sizes="64px" className="object-cover" />
+                          ) : (
+                            <Images className="absolute inset-0 m-auto h-5 w-5 text-muted-foreground/60" aria-hidden />
+                          )}
+                        </span>
+                        <span>
+                          {evento.titulo}
+                          <span className="block text-muted-foreground">
+                            {fechaLarga.format(evento.inicia)}
+                            {evento.conCronica && " · con crónica"}
+                          </span>
                         </span>
                       </span>
                       {/* Con la asistencia sin tomar, la cuenta la dice la
@@ -163,6 +177,7 @@ export default async function EventosAdminPage() {
                           {moneda.format(evento.recaudado)}
                         </span>
                       )}
+                      <FotosYCronica id={evento.id} fotos={evento.fotos} />
                       <CrearEvento evento={evento} />
                     </div>
                     {lista && <Asistentes asistentes={lista} empezo />}
@@ -175,5 +190,18 @@ export default async function EventosAdminPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** El enlace a la galería y la crónica de un evento, con cuántas fotos tiene. */
+function FotosYCronica({ id, fotos }: { id: string; fotos: number }) {
+  return (
+    <Link
+      href={`/admin/eventos/${id}`}
+      className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+    >
+      <Images className="h-4 w-4" aria-hidden />
+      {fotos === 0 ? "Fotos y crónica" : `${fotos} ${fotos === 1 ? "foto" : "fotos"} y crónica`}
+    </Link>
   );
 }

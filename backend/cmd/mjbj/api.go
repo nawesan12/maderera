@@ -414,7 +414,8 @@ func correrAPI() error {
 		campanasapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido},
 	)
 	// Profesionales y eventos (tanda 10).
-	profSrv := profesionales.Nuevo(pool, avisos.Nuevo(pool, correoT10, cfg.Email.Remitente, log), cfg.Campanas.URLDelSitio(), log)
+	profSrv := profesionales.Nuevo(pool, avisos.Nuevo(pool, correoT10, cfg.Email.Remitente, log), cfg.Campanas.URLDelSitio(), log).
+		ConDisco(subidas.Nuevo(cfg.Subidas))
 	profSrv.PagoOnline = func() bool { return cfg.Pagos.Elegir() != nil }
 	profesionalesapi.HandlerWithOptions(
 		profesionalesapi.NewStrictHandlerWithOptions(profesionales.NuevaAPI(profSrv, lim, cfg.Interna),

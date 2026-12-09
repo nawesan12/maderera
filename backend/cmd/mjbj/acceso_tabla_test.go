@@ -202,6 +202,13 @@ var pantallaDeCadaRuta = map[string]string{
 	"AsistentesDeEvento":              "/admin/eventos",                // GET /api/v1/admin/eventos/{id}/asistentes
 	"ListarEventosAdmin":              "/admin/eventos",                // GET /api/v1/admin/eventos
 	"CrearEvento":                     "/admin/eventos",                // POST /api/v1/admin/eventos
+	"FotosDeEvento":                   "/admin/eventos",                // GET /api/v1/admin/eventos/{id}/fotos
+	"SubirFotoDeEvento":               "/admin/eventos",                // POST /api/v1/admin/eventos/{id}/fotos
+	"OrdenarFotosDeEvento":            "/admin/eventos",                // PUT /api/v1/admin/eventos/{id}/fotos
+	"DescribirFotoDeEvento":           "/admin/eventos",                // PUT /api/v1/admin/eventos-fotos/{fotoId}
+	"BorrarFotoDeEvento":              "/admin/eventos",                // DELETE /api/v1/admin/eventos-fotos/{fotoId}
+	"CronicaDeEvento":                 "/admin/eventos",                // GET /api/v1/admin/eventos/{id}/cronica
+	"GuardarCronicaDeEvento":          "/admin/eventos",                // PUT /api/v1/admin/eventos/{id}/cronica
 	"EstadoDeArca":                    "/admin/facturacion",            // GET /api/v1/admin/facturacion/arca
 	"AnularComprobante":               "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/anular
 	"AutorizarComprobante":            "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/autorizar
@@ -465,6 +472,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"EventoVisible":                   "publico",                       // GET /api/v1/contenido/eventos/{slug}/visible
 	"EventoPorSlug":                   "publico",                       // GET /api/v1/contenido/eventos/{slug}
 	"EventosProximos":                 "publico",                       // GET /api/v1/contenido/eventos
+	"EventosPasados":                  "publico",                       // GET /api/v1/contenido/eventos/pasados
+	"CalendarioDeEvento":              "publico",                       // GET /api/v1/contenido/eventos/{slug}/calendario
 	"MisResenables":                   "sesion",                        // GET /api/v1/contenido/mis-resenas
 	"DejarResena":                     "sesion",                        // POST /api/v1/contenido/mis-resenas
 	"ResenasDelNegocio":               "publico",                       // GET /api/v1/contenido/negocio/resenas

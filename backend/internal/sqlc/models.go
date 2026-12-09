@@ -5451,22 +5451,34 @@ type EmailAviso struct {
 }
 
 type Event struct {
-	ID                string       `json:"id"`
-	Slug              string       `json:"slug"`
-	Titulo            string       `json:"titulo"`
-	Resumen           *string      `json:"resumen"`
-	Descripcion       *string      `json:"descripcion"`
-	ImagenUrl         *string      `json:"imagenUrl"`
-	Lugar             *string      `json:"lugar"`
-	BranchID          *string      `json:"branchId"`
-	Inicia            time.Time    `json:"inicia"`
-	Termina           *time.Time   `json:"termina"`
-	Cupo              int32        `json:"cupo"`
-	Precio            jsmath.Num   `json:"precio"`
-	SoloProfesionales bool         `json:"soloProfesionales"`
-	Estado            EstadoEvento `json:"estado"`
-	CreatedAt         time.Time    `json:"createdAt"`
-	UpdatedAt         time.Time    `json:"updatedAt"`
+	ID                 string          `json:"id"`
+	Slug               string          `json:"slug"`
+	Titulo             string          `json:"titulo"`
+	Resumen            *string         `json:"resumen"`
+	Descripcion        *string         `json:"descripcion"`
+	ImagenUrl          *string         `json:"imagenUrl"`
+	Lugar              *string         `json:"lugar"`
+	BranchID           *string         `json:"branchId"`
+	Inicia             time.Time       `json:"inicia"`
+	Termina            *time.Time      `json:"termina"`
+	Cupo               int32           `json:"cupo"`
+	Precio             jsmath.Num      `json:"precio"`
+	SoloProfesionales  bool            `json:"soloProfesionales"`
+	Estado             EstadoEvento    `json:"estado"`
+	CreatedAt          time.Time       `json:"createdAt"`
+	UpdatedAt          time.Time       `json:"updatedAt"`
+	Cronica            json.RawMessage `json:"cronica"`
+	CronicaBorrador    json.RawMessage `json:"cronicaBorrador"`
+	CronicaActualizada *time.Time      `json:"cronicaActualizada"`
+}
+
+type EventPhoto struct {
+	ID        string    `json:"id"`
+	EventID   string    `json:"eventId"`
+	Url       string    `json:"url"`
+	Alt       *string   `json:"alt"`
+	Orden     int32     `json:"orden"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 type EventRegistration struct {

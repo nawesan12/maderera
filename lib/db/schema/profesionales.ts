@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -237,12 +238,39 @@ export const events = pgTable(
     estado: estadoEvento().notNull().default("borrador"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * La crónica de cómo fue: un arreglo de bloques que valida Go
+     * (backend/internal/bloques), nunca HTML. El sitio lee la publicada; el
+     * borrador lo guarda el editor mientras se escribe (00530).
+     */
+    cronica: jsonb(),
+    cronicaBorrador: jsonb(),
+    cronicaActualizada: timestamp({ withTimezone: true }),
   },
   (t) => [
     uniqueIndex("events_slug_idx").on(t.slug),
     index("events_estado_idx").on(t.estado),
     index("events_inicia_idx").on(t.inicia),
   ],
+);
+
+/**
+ * Las fotos de un evento (00530): la galería de los que ya pasaron. La
+ * primera es la portada, como la foto principal de un producto.
+ */
+export const eventPhotos = pgTable(
+  "event_photos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    url: text().notNull(),
+    alt: text(),
+    orden: integer().notNull().default(0),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("event_photos_evento_idx").on(t.eventId, t.orden)],
 );
 
 export const estadoInscripcion = pgEnum("estado_inscripcion", [

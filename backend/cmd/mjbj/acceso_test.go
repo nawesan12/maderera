@@ -106,7 +106,7 @@ func apisDePrueba(t *testing.T) []any {
 		portal.NuevaAPI(portal.Nuevo(pool)),
 		existencia.NuevaAPI(pool, interna),
 		campanas.NuevaAPI(campanas.Nuevo(pool, campanas.Config{}, correo, avisador, log), avisos.Nuevo(pool, correo, "", log), avisador, ""),
-		profesionales.NuevaAPI(profesionales.Nuevo(pool, avisos.Nuevo(pool, correo, "", log), "http://localhost", log), lim, interna),
+		profesionales.NuevaAPI(profesionales.Nuevo(pool, avisos.Nuevo(pool, correo, "", log), "http://localhost", log).ConDisco(disco), lim, interna),
 		buscador.NuevaAPI(pool),
 		facturacion.NuevaAPI(facturacion.Nuevo(pool, log), interna),
 		mostrador.NuevaAPI(mostrador.Nuevo(pool, log)),

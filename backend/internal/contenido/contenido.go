@@ -10,12 +10,10 @@ import (
 	"log/slog"
 	"math"
 	"net/mail"
-	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -23,6 +21,7 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/bloques"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	reglasdel "mjbj/internal/reglas"
@@ -557,38 +556,9 @@ var posicionesDelTexto = []string{
 }
 
 // normalizarEnlace deja el enlace de un banner listo para guardar, o dice que
-// no sirve. Valen dos formas:
-//
-//   - Una dirección del sitio, que empieza con «/»: «/catalogo?cat=seco».
-//   - Una de afuera, completa: «https://…» (o «http://…»). Con «www.» al
-//     principio se completa con https, que es como la pega cualquiera.
-//
-// Lo demás no: «javascript:», «//otro.sitio» (que el navegador lee como
-// externo aunque parezca del sitio) o una dirección con espacios, que es un
-// texto pegado en el campo equivocado.
-func normalizarEnlace(v string) (string, bool) {
-	if v == "" {
-		return "", true
-	}
-	if strings.ContainsFunc(v, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
-		return "", false
-	}
-	if strings.HasPrefix(strings.ToLower(v), "www.") {
-		v = "https://" + v
-	}
-	if strings.HasPrefix(v, "/") {
-		if strings.HasPrefix(v, "//") || strings.HasPrefix(v, "/\\") {
-			return "", false
-		}
-		_, err := url.Parse(v)
-		return v, err == nil
-	}
-	u, err := url.Parse(v)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || !strings.Contains(u.Hostname(), ".") {
-		return "", false
-	}
-	return v, true
-}
+// no sirve: una dirección del sitio («/…») o una de afuera completa. La regla
+// vive en internal/bloques, que la comparte con los botones de las crónicas.
+func normalizarEnlace(v string) (string, bool) { return bloques.NormalizarEnlace(v) }
 
 // GuardarBanner crea o edita un banner, con su imagen.
 //

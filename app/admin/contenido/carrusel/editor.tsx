@@ -546,7 +546,7 @@ export function EditorDelCarrusel({ inicial, hoy }: { inicial: Diapositiva[]; ho
           />
 
           {d && (
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
               <div className="min-w-0 xl:sticky xl:top-[76px]">
                 <Escenario
                   diapositivas={lista}

@@ -78,6 +78,7 @@ export function EditorDeBloques({
   subirFoto,
   sinPublicarInicial,
   titulo,
+  arriba = 0,
 }: {
   inicial: Bloque[];
   fotos: FotoDisponible[];
@@ -87,6 +88,8 @@ export function EditorDeBloques({
   sinPublicarInicial: boolean;
   /** De qué es el texto, para la vista previa. */
   titulo: string;
+  /** Cuánto ocupa la barra fija de la pantalla que lo contiene (px): la del editor se pega debajo. */
+  arriba?: number;
 }) {
   const [bloques, setBloques] = useState<Bloque[]>(inicial);
   const [modo, setModo] = useState<"escribir" | "ver">("escribir");
@@ -240,7 +243,7 @@ export function EditorDeBloques({
   return (
     <div className="space-y-4">
       {/* La barra queda a mano mientras se escribe un texto largo. */}
-      <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-xl bg-background/90 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+      <div style={{ top: arriba }} className="sticky z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-xl bg-background/90 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/75">
         <div role="tablist" aria-label="Modo" className="inline-flex rounded-lg bg-muted p-1">
           {(
             [

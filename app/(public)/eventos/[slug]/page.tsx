@@ -17,7 +17,7 @@ import { Suspense } from "react";
 import { CargandoSitio } from "@/components/sitio/cargando";
 import { degradar } from "@/lib/degradar";
 import { cobrosEnVivo, pagoOnlineDisponible } from "@/lib/dal/pagos";
-import { fechaLarga, hora } from "@/lib/formato";
+import { hora, ZONA } from "@/lib/formato";
 import { Anotarse } from "./anotarse";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { eventoJsonLd, metadatosDePagina, migasJsonLd } from "@/lib/seo";
@@ -228,12 +228,21 @@ async function FichaDelEvento({ slug }: { slug: string }) {
   );
 }
 
+/*
+ * El día de un evento siempre en hora de Buenos Aires. `fechaLarga` lee como
+ * «un día» (en UTC) todo instante que cae justo a la medianoche UTC, y un
+ * evento que termina a las 21 cae ahí: decía «del 14 al 15 de noviembre» para
+ * una tarde.
+ */
+const diaDelEvento = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: ZONA });
+
 /** «Cuándo» en un renglón: el comienzo y, si lo hay, el fin. */
 function cuando(inicia: Date, termina: Date | null): string {
-  if (!termina) return `${fechaLarga.format(inicia)} · ${hora.format(inicia)}`;
-  return fechaLarga.format(termina) === fechaLarga.format(inicia)
-    ? `${fechaLarga.format(inicia)} · ${hora.format(inicia)} a ${hora.format(termina)}`
-    : `${fechaLarga.format(inicia)}, ${hora.format(inicia)} al ${fechaLarga.format(termina)}, ${hora.format(termina)}`;
+  const dia = (f: Date) => diaDelEvento.format(f);
+  if (!termina) return `${dia(inicia)} · ${hora.format(inicia)}`;
+  return dia(termina) === dia(inicia)
+    ? `${dia(inicia)} · ${hora.format(inicia)} a ${hora.format(termina)}`
+    : `${dia(inicia)}, ${hora.format(inicia)} al ${dia(termina)}, ${hora.format(termina)}`;
 }
 
 /**
@@ -342,7 +351,7 @@ function FichaDeUnEventoPasado({ evento, whatsapp }: { evento: EventoConDetalle;
               <h2 id="titulo-fotos" className="text-2xl font-bold tracking-tight">
                 Las fotos
               </h2>
-              <p className="tabular text-base text-muted-foreground">{evento.fotos.length}</p>
+              <p className="text-base text-muted-foreground">{evento.fotos.length}</p>
             </div>
             <Mosaico fotos={evento.fotos} titulo={`Fotos de ${evento.titulo}`} />
           </section>

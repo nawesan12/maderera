@@ -8,7 +8,15 @@ import { CalendarDays, Images, MapPin, MessageCircle, Users } from "lucide-react
 import { eventosPasados, eventosProximos, type EventoPasado, type EventoPublico } from "@/lib/dal/profesionales";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { degradar } from "@/lib/degradar";
-import { fechaLarga, formatearMonto, hora, mesYAnioAR } from "@/lib/formato";
+import { formatearMonto, hora, ZONA } from "@/lib/formato";
+
+/*
+ * Las fechas de los eventos, siempre en hora de Buenos Aires: `fechaLarga` y
+ * `mesYAnioAR` leen como «un día» (en UTC) un instante que cae justo a la
+ * medianoche UTC, y un evento de las 21 cae ahí (salía al día siguiente).
+ */
+const fechaLarga = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: ZONA });
+const mesYAnioAR = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: ZONA });
 import { SelectorDeVista, VistaDeEventos } from "@/components/eventos/vista-de-eventos";
 
 export const metadata: Metadata = {
@@ -187,7 +195,7 @@ function AsiFueron({ pasados, principal }: { pasados: EventoPasado[]; principal:
             Así fueron
           </h2>
         )}
-        <p className="tabular text-base text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           {pasados.length === 1 ? "1 jornada" : `${pasados.length} jornadas`}
         </p>
       </div>

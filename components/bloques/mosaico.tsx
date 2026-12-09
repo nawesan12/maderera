@@ -40,17 +40,34 @@ export function Mosaico({
           ? "grid-cols-2 sm:grid-cols-3"
           : "grid-cols-2 sm:grid-cols-4";
 
+  // De cuatro en adelante: cada cinco fotos, la primera va grande (dos por
+  // dos), una vez a la izquierda y otra a la derecha. Solo en los grupos
+  // completos, y las últimas se estiran a lo ancho lo justo para que la
+  // grilla cierre sin huecos (en la computadora, de a cuatro; en el
+  // teléfono, de a dos).
+  const grupos = Math.floor(n / 5);
+  const esGrande = (i: number) => i % 5 === 0 && Math.floor(i / 5) < grupos;
+  const chicas = visibles.map((_, i) => i).filter((i) => !esGrande(i));
+  const faltanEnCompu = (4 - ((n + 3 * grupos) % 4)) % 4;
+  const anchasEnCompu = new Set(chicas.slice(chicas.length - faltanEnCompu));
+  const anchaEnTelefono = (n + grupos) % 2 === 1 ? chicas[chicas.length - 1] : -1;
+
   function clase(i: number) {
     if (n === 1) return "aspect-[16/10]";
     if (n === 2) return "aspect-[4/5] sm:aspect-[4/3]";
     if (n === 3) return i === 0 ? "col-span-2 aspect-[16/10] sm:col-span-1 sm:aspect-[3/4]" : "aspect-square sm:aspect-[3/4]";
-    // Cada cinco, la primera grande.
-    return i % 5 === 0 ? "col-span-2 row-span-2 aspect-square" : "aspect-square";
+    if (esGrande(i)) {
+      const derecha = Math.floor(i / 5) % 2 === 1 ? "sm:col-start-3" : "";
+      return `col-span-2 aspect-[4/3] sm:row-span-2 sm:aspect-square ${derecha}`;
+    }
+    const telefono = i === anchaEnTelefono ? "col-span-2 aspect-[2/1]" : "aspect-square";
+    const compu = anchasEnCompu.has(i) ? "sm:col-span-2 sm:aspect-[2/1]" : "sm:col-span-1 sm:aspect-square";
+    return `${telefono} ${compu}`;
   }
 
   return (
     <>
-      <ul className={`grid gap-1.5 sm:gap-2 ${grilla}`} aria-label={titulo}>
+      <ul className={`grid grid-flow-row-dense gap-1.5 sm:gap-2 ${grilla}`} aria-label={titulo}>
         {visibles.map((foto, i) => {
           const ultimaConResto = resto > 0 && i === n - 1;
           return (

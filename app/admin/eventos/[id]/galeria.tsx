@@ -151,6 +151,13 @@ export function GaleriaDelEvento({ eventId, fotos: delServidor }: { eventId: str
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="titulo-fotos" className="text-xl font-semibold">
+          Fotos
+        </h2>
+        <p className="text-base text-muted-foreground">
+          {fotos.length === 0 ? "Todavía ninguna" : fotos.length === 1 ? "1 foto" : `${fotos.length} fotos`}        </p>
+      </div>
       <p className="sr-only" aria-live="polite">
         {aviso}
       </p>

@@ -75,6 +75,8 @@ export function CronicaDelEvento({
       subirFoto={subirFoto}
       sinPublicarInicial={sinPublicar}
       titulo={titulo}
+      // La barra de arriba del panel mide 60 px (app/admin/layout.tsx).
+      arriba={60}
     />
   );
 }

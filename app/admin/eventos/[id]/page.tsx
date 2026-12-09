@@ -58,14 +58,8 @@ export default async function FotosYCronicaPage({ params }: { params: Promise<{ 
       </div>
 
       <section aria-labelledby="titulo-fotos" className="tarjeta p-4 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="titulo-fotos" className="text-xl font-semibold">
-            Fotos
-          </h2>
-          <p className="tabular text-base text-muted-foreground">
-            {fotos.length === 0 ? "Sin fotos" : fotos.length === 1 ? "1 foto" : `${fotos.length} fotos`}
-          </p>
-        </div>
+        {/* El título y la cuenta los pone la galería: la cuenta cambia
+            mientras se suben las fotos, sin esperar a recargar. */}
         <GaleriaDelEvento eventId={id} fotos={fotos} />
       </section>
 

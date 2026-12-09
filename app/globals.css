@@ -1819,8 +1819,10 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
 /* En la ficha, solo mientras el selector se ve: lo maneja `ZonaSinFlotante`,
    porque ahí el botón de la ficha queda arriba y al bajar hace falta el
    flotante. */
-body:has([data-sin-flotantes]) .flotante-whatsapp,
-html[data-zona-sin-flotante] .flotante-whatsapp {
+/* La píldora del aviso «No te vayas» va pegada al flotante y se va con él:
+   sola, quedaba flotando al lado de un hueco. */
+body:has([data-sin-flotantes]) :is(.flotante-whatsapp, .flotante-cupon),
+html[data-zona-sin-flotante] :is(.flotante-whatsapp, .flotante-cupon) {
   display: none;
 }
 
@@ -1828,7 +1830,7 @@ html[data-zona-sin-flotante] .flotante-whatsapp {
    barra del límite y los controles de los formularios (mes simulado, H092).
    Cada pantalla que lo necesita trae su propio WhatsApp con el texto armado. */
 @media (max-width: 1023px) {
-  body:has([data-sin-flotante-en-celular]) .flotante-whatsapp {
+  body:has([data-sin-flotante-en-celular]) :is(.flotante-whatsapp, .flotante-cupon) {
     display: none;
   }
 }
@@ -1836,7 +1838,7 @@ html[data-zona-sin-flotante] .flotante-whatsapp {
 /* En el catálogo, mientras la fila de categorías se ve: en el teléfono el
    flotante tapaba el último chip (ZonaSinFlotante soloEnCelular). */
 @media (max-width: 639px) {
-  html[data-zona-sin-flotante-celular] .flotante-whatsapp {
+  html[data-zona-sin-flotante-celular] :is(.flotante-whatsapp, .flotante-cupon) {
     display: none;
   }
 }
@@ -1845,7 +1847,7 @@ html[data-zona-sin-flotante] .flotante-whatsapp {
    teclado abierto quedaba encima del campo o del botón de mandar (comité
    final, a 390 px). Vuelve apenas se sale del campo. */
 @media (max-width: 639px) {
-  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) .flotante-whatsapp {
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) :is(.flotante-whatsapp, .flotante-cupon) {
     display: none;
   }
 }

@@ -20,6 +20,8 @@ import { REDES } from "@/lib/empresa";
 import { leerTienda } from "@/lib/tienda";
 import { fichaTecnicaPublicada } from "@/lib/reglas";
 import { TiendaProvider } from "@/lib/tienda-context";
+import { leerCuponDeSalida } from "@/lib/cupon-de-salida";
+import { CuponDeSalidaEnElSitio } from "@/components/sitio/cupon-de-salida";
 
 export default async function PublicLayout({
   children,
@@ -68,6 +70,9 @@ export default async function PublicLayout({
   // queda encendida: los precios igual los controla la API, que no los manda
   // con la tienda apagada. Lo peor que pasa es un botón que no anda.
   const laTienda = leerTienda(ajustes);
+  // El aviso «No te vayas» (00520): sin ajustes queda apagado, no con el
+  // descuento del pedido. Un descuento lo ofrece la maderera, no el sitio.
+  const cupon = leerCuponDeSalida(ajustes);
 
   // La organización va en todas las páginas y no solo en la portada: las
   // ofertas de cada producto y las fichas de cada sucursal apuntan a este nodo
@@ -125,6 +130,10 @@ export default async function PublicLayout({
           a React el número de segmento que después reusa lo que se arma por
           pedido —ver `EnlaceDeSeccion` en `components/navbar.tsx`—. */}
       <WhatsAppButton enlace={`${whatsapp}?text=${encodeURIComponent("Hola! Quisiera consultar sobre...")}`} />
+      {/* «No te vayas»: salta cuando la persona está por irse y deja una
+          píldora al lado del flotante mientras el beneficio corre. Sin
+          número de WhatsApp no tiene a dónde llevar. */}
+      {whatsapp && <CuponDeSalidaEnElSitio cupon={cupon} whatsapp={whatsapp} />}
 
       {/* El asistente ya no flota (hallazgo 27): cerrado no dibuja nada y lo
           abren el buscador del catálogo, el menú del celular y la página de

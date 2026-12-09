@@ -72,7 +72,8 @@ export function Banner({
   // **En el carrusel la foto va tal cual** (8/12/2026, la clienta: «no tiene
   // que haber sombra ni nada»): sin velo, sin grano y sin el zoom al pasar el
   // mouse, que le comía los bordes a una pieza diseñada. Si el banner tiene
-  // texto, va directo sobre la foto, con sombra solo en las letras.
+  // texto, lleva solo la penumbra de `VELO` del lado del texto (9/12/2026);
+  // la imagen sola sigue tal cual.
   const fotoLimpia = deBordeABorde && !!banner.imagenUrl;
   const zoom = fotoLimpia
     ? "object-cover"
@@ -104,6 +105,9 @@ export function Banner({
               foto se ve del otro lado. En vertical el degradado va de abajo,
               que es donde el texto cae en un teléfono. Sin texto no hay nada
               que hacer legible, y el velo solo apagaría la pieza. */}
+          {!soloImagen && fotoLimpia && (
+            <span aria-hidden className={`absolute inset-0 ${VELO_MOVIL[vertical]} ${VELO[horizontal]}`} />
+          )}
           {!soloImagen && !fotoLimpia && (
             <span
               aria-hidden
@@ -256,10 +260,34 @@ const FILA = {
 } as const;
 
 /**
- * El texto sobre una foto limpia: directo sobre la foto, sin bloque detrás
- * (la clienta, 8/12/2026: «el texto no tiene que ser un bloque negro que
- * tape el fondo»). Lo que lo hace legible es una sombra suave en las letras,
- * que no oscurece la foto. Sin foto limpia no agrega nada (`contents`).
+ * El velo del texto sobre una foto limpia (9/12/2026).
+ *
+ * La sombra gruesa en las letras, sola, dejaba el blanco sucio y borroso
+ * sobre una foto con detalle («queda horrible»). Tampoco puede ser un bloque
+ * negro (8/12: «que no tape el fondo»). Lo que usan las buenas tiendas es
+ * esto: una penumbra que nace del lado del texto y se va a nada antes de la
+ * mitad, así las letras quedan nítidas y la foto se ve entera del otro lado.
+ * En el teléfono el texto ocupa todo el ancho, así que va de arriba o de abajo.
+ */
+const VELO = {
+  izquierda:
+    "@min-[40rem]:bg-[linear-gradient(to_right,rgb(20_17_14/0.72)_0%,rgb(20_17_14/0.45)_32%,rgb(20_17_14/0)_62%)]",
+  derecha:
+    "@min-[40rem]:bg-[linear-gradient(to_left,rgb(20_17_14/0.72)_0%,rgb(20_17_14/0.45)_32%,rgb(20_17_14/0)_62%)]",
+  centro:
+    "@min-[40rem]:bg-[radial-gradient(ellipse_55%_70%_at_50%_50%,rgb(20_17_14/0.6)_0%,rgb(20_17_14/0.3)_55%,rgb(20_17_14/0)_100%)]",
+} as const;
+
+const VELO_MOVIL = {
+  arriba: "bg-[linear-gradient(to_bottom,rgb(20_17_14/0.75)_0%,rgb(20_17_14/0.4)_40%,rgb(20_17_14/0)_70%)]",
+  medio: "bg-[radial-gradient(ellipse_90%_55%_at_50%_50%,rgb(20_17_14/0.6)_0%,rgb(20_17_14/0)_100%)]",
+  abajo: "bg-[linear-gradient(to_top,rgb(20_17_14/0.78)_0%,rgb(20_17_14/0.42)_40%,rgb(20_17_14/0)_70%)]",
+} as const;
+
+/**
+ * El texto sobre una foto limpia: directo sobre la foto, con el velo de
+ * `VELO` detrás y apenas una sombra fina en las letras para despegarlas.
+ * Sin foto limpia no agrega nada (`contents`).
  */
 function Recuadro({
   activo,
@@ -275,7 +303,7 @@ function Recuadro({
     <span
       className={
         activo
-          ? `flex max-w-[600px] flex-col gap-3 ${alineacion} [text-shadow:0_1px_3px_rgb(0_0_0/0.75),0_2px_22px_rgb(0_0_0/0.7)]`
+          ? `flex max-w-[600px] flex-col gap-3 ${alineacion} [text-shadow:0_1px_2px_rgb(0_0_0/0.35)]`
           : "contents"
       }
     >

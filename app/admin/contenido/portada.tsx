@@ -36,7 +36,7 @@ export function Portada({
       <h2 className="text-base font-semibold">Portada</h2>
 
       <Link
-        href="/admin/contenido/banners#portada"
+        href="/admin/contenido/carrusel"
         className="tarjeta-hundida group flex items-center gap-4 rounded-xl p-4 transition-colors hover:bg-muted/60"
       >
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-naranja-claro text-acento-sobre-claro">

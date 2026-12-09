@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"math"
+	"net/http"
 	"net/mail"
 	"slices"
 	"strconv"
@@ -566,7 +567,10 @@ func normalizarEnlace(v string) (string, bool) { return bloques.NormalizarEnlace
 // banner puede ser la pieza gráfica sola, diseñada afuera con el texto adentro
 // (pedido de la clienta, 8/12/2026). Sin imagen, el título es lo único que
 // tiene para mostrar.
-func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBanner) error {
+//
+// Devuelve el id: el de un banner nuevo es el que el editor del carrusel deja
+// elegido para seguir editándolo.
+func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBanner) (string, error) {
 	recorte := func(v string) string { return strings.TrimSpace(v) }
 	f.Etiqueta, f.Titulo, f.Bajada, f.Enlace, f.TextoEnlace = recorte(f.Etiqueta), recorte(f.Titulo), recorte(f.Bajada), recorte(f.Enlace), recorte(f.TextoEnlace)
 	largo := utf8.RuneCountInString
@@ -583,32 +587,32 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	enlaceLimpio, enlaceOk := normalizarEnlace(f.Enlace)
 	switch {
 	case f.Ubicacion != "franja" && f.Ubicacion != "portada" && f.Ubicacion != "catalogo":
-		return plataforma.Invalido(map[string]string{"ubicacion": "Elegí dónde va el aviso."})
+		return "", plataforma.Invalido(map[string]string{"ubicacion": "Elegí dónde va el aviso."})
 	case f.Modo != "" && f.Modo != "texto" && f.Modo != "imagen":
-		return plataforma.Invalido(map[string]string{"modo": "Elegí si el banner lleva texto o es la imagen sola."})
+		return "", plataforma.Invalido(map[string]string{"modo": "Elegí si el banner lleva texto o es la imagen sola."})
 	case !slices.Contains(posicionesDelTexto, f.PosicionTexto):
-		return plataforma.Invalido(map[string]string{"posicionTexto": "Elegí dónde va el texto."})
+		return "", plataforma.Invalido(map[string]string{"posicionTexto": "Elegí dónde va el texto."})
 	case f.Modo == "texto" && largo(f.Titulo) < 2:
-		return plataforma.Invalido(map[string]string{"titulo": "Poné el título."})
+		return "", plataforma.Invalido(map[string]string{"titulo": "Poné el título."})
 	case !enlaceOk:
-		return plataforma.Invalido(map[string]string{"enlace": "Poné una dirección del sitio (/catalogo…) o una completa (https://…)."})
+		return "", plataforma.Invalido(map[string]string{"enlace": "Poné una dirección del sitio (/catalogo…) o una completa (https://…)."})
 	case largo(f.Titulo) > 120:
-		return plataforma.Invalido(map[string]string{"titulo": "El título quedó muy largo."})
+		return "", plataforma.Invalido(map[string]string{"titulo": "El título quedó muy largo."})
 	case largo(f.Titulo) == 1:
-		return plataforma.Invalido(map[string]string{"titulo": "Poné el texto del aviso."})
+		return "", plataforma.Invalido(map[string]string{"titulo": "Poné el texto del aviso."})
 	case largo(f.Etiqueta) > 30 || largo(f.Bajada) > 200 || largo(f.Enlace) > 300 || largo(f.TextoEnlace) > 40:
-		return plataforma.Invalido(map[string]string{"titulo": "Revisá los datos: algún texto quedó muy largo."})
+		return "", plataforma.Invalido(map[string]string{"titulo": "Revisá los datos: algún texto quedó muy largo."})
 	case f.Orden < 0 || f.Orden > 99:
-		return plataforma.Invalido(map[string]string{"orden": "El orden va de 0 a 99."})
+		return "", plataforma.Invalido(map[string]string{"orden": "El orden va de 0 a 99."})
 	}
 	var err error
 	desde, err1 := fechaDelFormulario(f.Desde, 0, 0, 0)
 	hasta, err2 := fechaDelFormulario(f.Hasta, 23, 59, 59)
 	if err1 != nil || err2 != nil {
-		return plataforma.Invalido(map[string]string{"desde": "Revisá la fecha."})
+		return "", plataforma.Invalido(map[string]string{"desde": "Revisá la fecha."})
 	}
 	if desde != nil && hasta != nil && hasta.Before(*desde) {
-		return plataforma.Invalido(map[string]string{"hasta": "La fecha de fin es anterior a la de inicio."})
+		return "", plataforma.Invalido(map[string]string{"hasta": "La fecha de fin es anterior a la de inicio."})
 	}
 	var enlace *string
 	if enlaceLimpio != "" {
@@ -618,26 +622,26 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	if f.ID != "" {
 		previo, err = s.q.BannerPorID(ctx, f.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+			return "", plataforma.NuevoProblema(404, "Ese banner ya no está.")
 		}
 		if err != nil {
-			return err
+			return "", err
 		}
 	}
 	if f.Modo == "imagen" && f.Imagen == nil && previo.ImagenUrl == nil {
-		return plataforma.Invalido(map[string]string{"imagen": "Subí la imagen."})
+		return "", plataforma.Invalido(map[string]string{"imagen": "Subí la imagen."})
 	}
 	if f.Titulo == "" && f.Imagen == nil && previo.ImagenUrl == nil {
-		return plataforma.Invalido(map[string]string{"titulo": "Poné un título o subí una imagen."})
+		return "", plataforma.Invalido(map[string]string{"titulo": "Poné un título o subí una imagen."})
 	}
 	nueva, err := s.guardarImagen(f.Imagen, "banner")
 	if err != nil {
-		return err
+		return "", err
 	}
 	nuevaMovil, err := s.guardarImagenDe(f.ImagenMovil, "banner-movil", "imagenMovil")
 	if err != nil {
 		s.borrarImagenVieja(nueva, nil)
-		return err
+		return "", err
 	}
 	detalle := map[string]any{"ubicacion": f.Ubicacion, "etiqueta": f.Etiqueta, "titulo": f.Titulo, "bajada": f.Bajada,
 		"enlace": enlace, "textoEnlace": f.TextoEnlace, "posicionTexto": f.PosicionTexto, "desde": desde, "hasta": hasta, "orden": f.Orden, "activo": f.Activo}
@@ -648,10 +652,10 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 			ImagenMovilUrl: nuevaMovil, PosicionTexto: f.PosicionTexto,
 		})
 		if err != nil {
-			return err
+			return "", err
 		}
 		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "banner", id, `Banner en `+f.Ubicacion+`: `+nombreDeBanner(f.Titulo), detalle)
-		return nil
+		return id, nil
 	}
 	imagen := previo.ImagenUrl
 	if nueva != nil {
@@ -669,16 +673,16 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 		Enlace: enlace, TextoEnlace: f.TextoEnlace, Desde: desde, Hasta: hasta, Orden: int32(f.Orden), Activo: f.Activo, ImagenUrl: imagen,
 		ImagenMovilUrl: movil, PosicionTexto: f.PosicionTexto,
 	}); err != nil {
-		return err
+		return "", err
 	}
 	if nueva != nil {
-		s.borrarImagenVieja(previo.ImagenUrl, nueva)
+		s.soltarImagenDeBanner(ctx, previo.ImagenUrl, nueva)
 	}
 	if movil != previo.ImagenMovilUrl {
-		s.borrarImagenVieja(previo.ImagenMovilUrl, movil)
+		s.soltarImagenDeBanner(ctx, previo.ImagenMovilUrl, movil)
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "banner", f.ID, `Banner en `+f.Ubicacion+`: `+nombreDeBanner(f.Titulo), detalle)
-	return nil
+	return f.ID, nil
 }
 
 // nombreDeBanner es cómo se nombra en la bitácora: el título, o que es una
@@ -702,10 +706,165 @@ func (s *Servicio) BorrarBanner(ctx context.Context, ses *auth.Sesion, id string
 	if err := s.q.BorrarBanner(ctx, id); err != nil {
 		return err
 	}
-	s.borrarImagenVieja(previo.ImagenUrl, nil)
-	s.borrarImagenVieja(previo.ImagenMovilUrl, nil)
+	s.soltarImagenDeBanner(ctx, previo.ImagenUrl, nil)
+	s.soltarImagenDeBanner(ctx, previo.ImagenMovilUrl, nil)
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEliminar, "banner", id, `Banner borrado: `+nombreDeBanner(previo.Titulo), nil)
 	return nil
+}
+
+// soltarImagenDeBanner borra del disco la imagen que el banner dejó de usar,
+// salvo que la siga usando otro: una copia hecha con «Duplicar» comparte las
+// imágenes del original, y borrar uno no puede dejar al otro sin foto.
+func (s *Servicio) soltarImagenDeBanner(ctx context.Context, previa *string, nueva *string) {
+	if previa == nil || (nueva != nil && *previa == *nueva) {
+		return
+	}
+	enUso, err := s.q.ImagenDeBannerEnUso(ctx, previa)
+	if err != nil {
+		s.log.Warn("no se pudo ver si la imagen sigue en uso", "url", *previa, "error", err)
+		return
+	}
+	if !enUso {
+		s.borrarImagenVieja(previa, nueva)
+	}
+}
+
+// MaximoDeBanners es cuántos se ordenan de una vez: el orden va de 0 a 99.
+const MaximoDeBanners = 100
+
+// OrdenarBanners deja los banners de la ubicación en el orden de `ids` (el
+// editor del carrusel: se arrastran las diapositivas). La lista tiene que
+// traerlos a todos: si alguien sumó o borró uno mientras se arrastraba, se
+// pide recargar en vez de dejar dos en el mismo lugar.
+func (s *Servicio) OrdenarBanners(ctx context.Context, ses *auth.Sesion, ubicacion string, ids []string) error {
+	if ubicacion != "franja" && ubicacion != "portada" && ubicacion != "catalogo" {
+		return plataforma.Invalido(map[string]string{"ubicacion": "Elegí dónde va el aviso."})
+	}
+	if len(ids) > MaximoDeBanners {
+		return plataforma.Invalido(map[string]string{"ids": "Son demasiados para ordenar de una vez."})
+	}
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		// Uno a la vez por ubicación: dos pestañas soltando a la vez dejaban
+		// la mezcla de los dos órdenes.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('banners:' || $1))`, ubicacion); err != nil {
+			return err
+		}
+		actuales, err := q.IDsDeBannersDe(ctx, sqlc.UbicacionBanner(ubicacion))
+		if err != nil {
+			return err
+		}
+		if !mismosIDs(actuales, ids) {
+			return plataforma.NuevoProblema(http.StatusConflict, "Las diapositivas cambiaron mientras las ordenabas. Recargá la pantalla y probá de nuevo.")
+		}
+		for pos, id := range ids {
+			if err := q.OrdenarBanner(ctx, sqlc.OrdenarBannerParams{ID: id, Orden: int32(pos)}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "banner", ids[0], `Reordenó los banners de `+ubicacion, map[string]any{"ids": ids})
+	return nil
+}
+
+// mismosIDs dice si las dos listas tienen los mismos ids, sin repetir.
+func mismosIDs(a, b []string) bool {
+	if len(a) != len(b) || len(a) == 0 {
+		return false
+	}
+	vistos := make(map[string]bool, len(a))
+	for _, x := range a {
+		vistos[x] = true
+	}
+	for _, x := range b {
+		if !vistos[x] {
+			return false
+		}
+		delete(vistos, x)
+	}
+	return true
+}
+
+// PrenderBanner lo prende o lo apaga sin tocar lo demás: el interruptor de la
+// tira del carrusel no manda el formulario entero.
+func (s *Servicio) PrenderBanner(ctx context.Context, ses *auth.Sesion, id string, activo bool) error {
+	previo, err := s.q.BannerPorID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := s.q.PrenderBanner(ctx, sqlc.PrenderBannerParams{ID: id, Activo: activo}); err != nil {
+		return err
+	}
+	que := "Apagó"
+	if activo {
+		que = "Prendió"
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "banner", id, que+` el banner `+nombreDeBanner(previo.Titulo), map[string]any{"activo": activo})
+	return nil
+}
+
+// DuplicarBanner hace una copia justo después del original, **apagada**:
+// la copia es para cambiarle algo, y no tiene que salir en la portada repetida
+// mientras tanto. Comparte las imágenes (ver soltarImagenDeBanner).
+func (s *Servicio) DuplicarBanner(ctx context.Context, ses *auth.Sesion, id string) (string, error) {
+	var nuevo string
+	var original sqlc.Banner
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		var err error
+		original, err = q.BannerPorID(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('banners:' || $1))`, string(original.Ubicacion)); err != nil {
+			return err
+		}
+		ids, err := q.IDsDeBannersDe(ctx, original.Ubicacion)
+		if err != nil {
+			return err
+		}
+		if len(ids) >= MaximoDeBanners {
+			return plataforma.Invalido(map[string]string{"id": "Ya hay demasiados en este lugar: borrá alguno antes."})
+		}
+		nuevo, err = q.CrearBanner(ctx, sqlc.CrearBannerParams{
+			Ubicacion: original.Ubicacion, Etiqueta: original.Etiqueta, Titulo: original.Titulo, Bajada: original.Bajada,
+			Enlace: original.Enlace, TextoEnlace: original.TextoEnlace, Desde: original.Desde, Hasta: original.Hasta,
+			Orden: original.Orden, Activo: false, ImagenUrl: original.ImagenUrl, ImagenMovilUrl: original.ImagenMovilUrl,
+			PosicionTexto: original.PosicionTexto,
+		})
+		if err != nil {
+			return err
+		}
+		// Se numeran todos de nuevo, con la copia pegada al original.
+		orden := make([]string, 0, len(ids)+1)
+		for _, x := range ids {
+			orden = append(orden, x)
+			if x == id {
+				orden = append(orden, nuevo)
+			}
+		}
+		for pos, x := range orden {
+			if err := q.OrdenarBanner(ctx, sqlc.OrdenarBannerParams{ID: x, Orden: int32(pos)}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "banner", nuevo, `Duplicó el banner `+nombreDeBanner(original.Titulo), map[string]any{"original": id})
+	return nuevo, nil
 }
 
 // --- promociones bancarias ---

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -37,6 +38,8 @@ export function Banner({
   prioridad = false,
   deBordeABorde = false,
   vistaPrevia = false,
+  conTexto,
+  editar,
 }: {
   banner: BannerPublicado;
   /** El tamaño del carrusel de la portada. */
@@ -47,8 +50,19 @@ export function Banner({
   prioridad?: boolean;
   /** En el editor del panel: se ve igual, pero tocarlo no lleva a ningún lado. */
   vistaPrevia?: boolean;
+  /**
+   * Fuerza el modo, en vez de deducirlo del título: en el editor del
+   * carrusel, borrar el título para escribir otro no lo vuelve imagen sola.
+   */
+  conTexto?: boolean;
+  /**
+   * El editor del carrusel escribe sobre el banner (9/12/2026): cada texto se
+   * dibuja con lo que devuelve esta función, en el mismo lugar y con la misma
+   * letra que en el sitio. Los vacíos aparecen solo mientras se escribe.
+   */
+  editar?: (campo: CampoDelBanner) => ReactNode;
 }) {
-  const soloImagen = !banner.titulo && !!banner.imagenUrl;
+  const soloImagen = conTexto === undefined ? !banner.titulo && !!banner.imagenUrl : !conTexto;
   // Dónde va el texto (8/12/2026). Solo en el carrusel: la franja del
   // catálogo tiene el alto de su texto y no hay a dónde correrlo.
   const [horizontal, vertical] = partes(alto ? posicionDe(banner.posicionTexto) : "izquierda-medio");
@@ -115,7 +129,8 @@ export function Banner({
 
       {!soloImagen && (
       <span
-        className={`relative flex h-full flex-col gap-3 ${COLUMNA[horizontal]} ${
+        data-bloque-texto={editar ? "" : undefined}
+        className={`relative flex h-full flex-col gap-3 ${editar ? "group/texto" : ""} ${COLUMNA[horizontal]} ${
           alto
             // A toda la altura: el alto lo pone el carrusel, y el texto va
             // arriba, al medio o abajo según lo que eligieron en el panel.
@@ -132,9 +147,13 @@ export function Banner({
         }`}
       >
         <Recuadro activo={fotoLimpia} alineacion={COLUMNA[horizontal]}>
-        {banner.etiqueta && (
-          <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.09em] text-white backdrop-blur-sm">
-            {banner.etiqueta}
+        {(banner.etiqueta || editar) && (
+          <span
+            className={`items-center rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.09em] text-white backdrop-blur-sm ${
+              banner.etiqueta ? "inline-flex" : "hidden group-focus-within/texto:inline-flex"
+            }`}
+          >
+            {editar ? editar("etiqueta") : banner.etiqueta}
           </span>
         )}
 
@@ -144,16 +163,16 @@ export function Banner({
               alto ? "text-[28px] @min-[40rem]:text-[38px] @min-[64rem]:text-[44px]" : "text-[20px] @min-[40rem]:text-[23px]"
             }`}
           >
-            {banner.titulo}
+            {editar ? editar("titulo") : banner.titulo}
           </span>
 
-          {banner.bajada && (
+          {(banner.bajada || editar) && (
             <span
-              className={`mt-2 block leading-snug ${fotoLimpia ? "font-medium text-white" : "text-white/85"} ${
+              className={`mt-2 leading-snug ${fotoLimpia ? "font-medium text-white" : "text-white/85"} ${
                 alto ? "text-[15.5px] @min-[40rem]:text-[17px]" : "text-[14.5px]"
-              }`}
+              } ${banner.bajada ? "block" : "hidden group-focus-within/texto:block"}`}
             >
-              {banner.bajada}
+              {editar ? editar("bajada") : banner.bajada}
             </span>
           )}
         </span>
@@ -164,7 +183,7 @@ export function Banner({
               alto ? "h-12 px-6 text-[15.5px]" : "h-10 px-5 text-[14.5px]"
             }`}
           >
-            {banner.textoEnlace || "Ver más"}
+            {editar ? editar("textoEnlace") : banner.textoEnlace || "Ver más"}
             <ArrowRight className="h-4 w-4" />
           </span>
         )}
@@ -218,6 +237,9 @@ export function Banner({
     </Link>
   );
 }
+
+/** Los textos del banner que el editor del carrusel escribe encima. */
+export type CampoDelBanner = "etiqueta" | "titulo" | "bajada" | "textoEnlace";
 
 /** El lado elegido: dónde se apoya la columna y cómo se alinean sus renglones. */
 const COLUMNA = {

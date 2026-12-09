@@ -124,9 +124,12 @@ func (q *Queries) BannersPublicados(ctx context.Context, ubicacion UbicacionBann
 }
 
 const bannersTodos = `-- name: BannersTodos :many
-SELECT id, ubicacion, titulo, bajada, enlace, texto_enlace, imagen_url, desde, hasta, orden, activo, created_at, updated_at, etiqueta, imagen_movil_url, posicion_texto FROM banners ORDER BY ubicacion, orden, created_at DESC
+SELECT id, ubicacion, titulo, bajada, enlace, texto_enlace, imagen_url, desde, hasta, orden, activo, created_at, updated_at, etiqueta, imagen_movil_url, posicion_texto FROM banners ORDER BY ubicacion, orden, created_at
 `
 
+// El mismo desempate que el sitio (`created_at` de más viejo a más nuevo):
+// con `DESC`, dos del mismo orden se veían en el panel al revés que en la
+// portada.
 func (q *Queries) BannersTodos(ctx context.Context) ([]Banner, error) {
 	rows, err := q.db.Query(ctx, bannersTodos)
 	if err != nil {
@@ -501,6 +504,44 @@ func (q *Queries) GuardarResenaDeGoogle(ctx context.Context, arg GuardarResenaDe
 	return id, err
 }
 
+const iDsDeBannersDe = `-- name: IDsDeBannersDe :many
+SELECT id FROM banners WHERE ubicacion = $1 ORDER BY orden, created_at
+`
+
+// Los de una ubicación en el orden en que salen, para reordenarlos.
+func (q *Queries) IDsDeBannersDe(ctx context.Context, ubicacion UbicacionBanner) ([]string, error) {
+	rows, err := q.db.Query(ctx, iDsDeBannersDe, ubicacion)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const imagenDeBannerEnUso = `-- name: ImagenDeBannerEnUso :one
+SELECT EXISTS (SELECT 1 FROM banners WHERE imagen_url = $1 OR imagen_movil_url = $1)
+`
+
+// Una imagen la pueden compartir el banner y su copia: se borra del disco
+// solo cuando ya nadie la usa.
+func (q *Queries) ImagenDeBannerEnUso(ctx context.Context, imagenUrl *string) (bool, error) {
+	row := q.db.QueryRow(ctx, imagenDeBannerEnUso, imagenUrl)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const moderarResena = `-- name: ModerarResena :one
 UPDATE product_reviews SET estado = $2, motivo_rechazo = $3, resuelto_por = $4, updated_at = now()
 WHERE id = $1 RETURNING product_id
@@ -523,6 +564,37 @@ func (q *Queries) ModerarResena(ctx context.Context, arg ModerarResenaParams) (s
 	var product_id string
 	err := row.Scan(&product_id)
 	return product_id, err
+}
+
+const ordenarBanner = `-- name: OrdenarBanner :exec
+UPDATE banners SET orden = $2 WHERE id = $1
+`
+
+type OrdenarBannerParams struct {
+	ID    string `json:"id"`
+	Orden int32  `json:"orden"`
+}
+
+func (q *Queries) OrdenarBanner(ctx context.Context, arg OrdenarBannerParams) error {
+	_, err := q.db.Exec(ctx, ordenarBanner, arg.ID, arg.Orden)
+	return err
+}
+
+const prenderBanner = `-- name: PrenderBanner :execrows
+UPDATE banners SET activo = $2, updated_at = now() WHERE id = $1
+`
+
+type PrenderBannerParams struct {
+	ID     string `json:"id"`
+	Activo bool   `json:"activo"`
+}
+
+func (q *Queries) PrenderBanner(ctx context.Context, arg PrenderBannerParams) (int64, error) {
+	result, err := q.db.Exec(ctx, prenderBanner, arg.ID, arg.Activo)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const productosResenables = `-- name: ProductosResenables :many

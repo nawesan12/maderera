@@ -148,6 +148,10 @@ var pantallaDeCadaRuta = map[string]string{
 	"EditarBanner":                    "/admin/contenido",              // PUT /api/v1/admin/contenido/banners/{id}
 	"AdminBanners":                    "/admin/contenido",              // GET /api/v1/admin/contenido/banners
 	"CrearBanner":                     "/admin/contenido",              // POST /api/v1/admin/contenido/banners
+	"GuardarCuponDeSalida":            "/admin/contenido",              // PUT /api/v1/admin/contenido/cupon-de-salida
+	"OrdenarBanners":                  "/admin/contenido",              // PUT /api/v1/admin/contenido/orden-de-banners
+	"PrenderBanner":                   "/admin/contenido",              // POST /api/v1/admin/contenido/banners/{id}/activo
+	"DuplicarBanner":                  "/admin/contenido",              // POST /api/v1/admin/contenido/banners/{id}/duplicar
 	"TraerDeGoogle":                   "/admin/contenido",              // POST /api/v1/admin/contenido/negocio/google
 	"PublicarResenaDelNegocio":        "/admin/contenido",              // POST /api/v1/admin/contenido/negocio/{id}/publicar
 	"BorrarResenaDelNegocio":          "/admin/contenido",              // DELETE /api/v1/admin/contenido/negocio/{id}

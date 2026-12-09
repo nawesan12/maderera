@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ficha, interruptor } from "./molde";
+import { interruptor } from "./molde";
 import { SESION_ADMIN } from "./sesion-guardada";
 
 /*
@@ -18,18 +18,30 @@ const png = Buffer.from(
 // El panel, con la sesión del admin que guardó autenticar.setup.ts.
 test.use({ storageState: SESION_ADMIN });
 
-test("un banner cargado en el panel sale en la portada, y al borrarlo se va", async ({ page }) => {
+// El carrusel de la portada se edita en su pantalla (9/12/2026): se crea una
+// diapositiva, se escribe el título sobre la foto, se prende y sale.
+test("una diapositiva cargada en el editor del carrusel sale en la portada, y al borrarla se va", async ({ page }) => {
   test.skip(test.info().project.name === "telefono", "el panel se prueba en escritorio");
   const titulo = `Prueba de banner ${Date.now()}`;
-  await page.goto("/admin/contenido/banners");
+  await page.goto("/admin/contenido/carrusel");
 
-  const nuevo = page.locator("form").filter({ has: page.getByRole("button", { name: "Crear banner" }) }).first();
-  await ficha(nuevo, "Portada, debajo del inicio");
-  await nuevo.locator("input[name=titulo]").fill(titulo);
-  await nuevo.locator("input[name=imagen]").setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: png });
-  await interruptor(nuevo, "Encendido", true);
-  await nuevo.getByRole("button", { name: "Crear banner" }).click();
-  await expect(nuevo.getByText("Banner guardado.")).toBeVisible();
+  await page.getByRole("button", { name: "Con texto", exact: true }).first().click();
+  // Nace con el título elegido sobre la foto: se escribe encima.
+  const sobreLaFoto = page.getByRole("textbox", { name: "Título, sobre la vista previa" });
+  await expect(sobreLaFoto).toBeFocused();
+  await page.keyboard.type(titulo);
+  const inspector = page.locator("aside[aria-labelledby=titulo-inspector]");
+  await expect(inspector.getByLabel("Título")).toHaveValue(titulo);
+  await inspector
+    .getByLabel("Elegir la imagen de la computadora")
+    .setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByRole("status").filter({ hasText: "Guardado" })).toBeVisible({ timeout: 20_000 });
+  // Nace apagada: se prende cuando está lista.
+  const prendida = inspector.getByRole("switch", { name: "Prendida en la portada" });
+  await expect(prendida).toHaveAttribute("aria-checked", "false");
+  await prendida.click();
+  await expect(prendida).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("status").filter({ hasText: "Guardado" })).toBeVisible();
 
   // La primera visita después de guardar todavía puede recibir la portada en
   // caché (y dispara la regeneración); puede quedar en una diapositiva que no
@@ -39,13 +51,16 @@ test("un banner cargado en el panel sale en la portada, y al borrarlo se va", as
   const imagen = page.locator("img[src*='/subidas/banner-'], img[srcset*='banner-']").first();
   await expect(imagen).toBeAttached();
 
-  await page.goto("/admin/contenido/banners");
-  const suyo = page.locator("form").filter({ has: page.locator(`input[name=titulo][value="${titulo}"]`) });
-  await suyo.getByRole("button", { name: "Borrar" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Borrar el banner" }).click();
-  // Borrado, su formulario se va de la lista: el aviso «Banner borrado.»
-  // vive adentro y a veces se desmonta antes de que se lo alcance a ver.
-  await expect(suyo).toHaveCount(0);
+  await page.goto("/admin/contenido/carrusel");
+  const tira = page.locator("section[aria-labelledby='titulo-tira'] ol > li");
+  await tira.filter({ hasText: titulo }).locator("button").first().click();
+  await page.locator("aside[aria-labelledby=titulo-inspector]").getByRole("button", { name: "Borrar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Borrar la diapositiva" }).click();
+  // Sale de la tira enseguida y queda «Deshacer» unos segundos; pasados, se
+  // borra de verdad.
+  await expect(tira.filter({ hasText: titulo })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Deshacer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Deshacer" })).toHaveCount(0, { timeout: 15_000 });
 
   await expect.poll(async () => (await page.request.get("/").then((r) => r.text())).includes(titulo), { timeout: 20_000 }).toBe(false);
 });

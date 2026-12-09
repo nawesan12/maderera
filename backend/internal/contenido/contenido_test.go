@@ -189,7 +189,7 @@ func TestBannersYPromos(t *testing.T) {
 	hoy := time.Now().In(argentina).Format("2006-01-02")
 	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
 		"ubicacion": "portada", "titulo": "Liquidación de fenólicos", "etiqueta": "Oferta", "desde": hoy, "activo": "on", "orden": "1",
-	}, png)); c != 204 {
+	}, png)); c != 201 {
 		t.Fatalf("crear banner: %d %s", c, b)
 	}
 	c, b := pedir(t, anon, "GET", u+"contenido/banners?ubicacion=portada", nil)
@@ -903,7 +903,7 @@ func TestBannerQueVenceHoySeVe(t *testing.T) {
 	hoy := time.Now().In(argentina).Format("2006-01-02")
 	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
 		"ubicacion": "catalogo", "titulo": "Vence hoy", "desde": hoy, "hasta": hoy, "activo": "on",
-	}, nil)); c != 204 {
+	}, nil)); c != 201 {
 		t.Fatalf("crear banner: %d %s", c, b)
 	}
 	_, b := pedir(t, &http.Client{}, "GET", u+"contenido/banners?ubicacion=catalogo", nil)
@@ -993,20 +993,20 @@ func TestBannerSoloImagenPosicionYEnlace(t *testing.T) {
 	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
 		"ubicacion": "portada", "modo": "imagen", "titulo": "Quedó de antes", "etiqueta": "Oferta", "textoEnlace": "Ver",
 		"bajada": "15 % en placas de yeso", "enlace": "www.ejemplo.com.ar/promo", "orden": "1", "activo": "on",
-	}, png)); c != 204 {
+	}, png)); c != 201 {
 		t.Fatalf("solo imagen: %d %s", c, b)
 	}
 	// Con texto a la derecha y abajo, al sitio.
 	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
 		"ubicacion": "portada", "modo": "texto", "titulo": "Fenólicos", "posicionTexto": "derecha-abajo",
 		"enlace": "/catalogo?cat=placas", "orden": "2", "activo": "on",
-	}, nil)); c != 204 {
+	}, nil)); c != 201 {
 		t.Fatalf("con texto: %d %s", c, b)
 	}
 	// Sin modo ni posición (un formulario de antes): a la izquierda y al medio.
 	if c, b := pedir(t, adm, "POST", u+"admin/contenido/banners", armarFormulario(map[string]string{
 		"ubicacion": "portada", "titulo": "Como siempre", "orden": "3", "activo": "on",
-	}, nil)); c != 204 {
+	}, nil)); c != 201 {
 		t.Fatalf("sin modo: %d %s", c, b)
 	}
 	_, b := pedir(t, anon, "GET", u+"contenido/banners?ubicacion=portada", nil)

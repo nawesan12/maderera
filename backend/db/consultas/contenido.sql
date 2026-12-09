@@ -39,8 +39,26 @@ WHERE ubicacion = $1 AND activo
   AND (desde IS NULL OR desde <= now()) AND (hasta IS NULL OR hasta >= now())
 ORDER BY orden, created_at;
 
+-- El mismo desempate que el sitio (`created_at` de más viejo a más nuevo):
+-- con `DESC`, dos del mismo orden se veían en el panel al revés que en la
+-- portada.
 -- name: BannersTodos :many
-SELECT * FROM banners ORDER BY ubicacion, orden, created_at DESC;
+SELECT * FROM banners ORDER BY ubicacion, orden, created_at;
+
+-- Los de una ubicación en el orden en que salen, para reordenarlos.
+-- name: IDsDeBannersDe :many
+SELECT id FROM banners WHERE ubicacion = $1 ORDER BY orden, created_at;
+
+-- name: OrdenarBanner :exec
+UPDATE banners SET orden = $2 WHERE id = $1;
+
+-- name: PrenderBanner :execrows
+UPDATE banners SET activo = $2, updated_at = now() WHERE id = $1;
+
+-- Una imagen la pueden compartir el banner y su copia: se borra del disco
+-- solo cuando ya nadie la usa.
+-- name: ImagenDeBannerEnUso :one
+SELECT EXISTS (SELECT 1 FROM banners WHERE imagen_url = $1 OR imagen_movil_url = $1);
 
 -- name: BannerPorID :one
 SELECT * FROM banners WHERE id = $1;

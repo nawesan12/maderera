@@ -113,7 +113,9 @@ export function EditorDeBanner({
       alCrear();
     }
   }, [estado, banner, alCrear]);
-  const [ubicacion, setUbicacion] = useState(banner?.ubicacion ?? "portada");
+  // El carrusel de la portada tiene su editor (../carrusel): acá se crean el
+  // aviso de bienvenida y el de arriba del catálogo.
+  const [ubicacion, setUbicacion] = useState(banner?.ubicacion ?? "franja");
   const [borrando, empezarBorrado] = useTransition();
   const [avisoBorrado, setAvisoBorrado] = useState<string | null>(null);
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
@@ -200,10 +202,10 @@ export function EditorDeBanner({
           <Seccion titulo="Dónde va" icono={MapPin} columnas={1}>
             <Opciones
               nombre="ubicacion"
-              columnas={3}
+              columnas={ubicacion === "portada" ? 3 : 2}
               valor={ubicacion}
               alCambiar={setUbicacion}
-              opciones={UBICACIONES.map((u) => ({
+              opciones={UBICACIONES.filter((u) => u.valor !== "portada" || ubicacion === "portada").map((u) => ({
                 valor: u.valor,
                 texto: u.etiqueta,
                 icono: ICONO_UBICACION[u.valor],

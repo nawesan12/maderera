@@ -86,6 +86,9 @@ func (o respuesta) VisitAdminBannersResponse(w http.ResponseWriter) error    { r
 func (o respuesta) VisitCrearBannerResponse(w http.ResponseWriter) error     { return o.escribir(w) }
 func (o respuesta) VisitEditarBannerResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitBorrarBannerResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitOrdenarBannersResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitPrenderBannerResponse(w http.ResponseWriter) error   { return o.escribir(w) }
+func (o respuesta) VisitDuplicarBannerResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitAdminPromosResponse(w http.ResponseWriter) error     { return o.escribir(w) }
 func (o respuesta) VisitCrearPromoResponse(w http.ResponseWriter) error      { return o.escribir(w) }
 func (o respuesta) VisitEditarPromoResponse(w http.ResponseWriter) error     { return o.escribir(w) }
@@ -432,7 +435,11 @@ func (a *API) CrearBanner(ctx context.Context, r contenidoapi.CrearBannerRequest
 	if err != nil {
 		return nil, err
 	}
-	return listo(), a.s.GuardarBanner(ctx, ses, f)
+	id, err := a.s.GuardarBanner(ctx, ses, f)
+	if err != nil {
+		return nil, err
+	}
+	return creado(map[string]string{"id": id}), nil
 }
 
 func (a *API) EditarBanner(ctx context.Context, r contenidoapi.EditarBannerRequestObject) (contenidoapi.EditarBannerResponseObject, error) {
@@ -444,7 +451,8 @@ func (a *API) EditarBanner(ctx context.Context, r contenidoapi.EditarBannerReque
 	if err != nil {
 		return nil, err
 	}
-	return listo(), a.s.GuardarBanner(ctx, ses, f)
+	_, err = a.s.GuardarBanner(ctx, ses, f)
+	return listo(), err
 }
 
 func (a *API) BorrarBanner(ctx context.Context, r contenidoapi.BorrarBannerRequestObject) (contenidoapi.BorrarBannerResponseObject, error) {
@@ -453,6 +461,38 @@ func (a *API) BorrarBanner(ctx context.Context, r contenidoapi.BorrarBannerReque
 		return nil, err
 	}
 	return listo(), a.s.BorrarBanner(ctx, ses, r.Id.String())
+}
+
+func (a *API) OrdenarBanners(ctx context.Context, r contenidoapi.OrdenarBannersRequestObject) (contenidoapi.OrdenarBannersResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(r.Body.Ids))
+	for i, id := range r.Body.Ids {
+		ids[i] = id.String()
+	}
+	return listo(), a.s.OrdenarBanners(ctx, ses, string(r.Body.Ubicacion), ids)
+}
+
+func (a *API) PrenderBanner(ctx context.Context, r contenidoapi.PrenderBannerRequestObject) (contenidoapi.PrenderBannerResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return listo(), a.s.PrenderBanner(ctx, ses, r.Id.String(), r.Body.Activo)
+}
+
+func (a *API) DuplicarBanner(ctx context.Context, r contenidoapi.DuplicarBannerRequestObject) (contenidoapi.DuplicarBannerResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id, err := a.s.DuplicarBanner(ctx, ses, r.Id.String())
+	if err != nil {
+		return nil, err
+	}
+	return creado(map[string]string{"id": id}), nil
 }
 
 func (a *API) CrearPromo(ctx context.Context, r contenidoapi.CrearPromoRequestObject) (contenidoapi.CrearPromoResponseObject, error) {

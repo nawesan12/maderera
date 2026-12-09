@@ -199,7 +199,67 @@ paths:
           multipart/form-data:
             schema: { $ref: "#/components/schemas/FormBanner" }
       responses:
-        "204": { description: Creado }
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConID" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/orden-de-banners:
+    put:
+      operationId: OrdenarBanners
+      summary: El orden de los banners de una ubicación (el de las diapositivas del carrusel)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ubicacion, ids]
+              additionalProperties: false
+              properties:
+                ubicacion: { $ref: "#/components/schemas/Ubicacion" }
+                ids:
+                  type: array
+                  description: Todos los de esa ubicación, en el orden nuevo
+                  maxItems: 100
+                  items: { type: string, format: uuid }
+      responses:
+        "204": { description: Ordenados }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/banners/{id}/activo:
+    post:
+      operationId: PrenderBanner
+      summary: Prenderlo o apagarlo sin tocar lo demás
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activo]
+              additionalProperties: false
+              properties:
+                activo: { type: boolean }
+      responses:
+        "204": { description: Hecho }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/banners/{id}/duplicar:
+    post:
+      operationId: DuplicarBanner
+      summary: Una copia apagada, justo después del original
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201":
+          description: La copia
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConID" }
+        "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/contenido/banners/{id}:
     put:
@@ -794,6 +854,11 @@ components:
         detail: { type: string }
         errores: { type: object, additionalProperties: { type: string } }
     Ubicacion: { type: string, enum: [franja, portada, catalogo] }
+    ConID:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
     ConSlug:
       type: object
       required: [slug]

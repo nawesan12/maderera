@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, ChevronRight, Images, Plus } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { requireStaff } from "@/lib/dal/session";
@@ -61,6 +61,42 @@ export default async function BannersPage() {
 
       {UBICACIONES.map((ubicacion) => {
         const deAca = filas.filter((b) => b.ubicacion === ubicacion.valor);
+
+        // El carrusel se edita en su pantalla, mirándolo (9/12/2026).
+        if (ubicacion.valor === "portada") {
+          const alAireAca = deAca.filter(alAire).length;
+          return (
+            <section key={ubicacion.valor} id={ubicacion.valor} className="scroll-mt-20 space-y-3">
+              <h2 className="text-base font-semibold">{ubicacion.etiqueta}</h2>
+              <Link
+                href="/admin/contenido/carrusel"
+                className="tarjeta group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/40"
+              >
+                <span className="ficha-icono flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                  <Images className="h-5 w-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold">Abrir el editor del carrusel</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {deAca.length === 0
+                      ? "Sin diapositivas"
+                      : `${deAca.length} ${deAca.length === 1 ? "diapositiva" : "diapositivas"} · ${alAireAca} al aire`}
+                  </span>
+                </span>
+                <span className="hidden gap-1.5 sm:flex" aria-hidden>
+                  {deAca
+                    .filter((b) => b.imagenUrl)
+                    .slice(0, 4)
+                    .map((b) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={b.id} src={b.imagenUrl!} alt="" className="h-10 w-[96px] rounded-md bg-muted object-cover" />
+                    ))}
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            </section>
+          );
+        }
 
         return (
           <section key={ubicacion.valor} id={ubicacion.valor} className="scroll-mt-20 space-y-3">

@@ -1,12 +1,14 @@
 package cortes
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
 
 	"mjbj/internal/pruebas"
+	"mjbj/internal/reglas"
 )
 
 // Con la tienda apagada el armador sigue ofreciendo las placas y dibujando el
@@ -16,6 +18,19 @@ func TestArmadorConLaTiendaApagada(t *testing.T) {
 	pruebas.TiendaApagada(t, e.pool)
 	u := e.srv.URL + "/api/v1/cortes/"
 
+	// Con la regla de la calculadora prendida (como arranca, 8/12/2026), la
+	// tienda apagada igual deja ver los precios del corte.
+	_, b := pedir(t, http.DefaultClient, "GET", u+"placas?publico=true", nil)
+	var conPrecios []PlacaCortable
+	_ = json.Unmarshal([]byte(b), &conPrecios)
+	if len(conPrecios) != 1 || conPrecios[0].Precio == 0 || conPrecios[0].PrecioPorPasada == 0 {
+		t.Errorf("con la regla prendida: %s", b)
+	}
+	// Apagada, como era antes: el armador dibuja pero no cobra.
+	if err := reglas.Fijar(context.Background(), e.pool, reglas.PreciosDeCorteSinTienda, "no"); err != nil {
+		t.Fatal(err)
+	}
+
 	for _, ruta := range []string{"placas?publico=true", "placas"} {
 		_, b := pedir(t, http.DefaultClient, "GET", u+ruta, nil)
 		var placas []PlacaCortable
@@ -24,7 +39,7 @@ func TestArmadorConLaTiendaApagada(t *testing.T) {
 			t.Errorf("%s: %s", ruta, b)
 		}
 	}
-	_, b := pedir(t, http.DefaultClient, "GET", u+"placas?lista="+e.mayorista, nil, "Authorization", "Bearer "+secretoInterno)
+	_, b = pedir(t, http.DefaultClient, "GET", u+"placas?lista="+e.mayorista, nil, "Authorization", "Bearer "+secretoInterno)
 	if strings.Contains(b, "76050") || strings.Contains(b, "996") {
 		t.Errorf("la lista del mayorista: %s", b)
 	}

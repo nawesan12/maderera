@@ -591,7 +591,7 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	case f.Ubicacion != "franja" && f.Ubicacion != "portada" && f.Ubicacion != "catalogo":
 		return "", plataforma.Invalido(map[string]string{"ubicacion": "Elegí dónde va el aviso."})
 	case f.Modo != "" && f.Modo != "texto" && f.Modo != "imagen":
-		return "", plataforma.Invalido(map[string]string{"modo": "Elegí si el banner lleva texto o es la imagen sola."})
+		return "", plataforma.Invalido(map[string]string{"modo": "Elegí si lleva texto o es la imagen sola."})
 	case !slices.Contains(posicionesDelTexto, f.PosicionTexto):
 		return "", plataforma.Invalido(map[string]string{"posicionTexto": "Elegí dónde va el texto."})
 	case f.Modo == "texto" && largo(f.Titulo) < 2:
@@ -624,7 +624,7 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	if f.ID != "" {
 		previo, err = s.q.BannerPorID(ctx, f.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", plataforma.NuevoProblema(404, "Ese banner ya no está.")
+			return "", plataforma.NuevoProblema(404, "Ya no está: alguien lo borró recién.")
 		}
 		if err != nil {
 			return "", err
@@ -700,7 +700,7 @@ func nombreDeBanner(titulo string) string {
 func (s *Servicio) BorrarBanner(ctx context.Context, ses *auth.Sesion, id string) error {
 	previo, err := s.q.BannerPorID(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+		return plataforma.NuevoProblema(404, "Ya no está: alguien lo borró recién.")
 	}
 	if err != nil {
 		return err
@@ -796,7 +796,7 @@ func mismosIDs(a, b []string) bool {
 func (s *Servicio) PrenderBanner(ctx context.Context, ses *auth.Sesion, id string, activo bool) error {
 	previo, err := s.q.BannerPorID(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+		return plataforma.NuevoProblema(404, "Ya no está: alguien lo borró recién.")
 	}
 	if err != nil {
 		return err
@@ -823,7 +823,7 @@ func (s *Servicio) DuplicarBanner(ctx context.Context, ses *auth.Sesion, id stri
 		var err error
 		original, err = q.BannerPorID(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+			return plataforma.NuevoProblema(404, "Ya no está: alguien lo borró recién.")
 		}
 		if err != nil {
 			return err

@@ -390,7 +390,7 @@ export function EditorDeBanner({
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
-          {banner ? "Guardar" : "Crear banner"}
+          {banner ? "Guardar" : "Crear el aviso"}
         </button>
 
         {banner && (
@@ -412,9 +412,9 @@ export function EditorDeBanner({
           <Confirmar
             abierto
             alCerrar={() => setConfirmarBorrado(false)}
-            titulo="Borrar este banner"
+            titulo="Borrar este aviso"
             detalle="Sale de la portada. No se puede recuperar."
-            confirmar="Borrar el banner"
+            confirmar="Borrar el aviso"
             peligro
             alConfirmar={() => {
               setConfirmarBorrado(false);

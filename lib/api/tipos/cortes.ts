@@ -744,6 +744,8 @@ export interface components {
             plano: components["schemas"]["Plano"];
             superficies: number[];
             cuenta: components["schemas"]["Presupuesto"];
+            /** @description El corte suelto sobre una placa del catálogo: qué se vende de cada placa (entera o la fracción que alcanza) y todas las pasadas, como la calculadora y el mostrador */
+            compra?: components["schemas"]["Compra"] | null;
             fijadas: components["schemas"]["PiezaFijada"][];
         };
         PiezaAcortar: {

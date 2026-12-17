@@ -23,7 +23,8 @@ import { formatearSierra } from "@/lib/cortes/sierra";
 import { CobrarCorte, CorregirOAnular, MasArchivos, RemitoDeLaReposicion, SumarAlPedido } from "./gestion";
 import { listarPerfiles } from "@/lib/dal/admin/cortes-exportacion";
 import { MontoVivo, PasadasVivas, PlanoVivo, RetalMayorVivo, RotuloDePasadas, SobrantesVivos } from "./plano-vivo";
-import { fraccionesDelPlano, resumenDeFracciones } from "@/lib/cortes/de-quien";
+import { fraccionesDelPlano, nombreDeFraccion, resumenDeFracciones } from "@/lib/cortes/de-quien";
+
 
 export default async function FichaCortePage({
   params,
@@ -284,11 +285,15 @@ export default async function FichaCortePage({
           <div className="space-y-3 px-5 py-4">
             {!sinPlata && modo === "suelto" && (
               <dl className="space-y-1.5">
-                {cuenta.placasEnteras > 0 && (
-                  <Renglon
-                    que={`${cuenta.placasEnteras} ${queSeVende} × ${formatearMonto(precioDeLaPlaca)}`}
-                    cuanto={cuenta.subtotalPlacas}
-                  />
+                {ficha.compra ? (
+                  <MaterialDeLaCompra placas={ficha.compra.placas} />
+                ) : (
+                  cuenta.placasEnteras > 0 && (
+                    <Renglon
+                      que={`${cuenta.placasEnteras} ${queSeVende} × ${formatearMonto(precioDeLaPlaca)}`}
+                      cuanto={cuenta.subtotalPlacas}
+                    />
+                  )
                 )}
                 <RenglonesDelCorte cuenta={cuenta} />
                 <Total texto="Total del trabajo" monto={cuenta.total} antes={ficha.totalTomado} cuenta={cuenta}>
@@ -443,6 +448,7 @@ export default async function FichaCortePage({
                 anchoSierra={plano.anchoSierra}
                 busqueda={corte.motorPlano >= 2}
                 inicial={ficha.fijadas}
+                cobraLaCompra={ficha.compra != null}
                 quien={{
                   sinCargo: corte.sinCargo,
                   media,
@@ -692,6 +698,31 @@ function Renglon({ que, cuanto }: { que: React.ReactNode; cuanto: number | React
       <dt className="min-w-0 text-base text-muted-foreground">{que}</dt>
       <dd className="tabular shrink-0 text-base">{typeof cuanto === "number" ? formatearMonto(cuanto) : cuanto}</dd>
     </div>
+  );
+}
+
+/**
+ * El material del corte suelto sobre una placa del catálogo: una línea por
+ * fracción, como el carrito y el pedido que sale de «Cobrar» («1 × ½ a lo
+ * largo × $ 40.000»). La regla vieja decía «1 placa entera» o nada.
+ */
+function MaterialDeLaCompra({ placas }: { placas: { fraccion: { clave: string }; precio: number }[] }) {
+  const grupos = new globalThis.Map<string, { cantidad: number; precio: number }>();
+  for (const p of placas) {
+    const g = grupos.get(p.fraccion.clave);
+    if (g) g.cantidad++;
+    else grupos.set(p.fraccion.clave, { cantidad: 1, precio: p.precio });
+  }
+  return (
+    <>
+      {[...grupos.entries()].map(([clave, { cantidad, precio }]) => (
+        <Renglon
+          key={clave}
+          que={`${cantidad} × ${clave === "entera" ? (cantidad === 1 ? "placa entera" : "placas enteras") : nombreDeFraccion(clave)} × ${formatearMonto(precio)}`}
+          cuanto={cantidad * precio}
+        />
+      ))}
+    </>
   );
 }
 

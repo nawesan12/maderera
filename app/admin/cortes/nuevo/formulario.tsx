@@ -33,6 +33,7 @@ import { medidaDePlaca, medidaEnOrden, nombreDeLaMitad, type Mitad } from "@/lib
 import type { PiezaFijada } from "@/lib/cortes/tipos";
 import { usePlano } from "@/lib/cortes/en-vivo";
 import { PlanoEnVivo } from "@/components/cortes/plano-en-vivo";
+import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
 import { metrosDeTapacanto } from "@/lib/cortes/tarifa";
 import { formatearDecimal } from "@/lib/unidades";
 import { avisoDePlacasDelPedido } from "@/lib/cortes/placas-del-pedido";
@@ -276,7 +277,7 @@ export function FormularioCorte({
     ),
   );
   /** Si sale de media placa, y en qué sentido se parte. */
-  const [mitad, setMitad] = useState<Mitad>(
+  const [mitadElegida, setMitad] = useState<Mitad>(
     desdeConsulta?.mitad ?? corregir?.mitad ?? placaDelPedido?.mitad ?? null,
   );
   const [material, setMaterial] = useState(
@@ -295,6 +296,14 @@ export function FormularioCorte({
    * M2S1-024 y M2S3-008).
    */
   const [laTraeElCliente, setLaTraeElCliente] = useState(false);
+  /**
+   * El corte suelto sobre una placa del catálogo se cobra como la
+   * calculadora y el mostrador (cortes.ArmarCompra): de cada placa, la
+   * fracción que alcanza, y todas las pasadas. La media no se elige: sale de
+   * la cuenta, y el plano se arma sobre la placa entera.
+   */
+  const sueltoDelCatalogo = !desdePedido && placa !== null && !laTraeElCliente;
+  const mitad: Mitad = sueltoDelCatalogo ? null : mitadElegida;
   /** Confirmado que el corte del pedido va en otra placa (H280). */
   const [otraPlaca, setOtraPlaca] = useState(false);
   const placasDelPedidoLista = desdePedido?.placas ?? [];
@@ -367,7 +376,7 @@ export function FormularioCorte({
    * necesita para dos cosas: mostrarlo y proponer cuántas placas. Lo calcula
    * Go mientras se tipea (ver `lib/cortes/en-vivo.ts`).
    */
-  const { plano, precioPorPasada } = usePlano({
+  const { plano, precioPorPasada, compra } = usePlano({
     piezas: paraElPlano,
     placaLargo: medidaPlaca.largo,
     placaAncho: medidaPlaca.ancho,
@@ -375,7 +384,12 @@ export function FormularioCorte({
     fijadas,
     ...(placa && !laTraeElCliente ? { variantId: placa.variantId } : {}),
     ...(cliente ? { customerId: cliente.id } : {}),
+    // Qué se vende de cada placa y cuántas pasadas se cobran: Go lee las
+    // fracciones del producto, como en el mostrador.
+    ...(sueltoDelCatalogo ? { presupuesto: { precioPorPlaca: null, fraccion: 1 } } : {}),
   });
+  // Lo que va a cobrar la ficha, si el suelto es de una placa del catálogo.
+  const fraccionesDeLaCompra = sueltoDelCatalogo && compra ? compra.placas.map((p) => p.fraccion.clave) : null;
 
   // Las placas son las del plano: el campo para pisarlas dejaba la tarjeta
   // del taller con 3 placas y el plano con 2 (H113). Go guarda las suyas.
@@ -630,6 +644,7 @@ export function FormularioCorte({
             />
           </div>
 
+          {!sueltoDelCatalogo && (
           <div className="space-y-2 md:col-span-2">
             <Label>De qué sale</Label>
             <input type="hidden" name="mitad" value={mitad ?? ""} />
@@ -650,6 +665,8 @@ export function FormularioCorte({
                 : ""}
             </p>
           </div>
+          )}
+          {sueltoDelCatalogo && <input type="hidden" name="mitad" value="" />}
 
           {/* Partir una placa de color no es lo mismo que partir una blanca:
               el dibujo corre en un sentido y la mitad cortada al ancho puede
@@ -889,11 +906,13 @@ export function FormularioCorte({
           fijadas={fijadas}
           onFijadas={setFijadas}
           precioPorPasada={precioPorPasada}
+          pasadasACobrar={fraccionesDeLaCompra ? compra?.pasadas : undefined}
           quien={{
             sinCargo: sinCargo && Boolean(desdePedido),
             media: Boolean(mitad),
             todasDelCliente: todasDelPedido,
             placaDelCliente: !placa || laTraeElCliente,
+            fracciones: fraccionesDelPlano(fraccionesDeLaCompra, plano.placas.length),
           }}
         />
       </section>

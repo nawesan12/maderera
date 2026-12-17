@@ -382,12 +382,13 @@ func TestMaterialEnOrden(t *testing.T) {
 
 // M2S1-065, M3S1-041 y M2S3-067: el archivo de una media placa dice de qué
 // tablero parte, los cantos van en número y la pieza sin etiqueta lleva su
-// medida.
+// medida. La media se elige en la placa que trae el cliente (o en el corte
+// de un pedido): el suelto sobre una placa del catálogo la decide su compra.
 func TestArchivoDeLaMediaPlaca(t *testing.T) {
 	e := armar(t)
 	ven := e.staff(t, "vendedor@prueba.test", "vendedor")
 	id := alta(t, e, ven, map[string]any{"contactoNombre": "Gómez", "materialDescripcion": "Fenólico — 1220 x 2440mm — 15mm",
-		"variantId": e.fenolico, "mitad": "largo",
+		"placaLargoMm": "2440", "placaAnchoMm": "1220", "mitad": "largo",
 		"piezas": []any{pieza(600, 300, 2, "cantoLargo", 1), pieza(500, 200, 1, "etiqueta", "Tapa")}})
 	code, b := pedir(t, ven, "GET", e.srv.URL+"/api/cortes/"+id+"/lista", nil)
 	if code != 200 {

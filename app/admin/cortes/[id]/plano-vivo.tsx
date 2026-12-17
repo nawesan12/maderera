@@ -11,7 +11,7 @@ import { formatearMonto } from "@/lib/formato";
  * sobra» seguían diciendo lo del plano guardado, y para eso se mueve la pieza
  * (mes simulado, M2S2-138). Sin acomodo en curso, lo del servidor.
  */
-type EnPrueba = { plano: PlanoDeCorte; pasadas: number };
+type EnPrueba = { plano: PlanoDeCorte; pasadas: number | null };
 
 const Contexto = createContext<{
   plano: PlanoDeCorte | null;

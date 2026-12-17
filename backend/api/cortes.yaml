@@ -814,6 +814,10 @@ components:
         plano: { $ref: "#/components/schemas/Plano" }
         superficies: { type: array, items: { type: number, format: double } }
         cuenta: { $ref: "#/components/schemas/Presupuesto" }
+        compra:
+          allOf: [{ $ref: "#/components/schemas/Compra" }]
+          nullable: true
+          description: "El corte suelto sobre una placa del catálogo: qué se vende de cada placa (entera o la fracción que alcanza) y todas las pasadas, como la calculadora y el mostrador"
         fijadas: { type: array, items: { $ref: "#/components/schemas/PiezaFijada" } }
     PiezaAcortar:
       type: object

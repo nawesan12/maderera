@@ -990,7 +990,17 @@ func (s *Servicio) CargarPasadas(ctx context.Context, ses *auth.Sesion, id strin
 		if c == nil {
 			return plataforma.NuevoProblema(http.StatusNotFound, "No encontramos la orden de corte.")
 		}
-		if sugeridas := PlanoDelCorte(c).PasadasCobrables; int(cantidad) < sugeridas {
+		sugeridas := PlanoDelCorte(c).PasadasCobrables
+		// El suelto sobre una placa del catálogo cobra todas las pasadas de
+		// su compra (suelto.go).
+		if esSueltoDelCatalogo(c) {
+			compra, err := s.compraDelSuelto(ctx, c, nil)
+			if err != nil {
+				return err
+			}
+			sugeridas = compra.Pasadas
+		}
+		if int(cantidad) < sugeridas {
 			return plataforma.NuevoProblema(http.StatusForbidden,
 				fmt.Sprintf("El plano dice %d: cobrar menos pasadas lo autoriza un administrador.", sugeridas))
 		}
@@ -1072,6 +1082,9 @@ func (s *Servicio) GuardarAcomodo(ctx context.Context, ses *auth.Sesion, id stri
 		desc = fmt.Sprintf("%s: acomodo corregido a mano (%d %s)", numero, len(fijadas), pieza)
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "corte", id, desc, nil)
+	if err := s.fijarCompraDelSuelto(ctx, id); err != nil {
+		s.log.Error("compra del corte suelto", "error", err)
+	}
 	s.tomarTotal(ctx, id)
 	if guardado != nil {
 		return "Acomodo guardado.", nil
@@ -1112,6 +1125,9 @@ func (s *Servicio) CambiarSierra(ctx context.Context, ses *auth.Sesion, id, valo
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "corte", id,
 		fmt.Sprintf("%s: disco de %s a %s mm", c.Numero, jsmath.Texto(anterior), jsmath.Texto(*ancho)), nil)
+	if err := s.fijarCompraDelSuelto(ctx, id); err != nil {
+		s.log.Error("compra del corte suelto", "error", err)
+	}
 	s.tomarTotal(ctx, id)
 	if n := len(plano.NoEntran); n > 0 {
 		return fmt.Sprintf("Disco cambiado. Ojo: con %s mm hay %d pieza(s) que no entran.", jsmath.Texto(*ancho), n), nil

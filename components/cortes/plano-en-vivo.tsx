@@ -1,7 +1,7 @@
 "use client";
 
 import type { PiezaFijada, PlanoDeCorte } from "@/lib/cortes/tipos";
-import type { QuienSeQueda } from "@/lib/cortes/de-quien";
+import { resumenDeFracciones, type QuienSeQueda } from "@/lib/cortes/de-quien";
 import { PlanoEditable } from "@/components/cortes/plano-editable";
 import { formatearMonto } from "@/lib/formato";
 
@@ -26,7 +26,13 @@ export function PlanoEnVivo({
   onFijadas,
   quien = {},
   precioPorPasada = null,
+  pasadasACobrar,
 }: {
+  /**
+   * Las pasadas que se cobran si no son las del plano: el suelto sobre una
+   * placa del catálogo cobra todas las de su compra (cortes.ArmarCompra).
+   */
+  pasadasACobrar?: number;
   /** El precio de la pasada: el importe va al lado de su número (M2S3-019). */
   precioPorPasada?: number | null;
   plano: PlanoDeCorte;
@@ -57,7 +63,11 @@ export function PlanoEnVivo({
 
   return (
     <div className="space-y-4">
-      <Numeros plano={plano} quien={quien} precioPorPasada={precioPorPasada} />
+      <Numeros plano={plano} quien={quien} precioPorPasada={precioPorPasada} pasadasACobrar={pasadasACobrar} />
+
+      {quien.fracciones && !quien.sinCargo && !quien.placaDelCliente && (
+        <p className="text-base font-medium">Se vende: {resumenDeFracciones(quien.fracciones)}</p>
+      )}
 
       {medidaSupuesta && (
         <p className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-4 py-3 text-base">
@@ -92,15 +102,23 @@ function Numeros({
   plano,
   quien,
   precioPorPasada,
+  pasadasACobrar,
 }: {
   plano: PlanoDeCorte;
   quien: QuienSeQueda & { todasDelCliente?: boolean };
   precioPorPasada: number | null;
+  pasadasACobrar?: number;
 }) {
   const n = plano.placas.length;
   // La placa que trae el cliente no se vende: se cobran todas las pasadas.
-  const enteras = quien.placaDelCliente ? 0 : quien.todasDelCliente ? n : plano.placasEnteras;
-  const pasadas = quien.placaDelCliente ? plano.pasadas : quien.todasDelCliente ? 0 : plano.pasadasCobrables;
+  // Con lo que se vende de cada placa, las enteras son las de la compra.
+  const enteras = quien.placaDelCliente
+    ? 0
+    : quien.fracciones
+      ? quien.fracciones.filter((f) => f === "entera").length
+      : quien.todasDelCliente ? n : plano.placasEnteras;
+  const pasadas =
+    pasadasACobrar ?? (quien.placaDelCliente ? plano.pasadas : quien.todasDelCliente ? 0 : plano.pasadasCobrables);
   const placas = quien.media ? (n === 1 ? "media placa" : "medias placas") : n === 1 ? "placa" : "placas";
   const seVenden = quien.media
     ? enteras === 1 ? "media se vende" : "medias se venden"

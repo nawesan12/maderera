@@ -588,7 +588,9 @@ function PasarAPedido({
                       onBlur={() => {
                         if (!costoMal && hayCosto) setCosto(importeParaElCampo(costoLeido));
                       }}
-                      aria-invalid={costoMal || faltaFlete || undefined}
+                      // Sin zona elegida no se pinta: el flete sale de la zona, y en
+                      // rojo antes de elegirla parecía un error de lo que no se tocó.
+                      aria-invalid={costoMal || (faltaFlete && zona !== "") || undefined}
                       className="tabular"
                     />
                   </div>

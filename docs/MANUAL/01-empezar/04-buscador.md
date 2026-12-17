@@ -15,6 +15,6 @@ para: admin, vendedor, deposito
 
    ![](/manual/buscador-3.jpg)
 
-> Ojo: hacen falta por lo menos dos letras para que aparezcan resultados.
+> Ojo: también encuentra pantallas («reglas», «personal») y preguntas del manual. Hacen falta por lo menos dos letras.
 
 Ver también: [¿Qué tengo que hacer hoy?](para-hoy)

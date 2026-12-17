@@ -1,7 +1,8 @@
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Factory, Ruler, Truck } from "lucide-react";
+import { textos, type Textos } from "@/lib/sitio/textos";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { FondoDeRubro } from "@/components/catalogo/fondo-de-rubro";
 import { DatosEstructurados } from "@/components/datos-estructurados";
@@ -14,16 +15,10 @@ import {
   destinoDeLinea,
   enlaceDeMolduras,
   LINEAS_PRINCIPALES,
-  type ClaveDeLinea,
 } from "@/lib/catalogo/moldava";
 import { ALCANCE_MOLDAVA } from "@/lib/empresa";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { DescargarCatalogo } from "./catalogo";
-import moldavaEstanteria from "@/lib/sitio/moldava-estanteria.webp";
-import moldavaPuntas from "@/lib/sitio/moldava-puntas.webp";
-import moldavaContramarcos from "@/lib/sitio/moldava-contramarcos.webp";
-import moldavaZocalo from "@/lib/sitio/moldava-zocalo.webp";
-import moldavaListones from "@/lib/sitio/moldava-listones.webp";
 
 /**
  * Moldava, la línea propia.
@@ -38,51 +33,70 @@ import moldavaListones from "@/lib/sitio/moldava-listones.webp";
  * uniforme cuesta lo que cuesta.
  */
 
-export const metadata: Metadata = {
-  ...metadatosDePagina({
-    titulo: "Moldava — molduras y listonería en pino finger joint",
-    descripcion:
-      `Línea propia de Maderera Juan B. Justo: molduras y listonería en pino finger joint, sin nudos, en piezas uniformes de 3,05 m. Venta minorista y mayorista en ${ALCANCE_MOLDAVA}.`,
-    ruta: "/moldava",
-  }),
-  keywords: [
+/**
+ * Los textos, las fotos y el PDF del catálogo se editan en el panel (Textos y
+ * fotos del sitio › Moldava, lib/sitio/editables/paginas.ts). Los rubros y a
+ * dónde lleva cada línea siguen saliendo del catálogo.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return {
+    ...metadatosDePagina({
+      titulo: tx.t("moldava.metadata.titulo"),
+      descripcion: tx.con("moldava.metadata.descripcion.parrafo", { alcance: ALCANCE_MOLDAVA }),
+      ruta: "/moldava",
+    }),
+    keywords: PALABRAS_CLAVE,
+  };
+}
+
+const PALABRAS_CLAVE = [
     "moldava",
     "molduras pino finger joint",
     "listoneria pino sin nudos",
     "molduras mayorista buenos aires",
     "zocalos pino finger",
-  ],
-};
-
-const PROCESO = [
-  {
-    icono: Factory,
-    titulo: "Producción propia",
-    detalle: "Hecha en nuestra planta.",
-  },
-  {
-    icono: Ruler,
-    titulo: "Sistema Finger Joint",
-    detalle: "Pino sin nudos, en piezas de 3,05 m.",
-  },
-  {
-    icono: Truck,
-    titulo: "Mayorista con envíos",
-    detalle: `Envíos a ${ALCANCE_MOLDAVA}.`,
-  },
 ];
 
+/** Los tres pasos del proceso: el ícono es fijo, el texto se edita. */
+function proceso(tx: Textos) {
+  const alcance = { alcance: ALCANCE_MOLDAVA };
+  return [
+    { icono: Factory, titulo: tx.t("moldava.proceso.paso1.titulo"), detalle: tx.con("moldava.proceso.paso1.detalle", alcance) },
+    { icono: Ruler, titulo: tx.t("moldava.proceso.paso2.titulo"), detalle: tx.con("moldava.proceso.paso2.detalle", alcance) },
+    { icono: Truck, titulo: tx.t("moldava.proceso.paso3.titulo"), detalle: tx.con("moldava.proceso.paso3.detalle", alcance) },
+  ];
+}
+
 /**
- * La foto de cada línea principal, sacada del catálogo 2026 (la clienta,
- * 17/12/2026: «usar las fotos del catálogo»): el contramarco de la pág. 9, las
- * molduras de la tapa y los listones apilados de la pág. 22. Todas las fotos de
- * esta página salen de ahí (docs/fotos.md).
+ * El nombre, la foto y el alt de cada línea principal. Las fotos de siempre
+ * salen del catálogo 2026 (la clienta, 17/12/2026: «usar las fotos del
+ * catálogo»): el contramarco de la pág. 9, las molduras de la tapa y los
+ * listones apilados de la pág. 22 (docs/fotos.md). Las claves se escriben
+ * enteras para que la prueba de lib/sitio/editables las encuentre.
  */
-const FOTO_DE_LINEA: Record<ClaveDeLinea, { foto: StaticImageData; alt: string }> = {
-  contramarcos: { foto: moldavaContramarcos, alt: "Contramarco Moldava de pino finger joint" },
-  zocalos: { foto: moldavaZocalo, alt: "Zócalos y molduras Moldava de pino" },
-  listoneria: { foto: moldavaListones, alt: "Listones Moldava apilados, vistos de punta" },
-};
+function vistaDeLinea(tx: Textos) {
+  return {
+    contramarcos: {
+      nombre: tx.t("moldava.lineas.contramarcos.nombre"),
+      foto: tx.imagen("moldava.lineas.contramarcos.imagen"),
+      alt: tx.t("moldava.lineas.contramarcos.alt"),
+    },
+    zocalos: {
+      nombre: tx.t("moldava.lineas.zocalos.nombre"),
+      foto: tx.imagen("moldava.lineas.zocalos.imagen"),
+      alt: tx.t("moldava.lineas.zocalos.alt"),
+    },
+    listoneria: {
+      nombre: tx.t("moldava.lineas.listoneria.nombre"),
+      foto: tx.imagen("moldava.lineas.listoneria.imagen"),
+      alt: tx.t("moldava.lineas.listoneria.alt"),
+    },
+  };
+}
+
+/** `placeholder="blur"` solo anda con la foto importada; una subida va sin. */
+const desenfoque = (foto: string | object) => (typeof foto === "string" ? "empty" : "blur");
 
 /**
  * **Esta página no le pregunta a nadie quién es, y por eso es estática.**
@@ -93,22 +107,24 @@ const FOTO_DE_LINEA: Record<ClaveDeLinea, { foto: StaticImageData; alt: string }
  * toca lleva al listado del catálogo, que es donde están.
  */
 export default async function MoldavaPage() {
+  const tx = await textos();
   const [rubros, productos, whatsapp] = await Promise.all([
     rubrosDeCategoria(CATEGORIA_MOLDAVA),
     // Solo para la foto de cada rubro: la primera que haya entre sus productos.
     // Toda la línea y no la primera página: con 35 listones adelante, los
     // rubros chicos quedaban sin foto (17/12/2026).
     listarProductosPublicos({ categoria: CATEGORIA_MOLDAVA, orden: "relevancia", limite: 200 }),
-    enlaceWhatsapp(
-      "Hola! Quería consultar por la línea Moldava y precios mayoristas.",
-    ),
+    enlaceWhatsapp(tx.t("moldava.mayorista.mensaje.parrafo")),
   ]);
 
+  const vista = vistaDeLinea(tx);
   const lineas = LINEAS_PRINCIPALES.map((linea) => ({
     ...linea,
-    ...FOTO_DE_LINEA[linea.clave],
+    ...vista[linea.clave],
     destino: destinoDeLinea(linea, rubros),
   }));
+
+  const puntas = tx.imagen("moldava.proceso.imagen");
 
   const fotoDeRubro = new Map<string, string>();
   for (const p of productos) {
@@ -122,26 +138,38 @@ export default async function MoldavaPage() {
       <DatosEstructurados
         datos={migasJsonLd([
           { nombre: "Inicio", ruta: "/" },
-          { nombre: "Moldava", ruta: "/moldava" },
+          { nombre: tx.t("moldava.encabezado.titulo"), ruta: "/moldava" },
         ])}
       />
 
       <EncabezadoPublico
-        foto={moldavaEstanteria}
-        titulo="Moldava"
-        bajada="Nuestra línea propia de molduras y listonería en pino finger joint."
+        foto={tx.imagen("moldava.encabezado.imagen")}
+        titulo={tx.t("moldava.encabezado.titulo")}
+        bajada={tx.t("moldava.encabezado.bajada.parrafo")}
       />
 
       <div className="contenedor space-y-14 py-12">
         <div className="space-y-8">
-          <DescargarCatalogo />
+          <DescargarCatalogo
+            pdf={tx.t("moldava.catalogo.archivo.enlace")}
+            textos={{
+              titulo: tx.t("moldava.catalogo.titulo"),
+              boton: tx.t("moldava.catalogo.boton"),
+              dialogo: tx.t("moldava.catalogo.dialogo.titulo"),
+              nombre: tx.t("moldava.catalogo.dialogo.nombre"),
+              telefono: tx.t("moldava.catalogo.dialogo.telefono"),
+              enviar: tx.t("moldava.catalogo.dialogo.enviar"),
+              listo: tx.t("moldava.catalogo.dialogo.listo"),
+              deNuevo: tx.t("moldava.catalogo.dialogo.de-nuevo"),
+            }}
+          />
 
           {/* Contramarcos, zócalos y listonería, lo principal (la clienta,
               8/12/2026). Cada bloque lleva al listado de su rubro, nunca a la
               ficha de un producto con una sola medida. */}
           <section aria-labelledby="lineas-principales">
             <h2 id="lineas-principales" className="text-2xl font-bold">
-              Líneas principales
+              {tx.t("moldava.lineas.titulo")}
             </h2>
             <ul className="mt-5 grid gap-4 md:grid-cols-3">
               {lineas.map((linea) => (
@@ -154,7 +182,7 @@ export default async function MoldavaPage() {
                       src={linea.foto}
                       alt={linea.alt}
                       fill
-                      placeholder="blur"
+                      placeholder={desenfoque(linea.foto)}
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                       sizes="(max-width: 768px) 100vw, 33vw"
                     />
@@ -165,7 +193,7 @@ export default async function MoldavaPage() {
                       </h3>
                       <p className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-white/85">
                         {linea.destino.cantidad === null
-                          ? "Ver la línea"
+                          ? tx.t("moldava.lineas.ver")
                           : linea.destino.cantidad === 1
                             ? "1 producto"
                             : `${linea.destino.cantidad} productos`}
@@ -189,20 +217,20 @@ export default async function MoldavaPage() {
               encontrar cómo. Bajó un lugar, debajo de las líneas principales. */}
           <section className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] superficie p-6">
             <div>
-              <h2 className="text-lg font-bold">¿Comprás al por mayor?</h2>
+              <h2 className="text-lg font-bold">{tx.t("moldava.mayorista.titulo")}</h2>
               <p className="mt-1 text-[15px] text-texto-2">
-                Envíos a {ALCANCE_MOLDAVA}, con precio mayorista.
+                {tx.con("moldava.mayorista.texto", { alcance: ALCANCE_MOLDAVA })}
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link
-                href="/profesionales"
+                href={tx.t("moldava.mayorista.enlace")}
                 className="inline-flex h-11 items-center rounded-[10px] bg-accion px-5 font-semibold text-white transition-colors hover:bg-accion-hover"
               >
-                Pedir cuenta mayorista
+                {tx.t("moldava.mayorista.boton")}
               </Link>
               <BotonWhatsapp enlace={whatsapp} variante="secundario">
-                Consultar por WhatsApp
+                {tx.t("moldava.mayorista.whatsapp")}
               </BotonWhatsapp>
             </div>
           </section>
@@ -213,16 +241,16 @@ export default async function MoldavaPage() {
         <section className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
           <div className="relative h-[300px] overflow-hidden rounded-2xl sm:h-[420px]">
             <Image
-              src={moldavaPuntas}
-              alt="Perfiles Moldava apilados, vistos de punta"
+              src={puntas}
+              alt={tx.t("moldava.proceso.alt")}
               fill
-              placeholder="blur"
+              placeholder={desenfoque(puntas)}
               className="object-cover"
               sizes="(max-width: 1024px) 100vw, 55vw"
             />
           </div>
           <ul className="space-y-6">
-            {PROCESO.map((paso) => (
+            {proceso(tx).map((paso) => (
               <li key={paso.titulo} className="flex items-center gap-4">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-naranja-claro text-acento-texto">
                   <paso.icono className="h-6 w-6" />
@@ -242,10 +270,10 @@ export default async function MoldavaPage() {
         <section>
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-2xl font-bold">La línea</h2>
+              <h2 className="text-2xl font-bold">{tx.t("moldava.linea.titulo")}</h2>
               {rubros.length === 0 && (
                 <p className="mt-0.5 text-[15px] text-texto-2">
-                  Consultanos la línea por WhatsApp.
+                  {tx.t("moldava.linea.vacia")}
                 </p>
               )}
             </div>
@@ -253,7 +281,7 @@ export default async function MoldavaPage() {
               href={enlaceDeMolduras()}
               className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-acento-texto"
             >
-              Ver todas las molduras
+              {tx.t("moldava.linea.todas")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

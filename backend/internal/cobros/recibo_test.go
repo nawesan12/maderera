@@ -66,7 +66,10 @@ func TestReciboConChequeYEfectivo(t *testing.T) {
 	}
 	_, _ = b.pool.Exec(ctx, `insert into account_movements (customer_id, tipo, monto) values ($1, 'compra', 300000)`, b.cliente)
 
-	fecha := time.Date(2026, 11, 1, 12, 0, 0, 0, argentina)
+	// La fecha de pago se valida contra hoy (un mes atrás a un año
+	// adelante): con una fija, la prueba vencía sola con el calendario.
+	hoy := time.Now().In(argentina)
+	fecha := time.Date(hoy.Year(), hoy.Month(), hoy.Day(), 12, 0, 0, 0, argentina).AddDate(0, 0, 5)
 	partes := []Parte{
 		{Medio: "efectivo", Importe: 100000.004},
 		{Medio: "cheque", Importe: 150000, Cheque: &ChequeNuevo{Numero: " 0012-3456 ", Banco: " Nación ", FechaPago: fecha}},

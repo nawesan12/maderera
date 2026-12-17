@@ -75,7 +75,9 @@ func armar(t *testing.T) *entorno {
 		return id
 	}
 	cat := q(`insert into categories (slug, name, description) values ('placas', 'Placas', '') returning id`)
-	pp := q(`insert into products (slug, name, category_id, description, unit, forma_de_venta, brand) values ('fenolico', 'Fenólico', $1, '', 'placa', 'entera_o_media', 'Faplac') returning id`, cat)
+	// La media al 50 %, fija: desde la 00479 el valor por omisión es 62,5, y
+	// estas pruebas hacen las cuentas con la mitad justa.
+	pp := q(`insert into products (slug, name, category_id, description, unit, forma_de_venta, brand, precio_media_pct) values ('fenolico', 'Fenólico', $1, '', 'placa', 'entera_o_media', 'Faplac', 50) returning id`, cat)
 	pt := q(`insert into products (slug, name, category_id, description, unit) values ('tornillo', 'Tornillo', $1, '', 'unidad') returning id`, cat)
 	e.placa = q(`insert into product_variants (product_id, sku, label, largo_mm, ancho_mm) values ($1, 'FEN18', '18 mm', 2440, 1220) returning id`, pp)
 	e.tornillo = q(`insert into product_variants (product_id, sku, label) values ($1, 'TOR', '6x40') returning id`, pt)

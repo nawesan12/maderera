@@ -71,8 +71,10 @@ func TestParaHoyDelMesSimulado(t *testing.T) {
 	// Un comprobante sin CAE.
 	e.exec(t, `insert into invoices (tipo, punto_venta, numero, estado, receptor_nombre, neto, total) values ('factura_b', 1, 1, 'emitida', 'A', 100, 121)`)
 
-	// Presupuestos: uno enviado vigente y uno aceptado sin pedido.
-	e.exec(t, `insert into quotes (numero, contacto_nombre, estado, valido_hasta) values ('P-1', 'X', 'enviado', '2026-11-30T15:00:00Z'),
+	// Presupuestos: uno enviado vigente y uno aceptado sin pedido. La
+	// vigencia se mira contra now() en la consulta: con una fecha fija, la
+	// prueba vencía sola con el calendario.
+	e.exec(t, `insert into quotes (numero, contacto_nombre, estado, valido_hasta) values ('P-1', 'X', 'enviado', now() + interval '30 days'),
 		('P-2', 'Y', 'aceptado', null)`)
 
 	// WhatsApp derivado por el bot y sin nadie.

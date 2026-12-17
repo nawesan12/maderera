@@ -22,7 +22,10 @@ func TestViajesDeReparto(t *testing.T) {
 	retiro, _, _ := e.pedido(t, "PED-3", "listo", nil)
 	e.exec(t, `update orders set tipo_entrega = 'envio' where id in ($1, $2)`, a, b)
 	e.exec(t, `update orders set tipo_entrega = 'retiro' where id = $1`, retiro)
-	manana := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	// Mañana de verdad: los viajes que se listan son los de hoy en adelante,
+	// y con una fecha fija la prueba vencía sola.
+	ahora := time.Now().UTC()
+	manana := time.Date(ahora.Year(), ahora.Month(), ahora.Day()+1, 0, 0, 0, 0, time.UTC)
 
 	id, err := s.GuardarViaje(ctx, ses, FormViaje{Fecha: manana, Chofer: " Hugo ", Vehiculo: "F-100", Pedidos: []string{b, a}})
 	if err != nil {

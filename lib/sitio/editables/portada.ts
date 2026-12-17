@@ -235,6 +235,30 @@ export const PORTADA: PaginaEditable = {
       ],
     },
     {
+      // Notas de la reunión con la clienta (8/12/2026): «Podés financiar tu
+      // remodelación o proyecto con Banco Provincia. Ver cómo financiar, que
+      // lleve al WhatsApp».
+      id: "financiacion",
+      titulo: "Financiación con Banco Provincia",
+      campos: [
+        { clave: "portada.financiacion.mostrar", etiqueta: "Mostrar esta sección", porDefecto: "si" },
+        { clave: "portada.financiacion.etiqueta", etiqueta: "Etiqueta", porDefecto: "Financiación" },
+        { clave: "portada.financiacion.titulo", etiqueta: "Título", porDefecto: "Podés financiar tu remodelación o proyecto con Banco Provincia" },
+        {
+          clave: "portada.financiacion.bajada.parrafo",
+          etiqueta: "Texto",
+          porDefecto: "Préstamos para la refacción o la obra que tengas en mente. Te contamos cómo hacerlo, paso a paso.",
+        },
+        { clave: "portada.financiacion.boton", etiqueta: "Texto del botón", porDefecto: "Ver cómo financiar" },
+        {
+          clave: "portada.financiacion.mensaje",
+          etiqueta: "Mensaje de WhatsApp",
+          porDefecto: "Hola! Quiero saber cómo financiar mi proyecto con Banco Provincia.",
+          ayuda: "Lo que le queda escrito al cliente cuando toca el botón.",
+        },
+      ],
+    },
+    {
       id: "profesionales",
       titulo: "Portal de profesionales",
       campos: [

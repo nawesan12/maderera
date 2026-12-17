@@ -50,8 +50,13 @@ func validarPedidoDelCatalogo(nombre, telefono string) (string, string, error) {
 	return nombre, telefono, nil
 }
 
-// PedirCatalogo guarda el pedido y avisa a la casilla de la maderera, con el
-// botón para escribirle por WhatsApp. Devuelve la dirección del PDF.
+// PedirCatalogo guarda el pedido y avisa por mail, con el botón para
+// escribirle por WhatsApp. Devuelve la dirección del PDF.
+//
+// El aviso va a los mismos mails del informe semanal («Mails del informe del
+// catálogo», en Tienda y contenido), o a la casilla si no cargaron ninguno: la
+// clienta pidió que cada descarga le llegue a su Gmail (8/12/2026), con quién,
+// cómo y cuándo.
 func (s *Servicio) PedirCatalogo(ctx context.Context, envio email.Proveedor, cfg ConfigContacto, nombre, telefono string) (string, error) {
 	nombre, telefono, err := validarPedidoDelCatalogo(nombre, telefono)
 	if err != nil {
@@ -71,12 +76,19 @@ func (s *Servicio) PedirCatalogo(ctx context.Context, envio email.Proveedor, cfg
 		Adelanto: nombre + " bajó el catálogo de Moldava.",
 		Saludo:   "Pidió el catálogo de Moldava",
 		Parrafos: []string{"Lo bajó desde la página de Moldava. Queda en el panel, en Profesionales, hasta que lo marques como atendido."},
-		Datos:    []email.Bloque{{Etiqueta: "Nombre", Valor: nombre}, {Etiqueta: "WhatsApp", Valor: telefono}},
-		CTA:      cta,
+		Datos: []email.Bloque{
+			{Etiqueta: "Nombre", Valor: nombre},
+			{Etiqueta: "WhatsApp", Valor: telefono},
+			{Etiqueta: "Cómo", Valor: "Desde la página de Moldava del sitio"},
+			{Etiqueta: "Cuándo", Valor: time.Now().In(argentina).Format("02/01/2006 a las 15:04")},
+		},
+		CTA: cta,
 	})
-	r := envio.Enviar(ctx, email.Mensaje{Para: cfg.Casilla, Asunto: asunto, HTML: html, Texto: texto})
-	if !r.Enviado && !r.Simulado {
-		s.log.Warn("no salió el aviso del catálogo", "error", r.Error)
+	for _, para := range s.mailsDelReporte(ctx, cfg.Casilla) {
+		r := envio.Enviar(ctx, email.Mensaje{Para: para, Asunto: asunto, HTML: html, Texto: texto})
+		if !r.Enviado && !r.Simulado {
+			s.log.Warn("no salió el aviso del catálogo", "para", para, "error", r.Error)
+		}
 	}
 	return ArchivoDelCatalogo, nil
 }

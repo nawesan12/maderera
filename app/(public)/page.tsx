@@ -8,6 +8,7 @@ import { enlaceWhatsapp, numeroWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
 import {
   ArrowRight,
+  Landmark,
   ClipboardList,
   Clock,
   MapPin,
@@ -173,6 +174,8 @@ export default async function HomePage() {
       {tx.muestra("portada.como.mostrar") && <ComoComprar tienda={laTienda} tx={tx} />}
 
       <MediosDePago promos={promos} escalasPago={escalasPago} tx={tx} />
+
+      {tx.muestra("portada.financiacion.mostrar") && <Financiacion tx={tx} />}
 
       {tx.muestra("portada.profesionales.mostrar") && (
         <BannerProfesionales tiendaActiva={laTienda.activa} tx={tx} />
@@ -400,6 +403,42 @@ async function Destacados({
  * El panel de la derecha es la seccionadora de la maderera (Drive de la
  * clienta, 28/11/2026): la máquina que corta es lo que se ofrece.
  */
+/**
+ * Financiación con Banco Provincia (notas de la reunión con la clienta,
+ * 8/12/2026): una franja que lleva a WhatsApp con el mensaje armado. Todo se
+ * edita en Textos y fotos del sitio, y se puede ocultar.
+ */
+async function Financiacion({ tx }: { tx: Textos }) {
+  const enlace = await enlaceWhatsapp(tx.t("portada.financiacion.mensaje"));
+  return (
+    <section className="bg-sitio-fondo pt-11">
+      <div className="contenedor">
+        <div className="flex flex-col gap-5 rounded-2xl bg-[#0b4d8c] px-7 py-8 text-white sm:px-10 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-[640px]">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-[5px] text-[12.5px] font-semibold uppercase tracking-[0.06em]">
+              <Landmark className="h-3.5 w-3.5" aria-hidden />
+              {tx.t("portada.financiacion.etiqueta")}
+            </span>
+            <h2 className="mt-3 text-balance text-[26px] font-bold leading-[1.15] tracking-[-0.02em] sm:text-[30px]">
+              {tx.t("portada.financiacion.titulo")}
+            </h2>
+            <p className="mt-2 text-base leading-relaxed text-white/80">{tx.t("portada.financiacion.bajada.parrafo")}</p>
+          </div>
+          <a
+            href={enlace}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-white px-6 text-[15.5px] font-semibold text-[#0b4d8c] transition-colors hover:bg-white/90"
+          >
+            {tx.t("portada.financiacion.boton")}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function BannerCorte({ tx }: { tx: Textos }) {
   const foto = tx.imagen("portada.corte.imagen");
   return (

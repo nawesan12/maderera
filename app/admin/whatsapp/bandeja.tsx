@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BellOff, BotOff, MessageSquarePlus, Search } from "lucide-react";
-import { haceCuanto, jidCorto } from "./formato-wa";
+import { haceCuanto, jidCorto, sinMarcasDeWhatsapp } from "./formato-wa";
 import { Hilo } from "./hilo";
 import { PanelCliente } from "./panel-cliente";
 import { NuevaConversacion } from "./nueva-conversacion";
@@ -252,7 +252,7 @@ export function Bandeja({
 
                       <span className="mt-0.5 flex items-center justify-between gap-2">
                         <span className="truncate text-base text-muted-foreground">
-                          {c.ultimoMensajePreview || jidCorto(c.waJid)}
+                          {sinMarcasDeWhatsapp(c.ultimoMensajePreview ?? "") || jidCorto(c.waJid)}
                         </span>
                         {c.noLeidos > 0 && (
                           <span

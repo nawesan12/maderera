@@ -349,6 +349,29 @@ func (s *Servicio) AplicarCambioDeEco(ctx context.Context, cambio, original stri
 	return err == nil, err
 }
 
+// AplicarCambioDelCliente aplica lo que el cliente editó o borró de un
+// mensaje suyo. Solo toca entrantes (un id de un saliente no es suyo). Lo
+// borrado queda marcado como visto por el bot: si todavía no lo había
+// contestado, no lo contesta; lo editado, si no lo contestó, se contesta
+// como quedó. Repetido, deja lo mismo.
+func (s *Servicio) AplicarCambioDelCliente(ctx context.Context, cambio, original string, texto *string) (bool, error) {
+	var t *string
+	if texto != nil {
+		limpio := Limpiar(*texto)
+		t = &limpio
+	}
+	tag, err := s.pool.Exec(ctx, `
+		update whatsapp_mensajes set
+		  cuerpo = case when $2 = 'eliminado' then 'El cliente borró este mensaje.' else coalesce($3, cuerpo) end,
+		  datos = coalesce(datos, '{}'::jsonb) || case when $2 = 'eliminado'
+		    then '{"eliminado": true, "bot": true}'::jsonb else '{"editado": true}'::jsonb end
+		 where wa_message_id = $1 and direccion = 'entrante'`, original, cambio, t)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
 var estadoDelHistorial = map[string]string{
 	"PENDING": "pendiente", "SENT": "enviado", "DELIVERED": "entregado", "READ": "leido", "PLAYED": "leido", "ERROR": "fallido",
 }

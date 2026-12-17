@@ -9,6 +9,8 @@ para: admin, vendedor
 
 2. Tocá la conversación. Arriba dice **El bot la pasó a una persona** y por qué.
 
+   Si dice **Tiene el cupón MADERERA2026**, el cliente viene del aviso del sitio: aplicale el descuento a mano en el presupuesto o en la venta.
+
 3. En el selector de arriba (dice **Sin asignar**), elegí tu nombre.
 
    ![](/manual/tomar-consulta-bot-2.jpg)

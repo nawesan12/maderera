@@ -509,6 +509,10 @@ func (c *Cloud) Diagnosticar(ctx context.Context) Diagnostico {
 		NameStatus         *string `json:"name_status"`
 		PlatformType       *string `json:"platform_type"`
 		Limite             *string `json:"whatsapp_business_manager_messaging_limit"`
+		// Status es si el número está registrado en la Cloud API
+		// (CONNECTED); sin el POST a /register con el PIN queda PENDING y
+		// no sale ni entra nada.
+		Status *string `json:"status"`
 	}
 	var numero *NumeroDiagnostico
 	if e := c.graph(ctx, http.MethodGet, c.cfg.PhoneNumberID+"?fields=display_phone_number,verified_name,quality_rating,code_verification_status,name_status,platform_type,whatsapp_business_manager_messaging_limit,throughput,status", nil, "", timeoutGraph, &n); e != nil {
@@ -520,6 +524,10 @@ func (c *Cloud) Diagnosticar(ctx context.Context) Diagnostico {
 			puntos = append(puntos, PuntoDeDiagnostico{"numero", "Número de teléfono", "error", oTexto(n.DisplayPhoneNumber, "undefined") + " está registrado en " + *n.PlatformType + ", no en la Cloud API."})
 		} else {
 			puntos = append(puntos, PuntoDeDiagnostico{"numero", "Número de teléfono", "ok", oTexto(n.DisplayPhoneNumber, "?") + " — " + oTexto(n.VerifiedName, "sin nombre verificado") + "."})
+		}
+		if !vacio(n.Status) && *n.Status != "CONNECTED" {
+			puntos = append(puntos, PuntoDeDiagnostico{"registro", "Número registrado", "error",
+				"Meta dice que el número está «" + *n.Status + "»: falta registrarlo con el PIN de seis dígitos (POST /register, ver docs/WHATSAPP.md)."})
 		}
 		if !vacio(n.NameStatus) && *n.NameStatus != "APPROVED" && *n.NameStatus != "AVAILABLE_WITHOUT_REVIEW" {
 			puntos = append(puntos, PuntoDeDiagnostico{"nombre", "Nombre visible", "aviso", "Meta todavía no aprobó el nombre que ven los clientes (estado " + *n.NameStatus + ")."})
@@ -598,6 +606,9 @@ func (c *Cloud) Diagnosticar(ctx context.Context) Diagnostico {
 	}
 	if c.cfg.AppSecret == "" {
 		puntos = append(puntos, PuntoDeDiagnostico{"firma", "Firma del webhook", "error", "Falta WHATSAPP_APP_SECRET: sin él se rechaza todo lo que llega por el webhook."})
+	}
+	if c.cfg.WebhookSecret == "" {
+		puntos = append(puntos, PuntoDeDiagnostico{"verificacion", "Token de verificación", "error", "Falta WHATSAPP_WEBHOOK_SECRET: Meta no puede dar de alta la URL del webhook."})
 	}
 	return Diagnostico{Puntos: puntos, Numero: numero}
 }

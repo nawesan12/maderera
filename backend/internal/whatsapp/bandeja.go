@@ -262,7 +262,7 @@ func (s *Servicio) ObtenerConversacion(ctx context.Context, id string) (*Detalle
 	// Lo que ya se sabe, para precargar los datos de un mensaje preparado.
 	d.Conocidos = map[string]string{}
 	if len(d.Pedidos) > 0 {
-		for k, v := range DatosDeSucursal(d.Pedidos[0].Sucursal, nil) {
+		for k, v := range DatosDeSucursalEn(s.sucursalesDelBot(ctx), d.Pedidos[0].Sucursal, nil) {
 			d.Conocidos[k] = v
 		}
 		d.Conocidos["pedido"] = d.Pedidos[0].Numero

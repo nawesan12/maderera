@@ -274,3 +274,43 @@ func TestCantidadConMilesYDecimales(t *testing.T) {
 		}
 	}
 }
+
+// Del banco de conversaciones del bot de WhatsApp (17/12/2026): las medidas
+// del despiece en centímetros y en metros, los saludos de WhatsApp y el
+// «llegan a…» de los envíos.
+func TestDespieceEnCentimetrosYMetros(t *testing.T) {
+	casos := []struct {
+		frase    string
+		piezas   []Pieza
+		material string
+	}{
+		{"necesito cortar 10 piezas de 60x40 con canto", []Pieza{{600, 400, 10, 2, 0, false}}, ""},
+		{"60 x 40 cm, 6 piezas en mdf 18", []Pieza{{600, 400, 6, 0, 0, false}}, "mdf"},
+		{"2 piezas de 1,20 x 0,45 en fenolico", []Pieza{{1200, 450, 2, 0, 0, false}}, "fenolico"},
+		{"4 de 120x45 en melamina", []Pieza{{1200, 450, 4, 0, 0, false}}, "melamina"},
+		// En milímetros, como siempre: lo dicen, o las medidas son grandes.
+		{"10 de 80x40 mm en mdf", []Pieza{{80, 40, 10, 0, 0, false}}, "mdf"},
+		{"4 de 600x400 en melamina", []Pieza{{600, 400, 4, 0, 0, false}}, "melamina"},
+		{"2 de 250x200", []Pieza{{250, 200, 2, 0, 0, false}}, ""},
+	}
+	for _, c := range casos {
+		d := LeerDespiece(c.frase)
+		if d == nil || !reflect.DeepEqual(d.Piezas, c.piezas) || d.Material != c.material {
+			t.Errorf("%q: %+v", c.frase, d)
+		}
+	}
+}
+
+func TestSaludosYEnviosDeWhatsapp(t *testing.T) {
+	for _, f := range []string{"holis", "wenas", "que tal", "hola buenas tardes, como andan?", "buenos dias, como estan?", "buen dia!!"} {
+		if e := Entender(f); e.Intencion != Saludo {
+			t.Errorf("%q: %s (%q)", f, e.Intencion, e.Consulta)
+		}
+	}
+	if e := Entender("llegan a necochea?"); e.Intencion != Envios {
+		t.Errorf("llegan a: %s", e.Intencion)
+	}
+	if c := ConsultaLimpia("necesito 2,5 m2 de melamina blanca"); c != "melamina blanca" {
+		t.Errorf("los m2 no son el producto: %q", c)
+	}
+}

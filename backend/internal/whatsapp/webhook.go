@@ -148,6 +148,13 @@ func (s *Servicio) ProcesarPayload(ctx context.Context, payload any) error {
 			if _, err := s.AplicarCambioDeEco(ctx, e.Cambio, e.Original, e.TextoCambio); err != nil {
 				return err
 			}
+		case "cambio":
+			// El cliente editó o borró un mensaje: la burbuja cambia y el bot
+			// no lo toma como una consulta nueva (antes le contestaba «No pude
+			// ver ese mensaje» a quien había borrado uno).
+			if _, err := s.AplicarCambioDelCliente(ctx, e.Cambio, e.Original, e.TextoCambio); err != nil {
+				return err
+			}
 		case "historial":
 			n, err := s.ImportarHistorial(ctx, *e.Parte)
 			if err != nil {

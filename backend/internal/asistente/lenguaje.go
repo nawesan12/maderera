@@ -136,6 +136,8 @@ var tipeos = map[string]string{
 	"xq": "porque", "pq": "porque", "q": "que", "k": "que", "dnd": "donde", "tmb": "tambien", "tb": "tambien",
 	"xfa": "por favor", "porfa": "por favor", "porfis": "por favor",
 	"presu": "presupuesto", "precion": "precio", "presio": "precio",
+	// Los saludos de WhatsApp (banco de conversaciones del bot, 17/12/2026).
+	"holis": "hola", "hla": "hola", "ola": "hola", "wenas": "buenas", "buenaas": "buenas",
 }
 
 // reLetrasRepetidas: «holaaa», «graciasss», «buenasss». Tres o más iguales
@@ -171,12 +173,12 @@ type senal struct {
 // Las palabras de cada intención, en el orden en que se prueban. Escritas
 // como las dice la gente: «hacen envio», «me lo cortan», «fiado».
 var senales = []senal{
-	{Saludo, []string{"hola", "buenas", "buen dia", "buenas tardes", "buenas noches", "que tal", "hey"}, 1},
+	{Saludo, []string{"hola", "buenas", "buen dia", "buenos dias", "buenas tardes", "buenas noches", "que tal", "hey"}, 1},
 	{Gracias, []string{"gracias", "genial", "perfecto", "barbaro", "buenisimo", "dale gracias", "mil gracias", "muchas gracias", "joya"}, 1},
-	{Envios, []string{"envio", "envios", "envian", "mandan", "entrega", "entregan", "domicilio", "flete", "reparto", "llevan", "traen"}, 1},
+	{Envios, []string{"envio", "envios", "envian", "mandan", "entrega", "entregan", "domicilio", "flete", "reparto", "llevan", "traen", "llegan a", "llegan hasta"}, 1},
 	{Horarios, []string{"horario", "horarios", "abren", "cierran", "abierto", "atienden", "direccion", "donde estan", "donde queda", "donde quedan", "ubicados", "ubicacion", "que hora", "a que hora", "hasta que hora", "abiertos", "sucursal", "sucursales", "local", "locales", "telefono"}, 1},
 	{Pagos, []string{"pago", "pagar", "pagos", "tarjeta", "credito", "debito", "cuotas", "transferencia", "efectivo", "mercado pago", "financiacion"}, 1},
-	{Cortes, []string{"corte", "cortes", "cortar", "cortan", "a medida", "despiece", "aserradero", "me lo cortan"}, 1},
+	{Cortes, []string{"corte", "cortes", "cortar", "cortan", "a medida", "despiece", "aserradero", "me lo cortan", "pasada de sierra", "pasadas", "tapacanto"}, 1},
 	{Cuenta, []string{"cuenta corriente", "cuenta", "fiado", "credito comercial", "profesional", "mayorista", "descuento por cantidad", "revendedor", "carpintero", "constructor"}, 1},
 	{Calcular, []string{"cuanto necesito", "cuanto me sale", "calcular", "calculo", "cuantas placas", "cuanto material", "cuantos metros", "me alcanza", "rinde"}, 1},
 	{Moldava, []string{"moldava", "linea propia", "finger joint", "fingerjoint"}, 2},
@@ -216,7 +218,9 @@ func init() {
 		que cual cuanto cuanta sale vale cuesta precio me mi es en a al se su algo alguna algun
 		sirve puede podrian ustedes tengo hacer haria mm tardes dia dias noches che ah eh ok si no
 		buen buenos buenas onda pasas pasa pasame pasan esta estan info informacion consulta consultaba
-		queria saber favor jaja jeje porque tambien hacen venden manejan trabajan`) {
+		queria saber favor jaja jeje porque tambien hacen venden manejan trabajan
+		tal como andan andas anda estas bien todo va
+		metro metros mts m2 unidad unidades kilo kilos pulgada pulgadas`) {
 		vacias[p] = true
 	}
 }
@@ -344,7 +348,7 @@ func leerRubro(texto string) string {
 
 var (
 	rePuntuacion = regexp.MustCompile(`[.,;:!?]`)
-	reSoloNumero = regexp.MustCompile(`^\d+(mm|cm|m)?$`)
+	reSoloNumero = regexp.MustCompile(`^\d+(mm|cm|m|m2|mts)?$`)
 	reSoloPorPor = regexp.MustCompile(`^\d+[x×]\d+$`)
 	reEspacioJS  = regexp.MustCompile(`\s+`)
 )
@@ -476,15 +480,47 @@ var (
 	reConCanto   = regexp.MustCompile(`\b(con canto|con tapacanto|tapacanto|canteado)\b`)
 	reSinCanto   = regexp.MustCompile(`\bsin (tapa)?canto\b`)
 	reConVeta    = regexp.MustCompile(`\b(con|respetando|siguiendo|a) (la )?veta\b`)
-	reNoMaterial = regexp.MustCompile(`^(piezas?|corte|cortes|cortar|cortame|cortan|despiece|canto|tapacanto|todo|todos|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo)$`)
+	reNoMaterial = regexp.MustCompile(`^(piezas?|corte|cortes|cortar|cortame|cortan|despiece|canto|tapacanto|todo|todos|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
+	// Las medidas en metros, «1,20 x 0,45»: se pasan a milímetros.
+	reDespieceEnMetros = regexp.MustCompile(`\b(\d)[.,](\d{1,3})\s*[x×]\s*(\d)[.,](\d{1,3})\b(?:\s*(?:m|mts|metros?)\b)?`)
+	// Las medidas en centímetros dichas, «60 x 40 cm».
+	reDespieceEnCm = regexp.MustCompile(`\b(\d{1,3})\s*[x×]\s*(\d{1,3})\s*(?:cm|centimetros?)\b`)
+	reDiceMm       = regexp.MustCompile(`\d\s*(?:mm|milimetros?)\b`)
+	// «6 piezas» suelto, cuando la medida va aparte: «60 x 40 cm, 6 piezas».
+	rePiezasSueltas = regexp.MustCompile(`\b(\d{1,3})\s+(?:piezas?|unidades|u)\b`)
 )
+
+// metrosAMilimetros: «1,20» son 1200 mm.
+func metrosAMilimetros(entero, decimales string) string {
+	for len(decimales) < 3 {
+		decimales += "0"
+	}
+	n, _ := strconv.Atoi(entero + decimales)
+	return strconv.Itoa(n)
+}
+
+// despieceEnMilimetros escribe en milímetros las medidas dichas en metros o
+// en centímetros (banco de conversaciones del bot, 17/12/2026): «60x40 cm»
+// armaba piezas de seis centímetros, y «1,20 x 0,45» no se leía.
+func despieceEnMilimetros(t string) string {
+	t = reDespieceEnMetros.ReplaceAllStringFunc(t, func(m string) string {
+		g := reDespieceEnMetros.FindStringSubmatch(m)
+		return metrosAMilimetros(g[1], g[2]) + "x" + metrosAMilimetros(g[3], g[4])
+	})
+	return reDespieceEnCm.ReplaceAllStringFunc(t, func(m string) string {
+		g := reDespieceEnCm.FindStringSubmatch(m)
+		a, _ := strconv.Atoi(g[1])
+		b, _ := strconv.Atoi(g[2])
+		return strconv.Itoa(a*10) + "x" + strconv.Itoa(b*10)
+	})
+}
 
 // LeerDespiece lee las piezas de un corte escritas con palabras: «4 de
 // 600x400», «4 piezas de 600 x 400», «600x400 x 4», varias en la misma frase.
 // Para no confundirlo con la medida de una placa entera hace falta una
 // cantidad, la palabra corte/despiece/piezas, o más de una medida.
 func LeerDespiece(texto string) *Despiece {
-	t := Normalizar(texto)
+	t := despieceEnMilimetros(Normalizar(texto))
 	type encontrada struct{ largo, ancho, cantidad int }
 	var enc []encontrada
 	for desde := 0; desde <= len(t); {
@@ -528,6 +564,28 @@ func LeerDespiece(texto string) *Despiece {
 	}
 	if !rePideCorte.MatchString(t) && !conCantidad && len(enc) < 2 {
 		return nil
+	}
+	// Una sola medida y la cantidad dicha aparte: «60 x 40, 6 piezas».
+	if len(enc) == 1 && enc[0].cantidad == 0 {
+		if g := rePiezasSueltas.FindStringSubmatch(t); g != nil {
+			enc[0].cantidad, _ = strconv.Atoi(g[1])
+		}
+	}
+	// Sin decir la unidad, «60x40» son centímetros: nadie corta piezas de
+	// seis centímetros, y quien no es del oficio mide en centímetros. Se
+	// toma así si todo cabe en 30 cm y alguna medida tiene menos de 10.
+	if !reDiceMm.MatchString(t) {
+		chicas, todasCaben := false, true
+		for _, e := range enc {
+			todasCaben = todasCaben && e.largo <= 300 && e.ancho <= 300
+			chicas = chicas || e.largo < 100 || e.ancho < 100
+		}
+		if chicas && todasCaben {
+			for i := range enc {
+				enc[i].largo *= 10
+				enc[i].ancho *= 10
+			}
+		}
 	}
 
 	todo := reTodoCanto.MatchString(t)

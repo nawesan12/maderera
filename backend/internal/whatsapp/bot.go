@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,9 +17,11 @@ import (
 
 	"mjbj/internal/asistente"
 	"mjbj/internal/formato"
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
 	"mjbj/internal/push"
+	"mjbj/internal/ventas"
 )
 
 // El bot de WhatsApp (10/11/2026, Nahuel: «quieren contestar menos
@@ -72,8 +75,14 @@ type FichaBot struct {
 	// PorM2: una placa que se vende por metro cuadrado (forma_de_venta
 	// metro_cuadrado). Su precio de lista ya es por m² y la línea se guarda
 	// en m² (ventas.SeVendePorM2 y unidadDeLinea de lib/ventas).
-	PorM2     bool
-	Variantes []VarianteBot
+	PorM2 bool
+	// FormaDeVenta y PrecioMediaPct deciden si se vende partida y cuánto sale
+	// la parte (fraccion.Precio); Fracciones son las que vende además de la
+	// media («1/3», «1/4»…).
+	FormaDeVenta   string
+	PrecioMediaPct float64
+	Fracciones     []string
+	Variantes      []VarianteBot
 }
 
 // Ficheador trae las medidas de un producto por su slug.
@@ -104,6 +113,18 @@ type Presupuestar struct {
 	// pendiente guardado antes de que existiera se lee vacío, como antes.
 	Unidad string `json:"unidad,omitempty"`
 	Texto  string `json:"texto"`
+	// Eleccion es lo que contestó a «¿en qué medida?» («el de 2x4», «2,15»,
+	// «la blanca»): se busca en las etiquetas de las medidas.
+	Eleccion string `json:"eleccion,omitempty"`
+	// Fraccion es la parte de la placa que pidió: «1/2», «1/3», «3/4»…
+	// Vacío, la entera.
+	Fraccion string `json:"fraccion,omitempty"`
+	// Elegir: no es un presupuesto todavía, es que se le preguntó «¿de cuál
+	// te paso el presupuesto?» entre varios productos (Slug vacío).
+	Elegir bool `json:"elegir,omitempty"`
+	// Preguntado: ya se le preguntó la medida. Si lo que contesta no alcanza,
+	// pasa a una persona en vez de preguntarle lo mismo otra vez.
+	Preguntado bool `json:"preguntado,omitempty"`
 }
 
 // EstadoBot es lo que el bot recuerda de una conversación.
@@ -112,6 +133,19 @@ type EstadoBot struct {
 	Consulta string
 	// Pendiente: el presupuesto que espera la medida.
 	Pendiente *Presupuestar
+	// Eligiendo: se le listaron varios productos para que elija de cuál
+	// quiere el presupuesto. Lo que conteste se toma como pedido de precio.
+	Eligiendo bool
+	// PidioPrecio: en esta ráfaga ya pidió un precio. «cuánto sale el
+	// fenólico 18» / «y el mdf 18?» es otro pedido de precio. No se guarda.
+	PidioPrecio bool
+}
+
+// TarifaBot es lo que sale cortar: la pasada de sierra y el metro de canto
+// de la lista general, y los de la lista profesional si hay.
+type TarifaBot struct {
+	Pasada, Canto                       float64
+	PasadaProfesional, CantoProfesional float64
 }
 
 // DatosBot es lo que el bot sabe del negocio.
@@ -130,6 +164,23 @@ type DatosBot struct {
 	// EnlaceHumano es el enlace corto que lleva al número humano con lo que
 	// escribió (/api/whatsapp/hablar/<token>). Vacío: el wa.me de siempre.
 	EnlaceHumano string
+	// Sucursales como se publican, con lo que la clienta editó en el panel.
+	// Vacío: las de siempre (Sucursales).
+	Sucursales []Sucursal
+	// Cupon es el código del aviso «No te vayas» (cupon_salida_codigo): quien
+	// lo manda pasa a una persona, que aplica el descuento a mano.
+	Cupon string
+	// TarifaCorte es lo que sale cortar, si se puede decir: con la tienda
+	// prendida o la regla precios_de_corte_sin_tienda en «si». nil: no se dice.
+	TarifaCorte *TarifaBot
+}
+
+// sucursales son las publicadas, o las de siempre.
+func (d DatosBot) sucursales() []Sucursal {
+	if len(d.Sucursales) > 0 {
+		return d.Sucursales
+	}
+	return Sucursales
 }
 
 // RespuestaBot es lo que decidió.
@@ -157,6 +208,15 @@ type RespuestaBot struct {
 	// CorteArmado: mandó el enlace de un corte armado en el sitio
 	// (/corte/c/<token>). Lo lee atenderTurno y lo pasa a una persona.
 	CorteArmado string
+	// Saludo: el mensaje empezaba saludando («hola, tienen melamina?»). Si
+	// todavía no se lo saludó, la respuesta arranca con «¡Hola!».
+	Saludo bool
+	// ConCorte: pidió el presupuesto de placas cortadas; al presupuesto se le
+	// suma el armador de cortes.
+	ConCorte bool
+	// AlDerivar es cómo empieza el pase a una persona si no es el de siempre
+	// («Te paso con una persona, que te aplica el descuento del código…»).
+	AlDerivar string
 }
 
 // TopeBotPorHora es cuántas respuestas da el bot en una conversación en una
@@ -175,13 +235,27 @@ const pieDerivar = "Escribile acá y seguís con una persona del mostrador:"
 func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) RespuestaBot {
 	// La respuesta automática de otro negocio («Gracias por comunicarte, te
 	// responderemos a la brevedad»): contestarla es empezar un ida y vuelta
-	// entre dos bots que Meta cobra de un solo lado.
-	if esAutorespuesta(texto) {
+	// entre dos bots que Meta cobra de un solo lado. La publicidad y las
+	// cadenas con enlaces, tampoco: cada respuesta se paga.
+	if esAutorespuesta(texto) || esSpam(texto, d.Sitio) {
 		return RespuestaBot{Entendio: asistente.Gracias, Estado: est}
 	}
 	// «Gracias. Y hacen envíos a Batán?»: se contesta la pregunta. El
 	// «gracias» del principio callaba el turno entero.
 	texto = sinAgradecimiento(texto)
+	// Trae el código del aviso «No te vayas»: el descuento lo aplica una
+	// persona, que tiene que ver el código en el resumen.
+	if c := cuponDicho(texto, d.Cupon); c != "" {
+		r := derivar(RespuestaBot{Entendio: asistente.Persona, Estado: EstadoBot{Consulta: est.Consulta}}, d, texto)
+		if c == "?" {
+			r.Motivo = "Pregunta por un cupón de descuento."
+		} else {
+			r.Motivo = "Tiene el cupón " + c + ": aplicale el descuento a mano."
+			r.AlDerivar = "Te paso con una persona, que te aplica el descuento del código *" + c + "*."
+			r = derivar(r, d, texto)
+		}
+		return r
+	}
 	// Pidió una persona, o es un reclamo o algo de su cuenta: no hay
 	// respuesta automática que sirva, y gana sobre todo lo demás.
 	if pideUnaPersona(texto) {
@@ -192,27 +266,52 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		r.Motivo = m
 		return r
 	}
+	// Un insulto solo no se contesta: el bot no discute, y la persona lo ve
+	// igual en la bandeja. Con un reclamo adentro ya pasó a una persona.
+	if esInsulto(texto) {
+		return RespuestaBot{Entendio: asistente.Gracias, Estado: est}
+	}
 	// Mandó el corte que armó en el sitio: no se le pide el despiece de nuevo.
 	if tok := tokenDeCorteEnTexto(texto); tok != "" {
 		return RespuestaBot{Entendio: asistente.ArmarCorte, CorteArmado: tok, Estado: EstadoBot{Consulta: est.Consulta},
 			Texto: "Recibimos tu corte. Lo revisa una persona y te confirma precio y entrega por acá."}
 	}
-	// Si estaba esperando la medida de un presupuesto y la medida llegó, se
-	// completa; si escribieron otra cosa, el pendiente se olvida.
+	// Si estaba esperando la medida de un presupuesto y la contestó, se
+	// completa; si escribió otra cosa, el pendiente se olvida. La medida puede
+	// venir como espesor («18»), como medida («1830x2600») o como está en la
+	// etiqueta («el de 2x4», «2,15», «los de 3 pulgadas»).
 	if p := est.Pendiente; p != nil && !nombraAlgo(texto) {
-		if m := medidaSuelta(texto); m.EspesorMm != 0 || m.LargoMm != 0 {
+		m := medidaSuelta(texto)
+		if m.EspesorMm != 0 || m.LargoMm != 0 || pareceEleccion(texto) {
 			q := *p
-			q.Medida = m
+			if m.EspesorMm != 0 || m.LargoMm != 0 {
+				q.Medida = m
+			}
+			q.Eleccion = texto
 			if c, u := cantidadPedida(texto, asistente.Entender(texto)); c != 1 || u != "" {
 				q.Cantidad, q.Unidad = c, u
 			}
 			return RespuestaBot{Entendio: asistente.Precio, Presupuestar: &q, Estado: EstadoBot{Consulta: est.Consulta}}
 		}
 	}
+	// Ya pidió un precio (en esta ráfaga, o se le preguntó cuál): lo que
+	// nombre ahora es otro pedido de precio. «No, mejor el fenólico de 18».
+	precioEnContexto := est.Pendiente != nil || est.Eligiendo || est.PidioPrecio
 	consulta := asistente.ConContexto(texto, est.Consulta)
 	e := asistente.Entender(consulta)
-	r := RespuestaBot{Entendio: e.Intencion, Estado: EstadoBot{Consulta: est.Consulta}}
+	r := RespuestaBot{Entendio: e.Intencion, Estado: EstadoBot{Consulta: est.Consulta, PidioPrecio: est.PidioPrecio}, Saludo: empiezaConSaludo(texto)}
 	sitio := strings.TrimRight(d.Sitio, "/")
+	quierePrecio := preguntaPrecio(texto) || precioEnContexto || pideCantidad(texto, e) || fraccionPedida(texto) != ""
+
+	// «¿Me pasás el teléfono?», «tel del aserradero»: es el dato de la
+	// sucursal, aunque nombre el aserradero (que también es el corte).
+	if pideTelefono(texto) {
+		e.Intencion, r.Entendio = asistente.Horarios, asistente.Horarios
+	}
+	// «¿Cuánto sale el contramarco de Moldava?» es un producto, no la línea.
+	if e.Intencion == asistente.Moldava && (quierePrecio || preguntaStock(texto)) && productoDeMoldava(e.Consulta) != "" {
+		e.Intencion, r.Entendio = asistente.Buscar, asistente.Buscar
+	}
 
 	switch e.Intencion {
 	case asistente.Saludo:
@@ -226,21 +325,28 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		// cobra), y contestarlo es lo que hace que dos bots no terminen nunca.
 		return r
 	case asistente.Horarios:
+		ss := d.sucursales()
 		var b strings.Builder
-		if s := sucursalNombrada(texto); s != nil {
+		if s := sucursalNombradaEn(texto, ss); s != nil {
 			// Preguntó por una: va esa sola («¿dónde queda el aserradero?»).
 			// Dicho distinto que en la lista: si la lista ya salió, esto no
 			// cuenta como repetido y no se calla (M3S1-026).
 			fmt.Fprintf(&b, "%s está en %s.\n%s", articuloMayuscula(s.Nombre), s.Direccion, s.Horario)
+			if s.Telefono != "" {
+				fmt.Fprintf(&b, "\nTel. %s", s.Telefono)
+			}
 		} else {
 			b.WriteString("Estamos en:\n")
-			for _, s := range Sucursales {
+			for _, s := range ss {
 				fmt.Fprintf(&b, "\n*%s*\n%s\n%s\n", s.Nombre, s.Direccion, s.Horario)
+				if s.Telefono != "" {
+					fmt.Fprintf(&b, "Tel. %s\n", s.Telefono)
+				}
 			}
 		}
 		r.Texto = strings.TrimSpace(b.String())
 		// «¿Abren el domingo?»: primero el sí o el no.
-		if dia := respuestaDelDia(texto); dia != "" {
+		if dia := respuestaDelDiaEn(texto, ss); dia != "" {
 			r.Texto = dia + "\n\n" + r.Texto
 		}
 	case asistente.Envios:
@@ -265,6 +371,17 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	case asistente.Pagos:
 		r.Texto = "Se puede pagar con:\n• Efectivo\n• Transferencia\n• Débito y crédito\n• Cuenta corriente, si sos cliente profesional aprobado"
 	case asistente.Cortes:
+		if (preguntaPrecio(texto) || reCuantoCobran.MatchString(asistente.Normalizar(texto))) && d.TarifaCorte != nil {
+			// «¿Cuánto sale el corte?»: las tarifas de la regla única
+			// (cortes.ArmarCompra), las mismas de la calculadora.
+			t := d.TarifaCorte
+			r.Texto = fmt.Sprintf("Cada pasada de sierra sale %s y el metro de tapacanto, %s. Se paga la placa (o la parte que alcance) más todas las pasadas y el canto.", pesos(t.Pasada), pesos(t.Canto))
+			if t.PasadaProfesional > 0 && t.PasadaProfesional < t.Pasada {
+				r.Texto += fmt.Sprintf(" Con cuenta profesional: %s la pasada y %s el metro de canto.", pesos(t.PasadaProfesional), pesos(t.CantoProfesional))
+			}
+			r.Texto += "\n\nArmá el corte acá y te da el total:\n" + sitio + "/corte"
+			return r
+		}
 		r.Texto = "Sí, cortamos placas a medida en el aserradero. Pasame el despiece acá —por ejemplo «4 de 600x400 en melamina blanca con canto»— o armalo vos en " + sitio + "/corte"
 	case asistente.ArmarCorte:
 		dp := e.Despiece
@@ -282,7 +399,7 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	case asistente.Cuenta:
 		r.Texto = "Si trabajás del rubro —carpintería, construcción, arquitectura— pedí la cuenta profesional: lista propia, cuenta corriente y descuentos por cantidad.\n" + sitio + "/profesionales"
 	case asistente.Moldava:
-		r.Texto = "Moldava es nuestra línea propia: molduras y listonería en pino finger joint, sin nudos, en piezas de 3,05 m.\n" + sitio + "/moldava"
+		r.Texto = "Moldava es nuestra línea propia: molduras y listonería en pino finger joint, sin nudos. Se venden por tira de 3,05 m (los contramarcos, también de 2,15 m) y hacemos envíos a todo el país.\n" + sitio + "/moldava"
 	case asistente.Documentacion:
 		r.Texto = "Las fichas técnicas y tablas de carga están acá:\n" + sitio + "/documentacion"
 	case asistente.Eventos:
@@ -301,8 +418,15 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		if (e.Consulta == "" && e.Rubro == "") || esAcuse(texto) {
 			return r
 		}
+		// Se le preguntó de cuál: lo que contesta («la blanca de 18») se busca
+		// junto con lo de antes («melamina»), lo nuevo primero: si no hay
+		// nada con las dos, el catálogo suelta lo de antes y queda lo nuevo.
+		buscar := e.Consulta
+		if est.Eligiendo && est.Consulta != "" && !strings.Contains(e.Consulta, est.Consulta) {
+			buscar = strings.TrimSpace(e.Consulta + " " + est.Consulta)
+		}
 		if !conBusqueda {
-			r.Buscar, r.Rubro = e.Consulta, e.Rubro
+			r.Buscar, r.Rubro = buscar, e.Rubro
 			return r
 		}
 		ps := filtrarPorEspesor(d.Productos, e.Medida.EspesorMm)
@@ -314,10 +438,9 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		if len(ps) == 0 {
 			return noEntendio(r, est, d, texto)
 		}
-		r.Estado = EstadoBot{Consulta: e.Consulta}
-		// Lo que más se parece a lo que escribió, primero y solo.
-		ps = rankearProductos(ps, e.Consulta)
-		if preguntaPrecio(texto) {
+		r.Estado = EstadoBot{Consulta: e.Consulta, PidioPrecio: est.PidioPrecio}
+		if quierePrecio {
+			r.Estado.PidioPrecio = true
 			// Pidió precio de varias cosas («melamina blanca 18 y 6
 			// bisagras»): lo arma una persona con el pedido completo, en vez
 			// de preguntarle «¿de cuál?» y perder la mitad.
@@ -326,15 +449,21 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 				r.Motivo = "Pidió presupuesto de: " + strings.Join(rs, " · ") + "."
 				return r
 			}
-			if len(ps) == 1 {
+			if p := productoElegido(ps, buscar); p != nil {
 				// Un producto: se arma el presupuesto y lo revisa una persona.
 				cant, unidad := cantidadPedida(texto, e)
-				r.Presupuestar = &Presupuestar{Slug: ps[0].Slug, Medida: e.Medida, Cantidad: cant, Unidad: unidad, Texto: texto}
+				r.Presupuestar = &Presupuestar{Slug: p.Slug, Medida: e.Medida, Cantidad: cant, Unidad: unidad, Texto: texto,
+					Eleccion: texto, Fraccion: fraccionPedida(texto)}
+				r.ConCorte = pideCortado(texto)
 				return r
 			}
+			ps = rankearProductos(ps, buscar)
 			r.Texto = listarProductos(ps, sitio, d.StockVisible) + "\n\n¿De cuál te paso el presupuesto? Decime el nombre y la medida."
+			r.Estado.Eligiendo = true
 			return r
 		}
+		// Lo que más se parece a lo que escribió, primero y solo.
+		ps = rankearProductos(ps, buscar)
 		r.Texto = listarProductos(ps, sitio, d.StockVisible)
 		if pideCortado(texto) {
 			r.Texto += "\n\nPara cortarla, armá el corte acá y lo revisamos:\n" + sitio + "/corte"
@@ -344,7 +473,12 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	return r
 }
 
-var rePrecio = regexp.MustCompile(`\b(precio|precios|cuanto sale|cuanto salen|cuanto vale|cuanto valen|cuanto cuesta|cuanto cuestan|cuanto esta|cuanto estan|presupuesto|cotizacion|cotizame|pasame (?:el )?precio|pasame (?:un )?presupuesto)\b`)
+var reCuantoCobran = regexp.MustCompile(`\b(cuanto cobran|cuanto cobras|cuanto cuesta|cuanto sale|cuanto vale|que cuesta|tarifa|tarifas)\b`)
+
+// pesos es un importe como lo escribe la gente: «$ 1.320», «$ 1.095,61».
+func pesos(v float64) string { return "$ " + formato.Numero(v) }
+
+var rePrecio = regexp.MustCompile(`\b(precio|precios|cuanto sale|cuanto salen|cuanto vale|cuanto valen|cuanto cuesta|cuanto cuestan|cuanto esta|cuanto estan|cuanto seria|cuanto serian|cuanto es|cuanto me sale|cuanto me salen|presupuesto|cotizacion|cotizame|valor|pasame (?:el )?precio|pasame (?:un )?presupuesto)\b`)
 
 // reCantidad es «10 placas», «5 u», «3 tirantes», «1.000 placas»: un número
 // seguido de una unidad. No lee el «18» de un espesor ni el «600» de una
@@ -362,13 +496,13 @@ func nombraAlgo(texto string) bool {
 
 // Los m² y los metros también: «de 18, 6 m2» completa la medida con la
 // cantidad, no pide otra cosa.
-var reConectoresBot = regexp.MustCompile(`\b(la|el|y|en|de|con|esa|ese|medida|espesor|grosor|mm|m2|m|metros?|cuadrados?)\b`)
+var reConectoresBot = regexp.MustCompile(`\b(la|el|las|los|y|en|de|con|esa|ese|esas|esos|medida|espesor|grosor|mm|m2|m|metros?|cuadrados?|pulgadas?|pulg|largo|ancho|grande|chica|chico)\b`)
 
 // esAcuse: lo que se dice en la charla de un pedido o un pago y no es una
 // consulta: «dale», «listo», «ya transferí», «te mando el comprobante».
 var (
 	// Solas, son todo el mensaje: «si tienen mdf?» no es un acuse.
-	reAcuseCorto = regexp.MustCompile(`^(ok|oka|okey|okis|oki|okas|okk|dale|listo|joya|genial|perfecto|bueno|buenisimo|barbaro|si|no|claro|de una|vale|entendido|ahi va|ya esta|re bien|todo bien|de nada|saludos|abrazo|ja(ja)+|je(je)+)( (gracias|muchas gracias|mil gracias|che|genial|perfecto|dale|ja(ja)+))?$`)
+	reAcuseCorto = regexp.MustCompile(`^(ok|oka|okey|okis|oki|okas|okk|dale|listo|joya|genial|perfecto|bueno|buenisimo|barbaro|si|no|claro|de una|vale|entendido|ahi va|ya esta|re bien|todo bien|de nada|saludos|abrazo|abrazos|ja(ja)+|je(je)+|genio|genia|crack|capo|capa|idolo|idola|groso|grosa|maestro|master|sos un genio|sos un crack|un genio|un crack|mil gracias|muchas gracias|gracias)( (gracias|muchas gracias|mil gracias|che|genial|perfecto|dale|genio|genia|crack|capo|idolo|groso|maestro|saludos|abrazo|abrazos|ja(ja)+))*$`)
 	// En cualquier parte: la charla de un pago o un envío.
 	reAcusePago = regexp.MustCompile(`\b(transferi|transferencia hecha|comprobante|ya pague|pague|deposite|te mande|te mando|aguardo|quedo atento|cuando llega|cuando me llega|cuando sale)\b`)
 )
@@ -411,12 +545,36 @@ func cantidadPedida(texto string, e asistente.Entendido) (float64, string) {
 	if e.Cantidad != nil && e.Cantidad.Valor > 0 {
 		return e.Cantidad.Valor, e.Cantidad.Unidad
 	}
-	if g := reCantidad.FindStringSubmatch(asistente.SinMedidas(asistente.Normalizar(texto))); g != nil {
+	t := asistente.SinMedidas(asistente.Normalizar(texto))
+	if g := reCantidad.FindStringSubmatch(t); g != nil {
 		if n := asistente.Numero(g[1]); n > 0 {
 			return n, "u"
 		}
 	}
+	// «20 contramarcos», «6 bisagras»: el número delante del producto que
+	// nombró es la cantidad, aunque no sea una unidad de la lista.
+	for _, g := range reNumeroYPalabra.FindAllStringSubmatch(t, -1) {
+		for _, w := range strings.Fields(e.Consulta) {
+			if len(w) > 3 && (mismaPalabra(g[2], w) || strings.HasPrefix(g[2], w)) {
+				// Uno solo no se dice: «precio 1 fenólico» es el de una, como
+				// si no hubiera dicho nada.
+				if n := asistente.Numero(g[1]); n > 1 {
+					return n, "u"
+				}
+			}
+		}
+	}
 	return 1, ""
+}
+
+// reNumeroYPalabra: un número y la palabra que sigue.
+var reNumeroYPalabra = regexp.MustCompile(`(?:^|[^\d.,/])(\d{1,4})\s+([a-z]{4,})`)
+
+// pideCantidad: dijo cuánto quiere («3 placas», «50 m2», «20 contramarcos»).
+// Con la cantidad dicha es un pedido, aunque no pregunte el precio.
+func pideCantidad(texto string, e asistente.Entendido) bool {
+	_, u := cantidadPedida(texto, e)
+	return u != ""
 }
 
 // Los topes de lo que el bot presupuesta solo. Ningún pedido real por
@@ -439,8 +597,11 @@ type cantidadCotizada struct {
 	// PlacasAM2: pidieron placas de una que se vende por m²; Pedido es
 	// «10 placas» y Cantidad, los m² que suman.
 	PlacasAM2 bool
-	Pedido    string
-	Cubre     float64
+	// EnTiras: pidieron metros de algo que se vende por tira; Cubre son los
+	// metros de las tiras enteras.
+	EnTiras bool
+	Pedido  string
+	Cubre   float64
 }
 
 // porQueNoSeCotiza es la razón tipada de cantidadEnUnidadDeVenta: el aviso
@@ -487,6 +648,14 @@ func cantidadEnUnidadDeVenta(cant float64, unidadDicha string, f FichaBot, v Var
 	}
 	porMetro := linea == "metro_cuadrado" || linea == "metro_lineal"
 	switch {
+	case unidadDicha == "m" && linea == "tira" && v.LargoMm > 0:
+		// Moldava se vende por tira (00482): «12 metros de contramarco» son
+		// las tiras enteras que los cubren.
+		largo := float64(v.LargoMm) / 1000
+		c.Cantidad = math.Ceil(cant/largo - 1e-9)
+		c.EnTiras = true
+		c.Pedido = formato.Decimal(cant, 2) + " m"
+		c.Cubre = c.Cantidad * largo
 	case unidadDicha == "":
 		// No dijo cuánto (o un pendiente de antes): una, en la unidad de venta.
 		c.Cantidad = cant
@@ -541,70 +710,36 @@ func noEntendio(r RespuestaBot, est EstadoBot, d DatosBot, texto string) Respues
 func derivar(r RespuestaBot, d DatosBot, texto string) RespuestaBot {
 	cuando := ""
 	if !d.Ahora.IsZero() {
-		if p := proximaApertura(d.Ahora); p != "" {
+		if p := proximaAperturaEn(d.Ahora, d.sucursales()); p != "" {
 			cuando = " Ahora estamos cerrados: te contestan " + p + "."
 		}
 	}
 	r.Derivar = true
 	if d.NumeroHumano == "" {
 		r.Texto = "Te va a contestar una persona del mostrador por acá, en el horario de atención." + cuando
+		if r.AlDerivar != "" {
+			r.Texto = r.AlDerivar + " Te contesta por acá, en el horario de atención." + cuando
+		}
 		return r
 	}
 	enlace := d.EnlaceHumano
 	if enlace == "" {
 		enlace = enlaceHumano(d.NumeroHumano, texto)
 	}
-	r.Texto = "Te paso con una persona." + cuando + " " + pieDerivar + "\n" + enlace
+	inicio := "Te paso con una persona."
+	if r.AlDerivar != "" {
+		inicio = r.AlDerivar
+	}
+	r.Texto = inicio + cuando + " " + pieDerivar + "\n" + enlace
 	return r
 }
 
-// El horario de atención, el mismo de las dos sucursales (Sucursales, en
-// avisos.go): lunes a viernes de 8 a 16 y sábados de 8 a 12.
-func abierto(t time.Time) bool {
-	t = t.In(argentina)
-	h := t.Hour()
-	switch t.Weekday() {
-	case time.Sunday:
-		return false
-	case time.Saturday:
-		return h >= 8 && h < 12
-	}
-	return h >= 8 && h < 16
-}
-
-// proximaApertura dice cuándo abre, si ahora está cerrado: «hoy a las 8»,
-// «mañana a las 8», «el lunes a las 8». Vacío si está abierto.
-func proximaApertura(t time.Time) string {
-	a, d := aperturaSiguiente(t)
-	if a.IsZero() {
-		return ""
-	}
-	switch d {
-	case 0:
-		return "hoy a las 8"
-	case 1:
-		return "mañana a las 8"
-	}
-	return "el " + [...]string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"}[a.Weekday()] + " a las 8"
-}
-
-// aperturaSiguiente es el instante en que vuelve a abrir y en cuántos días;
-// cero si está abierto.
-func aperturaSiguiente(t time.Time) (time.Time, int) {
-	t = t.In(argentina)
-	if abierto(t) {
-		return time.Time{}, 0
-	}
-	for d := 0; d < 3; d++ {
-		dia := t.AddDate(0, 0, d)
-		apertura := time.Date(dia.Year(), dia.Month(), dia.Day(), 8, 0, 0, 0, argentina)
-		if dia.Weekday() == time.Sunday || !apertura.After(t) {
-			continue
-		}
-		return apertura, d
-	}
-	return time.Time{}, 0
-}
+// abierto, proximaApertura y aperturaSiguiente son las de horario.go con el
+// horario de siempre de las dos sucursales (lunes a viernes de 8 a 16 y
+// sábados de 8 a 12). El bot usa las de horario.go con lo editado.
+func abierto(t time.Time) bool                       { return abiertoEn(t, Sucursales) }
+func proximaApertura(t time.Time) string             { return proximaAperturaEn(t, Sucursales) }
+func aperturaSiguiente(t time.Time) (time.Time, int) { return aperturaSiguienteEn(t, Sucursales) }
 
 // enlaceHumano es el wa.me al número humano con la consulta ya escrita, así el
 // cliente no tiene que contar todo de nuevo.
@@ -765,9 +900,15 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 	t := Turno{Estado: est}
 	saludo := ""
 	noEntendio := ""
+	saludoAlEmpezar := false
+	alDerivar := ""
 	var utiles []string
 	for _, r := range rs {
 		t.Estado = r.Estado
+		saludoAlEmpezar = saludoAlEmpezar || r.Saludo
+		if r.Derivar && alDerivar == "" {
+			alDerivar = r.AlDerivar
+		}
 		switch {
 		case r.Derivar:
 			t.Derivar = true
@@ -798,7 +939,9 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 		t.Derivar = true
 	}
 	if t.Derivar {
-		t.Partes = append(t.Partes, derivar(RespuestaBot{}, d, strings.Join(textos, "\n")).Texto)
+		// El pase se arma de nuevo con todo lo que escribió; el cómo (el del
+		// cupón) se conserva.
+		t.Partes = append(t.Partes, derivar(RespuestaBot{AlDerivar: alDerivar}, d, strings.Join(textos, "\n")).Texto)
 		t.Estado = EstadoBot{}
 	}
 	switch {
@@ -808,8 +951,21 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 		t.Partes = []string{saludo}
 	case len(t.Partes) > 0 && saludo != "" && !yaDicho(saludo, dichos):
 		t.Partes[0] = "¡Hola! " + t.Partes[0]
+	case len(t.Partes) > 0 && saludoAlEmpezar && !yaSaludo(dichos) && !strings.HasPrefix(t.Partes[0], "¡Hola!"):
+		// «Hola, buen día. ¿Tienen melamina?»: se saluda una vez.
+		t.Partes[0] = "¡Hola! " + t.Partes[0]
 	}
 	return t
+}
+
+// yaSaludo: el bot ya saludó en esta conversación en las últimas horas.
+func yaSaludo(dichos []string) bool {
+	for _, d := range dichos {
+		if strings.HasPrefix(d, "¡Hola!") {
+			return true
+		}
+	}
+	return false
 }
 
 // --- lo que lee y escribe ---
@@ -818,11 +974,20 @@ type ajustesBot struct {
 	encendido    bool
 	numeroHumano string
 	stockVisible bool
+	// cupon es el código del aviso «No te vayas».
+	cupon string
+	// tiendaActiva y preciosDeCorte deciden si se dicen las tarifas del
+	// corte: con la tienda prendida, o apagada con la regla
+	// precios_de_corte_sin_tienda en «si» (como la calculadora del sitio).
+	tiendaActiva, preciosDeCorte bool
 }
 
 func (s *Servicio) ajustesBot(ctx context.Context) (ajustesBot, error) {
-	var a ajustesBot
-	filas, err := s.pool.Query(ctx, `select clave, valor from site_settings where clave in ('whatsapp_bot', 'whatsapp_numero_humano', 'stock_visible')`)
+	// Sin fila, la tienda cuenta como prendida (catalogo.Tienda) y la regla
+	// del corte arranca en «si» (reglas.PreciosDeCorteSinTienda).
+	a := ajustesBot{tiendaActiva: true, preciosDeCorte: true}
+	filas, err := s.pool.Query(ctx, `select clave, valor from site_settings where clave in ('whatsapp_bot', 'whatsapp_numero_humano', 'stock_visible',
+		'cupon_salida_codigo', 'tienda_activa', 'precios_de_corte_sin_tienda')`)
 	if err != nil {
 		return a, err
 	}
@@ -839,9 +1004,44 @@ func (s *Servicio) ajustesBot(ctx context.Context) (ajustesBot, error) {
 			a.numeroHumano = soloDigitos(v)
 		case "stock_visible":
 			a.stockVisible = v == "si"
+		case "cupon_salida_codigo":
+			a.cupon = strings.TrimSpace(v)
+		case "tienda_activa":
+			a.tiendaActiva = v == "si"
+		case "precios_de_corte_sin_tienda":
+			a.preciosDeCorte = v == "si"
 		}
 	}
 	return a, filas.Err()
+}
+
+// tarifaDelBot es lo que sale cortar una placa, si se puede decir: la
+// tarifa general de «Placas» y la más baja de las listas propias (la
+// profesional). nil si la tienda está apagada y la regla dice que no, o si
+// no hay tarifa cargada.
+func (s *Servicio) tarifaDelBot(ctx context.Context, a ajustesBot) *TarifaBot {
+	if !a.tiendaActiva && !a.preciosDeCorte {
+		return nil
+	}
+	var t TarifaBot
+	var pasadaPro, cantoPro *float64
+	err := s.pool.QueryRow(ctx, `
+		select coalesce(max(precio_por_pasada) filter (where price_list_id is null), 0)::float8,
+		       coalesce(max(precio_por_metro_canto) filter (where price_list_id is null), 0)::float8,
+		       min(precio_por_pasada) filter (where price_list_id is not null)::float8,
+		       min(precio_por_metro_canto) filter (where price_list_id is not null)::float8
+		  from cutting_rates where activo and f_unaccent(lower(material)) = 'placas'`).Scan(&t.Pasada, &t.Canto, &pasadaPro, &cantoPro)
+	if err != nil {
+		s.log.Warn("whatsapp: no se pudo leer la tarifa del corte", "error", err)
+		return nil
+	}
+	if t.Pasada <= 0 {
+		return nil
+	}
+	if pasadaPro != nil && cantoPro != nil {
+		t.PasadaProfesional, t.CantoProfesional = *pasadaPro, *cantoPro
+	}
+	return &t
 }
 
 var reNoDigito = regexp.MustCompile(`\D`)
@@ -953,8 +1153,13 @@ func (s *Servicio) botPuedeHablar(ctx context.Context, convID string) (*estadoPa
 	}
 	if pendiente != nil {
 		var p Presupuestar
-		if json.Unmarshal([]byte(*pendiente), &p) == nil && p.Slug != "" {
-			e.Pendiente = &p
+		if json.Unmarshal([]byte(*pendiente), &p) == nil {
+			switch {
+			case p.Slug != "":
+				e.Pendiente = &p
+			case p.Elegir:
+				e.Eligiendo = true
+			}
 		}
 	}
 	return e, "", nil
@@ -969,6 +1174,8 @@ type parteDelTurno struct {
 	// el corte y el presupuesto prometen «te confirmamos por acá», y alguien
 	// lo tiene que hacer. No es derivar a otro número.
 	pasaAPersona bool
+	// presupuesto: armó uno.
+	presupuesto bool
 }
 
 // resolverTexto decide la respuesta a un texto con todo lo que hace falta: el
@@ -976,7 +1183,7 @@ type parteDelTurno struct {
 // No manda nada. entranteID es el mensaje que lo pidió: lo que se crea (el
 // corte, el presupuesto) queda anotado ahí, y si el turno se reintenta no se
 // crea otra vez.
-func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID, texto string, est EstadoBot, d DatosBot) (parteDelTurno, error) {
+func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID, texto string, est EstadoBot, d DatosBot, yaPresupuesto bool) (parteDelTurno, error) {
 	var p parteDelTurno
 	r := Responder(texto, est, d, false)
 	if r.Entendio == asistente.Envios {
@@ -1026,22 +1233,34 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 		}
 		p.aviso, p.pasaAPersona = aviso, true
 	}
+	if r.Presupuestar != nil && yaPresupuesto {
+		// Ya armó un presupuesto en esta ráfaga («cuánto sale el fenólico 18»
+		// / «y el mdf 18?»): uno solo, y lo demás lo suma la persona que lo
+		// revisa. Dos presupuestos para un mismo pedido confunden a los dos.
+		r.Motivo = "También pidió precio de: «" + cortarJS(trimJS(r.Presupuestar.Texto), 80) + "»."
+		r.Texto = "Lo otro que pediste lo suma al presupuesto la persona que lo revisa."
+		r.Presupuestar = nil
+		p.pasaAPersona = true
+	}
 	if r.Presupuestar != nil {
-		texto, consulta, aviso, motivo, err := s.presupuestar(ctx, convID, waJid, entranteID, *r.Presupuestar)
+		pr, err := s.presupuestar(ctx, convID, waJid, entranteID, *r.Presupuestar)
 		if err != nil {
 			return p, err
 		}
 		switch {
-		case aviso != nil:
-			r.Texto, p.aviso = texto, aviso
-		case texto != "":
+		case pr.Aviso != nil:
+			r.Texto, p.aviso, p.presupuesto = pr.Texto, pr.Aviso, true
+			if r.ConCorte {
+				r.Texto += "\n\nPara cortarlas, armá el corte acá y lo sumamos:\n" + strings.TrimRight(d.Sitio, "/") + "/corte"
+			}
+		case pr.Texto != "":
 			// Falta la medida: queda pendiente hasta la respuesta.
-			r.Texto, r.Estado.Consulta, r.Estado.Pendiente = texto, consulta, r.Presupuestar
+			r.Texto, r.Estado.Consulta, r.Estado.Pendiente = pr.Texto, pr.Consulta, pr.Pendiente
 		default:
 			// Sin precio cargado, sin ficha o una cantidad que no se puede
 			// pasar a la unidad de venta: lo resuelve una persona.
 			r = derivar(r, d, r.Presupuestar.Texto)
-			r.Motivo = motivo
+			r.Motivo = pr.Motivo
 		}
 	}
 	p.r = r
@@ -1097,56 +1316,52 @@ func (s *Servicio) anotarCreado(ctx context.Context, q interface {
 	return err
 }
 
-// presupuestar elige la medida y arma el presupuesto en revisión. Devuelve:
-//   - el texto y el aviso, si lo armó (o si ya lo había armado por este
-//     mismo mensaje, en un turno que no llegó a contestar);
-//   - solo el texto (y la consulta para seguir) si falta saber la medida;
-//   - nada, si no se puede: sin ficha o sin precio, lo ve una persona.
-func (s *Servicio) presupuestar(ctx context.Context, convID, waJid, entranteID string, p Presupuestar) (texto, consulta string, aviso *push.Aviso, motivo string, err error) {
+// presupuestoDelBot es lo que salió de un pedido de precio:
+//   - Texto y Aviso, si lo armó (o si ya lo había armado por este mismo
+//     mensaje, en un turno que no llegó a contestar);
+//   - Texto, Consulta y Pendiente si falta saber la medida;
+//   - Motivo, si no se puede: sin ficha o sin precio, lo ve una persona.
+type presupuestoDelBot struct {
+	Texto, Consulta string
+	Pendiente       *Presupuestar
+	Aviso           *push.Aviso
+	Motivo          string
+}
+
+// presupuestar elige la medida y arma el presupuesto en revisión.
+func (s *Servicio) presupuestar(ctx context.Context, convID, waJid, entranteID string, p Presupuestar) (presupuestoDelBot, error) {
+	var res presupuestoDelBot
 	if s.ficha == nil {
-		return "", "", nil, "", nil
+		return res, nil
 	}
 	if hecho, err := s.yaCreado(ctx, entranteID, "botPresupuesto"); err != nil || hecho != nil {
 		if err != nil {
-			return "", "", nil, "", err
+			return res, err
 		}
-		return hecho.Texto, "", hecho.Aviso, "", nil
+		return presupuestoDelBot{Texto: hecho.Texto, Aviso: hecho.Aviso}, nil
 	}
 	f, err := s.ficha(ctx, p.Slug)
 	if err != nil || f == nil {
-		return "", "", nil, "", err
+		return res, err
 	}
-	vs := elegirVariantes(f.Variantes, p.Medida)
-	if len(vs) == 0 {
-		// Dijeron una medida que no está: se pregunta entre todas, no se
-		// cotiza otra sin avisar.
-		vs = f.Variantes
-		if len(vs) == 1 && (p.Medida.EspesorMm != 0 || p.Medida.LargoMm != 0) {
-			return fmt.Sprintf("El *%s* lo tenemos en %s. ¿Te sirve?", f.Nombre, vs[0].Label), asistente.ConsultaLimpia(f.Nombre), nil, "", nil
+	dec := decidirPresupuesto(*f, p)
+	if dec.Pregunta != "" {
+		pend := dec.Pendiente
+		if pend == nil {
+			pend = &p
 		}
+		return presupuestoDelBot{Texto: dec.Pregunta, Consulta: dec.Consulta, Pendiente: pend}, nil
 	}
-	if len(vs) > 1 {
-		var ms []string
-		for _, v := range vs {
-			if len(ms) == 6 {
-				break
-			}
-			ms = append(ms, "• "+v.Label)
-		}
-		return fmt.Sprintf("¿En qué medida querés el *%s*?\n%s", f.Nombre, strings.Join(ms, "\n")), asistente.ConsultaLimpia(f.Nombre), nil, "", nil
+	if dec.Variante == nil {
+		return presupuestoDelBot{Motivo: dec.Motivo}, nil
 	}
-	if len(vs) == 0 {
-		return "", "", nil, "", nil
-	}
-	if vs[0].Precio == "" {
-		return "", "", nil, "Sin precio cargado: " + strings.TrimSpace(f.Nombre+" "+vs[0].Label) + ".", nil
-	}
-	v := vs[0]
-	cc, razon := cantidadEnUnidadDeVenta(p.Cantidad, p.Unidad, *f, v)
-	if razon != seCotiza {
-		// No se cotiza algo mal: lo resuelve una persona, que ve en el aviso
-		// qué pidió y por qué no salió solo.
-		return "", "", nil, motivoSinCotizar(p, razon, cc, v), nil
+	v, cc, descripcion := *dec.Variante, dec.Cantidad, dec.Descripcion
+	precio := v.Precio
+	var presentacion *string
+	if dec.Presentacion != "" {
+		// Una parte de la placa: su precio (fraccion.Precio) y su
+		// presentación en el renglón, como la arma el mostrador.
+		precio, presentacion = dec.PrecioUnitario, &dec.Presentacion
 	}
 
 	var nombre, telefono string
@@ -1154,7 +1369,7 @@ func (s *Servicio) presupuestar(ctx context.Context, convID, waJid, entranteID s
 	if err := s.pool.QueryRow(ctx, `
 		select coalesce(cu.nombre, c.display_name, 'Cliente de WhatsApp'), c.customer_id, c.branch_id
 		  from whatsapp_conversaciones c left join customers cu on cu.id = c.customer_id where c.id = $1`, convID).Scan(&nombre, &clienteID, &sucursalID); err != nil {
-		return "", "", nil, "", err
+		return res, err
 	}
 	// El teléfono, solo si el remitente vino con número: con BSUID no lo hay.
 	var tel *string
@@ -1166,51 +1381,311 @@ func (s *Servicio) presupuestar(ctx context.Context, convID, waJid, entranteID s
 	if v.ID != "" {
 		variante = &v.ID
 	}
-	descripcion := strings.TrimSpace(f.Nombre + " " + v.Label)
 	ahora := s.ahora()
 	var id, numero string
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return "", "", nil, "", err
+		return res, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	if numero, err = numeracion.Presupuesto(ctx, tx, ahora.In(argentina)); err != nil {
-		return "", "", nil, "", err
+		return res, err
 	}
 	if err := tx.QueryRow(ctx, `
 		insert into quotes (numero, customer_id, contacto_nombre, contacto_telefono, branch_id, estado, origen,
 		                    subtotal, total, notas, asesor, valido_hasta)
 		values ($1, $2, $3, $4, $5, 'revision', 'whatsapp', round($6::numeric * $7::numeric, 2), round($6::numeric * $7::numeric, 2),
 		        $8, 'Bot de WhatsApp', $9)
-		returning id`, numero, clienteID, nombre, tel, sucursalID, v.Precio, cc.Cantidad,
+		returning id`, numero, clienteID, nombre, tel, sucursalID, precio, cc.Cantidad,
 		notaDelBot(p, cc), ahora.UTC().AddDate(0, 0, 7)).Scan(&id); err != nil {
-		return "", "", nil, "", err
+		return res, err
 	}
 	if _, err := tx.Exec(ctx, `
-		insert into quote_items (quote_id, variant_id, descripcion, unidad, cantidad, precio_unitario, subtotal, orden)
-		values ($1, $2, $3, $4, $5::numeric, $6::numeric, round($5::numeric * $6::numeric, 2), 0)`,
-		id, variante, descripcion, cc.Unidad, cc.Cantidad, v.Precio); err != nil {
-		return "", "", nil, "", err
+		insert into quote_items (quote_id, variant_id, descripcion, unidad, cantidad, precio_unitario, subtotal, orden, presentacion)
+		values ($1, $2, $3, $4, $5::numeric, $6::numeric, round($5::numeric * $6::numeric, 2), 0, $7)`,
+		id, variante, descripcion, cc.Unidad, cc.Cantidad, precio, presentacion); err != nil {
+		return res, err
 	}
 	// En metros o m², con la unidad: «1 × Machimbre» de un producto por metro
 	// se lee como una pieza.
 	cant := formato.Decimal(cc.Cantidad, 2) + sufijoDeUnidad(cc.Unidad)
-	texto = fmt.Sprintf("Listo: te armo el presupuesto de *%s × %s*.%s Una persona lo revisa y te lo manda por acá en un rato.", cant, descripcion, aclaracionDeLaConversion(cc))
 	cuerpo := nombre + ": " + cant + " × " + descripcion + ". Revisalo y mandalo."
-	if cc.Convertida || cc.PlacasAM2 {
+	if cc.Convertida || cc.PlacasAM2 || cc.EnTiras {
 		cuerpo = nombre + ": pidió " + cc.Pedido + ", van " + cant + " × " + descripcion + ". Revisalo y mandalo."
 	}
-	aviso = &push.Aviso{Titulo: "Presupuesto " + numero + " por WhatsApp", Cuerpo: cuerpo,
+	aviso := &push.Aviso{Titulo: "Presupuesto " + numero + " por WhatsApp", Cuerpo: cuerpo,
 		URL: "/admin/presupuestos/" + id, Etiqueta: "presupuesto-" + id, Pantalla: "/admin/presupuestos"}
 	// En la misma transacción: o queda el presupuesto y la anotación, o
 	// ninguno de los dos.
-	if err := s.anotarCreado(ctx, tx, entranteID, "botPresupuesto", creadoPorElBot{Texto: texto, Aviso: aviso}); err != nil {
-		return "", "", nil, "", err
+	if err := s.anotarCreado(ctx, tx, entranteID, "botPresupuesto", creadoPorElBot{Texto: dec.Texto, Aviso: aviso}); err != nil {
+		return res, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return "", "", nil, "", err
+		return res, err
 	}
-	return texto, "", aviso, "", nil
+	return presupuestoDelBot{Texto: dec.Texto, Aviso: aviso}, nil
+}
+
+// decisionPresupuesto es lo que se hace con un pedido de precio, sin tocar la
+// base: preguntar la medida, armarlo con una variante o pasarlo a una persona.
+type decisionPresupuesto struct {
+	// Pregunta: falta saber cuál; Consulta es lo que se recuerda para seguir.
+	Pregunta, Consulta string
+	// Pendiente es lo que queda esperando la respuesta, si no es el mismo pedido.
+	Pendiente *Presupuestar
+	// Variante elegida, con la cantidad en su unidad de venta.
+	Variante    *VarianteBot
+	Cantidad    cantidadCotizada
+	Descripcion string
+	// Texto es lo que se le contesta al cliente cuando se arma.
+	Texto string
+	// Fraccion es la parte de la placa que pidió («1/2», «1/3»…), vacío si
+	// es la entera; Presentacion, la del renglón («media_largo») y
+	// PrecioUnitario, el de esa parte (fraccion.Precio).
+	Fraccion       string
+	Presentacion   string
+	PrecioUnitario string
+	// Motivo: por qué no se cotiza solo (va a una persona).
+	Motivo string
+}
+
+// decidirPresupuesto elige la medida y la cantidad de un pedido de precio.
+func decidirPresupuesto(f FichaBot, p Presupuestar) decisionPresupuesto {
+	dijoMedida := p.Medida.EspesorMm != 0 || p.Medida.LargoMm != 0
+	vs := elegirVariantes(f.Variantes, p.Medida)
+	if len(vs) != 1 && p.Eleccion != "" {
+		// «El de 2x4», «2,15», «los de 3 pulgadas», «la recta»: se busca en
+		// las etiquetas, entre las que quedaron o entre todas.
+		base := vs
+		if len(base) == 0 {
+			base = f.Variantes
+		}
+		if es := porEtiqueta(base, p.Eleccion, f.Nombre); len(es) > 0 {
+			vs, dijoMedida = es, true
+		}
+	}
+	if len(vs) == 0 {
+		// Dijeron una medida que no está: se pregunta entre todas, no se
+		// cotiza otra sin avisar.
+		vs = f.Variantes
+		if len(vs) == 1 && dijoMedida {
+			q := p
+			q.Medida, q.Eleccion = asistente.Medida{}, ""
+			return decisionPresupuesto{Pregunta: fmt.Sprintf("El *%s* lo tenemos en %s. ¿Te sirve?", f.Nombre, vs[0].Label),
+				Consulta: asistente.ConsultaLimpia(f.Nombre), Pendiente: &q}
+		}
+	}
+	if len(vs) > 1 {
+		// Ya se le preguntó y lo que contestó no alcanzó: que lo vea una
+		// persona antes que preguntarle lo mismo otra vez.
+		if p.Preguntado {
+			return decisionPresupuesto{Motivo: "No quedó clara la medida del " + f.Nombre + ": «" + cortarJS(trimJS(p.Eleccion), 60) + "»."}
+		}
+		var ms []string
+		for _, v := range vs {
+			if len(ms) == 6 {
+				break
+			}
+			ms = append(ms, "• "+v.Label)
+		}
+		q := p
+		q.Preguntado, q.Eleccion = true, ""
+		que := "En qué medida querés"
+		if !hayMedidaDistinta(vs) {
+			que = "Cuál querés de"
+		}
+		return decisionPresupuesto{Pregunta: fmt.Sprintf("¿%s el *%s*?\n%s", que, f.Nombre, strings.Join(ms, "\n")),
+			Consulta: asistente.ConsultaLimpia(f.Nombre), Pendiente: &q}
+	}
+	if len(vs) == 0 {
+		return decisionPresupuesto{}
+	}
+	if vs[0].Precio == "" {
+		return decisionPresupuesto{Motivo: "Sin precio cargado: " + strings.TrimSpace(f.Nombre+" "+vs[0].Label) + "."}
+	}
+	v := vs[0]
+	descripcion := strings.TrimSpace(f.Nombre + " " + v.Label)
+	if p.Fraccion != "" {
+		return decidirFraccion(f, p, v, descripcion)
+	}
+	cc, razon := cantidadEnUnidadDeVenta(p.Cantidad, p.Unidad, f, v)
+	if razon != seCotiza {
+		// No se cotiza algo mal: lo resuelve una persona, que ve en el aviso
+		// qué pidió y por qué no salió solo.
+		return decisionPresupuesto{Motivo: motivoSinCotizar(p, razon, cc, v)}
+	}
+	cant := formato.Decimal(cc.Cantidad, 2) + sufijoDeUnidad(cc.Unidad)
+	return decisionPresupuesto{Variante: &v, Cantidad: cc, Descripcion: descripcion,
+		Texto: fmt.Sprintf("Listo: te armo el presupuesto de *%s × %s*.%s Una persona lo revisa y te lo manda por acá en un rato.", cant, descripcion, aclaracionDeLaConversion(cc))}
+}
+
+// decidirFraccion arma el presupuesto de una parte de la placa: «media placa
+// de MDF 18». La parte tiene que ser una que el producto vende (la media, en
+// toda placa que se vende partida; las demás, si están en sus fracciones), y
+// el precio es el de la regla única (fraccion.Precio), el mismo de la ficha,
+// el carrito y el mostrador.
+func decidirFraccion(f FichaBot, p Presupuestar, v VarianteBot, descripcion string) decisionPresupuesto {
+	presentacion := presentacionDeFraccion(p.Fraccion)
+	prod := ventas.ProductoQueSeVende{Unit: f.Unidad, FormaDeVenta: f.FormaDeVenta, PrecioMediaPct: f.PrecioMediaPct, Fracciones: f.Fracciones}
+	if presentacion == nil || !ventas.PresentacionValida(prod, presentacion) {
+		como := "entera"
+		if ventas.AdmiteMedia(prod) {
+			como = "entera o por la mitad"
+		}
+		return decisionPresupuesto{Motivo: fmt.Sprintf("Pidió %s del %s, que se vende %s.", nombreDeFraccion(p.Fraccion), f.Nombre, como)}
+	}
+	cant := p.Cantidad
+	if p.Unidad != "" && p.Unidad != "u" || cant <= 0 {
+		return decisionPresupuesto{Motivo: fmt.Sprintf("Pidió %s del %s y no quedó clara la cantidad.", nombreDeFraccion(p.Fraccion), f.Nombre)}
+	}
+	if cant > topeUnidadesBot {
+		return decisionPresupuesto{Motivo: "Pidió " + formato.Decimal(cant, 2) + " de " + nombreDeFraccion(p.Fraccion) + ": pasa el tope del bot, revisalo."}
+	}
+	entera, err := strconv.ParseFloat(v.Precio, 64)
+	if err != nil || entera <= 0 {
+		return decisionPresupuesto{Motivo: "Sin precio cargado: " + descripcion + "."}
+	}
+	precio := ventas.PrecioDePresentacion(entera, presentacion, f.PrecioMediaPct)
+	descripcion = ventas.DescripcionConPresentacion(descripcion, presentacion)
+	return decisionPresupuesto{Variante: &v, Cantidad: cantidadCotizada{Cantidad: cant, Unidad: f.Unidad}, Descripcion: descripcion,
+		Fraccion: p.Fraccion, Presentacion: *presentacion, PrecioUnitario: jsmath.Texto(precio),
+		Texto: fmt.Sprintf("Listo: te armo el presupuesto de *%s × %s*. Una persona lo revisa (y te dice cómo conviene partirla) y te lo manda por acá en un rato.",
+			formato.Decimal(cant, 2), descripcion)}
+}
+
+// presentacionDeFraccion es la presentación del renglón: la media y las
+// demás, a lo largo (quien atiende la cambia si es al ancho).
+func presentacionDeFraccion(f string) *string {
+	if f == "1/2" {
+		return fraccion.DeClave("1/2-largo")
+	}
+	return fraccion.DeClave(f + "-largo")
+}
+
+// nombreDeFraccion: «media placa», «un tercio de placa».
+func nombreDeFraccion(f string) string {
+	switch f {
+	case "1/2":
+		return "media placa"
+	case "1/3":
+		return "un tercio de placa"
+	case "2/3":
+		return "dos tercios de placa"
+	case "1/4":
+		return "un cuarto de placa"
+	case "3/4":
+		return "tres cuartos de placa"
+	}
+	return "una parte de la placa"
+}
+
+// hayMedidaDistinta: las variantes difieren en medidas (no solo en color o
+// en algo libre): la pregunta es «¿en qué medida?».
+func hayMedidaDistinta(vs []VarianteBot) bool {
+	for _, v := range vs[1:] {
+		if v.EspesorMm != vs[0].EspesorMm || v.LargoMm != vs[0].LargoMm || v.AnchoMm != vs[0].AnchoMm {
+			return true
+		}
+	}
+	return false
+}
+
+var (
+	reXEtiqueta    = regexp.MustCompile(`\s*[x×]\s*`)
+	rePulgadas     = regexp.MustCompile(`(\d)\s*(?:pulgadas?|pulg)\b`)
+	reConDigito    = regexp.MustCompile(`\d`)
+	reUnidadPegada = regexp.MustCompile(`^(\d+(?:[.,]\d+)?|\d+/\d+)(mm|m|cm)$`)
+)
+
+// fichasDeEtiqueta parte una etiqueta o una respuesta en lo que se puede
+// comparar: «2" x 4" — 3,05 m» es «2x4», «3,05»; «15mm» es «15».
+func fichasDeEtiqueta(s string) []string {
+	t := rePulgadas.ReplaceAllString(asistente.Normalizar(s), "$1")
+	t = reXEtiqueta.ReplaceAllString(t, "x")
+	var out []string
+	for _, w := range strings.Fields(t) {
+		w = strings.Trim(w, ".,;:?!")
+		if g := reUnidadPegada.FindStringSubmatch(w); g != nil {
+			w = g[1]
+		}
+		switch w {
+		case "", "m", "mm", "cm", "de", "el", "la", "los", "las", "y", "en", "largo", "ancho", "medida", "espesor":
+			continue
+		}
+		out = append(out, w)
+	}
+	return out
+}
+
+// porEtiqueta son las variantes cuya etiqueta tiene lo que contestó: «el de
+// 2x4» elige el «2" x 4" — 3,05 m». Gana la que tiene más de los números que
+// dijo (la cantidad, «20», no está en ninguna y no molesta); si empatan, la
+// que no tiene otros números («2"» le gana a «2 1/2"» si dijo «2
+// pulgadas»). Sin números, las palabras: «la recta», «la blanca».
+func porEtiqueta(vs []VarianteBot, eleccion, producto string) []VarianteBot {
+	nombre := map[string]bool{}
+	for _, w := range fichasDeEtiqueta(producto) {
+		nombre[w] = true
+	}
+	var numeros, palabras []string
+	for _, w := range fichasDeEtiqueta(eleccion) {
+		switch {
+		case reConDigito.MatchString(w):
+			numeros = append(numeros, w)
+		case len(w) > 2 && !nombre[w] && !reConectoresBot.MatchString(w):
+			palabras = append(palabras, w)
+		}
+	}
+	type conPuntaje struct {
+		v              VarianteBot
+		puntos, sobran int
+	}
+	var cs []conPuntaje
+	mejor := 0
+	for _, v := range vs {
+		tiene := map[string]bool{}
+		numerosDeLaEtiqueta := 0
+		for _, w := range fichasDeEtiqueta(v.Label) {
+			tiene[w] = true
+			if reConDigito.MatchString(w) {
+				numerosDeLaEtiqueta++
+			}
+		}
+		c := conPuntaje{v: v}
+		for _, n := range numeros {
+			if tiene[n] {
+				c.puntos += 10
+			}
+		}
+		c.sobran = numerosDeLaEtiqueta - c.puntos/10
+		if c.puntos == 0 {
+			for _, w := range palabras {
+				if tiene[w] {
+					c.puntos++
+				}
+			}
+		}
+		cs = append(cs, c)
+		mejor = max(mejor, c.puntos)
+	}
+	if mejor == 0 {
+		return nil
+	}
+	var quedan []conPuntaje
+	menosSobran := 1 << 30
+	for _, c := range cs {
+		if c.puntos == mejor {
+			quedan = append(quedan, c)
+			menosSobran = min(menosSobran, c.sobran)
+		}
+	}
+	var out []VarianteBot
+	for _, c := range quedan {
+		if mejor < 10 || c.sobran == menosSobran {
+			out = append(out, c.v)
+		}
+	}
+	return out
 }
 
 // motivoSinCotizar es lo que lee quien atiende en el aviso de la derivación,
@@ -1284,6 +1759,10 @@ func nombreDeUnidad(u string) string {
 // (6 m²)» le haría creer que paga lo que pidió, y la discusión es en el
 // mostrador con cola.
 func aclaracionDeLaConversion(c cantidadCotizada) string {
+	if c.EnTiras {
+		return fmt.Sprintf(" Pediste %s: %s %s %s m.", c.Pedido, formato.Decimal(c.Cantidad, 2),
+			plural(int(c.Cantidad), "tira entera cubre", "tiras enteras cubren"), formato.Decimal(c.Cubre, 2))
+	}
 	if c.PlacasAM2 {
 		return fmt.Sprintf(" Pediste %s: son %s m².", c.Pedido, formato.Decimal(c.Cantidad, 2))
 	}
@@ -1305,6 +1784,10 @@ func notaDelBot(p Presupuestar, c cantidadCotizada) string {
 	}
 	if c.PlacasAM2 {
 		nota += fmt.Sprintf("\nPidió %s; se vende por m² y se cotizan %s m².", c.Pedido, formato.Decimal(c.Cantidad, 2))
+	}
+	if c.EnTiras {
+		nota += fmt.Sprintf("\nPidió %s; se vende por tira y se cotizan %s tiras enteras, que cubren %s m.", c.Pedido,
+			formato.Decimal(c.Cantidad, 2), formato.Decimal(c.Cubre, 2))
 	}
 	return nota
 }

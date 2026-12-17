@@ -39,7 +39,7 @@ import {
   simularEntrante,
   type EstadoWhatsapp,
 } from "./actions";
-import { etiquetaDia, horaMensaje, jidCorto } from "./formato-wa";
+import { etiquetaDia, horaMensaje, jidCorto, tramosDeWhatsapp } from "./formato-wa";
 import { devolverAlBot } from "./configuracion/acciones";
 import { CompositorPlantilla } from "./compositor-plantilla";
 import { ElegirDocumento } from "./elegir-documento";
@@ -546,7 +546,15 @@ function Burbuja({
               </a>
             ) : (
               <p className={`whitespace-pre-wrap break-words text-base ${mensaje.tipo === "unsupported" ? "italic text-muted-foreground" : ""}`}>
-                {mensaje.cuerpo}
+                {tramosDeWhatsapp(mensaje.cuerpo).map((t, i) =>
+                  t.negrita ? (
+                    <strong key={i} className="font-semibold">
+                      {t.texto}
+                    </strong>
+                  ) : (
+                    t.texto
+                  ),
+                )}
               </p>
             ))}
 

@@ -99,3 +99,35 @@ export function horasDeVentana(ultimoEntranteAt: Date | string | null): number {
   const restantes = 24 - (Date.now() - momento.getTime()) / 3_600_000;
   return Math.max(Math.floor(restantes), 0);
 }
+
+/** Un pedazo de un mensaje, en negrita o no. */
+export interface TramoDeMensaje {
+  texto: string;
+  negrita: boolean;
+}
+
+// Lo que WhatsApp pone en negrita: entre asteriscos, sin espacio pegado a
+// los asteriscos y en un mismo renglón («*Fenólico 18 mm*»).
+const NEGRITA = /\*([^*\s](?:[^*\n]*[^*\s])?)\*/g;
+
+/**
+ * El mensaje partido como lo muestra WhatsApp: el bot escribe los productos
+ * en negrita, y en la bandeja se veían los asteriscos.
+ */
+export function tramosDeWhatsapp(texto: string): TramoDeMensaje[] {
+  const tramos: TramoDeMensaje[] = [];
+  let desde = 0;
+  for (const m of texto.matchAll(NEGRITA)) {
+    const i = m.index ?? 0;
+    if (i > desde) tramos.push({ texto: texto.slice(desde, i), negrita: false });
+    tramos.push({ texto: m[1]!, negrita: true });
+    desde = i + m[0].length;
+  }
+  if (desde < texto.length) tramos.push({ texto: texto.slice(desde), negrita: false });
+  return tramos;
+}
+
+/** El mensaje sin las marcas de negrita, para la vista previa de la lista. */
+export function sinMarcasDeWhatsapp(texto: string): string {
+  return texto.replace(NEGRITA, "$1");
+}

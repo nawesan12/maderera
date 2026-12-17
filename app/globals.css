@@ -776,6 +776,7 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
 .tabular::placeholder,
 .codigo::placeholder {
   font-family: var(--font-sans);
+  font-weight: 400;
   letter-spacing: normal;
 }
 

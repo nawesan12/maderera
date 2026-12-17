@@ -55,10 +55,13 @@ function Fila({ orden: o }: { orden: Esperada }) {
         {/* En la letra del texto; lo que falta, en mercadería y no en
             renglones (M2S1-167, M2S2-124). */}
         <p className="text-base text-muted-foreground">
-          {o.sucursal ?? "—"}
+          {/* Sin sucursal elegida, la fecha sola: «— · 16/09» se leía como
+              un dato que faltaba cargar. */}
+          {o.sucursal}
           {o.fechaPrometida && (
             <span className={`tabular-nums ${dias !== null && dias < 0 ? "font-medium text-saldo-debe" : ""}`}>
-              {" · "}
+              {o.sucursal && " · "}
+              {dias !== null && dias < 0 ? "Debía llegar el " : "Llega el "}
               {fechaCorta.format(o.fechaPrometida)}
             </span>
           )}

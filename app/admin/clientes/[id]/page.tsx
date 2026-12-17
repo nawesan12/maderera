@@ -205,10 +205,12 @@ export default async function FichaClientePage({
             </h2>
             <p
               className={`tabular text-3xl font-semibold ${
-                excedido ? "text-saldo-debe" : ""
+                excedido ? "text-saldo-debe" : cliente.saldo < 0 ? "text-saldo-favor" : ""
               }`}
             >
-              {formatearMonto(cliente.saldo)}
+              {/* A favor va sin signo: «−$ 134.000 · Saldo a favor» se leía
+                  como deuda y el renglón de abajo ya dice de qué lado está. */}
+              {formatearMonto(Math.abs(cliente.saldo))}
             </p>
             <p className="mt-1 text-base text-muted-foreground">
               {cliente.saldo > 0

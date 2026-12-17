@@ -5,7 +5,9 @@ import { anioEnCurso } from "@/lib/reloj";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { Separator } from "@/components/ui/separator";
-import { REDES } from "@/lib/empresa";
+import { textos } from "@/lib/sitio/textos";
+import { NAVEGACION_DEL_PIE, PRODUCTOS_DEL_PIE } from "@/lib/sitio/editables/general";
+import { ConSaltos } from "@/components/sitio/con-saltos";
 import { tienda } from "@/lib/dal/contenido";
 import { Marca } from "@/components/marca";
 
@@ -17,15 +19,30 @@ import { Marca } from "@/components/marca";
  * mismo local no es un detalle de estilo —Google los compara para decidir si
  * confía en la ficha del negocio— y además significa que cambiar un teléfono
  * exige buscarlo en cuatro archivos.
+ *
+ * El resto —el lema, los títulos, cada enlace de las listas y la última
+ * línea— se edita desde el panel («Pie de página»).
  */
 export async function Footer() {
-  const [whatsapp, sucursales, anio, laTienda] = await Promise.all([
+  const [whatsapp, sucursales, anio, laTienda, tx] = await Promise.all([
     enlaceWhatsapp(),
     listarSucursalesPublicas(),
     anioEnCurso(),
     tienda(),
+    textos(),
   ]);
   const principal = sucursales[0];
+  // Cada enlace con su texto y su dirección; los apagados desde el panel no van.
+  const lista = (grupo: string, ids: readonly string[]) =>
+    ids
+      .filter((id) => tx.muestra(`pie.${grupo}.${id}.mostrar`))
+      .map((id) => ({ id, texto: tx.t(`pie.${grupo}.${id}`), enlace: tx.t(`pie.${grupo}.${id}.enlace`) }));
+  const productos = lista("productos", PRODUCTOS_DEL_PIE.map((l) => l.id));
+  // «Pedir Presupuesto» lleva al carrito: sin tienda, no hay.
+  const navegacion = lista(
+    "navegacion",
+    NAVEGACION_DEL_PIE.map((l) => l.id).filter((id) => id !== "presupuesto" || laTienda.activa),
+  );
   return (
     <footer className="bg-oscuro-marca text-white/70">
       <div className="contenedor pb-7 pt-[58px]">
@@ -34,14 +51,13 @@ export async function Footer() {
           <div>
             <Marca tamano="pie" tono="oscuro" />
             <p className="mt-4 text-sm leading-relaxed">
-              Desde 1981 abasteciendo a Mar del Plata con los mejores productos
-              de la industria maderera.
+              <ConSaltos texto={tx.t("pie.lema.parrafo")} />
             </p>
             <div className="mt-4 flex gap-[9px]">
-              <a href={REDES.facebook} aria-label="Facebook de Maderera Juan B. Justo" target="_blank" rel="noopener noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-brand-orange">
+              <a href={tx.t("negocio.facebook.enlace")} aria-label="Facebook de Maderera Juan B. Justo" target="_blank" rel="noopener noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-brand-orange">
                 <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
               </a>
-              <a href={REDES.instagram} aria-label="Instagram de Maderera Juan B. Justo" target="_blank" rel="noopener noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-brand-orange">
+              <a href={tx.t("negocio.instagram.enlace")} aria-label="Instagram de Maderera Juan B. Justo" target="_blank" rel="noopener noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-brand-orange">
                 <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
               </a>
               <a href={whatsapp} aria-label="WhatsApp de Maderera Juan B. Justo" target="_blank" rel="noopener noreferrer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-whatsapp-boton">
@@ -52,20 +68,12 @@ export async function Footer() {
 
           {/* Products */}
           <div>
-            <h2 className="mb-3.5 text-[15px] font-semibold text-white">Productos</h2>
+            <h2 className="mb-3.5 text-[15px] font-semibold text-white">{tx.t("pie.productos.titulo")}</h2>
             <ul className="flex flex-col gap-[9px] text-sm">
-              {[
-                ["Techos", "/catalogo?cat=techos"],
-                ["Placas", "/catalogo?cat=placas"],
-                ["Pisos", "/catalogo?cat=pisos"],
-                ["Molduras", "/catalogo?cat=molduras"],
-                ["Ferretería", "/catalogo?cat=ferreteria"],
-                ["Pisos deck", "/catalogo?cat=decks-y-escaleras"],
-                ["Construcción en Seco", "/catalogo?cat=construccion-en-seco"],
-              ].map(([name, href]) => (
-                <li key={href}>
-                  <Link href={href} className="transition-colors hover:text-brand-orange-light">
-                    {name}
+              {productos.map((l) => (
+                <li key={l.id}>
+                  <Link href={l.enlace} className="transition-colors hover:text-brand-orange-light">
+                    {l.texto}
                   </Link>
                 </li>
               ))}
@@ -74,22 +82,12 @@ export async function Footer() {
 
           {/* Navigation */}
           <div>
-            <h2 className="mb-3.5 text-[15px] font-semibold text-white">Navegación</h2>
+            <h2 className="mb-3.5 text-[15px] font-semibold text-white">{tx.t("pie.navegacion.titulo")}</h2>
             <ul className="flex flex-col gap-[9px] text-sm">
-              {[
-                ["Catálogo", "/catalogo"],
-                ...(laTienda.activa ? [["Pedir Presupuesto", "/carrito"]] : []),
-                ["Crear una cuenta", "/registro"],
-                ["Portal Profesionales", "/profesionales"],
-                ["Sucursales", "/sucursales"],
-                ["Moldava", "/moldava"],
-                ["Quiénes Somos", "/nosotros"],
-                ["Contacto", "/contacto"],
-                ["Cambios y devoluciones", "/cambios-y-devoluciones"],
-              ].map(([name, href]) => (
-                <li key={href}>
-                  <Link href={href} className="transition-colors hover:text-brand-orange-light">
-                    {name}
+              {navegacion.map((l) => (
+                <li key={l.id}>
+                  <Link href={l.enlace} className="transition-colors hover:text-brand-orange-light">
+                    {l.texto}
                   </Link>
                 </li>
               ))}
@@ -98,7 +96,7 @@ export async function Footer() {
 
           {/* Contact */}
           <div>
-            <h2 className="mb-3.5 text-[15px] font-semibold text-white">Contacto</h2>
+            <h2 className="mb-3.5 text-[15px] font-semibold text-white">{tx.t("pie.contacto.titulo")}</h2>
             <ul className="flex flex-col gap-3 text-sm">
               {sucursales.map((sucursal) => (
                 <li key={sucursal.id} className="flex items-start gap-2">
@@ -148,12 +146,12 @@ export async function Footer() {
         <Separator className="mb-5 mt-[34px] bg-white/10" />
 
         <div className="flex flex-wrap items-center justify-between gap-3.5 text-[13px] text-white/50">
-          <p>&copy; {anio} Maderera Juan B. Justo. Todos los derechos reservados.</p>
+          <p>{tx.con("pie.copyright", { anio })}</p>
           {/* Obligación de la Ley 27.743, no un eslogan: el pie es el lugar donde
               se declara una vez para todo el sitio. */}
           {/* La leyenda de la Ley 27.743 acompaña precios: sin tienda el sitio no
               muestra ninguno. */}
-          {laTienda.activa && <p>Precios finales con IVA incluido &middot; Ley 27.743</p>}
+          {laTienda.activa && <p>{tx.t("pie.iva")}</p>}
         </div>
       </div>
     </footer>

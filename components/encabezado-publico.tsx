@@ -4,6 +4,7 @@ import { ANIO_FUNDACION } from "@/lib/empresa";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { migasJsonLd } from "@/lib/seo";
 import { Isotipo } from "@/components/marca";
+import { textos } from "@/lib/sitio/textos";
 
 /**
  * Encabezado de las páginas de contenido.
@@ -18,8 +19,11 @@ import { Isotipo } from "@/components/marca";
  *
  * Con `ruta`, las mismas migas salen además como `BreadcrumbList`: lo que se
  * ve y lo que lee Google, de una sola fuente.
+ *
+ * «Inicio» y el antetítulo («Maderera JB Justo · Desde 1981») se editan
+ * desde el panel («Botones flotantes y avisos»).
  */
-export function EncabezadoPublico({
+export async function EncabezadoPublico({
   titulo,
   bajada,
   migas = [],
@@ -45,12 +49,14 @@ export function EncabezadoPublico({
   /** Sin el «Desde 1981» de arriba: Nosotros va sin números (la clienta, 17/12/2026). */
   sinAnio?: boolean;
 }) {
+  const tx = await textos();
+  const inicio = tx.t("general.encabezado.inicio");
   return (
     <section className={`relative overflow-hidden bg-oscuro-marca text-white ${foto ? "pb-16 pt-12 lg:pb-20 lg:pt-14" : "pb-[42px] pt-[38px]"}`}>
       {ruta && (
         <DatosEstructurados
           datos={migasJsonLd([
-            { nombre: "Inicio", ruta: "/" },
+            { nombre: inicio, ruta: "/" },
             ...migas,
             { nombre: titulo, ruta },
           ])}
@@ -83,7 +89,7 @@ export function EncabezadoPublico({
           className="flex flex-wrap items-center gap-2 text-[13.5px] text-white/60"
         >
           <Link href="/" className="transition-colors hover:text-white">
-            Inicio
+            {inicio}
           </Link>
           {migas.map((m) => (
             <span key={m.ruta} className="flex items-center gap-2">
@@ -98,7 +104,8 @@ export function EncabezadoPublico({
         </nav>
 
         <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.32em] text-brand-orange-light">
-          Maderera JB Justo{sinAnio ? "" : ` · Desde ${ANIO_FUNDACION}`}
+          {tx.t("general.encabezado.marca")}
+          {sinAnio ? "" : ` · ${tx.con("general.encabezado.desde", { anio: ANIO_FUNDACION })}`}
         </p>
         <h1 className="mt-1.5 text-[40px] font-extrabold leading-[1.08] tracking-[-0.035em]">
           {titulo}

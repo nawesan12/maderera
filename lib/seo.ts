@@ -227,6 +227,8 @@ export function telefonoInternacional(telefono: string): string {
 }
 
 export function organizacionJsonLd(opciones: {
+  /** El nombre del negocio, editable desde el panel. Sin él, `NOMBRE`. */
+  nombre?: string;
   descripcion?: string;
   telefono?: string | null;
   email?: string | null;
@@ -238,7 +240,7 @@ export function organizacionJsonLd(opciones: {
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": idOrganizacion(),
-    name: NOMBRE,
+    name: opciones.nombre ?? NOMBRE,
     url: urlSitio(),
     logo: {
       "@type": "ImageObject",
@@ -275,6 +277,8 @@ export interface SucursalSeo {
   foto?: string | null;
   /** Redes de la empresa: los locales no tienen cuentas propias. */
   redes?: string[];
+  /** El nombre del negocio, editable desde el panel. Sin él, `NOMBRE`. */
+  negocio?: string;
 }
 
 /**
@@ -360,7 +364,7 @@ export function sucursalJsonLd(sucursal: SucursalSeo): JsonLd {
     "@context": "https://schema.org",
     "@type": "HardwareStore",
     "@id": idSucursal(sucursal.slug),
-    name: `${NOMBRE} — ${sucursal.name}`,
+    name: `${sucursal.negocio ?? NOMBRE} — ${sucursal.name}`,
     parentOrganization: { "@id": idOrganizacion() },
     url: ficha,
     image: urlAbsoluta(sucursal.foto ?? "/cropped-icon-180x180.png"),
@@ -581,12 +585,12 @@ export function migasJsonLd(
  * (2024), pero el marcado sigue siendo válido y lo leen otros buscadores y los
  * asistentes que citan.
  */
-export function sitioWebJsonLd(): JsonLd {
+export function sitioWebJsonLd(nombre: string = NOMBRE): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${urlSitio()}/#sitio`,
-    name: NOMBRE,
+    name: nombre,
     alternateName: "MJBJ",
     url: urlSitio(),
     inLanguage: "es-AR",

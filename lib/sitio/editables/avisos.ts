@@ -1,0 +1,91 @@
+import type { PaginaEditable } from "./tipos";
+
+/**
+ * Lo que flota o salta en todas las páginas: el WhatsApp, el aviso de
+ * promoción, el «No te vayas» y el encabezado de las páginas internas.
+ *
+ * Va en su archivo, sin fotos ni otras dependencias, porque el aviso y el
+ * cupón también se dibujan como vista previa en el panel —un componente de
+ * cliente, sin los textos resueltos— y ahí salen con su valor de siempre
+ * (`deSiempre`).
+ */
+export const AVISOS: PaginaEditable = {
+  id: "avisos",
+  titulo: "Botones flotantes y avisos",
+  ruta: "/",
+  secciones: [
+    {
+      id: "flotante",
+      titulo: "El botón flotante de WhatsApp",
+      campos: [
+        { clave: "avisos.flotante.etiqueta", etiqueta: "Texto del botón", porDefecto: "WhatsApp", ayuda: "En el teléfono va solo el ícono." },
+        {
+          clave: "avisos.flotante.descripcion",
+          etiqueta: "Qué dice para quien no ve",
+          porDefecto: "Escribinos por WhatsApp",
+          ayuda: "Lo lee el lector de pantalla.",
+        },
+        { clave: "avisos.flotante.mensaje", etiqueta: "Mensaje que llega escrito", porDefecto: "Hola! Quisiera consultar sobre..." },
+        {
+          clave: "avisos.asistente.mensaje",
+          etiqueta: "Mensaje desde el asistente",
+          porDefecto: "Hola! Vengo del asistente de la web y quería consultar por...",
+          ayuda: "Cuando el asistente deriva a WhatsApp.",
+        },
+      ],
+    },
+    {
+      id: "aviso",
+      titulo: "El aviso que salta al entrar",
+      campos: [
+        { clave: "avisos.aviso.ver", etiqueta: "Botón, si el aviso no trae otro texto", porDefecto: "Ver" },
+        { clave: "avisos.aviso.ahora-no", etiqueta: "Botón para cerrar", porDefecto: "Ahora no" },
+      ],
+    },
+    {
+      id: "cupon",
+      titulo: "El aviso «No te vayas»",
+      campos: [
+        { clave: "avisos.cupon.beneficio", etiqueta: "Arriba de todo", porDefecto: "Beneficio activo" },
+        {
+          clave: "avisos.cupon.descuento.parrafo",
+          etiqueta: "Al lado del porcentaje",
+          porDefecto: "de descuento\npor WhatsApp",
+          ayuda: "Un salto de línea lo parte en dos renglones.",
+        },
+        { clave: "avisos.cupon.tu-codigo", etiqueta: "Arriba del código", porDefecto: "Tu código" },
+        { clave: "avisos.cupon.copiar", etiqueta: "Botón para copiar", porDefecto: "Copiar" },
+        { clave: "avisos.cupon.copiado", etiqueta: "Después de copiar", porDefecto: "Copiado" },
+        { clave: "avisos.cupon.vence", etiqueta: "Antes del tiempo que queda", porDefecto: "Vence en" },
+        { clave: "avisos.cupon.usar", etiqueta: "Botón de WhatsApp", porDefecto: "Usar el código en WhatsApp" },
+        { clave: "avisos.cupon.ahora-no", etiqueta: "Botón para cerrar", porDefecto: "Ahora no" },
+      ],
+    },
+    {
+      id: "encabezado",
+      titulo: "El encabezado de las páginas internas",
+      campos: [
+        { clave: "general.encabezado.inicio", etiqueta: "Primer paso de «Dónde estás»", porDefecto: "Inicio" },
+        { clave: "general.encabezado.marca", etiqueta: "Arriba del título", porDefecto: "Maderera JB Justo" },
+        {
+          clave: "general.encabezado.desde",
+          etiqueta: "Al lado, con el año",
+          porDefecto: "Desde {anio}",
+          ayuda: "{anio} es 1981. Nosotros va sin esta parte.",
+        },
+      ],
+    },
+  ],
+};
+
+const DE_SIEMPRE = new Map(
+  AVISOS.secciones.flatMap((s) => s.campos.map((c) => [c.clave, String(c.porDefecto)] as const)),
+);
+
+/** El valor de siempre de un texto de esta página (para las vistas previas del panel). */
+export function deSiempre(clave: string): string {
+  return DE_SIEMPRE.get(clave) ?? "";
+}
+
+/** Los textos de unas claves, resueltos, para pasarlos a un componente de cliente. */
+export type TextosResueltos = Record<string, string>;

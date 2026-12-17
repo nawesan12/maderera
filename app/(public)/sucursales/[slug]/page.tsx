@@ -1,4 +1,4 @@
-import { ajuste, tienda } from "@/lib/dal/contenido";
+import { tienda } from "@/lib/dal/contenido";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,9 +14,10 @@ import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { buttonVariants } from "@/components/ui/button";
 import { telefonoParaMarcar } from "@/lib/formato";
-import { REDES } from "@/lib/empresa";
 import { metadatosDePagina, sucursalJsonLd } from "@/lib/seo";
-import { SUCURSALES, conWhatsappDelSitio, sucursalPublicada } from "@/lib/sucursales";
+import { SUCURSALES } from "@/lib/sucursales";
+import { sucursalDelSitio, sucursalesDelSitio } from "@/lib/sitio/sucursales";
+import { textos } from "@/lib/sitio/textos";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ResenasDelNegocio } from "@/components/home/resenas";
 import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
@@ -31,7 +32,8 @@ import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
  * dos nodos del marcado es el de cada perfil, y quien busca «maderera
  * Diagonal Canosa» cae en una página que habla primero de Juan B. Justo.
  *
- * **Todo sale de `lib/sucursales.ts`**, la misma constante que usan el pie,
+ * **Todo sale de `lib/sucursales.ts`** (con lo que la clienta editó en el
+ * panel: `sucursalesDelSitio`), la misma fuente que usan el pie,
  * el marcado y la página de contacto: el nombre, la dirección y el teléfono
  * (lo que en SEO local se llama NAP) tienen que ser idénticos en todos lados,
  * y en el Perfil de Empresa también. Es lo que Google compara para confiar en
@@ -41,6 +43,7 @@ import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
  * el WhatsApp, las reseñas) sale de la caché pública.
  */
 
+// Los slugs no se editan: son la constante, aunque el resto de la ficha sí.
 export function generateStaticParams() {
   return SUCURSALES.map((s) => ({ slug: s.slug }));
 }
@@ -51,7 +54,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const sucursal = sucursalPublicada(slug);
+  const sucursal = await sucursalDelSitio(slug);
   if (!sucursal) return { title: "Sucursal no encontrada", robots: { index: false } };
 
   return metadatosDePagina({
@@ -81,16 +84,17 @@ export default async function SucursalPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [laTienda, resenas, resumenResenas] = await Promise.all([
+  const [laTienda, resenas, resumenResenas, sucursales, tx] = await Promise.all([
     tienda(),
     resenasDelNegocio(),
     resumenDelNegocio(),
+    sucursalesDelSitio(),
+    textos(),
   ]);
-  const ficha = sucursalPublicada(slug);
-  if (!ficha) notFound();
-  const [sucursal] = conWhatsappDelSitio([ficha], await ajuste("whatsapp_principal"));
+  const sucursal = sucursales.find((s) => s.slug === slug);
+  if (!sucursal) notFound();
 
-  const otras = SUCURSALES.filter((s) => s.slug !== slug);
+  const otras = sucursales.filter((s) => s.slug !== slug);
   const servicios = renglones(sucursal.servicios);
   const destacados = renglones(sucursal.destacados);
   const comoLlegar =
@@ -114,7 +118,8 @@ export default async function SucursalPage({
           geo: sucursal.geo,
           mapa: sucursal.mapUrl,
           foto: sucursal.foto?.ruta ?? null,
-          redes: [REDES.facebook, REDES.instagram],
+          redes: [tx.t("negocio.facebook.enlace"), tx.t("negocio.instagram.enlace")],
+          negocio: tx.t("negocio.nombre"),
         })}
       />
 

@@ -16,6 +16,8 @@ import {
   tiempoRestante,
   type CuponDeSalida,
 } from "@/lib/cupon-de-salida";
+import { ConSaltos } from "@/components/sitio/con-saltos";
+import { deSiempre, type TextosResueltos } from "@/lib/sitio/editables/avisos";
 
 /*
  * La marca del visitante, como almacén externo: `useSyncExternalStore` da
@@ -97,7 +99,16 @@ function hayOtroDialogo() {
  * flotante para verlo de nuevo. Vencido, la píldora se va, y el próximo gesto
  * de irse abre un período nuevo.
  */
-export function CuponDeSalidaEnElSitio({ cupon, whatsapp }: { cupon: CuponDeSalida; whatsapp: string }) {
+export function CuponDeSalidaEnElSitio({
+  cupon,
+  whatsapp,
+  textos,
+}: {
+  cupon: CuponDeSalida;
+  whatsapp: string;
+  /** Lo fijo del aviso («Beneficio activo», «Copiar»…), editable desde el panel. */
+  textos?: TextosResueltos;
+}) {
   const marca = leerMarca(useSyncExternalStore(suscribir, marcaCruda, nada));
   const ahora = useSyncExternalStore(suscribirReloj, ahoraRedondeado, ahoraEnElServidor);
   const [abierto, setAbierto] = useState(false);
@@ -173,7 +184,7 @@ export function CuponDeSalidaEnElSitio({ cupon, whatsapp }: { cupon: CuponDeSali
           showCloseButton={false}
           className="gap-0 overflow-hidden border-0 p-0 sm:max-w-[25rem] motion-reduce:animate-none"
         >
-          <PiezaDelCupon cupon={cupon} enlace={enlace} queda={queda} alUsar={() => setAbierto(false)} />
+          <PiezaDelCupon cupon={cupon} enlace={enlace} queda={queda} textos={textos} alUsar={() => setAbierto(false)} />
         </DialogContent>
       </Dialog>
     </>
@@ -194,6 +205,7 @@ export function PiezaDelCupon({
   queda,
   vistaPrevia = false,
   alUsar,
+  textos,
 }: {
   cupon: CuponDeSalida;
   enlace: string;
@@ -201,7 +213,10 @@ export function PiezaDelCupon({
   queda: number;
   vistaPrevia?: boolean;
   alUsar?: () => void;
+  /** Sin ellos (la vista previa del panel), los de siempre. */
+  textos?: TextosResueltos;
 }) {
+  const t = (clave: string) => textos?.[clave] ?? deSiempre(clave);
   const Titulo = vistaPrevia ? "p" : DialogTitle;
   const Descripcion = vistaPrevia ? "p" : DialogDescription;
   const inerte = vistaPrevia ? -1 : undefined;
@@ -221,7 +236,7 @@ export function PiezaDelCupon({
               <span className="absolute inline-flex h-full w-full rounded-full bg-marca-naranja opacity-70 motion-safe:animate-ping" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-marca-naranja" />
             </span>
-            Beneficio activo
+            {t("avisos.cupon.beneficio")}
           </p>
           {vistaPrevia ? (
             <span className="-mr-2 flex h-9 w-9 items-center justify-center text-white/70" aria-hidden>
@@ -247,9 +262,7 @@ export function PiezaDelCupon({
             <span className="ml-0.5 align-top text-[44px] tracking-[-0.02em]">%</span>
           </p>
           <p className="pb-0.5 text-[13px] font-bold uppercase leading-tight tracking-[0.08em] text-white/80">
-            de descuento
-            <br />
-            por WhatsApp
+            <ConSaltos texto={t("avisos.cupon.descuento.parrafo")} />
           </p>
         </div>
       </div>
@@ -257,12 +270,12 @@ export function PiezaDelCupon({
       <div className="space-y-4 bg-popover px-6 pb-5 pt-5">
         <Descripcion className="text-base leading-snug text-texto-2">{rellenar(cupon.texto, cupon)}</Descripcion>
 
-        <Codigo codigo={cupon.codigo} inerte={vistaPrevia} />
+        <Codigo codigo={cupon.codigo} inerte={vistaPrevia} t={t} />
 
         <p className="flex items-center gap-2 text-[15px] text-texto-2">
           <Clock className="h-4 w-4 shrink-0 text-acento-texto" aria-hidden />
           <span>
-            Vence en <strong className="font-semibold text-foreground tabular-nums">{tiempoRestante(queda)}</strong>
+            {t("avisos.cupon.vence")} <strong className="font-semibold text-foreground tabular-nums">{tiempoRestante(queda)}</strong>
           </span>
         </p>
 
@@ -276,14 +289,14 @@ export function PiezaDelCupon({
           className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-whatsapp-boton px-5 text-base font-semibold text-white hover:bg-whatsapp-boton-hover"
         >
           <MessageCircle className="h-5 w-5" aria-hidden />
-          Usar el código en WhatsApp
+          {t("avisos.cupon.usar")}
         </a>
 
         {vistaPrevia ? (
-          <span className="block py-1 text-center text-[15px] text-texto-2">Ahora no</span>
+          <span className="block py-1 text-center text-[15px] text-texto-2">{t("avisos.cupon.ahora-no")}</span>
         ) : (
           <DialogClose className="mx-auto block rounded-md px-3 py-1 text-[15px] text-texto-2 underline-offset-4 hover:text-foreground hover:underline">
-            Ahora no
+            {t("avisos.cupon.ahora-no")}
           </DialogClose>
         )}
       </div>
@@ -318,7 +331,7 @@ function atraparTab(e: React.KeyboardEvent<HTMLDivElement>) {
  * porque en el teléfono el botón solo es un blanco chico. Sin el portapapeles
  * (http, permisos) queda seleccionado para copiarlo a mano.
  */
-function Codigo({ codigo, inerte }: { codigo: string; inerte: boolean }) {
+function Codigo({ codigo, inerte, t }: { codigo: string; inerte: boolean; t: (clave: string) => string }) {
   const [copiado, setCopiado] = useState(false);
   const texto = useRef<HTMLSpanElement>(null);
 
@@ -354,7 +367,7 @@ function Codigo({ codigo, inerte }: { codigo: string; inerte: boolean }) {
       >
         <span className="min-w-0">
           <span className="block text-[11.5px] font-bold uppercase tracking-[0.08em] text-acento-sobre-claro">
-            Tu código
+            {t("avisos.cupon.tu-codigo")}
           </span>
           <span
             ref={texto}
@@ -371,7 +384,7 @@ function Codigo({ codigo, inerte }: { codigo: string; inerte: boolean }) {
           }`}
         >
           {copiado ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-          {copiado ? "Copiado" : "Copiar"}
+          {copiado ? t("avisos.cupon.copiado") : t("avisos.cupon.copiar")}
         </span>
       </button>
       <span role="status" className="sr-only">

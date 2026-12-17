@@ -14,6 +14,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { deSiempre, type TextosResueltos } from "@/lib/sitio/editables/avisos";
 
 /** Dónde se recuerda que esta persona ya lo vio. */
 const CLAVE = "mjbj-aviso-visto";
@@ -51,10 +52,13 @@ const ESPERA_MS = 1000;
 export function AvisoModal({
   banner,
   clave,
+  textos,
 }: {
   banner: BannerPublicado;
   /** Identifica esta versión de este aviso. Cambia, y vuelve a mostrarse. */
   clave: string;
+  /** «Ver» y «Ahora no», editables desde el panel. */
+  textos?: TextosResueltos;
 }) {
   const [abierto, setAbierto] = useState(false);
 
@@ -92,7 +96,7 @@ export function AvisoModal({
   return (
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent className="overflow-hidden p-0 sm:max-w-lg">
-        <PiezaDelAviso banner={banner} />
+        <PiezaDelAviso banner={banner} textos={textos} />
       </DialogContent>
     </Dialog>
   );
@@ -106,10 +110,14 @@ export function AvisoModal({
 export function PiezaDelAviso({
   banner,
   vistaPrevia = false,
+  textos,
 }: {
   banner: Pick<BannerPublicado, "etiqueta" | "titulo" | "bajada" | "enlace" | "textoEnlace" | "imagenUrl">;
   vistaPrevia?: boolean;
+  /** Sin ellos (la vista previa del panel), los de siempre. */
+  textos?: TextosResueltos;
 }) {
+  const t = (clave: string) => textos?.[clave] ?? deSiempre(clave);
   const soloImagen = !!banner.imagenUrl && !banner.titulo;
   const Titulo = vistaPrevia ? "p" : DialogTitle;
   const Descripcion = vistaPrevia ? "p" : DialogDescription;
@@ -197,19 +205,19 @@ export function PiezaDelAviso({
                 tabIndex={vistaPrevia ? -1 : undefined}
                 className="h-11 rounded-[10px] bg-accion px-5 font-semibold text-white hover:bg-accion-hover"
               >
-                {banner.textoEnlace || "Ver"}
+                {banner.textoEnlace || t("avisos.aviso.ver")}
                 <ArrowRight className="h-4 w-4" />
               </Button>,
             )}
           {vistaPrevia ? (
             <Button variant="ghost" tabIndex={-1} className="h-11 rounded-[10px] px-4">
-              Ahora no
+              {t("avisos.aviso.ahora-no")}
             </Button>
           ) : (
             <DialogClose
               render={
                 <Button variant="ghost" className="h-11 rounded-[10px] px-4">
-                  Ahora no
+                  {t("avisos.aviso.ahora-no")}
                 </Button>
               }
             />

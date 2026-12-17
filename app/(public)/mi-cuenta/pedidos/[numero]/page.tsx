@@ -22,7 +22,7 @@ import {
 import { ETAPAS_PEDIDO, ETAPAS_RETIRO, Pasos } from "@/components/admin/pasos";
 import { clienteDeLaSesion, miPedido } from "@/lib/dal/cuenta";
 import { datosParaTransferir, pagoOnlineDisponible } from "@/lib/dal/pagos";
-import { sucursalPublicada } from "@/lib/sucursales";
+import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import { fechaCorta,
   fechaHora,
   fechaLarga,
@@ -82,7 +82,7 @@ export default async function DetallePedidoPage({
   if (!pedido) notFound();
 
   const ficha = pedido.sucursalSlug
-    ? sucursalPublicada(pedido.sucursalSlug)
+    ? await sucursalDelSitio(pedido.sucursalSlug)
     : undefined;
   const etapas =
     pedido.tipoEntrega === "retiro" ? ETAPAS_RETIRO : ETAPAS_PEDIDO;

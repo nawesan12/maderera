@@ -16,7 +16,10 @@ import { DatosEstructurados } from "@/components/datos-estructurados";
 import { organizacionJsonLd, sitioWebJsonLd } from "@/lib/seo";
 import { degradar } from "@/lib/degradar";
 import { estadoDelVisitante } from "@/lib/dal/visitante";
-import { REDES } from "@/lib/empresa";
+import { textos } from "@/lib/sitio/textos";
+import { textosDe } from "@/lib/sitio/textos-de";
+import { MENU } from "@/lib/sitio/editables/general";
+import { AVISOS } from "@/lib/sitio/editables/avisos";
 import { leerTienda } from "@/lib/tienda";
 import { fichaTecnicaPublicada } from "@/lib/reglas";
 import { TiendaProvider } from "@/lib/tienda-context";
@@ -47,7 +50,7 @@ export default async function PublicLayout({
   // `error.tsx` de esta carpeta —sube hasta el global y reemplaza el documento
   // entero—, así que el teléfono de la barra no puede tener el poder de dejar
   // el sitio sin marca ni navegación.
-  const [ajustes, sucursales, whatsapp, avisos, categorias] = await Promise.all([
+  const [ajustes, sucursales, whatsapp, avisos, categorias, tx] = await Promise.all([
     degradar("los ajustes del sitio", ajustesDelSitio, {}),
     degradar("las sucursales", listarSucursalesPublicas, []),
     degradar("el enlace de WhatsApp", () => enlaceWhatsapp(), ""),
@@ -58,7 +61,12 @@ export default async function PublicLayout({
     // misma consulta cacheada que usa el catálogo: no agrega un viaje a la
     // base por visita.
     degradar("las categorías", listarCategorias, []),
+    // Los textos del menú, el pie y los avisos que la clienta cambió. Si la
+    // API no contesta, `textos()` ya sale con los de siempre.
+    textos(),
   ]);
+  const textosDelMenu = textosDe(tx, MENU);
+  const textosDeLosAvisos = textosDe(tx, AVISOS);
 
   // El teléfono y el horario de la barra superior salen de la primera sucursal
   // publicada —Casa Central por orden— y no de una constante. Es la misma
@@ -80,16 +88,17 @@ export default async function PublicLayout({
   // advertencia en Search Console.
   const marcado = [
     organizacionJsonLd({
-      descripcion:
-        "Maderera en Mar del Plata desde 1981. Techos, placas, pisos, molduras Moldava, decks, construcción en seco y ferretería.",
+      nombre: tx.t("negocio.nombre"),
+      descripcion: tx.t("negocio.ficha.parrafo"),
       telefono: ajustes.whatsapp_principal ? `+${ajustes.whatsapp_principal}` : null,
-      email: "info@mjbj.com.ar",
-      // Las cuentas reales (ver `lib/empresa.ts`). Las de antes eran del
-      // prototipo y le decían a Google que la maderera era otra cuenta.
-      redes: [REDES.facebook, REDES.instagram],
+      email: tx.t("negocio.email"),
+      // Las cuentas reales (ver `lib/empresa.ts`, de donde salen sus valores
+      // de siempre). Las de antes eran del prototipo y le decían a Google que
+      // la maderera era otra cuenta.
+      redes: [tx.t("negocio.facebook.enlace"), tx.t("negocio.instagram.enlace")],
       sucursales: sucursales.map((s) => s.slug),
     }),
-    sitioWebJsonLd(),
+    sitioWebJsonLd(tx.t("negocio.nombre")),
   ];
 
   return (
@@ -106,6 +115,7 @@ export default async function PublicLayout({
         <AvisoModal
           banner={avisos[0]}
           clave={`${avisos[0].id}-${avisos[0].actualizado.getTime()}`}
+          textos={textosDeLosAvisos}
         />
       )}
       <Navbar
@@ -113,6 +123,8 @@ export default async function PublicLayout({
         horario={principal?.horario}
         whatsapp={whatsapp || null}
         documentacion={fichaTecnicaPublicada(ajustes)}
+        textos={textosDelMenu}
+        imagenMoldava={tx.imagen("menu.rubro.moldava.imagen")}
         rubros={Object.fromEntries(
           categorias.map((c) => [
             c.slug,
@@ -129,18 +141,22 @@ export default async function PublicLayout({
           límite que se resuelve en el build y pesa más de 500 bytes le roba
           a React el número de segmento que después reusa lo que se arma por
           pedido —ver `EnlaceDeSeccion` en `components/navbar.tsx`—. */}
-      <WhatsAppButton enlace={`${whatsapp}?text=${encodeURIComponent("Hola! Quisiera consultar sobre...")}`} />
+      <WhatsAppButton
+        enlace={`${whatsapp}?text=${encodeURIComponent(tx.t("avisos.flotante.mensaje"))}`}
+        etiqueta={tx.t("avisos.flotante.etiqueta")}
+        descripcion={tx.t("avisos.flotante.descripcion")}
+      />
       {/* «No te vayas»: salta cuando la persona está por irse y deja una
           píldora al lado del flotante mientras el beneficio corre. Sin
           número de WhatsApp no tiene a dónde llevar. */}
-      {whatsapp && <CuponDeSalidaEnElSitio cupon={cupon} whatsapp={whatsapp} />}
+      {whatsapp && <CuponDeSalidaEnElSitio cupon={cupon} whatsapp={whatsapp} textos={textosDeLosAvisos} />}
 
       {/* El asistente ya no flota (hallazgo 27): cerrado no dibuja nada y lo
           abren el buscador del catálogo, el menú del celular y la página de
           «no existe» (`lib/asistente/abrir.ts`). Vive acá, una sola vez, para
           que la conversación siga si se abre desde otro lado. */}
       <PanelDelAsistente
-        enlaceWhatsapp={`${whatsapp}?text=${encodeURIComponent("Hola! Vengo del asistente de la web y quería consultar por...")}`}
+        enlaceWhatsapp={`${whatsapp}?text=${encodeURIComponent(tx.t("avisos.asistente.mensaje"))}`}
       />
     </CarritoProvider>
     </TiendaProvider>

@@ -3,7 +3,9 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { sitioIndexable, urlSitio } from "@/lib/seo";
-import { masDeAnios } from "@/lib/empresa";
+import { ANIO_FUNDACION } from "@/lib/empresa";
+import { anioEnCurso } from "@/lib/reloj";
+import { textos } from "@/lib/sitio/textos";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,78 +18,90 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Maderera Juan B. Justo | Desde 1981 en Mar del Plata",
-    template: "%s | Maderera Juan B. Justo",
-  },
-  description:
-    "Maderera en Mar del Plata desde 1981: techos, placas, pisos, molduras Moldava, ferretería, decks y construcción en seco. Presupuestos sin cargo. Casa Central y Aserradero.",
-  keywords: [
-    "maderera mar del plata",
-    "madera mar del plata",
-    "maderera juan b justo",
-    "placas melamina mar del plata",
-    "molduras moldava",
-    "tirantes pino",
-    "machimbre",
-    "fenólicos",
-    "construcción en seco",
-    "decks mar del plata",
-    "presupuesto madera",
-  ],
-  authors: [{ name: "Maderera Juan B. Justo" }],
-  creator: "Maderera Juan B. Justo",
-  /*
-   * Sale de `urlSitio()` y no de una constante.
-   *
-   * Estaba fijo en `https://mjbj.ar`, que es el dominio al que el sitio va a
-   * mudarse pero que todavía no está publicado. Mientras tanto, todo lo que
-   * Next resuelve contra esta base —la tarjeta de vista previa al compartir el
-   * enlace por WhatsApp, la URL canónica, la imagen de OpenGraph— apuntaba a un
-   * dominio que no contesta. `lib/seo.ts` ya resolvía esto bien para el sitemap
-   * y el marcado; acá quedaba la última copia escrita a mano.
-   */
-  metadataBase: new URL(urlSitio()),
-  /*
-   * **Sin canónica acá.** Estaba `alternates: { canonical: "/" }`, y Next la
-   * hereda en toda página que no declare la suya: `/corte` y `/stock` le
-   * decían a Google que eran copias de la portada. Cada página declara la suya
-   * con `metadatosDePagina()` (`lib/seo.ts`); la de la portada está en su
-   * página.
-   */
-  openGraph: {
-    type: "website",
-    locale: "es_AR",
-    url: urlSitio(),
-    siteName: "Maderera Juan B. Justo",
-    title: "Maderera Juan B. Justo | Desde 1981 en Mar del Plata",
-    description:
-      `${masDeAnios()} proveyendo madera de calidad. Techos, placas, pisos, molduras, ferretería y más. Presupuestos sin cargo.`,
-    // La imagen la genera `app/opengraph-image.tsx`: Next la resuelve sola y
-    // declararla acá a mano la pisaría con el favicon.
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Maderera Juan B. Justo | Desde 1981 en Mar del Plata",
-    description: `${masDeAnios()} proveyendo madera de calidad en Mar del Plata. Presupuestos sin cargo.`,
-  },
-  // Fuera de producción, `noindex` también en cada página y no solo en
-  // `robots.txt`: una vista previa enlazada desde algún lado igual puede
-  // terminar en el índice si solo se le prohíbe el rastreo.
-  robots: sitioIndexable()
-    ? { index: true, follow: true, "max-image-preview": "large" }
-    : { index: false, follow: false },
-  // Del isotipo en vectores (scripts/marca/iconos.mjs): el círculo de la guía
-  // para la pestaña y el cuadrado lleno para el celular, que redondea solo.
-  icons: {
-    icon: [
-      { url: "/icono.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "48x48" },
+/*
+ * El título, las descripciones y el nombre del negocio los edita la clienta
+ * desde el panel («Datos del negocio y sucursales»); sus valores de siempre
+ * están en `lib/sitio/editables/general.ts`. Sale de la caché pública de los
+ * textos, así que no le agrega un viaje a la API a ninguna página.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  // El año pasa por `anioEnCurso` (caché de un día): leer el reloj acá es un
+  // error del build con Cache Components.
+  const [tx, anio] = await Promise.all([textos(), anioEnCurso()]);
+  const nombre = tx.t("negocio.nombre");
+  const titulo = tx.t("negocio.titulo");
+  const anios = anio - ANIO_FUNDACION;
+  return {
+    title: {
+      default: titulo,
+      template: `%s | ${nombre}`,
+    },
+    description: tx.t("negocio.descripcion.parrafo"),
+    keywords: [
+      "maderera mar del plata",
+      "madera mar del plata",
+      "maderera juan b justo",
+      "placas melamina mar del plata",
+      "molduras moldava",
+      "tirantes pino",
+      "machimbre",
+      "fenólicos",
+      "construcción en seco",
+      "decks mar del plata",
+      "presupuesto madera",
     ],
-    apple: "/apple-icon.png",
-  },
-};
+    authors: [{ name: nombre }],
+    creator: nombre,
+    /*
+     * Sale de `urlSitio()` y no de una constante.
+     *
+     * Estaba fijo en `https://mjbj.ar`, que es el dominio al que el sitio va a
+     * mudarse pero que todavía no está publicado. Mientras tanto, todo lo que
+     * Next resuelve contra esta base —la tarjeta de vista previa al compartir el
+     * enlace por WhatsApp, la URL canónica, la imagen de OpenGraph— apuntaba a un
+     * dominio que no contesta. `lib/seo.ts` ya resolvía esto bien para el sitemap
+     * y el marcado; acá quedaba la última copia escrita a mano.
+     */
+    metadataBase: new URL(urlSitio()),
+    /*
+     * **Sin canónica acá.** Estaba `alternates: { canonical: "/" }`, y Next la
+     * hereda en toda página que no declare la suya: `/corte` y `/stock` le
+     * decían a Google que eran copias de la portada. Cada página declara la suya
+     * con `metadatosDePagina()` (`lib/seo.ts`); la de la portada está en su
+     * página.
+     */
+    openGraph: {
+      type: "website",
+      locale: "es_AR",
+      url: urlSitio(),
+      siteName: nombre,
+      title: titulo,
+      description: tx.con("negocio.compartir.parrafo", { anios }),
+      // La imagen la genera `app/opengraph-image.tsx`: Next la resuelve sola y
+      // declararla acá a mano la pisaría con el favicon.
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: titulo,
+      description: tx.con("negocio.compartir-x.parrafo", { anios }),
+    },
+    // Fuera de producción, `noindex` también en cada página y no solo en
+    // `robots.txt`: una vista previa enlazada desde algún lado igual puede
+    // terminar en el índice si solo se le prohíbe el rastreo.
+    robots: sitioIndexable()
+      ? { index: true, follow: true, "max-image-preview": "large" }
+      : { index: false, follow: false },
+    // Del isotipo en vectores (scripts/marca/iconos.mjs): el círculo de la guía
+    // para la pestaña y el cuadrado lleno para el celular, que redondea solo.
+    icons: {
+      icon: [
+        { url: "/icono.svg", type: "image/svg+xml" },
+        { url: "/favicon.ico", sizes: "48x48" },
+      ],
+      apple: "/apple-icon.png",
+    },
+  };
+}
 
 /**
  * Aplica el tema guardado antes del primer pintado.

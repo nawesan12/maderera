@@ -55,8 +55,11 @@ export function EditorDeTextos({ guardados: inicial }: { guardados: Record<strin
       p.secciones.flatMap((s) =>
         s.campos
           .filter((c) => {
-            const valor = guardados[c.clave] ?? (typeof c.porDefecto === "string" ? c.porDefecto : "");
-            return [p.titulo, s.titulo, c.etiqueta, valor].some((v) => plano(v).includes(q));
+            // Lo que dice ahora y lo que decía siempre: un texto cambiado
+            // también se encuentra buscando el original.
+            const original = typeof c.porDefecto === "string" ? c.porDefecto : "";
+            const valor = guardados[c.clave] ?? original;
+            return [p.titulo, s.titulo, c.etiqueta, valor, original].some((v) => plano(v).includes(q));
           })
           .map((c) => ({ pagina: p, seccion: s, campo: c })),
       ),

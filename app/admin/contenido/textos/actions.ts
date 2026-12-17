@@ -14,7 +14,9 @@ import { CAMPOS } from "@/lib/sitio/editables";
 
 function refrescar() {
   updateTag(ETIQUETAS.contenido);
-  revalidatePath("/", "layout");
+  // El sitio público entero, pero no el panel: revalidar desde la raíz
+  // rearmaba esta pantalla en cada campo y se perdía la búsqueda escrita.
+  revalidatePath("/(public)", "layout");
 }
 
 export interface Resultado {

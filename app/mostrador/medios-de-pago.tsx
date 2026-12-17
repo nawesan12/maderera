@@ -1,6 +1,6 @@
 "use client";
 
-import { formatearMonto, importeIlegible } from "@/lib/formato";
+import { formatearMonto, importeDelCampo, importeIlegible, importeParaElCampo } from "@/lib/formato";
 import { revisarChequeDePago, type MedioDeMostrador } from "@/lib/mostrador/importes";
 import {
   MEDIOS,
@@ -224,10 +224,14 @@ export function PagoPartido({
 }) {
   return (
     <div className="mt-4 space-y-2 rounded-xl border border-linea p-3">
+      {/* El lote y el cupón se marcan en rojo cuando ese renglón ya tiene
+          importe: recién partido, los dos campos vacíos aparecían en rojo
+          antes de tipear nada y parecía un error. */}
       {partes.map((parte, i) => (
         <div key={i} className="space-y-1.5">
           <div className="flex gap-2">
             <select
+              aria-label={`Medio ${i + 1}`}
               value={parte.medio}
               onChange={(e) =>
                 onPartes(
@@ -259,6 +263,23 @@ export function PagoPartido({
                   ),
                 )
               }
+              /*
+               * Al entrar a un renglón vacío, con otro ya cargado, se trae lo
+               * que falta: «$ 100.000 en efectivo y el resto con
+               * transferencia» obligaba a hacer la resta de cabeza y tipearla.
+               * Queda seleccionado, así que tipear encima lo reemplaza.
+               */
+              onFocus={(e) => {
+                if (parte.importe.trim() !== "" || restante <= 0) return;
+                if (!partes.some((p, j) => j !== i && importeDelCampo(p.importe) > 0)) return;
+                const campo = e.currentTarget;
+                onPartes(
+                  partes.map((p, j) =>
+                    j === i ? { ...p, importe: importeParaElCampo(restante) } : p,
+                  ),
+                );
+                requestAnimationFrame(() => campo.select());
+              }}
               data-foco={i === 0 ? "parte" : undefined}
               placeholder="0"
               className="tabular h-11 w-28 rounded-lg border border-linea bg-background px-2.5 text-right text-base"
@@ -300,7 +321,7 @@ export function PagoPartido({
                   )
                 }
                 inputMode="numeric"
-                aria-invalid={(loteObligatorio && !parte.nroLote.trim()) || undefined}
+                aria-invalid={(loteObligatorio && importeDelCampo(parte.importe) > 0 && !parte.nroLote.trim()) || undefined}
                 className="tabular h-11 w-full min-w-0 rounded-lg border border-linea bg-background px-2.5 text-base"
               />
               </CampoDeTarjeta>
@@ -315,7 +336,7 @@ export function PagoPartido({
                   )
                 }
                 inputMode="numeric"
-                aria-invalid={(loteObligatorio && !parte.nroCupon.trim()) || undefined}
+                aria-invalid={(loteObligatorio && importeDelCampo(parte.importe) > 0 && !parte.nroCupon.trim()) || undefined}
                 className="tabular h-11 w-full min-w-0 rounded-lg border border-linea bg-background px-2.5 text-base"
               />
               </CampoDeTarjeta>

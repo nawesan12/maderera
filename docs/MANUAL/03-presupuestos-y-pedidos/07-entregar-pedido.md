@@ -7,7 +7,7 @@ para: admin, vendedor, deposito
 
    ![](/manual/entregar-pedido-1.jpg)
 
-2. Revisá **Quién retira** y escribí su **Documento**. Va el nombre de la persona que se lleva la mercadería, no el de la empresa: si el pedido es de una empresa y nadie dejó su nombre, el campo viene vacío y hay que preguntarlo.
+2. En **Quién retira** va la persona que se lleva la mercadería, no la empresa: si viene vacío, preguntale el nombre. Escribí su **Documento**.
 
    ![](/manual/entregar-pedido-2.jpg)
 

@@ -10,29 +10,35 @@ import { DatosEstructurados } from "@/components/datos-estructurados";
 import { migasJsonLd } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { tienda } from "@/lib/dal/contenido";
+import { textos } from "@/lib/sitio/textos";
+import { CATALOGO, DISPONIBILIDAD, STOCK, rellenar, resolver, type TextosDe } from "@/lib/sitio/editables/catalogo";
+
+type TextosDelStock = TextosDe<typeof STOCK>;
 
 interface Params {
   cat?: string;
   buscar?: string;
 }
 
-const estilo: Record<StockLevel, { clase: string; texto: string }> = {
+const estilo: Record<StockLevel, { clase: string; texto: keyof typeof DISPONIBILIDAD }> = {
   // Tintas un punto más oscuras que el fondo de su color: con las de antes
   // el texto no llegaba a 4,5:1 sobre su propia insignia.
   //
   // Las mismas tres palabras que la ficha: «Stock limitado» y «Poco stock»
   // no se distinguían y la ficha decía «Hay / Quedan pocas» (M3S3-046).
-  alto: { clase: "bg-brand-green/15 text-verde-whatsapp", texto: "Hay" },
-  medio: { clase: "bg-brand-green/15 text-verde-whatsapp", texto: "Hay" },
-  bajo: { clase: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-300", texto: "Quedan pocas" },
-  "sin-stock": { clase: "bg-muted text-muted-foreground", texto: "Sin stock" },
+  //
+  // Las palabras se editan en el panel (Catálogo › Disponibilidad).
+  alto: { clase: "bg-brand-green/15 text-verde-whatsapp", texto: "hay" },
+  medio: { clase: "bg-brand-green/15 text-verde-whatsapp", texto: "hay" },
+  bajo: { clase: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-300", texto: "pocas" },
+  "sin-stock": { clase: "bg-muted text-muted-foreground", texto: "sinStock" },
 };
 
-function StockBadge({ level }: { level: StockLevel }) {
+function StockBadge({ level, textos }: { level: StockLevel; textos: TextosDe<typeof DISPONIBILIDAD> }) {
   const { clase, texto } = estilo[level];
   return (
     <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${clase}`}>
-      {texto}
+      {textos[texto]}
     </span>
   );
 }
@@ -45,38 +51,40 @@ export default async function StockPage({
   const params = await searchParams;
   // El stock todavía no está cargado: la página diría «sin stock» de todo.
   if (!(await tienda()).stockVisible) redirect("/catalogo");
+  const tx = await textos();
+  const t = resolver(tx.t, STOCK);
 
   return (
     <div className="min-h-screen">
       <DatosEstructurados
         datos={migasJsonLd([
-          { nombre: "Inicio", ruta: "/" },
-          { nombre: "Stock por sucursal", ruta: "/stock" },
+          { nombre: tx.t(CATALOGO.migaInicio.clave), ruta: "/" },
+          { nombre: t.miga, ruta: "/stock" },
         ])}
       />
       <div className="bg-brand-gray text-white py-12">
         <div className="contenedor">
           <div className="flex items-center gap-3 mb-2">
             <Warehouse className="h-8 w-8 text-brand-orange" />
-            <h1 className="text-3xl font-bold">Stock entre Sucursales</h1>
+            <h1 className="text-3xl font-bold">{t.titulo}</h1>
           </div>
         </div>
       </div>
 
       <div className="contenedor py-8">
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-          <Resumen />
+          <Resumen t={t} />
         </Suspense>
 
         <Suspense fallback={<Skeleton className="mb-6 h-10 w-full" />}>
-          <Filtros params={params} />
+          <Filtros params={params} t={t} />
         </Suspense>
 
         <Suspense
           key={`${params.cat}-${params.buscar}`}
           fallback={<Skeleton className="h-96 w-full" />}
         >
-          <Tabla params={params} />
+          <Tabla params={params} t={t} disponibilidad={resolver(tx.t, DISPONIBILIDAD)} />
         </Suspense>
       </div>
     </div>
@@ -98,7 +106,7 @@ export default async function StockPage({
  * stock (migración 00169) rearma esta entrada cada vez que se vende algo,
  * y armar las dos mil tarjetas enteras para contarlas era lo caro.
  */
-async function Resumen() {
+async function Resumen({ t }: { t: TextosDelStock }) {
   const productos = await listarProductosPublicos({ sinFotos: true });
   // Las sucursales activas, en el orden de `branches`: todos los productos
   // traen la misma lista (hallazgo 35).
@@ -107,17 +115,17 @@ async function Resumen() {
     p.stock.some((s) => s.sucursal === slug && s.nivel !== "sin-stock");
 
   const tarjetas = [
-    { label: "Total productos", value: productos.length },
+    { label: t.total, value: productos.length },
     ...(sucursales.length > 1
       ? [
           {
-            label: sucursales.length === 2 ? "En ambas sucursales" : "En todas las sucursales",
+            label: sucursales.length === 2 ? t.enAmbas : t.enTodas,
             value: productos.filter((p) => sucursales.every((s) => hay(p, s.sucursal))).length,
           },
         ]
       : []),
     ...sucursales.map((s) => ({
-      label: sucursales.length > 1 ? `Solo ${s.nombre}` : `En ${s.nombre}`,
+      label: rellenar(sucursales.length > 1 ? t.solo : t.en, { sucursal: s.nombre }),
       value: productos.filter(
         (p) => hay(p, s.sucursal) && sucursales.every((o) => o.sucursal === s.sucursal || !hay(p, o.sucursal)),
       ).length,
@@ -138,18 +146,28 @@ async function Resumen() {
   );
 }
 
-async function Filtros({ params }: { params: Params }) {
+async function Filtros({ params, t }: { params: Params; t: TextosDelStock }) {
   const categorias = await listarCategorias();
   return (
     <FiltrosStock
       categorias={categorias.map((c) => ({ slug: c.slug, name: c.name }))}
       categoriaActual={params.cat ?? "todos"}
       busquedaActual={params.buscar ?? ""}
+      buscar={t.buscar}
+      todas={t.todasLasCategorias}
     />
   );
 }
 
-async function Tabla({ params }: { params: Params }) {
+async function Tabla({
+  params,
+  t,
+  disponibilidad,
+}: {
+  params: Params;
+  t: TextosDelStock;
+  disponibilidad: TextosDe<typeof DISPONIBILIDAD>;
+}) {
   const productos = await listarProductosPublicos({
     categoria: params.cat,
     busqueda: params.buscar,
@@ -159,9 +177,7 @@ async function Tabla({ params }: { params: Params }) {
   if (productos.length === 0) {
     return (
       <Card>
-        <CardContent className="p-12 text-center text-sm text-muted-foreground">
-          No encontramos productos con ese criterio.
-        </CardContent>
+        <CardContent className="p-12 text-center text-sm text-muted-foreground">{t.vacio}</CardContent>
       </Card>
     );
   }
@@ -187,7 +203,7 @@ async function Tabla({ params }: { params: Params }) {
                   <div key={s.sucursal} className="contents">
                     <dt className="text-texto-2">{s.nombre}</dt>
                     <dd>
-                      <StockBadge level={s.nivel} />
+                      <StockBadge level={s.nivel} textos={disponibilidad} />
                     </dd>
                   </div>
                 ))}
@@ -195,12 +211,12 @@ async function Tabla({ params }: { params: Params }) {
             </li>
           ))}
         </ul>
-        <div tabIndex={0} role="region" aria-label="Stock por sucursal" className="hidden overflow-x-auto sm:block">
+        <div tabIndex={0} role="region" aria-label={t.miga} className="hidden overflow-x-auto sm:block">
           <table className="w-full" data-tabla="fija">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="text-left p-4 text-sm font-semibold">Producto</th>
-                <th className="text-left p-4 text-sm font-semibold">Categoría</th>
+                <th className="text-left p-4 text-sm font-semibold">{t.producto}</th>
+                <th className="text-left p-4 text-sm font-semibold">{t.categoria}</th>
                 {sucursales.map((s) => {
                   const Icono = s.sucursal === "aserradero" ? Warehouse : Building2;
                   return (
@@ -236,7 +252,7 @@ async function Tabla({ params }: { params: Params }) {
                   {producto.stock.map((s) => (
                     <td key={s.sucursal} className="p-4">
                       <div className="flex justify-center">
-                        <StockBadge level={s.nivel} />
+                        <StockBadge level={s.nivel} textos={disponibilidad} />
                       </div>
                     </td>
                   ))}

@@ -17,13 +17,14 @@ import { Suspense } from "react";
 import { CargandoSitio } from "@/components/sitio/cargando";
 import { degradar } from "@/lib/degradar";
 import { cobrosEnVivo, pagoOnlineDisponible } from "@/lib/dal/pagos";
-import { hora, ZONA } from "@/lib/formato";
+import { formatearMonto, hora, ZONA } from "@/lib/formato";
 import { Anotarse } from "./anotarse";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { eventoJsonLd, metadatosDePagina, migasJsonLd } from "@/lib/seo";
 import { VistaDeBloques } from "@/components/bloques/vista";
 import { Mosaico } from "@/components/bloques/mosaico";
 import { fotosDelTexto } from "@/lib/bloques/bloques";
+import { textos, type Textos } from "@/lib/sitio/textos";
 
 export async function generateMetadata({
   params,
@@ -31,17 +32,18 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const evento = await eventoPorSlug(slug);
+  const [evento, tx] = await Promise.all([eventoPorSlug(slug), textos()]);
 
   if (!evento) return { title: "Evento no encontrado" };
 
+  const titulo = { titulo: evento.titulo };
   return metadatosDePagina({
-    titulo: evento.yaPaso ? `Así fue: ${evento.titulo}` : evento.titulo,
+    titulo: evento.yaPaso ? tx.con("eventos.metadata.titulo-pasado", titulo) : evento.titulo,
     descripcion:
       evento.resumen ??
       (evento.yaPaso
-        ? `${evento.titulo}: las fotos y cómo fue la jornada de Maderera Juan B. Justo en Mar del Plata.`
-        : `${evento.titulo}: capacitación de Maderera Juan B. Justo en Mar del Plata. Inscripción online.`),
+        ? tx.con("eventos.metadata.descripcion-pasado.parrafo", titulo)
+        : tx.con("eventos.metadata.descripcion-proximo.parrafo", titulo)),
     ruta: `/eventos/${slug}`,
     // La portada: la primera foto de la galería (o la imagen de antes).
     imagen: evento.imagenUrl ?? undefined,
@@ -90,7 +92,9 @@ export async function generateStaticParams() {
 }
 
 async function FichaDelEvento({ slug }: { slug: string }) {
-  const evento = await eventoPorSlug(slug);
+  // Los textos fijos de la ficha se editan en el panel (Textos y fotos del
+  // sitio › Eventos); lo del evento, en su pantalla.
+  const [evento, tx] = await Promise.all([eventoPorSlug(slug), textos()]);
 
   // Se pudo haber pasado a borrador entre la caché y esta consulta.
   if (!evento) notFound();
@@ -98,8 +102,9 @@ async function FichaDelEvento({ slug }: { slug: string }) {
   if (evento.yaPaso) {
     return (
       <FichaDeUnEventoPasado
+        tx={tx}
         evento={evento}
-        whatsapp={await enlaceWhatsapp(`Hola, me interesa que repitan «${evento.titulo}».`)}
+        whatsapp={await enlaceWhatsapp(tx.con("eventos.pasado.mensaje.parrafo", { titulo: evento.titulo }))}
       />
     );
   }
@@ -121,7 +126,7 @@ async function FichaDelEvento({ slug }: { slug: string }) {
           eventoJsonLd(evento),
           migasJsonLd([
             { nombre: "Inicio", ruta: "/" },
-            { nombre: "Capacitaciones y eventos", ruta: "/eventos" },
+            { nombre: tx.t("eventos.encabezado.titulo"), ruta: "/eventos" },
             { nombre: evento.titulo, ruta: `/eventos/${evento.slug}` },
           ]),
         ]}
@@ -132,7 +137,7 @@ async function FichaDelEvento({ slug }: { slug: string }) {
           className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Todas las capacitaciones
+          {tx.t("eventos.ficha.volver")}
         </Link>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem]">
@@ -163,18 +168,18 @@ async function FichaDelEvento({ slug }: { slug: string }) {
             <dl className="mt-6 grid gap-4 sm:grid-cols-2">
               {/* Un solo renglón con el comienzo y el fin: «Hasta» en otro
                   bloque bajaba el formulario del pliegue (M3S3-048). */}
-              <Dato icono={CalendarDays} etiqueta="Cuándo" valor={cuando(evento.inicia, evento.termina)} />
+              <Dato icono={CalendarDays} etiqueta={tx.t("eventos.ficha.cuando")} valor={cuando(evento.inicia, evento.termina)} />
               {evento.lugar && (
-                <Dato icono={MapPin} etiqueta="Dónde" valor={evento.lugar} />
+                <Dato icono={MapPin} etiqueta={tx.t("eventos.ficha.donde")} valor={evento.lugar} />
               )}
               {lugares !== null && (
                 <Dato
                   icono={Users}
-                  etiqueta="Lugares"
+                  etiqueta={tx.t("eventos.ficha.lugares")}
                   valor={
                     agotado
-                      ? "Sin lugares disponibles"
-                      : `Quedan ${lugares} de ${evento.cupo}`
+                      ? tx.t("eventos.ficha.agotado")
+                      : tx.con("eventos.ficha.quedan", { lugares, cupo: evento.cupo })
                   }
                 />
               )}
@@ -189,6 +194,7 @@ async function FichaDelEvento({ slug }: { slug: string }) {
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <Anotarse
+              textos={textosDeAnotarse(tx, evento.precio)}
               whatsapp={whatsapp}
               eventId={evento.id}
               slug={evento.slug}
@@ -218,7 +224,7 @@ async function FichaDelEvento({ slug }: { slug: string }) {
                 className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border bg-card text-base font-medium transition-colors hover:bg-muted"
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden />
-                Agregar a mi calendario
+                {tx.t("eventos.ficha.calendario")}
               </a>
             )}
           </aside>
@@ -234,6 +240,35 @@ async function FichaDelEvento({ slug }: { slug: string }) {
  * evento que termina a las 21 cae ahí: decía «del 14 al 15 de noviembre» para
  * una tarde.
  */
+/** Lo que dice el recuadro para anotarse, resuelto para el cliente. */
+function textosDeAnotarse(tx: Textos, precio: number) {
+  return {
+    titulo: tx.t("eventos.anotarse.titulo"),
+    tituloPago: tx.con("eventos.anotarse.titulo-pago", { precio: formatearMonto(precio) }),
+    detalle: tx.t("eventos.anotarse.detalle"),
+    detallePago: tx.t("eventos.anotarse.detalle-pago"),
+    nombre: tx.t("eventos.anotarse.nombre"),
+    email: tx.t("eventos.anotarse.email"),
+    telefono: tx.t("eventos.anotarse.telefono"),
+    boton: tx.t("eventos.anotarse.boton"),
+    botonPago: tx.t("eventos.anotarse.boton-pago"),
+    enviando: tx.t("eventos.anotarse.enviando"),
+    enviandoPago: tx.t("eventos.anotarse.enviando-pago"),
+    prueba: tx.t("eventos.anotarse.prueba"),
+    porWhatsapp: tx.t("eventos.anotarse.por-whatsapp"),
+    anotado: tx.t("eventos.anotarse.anotado"),
+    anotadoTexto: tx.t("eventos.anotarse.anotado-texto"),
+    reservado: tx.t("eventos.anotarse.reservado"),
+    reservadoTexto: tx.t("eventos.anotarse.reservado-texto"),
+    profesionales: tx.t("eventos.anotarse.profesionales"),
+    profesionalesTexto: tx.t("eventos.anotarse.profesionales-texto"),
+    profesionalesBoton: tx.t("eventos.anotarse.profesionales-boton"),
+    agotado: tx.t("eventos.anotarse.agotado"),
+    agotadoTexto: tx.t("eventos.anotarse.agotado-texto"),
+    agotadoBoton: tx.t("eventos.anotarse.agotado-boton"),
+  };
+}
+
 const diaDelEvento = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: ZONA });
 
 /** «Cuándo» en un renglón: el comienzo y, si lo hay, el fin. */
@@ -254,7 +289,7 @@ function cuando(inicia: Date, termina: Date | null): string {
  * puesto todas las fotos. Cada foto se abre grande y se recorre con flechas,
  * con el teclado o deslizando.
  */
-function FichaDeUnEventoPasado({ evento, whatsapp }: { evento: EventoConDetalle; whatsapp: string }) {
+function FichaDeUnEventoPasado({ tx, evento, whatsapp }: { tx: Textos; evento: EventoConDetalle; whatsapp: string }) {
   const portada = evento.fotos[0] ?? (evento.imagenUrl ? { url: evento.imagenUrl, alt: null } : null);
   const enLaCronica = new Set(fotosDelTexto(evento.cronica));
   const galeriaAlFinal = evento.fotos.length > 0 && evento.fotos.some((f) => !enLaCronica.has(f.url));
@@ -266,7 +301,7 @@ function FichaDeUnEventoPasado({ evento, whatsapp }: { evento: EventoConDetalle;
           eventoJsonLd({ ...evento, yaPaso: true, fotos: evento.fotos }),
           migasJsonLd([
             { nombre: "Inicio", ruta: "/" },
-            { nombre: "Capacitaciones y eventos", ruta: "/eventos" },
+            { nombre: tx.t("eventos.encabezado.titulo"), ruta: "/eventos" },
             { nombre: evento.titulo, ruta: `/eventos/${evento.slug}` },
           ]),
         ]}
@@ -291,7 +326,7 @@ function FichaDeUnEventoPasado({ evento, whatsapp }: { evento: EventoConDetalle;
             }`}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
-            Capacitaciones y eventos
+            {tx.t("eventos.pasado.volver")}
           </Link>
           <div className={portada ? "mt-auto pt-24" : "mt-6"}>
             <p
@@ -299,7 +334,7 @@ function FichaDeUnEventoPasado({ evento, whatsapp }: { evento: EventoConDetalle;
                 portada ? "bg-brand-orange text-white" : "bg-naranja-claro text-acento-sobre-claro"
               }`}
             >
-              Así fue
+              {tx.t("eventos.pasado.etiqueta")}
             </p>
             <h1 className="mt-3 max-w-3xl text-[2rem] font-bold leading-[1.1] tracking-tight sm:text-5xl">{evento.titulo}</h1>
             <p
@@ -349,7 +384,7 @@ function FichaDeUnEventoPasado({ evento, whatsapp }: { evento: EventoConDetalle;
           <section id="fotos" aria-labelledby="titulo-fotos" className="mt-16 scroll-mt-24">
             <div className="mb-4 flex items-baseline justify-between gap-2">
               <h2 id="titulo-fotos" className="text-2xl font-bold tracking-tight">
-                Las fotos
+                {tx.t("eventos.pasado.fotos")}
               </h2>
               <p className="text-base text-muted-foreground">{evento.fotos.length}</p>
             </div>
@@ -359,12 +394,12 @@ function FichaDeUnEventoPasado({ evento, whatsapp }: { evento: EventoConDetalle;
 
         <aside className="mx-auto mt-16 flex max-w-[40rem] flex-col items-start gap-4 rounded-2xl bg-card p-6 shadow-sm ring-1 ring-black/5 sm:flex-row sm:items-center dark:ring-white/10">
           <div className="flex-1">
-            <p className="text-lg font-semibold">¿Te lo perdiste?</p>
-            <p className="text-muted-foreground">Mirá las próximas fechas o pedinos que lo repitamos.</p>
+            <p className="text-lg font-semibold">{tx.t("eventos.pasado.perdiste.titulo")}</p>
+            <p className="text-muted-foreground">{tx.t("eventos.pasado.perdiste.texto")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/eventos" className="boton-accion inline-flex h-11 items-center rounded-full px-5 text-base font-semibold">
-              Próximas fechas
+              {tx.t("eventos.pasado.proximas")}
             </Link>
             <a
               href={whatsapp}
@@ -373,7 +408,7 @@ function FichaDeUnEventoPasado({ evento, whatsapp }: { evento: EventoConDetalle;
               className="inline-flex h-11 items-center gap-2 rounded-full border px-5 text-base font-medium transition-colors hover:bg-muted"
             >
               <MessageCircle className="h-4 w-4" aria-hidden />
-              Escribinos
+              {tx.t("eventos.pasado.escribinos")}
             </a>
           </div>
         </aside>

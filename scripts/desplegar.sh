@@ -242,8 +242,12 @@ if "${COMPOSE[@]}" config --services | grep -qx correo; then
   fi
 fi
 
-echo "→ Limpiando imágenes viejas"
+echo "→ Limpiando imágenes viejas y la caché de compilación"
 docker image prune -f >/dev/null
+# La caché de compilación crecía con cada despliegue hasta llenar el disco
+# (69 GB el 17/12/2026). Se queda con lo último, que es lo que acelera el
+# próximo build, y suelta el resto.
+docker builder prune -f --keep-storage 12GB >/dev/null 2>&1 || true
 
 echo
 echo "Listo: $GIT_SHA. Estado:"

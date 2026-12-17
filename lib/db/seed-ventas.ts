@@ -29,7 +29,6 @@ const {
   products,
   quoteItems,
   quotes,
-  shippingZones,
   supplierMovements,
   suppliers,
   variantCosts,
@@ -46,13 +45,14 @@ const CLIENTES = [
   { nombre: "Silvia Domínguez", razonSocial: null, cuit: null, rubro: null, tipo: "particular", asesor: "Diego", condicionIva: "consumidor_final", limite: "0", email: null, telefono: "223-5522110" },
 ] as const;
 
-const ZONAS = [
-  { nombre: "Mar del Plata — centro y macrocentro", cobertura: "7600", costo: "18000", envioGratisDesde: "500000", demoraEstimada: "24 a 48 horas", orden: "0" },
-  { nombre: "Mar del Plata — resto de la ciudad", cobertura: "7600, 7601", costo: "26000", envioGratisDesde: "700000", demoraEstimada: "48 horas", orden: "1" },
-  { nombre: "Sierra de los Padres y alrededores", cobertura: "7600", costo: "38000", envioGratisDesde: "0", demoraEstimada: "2 a 3 días", orden: "2" },
-  { nombre: "Tandil", cobertura: "7000", costo: "72000", envioGratisDesde: "0", demoraEstimada: "3 a 5 días", orden: "3" },
-  { nombre: "Necochea", cobertura: "7630", costo: "68000", envioGratisDesde: "0", demoraEstimada: "3 a 5 días", orden: "4" },
-] as const;
+/*
+ * Las zonas de envío no se siembran acá (17/12/2026). Son configuración y no
+ * ventas: nacen con la migración 00720 (las tres del brief) y se cambian desde
+ * /admin/envios. Este script vaciaba la tabla y cargaba cinco con tarifa
+ * inventada, y así Mar del Plata quedaba apagada en la base de desarrollo
+ * después de `db:seed-demo`. Los pedidos guardan el nombre de su zona como
+ * texto, así que no les hace falta la fila.
+ */
 
 function diasAtras(dias: number) {
   const fecha = new Date();
@@ -72,7 +72,7 @@ async function main() {
       ${cuttingItems}, ${cuttingOrders},
       ${orderStatusHistory}, ${orderItems}, ${orders},
       ${quoteItems}, ${quotes},
-      ${accountMovements}, ${customers}, ${shippingZones}
+      ${accountMovements}, ${customers}
     RESTART IDENTITY CASCADE
   `);
 
@@ -84,9 +84,6 @@ async function main() {
     .select()
     .from(priceLists)
     .where(eq(priceLists.slug, "profesional"));
-
-  console.log("Zonas de envío…");
-  await db.insert(shippingZones).values(ZONAS.map((z) => ({ ...z })));
 
   console.log("Clientes…");
   const clientesCreados = await db
@@ -206,10 +203,10 @@ async function main() {
   console.log("Pedidos…");
   const definicionesOrders = [
     { numero: "PED-1205", cliente: "Arq. Carolina Méndez", estado: "preparando", tipo: "retiro", branch: central, horas: 3, medio: "mercado_pago", pago: "pagado", skus: ["PLA-MEL-BLA-18", "PLA-MDF-003"] },
-    { numero: "PED-1204", cliente: "Roberto Fernández", estado: "listo", tipo: "envio", branch: aserradero, horas: 5, medio: "cuenta_corriente", pago: "pendiente", direccion: "Av. Colón 3200, Mar del Plata", zona: "Mar del Plata — centro y macrocentro", envio: "18000", skus: ["TEC-TIR-PIN-2436", "TEC-MAC-PIN-3406"] },
-    { numero: "PED-1203", cliente: "Martín Pérez", estado: "en-camino", tipo: "envio", branch: central, horas: 8, medio: "transferencia", pago: "pagado", direccion: "Güemes 1800, Mar del Plata", zona: "Mar del Plata — resto de la ciudad", envio: "26000", skus: ["MOL-ZOC-070", "MOL-COR-045"] },
+    { numero: "PED-1204", cliente: "Roberto Fernández", estado: "listo", tipo: "envio", branch: aserradero, horas: 5, medio: "cuenta_corriente", pago: "pendiente", direccion: "Av. Colón 3200, Mar del Plata", zona: "Mar del Plata", envio: "18000", skus: ["TEC-TIR-PIN-2436", "TEC-MAC-PIN-3406"] },
+    { numero: "PED-1203", cliente: "Martín Pérez", estado: "en-camino", tipo: "envio", branch: central, horas: 8, medio: "transferencia", pago: "pagado", direccion: "Güemes 1800, Mar del Plata", zona: "Mar del Plata", envio: "26000", skus: ["MOL-ZOC-070", "MOL-COR-045"] },
     { numero: "PED-1202", cliente: "Ana Torres", estado: "entregado", tipo: "retiro", branch: aserradero, horas: 26, medio: "efectivo", pago: "pagado", skus: ["PIS-DEC-NOG-08"] },
-    { numero: "PED-1201", cliente: "Laura Gómez", estado: "entregado", tipo: "envio", branch: central, horas: 30, medio: "efectivo", pago: "pagado", direccion: "Independencia 2450, Mar del Plata", zona: "Mar del Plata — centro y macrocentro", envio: "18000", skus: ["CSE-YES-RH-125", "CSE-LAN-050"] },
+    { numero: "PED-1201", cliente: "Laura Gómez", estado: "entregado", tipo: "envio", branch: central, horas: 30, medio: "efectivo", pago: "pagado", direccion: "Independencia 2450, Mar del Plata", zona: "Mar del Plata", envio: "18000", skus: ["CSE-YES-RH-125", "CSE-LAN-050"] },
     { numero: "PED-1200", cliente: "Jorge Ruiz", estado: "pendiente", tipo: "retiro", branch: central, horas: 1, medio: "mercado_pago", pago: "pendiente", skus: ["FER-LAC-POL-1"] },
   ] as const;
 
@@ -496,7 +493,7 @@ async function main() {
   }
 
   console.log(
-    `\nListo: ${clientesCreados.length} clientes, ${definicionesQuotes.length} presupuestos, ${definicionesOrders.length} pedidos del mes + ${historico.length} históricos, ${definicionesCortes.length} cortes, ${ZONAS.length} zonas de envío.`,
+    `\nListo: ${clientesCreados.length} clientes, ${definicionesQuotes.length} presupuestos, ${definicionesOrders.length} pedidos del mes + ${historico.length} históricos, ${definicionesCortes.length} cortes.`,
   );
 
   await pool.end();

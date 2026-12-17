@@ -54,10 +54,33 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
   };
 });
 
+/** La ruta de la página desde la que se llamó, si es de este sitio. */
+function rutaDelReferer(referer: string | null): string {
+  if (!referer) return "";
+  try {
+    return new URL(referer).pathname;
+  } catch {
+    return "";
+  }
+}
+
 /** Exige sesión. Si no hay, manda a login. */
 export const verifySession = cache(async (): Promise<SessionUser> => {
   const session = await getSession();
-  if (!session) redirect("/ingresar");
+  if (!session) {
+    // La sesión venció con la cookie todavía puesta (el proxy no la ve): se
+    // vuelve a donde estaba, como cuando no hay cookie. Sin esto, quien
+    // cobraba en el mostrador volvía a entrar al Inicio y tenía que buscar
+    // la venta (recorrido de ventas, 17/12).
+    // En una acción de servidor no llega `x-ruta`: la página es la del referer.
+    const h = await headers();
+    const ruta = h.get("x-ruta") || rutaDelReferer(h.get("referer"));
+    redirect(
+      ruta.startsWith("/") && !ruta.startsWith("//") && !ruta.startsWith("/ingresar")
+        ? `/ingresar?volver=${encodeURIComponent(ruta)}`
+        : "/ingresar",
+    );
+  }
   return session;
 });
 

@@ -451,7 +451,6 @@ paths:
                 hoja: { type: boolean, description: Solo para el staff, la hoja de la máquina y lo que se lleva la sierra por placa }
                 variantId: { type: string, maxLength: 40, description: "Solo para el staff: la placa del catálogo, para devolver el precio de la pasada" }
                 customerId: { type: string, maxLength: 40, description: Con variantId, la lista de este cliente }
-                placaDelCliente: { type: boolean, description: "La placa la trae el cliente: solo ahí vale la regla corte_chico_material (coherencia del 17/12/2026)" }
                 presupuesto:
                   type: object
                   required: [precioPorPlaca, fraccion]
@@ -815,6 +814,10 @@ components:
         plano: { $ref: "#/components/schemas/Plano" }
         superficies: { type: array, items: { type: number, format: double } }
         cuenta: { $ref: "#/components/schemas/Presupuesto" }
+        compra:
+          allOf: [{ $ref: "#/components/schemas/Compra" }]
+          nullable: true
+          description: "El corte suelto sobre una placa del catálogo: qué se vende de cada placa (entera o la fracción que alcanza) y todas las pasadas, como la calculadora y el mostrador"
         fijadas: { type: array, items: { $ref: "#/components/schemas/PiezaFijada" } }
     PiezaAcortar:
       type: object

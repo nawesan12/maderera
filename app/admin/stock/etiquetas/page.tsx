@@ -7,6 +7,9 @@ import { leerPedidoDeEtiquetas } from "@/lib/etiquetas-de-medidas";
 import { esUuid } from "@/lib/uuid";
 import { ArmadorDeEtiquetas, type MedidaElegida } from "./armador";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 /**
  * Elegir qué etiquetas imprimir: medidas sueltas o productos enteros, cuántas
  * de cada una, el formato y si llevan precio.

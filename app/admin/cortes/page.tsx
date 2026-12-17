@@ -12,6 +12,9 @@ import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export default async function CortesPage({
   searchParams,
 }: {

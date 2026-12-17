@@ -35,7 +35,13 @@ describe("el encabezado del taller", () => {
   it("las acciones van a la derecha también en el teléfono", () => {
     // El que lleva ml-auto tiene que verse siempre: nada de hidden.
     const conMlAuto = [...pagina.matchAll(/className="([^"]*\bml-auto\b[^"]*)"/g)].map((m) => m[1]);
-    expect(conMlAuto).toContain("ml-auto");
+    expect(conMlAuto.length).toBeGreaterThan(0);
     for (const clases of conMlAuto) expect(clases).not.toMatch(/\bhidden\b/);
+  });
+  // Cierre del 17/12/2026: a 375 px el logotipo entero, la insignia y los
+  // dos botones corrían la página 60 px. En el teléfono va la «m» sola.
+  it("en el teléfono, la «m» sola; el logotipo entero desde la tableta", () => {
+    expect(pagina).toMatch(/className="flex shrink-0 items-center gap-2 sm:hidden">\s*<Isotipo/);
+    expect(pagina).toMatch(/className="hidden sm:block">\s*<Marca tamano="panel" etiqueta="Taller" \/>/);
   });
 });

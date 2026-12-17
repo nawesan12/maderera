@@ -35,6 +35,9 @@ import { listarListasParaClientes } from "@/lib/dal/admin/clientes";
 import { vendedoresActivos } from "@/lib/dal/admin/vendedores";
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 const ETAPA_DE_GESTION: Record<string, string> = {
   pendiente: "Para hacer",
   hablando: "Hablando",

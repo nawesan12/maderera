@@ -7,6 +7,9 @@ import { requireStaff } from "@/lib/dal/session";
 import { fechaParaInput, listarPromosDelPanel } from "@/lib/dal/admin/contenido";
 import { EditorDePromo } from "./editor";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Promociones bancarias" };
 
 /** "2026-09-05", que es lo que espera un input de fecha. */

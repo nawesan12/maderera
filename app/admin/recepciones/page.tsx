@@ -8,6 +8,9 @@ import { listarRecepciones, ordenesPorRecibir } from "@/lib/dal/admin/recepcione
 import { fechaCorta, formatearMonto, plural } from "@/lib/formato";
 import { PorRecibir } from "./por-recibir";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Recepciones" };
 
 const ESTADOS: Record<string, { texto: string; clase: string }> = {

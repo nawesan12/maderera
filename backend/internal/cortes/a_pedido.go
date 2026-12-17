@@ -3,11 +3,13 @@ package cortes
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
 	"mjbj/internal/reservas"
@@ -98,7 +100,14 @@ func (s *Servicio) PasarAPedido(ctx context.Context, ses *auth.Sesion, id string
 			pedido, "Generado desde el corte "+c.Numero, ses.UserID, estadoPedido); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE cutting_orders SET order_id = $2, updated_at = now() WHERE id = $1`, id, pedido); err != nil {
+		// Con la placa del catálogo, qué se vendió de cada placa: lo que
+		// dice la compra que se cobra (como la tienda y el mostrador).
+		var claves []string
+		if f.Compra != nil {
+			claves = ClavesDeLaCompra(*f.Compra)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE cutting_orders SET order_id = $2, fracciones = coalesce($3, fracciones), updated_at = now() WHERE id = $1`,
+			id, pedido, claves); err != nil {
 			return err
 		}
 		return reservas.ReservarPedido(ctx, tx, pedido)
@@ -129,13 +138,36 @@ type linea struct {
 	cantidad, precio       float64
 }
 
-// lineasDeLaCuenta son los renglones de lo que cobra la ficha: las placas
-// que se venden enteras (si las cotiza), las pasadas y el tapacanto, a la
-// lista del cliente.
+// lineasDeLaCuenta son los renglones de lo que cobra la ficha: el material
+// (cada fracción con su presentación, que mueve su parte del stock, o las
+// placas enteras), las pasadas y el tapacanto, a la lista del cliente.
 func (s *Servicio) lineasDeLaCuenta(ctx context.Context, f *Ficha) ([]linea, error) {
 	c, k := f.Corte, f.Cuenta
 	var lineas []linea
-	if k.PlacasEnteras > 0 && k.SubtotalPlacas > 0 && c.VariantID != nil {
+	if f.Compra != nil && k.SubtotalPlacas > 0 {
+		var unidad string
+		if err := s.pool.QueryRow(ctx, `
+			SELECT p.unit::text FROM product_variants pv JOIN products p ON p.id = pv.product_id WHERE pv.id = $1`,
+			*c.VariantID).Scan(&unidad); err != nil {
+			return nil, err
+		}
+		// Una línea por fracción, como el carrito (LineasDeLaCompra).
+		indice := map[string]int{}
+		for _, p := range f.Compra.Placas {
+			clave := p.Fraccion.Clave
+			if i, ok := indice[clave]; ok {
+				lineas[i].cantidad++
+				continue
+			}
+			desc := c.Material
+			pres := fraccion.DeClave(clave)
+			if pres != nil {
+				desc += " — " + strings.ToLower(fraccion.Nombre(pres))
+			}
+			indice[clave] = len(lineas)
+			lineas = append(lineas, linea{c.VariantID, pres, desc, unidad, 1, p.Precio})
+		}
+	} else if f.Compra == nil && k.PlacasEnteras > 0 && k.SubtotalPlacas > 0 && c.VariantID != nil {
 		var unidad string
 		if err := s.pool.QueryRow(ctx, `
 			SELECT p.unit::text FROM product_variants pv JOIN products p ON p.id = pv.product_id WHERE pv.id = $1`,

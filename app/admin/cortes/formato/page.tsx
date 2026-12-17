@@ -7,6 +7,9 @@ import { requireStaff } from "@/lib/dal/session";
 import { DECIDEN_EN_LA_COLA } from "@/lib/roles";
 import { EditorDeFormato } from "./editor";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Formato para la máquina" };
 
 /**

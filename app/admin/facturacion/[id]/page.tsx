@@ -32,6 +32,9 @@ import { NotasSobreElComprobante } from "./notas";
 import { DarDeBaja } from "./baja";
 import { AnularRecibo } from "@/components/cobros/anular-recibo";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 const MES = new Intl.DateTimeFormat("es-AR", { month: "long", timeZone: ZONA });
 
 /**

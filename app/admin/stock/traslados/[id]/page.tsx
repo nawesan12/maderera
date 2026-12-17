@@ -9,6 +9,9 @@ import { formatearCantidad } from "@/lib/unidades";
 import { esUuid } from "@/lib/uuid";
 import { AccionesDelTraslado } from "./acciones";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 /**
  * El comprobante de un traslado entre sucursales: el remito interno que viaja
  * con el camión y firma quien recibe (mes simulado, H009). Mientras esté en

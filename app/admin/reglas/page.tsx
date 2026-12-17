@@ -5,6 +5,9 @@ import { valorDeRegla, type ReglaPendiente } from "@/lib/reglas";
 import { Regla } from "./regla";
 import type { ClaveDeRegla } from "./actions";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata = { title: "Reglas del negocio" };
 
 type Pregunta = {
@@ -255,19 +258,8 @@ const SECCIONES: { titulo: string; reglas: Pregunta[] }[] = [
         ],
       },
       {
-        clave: "corte_chico_material",
-        // Solo la placa que trae el cliente: la del catálogo se vende
-        // siempre, entera o en la fracción que alcanza (coherencia del
-        // 17/12/2026).
-        pregunta: "Con la placa que trae el cliente, el material de un corte de menos de media placa",
-        opciones: [
-          { valor: "sin_cargo", texto: "Sin cargo" },
-          { valor: "cobrar", texto: "Se cobra" },
-        ],
-      },
-      {
         clave: "corte_chico_stock",
-        pregunta: "La placa de la casa de ese corte, en el stock",
+        pregunta: "La placa de la casa de un corte de menos de media placa, en el stock",
         opciones: [
           { valor: "no_mueve", texto: "Sigue contada" },
           { valor: "descuenta", texto: "Sale al terminar el corte" },

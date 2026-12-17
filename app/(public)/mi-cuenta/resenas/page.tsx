@@ -5,6 +5,9 @@ import { productosQuePuedoResenar } from "@/lib/dal/resenas";
 import { unaPorProducto } from "@/lib/cuenta/portal";
 import { FormularioResena } from "./formulario";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Mis reseñas",
   robots: { index: false, follow: false },

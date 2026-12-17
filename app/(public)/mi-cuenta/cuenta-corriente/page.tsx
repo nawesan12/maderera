@@ -13,6 +13,9 @@ import { fechaCorta, formatearMonto } from "@/lib/formato";
 import { misMovimientos } from "@/lib/dal/historial-cliente";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Cuenta corriente" };
 
 /** Cuántos renglones del libro se ven acá; el resto, en Movimientos. */

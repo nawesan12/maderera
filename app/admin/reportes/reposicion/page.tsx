@@ -6,6 +6,9 @@ import { GrupoListado } from "@/components/admin/grupo";
 import { plural } from "@/components/admin/formato";
 import { formatearMonto, unidadConcordada } from "@/lib/formato";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 // Las cantidades con coma, como en Stock: «36,5» y no «36.5».
 const cantidad = (n: number) => n.toLocaleString("es-AR", { maximumFractionDigits: 2 });
 import {

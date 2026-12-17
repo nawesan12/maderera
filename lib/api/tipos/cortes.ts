@@ -744,6 +744,8 @@ export interface components {
             plano: components["schemas"]["Plano"];
             superficies: number[];
             cuenta: components["schemas"]["Presupuesto"];
+            /** @description El corte suelto sobre una placa del catálogo: qué se vende de cada placa (entera o la fracción que alcanza) y todas las pasadas, como la calculadora y el mostrador */
+            compra?: components["schemas"]["Compra"] | null;
             fijadas: components["schemas"]["PiezaFijada"][];
         };
         PiezaAcortar: {
@@ -1913,8 +1915,6 @@ export interface operations {
                     variantId?: string;
                     /** @description Con variantId */
                     customerId?: string;
-                    /** @description La placa la trae el cliente: solo ahí vale la regla corte_chico_material (coherencia del 17/12/2026) */
-                    placaDelCliente?: boolean;
                     presupuesto?: {
                         tarifa?: components["schemas"]["TarifaDeCorte"];
                         /** Format: double */

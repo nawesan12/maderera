@@ -73,6 +73,17 @@ const SOLO_EN_GO = new Set([
   "stock_traslado_items",
   "stock_traslados",
   "technical_document_targets",
+  // Los asientos de un mes cerrado, congelados (00471): solo Go.
+  "asientos_congelados",
+  // La hoja de ruta del reparto (00470): viajes y sus paradas, solo Go.
+  "viajes_de_reparto",
+  "paradas_de_reparto",
+  // Nosotros editable (00570) y los textos del sitio (00580): los escribe
+  // el panel por la API de Go; ninguna semilla los toca.
+  "paginas_del_sitio",
+  "fotos_de_pagina",
+  "marcas_partners",
+  "textos_del_sitio",
 ]);
 
 function espejo(): Map<string, Set<string>> {

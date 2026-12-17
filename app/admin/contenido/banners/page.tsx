@@ -8,6 +8,9 @@ import { fechaParaInput, listarBannersDelPanel } from "@/lib/dal/admin/contenido
 import { CrearAviso, EditorDeBanner } from "./editor";
 import { UBICACIONES } from "./ubicaciones";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Avisos y promociones" };
 
 /** "2026-09-05", que es lo que espera un input de fecha. */

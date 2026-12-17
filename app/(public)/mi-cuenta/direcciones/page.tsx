@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { misDirecciones } from "@/lib/dal/cuenta";
 import { GestorDirecciones } from "./gestor";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Direcciones" };
 
 export default async function DireccionesPage() {

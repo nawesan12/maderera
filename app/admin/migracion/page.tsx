@@ -12,6 +12,9 @@ import { AsistenteMigracion } from "./asistente";
 
 import type { ClaveEntidad } from "@/lib/migracion/tipos";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata = { title: "Importar planillas · Panel" };
 
 const ETIQUETA_ENTIDAD: Record<ClaveEntidad, string> = {

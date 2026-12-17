@@ -260,7 +260,9 @@ func TestElCorteTerminadoNacePedidoListo(t *testing.T) {
 
 // M3S4-016: la regla corte_chico_stock. Con «no_mueve» (la de arranque) el
 // corte chico no toca el stock; con «descuenta» la placa sale al terminarlo
-// y vuelve si se devuelve a la máquina.
+// y vuelve si se devuelve a la máquina. Desde el 17/12/2026 el suelto del
+// catálogo vende su fracción (suelto.go) y la venta mueve el stock: la
+// regla queda para lo que no guarda qué se vendió (el de antes, acá).
 func TestElStockDeLaPlacaChica(t *testing.T) {
 	e := armar(t)
 	ctx := context.Background()
@@ -282,7 +284,11 @@ func TestElStockDeLaPlacaChica(t *testing.T) {
 		}
 	}
 	chico := func() string {
-		return alta(t, e, ven, melamina(e, "branchId", e.central, "piezas", []any{pieza(600, 300, 3)}))
+		id := alta(t, e, ven, melamina(e, "branchId", e.central, "piezas", []any{pieza(600, 300, 3)}))
+		if _, err := e.pool.Exec(ctx, `update cutting_orders set fracciones = null where id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
+		return id
 	}
 
 	uno := chico()
@@ -308,6 +314,14 @@ func TestElStockDeLaPlacaChica(t *testing.T) {
 	paso(dos, "avanzar", "en-proceso")
 	if n := stock(); n != 9 {
 		t.Errorf("terminado otra vez: %v", n)
+	}
+	// El que guarda lo que se vende no se descuenta al terminar: lo
+	// descuenta su venta.
+	tres := alta(t, e, ven, melamina(e, "branchId", e.central, "piezas", []any{pieza(600, 300, 3)}))
+	paso(tres, "avanzar", "en-cola")
+	paso(tres, "avanzar", "en-proceso")
+	if n := stock(); n != 9 {
+		t.Errorf("con la fracción guardada, el stock quedó en %v", n)
 	}
 }
 
@@ -382,12 +396,13 @@ func TestMaterialEnOrden(t *testing.T) {
 
 // M2S1-065, M3S1-041 y M2S3-067: el archivo de una media placa dice de qué
 // tablero parte, los cantos van en número y la pieza sin etiqueta lleva su
-// medida.
+// medida. La media se elige en la placa que trae el cliente (o en el corte
+// de un pedido): el suelto sobre una placa del catálogo la decide su compra.
 func TestArchivoDeLaMediaPlaca(t *testing.T) {
 	e := armar(t)
 	ven := e.staff(t, "vendedor@prueba.test", "vendedor")
 	id := alta(t, e, ven, map[string]any{"contactoNombre": "Gómez", "materialDescripcion": "Fenólico — 1220 x 2440mm — 15mm",
-		"variantId": e.fenolico, "mitad": "largo",
+		"placaLargoMm": "2440", "placaAnchoMm": "1220", "mitad": "largo",
 		"piezas": []any{pieza(600, 300, 2, "cantoLargo", 1), pieza(500, 200, 1, "etiqueta", "Tapa")}})
 	code, b := pedir(t, ven, "GET", e.srv.URL+"/api/cortes/"+id+"/lista", nil)
 	if code != 200 {

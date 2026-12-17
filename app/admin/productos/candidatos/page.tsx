@@ -5,6 +5,9 @@ import { candidatosDeBaja } from "@/lib/dal/admin/products";
 import { AlternarBaja } from "./alternar";
 import { UmbralDeBaja } from "./umbral";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata = { title: "Candidatos a dar de baja" };
 
 /**

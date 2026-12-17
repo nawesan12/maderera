@@ -269,9 +269,11 @@ func TestCorteSueltoSeCobraEnUnPedido(t *testing.T) {
 	if s := e.txt(t, `select total::text || ' ' || origen::text || ' ' || coalesce(to_char(entregar_el, 'YYYY-MM-DD'), '-') || ' ' || coalesce(contacto_telefono, '-') from orders where id = $1`, p["id"]); s != fmtMonto(total)+" telefono 2026-12-04 223 555-0388" {
 		t.Errorf("el pedido: %s (la ficha decía %v)", s, total)
 	}
-	// La placa que pasa la mitad se vende entera (y su corte va sin cargo),
-	// más el tapacanto.
-	if n := e.txt(t, `select string_agg(unidad || ' ' || cantidad::text, ', ' order by orden) from order_items where order_id = $1 and del_corte`, p["id"]); n != "placa 1.00, m 1.80" {
+	// La placa se vende (entera: la melamina no se vende partida), con todas
+	// sus pasadas y el tapacanto, como en la calculadora y el mostrador
+	// (cierre del 17/12/2026). Antes la placa que pasaba la mitad iba
+	// entera y su corte sin cargo.
+	if n := e.txt(t, `select string_agg(unidad || ' ' || cantidad::text, ', ' order by orden) from order_items where order_id = $1 and del_corte`, p["id"]); n != "placa 1.00, pasada 6.00, m 1.80" {
 		t.Errorf("renglones del corte: %s", n)
 	}
 	if s := e.txt(t, `select contacto_telefono || ' ' || to_char(retira_el, 'YYYY-MM-DD') from cutting_orders where id = $1`, id); s != "223 555-0388 2026-12-04" {

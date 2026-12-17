@@ -9,6 +9,9 @@ import { requireStaff } from "@/lib/dal/session";
 import { esUuid } from "@/lib/uuid";
 import { FormularioPresupuesto, type PresupuestoInicial } from "./formulario";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata = { title: "Nuevo presupuesto" };
 
 /**

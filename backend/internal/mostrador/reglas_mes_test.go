@@ -6,7 +6,6 @@ import (
 
 	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
-	"mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/zodjs"
 )
@@ -14,8 +13,7 @@ import (
 // El corte chico del mostrador con la regla de la calculadora (auditoría del
 // 17/12/2026): tres piezas chicas ya no se llevan el material de regalo. Se
 // compra la fracción más chica que alcanza (cortes.ArmarCompra), con su
-// presentación y su parte del stock, y todas las pasadas, sea cual sea la
-// regla vieja corte_chico_material (H019).
+// presentación y su parte del stock, y todas las pasadas.
 func TestElCorteChicoYSuMaterial(t *testing.T) {
 	e := armar(t)
 	ctx := context.Background()
@@ -55,16 +53,11 @@ func TestElCorteChicoYSuMaterial(t *testing.T) {
 	noCierra := "El corte de Fenólico 18 mm no cierra con su plano. Tocá «Corregir» en el corte y guardalo."
 
 	// Solo las pasadas, la placa entera o la fracción equivocada: no cierra.
-	for _, regla := range []string{"sin_cargo", "cobrar"} {
-		if err := reglas.Fijar(ctx, e.pool, reglas.CorteChicoMaterial, regla); err != nil {
-			t.Fatal(err)
-		}
-		if _, m, b := vender(pasadas); m["error"] != noCierra {
-			t.Fatalf("%s, sin el material: %s", regla, b)
-		}
-		if _, m, b := vender(e.lineaPlaca(1), pasadas); m["error"] != noCierra {
-			t.Fatalf("%s, con la entera: %s", regla, b)
-		}
+	if _, m, b := vender(pasadas); m["error"] != noCierra {
+		t.Fatalf("sin el material: %s", b)
+	}
+	if _, m, b := vender(e.lineaPlaca(1), pasadas); m["error"] != noCierra {
+		t.Fatalf("con la entera: %s", b)
 	}
 	otra := map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 1,
 		"precioUnitario": precio, "presentacion": "1/3-largo"}

@@ -3813,3 +3813,30 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
 - Lo aprendido: una acción de React 19 vacía el formulario al volver; para no perder lo tipeado
   después de un rechazo, la acción devuelve los datos y los campos se rehacen con `key` (Base UI avisa
   si cambia el valor inicial de un campo no controlado).
+
+## 17/12/2026: cierre del 17/12 (rama `cierre-17-12`, 00610)
+
+- **Se retiró `corte_chico_material`** (00610 borra su fila): con «Se cobra» dejaba en cero las
+  pasadas de la placa del cliente y el corte salía gratis. La placa que trae el cliente cobra sus
+  pasadas y su canto con la tarifa de siempre (`ConPlacaDelCliente`), sin excepción. Fuera de
+  `/admin/reglas`, de `reglas.Opciones`, de los textos de la bitácora, del plano en vivo
+  (`placaDelCliente` ya no viaja), de la ficha y del mostrador (`Cobro.ConMaterial` no existe más).
+- **El corte suelto del panel con una placa del catálogo cobra como la calculadora**
+  (`cortes/suelto.go`): `compraDelSuelto` arma `ArmarCompra` con la lista del cliente y la tarifa de
+  la ficha; la ficha devuelve `compra` y su `cuenta` dice lo mismo; «Cobrar» (el mostrador o
+  `PasarAPedido`) vende cada fracción con su presentación. El alta, el acomodo y el disco guardan
+  las pasadas de la compra y `cutting_orders.fracciones` (`fijarCompraDelSuelto`); pasar a pedido
+  guarda lo vendido. La media ya no se elige en el suelto del catálogo (el alta la descarta); uno
+  de antes guardado sobre media placa se cobra como media al precio de la media. Las pasadas: las
+  guardadas si el corte tiene fracciones (o las confirmó el taller), y si no las de la compra.
+- **`corte_chico_stock` no descuenta un corte con fracciones guardadas**: la venta ya movió su
+  parte y el resto de la placa vuelve al stock. Antes un cuarto vendido descontaba ¾ más al
+  terminar.
+- **La ficha del pedido y el ticket** cierran la cuenta como Mi cuenta (`cuentasDelPedido`):
+  «Sin descuento», el descuento con su nombre y el total; el ticket suma el envío si lo hay.
+- **Avisos de Cache Components**: `/carrito/confirmar` arma el encabezado y lo de quien compra va en
+  `<Suspense>`; `/ingresar` y `/registro` leen la sesión en un `<Suspense>` propio. El
+  `instant = false` de un layout **no alcanza a sus páginas** en Next 16.4 (la validación implícita
+  es por página y el `loading.tsx` del layout queda arriba de lo que valida): cada `page.tsx` del
+  panel y de Mi cuenta lo declara, y `tests/instant-del-panel.test.ts` lo controla.
+- El espejo drizzle, al día (`rehacer_de`, `aplica_a_ajuste_id` y siete tablas solo de Go).

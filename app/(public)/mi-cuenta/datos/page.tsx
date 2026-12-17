@@ -10,6 +10,9 @@ import { api, datos } from "@/lib/api/servidor";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { conPunto } from "@/lib/cuenta/portal";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Mis datos" };
 
 export default async function MisDatosPage() {

@@ -10,6 +10,9 @@ import { listarClientes, obtenerCliente } from "@/lib/dal/admin/clientes";
 import { esUuid } from "@/lib/uuid";
 import { formatearMonto, plural } from "@/lib/formato";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Seguimiento" };
 
 /**

@@ -26,6 +26,9 @@ import {
 } from "@/lib/dal/admin/ventas";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 const ESTADOS = {
   todos: "Todos",
   // Los tres que todavía esperan algo, juntos. Es a donde lleva la tarjeta

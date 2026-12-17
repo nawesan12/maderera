@@ -23,6 +23,9 @@ import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Profesionales" };
 
 const RUBROS: Record<string, string> = {

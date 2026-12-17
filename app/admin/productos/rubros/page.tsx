@@ -5,6 +5,9 @@ import { rubrosPorCategoria } from "@/lib/dal/admin/products";
 import { plural } from "@/lib/formato";
 import { ListaDeRubros } from "./lista";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata = { title: "Categorías y subcategorías" };
 
 /**

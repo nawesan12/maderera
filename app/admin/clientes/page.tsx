@@ -41,6 +41,9 @@ import { BuscadorClientes } from "./buscador";
 import { DialogoCliente } from "./dialogo-cliente";
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 /** Cuántos trae cada página de cada grupo (los de Go: DeudoresPorPagina y AlDiaPorPagina). */
 const POR_PAGINA = 30;
 

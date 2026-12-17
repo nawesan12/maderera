@@ -12,7 +12,6 @@ import (
 	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
-	"mjbj/internal/reglas"
 	"mjbj/internal/ventas"
 )
 
@@ -56,6 +55,11 @@ type Ficha struct {
 	Sumar *SumaAlPedido `json:"sumar"`
 	// Remito es el de la reposición sin cargo (H321), si ya salió.
 	Remito *RemitoDeReposicion `json:"remito"`
+	// Compra es lo que se vende del corte suelto sobre una placa del
+	// catálogo: cada placa entera o en la fracción que alcanza, y todas las
+	// pasadas (ArmarCompra, como la calculadora y el mostrador). Nil en otro
+	// corte. Cuenta es esta misma cuenta, dicha como siempre.
+	Compra *Compra `json:"compra"`
 }
 
 // PedidoDelCorte es el pedido del trabajo, con los renglones que son suyos.
@@ -104,18 +108,7 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 	if err != nil {
 		return nil, err
 	}
-	cat := ""
-	if c.Categoria != nil {
-		cat = *c.Categoria
-	}
-	tarifa := BuscarTarifa(tarifas, []string{cat, c.Material}, c.PriceListID)
-	// La placa que trae el cliente (escrita a mano, sin variante) no tiene
-	// categoría: se cobra con la tarifa «Placa del cliente» si el admin la
-	// cargó, y si no con la de «Placas». Sin esto quedaba en $ 0, sin
-	// «Cobrar», y el taller la cortaba gratis (mes simulado, M3S2-009).
-	if tarifa == nil && c.VariantID == nil {
-		tarifa = BuscarTarifa(tarifas, []string{TarifaPlacaDelCliente, "Placas"}, c.PriceListID)
-	}
+	tarifa := tarifaDelCorte(c, tarifas)
 	metros := MetrosDeTapacanto(piezasConCanto(c))
 	plano := PlanoDelCorte(c)
 	if c.VariantID == nil {
@@ -140,18 +133,40 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 	// sin cargo y lo que sobra es del cliente. Contado sobre el plano, las
 	// cifras decían «1 se vende entera · 3 pasadas a cobrar» con las dos
 	// placas selladas «Se vende entera» (mes simulado, H052 y H184).
-	delCliente := RetalesDelCliente(c, plano, pedido, placas) || (modo == "suelto" && ReglaDelCorteChico(ctx, s.pool, c))
+	delCliente := RetalesDelCliente(c, plano, pedido, placas)
 	if delCliente {
 		plano = TodasDelCliente(plano)
 	}
 	cuenta := CuentaDelCorte(c, plano, tarifa, pedido, modo)
 	aCobrar := PasadasACobrar(c, plano)
+	// El suelto sobre una placa del catálogo, con la regla de la calculadora
+	// (suelto.go): qué se vende de cada placa y todas las pasadas.
+	var compra *Compra
+	if modo == "suelto" && esSueltoDelCatalogo(c) {
+		k, err := s.compraDelSuelto(ctx, c, tarifa)
+		if err != nil {
+			return nil, err
+		}
+		k = conPasadas(k, pasadasDelSuelto(c, k))
+		compra = &k
+		precio := 0.0
+		if c.PrecioPlaca != nil {
+			precio = *c.PrecioPlaca
+		}
+		cuenta = presupuestoDeLaCompra(precio, k, tarifa)
+		aCobrar = k.Pasadas
+		// Lo que se vende de cada placa, recién calculado: lo guardado puede
+		// ser de antes de un cambio de tarifa o de lista.
+		if claves := ClavesDeLaCompra(k); len(claves) == len(plano.Placas) {
+			c.Fracciones = claves
+		}
+	}
 	f := &Ficha{
 		Corte: c, Tarifa: tarifa, Cargo: CargoPorCorte(tarifa, float64(aCobrar)), MetrosCanto: metros,
 		CargoCanto: CargoPorTapacanto(tarifa, metros), Plano: plano, Superficies: sup,
 		Cuenta:  cuenta,
 		Fijadas: LeerAcomodoManual(texto(c.AcomodoManual)),
-		Modo:    modo, PasadasACobrar: aCobrar, Pedido: pedido, RetalesDelCliente: delCliente,
+		Modo:    modo, PasadasACobrar: aCobrar, Pedido: pedido, RetalesDelCliente: delCliente, Compra: compra,
 	}
 	if f.Sumar, err = s.sumaDeLaFicha(ctx, f); err != nil {
 		return nil, err
@@ -193,9 +208,6 @@ func (s *Servicio) RetalesDelClienteDe(ctx context.Context, c *Corte, plano Plan
 		return false, err
 	}
 	modo := modoDeLasPlacas(ModoDelCorte(c, delCorte), pedido)
-	if modo == "suelto" {
-		return ReglaDelCorteChico(ctx, s.pool, c), nil
-	}
 	if modo != "pedido" {
 		return false, nil
 	}
@@ -203,23 +215,6 @@ func (s *Servicio) RetalesDelClienteDe(ctx context.Context, c *Corte, plano Plan
 		return false, err
 	}
 	return RetalesDelCliente(c, plano, pedido, modo), nil
-}
-
-// MaterialSeCobra es la regla corte_chico_material (/admin/reglas, H019):
-// con «cobrar», la placa del corte que no pasa la mitad también se vende, y
-// el trabajo se cuenta como el de un pedido que vende todas sus placas
-// (TodasDelCliente). Con «sin_cargo» (el de arranque), por debajo de la
-// mitad se cobran las pasadas y el recorte queda en la maderera.
-func MaterialSeCobra(ctx context.Context, c reglas.Consultador) bool {
-	return reglas.Es(ctx, c, reglas.CorteChicoMaterial, "cobrar")
-}
-
-// ReglaDelCorteChico es MaterialSeCobra para un trabajo: **solo la placa que
-// trae el cliente** (sin variante) la mira. La del catálogo se vende siempre,
-// entera o en la fracción que alcanza (ArmarCompra, coherencia del
-// 17/12/2026), así que la regla ya no decide nada sobre ella.
-func ReglaDelCorteChico(ctx context.Context, c reglas.Consultador, k *Corte) bool {
-	return k != nil && k.VariantID == nil && MaterialSeCobra(ctx, c)
 }
 
 // modoDeLasPlacas es de dónde salen las placas: un corte cuyas pasadas se
@@ -492,6 +487,7 @@ func (f *Ficha) SinPlataParaElTaller() {
 	f.Sumar = nil
 	f.Remito = nil
 	f.TotalTomado = nil
+	f.Compra = nil
 }
 
 // TarifaDeLaPlaca es la tarifa de corte de una variante con la lista de un

@@ -9,6 +9,9 @@ import { valorDeRegla } from "@/lib/reglas";
 import type { CondicionIva } from "@/lib/fiscal/comprobantes";
 import { FormularioFacturaManual } from "./formulario";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Nueva factura" };
 
 export default async function NuevaFacturaPage() {

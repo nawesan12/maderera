@@ -17,6 +17,9 @@ import { contar, enlaceDeWhatsapp, fechaHora, hoyEnArgentina, telefonoLegible } 
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
 import { AtenderCatalogo } from "../profesionales/atender-catalogo";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Catálogo Moldava" };
 
 /**

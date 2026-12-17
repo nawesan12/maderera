@@ -10,6 +10,9 @@ import type { Bloque } from "@/lib/bloques/bloques";
 import { GaleriaDelEvento } from "./galeria";
 import { CronicaDelEvento } from "./cronica";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Fotos y crónica del evento" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

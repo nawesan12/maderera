@@ -1,6 +1,7 @@
 import { cantidadConUnidad, telefonoLegible, whatsappDestino } from "@/lib/formato";
 import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
+import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
 import { valorDeRegla } from "@/lib/reglas";
 import { rotuloDelCircuito } from "@/lib/circuito";
 import Link from "next/link";
@@ -40,6 +41,9 @@ import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import { avisoManual, avisosManuales } from "@/lib/whatsapp/aviso-manual-datos";
 import type { EventoManual } from "@/lib/whatsapp/aviso-manual";
+
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
 
 const MEDIOS: Record<string, string> = {
   mercado_pago: "Mercado Pago",
@@ -237,10 +241,17 @@ export default async function FichaPedidoPage({
 
   const devueltoTotal = pedido.devoluciones.reduce((t, d) => t + d.importe, 0);
   const devueltoEnPlata = pedido.devoluciones.filter((d) => d.destino === "caja" || d.destino === "afuera").reduce((t, d) => t + d.importe, 0);
-  const sumaDeRenglones = Math.round(pedido.items.reduce((t, i) => t + Number(i.subtotal) * 100, 0)) / 100;
-  const descuentoAparte =
-    Number(pedido.descuento) > 0.004 &&
-    Math.abs(sumaDeRenglones + Number(pedido.costoEnvio) - Number(pedido.descuento) - Number(pedido.total)) < 0.02;
+  // La cuenta como la dice Mi cuenta (cuentasDelPedido): con el descuento
+  // por medio de pago ya en el precio de cada renglón —el mostrador y, desde
+  // el 17/12/2026, la tienda—, «Sin descuento», el descuento con su nombre y
+  // el total. La ficha mostraba los renglones con el precio pagado y solo el
+  // Total, y el descuento no aparecía en ningún lado.
+  const cuentas = cuentasDelPedido({
+    sumaRenglones: pedido.items.reduce((t, i) => t + Number(i.subtotal), 0),
+    descuento: Number(pedido.descuento),
+    costoEnvio: Number(pedido.costoEnvio),
+    total: Number(pedido.total),
+  });
 
   const entregas = (
     <Entregas
@@ -547,20 +558,18 @@ export default async function FichaPedidoPage({
             </tbody>
           </table>
           <dl className="space-y-1 border-t bg-hundida/50 px-5 py-4 text-base">
-            {(Number(pedido.costoEnvio) > 0 || descuentoAparte) && (
+            {(Number(pedido.costoEnvio) > 0 || cuentas.restaElAhorro) && (
               <div className="flex justify-between gap-3">
-                <dt>Subtotal</dt>
-                <dd className="tabular">{formatearMonto(sumaDeRenglones)}</dd>
+                <dt>{cuentas.enLosPrecios ? "Sin descuento" : "Subtotal"}</dt>
+                <dd className="tabular">{formatearMonto(cuentas.subtotal)}</dd>
               </div>
             )}
-            {/* El descuento por forma de pago del pedido web o del
-                presupuesto: los renglones van a lista y el total no
-                cerraba a la vista (mes simulado 2). El del mostrador ya
-                rebajó cada renglón: ahí no va. */}
-            {descuentoAparte && (
-              <div className="flex justify-between gap-3">
-                <dt>{pedido.descuentoMotivo || "Descuento"}</dt>
-                <dd className="tabular">−{formatearMonto(Number(pedido.descuento))}</dd>
+            {/* El descuento por medio de pago, con su nombre: aparte (el
+                pedido de antes, el presupuesto) o ya en los precios. */}
+            {cuentas.restaElAhorro && (
+              <div className="flex justify-between gap-3 text-saldo-favor">
+                <dt>{nombreDelDescuento(pedido.descuentoMotivo)}</dt>
+                <dd className="tabular">−{formatearMonto(cuentas.ahorro)}</dd>
               </div>
             )}
             {Number(pedido.costoEnvio) > 0 && (

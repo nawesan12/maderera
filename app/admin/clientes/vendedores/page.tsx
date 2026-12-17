@@ -6,6 +6,9 @@ import { listarVendedores } from "@/lib/dal/admin/vendedores";
 import { EditorDeVendedor, FilaDeVendedor } from "./editor";
 import { Vacio } from "@/components/admin/vacio";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Vendedores" };
 
 /**

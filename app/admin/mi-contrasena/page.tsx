@@ -3,6 +3,9 @@ import { api, datos } from "@/lib/api/servidor";
 import { requireStaff } from "@/lib/dal/session";
 import { CambiarContrasena } from "./formulario";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Cambiar la contraseña" };
 
 /**

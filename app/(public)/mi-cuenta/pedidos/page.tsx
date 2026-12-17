@@ -6,6 +6,9 @@ import { misPedidos } from "@/lib/dal/cuenta";
 import { formatearMonto, plural } from "@/lib/formato";
 import { resumenDeMisPedidos } from "@/lib/cuenta/portal";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Pedidos" };
 
 export default async function MisPedidosPage() {

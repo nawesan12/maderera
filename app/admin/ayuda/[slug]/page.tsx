@@ -7,6 +7,9 @@ import { paginaDelManual, SECCIONES } from "@/lib/manual";
 import { requireStaff } from "@/lib/dal/session";
 import { TextoDelPaso } from "@/components/manual/piezas";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: {

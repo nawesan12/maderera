@@ -25,6 +25,9 @@ import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { etiquetasDelCircuito } from "@/lib/circuito";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 /** El chip del circuito sin factura, con la palabra de la regla («B», «Sin factura», «Interno»). */
 function rotuloCorto(nombre: "b" | "sin_factura" | "interno"): string {
   return etiquetasDelCircuito(nombre).negro;

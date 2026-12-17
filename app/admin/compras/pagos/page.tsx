@@ -19,6 +19,9 @@ import { valorDeRegla } from "@/lib/reglas";
 import { FormularioPago } from "./formulario";
 import { NOMBRE_DEL_MEDIO } from "./medios";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Pagos a proveedores" };
 
 type Pago = Awaited<ReturnType<typeof listarPagosAProveedores>>[number];

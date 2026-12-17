@@ -32,6 +32,7 @@ export function AcomodoDelCorte({
   busqueda,
   inicial,
   quien,
+  cobraLaCompra = false,
 }: {
   id: string;
   piezas: PiezaAcortar[];
@@ -44,6 +45,12 @@ export function AcomodoDelCorte({
   inicial: PiezaFijada[];
   /** Cómo se rotula cada placa (ver PlanoEditable). */
   quien?: QuienSeQueda & { todasDelCliente?: boolean };
+  /**
+   * El suelto sobre una placa del catálogo cobra su compra (la fracción que
+   * alcanza y todas las pasadas), no el plano: mover una pieza no cambia lo
+   * que se cobra.
+   */
+  cobraLaCompra?: boolean;
 }) {
   const [fijadas, setFijadas] = useState<PiezaFijada[]>(inicial);
   const [guardando, empezar] = useTransition();
@@ -61,8 +68,6 @@ export function AcomodoDelCorte({
     anchoSierra,
     fijadas,
     busqueda,
-    // La regla corte_chico_material solo mira la placa del cliente.
-    ...(quien?.placaDelCliente ? { placaDelCliente: true } : {}),
   });
 
   // Comparado como texto: las dos listas son del mismo origen y el orden no
@@ -73,8 +78,8 @@ export function AcomodoDelCorte({
   const publicar = usePublicarPlano();
   const router = useRouter();
   useEffect(() => {
-    publicar?.(sinGuardar && plano.placas.length > 0 ? { plano, pasadas: pasadasACobrar } : null);
-  }, [publicar, sinGuardar, plano, pasadasACobrar]);
+    publicar?.(sinGuardar && plano.placas.length > 0 ? { plano, pasadas: cobraLaCompra ? null : pasadasACobrar } : null);
+  }, [publicar, sinGuardar, plano, pasadasACobrar, cobraLaCompra]);
 
   return (
     <div className="space-y-3">

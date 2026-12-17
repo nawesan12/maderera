@@ -19,7 +19,7 @@ para: admin, vendedor, deposito
 
    ![](/manual/cargar-corte-4.jpg)
 
-5. Mirá en **Cómo entra en la placa** cuántas placas hacen falta.
+5. Mirá en **Cómo entra en la placa** cuántas placas hacen falta y qué parte de la placa se vende.
 
    ![](/manual/cargar-corte-5.jpg)
 

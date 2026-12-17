@@ -22,7 +22,6 @@ var textoDeRegla = map[string]struct {
 	"descuento_al_flete":             {"El descuento por medio de pago, ¿alcanza al flete?", map[string]string{"no": "No", "si": "Sí"}},
 	"lote_y_cupon":                   {"Lote y cupón de la tarjeta", map[string]string{"obligatorio": "Obligatorios", "opcional": "Opcionales"}},
 	"firma_sin_pin":                  {"Sin ningún PIN cargado, ¿firma la contraseña de un admin?", map[string]string{"contrasena": "Sí", "solo_pin": "No, solo el PIN"}},
-	"corte_chico_material":           {"Con la placa que trae el cliente, el material de un corte de menos de media placa", map[string]string{"sin_cargo": "Sin cargo", "cobrar": "Se cobra"}},
 	"sucursal_del_corte_suelto":      {"Dónde se corta un corte suelto", map[string]string{"primera": "La primera sucursal, ya marcada", "preguntar": "Se elige siempre"}},
 	"precios_profesional_sin_tienda": {"Con la tienda apagada, el profesional ve sus precios", map[string]string{"no": "No", "si": "Sí"}},
 	"precios_de_corte_sin_tienda":    {"Con la tienda apagada, la calculadora de cortes muestra precios", map[string]string{"si": "Sí", "no": "No"}},

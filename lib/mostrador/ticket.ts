@@ -64,6 +64,8 @@ export interface DocumentoTicket {
   subtotal: number;
   descuento: number;
   descuentoMotivo: string | null;
+  /** El flete del pedido, que no es un renglón: sin él el papel no cierra. */
+  costoEnvio?: number;
   total: number;
   medioPago: string | null;
   /**

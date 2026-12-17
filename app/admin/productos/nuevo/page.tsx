@@ -13,6 +13,9 @@ import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { FormularioProducto, type ProductoForm } from "../formulario";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export default async function NuevoProductoPage({
   searchParams,
 }: {

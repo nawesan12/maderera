@@ -14,6 +14,9 @@ import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { leerCuponDeSalida } from "@/lib/cupon-de-salida";
 import { TarjetaCuponDeSalida } from "./cupon";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Contenido" };
 
 /**

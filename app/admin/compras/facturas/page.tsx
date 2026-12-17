@@ -19,6 +19,9 @@ import { CargarFactura } from "./cargar";
 import { FiltrosDeFacturas } from "./filtro";
 import { IrALaNueva } from "./ir-a-la-nueva";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Facturas de compra" };
 
 type Factura = Awaited<ReturnType<typeof listarFacturasDeCompra>>["facturas"][number];

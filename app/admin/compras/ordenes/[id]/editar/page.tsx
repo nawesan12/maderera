@@ -11,6 +11,9 @@ import { variantesParaPedir } from "@/lib/dal/admin/recepciones";
 import { importeParaElCampo } from "@/lib/formato";
 import { FormularioOrden } from "../../nueva/formulario";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Corregir la orden de compra" };
 
 /**

@@ -20,6 +20,9 @@ import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { requireStaffRole } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Configuración" };
 
 /**

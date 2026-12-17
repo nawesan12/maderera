@@ -45,6 +45,9 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { CompartirSeguimiento } from "@/components/cuenta/compartir-seguimiento";
 import { InformarTransferencia } from "@/components/cuenta/informar-transferencia";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: {

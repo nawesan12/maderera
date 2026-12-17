@@ -10,6 +10,9 @@ import { fechaHora, plural } from "@/lib/formato";
 import { nombreDeLaTarea, nombreDelTrabajo } from "@/lib/sistema";
 import { Reintentar } from "./reintentar";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Sistema" };
 
 /**

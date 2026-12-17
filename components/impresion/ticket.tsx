@@ -4,6 +4,7 @@ import { esLineaDelCorte } from "@/lib/mostrador/importes";
 import { fechaDelTicket, type DocumentoTicket } from "@/lib/mostrador/ticket";
 import { BotonImprimir } from "@/app/(impresion)/ticket/[id]/boton";
 import { cortoDe, esPresentacion } from "@/lib/ventas/forma-de-venta";
+import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
 
 const MEDIOS: Record<string, string> = {
   efectivo: "Efectivo",
@@ -31,6 +32,13 @@ const MEDIOS: Record<string, string> = {
  */
 export function TicketImpreso({ documento }: { documento: DocumentoTicket }) {
   const fecha = fechaDelTicket(documento.fecha);
+  const envio = documento.costoEnvio ?? 0;
+  const cuentas = cuentasDelPedido({
+    sumaRenglones: documento.items.reduce((s, i) => s + i.subtotal, 0),
+    descuento: documento.descuento,
+    costoEnvio: envio,
+    total: documento.total,
+  });
 
   return (
     <div className="ticket-hoja">
@@ -120,6 +128,37 @@ export function TicketImpreso({ documento }: { documento: DocumentoTicket }) {
 
         <div className="separador" />
 
+        {/* La cuenta, como la ficha del pedido y Mi cuenta: «Sin
+            descuento», el descuento con su nombre y el total. Con el
+            descuento ya en el precio de cada renglón, el primero es lo que
+            sumaban sin él; con el descuento aparte (el pedido web, la venta
+            sin conexión), el subtotal. El papel decía solo «Incluye $ … de
+            descuento» y no se veía contra qué (cierre del 17/12/2026). */}
+        {cuentas.restaElAhorro && (
+          <>
+            <p className="linea-datos">
+              <span>{cuentas.enLosPrecios ? "Sin descuento" : "Subtotal"}</span>
+              <span>{formatearMonto(cuentas.subtotal)}</span>
+            </p>
+            <p className="linea-datos">
+              <span>{nombreDelDescuento(documento.descuentoMotivo)}</span>
+              <span>−{formatearMonto(cuentas.ahorro)}</span>
+            </p>
+          </>
+        )}
+        {!cuentas.restaElAhorro && envio > 0 && (
+          <p className="linea-datos">
+            <span>Subtotal</span>
+            <span>{formatearMonto(cuentas.subtotal)}</span>
+          </p>
+        )}
+        {envio > 0 && (
+          <p className="linea-datos">
+            <span>Envío</span>
+            <span>{formatearMonto(envio)}</span>
+          </p>
+        )}
+
         <p className="total">
           <span>TOTAL</span>
           <span>{formatearMonto(documento.total)}</span>
@@ -194,15 +233,9 @@ export function TicketImpreso({ documento }: { documento: DocumentoTicket }) {
           </p>
         )}
 
-        {/*
-          * El descuento va como nota y no como "subtotal menos descuento".
-          * Los renglones de arriba ya están con el precio rebajado —tienen que
-          * estarlo, porque es lo que se cobró y lo que va a la factura—, así
-          * que poner un subtotal más alto dejaría un papel cuyas cuentas no
-          * cierran a la vista. Igual dice cuánto se ahorró, que es lo que el
-          * cliente quiere ver.
-          */}
-        {documento.descuento > 0 && (
+        {/* Un descuento con el que los números no cierran de ninguna de las
+            dos maneras: se dice sin restarlo (cuentasDelPedido). */}
+        {documento.descuento > 0 && !cuentas.restaElAhorro && (
           <p className="aviso">
             Incluye {formatearMonto(documento.descuento)} de descuento
             {documento.descuentoMotivo ? ` · ${documento.descuentoMotivo}` : ""}

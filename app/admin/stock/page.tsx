@@ -22,6 +22,9 @@ import { formatearCantidad } from "@/lib/unidades";
 import { DialogoTraslado } from "./dialogo-traslado";
 import { TarjetaStock } from "./tarjeta";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 type Params = {
   buscar?: string;
   cat?: string;

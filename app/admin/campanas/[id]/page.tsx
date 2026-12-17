@@ -10,6 +10,9 @@ import { RUBROS_CLIENTE } from "@/lib/rubros-cliente";
 import { EditorDeCampana } from "../editor";
 import { AccionesDeCampana, RefrescarMientrasEnvia } from "./acciones";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Campaña" };
 
 const hora = (d: Date) =>

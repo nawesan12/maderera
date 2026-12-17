@@ -228,6 +228,13 @@ func (s *Servicio) Alta(ctx context.Context, ses *auth.Sesion, f FormCorte) (str
 		}
 	}
 
+	// El suelto sobre una placa del catálogo no sale de una media elegida a
+	// mano: la fracción la decide su compra, sobre la placa entera, como en
+	// la calculadora y el mostrador (suelto.go).
+	if f.OrderID == "" && f.VariantID != "" {
+		f.Mitad = ""
+	}
+
 	// Dónde se corta un corte suelto (H045): con la regla en «preguntar», no
 	// se supone la primera sucursal; con una sola, no hay nada que elegir.
 	if f.OrderID == "" && f.BranchID == "" && reglas.Es(ctx, s.pool, reglas.SucursalDelCorteSuelto, "preguntar") {
@@ -422,6 +429,9 @@ func (s *Servicio) Alta(ctx context.Context, ses *auth.Sesion, f FormCorte) (str
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "corte", numero,
 		"Cargó el corte "+numero+" para "+contacto, nil)
+	if err := s.fijarCompraDelSuelto(ctx, id); err != nil {
+		s.log.Error("compra del corte suelto", "error", err)
+	}
 	s.tomarTotal(ctx, id)
 	return numero, id, nil
 }

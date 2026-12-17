@@ -7,6 +7,9 @@ import { requireStaffRole } from "@/lib/dal/session";
 import { EditorDeDescuento } from "./editor";
 import { MEDIOS } from "./medios";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Descuentos por forma de pago" };
 
 /**

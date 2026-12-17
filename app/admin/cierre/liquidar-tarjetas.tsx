@@ -1,5 +1,6 @@
 "use client";
 
+import { CampoFecha } from "@/components/ui/campo-fecha";
 import { useActionState, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { cargarLiquidacion, type EstadoDelCierre } from "./actions";
@@ -36,7 +37,7 @@ export function LiquidarTarjetas({ saldo, hoy }: { saldo: number; hoy: string })
         <form action={accion} className="mt-2 grid grid-cols-2 gap-2">
           <label className="col-span-2 block text-sm">
             Fecha
-            <input type="date" name="fecha" required defaultValue={hoy} max={hoy} className={campo} />
+            <CampoFecha name="fecha" required defaultValue={hoy} max={hoy} className={`${campo} tabular`} />
           </label>
           <label className="block text-sm">
             Liquidado

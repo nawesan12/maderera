@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { formatearPrecio, medidasEnMetros } from "@/lib/formato";
+import { formatearPrecio, medidasEnMetros, horarioParaLeer } from "@/lib/formato";
 import { PrecioSecundario } from "@/components/precio";
 import {
   descuentoPorMedioDePago,
@@ -316,7 +316,7 @@ export function FormularioDeCompra({
                       onClick={() => setSucursalId(s.id)}
                       titulo={s.nombre}
                       detalle={s.direccion}
-                      extra={s.horario ?? undefined}
+                      extra={s.horario ? horarioParaLeer(s.horario) : undefined}
                       aviso={
                         falta
                           ? falta.faltan.length > 0

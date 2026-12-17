@@ -19,6 +19,7 @@ import { valorDeRegla } from "@/lib/reglas";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
 import { RETIRO } from "@/lib/sitio/editables/compra";
+import { descripcionConPresentacion } from "@/lib/ventas/forma-de-venta";
 import { FormularioDeCompra } from "./formulario";
 import { ACotizar } from "./a-cotizar";
 
@@ -27,6 +28,14 @@ export const metadata: Metadata = {
   description: "Confirmá tu pedido en Maderera Juan B. Justo.",
   robots: { index: false, follow: false },
 };
+
+/**
+ * Finalizar compra depende del carrito y de quién compra: no hay nada que
+ * armar antes. Como en `mi-cuenta/layout.tsx`, el segmento puede esperar; sin
+ * esto `next dev` tapaba la pantalla con «encountered uncached data». No
+ * cambia producción.
+ */
+export const instant = false;
 
 export default async function ConfirmarCompraPage() {
   if (!(await tienda()).activa) redirect("/catalogo");
@@ -130,7 +139,9 @@ export default async function ConfirmarCompraPage() {
           items={[
             ...conPrecio.map((i) => ({
               id: i.id,
-              descripcion: i.descripcion,
+              // Con la fracción: «1× Melamina — 2,60 × 1,83 m» por $ 60.313
+              // se leía como una placa entera a precio de media.
+              descripcion: descripcionConPresentacion(i.descripcion, i.presentacion ?? null),
               unidad: i.unidad,
               cantidad: i.cantidad,
               subtotal: i.subtotal,

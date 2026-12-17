@@ -340,32 +340,35 @@ export function VistaDelCarrito({
                         >
                           <Minus className="h-4 w-4" />
                         </button>
-                        {/* Los metros se tipean: con ±1 no se llega a 3,7. */}
-                        {admiteDecimales(unidad) && unidad !== "placa" ? (
+                        {/* La cantidad se tipea: con ±1 no se llega a 3,7
+                            metros, ni a 40 placas sin 39 toques. Lo que se
+                            vende entero redondea. */}
+                        {(() => {
+                          const decimales = admiteDecimales(unidad) && unidad !== "placa";
+                          return (
                           <input
                             key={item.cantidad}
                             defaultValue={formatearCantidad(item.cantidad)}
-                            inputMode="decimal"
+                            inputMode={decimales ? "decimal" : "numeric"}
                             aria-label={`Cantidad de ${item.descripcion}, en ${formatearUnidad(unidad)}`}
                             disabled={guardando}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") e.currentTarget.blur();
                             }}
+                            onFocus={(e) => e.currentTarget.select()}
                             onBlur={(e) => {
-                              const n = leerCantidad(e.currentTarget.value);
+                              const leida = leerCantidad(e.currentTarget.value);
+                              const n = decimales ? Math.round(leida * 100) / 100 : Math.round(leida);
                               if (Number.isFinite(n) && n > 0 && n !== item.cantidad) {
-                                cambiar(item.id, Math.round(n * 100) / 100);
+                                cambiar(item.id, n);
                               } else {
                                 e.currentTarget.value = formatearCantidad(item.cantidad);
                               }
                             }}
                             className="tabular h-full w-14 bg-transparent text-center text-[15.5px] font-semibold outline-none"
                           />
-                        ) : (
-                          <span className="tabular w-11 text-center text-[15.5px] font-semibold">
-                            {formatearCantidad(item.cantidad)}
-                          </span>
-                        )}
+                          );
+                        })()}
                         <button
                           onClick={() => cambiar(item.id, item.cantidad + 1)}
                           disabled={guardando}
@@ -511,7 +514,10 @@ export function VistaDelCarrito({
                 lo dice el cartel de arriba de la lista. */}
             {/* No hay escala de descuento por cantidad: la cuenta habilitada
                 da la lista de precios (M2S2-141). */}
-            {!esProfesional && (
+            {/* Tampoco a quien ya compra con una lista propia sin ser
+                profesional aprobado: arriba dice «Estás viendo la Lista
+                profesional» y acá se le ofrecía tenerla. */}
+            {!esProfesional && !listaDiferenciada && (
               <section className="rounded-xl border border-[#f5d9b8] bg-naranja-claro px-[18px] py-4 dark:border-brand-orange/25">
                 <p className="text-[14.5px] font-semibold text-acento-sobre-claro">
                   ¿Sos profesional?

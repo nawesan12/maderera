@@ -422,11 +422,28 @@ export default async function ReglasPage() {
   const valor = (clave: ClaveDeRegla) =>
     clave in ARRANQUE ? ajustes[clave] || ARRANQUE[clave] : valorDeRegla(ajustes, clave as ReglaPendiente);
 
+  const ancla = (titulo: string) =>
+    titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "-");
+  const total = SECCIONES.reduce((n, s) => n + s.reglas.length, 0);
+
   return (
     <div className="space-y-6">
-      <EncabezadoPanel titulo="Reglas del negocio" />
+      <EncabezadoPanel titulo="Reglas del negocio" resumen={`${total} reglas`} />
+      {/* Un índice: son cuarenta reglas en ocho grupos y la de Compras quedaba
+          a seis pantallas de scroll (panel sin objeciones, 17/12/2026). */}
+      <nav aria-label="Grupos de reglas" className="flex flex-wrap gap-2">
+        {SECCIONES.map((s) => (
+          <a
+            key={s.titulo}
+            href={`#${ancla(s.titulo)}`}
+            className="inline-flex h-10 items-center rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          >
+            {s.titulo}
+          </a>
+        ))}
+      </nav>
       {SECCIONES.map((s) => (
-        <section key={s.titulo}>
+        <section key={s.titulo} id={ancla(s.titulo)} className="scroll-mt-20">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">{s.titulo}</h2>
           <div className="tarjeta divide-y">
             {s.reglas.map((r) => (

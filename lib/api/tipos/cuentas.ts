@@ -379,6 +379,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cheques/{id}/reclamo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Cierra el reclamo de un cheque recibido sin cliente que rebotó: se cobró por otra vía o se perdió, con el motivo (migración 00730). */
+        put: operations["ResolverReclamoDeCheque"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cheques/{id}/rechazo": {
         parameters: {
             query?: never;
@@ -991,6 +1010,13 @@ export interface components {
             esperaCae?: boolean;
             /** @description la razón social del cliente */
             clienteRazonSocial?: string | null;
+            /**
+             * @description el de un recibido sin cliente que rebotó; pendiente hasta que alguien dice si se cobró por otra vía o se perdió
+             * @enum {string|null}
+             */
+            reclamo: "pendiente" | "cobrado" | "perdido" | null;
+            /** @description lo que se escribió al resolver el reclamo */
+            reclamoMotivo: string | null;
         };
         Gestion: {
             id: string;
@@ -1631,6 +1657,29 @@ export interface operations {
                 "application/json": {
                     estado: string;
                     motivo?: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    ResolverReclamoDeCheque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    resultado: "cobrado" | "perdido";
+                    motivo: string;
                 };
             };
         };

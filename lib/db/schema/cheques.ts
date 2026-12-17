@@ -103,6 +103,15 @@ export const cheques = pgTable(
     receiptId: uuid(),
     /** Por qué se rechazó, cuando se rechaza: lo lee el cliente en Mi cuenta. */
     motivoRechazo: text(),
+    /**
+     * El de un recibido sin cliente que rebotó (00730): «pendiente» hasta
+     * que alguien dice si se cobró por otra vía («cobrado») o se perdió
+     * («perdido»), con el motivo y quién. Lo escribe solo Go.
+     */
+    reclamo: text(),
+    reclamoMotivo: text(),
+    reclamoResueltoAt: timestamp({ withTimezone: true }),
+    reclamoResueltoPor: text().references(() => user.id, { onDelete: "set null" }),
     notas: text(),
     createdByUserId: text().references(() => user.id),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

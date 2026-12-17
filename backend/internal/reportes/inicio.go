@@ -480,6 +480,10 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 	if !ve("/admin/cheques") {
 		hrefRechazados = "/admin/clientes/seguimiento"
 	}
+	// El rechazado sin cliente no tiene a quién llamar desde una ficha: queda
+	// hasta que alguien lo resuelve en Cheques, no siete días (00730).
+	agregar(o.chequesAReclamar, Pendiente{Clave: "cheques-a-reclamar", Texto: uno(o.chequesAReclamar, "cheque rechazado para reclamar", "cheques rechazados para reclamar"),
+		Detalle: detalle("Sin cliente: hay que cobrarlo por otra vía o darlo por perdido"), Href: "/admin/cheques#para-reclamar", Urgente: true, Vencido: true})
 	agregar(o.chequesRechazados, Pendiente{Clave: "cheques-rechazados", Texto: uno(o.chequesRechazados, "cheque rechazado", "cheques rechazados"),
 		Href: hrefRechazados, Urgente: true, Vencido: true})
 	agregar(c.chequesVencidos, Pendiente{Clave: "cheques-vencidos", Texto: uno(c.chequesVencidos, "cheque pasado de fecha", "cheques pasados de fecha"),
@@ -619,6 +623,8 @@ type otros struct {
 	ordenesAtrasadas, ordenesPorLlegar, recepcionesSinFactura, sinCAE int
 	presupuestosEnviados, aceptadosSinPedido, whatsappSinAsignar      int
 	gestiones, porResponder                                           int
+	// Cheques sin cliente rechazados que nadie reclamó todavía (00730).
+	chequesAReclamar int
 }
 
 // otrosPendientes los cuenta, solo para lo que el rol puede abrir.
@@ -682,6 +688,7 @@ func (s *Servicio) otrosPendientes(ctx context.Context, ve func(string) bool, ah
 		                     AND retira_el = ($9 AT TIME ZONE 'America/Argentina/Buenos_Aires')::date) ELSE 0 END,
 		  CASE WHEN $2 OR $11 THEN (SELECT count(DISTINCT e.cheque_id)::int FROM cheque_estados e JOIN cheques c ON c.id = e.cheque_id
 		                     WHERE e.hacia = 'rechazado' AND e.desde <> 'informado' AND c.estado = 'rechazado'
+		                       AND c.reclamo IS DISTINCT FROM 'pendiente'
 		                       AND ($2 OR (c.sentido = 'recibido' AND c.customer_id IS NOT NULL))
 		                       AND e.at >= $9::timestamptz - interval '6 days') ELSE 0 END,
 		  CASE WHEN $2 THEN (SELECT count(*)::int FROM cheques WHERE estado = 'informado') ELSE 0 END,
@@ -700,11 +707,13 @@ func (s *Servicio) otrosPendientes(ctx context.Context, ve func(string) bool, ah
 		  CASE WHEN $11 THEN (SELECT count(*)::int FROM customer_follow_ups
 		                      WHERE etapa <> 'cerrado' AND (proxima_accion_at IS NULL OR proxima_accion_at > $12)) ELSE 0 END,
 		  CASE WHEN $7 THEN (SELECT count(*)::int FROM quotes WHERE estado IN ('pendiente', 'revision')
-		                     AND (responde_hasta IS NULL OR responde_hasta >= $12)) ELSE 0 END`,
+		                     AND (responde_hasta IS NULL OR responde_hasta >= $12)) ELSE 0 END,
+		  CASE WHEN $2 THEN (SELECT count(*)::int FROM cheques WHERE reclamo = 'pendiente') ELSE 0 END`,
 		ve("/admin/cortes"), ve("/admin/cheques"), ve("/admin/pagos"), ve("/admin/compras/ordenes"), ve("/admin/compras/facturas"),
 		ve("/admin/facturacion"), ve("/admin/presupuestos"), ve("/admin/whatsapp"), hoy, hoy.AddDate(0, 0, 2), ve("/admin/clientes"), ahora).
 		Scan(&o.cortesHoy, &o.chequesRechazados, &o.chequesInformados, &o.transferencias, &o.ordenesAtrasadas, &o.ordenesPorLlegar,
-			&o.recepcionesSinFactura, &o.sinCAE, &o.presupuestosEnviados, &o.aceptadosSinPedido, &o.whatsappSinAsignar, &o.gestiones, &o.porResponder)
+			&o.recepcionesSinFactura, &o.sinCAE, &o.presupuestosEnviados, &o.aceptadosSinPedido, &o.whatsappSinAsignar, &o.gestiones, &o.porResponder,
+			&o.chequesAReclamar)
 	if err != nil {
 		return o, err
 	}

@@ -55,3 +55,22 @@ export async function cambiarEstadoDeCheque(id: string, nuevoEstado: string, mot
   revalidatePath("/admin/clientes");
   return { ok: r.data.ok, receiptId: r.data.receiptId };
 }
+
+/**
+ * Cierra el reclamo de un cheque recibido sin cliente que rebotó: se cobró
+ * por otra vía o se perdió, con el motivo (backend/internal/cobros/reclamo.go).
+ */
+export async function resolverReclamoDeCheque(
+  id: string,
+  resultado: "cobrado" | "perdido",
+  motivo: string,
+): Promise<EstadoCheque> {
+  const r = await (await api()).PUT("/api/v1/admin/cheques/{id}/reclamo", {
+    params: { path: { id } },
+    body: { resultado, motivo },
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá el motivo.") };
+  revalidatePath("/admin/cheques");
+  revalidatePath("/admin");
+  return { ok: r.data.ok };
+}

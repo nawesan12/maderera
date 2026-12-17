@@ -21,7 +21,7 @@ import {
   listarCheques,
   type ChequeListado,
 } from "@/lib/dal/admin/cheques";
-import { AccionesDeCheque, AltaDeCheque } from "./vista";
+import { AccionesDeCheque, AccionesDeReclamo, AltaDeCheque } from "./vista";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -81,6 +81,13 @@ export default async function ChequesPage({
    * pago «en revisión» y la deuda no le baja.
    */
   const porRecibir = vivos.filter((c) => c.estado === "informado");
+  /*
+   * Los recibidos sin cliente que rebotaron (17/12/2026): no hay cuenta a la
+   * que devolverles la deuda, así que pasaban a Terminados y la plata se
+   * perdía sin que nadie lo viera. Van primero, hasta que alguien diga si se
+   * cobraron por otra vía o se perdieron.
+   */
+  const paraReclamar = vivos.filter((c) => c.reclamo === "pendiente");
   // Lo depositado ya no está «para depositar»: va aparte, en el banco,
   // esperando que se acredite (M2S2-097, M3S2-041).
   const paraDepositar = vivos.filter(
@@ -126,6 +133,22 @@ export default async function ChequesPage({
         </div>
       ) : (
         <>
+          {paraReclamar.length > 0 && (
+            <div id="para-reclamar" className="scroll-mt-24">
+              <GrupoListado
+                titulo={`Para reclamar · ${formatearMonto(total(paraReclamar))}`}
+                cantidad={paraReclamar.length}
+                destacado
+              >
+                <Grilla>
+                  {paraReclamar.map((c) => (
+                    <Tarjeta key={c.id} cheque={c} dias={null} />
+                  ))}
+                </Grilla>
+              </GrupoListado>
+            </div>
+          )}
+
           {porRecibir.length > 0 && (
             <GrupoListado
               titulo="Por recibir"
@@ -511,6 +534,15 @@ function Tarjeta({
             {estadoDelCheque(c)}: {c.motivoRechazo}
           </p>
         )}
+        {c.reclamo === "pendiente" && (
+          <p className="mt-1 text-sm text-texto-2">Sin cliente: nadie lo debe en una cuenta. Hay que reclamarlo.</p>
+        )}
+        {(c.reclamo === "cobrado" || c.reclamo === "perdido") && (
+          <p className="mt-1 text-sm text-texto-2">
+            {c.reclamo === "cobrado" ? "Se cobró por otra vía" : "Se dio por perdido"}
+            {c.reclamoMotivo && `: ${c.reclamoMotivo}`}
+          </p>
+        )}
         {aviso && (
           <div className="mt-2.5">
             <AvisarPorWhatsapp aviso={aviso} compacto />
@@ -518,7 +550,10 @@ function Tarjeta({
         )}
       </div>
 
-      {!apagado && (
+      {!apagado && c.reclamo === "pendiente" && (
+        <AccionesDeReclamo id={c.id} numero={c.numero} importe={c.importe} />
+      )}
+      {!apagado && c.reclamo !== "pendiente" && (
         <AccionesDeCheque
           id={c.id}
           estado={c.estado}

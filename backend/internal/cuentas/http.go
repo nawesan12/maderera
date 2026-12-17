@@ -103,6 +103,9 @@ func (o respuesta) VisitRechazarChequeDelClienteResponse(w http.ResponseWriter) 
 func (o respuesta) VisitCambiarEstadoDeChequeResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
+func (o respuesta) VisitResolverReclamoDeChequeResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitListarClientesResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitGuardarClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitFichaDeClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
@@ -465,6 +468,20 @@ func (a *API) CambiarEstadoDeCheque(ctx context.Context, r cuentasapi.CambiarEst
 	}
 	v, err := a.cobros.CambiarEstado(ctx, ses, r.Id, r.Body.Estado, texto(r.Body.Motivo))
 	return ok(v), err
+}
+
+// ResolverReclamoDeCheque cierra el reclamo de un cheque sin cliente que
+// rebotó: lo mismo que moverlo de estado, del admin (Cheques).
+func (a *API) ResolverReclamoDeCheque(ctx context.Context, r cuentasapi.ResolverReclamoDeChequeRequestObject) (cuentasapi.ResolverReclamoDeChequeResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.cobros.ResolverReclamo(ctx, ses, r.Id.String(), string(r.Body.Resultado), r.Body.Motivo)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
 }
 
 // RechazarChequeDelCliente: quien mueve plata, desde la ficha del cliente

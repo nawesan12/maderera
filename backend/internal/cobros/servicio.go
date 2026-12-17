@@ -725,6 +725,15 @@ func (s *Servicio) CambiarEstado(ctx context.Context, ses *auth.Sesion, id, nuev
 				return err
 			}
 		}
+		// Uno recibido sin cliente que rebota no tiene cuenta a la que volver:
+		// queda a reclamar, a la vista, hasta que alguien diga si se cobró por
+		// otra vía o se perdió (reclamo.go). Antes pasaba derecho a Terminados.
+		if AReclamar(desde, hacia, cheque.Sentido, cheque.CustomerID) {
+			if _, err := tx.Exec(ctx, `UPDATE cheques SET reclamo = 'pendiente', reclamo_motivo = NULL, reclamo_resuelto_at = NULL,
+				reclamo_resuelto_por = NULL WHERE id = $1`, id); err != nil {
+				return err
+			}
+		}
 		// Devuelto desde la cartera, el cliente lo tiene en la mano: el aviso
 		// no dice que lo rechazó el banco.
 		if hacia == "rechazado" && cheque.Sentido == sqlc.SentidoChequeRecibido {
@@ -761,9 +770,9 @@ func (s *Servicio) CambiarEstado(ctx context.Context, ses *auth.Sesion, id, nuev
 		// aviso de cliente; decía «la cuenta del cliente no cambió y se le
 		// avisó» (mes 23).
 		if desde == "entregado" {
-			return ResultadoDeCobro{Ok: "Rechazado: al proveedor se le vuelve a deber."}, nil
+			return ResultadoDeCobro{Ok: "Rechazado: al proveedor se le vuelve a deber, y el cheque queda en «Para reclamar»."}, nil
 		}
-		return ResultadoDeCobro{Ok: "Rechazado."}, nil
+		return ResultadoDeCobro{Ok: "Rechazado. Queda en «Para reclamar» hasta que se cobre por otra vía o se dé por perdido."}, nil
 	case hacia == "rechazado" && cheque.Sentido == sqlc.SentidoChequeRecibido && desde == "entregado":
 		return ResultadoDeCobro{Ok: "Rechazado: al proveedor se le vuelve a deber. La cuenta del cliente no cambió y se le avisó."}, nil
 	case hacia == "rechazado" && cheque.Sentido == sqlc.SentidoChequeRecibido:

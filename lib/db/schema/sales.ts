@@ -598,6 +598,8 @@ export const cuttingOrders = pgTable(
     totalTomado: numeric({ precision: 14, scale: 2, mode: "number" }),
     /* 00600: qué se vendió de cada placa del plano («entera», «1/4-cruz»…). */
     fracciones: text().array(),
+    /* 00459: el pedido del corte que se rehace (FK en goose). */
+    rehacerDe: uuid(),
   },
   (t) => [
     uniqueIndex("cutting_orders_numero_idx").on(t.numero),

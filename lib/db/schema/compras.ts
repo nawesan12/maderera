@@ -214,6 +214,8 @@ export const supplierMovements = pgTable(
     chequeId: uuid(),
     /** La factura a la que se aplica un ajuste que baja la deuda (goose 00401). */
     aplicaAId: uuid(),
+    /** El ajuste al que se aplica otro ajuste (goose 00462, FK a esta tabla). */
+    aplicaAAjusteId: uuid(),
   },
   (t) => [
     index("supplier_movements_supplier_idx").on(t.supplierId),

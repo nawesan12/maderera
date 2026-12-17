@@ -10,6 +10,9 @@ import {
   type TipoComprobante,
 } from "@/lib/fiscal/comprobantes";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Comprobantes" };
 
 export default async function MisComprobantesPage() {

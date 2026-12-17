@@ -16,6 +16,9 @@ import { libroIvaCompras } from "@/lib/dal/admin/compras-fiscal";
 import { creditoPorRetenciones } from "@/lib/dal/admin/retenciones-sufridas";
 import { daCreditoFiscal } from "@/lib/fiscal/comprobantes-compra";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "ARCA" };
 
 const REGIMENES: Record<string, string> = {

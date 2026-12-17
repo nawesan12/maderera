@@ -15,6 +15,9 @@ import { clienteDeLaSesion } from "@/lib/dal/cuenta";
 import { mensajeDeConsulta } from "@/lib/cuenta/portal";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Presupuestos" };
 
 export default async function MisPresupuestosPage() {

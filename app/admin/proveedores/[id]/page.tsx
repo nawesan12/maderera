@@ -18,6 +18,9 @@ import { FormularioProveedor } from "../formulario";
 import { CuentaDelProveedor } from "./cuenta";
 import { BajaDelProveedor } from "./baja";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Proveedor" };
 
 const MEDIOS: Record<string, string> = {

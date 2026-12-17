@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,6 +8,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getSession } from "@/lib/dal/session";
 import { FormularioIngreso } from "./formulario";
+import Cargando from "../loading";
 
 export const metadata: Metadata = {
   title: "Ingresar",
@@ -15,7 +17,28 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function IngresarPage({
+/*
+ * La pantalla mira la sesión (para mandar a quien ya entró adonde le toca) y
+ * el destino de la URL: con Cache Components eso no entra en lo que se arma
+ * de antemano y va adentro de un `<Suspense>` de la propia página, como dice
+ * la guía de autenticación (node_modules/next/dist/docs/01-app/02-guides/
+ * authentication-with-cache-components.md). El `loading` del grupo no
+ * alcanza: al ir de «Crear cuenta» a «Ingresar» queda arriba y no se vuelve
+ * a mostrar, y Next avisaba en la consola que la navegación se trababa.
+ */
+export default function IngresarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ volver?: string; link?: string }>;
+}) {
+  return (
+    <Suspense fallback={<Cargando />}>
+      <Ingreso searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Ingreso({
   searchParams,
 }: {
   searchParams: Promise<{ volver?: string; link?: string }>;

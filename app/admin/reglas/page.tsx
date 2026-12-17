@@ -5,6 +5,9 @@ import { valorDeRegla, type ReglaPendiente } from "@/lib/reglas";
 import { Regla } from "./regla";
 import type { ClaveDeRegla } from "./actions";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata = { title: "Reglas del negocio" };
 
 type Pregunta = {

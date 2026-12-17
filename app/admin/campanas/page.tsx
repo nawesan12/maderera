@@ -7,6 +7,9 @@ import { Vacio } from "@/components/admin/vacio";
 import { estadoDeCampanas, listarCampanas } from "@/lib/dal/admin/campanas";
 import { fechaCorta } from "@/lib/formato";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Campañas" };
 
 /**

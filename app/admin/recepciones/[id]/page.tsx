@@ -11,6 +11,9 @@ import { Tags } from "lucide-react";
 import { escribirPedidoDeEtiquetas } from "@/lib/etiquetas-de-medidas";
 import { AnularRecepcion, BorradorDeRecepcion } from "./acciones";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Recepción" };
 
 const ESTADOS: Record<string, { texto: string; clase: string }> = {

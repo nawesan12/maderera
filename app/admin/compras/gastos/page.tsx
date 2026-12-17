@@ -19,6 +19,9 @@ import { fechaCorta, formatearMonto } from "@/lib/formato";
 import { CargarGasto } from "./cargar";
 import { AnularGasto } from "./anular";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Gastos" };
 
 const CATEGORIAS: Record<string, string> = {

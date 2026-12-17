@@ -29,6 +29,9 @@ import { puedeEntrar } from "@/lib/roles";
 import { stocksDeFicha } from "../stocks";
 import { ProductosSugeridos } from "../sugeridos";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export default async function EditarProductoPage({
   params,
   searchParams,

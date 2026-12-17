@@ -14,6 +14,9 @@ import { api, datos } from "@/lib/api/servidor";
 import { hoyEnArgentina } from "@/lib/formato";
 import { Viajes } from "./viajes";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata = { title: "Reparto" };
 
 const SIN_ZONA = "Sin zona";

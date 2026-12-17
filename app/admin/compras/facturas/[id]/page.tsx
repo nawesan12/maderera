@@ -17,6 +17,9 @@ import { EncabezadoFicha } from "@/components/admin/encabezado-ficha";
 import { NOMBRE_DEL_MEDIO } from "../../pagos/medios";
 import { AccionesDeFactura, AplicarNota } from "./acciones";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Factura de compra" };
 
 /** El día guardado (medianoche UTC) como aaaa-mm-dd, para los campos de fecha. */

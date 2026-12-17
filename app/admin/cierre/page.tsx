@@ -19,6 +19,9 @@ import { LiquidarTarjetas } from "./liquidar-tarjetas";
 import { nombreDelCircuito } from "@/lib/dal/circuito";
 import { etiquetasDelCircuito, rotuloDelCircuito } from "@/lib/circuito";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Cierre del mes" };
 
 /**

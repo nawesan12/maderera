@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -28,8 +29,65 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/**
+ * Con Cache Components, lo que depende de quién compra —el carrito de su
+ * cookie, su sesión, su crédito, sus direcciones— no entra en la parte que
+ * se arma de antemano: va adentro de un `<Suspense>`, como manda la guía
+ * (node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md,
+ * «Streaming uncached data»). El encabezado sale en el primer byte y el
+ * formulario llega detrás. Sin el límite, Next avisaba en la consola que la
+ * ruta se trababa entera esperando los datos.
+ *
+ * Si la tienda está apagada se vuelve al catálogo antes de dibujar nada: los
+ * interruptores salen de la caché pública, no de quien pide.
+ */
 export default async function ConfirmarCompraPage() {
   if (!(await tienda()).activa) redirect("/catalogo");
+
+  return (
+    <div className="min-h-screen bg-sitio-alt">
+      {/* Sin banda oscura, igual que el presupuesto: el carrito es una sola
+          tarea y un encabezado grande le saca lugar al formulario. */}
+      <div className="contenedor pt-10">
+        <Link
+          href="/carrito"
+          className="inline-flex items-center gap-2 text-sm text-texto-2 transition-colors hover:text-acento-texto"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Volver al carrito
+        </Link>
+        <h1 className="mt-3 text-[34px] font-bold tracking-[-0.03em]">
+          Finalizar compra
+        </h1>
+        <p className="mt-1.5 text-base text-texto-2">
+          Tus datos, cómo lo recibís y cómo pagás. Nada más.
+        </p>
+      </div>
+
+      <Suspense fallback={<FormularioCargando />}>
+        <Compra />
+      </Suspense>
+    </div>
+  );
+}
+
+/** La silueta del formulario y del resumen mientras llegan los datos. */
+function FormularioCargando() {
+  return (
+    <div className="contenedor pb-[70px] pt-6" aria-label="Cargando la compra" aria-busy="true">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,560px)_1fr]">
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-44 animate-pulse rounded-[14px] bg-hundida" />
+          ))}
+        </div>
+        <div className="h-72 animate-pulse rounded-[14px] bg-hundida" />
+      </div>
+    </div>
+  );
+}
+
+async function Compra() {
   const carrito = await obtenerCarrito();
 
   // Sin nada en el presupuesto no hay nada que confirmar.
@@ -83,108 +141,88 @@ export default async function ConfirmarCompraPage() {
     ]);
 
   return (
-    <div className="min-h-screen bg-sitio-alt">
-      {/* Sin banda oscura, igual que el presupuesto: el carrito es una sola
-          tarea y un encabezado grande le saca lugar al formulario. */}
-      <div className="contenedor pt-10">
-        <Link
-          href="/carrito"
-          className="inline-flex items-center gap-2 text-sm text-texto-2 transition-colors hover:text-acento-texto"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Volver al carrito
-        </Link>
-        <h1 className="mt-3 text-[34px] font-bold tracking-[-0.03em]">
-          Finalizar compra
-        </h1>
-        <p className="mt-1.5 text-base text-texto-2">
-          Tus datos, cómo lo recibís y cómo pagás. Nada más.
-        </p>
-      </div>
-
-      <div className="contenedor space-y-5 pb-[70px] pt-6">
-        {aCotizar.length > 0 && (
-          <div className="mx-auto max-w-[560px] lg:mx-0 lg:max-w-[560px]">
-            <ACotizar
-              items={aCotizar.map((i) => ({
-                id: i.id,
-                descripcion: i.descripcion,
-                unidad: i.unidad,
-                cantidad: i.cantidad,
-              }))}
-              enlace={enlaceCotizacion}
-              hayOtros={conPrecio.length > 0}
-            />
-          </div>
-        )}
-
-        {(conPrecio.length > 0 || carrito.cortes.length > 0) && (
-        <FormularioDeCompra
-          // Solo los que tienen precio: el resumen de la derecha es lo que se
-          // va a cobrar, y listar ahí un producto sin importe deja un total que
-          // no cierra con lo que se ve.
-          //
-          // Los cortes van como un renglón cada uno: son un trabajo, no un
-          // producto con cantidad, y lo que hay que poder leer es de qué placa
-          // salen y cuántas piezas tienen.
-          items={[
-            ...conPrecio.map((i) => ({
+    <div className="contenedor space-y-5 pb-[70px] pt-6">
+      {aCotizar.length > 0 && (
+        <div className="mx-auto max-w-[560px] lg:mx-0 lg:max-w-[560px]">
+          <ACotizar
+            items={aCotizar.map((i) => ({
               id: i.id,
               descripcion: i.descripcion,
               unidad: i.unidad,
               cantidad: i.cantidad,
-              subtotal: i.subtotal,
-            })),
-            ...carrito.cortes.map((c) => ({
-              id: c.id,
-              descripcion: `Corte a medida — ${c.material} (${c.piezas} ${
-                c.piezas === 1 ? "pieza" : "piezas"
-              })`,
-              unidad: "trabajo",
-              cantidad: 1,
-              subtotal: c.total,
-            })),
-          ]}
-          subtotal={carrito.subtotal}
-          escalasDePago={await escalasDePago()}
-          // El precio mayorista es de contado: con una lista diferenciada no se
-          // ofrecen ni crédito ni Mercado Pago.
-          precioMayorista={lista.esDiferenciada}
-          pagoOnline={pagoOnline}
-          hayDatosBancarios={banco !== null}
-          reglas={{
-            alFlete: valorDeRegla(ajustes, "descuento_al_flete") === "si",
-            sinEscalaConLista: valorDeRegla(ajustes, "escala_con_lista") === "no",
-          }}
-          zonas={zonas}
-          sucursales={sucursales}
-          // Qué sucursal no tiene todo para retirar: el selector lo dice
-          // antes de confirmar (coherencia del 17/12/2026).
-          retiro={retiro}
-          textosRetiro={resolver(tx.t, RETIRO)}
-          datosIniciales={{
-            nombre: cliente?.nombre ?? sesion?.name ?? "",
-            email: cliente?.email ?? sesion?.email ?? "",
-            telefono: cliente?.telefono ?? "",
-          }}
-          cuentaCorriente={{
-            habilitado: credito.habilitado,
-            disponible: credito.disponible,
-            motivo: credito.motivo,
-            soloSaldoAFavor: credito.soloSaldoAFavor ?? false,
-            limiteCredito: credito.limiteCredito,
-          }}
-          direcciones={direcciones.map((d) => ({
-            id: d.id,
-            etiqueta: d.etiqueta,
-            calle: d.calle,
-            localidad: d.localidad,
-            notas: d.notas,
-            predeterminada: d.predeterminada,
-          }))}
-        />
-        )}
-      </div>
+            }))}
+            enlace={enlaceCotizacion}
+            hayOtros={conPrecio.length > 0}
+          />
+        </div>
+      )}
+
+      {(conPrecio.length > 0 || carrito.cortes.length > 0) && (
+      <FormularioDeCompra
+        // Solo los que tienen precio: el resumen de la derecha es lo que se
+        // va a cobrar, y listar ahí un producto sin importe deja un total que
+        // no cierra con lo que se ve.
+        //
+        // Los cortes van como un renglón cada uno: son un trabajo, no un
+        // producto con cantidad, y lo que hay que poder leer es de qué placa
+        // salen y cuántas piezas tienen.
+        items={[
+          ...conPrecio.map((i) => ({
+            id: i.id,
+            descripcion: i.descripcion,
+            unidad: i.unidad,
+            cantidad: i.cantidad,
+            subtotal: i.subtotal,
+          })),
+          ...carrito.cortes.map((c) => ({
+            id: c.id,
+            descripcion: `Corte a medida — ${c.material} (${c.piezas} ${
+              c.piezas === 1 ? "pieza" : "piezas"
+            })`,
+            unidad: "trabajo",
+            cantidad: 1,
+            subtotal: c.total,
+          })),
+        ]}
+        subtotal={carrito.subtotal}
+        escalasDePago={await escalasDePago()}
+        // El precio mayorista es de contado: con una lista diferenciada no se
+        // ofrecen ni crédito ni Mercado Pago.
+        precioMayorista={lista.esDiferenciada}
+        pagoOnline={pagoOnline}
+        hayDatosBancarios={banco !== null}
+        reglas={{
+          alFlete: valorDeRegla(ajustes, "descuento_al_flete") === "si",
+          sinEscalaConLista: valorDeRegla(ajustes, "escala_con_lista") === "no",
+        }}
+        zonas={zonas}
+        sucursales={sucursales}
+        // Qué sucursal no tiene todo para retirar: el selector lo dice
+        // antes de confirmar (coherencia del 17/12/2026).
+        retiro={retiro}
+        textosRetiro={resolver(tx.t, RETIRO)}
+        datosIniciales={{
+          nombre: cliente?.nombre ?? sesion?.name ?? "",
+          email: cliente?.email ?? sesion?.email ?? "",
+          telefono: cliente?.telefono ?? "",
+        }}
+        cuentaCorriente={{
+          habilitado: credito.habilitado,
+          disponible: credito.disponible,
+          motivo: credito.motivo,
+          soloSaldoAFavor: credito.soloSaldoAFavor ?? false,
+          limiteCredito: credito.limiteCredito,
+        }}
+        direcciones={direcciones.map((d) => ({
+          id: d.id,
+          etiqueta: d.etiqueta,
+          calle: d.calle,
+          localidad: d.localidad,
+          notas: d.notas,
+          predeterminada: d.predeterminada,
+        }))}
+      />
+      )}
     </div>
   );
 }

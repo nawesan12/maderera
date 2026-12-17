@@ -16,6 +16,9 @@ import { diasHasta,
 import { RespuestaPresupuesto } from "../respuesta";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: {

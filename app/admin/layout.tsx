@@ -52,6 +52,13 @@ export const metadata: Metadata = {
  * este segmento puede esperar a la sesión. No cambia producción: la
  * validación corre solo en `next dev`, y la ruta sigue haciendo streaming
  * con su `<Suspense>` y su `loading.tsx`.
+ *
+ * **El `false` de acá no alcanza a las páginas**: Next 16.4 valida cada
+ * página por su cuenta (la navegación de una pantalla del panel a otra) y
+ * el `loading.tsx` del panel queda arriba de lo que valida. Por eso cada
+ * `page.tsx` del panel declara también `instant = false`; lo controla
+ * `tests/instant-del-panel.test.ts` (cierre del 17/12/2026: casi todas
+ * tiraban el aviso en la consola).
  */
 export const instant = false;
 

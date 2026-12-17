@@ -7,6 +7,9 @@ import { dadosDeBaja } from "@/lib/dal/admin/facturacion";
 import { fechaCorta, fechaHora, hoyEnArgentina, moneda, plural } from "@/lib/formato";
 import { nombreComprobante, numeroFormateado } from "@/lib/fiscal/comprobantes";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Dados de baja" };
 
 /**

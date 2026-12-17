@@ -15,6 +15,9 @@ import { Regimenes } from "./regimenes";
 import { Vacio } from "@/components/admin/vacio";
 import { AnularRecibo } from "@/components/cobros/anular-recibo";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Retenciones" };
 
 const IMPUESTOS: Record<string, string> = {

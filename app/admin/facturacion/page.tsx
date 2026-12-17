@@ -22,6 +22,9 @@ import {
 } from "@/lib/fiscal/comprobantes";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Facturación" };
 
 export default async function FacturacionPage({

@@ -23,6 +23,9 @@ import { DialogoImportar } from "./dialogo-importar";
 import { PrecioEditable } from "./precio-editable";
 import { OfertaDelPrecio } from "./oferta";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 const origenTexto: Record<string, string> = {
   manual: "Edición",
   ajuste_masivo: "Ajuste masivo",

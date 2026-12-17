@@ -10,6 +10,9 @@ import { CrearEvento } from "./crear";
 import { AccionesEvento, RecordarEvento, Recordatorios } from "./acciones";
 import { Asistentes } from "./asistentes";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Eventos" };
 
 /** Los eventos pasados que muestran sus anotados para tomar asistencia. */

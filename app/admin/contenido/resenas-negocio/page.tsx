@@ -8,6 +8,9 @@ import { listarResenasDelNegocio } from "@/lib/google/resenas";
 import { EditorDeResenas } from "./editor";
 import { MINIMO_EN_PORTADA } from "@/components/home/resenas";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Reseñas del negocio" };
 
 /**

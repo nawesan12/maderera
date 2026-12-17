@@ -14,6 +14,9 @@ import {
   numeroDeCompra,
 } from "@/lib/fiscal/comprobantes-compra";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Libro IVA compras" };
 
 const moneda = new Intl.NumberFormat("es-AR", {

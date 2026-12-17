@@ -18,6 +18,9 @@ import { FiltrosDelReporte } from "./filtros";
 import { GraficoDeEvolucion } from "@/components/admin/grafico-evolucion";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata = { title: "Reportes" };
 
 /**

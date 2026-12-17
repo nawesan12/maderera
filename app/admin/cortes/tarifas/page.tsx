@@ -9,6 +9,9 @@ import { EditorDeTarifa } from "./editor";
 import { EditorDeSierra } from "./sierra";
 import { anchoDeSierra } from "@/lib/dal/sierra";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 /**
  * El precio como se escribe acá: «1.200» y «996», no «1200.00» y «996.00»
  * (mes simulado, H014). Go lo lee igual (parsearImporte).

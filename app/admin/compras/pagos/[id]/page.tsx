@@ -13,6 +13,9 @@ import { EncabezadoFicha } from "@/components/admin/encabezado-ficha";
 import { NOMBRE_DEL_MEDIO } from "../medios";
 import { AnularPago } from "./anular";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Pago a proveedor" };
 
 /**

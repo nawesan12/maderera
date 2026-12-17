@@ -8,6 +8,9 @@ import { sucursalesParaGasto } from "@/lib/dal/admin/gastos";
 import { FormularioOrden } from "./formulario";
 import { costoPropuesto } from "../costos";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Nueva orden de compra" };
 
 export default async function NuevaOrdenPage({

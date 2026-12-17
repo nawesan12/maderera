@@ -5,6 +5,9 @@ import { requireStaff } from "@/lib/dal/session";
 import { api, datos } from "@/lib/api/servidor";
 import { EditorDeTextos } from "./editor";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Textos y fotos del sitio" };
 
 /**

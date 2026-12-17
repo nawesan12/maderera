@@ -6,6 +6,9 @@ import { nosotrosDelPanel } from "@/lib/dal/admin/contenido";
 import type { Bloque } from "@/lib/bloques/bloques";
 import { EditorDeNosotros } from "./editor";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Nosotros" };
 
 /**

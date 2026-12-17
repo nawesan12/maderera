@@ -11,6 +11,9 @@ import { AccionesDocumento, RestaurarDocumento, SubirArchivoDocumento } from "./
 import { DestinosDocumento } from "./destinos";
 import { listarCategorias } from "@/lib/dal/catalog";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Documentación técnica" };
 
 const peso = formatearPeso;

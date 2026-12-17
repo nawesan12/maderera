@@ -6,6 +6,9 @@ import { listarListasDePrecios } from "@/lib/dal/admin/precios";
 import { requireStaffRole } from "@/lib/dal/session";
 import { EditorDeLista } from "./editor";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Listas de precios" };
 
 /**

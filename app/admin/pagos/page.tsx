@@ -21,6 +21,9 @@ import { DatosBancarios } from "./banco";
 import { ConexionMercadoPago, RESULTADOS_MP } from "./mercadopago";
 import { staffOrNull } from "@/lib/dal/session";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Cobranzas" };
 
 const PROVEEDORES: Record<string, string> = {

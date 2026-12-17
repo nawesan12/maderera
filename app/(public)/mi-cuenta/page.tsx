@@ -25,6 +25,9 @@ import { RespuestaPresupuesto } from "./presupuestos/respuesta";
 import { DONDE_SE_CORTA } from "@/lib/sucursales";
 import { tienda } from "@/lib/dal/contenido";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
+export const instant = false;
+
 export default async function ResumenCuentaPage() {
   const [cliente, resumen, pedidos, presupuestos] = await Promise.all([
     clienteDeLaSesion(),

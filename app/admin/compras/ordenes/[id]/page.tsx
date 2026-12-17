@@ -9,6 +9,9 @@ import { obtenerProveedor } from "@/lib/dal/admin/proveedores";
 import { diasHasta, enlaceDeWhatsapp, fechaCorta, formatearMonto } from "@/lib/formato";
 import { AccionesDeOrden } from "./acciones";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Orden de compra" };
 
 const ESTADOS: Record<string, { texto: string; clase: string }> = {

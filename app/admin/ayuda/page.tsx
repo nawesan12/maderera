@@ -6,6 +6,9 @@ import { requireStaff } from "@/lib/dal/session";
 import { ETIQUETA_ROL, type RolStaff } from "@/lib/roles";
 import { ICONO_DE_SECCION } from "@/components/manual/piezas";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Manual" };
 
 /**

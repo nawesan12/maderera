@@ -25,6 +25,8 @@ import { listarPerfiles } from "@/lib/dal/admin/cortes-exportacion";
 import { MontoVivo, PasadasVivas, PlanoVivo, RetalMayorVivo, RotuloDePasadas, SobrantesVivos } from "./plano-vivo";
 import { fraccionesDelPlano, nombreDeFraccion, resumenDeFracciones } from "@/lib/cortes/de-quien";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
 
 export default async function FichaCortePage({
   params,

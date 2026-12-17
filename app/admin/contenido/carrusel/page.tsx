@@ -6,6 +6,9 @@ import { fechaParaInput, listarBannersDelPanel } from "@/lib/dal/admin/contenido
 import { diapositivaDe, hoyEnArgentina } from "./diapositiva";
 import { EditorDelCarrusel } from "./editor";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Carrusel de la portada" };
 
 /**

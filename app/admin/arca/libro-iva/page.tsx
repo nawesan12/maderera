@@ -10,6 +10,9 @@ import { nombreComprobante, numeroFormateado } from "@/lib/fiscal/comprobantes";
 import { requireStaffRole } from "@/lib/dal/session";
 import { Descarga } from "@/components/admin/descarga";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Libro IVA ventas" };
 
 const MESES = [

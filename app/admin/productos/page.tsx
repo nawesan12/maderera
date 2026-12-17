@@ -20,6 +20,9 @@ import {
 import { proveedoresParaElegir } from "@/lib/dal/admin/proveedores";
 import { BuscadorProductos } from "./buscador";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 type Params = {
   buscar?: string;
   cat?: string;

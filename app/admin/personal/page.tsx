@@ -5,6 +5,9 @@ import { requireStaff } from "@/lib/dal/session";
 import { plural } from "@/components/admin/formato";
 import { FilaDePersona, FormularioDeAlta } from "./editor";
 
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Personal" };
 
 /**

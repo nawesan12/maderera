@@ -3,6 +3,9 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { listarListasDePrecios } from "@/lib/dal/admin/precios";
+import { listarCategoriasAdmin } from "@/lib/dal/admin/products";
+import { api, datos } from "@/lib/api/servidor";
+import { EscalasDeLista } from "./escalas";
 import { requireStaffRole } from "@/lib/dal/session";
 import { EditorDeLista } from "./editor";
 
@@ -22,7 +25,12 @@ export const metadata: Metadata = { title: "Listas de precios" };
 export default async function ListasDePreciosPage() {
   await requireStaffRole("admin");
 
-  const filas = (await listarListasDePrecios())
+  const [listas, escalas, categorias] = await Promise.all([
+    listarListasDePrecios(),
+    (async () => datos(await (await api()).GET("/api/v1/admin/precios/escalas")))(),
+    listarCategoriasAdmin(),
+  ]);
+  const filas = listas
     .filter((l) => l.active)
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
     .map((l) => ({
@@ -65,15 +73,21 @@ export default async function ListasDePreciosPage() {
       )}
 
       {derivables.map((lista) => (
-        <EditorDeLista
-          key={lista.id}
-          lista={{
-            id: lista.id,
-            nombre: lista.nombre,
-            porcentaje: lista.porcentaje,
-            itemsPropios: lista.itemsPropios,
-          }}
-        />
+        <section key={lista.id} className="tarjeta space-y-4 p-5">
+          <EditorDeLista
+            lista={{
+              id: lista.id,
+              nombre: lista.nombre,
+              porcentaje: lista.porcentaje,
+              itemsPropios: lista.itemsPropios,
+            }}
+          />
+          <EscalasDeLista
+            listaId={lista.id}
+            escalas={escalas.filter((e) => e.listaId === lista.id)}
+            categorias={categorias.map((c) => ({ id: c.id, nombre: c.name }))}
+          />
+        </section>
       ))}
     </div>
   );

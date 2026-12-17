@@ -7,7 +7,7 @@ para: admin
 
    ![](/manual/usuario-nuevo-1.jpg)
 
-2. Abajo, en **Dar de alta**, escribí el **Nombre** y el **Correo**, y elegí el **Puesto**.
+2. Arriba, en **Dar de alta**, escribí el **Nombre y apellido** y el **Correo**, y elegí el **Puesto**: abajo dice qué va a ver.
 
    ![](/manual/usuario-nuevo-2.jpg)
 
@@ -15,7 +15,7 @@ para: admin
 
    ![](/manual/usuario-nuevo-3.jpg)
 
-4. Tocá **Mandar por WhatsApp** y elegí a la persona: le llega el link para entrar.
+4. Le llega un correo con el link para elegir su contraseña. Si no le llega, tocá **Mandar por WhatsApp** y elegí a la persona.
 
    ![](/manual/usuario-nuevo-4.jpg)
 
@@ -25,4 +25,4 @@ para: admin
 
 > Ojo: el estudio contable entra con el puesto **Contador**: ve el cierre del mes y los libros de IVA, nada más.
 
-Ver también: [¿Cómo le cambio el puesto o lo doy de baja?](puesto-o-baja)
+Ver también: [¿Cómo le cambio el puesto o lo doy de baja?](puesto-o-baja) · [¿Cómo vuelvo a habilitar a alguien que di de baja?](volver-a-habilitar)

@@ -50,6 +50,10 @@ type TotalesDelReporte struct {
 	NetoCosteado   float64  `json:"netoCosteado"`
 	Costo          *float64 `json:"costo"`
 	LineasSinCosto float64  `json:"lineasSinCosto"`
+	// Lo facturado a mano, sin pedido: sin y con IVA (reportes.TotalesDelReporte).
+	// El PDF no lo contaba y decía menos que la pantalla del mismo mes.
+	Manuales       float64 `json:"manuales,omitempty"`
+	ManualesConIva float64 `json:"manualesConIva,omitempty"`
 }
 
 // ReporteDeVentas arma el PDF. ahora no se usa (el período viene escrito).
@@ -99,6 +103,13 @@ func ReporteDeVentas(d DatosReporteVentas, _ time.Time) ([]byte, error) {
 		}
 	}
 	total := t.Total
+	if t.Manuales != 0 || t.ManualesConIva != 0 {
+		// Sin costo de mercadería: suma entero al neto y al costeado, como en
+		// la pantalla y en el Cierre (M4-099).
+		total = total + t.ManualesConIva
+		t.NetoVenta = t.NetoVenta + t.Manuales
+		t.NetoCosteado = t.NetoCosteado + t.Manuales
+	}
 
 	cifras := [][2]string{{Moneda(total), "vendido, con IVA"}}
 	if t.Costo != nil {
@@ -218,6 +229,28 @@ func ReporteDeVentas(d DatosReporteVentas, _ time.Time) ([]byte, error) {
 			cx += c.ancho
 		}
 		y -= 12
+	}
+
+	if t.Manuales != 0 || t.ManualesConIva != 0 {
+		if y < Margen+Mm(18) {
+			h.NuevaPagina()
+			y = AltoA4 - Margen
+		}
+		participacion := "—"
+		if total > 0 {
+			participacion = numeroJS(jsmath.Round((t.ManualesConIva/total)*100)) + "%"
+		}
+		celdas := []string{"Facturas sin pedido", "", Moneda(t.ManualesConIva), Moneda(t.Manuales), "—", participacion}
+		cx := Margen
+		for i, celda := range celdas {
+			c := columnas[i]
+			x := cx
+			if c.derecha {
+				x = cx + c.ancho
+			}
+			h.Escribir(celda, Opciones{X: x, Y: y, Tamano: 8, Color: TintaSuave, Derecha: c.derecha})
+			cx += c.ancho
+		}
 	}
 
 	return h.Bytes()

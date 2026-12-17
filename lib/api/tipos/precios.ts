@@ -68,6 +68,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/precios/escalas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EscalasDeVolumen"];
+        put?: never;
+        post: operations["CrearEscalaDeVolumen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/precios/escalas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["BorrarEscalaDeVolumen"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/precios/rubros": {
         parameters: {
             query?: never;
@@ -475,6 +507,92 @@ export interface operations {
             };
             404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
+        };
+    };
+    EscalasDeVolumen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los descuentos por cantidad activos, por lista */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        listaId: string;
+                        /** @description Sin categoría ni medida */
+                        categoria: string | null;
+                        medida: string | null;
+                        /** Format: double */
+                        desde: number;
+                        /** Format: double */
+                        porcentaje: number;
+                    }[];
+                };
+            };
+        };
+    };
+    CrearEscalaDeVolumen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    listaId: string;
+                    /** @description Vacío */
+                    categoriaId?: string;
+                    desde: string;
+                    porcentaje: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensaje"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    BorrarEscalaDeVolumen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensaje"];
+                };
+            };
+            404: components["responses"]["Problema"];
         };
     };
     RubrosParaAjuste: {

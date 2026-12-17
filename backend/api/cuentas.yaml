@@ -498,12 +498,14 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, nombre, correo, rol]
+                  required: [id, nombre, correo, rol, conClave, conPin]
                   properties:
                     id: { type: string }
                     nombre: { type: string }
                     correo: { type: string }
                     rol: { $ref: "#/components/schemas/Puesto" }
+                    conClave: { type: boolean, description: Ya eligió su contraseña }
+                    conPin: { type: boolean, description: Tiene PIN de autorización }
     post:
       operationId: AltaDePersonal
       requestBody:
@@ -556,6 +558,52 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
     post:
       operationId: BajaDePersonal
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/personal/bajas:
+    get:
+      operationId: ListarBajasDePersonal
+      responses:
+        "200":
+          description: Los dados de baja del personal, el último primero
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, nombre, correo, rolAnterior, baja]
+                  properties:
+                    id: { type: string }
+                    nombre: { type: string }
+                    correo: { type: string }
+                    rolAnterior: { $ref: "#/components/schemas/Puesto" }
+                    baja: { type: string, format: date-time }
+  /api/v1/admin/personal/{id}/reactivar:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+    post:
+      operationId: ReactivarPersonal
+      responses:
+        "200": { $ref: "#/components/responses/ConEnlace" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/personal/{id}/clave:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+    post:
+      operationId: BlanquearClaveDePersonal
+      responses:
+        "200": { $ref: "#/components/responses/ConEnlace" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/personal/{id}/pin:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+    delete:
+      operationId: BorrarPinDePersonal
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "404": { $ref: "#/components/responses/Problema" }
@@ -676,6 +724,17 @@ paths:
                   motivo: { type: string, nullable: true }
 components:
   responses:
+    ConEnlace:
+      description: Hecho; si la persona tiene que elegir contraseña, con el link (también va a su correo)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ok]
+            properties:
+              ok: { type: string }
+              enlace: { type: string }
+              nombre: { type: string }
     Problema:
       description: Error (RFC 9457)
       content:

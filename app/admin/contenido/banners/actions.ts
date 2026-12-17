@@ -34,7 +34,7 @@ export async function guardarBanner(_previo: EstadoBanner, formData: FormData): 
 
 export async function borrarBanner(id: string): Promise<EstadoBanner> {
   const r = await (await api()).DELETE("/api/v1/admin/contenido/banners/{id}", { params: { path: { id } } });
-  if (r.error) return { error: mensajeDe(r.error as Problema, "Ese banner ya no está.") };
+  if (r.error) return { error: mensajeDe(r.error as Problema, "Ya no está: alguien lo borró recién.") };
   refrescar();
   return { ok: "Banner borrado." };
 }

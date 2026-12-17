@@ -5,7 +5,7 @@ import { requireStaffRole } from "@/lib/dal/session";
 import { Descarga } from "@/components/admin/descarga";
 import { MisComprobantes } from "./mis-comprobantes";
 import { libroIvaCompras } from "@/lib/dal/admin/compras-fiscal";
-import { leerPeriodoMensual } from "@/lib/periodos";
+import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { fechaCorta } from "@/lib/formato";
 import {
@@ -23,6 +23,15 @@ const moneda = new Intl.NumberFormat("es-AR", {
   style: "currency",
   currency: "ARS",
 });
+
+/** Las columnas de importes; las que no son «siempre» salen si el mes tiene algo. */
+const COLUMNAS = [
+  { clave: "neto", titulo: "Neto (sin IVA)", siempre: true },
+  { clave: "iva21", titulo: "IVA 21%", siempre: true },
+  { clave: "iva105", titulo: "IVA 10,5%", siempre: false },
+  { clave: "iva27", titulo: "IVA 27%", siempre: false },
+  { clave: "percepciones", titulo: "Percepciones", siempre: false },
+] as const;
 
 /**
  * El libro IVA compras.
@@ -43,13 +52,15 @@ export default async function LibroIvaComprasPage({
   const esContador = (await requireStaffRole("admin", "contador")).staffRole === "contador";
 
   const { periodo: crudo } = await searchParams;
-  const periodo = leerPeriodoMensual(crudo, new Date());
+  // Sin mes elegido, el que se declara (el anterior), como ARCA.
+  const periodo = leerPeriodoMensual(crudo ?? mesADeclarar(), new Date());
   const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
     "es-AR",
     { month: "long", year: "numeric" },
   );
 
   const libro = await libroIvaCompras(periodo.desde, periodo.hasta);
+  const columnas = COLUMNAS.filter((c) => c.siempre || libro.filas.some((f) => f[c.clave] !== 0));
 
   const computable = libro.filas
     .filter((f) => daCreditoFiscal(f.tipo))
@@ -170,19 +181,20 @@ export default async function LibroIvaComprasPage({
           })}
         </ul>
         <div className="tarjeta hidden sm:block">
-          {/* Sin ancho mínimo: si no entra, se apila (tablas-apilables). */}
+          {/* Sin ancho mínimo: si no entra, se apila (tablas-apilables). Solo
+              las columnas con algo en el mes y el CUIT bajo el proveedor, como
+              el de ventas (panel sin objeciones, 17/12/2026). */}
           <table className="w-full text-base">
             <thead>
               <tr className="border-b border-linea text-left text-sm uppercase tracking-wide text-muted-foreground">
                 <th className="px-3 py-3 font-semibold">Fecha</th>
                 <th className="px-3 py-3 font-semibold">Comprobante</th>
                 <th className="px-3 py-3 font-semibold">Proveedor</th>
-                <th className="px-3 py-3 font-semibold">CUIT</th>
-                <th className="px-3 py-3 text-right font-semibold">Neto (sin IVA)</th>
-                <th className="px-3 py-3 text-right font-semibold">IVA 21%</th>
-                <th className="px-3 py-3 text-right font-semibold">IVA 10,5%</th>
-                <th className="px-3 py-3 text-right font-semibold">IVA 27%</th>
-                <th className="px-3 py-3 text-right font-semibold">Percepciones</th>
+                {columnas.map((c) => (
+                  <th key={c.clave} className="px-3 py-3 text-right font-semibold">
+                    {c.titulo}
+                  </th>
+                ))}
                 <th className="px-3 py-3 text-right font-semibold">Total</th>
               </tr>
             </thead>
@@ -201,15 +213,13 @@ export default async function LibroIvaComprasPage({
                       {!daCreditoFiscal(f.tipo) && " · sin crédito fiscal"}
                     </span>
                   </td>
-                  <td className="px-3 py-3">{f.proveedor}</td>
-                  <td className="tabular px-3 py-3 text-muted-foreground">
-                    {f.cuit ?? "—"}
+                  <td className="px-3 py-3">
+                    <span className="block">{f.proveedor}</span>
+                    {f.cuit && <span className="tabular block text-sm text-muted-foreground">{f.cuit}</span>}
                   </td>
-                  <Importe valor={f.neto} />
-                  <Importe valor={f.iva21} />
-                  <Importe valor={f.iva105} />
-                  <Importe valor={f.iva27} />
-                  <Importe valor={f.percepciones} />
+                  {columnas.map((c) => (
+                    <Importe key={c.clave} valor={f[c.clave]} />
+                  ))}
                   <td className="tabular whitespace-nowrap px-3 py-3 text-right font-medium">
                     {moneda.format(f.total)}
                   </td>
@@ -218,14 +228,12 @@ export default async function LibroIvaComprasPage({
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-linea bg-hundida font-semibold">
-                <td colSpan={4} className="px-3 py-3.5">
+                <td colSpan={3} className="px-3 py-3.5">
                   Totales del período
                 </td>
-                <Importe valor={libro.totales.neto} />
-                <Importe valor={libro.totales.iva21} />
-                <Importe valor={libro.totales.iva105} />
-                <Importe valor={libro.totales.iva27} />
-                <Importe valor={libro.totales.percepciones} />
+                {columnas.map((c) => (
+                  <Importe key={c.clave} valor={libro.totales[c.clave]} />
+                ))}
                 <td className="tabular whitespace-nowrap px-3 py-3.5 text-right">
                   {moneda.format(libro.totales.total)}
                 </td>

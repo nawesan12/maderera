@@ -179,7 +179,7 @@ func celdaReposicion(t string) string {
 
 // CsvReposicion es el CSV de la reposición (sin CRLF al final, como el TS).
 func CsvReposicion(r ReporteDeReposicion) string {
-	lineas := []string{"Producto;Medida;Código;Categoría;Rubro;Central;Aserradero;Vendido;Cobertura (días);Comprar"}
+	lineas := []string{"Producto;Medida;Código;Categoría;Subcategoría;Central;Aserradero;Vendido;Cobertura (días);Comprar"}
 	de := func(p *string) string {
 		if p == nil {
 			return ""
@@ -228,7 +228,7 @@ type Corte struct {
 
 // Cortes es CORTES, en el mismo orden.
 var Cortes = []Corte{
-	{"producto", "Por producto"}, {"rubro", "Por rubro"}, {"elaboracion", "Elaborado vs. bruto"},
+	{"producto", "Por producto"}, {"rubro", "Por categoría"}, {"elaboracion", "Elaborado vs. bruto"},
 	{"cliente", "Por cliente"}, {"vendedor", "Por vendedor"}, {"sucursal", "Por sucursal"}, {"canal", "Por canal"},
 }
 
@@ -360,9 +360,9 @@ func CsvReporteDeVentas(corte string, filas []FilaDeReporte, t TotalesDelReporte
 	// Lo facturado a mano, sin pedido: venta sin renglones ni costo de
 	// mercadería, como en el Cierre (recorrido M4-099).
 	if t.Manuales > 0.005 || t.Manuales < -0.005 {
-		lineas = append(lineas, strings.Join([]string{tx("Facturas sin pedido"), tx(""), tx(""), "", numero(t.Manuales), numero(t.Manuales), "", numero(t.Manuales), ""}, ";"))
+		lineas = append(lineas, strings.Join([]string{tx("Facturas sin pedido"), tx(""), tx(""), numero(t.ManualesConIva), numero(t.Manuales), numero(t.Manuales), "", numero(t.Manuales), ""}, ";"))
 	}
-	lineas = append(lineas, strings.Join([]string{tx("Total"), tx(""), tx(""), numero(t.Total), numero(t.NetoVenta + t.Manuales),
+	lineas = append(lineas, strings.Join([]string{tx("Total"), tx(""), tx(""), numero(jsmath.Redondear2(t.Total + t.ManualesConIva)), numero(t.NetoVenta + t.Manuales),
 		costeado, costo, margen, entero(t.LineasSinCosto)}, ";"))
 	return "\ufeff" + strings.Join(lineas, "\r\n") + "\r\n"
 }
@@ -479,6 +479,17 @@ type Periodo struct {
 	Hasta    *time.Time
 	// Anterior: el mismo lapso inmediatamente antes (nil en «todo»).
 	AnteriorDesde, AnteriorHasta *time.Time
+}
+
+// ClaveDelArchivo es cómo se llama el período en el nombre de un archivo:
+// «mes» y «mes-pasado» dicen el mes («2026-11»), así un archivo bajado en
+// diciembre no se llama «mes-pasado» en enero (panel sin objeciones,
+// 17/12/2026). Los demás, su clave.
+func ClaveDelArchivo(p Periodo) string {
+	if (p.Clave == "mes" || p.Clave == "mes-pasado") && p.Desde != nil {
+		return p.Desde.In(Argentina).Format("2006-01")
+	}
+	return p.Clave
 }
 
 var periodos = [][2]string{{"mes", "Este mes"}, {"mes-pasado", "Mes pasado"}, {"trimestre", "Últimos 90 días"}, {"anio", "Este año"}, {"todo", "Todo"}}

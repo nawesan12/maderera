@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/servidor";
-import { cabecerasCsv } from "@/lib/csv-excel";
+import { cabecerasDeArchivo } from "@/lib/csv-excel";
 
 /**
  * El reporte de ventas en CSV (para trabajar: `;` y coma decimal, como lo
@@ -10,7 +10,8 @@ import { cabecerasCsv } from "@/lib/csv-excel";
  */
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams;
-  const formato = q.get("formato") === "pdf" ? "pdf" : "csv";
+  const pedido = q.get("formato");
+  const formato = pedido === "pdf" || pedido === "xlsx" ? pedido : "csv";
   const query = {
     formato,
     ...(q.get("corte") ? { corte: q.get("corte")! } : {}),
@@ -36,5 +37,6 @@ export async function GET(request: NextRequest) {
       },
     });
   }
-  return new NextResponse(r.data, { headers: cabecerasCsv(nombre) });
+  // La planilla de Excel la arma Go con el mismo nombre, terminado en .xlsx.
+  return new NextResponse(r.data, { headers: cabecerasDeArchivo(nombre.replace(/\.xlsx$/, ".csv"), formato === "xlsx") });
 }

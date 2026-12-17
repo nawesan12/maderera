@@ -166,9 +166,14 @@ export default async function AvisosPage() {
                     {estado.texto}
                   </span>
 
+                  {/* Lo anotado antes decía «Sin claves VAPID configuradas»:
+                      es que los avisos al teléfono no están conectados, no
+                      un error de quien mira, y va en gris. */}
                   {aviso.error && (
-                    <span className="w-full text-base text-destructive">
-                      {aviso.error}
+                    <span
+                      className={`w-full text-base ${/VAPID|no están conectados/.test(aviso.error) ? "text-muted-foreground" : "text-destructive"}`}
+                    >
+                      {aviso.error.replace("Sin claves VAPID configuradas", "Los avisos al teléfono todavía no están conectados")}
                     </span>
                   )}
                 </li>

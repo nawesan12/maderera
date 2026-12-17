@@ -25,29 +25,116 @@ import (
 // persona cambia después desde Mi cuenta.
 
 // Persona es alguien del personal.
+//
+// ConClave y ConPIN dejan que la dueña vea, sin preguntarle al programador,
+// quién todavía no eligió su contraseña (el link del alta no se usó) y qué
+// administrador no tiene PIN para autorizar en el mostrador.
 type Persona struct {
-	ID     string         `json:"id"`
-	Nombre string         `json:"nombre"`
-	Correo string         `json:"correo"`
-	Rol    sqlc.StaffRole `json:"rol"`
+	ID       string         `json:"id"`
+	Nombre   string         `json:"nombre"`
+	Correo   string         `json:"correo"`
+	Rol      sqlc.StaffRole `json:"rol"`
+	ConClave bool           `json:"conClave"`
+	ConPIN   bool           `json:"conPin"`
 }
 
-// ListarPersonal es el personal por puesto y nombre.
+// ListarPersonal es el personal por puesto y nombre. El contador va al final
+// pero va: con la lista vieja de puestos quedaba ordenado por NULL.
 func ListarPersonal(ctx context.Context, db interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }) ([]Persona, error) {
 	rs, err := db.Query(ctx, `
-		SELECT u.id, u.name, u.email, p.staff_role
+		SELECT u.id, u.name, u.email, p.staff_role,
+			exists(SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = 'credential' AND a.password IS NOT NULL),
+			u.pin_autorizacion IS NOT NULL
 		FROM "user" u JOIN profiles p ON p.user_id = u.id
 		WHERE p.role = 'staff' AND p.staff_role IS NOT NULL
-		ORDER BY array_position(ARRAY['admin', 'vendedor', 'deposito', 'aserradero']::staff_role[], p.staff_role), u.name, u.id`)
+		ORDER BY array_position(ARRAY['admin', 'vendedor', 'deposito', 'aserradero', 'contador']::staff_role[], p.staff_role), u.name, u.id`)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rs, func(r pgx.CollectableRow) (Persona, error) {
 		var x Persona
-		return x, r.Scan(&x.ID, &x.Nombre, &x.Correo, &x.Rol)
+		return x, r.Scan(&x.ID, &x.Nombre, &x.Correo, &x.Rol, &x.ConClave, &x.ConPIN)
 	})
+}
+
+// ExPersona es alguien que se dio de baja del personal y sigue con cuenta.
+type ExPersona struct {
+	ID          string         `json:"id"`
+	Nombre      string         `json:"nombre"`
+	Correo      string         `json:"correo"`
+	RolAnterior sqlc.StaffRole `json:"rolAnterior"`
+	Baja        time.Time      `json:"baja"`
+}
+
+// ListarBajas son los dados de baja, el último primero.
+func ListarBajas(ctx context.Context, db interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}) ([]ExPersona, error) {
+	rs, err := db.Query(ctx, `
+		SELECT u.id, u.name, u.email, p.personal_rol_anterior, p.personal_baja_at
+		FROM "user" u JOIN profiles p ON p.user_id = u.id
+		WHERE p.role <> 'staff' AND p.personal_baja_at IS NOT NULL AND p.personal_rol_anterior IS NOT NULL
+		ORDER BY p.personal_baja_at DESC, u.name`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rs, func(r pgx.CollectableRow) (ExPersona, error) {
+		var x ExPersona
+		return x, r.Scan(&x.ID, &x.Nombre, &x.Correo, &x.RolAnterior, &x.Baja)
+	})
+}
+
+// DatosDeBaja son el correo, el nombre y el puesto que tenía alguien dado de
+// baja, para volver a darle el alta.
+func DatosDeBaja(ctx context.Context, tx pgx.Tx, userID string) (correo, nombre string, rol sqlc.StaffRole, err error) {
+	err = tx.QueryRow(ctx, `SELECT u.email, u.name, p.personal_rol_anterior FROM "user" u JOIN profiles p ON p.user_id = u.id
+		WHERE u.id = $1 AND p.role <> 'staff' AND p.personal_rol_anterior IS NOT NULL`, userID).Scan(&correo, &nombre, &rol)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = plataforma.NuevoProblema(http.StatusNotFound, "No está entre los dados de baja.")
+	}
+	return
+}
+
+// BlanquearClave deja a alguien del personal sin contraseña y le cierra las
+// sesiones: la vieja deja de servir ya (si se la olvidó o si alguien más la
+// sabe, da igual) y la nueva la elige la persona con el link que devuelve
+// NuevoEnlace. La propia se cambia desde «Mi contraseña».
+func BlanquearClave(ctx context.Context, tx pgx.Tx, quien *Sesion, userID string) (string, error) {
+	if userID == quien.UserID {
+		return "", plataforma.Invalido(map[string]string{"id": "La tuya la cambiás desde «Mi contraseña»."})
+	}
+	nombre, _, err := delPersonal(ctx, tx, userID)
+	if err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM account WHERE user_id = $1 AND provider_id = 'credential'`, userID); err != nil {
+		return "", err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM session WHERE user_id = $1`, userID)
+	return nombre, err
+}
+
+// BorrarPIN le saca el PIN de autorización a otro administrador. El PIN no
+// se puede ver (se guarda como la contraseña, con scrypt): si lo olvidó o lo
+// sabe alguien más, se borra y lo vuelve a cargar él, con su contraseña.
+func BorrarPIN(ctx context.Context, tx pgx.Tx, quien *Sesion, userID string) (string, error) {
+	if userID == quien.UserID {
+		return "", plataforma.Invalido(map[string]string{"id": "El tuyo lo cambiás desde «PIN de autorización»."})
+	}
+	nombre, _, err := delPersonal(ctx, tx, userID)
+	if err != nil {
+		return "", err
+	}
+	t, err := tx.Exec(ctx, `UPDATE "user" SET pin_autorizacion = NULL, updated_at = (now() at time zone 'utc') WHERE id = $1 AND pin_autorizacion IS NOT NULL`, userID)
+	if err != nil {
+		return "", err
+	}
+	if t.RowsAffected() == 0 {
+		return "", plataforma.Invalido(map[string]string{"id": nombre + " no tiene PIN cargado."})
+	}
+	return nombre, nil
 }
 
 // AltaDePersonal da de alta a alguien del personal dentro de tx. Si el correo
@@ -117,7 +204,12 @@ func AltaDePersonal(ctx context.Context, tx pgx.Tx, correo, nombre, clave string
 			return "", false, err
 		}
 	}
-	return id, conSuClave, q.HacerStaff(ctx, sqlc.HacerStaffParams{UserID: id, StaffRole: &rol})
+	if err := q.HacerStaff(ctx, sqlc.HacerStaffParams{UserID: id, StaffRole: &rol}); err != nil {
+		return "", false, err
+	}
+	// Vuelve al personal: deja de figurar entre los dados de baja.
+	_, err = tx.Exec(ctx, `UPDATE profiles SET personal_baja_at = NULL, personal_rol_anterior = NULL WHERE user_id = $1`, id)
+	return id, conSuClave, err
 }
 
 // CambiarPuesto cambia el rol de alguien del personal dentro de tx. Nadie se
@@ -159,7 +251,8 @@ func BajaDePersonal(ctx context.Context, tx pgx.Tx, quien *Sesion, userID string
 			return "", err
 		}
 	}
-	if _, err := tx.Exec(ctx, `UPDATE profiles SET role = 'cliente', staff_role = NULL, updated_at = now() WHERE user_id = $1`, userID); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE profiles SET role = 'cliente', staff_role = NULL,
+		personal_baja_at = now(), personal_rol_anterior = staff_role, updated_at = now() WHERE user_id = $1`, userID); err != nil {
 		return "", err
 	}
 	// El PIN de un admin dado de baja no autoriza nada más.

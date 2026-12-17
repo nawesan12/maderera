@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  Banknote,
   Building2,
   CreditCard,
   DatabaseZap,
   History,
   IdCard,
+  Landmark,
   Mail,
   MapPin,
   Megaphone,
@@ -14,6 +16,10 @@ import {
   Scissors,
   ServerCog,
   SlidersHorizontal,
+  Type,
+  UserCog,
+  Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
@@ -38,7 +44,12 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
   {
     titulo: "La tienda y el sitio",
     items: [
-      { href: "/admin/contenido", icon: Newspaper, label: "Tienda y contenido", texto: "Portada, fotos y textos" },
+      { href: "/admin/contenido", icon: Newspaper, label: "Tienda y contenido", texto: "Portada, carrusel, promociones y reseñas" },
+      // Estaban en el menú del grupo pero sin tarjeta: Configuración no lleva
+      // pestañas, así que solo se llegaba buscándolas (panel sin objeciones,
+      // 17/12/2026).
+      { href: "/admin/contenido/textos", icon: Type, label: "Textos y fotos del sitio", texto: "Todo lo que dice y muestra el sitio" },
+      { href: "/admin/contenido/nosotros", icon: Users, label: "Nosotros y marcas", texto: "La historia y las marcas que trabajan" },
       { href: "/admin/envios", icon: MapPin, label: "Zonas de envío", texto: "A dónde y cuánto cuesta" },
       { href: "/admin/avisos", icon: Mail, label: "Avisos", texto: "Los correos automáticos" },
       { href: "/admin/campanas", icon: Megaphone, label: "Campañas", texto: "Correos a muchos clientes" },
@@ -51,13 +62,18 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
       { href: "/admin/precios/formas-de-pago", icon: CreditCard, label: "Formas de pago", texto: "Recargos y promociones" },
       { href: "/admin/cortes/tarifas", icon: Scissors, label: "Tarifas de corte", texto: "Cuánto se cobra cada pasada" },
       { href: "/admin/sucursales", icon: Building2, label: "Sucursales", texto: "Horarios y puntos de venta" },
+      // Lo que se configura una vez y vivía solo dentro de otras pantallas.
+      { href: "/admin/arca", icon: Landmark, label: "ARCA", texto: "Datos fiscales y puntos de venta" },
+      { href: "/admin/pagos", icon: Wallet, label: "Mercado Pago y banco", texto: "La cuenta que cobra y los datos para transferir" },
+      { href: "/admin/caja", icon: Banknote, label: "Cajas del mostrador", texto: "Las computadoras que cobran" },
       { href: "/admin/whatsapp/configuracion", icon: MessageCircle, label: "WhatsApp", texto: "Mensajes automáticos y el bot" },
     ],
   },
   {
     titulo: "Personas",
     items: [
-      { href: "/admin/personal", icon: IdCard, label: "Personal", texto: "Usuarios y puestos" },
+      { href: "/admin/personal", icon: IdCard, label: "Personal", texto: "Usuarios, puestos, contraseñas y PIN" },
+      { href: "/admin/clientes/vendedores", icon: UserCog, label: "Vendedores", texto: "Los nombres para las comisiones" },
     ],
   },
   {
@@ -65,7 +81,7 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
     items: [
       { href: "/admin/bitacora", icon: History, label: "Quién hizo qué", texto: "La bitácora" },
       { href: "/admin/migracion", icon: DatabaseZap, label: "Importar planillas", texto: "Del sistema viejo" },
-      { href: "/admin/sistema", icon: ServerCog, label: "Sistema", texto: "Respaldos y estado" },
+      { href: "/admin/sistema", icon: ServerCog, label: "Sistema", texto: "Las tareas automáticas y lo que falló" },
     ],
   },
 ];

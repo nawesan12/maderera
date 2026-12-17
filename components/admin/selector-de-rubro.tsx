@@ -43,14 +43,14 @@ export function SelectorDeRubro({
 
   return (
     <label className="flex w-full items-center gap-2 sm:w-auto">
-      <span className="text-base text-muted-foreground">Rubro</span>
+      <span className="text-base text-muted-foreground">Subcategoría</span>
       <select
         value={actual}
         onChange={(e) => elegir(e.target.value)}
         aria-busy={pendiente}
         className="h-11 min-w-0 flex-1 rounded-lg border border-linea bg-card px-3 text-base outline-none transition-colors focus:border-accion/50 sm:flex-none"
       >
-        <option value="todos">Todos los rubros</option>
+        <option value="todos">Todas las subcategorías</option>
         {grupos.map((g) => (
           <optgroup key={g.categoria} label={g.categoria}>
             {/* Por id: el slug se repite entre categorías y elegir

@@ -12,6 +12,6 @@ Qué se vendió, a quién y cuánto se ganó, en el período que se elija.
 - **Por producto**, **Por cliente**, **Por vendedor**, **Por sucursal**: cambian cómo se agrupa lo vendido.
 - **Vendido sin IVA**, **Costo de lo vendido** y **Margen**: lo que entró y lo que quedó.
 - **La tabla**: cada producto con unidades, total y margen; dice **sin costo** si falta cargar el costo.
-- **Reposición**, **Exportar CSV** y **PDF**: lo que hay que reponer y el reporte para guardar.
+- **Reposición**, **Excel** y **PDF**: lo que hay que reponer, y el reporte en planilla o para mandar.
 
 Ver también: [¿Cómo veo cuánto vendí?](cuanto-vendi) · [¿Cómo veo cuánto gané?](cuanto-gane) · [¿Cómo sé qué tengo que reponer?](que-reponer)

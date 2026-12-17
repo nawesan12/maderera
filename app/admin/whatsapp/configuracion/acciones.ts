@@ -136,7 +136,7 @@ export async function cambiarBot(encender: boolean): Promise<EstadoAviso> {
 export async function guardarNumeroHumano(_previo: EstadoAviso, formData: FormData): Promise<EstadoAviso> {
   const numero = String(formData.get("numero") ?? "").replace(/\D/g, "");
   if (numero && (numero.length < 10 || numero.length > 15)) {
-    return { error: "Escribilo con código de país y de área: 549 223 …" };
+    return { error: "Poné el número con la característica, por ejemplo 223 590-3118." };
   }
   return guardarAjusteDelBot("whatsapp_numero_humano", numero);
 }

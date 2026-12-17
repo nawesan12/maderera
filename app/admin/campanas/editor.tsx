@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { Hoja, Opciones, Seccion } from "@/components/admin/formulario";
 import { Confirmar } from "@/components/admin/confirmar";
+import { ImagenDeCampana } from "./imagen";
 import type { Esquemas } from "@/lib/api/tipos";
 import { duracionDelEnvio } from "@/lib/campanas/segmento";
 import {
@@ -227,18 +228,7 @@ export function EditorDeCampana({
           </Seccion>
 
           <Seccion titulo="Imagen y botón" icono={MousePointerClick}>
-            <label className="block text-base font-medium md:col-span-2">
-              Imagen{" "}
-              <span className="font-normal text-muted-foreground">
-                (opcional)
-              </span>
-              <input
-                name="imagenUrl"
-                defaultValue={inicial.imagenUrl}
-                className={`${CAMPO} h-11`}
-                placeholder="https://… o /subidas/…"
-              />
-            </label>
+            <ImagenDeCampana inicial={inicial.imagenUrl} alCambiar={cambio} />
             <label className="block text-base font-medium">
               Botón
               <input
@@ -423,6 +413,7 @@ export function EditorDeCampana({
             // Sin correo conectado la prueba no sale: se ofrecía igual y
             // contestaba con un error (mes simulado, F076).
             disabled={pendiente || Boolean(impedimento)}
+            title={impedimento ?? undefined}
             className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
           >
             <TestTube2 className="h-5 w-5" />

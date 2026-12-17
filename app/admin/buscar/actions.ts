@@ -2,6 +2,10 @@
 
 import { buscarEnElPanel } from "@/lib/dal/admin/busqueda-panel";
 import { requireStaff } from "@/lib/dal/session";
+import { RUTA_CONFIGURACION, secciones } from "@/components/admin/secciones";
+import { pantallasQueCoinciden } from "@/lib/busqueda-pantallas";
+import { buscarEnElManual } from "@/lib/manual";
+import { puedeEntrar } from "@/lib/roles";
 
 export interface ResultadoBusqueda {
   id: string;
@@ -27,6 +31,21 @@ export async function buscarEnPanel(
   const texto = termino.trim();
   if (texto.length < 2) return [];
 
-  await requireStaff();
-  return buscarEnElPanel(texto);
+  const { staffRole: rol } = await requireStaff();
+  // Primero las pantallas («reglas», «personal»), después los datos que
+  // busca Go y al final hasta tres preguntas del manual (panel sin
+  // objeciones, 17/12/2026: el buscador solo encontraba datos).
+  const pantallas = pantallasQueCoinciden(texto, [
+    // Todas las del catálogo, también los atajos (los libros IVA para el
+    // admin): el filtro es `puedeEntrar`, el mismo de las páginas.
+    ...secciones.flatMap((s) => s.items.map((i) => ({ href: i.href, label: i.label }))),
+    { href: RUTA_CONFIGURACION, label: "Configuración" },
+    { href: "/admin/mi-contrasena", label: "Mi contraseña" },
+  ].filter((p) => puedeEntrar(p.href, rol)));
+  const [datos, manual] = await Promise.all([buscarEnElPanel(texto), buscarEnElManual(texto, rol)]);
+  return [
+    ...pantallas.map((p) => ({ id: p.href, tipo: "Pantalla", titulo: p.label, detalle: "", href: p.href })),
+    ...datos,
+    ...manual.slice(0, 3).map((m) => ({ id: m.slug, tipo: "Manual", titulo: m.pregunta, detalle: "", href: `/admin/ayuda/${m.slug}` })),
+  ];
 }

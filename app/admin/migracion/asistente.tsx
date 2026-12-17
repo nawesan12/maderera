@@ -270,18 +270,22 @@ export function AsistenteMigracion({
   }
 
   const encabezado = (
-    <div className="mb-5 flex items-center gap-3">
-      <button
-        onClick={volverAlPrincipio}
-        className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
-      >
-        <ArrowLeft className="h-5 w-5" />
-        Empezar de nuevo
-      </button>
-      <div>
+    // Primero qué se está importando y, a la derecha, volver: el botón
+    // iba antes del título y era lo primero que se leía (panel sin
+    // objeciones, 17/12/2026).
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
         <p className="text-lg font-semibold">{definicion.titulo}</p>
         <p className="text-sm text-muted-foreground">{definicion.escribe}</p>
       </div>
+      <button
+        type="button"
+        onClick={volverAlPrincipio}
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <ArrowLeft className="h-5 w-5" />
+        Elegir otra planilla
+      </button>
     </div>
   );
 

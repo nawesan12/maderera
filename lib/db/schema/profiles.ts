@@ -65,6 +65,9 @@ export const profiles = pgTable(
     telefono: text(),
     rubro: text(),
     notas: text(),
+    /** Cuándo dejó el personal y con qué puesto, para volver a habilitarlo. */
+    personalBajaAt: timestamp({ withTimezone: true }),
+    personalRolAnterior: staffRole(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

@@ -169,7 +169,7 @@ func TestLosAjustesDejanRenglon(t *testing.T) {
 	var valor string
 	_ = e.pool.QueryRow(ctx, `select valor from site_settings where clave = 'whatsapp_principal'`).Scan(&valor)
 	_ = e.pool.QueryRow(ctx, `select descripcion from audit_log where entidad_id = 'whatsapp_principal'`).Scan(&desc)
-	if valor != "542235903119" || desc != "Número de WhatsApp del sitio: 223 590-3118 → 223 590-3119" {
+	if valor != "5492235903119" || desc != "Número de WhatsApp del sitio: 223 590-3118 → 223 590-3119" {
 		t.Errorf("número del sitio: %q %q", valor, desc)
 	}
 }

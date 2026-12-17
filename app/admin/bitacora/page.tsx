@@ -15,6 +15,7 @@ import {
   type AccionAuditoria,
 } from "@/lib/dal/admin/auditoria";
 import { Vacio } from "@/components/admin/vacio";
+import { textoDelSitioLegible } from "@/lib/sitio/editables/en-la-bitacora";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -221,7 +222,7 @@ export default async function BitacoraPage({
           {filas.map((fila) => (
             <li key={fila.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-3">
               <div className="min-w-[16rem] flex-1">
-                <p className="text-base">{sinCentavosCero(fila.descripcion)}</p>
+                <p className="text-base">{sinCentavosCero(textoDelSitioLegible(fila.descripcion))}</p>
                 <DetalleDeLaFila detalle={fila.detalle} entidad={fila.entidad} />
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {fila.usuarioNombre}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, Clock } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { Vacio } from "@/components/admin/vacio";
 import { api, datos } from "@/lib/api/servidor";
@@ -86,9 +86,9 @@ export default async function SistemaPage() {
         <h2 className="mb-3 text-[19px] font-bold tracking-tight">Tareas</h2>
         {/* Sin ninguna corrida todavía, decirlo: era una caja vacía (manual, 28/11). */}
         {estado.tareas.length === 0 && (
-          <p className="tarjeta-hundida rounded-xl px-5 py-6 text-base text-muted-foreground">
-            Las tareas automáticas todavía no corrieron.
-          </p>
+          <div className="tarjeta overflow-hidden">
+            <Vacio icono={Clock} titulo="Las tareas automáticas todavía no corrieron" />
+          </div>
         )}
         <ul className={`tarjeta divide-y divide-linea-suave overflow-hidden ${estado.tareas.length === 0 ? "hidden" : ""}`}>
           {estado.tareas.map((t) => (

@@ -517,6 +517,16 @@ func (o respuesta) VisitListarPersonalResponse(w http.ResponseWriter) error { re
 func (o respuesta) VisitAltaDePersonalResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitCambiarPuestoResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitBajaDePersonalResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitListarBajasDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitReactivarPersonalResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitBlanquearClaveDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitBorrarPinDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 
 func (a *API) ListarPersonal(ctx context.Context, _ cuentasapi.ListarPersonalRequestObject) (cuentasapi.ListarPersonalResponseObject, error) {
 	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...); err != nil {
@@ -570,6 +580,65 @@ func (a *API) BajaDePersonal(ctx context.Context, r cuentasapi.BajaDePersonalReq
 		return nil, err
 	}
 	m, err := a.clientes.BajaDePersonal(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+func (a *API) ListarBajasDePersonal(ctx context.Context, _ cuentasapi.ListarBajasDePersonalRequestObject) (cuentasapi.ListarBajasDePersonalResponseObject, error) {
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...); err != nil {
+		return nil, err
+	}
+	v, err := a.clientes.Bajas(ctx)
+	return ok(v), err
+}
+
+// conEnlace arma la respuesta de lo que deja a alguien eligiendo contraseña:
+// el link va a su correo y vuelve a la pantalla, para copiarlo o mandarlo por
+// WhatsApp, como en el alta.
+func (a *API) conEnlace(ctx context.Context, m, quien, token, correo string) map[string]string {
+	out := map[string]string{"ok": m}
+	if token != "" {
+		url := a.sitio + "/entrar/clave/" + token
+		if a.enviarClave != nil {
+			a.enviarClave(ctx, correo, quien, url)
+		}
+		out["enlace"], out["nombre"] = url, quien
+	}
+	return out
+}
+
+func (a *API) ReactivarPersonal(ctx context.Context, r cuentasapi.ReactivarPersonalRequestObject) (cuentasapi.ReactivarPersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	m, quien, token, correo, err := a.clientes.Reactivar(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return ok(a.conEnlace(ctx, m, quien, token, correo)), nil
+}
+
+func (a *API) BlanquearClaveDePersonal(ctx context.Context, r cuentasapi.BlanquearClaveDePersonalRequestObject) (cuentasapi.BlanquearClaveDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	m, quien, token, correo, err := a.clientes.BlanquearClave(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return ok(a.conEnlace(ctx, m, quien, token, correo)), nil
+}
+
+func (a *API) BorrarPinDePersonal(ctx context.Context, r cuentasapi.BorrarPinDePersonalRequestObject) (cuentasapi.BorrarPinDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.BorrarPIN(ctx, ses, r.Id)
 	if err != nil {
 		return nil, err
 	}

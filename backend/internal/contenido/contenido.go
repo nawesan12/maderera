@@ -28,6 +28,7 @@ import (
 	reglasdel "mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
+	"mjbj/internal/whatsapp"
 )
 
 // Servicio lee y edita el contenido.
@@ -324,10 +325,13 @@ func (s *Servicio) GuardarAjuste(ctx context.Context, clave, valor string) error
 // vacío (sin derivación).
 var numerosDeWhatsApp = map[string]bool{"whatsapp_principal": false, "whatsapp_numero_humano": true}
 
-// NumeroDeWhatsApp lleva lo escrito a la forma de wa.me: «223 590-3118» o
-// «0223 5903118» quedan con el 54 adelante, y uno con código de país
-// («+54 9 223 590-3118»), en dígitos. Vacío, "" y true; lo que no es un
-// número, false.
+// NumeroDeWhatsApp lleva lo escrito a la forma de wa.me, **con el 9**:
+// «223 590-3118», «0223 15-590-3118» o «+54 9 223 590-3118» quedan
+// 5492235903118. Antes «223 590-3118» quedaba 542235903118, sin el 9 de
+// celular, y los botones del sitio abrían WhatsApp con un número que no existe
+// (panel sin objeciones, 17/12/2026). La regla es la de la bandeja
+// (whatsapp.AWaId); un número de otro país con su código entero queda como
+// vino. Vacío, "" y true; lo que no es un número, false.
 func NumeroDeWhatsApp(v string) (string, bool) {
 	d := strings.Map(func(r rune) rune {
 		switch r {
@@ -344,12 +348,10 @@ func NumeroDeWhatsApp(v string) (string, bool) {
 			return "", false
 		}
 	}
-	switch {
-	case len(d) == 11 && strings.HasPrefix(d, "0"):
-		return "54" + d[1:], true
-	case len(d) == 10:
-		return "54" + d, true
-	case len(d) >= 12 && len(d) <= 15:
+	if n := whatsapp.AWaId(v); n != "" {
+		return n, true
+	}
+	if !strings.HasPrefix(d, "54") && len(d) >= 12 && len(d) <= 15 {
 		return d, true
 	}
 	return "", false
@@ -589,7 +591,7 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	case f.Ubicacion != "franja" && f.Ubicacion != "portada" && f.Ubicacion != "catalogo":
 		return "", plataforma.Invalido(map[string]string{"ubicacion": "Elegí dónde va el aviso."})
 	case f.Modo != "" && f.Modo != "texto" && f.Modo != "imagen":
-		return "", plataforma.Invalido(map[string]string{"modo": "Elegí si el banner lleva texto o es la imagen sola."})
+		return "", plataforma.Invalido(map[string]string{"modo": "Elegí si lleva texto o es la imagen sola."})
 	case !slices.Contains(posicionesDelTexto, f.PosicionTexto):
 		return "", plataforma.Invalido(map[string]string{"posicionTexto": "Elegí dónde va el texto."})
 	case f.Modo == "texto" && largo(f.Titulo) < 2:
@@ -622,7 +624,7 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	if f.ID != "" {
 		previo, err = s.q.BannerPorID(ctx, f.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", plataforma.NuevoProblema(404, "Ese banner ya no está.")
+			return "", plataforma.NuevoProblema(404, "Ya no está: alguien lo borró recién.")
 		}
 		if err != nil {
 			return "", err
@@ -698,7 +700,7 @@ func nombreDeBanner(titulo string) string {
 func (s *Servicio) BorrarBanner(ctx context.Context, ses *auth.Sesion, id string) error {
 	previo, err := s.q.BannerPorID(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+		return plataforma.NuevoProblema(404, "Ya no está: alguien lo borró recién.")
 	}
 	if err != nil {
 		return err
@@ -794,7 +796,7 @@ func mismosIDs(a, b []string) bool {
 func (s *Servicio) PrenderBanner(ctx context.Context, ses *auth.Sesion, id string, activo bool) error {
 	previo, err := s.q.BannerPorID(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+		return plataforma.NuevoProblema(404, "Ya no está: alguien lo borró recién.")
 	}
 	if err != nil {
 		return err
@@ -821,7 +823,7 @@ func (s *Servicio) DuplicarBanner(ctx context.Context, ses *auth.Sesion, id stri
 		var err error
 		original, err = q.BannerPorID(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return plataforma.NuevoProblema(404, "Ese banner ya no está.")
+			return plataforma.NuevoProblema(404, "Ya no está: alguien lo borró recién.")
 		}
 		if err != nil {
 			return err

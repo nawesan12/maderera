@@ -22,7 +22,9 @@ export const CORTES: { clave: CorteDelReporte; etiqueta: string }[] = [
    * Va segundo, pegado al de producto, porque son el mismo dato a dos alturas
    * y es el que se mira todos los meses.
    */
-  { clave: "rubro", etiqueta: "Por rubro" },
+  // Agrupa por categoría (c.name en Go): decía «Por rubro», que en el panel
+  // ahora es la subcategoría (panel sin objeciones, 17/12/2026).
+  { clave: "rubro", etiqueta: "Por categoría" },
   /*
    * La otra mitad de la frase de la clienta: "de cada rubro cuánta utilidad
    * hay, **qué porcentaje dejan las materias que se maquinan**". El corte por

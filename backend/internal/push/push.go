@@ -98,7 +98,7 @@ func (a *Avisador) destinatarios(ctx context.Context, av Aviso) ([]suscripcion, 
 // por muertos (404, 410) se borran: el teléfono desinstaló la aplicación.
 func (a *Avisador) Avisar(ctx context.Context, av Aviso) {
 	if !a.Configurado() {
-		a.registrar(ctx, av, sqlc.EstadoNotificacionOmitida, "Sin claves VAPID configuradas")
+		a.registrar(ctx, av, sqlc.EstadoNotificacionOmitida, "Los avisos al teléfono todavía no están conectados")
 		return
 	}
 	subs, err := a.destinatarios(ctx, av)

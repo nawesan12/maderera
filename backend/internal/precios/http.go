@@ -144,6 +144,48 @@ func (a *API) FijarPorcentajeDeLista(ctx context.Context, r preciosapi.FijarPorc
 	return mensaje(m), nil
 }
 
+func (o respuesta) VisitEscalasDeVolumenResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitCrearEscalaDeVolumenResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitBorrarEscalaDeVolumenResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+
+// Los descuentos por cantidad son precios: solo el admin, como el porcentaje
+// de la lista.
+func (a *API) EscalasDeVolumen(ctx context.Context, _ preciosapi.EscalasDeVolumenRequestObject) (preciosapi.EscalasDeVolumenResponseObject, error) {
+	if _, err := auth.Exigir(ctx, "admin"); err != nil {
+		return nil, err
+	}
+	v, err := a.s.Escalas(ctx)
+	return ok(v), err
+}
+
+func (a *API) CrearEscalaDeVolumen(ctx context.Context, r preciosapi.CrearEscalaDeVolumenRequestObject) (preciosapi.CrearEscalaDeVolumenResponseObject, error) {
+	ses, err := auth.Exigir(ctx, "admin")
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.CrearEscala(ctx, ses, r.Body.ListaId.String(), r.Body.CategoriaId, r.Body.Desde, r.Body.Porcentaje)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+func (a *API) BorrarEscalaDeVolumen(ctx context.Context, r preciosapi.BorrarEscalaDeVolumenRequestObject) (preciosapi.BorrarEscalaDeVolumenResponseObject, error) {
+	ses, err := auth.Exigir(ctx, "admin")
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.BorrarEscala(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
 func (a *API) RubrosParaAjuste(ctx context.Context, _ preciosapi.RubrosParaAjusteRequestObject) (preciosapi.RubrosParaAjusteResponseObject, error) {
 	if _, err := gestion(ctx); err != nil {
 		return nil, err

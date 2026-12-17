@@ -155,11 +155,11 @@ export default async function ReposicionPage({
         resumen={`Últimos ${dias} días · cobertura de ${objetivo} días`}
       >
         <a
-          href={urlExportar}
+          href={`${urlExportar}&formato=xlsx`}
           className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
         >
           <Download className="h-5 w-5" />
-          CSV
+          Excel
         </a>
         <a
           href={`${urlExportar}&formato=pdf`}
@@ -437,7 +437,7 @@ function Tabla({
           <thead>
             <tr className="border-b text-left">
               <th className="px-5 py-3 text-sm font-medium text-muted-foreground">Producto</th>
-              <th className="px-4 py-3 text-sm font-medium text-muted-foreground">Rubro</th>
+              <th className="px-4 py-3 text-sm font-medium text-muted-foreground">Subcategoría</th>
               {verCentral && <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Central</th>}
               {verAserradero && <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Aserradero</th>}
               <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Vendido</th>

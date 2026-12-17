@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { pantallasQueCoinciden } from "@/lib/busqueda-pantallas";
+import { secciones } from "@/components/admin/secciones";
+import { puedeEntrar, type RolStaff } from "@/lib/roles";
+
+/** Como el buscador: todo el catálogo, filtrado por `puedeEntrar`. */
+const de = (rol: RolStaff) =>
+  secciones.flatMap((s) => s.items.map((i) => ({ href: i.href, label: i.label }))).filter((p) => puedeEntrar(p.href, rol));
+
+/** El ⌘K encuentra pantallas por su nombre o por como se las llama. */
+describe("pantallas en el buscador", () => {
+  it("por el nombre, sin tildes ni mayúsculas", () => {
+    expect(pantallasQueCoinciden("reglas", de("admin")).map((p) => p.href)).toEqual(["/admin/reglas"]);
+    expect(pantallasQueCoinciden("Bitacora", de("admin"))[0]?.href).toBe("/admin/bitacora");
+    expect(pantallasQueCoinciden("libro iva", de("admin")).map((p) => p.href)).toEqual([
+      "/admin/arca/libro-iva",
+      "/admin/arca/libro-iva-compras",
+    ]);
+  });
+
+  it("por otras palabras", () => {
+    expect(pantallasQueCoinciden("usuarios", de("admin"))[0]?.href).toBe("/admin/personal");
+    expect(pantallasQueCoinciden("contraseñas", de("admin"))[0]?.href).toBe("/admin/personal");
+  });
+
+  it("solo las que el rol puede abrir", () => {
+    expect(pantallasQueCoinciden("reglas", de("vendedor"))).toEqual([]);
+    expect(pantallasQueCoinciden("stock", de("deposito"))[0]?.href).toBe("/admin/stock");
+  });
+
+  it("una letra suelta o nada no trae pantallas", () => {
+    expect(pantallasQueCoinciden("a", de("admin"))).toEqual([]);
+    expect(pantallasQueCoinciden("   ", de("admin"))).toEqual([]);
+  });
+});

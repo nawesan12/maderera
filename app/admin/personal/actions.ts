@@ -43,6 +43,33 @@ export async function cambiarPuesto(id: string, rol: RolStaff): Promise<EstadoPe
   return { ok: r.data.ok };
 }
 
+/**
+ * Blanquear: la contraseña vieja deja de servir, se cierran sus sesiones y la
+ * nueva la elige la persona con el link (también va a su correo).
+ */
+export async function blanquearClave(id: string): Promise<EstadoPersonal> {
+  const r = await (await api()).POST("/api/v1/admin/personal/{id}/clave", { params: { path: { id } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo blanquear la contraseña.") };
+  revalidar();
+  return { ok: r.data.ok, enlace: r.data.enlace, nombre: r.data.nombre };
+}
+
+/** El PIN no se puede ver: se borra y lo vuelve a cargar su dueño. */
+export async function borrarPin(id: string): Promise<EstadoPersonal> {
+  const r = await (await api()).DELETE("/api/v1/admin/personal/{id}/pin", { params: { path: { id } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo borrar el PIN.") };
+  revalidar();
+  return { ok: r.data.ok };
+}
+
+/** Vuelve con el puesto que tenía; la contraseña, con el link. */
+export async function reactivar(id: string): Promise<EstadoPersonal> {
+  const r = await (await api()).POST("/api/v1/admin/personal/{id}/reactivar", { params: { path: { id } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo volver a dar de alta.") };
+  revalidar();
+  return { ok: r.data.ok, enlace: r.data.enlace, nombre: r.data.nombre };
+}
+
 export async function darDeBaja(id: string): Promise<EstadoPersonal> {
   const r = await (await api()).POST("/api/v1/admin/personal/{id}/baja", { params: { path: { id } } });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo dar la baja.") };

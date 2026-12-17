@@ -30,6 +30,19 @@ export const ETIQUETA_ROL: Record<RolStaff, string> = {
   contador: "Contador",
 };
 
+/**
+ * Qué ve cada puesto, en una línea, para quien da el alta (panel sin
+ * objeciones, 17/12/2026): elegir «Depósito» o «Contador» sin saber qué
+ * abre cada uno era elegir a ciegas. Tiene que coincidir con `ACCESO`.
+ */
+export const QUE_VE_EL_ROL: Record<RolStaff, string> = {
+  admin: "Todo el panel: precios, caja, reportes, personal y reglas.",
+  vendedor: "Mostrador, pedidos, clientes, WhatsApp, productos y stock. Sin caja, precios ni reportes.",
+  deposito: "Pedidos para preparar, stock, recepciones, reparto y cortes. Sin precios ni plata.",
+  aserradero: "Solo el taller: los cortes que tiene que hacer.",
+  contador: "Solo el cierre del mes y los libros IVA.",
+};
+
 /** El nombre de un rol, tolerando los que vengan sueltos de la base. */
 export function etiquetaDeRol(rol: string | null): string | null {
   if (!rol) return null;

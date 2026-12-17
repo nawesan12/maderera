@@ -997,6 +997,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/contenido/imagen-de-campana": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description La foto de una campaña de correo. Antes había que pegar la dirección de una imagen ya subida. */
+        post: operations["SubirImagenDeCampana"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3162,6 +3179,36 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    SubirImagenDeCampana: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    imagen: string;
+                };
+            };
+        };
+        responses: {
+            /** @description La dirección de la foto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
             422: components["responses"]["Problema"];
         };
     };

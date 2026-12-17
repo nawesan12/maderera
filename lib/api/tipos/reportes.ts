@@ -422,6 +422,11 @@ export interface components {
             manuales: number;
             /**
              * Format: double
+             * @description Lo mismo, con IVA: va en la columna Total y en el total con IVA
+             */
+            manualesConIva: number;
+            /**
+             * Format: double
              * @description Con IVA
              */
             total: number;
@@ -967,7 +972,7 @@ export interface components {
         Rubro: string;
         /** @description El id de la sucursal */
         Sucursal: string;
-        Formato: "csv" | "pdf";
+        Formato: "csv" | "pdf" | "xlsx";
         Dias: string;
         Objetivo: string;
         Categoria: string;

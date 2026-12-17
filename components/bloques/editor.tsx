@@ -276,7 +276,9 @@ export function EditorDeBloques({
           className="boton-accion ml-auto inline-flex h-10 items-center gap-2 rounded-lg px-4 text-base font-semibold disabled:opacity-50"
         >
           {publicando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
-          {!sinPublicar && estado === "guardado" ? "Publicado" : "Publicar"}
+          {/* Sin nada escrito no hay nada publicado: decía «Publicado» con la
+              crónica vacía (panel sin objeciones, 17/12/2026). */}
+          {!sinPublicar && estado === "guardado" && bloques.length > 0 ? "Publicado" : "Publicar"}
         </button>
       </div>
 

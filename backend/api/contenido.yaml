@@ -1026,6 +1026,30 @@ paths:
                   url: { type: string }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/imagen-de-campana:
+    post:
+      operationId: SubirImagenDeCampana
+      description: La foto de una campaña de correo. Antes había que pegar la dirección de una imagen ya subida.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [imagen]
+              properties:
+                imagen: { type: string, format: binary }
+      responses:
+        "200":
+          description: La dirección de la foto
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string }
+        "422": { $ref: "#/components/responses/Problema" }
 components:
   parameters:
     DesdeDia:

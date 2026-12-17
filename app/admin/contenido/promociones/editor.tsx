@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState, useTransition } from "react";
+import Link from "next/link";
 import {
   BadgePercent,
   CalendarDays,
@@ -137,12 +138,9 @@ export function EditorDePromo({ promo }: { promo: PromoEditable | null }) {
           ) : (
             <p className="text-base text-muted-foreground">
               Para que se descuente solo al cobrar, cargá el porcentaje en{" "}
-              <a
-                href="/admin/precios/formas-de-pago"
-                className="underline underline-offset-2"
-              >
+              <Link href="/admin/precios/formas-de-pago" className="underline underline-offset-2">
                 Precios → Formas de pago
-              </a>
+              </Link>
               .
             </p>
           )}

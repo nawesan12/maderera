@@ -3,6 +3,7 @@ package reportes
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -344,6 +345,16 @@ func TestReportesYCierreVendenLoMismo(t *testing.T) {
 	}
 	if rep.Totales.Manuales != 15305.79 || jsmath.Redondear2(rep.Totales.NetoVenta+rep.Totales.Manuales) != res.VentasNetas {
 		t.Errorf("reportes %v + %v, cierre %v", rep.Totales.NetoVenta, rep.Totales.Manuales, res.VentasNetas)
+	}
+	// Con IVA también, y el total del CSV la cuenta (panel sin objeciones,
+	// 17/12/2026): el neto sin IVA daba más que el total con IVA.
+	if rep.Totales.ManualesConIva != 18520 {
+		t.Errorf("con IVA: %v", rep.Totales.ManualesConIva)
+	}
+	csv := CsvReporteDeVentas("producto", rep.Filas, rep.Totales)
+	if !strings.Contains(csv, `"Facturas sin pedido";"";"";18520,00;15305,79`) ||
+		!strings.Contains(csv, `"Total";"";"";`+strings.ReplaceAll(fmt.Sprintf("%.2f", rep.Totales.Total+18520), ".", ",")+";") {
+		t.Errorf("csv:\n%s", csv)
 	}
 	for _, f := range rep.Filas {
 		if f.Total == 0 {

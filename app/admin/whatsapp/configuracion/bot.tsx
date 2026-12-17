@@ -1,5 +1,6 @@
 "use client";
 
+import { telefonoLegible } from "@/lib/formato";
 import { useActionState, useState, useTransition } from "react";
 import { Bot, Loader2, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -41,7 +42,8 @@ export function ConfiguracionDelBot({ encendido, numero }: { encendido: boolean;
         <form {...sinReiniciar(guardar)} className="flex flex-wrap items-end gap-3">
           <div className="min-w-64 flex-1 space-y-2">
             <Label htmlFor="numero-humano">WhatsApp de la persona</Label>
-            <Input key={numero} id="numero-humano" name="numero" defaultValue={numero} inputMode="tel" autoComplete="off" />
+            {/* Como se dicta («223 590-3118»), no como lo guarda wa.me. */}
+            <Input key={numero} id="numero-humano" name="numero" defaultValue={numero ? telefonoLegible(numero) : ""} inputMode="tel" autoComplete="off" />
           </div>
           <button
             type="submit"

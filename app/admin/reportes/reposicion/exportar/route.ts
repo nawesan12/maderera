@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { api } from "@/lib/api/servidor";
-import { cabecerasCsv } from "@/lib/csv-excel";
+import { cabecerasDeArchivo } from "@/lib/csv-excel";
 
 /**
  * El reporte de reposición para llevar: CSV para trabajarlo, PDF para
@@ -9,7 +9,8 @@ import { cabecerasCsv } from "@/lib/csv-excel";
  */
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
-  const formato = q.get("formato") === "pdf" ? "pdf" : "csv";
+  const pedido = q.get("formato");
+  const formato = pedido === "pdf" || pedido === "xlsx" ? pedido : "csv";
   const query: Record<string, string> = { formato };
   for (const clave of ["dias", "objetivo", "cat", "rubro", "sucursal"]) {
     const v = q.get(clave);
@@ -37,5 +38,6 @@ export async function GET(request: Request) {
       },
     });
   }
-  return new NextResponse(r.data, { headers: cabecerasCsv(nombre) });
+  // La planilla de Excel la arma Go con el mismo nombre, terminado en .xlsx.
+  return new NextResponse(r.data, { headers: cabecerasDeArchivo(nombre.replace(/\.xlsx$/, ".csv"), formato === "xlsx") });
 }

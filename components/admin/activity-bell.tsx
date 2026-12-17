@@ -1,4 +1,5 @@
 import { Bell } from "lucide-react";
+import { textoDelSitioLegible } from "@/lib/sitio/editables/en-la-bitacora";
 import { actividadReciente } from "@/lib/dal/admin/auditoria";
 import { rutaDeEntidad } from "@/lib/dal/admin/rutas-entidad";
 import { trabajoPendiente } from "@/lib/dal/admin/pendientes";
@@ -26,7 +27,7 @@ export async function ActivityBell() {
         usuario: e.usuarioNombre,
         accion: e.accion,
         entidad: e.entidad,
-        descripcion: e.descripcion,
+        descripcion: textoDelSitioLegible(e.descripcion),
         fecha: e.createdAt,
         // La ruta se resuelve acá, en el servidor: el panel es un componente
         // de cliente y no tiene por qué conocer el mapa de rutas del sistema.

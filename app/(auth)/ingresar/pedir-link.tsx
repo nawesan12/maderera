@@ -28,6 +28,12 @@ export function PedirLink({ abierto: deEntrada = false, correo = "" }: { abierto
     return (
       <p className="mt-5 rounded-[10px] bg-naranja-claro px-4 py-3 text-[15px] text-acento-sobre-claro">
         Si ese correo tiene cuenta, te llega un link para entrar. Vence en 15 minutos.
+        {/* El personal entra solo con contraseña y el link no le llega nunca
+            (EnlaceDeIngreso): sin esto se quedaba esperando un correo. */}
+        <span className="mt-1 block">
+          Si trabajás en la maderera, el link no te llega: pedile a quien administra el panel que te blanquee la
+          contraseña.
+        </span>
       </p>
     );
   }

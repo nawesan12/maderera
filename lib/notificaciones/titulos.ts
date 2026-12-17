@@ -38,7 +38,7 @@ export const TITULOS_EVENTO: Record<
   },
   factura_emitida: {
     titulo: "Cuando se emite un comprobante",
-    cuando: "Va con el PDF adjunto. Lo pide la cláusula 1.6 del contrato.",
+    cuando: "Va con el PDF adjunto.",
   },
   presupuesto_listo: {
     titulo: "Cuando se manda un presupuesto",
@@ -78,6 +78,22 @@ export const TITULOS_EVENTO: Record<
     cuando:
       "En una capacitación gratuita, es la diferencia entre media sala y una sala.",
   },
+  /*
+   * Los tres de abajo salían con la clave como título («Enlace ingreso») y
+   * sin decir cuándo salen (panel sin objeciones, 17/12/2026).
+   */
+  enlace_ingreso: {
+    titulo: "Cuando un cliente pide entrar con un link",
+    cuando: "El link para entrar a su cuenta sin contraseña. Vence en 15 minutos.",
+  },
+  cheque_rechazado: {
+    titulo: "Cuando el banco rechaza un cheque",
+    cuando: "Le avisa al cliente que el importe volvió a su cuenta corriente.",
+  },
+  recibo_emitido: {
+    titulo: "Cuando se registra un pago",
+    cuando: "Con el recibo y el saldo que le queda.",
+  },
 };
 
 /**
@@ -98,11 +114,14 @@ export const ORDEN_EVENTOS = [
   "entregado",
   "remito_firmado",
   "factura_emitida",
+  "recibo_emitido",
+  "cheque_rechazado",
   "solicitud_profesional",
   "profesional_aprobado",
   "profesional_rechazado",
   "inscripcion_evento",
   "recordatorio_evento",
+  "enlace_ingreso",
 ];
 
 export function posicionDelEvento(evento: string): number {

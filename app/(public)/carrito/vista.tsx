@@ -2,6 +2,7 @@
 
 import { laLista } from "@/lib/precios/nombre-de-lista";
 import { sobreQuePlaca } from "@/lib/cortes/placa";
+import { descripcionEnMetros } from "@/lib/cortes/metros";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -207,9 +208,13 @@ export function VistaDelCarrito({
                           <Scissors className="h-5 w-5" />
                         </span>
 
-                        <div className="min-w-0 flex-1">
+                        {/* En el teléfono el texto ocupa el renglón y el
+                            precio baja: al lado del precio y del tacho, a 375
+                            quedaba una columna de 65 px con una palabra por
+                            renglón. */}
+                        <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
                           <p className="text-[15.5px] font-semibold leading-snug">
-                            Corte a medida — {corte.material}
+                            Corte a medida — {descripcionEnMetros(corte.material)}
                           </p>
                           <p className="mt-0.5 text-sm text-texto-2">
                             {/* «Sobre», no «Placa de»: con la regla de la
@@ -227,7 +232,7 @@ export function VistaDelCarrito({
                           </p>
                         </div>
 
-                        <p className="tabular w-[110px] text-right text-base font-semibold">
+                        <p className="tabular ml-auto w-[110px] text-right text-base font-semibold sm:ml-0">
                           {formatearPrecio(String(corte.total))}
                         </p>
 

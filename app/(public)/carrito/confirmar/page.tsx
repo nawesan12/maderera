@@ -20,6 +20,7 @@ import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
 import { RETIRO } from "@/lib/sitio/editables/compra";
 import { descripcionConPresentacion } from "@/lib/ventas/forma-de-venta";
+import { descripcionEnMetros } from "@/lib/cortes/metros";
 import { FormularioDeCompra } from "./formulario";
 import { ACotizar } from "./a-cotizar";
 
@@ -148,7 +149,7 @@ export default async function ConfirmarCompraPage() {
             })),
             ...carrito.cortes.map((c) => ({
               id: c.id,
-              descripcion: `Corte a medida — ${c.material} (${c.piezas} ${
+              descripcion: `Corte a medida — ${descripcionEnMetros(c.material)} (${c.piezas} ${
                 c.piezas === 1 ? "pieza" : "piezas"
               })`,
               unidad: "trabajo",

@@ -582,7 +582,9 @@ function VistaDeCorte({
               >
                 <span className="block text-[15px] font-semibold leading-snug">{material}</span>
                 <span className={`block text-[13px] ${i === iActivo ? "text-white/70" : "text-texto-2"}`}>
-                  {resto.at(-1)}
+                  {/* En metros, como el resto de la pantalla: la descripción
+                      de la placa viene en milímetros («2440 × 1220 mm»). */}
+                  {resto.at(-1) && descripcionEnMetros(resto.at(-1)!)}
                 </span>
                 <span className={`tabular mt-1.5 block text-[13px] ${i === iActivo ? "text-white/85" : "text-texto-3"}`}>
                   {cuantas} {cuantas === 1 ? "pieza" : "piezas"}

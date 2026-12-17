@@ -146,7 +146,7 @@ func bloqueoDeBaja(ctx context.Context, c consultor, x *aBajar) (string, error) 
 		return "", err
 	}
 	if deDevolucion {
-		return "Es la nota de una devolución: la plata y el stock ya se movieron. Reintentala.", nil
+		return "No se da de baja: es la nota de una devolución, y la plata y el stock ya se movieron. Lo que queda es autorizarla en ARCA.", nil
 	}
 	var posterior *int64
 	if err := c.QueryRow(ctx, `SELECT min(numero)::bigint FROM invoices WHERE punto_venta = $1 AND tipo = $2::tipo_comprobante

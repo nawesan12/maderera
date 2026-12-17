@@ -343,8 +343,10 @@ function Grupo({
                       {moneda.format(c.total)}
                     </td>
                     <td
-                      className={`tabular whitespace-nowrap px-3 py-3.5 text-right text-base ${
-                        saldo > 0 ? "text-brand-orange-dark" : "text-muted-foreground"
+                      // La letra de las cifras solo con un importe: «Cobrado»
+                      // y «Venta anulada» son palabras.
+                      className={`whitespace-nowrap px-3 py-3.5 text-right text-base ${
+                        saldo > 0 ? "tabular text-brand-orange-dark" : "text-muted-foreground"
                       }`}
                     >
                       {c.ventaAnulada && c.estado !== "anulada"

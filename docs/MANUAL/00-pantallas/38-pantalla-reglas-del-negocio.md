@@ -13,7 +13,7 @@ Las decisiones de la casa que el panel respeta en todas las pantallas.
 - **Ganancia del mes**: cuándo cuenta una venta y cómo entran los gastos en la ganancia.
 - **Facturación**: qué factura se le hace al monotributista.
 - **Mostrador**: el descuento que se puede dar sin autorización, el redondeo del efectivo y quién pide el PIN.
-- **Cortes › La calculadora de cortes muestra precios con la tienda apagada**: prendida, el sitio y el PDF del corte dicen cuánto sale aunque la tienda esté apagada.
+- **Cortes**: si la calculadora muestra precios con la tienda apagada, y qué pasa con el material de un corte chico **solo con la placa que trae el cliente** (la del catálogo se vende siempre, entera o en la parte que alcanza).
 - **Productos**: **La ficha técnica en el sitio**. Apagada (como viene), los productos no muestran la tabla de medidas ni sus documentos, y la página **Documentación** sale del sitio y del menú. Prendida, se ve todo.
 
 Ver también: [¿Cómo cambio una regla del negocio?](regla-del-negocio)

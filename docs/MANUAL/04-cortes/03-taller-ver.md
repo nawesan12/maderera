@@ -19,4 +19,6 @@ para: aserradero
 
    ![](/manual/taller-ver-4.jpg)
 
+> Ojo: si el trabajo dice **Se vende: 1 × ¼ en cruz**, el cliente se lleva ese cuarto; el resto de la placa vuelve al stock.
+
 Ver también: [¿Cómo marca el aserradero que empezó y que terminó un corte?](taller-empezar)

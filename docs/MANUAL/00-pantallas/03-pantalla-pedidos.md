@@ -13,5 +13,6 @@ Todos los pedidos en curso, por etapa: de lo que hay que preparar a lo que está
 - **Todas**, **Casa Central**, **Aserradero**: muestra los pedidos de una sola sucursal.
 - **Una tarjeta**: abre la ficha del pedido; sus botones (**Preparar**, **Marcar listo**, **Cobrar**) lo avanzan sin abrirlo.
 - **Historial**: los pedidos ya entregados o cancelados.
+- **Los pedidos de la tienda**: el descuento por cómo paga (efectivo, transferencia) ya viene en el precio de cada producto, como en el mostrador.
 
 Ver también: [¿Cómo hago un pedido?](hacer-pedido) · [¿Cómo marco que un pedido está preparado y listo?](pedido-listo) · [¿Cómo entrego un pedido y hago firmar el remito?](entregar-pedido) · [¿Cómo cancelo un pedido?](cancelar-pedido)

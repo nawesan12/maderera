@@ -431,7 +431,12 @@ function FilaDeResultado({
               <s className="block text-sm font-normal text-muted-foreground">{formatearPrecio(r.precioAnterior)}</s>
             )}
             <span className={r.precioAnterior != null && r.precio > 0 ? "text-rojo-oferta" : undefined}>
-              {r.precio > 0 ? formatearPrecio(r.precio) : "sin precio"}
+              {r.precio > 0 ? (
+                formatearPrecio(r.precio)
+              ) : (
+                // Es una palabra, no una cifra: sin la letra de los números.
+                <span className="font-sans text-base font-normal text-muted-foreground">sin precio</span>
+              )}
             </span>
             {seVendePorM2(comoSeVende(r)) && (
               <span className="block text-sm font-normal text-muted-foreground">

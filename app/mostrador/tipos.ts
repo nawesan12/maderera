@@ -138,5 +138,10 @@ export interface Aviso {
   pendiente?: string;
   /** El vuelto de la venta en efectivo, a la vista hasta la próxima (M2S1-176). */
   vuelto?: number;
+  /**
+   * Lo dijo el buscador («no tiene precio», «va sin decimales»): se va solo
+   * cuando entra el próximo renglón, porque ya no es de lo que está cargado.
+   */
+  delBuscador?: boolean;
 }
 

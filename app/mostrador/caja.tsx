@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Lock, Printer } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { fechaHora, formatearImporte, hora, importeIlegible, importeParaElCampo } from "@/lib/formato";
+import { fechaHora, formatearImporte, hora, hoyEnArgentina, importeIlegible, importeParaElCampo } from "@/lib/formato";
 import { importeDeCaja, nombreDeLaDiferencia, TOLERANCIA_ARQUEO } from "@/lib/mostrador/arqueo";
 import { encolarMovimiento } from "@/lib/mostrador/offline/cola";
 import type { RenglonDelCierre } from "@/lib/mostrador/tipos";
@@ -297,6 +297,21 @@ export function PanelDeCaja({
           <DialogTitle className="text-xl font-bold tracking-tight">
             Caja · {sucursal.nombre}
           </DialogTitle>
+          {/* Quién la abrió y cuándo: un turno que quedó abierto de otro día
+              no se notaba, y el arqueo de esos días no lo hacía nadie. */}
+          {turno && (
+            <p
+              className={`text-sm ${
+                hoyEnArgentina(turno.abiertaAt) !== hoyEnArgentina()
+                  ? "estado-espera font-semibold text-[var(--estado-tinta)]"
+                  : "text-muted-foreground"
+              }`}
+            >
+              {hoyEnArgentina(turno.abiertaAt) !== hoyEnArgentina()
+                ? `Abierta desde el ${fechaHora.format(turno.abiertaAt)} por ${turno.abiertaPor}: contá la plata y cerrala`
+                : `Abierta a las ${hora.format(turno.abiertaAt)} por ${turno.abiertaPor}`}
+            </p>
+          )}
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">

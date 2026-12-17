@@ -12,7 +12,7 @@ import {
   turnosParaAsignar,
   ventasSinCaja,
 } from "@/lib/dal/admin/cajas-fisicas";
-import { fechaHora, formatearImporte, formatearMonto, haceCuanto, hora, plural } from "@/lib/formato";
+import { diaCorto, fechaHora, formatearImporte, formatearMonto, haceCuanto, hora, hoyEnArgentina, plural } from "@/lib/formato";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { Vacio } from "@/components/admin/vacio";
@@ -145,11 +145,20 @@ export default async function CajaPage({
             </span>
             <div className="min-w-0 flex-1 self-center">
               <p className="text-base font-semibold">{s.nombre}</p>
-              <p className="text-sm text-muted-foreground">
-                {s.turnoId && s.abiertaAt
-                  ? `Abierta ${haceCuanto(new Date(s.abiertaAt))}`
-                  : "Sin turno abierto"}
-              </p>
+              {/* Un turno que viene de otro día es una caja que nadie cerró:
+                  «Abierta hace 22 días» en gris pasaba como un dato más, y
+                  el arqueo de esas semanas no lo hizo nadie. */}
+              {s.turnoId && s.abiertaAt && hoyEnArgentina(new Date(s.abiertaAt)) !== hoyEnArgentina() ? (
+                <p className="estado-problema text-sm font-medium">
+                  Sin cerrar desde el {diaCorto.format(new Date(s.abiertaAt))}: contá y cerrala
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {s.turnoId && s.abiertaAt
+                    ? `Abierta ${haceCuanto(new Date(s.abiertaAt))}`
+                    : "Sin turno abierto"}
+                </p>
+              )}
             </div>
             <Link
               href="/mostrador"
@@ -165,7 +174,7 @@ export default async function CajaPage({
               {s.esperado != null && (
                 <p className="tabular text-2xl font-bold leading-tight">
                   {formatearImporte(s.esperado)}
-                  <span className="ml-2 whitespace-nowrap text-base font-medium text-muted-foreground">
+                  <span className="ml-2 whitespace-nowrap font-sans text-base font-medium tracking-normal text-muted-foreground">
                     en efectivo
                   </span>
                 </p>

@@ -47,7 +47,9 @@ func TestParaHoyDelMesSimulado(t *testing.T) {
 	e.exec(t, `update inventory set qty = 0 where variant_id = $1 and branch_id = $2`, placa, e.aserradero)
 
 	// Cheques: uno rechazado hoy, uno informado por el cliente.
-	ch := e.id(t, `insert into cheques (sentido, numero, fecha_pago, importe, estado) values ('recibido', '9', '2026-10-10T15:00:00Z', 400, 'depositado') returning id`)
+	// De un cliente: es el que quien vende puede reclamar desde el seguimiento.
+	deQuien := e.id(t, `insert into customers (nombre) values ('Obra Güemes') returning id`)
+	ch := e.id(t, `insert into cheques (sentido, numero, fecha_pago, importe, estado, customer_id) values ('recibido', '9', '2026-10-10T15:00:00Z', 400, 'depositado', $1) returning id`, deQuien)
 	e.exec(t, `update cheques set estado = 'rechazado' where id = $1`, ch)
 	e.exec(t, `update cheque_estados set at = '2026-10-15T13:00:00Z' where cheque_id = $1`, ch)
 	e.exec(t, `insert into cheques (sentido, numero, fecha_pago, importe, estado) values ('recibido', '10', '2026-10-20T15:00:00Z', 100, 'informado')`)

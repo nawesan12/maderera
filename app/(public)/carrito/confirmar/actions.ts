@@ -20,6 +20,8 @@ export interface EstadoDeCompra {
    * nuevo (coherencia del 17/12/2026).
    */
   datos?: { nombre: string; telefono: string; email: string; direccion: string; notas: string };
+  /** Cambia en cada intento: los campos se rehacen con lo tipeado (Base UI no deja cambiar el valor inicial). */
+  intento?: number;
   /** Número del pedido creado, para la pantalla de confirmación. */
   numero?: string;
 }
@@ -66,8 +68,9 @@ export async function confirmarCompra(
       notas: campo("notas"),
     };
     const enLaSucursal = problema?.errores?.sucursalId;
-    if (enLaSucursal) return { error: enLaSucursal, campo: "sucursalId", datos };
-    return { error: mensajeDe(problema, "Revisá los datos."), datos };
+    const intento = Date.now();
+    if (enLaSucursal) return { error: enLaSucursal, campo: "sucursalId", datos, intento };
+    return { error: mensajeDe(problema, "Revisá los datos."), datos, intento };
   }
 
   const { numero, token } = r.data;

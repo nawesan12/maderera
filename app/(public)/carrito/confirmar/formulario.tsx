@@ -246,6 +246,7 @@ export function FormularioDeCompra({
                   className="h-12"
                   id="nombre"
                   name="nombre"
+                  key={`nombre-${estado.intento ?? 0}`}
                   defaultValue={estado.datos?.nombre ?? datosIniciales.nombre}
                   required
                 />
@@ -257,6 +258,7 @@ export function FormularioDeCompra({
                   id="telefono"
                   name="telefono"
                   inputMode="tel"
+                  key={`telefono-${estado.intento ?? 0}`}
                   defaultValue={estado.datos?.telefono ?? datosIniciales.telefono}
                   placeholder="223 555-1234"
                   required
@@ -269,6 +271,7 @@ export function FormularioDeCompra({
                   id="email"
                   name="email"
                   type="email"
+                  key={`email-${estado.intento ?? 0}`}
                   defaultValue={estado.datos?.email ?? datosIniciales.email}
                   required
                 />
@@ -409,7 +412,7 @@ export function FormularioDeCompra({
                     // `key` fuerza a React a rehacer el campo cuando cambia la
                     // dirección elegida: sin eso, el `defaultValue` nuevo no se
                     // refleja y el pedido sale con la dirección anterior.
-                    key={direccionId}
+                    key={`${direccionId}-${estado.intento ?? 0}`}
                     defaultValue={
                       estado.datos?.direccion
                         ? estado.datos.direccion
@@ -513,6 +516,7 @@ export function FormularioDeCompra({
               id="notas"
               name="notas"
               // Lo tipeado vuelve después de un rechazo (ver EstadoDeCompra.datos).
+              key={`notas-${estado.intento ?? 0}`}
               defaultValue={estado.datos?.notas ?? ""}
               rows={3}
               className="mt-4 min-h-24"

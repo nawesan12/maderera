@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { CalendarDays, ExternalLink, Images, MapPin, Users } from "lucide-react";
+import { Vacio } from "@/components/admin/vacio";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { fechaLarga, hora, moneda } from "@/lib/formato";
@@ -53,11 +54,10 @@ export default async function EventosAdminPage() {
       <CrearEvento />
 
       {eventos.length === 0 ? (
-        <section className="tarjeta px-6 py-16 text-center">
-          <CalendarDays className="mx-auto h-10 w-10 text-muted-foreground/60" />
-          <h2 className="mt-4 text-lg font-medium">
-            Todavía no hay eventos cargados
-          </h2>
+        // El vacío de todo el panel (components/admin/vacio): era una tarjeta
+        // de 200 px con el ícono al medio, distinta de las demás pantallas.
+        <section className="tarjeta overflow-hidden">
+          <Vacio icono={CalendarDays} titulo="Todavía no hay eventos cargados" detalle="Tocá «Nuevo evento» para cargar el primero." />
         </section>
       ) : (
         <>

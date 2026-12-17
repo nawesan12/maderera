@@ -55,8 +55,11 @@ export function TarjetaDeProducto({
   precio,
   filtro,
   textos,
+  arriba = false,
 }: {
   product: ProductoListado;
+  /** Arriba de todo en la grilla: la foto no se difiere (es lo primero que se ve). */
+  arriba?: boolean;
   /** Los botones y el mensaje de WhatsApp, resueltos en el servidor (se editan en el panel). */
   textos: TextosDe<typeof TARJETA>;
   /** La categoría (y el rubro) por los que está filtrada la grilla, si hay. */
@@ -149,6 +152,7 @@ export function TarjetaDeProducto({
             src={product.image}
             alt={product.name}
             fill
+            preload={arriba}
             className="origin-bottom object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           />

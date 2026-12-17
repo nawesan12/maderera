@@ -741,12 +741,14 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {productos.map((producto) => (
+        {productos.map((producto, i) => (
           <ProductCard
             key={producto.id}
             product={producto}
             whatsapp={whatsapp}
             filtro={{ cat: params.cat, rubro: params.rubro }}
+            // La primera fila: la foto que mide el LCP no espera al scroll.
+            arriba={i < 3}
           />
         ))}
       </div>

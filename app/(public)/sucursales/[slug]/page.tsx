@@ -221,6 +221,7 @@ export default async function SucursalPage({
                 alt={`Frente de la sucursal ${sucursal.nombre}, ${sucursal.direccion}`}
                 width={sucursal.foto.ancho}
                 height={sucursal.foto.alto}
+                preload
                 className="rounded-xl"
               />
             </figure>

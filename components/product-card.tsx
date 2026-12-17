@@ -33,10 +33,13 @@ export async function ProductCard({
   whatsapp,
   vista = "final",
   filtro,
+  arriba = false,
 }: {
   product: ProductoListado;
   whatsapp: string;
   vista?: VistaDePrecio;
+  /** Una de las primeras de la grilla: su foto se pide primero (es la más grande a la vista). */
+  arriba?: boolean;
   /** La categoría y el rubro de la grilla: la tarjeta no repite el rubro. */
   filtro?: { cat?: string; rubro?: string };
 }) {
@@ -47,6 +50,7 @@ export async function ProductCard({
       product={product}
       whatsapp={whatsapp}
       filtro={filtro}
+      arriba={arriba}
       textos={textosDeTarjeta}
       etiqueta={
         <Suspense fallback={<EtiquetaDeTarjeta product={product} propio={null} />}>

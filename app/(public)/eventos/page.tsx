@@ -65,9 +65,9 @@ export default async function EventosPage() {
             Próximos
           </h2>
           <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {proximos.map((evento) => (
+            {proximos.map((evento, i) => (
               <li key={evento.id}>
-                <TarjetaProximo tx={tx} evento={evento} />
+                <TarjetaProximo tx={tx} evento={evento} arriba={i < 3} />
               </li>
             ))}
           </ul>
@@ -105,7 +105,8 @@ export default async function EventosPage() {
   );
 }
 
-function TarjetaProximo({ tx, evento }: { tx: Textos; evento: EventoPublico }) {
+/** `arriba`: de la primera fila; su foto es lo primero que se ve y no se difiere. */
+function TarjetaProximo({ tx, evento, arriba = false }: { tx: Textos; evento: EventoPublico; arriba?: boolean }) {
   const lugares = evento.cupo > 0 ? evento.cupo - evento.inscriptos : null;
   const agotado = lugares !== null && lugares <= 0;
   return (
@@ -115,7 +116,7 @@ function TarjetaProximo({ tx, evento }: { tx: Textos; evento: EventoPublico }) {
     >
       {evento.imagenUrl && (
         <div className="relative aspect-[16/9] bg-muted">
-          <Image src={evento.imagenUrl} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
+          <Image src={evento.imagenUrl} alt="" fill preload={arriba} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
         </div>
       )}
 

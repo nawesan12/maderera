@@ -1,79 +1,44 @@
 import type { Metadata } from "next";
-import { readdirSync } from "node:fs";
-import path from "node:path";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, MapPin, Scissors, Truck, Users } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
-import { ANIO_FUNDACION, numerosDeLaEmpresa } from "@/lib/dal/catalog";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { migasJsonLd, metadatosDePagina } from "@/lib/seo";
-import { ALCANCE_MOLDAVA, masDeAnios } from "@/lib/empresa";
-import { DONDE_SE_CORTA } from "@/lib/sucursales";
-import { tienda } from "@/lib/dal/contenido";
+import { ALCANCE_MOLDAVA } from "@/lib/empresa";
+import { paginaNosotros } from "@/lib/dal/contenido";
+import { VistaDeBloques } from "@/components/bloques/vista";
+import { MarcasPartners } from "@/components/sitio/marcas-partners";
+import type { Bloque } from "@/lib/bloques/bloques";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import galponBanda from "@/lib/sitio/galpon-banda.webp";
 import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
 
 /**
- * Quiénes somos (notas del 9/11/2026: «hacer más enriquecida la página»).
+ * Quiénes somos.
  *
- * **Solo lo verificable.** El brief volvió con la trayectoria en blanco, así
- * que no se cuenta una historia que no nos dieron: los números salen de la
- * base, las sucursales de `lib/sucursales.ts` y la galería de las fotos que
- * haya en `public/nosotros/`. Sin fotos, la galería no aparece.
+ * **Se edita desde el panel** (17/12/2026, la clienta: «que pueda editar toda
+ * la sección de nosotros, las fotos y todo»): el encabezado, el relato por
+ * bloques con sus fotos y las marcas salen de Tienda y contenido › Nosotros.
+ * Arrancó con el texto de mjbj.ar/quienes-somos. Sin números ni «Lo que
+ * hacemos» (notas de la clienta, 17/12/2026). Las sucursales salen de su
+ * propia tabla y Moldava tiene su bloque fijo.
  */
 
 export const metadata: Metadata = {
   ...metadatosDePagina({
-    titulo: "Quiénes somos — maderera familiar desde 1981",
-    descripcion: `Empresa familiar fundada en ${ANIO_FUNDACION} en Mar del Plata. ${masDeAnios()} proveyendo madera. Casa Central y Aserradero, corte a medida y marca propia Moldava.`,
+    titulo: "Quiénes somos",
+    descripcion:
+      "Maderera Juan B. Justo: empresa familiar de Mar del Plata. Casa Central y Aserradero, corte a medida y Moldava, nuestra marca propia de molduras.",
     ruta: "/nosotros",
   }),
-  keywords: ["maderera juan b justo historia", "moldava molduras", "empresa madera mar del plata", "maderera desde 1981"],
+  keywords: ["maderera juan b justo historia", "moldava molduras", "empresa madera mar del plata", "maderera familiar mar del plata"],
 };
 
-/** Las fotos reales de la maderera: se dejan en public/nosotros y aparecen. */
-function fotosDeLaGaleria(): string[] {
-  try {
-    return readdirSync(path.join(process.cwd(), "public", "nosotros"))
-      .filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f))
-      .sort()
-      .map((f) => `/nosotros/${f}`);
-  } catch {
-    return [];
-  }
-}
-
-/** Con la tienda apagada no hay «precios de gremio» que ver (hallazgo 28). */
-function servicios(tiendaActiva: boolean) {
-  return [
-    { icono: Scissors, titulo: "Corte a medida", detalle: `Seccionadora ${DONDE_SE_CORTA.frase}.`, href: "/corte" },
-    { icono: Truck, titulo: "Entregas", detalle: "En Mar del Plata y zona.", href: "/sucursales" },
-    {
-      icono: Users,
-      titulo: "Cuenta profesional",
-      detalle: tiendaActiva ? "Precios de gremio y cuenta corriente." : "Cuenta corriente y documentación técnica.",
-      href: "/profesionales",
-    },
-  ];
-}
-
 export default async function NosotrosPage() {
-  const [numeros, sucursales, laTienda] = await Promise.all([
-    numerosDeLaEmpresa(),
-    listarSucursalesPublicas(),
-    tienda(),
-  ]);
-  const fotos = fotosDeLaGaleria();
-
-  const cifras = [
-    { valor: numeros.anios, etiqueta: "años" },
-    { valor: numeros.sucursales, etiqueta: "sucursales" },
-    { valor: numeros.medidas, etiqueta: "medidas" },
-    { valor: numeros.rubros, etiqueta: "rubros" },
-  ];
+  const [pagina, sucursales] = await Promise.all([paginaNosotros(), listarSucursalesPublicas()]);
+  const bloques = pagina.bloques as Bloque[];
 
   return (
     <div className="min-h-screen bg-sitio-fondo">
@@ -84,19 +49,17 @@ export default async function NosotrosPage() {
         ])}
       />
 
-      <EncabezadoPublico
-        foto={galponBanda} titulo="Nosotros" bajada={`Empresa familiar de Mar del Plata desde ${ANIO_FUNDACION}.`} />
+      <EncabezadoPublico foto={pagina.fotoUrl ?? galponBanda} titulo={pagina.titulo} bajada={pagina.bajada || undefined} sinAnio />
 
-      <section className="border-b border-linea bg-card">
-        <dl className="contenedor grid grid-cols-2 divide-linea py-10 md:grid-cols-4 md:divide-x">
-          {cifras.map((c) => (
-            <div key={c.etiqueta} className="flex flex-col-reverse items-center py-3 text-center">
-              <dt className="mt-1 text-base uppercase tracking-[0.18em] text-texto-3">{c.etiqueta}</dt>
-              <dd className="tabular text-[56px] font-extrabold leading-none tracking-[-0.04em] text-foreground">{c.valor}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {bloques.length > 0 && (
+        <section className="contenedor py-14 sm:py-16">
+          <div className="mx-auto max-w-[720px]">
+            <VistaDeBloques bloques={bloques} titulo="la maderera" />
+          </div>
+        </section>
+      )}
+
+      <MarcasPartners marcas={pagina.partners} />
 
       <section className="contenedor py-16">
         <h2 className="text-[32px] font-bold tracking-[-0.03em]">Dónde estamos</h2>
@@ -149,30 +112,6 @@ export default async function NosotrosPage() {
         </div>
       </section>
 
-      <section className="bg-sitio-alt py-16">
-        <div className="contenedor">
-          <h2 className="text-[32px] font-bold tracking-[-0.03em]">Lo que hacemos</h2>
-          <div className="mt-7 grid gap-4 md:grid-cols-3">
-            {servicios(laTienda.activa).map((s) => (
-              <Link
-                key={s.titulo}
-                href={s.href}
-                className="group rounded-2xl superficie p-6 transition-colors hover:border-accion/50"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-naranja-claro text-acento-texto">
-                  <s.icono className="h-6 w-6" />
-                </span>
-                <span className="mt-4 flex items-center gap-2 text-[22px] font-bold tracking-[-0.02em]">
-                  {s.titulo}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </span>
-                <span className="mt-1 block text-base text-texto-2">{s.detalle}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="bg-oscuro-marca py-16 text-white">
         <div className="contenedor grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
           <div>
@@ -181,7 +120,7 @@ export default async function NosotrosPage() {
             </span>
             <h2 className="mt-4 text-[48px] font-extrabold leading-none tracking-[-0.035em]">Moldava</h2>
             <p className="mt-4 max-w-[520px] text-lg text-white/75">
-              Molduras y listonería en pino finger joint, fabricadas en nuestra planta. Piezas de 3,05 m, sin nudos.
+              Molduras y listonería en pino finger joint, fabricadas en nuestra planta, sin nudos.
               Venta minorista y mayorista en {ALCANCE_MOLDAVA}.
             </p>
             <Link
@@ -205,20 +144,6 @@ export default async function NosotrosPage() {
         </div>
       </section>
 
-      {fotos.length > 0 && (
-        <section className="contenedor py-16">
-          <div className="grid auto-rows-[200px] grid-cols-2 gap-3 md:grid-cols-4">
-            {fotos.map((f, i) => (
-              <div
-                key={f}
-                className={`relative overflow-hidden rounded-xl ${i % 5 === 0 ? "col-span-2 row-span-2" : ""}`}
-              >
-                <Image src={f} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

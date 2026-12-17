@@ -150,6 +150,15 @@ var pantallaDeCadaRuta = map[string]string{
 	"CrearBanner":                     "/admin/contenido",              // POST /api/v1/admin/contenido/banners
 	"GuardarCuponDeSalida":            "/admin/contenido",              // PUT /api/v1/admin/contenido/cupon-de-salida
 	"OrdenarBanners":                  "/admin/contenido",              // PUT /api/v1/admin/contenido/orden-de-banners
+	"NosotrosDelPanel":                "/admin/contenido",              // GET /api/v1/admin/contenido/nosotros
+	"GuardarEncabezadoDeNosotros":     "/admin/contenido",              // PUT /api/v1/admin/contenido/nosotros/encabezado
+	"GuardarRelatoDeNosotros":         "/admin/contenido",              // PUT /api/v1/admin/contenido/nosotros/relato
+	"SubirFotoDeNosotros":             "/admin/contenido",              // POST /api/v1/admin/contenido/nosotros/fotos
+	"BorrarFotoDeNosotros":            "/admin/contenido",              // DELETE /api/v1/admin/contenido/nosotros/fotos/{id}
+	"CrearPartner":                    "/admin/contenido",              // POST /api/v1/admin/contenido/partners
+	"EditarPartner":                   "/admin/contenido",              // PUT /api/v1/admin/contenido/partners/{id}
+	"BorrarPartner":                   "/admin/contenido",              // DELETE /api/v1/admin/contenido/partners/{id}
+	"OrdenarPartners":                 "/admin/contenido",              // PUT /api/v1/admin/contenido/orden-de-partners
 	"PrenderBanner":                   "/admin/contenido",              // POST /api/v1/admin/contenido/banners/{id}/activo
 	"DuplicarBanner":                  "/admin/contenido",              // POST /api/v1/admin/contenido/banners/{id}/duplicar
 	"TraerDeGoogle":                   "/admin/contenido",              // POST /api/v1/admin/contenido/negocio/google
@@ -466,6 +475,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ComprobanteCompleto":             "publico",                       // GET /api/v1/comprobantes/{id}
 	"Ajustes":                         "publico",                       // GET /api/v1/contenido/ajustes
 	"Banners":                         "publico",                       // GET /api/v1/contenido/banners
+	"Nosotros":                        "publico",                       // GET /api/v1/contenido/nosotros
 	"EnviarConsulta":                  "publico",                       // POST /api/v1/contenido/contacto
 	"PedirCatalogo":                   "publico",                       // POST /api/v1/contenido/catalogo-moldava
 	"EstadoDelContacto":               "publico",                       // GET /api/v1/contenido/contacto

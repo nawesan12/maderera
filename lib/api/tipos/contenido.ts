@@ -800,10 +800,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contenido/nosotros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La página «Nosotros» del sitio, con el relato publicado y las marcas prendidas */
+        get: operations["Nosotros"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/nosotros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NosotrosDelPanel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/nosotros/encabezado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** El título, la bajada y la foto; salen en el sitio en ese momento */
+        put: operations["GuardarEncabezadoDeNosotros"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/nosotros/relato": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Guarda el borrador (el editor lo hace solo mientras se escribe) y, con publicar, lo pasa al sitio. */
+        put: operations["GuardarRelatoDeNosotros"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/nosotros/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SubirFotoDeNosotros"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/nosotros/fotos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["BorrarFotoDeNosotros"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrearPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/partners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EditarPartner"];
+        post?: never;
+        delete: operations["BorrarPartner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contenido/orden-de-partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["OrdenarPartners"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PaginaNosotros: {
+            titulo: string;
+            bajada: string;
+            fotoUrl: string | null;
+            bloques: components["schemas"]["Bloque"][];
+            partners: components["schemas"]["MarcaPartner"][];
+        };
+        NosotrosDelPanel: {
+            titulo: string;
+            bajada: string;
+            fotoUrl: string | null;
+            publicada: components["schemas"]["Bloque"][];
+            borrador: components["schemas"]["Bloque"][];
+            sinPublicar: boolean;
+            /** Format: date-time */
+            publicadaAt: string | null;
+            fotos: components["schemas"]["FotoDePagina"][];
+            partners: components["schemas"]["MarcaPartner"][];
+        };
+        FotoDePagina: {
+            id: string;
+            url: string;
+            alt: string;
+        };
+        MarcaPartner: {
+            id: string;
+            nombre: string;
+            logoUrl: string | null;
+            enlace: string | null;
+            orden: number;
+            activa: boolean;
+        };
+        FormPartner: {
+            nombre: string;
+            /** @description «https://…» o vacío */
+            enlace?: string;
+            /** @description «on» si está prendida */
+            activa?: string;
+            /** @description «on» para sacar el logo */
+            quitarLogo?: string;
+            /** Format: binary */
+            logo?: string;
+        };
         PedidoDelCatalogo: {
             /** Format: uuid */
             id: string;
@@ -2563,6 +2753,257 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["Problema"];
+        };
+    };
+    Nosotros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La página */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaNosotros"];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    NosotrosDelPanel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La página con el borrador, las fotos subidas y todas las marcas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NosotrosDelPanel"];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    GuardarEncabezadoDeNosotros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    titulo: string;
+                    bajada?: string;
+                    /** @description «on» para sacar la foto */
+                    quitarFoto?: string;
+                    /** Format: binary */
+                    foto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Guardado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    GuardarRelatoDeNosotros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bloques: components["schemas"]["Bloque"][];
+                    publicar: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description La página como quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NosotrosDelPanel"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    SubirFotoDeNosotros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo: string;
+                    alt?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description La foto subida */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoDePagina"];
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    BorrarFotoDeNosotros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    CrearPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FormPartner"];
+            };
+        };
+        responses: {
+            /** @description Creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConID"];
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    EditarPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FormPartner"];
+            };
+        };
+        responses: {
+            /** @description Guardada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    BorrarPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    OrdenarPartners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Todas, en el orden nuevo */
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Ordenadas */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
 }

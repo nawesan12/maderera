@@ -105,3 +105,14 @@ export const promosVigentes = cachearPublico(
   ["promos-bancarias"],
   ETIQUETAS.contenido,
 );
+
+/**
+ * La página «Nosotros» (17/12/2026: se edita desde el panel): el encabezado,
+ * el relato publicado y las marcas prendidas. Se comparte entre visitas como
+ * el resto del contenido y se invalida al guardar.
+ */
+export const paginaNosotros = cachearPublico(
+  async () => datos(await apiPublica.GET("/api/v1/contenido/nosotros")),
+  ["pagina-nosotros"],
+  ETIQUETAS.contenido,
+);

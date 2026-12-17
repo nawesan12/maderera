@@ -25,6 +25,7 @@ export function EncabezadoPublico({
   migas = [],
   ruta,
   foto,
+  sinAnio = false,
 }: {
   titulo: string;
   /**
@@ -41,6 +42,8 @@ export function EncabezadoPublico({
   bajada?: string;
   /** Tramos intermedios entre Inicio y el título, si los hay. */
   migas?: { nombre: string; ruta: string }[];
+  /** Sin el «Desde 1981» de arriba: Nosotros va sin números (la clienta, 17/12/2026). */
+  sinAnio?: boolean;
 }) {
   return (
     <section className={`relative overflow-hidden bg-oscuro-marca text-white ${foto ? "pb-16 pt-12 lg:pb-20 lg:pt-14" : "pb-[42px] pt-[38px]"}`}>
@@ -95,7 +98,7 @@ export function EncabezadoPublico({
         </nav>
 
         <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.32em] text-brand-orange-light">
-          Maderera JB Justo · Desde {ANIO_FUNDACION}
+          Maderera JB Justo{sinAnio ? "" : ` · Desde ${ANIO_FUNDACION}`}
         </p>
         <h1 className="mt-1.5 text-[40px] font-extrabold leading-[1.08] tracking-[-0.035em]">
           {titulo}

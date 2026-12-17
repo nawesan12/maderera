@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Landmark, Megaphone, Settings2, Star } from "lucide-react";
+import { Landmark, Megaphone, Settings2, Star, Users } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { listarAjustes, listarBannersDelPanel, listarResenas } from "@/lib/dal/admin/contenido";
 import { listarCategoriasAdmin } from "@/lib/dal/admin/products";
@@ -80,6 +80,15 @@ export default async function ContenidoPage() {
         >
           <Star className="h-5 w-5" />
           Reseñas del negocio
+        </Link>
+        {/* La página «Quiénes somos», editable entera, y las marcas con las
+            que trabaja la maderera (17/12/2026). */}
+        <Link
+          href="/admin/contenido/nosotros"
+          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+        >
+          <Users className="h-5 w-5" />
+          Nosotros y marcas
         </Link>
       </EncabezadoPanel>
 

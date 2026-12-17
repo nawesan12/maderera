@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { requireStaff } from "@/lib/dal/session";
+import { nosotrosDelPanel } from "@/lib/dal/admin/contenido";
+import type { Bloque } from "@/lib/bloques/bloques";
+import { EditorDeNosotros } from "./editor";
+
+export const metadata: Metadata = { title: "Nosotros" };
+
+/**
+ * La página «Nosotros» del sitio, editable entera (17/12/2026): el
+ * encabezado, el texto por bloques con sus fotos, y las marcas con las que
+ * trabaja la maderera. Lo guarda la API de Go, que exige el rol de
+ * /admin/contenido.
+ */
+export default async function NosotrosDelPanelPage() {
+  await requireStaff();
+  const p = await nosotrosDelPanel();
+  return (
+    <div className="space-y-4">
+      <Link
+        href="/admin/contenido"
+        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-5 w-5" aria-hidden />
+        Volver a contenido
+      </Link>
+      <EditorDeNosotros
+        titulo={p.titulo}
+        bajada={p.bajada}
+        fotoUrl={p.fotoUrl}
+        borrador={p.borrador as Bloque[]}
+        sinPublicar={p.sinPublicar}
+        fotos={p.fotos}
+        marcas={p.partners.map((m) => ({ id: m.id, nombre: m.nombre, logoUrl: m.logoUrl, enlace: m.enlace, activa: m.activa }))}
+      />
+    </div>
+  );
+}

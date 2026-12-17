@@ -66,3 +66,8 @@ export async function listarPromosDelPanel() {
 export function fechaParaInput(f: Date | null): string {
   return f ? f.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }) : "";
 }
+
+/** La página «Nosotros» con su borrador, las fotos subidas y todas las marcas. */
+export async function nosotrosDelPanel() {
+  return datos(await (await api()).GET("/api/v1/admin/contenido/nosotros"));
+}

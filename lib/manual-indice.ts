@@ -51,6 +51,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "pantalla-sistema": ["admin"],
   "pantalla-categorias": ["admin","vendedor"],
   "pantalla-carrusel-de-la-portada": ["admin"],
+  "pantalla-nosotros": ["admin"],
   "ingresar": ["admin","vendedor","deposito","aserradero","contador"],
   "cambiar-contrasena": ["admin","vendedor","deposito","aserradero","contador"],
   "para-hoy": ["admin","vendedor"],

@@ -19,12 +19,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ResenasDelNegocio } from "@/components/home/resenas";
+import { MarcasPartners } from "@/components/sitio/marcas-partners";
 import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
 import { ProductCard } from "@/components/product-card";
 import { datosDePortada, numerosDeLaEmpresa } from "@/lib/dal/catalog";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { bannersDe, type BannerPublicado } from "@/lib/dal/banners";
-import { promosVigentes, tienda, type PromoVigente } from "@/lib/dal/contenido";
+import { paginaNosotros, promosVigentes, tienda, type PromoVigente } from "@/lib/dal/contenido";
 import type { Tienda } from "@/lib/tienda";
 import { escalasDePagoPublicas } from "@/lib/dal/descuentos-pago";
 import { ALCANCE_MOLDAVA } from "@/lib/empresa";
@@ -104,6 +105,7 @@ export default async function HomePage() {
     resenas,
     resumenResenas,
     laTienda,
+    nosotros,
   ] = await Promise.all([
     datosDePortada(),
     listarSucursalesPublicas(),
@@ -116,6 +118,8 @@ export default async function HomePage() {
     resenasDelNegocio(),
     resumenDelNegocio(),
     tienda(),
+    // Solo por las marcas: si la página no estuviera, la portada sigue.
+    paginaNosotros().catch(() => ({ partners: [] })),
   ]);
 
   return (
@@ -157,6 +161,10 @@ export default async function HomePage() {
       <BannerProfesionales tiendaActiva={laTienda.activa} />
 
       <Historia anios={numeros.anios} />
+
+      {/* Las marcas con las que trabaja la maderera (notas de la clienta,
+          17/12/2026); se cargan en el panel, junto con Nosotros. */}
+      <MarcasPartners marcas={nosotros.partners} />
 
 
       <Sucursales sucursales={sucursales} />

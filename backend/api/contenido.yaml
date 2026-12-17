@@ -822,6 +822,154 @@ paths:
       responses:
         "204": { description: Hecho }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/contenido/nosotros:
+    get:
+      operationId: Nosotros
+      summary: La página «Nosotros» del sitio, con el relato publicado y las marcas prendidas
+      responses:
+        "200":
+          description: La página
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginaNosotros" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/nosotros:
+    get:
+      operationId: NosotrosDelPanel
+      responses:
+        "200":
+          description: La página con el borrador, las fotos subidas y todas las marcas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NosotrosDelPanel" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/nosotros/encabezado:
+    put:
+      operationId: GuardarEncabezadoDeNosotros
+      summary: El título, la bajada y la foto; salen en el sitio en ese momento
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [titulo]
+              properties:
+                titulo: { type: string }
+                bajada: { type: string }
+                quitarFoto: { type: string, description: «on» para sacar la foto }
+                foto: { type: string, format: binary }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/nosotros/relato:
+    put:
+      operationId: GuardarRelatoDeNosotros
+      description: Guarda el borrador (el editor lo hace solo mientras se escribe) y, con publicar, lo pasa al sitio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bloques, publicar]
+              properties:
+                bloques: { type: array, items: { $ref: "#/components/schemas/Bloque" } }
+                publicar: { type: boolean }
+      responses:
+        "200":
+          description: La página como quedó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NosotrosDelPanel" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/nosotros/fotos:
+    post:
+      operationId: SubirFotoDeNosotros
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo: { type: string, format: binary }
+                alt: { type: string }
+      responses:
+        "201":
+          description: La foto subida
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FotoDePagina" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/nosotros/fotos/{id}:
+    delete:
+      operationId: BorrarFotoDeNosotros
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Borrada }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/partners:
+    post:
+      operationId: CrearPartner
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/FormPartner" }
+      responses:
+        "201":
+          description: Creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConID" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/partners/{id}:
+    put:
+      operationId: EditarPartner
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/FormPartner" }
+      responses:
+        "204": { description: Guardada }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+    delete:
+      operationId: BorrarPartner
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Borrada }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/orden-de-partners:
+    put:
+      operationId: OrdenarPartners
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              additionalProperties: false
+              properties:
+                ids:
+                  type: array
+                  description: Todas, en el orden nuevo
+                  maxItems: 200
+                  items: { type: string, format: uuid }
+      responses:
+        "204": { description: Ordenadas }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
 components:
   parameters:
     DesdeDia:
@@ -835,6 +983,54 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problema" }
   schemas:
+    PaginaNosotros:
+      type: object
+      required: [titulo, bajada, fotoUrl, bloques, partners]
+      properties:
+        titulo: { type: string }
+        bajada: { type: string }
+        fotoUrl: { type: string, nullable: true }
+        bloques: { type: array, items: { $ref: "#/components/schemas/Bloque" } }
+        partners: { type: array, items: { $ref: "#/components/schemas/MarcaPartner" } }
+    NosotrosDelPanel:
+      type: object
+      required: [titulo, bajada, fotoUrl, publicada, borrador, sinPublicar, publicadaAt, fotos, partners]
+      properties:
+        titulo: { type: string }
+        bajada: { type: string }
+        fotoUrl: { type: string, nullable: true }
+        publicada: { type: array, items: { $ref: "#/components/schemas/Bloque" } }
+        borrador: { type: array, items: { $ref: "#/components/schemas/Bloque" } }
+        sinPublicar: { type: boolean }
+        publicadaAt: { type: string, format: date-time, nullable: true }
+        fotos: { type: array, items: { $ref: "#/components/schemas/FotoDePagina" } }
+        partners: { type: array, items: { $ref: "#/components/schemas/MarcaPartner" } }
+    FotoDePagina:
+      type: object
+      required: [id, url, alt]
+      properties:
+        id: { type: string }
+        url: { type: string }
+        alt: { type: string }
+    MarcaPartner:
+      type: object
+      required: [id, nombre, logoUrl, enlace, orden, activa]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        logoUrl: { type: string, nullable: true }
+        enlace: { type: string, nullable: true }
+        orden: { type: integer }
+        activa: { type: boolean }
+    FormPartner:
+      type: object
+      required: [nombre]
+      properties:
+        nombre: { type: string }
+        enlace: { type: string, description: «https://…» o vacío }
+        activa: { type: string, description: «on» si está prendida }
+        quitarLogo: { type: string, description: «on» para sacar el logo }
+        logo: { type: string, format: binary }
     PedidoDelCatalogo:
       type: object
       required: [id, nombre, telefono, whatsapp, createdAt, atendidoAt]

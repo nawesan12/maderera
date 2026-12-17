@@ -646,19 +646,34 @@ func (a *API) CalcularPlano(ctx context.Context, r cortesapi.CalcularPlanoReques
 		// El sitio (8/12/2026): qué comprar de cada placa y la cuenta con todas
 		// las pasadas. Los precios son los que muestra la pantalla; el PDF los
 		// vuelve a calcular con la lista de quien lo baja.
-		if pr.Fracciones != nil {
-			datos := DatosDeCompra{Piezas: piezas, PlacaLargo: b.PlacaLargo, PlacaAncho: b.PlacaAncho, AnchoSierra: AnchoDeSierraMm}
+		//
+		// El mostrador manda la variante y no las fracciones: se leen del
+		// producto, las mismas con que Go revisa la venta al cobrarla.
+		var fracciones []string
+		pct := 0.0
+		conCompra := pr.Fracciones != nil
+		if conCompra {
+			for _, f := range *pr.Fracciones {
+				fracciones = append(fracciones, string(f))
+			}
+			if pr.PctMedia != nil {
+				pct = *pr.PctMedia
+			}
+		} else if b.VariantId != nil && *b.VariantId != "" && auth.DeContexto(ctx).EsStaff() {
+			fr, p, ok, err := a.s.FraccionesDeLaPlaca(ctx, *b.VariantId)
+			if err != nil {
+				return nil, err
+			}
+			fracciones, pct, conCompra = fr, p, ok
+		}
+		if conCompra {
+			datos := DatosDeCompra{Piezas: piezas, PlacaLargo: b.PlacaLargo, PlacaAncho: b.PlacaAncho, AnchoSierra: AnchoDeSierraMm,
+				Fracciones: fracciones, PctMedia: pct}
 			if b.AnchoSierra != nil {
 				datos.AnchoSierra = *b.AnchoSierra
 			}
-			for _, f := range *pr.Fracciones {
-				datos.Fracciones = append(datos.Fracciones, string(f))
-			}
 			if pr.PrecioPorPlaca != nil {
 				datos.PrecioPorPlaca = *pr.PrecioPorPlaca
-			}
-			if pr.PctMedia != nil {
-				datos.PctMedia = *pr.PctMedia
 			}
 			if tarifa != nil {
 				datos.PrecioPorPasada, datos.PrecioPorMetroCanto = tarifa.PrecioPorPasada, tarifa.PrecioPorMetroCanto

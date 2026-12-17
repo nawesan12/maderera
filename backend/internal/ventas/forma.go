@@ -11,6 +11,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/unicode/norm"
 
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 )
 
@@ -23,11 +24,20 @@ type ProductoQueSeVende struct {
 	PrecioMediaPct float64
 	LargoMm        *int
 	AnchoMm        *int
+	// Las fracciones que vende además de la entera (products.fracciones):
+	// «1/2», «1/3»… La media se vende siempre que admita media.
+	Fracciones []string
 }
 
-// EsPresentacion: media_largo o media_ancho.
+// EsPresentacion: una fracción de placa (media_largo, media_ancho, 1/3-largo,
+// 1/4-cruz…: ver el paquete fraccion).
 func EsPresentacion(p *string) bool {
-	return p != nil && (*p == "media_largo" || *p == "media_ancho")
+	return fraccion.Es(p)
+}
+
+// PresentacionValida: el producto vende esa fracción.
+func PresentacionValida(p ProductoQueSeVende, presentacion *string) bool {
+	return AdmiteMedia(p) && fraccion.Admitida(presentacion, p.Fracciones)
 }
 
 // AdmiteMedia: una placa que se vende entera o por la mitad.
@@ -51,9 +61,13 @@ func AreaDePlacaM2(largo, ancho *int) float64 {
 // ErrSinMedidas es el error de factorDeStock para la placa por m² sin medidas.
 var ErrSinMedidas = errors.New("La placa se vende por m² pero la variante no tiene largo y ancho cargados.")
 
-// FactorDeStock es cuánto stock descuenta cada unidad vendida.
+// FactorDeStock es cuánto stock descuenta cada unidad vendida: una fracción,
+// su parte de la placa (la media, 0,5; el tercio, 0,333…).
 func FactorDeStock(p ProductoQueSeVende, presentacion *string) (float64, error) {
 	if presentacion != nil && *presentacion != "" && AdmiteMedia(p) {
+		if fraccion.Es(presentacion) {
+			return fraccion.Parte(presentacion), nil
+		}
 		return 0.5, nil
 	}
 	if SeVendePorM2(p) {
@@ -79,18 +93,17 @@ func PrecioDeMedia(precioEntera, pct float64) float64 {
 	return jsmath.Round(float64(precioEntera*pct) / 100)
 }
 
-// NombreDePresentacion: «Media placa, al largo».
+// PrecioDePresentacion es el precio de una fracción de la placa, con la
+// misma regla que la calculadora de cortes (fraccion.Precio). Sin
+// presentación, el de la entera.
+func PrecioDePresentacion(precioEntera float64, presentacion *string, pct float64) float64 {
+	return fraccion.Precio(precioEntera, fraccion.Parte(presentacion), pct)
+}
+
+// NombreDePresentacion: «Media placa, al largo», «Un tercio de placa, a lo
+// largo».
 func NombreDePresentacion(p *string) string {
-	if p == nil {
-		return ""
-	}
-	switch *p {
-	case "media_largo":
-		return "Media placa, al largo"
-	case "media_ancho":
-		return "Media placa, al ancho"
-	}
-	return ""
+	return fraccion.Nombre(p)
 }
 
 // DescripcionConPresentacion: la descripción con la presentación al final.

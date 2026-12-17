@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/ventas"
@@ -114,6 +115,8 @@ type FilaDelCarrito struct {
 	Slug           *string  `json:"slug"`
 	CategoryID     *string  `json:"categoryId"`
 	PrecioActual   *string  `json:"precioActual"`
+	// Las fracciones que vende el producto (products.fracciones).
+	Fracciones []string `json:"fracciones,omitempty"`
 }
 
 // FilaDeCorte es una fila de cart_cortes.
@@ -211,8 +214,8 @@ func ArmarCarrito(id string, filas []FilaDelCarrito, cortes []FilaDeCorte, escal
 				if f.PrecioMediaPct != nil {
 					pct = *f.PrecioMediaPct
 				}
-				if pres != nil && ventas.AdmiteMedia(ventas.ProductoQueSeVende{Unit: *f.Unit, FormaDeVenta: *f.FormaDeVenta}) {
-					v = ventas.PrecioDeMedia(v, pct)
+				if pres != nil && ventas.PresentacionValida(ventas.ProductoQueSeVende{Unit: *f.Unit, FormaDeVenta: *f.FormaDeVenta, Fracciones: f.Fracciones}, pres) {
+					v = ventas.PrecioDePresentacion(v, pres, pct)
 				}
 			}
 			deLista = &v
@@ -338,7 +341,7 @@ func LeerAgregado(m map[string]any) (Agregado, *ErrorDeFormulario) {
 		a.Cantidad = *n
 	}
 	_, a.HayPresentacion = m["presentacion"]
-	a.Presentacion = l.Opcion("presentacion", zodjs.Opciones{Opcional: true, Nulo: true}, "media_largo", "media_ancho")
+	a.Presentacion = l.Opcion("presentacion", zodjs.Opciones{Opcional: true, Nulo: true}, fraccion.Presentaciones...)
 	a.Origen = l.Requerido("origen", zodjs.Texto{Recortar: true, Max: 40, Defecto: zodjs.S("catalogo")})
 	a.Notas = l.Cadena("notas", zodjs.Texto{Opcional: true, Recortar: true, Max: 300})
 	return a, primero(l)

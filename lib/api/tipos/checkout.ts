@@ -216,7 +216,7 @@ export interface components {
             /** Format: double */
             cantidad: number;
             /** @enum {string|null} */
-            presentacion: "media_largo" | "media_ancho" | null;
+            presentacion: "media_largo" | "media_ancho" | "1/3-largo" | "1/3-ancho" | "2/3-largo" | "2/3-ancho" | "1/4-largo" | "1/4-ancho" | "1/4-cruz" | "3/4-largo" | "3/4-ancho" | null;
             /** Format: double */
             precioUnitario: number | null;
             /** Format: double */

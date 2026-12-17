@@ -315,12 +315,9 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 	nItems := len(lineas)
 	for _, c := range resueltos {
 		for _, l := range c.Lineas {
-			var pres *string
-			if l.EsMaterial && c.Mitad != nil {
-				p := "media_" + *c.Mitad
-				pres = &p
-			}
-			lineas = append(lineas, lineaDePedido{l.VariantID, pres, l.Descripcion, l.Unidad, l.Cantidad, l.PrecioUnitario})
+			// El material va con su fracción (cortes.LineasDeLaCompra): la
+			// reserva mueve su parte de la placa.
+			lineas = append(lineas, lineaDePedido{l.VariantID, l.Presentacion, l.Descripcion, l.Unidad, l.Cantidad, l.PrecioUnitario})
 		}
 	}
 

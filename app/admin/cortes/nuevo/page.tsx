@@ -14,6 +14,7 @@ import { consultaDeCorte, contactoDeLaConsulta } from "@/lib/dal/consultas-corte
 import { placasCortablesPublicas } from "@/lib/dal/cortes-publico";
 import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
+import { parteDe } from "@/lib/ventas/forma-de-venta";
 
 export const metadata = { title: "Nuevo corte" };
 
@@ -158,7 +159,7 @@ export default async function NuevoCortePage({
   // el alta avisa la diferencia igual que la ficha (mes simulado, H184).
   const otrosCortes = pedido ? await cortesDelPedido(pedido.id) : [];
   const enEntera = (it: { cantidad: string | number; presentacion: string | null }) =>
-    Number(it.cantidad) / (it.presentacion?.startsWith("media") ? 2 : 1);
+    Number(it.cantidad) * parteDe(it.presentacion);
   const placasDelPedido = (pedido?.items ?? [])
     .filter((it) => it.variantId && it.largoMm && it.anchoMm)
     .filter((it, i, todos) => todos.findIndex((o) => o.variantId === it.variantId) === i)

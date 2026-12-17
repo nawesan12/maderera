@@ -820,6 +820,10 @@ type ProductoDetalle struct {
 	DocumentosReservados int                `json:"documentosReservados"`
 	// Reservados son los ids de esos documentos, sin título.
 	Reservados []string `json:"reservados"`
+	// Fracciones son las que vende además de la entera («1/2», «1/3»…): la
+	// ficha las ofrece con el precio de fraccion.Precio, el mismo de la
+	// calculadora de cortes y del carrito.
+	Fracciones []string `json:"fracciones"`
 }
 
 // DocumentoDeFicha es un documento técnico en la ficha del producto.
@@ -846,7 +850,8 @@ func (s *Servicio) Producto(ctx context.Context, slug string, lista Lista) (*Pro
 		       p.alicuota_iva::text, p.a_pedido, p.forma_de_venta::text, p.precio_media_pct,
 		       p.featured, c.slug, c.name, s.slug, s.name,
 		       nullif(btrim(p.usos), ''), nullif(btrim(p.cuidados), ''), p.category_id::text,
-		       p.atributos, nullif(btrim(p.atributo_libre), '')
+		       p.atributos, nullif(btrim(p.atributo_libre), ''),
+		       CASE WHEN p.forma_de_venta = 'entera_o_media' THEN p.fracciones ELSE '{}' END
 		FROM products p
 		JOIN categories c ON c.id = p.category_id
 		LEFT JOIN subcategories s ON s.id = p.subcategory_id
@@ -854,7 +859,7 @@ func (s *Servicio) Producto(ctx context.Context, slug string, lista Lista) (*Pro
 		LIMIT 1`, slug).Scan(&p.ID, &p.Slug, &p.Name, &p.Description, &p.Subcategory, &p.Brand, &p.Unit,
 		&p.AlicuotaIva, &p.APedido, &p.FormaDeVenta, &media, &p.Featured,
 		&p.CategorySlug, &p.CategoryName, &p.SubcategorySlug, &p.SubcategoryName, &p.Usos, &p.Cuidados, &categoriaID,
-		&p.Atributos, &p.AtributoLibre)
+		&p.Atributos, &p.AtributoLibre, &p.Fracciones)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoExiste
 	}

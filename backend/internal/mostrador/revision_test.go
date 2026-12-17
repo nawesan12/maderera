@@ -119,9 +119,10 @@ func TestCorteConLaSierraConfigurada(t *testing.T) {
 	if _, err := e.pool.Exec(context.Background(), `insert into calculator_settings (ancho_sierra_mm) values (3.2)`); err != nil {
 		t.Fatal(err)
 	}
-	// Dos piezas chicas no llevan la placa (comité final, A2: cobrarla sería
-	// de más): se vende el corte con otra cosa.
-	v := e.venta("transferencia", map[string]any{"variantId": e.tornillo, "descripcion": "Tornillo", "unidad": "unidad", "cantidad": 1, "precioUnitario": 150})
+	// Dos piezas chicas: con la regla de la calculadora se compra el material
+	// (el fenólico de prueba se vende solo entero) y se vende con otra cosa.
+	v := e.venta("transferencia", map[string]any{"variantId": e.tornillo, "descripcion": "Tornillo", "unidad": "unidad", "cantidad": 1, "precioUnitario": 150},
+		e.lineaPlaca(1))
 	v["corte"] = map[string]any{"variantId": e.placa, "materialDescripcion": "Placa", "placas": 1, "pasadas": 2,
 		"cantoDescripcion": nil, "placaLargoMm": nil, "placaAnchoMm": nil, "mitad": nil, "acomodoManual": nil,
 		"piezas": []map[string]any{{"largoMm": 600, "anchoMm": 400, "cantidad": 2, "respetaVeta": 0, "cantoLargo": 0, "cantoAncho": 0,

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import type { Presentacion } from "@/lib/ventas/forma-de-venta";
 import {
   agregarAlCarrito,
   cambiarCantidad,
@@ -24,7 +25,7 @@ export interface ItemNuevo {
   unidad?: string;
   cantidad: number;
   /** Media placa al largo o al ancho. */
-  presentacion?: "media_largo" | "media_ancho" | null;
+  presentacion?: Presentacion;
   origen?: string;
   notas?: string;
 }

@@ -14,6 +14,13 @@ import {
 import { admiteDecimales, formatearCantidad, pasoDeCantidad } from "@/lib/unidades";
 import { cantidadDelRenglon, esLineaDelCorte, type LineaDeVenta } from "@/lib/mostrador/importes";
 import { enfocar } from "./atajos";
+import { cortoDe, parteDe, type Presentacion } from "@/lib/ventas/forma-de-venta";
+
+/** «media placa», «medias placas», «× ¼ en cruz». */
+function cantidadDeFraccion(cantidad: number, p: Exclude<Presentacion, null>): string {
+  if (p.startsWith("media")) return cantidad === 1 ? "media placa" : "medias placas";
+  return `× ${cortoDe(p)}`;
+}
 
 /**
  * Agrega una línea, o suma la cantidad si esa medida ya está en la venta. La
@@ -38,11 +45,11 @@ export function sumar(lineas: LineaDeVenta[], nueva: LineaDeVenta): LineaDeVenta
 
 /**
  * Cuánto de la medida del renglón no está en la sucursal (en unidades de
- * stock: la media placa usa media). Cero si alcanza o no se sabe.
+ * stock: una fracción usa su parte de la placa). Cero si alcanza o no se sabe.
  */
 export function faltan(l: LineaDeVenta): number {
   if (l.disponible == null || !l.variantId || l.corteId != null) return 0;
-  const usa = l.presentacion ? l.cantidad / 2 : l.cantidad;
+  const usa = l.cantidad * parteDe(l.presentacion);
   return Math.max(0, Math.round((usa - l.disponible) * 1000) / 1000);
 }
 
@@ -142,12 +149,13 @@ export function Lineas({
                   {delCorte
                     ? esLineaDelCorte(l)
                       ? "del plano"
-                      : // La media placa dice media placa, no «1 placa» (H035).
+                      : // La fracción dice la fracción, no «1 placa» (H035): el
+                        // cuarto decía «1 media placa» (auditoría del 17/12/2026).
                         `${formatearCantidad(l.cantidad)} ${
-                          l.presentacion ? (l.cantidad === 1 ? "media placa" : "medias placas") : unidadConcordada(l.cantidad, l.unidad, l.descripcion)
+                          l.presentacion ? cantidadDeFraccion(l.cantidad, l.presentacion) : unidadConcordada(l.cantidad, l.unidad, l.descripcion)
                         } · del plano`
                     : l.presentacion
-                      ? "cada media placa"
+                      ? `cada ${l.presentacion.startsWith("media") ? "media placa" : cortoDe(l.presentacion)}`
                       : `por ${formatearUnidad(unidadDeVenta(l.unidad, l.descripcion))}`}
                   {/* Lo que no alcanza en la sucursal, antes de cobrar: se
                       enteraba al cobrar y el stock quedaba en negativo (mes

@@ -428,6 +428,8 @@ export interface components {
             formaDeVenta: "entera" | "entera_o_media" | "metro_cuadrado";
             /** Format: double */
             precioMediaPct: number;
+            /** @description las fracciones que vende además de la entera: 1/2, 1/3, 2/3, 1/4, 3/4 */
+            fracciones?: string[];
             featured: boolean;
             categorySlug: string;
             categoryName: string;

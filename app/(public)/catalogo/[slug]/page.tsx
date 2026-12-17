@@ -337,6 +337,7 @@ export default async function ProductoPage({
                 precioMediaPct={producto.precioMediaPct}
                 textos={resolver(tx.t, SELECTOR)}
                 disponibilidad={resolver(tx.t, DISPONIBILIDAD)}
+                fracciones={producto.fracciones ?? []}
               />
             </div>
 

@@ -1,5 +1,6 @@
 import { revisarNumeroDeCheque } from "@/lib/cheques/numero";
 import { admiteDecimales } from "@/lib/unidades";
+import type { Presentacion } from "@/lib/ventas/forma-de-venta";
 
 /**
  * Las reglas de una venta de mostrador, sin base de datos.
@@ -39,11 +40,11 @@ export interface LineaDeVenta {
   cantidad: number;
   precioUnitario: number;
   /**
-   * Media placa al largo o al ancho. Es lo único que dice el navegador sobre
+   * La fracción de la placa (media, tercio, cuarto…). Es lo único que dice el navegador sobre
    * la presentación: cuánto stock descuenta lo decide el servidor leyendo el
    * producto (`factoresDeStock`).
    */
-  presentacion?: "media_largo" | "media_ancho" | null;
+  presentacion?: Presentacion;
   /**
    * El precio de lista al cargar el renglón (el del buscador, la media placa
    * o la placa del corte). Sirve para marcar en pantalla lo que se cambió a

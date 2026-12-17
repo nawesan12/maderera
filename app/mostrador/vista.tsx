@@ -60,6 +60,7 @@ import { conElCorte, cortesSinRenglones, paraCobrar, sinElCorte, type CorteEnLaV
 import { sumar, Lineas } from "./lineas";
 import { cobrarSinConexion as guardarSinConexion, useColaDelMostrador } from "./sin-conexion";
 import { faltaIdentificarComprador } from "@/lib/fiscal/umbral";
+import { esPresentacion } from "@/lib/ventas/forma-de-venta";
 import {
   MEDIOS,
   MEDIOS_DE_CONTADO,
@@ -1006,7 +1007,7 @@ export function VistaMostrador({
         cantidad: l.cantidad,
         precioUnitario: l.precioUnitario,
         precioLista: l.precioLista,
-        presentacion: l.presentacion === "media_largo" || l.presentacion === "media_ancho" ? l.presentacion : null,
+        presentacion: esPresentacion(l.presentacion) ? l.presentacion : null,
       })),
     );
     setPresupuesto({

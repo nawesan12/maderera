@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"mjbj/internal/catalogo"
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 )
 
@@ -76,9 +77,9 @@ type RenglonConVariante struct {
 // no tiene precio: un flete o un ítem cargado a mano no tienen contra qué
 // compararse.
 //
-// La media placa es ventas.PrecioDeMedia (que admite media: una placa que se
-// vende «entera_o_media»), escrita acá porque ventas importa cobros, que
-// importa este paquete. La prueba de mostrador compara las dos.
+// Una fracción de placa (la media, el tercio…) es fraccion.Precio, la misma
+// regla que la calculadora de cortes, en una placa que se vende
+// «entera_o_media» y tiene esa fracción.
 func PreciosDeLista(ctx context.Context, c Consultador, renglones []RenglonConVariante, l Lista) ([]*float64, error) {
 	out := make([]*float64, len(renglones))
 	var ids []string
@@ -92,7 +93,7 @@ func PreciosDeLista(ctx context.Context, c Consultador, renglones []RenglonConVa
 	}
 	filas, err := c.Query(ctx, `
 		SELECT v.id::text, coalesce(pr.price, round((ge.price * $3::numeric)::numeric, 2)),
-		       p.unit, p.forma_de_venta::text, p.precio_media_pct
+		       p.unit, p.forma_de_venta::text, p.precio_media_pct, p.fracciones
 		FROM product_variants v
 		JOIN products p ON p.id = v.product_id
 		LEFT JOIN price_list_items pr ON pr.variant_id = v.id AND pr.price_list_id = $1
@@ -106,16 +107,18 @@ func PreciosDeLista(ctx context.Context, c Consultador, renglones []RenglonConVa
 		precio      *float64
 		admiteMedia bool
 		pctMedia    float64
+		fracciones  []string
 	}
 	datos := map[string]dato{}
 	for filas.Next() {
 		var id, unidad, forma string
 		var precio *jsmath.Num
 		var media jsmath.Num
-		if err := filas.Scan(&id, &precio, &unidad, &forma, &media); err != nil {
+		var fracciones []string
+		if err := filas.Scan(&id, &precio, &unidad, &forma, &media, &fracciones); err != nil {
 			return nil, err
 		}
-		d := dato{admiteMedia: unidad == "placa" && forma == "entera_o_media", pctMedia: media.F()}
+		d := dato{admiteMedia: unidad == "placa" && forma == "entera_o_media", pctMedia: media.F(), fracciones: fracciones}
 		if precio != nil {
 			p := precio.F()
 			d.precio = &p
@@ -134,8 +137,8 @@ func PreciosDeLista(ctx context.Context, c Consultador, renglones []RenglonConVa
 			continue
 		}
 		p := *d.precio
-		if r.Presentacion != nil && (*r.Presentacion == "media_largo" || *r.Presentacion == "media_ancho") && d.admiteMedia {
-			p = jsmath.Round(float64(p*d.pctMedia) / 100) // al peso
+		if d.admiteMedia && fraccion.Admitida(r.Presentacion, d.fracciones) {
+			p = fraccion.Precio(p, fraccion.Parte(r.Presentacion), d.pctMedia) // al peso
 		}
 		out[i] = &p
 	}

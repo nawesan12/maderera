@@ -25,7 +25,7 @@ import { moneda } from "@/lib/formato";
 import { formatearDecimal } from "@/lib/unidades";
 import type { CorteDeMostrador } from "@/lib/mostrador/tipos";
 import type { LineaDeVenta } from "@/lib/mostrador/importes";
-import { precioDeLinea, presentacionDeMitad } from "@/lib/ventas/forma-de-venta";
+import { nombreDePresentacion, presentacionDeClave, type Presentacion } from "@/lib/ventas/forma-de-venta";
 
 /**
  * Vender un corte desde el mostrador.
@@ -39,9 +39,14 @@ import { precioDeLinea, presentacionDeMitad } from "@/lib/ventas/forma-de-venta"
  * pasadas se cobran. Al aceptar deja los renglones en la venta y el despiece
  * para que el trabajo nazca en la cola del taller cuando la venta se cobre.
  *
- * La regla que gobierna el precio está en `lib/cortes/plano.ts`: si de una
- * placa sale más de la mitad, se le vende la placa entera y el corte de esa
- * placa va sin cargo.
+ * La regla del precio es la de la calculadora del sitio (8/12/2026, Go:
+ * `cortes.ArmarCompra`): por cada placa del plano, la fracción más chica que
+ * alcanza entre las que vende el producto (o la entera), todas las pasadas y
+ * todo el tapacanto. Go la calcula mientras se tipea y la vuelve a revisar
+ * al cobrar: el mostrador no tiene una cuenta propia. Hasta la auditoría del
+ * 17/12/2026 cobraba con la regla vieja de la media placa (menos de la
+ * mitad, el material de regalo): $ 2.400 por el corte que /corte cobraba
+ * $ 32.556,25.
  */
 interface PiezaCargada {
   largo: string;
@@ -140,17 +145,15 @@ export function CorteAMedida({
   const [preguntaMm, setPreguntaMm] = useState(false);
 
   /*
-   * De qué sale el trabajo: placa entera o media, y en qué sentido partida.
-   *
-   * La maderera vende media placa y el mostrador es donde más se pide. El
-   * sentido lo elige quien atiende: depende de la placa que haya y de cómo
-   * corre el dibujo cuando es de color.
+   * El trabajo sale de la placa entera: de qué fracción se vende cada placa
+   * lo decide Go (la media, el tercio, el cuarto…), como en /corte. La
+   * media placa elegida a mano quedó afuera con la regla nueva.
    */
-  const [mitad, setMitad] = useState<Mitad>(inicial?.mitad ?? null);
+  const mitad: Mitad = null;
 
   /** Cerrar nunca pierde lo cargado: vuelve como borrador. */
   function cerrar() {
-    onCerrar({ piezas, mitad, canto, fijadas });
+    onCerrar({ piezas, mitad: null, canto, fijadas });
   }
 
   /*
@@ -188,44 +191,55 @@ export function CorteAMedida({
   );
 
   // El plano lo calcula Go mientras se tipea (ver `lib/cortes/en-vivo.ts`).
-  const { plano, placasACobrar, pasadasACobrar: pasadasDelPlano, placasParciales, calculando } = usePlano({
+  // Con la variante y el precio, Go devuelve también qué comprar de cada
+  // placa (`compra`), con las fracciones del producto.
+  const { plano, compra, calculando } = usePlano({
     piezas: validas,
     placaLargo,
     placaAncho,
     anchoSierra,
     fijadas,
+    variantId: placa.variantId,
+    presupuesto: {
+      precioPorPlaca: placa.precio,
+      fraccion: 1,
+      tarifa: { material: placa.descripcion, priceListId: null, precioPorPasada, precioPorMetroCanto },
+    },
   });
 
   // Las del taller si es el corte de la cola, tal cual (lo mismo que Go).
-  const pasadasACobrar = pasadasConfirmadas(pasadasDelPlano, validas, confirmado);
-  // Cuánto usa de verdad la placa que va sin cargo, si es una sola: decía
-  // «1 placa» de un corte que usa el 30 % (mes simulado, M2S1-085).
-  const parciales = plano.placas.filter((p) => !p.seVendeEntera);
-  const fraccionSinCargo = parciales.length === 1 ? Math.max(1, Math.round(parciales[0].aprovechado * 100)) : null;
+  const pasadasACobrar = pasadasConfirmadas(compra?.pasadas ?? 0, validas, confirmado);
 
   // La misma cuenta que la ficha del corte y la planilla del taller, que ya
   // está probada: no hay dos formas de medir un metro de tapacanto.
   const metrosCanto = useMemo(() => metrosDeTapacanto(validas), [validas]);
 
-  // De media placa se cobra media placa: el plano ya trabaja sobre la medida
-  // partida, así que lo único que cambia es el precio del material.
-  const pctMedia = placa.precioMediaPct ?? 50;
-  const productoDeLaPlaca = {
-    unit: placa.unidad,
-    formaDeVenta: placa.formaDeVenta ?? "entera",
-    precioMediaPct: pctMedia,
-  } as const;
-  // Lo que se cobra (placasACobrar) y no lo que se dibuja: acomodar a mano
-  // para que ninguna placa pase la mitad no saca el material.
-  const subtotalPlacas = placasACobrar * precioDeLinea(placa.precio, productoDeLaPlaca, presentacionDeMitad(mitad));
-  // Solo se ofrece partir lo que se vende partido: un fenólico que se vende
-  // entero no tiene media placa en ningún lado (nota de la clienta, 30/9/2026).
-  const sePuedePartir = placa.formaDeVenta === "entera_o_media";
+  /*
+   * Qué se compra: una línea por fracción (la entera, la media, el cuarto en
+   * cruz…), con el precio que calculó Go. La presentación hace que el stock
+   * descuente su parte de la placa.
+   */
+  const material = useMemo(() => {
+    const porClave = new Map<string, { presentacion: Presentacion; cantidad: number; precio: number }>();
+    for (const p of compra?.placas ?? []) {
+      const previo = porClave.get(p.fraccion.clave);
+      if (previo) previo.cantidad += 1;
+      else porClave.set(p.fraccion.clave, { presentacion: presentacionDeClave(p.fraccion.clave), cantidad: 1, precio: p.precio });
+    }
+    return [...porClave.values()];
+  }, [compra]);
+  const subtotalPlacas = material.reduce((t, m) => t + m.cantidad * m.precio, 0);
+  const queSeCompra = material
+    .map((m) => {
+      if (m.presentacion) return `${m.cantidad} × ${(nombreDePresentacion(m.presentacion) ?? "").toLowerCase()}`;
+      return `${m.cantidad} ${m.cantidad === 1 ? "placa entera" : "placas enteras"}`;
+    })
+    .join(" · ");
   const subtotalCorte = pasadasACobrar * precioPorPasada;
   const subtotalCanto = Math.round(metrosCanto * precioPorMetroCanto * 100) / 100;
   const total = subtotalPlacas + subtotalCorte + subtotalCanto;
 
-  const sePuede = validas.length > 0 && plano.noEntran.length === 0 && !calculando;
+  const sePuede = validas.length > 0 && plano.noEntran.length === 0 && !calculando && compra !== null;
 
   /**
    * Suma una pieza y deja el cursor en su largo.
@@ -263,29 +277,21 @@ export function CorteAMedida({
     const lineas: LineaDeVenta[] = [];
 
     /*
-     * Las placas que se venden enteras van con su `variantId`: son material del
-     * catálogo y tienen que descontar stock del estante. El corte y el
-     * tapacanto van sin variante, que es lo que hace que no descuenten nada.
+     * El material va con su `variantId` y su fracción: es del catálogo y
+     * descuenta del estante su parte de la placa (la media, 0,5; el cuarto,
+     * 0,25). El corte y el tapacanto van sin variante y no descuentan nada.
+     * El precio es el de Go (fraccion.Precio), el mismo que revisa al cobrar.
      */
-    /*
-     * Media placa se cobra al precio de la media y descuenta **media placa**
-     * del estante: la otra mitad queda en el depósito y se puede vender
-     * suelta. Hasta el 1/10/2026 salía una placa entera, porque el stock no
-     * admitía decimales.
-     */
-    if (placasACobrar > 0) {
+    for (const m of material) {
+      const nombre = nombreDePresentacion(m.presentacion);
       lineas.push({
-        presentacion: presentacionDeMitad(mitad),
+        presentacion: m.presentacion,
         variantId: placa.variantId,
-        descripcion: mitad
-          ? `${placa.descripcion} — ${nombreDeLaMitad(mitad).toLowerCase()}`
-          : placa.descripcion,
+        descripcion: nombre ? `${placa.descripcion} — ${nombre.toLowerCase()}` : placa.descripcion,
         unidad: placa.unidad,
-        cantidad: placasACobrar,
-        // El de la media al peso, como el buscador y Go (precioDeLinea): la
-        // fracción a secas daba centavos de diferencia con la lista.
-        precioUnitario: precioDeLinea(placa.precio, productoDeLaPlaca, presentacionDeMitad(mitad)),
-        precioLista: precioDeLinea(placa.precio, productoDeLaPlaca, presentacionDeMitad(mitad)),
+        cantidad: m.cantidad,
+        precioUnitario: m.precio,
+        precioLista: m.precio,
       });
     }
 
@@ -345,7 +351,7 @@ export function CorteAMedida({
         aclaracion: null,
       })),
     };
-    onAgregar(lineas, corte, { piezas, mitad, canto, fijadas });
+    onAgregar(lineas, corte, { piezas, mitad: null, canto, fijadas });
   }
 
   /*
@@ -423,26 +429,8 @@ export function CorteAMedida({
               </span>
             </span>
 
-            {sePuedePartir && (
-              <div className="flex gap-1.5" role="group" aria-label="De qué sale">
-                {([null, "largo", "ancho"] as const).map((m) => (
-                  <button
-                    key={m ?? "entera"}
-                    type="button"
-                    onClick={() => setMitad(m)}
-                    aria-pressed={mitad === m}
-                    className={`h-10 rounded-lg px-3 text-base font-medium transition-colors ${
-                      mitad === m ? "boton-accion" : "border border-linea text-muted-foreground hover:bg-hundida"
-                    }`}
-                  >
-                    {m === null ? "Placa entera" : m === "largo" ? "Media a lo largo" : "Media al ancho"}
-                  </button>
-                ))}
-              </div>
-            )}
-
           </div>
-          {mitad && placa.color && (
+          {material.some((m) => m.presentacion) && placa.color && (
             <p className="tarjeta-atencion mt-2 px-4 py-2 text-base">
               La placa es <strong>{placa.color}</strong>: fijate cómo corre el dibujo antes de partirla.
             </p>
@@ -618,7 +606,6 @@ export function CorteAMedida({
                       setPiezas([vacia()]);
                       setCanto("");
                       setFijadas([]);
-                      setMitad(null);
                       setMmConfirmado(false);
                       requestAnimationFrame(() =>
                         document.querySelector<HTMLInputElement>('[data-pieza="largo"]')?.focus(),
@@ -696,29 +683,11 @@ export function CorteAMedida({
               <dt className="inline text-muted-foreground">Placas </dt>
               <dd className="inline font-semibold">{plano.placas.length}</dd>
             </div>
-            {/* Acomodado a mano, lo que se cobra puede no ser lo que se dibuja:
-                se dice acá, antes de cobrar, y no como un PIN sorpresa. */}
-            {!calculando && placasACobrar !== plano.placasEnteras && (
-              <div className="text-brand-orange">
-                <dt className="inline">Se cobran </dt>
-                <dd className="inline font-semibold">
-                  {placasACobrar} {placasACobrar === 1 ? "placa" : "placas"}
-                </dd>
-              </div>
-            )}
-            {/* Las placas que no pasan la mitad no se venden: se cobra el corte
-                y el recorte queda en la maderera (la regla de la media placa).
-                Se dice acá y no se descubre leyendo la venta (H019, H174). */}
-            {/* Con la fracción que se usa de verdad: «1 placa» de un corte que
-                usa el 30 % (mes simulado, M2S1-085). */}
-            {!calculando && placasParciales > 0 && (
-              <div className="estado-espera">
-                <dt className="inline">Material sin cargo </dt>
-                <dd className="inline font-semibold">
-                  {fraccionSinCargo !== null
-                    ? `${fraccionSinCargo} % de ${mitad ? "media" : "placa"}`
-                    : `${placasParciales} ${placasParciales === 1 ? (mitad ? "media" : "placa") : mitad ? "medias" : "placas"}`}
-                </dd>
+            {/* Qué se compra de cada placa: lo mismo que /corte. */}
+            {!calculando && queSeCompra && (
+              <div>
+                <dt className="inline text-muted-foreground">Se compra </dt>
+                <dd className="inline font-semibold">{queSeCompra}</dd>
               </div>
             )}
             <div>
@@ -727,7 +696,7 @@ export function CorteAMedida({
             </div>
             {validas.length > 0 && plano.noEntran.length === 0 && (
               <div title={[
-                placasACobrar > 0 ? `Placas: ${moneda.format(subtotalPlacas)}` : "",
+                subtotalPlacas > 0 ? `Placas: ${moneda.format(subtotalPlacas)}` : "",
                 subtotalCorte > 0 ? `Corte: ${moneda.format(subtotalCorte)}` : "",
                 subtotalCanto > 0 ? `Tapacanto: ${moneda.format(subtotalCanto)}` : "",
               ].filter(Boolean).join(" · ")}>

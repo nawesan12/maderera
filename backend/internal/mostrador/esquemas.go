@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"time"
 
+	"mjbj/internal/fraccion"
 	"mjbj/internal/ventas"
 	"mjbj/internal/zodjs"
 )
@@ -141,7 +142,7 @@ func leerLinea(e *zodjs.Lector, cola bool) ventas.LineaDeVenta {
 	}
 	l.Cantidad = numero(e.Numero("cantidad", zodjs.Num{}, zodjs.Positivo()))
 	l.PrecioUnitario = numero(e.Numero("precioUnitario", zodjs.Num{}, zodjs.Min(0)))
-	l.Presentacion = e.Opcion("presentacion", zodjs.Opciones{Opcional: true, Nulo: true}, "media_largo", "media_ancho")
+	l.Presentacion = e.Opcion("presentacion", zodjs.Opciones{Opcional: true, Nulo: true}, fraccion.Presentaciones...)
 	l.Corte = enteroONulo(e.Numero("corte", zodjs.Num{Opcional: true, Nulo: true}, zodjs.Entero(), zodjs.Min(0), zodjs.Max(TopeDeCortes-1)))
 	return l
 }

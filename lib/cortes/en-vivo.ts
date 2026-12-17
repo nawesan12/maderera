@@ -120,6 +120,12 @@ export function usePlano(pedido: PedidoDePlano): {
   placasParciales: number;
   /** Con `variantId` (el panel): la pasada con la tarifa de la placa. */
   precioPorPasada: number | null;
+  /**
+   * Qué comprar de cada placa y la cuenta con todas las pasadas
+   * (cortes.ArmarCompra): con `presupuesto.fracciones`, o con `variantId` y
+   * `presupuesto` desde el mostrador (Go lee las fracciones del producto).
+   */
+  compra: CompraDeCorte | null;
   calculando: boolean;
   error: string | null;
 } {
@@ -133,10 +139,11 @@ export function usePlano(pedido: PedidoDePlano): {
     pasadasACobrar?: number;
     placasParciales?: number;
     precioPorPasada?: number;
+    compra?: CompraDeCorte;
   }>("/api/v1/cortes/plano", conPiezas ? pedido : null);
   const vacio = planoVacio(pedido.placaLargo, pedido.placaAncho, pedido.anchoSierra ?? 5);
   if (!conPiezas) {
-    return { plano: vacio, cuenta: null, placasACobrar: 0, pasadasACobrar: 0, placasParciales: 0, precioPorPasada: null, calculando: false, error: null };
+    return { plano: vacio, cuenta: null, placasACobrar: 0, pasadasACobrar: 0, placasParciales: 0, precioPorPasada: null, compra: null, calculando: false, error: null };
   }
   const plano = datos?.plano ?? vacio;
   return {
@@ -146,6 +153,7 @@ export function usePlano(pedido: PedidoDePlano): {
     pasadasACobrar: datos?.pasadasACobrar ?? plano.pasadasCobrables,
     placasParciales: datos?.placasParciales ?? Math.max(0, plano.placas.length - plano.placasEnteras),
     precioPorPasada: datos?.precioPorPasada ?? null,
+    compra: datos?.compra ?? null,
     calculando,
     error,
   };

@@ -283,6 +283,8 @@ export interface components {
             entregadoAt: string | null;
             /** @description El cliente ya tiene usuario en el sitio */
             conCuenta: boolean;
+            /** @description Es del cliente de la sesión */
+            deLaSesion: boolean;
             id: string;
             numero: string;
             publicToken: string;

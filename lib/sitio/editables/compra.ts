@@ -28,6 +28,22 @@ export const CUENTA_DEL_PEDIDO = {
   subtotal: c("compra.pedido.subtotal", "Subtotal", "Subtotal"),
 } satisfies Record<string, CampoEditable>;
 
+/**
+ * La invitación a crear la cuenta, en la página de un pedido hecho sin
+ * cuenta. Decía «Creá tu cuenta y seguí el pedido», pero un pedido sin
+ * cuenta no se suma solo a la que se crea después (lo une el local, a mano,
+ * por el correo): la promesa no se cumplía.
+ */
+export const CUENTA_NUEVA_DEL_PEDIDO = {
+  titulo: c("compra.pedido.cuenta.titulo", "Título", "Creá tu cuenta para la próxima"),
+  texto: c(
+    "compra.pedido.cuenta.texto",
+    "Texto",
+    "Tus próximos pedidos quedan ahí, sin anotar números. Este lo seguís con este enlace.",
+  ),
+  boton: c("compra.pedido.cuenta.boton", "Botón", "Crear cuenta"),
+} satisfies Record<string, CampoEditable>;
+
 export const PAGINA_COMPRA: PaginaEditable = {
   id: "compra",
   titulo: "Compra y pedido",
@@ -35,5 +51,6 @@ export const PAGINA_COMPRA: PaginaEditable = {
   secciones: [
     { id: "retiro", titulo: "Retiro en sucursal", campos: Object.values(RETIRO) },
     { id: "pedido", titulo: "La cuenta del pedido", campos: Object.values(CUENTA_DEL_PEDIDO) },
+    { id: "cuenta", titulo: "Crear cuenta, en un pedido sin cuenta", campos: Object.values(CUENTA_NUEVA_DEL_PEDIDO) },
   ],
 };

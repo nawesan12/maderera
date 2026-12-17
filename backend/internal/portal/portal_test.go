@@ -227,4 +227,22 @@ func TestSeguimientoDelPedido(t *testing.T) {
 			cuerpo404 = b
 		}
 	}
+	// «Seguí este pedido desde tu cuenta» solo para el dueño: otra persona
+	// con el enlace lo ve, pero no está en su cuenta.
+	for _, c := range []struct {
+		nombre string
+		c      *http.Client
+		ruta   string
+		suyo   bool
+	}{
+		{"el dueño", juan, "PED-0042/seguimiento", true},
+		{"otro cliente con el token", ana, "PED-0042/seguimiento?t=" + token, false},
+		{"sin sesión", http.DefaultClient, "PED-0042/seguimiento?t=" + token, false},
+		{"el personal", staff, "PED-0042/seguimiento", false},
+	} {
+		_, b := pedir(t, c.c, "GET", u+c.ruta, nil)
+		if strings.Contains(b, `"deLaSesion":true`) != c.suyo {
+			t.Errorf("deLaSesion, %s: %s", c.nombre, b)
+		}
+	}
 }

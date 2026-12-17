@@ -4,7 +4,6 @@ import { Suspense, useRef, useState, useSyncExternalStore, type ComponentProps }
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image, { type StaticImageData } from "next/image";
-import moldavaMenu from "@/lib/sitio/moldava-menu.webp";
 import { FondoDeRubro } from "@/components/catalogo/fondo-de-rubro";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -36,23 +35,25 @@ import { useEstado } from "@/lib/estado-context";
 import { primerNombre, telefonoParaMarcar } from "@/lib/formato";
 import { Marca } from "@/components/marca";
 
+/*
+ * Los nombres y los íconos de los rubros. La descripción de cada uno y la
+ * foto de Moldava se editan desde el panel (`lib/sitio/editables/general.ts`,
+ * «Menú y barra de arriba») y llegan resueltas en `textos`.
+ */
 const productLinks: {
   name: string;
   slug: string;
   icon: typeof Home;
-  desc: string;
   /** Para lo que no es una categoría del catálogo: Moldava. */
   href?: string;
   /** De qué rubro toma el tono de la placa, cuando no es una categoría. */
   tonoDe?: string;
-  /** La foto fija de lo que no es una categoría (la de las categorías se edita en el panel). */
-  imagen?: StaticImageData;
   propia?: boolean;
 }[] = [
-  { name: "Techos", slug: "techos", icon: Home, desc: "Tirantes, machimbres, aislantes" },
-  { name: "Placas", slug: "placas", icon: Layers, desc: "Melaminas, MDF, fenólicos" },
-  { name: "Pisos", slug: "pisos", icon: Grid3X3, desc: "Melamínicos Decno Flooring" },
-  { name: "Molduras", slug: "molduras", icon: Minus, desc: "Finger Joint y otras marcas" },
+  { name: "Techos", slug: "techos", icon: Home },
+  { name: "Placas", slug: "placas", icon: Layers },
+  { name: "Pisos", slug: "pisos", icon: Grid3X3 },
+  { name: "Molduras", slug: "molduras", icon: Minus },
   {
     // La línea propia, como un rubro más (notas del 9/11/2026). No es una
     // categoría de la base sino una marca: lleva a su página. Con su propia
@@ -62,15 +63,13 @@ const productLinks: {
     name: "Moldava",
     slug: "moldava",
     href: "/moldava",
-    imagen: moldavaMenu,
     tonoDe: "molduras",
     icon: Minus,
-    desc: "Molduras de fabricación propia",
     propia: true,
   },
-  { name: "Ferretería", slug: "ferreteria", icon: Wrench, desc: "Herrajes y accesorios" },
-  { name: "Pisos deck", slug: "decks-y-escaleras", icon: Footprints, desc: "Madera y PVC" },
-  { name: "Construcción en Seco", slug: "construccion-en-seco", icon: Building, desc: "Durlock, perfiles, aislantes" },
+  { name: "Ferretería", slug: "ferreteria", icon: Wrench },
+  { name: "Pisos deck", slug: "decks-y-escaleras", icon: Footprints },
+  { name: "Construcción en Seco", slug: "construccion-en-seco", icon: Building },
 ];
 
 /**
@@ -82,18 +81,8 @@ const productLinks: {
  * cuánto lleva, ver si hay stock— y eso no estaba en ningún lado del menú.
  */
 const herramientas = [
-  {
-    name: "Corte a medida",
-    href: "/corte",
-    icon: Scissors,
-    desc: "Cargá el despiece y mirá cómo entra",
-  },
-  {
-    name: "Stock en sucursal",
-    href: "/stock",
-    icon: Warehouse,
-    desc: "Qué hay hoy, antes de venir",
-  },
+  { id: "corte", icon: Scissors },
+  { id: "stock", icon: Warehouse },
 ];
 
 /**
@@ -110,15 +99,15 @@ const herramientas = [
 const enlacesDirectos = [
   // El corte a medida es la herramienta del sitio desde que salieron las
   // calculadoras (9/11/2026): va primero y a la vista.
-  { name: "Cortes", href: "/corte" },
+  "cortes",
   // Moldava salió de "Más" a la barra: es la marca propia, y la clienta pidió
   // darle mucha más presencia. Escondida detrás de un desplegable no la
   // encontraba nadie.
-  { name: "Moldava", href: "/moldava" },
+  "moldava",
   // Profesionales también sube a la barra (tercera tanda): estaba solo en la
   // barra superior, que en el teléfono ni existe, y la clienta pidió que la
   // cuenta profesional se encuentre sin buscarla.
-  { name: "Profesionales", href: "/profesionales" },
+  "profesionales",
 ];
 
 /*
@@ -127,7 +116,6 @@ const enlacesDirectos = [
  * (revisión del comité), a 1024, 1280 y desde 1536 px la barra se pasaba del
  * ancho y «Ingresar» quedaba cortado. En el teléfono sigue en el cajón.
  */
-const enlaceSucursales = { name: "Sucursales", href: "/sucursales" };
 
 /*
  * "Catálogo" no está en esta lista y no es un olvido.
@@ -137,11 +125,7 @@ const enlaceSucursales = { name: "Sucursales", href: "/sucursales" };
  * que además abre las ocho categorías y tiene adentro "Ver catálogo completo".
  */
 
-const enlacesMas = [
-  { name: "Nosotros", href: "/nosotros" },
-  { name: "Documentación", href: "/documentacion" },
-  { name: "Eventos", href: "/eventos" },
-];
+const enlacesMas = ["nosotros", "documentacion", "eventos"];
 
 /**
  * Quién está navegando.
@@ -177,6 +161,20 @@ interface PropsDeLaBarra {
   rubros?: Record<string, { cantidad: number; imagen: string | null }>;
   /** Si «Documentación» va en el menú: la regla «ficha_tecnica» (/admin/reglas). */
   documentacion?: boolean;
+  /**
+   * Los textos y enlaces del menú, resueltos en el layout: los edita la
+   * clienta desde el panel («Menú y barra de arriba»). Por clave.
+   */
+  textos: Record<string, string>;
+  /** La foto de Moldava en el desplegable, también editable. */
+  imagenMoldava?: string | StaticImageData;
+}
+
+/** Un enlace del menú, ya con su texto y su dirección. */
+interface EnlaceDelMenu {
+  id: string;
+  name: string;
+  href: string;
 }
 
 export function Navbar({
@@ -185,7 +183,10 @@ export function Navbar({
   whatsapp,
   rubros = {},
   documentacion = false,
+  textos,
+  imagenMoldava,
 }: PropsDeLaBarra) {
+  const t = (clave: string) => textos[clave] ?? "";
 
   const [productsOpen, setProductsOpen] = useState(false);
   const [masOpen, setMasOpen] = useState(false);
@@ -212,11 +213,38 @@ export function Navbar({
   const presupuesto = tienda.activa
     ? "/carrito"
     : whatsapp
-      ? `${whatsapp}?text=${encodeURIComponent("Hola! Quería pedir un presupuesto de...")}`
+      ? `${whatsapp}?text=${encodeURIComponent(t("menu.presupuesto.mensaje"))}`
       : "/contacto";
   const externo = presupuesto.startsWith("http");
-  const lasHerramientas = herramientas.filter((h) => h.href !== "/stock" || tienda.stockVisible);
-  const losDeMas = enlacesMas.filter((l) => l.href !== "/documentacion" || documentacion);
+  // Se filtran por lo que son y no por la dirección, que ahora es editable.
+  const lasHerramientas = herramientas
+    .filter((h) => h.id !== "stock" || tienda.stockVisible)
+    .map((h) => ({
+      ...h,
+      name: t(`menu.herramienta.${h.id}`),
+      desc: t(`menu.herramienta.${h.id}.descripcion`),
+      href: t(`menu.herramienta.${h.id}.enlace`),
+    }));
+  const directos: EnlaceDelMenu[] = enlacesDirectos.map((id) => ({
+    id,
+    name: t(`menu.barra.${id}`),
+    href: t(`menu.barra.${id}.enlace`),
+  }));
+  const enlaceSucursales: EnlaceDelMenu = {
+    id: "sucursales",
+    name: t("menu.arriba.sucursales"),
+    href: t("menu.arriba.sucursales.enlace"),
+  };
+  const losDeMas: EnlaceDelMenu[] = enlacesMas
+    .filter((id) => id !== "documentacion" || documentacion)
+    .map((id) => ({ id, name: t(`menu.mas.${id}`), href: t(`menu.mas.${id}.enlace`) }));
+  const textosDeSesion: TextosDeSesion = {
+    ingresar: t("menu.ingresar"),
+    miCuenta: t("menu.mi-cuenta"),
+    crearCuenta: t("menu.crear-cuenta"),
+    ingresarTelefono: t("menu.telefono.ingresar"),
+    crearCuentaTelefono: t("menu.telefono.crear-cuenta"),
+  };
 
   return (
     <>
@@ -254,10 +282,10 @@ export function Navbar({
             </Link>
             <span className="text-white/20">|</span>
             <Link
-              href="/contacto"
+              href={t("menu.arriba.contacto.enlace")}
               className="uppercase tracking-[0.07em] transition-colors hover:text-white"
             >
-              Contacto
+              {t("menu.arriba.contacto")}
             </Link>
             {whatsapp && (
               <>
@@ -268,7 +296,7 @@ export function Navbar({
                   rel="noopener noreferrer"
                   className="font-medium uppercase tracking-[0.07em] text-white/80 transition-colors hover:text-white"
                 >
-                  WhatsApp
+                  {t("menu.arriba.whatsapp")}
                 </a>
               </>
             )}
@@ -331,7 +359,7 @@ export function Navbar({
                 }
                 aria-expanded={productsOpen}
               >
-                Productos
+                {t("menu.productos")}
                 <ChevronDown
                   className={`h-[15px] w-[15px] text-texto-3 transition-transform duration-200 ${
                     productsOpen ? "rotate-180" : ""
@@ -351,19 +379,19 @@ export function Navbar({
                   {/* Lo que se vende */}
                   <div className="min-w-0 flex-1 p-3">
                     <div className="flex items-center justify-between px-3 pb-2 pt-1">
-                      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-texto-3">Rubros</p>
+                      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-texto-3">{t("menu.productos.rubros")}</p>
                       <Link
                         href="/catalogo"
                         className="group/todo inline-flex items-center gap-1 text-[12.5px] font-semibold text-acento-texto hover:underline"
                       >
-                        Ver todo el catálogo
+                        {t("menu.productos.ver-todo")}
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/todo:translate-x-0.5" />
                       </Link>
                     </div>
                     <div className="entra-en-orden grid grid-cols-3 gap-2">
                       {productLinks.map((link, i) => {
                         const rubro = rubros[link.slug];
-                        const imagen = rubro?.imagen ?? link.imagen;
+                        const imagen = rubro?.imagen ?? (link.slug === "moldava" ? imagenMoldava : undefined);
                         return (
                           <Link
                             key={link.slug}
@@ -399,7 +427,7 @@ export function Navbar({
                                     corresponde. */}
                                 {link.propia && (
                                   <span className="rounded-full bg-naranja-claro px-1.5 py-px text-[9.5px] font-bold uppercase tracking-[0.06em] text-acento-sobre-claro">
-                                    Propia
+                                    {t("menu.productos.propia")}
                                   </span>
                                 )}
                               </span>
@@ -422,7 +450,7 @@ export function Navbar({
                               <span className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 group-hover/item:grid-rows-[1fr] group-focus-visible/item:grid-rows-[1fr] motion-reduce:transition-none">
                                 <span className="overflow-hidden">
                                   <span className="block pt-0.5 text-[11px] leading-[1.35] text-white/80">
-                                    {link.desc}
+                                    {t(`menu.rubro.${link.slug}.descripcion`)}
                                   </span>
                                 </span>
                               </span>
@@ -442,12 +470,12 @@ export function Navbar({
                   */}
                   <div className="flex w-[264px] shrink-0 flex-col border-l border-linea-tenue bg-sitio-alt p-3">
                     <p className="px-3 pb-2 pt-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-texto-3">
-                      Y además
+                      {t("menu.ademas")}
                     </p>
                     <div className="entra-en-orden space-y-0.5">
                       {lasHerramientas.map((h, i) => (
                         <Link
-                          key={h.href}
+                          key={h.id}
                           href={h.href}
                           style={{ "--i": i + 2 } as React.CSSProperties}
                           className="group/h flex items-start gap-3 rounded-xl px-3 py-[11px] transition-colors hover:bg-card"
@@ -483,10 +511,10 @@ export function Navbar({
                         </span>
                         <span className="min-w-0">
                           <span className="block text-[13.5px] font-semibold text-foreground">
-                            ¿No sabés qué llevar?
+                            {t("menu.consulta.titulo")}
                           </span>
                           <span className="block text-[12px] leading-[1.35] text-texto-3">
-                            Contanos la obra por WhatsApp
+                            {t("menu.consulta.texto")}
                           </span>
                         </span>
                       </a>
@@ -499,9 +527,9 @@ export function Navbar({
 
             {/* En imprenta mayúscula y con más cuerpo, por pedido de la
                 clienta: "que todas las del menú sean en imprenta mayúsculas". */}
-            {enlacesDirectos.map((link) => (
+            {directos.map((link) => (
               <EnlaceDeSeccion
-                key={link.href}
+                key={link.id}
                 href={link.href}
                 clase={(activa) =>
                   `relative flex h-10 items-center whitespace-nowrap rounded-[9px] px-[9px] text-[13.5px] font-bold uppercase tracking-[0.04em] transition-colors hover:bg-sitio-alt hover:text-acento-texto ${
@@ -542,7 +570,7 @@ export function Navbar({
                 }`}
                 aria-expanded={masOpen}
               >
-                Más
+                {t("menu.mas")}
                 <ChevronDown
                   className={`h-[15px] w-[15px] text-texto-3 transition-transform duration-200 ${
                     masOpen ? "rotate-180" : ""
@@ -558,7 +586,7 @@ export function Navbar({
                   >
                     {losDeMas.map((link, i) => (
                       <Link
-                        key={link.href}
+                        key={link.id}
                         href={link.href}
                         onClick={() => setMasOpen(false)}
                         style={{ "--i": i } as React.CSSProperties}
@@ -597,15 +625,15 @@ export function Navbar({
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-naranja-claro">
                 <PersonajeAsistente className="h-4 w-4 text-acento-sobre-claro" />
               </span>
-              <span className="whitespace-nowrap text-[13px] font-bold uppercase tracking-[0.045em]">Ayuda</span>
+              <span className="whitespace-nowrap text-[13px] font-bold uppercase tracking-[0.045em]">{t("menu.ayuda")}</span>
             </button>
 
             <span className="hidden sm:contents">
               <ThemeToggle />
             </span>
 
-            <Suspense fallback={<SesionDeEscritorio sesion={undefined} />}>
-              <SesionDeEscritorioVigente />
+            <Suspense fallback={<SesionDeEscritorio sesion={undefined} textos={textosDeSesion} />}>
+              <SesionDeEscritorioVigente textos={textosDeSesion} />
             </Suspense>
 
             {/* Dice «Carrito», y ahora lo dice todo el sitio.
@@ -616,8 +644,8 @@ export function Navbar({
                 un presupuesto por escrito pasó a ser una de las salidas del
                 carrito, que es lo que siempre fue. */}
             {tienda.activa && (
-              <Suspense fallback={<EnlaceAlCarrito cantidad={0} />}>
-                <EnlaceAlCarritoVigente />
+              <Suspense fallback={<EnlaceAlCarrito cantidad={0} texto={t("menu.carrito")} />}>
+                <EnlaceAlCarritoVigente texto={t("menu.carrito")} />
               </Suspense>
             )}
 
@@ -630,7 +658,7 @@ export function Navbar({
               // arriba.
               className="hidden h-11 items-center whitespace-nowrap rounded-full bg-accion px-5 text-[15px] font-semibold text-white shadow-[0_4px_14px_-6px_rgb(194_87_15_/_0.6)] transition-colors hover:bg-accion-hover md:flex lg:hidden xl:flex"
             >
-              Pedir Presupuesto
+              {t("menu.presupuesto")}
             </Link>
 
             {/* Menú del teléfono */}
@@ -651,8 +679,10 @@ export function Navbar({
                 <div className="mt-8 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pb-8">
                   {/* La cuenta va arriba de todo en el teléfono: es lo que se
                       busca cuando el pedido ya está hecho. */}
-                  <Suspense fallback={<SesionDelTelefono sesion={undefined} cerrar={() => setMobileMenuOpen(false)} />}>
-                    <SesionDelTelefonoVigente cerrar={() => setMobileMenuOpen(false)} />
+                  <Suspense
+                    fallback={<SesionDelTelefono sesion={undefined} textos={textosDeSesion} cerrar={() => setMobileMenuOpen(false)} />}
+                  >
+                    <SesionDelTelefonoVigente textos={textosDeSesion} cerrar={() => setMobileMenuOpen(false)} />
                   </Suspense>
 
                   {/* La acción principal del sitio va arriba, a mano: estaba al
@@ -664,18 +694,18 @@ export function Navbar({
                     onClick={() => setMobileMenuOpen(false)}
                     className="mb-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-accion font-semibold text-white transition-colors hover:bg-accion-hover"
                   >
-                    Pedir Presupuesto
+                    {t("menu.presupuesto")}
                   </Link>
 
                   <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-texto-3">
-                    Productos
+                    {t("menu.telefono.productos")}
                   </p>
                   {/* En el cajón del teléfono la foto va de miniatura y no de
                       tarjeta: una grilla de tarjetas en 320 px deja los nombres
                       ilegibles, y acá lo que se busca es leer rápido. */}
                   {productLinks.map((link) => {
                     const rubro = rubros[link.slug];
-                        const imagen = rubro?.imagen ?? link.imagen;
+                    const imagen = rubro?.imagen ?? (link.slug === "moldava" ? imagenMoldava : undefined);
                     return (
                       <Link
                         key={link.slug}
@@ -716,12 +746,12 @@ export function Navbar({
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-naranja-claro">
                       <ArrowRight className="h-4 w-4" />
                     </span>
-                    Ver todo el catálogo
+                    {t("menu.productos.ver-todo")}
                   </Link>
 
                   <div className="my-3 border-t border-linea-tenue" />
                   <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-texto-3">
-                    Y además
+                    {t("menu.ademas")}
                   </p>
                   {/* El asistente, como una fila más. Se abre recién cuando el
                       cajón terminó de irse (200 ms): el cajón le devuelve el
@@ -744,7 +774,7 @@ export function Navbar({
                   </button>
                   {lasHerramientas.map((h) => (
                     <Link
-                      key={h.href}
+                      key={h.id}
                       href={h.href}
                       onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold uppercase tracking-[0.045em] hover:bg-sitio-alt"
@@ -758,11 +788,11 @@ export function Navbar({
 
                   <div className="my-3 border-t border-linea-tenue" />
                   <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-texto-3">
-                    Navegación
+                    {t("menu.telefono.navegacion")}
                   </p>
-                  {[...enlacesDirectos, enlaceSucursales, ...losDeMas].map((link) => (
+                  {[...directos, enlaceSucursales, ...losDeMas].map((link) => (
                     <EnlaceDeSeccion
-                      key={link.href}
+                      key={link.id}
                       href={link.href}
                       onClick={() => setMobileMenuOpen(false)}
                       clase={(activa) =>
@@ -781,11 +811,11 @@ export function Navbar({
                       es donde entra la mayoría— no había un solo enlace para
                       registrarse en todo el sitio. */}
                   <Suspense fallback={null}>
-                    <CrearCuentaDelTelefono cerrar={() => setMobileMenuOpen(false)} />
+                    <CrearCuentaDelTelefono textos={textosDeSesion} cerrar={() => setMobileMenuOpen(false)} />
                   </Suspense>
 
                   <div className="mt-3 flex items-center justify-between border-t border-linea-tenue px-3 pt-3 sm:hidden">
-                    <span className="text-[13px] font-bold uppercase tracking-[0.045em]">Tema</span>
+                    <span className="text-[13px] font-bold uppercase tracking-[0.045em]">{t("menu.telefono.tema")}</span>
                     <ThemeToggle />
                   </div>
                 </div>
@@ -812,21 +842,30 @@ export function Navbar({
 
 type SesionConocida = SesionNavbar | null | undefined;
 
-function datosDeSesion(sesion: SesionConocida) {
+/** Lo que dicen los botones de la cuenta, editable desde el panel. */
+interface TextosDeSesion {
+  ingresar: string;
+  miCuenta: string;
+  crearCuenta: string;
+  ingresarTelefono: string;
+  crearCuentaTelefono: string;
+}
+
+function datosDeSesion(sesion: SesionConocida, textos: TextosDeSesion) {
   return {
     destino: sesion ? (sesion.esStaff ? "/admin" : "/mi-cuenta") : "/ingresar",
     Icono: sesion?.esStaff ? LayoutDashboard : UserRound,
-    texto: sesion ? (sesion.esStaff ? "Ir al panel" : "Mi cuenta") : "Ingresar",
+    texto: sesion ? (sesion.esStaff ? "Ir al panel" : textos.miCuenta) : textos.ingresar,
   };
 }
 
-function SesionDeEscritorioVigente() {
+function SesionDeEscritorioVigente({ textos }: { textos: TextosDeSesion }) {
   const { sesion } = useEstado();
-  return <SesionDeEscritorio sesion={sesion} />;
+  return <SesionDeEscritorio sesion={sesion} textos={textos} />;
 }
 
-function SesionDeEscritorio({ sesion }: { sesion: SesionConocida }) {
-  const { destino, Icono, texto } = datosDeSesion(sesion);
+function SesionDeEscritorio({ sesion, textos }: { sesion: SesionConocida; textos: TextosDeSesion }) {
+  const { destino, Icono, texto } = datosDeSesion(sesion, textos);
   const sinSaber = sesion === undefined;
 
   return (
@@ -869,7 +908,7 @@ function SesionDeEscritorio({ sesion }: { sesion: SesionConocida }) {
           href="/registro"
           className="hidden h-11 items-center whitespace-nowrap rounded-[11px] px-[13px] text-[14.5px] font-semibold text-acento-texto transition-colors hover:bg-sitio-alt 2xl:flex"
         >
-          Crear cuenta
+          {textos.crearCuenta}
         </Link>
       )}
     </>
@@ -881,20 +920,20 @@ function SesionDeEscritorio({ sesion }: { sesion: SesionConocida }) {
  * los renglones que se ven, con el cambio optimista aplicado— y si no, del
  * encabezado.
  */
-function EnlaceAlCarritoVigente() {
+function EnlaceAlCarritoVigente({ texto }: { texto: string }) {
   const { cantidadItems: delCarrito } = useCarrito();
   const { cantidadItems } = useEstado();
-  return <EnlaceAlCarrito cantidad={delCarrito ?? cantidadItems} />;
+  return <EnlaceAlCarrito cantidad={delCarrito ?? cantidadItems} texto={texto} />;
 }
 
-function EnlaceAlCarrito({ cantidad }: { cantidad: number }) {
+function EnlaceAlCarrito({ cantidad, texto }: { cantidad: number; texto: string }) {
   return (
     <Link
       href="/carrito"
       aria-label={
         cantidad > 0
-          ? `Carrito, ${cantidad} ${cantidad === 1 ? "producto" : "productos"}`
-          : "Carrito"
+          ? `${texto}, ${cantidad} ${cantidad === 1 ? "producto" : "productos"}`
+          : texto
       }
       className="relative flex h-10 items-center gap-2 rounded-[11px] px-2.5 text-texto-2 transition-colors hover:bg-sitio-alt hover:text-acento-texto"
     >
@@ -911,27 +950,29 @@ function EnlaceAlCarrito({ cantidad }: { cantidad: number }) {
       {/* Entre lg y 2xl no entra todo en la barra (desde xl se suma «Crear
           cuenta»): el carrito queda en ícono, con su aria-label. */}
       <span className="hidden text-[13px] font-bold uppercase tracking-[0.045em] sm:inline lg:hidden 2xl:inline">
-        Carrito
+        {texto}
       </span>
     </Link>
   );
 }
 
-function SesionDelTelefonoVigente({ cerrar }: { cerrar: () => void }) {
+function SesionDelTelefonoVigente({ cerrar, textos }: { cerrar: () => void; textos: TextosDeSesion }) {
   const { sesion } = useEstado();
-  return <SesionDelTelefono sesion={sesion} cerrar={cerrar} />;
+  return <SesionDelTelefono sesion={sesion} textos={textos} cerrar={cerrar} />;
 }
 
 /* La cuenta va arriba de todo en el teléfono: es lo que se busca cuando el
    pedido ya está hecho. */
 function SesionDelTelefono({
   sesion,
+  textos,
   cerrar,
 }: {
   sesion: SesionConocida;
+  textos: TextosDeSesion;
   cerrar: () => void;
 }) {
-  const { destino, Icono } = datosDeSesion(sesion);
+  const { destino, Icono } = datosDeSesion(sesion, textos);
   return (
     <Link
       href={destino}
@@ -945,8 +986,8 @@ function SesionDelTelefono({
         {sesion
           ? sesion.esStaff
             ? "Ir al panel"
-            : `Mi cuenta · ${primerNombre(sesion.nombre)}`
-          : "Ingresar o crear cuenta"}
+            : `${textos.miCuenta} · ${primerNombre(sesion.nombre)}`
+          : textos.ingresarTelefono}
       </span>
     </Link>
   );
@@ -955,7 +996,7 @@ function SesionDelTelefono({
 /* Crear cuenta también en el cajón. En la barra de arriba solo aparece desde
    `xl`, así que en celular y en tablet —que es donde entra la mayoría— no
    había un solo enlace para registrarse en todo el sitio. */
-function CrearCuentaDelTelefono({ cerrar }: { cerrar: () => void }) {
+function CrearCuentaDelTelefono({ cerrar, textos }: { cerrar: () => void; textos: TextosDeSesion }) {
   const { sesion } = useEstado();
   if (sesion) return null;
   return (
@@ -964,7 +1005,7 @@ function CrearCuentaDelTelefono({ cerrar }: { cerrar: () => void }) {
       onClick={cerrar}
       className="mt-2 rounded-xl px-3 py-2.5 text-center text-sm font-semibold text-acento-texto hover:bg-sitio-alt"
     >
-      Crear una cuenta
+      {textos.crearCuentaTelefono}
     </Link>
   );
 }

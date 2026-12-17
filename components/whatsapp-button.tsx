@@ -24,17 +24,27 @@ import { MessageCircle } from "lucide-react";
  * globals.css), para no taparla. En el teléfono es un círculo de 60 px; en la
  * computadora, una píldora que dice «WhatsApp».
  */
-export function WhatsAppButton({ enlace }: { enlace: string }) {
+export function WhatsAppButton({
+  enlace,
+  etiqueta,
+  descripcion,
+}: {
+  enlace: string;
+  /** Lo que dice la píldora en la computadora (editable desde el panel). */
+  etiqueta: string;
+  /** Lo que lee el lector de pantalla. */
+  descripcion: string;
+}) {
   return (
     <a
       href={enlace}
-      aria-label="Escribinos por WhatsApp"
+      aria-label={descripcion}
       target="_blank"
       rel="noopener noreferrer"
       className="flotante-whatsapp fixed bottom-4 right-4 z-50 flex h-[60px] min-w-[60px] animate-in items-center justify-center gap-2.5 rounded-full bg-whatsapp-boton text-white shadow-[0_10px_30px_-8px_rgb(0_0_0_/_0.45)] ring-4 ring-white/70 transition-all zoom-in fill-mode-backwards duration-300 [animation-delay:1s] hover:scale-105 hover:bg-whatsapp-boton-hover active:scale-95 motion-reduce:animate-none sm:bottom-6 sm:right-6 lg:h-16 lg:px-6 dark:ring-black/30"
     >
       <MessageCircle className="h-8 w-8 shrink-0" />
-      <span className="hidden text-[17px] font-bold tracking-[-0.01em] lg:inline">WhatsApp</span>
+      <span className="hidden text-[17px] font-bold tracking-[-0.01em] lg:inline">{etiqueta}</span>
     </a>
   );
 }

@@ -461,8 +461,10 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 	// no se veía sin entrar a Seguimiento (mes simulado, M2S4-026).
 	agregar(o.gestiones, Pendiente{Clave: "gestiones", Texto: uno(o.gestiones, "gestión abierta con clientes", "gestiones abiertas con clientes"),
 		Href: "/admin/clientes/seguimiento"})
+	// Cuenta los pendientes y los que se están armando: «Todavía no salieron
+	// a armarse» decía 2 con uno ya en «Preparando» en el tablero.
 	agregar(c.porPreparar, Pendiente{Clave: "preparar", Texto: uno(c.porPreparar, "pedido por preparar", "pedidos por preparar"),
-		Detalle: detalle("Todavía no salieron a armarse"), Href: "/admin/pedidos?estado=por-preparar", Urgente: true})
+		Detalle: detalle("Todavía no están listos para entregar"), Href: "/admin/pedidos?estado=por-preparar", Urgente: true})
 	// Solo los listos: los que están en camino ya salieron, y Pedidos, a
 	// donde lleva, los muestra en otra columna (H102, H323). Para el
 	// depósito es el trabajo del día: entregar y despachar (H396).

@@ -4,6 +4,10 @@ import { Compass, MessageCircle, Search } from "lucide-react";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { EntradaAlAsistente } from "@/components/asistente/entrada";
 import { textos } from "@/lib/sitio/textos";
+import type { Metadata } from "next";
+
+// La pestaña dice qué pasó, y no el lema de la portada.
+export const metadata: Metadata = { title: "Página no encontrada" };
 
 /**
  * Página no encontrada, dentro del sitio.

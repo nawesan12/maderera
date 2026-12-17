@@ -482,16 +482,23 @@ export default async function FichaComprobantePage({
             <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-medium">
               Cobros
               {!anulada && !comprobante.tipo.startsWith("nota_credito") && (
+                // Las palabras en la letra del texto; solo el importe en la de
+                // las cifras («cobrada» en mono parecía un código).
                 <span
-                  className={`tabular text-base font-normal ${
+                  className={`text-base font-normal ${
                     comprobante.saldo > 0 ? "text-brand-orange-dark" : "text-saldo-favor"
                   }`}
                 >
-                  {comprobante.ventaAnulada
-                    ? "venta anulada"
-                    : comprobante.saldo > 0
-                      ? `saldo ${formatearMonto(comprobante.saldo)}${comprobante.enCuenta ? " en cuenta corriente" : ""}`
-                      : "cobrada"}
+                  {comprobante.ventaAnulada ? (
+                    "Venta anulada"
+                  ) : comprobante.saldo > 0 ? (
+                    <>
+                      Saldo <span className="tabular">{formatearMonto(comprobante.saldo)}</span>
+                      {comprobante.enCuenta ? " en cuenta corriente" : ""}
+                    </>
+                  ) : (
+                    "Cobrada"
+                  )}
                 </span>
               )}
             </h2>

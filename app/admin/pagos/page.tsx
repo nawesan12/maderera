@@ -8,7 +8,7 @@ import {
   AcentoEstado,
   EtiquetaEstado,
 } from "@/components/admin/etiqueta-estado";
-import { fechaHora, formatearMonto, moneda, plural } from "@/lib/formato";
+import { fechaHora, formatearImporte, formatearMonto, plural } from "@/lib/formato";
 import {
   cobranzasDelPeriodo,
   panelDePagos,
@@ -165,7 +165,7 @@ export default async function PagosPage({
         <div className="tarjeta p-5">
           <p className="text-base font-semibold text-texto-2">Cobrado</p>
           <p className="tabular mt-1 text-[34px] font-bold leading-none tracking-[-0.03em]">
-            {moneda.format(cobranzas.cobrado)}
+            {formatearImporte(cobranzas.cobrado)}
           </p>
           {/* Lo cobrado de verdad: los recibos, lo cobrado en línea y el
               mostrador, sin los cheques que rebotaron (H137/H349). */}
@@ -188,7 +188,7 @@ export default async function PagosPage({
                   {MEDIOS[m.medio] ?? m.medio}
                 </p>
                 <p className="tabular text-xl font-semibold">
-                  {moneda.format(m.total)}
+                  {formatearImporte(m.total)}
                 </p>
               </div>
             ))
@@ -436,7 +436,7 @@ function Grupo({
             </div>
 
             <span className="tabular text-lg font-semibold">
-              {moneda.format(pago.monto)}
+              {formatearImporte(pago.monto)}
             </span>
 
             <EtiquetaEstado estado={pago.estado} />
@@ -451,7 +451,7 @@ function Grupo({
               proveedor={pago.proveedor}
               comprobanteUrl={pago.comprobanteUrl}
               cliente={pago.cliente}
-              monto={moneda.format(pago.monto)}
+              monto={formatearImporte(pago.monto)}
               revisar={
                 pago.estado === "en_revision" && (pago.duplicado || (pago.saldoCliente !== null && pago.saldoCliente <= 0.005))
                   ? pago.duplicado

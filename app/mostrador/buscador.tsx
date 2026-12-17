@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, PenLine, Search, Scissors } from "lucide-react";
-import { formatearPrecio } from "@/lib/formato";
+import { formatearMonto } from "@/lib/formato";
 import { enterDelBuscador } from "@/lib/mostrador/atajos";
 import { leerTipeo, vaSinDecimales, type LineaDeVenta } from "@/lib/mostrador/importes";
 import type { CopiaLista } from "@/lib/mostrador/offline/use-copia-local";
@@ -327,7 +327,7 @@ export function Buscador({
             <span className="codigo block text-base font-semibold">{presupuesto?.numero ?? texto.trim().toUpperCase()}</span>
             {presupuesto && <span className="block truncate text-sm text-muted-foreground">{presupuesto.cliente}</span>}
           </span>
-          {presupuesto && <span className="tabular shrink-0 text-lg font-semibold">{formatearPrecio(presupuesto.total)}</span>}
+          {presupuesto && <span className="tabular shrink-0 text-lg font-semibold">{formatearMonto(presupuesto.total)}</span>}
           <kbd className="shrink-0 rounded border border-linea px-1.5 py-0.5 text-xs text-muted-foreground">Enter</kbd>
         </button>
       )}
@@ -428,10 +428,15 @@ function FilaDeResultado({
           </span>
           <span className="tabular shrink-0 text-right text-lg font-semibold">
             {r.precioAnterior != null && r.precio > 0 && (
-              <s className="block text-sm font-normal text-muted-foreground">{formatearPrecio(r.precioAnterior)}</s>
+              <s className="block text-sm font-normal text-muted-foreground">{formatearMonto(r.precioAnterior)}</s>
             )}
             <span className={r.precioAnterior != null && r.precio > 0 ? "text-rojo-oferta" : undefined}>
-              {r.precio > 0 ? formatearPrecio(r.precio) : "sin precio"}
+              {r.precio > 0 ? (
+                formatearMonto(r.precio)
+              ) : (
+                // Es una palabra, no una cifra: sin la letra de los números.
+                <span className="font-sans text-base font-normal text-muted-foreground">sin precio</span>
+              )}
             </span>
             {seVendePorM2(comoSeVende(r)) && (
               <span className="block text-sm font-normal text-muted-foreground">
@@ -466,7 +471,7 @@ function FilaDeResultado({
                 >
                   {texto}
                   <span className="tabular text-muted-foreground">
-                    {formatearPrecio(precioDeLinea(r.precio, comoSeVende(r), valor))}
+                    {formatearMonto(precioDeLinea(r.precio, comoSeVende(r), valor))}
                   </span>
                   {elegido && (
                     <kbd className="rounded border border-linea px-1 text-[11px] text-muted-foreground">{tecla} + Enter</kbd>

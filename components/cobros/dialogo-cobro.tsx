@@ -245,8 +245,11 @@ export function DialogoCobro({
       )}
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
         {/* Fijo arriba: a 375 px, con dos cheques cargados, lo que debe se
-            iba de la pantalla (M2S4-025). */}
-        <DialogHeader className="sticky top-0 z-10 bg-popover pr-12">
+            iba de la pantalla (M2S4-025). Pegado en `-top-5` y no en
+            `top-0`: el encabezado sube 20 px con su margen negativo, y en
+            `top-0` bajaba esos 20 px, tapaba el primer medio de pago y
+            dejaba la cruz de cerrar debajo, sin verse. */}
+        <DialogHeader className="sticky -top-5 z-10 bg-popover pr-12">
           <DialogTitle>
             {titulo}
             {aCobrar > 0 && (

@@ -23,7 +23,7 @@ import {
   type Mitad,
 } from "@/lib/cortes/placa";
 import { metrosDeTapacanto } from "@/lib/cortes/tarifa";
-import { moneda } from "@/lib/formato";
+import { formatearMonto } from "@/lib/formato";
 import { formatearDecimal } from "@/lib/unidades";
 import type { CorteDeMostrador } from "@/lib/mostrador/tipos";
 import type { LineaDeVenta } from "@/lib/mostrador/importes";
@@ -706,12 +706,12 @@ export function CorteAMedida({
             </div>
             {validas.length > 0 && plano.noEntran.length === 0 && (
               <div title={[
-                subtotalPlacas > 0 ? `Placas: ${moneda.format(subtotalPlacas)}` : "",
-                subtotalCorte > 0 ? `Corte: ${moneda.format(subtotalCorte)}` : "",
-                subtotalCanto > 0 ? `Tapacanto: ${moneda.format(subtotalCanto)}` : "",
+                subtotalPlacas > 0 ? `Placas: ${formatearMonto(subtotalPlacas)}` : "",
+                subtotalCorte > 0 ? `Corte: ${formatearMonto(subtotalCorte)}` : "",
+                subtotalCanto > 0 ? `Tapacanto: ${formatearMonto(subtotalCanto)}` : "",
               ].filter(Boolean).join(" · ")}>
                 <dt className="inline text-muted-foreground">Total </dt>
-                <dd className="inline text-xl font-bold">{moneda.format(total)}</dd>
+                <dd className="inline text-xl font-bold">{formatearMonto(total)}</dd>
               </div>
             )}
           </dl>

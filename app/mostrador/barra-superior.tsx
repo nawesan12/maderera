@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Banknote, WifiOff } from "lucide-react";
-import { formatearMonto } from "@/lib/formato";
+import { diaCorto, formatearMonto, hoyEnArgentina } from "@/lib/formato";
 import type { EstadoCola } from "@/lib/mostrador/offline/use-cola";
 import type { EstadoConexion } from "@/lib/mostrador/offline/use-conexion";
 import type { Sucursal, Turno } from "./tipos";
@@ -42,6 +42,16 @@ export function BarraSuperior({
   /** La terminal de esta máquina: el código, o el selector para vincularla. */
   terminal?: ReactNode;
 }) {
+  /*
+   * La caja que quedó abierta de otro día: el turno de ayer (o de hace tres
+   * semanas) seguía sumando ventas como si fuera el de hoy, y el botón verde
+   * no decía nada. Se marca en ámbar con el día, para que se cierre y se cuente.
+   */
+  const deOtroDia =
+    turno != null && hoyEnArgentina(new Date(turno.abiertaAt)) !== hoyEnArgentina()
+      ? diaCorto.format(new Date(turno.abiertaAt))
+      : null;
+
   return (
     // En la tablet vertical no entra todo en una fila: se parte en dos.
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-linea px-4 py-2 lg:flex-nowrap lg:py-0">
@@ -109,7 +119,7 @@ export function BarraSuperior({
         onClick={onCaja}
         className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition-colors ${
           cajaAbierta
-            ? "estado-ok bg-[var(--estado-fondo)] text-[var(--estado-tinta)]"
+            ? `${deOtroDia ? "estado-espera" : "estado-ok"} bg-[var(--estado-fondo)] text-[var(--estado-tinta)]`
             : "border border-linea bg-card text-foreground hover:bg-hundida"
         }`}
       >
@@ -117,10 +127,19 @@ export function BarraSuperior({
         {cajaAbierta ? (
           <>
             {turno ? `Caja ${formatearMonto(turno.esperado)}` : "Caja abierta"}
+            {deOtroDia && (
+              <span className="text-xs font-semibold" title="La caja no se cerró ese día: contá la plata y cerrala">
+                desde el {deOtroDia}
+              </span>
+            )}
             {deOtros && (
-              <span className="tabular rounded-md bg-background/60 px-1.5 py-0.5 text-xs font-semibold">
-                +{formatearMonto(deOtros.monto)}
-                {deOtros.quien && ` · ${deOtros.quien}`}
+              <span
+                className="rounded-md bg-background/60 px-1.5 py-0.5 text-xs font-semibold"
+                title={`${formatearMonto(deOtros.monto)} que cobró ${deOtros.quien || "otra persona"} y entraron a esta caja`}
+              >
+                {/* La cifra en la letra de los números; el nombre, en la del texto. */}
+                <span className="tabular">+{formatearMonto(deOtros.monto)}</span>
+                {deOtros.quien && ` de ${deOtros.quien}`}
               </span>
             )}
           </>

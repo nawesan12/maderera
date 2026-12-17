@@ -136,10 +136,18 @@ func TestParaHoyCuentaComoSusPantallas(t *testing.T) {
 		}
 	}
 
+	// El cheque que rebotó es de la constructora. Otro de un tercero, sin
+	// cliente, también rebota: el vendedor no tiene a quién llamar por ese
+	// (recorrido de ventas, 17/12).
+	e.exec(t, `update cheques set customer_id = $1 where id = $2`, cli, ch)
+	tercero := e.id(t, `insert into cheques (sentido, numero, fecha_pago, importe, estado) values ('recibido', '2', '2026-10-10T15:00:00Z', 900, 'depositado') returning id`)
+	e.exec(t, `update cheques set estado = 'rechazado' where id = $1`, tercero)
+	e.exec(t, `update cheque_estados set at = '2026-10-15T13:00:00Z'`)
+
 	pruebas.TiendaApagada(t, e.pool)
 	por, _ = pendientesDelInicio(t, ven, e.u+"inicio/pendientes")
 	if por["cheques-rechazados"].Cantidad != 1 || por["cheques-rechazados"].Href != "/admin/clientes/seguimiento" {
-		t.Errorf("el vendedor ve el rechazo para reclamarlo: %+v", por["cheques-rechazados"])
+		t.Errorf("el vendedor ve el rechazo del cliente para reclamarlo, y no el del tercero: %+v", por["cheques-rechazados"])
 	}
 	if por["seguimiento"].Cantidad != 1 || por["gestiones"].Cantidad != 1 || por["gestiones"].Urgente {
 		t.Errorf("gestiones del vendedor: %+v / %+v", por["seguimiento"], por["gestiones"])

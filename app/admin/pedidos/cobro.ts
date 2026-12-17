@@ -29,10 +29,24 @@ export function cobroDelPedido(p: {
   medioPago?: string | null;
   /** El pedido partido (H047): sin resto por cobrar, no hay nada que cobrar desde acá. */
   aCuenta?: number | null;
+  /**
+   * Lo que debe hoy el cliente en la cuenta. Un pedido a cuenta corriente se
+   * salda con los recibos de la cuenta: con la cuenta en cero, «Cobrar
+   * $ 804.000» seguía en la ficha y cobraba dos veces (recorrido del 17/12).
+   */
+  saldoCliente?: number | null;
 }) {
+  const aCuenta = p.sinCobrar == null && p.aCuenta == null;
+  const total = Number(p.total);
   return {
     numero: p.numero,
-    aCobrar: p.sinCobrar ?? (p.aCuenta != null ? 0 : Number(p.total)),
+    aCobrar:
+      p.sinCobrar ??
+      (p.aCuenta != null
+        ? 0
+        : aCuenta && p.saldoCliente != null
+          ? Math.max(Math.min(total, p.saldoCliente), 0)
+          : total),
     customerId: p.customerId ?? null,
     nombre: p.cliente ?? p.contactoNombre ?? "",
     medio: (p.medioPago && MEDIO_DEL_COBRO[p.medioPago]) || ("efectivo" as MedioDeCobro),

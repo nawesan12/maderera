@@ -1659,10 +1659,13 @@ export function VistaMostrador({
               onElegir={(l, yCobrar) => {
                 cobrarAlAgregar.current = Boolean(yCobrar);
                 setLineas((prev) => sumar(prev, l));
+                // «El listón no tiene precio» quedaba en rojo después de
+                // agregar otra cosa, y parecía que era de lo nuevo.
+                setAviso((a) => (a?.delBuscador ? null : a));
               }}
               onSuelta={setSuelta}
               onCortar={setCortando}
-              onNoEntra={(texto) => setAviso({ tipo: "error", texto })}
+              onNoEntra={(texto) => setAviso({ tipo: "error", texto, delBuscador: true })}
               onPresupuesto={(numero) => void traerPresupuesto(numero)}
               sePuedeCortar={conexion.enLinea}
               sinConexion={!conexion.enLinea}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Vacio } from "@/components/admin/vacio";
 import { puedeEntrar } from "@/lib/roles";
 import { requireStaff } from "@/lib/dal/session";
-import { formatearMonto, hayFiltro } from "@/lib/formato";
+import { formatearImporte, formatearMonto, hayFiltro } from "@/lib/formato";
 import { redirect } from "next/navigation";
 import {
   Building2,
@@ -23,7 +23,6 @@ import { leerPagina, Paginador } from "@/components/admin/paginador";
 import {
   formatearCuit,
   haceCuanto,
-  moneda,
   plural,
 } from "@/components/admin/formato";
 import {
@@ -125,23 +124,12 @@ export default async function ClientesPage({
             // «En cuenta corriente» y no «por cobrar»: «Me deben» del Resumen
             // suma además los pedidos entregados sin cobrar, y con el mismo
             // nombre las dos cifras parecían no cerrar.
-            ? `${plural(total, "cliente")} · ${moneda.format(cartera.deudaTotal)} en cuenta corriente`
+            ? `${plural(total, "cliente")} · ${formatearImporte(cartera.deudaTotal)} en cuenta corriente`
             : plural(total, "cliente")
         }
       >
-        <Link
-          href="/admin/clientes/seguimiento"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
-        >
-          <ClipboardList className="h-4 w-4" />
-          Seguimiento
-        </Link>
-        <Link
-          href="/admin/clientes/vendedores"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
-        >
-          Vendedores
-        </Link>
+        {/* Seguimiento y Vendedores ya son pestañas de arriba: repetidos como
+            botones al lado de «Nuevo cliente» eran dos caminos al mismo lugar. */}
         <DialogoCliente
           listas={listas}
           vendedores={vendedores}
@@ -180,14 +168,17 @@ export default async function ClientesPage({
         </div>
       ) : (
         <>
+          {/* Sin nadie que deba, el grupo no va: un «0» naranja con «Nada por
+              acá» arriba de la cartera parecía un aviso. */}
+          {cartera.cantidadDeudores > 0 && (
           <GrupoListado
             titulo="Por cobrar, del más atrasado al menos"
             cantidad={cartera.cantidadDeudores}
             detalle={
               cartera.cantidadDeudores > 0
                 ? cartera.vencidoTotal > 0
-                  ? `${moneda.format(cartera.deudaTotal)} · ${moneda.format(cartera.vencidoTotal)} vencido`
-                  : moneda.format(cartera.deudaTotal)
+                  ? `${formatearImporte(cartera.deudaTotal)} · ${formatearImporte(cartera.vencidoTotal)} vencido`
+                  : formatearImporte(cartera.deudaTotal)
                 : undefined
             }
             destacado
@@ -205,6 +196,7 @@ export default async function ClientesPage({
               nombre="cobrar"
             />
           </GrupoListado>
+          )}
 
           <GrupoListado
             titulo="Al día"
@@ -369,7 +361,7 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
           </span>
           {deuda.vencido > 0 && (
             <span className="tabular">
-              {moneda.format(deuda.vencido)} vencidos
+              {formatearImporte(deuda.vencido)} vencidos
             </span>
           )}
           {deuda.prioridad.diasVencida > 0 && (
@@ -391,18 +383,30 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
         <div>
           <dt className="text-sm text-muted-foreground">Saldo</dt>
           <dd
-            className={`tabular text-base font-medium ${
-              excedido ? "text-saldo-debe" : cliente.saldo > 0 ? "" : "text-muted-foreground"
-            }`}
+            // «Al día» es una palabra: va en la letra del texto, no en la de las cifras.
+            className={`text-base font-medium ${
+              cliente.saldo > 0 ? "tabular" : cliente.saldo < -0.005 ? "text-saldo-favor" : "text-muted-foreground"
+            } ${excedido ? "text-saldo-debe" : ""}`}
           >
-            {cliente.saldo > 0 ? formatearMonto(cliente.saldo) : "Al día"}
+            {/* Con plata a favor no está «al día» a secas: la constructora con
+                una nota de crédito por $ 134.000 decía «Al día» acá y
+                «Saldo a favor» en su ficha. */}
+            {cliente.saldo > 0 ? (
+              formatearMonto(cliente.saldo)
+            ) : cliente.saldo < -0.005 ? (
+              <>
+                A favor <span className="tabular">{formatearMonto(-cliente.saldo)}</span>
+              </>
+            ) : (
+              "Al día"
+            )}
           </dd>
         </div>
         <div className="text-right">
           <dt className="text-sm text-muted-foreground">Comprado</dt>
           <dd className="tabular text-base text-muted-foreground">
             {cliente.totalComprado > 0
-              ? moneda.format(cliente.totalComprado)
+              ? formatearImporte(cliente.totalComprado)
               : "—"}
           </dd>
         </div>
@@ -425,14 +429,19 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
           <p className="mt-1 text-sm text-muted-foreground">
             {excedido
               ? `Excede el límite en ${formatearMonto(cliente.saldo - cliente.limiteCredito)}`
-              : `Límite ${moneda.format(cliente.limiteCredito)}`}
+              : `Límite ${formatearImporte(cliente.limiteCredito)}`}
           </p>
         </div>
       )}
 
       <p className="mt-auto pt-3 text-sm text-muted-foreground">
-        <span className="tabular">{formatearCuit(cliente.cuit)}</span>
-        {" · "}
+        {/* Sin CUIT no va «— ·» delante: se leía como un dato que falta. */}
+        {cliente.cuit && (
+          <>
+            <span className="tabular">{formatearCuit(cliente.cuit)}</span>
+            {" · "}
+          </>
+        )}
         {cliente.ultimaCompra
           ? `compró ${haceCuanto(cliente.ultimaCompra)}`
           : "sin compras"}

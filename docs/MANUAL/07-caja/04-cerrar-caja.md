@@ -3,7 +3,7 @@ pregunta: ¿Cómo cierro la caja?
 para: admin, vendedor
 ---
 
-1. En el mostrador, tocá el botón verde **Caja**, arriba a la derecha.
+1. En el mostrador, tocá el botón **Caja**, arriba a la derecha.
 
    ![](/manual/cerrar-caja-1.jpg)
 

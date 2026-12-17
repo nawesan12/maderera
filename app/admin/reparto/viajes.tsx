@@ -1,5 +1,6 @@
 "use client";
 
+import { CampoFecha } from "@/components/ui/campo-fecha";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Loader2, Map as Mapa, Plus, Printer, Trash2, Truck, X } from "lucide-react";
@@ -131,11 +132,13 @@ function Viaje({ viaje, pedidos, sueltos }: { viaje: ViajeDeLaPantalla; pedidos:
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block">
           <span className="text-sm font-medium text-muted-foreground">Día</span>
-          <input
-            type="date"
+          {/* El campo de fecha del panel (dd/mm/aaaa): el nativo salía en el
+              formato del navegador, «12/17/2026» en una PC en inglés. */}
+          <CampoFecha
             value={actual.fecha}
+            soloCompleta
             onChange={(e) => e.target.value && guardar({ fecha: e.target.value })}
-            className={`${campo} mt-1`}
+            className={`${campo} tabular mt-1`}
           />
         </label>
         <label className="block">

@@ -727,6 +727,11 @@ function BuscadorDeCliente({
   const consulta = texto.trim();
   const resultados =
     consulta.length >= 2 && traidos.texto === consulta ? traidos.items : [];
+  // El marcado con las flechas. Sin esto había que ir al mouse para elegir
+  // al cliente, y Enter no hacía nada (el mostrador se elige con Enter).
+  const [marcado, setMarcado] = useState(0);
+  const marcadoVisible = Math.min(marcado, Math.max(resultados.length - 1, 0));
+  const sinResultados = consulta.length >= 2 && traidos.texto === consulta && traidos.items.length === 0;
 
   useEffect(() => {
     if (consulta.length < 2) return;
@@ -774,15 +779,35 @@ function BuscadorDeCliente({
         <Input
           id="buscarCliente"
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setMarcado(0);
+          }}
+          onKeyDown={(e) => {
+            if (resultados.length === 0) return;
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const paso = e.key === "ArrowDown" ? 1 : -1;
+              setMarcado((marcadoVisible + paso + resultados.length) % resultados.length);
+            } else if (e.key === "Enter") {
+              // Enter elige y no manda el formulario.
+              e.preventDefault();
+              onElegir(resultados[marcadoVisible]);
+              setTexto("");
+            }
+          }}
+          role="combobox"
+          aria-expanded={resultados.length > 0}
+          aria-controls="clientesEncontrados"
+          aria-autocomplete="list"
           placeholder="Buscar por nombre, razón social o CUIT"
           className="pl-9"
         />
       </div>
 
       {resultados.length > 0 && (
-        <ul className="tarjeta overflow-hidden">
-          {resultados.map((c) => (
+        <ul id="clientesEncontrados" className="tarjeta overflow-hidden">
+          {resultados.map((c, i) => (
             <li key={c.id}>
               <button
                 type="button"
@@ -790,7 +815,11 @@ function BuscadorDeCliente({
                   onElegir(c);
                   setTexto("");
                 }}
-                className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-muted"
+                onMouseEnter={() => setMarcado(i)}
+                aria-current={i === marcadoVisible || undefined}
+                className={`flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-muted ${
+                  i === marcadoVisible ? "bg-muted" : ""
+                }`}
               >
                 <span className="font-medium">{c.razonSocial ?? c.nombre}</span>
                 {c.razonSocial && c.razonSocial !== c.nombre && (
@@ -802,6 +831,13 @@ function BuscadorDeCliente({
             </li>
           ))}
         </ul>
+      )}
+      {/* Sin esto, un nombre mal escrito no mostraba nada y parecía que la
+          búsqueda no había andado. */}
+      {sinResultados && (
+        <p className="px-1 text-sm text-muted-foreground">
+          Ningún cliente con «{consulta}». El presupuesto puede ir igual a nombre de alguien.
+        </p>
       )}
     </div>
   );
@@ -846,6 +882,28 @@ export function BuscadorDeProductos({
   const buscando = consulta.length >= 2 && traidos.clave !== clave;
   // Uno sin stock se agrega con un segundo toque.
   const [confirmar, setConfirmar] = useState<string | null>(null);
+  // El marcado con las flechas: Enter agrega, como en el mostrador. Antes
+  // cada renglón pedía ir al mouse.
+  const [marcado, setMarcado] = useState(0);
+  const marcadoVisible = Math.min(marcado, Math.max(resultados.length - 1, 0));
+
+  function elegir(r: Encontrado) {
+    if (!(r.stock > 0) && confirmar !== r.variantId) {
+      setConfirmar(r.variantId);
+      return;
+    }
+    setConfirmar(null);
+    onAgregar({
+      variantId: r.variantId,
+      descripcion: `${r.producto} — ${r.medida}`,
+      unidad: r.unidad,
+      cantidad: 1,
+      precioUnitario: r.precio,
+      piso: r.piso ?? null,
+    });
+    setTexto("");
+    setMarcado(0);
+  }
 
   useEffect(() => {
     if (consulta.length < 2 || !branchId) return;
@@ -872,7 +930,22 @@ export function BuscadorDeProductos({
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setMarcado(0);
+          }}
+          onKeyDown={(e) => {
+            if (resultados.length === 0) return;
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const paso = e.key === "ArrowDown" ? 1 : -1;
+              setMarcado((marcadoVisible + paso + resultados.length) % resultados.length);
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              elegir(resultados[marcadoVisible]);
+            }
+          }}
+          aria-label="Buscar por nombre, medida o código"
           placeholder="Buscar por nombre, medida o código"
           className="pl-9"
         />
@@ -883,7 +956,7 @@ export function BuscadorDeProductos({
 
       {resultados.length > 0 && (
         <ul className="tarjeta overflow-hidden">
-          {resultados.map((r) => {
+          {resultados.map((r, i) => {
             // Lo que hay en la sucursal elegida (mes simulado: se
             // presupuestaba desde una sucursal sin la mercadería, sin
             // enterarse).
@@ -893,26 +966,13 @@ export function BuscadorDeProductos({
               <li key={r.variantId}>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (sinStock && confirmar !== r.variantId) {
-                      setConfirmar(r.variantId);
-                      return;
-                    }
-                    setConfirmar(null);
-                    onAgregar({
-                      variantId: r.variantId,
-                      descripcion: `${r.producto} — ${r.medida}`,
-                      unidad: r.unidad,
-                      cantidad: 1,
-                      precioUnitario: r.precio,
-                      piso: r.piso ?? null,
-                    });
-                    setTexto("");
-                  }}
+                  onClick={() => elegir(r)}
+                  onMouseEnter={() => setMarcado(i)}
                   aria-pressed={sinStock ? confirmar === r.variantId : undefined}
+                  aria-current={i === marcadoVisible || undefined}
                   className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted ${
                     sinStock && confirmar !== r.variantId ? "opacity-70" : ""
-                  }`}
+                  } ${i === marcadoVisible ? "bg-muted" : ""}`}
                 >
                   <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">

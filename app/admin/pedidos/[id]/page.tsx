@@ -316,7 +316,7 @@ export default async function FichaPedidoPage({
         <>
           {d.notaId && d.nota && (
             <>
-              <a href={`/api/comprobantes/${d.notaId}/pdf`} target="_blank" rel="noreferrer" className="codigo hover:text-brand-orange">
+              <a href={`/api/comprobantes/${d.notaId}/pdf`} target="_blank" rel="noreferrer" className="codigo max-w-full break-words hover:text-brand-orange">
                 {d.nota}
               </a>{" "}
               ·{" "}
@@ -364,7 +364,8 @@ export default async function FichaPedidoPage({
         detalle={
           <>
             <span className="tabular">{pedido.numero}</span>
-            {pedido.empresa && ` · ${pedido.empresa}`}
+            {/* La empresa, si no es ya el título: «Muebles Don Ernesto» iba dos veces. */}
+            {pedido.empresa && pedido.empresa !== pedido.cliente && ` · ${pedido.empresa}`}
             {` · ${fechaHora.format(pedido.createdAt)}`}
             {pedido.quoteId && pedido.numeroPresupuesto && puedeEntrar("/admin/presupuestos", usuario.staffRole) && (
               <>
@@ -823,15 +824,23 @@ export default async function FichaPedidoPage({
                 <div className="flex justify-between gap-3 border-t pt-2">
                   <dt className="text-muted-foreground">Cuenta del cliente</dt>
                   <dd
-                    className={`tabular font-medium ${
+                    // Las palabras en la letra del texto y el importe en la de las
+                    // cifras, sin partir «A favor» de su monto.
+                    className={`whitespace-nowrap font-medium ${
                       pedido.saldoCliente > 0.004 ? "text-saldo-debe" : pedido.saldoCliente < -0.004 ? "text-saldo-favor" : ""
                     }`}
                   >
-                    {pedido.saldoCliente > 0.004
-                      ? `Debe ${formatearMonto(pedido.saldoCliente)}`
-                      : pedido.saldoCliente < -0.004
-                        ? `A favor ${formatearMonto(-pedido.saldoCliente)}`
-                        : "Al día"}
+                    {pedido.saldoCliente > 0.004 ? (
+                      <>
+                        Debe <span className="tabular">{formatearMonto(pedido.saldoCliente)}</span>
+                      </>
+                    ) : pedido.saldoCliente < -0.004 ? (
+                      <>
+                        A favor <span className="tabular">{formatearMonto(-pedido.saldoCliente)}</span>
+                      </>
+                    ) : (
+                      "Al día"
+                    )}
                   </dd>
                 </div>
               )}

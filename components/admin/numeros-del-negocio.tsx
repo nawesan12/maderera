@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { GraficoVentas } from "@/components/admin/grafico-ventas";
-import { moneda, plural } from "@/components/admin/formato";
+import { plural } from "@/components/admin/formato";
+// Con sus centavos, como Proveedores y Clientes: «Debo $ 2.529.434» acá y
+// «$ 2.529.433,88» allá no coincidían (recorrido del 17/12).
+import { formatearImporte } from "@/lib/formato";
 import {
   metricasDelResumen,
   numerosDelDueno,
@@ -55,16 +58,16 @@ export async function NumerosDelNegocio({
           renglones={[
             // Partido en dos, para que la cuenta corriente sea la misma cifra
             // que el encabezado de Clientes, a donde lleva la tarjeta.
-            sinCobrar.cantidad > 0 && `Cuenta corriente ${moneda.format(meDeben.total - sinCobrar.total)}`,
+            sinCobrar.cantidad > 0 && `Cuenta corriente ${formatearImporte(meDeben.total - sinCobrar.total)}`,
             meDeben.vencido > 0 && {
-              texto: `${moneda.format(meDeben.vencido)} vencido · ${plural(meDeben.clientesConVencido, "cliente")}`,
+              texto: `${formatearImporte(meDeben.vencido)} vencido · ${plural(meDeben.clientesConVencido, "cliente")}`,
               problema: true,
             },
             // Mercadería entregada sin cobrar: es deuda desde que salió, y el
             // renglón lleva a la lista para reclamarla, del más viejo al más
             // nuevo.
             sinCobrar.cantidad > 0 && {
-              texto: `${moneda.format(sinCobrar.total)} en ${plural(sinCobrar.cantidad, "pedido sin cobrar", "pedidos sin cobrar")}`,
+              texto: `${formatearImporte(sinCobrar.total)} entregados sin cobrar · ${plural(sinCobrar.cantidad, "pedido")}`,
               problema: true,
               href: "/admin/pedidos?ver=historial&estado=sin-cobrar&periodo=todo",
             },
@@ -81,7 +84,7 @@ export async function NumerosDelNegocio({
           renglones={[
             debo.vencido > 0
               ? {
-                  texto: `${moneda.format(debo.vencido)} vencido · ${plural(debo.facturasVencidas, "factura")}`,
+                  texto: `${formatearImporte(debo.vencido)} vencido · ${plural(debo.facturasVencidas, "factura")}`,
                   problema: true,
                 }
               : "Nada vencido",
@@ -91,18 +94,18 @@ export async function NumerosDelNegocio({
             // después de la migración casi todos los proveedores lo tienen:
             // si reemplazaba a la semana, la semana no se veía nunca más.
             debo.estaSemana > 0
-              ? `${moneda.format(debo.estaSemana)} vence esta semana`
+              ? `${formatearImporte(debo.estaSemana)} vence esta semana`
               : "Nada vence esta semana",
             // Lo recibido con remito y sin factura es lo que hay que reclamar;
             // el resto del libro sobre las facturas son saldos iniciales y
             // ajustes, y llamarlo «sin factura» hacía buscar remitos que no
             // había (mes simulado, M3S1-029).
             debo.remitosSinFactura > 0 && {
-              texto: `${moneda.format(debo.remitosSinFactura)} en remitos sin factura`,
+              texto: `${formatearImporte(debo.remitosSinFactura)} en remitos sin factura`,
               href: "/admin/recepciones?estado=sin-factura",
             },
             debo.sinFactura - debo.remitosSinFactura > 0.005 &&
-              `${moneda.format(debo.sinFactura - debo.remitosSinFactura)} en saldos y ajustes`,
+              `${formatearImporte(debo.sinFactura - debo.remitosSinFactura)} en saldos y ajustes`,
           ]}
         />
         <Tarjeta
@@ -111,11 +114,11 @@ export async function NumerosDelNegocio({
           href="/admin/cheques"
           renglones={[
             cheques.aCubrir.cantidad > 0 && {
-              texto: `A cubrir ${moneda.format(cheques.aCubrir.total)} · ${plural(cheques.aCubrir.cantidad, "cheque")}`,
+              texto: `A cubrir ${formatearImporte(cheques.aCubrir.total)} · ${plural(cheques.aCubrir.cantidad, "cheque")}`,
               problema: true,
             },
             cheques.aCobrar.cantidad > 0 &&
-              `A cobrar ${moneda.format(cheques.aCobrar.total)} · ${plural(cheques.aCobrar.cantidad, "cheque")}`,
+              `A cobrar ${formatearImporte(cheques.aCobrar.total)} · ${plural(cheques.aCobrar.cantidad, "cheque")}`,
             cheques.aCobrar.cantidad === 0 && cheques.aCubrir.cantidad === 0 && "Nada esta semana",
           ]}
         />
@@ -126,17 +129,17 @@ export async function NumerosDelNegocio({
           renglones={[
             ...(plata.cajas.length > 0
               ? plata.cajas.map((c) =>
-                  `Caja ${c.sucursal}${c.cerrada ? " · cerrada" : ""} ${moneda.format(c.esperado)}`,
+                  `Caja ${c.sucursal}${c.cerrada ? " · cerrada" : ""} ${formatearImporte(c.esperado)}`,
                 )
               : ["Sin cajas abiertas"]),
-            plata.cajaFuerte !== 0 && `Caja fuerte ${moneda.format(plata.cajaFuerte)}`,
+            plata.cajaFuerte !== 0 && `Caja fuerte ${formatearImporte(plata.cajaFuerte)}`,
             // Con un saldo cargado, el banco es plata que hay y suma (Go
             // lleva el saldo con lo que entra y sale).
-            plata.bancoSaldo != null && `Banco ${moneda.format(plata.bancoSaldo)}`,
-            plata.mercadoPago !== 0 && `Mercado Pago hoy ${moneda.format(plata.mercadoPago)}`,
-            plata.cheques.cantidad > 0 && `Cheques en cartera ${moneda.format(plata.cheques.total)}`,
+            plata.bancoSaldo != null && `Banco ${formatearImporte(plata.bancoSaldo)}`,
+            plata.mercadoPago !== 0 && `Mercado Pago hoy ${formatearImporte(plata.mercadoPago)}`,
+            plata.cheques.cantidad > 0 && `Cheques en cartera ${formatearImporte(plata.cheques.total)}`,
             plata.chequesDepositados.cantidad > 0 &&
-              `Cheques depositados ${moneda.format(plata.chequesDepositados.total)}`,
+              `Cheques depositados ${formatearImporte(plata.chequesDepositados.total)}`,
             // De acá para abajo no suma al total: va separado, para que la
             // cuenta de arriba cierre a la vista. Lo que se movió hoy en el
             // banco es un movimiento, no plata que haya (M2S2-100): sumado,
@@ -144,12 +147,12 @@ export async function NumerosDelNegocio({
             (plata.bancoEntro !== 0 || plata.bancoSalio !== 0) && {
               texto:
                 plata.bancoEntro !== 0 && plata.bancoSalio !== 0
-                  ? `Banco hoy ${conSigno(plata.banco)} · entró ${moneda.format(plata.bancoEntro)}, salió ${moneda.format(plata.bancoSalio)}`
+                  ? `Banco hoy ${conSigno(plata.banco)} · entró ${formatearImporte(plata.bancoEntro)}, salió ${formatearImporte(plata.bancoSalio)}`
                   : `Banco hoy ${conSigno(plata.banco)}`,
               aparte: true,
             },
             plata.tarjetas > 0 && {
-              texto: `Tarjetas a acreditar ${moneda.format(plata.tarjetas)}`,
+              texto: `Tarjetas a acreditar ${formatearImporte(plata.tarjetas)}`,
               aparte: true,
             },
             // La plata que salió del cajón por anulaciones es la que importa;
@@ -157,7 +160,7 @@ export async function NumerosDelNegocio({
             anuladas.cantidad > 0 && {
               texto:
                 anuladas.devuelto > 0
-                  ? `${plural(anuladas.cantidad, "anulada")} en 7 días · ${moneda.format(anuladas.devuelto)} devueltos`
+                  ? `${plural(anuladas.cantidad, "anulada")} en 7 días · ${formatearImporte(anuladas.devuelto)} devueltos`
                   : `${plural(anuladas.cantidad, "anulada")} en 7 días`,
               problema: anuladas.devuelto > 0,
               href: "/admin/bitacora?accion=anular&q=mostrador",
@@ -187,25 +190,25 @@ export async function NumerosDelNegocio({
           href="/admin/cierre"
           variacion={g.sinCostosCargados ? null : ganancia.variacion}
           renglones={[
-            g.sinCostosCargados && `Resultado ${moneda.format(g.resultado)}`,
+            g.sinCostosCargados && `Resultado ${formatearImporte(g.resultado)}`,
             // La fórmula en renglones: en uno solo se cortaba. Con la regla
             // del descuento la venta no es la de Reportes, y se llama
             // distinto.
-            `${g.conDescuento ? "Vendido sin IVA ni descuentos" : "Vendido sin IVA"} ${moneda.format(g.ventasNetas)}`,
+            `${g.conDescuento ? "Vendido sin IVA ni descuentos" : "Vendido sin IVA"} ${formatearImporte(g.ventasNetas)}`,
             // Lo vendido sin costo cargado queda afuera de la ganancia, como
             // del margen de Reportes, y se dice en plata: contado como
             // ganancia entera la inflaba.
             g.ventasSinCosto > 0 && {
-              texto: `${moneda.format(g.ventasSinCosto)} vendidos sin costo, fuera de la ganancia`,
+              texto: `${formatearImporte(g.ventasSinCosto)} vendidos sin costo, fuera de la ganancia`,
               problema: true,
               href: "/admin/reportes?corte=producto#ventas",
             },
-            `Costo ${moneda.format(g.costo)} · gastos ${moneda.format(g.gastos)}`,
+            `Costo ${formatearImporte(g.costo)} · gastos ${formatearImporte(g.gastos)}`,
             // El flete cobrado suma a la ganancia (sin IVA): sin el renglón,
             // las cifras de la tarjeta no daban el resultado (M3S3-024).
-            g.envios > 0 && `Envíos cobrados sin IVA ${moneda.format(g.envios)}`,
+            g.envios > 0 && `Envíos cobrados sin IVA ${formatearImporte(g.envios)}`,
             ganancia.anterior.resultado !== 0 &&
-              `Mismo día del mes pasado ${moneda.format(ganancia.anterior.resultado)}`,
+              `Mismo día del mes pasado ${formatearImporte(ganancia.anterior.resultado)}`,
           ]}
         />
         <Tarjeta
@@ -221,7 +224,7 @@ export async function NumerosDelNegocio({
             // Las devoluciones del mes van a la vista: la plata que sale de
             // la caja por una devolución se controla mirándola.
             devoluciones.cantidad > 0 &&
-              `Devoluciones del mes ${moneda.format(devoluciones.total)} · ${plural(devoluciones.cantidad, "devolución", "devoluciones")}`,
+              `Devoluciones del mes ${formatearImporte(devoluciones.total)} · ${plural(devoluciones.cantidad, "devolución", "devoluciones")}`,
           ]}
         />
       </div>
@@ -264,19 +267,19 @@ function ElPersonal({ personas }: { personas: Persona[] }) {
           const renglones: Renglon[] = [
             p.dejadoDeCobrar > 0 &&
               (p.autorizado > 0
-                ? `Dejó de cobrar ${moneda.format(p.dejadoDeCobrar)} · ${moneda.format(p.autorizado)} con PIN`
-                : `Dejó de cobrar ${moneda.format(p.dejadoDeCobrar)}`),
+                ? `Dejó de cobrar ${formatearImporte(p.dejadoDeCobrar)} · ${formatearImporte(p.autorizado)} con PIN`
+                : `Dejó de cobrar ${formatearImporte(p.dejadoDeCobrar)}`),
             p.sinConexion.cantidad > 0 && {
-              texto: `${plural(p.sinConexion.cantidad, "venta sin conexión", "ventas sin conexión")} bajo la lista · ${moneda.format(p.sinConexion.total)}`,
+              texto: `${plural(p.sinConexion.cantidad, "venta sin conexión", "ventas sin conexión")} bajo la lista · ${formatearImporte(p.sinConexion.total)}`,
               problema: true,
             },
             p.creditoSinAutorizar.cantidad > 0 && {
-              texto: `${plural(p.creditoSinAutorizar.cantidad, "venta sin conexión", "ventas sin conexión")} a cuenta pasado el límite · ${moneda.format(p.creditoSinAutorizar.total)}`,
+              texto: `${plural(p.creditoSinAutorizar.cantidad, "venta sin conexión", "ventas sin conexión")} a cuenta pasado el límite · ${formatearImporte(p.creditoSinAutorizar.total)}`,
               problema: true,
             },
             p.anuladas.cantidad > 0 && {
               texto:
-                `Anuló ${plural(p.anuladas.cantidad, "venta")} · ${moneda.format(p.anuladas.total)}` +
+                `Anuló ${plural(p.anuladas.cantidad, "venta")} · ${formatearImporte(p.anuladas.total)}` +
                 (p.anuladasSinFirma.cantidad > 0 && p.anuladasSinFirma.cantidad < p.anuladas.cantidad
                   ? ` · ${p.anuladasSinFirma.cantidad} sin PIN`
                   : p.anuladasSinFirma.cantidad > 0
@@ -288,18 +291,18 @@ function ElPersonal({ personas }: { personas: Persona[] }) {
             // Lo cargado a mano no tiene lista contra la cual medirse
             // (comité final, M12): se ve, sin PIN por ahora.
             p.aMano.cantidad > 0 &&
-              `${plural(p.aMano.cantidad, "renglón a mano", "renglones a mano")} · ${moneda.format(p.aMano.total)}`,
+              `${plural(p.aMano.cantidad, "renglón a mano", "renglones a mano")} · ${formatearImporte(p.aMano.total)}`,
             p.firmo.cantidad > 0 &&
-              `Firmó ${plural(p.firmo.cantidad, "autorización", "autorizaciones")} · ${moneda.format(p.firmo.total)}`,
+              `Firmó ${plural(p.firmo.cantidad, "autorización", "autorizaciones")} · ${formatearImporte(p.firmo.total)}`,
             p.retiros.cantidad > 0 && {
-              texto: `${plural(p.retiros.cantidad, "retiro")} tarde o bajo la base · ${moneda.format(p.retiros.total)}`,
+              texto: `${plural(p.retiros.cantidad, "retiro")} tarde o bajo la base · ${formatearImporte(p.retiros.total)}`,
               problema: true,
             },
             // El efectivo de un recibo anulado sigue en el cajón: anularlo
             // puede tapar un faltante. Esos van en rojo.
             p.recibosAnulados.cantidad > 0 && {
               texto:
-                `Anuló ${plural(p.recibosAnulados.cantidad, "recibo")} · ${moneda.format(p.recibosAnulados.total)}` +
+                `Anuló ${plural(p.recibosAnulados.cantidad, "recibo")} · ${formatearImporte(p.recibosAnulados.total)}` +
                 (p.recibosAnuladosConEfectivo > 0
                   ? p.recibosAnuladosConEfectivo === p.recibosAnulados.cantidad
                     ? " · con efectivo"
@@ -347,8 +350,8 @@ type Renglon =
 
 /** Un monto con su signo adelante: «+$ 1.000», «−$ 400». */
 function conSigno(n: number): string {
-  if (n === 0) return moneda.format(0);
-  return `${n > 0 ? "+" : "−"}${moneda.format(Math.abs(n))}`;
+  if (n === 0) return formatearImporte(0);
+  return `${n > 0 ? "+" : "−"}${formatearImporte(Math.abs(n))}`;
 }
 
 /**
@@ -396,7 +399,9 @@ function Tarjeta({
       <p
         // Un cero se apaga: el ojo tiene que caer en lo que se movió, no en
         // «$ 0» al mismo tamaño que «$ 484.000».
-        className={`tabular font-bold leading-none tracking-[-0.03em] ${
+        // Un texto («Sin costos cargados») va en la letra del texto: en la de
+        // las cifras se leía como un código.
+        className={`font-bold leading-none tracking-[-0.03em] ${
           typeof valor === "string"
             ? "estado-problema text-[24px]"
             : valor === 0
@@ -406,7 +411,7 @@ function Tarjeta({
                 : "text-[34px] text-foreground"
         }`}
       >
-        {typeof valor === "string" ? valor : moneda.format(valor)}
+        {typeof valor === "string" ? valor : <span className="tabular">{formatearImporte(valor)}</span>}
       </p>
       {variacion != null && (
         <p className="flex items-center gap-1 text-base text-texto-2">
@@ -469,7 +474,7 @@ function MesPorSucursal({
               f.valor === 0 ? "text-[24px] text-texto-3" : "text-[34px]"
             }`}
           >
-            {moneda.format(f.valor)}
+            {formatearImporte(f.valor)}
           </dd>
         </div>
       ))}

@@ -62,12 +62,12 @@ export default async function MigracionPage({
         <Dato
           titulo="Medidas en el catálogo"
           valor={estado.medidas}
-          detalle="Cada código de artículo es una medida"
+          detalle="Las activas: cada código de artículo es una medida"
         />
         <Dato
           titulo="Medidas con stock"
           valor={estado.conExistencia}
-          detalle="Con stock cargado mayor a cero"
+          detalle="Con algo para vender en alguna sucursal, como en Stock"
         />
         <Dato
           titulo="Saldos iniciales"

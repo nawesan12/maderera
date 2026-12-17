@@ -11,6 +11,7 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/catalogo"
 	"mjbj/internal/cuit"
 	"mjbj/internal/fotos"
 	"mjbj/internal/sqlc"
@@ -87,11 +88,18 @@ type Estado struct {
 // EstadoDelSistema cuenta lo cargado.
 func (s *Servicio) EstadoDelSistema(ctx context.Context) (Estado, error) {
 	var e Estado
+	// Las medidas, con el criterio de Stock (panel sin objeciones,
+	// 17/12/2026): las activas de productos activos, y «con stock» las que
+	// alguna sucursal activa tiene para vender. Contaba todas las medidas, las
+	// dadas de baja también, y cualquier fila de inventario con algo, y daba
+	// 87 donde Stock decía 38.
 	err := s.pool.QueryRow(ctx, `SELECT
 		(SELECT count(*)::int FROM customers),
 		(SELECT count(*)::int FROM customers WHERE codigo_legacy IS NOT NULL),
-		(SELECT count(*)::int FROM product_variants),
-		(SELECT count(DISTINCT variant_id)::int FROM inventory WHERE qty > 0),
+		(SELECT count(*)::int FROM product_variants v JOIN products p ON p.id = v.product_id
+			JOIN categories c ON c.id = p.category_id WHERE p.active AND v.active),
+		(SELECT count(*)::int FROM product_variants v JOIN products p ON p.id = v.product_id
+			JOIN categories c ON c.id = p.category_id WHERE p.active AND v.active AND `+catalogo.MedidaConDisponible+`),
 		(SELECT count(*)::int FROM account_movements WHERE referencia = $1)`, ReferenciaSaldo).
 		Scan(&e.Clientes, &e.ClientesMigrados, &e.Medidas, &e.ConExistencia, &e.SaldosMigrados)
 	return e, err

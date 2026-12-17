@@ -72,7 +72,8 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2"
+                // Encima de un encabezado fijo (el del cobro), que la tapaba.
+                className="absolute top-2 right-2 z-20"
                 size="icon-sm"
               />
             }

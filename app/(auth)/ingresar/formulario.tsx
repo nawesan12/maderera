@@ -18,6 +18,10 @@ const estadoInicial: EstadoIngreso = {};
 export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: string; linkAbierto?: boolean }) {
   const [estado, accion, pendiente] = useActionState(ingresar, estadoInicial);
   const [correo, setCorreo] = useState("");
+  // «¿Te la olvidaste?» abre el link al correo: es la manera de entrar sin
+  // la contraseña, y de ahí se elige una nueva en Mis datos. No había ningún
+  // «olvidé mi contraseña» a la vista, que es lo primero que se busca.
+  const [olvido, setOlvido] = useState(0);
 
   return (
     <>
@@ -26,7 +30,12 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
 
       <div className="space-y-2">
         <Label htmlFor="email">Correo electrónico</Label>
+        {/* Con `key`: el correo que vuelve de la acción es otro valor de
+            entrada, y Base UI avisaba que cambiaba el de un campo no
+            controlado. */}
         <Input
+          className="h-11 text-base"
+          key={estado.correo ?? ""}
           id="email"
           name="email"
           type="email"
@@ -38,8 +47,18 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="password">Contraseña</Label>
+        <div className="flex items-baseline justify-between gap-3">
+          <Label htmlFor="password">Contraseña</Label>
+          <button
+            type="button"
+            onClick={() => setOlvido((n) => n + 1)}
+            className="text-sm font-medium text-acento-texto hover:underline"
+          >
+            ¿Te la olvidaste?
+          </button>
+        </div>
         <Input
+          className="h-11 text-base"
           id="password"
           name="password"
           type="password"
@@ -62,7 +81,7 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
       <Button
         type="submit"
         disabled={pendiente}
-        className="w-full bg-accion hover:bg-brand-orange-dark text-white font-medium"
+        className="h-11 w-full bg-accion text-[15px] font-semibold text-white hover:bg-brand-orange-dark"
       >
         {pendiente ? (
           <>
@@ -74,7 +93,11 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
         )}
       </Button>
     </form>
-    <PedirLink abierto={linkAbierto} correo={correo || estado.correo || ""} />
+    <PedirLink
+      key={olvido}
+      abierto={linkAbierto || olvido > 0}
+      correo={correo || estado.correo || ""}
+    />
     </>
   );
 }

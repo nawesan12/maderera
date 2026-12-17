@@ -97,12 +97,12 @@ export default async function SucursalesPage() {
       <DatosEstructurados datos={marcado} />
 
       <EncabezadoPublico
-        foto="/sucursales/casa-central.jpg"
-        titulo="Sucursales"
+        foto={tx.imagen("sucursales.encabezado.imagen")}
+        titulo={tx.t("sucursales.encabezado.titulo")}
         bajada={
           sucursales.length === 1
-            ? "Nuestra ubicación en Mar del Plata."
-            : `${sucursales.length} locales en Mar del Plata.`
+            ? tx.t("sucursales.encabezado.bajada-una")
+            : tx.con("sucursales.encabezado.bajada", { cantidad: sucursales.length })
         }
       />
 
@@ -200,9 +200,9 @@ export default async function SucursalesPage() {
 
         {laTienda.stockVisible && (
         <p className="text-center text-base text-muted-foreground">
-          ¿Buscás algo puntual?{" "}
+          {tx.t("sucursales.stock.pregunta")}{" "}
           <Link href="/stock" className="font-medium text-acento-texto hover:underline">
-            Consultá la disponibilidad por sucursal
+            {tx.t("sucursales.stock.enlace")}
           </Link>
           .
         </p>

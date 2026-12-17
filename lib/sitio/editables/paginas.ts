@@ -5,6 +5,7 @@ import moldavaZocalo from "@/lib/sitio/moldava-zocalo.webp";
 import moldavaListones from "@/lib/sitio/moldava-listones.webp";
 import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
 import fenolicoBanda from "@/lib/sitio/fenolico-banda.webp";
+import galponBanda from "@/lib/sitio/galpon-banda.webp";
 import type { CampoEditable, PaginaEditable } from "./tipos";
 import { PAGINA_ERROR } from "./error";
 
@@ -820,12 +821,54 @@ export const NO_ENCONTRADA: PaginaEditable = {
   ],
 };
 
+/**
+ * Sucursales. El encabezado tenía la foto del frente de Casa Central, que
+ * mide 358 px: estirada a lo ancho de la pantalla se veía borrosa. Va la
+ * banda del galpón, de 1920 px, y la foto chica queda en la ficha de cada
+ * sucursal, a su tamaño.
+ */
+export const SUCURSALES_PAGINA: PaginaEditable = {
+  id: "sucursales",
+  titulo: "Sucursales",
+  ruta: "/sucursales",
+  secciones: [
+    {
+      id: "encabezado",
+      titulo: "Encabezado",
+      campos: [
+        { clave: "sucursales.encabezado.imagen", etiqueta: "Foto de fondo", porDefecto: galponBanda },
+        { clave: "sucursales.encabezado.titulo", etiqueta: "Título", porDefecto: "Sucursales" },
+        {
+          clave: "sucursales.encabezado.bajada",
+          etiqueta: "Bajada",
+          porDefecto: "{cantidad} locales en Mar del Plata.",
+          ayuda: "{cantidad} es cuántas sucursales hay publicadas.",
+        },
+        {
+          clave: "sucursales.encabezado.bajada-una",
+          etiqueta: "Bajada con una sola sucursal",
+          porDefecto: "Nuestra ubicación en Mar del Plata.",
+        },
+      ],
+    },
+    {
+      id: "stock",
+      titulo: "Disponibilidad",
+      campos: [
+        { clave: "sucursales.stock.pregunta", etiqueta: "Pregunta", porDefecto: "¿Buscás algo puntual?" },
+        { clave: "sucursales.stock.enlace", etiqueta: "Enlace", porDefecto: "Consultá la disponibilidad por sucursal" },
+      ],
+    },
+  ],
+};
+
 /** Las páginas de esta parte, en el orden del panel. */
 export const PAGINAS_DE_CONTENIDO: PaginaEditable[] = [
   MOLDAVA,
   PROFESIONALES,
   EVENTOS,
   NOSOTROS_FIJO,
+  SUCURSALES_PAGINA,
   CONTACTO,
   CAMBIOS,
   DOCUMENTACION,

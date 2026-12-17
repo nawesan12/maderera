@@ -1,6 +1,7 @@
 package contenido
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -14,6 +15,9 @@ func TestCatalogoDeMoldava(t *testing.T) {
 	e := armar(t)
 	anon := &http.Client{}
 	u := e.srv.URL + "/api/v1/contenido/catalogo-moldava"
+	// Sin mails cargados, todo va a la casilla. La 00590 siembra el Gmail de
+	// la maderera; acá se prueba el caso de la lista vacía.
+	sinMailsDelReporte(t, e)
 
 	if c, b := pedir(t, anon, "POST", u, map[string]string{"nombre": "Ana", "telefono": "123"}); c != 422 || !strings.Contains(string(b), "Revisá el WhatsApp") {
 		t.Errorf("teléfono de juguete: %d %s", c, b)
@@ -48,5 +52,13 @@ func TestCatalogoDeMoldava(t *testing.T) {
 	_ = json.Unmarshal(b, &lista)
 	if lista[0].Nombre != "Ana Pérez" || lista[1].AtendidoAt == nil {
 		t.Errorf("atendido al final: %s", b)
+	}
+}
+
+// sinMailsDelReporte deja vacía la lista de mails del catálogo.
+func sinMailsDelReporte(t *testing.T, e *entorno) {
+	t.Helper()
+	if _, err := e.pool.Exec(context.Background(), `UPDATE site_settings SET valor = '' WHERE clave = $1`, ClaveMailsDelReporte); err != nil {
+		t.Fatal(err)
 	}
 }

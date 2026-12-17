@@ -77,6 +77,9 @@ func TestReporteDelCatalogo(t *testing.T) {
 	e := armar(t)
 	ctx := context.Background()
 	s := Nuevo(e.pool, nil, silencio)
+	// Sin mails cargados, todo va a la casilla. La 00590 siembra el Gmail de
+	// la maderera; acá se prueba el caso de la lista vacía.
+	sinMailsDelReporte(t, e)
 	cargarPedido(t, e, "Antes Del Lunes", "2235550001", enArgentina(2026, 11, 29, 23, 59, 59))
 	cargarPedido(t, e, "Lunes Temprano", "2235550002", enArgentina(2026, 11, 30, 0, 0, 0))
 	cargarPedido(t, e, "Domingo De Noche", "+54 9 223 555-0003", enArgentina(2026, 12, 6, 23, 59, 59))

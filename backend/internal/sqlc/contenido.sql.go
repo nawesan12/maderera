@@ -322,8 +322,8 @@ func (q *Queries) CrearResena(ctx context.Context, arg CrearResenaParams) (strin
 }
 
 const crearResenaDelNegocio = `-- name: CrearResenaDelNegocio :one
-INSERT INTO business_reviews (autor, estrellas, texto, fecha, publicada)
-VALUES ($1, $2, $3, $4, $5) RETURNING id
+INSERT INTO business_reviews (autor, estrellas, texto, fecha, publicada, sucursal)
+VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
 `
 
 type CrearResenaDelNegocioParams struct {
@@ -332,6 +332,7 @@ type CrearResenaDelNegocioParams struct {
 	Texto     string    `json:"texto"`
 	Fecha     time.Time `json:"fecha"`
 	Publicada bool      `json:"publicada"`
+	Sucursal  *string   `json:"sucursal"`
 }
 
 func (q *Queries) CrearResenaDelNegocio(ctx context.Context, arg CrearResenaDelNegocioParams) (string, error) {
@@ -341,6 +342,7 @@ func (q *Queries) CrearResenaDelNegocio(ctx context.Context, arg CrearResenaDelN
 		arg.Texto,
 		arg.Fecha,
 		arg.Publicada,
+		arg.Sucursal,
 	)
 	var id string
 	err := row.Scan(&id)
@@ -427,7 +429,7 @@ func (q *Queries) EditarPromo(ctx context.Context, arg EditarPromoParams) error 
 }
 
 const editarResenaDelNegocio = `-- name: EditarResenaDelNegocio :execrows
-UPDATE business_reviews SET autor = $2, estrellas = $3, texto = $4, fecha = $5, publicada = $6, updated_at = now()
+UPDATE business_reviews SET autor = $2, estrellas = $3, texto = $4, fecha = $5, publicada = $6, sucursal = $7, updated_at = now()
 WHERE id = $1
 `
 
@@ -438,6 +440,7 @@ type EditarResenaDelNegocioParams struct {
 	Texto     string    `json:"texto"`
 	Fecha     time.Time `json:"fecha"`
 	Publicada bool      `json:"publicada"`
+	Sucursal  *string   `json:"sucursal"`
 }
 
 func (q *Queries) EditarResenaDelNegocio(ctx context.Context, arg EditarResenaDelNegocioParams) (int64, error) {
@@ -448,6 +451,7 @@ func (q *Queries) EditarResenaDelNegocio(ctx context.Context, arg EditarResenaDe
 		arg.Texto,
 		arg.Fecha,
 		arg.Publicada,
+		arg.Sucursal,
 	)
 	if err != nil {
 		return 0, err
@@ -473,8 +477,8 @@ func (q *Queries) GuardarAjuste(ctx context.Context, arg GuardarAjusteParams) (i
 }
 
 const guardarResenaDeGoogle = `-- name: GuardarResenaDeGoogle :one
-INSERT INTO business_reviews (autor, estrellas, texto, fecha, origen, externo_id, foto_url, publicada)
-VALUES ($1, $2, $3, $4, 'google', $5, $6, false)
+INSERT INTO business_reviews (autor, estrellas, texto, fecha, origen, externo_id, foto_url, publicada, sucursal)
+VALUES ($1, $2, $3, $4, 'google', $5, $6, false, $7)
 ON CONFLICT (externo_id) DO NOTHING
 RETURNING id
 `
@@ -486,6 +490,7 @@ type GuardarResenaDeGoogleParams struct {
 	Fecha     time.Time `json:"fecha"`
 	ExternoID *string   `json:"externoId"`
 	FotoUrl   *string   `json:"fotoUrl"`
+	Sucursal  *string   `json:"sucursal"`
 }
 
 // Una vez por reseña de Google (externo_id): las que ya estaban no se tocan,
@@ -498,6 +503,7 @@ func (q *Queries) GuardarResenaDeGoogle(ctx context.Context, arg GuardarResenaDe
 		arg.Fecha,
 		arg.ExternoID,
 		arg.FotoUrl,
+		arg.Sucursal,
 	)
 	var id string
 	err := row.Scan(&id)
@@ -838,9 +844,9 @@ func (q *Queries) RepartoDeResenas(ctx context.Context, productID string) ([]Rep
 }
 
 const resenasDelNegocio = `-- name: ResenasDelNegocio :many
-SELECT id, autor, estrellas, texto, fecha, origen, foto_url
+SELECT id, autor, estrellas, texto, fecha, origen, foto_url, sucursal
 FROM business_reviews WHERE publicada
-ORDER BY orden, fecha DESC LIMIT 12
+ORDER BY orden, fecha DESC LIMIT 36
 `
 
 type ResenasDelNegocioRow struct {
@@ -851,8 +857,11 @@ type ResenasDelNegocioRow struct {
 	Fecha     time.Time    `json:"fecha"`
 	Origen    OrigenResena `json:"origen"`
 	FotoUrl   *string      `json:"fotoUrl"`
+	Sucursal  *string      `json:"sucursal"`
 }
 
+// Hasta 36: doce por cada sucursal y las de la maderera en general, para que
+// las pestañas del sitio tengan qué mostrar aunque una junte más que la otra.
 func (q *Queries) ResenasDelNegocio(ctx context.Context) ([]ResenasDelNegocioRow, error) {
 	rows, err := q.db.Query(ctx, resenasDelNegocio)
 	if err != nil {
@@ -870,6 +879,7 @@ func (q *Queries) ResenasDelNegocio(ctx context.Context) ([]ResenasDelNegocioRow
 			&i.Fecha,
 			&i.Origen,
 			&i.FotoUrl,
+			&i.Sucursal,
 		); err != nil {
 			return nil, err
 		}
@@ -882,7 +892,7 @@ func (q *Queries) ResenasDelNegocio(ctx context.Context) ([]ResenasDelNegocioRow
 }
 
 const resenasDelNegocioTodas = `-- name: ResenasDelNegocioTodas :many
-SELECT id, autor, estrellas, texto, fecha, origen, externo_id, foto_url, publicada, orden, created_at, updated_at FROM business_reviews ORDER BY orden, fecha DESC
+SELECT id, autor, estrellas, texto, fecha, origen, externo_id, foto_url, publicada, orden, created_at, updated_at, sucursal FROM business_reviews ORDER BY orden, fecha DESC
 `
 
 func (q *Queries) ResenasDelNegocioTodas(ctx context.Context) ([]BusinessReview, error) {
@@ -907,6 +917,7 @@ func (q *Queries) ResenasDelNegocioTodas(ctx context.Context) ([]BusinessReview,
 			&i.Orden,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Sucursal,
 		); err != nil {
 			return nil, err
 		}
@@ -1030,6 +1041,39 @@ func (q *Queries) ResumenDelNegocio(ctx context.Context) (ResumenDelNegocioRow, 
 	return i, err
 }
 
+const resumenPorSucursal = `-- name: ResumenPorSucursal :many
+SELECT sucursal::text AS sucursal, avg(estrellas)::text AS promedio, count(*)::int AS cuantas
+FROM business_reviews WHERE publicada AND sucursal IS NOT NULL
+GROUP BY sucursal ORDER BY sucursal
+`
+
+type ResumenPorSucursalRow struct {
+	Sucursal string `json:"sucursal"`
+	Promedio string `json:"promedio"`
+	Cuantas  int32  `json:"cuantas"`
+}
+
+// El de cada local; las que no dicen de cuál cuentan solo para el general.
+func (q *Queries) ResumenPorSucursal(ctx context.Context) ([]ResumenPorSucursalRow, error) {
+	rows, err := q.db.Query(ctx, resumenPorSucursal)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ResumenPorSucursalRow{}
+	for rows.Next() {
+		var i ResumenPorSucursalRow
+		if err := rows.Scan(&i.Sucursal, &i.Promedio, &i.Cuantas); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const slugDeProducto = `-- name: SlugDeProducto :one
 SELECT slug FROM products WHERE id = $1
 `
@@ -1039,4 +1083,21 @@ func (q *Queries) SlugDeProducto(ctx context.Context, id string) (string, error)
 	var slug string
 	err := row.Scan(&slug)
 	return slug, err
+}
+
+const sucursalDeResenaDeGoogle = `-- name: SucursalDeResenaDeGoogle :exec
+UPDATE business_reviews SET sucursal = $2, updated_at = now()
+WHERE externo_id = $1 AND sucursal IS NULL
+`
+
+type SucursalDeResenaDeGoogleParams struct {
+	ExternoID *string `json:"externoId"`
+	Sucursal  *string `json:"sucursal"`
+}
+
+// Las que se trajeron antes de que hubiera dos lugares no decían de cuál
+// eran: la próxima pasada se lo pone, sin pisar la que ya tenga.
+func (q *Queries) SucursalDeResenaDeGoogle(ctx context.Context, arg SucursalDeResenaDeGoogleParams) error {
+	_, err := q.db.Exec(ctx, sucursalDeResenaDeGoogle, arg.ExternoID, arg.Sucursal)
+	return err
 }

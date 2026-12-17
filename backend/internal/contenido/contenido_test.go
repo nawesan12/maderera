@@ -366,18 +366,28 @@ func TestAjustesYResenas(t *testing.T) {
 }
 
 func TestResenasDelNegocio(t *testing.T) {
-	// Google falso: dos reseñas, una sin texto (no entra).
+	// Google falso: en Casa Central dos reseñas, una sin texto (no entra); en
+	// el aserradero, una.
 	falso := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Goog-Api-Key") != "clave" || r.URL.Path != "/lugar-1" {
+		if r.Header.Get("X-Goog-Api-Key") != "clave" {
 			w.WriteHeader(403)
 			return
 		}
-		_, _ = w.Write([]byte(`{"reviews":[
+		switch r.URL.Path {
+		case "/lugar-1":
+			_, _ = w.Write([]byte(`{"reviews":[
 			{"name":"places/1/reviews/a","rating":4.6,"originalText":{"text":" Muy buena atención "},"publishTime":"2026-09-01T10:00:00Z","authorAttribution":{"displayName":"Ana","photoUri":"https://foto"}},
 			{"name":"places/1/reviews/b","rating":5,"text":{"text":""}}]}`))
+		case "/lugar-2":
+			_, _ = w.Write([]byte(`{"reviews":[
+			{"name":"places/2/reviews/c","rating":3,"text":{"text":"Cortan bien pero hay que esperar"},"publishTime":"2026-08-01T10:00:00Z"}]}`))
+		default:
+			w.WriteHeader(404)
+		}
 	}))
 	defer falso.Close()
-	e := armarCon(t, ConfigGoogle{Clave: "clave", Lugar: "lugar-1", URL: falso.URL + "/"})
+	// El GOOGLE_PLACE_ID de antes vale como Casa Central.
+	e := armarCon(t, ConfigGoogle{Clave: "clave", Lugar: "lugar-1", LugarAserradero: "lugar-2", URL: falso.URL + "/"})
 	adm := e.cliente(t, "admin@prueba.test", "admin")
 	anon := &http.Client{}
 	u := e.srv.URL + "/api/v1/"
@@ -385,9 +395,9 @@ func TestResenasDelNegocio(t *testing.T) {
 	if _, b := pedir(t, anon, "GET", u+"contenido/negocio/resumen", nil); string(b) != "null\n" {
 		t.Errorf("resumen vacío: %s", b)
 	}
-	for vuelta, nuevas := range []string{`"nuevas":1`, `"nuevas":0`} {
+	for vuelta, nuevas := range []string{`"nuevas":2`, `"nuevas":0`} {
 		c, b := pedir(t, adm, "POST", u+"admin/contenido/negocio/google", nil)
-		if c != 200 || !strings.Contains(string(b), `"traidas":2`) || !strings.Contains(string(b), nuevas) {
+		if c != 200 || !strings.Contains(string(b), `"traidas":3`) || !strings.Contains(string(b), nuevas) {
 			t.Fatalf("vuelta %d de Google: %d %s", vuelta, c, b)
 		}
 	}
@@ -398,7 +408,10 @@ func TestResenasDelNegocio(t *testing.T) {
 	if c, b := pedir(t, adm, "POST", u+"admin/contenido/negocio", map[string]any{"autor": "Carlos", "estrellas": 3, "texto": "Corto", "publicada": true}); c != 422 {
 		t.Errorf("texto corto: %d %s", c, b)
 	}
-	if c, b := pedir(t, adm, "POST", u+"admin/contenido/negocio", map[string]any{"autor": "Carlos", "estrellas": 5, "texto": "Excelente madera y buen precio", "fecha": "2026-10-01", "publicada": true}); c != 200 || !strings.Contains(string(b), `"publicada":true`) {
+	if c, b := pedir(t, adm, "POST", u+"admin/contenido/negocio", map[string]any{"autor": "Carlos", "estrellas": 5, "texto": "Excelente madera y buen precio", "publicada": true, "sucursal": "otra"}); c == 200 {
+		t.Errorf("una sucursal que no existe: %d %s", c, b)
+	}
+	if c, b := pedir(t, adm, "POST", u+"admin/contenido/negocio", map[string]any{"autor": "Carlos", "estrellas": 5, "texto": "Excelente madera y buen precio", "fecha": "2026-10-01", "publicada": true, "sucursal": "aserradero"}); c != 200 || !strings.Contains(string(b), `"publicada":true`) {
 		t.Fatalf("cargar a mano: %d %s", c, b)
 	}
 	_, b := pedir(t, adm, "GET", u+"admin/contenido/negocio", nil)
@@ -406,14 +419,30 @@ func TestResenasDelNegocio(t *testing.T) {
 		ID, Autor, Origen string
 		Estrellas         int
 		Fecha             time.Time
+		Sucursal          *string
 	}
 	_ = json.Unmarshal(b, &todas)
-	if len(todas) != 2 {
+	if len(todas) != 3 {
 		t.Fatalf("todas: %s", b)
 	}
+	deSucursal := func(s *string) string {
+		if s == nil {
+			return ""
+		}
+		return *s
+	}
 	for _, r := range todas {
+		if r.Origen == "google" && r.Autor != "Ana" {
+			if deSucursal(r.Sucursal) != "aserradero" {
+				t.Errorf("la del lugar del aserradero quedó en %q", deSucursal(r.Sucursal))
+			}
+			continue
+		}
+		if deSucursal(r.Sucursal) == "" {
+			t.Errorf("%s quedó sin sucursal", r.Autor)
+		}
 		if r.Autor == "Ana" {
-			if r.Estrellas != 5 || r.Origen != "google" {
+			if r.Estrellas != 5 || r.Origen != "google" || deSucursal(r.Sucursal) != "casa-central" {
 				t.Errorf("la de Google: %+v", r)
 			}
 			if c, _ := pedir(t, adm, "POST", u+"admin/contenido/negocio/"+r.ID+"/publicar", map[string]bool{"publicada": true}); c != 204 {
@@ -423,8 +452,16 @@ func TestResenasDelNegocio(t *testing.T) {
 			t.Errorf("la fecha cargada a mano quedó %s, tenía que ser el mediodía de acá", got)
 		}
 	}
-	if _, b := pedir(t, anon, "GET", u+"contenido/negocio/resumen", nil); !strings.Contains(string(b), `"promedio":5`) || !strings.Contains(string(b), `"cuantas":2`) {
-		t.Errorf("resumen: %s", b)
+	_, b = pedir(t, anon, "GET", u+"contenido/negocio/resumen", nil)
+	for _, quiero := range []string{
+		`"promedio":5`, `"cuantas":2`,
+		`{"sucursal":"aserradero","promedio":5,"cuantas":1}`,
+		`{"sucursal":"casa-central","promedio":5,"cuantas":1}`,
+		`{"sucursal":"casa-central","placeId":"lugar-1"}`, `{"sucursal":"aserradero","placeId":"lugar-2"}`,
+	} {
+		if !strings.Contains(string(b), quiero) {
+			t.Errorf("resumen sin %s: %s", quiero, b)
+		}
 	}
 	if _, b := pedir(t, anon, "GET", u+"contenido/negocio/resenas", nil); !strings.Contains(string(b), `"texto":"Muy buena atención"`) {
 		t.Errorf("publicadas: %s", b)

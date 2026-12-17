@@ -4952,6 +4952,7 @@ type BusinessReview struct {
 	Orden     int32        `json:"orden"`
 	CreatedAt time.Time    `json:"createdAt"`
 	UpdatedAt time.Time    `json:"updatedAt"`
+	Sucursal  *string      `json:"sucursal"`
 }
 
 type CajaFuerteMovimiento struct {

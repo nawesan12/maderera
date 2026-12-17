@@ -259,6 +259,11 @@ export const businessReviews = pgTable(
     orden: integer().notNull().default(0),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * De qué local es: «casa-central» o «aserradero» (CHECK de la 00550).
+     * Null es la maderera en general.
+     */
+    sucursal: text(),
   },
   (t) => [
     index("business_reviews_publicada_idx").on(t.publicada, t.orden),

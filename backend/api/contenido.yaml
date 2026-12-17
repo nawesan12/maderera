@@ -327,7 +327,7 @@ paths:
       operationId: ResenasDelNegocio
       responses:
         "200":
-          description: Las publicadas, hasta 12
+          description: Las publicadas, hasta 36
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/ResenaDelNegocio" } }
@@ -336,7 +336,7 @@ paths:
       operationId: ResumenDelNegocio
       responses:
         "200":
-          description: El promedio, o null si no hay ninguna publicada
+          description: El promedio general y por sucursal, o null si no hay ninguna publicada
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ResumenNegocio" }
@@ -983,7 +983,7 @@ components:
         updatedAt: { type: string, format: date-time }
     ResenaDelNegocio:
       type: object
-      required: [id, autor, estrellas, texto, fecha, origen, fotoUrl]
+      required: [id, autor, estrellas, texto, fecha, origen, fotoUrl, sucursal]
       properties:
         id: { type: string }
         autor: { type: string }
@@ -992,9 +992,15 @@ components:
         fecha: { type: string, format: date-time }
         origen: { type: string, enum: [manual, google] }
         fotoUrl: { type: string, nullable: true }
+        sucursal: { $ref: "#/components/schemas/SucursalDeResena" }
+    SucursalDeResena:
+      type: string
+      nullable: true
+      enum: [casa-central, aserradero, null]
+      description: De qué local es; null es la maderera en general
     ResenaDelNegocioCompleta:
       type: object
-      required: [id, autor, estrellas, texto, fecha, origen, externoId, fotoUrl, publicada, orden, createdAt, updatedAt]
+      required: [id, autor, estrellas, texto, fecha, origen, externoId, fotoUrl, publicada, orden, createdAt, updatedAt, sucursal]
       properties:
         id: { type: string }
         autor: { type: string }
@@ -1008,13 +1014,33 @@ components:
         orden: { type: integer }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        sucursal: { $ref: "#/components/schemas/SucursalDeResena" }
     ResumenNegocio:
       type: object
       nullable: true
-      required: [promedio, cuantas]
+      required: [promedio, cuantas, sucursales, lugares]
       properties:
         promedio: { type: number, format: double }
         cuantas: { type: integer }
+        sucursales:
+          type: array
+          description: Solo las que tienen alguna publicada
+          items:
+            type: object
+            required: [sucursal, promedio, cuantas]
+            properties:
+              sucursal: { type: string, enum: [casa-central, aserradero] }
+              promedio: { type: number, format: double }
+              cuantas: { type: integer }
+        lugares:
+          type: array
+          description: El Place ID de Google de cada sucursal que lo tiene configurado
+          items:
+            type: object
+            required: [sucursal, placeId]
+            properties:
+              sucursal: { type: string, enum: [casa-central, aserradero] }
+              placeId: { type: string }
     Publicada:
       type: object
       required: [publicada]
@@ -1031,6 +1057,10 @@ components:
         texto: { type: string }
         fecha: { type: string, description: AAAA-MM-DD }
         publicada: { type: boolean }
+        sucursal:
+          type: string
+          enum: [casa-central, aserradero, ""]
+          description: Vacía es la maderera en general
     DocumentoTecnico:
       type: object
       required: [id, titulo, descripcion, categoria, url, formato, tamanoBytes, soloProfesionales]

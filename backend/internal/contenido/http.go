@@ -536,6 +536,9 @@ func (a *API) ResenasDelNegocio(ctx context.Context, _ contenidoapi.ResenasDelNe
 
 func (a *API) ResumenDelNegocio(ctx context.Context, _ contenidoapi.ResumenDelNegocioRequestObject) (contenidoapi.ResumenDelNegocioResponseObject, error) {
 	v, err := a.s.ResumenDelNegocio(ctx)
+	if v != nil {
+		v.Lugares = a.google.Lugares()
+	}
 	return ok(v), err
 }
 
@@ -551,6 +554,9 @@ func formNegocio(id string, b *contenidoapi.FormResenaNegocio) FormResenaNegocio
 	f := FormResenaNegocio{ID: id, Autor: b.Autor, Texto: b.Texto, Estrellas: b.Estrellas, Publicada: b.Publicada}
 	if b.Fecha != nil {
 		f.Fecha = *b.Fecha
+	}
+	if b.Sucursal != nil {
+		f.Sucursal = string(*b.Sucursal)
 	}
 	return f
 }

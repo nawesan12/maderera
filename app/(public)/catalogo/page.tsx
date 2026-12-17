@@ -33,8 +33,22 @@ import {
   precioEnTexto,
   recortar,
 } from "@/lib/seo";
-import { TEXTOS_DE_CATEGORIA, TEXTOS_DE_RUBRO } from "@/lib/textos-categorias";
+import type { TextoDeCategoria } from "@/lib/textos-categorias";
+import { textos, type Textos } from "@/lib/sitio/textos";
+import { textoDeCategoria, textoDeRubro } from "@/lib/sitio/textos-del-catalogo";
+import {
+  AVISO_GREMIO,
+  CATALOGO,
+  FILTROS,
+  GRILLA,
+  SEO_CATALOGO,
+  SOBRE_LA_CATEGORIA,
+  rellenar,
+  resolver,
+} from "@/lib/sitio/editables/catalogo";
+import { partes } from "@/lib/sitio/editables/rellenar";
 import { tienda } from "@/lib/dal/contenido";
+import { DONDE_SE_CORTA } from "@/lib/sucursales";
 
 interface Params {
   cat?: string;
@@ -72,9 +86,11 @@ export async function generateMetadata({
   searchParams: Promise<Params>;
 }): Promise<Metadata> {
   const params = await searchParams;
-  const [resuelto, laTienda] = await Promise.all([resolverFiltro(params), tienda()]);
+  const [resuelto, laTienda, tx] = await Promise.all([resolverFiltro(params), tienda(), textos()]);
+  // Las plantillas se editan en el panel (Textos y fotos del sitio › Catálogo).
+  const seo = resolver(tx.t, SEO_CATALOGO);
   // Sin tienda no hay precios en el sitio: la descripción no los puede prometer.
-  const alDia = laTienda.activa ? "con precio final y stock al día" : "con medidas, fichas y asesoramiento";
+  const aldia = laTienda.activa ? seo.alDiaConTienda : seo.alDiaSinTienda;
 
   /*
    * Lo que no se indexa.
@@ -102,12 +118,11 @@ export async function generateMetadata({
   if (sinIndexar) {
     return metadatosDePagina({
       titulo: params.buscar
-        ? `Buscar «${recortar(params.buscar, 40)}»`
+        ? rellenar(seo.tituloBusqueda, { busqueda: recortar(params.buscar, 40) })
         : resuelto.categoria
-          ? `${resuelto.categoria.name} en Mar del Plata`
-          : "Catálogo de productos",
-      descripcion:
-        `Maderas, placas, molduras, pisos y ferretería ${alDia} en Maderera Juan B. Justo, Mar del Plata.`,
+          ? rellenar(seo.tituloCategoria, { nombre: resuelto.categoria.name })
+          : seo.tituloSinFiltro,
+      descripcion: rellenar(seo.descripcionSinFiltro, { aldia }),
       ruta: canonica,
       indexar: false,
     });
@@ -120,14 +135,20 @@ export async function generateMetadata({
       categoria: categoria.slug,
       subcategoria: rubro?.slug,
     });
-    const texto = TEXTOS_DE_CATEGORIA[categoria.slug];
+    const texto = textoDeCategoria(tx, categoria.slug);
 
     const nombre = rubro ? rubro.name : (texto?.titulo ?? categoria.name);
-    const cantidad = total === 1 ? "1 producto" : `${total} productos`;
+    const grilla = resolver(tx.t, GRILLA);
+    const cantidad = `${total} ${total === 1 ? grilla.producto : grilla.productos}`;
+    const titulo = rellenar(seo.tituloCategoria, { nombre });
     const descripcion = [
-      `${nombre} en Mar del Plata.`,
+      `${titulo}.`,
       total > 0
-        ? `${cantidad}${desde ? ` desde ${precioEnTexto(desde)}` : ""}, ${alDia} en Casa Central y el Aserradero.`
+        ? rellenar(seo.cantidad, {
+            cantidad,
+            desde: desde ? rellenar(seo.desde, { precio: precioEnTexto(desde) }) : "",
+            aldia,
+          })
         : null,
       rubro ? null : (categoria.description ?? null),
     ]
@@ -135,23 +156,22 @@ export async function generateMetadata({
       .join(" ");
 
     return metadatosDePagina({
-      titulo: `${nombre} en Mar del Plata`,
+      titulo,
       descripcion,
       ruta: canonica,
       imagen: {
         url: `/og/categoria/${categoria.slug}${rubro ? `?rubro=${rubro.slug}` : ""}`,
         ancho: 1200,
         alto: 630,
-        alt: `${nombre} — Maderera Juan B. Justo`,
+        alt: rellenar(seo.altFoto, { nombre }),
       },
     });
   }
 
   return {
     ...metadatosDePagina({
-      titulo: "Catálogo de maderas, placas y materiales",
-      descripcion:
-        `Techos, placas, pisos, molduras, ferretería, decks, construcción en seco y cubiertas, ${alDia} en Mar del Plata.`,
+      titulo: seo.titulo,
+      descripcion: rellenar(seo.descripcion, { aldia }),
       ruta: "/catalogo",
     }),
     keywords: [
@@ -223,15 +243,16 @@ async function Catalogo({
   searchParams: Promise<Params>;
 }) {
   const params = await searchParams;
-  const laTienda = await tienda();
+  const [laTienda, tx] = await Promise.all([tienda(), textos()]);
   const { categoria: categoriaActual, rubro: rubroActual } =
     await resolverFiltro(params);
+  const cabecera = resolver(tx.t, CATALOGO);
 
   // Las migas dicen dónde está la persona, hasta el rubro. Son las mismas en
   // la cabecera y en el marcado.
   const tramos = [
-    { nombre: "Inicio", ruta: "/" },
-    { nombre: "Catálogo", ruta: "/catalogo" },
+    { nombre: cabecera.migaInicio, ruta: "/" },
+    { nombre: cabecera.titulo, ruta: "/catalogo" },
     ...(categoriaActual
       ? [{ nombre: categoriaActual.name, ruta: rutaDeFiltro(categoriaActual.slug) }]
       : []),
@@ -240,18 +261,15 @@ async function Catalogo({
       : []),
   ];
 
-  const texto = categoriaActual ? TEXTOS_DE_CATEGORIA[categoriaActual.slug] : undefined;
+  const texto = categoriaActual ? textoDeCategoria(tx, categoriaActual.slug) : undefined;
   const titulo = rubroActual
     ? rubroActual.name
     : categoriaActual
       ? (texto?.titulo ?? categoriaActual.name)
-      : "Catálogo";
+      : cabecera.titulo;
   const bajada = rubroActual
-    ? (TEXTOS_DE_RUBRO[rubroActual.slug] ?? categoriaActual?.description ?? null)
-    : (categoriaActual?.description ??
-      (laTienda.activa
-        ? "Maderas, placas, molduras y todo lo que necesita tu obra, con precios y disponibilidad al día."
-        : "Maderas, placas, molduras y todo lo que necesita tu obra. Elegí la medida y te pasamos el precio por WhatsApp."));
+    ? (textoDeRubro(tx, rubroActual.slug) ?? categoriaActual?.description ?? null)
+    : (categoriaActual?.description ?? (laTienda.activa ? cabecera.bajadaConTienda : cabecera.bajadaSinTienda));
 
   return (
     <div className="min-h-screen bg-sitio-alt">
@@ -261,16 +279,16 @@ async function Catalogo({
 
       <div className="contenedor py-8">
         <Suspense fallback={<div className="mb-6 h-11" />}>
-          <Barra params={params} />
+          <Barra params={params} tx={tx} />
         </Suspense>
 
         <div className="mt-[22px] lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-[26px]">
           <Suspense fallback={null}>
-            <Lateral params={params} />
+            <Lateral params={params} tx={tx} />
           </Suspense>
 
           <Suspense key={JSON.stringify(params)} fallback={<GrillaCargando />}>
-            <Resultados params={params} />
+            <Resultados params={params} tx={tx} />
           </Suspense>
         </div>
 
@@ -279,6 +297,7 @@ async function Catalogo({
             slug={categoriaActual.slug}
             nombre={categoriaActual.name}
             texto={texto}
+            tx={tx}
           />
         )}
       </div>
@@ -351,11 +370,14 @@ async function SobreLaCategoria({
   slug,
   nombre,
   texto,
+  tx,
 }: {
   slug: string;
   nombre: string;
-  texto: (typeof TEXTOS_DE_CATEGORIA)[string];
+  texto: TextoDeCategoria;
+  tx: Textos;
 }) {
+  const sobre = resolver(tx.t, SOBRE_LA_CATEGORIA);
   const [rubros, categorias] = await Promise.all([
     rubrosDeCategoria(slug),
     listarCategorias(),
@@ -363,9 +385,9 @@ async function SobreLaCategoria({
   const otras = categorias.filter((c) => c.slug !== slug && c.productCount > 0);
 
   const herramientas: { ruta: string; texto: string }[] = [
-    ...(slug === "placas" ? [{ ruta: "/corte", texto: "Armar un corte a medida" }] : []),
-    ...(slug === "molduras" ? [{ ruta: "/moldava", texto: "Conocer la línea Moldava" }] : []),
-    { ruta: "/sucursales", texto: "Dónde retirar: nuestras sucursales" },
+    ...(slug === "placas" ? [{ ruta: "/corte", texto: sobre.corte }] : []),
+    ...(slug === "molduras" ? [{ ruta: "/moldava", texto: sobre.moldava }] : []),
+    { ruta: "/sucursales", texto: sobre.sucursales },
   ];
 
   return (
@@ -375,17 +397,17 @@ async function SobreLaCategoria({
     >
       <div>
         <h2 id="sobre-la-categoria" className="text-2xl font-bold tracking-[-0.025em]">
-          {texto.titulo} en Mar del Plata
+          {rellenar(sobre.titulo, { titulo: texto.titulo })}
         </h2>
-        {texto.parrafos.map((p) => (
-          <p key={p.slice(0, 24)} className="mt-3 text-[15.5px] leading-relaxed text-texto-2">
+        {texto.parrafos.map((p, i) => (
+          <p key={i} className="mt-3 text-[15.5px] leading-relaxed text-texto-2">
             {p}
           </p>
         ))}
 
         <ul className="mt-4 grid gap-x-6 gap-y-1.5 text-[15px] sm:grid-cols-2">
-          {texto.incluye.map((item) => (
-            <li key={item} className="flex items-start gap-2">
+          {texto.incluye.map((item, i) => (
+            <li key={i} className="flex items-start gap-2">
               <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-orange" />
               {item}
             </li>
@@ -395,8 +417,8 @@ async function SobreLaCategoria({
 
       <div className="space-y-6">
         {rubros.length > 0 && (
-          <nav aria-label={`Rubros de ${nombre}`}>
-            <h3 className="text-[15px] font-semibold">Rubros de {nombre}</h3>
+          <nav aria-label={rellenar(sobre.rubrosDe, { categoria: nombre })}>
+            <h3 className="text-[15px] font-semibold">{rellenar(sobre.rubrosDe, { categoria: nombre })}</h3>
             <ul className="mt-2 flex flex-wrap gap-2">
               {rubros.map((r) => (
                 <li key={r.slug}>
@@ -413,7 +435,7 @@ async function SobreLaCategoria({
         )}
 
         <nav aria-label="Herramientas">
-          <h3 className="text-[15px] font-semibold">También te puede servir</h3>
+          <h3 className="text-[15px] font-semibold">{sobre.teSirve}</h3>
           <ul className="mt-2 space-y-1.5 text-[15px]">
             {herramientas.map((h) => (
               <li key={h.ruta}>
@@ -426,8 +448,8 @@ async function SobreLaCategoria({
         </nav>
 
         {otras.length > 0 && (
-          <nav aria-label="Otras categorías">
-            <h3 className="text-[15px] font-semibold">Otras categorías</h3>
+          <nav aria-label={sobre.otras}>
+            <h3 className="text-[15px] font-semibold">{sobre.otras}</h3>
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[15px]">
               {otras.map((c) => (
                 <li key={c.slug}>
@@ -449,7 +471,7 @@ async function SobreLaCategoria({
  * columna del escritorio. Se arma dos veces —son dos árboles distintos— pero
  * sus dos consultas están memoizadas, así que a la base se le pide una vez.
  */
-async function armarPanel(params: Params) {
+async function armarPanel(params: Params, tx: Textos) {
   const [categorias, ofertas, rubros, marcas] = await Promise.all([
     listarCategorias(),
     cantidadDeOfertas(),
@@ -477,25 +499,28 @@ async function armarPanel(params: Params) {
       soloOfertas={params.ofertas === "1"}
       cantidadOfertas={ofertas}
       hayBusqueda={Boolean(params.buscar)}
+      textos={resolver(tx.t, FILTROS)}
+      donde={DONDE_SE_CORTA.frase}
     />
   );
 }
 
-async function Barra({ params }: { params: Params }) {
+async function Barra({ params, tx }: { params: Params; tx: Textos }) {
   return (
     <BarraCatalogo
       busquedaActual={params.buscar ?? ""}
       ordenActual={params.orden ?? "relevancia"}
+      textos={resolver(tx.t, FILTROS)}
     >
-      {await armarPanel(params)}
+      {await armarPanel(params, tx)}
     </BarraCatalogo>
   );
 }
 
-async function Lateral({ params }: { params: Params }) {
+async function Lateral({ params, tx }: { params: Params; tx: Textos }) {
   return (
     <aside className="hidden lg:sticky lg:top-[88px] lg:block">
-      {await armarPanel(params)}
+      {await armarPanel(params, tx)}
     </aside>
   );
 }
@@ -519,7 +544,8 @@ const RESTO_QUE_SE_MUESTRA = 6;
  * significa que un precio de gremio pueda salir de un caché compartido;
  * significa que no sale de ahí en absoluto.
  */
-async function Resultados({ params }: { params: Params }) {
+async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
+  const grilla = resolver(tx.t, GRILLA);
   const pagina = Math.max(1, Number(params.pagina) || 1);
   // Sin precios a la vista no se ordena por precio, ni con la dirección
   // escrita a mano (M2S1-203).
@@ -591,15 +617,13 @@ async function Resultados({ params }: { params: Params }) {
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[14px] bg-chip">
           <Search className="h-7 w-7 text-texto-3" />
         </div>
-        <h2 className="text-lg font-bold">No encontramos nada así</h2>
-        <p className="mt-1.5 text-sm text-texto-2">
-          Probá con otra palabra o mirá el catálogo completo.
-        </p>
+        <h2 className="text-lg font-bold">{grilla.vacioTitulo}</h2>
+        <p className="mt-1.5 text-sm text-texto-2">{grilla.vacioTexto}</p>
         <Link
           href="/catalogo"
           className="mt-5 inline-block rounded-[10px] bg-accion px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accion-hover"
         >
-          Ver todo el catálogo
+          {grilla.vacioBoton}
         </Link>
       </div>
     );
@@ -644,6 +668,7 @@ async function Resultados({ params }: { params: Params }) {
               productCount: c.productCount,
             }))}
             activa={params.cat ?? "todos"}
+            todoElCatalogo={tx.t(FILTROS.todoElCatalogo.clave)}
             cantidadMoldava={marcas.find((m) => m.nombre.trim().toLowerCase() === "moldava")?.productCount ?? null}
           />
         </div>
@@ -659,10 +684,10 @@ async function Resultados({ params }: { params: Params }) {
         {/* Moldava ya está en la fila de categorías, al lado de Molduras: como
             marca salía dos veces. */}
         {marcasSinMoldava.length > 1 && (
-          <nav aria-label="Marcas" className="mb-4 flex flex-wrap items-center gap-2">
+          <nav aria-label={grilla.marcas} className="mb-4 flex flex-wrap items-center gap-2">
             {/* Con su rótulo, como las demás secciones: el renglón suelto
                 no se sabía qué era (M2S1-204). */}
-            <h2 className="mr-1 text-[11.5px] font-bold uppercase tracking-[0.11em] text-texto-3">Marcas</h2>
+            <h2 className="mr-1 text-[11.5px] font-bold uppercase tracking-[0.11em] text-texto-3">{grilla.marcas}</h2>
             {marcasSinMoldava.map((m) => {
               const activa = params.marca === m.nombre;
               return (
@@ -700,16 +725,16 @@ async function Resultados({ params }: { params: Params }) {
       )}
 
       {/* Se retira solo si hay sesión: lo decide el navegador. */}
-      <AvisoGremio className="mb-4" />
+      <AvisoGremio className="mb-4" textos={resolver(tx.t, AVISO_GREMIO)} />
 
       <p className="mb-4 text-[15px] text-texto-2">
         <span className="tabular font-semibold text-foreground">{total}</span>{" "}
-        {total === 1 ? "producto" : "productos"}
+        {total === 1 ? grilla.producto : grilla.productos}
         {enOferta > 0 && (
           <>
             {" · "}
             <span className="tabular text-rojo-oferta">
-              {enOferta} en oferta
+              {rellenar(grilla.enOferta, { n: enOferta })}
             </span>
           </>
         )}
@@ -729,9 +754,7 @@ async function Resultados({ params }: { params: Params }) {
       {(hayMas || topeAlcanzado) && (
         <div className="mt-[26px] rounded-[14px] border border-dashed border-linea bg-card p-7 text-center">
           <p className="text-[15.5px] font-semibold">
-            Viste{" "}
-            <span className="tabular">{productos.length}</span> de{" "}
-            <span className="tabular">{total}</span> productos
+            <ConCifras texto={grilla.viste} valores={{ vistos: productos.length, total }} />
           </p>
 
           {hayMas ? (
@@ -743,20 +766,35 @@ async function Resultados({ params }: { params: Params }) {
               href={`?${new URLSearchParams({ ...limpiar(params), pagina: String(pagina + 1) })}`}
               className="mt-3.5 inline-flex h-12 items-center rounded-[10px] border border-linea px-[26px] text-[15px] font-semibold transition-colors hover:bg-sitio-alt"
             >
-              Ver más productos
+              {grilla.verMas}
             </Link>
           ) : (
             /* Se llegó al techo de acumulación. Seguir agregando páginas a la
                misma respuesta no ayuda a encontrar nada y sí hace una página
                que en el celular no se puede abrir. */
             <p className="mx-auto mt-2.5 max-w-md text-[15px] leading-relaxed text-texto-2">
-              Para ver el resto, elegí un rubro o buscá por nombre, marca o
-              medida. Si no lo encontrás, escribinos y lo buscamos nosotros.
+              {grilla.tope}
             </p>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Un texto con cifras adentro («Viste {vistos} de {total} productos»): cada
+ * cifra va con números tabulares, como antes de que el texto fuera editable.
+ */
+function ConCifras({ texto, valores }: { texto: string; valores: Record<string, number> }) {
+  return partes(texto).map((p, i) =>
+    typeof p === "string" ? (
+      p
+    ) : (
+      <span key={i} className="tabular">
+        {p.marcador in valores ? valores[p.marcador] : `{${p.marcador}}`}
+      </span>
+    ),
   );
 }
 

@@ -12,12 +12,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-/** Filtros del consultor de stock. Como en el catálogo, escriben en la URL. */
+/**
+ * Filtros del consultor de stock. Como en el catálogo, escriben en la URL.
+ * Los dos textos se editan en el panel (Textos y fotos del sitio › Stock).
+ */
 export function FiltrosStock({
   categorias,
   categoriaActual,
   busquedaActual,
+  buscar,
+  todas,
 }: {
+  buscar: string;
+  todas: string;
   categorias: { slug: string; name: string }[];
   categoriaActual: string;
   busquedaActual: string;
@@ -62,7 +69,7 @@ export function FiltrosStock({
       <div className="relative min-w-0 flex-1">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Buscar producto..."
+          placeholder={buscar}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           className="pl-10"
@@ -73,7 +80,7 @@ export function FiltrosStock({
         value={categoriaActual}
         onValueChange={(v) => v && actualizar({ cat: v })}
         items={{
-          todos: "Todas las categorías",
+          todos: todas,
           ...Object.fromEntries(categorias.map((c) => [c.slug, c.name])),
         }}
       >
@@ -81,7 +88,7 @@ export function FiltrosStock({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="todos">Todas las categorías</SelectItem>
+          <SelectItem value="todos">{todas}</SelectItem>
           {categorias.map((cat) => (
             <SelectItem key={cat.slug} value={cat.slug}>
               {cat.name}

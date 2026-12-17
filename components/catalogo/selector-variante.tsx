@@ -18,6 +18,10 @@ import { presentarComparado, presentarPrecio, type VistaDePrecio } from "@/lib/p
 import type { PreciosDeFicha } from "@/lib/dal/visitante";
 import type { VarianteDetalle } from "@/lib/dal/catalog";
 import { valorDeAtributo, type ValoresDeVariante } from "@/lib/catalogo/atributos";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
+import type { DISPONIBILIDAD, SELECTOR, TextosDe } from "@/lib/sitio/editables/catalogo";
+
+type TextosDelSelector = TextosDe<typeof SELECTOR>;
 import { elegirPorAtributo, gruposDeEleccion } from "@/lib/catalogo/elegir";
 import {
   admiteMedia,
@@ -45,6 +49,9 @@ import {
  * paga y si está disponible. Por eso el precio y la disponibilidad se muestran
  * junto al selector y se actualizan al elegir, en vez de mostrar un "desde" que
  * después no coincide con lo que se cobra.
+ *
+ * Los textos llegan resueltos del servidor (`textos`, `disponibilidad`): se
+ * editan en el panel, en Textos y fotos del sitio › Ficha de producto.
  */
 export function SelectorVariante({
   productName,
@@ -61,7 +68,11 @@ export function SelectorVariante({
   precios,
   atributos = [],
   atributoLibre = null,
+  textos: tx,
+  disponibilidad,
 }: {
+  textos: TextosDelSelector;
+  disponibilidad: TextosDe<typeof DISPONIBILIDAD>;
   productName: string;
   unit: string;
   variantes: VarianteDetalle[];
@@ -178,11 +189,9 @@ export function SelectorVariante({
   if (!elegida) {
     return (
       <div className="rounded-xl border border-dashed p-6 text-center">
-        <p className="text-sm text-muted-foreground">
-          Este producto todavía no tiene medidas cargadas.
-        </p>
+        <p className="text-sm text-muted-foreground">{tx.sinMedidas}</p>
         <BotonWhatsapp enlace={whatsapp} variante="secundario" className="mt-3">
-          Consultar por WhatsApp
+          {tx.consultarWhatsapp}
         </BotonWhatsapp>
       </div>
     );
@@ -226,7 +235,7 @@ export function SelectorVariante({
                           setElegida(elegirPorAtributo(atributos, elegibles, elegibleDe(elegida), g.atributo, o.valor).v)
                         }
                         aria-pressed={activa}
-                        aria-label={`${g.nombre}: ${o.texto}${!o.combina ? ", no viene con lo elegido" : o.agotada ? ", sin existencia" : ""}`}
+                        aria-label={`${g.nombre}: ${o.texto}${!o.combina ? ", no viene con lo elegido" : o.agotada ? `, ${tx.sinExistencia}` : ""}`}
                         className={`min-h-11 rounded-[10px] px-3.5 py-2 text-left transition-colors ${
                           activa
                             ? "border-[1.5px] border-accion bg-naranja-claro font-semibold text-acento-sobre-claro"
@@ -240,7 +249,7 @@ export function SelectorVariante({
                           {o.texto}
                         </span>
                         {o.combina && o.agotada && (
-                          <span className="mt-0.5 block text-[11.5px] text-texto-3">sin existencia</span>
+                          <span className="mt-0.5 block text-[11.5px] text-texto-3">{tx.sinExistencia}</span>
                         )}
                       </button>
                     );
@@ -255,9 +264,9 @@ export function SelectorVariante({
       {!grupos && variantes.length > 1 && (
         <div>
           <p className="mb-2.5 text-[15px] font-semibold">
-            Medida
+            {tx.medida}
             <span className="ml-1.5 font-normal text-texto-3">
-              ({variantes.length} opciones)
+              {rellenar(tx.opciones, { n: variantes.length })}
             </span>
           </p>
           <div className="flex flex-wrap gap-2">
@@ -284,7 +293,7 @@ export function SelectorVariante({
                   </span>
                   {agotada && (
                     <span className="mt-0.5 block text-[11.5px] text-texto-3">
-                      sin existencia
+                      {tx.sinExistencia}
                     </span>
                   )}
                 </button>
@@ -298,7 +307,7 @@ export function SelectorVariante({
           se elige antes de ver el precio, igual que la medida. */}
       {conMedia && (
         <div>
-          <p className="mb-2.5 text-[15px] font-semibold">Cómo la querés</p>
+          <p className="mb-2.5 text-[15px] font-semibold">{tx.comoLaQueres}</p>
           <div className="flex flex-wrap gap-2">
             {([null, "media_largo", "media_ancho"] as const).map((p) => {
               const activa = presentacion === p;
@@ -315,11 +324,7 @@ export function SelectorVariante({
                 >
                   <span className="flex items-center gap-1.5">
                     {activa && <Check className="h-3.5 w-3.5" />}
-                    {p === null
-                      ? "Placa entera"
-                      : p === "media_largo"
-                        ? "Media, al largo"
-                        : "Media, al ancho"}
+                    {p === null ? tx.entera : p === "media_largo" ? tx.mediaLargo : tx.mediaAncho}
                   </span>
                 </button>
               );
@@ -341,6 +346,8 @@ export function SelectorVariante({
           // Con la tienda apagada el precio solo llega si es el propio del
           // profesional y la regla lo deja (H086): Go no manda otro.
           precio={sinPrecio ? null : mostrado}
+          textos={tx}
+          disponibilidad={disponibilidad}
         />
       ) : (
         <>
@@ -368,8 +375,8 @@ export function SelectorVariante({
             <p className="mt-1.5 text-[14.5px] text-texto-2">
               {conMedia && presentacion
                 ? nombreDePresentacion(presentacion)?.toLowerCase()
-                : `por ${formatearUnidad(unidadMostrada)}`}
-              {vistaVigente === "final" && " · IVA incluido"}
+                : rellenar(tx.porUnidad, { unidad: formatearUnidad(unidadMostrada) })}
+              {vistaVigente === "final" && ` · ${tx.ivaIncluido}`}
               {elegida.material && ` · ${elegida.material}`}
               {elegida.color && ` · ${elegida.color}`}
               {elegida.terminacion && ` · ${elegida.terminacion}`}
@@ -382,7 +389,7 @@ export function SelectorVariante({
                 Placa de {formatearCantidad((elegida.largoMm ?? 0) / 1000)} ×{" "}
                 {formatearCantidad((elegida.anchoMm ?? 0) / 1000)} m ={" "}
                 {formatearCantidad(Math.round(area * 100) / 100)} m² ·{" "}
-                {formatearPrecio(String(Math.round(precioElegido * area)))} la placa
+                {formatearPrecio(String(Math.round(precioElegido * area)))} {tx.laPlaca}
               </p>
             )}
             <PrecioSecundario
@@ -394,7 +401,7 @@ export function SelectorVariante({
 
             {tienda.stockVisible && (
               <div className="mt-3.5 border-t border-linea-tenue pt-3.5">
-                <DisponibilidadPorSucursal stock={elegida.stock} />
+                <DisponibilidadPorSucursal stock={elegida.stock} textos={disponibilidad} />
               </div>
             )}
           </div>
@@ -402,11 +409,7 @@ export function SelectorVariante({
           {sinPrecio || sinStock ? (
             <div className="rounded-xl border border-dashed p-4 text-center">
               <p className="text-sm text-muted-foreground">
-                {aPedido
-                  ? "Se fabrica a pedido, en nuestra planta. Escribinos con la medida y te pasamos el plazo."
-                  : sinPrecio
-                    ? "Este producto se cotiza según la medida y el trabajo."
-                    : "Ahora mismo no tenemos stock de esta medida."}
+                {aPedido ? tx.aPedido : sinPrecio ? tx.seCotiza : tx.sinStock}
               </p>
               {/* El mismo texto que con la tienda apagada: producto, medida y
                   código, para que quien atiende no tenga que preguntar cuál. */}
@@ -427,7 +430,7 @@ export function SelectorVariante({
                     : whatsapp
                 }
               >
-                {sinPrecio ? "Pedir cotización" : "Consultar disponibilidad"}
+                {sinPrecio ? tx.pedirCotizacion : tx.consultarDisponibilidad}
               </BotonWhatsapp>
             </div>
           ) : (
@@ -496,7 +499,7 @@ export function SelectorVariante({
                   )}
                   {/* Con la tienda prendida se compra: es el carrito, no un
                       presupuesto (M2S2-140). */}
-                  Agregar al carrito
+                  {tx.agregar}
                 </Button>
               </div>
 
@@ -531,7 +534,7 @@ export function SelectorVariante({
                     : whatsapp
                 }
               >
-                Consultar por WhatsApp
+                {tx.consultarWhatsapp}
               </BotonWhatsapp>
             </>
           )}
@@ -544,12 +547,12 @@ export function SelectorVariante({
           className="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[10px] border border-linea bg-card text-base font-semibold transition-colors hover:bg-sitio-alt"
         >
           <Scissors className="h-[18px] w-[18px] text-acento-texto" />
-          Pedila cortada
+          {tx.pedilaCortada}
         </Link>
       )}
 
       <p className="tabular text-center text-xs text-texto-3">
-        Código {elegida.sku}
+        {rellenar(tx.codigo, { codigo: elegida.sku })}
       </p>
     </div>
   );
@@ -574,7 +577,11 @@ function ConsultaDeLaMedida({
   stockVisible,
   enlace,
   precio,
+  textos: tx,
+  disponibilidad,
 }: {
+  textos: TextosDelSelector;
+  disponibilidad: TextosDe<typeof DISPONIBILIDAD>;
   precio: { principal: number; sufijo?: string | null } | null;
   productName: string;
   medida: VarianteDetalle;
@@ -627,7 +634,7 @@ function ConsultaDeLaMedida({
           </p>
         )}
         <p className="mt-1.5 text-[14.5px] text-texto-2">
-          {como ?? `Se vende por ${formatearUnidadLarga(unidad)}`}
+          {como ?? rellenar(tx.seVendePor, { unidad: formatearUnidadLarga(unidad) })}
           {detalles.map((d) => ` · ${d}`)}
         </p>
         {area && (
@@ -638,11 +645,11 @@ function ConsultaDeLaMedida({
           </p>
         )}
         {aPedido && (
-          <p className="mt-1 text-[14.5px] text-texto-2">Se fabrica a pedido, en nuestra planta.</p>
+          <p className="mt-1 text-[14.5px] text-texto-2">{tx.aPedidoCorto}</p>
         )}
         {stockVisible && (
           <div className="mt-3.5 border-t border-linea-tenue pt-3.5">
-            <DisponibilidadPorSucursal stock={medida.stock} />
+            <DisponibilidadPorSucursal stock={medida.stock} textos={disponibilidad} />
           </div>
         )}
       </div>
@@ -660,7 +667,7 @@ function ConsultaDeLaMedida({
             onChange={(e) => setCantidadTexto(e.target.value)}
             inputMode="decimal"
             autoComplete="off"
-            placeholder="Cant."
+            placeholder={tx.cantidad}
             aria-label={`Cantidad, en ${presentacion ? "medias placas" : formatearUnidadPlural(unidad)}`}
             aria-invalid={invalida || undefined}
             aria-describedby={invalida ? "problema-de-cantidad" : undefined}
@@ -673,8 +680,8 @@ function ConsultaDeLaMedida({
         {/* Con sesión, el mensaje dice quién consulta: el vendedor cotiza con
             su lista sin preguntar (mes simulado, H087). La sesión se resuelve
             aparte; mientras tanto, el botón con el mensaje de siempre. */}
-        <Suspense fallback={<BotonConsultarPrecio enlace={enlace(texto)} deshabilitado={invalida} />}>
-          <BotonConsultarPrecioDeQuienMira texto={texto} enlace={enlace} deshabilitado={invalida} />
+        <Suspense fallback={<BotonConsultarPrecio enlace={enlace(texto)} deshabilitado={invalida} etiqueta={tx.consultarPrecio} />}>
+          <BotonConsultarPrecioDeQuienMira texto={texto} enlace={enlace} deshabilitado={invalida} etiqueta={tx.consultarPrecio} />
         </Suspense>
       </div>
       {problema && (
@@ -717,10 +724,18 @@ function SelectorConPrecios({
   return <SelectorVariante {...props} precios={use(promesa)} />;
 }
 
-function BotonConsultarPrecio({ enlace, deshabilitado }: { enlace: string; deshabilitado: boolean }) {
+function BotonConsultarPrecio({
+  enlace,
+  deshabilitado,
+  etiqueta,
+}: {
+  enlace: string;
+  deshabilitado: boolean;
+  etiqueta: string;
+}) {
   return (
     <BotonWhatsapp enlace={enlace} tamano="grande" deshabilitado={deshabilitado} className="min-w-0 flex-1 px-3">
-      <span className="truncate">Consultar precio</span>
+      <span className="truncate">{etiqueta}</span>
     </BotonWhatsapp>
   );
 }
@@ -729,14 +744,16 @@ function BotonConsultarPrecioDeQuienMira({
   texto,
   enlace,
   deshabilitado,
+  etiqueta,
 }: {
   texto: string;
   enlace: (texto: string) => string;
   deshabilitado: boolean;
+  etiqueta: string;
 }) {
   const { sesion } = useEstado();
   const quien = quienConsulta(sesion);
-  return <BotonConsultarPrecio enlace={enlace(mensajeDeConsulta(texto, quien))} deshabilitado={deshabilitado} />;
+  return <BotonConsultarPrecio enlace={enlace(mensajeDeConsulta(texto, quien))} deshabilitado={deshabilitado} etiqueta={etiqueta} />;
 }
 
 /** Los atributos de una variante de la ficha (como `valoresDeDetalle` del DAL, que es del servidor). */

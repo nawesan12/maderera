@@ -1,10 +1,15 @@
 "use client";
 
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { Tag } from "lucide-react";
 import { useEstado } from "@/lib/estado-context";
 import { useTienda } from "@/lib/tienda-context";
+import { partes } from "@/lib/sitio/editables/rellenar";
+import type { AVISO_GREMIO, TextosDe } from "@/lib/sitio/editables/catalogo";
+
+/** Los textos del cartel, resueltos en el servidor (se editan en el panel). */
+type TextosDelAviso = TextosDe<typeof AVISO_GREMIO>;
 
 /**
  * "Si comprás por tu cuenta, entrá para ver tu precio."
@@ -28,24 +33,37 @@ import { useTienda } from "@/lib/tienda-context";
  * a quien había agregado algo sin cuenta se le escondía justo el cartel que le
  * decía que podía tenerla.
  */
-export function AvisoGremio({ className = "" }: { className?: string }) {
+export function AvisoGremio({ className = "", textos }: { className?: string; textos: TextosDelAviso }) {
   // Habla de precios: con la tienda apagada no hay ninguno a la vista.
   const { activa } = useTienda();
   if (!activa) return null;
   return (
-    <Suspense fallback={<Cartel className={className} />}>
-      <CartelParaQuienMira className={className} />
+    <Suspense fallback={<Cartel className={className} textos={textos} />}>
+      <CartelParaQuienMira className={className} textos={textos} />
     </Suspense>
   );
 }
 
-function CartelParaQuienMira({ className }: { className: string }) {
+function CartelParaQuienMira({ className, textos }: { className: string; textos: TextosDelAviso }) {
   const { sesion } = useEstado();
   if (sesion) return null;
-  return <Cartel className={className} />;
+  return <Cartel className={className} textos={textos} />;
 }
 
-function Cartel({ className }: { className: string }) {
+function Cartel({ className, textos }: { className: string; textos: TextosDelAviso }) {
+  // Los dos enlaces van donde la clienta dejó {entrar} y {pedir}.
+  const enlaces: Record<string, React.ReactNode> = {
+    entrar: (
+      <Link href="/ingresar" className="font-semibold text-acento-texto underline underline-offset-2">
+        {textos.entrar}
+      </Link>
+    ),
+    pedir: (
+      <Link href="/profesionales" className="font-semibold text-acento-texto underline underline-offset-2">
+        {textos.pedir}
+      </Link>
+    ),
+  };
   return (
     <aside
       /* El margen viene de afuera y no de un div que lo envuelva: cuando el
@@ -57,18 +75,10 @@ function Cartel({ className }: { className: string }) {
           <Tag className="h-3.5 w-3.5" />
         </span>
         <span>
-          <strong className="font-semibold text-foreground">
-            ¿Comprás para tu obra o tu taller?
-          </strong>{" "}
-          Estos son los precios de público. Si tenés cuenta,{" "}
-          <Link href="/ingresar" className="font-semibold text-acento-texto underline underline-offset-2">
-            entrá
-          </Link>{" "}
-          para ver tu lista y tus precios sin IVA. Si todavía no la tenés,{" "}
-          <Link href="/profesionales" className="font-semibold text-acento-texto underline underline-offset-2">
-            pedila acá
-          </Link>
-          .
+          <strong className="font-semibold text-foreground">{textos.titulo}</strong>{" "}
+          {partes(textos.texto).map((p, i) =>
+            typeof p === "string" ? p : <Fragment key={i}>{enlaces[p.marcador] ?? `{${p.marcador}}`}</Fragment>,
+          )}
         </span>
       </p>
     </aside>

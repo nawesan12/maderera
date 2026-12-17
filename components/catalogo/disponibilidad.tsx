@@ -1,4 +1,5 @@
 import type { StockLevel } from "@/lib/stock-level";
+import type { DISPONIBILIDAD, TextosDe } from "@/lib/sitio/editables/catalogo";
 
 /**
  * Hay o no hay, en cada sucursal activa, sin cantidades (notas del 9/11/2026:
@@ -8,8 +9,11 @@ import type { StockLevel } from "@/lib/stock-level";
  */
 export function DisponibilidadPorSucursal({
   stock,
+  textos,
 }: {
   stock: readonly { sucursal: string; nombre: string; nivel: StockLevel }[];
+  /** «Hay», «Quedan pocas», «Sin stock»: se editan en el panel. */
+  textos: TextosDe<typeof DISPONIBILIDAD>;
 }) {
   return (
     <ul className="space-y-1.5 text-sm">
@@ -23,7 +27,7 @@ export function DisponibilidadPorSucursal({
                 className={`h-2 w-2 rounded-full ${hay ? "bg-brand-green" : "bg-muted-foreground/40"}`}
                 aria-hidden="true"
               />
-              {hay ? (nivel === "bajo" ? "Quedan pocas" : "Hay") : "Sin stock"}
+              {hay ? (nivel === "bajo" ? textos.pocas : textos.hay) : textos.sinStock}
             </span>
           </li>
         );

@@ -42,6 +42,21 @@ import { hoyEnCurso } from "@/lib/reloj";
 import { markdownAHtml } from "@/lib/markdown";
 import { placasCortablesPublicas } from "@/lib/dal/cortes-publico";
 import type { ProductoDetalle, VarianteDetalle } from "@/lib/dal/catalog";
+import { textos } from "@/lib/sitio/textos";
+import {
+  AVISO_GREMIO,
+  CATALOGO,
+  DISPONIBILIDAD,
+  ENTREGA,
+  FICHA,
+  FICHA_TECNICA,
+  RESENAS,
+  SELECTOR,
+  SEO_FICHA,
+  rellenar,
+  resolver,
+  type TextosDe,
+} from "@/lib/sitio/editables/catalogo";
 
 /**
  * Unas pocas fichas se arman en el build; el resto, en la primera visita.
@@ -81,9 +96,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const producto = await obtenerProductoPublico(slug);
+  const [producto, tx] = await Promise.all([obtenerProductoPublico(slug), textos()]);
 
   if (!producto) return { title: "Producto no encontrado", robots: { index: false } };
+  // Las plantillas se editan en el panel (Textos y fotos del sitio › Ficha de producto).
+  const seo = resolver(tx.t, SEO_FICHA);
 
   /*
    * El título y la descripción con lo que decide la compra: qué es, la marca,
@@ -102,15 +119,15 @@ export async function generateMetadata({
     : "";
   const datos = [
     desde
-      ? `${medidas > 1 ? "Desde " : ""}${precioEnTexto(desde)} precio final con IVA${medidas > 1 ? `, en ${medidas} medidas` : ""}.`
+      ? rellenar(medidas > 1 ? seo.precioVarias : seo.precioUna, { precio: precioEnTexto(desde), medidas })
       : null,
-    "Retiro en Casa Central o el Aserradero, o envío en Mar del Plata.",
+    seo.entrega,
   ]
     .filter(Boolean)
     .join(" ");
 
   return metadatosDePagina({
-    titulo: `${producto.name}${marca} — ${producto.categoryName} en Mar del Plata`,
+    titulo: rellenar(seo.titulo, { producto: producto.name, marca, categoria: producto.categoryName }),
     // La primera oración de la descripción cargada, si entra; si no, la
     // descripción recortada. Después, los datos de la ficha.
     descripcion: producto.description
@@ -150,12 +167,16 @@ export default async function ProductoPage({
     producto.slug,
   );
 
+  const tx = await textos();
+  const ficha = resolver(tx.t, FICHA);
+  const entrega = resolver(tx.t, ENTREGA);
+
   const [whatsapp, numeroDelNegocio, resenas, resumenResenas, hoy, laTienda, placas, conFichaTecnica] =
     await Promise.all([
       // Con el enlace a la ficha: quien atiende ve de qué producto se habla
       // sin preguntar, y WhatsApp lo muestra como tarjeta con la foto.
       enlaceWhatsapp(
-        `Hola! Me interesa: ${producto.name}. ¿Podrían darme más información?\n${urlAbsoluta(`/catalogo/${producto.slug}`)}`,
+        `${rellenar(ficha.mensaje, { producto: producto.name })}\n${urlAbsoluta(`/catalogo/${producto.slug}`)}`,
       ),
       numeroWhatsapp(),
       resenasDelProducto(producto.id),
@@ -198,8 +219,8 @@ export default async function ProductoPage({
       })),
     }, new Date(`${hoy}T12:00:00Z`)),
     migasJsonLd([
-      { nombre: "Inicio", ruta: "/" },
-      { nombre: "Catálogo", ruta: "/catalogo" },
+      { nombre: tx.t(CATALOGO.migaInicio.clave), ruta: "/" },
+      { nombre: ficha.migaCatalogo, ruta: "/catalogo" },
       { nombre: producto.categoryName, ruta: `/catalogo?cat=${producto.categorySlug}` },
       ...(producto.subcategorySlug && producto.subcategoryName
         ? [
@@ -225,14 +246,14 @@ export default async function ProductoPage({
             aria-label="Ubicación"
           >
             <Link href="/" className="transition-colors hover:text-acento-texto">
-              Inicio
+              {tx.t(CATALOGO.migaInicio.clave)}
             </Link>
             <ChevronRight className="h-3 w-3" />
             <Link
               href="/catalogo"
               className="transition-colors hover:text-acento-texto"
             >
-              Catálogo
+              {ficha.migaCatalogo}
             </Link>
             <ChevronRight className="h-3 w-3" />
             <Link
@@ -288,7 +309,7 @@ export default async function ProductoPage({
             </h1>
             {producto.brand && (
               <p className="mt-2 text-[15px] text-texto-2">
-                Marca{" "}
+                {ficha.marca}{" "}
                 <span className="font-semibold text-foreground">
                   {producto.brand}
                 </span>
@@ -314,35 +335,33 @@ export default async function ProductoPage({
                 aPedido={producto.aPedido}
                 formaDeVenta={producto.formaDeVenta}
                 precioMediaPct={producto.precioMediaPct}
+                textos={resolver(tx.t, SELECTOR)}
+                disponibilidad={resolver(tx.t, DISPONIBILIDAD)}
               />
             </div>
 
             {/* Se retira solo si hay sesión: lo resuelve el servidor en la
                 misma respuesta. */}
-            <AvisoGremio className="mt-3.5" />
+            <AvisoGremio className="mt-3.5" textos={resolver(tx.t, AVISO_GREMIO)} />
 
             {/* Cómo lo recibe */}
             <ul className="mt-3.5 grid gap-3 sm:grid-cols-2">
               <li className="rounded-xl superficie px-4 py-3.5">
                 <span className="flex items-center gap-2 text-[14.5px] font-semibold">
                   <Store className="h-[18px] w-[18px] shrink-0 text-acento-texto" />
-                  Retiro sin cargo
+                  {entrega.retiro}
                 </span>
                 <p className="mt-1.5 text-[13.5px] leading-snug text-texto-2">
-                  {laTienda.activa
-                    ? "En Casa Central o en el Aserradero, con el número de pedido."
-                    : "En Casa Central o en el Aserradero."}
+                  {laTienda.activa ? entrega.retiroConTienda : entrega.retiroSinTienda}
                 </p>
               </li>
               <li className="rounded-xl superficie px-4 py-3.5">
                 <span className="flex items-center gap-2 text-[14.5px] font-semibold">
                   <Truck className="h-[18px] w-[18px] shrink-0 text-acento-texto" />
-                  Envío a domicilio
+                  {entrega.envio}
                 </span>
                 <p className="mt-1.5 text-[13.5px] leading-snug text-texto-2">
-                  {laTienda.activa
-                    ? "En Mar del Plata y zona. El costo se calcula al finalizar."
-                    : "En Mar del Plata y zona. Te lo cotizamos junto con el pedido."}
+                  {laTienda.activa ? entrega.envioConTienda : entrega.envioSinTienda}
                 </p>
               </li>
             </ul>
@@ -360,12 +379,13 @@ export default async function ProductoPage({
           producto={producto}
           medidas={conFichaTecnica ? conMedidas : []}
           conDocumentos={conFichaTecnica}
+          textos={resolver(tx.t, FICHA_TECNICA)}
         />
 
         {/* «Solo de quien compró» con la tienda apagada no tiene a nadie que
             opine: sin opiniones cargadas el bloque no aparece. */}
         {(laTienda.activa || resenas.length > 0) && (
-          <ResenasDelProducto resenas={resenas} resumen={resumenResenas} />
+          <ResenasDelProducto resenas={resenas} resumen={resumenResenas} textos={resolver(tx.t, RESENAS)} />
         )}
 
         {/*
@@ -376,9 +396,9 @@ export default async function ProductoPage({
         {sugeridos.complementarios.length > 0 && (
           <section className="mt-11">
             <div className="mb-5">
-              <h2 className="text-xl font-bold">También vas a necesitar</h2>
+              <h2 className="text-xl font-bold">{ficha.complementarios}</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Lo que se lleva junto con {producto.name}.
+                {rellenar(ficha.complementariosBajada, { producto: producto.name })}
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -394,14 +414,14 @@ export default async function ProductoPage({
             <div className="mb-5 flex items-baseline justify-between gap-4">
               <h2 className="text-xl font-bold">
                 {sugeridos.similaresPorCategoria
-                  ? `Otros productos de ${producto.categoryName}`
-                  : "Alternativas"}
+                  ? rellenar(ficha.similares, { categoria: producto.categoryName })
+                  : ficha.alternativas}
               </h2>
               <Link
                 href={`/catalogo?cat=${producto.categorySlug}`}
                 className="text-sm font-medium text-acento-texto hover:underline"
               >
-                Ver todos
+                {ficha.verTodos}
               </Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -424,28 +444,30 @@ function FichaTecnica({
   producto,
   medidas,
   conDocumentos,
+  textos: t,
 }: {
   producto: ProductoDetalle;
   medidas: VarianteDetalle[];
   conDocumentos: boolean;
+  textos: TextosDe<typeof FICHA_TECNICA>;
 }) {
   const columnas = (
     [
       // El largo y el ancho en metros para el cliente; el espesor, en mm,
       // que es como se nombra en el rubro (8/12/2026).
-      ["Largo", (v) => (v.largoMm ? `${metros(v.largoMm)} m` : null), true],
-      ["Ancho", (v) => (v.anchoMm ? `${metros(v.anchoMm)} m` : null), true],
-      ["Espesor", (v) => (v.espesorMm ? `${numeroDeEtiqueta(v.espesorMm)} mm` : null), true],
-      ["Material", (v) => v.material, false],
-      ["Color", (v) => v.color, false],
-      ["Terminación", (v) => v.terminacion, false],
-      ["Calidad", (v) => v.calidad, false],
+      [t.largo, (v) => (v.largoMm ? `${metros(v.largoMm)} m` : null), true],
+      [t.ancho, (v) => (v.anchoMm ? `${metros(v.anchoMm)} m` : null), true],
+      [t.espesor, (v) => (v.espesorMm ? `${numeroDeEtiqueta(v.espesorMm)} mm` : null), true],
+      [t.material, (v) => v.material, false],
+      [t.color, (v) => v.color, false],
+      [t.terminacion, (v) => v.terminacion, false],
+      [t.calidad, (v) => v.calidad, false],
     ] as [string, (v: VarianteDetalle) => string | number | null, boolean][]
   ).filter(([, valor]) => medidas.some((v) => valor(v)));
 
   const textos = [
-    ["Usos", producto.usos],
-    ["Cuidados", producto.cuidados],
+    [t.usos, producto.usos],
+    [t.cuidados, producto.cuidados],
   ].filter((t): t is [string, string] => Boolean(t[1]));
   const hayDocumentos = conDocumentos && (producto.documentos.length > 0 || producto.documentosReservados > 0);
   const hayLado = textos.length > 0 || hayDocumentos;
@@ -456,11 +478,11 @@ function FichaTecnica({
     <section className={`mt-11 grid gap-8 ${hayLado && medidas.length > 0 ? "lg:grid-cols-[1.4fr_1fr]" : ""}`}>
       {medidas.length > 0 && (
         <div className="min-w-0">
-          <h2 className="mb-3.5 text-2xl font-bold tracking-[-0.025em]">Ficha técnica</h2>
+          <h2 className="mb-3.5 text-2xl font-bold tracking-[-0.025em]">{t.titulo}</h2>
           <div
             tabIndex={0}
             role="region"
-            aria-label="Ficha técnica"
+            aria-label={t.titulo}
             className="overflow-x-auto rounded-2xl superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento-texto"
           >
             {/* En el teléfono cada medida es una tarjeta (`.tabla-apilable` en
@@ -468,7 +490,7 @@ function FichaTecnica({
             <table className="tabla-apilable w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/40 text-left">
-                  <th className="px-5 py-3 font-semibold">Medida</th>
+                  <th className="px-5 py-3 font-semibold">{t.medida}</th>
                   {columnas.map(([nombre, , numero]) => (
                     <th key={nombre} className={`px-4 py-3 font-semibold ${numero ? "text-right" : ""}`}>
                       {nombre}
@@ -512,7 +534,7 @@ function FichaTecnica({
 
           {hayDocumentos && (
             <div>
-              <h2 className="mb-2 text-xl font-bold tracking-[-0.02em]">Documentación</h2>
+              <h2 className="mb-2 text-xl font-bold tracking-[-0.02em]">{t.documentacion}</h2>
               <ul className="divide-y divide-linea-tenue rounded-xl superficie">
                 {producto.documentos.map((d) => (
                   <li key={d.id}>

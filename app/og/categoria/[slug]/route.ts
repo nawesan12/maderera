@@ -4,7 +4,8 @@ import {
   rubrosDeCategoria,
 } from "@/lib/dal/catalog";
 import { precioEnTexto } from "@/lib/seo";
-import { TEXTOS_DE_CATEGORIA } from "@/lib/textos-categorias";
+import { textos } from "@/lib/sitio/textos";
+import { textoDeCategoria } from "@/lib/sitio/textos-del-catalogo";
 import { fotoParaTarjeta, tarjeta } from "../../plantilla";
 
 /**
@@ -32,7 +33,8 @@ export async function GET(
     subcategoria: rubro?.slug,
   });
 
-  const titulo = rubro?.name ?? TEXTOS_DE_CATEGORIA[slug]?.titulo ?? categoria.name;
+  // El título de la categoría, con lo que haya cambiado la clienta.
+  const titulo = rubro?.name ?? textoDeCategoria(await textos(), slug)?.titulo ?? categoria.name;
   const foto = categoria.image ?? imagen;
 
   return tarjeta({

@@ -7,8 +7,12 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useTienda } from "@/lib/tienda-context";
-import { DONDE_SE_CORTA } from "@/lib/sucursales";
 import { EntradaAlAsistente } from "@/components/asistente/entrada";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
+import type { FILTROS, TextosDe } from "@/lib/sitio/editables/catalogo";
+
+/** Los textos de la barra y del panel, resueltos en el servidor (se editan en el panel). */
+type TextosDeFiltros = TextosDe<typeof FILTROS>;
 
 export interface CategoriaFiltro {
   slug: string;
@@ -17,16 +21,16 @@ export interface CategoriaFiltro {
 }
 
 const DISPONIBILIDAD = [
-  { valor: "todos", texto: "Todos los productos" },
-  { valor: "en-stock", texto: "Solo con stock" },
-];
+  { valor: "todos", texto: "todos" },
+  { valor: "en-stock", texto: "conStock" },
+] as const;
 
 const ORDEN = [
-  { valor: "relevancia", texto: "Sugeridos" },
-  { valor: "precio-asc", texto: "Menor precio" },
-  { valor: "precio-desc", texto: "Mayor precio" },
-  { valor: "nombre", texto: "Nombre" },
-];
+  { valor: "relevancia", texto: "sugeridos" },
+  { valor: "precio-asc", texto: "menorPrecio" },
+  { valor: "precio-desc", texto: "mayorPrecio" },
+  { valor: "nombre", texto: "nombre" },
+] as const;
 
 /**
  * Escribe los filtros en la URL.
@@ -74,10 +78,12 @@ function useFiltros(rutaBase = "/catalogo") {
 export function BarraCatalogo({
   busquedaActual,
   ordenActual,
+  textos,
   children,
 }: {
   busquedaActual: string;
   ordenActual: string;
+  textos: TextosDeFiltros;
   /** El panel de categorías, para mostrarlo dentro del cajón en móvil. */
   children: React.ReactNode;
 }) {
@@ -110,7 +116,7 @@ export function BarraCatalogo({
         <Input
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar en el catálogo…"
+          placeholder={textos.buscar}
           className="h-12 rounded-[10px] border-linea bg-card pl-10 text-[15px]"
           aria-label="Buscar productos"
         />
@@ -126,20 +132,20 @@ export function BarraCatalogo({
           htmlFor="orden"
           className="hidden text-[14.5px] text-texto-2 sm:block"
         >
-          Ordenar
+          {textos.ordenar}
         </label>
         <select
           id="orden"
           // La etiqueta visible se esconde en el teléfono; sin esto el lector
           // de pantalla anunciaba un desplegable sin nombre.
-          aria-label="Ordenar"
+          aria-label={textos.ordenar}
           value={ordenes.some((o) => o.valor === ordenActual) ? ordenActual : "relevancia"}
           onChange={(e) => actualizar({ orden: e.target.value })}
           className="h-12 rounded-[10px] superficie px-3.5 text-[15px] outline-none focus:border-accion"
         >
           {ordenes.map((o) => (
             <option key={o.valor} value={o.valor}>
-              {o.texto}
+              {textos[o.texto]}
             </option>
           ))}
         </select>
@@ -148,7 +154,7 @@ export function BarraCatalogo({
       <Sheet>
         <SheetTrigger className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] border border-linea bg-card px-4 text-[15px] font-medium lg:hidden">
           <SlidersHorizontal className="h-4 w-4" />
-          Filtros
+          {textos.filtros}
         </SheetTrigger>
         <SheetContent side="left" className="w-80 overflow-y-auto">
           <div className="mt-8 px-6 pb-8">{children}</div>
@@ -169,6 +175,8 @@ export function PanelCategorias({
   cantidadOfertas,
   hayBusqueda,
   cantidadMoldava = null,
+  textos,
+  donde,
 }: {
   categorias: CategoriaFiltro[];
   categoriaActual: string;
@@ -180,6 +188,9 @@ export function PanelCategorias({
   cantidadOfertas: number;
   hayBusqueda: boolean;
   cantidadMoldava?: number | null;
+  textos: TextosDeFiltros;
+  /** Dónde se corta (`DONDE_SE_CORTA.frase`), para el recuadro del corte. */
+  donde: string;
 }) {
   const { actualizar, limpiar } = useFiltros();
   const { stockVisible } = useTienda();
@@ -204,7 +215,7 @@ export function PanelCategorias({
           }`}
         >
           <Tag className="h-4 w-4" />
-          Ofertas
+          {textos.ofertas}
           <span className="tabular ml-auto text-[13.5px]">
             {cantidadOfertas}
           </span>
@@ -212,7 +223,7 @@ export function PanelCategorias({
       )}
 
       <h2 className="mb-2.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-texto-3">
-        Categorías
+        {textos.categorias}
       </h2>
       <ul className="space-y-0.5">
         <li>
@@ -224,7 +235,7 @@ export function PanelCategorias({
                 : "text-texto-2 hover:bg-card"
             }`}
           >
-            Todo el catálogo
+            {textos.todoElCatalogo}
           </button>
         </li>
         {categorias.map((cat) => (
@@ -274,7 +285,7 @@ export function PanelCategorias({
       {rubros.length > 0 && (
         <>
           <h2 className="mb-2.5 mt-[22px] text-[11.5px] font-bold uppercase tracking-[0.11em] text-texto-3">
-            Rubro
+            {textos.rubro}
           </h2>
           <ul className="space-y-0.5">
             <li>
@@ -286,7 +297,7 @@ export function PanelCategorias({
                     : "text-texto-2 hover:bg-card"
                 }`}
               >
-                Todos los rubros
+                {textos.todosLosRubros}
               </button>
             </li>
             {rubros.map((r) => (
@@ -319,7 +330,7 @@ export function PanelCategorias({
       {stockVisible && (
         <>
           <h2 className="mb-2.5 mt-[22px] text-[11.5px] font-bold uppercase tracking-[0.11em] text-texto-3">
-            Disponibilidad
+            {textos.disponibilidad}
           </h2>
           <ul className="space-y-0.5">
             {DISPONIBILIDAD.map((d) => (
@@ -332,7 +343,7 @@ export function PanelCategorias({
                       : "text-texto-2 hover:bg-card"
                   }`}
                 >
-                  {d.texto}
+                  {textos[d.texto]}
                 </button>
               </li>
             ))}
@@ -346,22 +357,22 @@ export function PanelCategorias({
           className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-[10px] superficie py-2.5 text-xs text-texto-2 transition-colors hover:text-foreground"
         >
           <X className="h-3 w-3" />
-          Limpiar filtros
+          {textos.limpiar}
         </button>
       )}
 
       {/* El corte a medida es lo que resuelve la búsqueda que no encontró
           nada, así que va acá y no escondido en otra página. */}
       <div className="mt-[22px] rounded-xl bg-oscuro-marca p-4 text-white">
-        <p className="text-[15px] font-semibold">¿No encontrás la medida?</p>
+        <p className="text-[15px] font-semibold">{textos.corteTitulo}</p>
         <p className="mt-1.5 text-[13.5px] leading-normal text-white/70">
-          Lo cortamos {DONDE_SE_CORTA.frase}. Mandanos el despiece y te cotizamos.
+          {rellenar(textos.corteTexto, { donde })}
         </p>
         <Link
           href="/corte"
           className="mt-3 flex h-[42px] items-center justify-center rounded-[9px] bg-accion text-[14.5px] font-semibold text-white transition-colors hover:bg-accion-hover"
         >
-          Pedir corte a medida
+          {textos.corteBoton}
         </Link>
       </div>
     </nav>

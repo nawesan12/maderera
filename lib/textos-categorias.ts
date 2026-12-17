@@ -1,4 +1,3 @@
-import { DONDE_SE_CORTA } from "@/lib/sucursales";
 /**
  * El texto propio de cada categoría del catálogo.
  *
@@ -20,9 +19,9 @@ import { DONDE_SE_CORTA } from "@/lib/sucursales";
  * rubros y qué marcas— **no** está acá: la página lo arma con la base, así no
  * queda viejo.
  *
- * Es una constante en código y no una columna editable, como las sucursales
- * (ver `lib/sucursales.ts`): son ocho textos que cambian una vez por año, si
- * cambian.
+ * Es el valor de siempre: desde el 17/12/2026 la clienta los cambia desde el
+ * panel (Textos y fotos del sitio › Catálogo), por clave. Ver
+ * `lib/sitio/editables/catalogo.ts`; la página lee lo guardado, no esto.
  */
 
 export interface TextoDeCategoria {
@@ -54,7 +53,8 @@ export const TEXTOS_DE_CATEGORIA: Record<string, TextoDeCategoria> = {
     titulo: "Placas de melamina, MDF, fenólicos y terciados",
     parrafos: [
       "Placas para muebles y para obra, con servicio de corte a medida: la melamina —un tablero de MDF o aglomerado revestido en las dos caras, cerrado, sin poros y resistente al desgaste— para cocinas, placares y oficinas; el MDF crudo para mecanizar, lacar o pintar; los terciados y fenólicos para obra y encofrado.",
-      `Pasá las medidas en el armador de cortes y ves cómo entra en la placa y cuánto sale antes de comprar; el corte y el pegado de tapacantos se hacen ${DONDE_SE_CORTA.frase}.`,
+      // {donde} lo completa la página con DONDE_SE_CORTA (lib/sucursales.ts).
+      "Pasá las medidas en el armador de cortes y ves cómo entra en la placa y cuánto sale antes de comprar; el corte y el pegado de tapacantos se hacen {donde}.",
     ],
     incluye: [
       "Melaminas en distintos colores y espesores",

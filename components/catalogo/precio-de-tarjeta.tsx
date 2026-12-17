@@ -54,10 +54,13 @@ export function PrecioDeTarjeta({
   product,
   propio,
   vista,
+  desde = "desde",
 }: {
   product: ProductoListado;
   propio: PrecioPropio | null;
   vista: VistaDePrecio;
+  /** Lo que va antes del precio con varias medidas (se edita en el panel). */
+  desde?: string;
 }) {
   const { precioDesde, precioAnterior, descuento } = vigente(product, propio);
   const alicuota = Number(product.alicuotaIva) || 21;
@@ -72,7 +75,7 @@ export function PrecioDeTarjeta({
   return (
     <div className="flex flex-col gap-1">
       <p className="flex items-baseline gap-[7px] whitespace-nowrap">
-        {variasMedidas && <span className="text-xs leading-none text-texto-3">desde</span>}
+        {variasMedidas && <span className="text-xs leading-none text-texto-3">{desde}</span>}
         <span
           className={`tabular text-[21px] font-bold leading-none tracking-[-0.03em] ${
             enOferta ? "text-rojo-oferta" : "text-foreground"

@@ -294,7 +294,7 @@ func (s *Servicio) leer(ctx context.Context, db lector, id string, lista catalog
 		SELECT ci.id::text, ci.variant_id::text, ci.descripcion, ci.unidad, ci.cantidad::text, ci.precio_unitario::text,
 		       ci.origen, ci.notas, ci.presentacion, p.unit::text, p.forma_de_venta::text, p.precio_media_pct::float8, p.slug,
 		       p.category_id::text,
-		       coalesce(propia.price, round((general.price * $4::numeric)::numeric, 2))::text
+		       coalesce(propia.price, round((general.price * $4::numeric)::numeric, 2))::text, coalesce(p.fracciones, '{}')
 		FROM cart_items ci
 		LEFT JOIN product_variants v ON v.id = ci.variant_id
 		LEFT JOIN products p ON p.id = v.product_id
@@ -307,7 +307,7 @@ func (s *Servicio) leer(ctx context.Context, db lector, id string, lista catalog
 	items, err := pgx.CollectRows(filas, func(r pgx.CollectableRow) (FilaDelCarrito, error) {
 		var f FilaDelCarrito
 		return f, r.Scan(&f.ID, &f.VariantID, &f.Descripcion, &f.Unidad, &f.Cantidad, &f.PrecioUnitario, &f.Origen, &f.Notas,
-			&f.Presentacion, &f.Unit, &f.FormaDeVenta, &f.PrecioMediaPct, &f.Slug, &f.CategoryID, &f.PrecioActual)
+			&f.Presentacion, &f.Unit, &f.FormaDeVenta, &f.PrecioMediaPct, &f.Slug, &f.CategoryID, &f.PrecioActual, &f.Fracciones)
 	})
 	if err != nil {
 		return Carrito{}, err
@@ -342,9 +342,9 @@ func (s *Servicio) Agregar(ctx context.Context, q Quien, m map[string]any) (Resu
 		var p ventas.ProductoQueSeVende
 		var pct jsmath.Num
 		err := s.pool.QueryRow(ctx, `
-			SELECT p.unit::text, p.forma_de_venta::text, p.precio_media_pct
+			SELECT p.unit::text, p.forma_de_venta::text, p.precio_media_pct, p.fracciones
 			FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id = $1 LIMIT 1`, *item.VariantID).
-			Scan(&p.Unit, &p.FormaDeVenta, &pct)
+			Scan(&p.Unit, &p.FormaDeVenta, &pct, &p.Fracciones)
 		if errors.Is(err, pgx.ErrNoRows) {
 			r.Error = "Ese producto ya no está disponible."
 			return r, nil
@@ -355,6 +355,12 @@ func (s *Servicio) Agregar(ctx context.Context, q Quien, m map[string]any) (Resu
 		p.PrecioMediaPct = float64(pct)
 		if !ventas.AdmiteMedia(p) {
 			item.Presentacion = nil
+		}
+		// Una fracción que la placa no vende (un tercio de fenólico) no
+		// entra: se cobraría un pedazo que el depósito no corta.
+		if item.Presentacion != nil && !ventas.PresentacionValida(p, item.Presentacion) {
+			r.Error = "Esa placa no se vende en esa medida."
+			return r, nil
 		}
 		unidad := p.Unit
 		if ventas.SeVendePorM2(p) {
@@ -384,8 +390,8 @@ func (s *Servicio) Agregar(ctx context.Context, q Quien, m map[string]any) (Resu
 		}
 		if lista != nil {
 			v := float64(*lista)
-			if item.Presentacion != nil && ventas.AdmiteMedia(p) {
-				v = ventas.PrecioDeMedia(v, p.PrecioMediaPct)
+			if item.Presentacion != nil {
+				v = ventas.PrecioDePresentacion(v, item.Presentacion, p.PrecioMediaPct)
 			}
 			t := jsmath.Fijo2(v)
 			precio = &t
@@ -507,7 +513,7 @@ func (s *Servicio) ActualizarPrecios(ctx context.Context, q Quien) (Resultado, e
 	}
 	filas, err := s.pool.Query(ctx, `
 		SELECT ci.id::text, coalesce(propia.price, round((general.price * $4::numeric)::numeric, 2))::text,
-		       ci.presentacion, p.unit::text, p.forma_de_venta::text, p.precio_media_pct::float8
+		       ci.presentacion, p.unit::text, p.forma_de_venta::text, p.precio_media_pct::float8, p.fracciones
 		FROM cart_items ci
 		JOIN product_variants v ON v.id = ci.variant_id JOIN products p ON p.id = v.product_id
 		LEFT JOIN price_list_items propia ON propia.variant_id = ci.variant_id AND propia.price_list_id = $2
@@ -521,18 +527,19 @@ func (s *Servicio) ActualizarPrecios(ctx context.Context, q Quien) (Resultado, e
 		pres        *string
 		unit, forma string
 		pct         float64
+		fracciones  []string
 	}
 	lineas, err := pgx.CollectRows(filas, func(f pgx.CollectableRow) (fila, error) {
 		var x fila
-		return x, f.Scan(&x.id, &x.precio, &x.pres, &x.unit, &x.forma, &x.pct)
+		return x, f.Scan(&x.id, &x.precio, &x.pres, &x.unit, &x.forma, &x.pct, &x.fracciones)
 	})
 	if err != nil {
 		return r, err
 	}
 	for _, l := range lineas {
 		precio := l.precio
-		if p := (ventas.ProductoQueSeVende{Unit: l.unit, FormaDeVenta: l.forma}); ventas.EsPresentacion(l.pres) && ventas.AdmiteMedia(p) {
-			precio = jsmath.Fijo2(ventas.PrecioDeMedia(jsmath.Numero(l.precio), l.pct))
+		if p := (ventas.ProductoQueSeVende{Unit: l.unit, FormaDeVenta: l.forma, Fracciones: l.fracciones}); ventas.PresentacionValida(p, l.pres) {
+			precio = jsmath.Fijo2(ventas.PrecioDePresentacion(jsmath.Numero(l.precio), l.pres, l.pct))
 		}
 		if _, err := s.pool.Exec(ctx, `UPDATE cart_items SET precio_unitario = $2::numeric WHERE id = $1`, l.id, precio); err != nil {
 			return r, err

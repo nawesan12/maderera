@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { api, copiarCookies, mensajeDe, type Problema } from "@/lib/api/servidor";
 import { COOKIE_CARRITO } from "@/lib/dal/carrito";
 import { encenderSenal } from "@/lib/senal-cliente";
+import type { Presentacion } from "@/lib/ventas/forma-de-venta";
 
 /**
  * Las acciones del carrito: las hace Go (backend/internal/checkout, tanda 6)
@@ -31,7 +32,7 @@ export interface ItemParaAgregar {
   descripcion: string;
   unidad?: string;
   cantidad: number | string;
-  presentacion?: "media_largo" | "media_ancho" | null;
+  presentacion?: Presentacion;
   origen?: string;
   notas?: string;
 }

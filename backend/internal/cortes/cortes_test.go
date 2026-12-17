@@ -20,6 +20,7 @@ import (
 	"mjbj/internal/api/cortesapi"
 	"mjbj/internal/auth"
 	"mjbj/internal/catalogo"
+	"mjbj/internal/jsmath"
 	"mjbj/internal/limites"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/pruebas"
@@ -533,9 +534,10 @@ func TestArmadorPublicoYCarrito(t *testing.T) {
 	code, b = cot(map[string]any{"variantId": e.melamina, "mitad": "largo", "cantoDescripcion": " Blanco ", "piezas": []any{map[string]any{"largoMm": "900", "anchoMm": 600, "cantidad": 3, "respetaVeta": 0, "cantoLargo": 1, "cantoAncho": 0, "etiqueta": nil}}})
 	var c CorteCotizado
 	_ = json.Unmarshal([]byte(b), &c)
-	// La media de 1830 descuenta el disco de la configuración (5 mm): 912, no
-	// 915 (T4, hallazgo 23).
-	if code != 200 || c.PlacaAnchoMm != 912 || c.Placas != 1 || c.CantoDescripcion == nil || *c.CantoDescripcion != "Blanco" {
+	// La mitad que manda un carrito viejo ya no parte la placa: de qué
+	// fracción sale cada placa lo decide ArmarCompra, como en la calculadora
+	// (auditoría del 17/12/2026).
+	if code != 200 || c.PlacaAnchoMm != 1830 || c.Mitad != nil || c.Placas != 1 || c.CantoDescripcion == nil || *c.CantoDescripcion != "Blanco" {
 		t.Fatalf("cotizar: %d %s", code, b)
 	}
 
@@ -556,8 +558,16 @@ func TestArmadorPublicoYCarrito(t *testing.T) {
 	}
 	crudo, _ := json.Marshal(resueltos)
 	b = string(crudo)
-	if !strings.Contains(b, "media placa, partida a lo largo") || !strings.Contains(b, "Tapacanto pegado — Blanco") {
+	if !strings.Contains(b, "Tapacanto pegado — Blanco") || !strings.Contains(b, `"esMaterial":true`) {
 		t.Errorf("líneas: %s", b)
+	}
+	// Los renglones suman lo que cobra la calculadora.
+	suma := 0.0
+	for _, l := range resueltos[0].Lineas {
+		suma += jsmath.Round(float64(l.Cantidad*l.PrecioUnitario)*100) / 100
+	}
+	if fmt.Sprintf("%.2f", suma) != c.Total {
+		t.Errorf("los renglones suman %.2f y el corte %s", suma, c.Total)
 	}
 }
 

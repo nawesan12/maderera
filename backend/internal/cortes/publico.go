@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/catalogo"
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 )
@@ -257,25 +258,89 @@ func validarPiezaDelSitio(x any) (PiezaAcortar, string) {
 	return p, ""
 }
 
-func (s *Servicio) cotizar(ctx context.Context, l catalogo.Lista, placa *PlacaCortable, mitad *string, piezas []PiezaAcortar) (MedidaDePlaca, Plano, PresupuestoDeCorte, error) {
+// cotizar es la cuenta del corte del sitio con la regla de la calculadora
+// (ArmarCompra): por cada placa del plano, la fracción más chica que alcanza
+// (o la entera), todas las pasadas y todo el tapacanto. El carrito cobraba
+// con la regla vieja de la media placa —más de la mitad, la entera y el
+// corte gratis; menos, solo las pasadas y el material de regalo— y la
+// calculadora mostraba otro total para el mismo corte (auditoría del
+// 17/12/2026: $ 32.556,25 en /corte, $ 2.400 en el carrito).
+//
+// La mitad que traiga un renglón viejo del carrito ya no cambia la cuenta:
+// de qué fracción sale cada placa lo decide ArmarCompra.
+func (s *Servicio) cotizar(ctx context.Context, placa *PlacaCortable, piezas []PiezaAcortar) (MedidaDePlaca, Plano, Compra, float64, error) {
 	params, err := s.Parametros(ctx)
 	if err != nil {
-		return MedidaDePlaca{}, Plano{}, PresupuestoDeCorte{}, err
+		return MedidaDePlaca{}, Plano{}, Compra{}, 0, err
 	}
 	sierra := params.AnchoSierraMm
-	medida := ResolverMedida(nil, nil, &placa.LargoMm, &placa.AnchoMm, mitad, sierra)
-	plano := PlanoConLaHoja(DatosDelPlano{Piezas: piezas, PlacaLargo: medida.Largo, PlacaAncho: medida.Ancho, AnchoSierra: &sierra})
-	if MaterialSeCobra(ctx, s.pool) {
-		plano = TodasDelCliente(plano)
+	medida := ResolverMedida(nil, nil, &placa.LargoMm, &placa.AnchoMm, nil, sierra)
+	fracciones := placa.Fracciones
+	if !placa.AdmiteMedia {
+		fracciones = nil
 	}
-	pres := make([]PiezaPresupuestada, len(piezas))
-	for i, p := range piezas {
-		pres[i] = PiezaPresupuestada{p.LargoMm, p.AnchoMm, p.Cantidad, p.CantoLargo, p.CantoAncho}
+	plano, compra := ArmarCompra(DatosDeCompra{
+		Piezas: piezas, PlacaLargo: medida.Largo, PlacaAncho: medida.Ancho, AnchoSierra: sierra,
+		Fracciones: fracciones, PctMedia: placa.PrecioMediaPct, PrecioPorPlaca: placa.Precio,
+		PrecioPorPasada: placa.PrecioPorPasada, PrecioPorMetroCanto: placa.PrecioPorMetroCanto,
+	})
+	return medida, plano, compra, sierra, nil
+}
+
+// LineasDeLaCompra son los renglones con que se cobra un corte del sitio: el
+// material, una línea por fracción (con su presentación, que mueve su parte
+// del stock), las pasadas y el tapacanto. Suman Compra.Total.
+func LineasDeLaCompra(placa *PlacaCortable, compra Compra, canto *string) []LineaDelCorte {
+	lineas := []LineaDelCorte{}
+	indice := map[string]int{}
+	for _, p := range compra.Placas {
+		clave := p.Fraccion.Clave
+		if i, ok := indice[clave]; ok {
+			lineas[i].Cantidad++
+			continue
+		}
+		desc := placa.Descripcion
+		pres := fraccion.DeClave(clave)
+		if pres != nil {
+			desc += " — " + strings.ToLower(fraccion.Nombre(pres))
+		}
+		v := placa.VariantID
+		indice[clave] = len(lineas)
+		lineas = append(lineas, LineaDelCorte{EsMaterial: true, VariantID: &v, Descripcion: desc, Unidad: "unidad",
+			Cantidad: 1, PrecioUnitario: p.Precio, Presentacion: pres})
 	}
-	tarifa := &TarifaDeCorte{Material: placa.Descripcion, PrecioPorPasada: placa.PrecioPorPasada, PrecioPorMetroCanto: placa.PrecioPorMetroCanto}
-	precio := placa.Precio
-	cuenta := Presupuestar(plano, tarifa, &precio, pres, FraccionDePlaca(mitad, placa.PrecioMediaPct))
-	return medida, plano, cuenta, nil
+	if compra.SubtotalCorte > 0 {
+		pas := "pasadas"
+		if compra.Pasadas == 1 {
+			pas = "pasada"
+		}
+		lineas = append(lineas, LineaDelCorte{Descripcion: fmt.Sprintf("Corte a medida — %d %s", compra.Pasadas, pas),
+			Unidad: "pasada", Cantidad: float64(compra.Pasadas), PrecioUnitario: compra.PrecioPorPasada})
+	}
+	if compra.SubtotalCanto > 0 {
+		desc := "Tapacanto pegado"
+		if canto != nil && *canto != "" {
+			desc += " — " + *canto
+		}
+		lineas = append(lineas, LineaDelCorte{Descripcion: desc, Unidad: "m", Cantidad: compra.MetrosCanto, PrecioUnitario: compra.PrecioPorMetroCanto})
+	}
+	return lineas
+}
+
+// cuentaDeLaCompra es la compra dicha como el presupuesto de siempre, para
+// quien todavía lee CorteResuelto.Cuenta.
+func cuentaDeLaCompra(placa *PlacaCortable, compra Compra) PresupuestoDeCorte {
+	enteras := 0
+	for _, p := range compra.Placas {
+		if p.Fraccion.Clave == "entera" {
+			enteras++
+		}
+	}
+	return PresupuestoDeCorte{
+		PlacasEnteras: enteras, Fraccion: 1, PrecioPorPlaca: placa.Precio, SubtotalPlacas: compra.SubtotalMaterial,
+		PasadasCobrables: compra.Pasadas, PrecioPorPasada: compra.PrecioPorPasada, SubtotalCorte: compra.SubtotalCorte,
+		MetrosCanto: compra.MetrosCanto, SubtotalCanto: compra.SubtotalCanto, Total: compra.Total, Faltan: compra.Faltan,
+	}
 }
 
 // CotizarParaElCarrito es agregarCorteAlCarrito sin la escritura en el
@@ -296,7 +361,7 @@ func (s *Servicio) CotizarParaElCarrito(ctx context.Context, l catalogo.Lista, m
 	if mitad != nil && !placa.AdmiteMedia {
 		return nil, error422("Esa placa se vende solo entera: armá el corte sobre la placa completa.")
 	}
-	medida, plano, cuenta, err := s.cotizar(ctx, l, placa, mitad, piezas)
+	medida, plano, compra, _, err := s.cotizar(ctx, placa, piezas)
 	if err != nil {
 		return nil, err
 	}
@@ -310,15 +375,18 @@ func (s *Servicio) CotizarParaElCarrito(ctx context.Context, l catalogo.Lista, m
 	}
 	return &CorteCotizado{
 		VariantID: variantID, MaterialDescripcion: placa.Descripcion, PlacaLargoMm: medida.Largo, PlacaAnchoMm: medida.Ancho,
-		Mitad: mitad, CantoDescripcion: canto, Piezas: piezas, Placas: len(plano.Placas), Pasadas: plano.PasadasCobrables,
-		Total: jsmath.Fijo2(cuenta.Total),
+		Mitad: nil, CantoDescripcion: canto, Piezas: piezas, Placas: len(plano.Placas), Pasadas: compra.Pasadas,
+		Total: jsmath.Fijo2(compra.Total),
 	}, nil
 }
 
 // LineaDelCorte es una línea que se cobra al confirmar la compra.
 type LineaDelCorte struct {
-	// EsMaterial: es la placa; el TS le agrega la presentación de la mitad.
-	EsMaterial     bool    `json:"esMaterial"`
+	// EsMaterial: es la placa, entera o en una fracción.
+	EsMaterial bool `json:"esMaterial"`
+	// Presentacion: la fracción de la placa («media_largo», «1/4-cruz»…), o
+	// nil si es la entera.
+	Presentacion   *string `json:"presentacion"`
 	VariantID      *string `json:"variantId"`
 	Descripcion    string  `json:"descripcion"`
 	Unidad         string  `json:"unidad"`
@@ -440,42 +508,18 @@ func (s *Servicio) ResolverCarrito(ctx context.Context, l catalogo.Lista, cartID
 		if mitad != nil && !placa.AdmiteMedia {
 			return []CorteResuelto{}, c.material + " se vende solo entera. Sacá el corte del carrito y armalo sobre la placa completa.", nil
 		}
-		medida, plano, cuenta, err := s.cotizar(ctx, l, placa, mitad, piezas)
+		medida, plano, compra, _, err := s.cotizar(ctx, placa, piezas)
 		if err != nil {
 			return nil, "", err
 		}
 		if len(plano.NoEntran) > 0 {
 			return []CorteResuelto{}, "En el corte de " + c.material + " hay medidas que no entran en la placa. Revisalo antes de comprar.", nil
 		}
-		fraccion := FraccionDePlaca(mitad, placa.PrecioMediaPct)
-		lineas := []LineaDelCorte{}
-		if cuenta.PlacasEnteras > 0 {
-			desc := placa.Descripcion
-			if mitad != nil {
-				desc += " — " + strings.ToLower(NombreDeLaMitad(mitad))
-			}
-			v := placa.VariantID
-			lineas = append(lineas, LineaDelCorte{EsMaterial: true, VariantID: &v, Descripcion: desc, Unidad: "unidad",
-				Cantidad: float64(cuenta.PlacasEnteras), PrecioUnitario: placa.Precio * fraccion})
-		}
-		if cuenta.SubtotalCorte > 0 {
-			pas := "pasadas"
-			if cuenta.PasadasCobrables == 1 {
-				pas = "pasada"
-			}
-			lineas = append(lineas, LineaDelCorte{Descripcion: fmt.Sprintf("Corte a medida — %d %s", cuenta.PasadasCobrables, pas),
-				Unidad: "pasada", Cantidad: float64(cuenta.PasadasCobrables), PrecioUnitario: cuenta.PrecioPorPasada})
-		}
-		if cuenta.SubtotalCanto > 0 {
-			desc := "Tapacanto pegado"
-			if c.canto != nil && *c.canto != "" {
-				desc += " — " + *c.canto
-			}
-			lineas = append(lineas, LineaDelCorte{Descripcion: desc, Unidad: "m", Cantidad: cuenta.MetrosCanto, PrecioUnitario: placa.PrecioPorMetroCanto})
-		}
+		lineas := LineasDeLaCompra(placa, compra, c.canto)
+		cuenta := cuentaDeLaCompra(placa, compra)
 		resueltos = append(resueltos, CorteResuelto{
-			ID: c.id, Placa: *placa, Piezas: piezas, Mitad: mitad, CantoDescripcion: c.canto, PlacaLargoMm: medida.Largo,
-			PlacaAnchoMm: medida.Ancho, Placas: len(plano.Placas), Pasadas: plano.PasadasCobrables,
+			ID: c.id, Placa: *placa, Piezas: piezas, Mitad: nil, CantoDescripcion: c.canto, PlacaLargoMm: medida.Largo,
+			PlacaAnchoMm: medida.Ancho, Placas: len(plano.Placas), Pasadas: compra.Pasadas,
 			AnchoSierraMm: params.AnchoSierraMm, Cuenta: cuenta, Lineas: lineas,
 		})
 	}

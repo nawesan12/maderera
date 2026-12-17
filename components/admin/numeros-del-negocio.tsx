@@ -399,7 +399,9 @@ function Tarjeta({
       <p
         // Un cero se apaga: el ojo tiene que caer en lo que se movió, no en
         // «$ 0» al mismo tamaño que «$ 484.000».
-        className={`tabular font-bold leading-none tracking-[-0.03em] ${
+        // Un texto («Sin costos cargados») va en la letra del texto: en la de
+        // las cifras se leía como un código.
+        className={`font-bold leading-none tracking-[-0.03em] ${
           typeof valor === "string"
             ? "estado-problema text-[24px]"
             : valor === 0
@@ -409,7 +411,7 @@ function Tarjeta({
                 : "text-[34px] text-foreground"
         }`}
       >
-        {typeof valor === "string" ? valor : formatearImporte(valor)}
+        {typeof valor === "string" ? valor : <span className="tabular">{formatearImporte(valor)}</span>}
       </p>
       {variacion != null && (
         <p className="flex items-center gap-1 text-base text-texto-2">

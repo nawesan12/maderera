@@ -39,10 +39,22 @@ func buscadorDelBot(pool *pgxpool.Pool) whatsapp.Buscador {
 		if err != nil {
 			return nil, err
 		}
+		// «contramarcos», «tirantes»: el nombre está en singular, y la
+		// búsqueda pide la palabra entera adentro del nombre.
+		if len(ps) == 0 && consulta != "" {
+			if singular := enSingular(consulta); singular != consulta {
+				if ps, err = cat.Claves(ctx, catalogo.Filtros{Busqueda: singular, Limite: 20}, general); err != nil {
+					return nil, err
+				}
+				if len(ps) > 0 {
+					consulta = singular
+				}
+			}
+		}
 		// «melamina blanca placas cortadas» no tiene todas las palabras en
 		// ningún producto: se prueba sacando las del final antes de caer al
 		// rubro entero.
-		for palabras := strings.Fields(consulta); len(ps) == 0 && len(palabras) > 1; {
+		for palabras := strings.Fields(enSingular(consulta)); len(ps) == 0 && len(palabras) > 1; {
 			palabras = palabras[:len(palabras)-1]
 			if ps, err = cat.Claves(ctx, catalogo.Filtros{Busqueda: strings.Join(palabras, " "), Limite: 20}, general); err != nil {
 				return nil, err
@@ -67,6 +79,21 @@ func buscadorDelBot(pool *pgxpool.Pool) whatsapp.Buscador {
 	}
 }
 
+// enSingular pasa cada palabra al singular de la forma más simple: «tirantes»
+// es «tirante», «tablones» es «tablon». Lo que ya está en singular queda.
+func enSingular(consulta string) string {
+	ps := strings.Fields(consulta)
+	for i, p := range ps {
+		switch {
+		case len(p) > 5 && strings.HasSuffix(p, "ones"):
+			ps[i] = strings.TrimSuffix(p, "es")
+		case len(p) > 3 && strings.HasSuffix(p, "s") && !strings.HasSuffix(p, "ss"):
+			ps[i] = strings.TrimSuffix(p, "s")
+		}
+	}
+	return strings.Join(ps, " ")
+}
+
 // fichaDelBot trae las medidas con el precio de la lista general: van al
 // presupuesto en revisión, no al cliente.
 func fichaDelBot(pool *pgxpool.Pool) whatsapp.Ficheador {
@@ -83,7 +110,8 @@ func fichaDelBot(pool *pgxpool.Pool) whatsapp.Ficheador {
 		// La forma de venta viaja: una placa por m² tiene el precio por m², y
 		// sin esto el bot multiplicaba ese precio por la cantidad de placas.
 		f := &whatsapp.FichaBot{Nombre: p.Name, Unidad: p.Unit,
-			PorM2: ventas.SeVendePorM2(ventas.ProductoQueSeVende{Unit: p.Unit, FormaDeVenta: p.FormaDeVenta})}
+			PorM2:        ventas.SeVendePorM2(ventas.ProductoQueSeVende{Unit: p.Unit, FormaDeVenta: p.FormaDeVenta}),
+			FormaDeVenta: p.FormaDeVenta, PrecioMediaPct: p.PrecioMediaPct, Fracciones: p.Fracciones}
 		for _, v := range p.Variantes {
 			vb := whatsapp.VarianteBot{ID: v.ID, Label: v.Label}
 			if v.EspesorMm != nil {

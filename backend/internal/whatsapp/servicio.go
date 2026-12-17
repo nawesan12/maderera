@@ -114,6 +114,10 @@ func Nuevo(pool *pgxpool.Pool, cfg Config, avisos *push.Avisador, log *slog.Logg
 // ConProveedor cambia el proveedor (las pruebas usan uno falso).
 func (s *Servicio) ConProveedor(p Proveedor) *Servicio { s.prov = p; return s }
 
+// ConReloj cambia la hora del servicio (las pruebas del bot la fijan: el
+// horario de atención decide qué contesta).
+func (s *Servicio) ConReloj(f func() time.Time) *Servicio { s.ahora = f; return s }
+
 // Proveedor es el que está en uso.
 func (s *Servicio) Proveedor() Proveedor { return s.prov }
 

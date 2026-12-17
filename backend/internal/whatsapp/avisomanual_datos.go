@@ -106,7 +106,7 @@ func (s *Servicio) cargarAviso(ctx context.Context, evento, tipo, id string) (*b
 		if !ok {
 			return nil, err
 		}
-		v := DatosDeSucursal(suc, slug)
+		v := DatosDeSucursalEn(s.sucursalesDelBot(ctx), suc, slug)
 		v["pedido"] = numero
 		return &baseAviso{nombre: primero(clNombre, cNombre), telefono: primero(clTel, cTel), valores: v,
 			enlace: &Enlace{"Lo seguís acá", s.urlBase() + "/pedido/" + encodePath(numero) + "?t=" + token}}, nil
@@ -126,7 +126,7 @@ func (s *Servicio) cargarAviso(ctx context.Context, evento, tipo, id string) (*b
 			pdf = ptr("/api/cortes/" + id + "/pdf")
 		}
 		return &baseAviso{nombre: primero(clNombre, cNombre), telefono: primero(clTel, pTel),
-			valores: map[string]string{"corte": numero, "sucursal": DatosDeSucursal(suc, slug)["sucursal"]}, pdf: pdf}, nil
+			valores: map[string]string{"corte": numero, "sucursal": DatosDeSucursalEn(s.sucursalesDelBot(ctx), suc, slug)["sucursal"]}, pdf: pdf}, nil
 	case "quote":
 		var numero string
 		var total float64

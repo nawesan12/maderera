@@ -73,7 +73,7 @@ func (s *Servicio) ConEsperaRafaga(d time.Duration) *Servicio { s.rafaga = d; re
 // pagar por nada.
 func botAtiende(tipo string) bool {
 	switch tipo {
-	case "audio", "sticker", "reaction", "system", "media_placeholder":
+	case "audio", "sticker", "reaction", "system", "media_placeholder", "edit", "revoke":
 		return false
 	}
 	return true
@@ -119,7 +119,10 @@ func clasificarEntrante(tipo, cuerpo string, transcripcion *string, audioFallido
 		return entranteTexto, cuerpo, true
 	case "location", "contacts", "order":
 		return entranteArchivo, "", false
-	case "sticker", "reaction", "system", "media_placeholder":
+	case "sticker", "reaction", "system", "media_placeholder", "edit", "revoke":
+		// Un mensaje editado o borrado cambia el que ya estaba: no es una
+		// consulta nueva («No pude ver ese mensaje» a quien borró uno era
+		// contestar a nada).
 		return entranteIgnorar, "", false
 	}
 	return entranteNoVisible, "", false
@@ -256,7 +259,8 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	if err != nil {
 		s.log.Warn("whatsapp: no se pudo contar el uso del mes", "error", err)
 	}
-	d := DatosBot{Ahora: s.ahora(), Sitio: s.cfg.URLBase, NumeroHumano: est.ajustes.numeroHumano, StockVisible: est.ajustes.stockVisible, Ahorro: uso.Ahorro}
+	d := DatosBot{Ahora: s.ahora(), Sitio: s.cfg.URLBase, NumeroHumano: est.ajustes.numeroHumano, StockVisible: est.ajustes.stockVisible, Ahorro: uso.Ahorro,
+		Sucursales: s.sucursalesDelBot(ctx), Cupon: est.ajustes.cupon, TarifaCorte: s.tarifaDelBot(ctx, est.ajustes)}
 	// El enlace corto de la derivación: se guarda solo si se deriva.
 	tokenDerivacion := ""
 	if d.Sitio != "" && d.NumeroHumano != "" {
@@ -272,7 +276,7 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	var rs []RespuestaBot
 	var textos []string
 	var avisos []push.Aviso
-	pasaAPersona, archivos, sinAudio, noVisible := false, false, false, false
+	pasaAPersona, archivos, sinAudio, noVisible, yaPresupuesto := false, false, false, false, false
 	for _, m := range entrantes {
 		clase, texto, conArchivo := clasificarEntrante(m.tipo, m.cuerpo, m.transcripcion, m.audioFallido)
 		archivos = archivos || conArchivo
@@ -287,10 +291,11 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 			if PideLaBaja(texto) || EsPedidoDeAlta(texto) || esEco(texto, recientes) {
 				continue
 			}
-			p, err := s.resolverTexto(ctx, convID, waJid, m.id, texto, estado, d)
+			p, err := s.resolverTexto(ctx, convID, waJid, m.id, texto, estado, d, yaPresupuesto)
 			if err != nil {
 				return false, err
 			}
+			yaPresupuesto = yaPresupuesto || p.presupuesto
 			if p.aviso != nil {
 				avisos = append(avisos, *p.aviso)
 			}
@@ -323,10 +328,10 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	// horario, la misma lista, el mismo saludo.
 	t := JuntarRespuestas(rs, textos, extra, est.EstadoBot, d, recientes)
 	partes := t.Partes
-	cerrado := !d.Ahora.IsZero() && !abierto(d.Ahora)
+	cerrado := !d.Ahora.IsZero() && !abiertoEn(d.Ahora, d.sucursales())
 	if cerrado && pasaAPersona && !t.Derivar && len(partes) > 0 {
 		// Prometimos que contesta una persona: que sepa cuándo.
-		if p := proximaApertura(d.Ahora); p != "" {
+		if p := proximaAperturaEn(d.Ahora, d.sucursales()); p != "" {
 			partes[len(partes)-1] += "\n\n" + strings.Replace(textoCerrado, "%s", p, 1)
 		}
 	}
@@ -388,8 +393,13 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 			c = &t.Estado.Consulta
 		}
 		var p *string
-		if t.Estado.Pendiente != nil {
-			b, _ := json.Marshal(t.Estado.Pendiente)
+		pendiente := t.Estado.Pendiente
+		if pendiente == nil && t.Estado.Eligiendo {
+			// Se le preguntó de cuál: lo que conteste es un pedido de precio.
+			pendiente = &Presupuestar{Elegir: true}
+		}
+		if pendiente != nil {
+			b, _ := json.Marshal(pendiente)
 			j := string(b)
 			p = &j
 		}
@@ -400,7 +410,7 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	}
 	if cerrado && derivada && texto != "" && noSalio == nil {
 		// Ya sabe que estamos cerrados: el aviso de cerrado no se repite.
-		if a, _ := aperturaSiguiente(d.Ahora); !a.IsZero() {
+		if a, _ := aperturaSiguienteEn(d.Ahora, d.sucursales()); !a.IsZero() {
 			if _, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_cerrado_hasta = $2 where id = $1`, convID, a); err != nil {
 				return intentado, err
 			}
@@ -543,7 +553,8 @@ func esEco(texto string, recientes []string) bool {
 // la última hora (está atendiendo) o si el mes está en modo ahorro.
 func (s *Servicio) avisarCerrado(ctx context.Context, convID, waJid string) error {
 	ahora := s.ahora()
-	apertura, _ := aperturaSiguiente(ahora)
+	sucursales := s.sucursalesDelBot(ctx)
+	apertura, _ := aperturaSiguienteEn(ahora, sucursales)
 	if apertura.IsZero() {
 		return nil
 	}
@@ -586,7 +597,7 @@ func (s *Servicio) avisarCerrado(ctx context.Context, convID, waJid string) erro
 	if err != nil {
 		return err
 	}
-	cuerpo := strings.Replace(textoCerrado, "%s", proximaApertura(ahora), 1)
+	cuerpo := strings.Replace(textoCerrado, "%s", proximaAperturaEn(ahora, sucursales), 1)
 	_, err = s.EnviarYRegistrar(ctx, Envio{ConversacionID: convID, WaJid: waJid, Mensaje: Saliente{Tipo: "texto", Cuerpo: cuerpo},
 		Registro: Registro{Cuerpo: cuerpo}, Origen: "bot"})
 	return err

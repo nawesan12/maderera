@@ -162,7 +162,15 @@ func TestBotCortadoSumaElArmador(t *testing.T) {
 	d.Productos = []ProductoBot{{Nombre: "Melamina Blanca", Slug: "melamina-blanca", Medidas: []string{"18mm"}}, {Nombre: "Fenólico", Slug: "fenolico", Medidas: []string{"18mm"}}}
 	r := Responder("Tienen melamina blanca de 18? necesito 3 placas cortadas", EstadoBot{}, d, true)
 	if !strings.Contains(r.Texto, "https://mjbj.test/corte") || strings.Contains(r.Texto, "Fenólico") {
-		t.Errorf("cortado: %q", r.Texto)
+		// Con la cantidad dicha es un pedido (banco de conversaciones,
+		// 17/12/2026): se arma el presupuesto y se le suma el armador.
+		if r.Presupuestar == nil || r.Presupuestar.Slug != "melamina-blanca" || r.Presupuestar.Cantidad != 3 || !r.ConCorte {
+			t.Errorf("cortado: %+v", r)
+		}
+	}
+	r = Responder("Tienen melamina blanca de 18? la necesito cortada", EstadoBot{}, d, true)
+	if !strings.Contains(r.Texto, "https://mjbj.test/corte") || strings.Contains(r.Texto, "Fenólico") {
+		t.Errorf("cortada, sin cantidad: %q", r.Texto)
 	}
 }
 

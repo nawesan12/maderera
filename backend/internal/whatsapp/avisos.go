@@ -16,13 +16,14 @@ import (
 // en notifications_log con canal `whatsapp`.
 
 // Sucursal es lo que se publica de cada local (lib/sucursales.ts): lo que
-// usan los textos de los avisos.
-type Sucursal struct{ Slug, Nombre, Direccion, Horario string }
+// usan los textos de los avisos y el bot.
+type Sucursal struct{ Slug, Nombre, Direccion, Horario, Telefono string }
 
-// Sucursales son las dos, en el orden del TS.
+// Sucursales son las dos, en el orden del TS, con sus datos de siempre. Lo
+// que la clienta edita en el panel va encima (sucursalesDelBot).
 var Sucursales = []Sucursal{
-	{"casa-central", "Casa Central", "Av. Juan B. Justo 4153, Mar del Plata", "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00"},
-	{"aserradero", "Aserradero", "Diagonal Canosa 61, Mar del Plata", "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00"},
+	{"casa-central", "Casa Central", "Av. Juan B. Justo 4153, Mar del Plata", "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00", "223 590-3118"},
+	{"aserradero", "Aserradero", "Diagonal Canosa 61, Mar del Plata", "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00", "223 506-0817"},
 }
 
 var reMarDelPlata = regexp.MustCompile(`, Mar del Plata$`)
@@ -30,23 +31,30 @@ var reMarDelPlata = regexp.MustCompile(`, Mar del Plata$`)
 // DatosDeSucursal es la sucursal como la lee el cliente: nombre y dirección,
 // y su horario.
 func DatosDeSucursal(nombre, slug *string) map[string]string {
+	return DatosDeSucursalEn(Sucursales, nombre, slug)
+}
+
+// DatosDeSucursalEn es DatosDeSucursal con las sucursales como se publican
+// (con lo editado en el panel). El nombre se reconoce también como era: el
+// pedido trae el de branches, que no cambia cuando se edita el publicado.
+func DatosDeSucursalEn(lista []Sucursal, nombre, slug *string) map[string]string {
 	var p *Sucursal
-	for i := range Sucursales {
-		if !vacio(slug) && Sucursales[i].Slug == *slug {
-			p = &Sucursales[i]
+	for i := range lista {
+		if !vacio(slug) && lista[i].Slug == *slug {
+			p = &lista[i]
 			break
 		}
 	}
-	if p == nil {
-		for i := range Sucursales {
-			if nombre != nil && Sucursales[i].Nombre == *nombre {
-				p = &Sucursales[i]
+	if p == nil && nombre != nil {
+		for i := range lista {
+			if lista[i].Nombre == *nombre || (i < len(Sucursales) && Sucursales[i].Slug == lista[i].Slug && Sucursales[i].Nombre == *nombre) {
+				p = &lista[i]
 				break
 			}
 		}
 	}
 	if p == nil {
-		p = &Sucursales[0]
+		p = &lista[0]
 	}
 	return map[string]string{"sucursal": p.Nombre + ", " + reMarDelPlata.ReplaceAllString(p.Direccion, ""), "horario": p.Horario}
 }
@@ -312,7 +320,7 @@ func (s *Servicio) AvisarCambioDePedido(ctx context.Context, orderID, nuevoEstad
 		s.log.Error("whatsapp: aviso de pedido", "error", err)
 		return ResultadoAviso{"fallida", "Error inesperado."}
 	}
-	valores := DatosDeSucursal(sucursal, slug)
+	valores := DatosDeSucursalEn(s.sucursalesDelBot(ctx), sucursal, slug)
 	valores["pedido"] = numero
 	return s.AvisarPorWhatsapp(ctx, OpcionesAviso{
 		Evento: nuevoEstado, Telefono: primero(clienteTel, contactoTel), Nombre: primero(clienteNombre, contactoNombre),

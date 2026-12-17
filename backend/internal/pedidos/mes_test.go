@@ -30,7 +30,7 @@ func TestNoSeMarcaListoConElCorteEnCola(t *testing.T) {
 	if c, b := pedir(t, dep, "POST", u+"?desde=preparando", nil); c != 200 || !strings.Contains(b, "listo para retirar") {
 		t.Fatalf("con el corte terminado: %d %s", c, b)
 	}
-	if c, b := pedir(t, dep, "POST", u+"?desde=listo", map[string]any{"receptorDocumento": "20111222"}); c != 200 {
+	if c, b := pedir(t, dep, "POST", u+"?desde=listo", map[string]any{"receptorNombre": "Juan Pérez", "receptorDocumento": "20111222"}); c != 200 {
 		t.Fatalf("entregar: %d %s", c, b)
 	}
 	if s := e.texto(t, `select estado::text from cutting_orders where id = $1`, corte); s != "retirado" {

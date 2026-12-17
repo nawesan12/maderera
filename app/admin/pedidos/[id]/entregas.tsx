@@ -377,10 +377,19 @@ function FormularioDeRemito({
   // El documento se revisa antes de preguntar «sin cobrar»: primero se
   // preguntaba y después avisaba que el documento no servía.
   const [errorDocumento, setErrorDocumento] = useState<string | null>(null);
+  // En un retiro también quién retira: el DNI es de una persona, y el campo
+  // venía con la razón social del presupuesto (17/12/2026).
+  const [errorNombre, setErrorNombre] = useState<string | null>(null);
 
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (preparando || malEscritos.length > 0 || sinStock.length > 0) return;
+    const sinQuien = !envio && campos.receptorNombre.trim() === "";
+    setErrorNombre(sinQuien ? "Escribí quién retira: el nombre de la persona que se lleva la mercadería." : null);
+    if (sinQuien) {
+      document.getElementById("receptorNombre")?.focus();
+      return;
+    }
     const problema = envio ? null : revisarDocumentoDeRetiro(campos.receptorDocumento);
     setErrorDocumento(problema);
     if (problema) {
@@ -450,10 +459,15 @@ function FormularioDeRemito({
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo
           nombre="receptorNombre"
-          etiqueta={envio ? "Quién recibe" : "Quién retira"}
+          etiqueta={envio ? "Quién recibe" : "Quién retira (obligatorio)"}
           valor={campos.receptorNombre}
-          alCambiar={(v) => setCampos((c) => ({ ...c, receptorNombre: v }))}
+          alCambiar={(v) => {
+            setCampos((c) => ({ ...c, receptorNombre: v }));
+            if (errorNombre) setErrorNombre(null);
+          }}
           maximo={120}
+          enfocar={!envio && !campos.receptorNombre}
+          error={errorNombre}
         />
         <Campo
           nombre="receptorDocumento"
@@ -489,7 +503,7 @@ function FormularioDeRemito({
         )}
       </div>
 
-      {estado.error && !estado.autorizacion && !errorDocumento && (
+      {estado.error && !estado.autorizacion && !errorDocumento && !errorNombre && (
         <p role="alert" className="flex items-start gap-2 text-base text-destructive">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
           {estado.error}

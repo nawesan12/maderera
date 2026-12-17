@@ -524,14 +524,17 @@ type PedidoListado struct {
 	DireccionEntrega *string `json:"direccionEntrega"`
 	// Telefono es el del contacto del pedido o el de la ficha: la hoja de
 	// ruta lo lleva para llamar desde el camión (manual, 28/11/2026).
-	Telefono   *string   `json:"telefono"`
-	ZonaEnvio  *string   `json:"zonaEnvio"`
-	MedioPago  *string   `json:"medioPago"`
-	EstadoPago string    `json:"estadoPago"`
-	Total      float64   `json:"total"`
-	Items      int       `json:"items"`
-	CustomerID *string   `json:"customerId"`
-	CreatedAt  time.Time `json:"createdAt"`
+	Telefono *string `json:"telefono"`
+	// ReceptorSugerido: como en FichaDePedido, para «Marcar entregado»
+	// desde el tablero.
+	ReceptorSugerido string    `json:"receptorSugerido"`
+	ZonaEnvio        *string   `json:"zonaEnvio"`
+	MedioPago        *string   `json:"medioPago"`
+	EstadoPago       string    `json:"estadoPago"`
+	Total            float64   `json:"total"`
+	Items            int       `json:"items"`
+	CustomerID       *string   `json:"customerId"`
+	CreatedAt        time.Time `json:"createdAt"`
 	// SinCobrar es lo que falta cobrar fuera de la cuenta corriente
 	// (fragmentos.SinCobrarDelPedido): la confirmación al entregar y el
 	// «Cobrar $X» del reparto lo leen de acá, con la misma regla que «Me
@@ -789,7 +792,7 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		            FROM cutting_orders co WHERE co.order_id = o.id AND co.estado IN ('en-cola', 'en-proceso')) ELSE '{}' END,
 		       o.comprobante,
 		       EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id AND f.estado NOT IN ('anulada', 'borrador') AND f.tipo::text LIKE 'factura%'),
-		       `+sqlAcopio+`, o.a_cuenta::float8, coalesce(nullif(o.contacto_telefono, ''), c.telefono)
+		       `+sqlAcopio+`, o.a_cuenta::float8, coalesce(nullif(o.contacto_telefono, ''), c.telefono), c.nombre
 		FROM orders o
 		LEFT JOIN customers c ON c.id = o.customer_id
 		LEFT JOIN branches b ON b.id = o.branch_id
@@ -806,11 +809,13 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		var p PedidoListado
 		var total string
 		var salioAlgo bool
+		var nombreFicha *string
 		if err := filas.Scan(&p.ID, &p.Numero, &p.Cliente, &p.Empresa, &p.Sucursal, &p.SucursalSlug, &p.Estado, &p.TipoEntrega,
 			&p.DireccionEntrega, &p.MedioPago, &p.EstadoPago, &total, &p.CreatedAt, &p.Items, &p.CustomerID, &p.ZonaEnvio, &p.SinCobrar,
-			&p.PagoEnRevision, &p.EntregadoAt, &p.EntregarEl, &salioAlgo, &p.CortesSinTerminar, &p.Comprobante, &p.Facturado, &p.Acopio, &p.ACuenta, &p.Telefono); err != nil {
+			&p.PagoEnRevision, &p.EntregadoAt, &p.EntregarEl, &salioAlgo, &p.CortesSinTerminar, &p.Comprobante, &p.Facturado, &p.Acopio, &p.ACuenta, &p.Telefono, &nombreFicha); err != nil {
 			return nil, err
 		}
+		p.ReceptorSugerido = ReceptorSugerido(p.Cliente, nombreFicha, p.Empresa)
 		p.Total = jsmath.Numero(total)
 		if salioAlgo || p.Acopio {
 			enParte[p.ID] = true
@@ -957,9 +962,12 @@ type FichaDePedido struct {
 	// ese y no el ticket (M2S1-083).
 	FacturaID *string `json:"facturaId"`
 	// FleteSinCargo: el envío se pasó a pedido con «Sin cargo» a propósito.
-	FleteSinCargo bool                   `json:"fleteSinCargo"`
-	Devoluciones  []DevolucionEnLaFicha  `json:"devoluciones"`
-	Comprobantes  []ComprobanteDelPedido `json:"comprobantes"`
+	FleteSinCargo bool `json:"fleteSinCargo"`
+	// ReceptorSugerido: a quién propone «Quién retira» en el remito, una
+	// persona y nunca la empresa ("" si no hay; ver ReceptorSugerido).
+	ReceptorSugerido string                 `json:"receptorSugerido"`
+	Devoluciones     []DevolucionEnLaFicha  `json:"devoluciones"`
+	Comprobantes     []ComprobanteDelPedido `json:"comprobantes"`
 }
 
 // ReciboDelPedido es un recibo que cobró el pedido.
@@ -977,6 +985,7 @@ type ReciboDelPedido struct {
 // venta (es de administración: no se le muestra a quien vende).
 func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*FichaDePedido, error) {
 	var p FichaDePedido
+	var nombreFicha *string
 	err := s.pool.QueryRow(ctx, `
 		SELECT o.id, o.numero, o.numero_provisorio, o.contacto_nombre, o.contacto_email, o.contacto_telefono, c.razon_social,
 		       o.branch_id, o.customer_id, b.name, o.estado::text, o.origen::text, o.tipo_entrega::text, o.direccion_entrega,
@@ -989,7 +998,7 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 		       EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id AND f.estado NOT IN ('anulada', 'borrador') AND f.tipo::text LIKE 'factura%'),
 		       o.a_cuenta::float8, o.efectivo_recibido::float8,
 		       (SELECT f.id::text FROM invoices f WHERE f.order_id = o.id AND f.estado NOT IN ('anulada', 'borrador') AND f.tipo::text LIKE 'factura%'
-		        ORDER BY f.created_at LIMIT 1), o.flete_sin_cargo
+		        ORDER BY f.created_at LIMIT 1), o.flete_sin_cargo, c.nombre
 		FROM orders o
 		LEFT JOIN customers c ON c.id = o.customer_id
 		LEFT JOIN branches b ON b.id = o.branch_id
@@ -998,7 +1007,7 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 		&p.BranchID, &p.CustomerID, &p.Sucursal, &p.Estado, &p.Origen, &p.TipoEntrega, &p.DireccionEntrega,
 		&p.ZonaEnvio, &p.CostoEnvio, &p.Subtotal, &p.Descuento, &p.DescuentoMotivo, &p.Total,
 		&p.MedioPago, &p.EstadoPago, &p.Notas, &p.CreatedAt, &p.QuoteID, &p.NumeroPresupuesto, &p.SaldoCliente, &p.EntregarEl, &p.SinCobrar,
-		&p.Cobrado, &p.ACobrar, &p.Comprobante, &p.Acopio, &p.Facturado, &p.ACuenta, &p.EfectivoRecibido, &p.FacturaID, &p.FleteSinCargo)
+		&p.Cobrado, &p.ACobrar, &p.Comprobante, &p.Acopio, &p.Facturado, &p.ACuenta, &p.EfectivoRecibido, &p.FacturaID, &p.FleteSinCargo, &nombreFicha)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -1006,6 +1015,7 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 	if err != nil {
 		return nil, err
 	}
+	p.ReceptorSugerido = ReceptorSugerido(p.Cliente, nombreFicha, p.Empresa)
 	if p.CustomerID == nil {
 		if p.FichaPorCorreo, err = s.fichaConElCorreo(ctx, p.Email); err != nil {
 			return nil, err

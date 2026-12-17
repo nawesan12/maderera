@@ -22,7 +22,7 @@ func TestSoltarSinCobrarPideElPIN(t *testing.T) {
 	_, _ = e.staff(t, "admin@prueba.test", sqlc.StaffRoleAdmin)
 	u := e.srv.URL + "/api/v1/admin/remitos"
 	cuerpo := func(pedido, renglon string) map[string]any {
-		return map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222", "cantidades": cantidades(renglon, "1")}
+		return map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(renglon, "1")}
 	}
 	a, a1, _ := e.pedido(t, "PED-3001", "listo", nil)
 	c, b := pedir(t, dep, "POST", u, cuerpo(a, a1))
@@ -33,7 +33,7 @@ func TestSoltarSinCobrarPideElPIN(t *testing.T) {
 		t.Fatalf("salió igual: %s", n)
 	}
 	// Con la contraseña del admin (no hay PIN cargado), sale.
-	if c, b := pedir(t, dep, "POST", u, map[string]any{"orderId": a, "tipo": "retiro", "receptorDocumento": "20111222",
+	if c, b := pedir(t, dep, "POST", u, map[string]any{"orderId": a, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222",
 		"cantidades": cantidades(a1, "1"), "pin": "una clave larga"}); c != 200 {
 		t.Fatalf("con la firma del admin: %d %s", c, b)
 	}
@@ -65,19 +65,19 @@ func TestElRemitoNoSacaMasDeLoQueHay(t *testing.T) {
 	ven, _ := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
 	pedido, r1, _ := e.pedido(t, "PED-3010", "listo", nil)
 	u := e.srv.URL + "/api/v1/admin/remitos"
-	if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "1", "cantidades": cantidades(r1, "1")}); c != 422 ||
+	if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "1", "cantidades": cantidades(r1, "1")}); c != 422 ||
 		!strings.Contains(b, MsjDocumentoInvalido) {
 		t.Fatalf("documento 1: %d %s", c, b)
 	}
 	e.exec(t, `update inventory set qty = 3 where variant_id = $1`, e.variante)
-	c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222", "cantidades": cantidades(r1, "4")})
+	c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(r1, "4")})
 	if c != 422 || !strings.Contains(b, "No alcanza") || !strings.Contains(b, "hay 3") {
 		t.Fatalf("sin stock: %d %s", c, b)
 	}
 	if q, _ := e.stock(t, e.variante); q != "3.000" && q != "3" {
 		t.Fatalf("el stock se movió: %s", q)
 	}
-	if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20.111.222", "cantidades": cantidades(r1, "3")}); c != 200 {
+	if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20.111.222", "cantidades": cantidades(r1, "3")}); c != 200 {
 		t.Fatalf("lo que hay: %d %s", c, b)
 	}
 }
@@ -96,7 +96,7 @@ func TestElCorteVaEnUnSoloRemito(t *testing.T) {
 	u := e.srv.URL + "/api/v1/admin/remitos"
 	retirar := func(n string) string {
 		t.Helper()
-		if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222", "cantidades": cantidades(r1, n)}); c != 200 {
+		if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(r1, n)}); c != 200 {
 			t.Fatalf("retirar %s: %d %s", n, c, b)
 		}
 		return e.uno(t, `select id::text from deliveries where order_id = $1 order by created_at desc limit 1`, pedido)
@@ -157,7 +157,7 @@ func TestOtroAcopioSinCobrarNoSeOfrece(t *testing.T) {
 	if err != nil || len(otros) != 0 {
 		t.Fatalf("se ofrece el sin cobrar: %+v %v", otros, err)
 	}
-	c, body := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": a, "tipo": "retiro", "receptorDocumento": "20111222",
+	c, body := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": a, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222",
 		"cantidades": cantidades(a1, "1"), "otros": []any{map[string]any{"orderId": b, "cantidades": cantidades(b1, "1")}}})
 	if c != 422 || !strings.Contains(body, "listo y cobrado") {
 		t.Fatalf("lo sumó igual: %d %s", c, body)
@@ -176,7 +176,7 @@ func TestElRemitoLlevaLosDatosDelCliente(t *testing.T) {
 	e.exec(t, `update orders set estado_pago = 'pagado' where id = $1`, pedido)
 	u := e.srv.URL + "/api/v1/admin/remitos"
 	for _, c := range [][]map[string]string{cantidades(r1, "10"), cantidades(r2, "4")} {
-		if st, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "27365550", "cantidades": c}); st != 200 {
+		if st, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "27365550", "cantidades": c}); st != 200 {
 			t.Fatalf("%d %s", st, b)
 		}
 	}
@@ -205,7 +205,7 @@ func TestAnularSinFirmarDejaElMotivo(t *testing.T) {
 	pedido, r1, r2 := e.pedido(t, "PED-1059", "listo", nil)
 	e.exec(t, `update orders set estado_pago = 'pagado' where id = $1`, pedido)
 	if c, b := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": pedido, "tipo": "retiro",
-		"receptorDocumento": "27365550", "cantidades": cantidades(r1, "10", r2, "4")}); c != 200 {
+		"receptorNombre": "Juan Pérez", "receptorDocumento": "27365550", "cantidades": cantidades(r1, "10", r2, "4")}); c != 200 {
 		t.Fatalf("%d %s", c, b)
 	}
 	remito := e.uno(t, `select id::text from deliveries where order_id = $1`, pedido)

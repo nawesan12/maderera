@@ -264,7 +264,9 @@ export default async function FichaPedidoPage({
       pendientes={pendientes}
       remitos={remitos}
       otros={otros}
-      receptor={pedido.cliente}
+      // En un retiro, una persona y nunca la empresa (Go, receptorSugerido):
+      // el DNI se le pide a alguien. En un envío recibe quien esté.
+      receptor={pedido.tipoEntrega === "envio" ? pedido.cliente : pedido.receptorSugerido}
       abrir={abrirRemito === "1" && !cancelado}
       sinCobrar={pedido.sinCobrar ? { numero: pedido.numero, monto: pedido.sinCobrar } : null}
       cobro={manejaPlata ? cobroDelPedido(pedido) : null}
@@ -473,7 +475,7 @@ export default async function FichaPedidoPage({
               estado={pedido.estado}
               estadoPago={pedido.estadoPago}
               tipoEntrega={pedido.tipoEntrega}
-              pedido={{ numero: pedido.numero, nombre: pedido.cliente }}
+              pedido={{ numero: pedido.numero, nombre: pedido.receptorSugerido }}
               cobro={manejaPlata ? cobroDelPedido(pedido) : null}
               sinCobrar={pedido.sinCobrar ? { numero: pedido.numero, monto: pedido.sinCobrar } : null}
               cortesSinTerminar={cortesSinTerminar}

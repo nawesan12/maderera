@@ -25,7 +25,7 @@ func TestElRemitoEsperaElCorte(t *testing.T) {
 	u := e.srv.URL + "/api/v1/admin/remitos"
 	retirar := func(n string) (int, string) {
 		t.Helper()
-		return pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222", "cantidades": cantidades(r1, n)})
+		return pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(r1, n)})
 	}
 	if c, b := retirar("8"); c != 422 || !strings.Contains(b, "espera el corte CRT-21") {
 		t.Fatalf("salió lo del corte: %d %s", c, b)

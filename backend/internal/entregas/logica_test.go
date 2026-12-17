@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"mjbj/internal/jsmath"
@@ -121,6 +122,13 @@ func TestGoldenFormularioDelRemito(t *testing.T) {
 	errores := 0
 	for i, c := range casos {
 		f, campo, msj := LeerRemito(c.Entrada)
+		// Desde el 17/12/2026 un retiro pide también quién retira, antes que
+		// el documento: el TS lo dejaba vacío y el remito salía con la razón
+		// social del presupuesto.
+		if nombre, _ := c.Entrada["receptorNombre"].(string); strings.TrimSpace(nombre) == "" && c.Entrada["tipo"] != "envio" &&
+			(c.Salida.Error == "" || c.Salida.Error == MsjFaltaDocumento) {
+			c.Salida.Error, c.Campo = MsjFaltaQuienRetira, "receptorNombre"
+		}
 		if msj != c.Salida.Error || campo != c.Campo {
 			t.Fatalf("caso %d (%v): %q en %q, el TS %q en %q", i, c.Entrada, msj, campo, c.Salida.Error, c.Campo)
 		}

@@ -20,8 +20,15 @@ func TestAvanzarUnRetiroPideElDocumento(t *testing.T) {
 	e.exec(t, `update orders set estado = 'listo', estado_pago = 'pagado'`)
 	u := e.srv.URL + "/api/v1/admin/pedidos/"
 
-	// Sin documento: 422 en el campo, y nada se movió.
-	for _, cuerpo := range []any{nil, map[string]any{"receptorNombre": "Pedro"}, map[string]any{"receptorDocumento": "   "}} {
+	// Sin quién retira (17/12/2026: salía la razón social del presupuesto)
+	// o sin documento: 422 en el campo, y nada se movió.
+	for _, cuerpo := range []any{nil, map[string]any{"receptorDocumento": "30111222"}, map[string]any{"receptorNombre": "  ", "receptorDocumento": "30111222"}} {
+		c, b := pedir(t, dep, "POST", u+retiro+"/avanzar?desde=listo", cuerpo)
+		if c != 422 || !strings.Contains(b, entregas.MsjFaltaQuienRetira) || !strings.Contains(b, "receptorNombre") {
+			t.Fatalf("sin quién retira (%v): %d %s", cuerpo, c, b)
+		}
+	}
+	for _, cuerpo := range []any{map[string]any{"receptorNombre": "Pedro"}, map[string]any{"receptorNombre": "Pedro", "receptorDocumento": "   "}} {
 		c, b := pedir(t, dep, "POST", u+retiro+"/avanzar?desde=listo", cuerpo)
 		if c != 422 || !strings.Contains(b, entregas.MsjFaltaDocumento) || !strings.Contains(b, "receptorDocumento") {
 			t.Fatalf("sin documento (%v): %d %s", cuerpo, c, b)

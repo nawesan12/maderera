@@ -120,8 +120,11 @@ export function AccionesPedido({
   // «Cobrar y entregar» abre el cobro y, cobrado, entrega.
   const [cobrandoParaEntregar, setCobrandoParaEntregar] = useState(false);
   // Quién retira: el remito que sale al entregar un retiro lo lleva, y el
-  // documento es obligatorio como en el remito a mano.
+  // nombre y el documento son obligatorios como en el remito a mano. Se
+  // propone una persona y nunca la empresa (`receptorSugerido` de Go): con la
+  // razón social del presupuesto, el remito pedía el DNI de una SRL.
   const [receptorNombre, setReceptorNombre] = useState(pedido?.nombre ?? "");
+  const [errorNombre, setErrorNombre] = useState<string | null>(null);
   const [receptorDocumento, setReceptorDocumento] = useState("");
   // El error del documento, recién después de intentar (mes simulado 2: se
   // veía apenas se abría el diálogo, antes de tipear nada).
@@ -144,6 +147,11 @@ export function AccionesPedido({
       const resultado = await fn();
       if (resultado.autorizacion) {
         setPidePin(resultado.autorizacion);
+        setConfirmando(true);
+        return;
+      }
+      if (resultado.campo === "receptorNombre") {
+        setErrorNombre(resultado.error ?? null);
         setConfirmando(true);
         return;
       }
@@ -196,6 +204,8 @@ export function AccionesPedido({
   // de cobrar o de la pregunta «sin cobrar».
   const problemaDocumento = entregaUnRetiro ? revisarDocumentoDeRetiro(receptorDocumento) : null;
   const faltaDocumento = problemaDocumento != null;
+  const faltaQuien = entregaUnRetiro && receptorNombre.trim() === "";
+  const incompleto = faltaQuien || faltaDocumento;
 
   function avanzar(pin?: string) {
     return avanzarPedido(id, estado, {
@@ -329,7 +339,7 @@ export function AccionesPedido({
                 onSubmit={(e) => {
                   e.preventDefault();
                   setIntento(true);
-                  if (pendiente || faltaDocumento) return;
+                  if (pendiente || incompleto) return;
                   if (debe && sinCobrar && cobro) {
                     setConfirmando(false);
                     setCobrandoParaEntregar(true);
@@ -341,16 +351,21 @@ export function AccionesPedido({
                 {entregaUnRetiro && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="grid gap-1.5 text-base font-medium">
-                      Nombre
+                      Nombre y apellido
                       <Input
                         name="receptorNombre"
                         value={receptorNombre}
-                        onChange={(e) => setReceptorNombre(e.target.value)}
+                        onChange={(e) => {
+                          setReceptorNombre(e.target.value);
+                          setErrorNombre(null);
+                        }}
                         maxLength={120}
                         autoComplete="off"
-                        // Vacío, se empieza por el nombre; precargado con el
-                        // del contacto, lo que falta es el documento.
+                        // Vacío, se empieza por el nombre; precargado con la
+                        // persona del pedido, lo que falta es el documento.
                         autoFocus={!receptorNombre}
+                        aria-invalid={(intento && faltaQuien) || Boolean(errorNombre) || undefined}
+                        aria-describedby="falta-quien"
                       />
                     </label>
                     <label className="grid gap-1.5 text-base font-medium">
@@ -371,6 +386,11 @@ export function AccionesPedido({
                         aria-describedby="falta-documento"
                       />
                     </label>
+                    {((intento && faltaQuien) || errorNombre) && (
+                      <p id="falta-quien" role="alert" className="estado-problema text-sm font-medium sm:col-span-2">
+                        {errorNombre ?? "Escribí quién retira: el nombre de la persona que se lleva la mercadería."}
+                      </p>
+                    )}
                     {((intento && faltaDocumento) || errorDocumento) && (
                       <p id="falta-documento" role="alert" className="estado-problema text-sm font-medium sm:col-span-2">
                         {errorDocumento ?? problemaDocumento}
@@ -405,7 +425,7 @@ export function AccionesPedido({
                         cobro
                           ? () => {
                               setIntento(true);
-                              if (!faltaDocumento) accion(() => avanzar());
+                              if (!incompleto) accion(() => avanzar());
                             }
                           : undefined
                       }

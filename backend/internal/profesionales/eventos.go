@@ -326,7 +326,7 @@ func (s *Servicio) Anotar(ctx context.Context, a Anotarse, customerID, userID *s
 			return err
 		}
 		if yaEsta != "" && yaEstado != "cancelada" {
-			return &ErrInscripcion{"Ya estás anotado a este evento."}
+			return &ErrInscripcion{"Ya estás anotado en este evento."}
 		}
 		if cupo > 0 {
 			var ocupados int

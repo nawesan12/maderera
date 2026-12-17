@@ -452,7 +452,7 @@ export const EVENTOS: PaginaEditable = {
           etiqueta: "Agotado: texto",
           porDefecto: "Escribinos por WhatsApp y te avisamos si se libera alguno o si repetimos la fecha.",
         },
-        { clave: "eventos.anotarse.agotado-boton", etiqueta: "Agotado: botón", porDefecto: "Avisenme si hay lugar" },
+        { clave: "eventos.anotarse.agotado-boton", etiqueta: "Agotado: botón", porDefecto: "Avísenme si hay lugar" },
       ],
     },
     {

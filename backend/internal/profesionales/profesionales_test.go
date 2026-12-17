@@ -409,7 +409,7 @@ func TestEventos(t *testing.T) {
 	if got := e.buzon.asuntos(); got != "ana@prueba.test: Anotado: Taller de Wood Frame" || !strings.Contains(e.buzon.mensajes[0].HTML, ", 18:00") {
 		t.Fatalf("confirmación: %s", got)
 	}
-	if st, p := pedir(t, anon, "POST", e.srv.URL+"/api/v1/eventos/inscripcion", anotar); st != 422 || p["detail"] != "Ya estás anotado a este evento." {
+	if st, p := pedir(t, anon, "POST", e.srv.URL+"/api/v1/eventos/inscripcion", anotar); st != 422 || p["detail"] != "Ya estás anotado en este evento." {
 		t.Fatalf("anotarse dos veces: %d %v", st, p)
 	}
 	anotar["email"] = "beto@prueba.test"

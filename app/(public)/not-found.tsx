@@ -3,6 +3,7 @@ import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { Compass, MessageCircle, Search } from "lucide-react";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { EntradaAlAsistente } from "@/components/asistente/entrada";
+import { textos } from "@/lib/sitio/textos";
 
 /**
  * Página no encontrada, dentro del sitio.
@@ -14,15 +15,16 @@ import { EntradaAlAsistente } from "@/components/asistente/entrada";
  *
  * Los tres caminos que se ofrecen son los que resuelven el 404 real: el
  * producto cambió de nombre (buscador), la página se movió (catálogo), o hace
- * falta preguntar (WhatsApp).
+ * falta preguntar (WhatsApp). Los textos se editan en el panel (Textos y
+ * fotos del sitio › Página no encontrada).
  */
 export default async function NoEncontrado() {
-  const whatsapp = await enlaceWhatsapp();
+  const [whatsapp, tx] = await Promise.all([enlaceWhatsapp(), textos()]);
   return (
     <>
       <EncabezadoPublico
-        titulo="No encontramos esa página"
-        bajada="Puede que el producto ya no esté publicado o que la dirección haya cambiado."
+        titulo={tx.t("no-encontrada.titulo")}
+        bajada={tx.t("no-encontrada.bajada.parrafo")}
       />
 
       <div className="contenedor py-14">
@@ -34,9 +36,9 @@ export default async function NoEncontrado() {
             <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-naranja-claro text-acento-sobre-claro">
               <Search className="h-5 w-5" />
             </span>
-            <p className="mt-3.5 font-semibold">Buscar en el catálogo</p>
+            <p className="mt-3.5 font-semibold">{tx.t("no-encontrada.catalogo.titulo")}</p>
             <p className="mt-1 text-sm text-texto-2">
-              Por nombre, medida o código.
+              {tx.t("no-encontrada.catalogo.detalle")}
             </p>
           </Link>
 
@@ -47,9 +49,9 @@ export default async function NoEncontrado() {
             <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-naranja-claro text-acento-sobre-claro">
               <Compass className="h-5 w-5" />
             </span>
-            <p className="mt-3.5 font-semibold">Volver al inicio</p>
+            <p className="mt-3.5 font-semibold">{tx.t("no-encontrada.inicio.titulo")}</p>
             <p className="mt-1 text-sm text-texto-2">
-              Todo el sitio desde el principio.
+              {tx.t("no-encontrada.inicio.detalle")}
             </p>
           </Link>
 
@@ -62,9 +64,9 @@ export default async function NoEncontrado() {
             <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-verde-whatsapp/15 text-verde-whatsapp">
               <MessageCircle className="h-5 w-5" />
             </span>
-            <p className="mt-3.5 font-semibold">Preguntarnos</p>
+            <p className="mt-3.5 font-semibold">{tx.t("no-encontrada.whatsapp.titulo")}</p>
             <p className="mt-1 text-sm text-texto-2">
-              Si sabés qué buscabas, te lo encontramos.
+              {tx.t("no-encontrada.whatsapp.detalle")}
             </p>
           </a>
         </div>

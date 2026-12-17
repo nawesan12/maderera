@@ -11,6 +11,8 @@ import {
 import { formatearPeso } from "@/lib/formato";
 import { notFound } from "next/navigation";
 import { fichaTecnica } from "@/lib/dal/contenido";
+import { textos } from "@/lib/sitio/textos";
+import { ConSaltos } from "@/components/sitio/con-saltos";
 
 /**
  * Con la ficha técnica apagada (regla «ficha_tecnica») la página no existe, y
@@ -19,10 +21,10 @@ import { fichaTecnica } from "@/lib/dal/contenido";
  */
 export async function generateMetadata(): Promise<Metadata> {
   if (!(await fichaTecnica())) return { title: "Página no encontrada", robots: { index: false } };
+  const tx = await textos();
   return metadatosDePagina({
-    titulo: "Documentación técnica de maderas, placas y molduras",
-    descripcion:
-      "Fichas de producto, tablas de carga e instructivos de colocación de maderas, placas y molduras, para descargar.",
+    titulo: tx.t("documentacion.metadata.titulo"),
+    descripcion: tx.t("documentacion.metadata.descripcion.parrafo"),
     ruta: "/documentacion",
   });
 }
@@ -44,10 +46,13 @@ export default async function DocumentacionPage() {
   // Con la ficha técnica apagada (regla «ficha_tecnica», /admin/reglas) la
   // biblioteca no existe: ni el menú ni el sitemap la nombran.
   if (!(await fichaTecnica())) notFound();
-  const [documentos, estado, reservados] = await Promise.all([
+  // Los textos se editan en el panel (Textos y fotos del sitio ›
+  // Documentación); los documentos, en su pantalla.
+  const [documentos, estado, reservados, tx] = await Promise.all([
     documentosVisibles(),
     estadoProfesional(),
     documentosReservados(),
+    textos(),
   ]);
 
   const porCategoria = new Map<string, typeof documentos>();
@@ -61,8 +66,8 @@ export default async function DocumentacionPage() {
     <div className="min-h-screen bg-sitio-alt">
       <EncabezadoPublico
         ruta="/documentacion"
-        titulo="Documentación"
-        bajada="Fichas técnicas, tablas de carga e instructivos, listos para adjuntar al pliego."
+        titulo={tx.t("documentacion.encabezado.titulo")}
+        bajada={tx.t("documentacion.encabezado.bajada.parrafo")}
       />
 
       <div className="contenedor py-10">
@@ -70,15 +75,15 @@ export default async function DocumentacionPage() {
           <div className="mb-8 flex flex-wrap items-center gap-4 rounded-xl border border-brand-orange/20 bg-brand-orange/5 p-5">
             <Lock className="h-5 w-5 shrink-0 text-brand-orange" />
             <p className="min-w-[16rem] flex-1">
-              Hay {reservados} documento{reservados === 1 ? "" : "s"} más
-              reservado{reservados === 1 ? "" : "s"} para clientes
-              profesionales.
+              {reservados === 1
+                ? tx.t("documentacion.reservados.uno")
+                : tx.con("documentacion.reservados.varios", { cantidad: reservados })}
             </p>
             <Link
               href="/profesionales"
               className="inline-flex h-11 items-center rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
             >
-              Pedir acceso
+              {tx.t("documentacion.reservados.boton")}
             </Link>
           </div>
         )}
@@ -87,11 +92,10 @@ export default async function DocumentacionPage() {
           <div className="rounded-xl border border-dashed bg-card/60 px-6 py-16 text-center">
             <FileText className="mx-auto h-10 w-10 text-muted-foreground/60" />
             <h2 className="mt-4 text-xl font-semibold">
-              Todavía no hay documentación cargada
+              {tx.t("documentacion.vacio.titulo")}
             </h2>
             <p className="mx-auto mt-1.5 max-w-md text-muted-foreground">
-              Si necesitás la ficha técnica de un producto, escribinos y te la
-              mandamos.
+              <ConSaltos texto={tx.t("documentacion.vacio.texto.parrafo")} />
             </p>
           </div>
         ) : (

@@ -321,7 +321,7 @@ components:
     Periodo: { name: periodo, in: query, description: mes, mes-pasado, trimestre, anio o todo, schema: { type: string } }
     Rubro: { name: rubro, in: query, description: El rubro del cliente, schema: { type: string } }
     Sucursal: { name: sucursal, in: query, description: El id de la sucursal, schema: { type: string } }
-    Formato: { name: formato, in: query, schema: { type: string, enum: [csv, pdf] } }
+    Formato: { name: formato, in: query, schema: { type: string, enum: [csv, pdf, xlsx] } }
     Dias: { name: dias, in: query, schema: { type: string } }
     Objetivo: { name: objetivo, in: query, schema: { type: string } }
     Categoria: { name: cat, in: query, schema: { type: string } }
@@ -358,9 +358,10 @@ components:
     ReporteTotales:
       type: object
       description: El período entero con los mismos filtros, sin el tope de filas del corte
-      required: [total, cantidad, netoVenta, netoCosteado, costo, lineasSinCosto, filas, envios, renglones, manuales]
+      required: [total, cantidad, netoVenta, netoCosteado, costo, lineasSinCosto, filas, envios, renglones, manuales, manualesConIva]
       properties:
         manuales: { type: number, format: double, description: "Lo facturado a mano, sin pedido, sin IVA (solo sin filtros de rubro ni sucursal): es venta sin renglones" }
+        manualesConIva: { type: number, format: double, description: "Lo mismo, con IVA: va en la columna Total y en el total con IVA" }
         total: { type: number, format: double, description: Con IVA, el total de los pedidos (con envío y descuento), el mismo en todos los cortes }
         renglones: { type: number, format: double, description: Lo que suman con IVA las filas del corte; en los cortes por renglón, total − renglones son los envíos y descuentos }
         cantidad: { type: number, format: double, description: Unidades o operaciones, según el corte }

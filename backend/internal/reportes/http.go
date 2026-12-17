@@ -162,8 +162,10 @@ func (a *API) ReporteDeVentasArchivo(ctx context.Context, r reportesapi.ReporteD
 	}
 	filas, t := rep.Filas, rep.Totales
 	nombre := "ventas-" + corte + "-" + p.Clave
-	if texto(r.Params.Formato) != "pdf" {
-		return csv(nombre+".csv", CsvReporteDeVentas(corte, filas, t)), nil
+	// En planilla de Excel también, como lo que se le manda al estudio: el
+	// CSV pedía saber importarlo (panel sin objeciones, 17/12/2026).
+	if f := texto(r.Params.Formato); f != "pdf" {
+		return exportar(nombre+".csv", CsvReporteDeVentas(corte, filas, t), f, "Ventas")
 	}
 	emisor, err := documentos.EmisorDe(ctx, a.s.pool)
 	if err != nil {
@@ -172,7 +174,7 @@ func (a *API) ReporteDeVentasArchivo(ctx context.Context, r reportesapi.ReporteD
 	d := pdf.DatosReporteVentas{Titulo: EtiquetaDeCorte(corte), Periodo: p.Etiqueta, Filtros: FiltrosDelPdf(rubro, sucursal), Emisor: emisor,
 		Filas: make([]pdf.FilaDeReporte, len(filas)),
 		Totales: &pdf.TotalesDelReporte{Total: t.Total, NetoVenta: t.NetoVenta, NetoCosteado: t.NetoCosteado, Costo: t.Costo,
-			LineasSinCosto: t.LineasSinCosto}}
+			LineasSinCosto: t.LineasSinCosto, Manuales: t.Manuales, ManualesConIva: t.ManualesConIva}}
 	for i, f := range filas {
 		d.Filas[i] = pdf.FilaDeReporte{Clave: f.Clave, Etiqueta: f.Etiqueta, Detalle: f.Detalle, Cantidad: f.Cantidad, Total: f.Total,
 			NetoVenta: f.NetoVenta, Costo: f.Costo, LineasSinCosto: f.LineasSinCosto, NetoCosteado: f.NetoCosteado}
@@ -240,8 +242,8 @@ func (a *API) ReporteDeReposicionArchivo(ctx context.Context, r reportesapi.Repo
 		return nil, err
 	}
 	nombre := "reposicion-" + jsmath.Texto(o.DiasDelPeriodo) + "dias"
-	if texto(q.Formato) != "pdf" {
-		return csv(nombre+".csv", CsvReposicionPorSucursal(rep)), nil
+	if f := texto(q.Formato); f != "pdf" {
+		return exportar(nombre+".csv", CsvReposicionPorSucursal(rep), f, "Reposición")
 	}
 	d := pdf.ReporteDeReposicion{DiasDelPeriodo: rep.DiasDelPeriodo, CoberturaObjetivo: rep.CoberturaObjetivo,
 		Filas: make([]pdf.FilaDeReposicion, len(rep.Filas))}

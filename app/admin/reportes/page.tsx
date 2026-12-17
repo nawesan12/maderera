@@ -90,6 +90,11 @@ export default async function ReportesPage({
   // Lo facturado a mano, sin pedido, es venta sin renglones ni costo de
   // mercadería: suma como el Cierre, en su propio renglón (M4-099).
   const manuales = totales.manuales ?? 0;
+  // Con IVA, para la columna «Total» y el total del reporte: antes el renglón
+  // iba sin total y el «Total» no lo contaba, así que el neto sin IVA daba
+  // más que el total con IVA (panel sin objeciones, 17/12/2026).
+  const manualesConIva = totales.manualesConIva ?? 0;
+  const totalConManuales = totales.total + manualesConIva;
   const vendido = totales.netoVenta + manuales;
   const conCosto = totales.netoCosteado + manuales;
   const costoTotal = totales.costo ?? 0;
@@ -116,7 +121,7 @@ export default async function ReportesPage({
         titulo="Reportes"
         resumen={
           filas.length > 0
-            ? `${etiquetaCorte.toLowerCase()} · ${formatearMonto(total)}${
+            ? `${etiquetaCorte.toLowerCase()} · ${formatearMonto(totalConManuales)}${
                 // Las unidades de un corte por renglón mezclan metros, m² y
                 // placas: se cuentan las filas (M4-043).
                 corte === "producto"
@@ -136,25 +141,27 @@ export default async function ReportesPage({
           className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
         >
           <ShoppingCart className="h-5 w-5" aria-hidden />
-          <span className="sr-only sm:not-sr-only">Reposición</span>
+          <span>Reposición</span>
         </Link>
         <a
-          href={`/admin/reportes/exportar?${parametros}`}
-          title="Exportar CSV"
+          href={`/admin/reportes/exportar?${parametros}&formato=xlsx`}
+          title="Bajar en planilla de Excel"
           className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
         >
           <Download className="h-5 w-5" aria-hidden />
-          <span className="sr-only sm:not-sr-only">Exportar CSV</span>
+          {/* Con el texto también en el teléfono: tres íconos solos no decían
+              qué era cada uno (panel sin objeciones, 17/12/2026). */}
+          <span>Excel</span>
         </a>
         {/* El PDF es para mandar, no para trabajar: el CSV se abre en Excel y
             esto se adjunta a un correo o se le muestra al contador. */}
         <a
           href={`/admin/reportes/exportar?${parametros}&formato=pdf`}
-          title="PDF"
+          title="Bajar en PDF"
           className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
         >
           <FileText className="h-5 w-5" aria-hidden />
-          <span className="sr-only sm:not-sr-only">PDF</span>
+          <span>PDF</span>
         </a>
       </EncabezadoPanel>
 
@@ -406,22 +413,18 @@ export default async function ReportesPage({
                 <tr className="font-normal text-muted-foreground">
                   <td className="px-5 py-2.5">Facturas sin pedido</td>
                   <td className="hidden sm:table-cell" />
-                  {hayMargen ? (
+                  <td data-label="Total" className="tabular px-3 py-2.5 text-right">
+                    {formatearMonto(manualesConIva)}
+                  </td>
+                  {hayMargen && (
                     <>
-                      <td className="hidden sm:table-cell" />
                       <td data-label="Neto con costo" className="tabular px-3 py-2.5 text-right">{formatearMonto(manuales)}</td>
                       <td className="hidden sm:table-cell" />
-                      <td className="hidden sm:table-cell" />
-                      <td className="hidden sm:table-cell" />
+                      {/* Sin costo de mercadería: todo es margen, como en el total. */}
+                      <td data-label="Margen" className="tabular px-3 py-2.5 text-right">{formatearMonto(manuales)}</td>
                     </>
-                  ) : (
-                    // Sin margen, el importe ocupa las dos últimas columnas:
-                    // con una sola, en el teléfono la tabla apilada le ponía
-                    // el rótulo «Participación» (recorrido, M4-099).
-                    <td colSpan={2} className="tabular px-3 py-2.5 text-right">
-                      {formatearMonto(manuales)}
-                    </td>
                   )}
+                  <td className="hidden sm:table-cell" />
                 </tr>
               )}
               <tr>
@@ -434,7 +437,7 @@ export default async function ReportesPage({
                   )}
                 </td>
                 <td className="tabular px-3 py-3 text-right">{totales.cantidad.toLocaleString("es-AR")}</td>
-                <td className="tabular px-3 py-3 text-right">{formatearMonto(totales.total)}</td>
+                <td className="tabular px-3 py-3 text-right">{formatearMonto(totalConManuales)}</td>
                 {hayMargen && (
                   <>
                     <td className="tabular px-3 py-3 text-right">{formatearMonto(conCosto)}</td>

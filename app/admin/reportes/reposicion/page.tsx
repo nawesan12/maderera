@@ -152,11 +152,11 @@ export default async function ReposicionPage({
         resumen={`Últimos ${dias} días · cobertura de ${objetivo} días`}
       >
         <a
-          href={urlExportar}
+          href={`${urlExportar}&formato=xlsx`}
           className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
         >
           <Download className="h-5 w-5" />
-          CSV
+          Excel
         </a>
         <a
           href={`${urlExportar}&formato=pdf`}

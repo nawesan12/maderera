@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
-import { CalendarRange } from "lucide-react";
+import { CalendarRange, ChevronDown } from "lucide-react";
 import { PERIODOS, PERIODO_POR_OMISION, type ClavePeriodo } from "@/lib/periodos";
 
 /**
@@ -47,12 +47,9 @@ export function FiltroPeriodo({ actual }: { actual: ClavePeriodo }) {
             </option>
           ))}
         </select>
-        <span
-          className="pointer-events-none absolute right-3 text-xs text-texto-3"
-          aria-hidden="true"
-        >
-          ▾
-        </span>
+        {/* Un ícono y no «▾»: con la letra del panel el triángulo salía como
+            un punto (panel sin objeciones, 17/12/2026). */}
+        <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-texto-3" aria-hidden="true" />
       </span>
     </label>
   );

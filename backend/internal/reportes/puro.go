@@ -360,9 +360,9 @@ func CsvReporteDeVentas(corte string, filas []FilaDeReporte, t TotalesDelReporte
 	// Lo facturado a mano, sin pedido: venta sin renglones ni costo de
 	// mercadería, como en el Cierre (recorrido M4-099).
 	if t.Manuales > 0.005 || t.Manuales < -0.005 {
-		lineas = append(lineas, strings.Join([]string{tx("Facturas sin pedido"), tx(""), tx(""), "", numero(t.Manuales), numero(t.Manuales), "", numero(t.Manuales), ""}, ";"))
+		lineas = append(lineas, strings.Join([]string{tx("Facturas sin pedido"), tx(""), tx(""), numero(t.ManualesConIva), numero(t.Manuales), numero(t.Manuales), "", numero(t.Manuales), ""}, ";"))
 	}
-	lineas = append(lineas, strings.Join([]string{tx("Total"), tx(""), tx(""), numero(t.Total), numero(t.NetoVenta + t.Manuales),
+	lineas = append(lineas, strings.Join([]string{tx("Total"), tx(""), tx(""), numero(jsmath.Redondear2(t.Total + t.ManualesConIva)), numero(t.NetoVenta + t.Manuales),
 		costeado, costo, margen, entero(t.LineasSinCosto)}, ";"))
 	return "\ufeff" + strings.Join(lineas, "\r\n") + "\r\n"
 }

@@ -2151,7 +2151,12 @@ func (s *Servicio) vendidoDelMes(ctx context.Context, idesde, ihasta time.Time) 
 }
 
 // manuales son las facturas y notas hechas a mano, sin pedido, de un lapso.
-type manuales struct{ conCae, sinCae Totales }
+// conIva es lo mismo con IVA, para los reportes: sin eso su renglón no tenía
+// «Total» y el total con IVA no lo contaba (panel sin objeciones, 17/12/2026).
+type manuales struct {
+	conCae, sinCae Totales
+	conIva         float64
+}
 
 // facturasManuales es lo facturado a mano, sin pedido (un servicio, un
 // flete suelto), sin IVA, en el lapso en que se emitió: es venta aunque no
@@ -2159,18 +2164,21 @@ type manuales struct{ conCae, sinCae Totales }
 // notas de una factura con pedido no, que ya restan con su devolución.
 func (s *Servicio) facturasManuales(ctx context.Context, idesde, ihasta time.Time) (manuales, error) {
 	var m manuales
-	var con, sin jsmath.Num
+	var con, sin, conIva jsmath.Num
 	err := s.lectura.QueryRow(ctx, `
 		SELECT coalesce(sum(x.neto) FILTER (WHERE x.cae), 0), (count(*) FILTER (WHERE x.cae))::int,
-		       coalesce(sum(x.neto) FILTER (WHERE NOT x.cae), 0), (count(*) FILTER (WHERE NOT x.cae))::int
+		       coalesce(sum(x.neto) FILTER (WHERE NOT x.cae), 0), (count(*) FILTER (WHERE NOT x.cae))::int,
+		       coalesce(sum(x.total), 0)
 		FROM (SELECT CASE WHEN i.tipo::text LIKE 'nota_credito%' THEN -1 ELSE 1 END * (i.neto + i.exento) AS neto,
+		        CASE WHEN i.tipo::text LIKE 'nota_credito%' THEN -1 ELSE 1 END * i.total AS total,
 		        i.cae IS NOT NULL AND i.cae_ambiente IS DISTINCT FROM 'homologacion' AS cae
 		      FROM invoices i
 		      WHERE i.order_id IS NULL AND i.estado IN ('emitida', 'autorizada', 'rechazada', 'anulada')
 		        AND least(i.created_at, i.fecha_emision) >= $1 AND least(i.created_at, i.fecha_emision) < $2
 		        AND NOT EXISTS (SELECT 1 FROM invoices o WHERE o.id = i.comprobante_origen_id AND o.order_id IS NOT NULL)) x`, idesde, ihasta).
-		Scan(&con, &m.conCae.Cantidad, &sin, &m.sinCae.Cantidad)
+		Scan(&con, &m.conCae.Cantidad, &sin, &m.sinCae.Cantidad, &conIva)
 	m.conCae.Total, m.sinCae.Total = jsmath.Redondear2(con.F()), jsmath.Redondear2(sin.F())
+	m.conIva = jsmath.Redondear2(conIva.F())
 	return m, err
 }
 

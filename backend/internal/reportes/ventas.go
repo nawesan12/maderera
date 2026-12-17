@@ -279,6 +279,9 @@ type TotalesDelReporte struct {
 	// $ 15.305,79 menos que el Cierre del mismo mes sin decir por qué
 	// (recorrido M4-099). Solo sin filtros de rubro ni sucursal.
 	Manuales float64 `json:"manuales"`
+	// ManualesConIva es lo mismo con IVA: va en la columna «Total» de su
+	// renglón y en el total con IVA del reporte.
+	ManualesConIva float64 `json:"manualesConIva"`
 }
 
 // MargenDelTotal es NetoCosteado − Costo; nil si nada tiene costo.
@@ -377,6 +380,7 @@ func (s *Servicio) ReporteDeVentas(ctx context.Context, corte string, p Periodo,
 			return ReporteDeVentas{}, err
 		}
 		t.Manuales = jsmath.Redondear2(m.conCae.Total + m.sinCae.Total)
+		t.ManualesConIva = m.conIva
 	}
 	return ReporteDeVentas{Filas: filas, Totales: t}, nil
 }

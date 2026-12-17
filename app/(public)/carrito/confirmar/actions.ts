@@ -14,6 +14,12 @@ export interface EstadoDeCompra {
    * se muestra junto al selector de la sucursal.
    */
   campo?: "sucursalId";
+  /**
+   * Lo tipeado, para volver a ponerlo: React vacía el formulario al terminar
+   * la acción, y con el rechazo de la sucursal había que escribir todo de
+   * nuevo (coherencia del 17/12/2026).
+   */
+  datos?: { nombre: string; telefono: string; email: string; direccion: string; notas: string };
   /** Número del pedido creado, para la pantalla de confirmación. */
   numero?: string;
 }
@@ -51,9 +57,17 @@ export async function confirmarCompra(
   });
   if (!r.data) {
     const problema = r.error as Problema | undefined;
+    const campo = (k: string) => String(formData.get(k) ?? "").slice(0, 400);
+    const datos = {
+      nombre: campo("nombre"),
+      telefono: campo("telefono"),
+      email: campo("email"),
+      direccion: campo("direccion"),
+      notas: campo("notas"),
+    };
     const enLaSucursal = problema?.errores?.sucursalId;
-    if (enLaSucursal) return { error: enLaSucursal, campo: "sucursalId" };
-    return { error: mensajeDe(problema, "Revisá los datos.") };
+    if (enLaSucursal) return { error: enLaSucursal, campo: "sucursalId", datos };
+    return { error: mensajeDe(problema, "Revisá los datos."), datos };
   }
 
   const { numero, token } = r.data;

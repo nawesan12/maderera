@@ -114,3 +114,14 @@ func TestRetiroDeLaUltimaPlacaALaVez(t *testing.T) {
 		t.Fatalf("disponible: %v", r)
 	}
 }
+
+// Con dos productos que no alcanzan, sin cantidades: «no hay 1 de A ni de
+// B» se leía como uno de cada uno.
+func TestMensajeSinStockConDosProductos(t *testing.T) {
+	central := sucursalConStock{id: "c", nombre: "Casa Central", faltan: []faltante{{nombre: "Deck Grandis", pedido: 1}, {nombre: "Deck PVC", pedido: 2}}}
+	aserradero := sucursalConStock{id: "a", nombre: "Aserradero"}
+	m := mensajeSinStock(central, []sucursalConStock{central, aserradero}, true)
+	if m != "En Casa Central no hay suficiente de Deck Grandis ni de Deck PVC. Elegí retirar en el Aserradero o envío a domicilio." {
+		t.Fatal(m)
+	}
+}

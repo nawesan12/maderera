@@ -246,7 +246,7 @@ export function FormularioDeCompra({
                   className="h-12"
                   id="nombre"
                   name="nombre"
-                  defaultValue={datosIniciales.nombre}
+                  defaultValue={estado.datos?.nombre ?? datosIniciales.nombre}
                   required
                 />
               </div>
@@ -257,7 +257,7 @@ export function FormularioDeCompra({
                   id="telefono"
                   name="telefono"
                   inputMode="tel"
-                  defaultValue={datosIniciales.telefono}
+                  defaultValue={estado.datos?.telefono ?? datosIniciales.telefono}
                   placeholder="223 555-1234"
                   required
                 />
@@ -269,7 +269,7 @@ export function FormularioDeCompra({
                   id="email"
                   name="email"
                   type="email"
-                  defaultValue={datosIniciales.email}
+                  defaultValue={estado.datos?.email ?? datosIniciales.email}
                   required
                 />
                 <p className="text-xs text-muted-foreground">
@@ -411,7 +411,9 @@ export function FormularioDeCompra({
                     // refleja y el pedido sale con la dirección anterior.
                     key={direccionId}
                     defaultValue={
-                      guardada
+                      estado.datos?.direccion
+                        ? estado.datos.direccion
+                        : guardada
                         ? `${guardada.calle}, ${guardada.localidad}${
                             guardada.notas ? ` (${guardada.notas})` : ""
                           }`
@@ -510,6 +512,8 @@ export function FormularioDeCompra({
             <Textarea
               id="notas"
               name="notas"
+              // Lo tipeado vuelve después de un rechazo (ver EstadoDeCompra.datos).
+              defaultValue={estado.datos?.notas ?? ""}
               rows={3}
               className="mt-4 min-h-24"
               placeholder="Horarios de entrega, referencias del lugar, medidas especiales…"

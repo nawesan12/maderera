@@ -157,7 +157,9 @@ func mensajeSinStock(elegida sucursalConStock, otras []sucursalConStock, stockVi
 	f := elegida.faltan[0]
 	var b strings.Builder
 	b.WriteString(strings.ToUpper(enLaSucursal(elegida.nombre)[:1]) + enLaSucursal(elegida.nombre)[1:])
-	if stockVisible {
+	// La cantidad, solo con un producto: «no hay 1 de A ni de B» se leía
+	// como si faltara uno de cada uno.
+	if stockVisible && len(elegida.faltan) == 1 {
 		b.WriteString(" no hay " + formato.Cantidad(f.pedido) + " de " + f.nombre)
 	} else {
 		b.WriteString(" no hay suficiente de " + f.nombre)

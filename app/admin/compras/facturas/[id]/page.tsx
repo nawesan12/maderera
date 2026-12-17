@@ -259,9 +259,13 @@ export default async function FacturaDeCompraPage({
               <tbody className="divide-y divide-linea">
                 {f.renglones.map((r, i) => (
                   <tr key={i}>
+                    {/* En un solo bloque: apilada en el teléfono, la medida
+                        quedaba en una columna aparte del nombre. */}
                     <td className="px-5 py-3">
-                      {r.producto ?? "—"}
-                      {r.variante && <span className="text-muted-foreground"> · {r.variante}</span>}
+                      <span>
+                        {r.producto ?? "—"}
+                        {r.variante && <span className="text-muted-foreground"> · {r.variante}</span>}
+                      </span>
                     </td>
                     <td className="tabular px-5 py-3 text-right">{r.cantidad.toLocaleString("es-AR")}</td>
                     <td className="tabular px-5 py-3 text-right">{formatearMonto(r.costoUnitario)}</td>
@@ -275,17 +279,18 @@ export default async function FacturaDeCompraPage({
           {/* El flete y la diferencia facturada, para que la mercadería sume
               el neto de arriba (M2S1-123). */}
           {!f.devolucion && (flete > 0.009 || Math.abs(diferencia) > 0.009) && (
-            <dl className="tabular space-y-1 border-t border-linea px-5 py-3 text-base">
+            // Los rótulos en la letra del texto; los importes, en mono.
+            <dl className="space-y-1 border-t border-linea px-5 py-3 text-base">
               {flete > 0.009 && (
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Flete y gastos</dt>
-                  <dd>{formatearMonto(flete)}</dd>
+                  <dd className="tabular">{formatearMonto(flete)}</dd>
                 </div>
               )}
               {Math.abs(diferencia) > 0.009 && (
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Diferencia facturada</dt>
-                  <dd>
+                  <dd className="tabular">
                     {diferencia > 0 ? "+" : "−"}
                     {formatearMonto(Math.abs(diferencia))}
                   </dd>
@@ -293,7 +298,7 @@ export default async function FacturaDeCompraPage({
               )}
               <div className="flex justify-between gap-3 pt-1">
                 <dt className="font-semibold">Neto</dt>
-                <dd className="font-bold">{formatearMonto(f.neto)}</dd>
+                <dd className="tabular font-bold">{formatearMonto(f.neto)}</dd>
               </div>
             </dl>
           )}

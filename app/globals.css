@@ -1932,6 +1932,10 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     text-align: left;
     font-size: 13px;
     font-weight: 500;
+    /* El rótulo en la letra del texto aunque la celda sea de números: en una
+       celda .tabular salía «Cantidad» en mono. */
+    font-family: var(--font-sans);
+    letter-spacing: normal;
     color: var(--texto-3, #8a8178);
   }
   /* La primera celda suele ser el nombre de la fila: va arriba y entera. */
@@ -2008,6 +2012,8 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   text-align: left;
   font-size: 13px;
   font-weight: 500;
+  font-family: var(--font-sans);
+  letter-spacing: normal;
   color: var(--texto-3, #8a8178);
 }
 /* La primera celda suele ser el nombre de la fila: va arriba y entera. */

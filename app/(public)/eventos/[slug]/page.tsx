@@ -14,7 +14,7 @@ import {
   type EventoConDetalle,
 } from "@/lib/dal/profesionales";
 import { Suspense } from "react";
-import { CargandoSitio } from "@/components/sitio/cargando";
+import { CargandoDocumento } from "@/components/sitio/cargando";
 import { degradar } from "@/lib/degradar";
 import { cobrosEnVivo, pagoOnlineDisponible } from "@/lib/dal/pagos";
 import { formatearMonto, hora, ZONA } from "@/lib/formato";
@@ -74,7 +74,7 @@ export default async function EventoPage({
   if (!(await eventoVisible(slug))) notFound();
 
   return (
-    <Suspense fallback={<CargandoSitio />}>
+    <Suspense fallback={<CargandoDocumento />}>
       <FichaDelEvento slug={slug} />
     </Suspense>
   );

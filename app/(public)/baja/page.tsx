@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MailX } from "lucide-react";
-import { CargandoSitio } from "@/components/sitio/cargando";
+import { CargandoDocumento } from "@/components/sitio/cargando";
 import { apiPublica, datos } from "@/lib/api/servidor";
 import { BotonDeBaja } from "./boton";
 
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
  */
 export default function BajaPage({ searchParams }: { searchParams: Promise<{ e?: string; t?: string }> }) {
   return (
-    <Suspense fallback={<CargandoSitio />}>
+    <Suspense fallback={<CargandoDocumento />}>
       <Baja searchParams={searchParams} />
     </Suspense>
   );

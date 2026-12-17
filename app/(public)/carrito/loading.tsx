@@ -1,1 +1,1 @@
-export { CargandoSitio as default } from "@/components/sitio/cargando";
+export { CargandoDocumento as default } from "@/components/sitio/cargando";

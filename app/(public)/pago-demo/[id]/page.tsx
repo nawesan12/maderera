@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CargandoSitio } from "@/components/sitio/cargando";
+import { CargandoDocumento } from "@/components/sitio/cargando";
 import { existe } from "@/lib/dal/existencia";
 import { CircleAlert, CreditCard, ShieldOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ export default async function PagoDemoPage({
   if (!(await existe("pago-demo", id))) notFound();
 
   return (
-    <Suspense fallback={<CargandoSitio />}>
+    <Suspense fallback={<CargandoDocumento />}>
       <PagoDemo id={id} />
     </Suspense>
   );

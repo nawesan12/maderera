@@ -46,3 +46,29 @@ export function CargandoSitio() {
     </div>
   );
 }
+
+/**
+ * Lo mismo para una página que no es una grilla: el pago, el seguimiento de
+ * un pedido, el carrito, la baja, la ficha de un evento. Con la grilla de
+ * ocho productos, el pago de demostración parecía cargar el catálogo durante
+ * un segundo antes de mostrar dos botones.
+ */
+export function CargandoDocumento() {
+  return (
+    <div className="contenedor py-12" aria-label="Cargando la página" aria-busy="true">
+      <div className="mx-auto max-w-2xl">
+        <div className="mx-auto h-9 w-72 max-w-full animate-pulse rounded-lg bg-hundida" />
+        <div className="mx-auto mt-3 h-5 w-96 max-w-full animate-pulse rounded-lg bg-hundida" />
+        <div className="mt-10 space-y-4 rounded-[14px] superficie p-6">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="flex items-center justify-between gap-6">
+              <div className="h-4 w-2/3 animate-pulse rounded bg-hundida" />
+              <div className="h-4 w-20 animate-pulse rounded bg-hundida" />
+            </div>
+          ))}
+          <div className="h-12 w-full animate-pulse rounded-[10px] bg-hundida" />
+        </div>
+      </div>
+    </div>
+  );
+}

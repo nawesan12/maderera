@@ -3,7 +3,7 @@ import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CargandoSitio } from "@/components/sitio/cargando";
+import { CargandoDocumento } from "@/components/sitio/cargando";
 import { existe } from "@/lib/dal/existencia";
 import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import {
@@ -80,7 +80,7 @@ export default async function PedidoConfirmadoPage({
   if (!(await existe("pedido-por-numero", numero))) notFound();
 
   return (
-    <Suspense fallback={<CargandoSitio />}>
+    <Suspense fallback={<CargandoDocumento />}>
       <Seguimiento numero={numero} searchParams={searchParams} />
     </Suspense>
   );

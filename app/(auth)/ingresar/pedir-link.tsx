@@ -51,6 +51,7 @@ export function PedirLink({ abierto: deEntrada = false, correo = "" }: { abierto
           required
           autoComplete="email"
           defaultValue={correo}
+          autoFocus={deEntrada}
           className="h-11 min-w-0 flex-1 rounded-[10px] border border-linea bg-background px-3 text-base"
         />
         <button

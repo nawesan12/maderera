@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { esPresentacion, nombreDePresentacion } from "@/lib/ventas/forma-de-venta";
 import { redirect } from "next/navigation";
 import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 import { z } from "zod";
@@ -76,13 +77,23 @@ export async function repetirPedido(
   // «Volver a pedir» cargaba 2 (mes 23).
   const devuelto = new Map(pedido.devuelto.map((d) => [d.orderItemId, d.cantidad]));
   const renglones = pedido.items
-    .map((item) => ({
+    .map((item) => {
+      // Con su fracción: sin ella, «Volver a pedir» de una media placa la
+      // cargaba como placa entera, al precio de la entera. El nombre de la
+      // fracción sale de la descripción, que el carrito ya lo agrega aparte.
+      const presentacion = esPresentacion(item.presentacion) ? item.presentacion : undefined;
+      const fraccion = presentacion ? nombreDePresentacion(presentacion) : null;
+      return {
       variantId: item.variantId ?? undefined,
-      descripcion: item.descripcion,
+      descripcion: fraccion && item.descripcion.endsWith(` — ${fraccion}`)
+        ? item.descripcion.slice(0, -` — ${fraccion}`.length)
+        : item.descripcion,
+      presentacion,
       unidad: item.unidad,
       cantidad: Math.round((Number(item.cantidad) - (devuelto.get(item.id) ?? 0)) * 100) / 100,
       origen: "repetido",
-    }))
+      };
+    })
     .filter((r) => r.cantidad > 0);
   if (renglones.length === 0) return { error: "Devolviste todo lo de este pedido." };
 

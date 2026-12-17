@@ -446,7 +446,7 @@ export const PAGINA_CORTE: PaginaEditable = {
 // --- Stock ---
 
 export const STOCK = {
-  titulo: c("stock.titulo", "Título", "Stock entre Sucursales"),
+  titulo: c("stock.titulo", "Título", "Stock en las sucursales"),
   miga: c("stock.miga", "Migas: esta página", "Stock por sucursal"),
   total: c("stock.resumen.total", "Resumen: total", "Total productos"),
   enAmbas: c("stock.resumen.ambas", "Resumen: en las dos", "En ambas sucursales"),

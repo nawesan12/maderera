@@ -28,8 +28,8 @@ describe("las placas del pedido (aserradero, mes 23)", () => {
 
 describe("el corte en el carrito (M3S1-008)", () => {
   it("dice sobre qué placa se corta, no que la placa va incluida", () => {
-    expect(sobreQuePlaca({ mitad: null, placaLargoMm: 2600, placaAnchoMm: 1830 })).toBe("Sobre placa de 2600 × 1830 mm");
-    expect(sobreQuePlaca({ mitad: "largo", placaLargoMm: 2600, placaAnchoMm: 912 })).toBe("Sobre media placa de 2600 × 912 mm");
+    expect(sobreQuePlaca({ mitad: null, placaLargoMm: 2600, placaAnchoMm: 1830 })).toBe("Sobre placa de 2,60 × 1,83 m");
+    expect(sobreQuePlaca({ mitad: "largo", placaLargoMm: 2600, placaAnchoMm: 912 })).toBe("Sobre media placa de 2,60 × 0,912 m");
   });
 });
 

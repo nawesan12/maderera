@@ -55,8 +55,11 @@ export function TarjetaDeProducto({
   precio,
   filtro,
   textos,
+  arriba = false,
 }: {
   product: ProductoListado;
+  /** Arriba de todo en la grilla: la foto no se difiere (es lo primero que se ve). */
+  arriba?: boolean;
   /** Los botones y el mensaje de WhatsApp, resueltos en el servidor (se editan en el panel). */
   textos: TextosDe<typeof TARJETA>;
   /** La categoría (y el rubro) por los que está filtrada la grilla, si hay. */
@@ -149,6 +152,7 @@ export function TarjetaDeProducto({
             src={product.image}
             alt={product.name}
             fill
+            preload={arriba}
             className="origin-bottom object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           />
@@ -237,7 +241,10 @@ export function TarjetaDeProducto({
                 className="h-11 min-w-0 flex-1 rounded-[10px] bg-accion text-[14.5px] font-semibold text-white hover:bg-accion-hover"
                 onClick={() =>
                   agregar({
-                    descripcion: product.name,
+                    // Con la medida: sin `variantId` el carrito no le busca
+                    // precio y el renglón quedaba «a cotizar».
+                    variantId: product.varianteUnica ?? undefined,
+                    descripcion: product.labels.length === 1 ? `${product.name} — ${product.labels[0]}` : product.name,
                     unidad: product.unit,
                     cantidad: 1,
                     origen: "catalogo",

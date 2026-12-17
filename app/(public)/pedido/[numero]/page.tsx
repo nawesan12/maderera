@@ -3,7 +3,7 @@ import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CargandoSitio } from "@/components/sitio/cargando";
+import { CargandoDocumento } from "@/components/sitio/cargando";
 import { existe } from "@/lib/dal/existencia";
 import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import {
@@ -27,7 +27,7 @@ import { fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
-import { CUENTA_DEL_PEDIDO } from "@/lib/sitio/editables/compra";
+import { CUENTA_DEL_PEDIDO, CUENTA_NUEVA_DEL_PEDIDO } from "@/lib/sitio/editables/compra";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
 
@@ -80,7 +80,7 @@ export default async function PedidoConfirmadoPage({
   if (!(await existe("pedido-por-numero", numero))) notFound();
 
   return (
-    <Suspense fallback={<CargandoSitio />}>
+    <Suspense fallback={<CargandoDocumento />}>
       <Seguimiento numero={numero} searchParams={searchParams} />
     </Suspense>
   );
@@ -125,7 +125,9 @@ async function Seguimiento({
     costoEnvio: Number(pedido.costoEnvio ?? 0),
     total: Number(pedido.total),
   });
-  const txCuenta = resolver((await textos()).t, CUENTA_DEL_PEDIDO);
+  const tx = await textos();
+  const txCuenta = resolver(tx.t, CUENTA_DEL_PEDIDO);
+  const txCuentaNueva = resolver(tx.t, CUENTA_NUEVA_DEL_PEDIDO);
   // El descuento del medio de pago se dice como en el checkout («10% por
   // transferencia»): sin el renglón, Subtotal y Total no cerraban (M2S2-060).
   const porcentaje = Number(pedido.subtotal) > 0 ? Math.round((pedido.descuento / Number(pedido.subtotal)) * 100) : 0;
@@ -194,7 +196,7 @@ async function Seguimiento({
           <CardContent className="p-5 sm:p-6">
             <ul className="divide-y">
               {items.map((item) => (
-                <li key={item.id} className="flex justify-between gap-4 py-3">
+                <li key={item.id} className="flex justify-between gap-4 py-3 first:pt-0">
                   <span className="min-w-0">
                     <span className="tabular text-muted-foreground">
                       {Number(item.cantidad)}×
@@ -279,14 +281,16 @@ async function Seguimiento({
             abrió el enlace del correo entra a la suya; a quien no tiene, se
             le ofrece crearla (M2S1-103: «Creá tu cuenta» a una clienta que
             ya la tenía). */}
-        {sesion || pedido.conCuenta ? (
+        {/* Con la sesión de otra persona —o del local—, nada: el pedido no
+            está en esa cuenta y el enlace llevaba a un 404. */}
+        {sesion && !pedido.deLaSesion ? null : pedido.deLaSesion || pedido.conCuenta ? (
           <Link
-            href={sesion ? `/mi-cuenta/pedidos/${pedido.numero}` : `/ingresar?volver=/mi-cuenta/pedidos/${pedido.numero}`}
+            href={pedido.deLaSesion ? `/mi-cuenta/pedidos/${pedido.numero}` : `/ingresar?volver=/mi-cuenta/pedidos/${pedido.numero}`}
             className="mt-4 flex items-center gap-3 rounded-xl bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
           >
             <UserRound className="h-5 w-5 shrink-0 text-brand-orange" />
             <span className="flex-1 text-sm font-medium">
-              {sesion ? "Seguí este pedido desde tu cuenta" : "Entrá a tu cuenta para seguirlo"}
+              {pedido.deLaSesion ? "Seguí este pedido desde tu cuenta" : "Entrá a tu cuenta para seguirlo"}
             </span>
             <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
           </Link>
@@ -294,25 +298,23 @@ async function Seguimiento({
           <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-card p-5 shadow-sm">
             <UserRound className="h-5 w-5 shrink-0 text-brand-orange" />
             <span className="min-w-[12rem] flex-1 text-sm">
-              <span className="block font-medium">
-                Creá tu cuenta y seguí el pedido
-              </span>
-              <span className="text-muted-foreground">
-                Así no tenés que anotar el número ni llamar para preguntar.
-              </span>
+              <span className="block font-medium">{txCuentaNueva.titulo}</span>
+              <span className="text-muted-foreground">{txCuentaNueva.texto}</span>
             </span>
             <Button
               render={<Link href="/registro" />}
               className="bg-accion text-white hover:bg-brand-orange-dark"
             >
-              Crear cuenta
+              {txCuentaNueva.boton}
             </Button>
           </div>
         )}
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <BotonWhatsapp enlace={whatsapp}>Escribirnos por WhatsApp</BotonWhatsapp>
-          <Button render={<Link href="/catalogo" />} variant="outline">
+          {/* De la misma altura que el de WhatsApp: al lado, uno de 44 px y otro
+              de 32 se veían como dos botones de pantallas distintas. */}
+          <Button render={<Link href="/catalogo" />} variant="outline" className="h-11 px-5 text-[15px]">
             Seguir comprando
           </Button>
         </div>

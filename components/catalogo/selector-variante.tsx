@@ -470,26 +470,22 @@ export function SelectorVariante({
                   >
                     −
                   </button>
-                  {/* Lo que se mide se puede tipear: 3,7 metros de zócalo no se
-                      arman apretando «+». */}
-                  {fraccionable ? (
-                    <input
-                      value={cantidadTexto}
-                      inputMode="decimal"
-                      aria-label={`Cantidad, en ${formatearUnidad(unidadMostrada)}`}
-                      onChange={(e) => {
-                        setCantidadTexto(e.target.value);
-                        const n = leerCantidad(e.target.value);
-                        if (Number.isFinite(n) && n > 0) setCantidad(Math.round(n * 100) / 100);
-                      }}
-                      onBlur={() => fijarCantidad(cantidad)}
-                      className="tabular h-full w-[64px] bg-transparent text-center text-[17px] font-semibold outline-none"
-                    />
-                  ) : (
-                    <span className="tabular w-[52px] text-center text-[17px] font-semibold">
-                      {cantidad}
-                    </span>
-                  )}
+                  {/* La cantidad se tipea siempre: 3,7 metros de zócalo no se
+                      arman apretando «+», y 40 placas para una obra tampoco
+                      (eran 39 toques). Lo que se vende entero redondea. */}
+                  <input
+                    value={cantidadTexto}
+                    inputMode={fraccionable ? "decimal" : "numeric"}
+                    aria-label={`Cantidad, en ${formatearUnidad(unidadMostrada)}`}
+                    onChange={(e) => {
+                      setCantidadTexto(e.target.value);
+                      const n = leerCantidad(e.target.value);
+                      if (Number.isFinite(n) && n > 0) setCantidad(fraccionable ? Math.round(n * 100) / 100 : Math.max(1, Math.round(n)));
+                    }}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onBlur={() => fijarCantidad(cantidad)}
+                    className={`tabular h-full bg-transparent text-center text-[17px] font-semibold outline-none ${fraccionable ? "w-[64px]" : "w-[52px]"}`}
+                  />
                   <button
                     onClick={() => fijarCantidad(cantidad + 1)}
                     className="h-full w-[46px] text-xl leading-none transition-colors hover:bg-chip"

@@ -22,6 +22,7 @@
  */
 
 import { MEDIDAS_DE_PLACA } from "@/lib/cortes/tipos";
+import { medidaEnMetros } from "@/lib/cortes/metros";
 
 /** En qué sentido se parte la placa. Nulo es placa entera. */
 export type Mitad = "largo" | "ancho" | null;
@@ -120,5 +121,6 @@ export function medidaEnOrden(etiqueta: string): string {
  * (mes simulado, M3S1-008).
  */
 export function sobreQuePlaca(c: { mitad: string | null; placaLargoMm: number; placaAnchoMm: number }): string {
-  return `Sobre ${c.mitad ? "media placa" : "placa"} de ${c.placaLargoMm} × ${c.placaAnchoMm} mm`;
+  // En metros, como lo ve el cliente en todo el sitio (la clienta, 8/12/2026).
+  return `Sobre ${c.mitad ? "media placa" : "placa"} de ${medidaEnMetros(c.placaLargoMm, c.placaAnchoMm)}`;
 }

@@ -115,7 +115,7 @@ export const MENU: PaginaEditable = {
       titulo: "Los botones de la derecha",
       campos: [
         { clave: "menu.ayuda", etiqueta: "Asistente", porDefecto: "Ayuda" },
-        { clave: "menu.presupuesto", etiqueta: "Pedir presupuesto", porDefecto: "Pedir Presupuesto" },
+        { clave: "menu.presupuesto", etiqueta: "Pedir presupuesto", porDefecto: "Pedir presupuesto" },
         {
           clave: "menu.presupuesto.mensaje",
           etiqueta: "Pedir presupuesto: mensaje de WhatsApp",
@@ -161,12 +161,12 @@ export const PRODUCTOS_DEL_PIE = [
  */
 export const NAVEGACION_DEL_PIE = [
   { id: "catalogo", texto: "Catálogo", enlace: "/catalogo" },
-  { id: "presupuesto", texto: "Pedir Presupuesto", enlace: "/carrito" },
+  { id: "presupuesto", texto: "Pedir presupuesto", enlace: "/carrito" },
   { id: "registro", texto: "Crear una cuenta", enlace: "/registro" },
-  { id: "profesionales", texto: "Portal Profesionales", enlace: "/profesionales" },
+  { id: "profesionales", texto: "Portal de profesionales", enlace: "/profesionales" },
   { id: "sucursales", texto: "Sucursales", enlace: "/sucursales" },
   { id: "moldava", texto: "Moldava", enlace: "/moldava" },
-  { id: "nosotros", texto: "Quiénes Somos", enlace: "/nosotros" },
+  { id: "nosotros", texto: "Quiénes somos", enlace: "/nosotros" },
   { id: "contacto", texto: "Contacto", enlace: "/contacto" },
   { id: "cambios", texto: "Cambios y devoluciones", enlace: "/cambios-y-devoluciones" },
 ] as const;

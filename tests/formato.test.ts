@@ -208,3 +208,11 @@ describe("diaConSemana", () => {
     expect(diaConSemana.format(new Date("2026-11-30T00:00:00Z"))).toBe("lun 30/11");
   });
 });
+
+describe("horarioParaLeer", () => {
+  it("el guion entre horas no corta el renglón, y lo demás queda igual", async () => {
+    const { horarioParaLeer } = await import("@/lib/formato");
+    expect(horarioParaLeer("Lun a Vie 8:00-16:00 · Sáb 8:00-12:00")).toBe("Lun a Vie 8:00\u201116:00 · Sáb 8:00\u201112:00");
+    expect(horarioParaLeer("Lunes - Viernes")).toBe("Lunes - Viernes");
+  });
+});

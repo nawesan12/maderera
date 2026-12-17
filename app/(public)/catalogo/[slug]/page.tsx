@@ -420,7 +420,7 @@ export default async function ProductoPage({
               </h2>
               <Link
                 href={`/catalogo?cat=${producto.categorySlug}`}
-                className="text-sm font-medium text-acento-texto hover:underline"
+                className="shrink-0 whitespace-nowrap text-sm font-medium text-acento-texto hover:underline"
               >
                 {ficha.verTodos}
               </Link>

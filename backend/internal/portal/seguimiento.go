@@ -61,7 +61,11 @@ type Seguimiento struct {
 	EntregadoAt *time.Time `json:"entregadoAt"`
 	// ConCuenta: el cliente ya tiene usuario en el sitio; no se le ofrece
 	// crear una cuenta.
-	ConCuenta  bool `json:"conCuenta"`
+	ConCuenta bool `json:"conCuenta"`
+	// DeLaSesion: es del cliente que entró. Con la sesión de otra persona
+	// (abrió el enlace de una compra hecha sin cuenta), «Seguí este pedido
+	// desde tu cuenta» llevaba a un 404: el pedido no está en su cuenta.
+	DeLaSesion bool `json:"deLaSesion"`
 	customerID *string
 }
 
@@ -110,6 +114,13 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 		return nil, err
 	}
 	conToken := token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(p.PublicToken)) == 1
+	if ses != nil && !ses.EsStaff() && p.customerID != nil {
+		c, err := s.ClienteDe(ctx, ses.UserID)
+		if err != nil {
+			return nil, err
+		}
+		p.DeLaSesion = c != nil && *p.customerID == c.ID
+	}
 	if !conToken {
 		if ses == nil {
 			return nil, ErrNoEsta

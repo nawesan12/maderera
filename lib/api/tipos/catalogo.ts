@@ -364,6 +364,8 @@ export interface components {
             /** Format: double */
             descuento: number | null;
             labels: string[];
+            /** @description La medida de un producto que tiene una sola */
+            varianteUnica: string | null;
             /** @description el nivel en cada sucursal activa, en el orden de branches */
             stock: components["schemas"]["StockDeSucursal"][];
             stockCentral: components["schemas"]["NivelStock"];

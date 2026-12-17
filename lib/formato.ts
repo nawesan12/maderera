@@ -672,6 +672,18 @@ export function telefonoParaMarcar(telefono: string): string {
 }
 
 /**
+ * Un horario listo para leer: «Sáb 8:00-12:00» no se parte en el guion.
+ *
+ * Con el guion común, en el teléfono quedaba «Sáb 8:00-» en un renglón y
+ * «12:00» en el otro (la portada, la ficha de cada sucursal, contacto). El
+ * guion que no corta (U+2011) se ve igual. Solo para mostrar: el marcado de
+ * Google lee el horario tal cual está cargado.
+ */
+export function horarioParaLeer(horario: string): string {
+  return horario.replace(/(\d)-(\d)/g, "$1‑$2");
+}
+
+/**
  * Un teléfono argentino como se lee: «5492235903118» → «223 590-3118». El
  * WhatsApp del ticket salía como lo guarda `wa.me`, con el 54 y el 9 (mes
  * simulado, M2S1-186). Sin el 54 y el 9, el área es de tres cifras salvo la

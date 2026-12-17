@@ -131,6 +131,31 @@ func TestCatalogoPorLista(t *testing.T) {
 			t.Errorf("buscar %q: %s", buscar, b)
 		}
 	}
+	// La medida única viaja para que «Agregar» de la tarjeta la sume con su
+	// precio; con dos medidas no, se elige en la ficha.
+	{
+		_, b := pedir(t, anon, u+"productos")
+		var ps []struct {
+			Slug          string
+			VarianteUnica *string
+		}
+		_ = json.Unmarshal([]byte(b), &ps)
+		var unica, fenolico *string
+		vistos := 0
+		for _, p := range ps {
+			switch p.Slug {
+			case "melamina":
+				unica, vistos = p.VarianteUnica, vistos+1
+			case "fenolico":
+				fenolico, vistos = p.VarianteUnica, vistos+1
+			}
+		}
+		var mel string
+		_ = e.pool.QueryRow(context.Background(), `select id::text from product_variants where sku = 'MEL18'`).Scan(&mel)
+		if vistos != 2 || unica == nil || *unica != mel || fenolico != nil {
+			t.Errorf("varianteUnica: %s", b)
+		}
+	}
 	if c, _ := pedir(t, anon, u+"productos/no-existe"); c != 404 {
 		t.Errorf("ficha inexistente: %d", c)
 	}

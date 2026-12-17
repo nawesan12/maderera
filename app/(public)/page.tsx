@@ -40,6 +40,7 @@ import { BotonCrearCuenta } from "@/components/boton-crear-cuenta";
 import { MARCAS_DE_PAGO, marcaDelMedio, type MarcaDePago } from "@/lib/medios-de-pago";
 import { metadatosDePagina } from "@/lib/seo";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { horarioParaLeer } from "@/lib/formato";
 
 /*
  * Cada texto, foto y enlace de la portada se edita en el panel (Tienda y
@@ -929,7 +930,7 @@ function Sucursales({
                   {s.horario && (
                     <li className="flex items-start gap-2.5">
                       <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-orange" />
-                      <span className="text-muted-foreground">{s.horario}</span>
+                      <span className="text-muted-foreground">{horarioParaLeer(s.horario)}</span>
                     </li>
                   )}
                 </ul>

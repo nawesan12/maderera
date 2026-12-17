@@ -20,6 +20,8 @@ import { valorDeRegla } from "@/lib/reglas";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
 import { RETIRO } from "@/lib/sitio/editables/compra";
+import { descripcionConPresentacion } from "@/lib/ventas/forma-de-venta";
+import { descripcionEnMetros } from "@/lib/cortes/metros";
 import { FormularioDeCompra } from "./formulario";
 import { ACotizar } from "./a-cotizar";
 
@@ -147,7 +149,9 @@ async function Compra() {
           <ACotizar
             items={aCotizar.map((i) => ({
               id: i.id,
-              descripcion: i.descripcion,
+              // Con la fracción: «1× Melamina — 2,60 × 1,83 m» por $ 60.313
+              // se leía como una placa entera a precio de media.
+              descripcion: descripcionConPresentacion(i.descripcion, i.presentacion ?? null),
               unidad: i.unidad,
               cantidad: i.cantidad,
             }))}

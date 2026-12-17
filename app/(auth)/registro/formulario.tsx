@@ -27,6 +27,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
       <div className="space-y-2">
         <Label htmlFor="nombre">Nombre y apellido</Label>
         <Input
+          className="h-11 text-base"
           id="nombre"
           name="nombre"
           autoComplete="name"
@@ -38,6 +39,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
       <div className="space-y-2">
         <Label htmlFor="email">Correo electrónico</Label>
         <Input
+          className="h-11 text-base"
           id="email"
           name="email"
           type="email"
@@ -50,6 +52,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
       <div className="space-y-2">
         <Label htmlFor="telefono">Teléfono</Label>
         <Input
+          className="h-11 text-base"
           id="telefono"
           name="telefono"
           type="tel"
@@ -66,6 +69,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
         <div className="space-y-2">
           <Label htmlFor="password">Contraseña</Label>
           <Input
+            className="h-11 text-base"
             id="password"
             name="password"
             type="password"
@@ -79,6 +83,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
         <div className="space-y-2">
           <Label htmlFor="repetir">Repetir contraseña</Label>
           <Input
+            className="h-11 text-base"
             id="repetir"
             name="repetir"
             type="password"
@@ -113,7 +118,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
       <Button
         type="submit"
         disabled={pendiente}
-        className="w-full bg-accion font-medium text-white hover:bg-brand-orange-dark"
+        className="h-11 w-full bg-accion text-[15px] font-semibold text-white hover:bg-brand-orange-dark"
       >
         {pendiente ? (
           <>

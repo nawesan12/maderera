@@ -86,6 +86,12 @@ type ProductoListado struct {
 	PrecioAnterior  *string  `json:"precioAnterior"`
 	Descuento       *float64 `json:"descuento"`
 	Labels          []string `json:"labels"`
+	// VarianteUnica es la medida de un producto que tiene una sola: con
+	// ella, «Agregar» de la tarjeta (y el «+» del asistente) suma esa medida
+	// con su precio. Sin el id, el renglón entraba al carrito sin precio, «a
+	// cotizar», aunque la tarjeta mostrara $ 17.880. Con varias, nil: se
+	// elige en la ficha.
+	VarianteUnica *string `json:"varianteUnica"`
 	// Stock es el nivel en cada sucursal activa, en el orden de branches
 	// (sort_order): una sucursal nueva aparece sin tocar código (hallazgo
 	// 35). StockCentral y StockAserradero son las dos de antes, leídas de
@@ -241,6 +247,7 @@ func (l Lista) paraConsulta() listaParaConsulta {
 }
 
 type varianteListado struct {
+	id             string
 	productID      string
 	label          string
 	precio         *string
@@ -284,7 +291,7 @@ func (s *Servicio) variantesConStockYPrecio(ctx context.Context, ids []string, l
 		}
 		v, ok := porVariante[variantID]
 		if !ok {
-			v = &varianteListado{productID: productID, label: label, precio: precio, stock: map[string]NivelStock{}}
+			v = &varianteListado{id: variantID, productID: productID, label: label, precio: precio, stock: map[string]NivelStock{}}
 			porVariante[variantID] = v
 			orden = append(orden, v)
 		}
@@ -419,6 +426,9 @@ func (s *Servicio) claves(ctx context.Context, f Filtros, l listaParaConsulta) (
 		}
 		p.Labels = []string{}
 		p.StockPorMedida = map[string][]string{}
+		if len(propias) == 1 {
+			p.VarianteUnica = &propias[0].id
+		}
 		for _, v := range propias {
 			p.Labels = append(p.Labels, v.label)
 			for _, b := range sucursales {

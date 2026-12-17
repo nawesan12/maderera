@@ -397,7 +397,7 @@ components:
         productCount: { type: integer }
     ProductoListado:
       type: object
-      required: [id, slug, name, description, subcategory, subcategorySlug, subcategoryName, brand, unit, alicuotaIva, aPedido, formaDeVenta, precioMediaPct, featured, categorySlug, categoryName, image, precioDesde, precioAnterior, descuento, labels, stock, stockCentral, stockAserradero, hayStock]
+      required: [id, slug, name, description, subcategory, subcategorySlug, subcategoryName, brand, unit, alicuotaIva, aPedido, formaDeVenta, precioMediaPct, featured, categorySlug, categoryName, image, precioDesde, precioAnterior, descuento, labels, varianteUnica, stock, stockCentral, stockAserradero, hayStock]
       properties:
         id: { type: string }
         slug: { type: string }
@@ -420,6 +420,7 @@ components:
         precioAnterior: { type: string, nullable: true }
         descuento: { type: number, format: double, nullable: true }
         labels: { type: array, items: { type: string } }
+        varianteUnica: { type: string, nullable: true, description: La medida de un producto que tiene una sola }
         stock:
           description: el nivel en cada sucursal activa, en el orden de branches
           type: array

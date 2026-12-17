@@ -1,7 +1,7 @@
 import { tienda } from "@/lib/dal/contenido";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { telefonoParaMarcar } from "@/lib/formato";
+import { telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { Clock, MapPin, Navigation, Phone } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -97,12 +97,12 @@ export default async function SucursalesPage() {
       <DatosEstructurados datos={marcado} />
 
       <EncabezadoPublico
-        foto="/sucursales/casa-central.jpg"
-        titulo="Sucursales"
+        foto={tx.imagen("sucursales.encabezado.imagen")}
+        titulo={tx.t("sucursales.encabezado.titulo")}
         bajada={
           sucursales.length === 1
-            ? "Nuestra ubicación en Mar del Plata."
-            : `${sucursales.length} locales en Mar del Plata.`
+            ? tx.t("sucursales.encabezado.bajada-una")
+            : tx.con("sucursales.encabezado.bajada", { cantidad: sucursales.length })
         }
       />
 
@@ -146,7 +146,7 @@ export default async function SucursalesPage() {
                       <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-orange" aria-hidden="true" />
                       <span className="sr-only">Horario: </span>
                       {/* «8:00‑12:00» no se parte en el guion. */}
-                      {sucursal.horario.replace(/(\d)-(\d)/g, "$1\u2011$2")}
+                      {horarioParaLeer(sucursal.horario)}
                     </p>
                   )}
                 </div>
@@ -200,9 +200,9 @@ export default async function SucursalesPage() {
 
         {laTienda.stockVisible && (
         <p className="text-center text-base text-muted-foreground">
-          ¿Buscás algo puntual?{" "}
+          {tx.t("sucursales.stock.pregunta")}{" "}
           <Link href="/stock" className="font-medium text-acento-texto hover:underline">
-            Consultá la disponibilidad por sucursal
+            {tx.t("sucursales.stock.enlace")}
           </Link>
           .
         </p>

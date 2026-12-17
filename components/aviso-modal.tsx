@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { BannerPublicado } from "@/lib/dal/banners";
 import { esEnlaceExterno } from "@/lib/banner-texto";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -96,7 +96,7 @@ export function AvisoModal({
   return (
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent className="overflow-hidden p-0 sm:max-w-lg">
-        <PiezaDelAviso banner={banner} textos={textos} />
+        <PiezaDelAviso banner={banner} textos={textos} alSeguir={() => cerrar(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -111,9 +111,12 @@ export function PiezaDelAviso({
   banner,
   vistaPrevia = false,
   textos,
+  alSeguir,
 }: {
   banner: Pick<BannerPublicado, "etiqueta" | "titulo" | "bajada" | "enlace" | "textoEnlace" | "imagenUrl">;
   vistaPrevia?: boolean;
+  /** Al tocar el enlace: el aviso se cierra y queda visto. */
+  alSeguir?: () => void;
   /** Sin ellos (la vista previa del panel), los de siempre. */
   textos?: TextosResueltos;
 }) {
@@ -123,21 +126,25 @@ export function PiezaDelAviso({
   const Descripcion = vistaPrevia ? "p" : DialogDescription;
   // Una dirección de afuera se abre en otra pestaña, como en el banner.
   const externo = esEnlaceExterno(banner.enlace);
-  const aDonde = (hijo: React.ReactElement) =>
+  /*
+   * El enlace del aviso, con la forma que se le pase, y que al tocarlo lo
+   * cierra. Antes un <Button> iba adentro del enlace (un botón adentro de un
+   * enlace: HTML inválido, dos paradas de Tab y dos anillos de foco) y Base
+   * UI avisaba que su cierre esperaba un <button>. Es un enlace común, que un
+   * lector de pantalla anuncia como enlace. En la vista previa del panel no
+   * lleva a ningún lado.
+   */
+  const aDonde = (clase: string, contenido: React.ReactNode) =>
     vistaPrevia ? (
-      hijo
+      <span className={clase}>{contenido}</span>
+    ) : externo ? (
+      <a href={banner.enlace!} target="_blank" rel="noopener noreferrer" className={clase} onClick={alSeguir}>
+        {contenido}
+      </a>
     ) : (
-      <DialogClose
-        render={
-          externo ? (
-            <a href={banner.enlace!} target="_blank" rel="noopener noreferrer">
-              {hijo}
-            </a>
-          ) : (
-            <Link href={banner.enlace!}>{hijo}</Link>
-          )
-        }
-      />
+      <Link href={banner.enlace!} className={clase} onClick={alSeguir}>
+        {contenido}
+      </Link>
     );
 
   return (
@@ -156,7 +163,7 @@ export function PiezaDelAviso({
               className="h-auto w-full"
             />
           );
-          return banner.enlace ? aDonde(<span className="block cursor-pointer">{imagen}</span>) : imagen;
+          return banner.enlace ? aDonde("block cursor-pointer", imagen) : imagen;
         })()
       ) : banner.imagenUrl ? (
         <div className="relative aspect-[16/9] w-full">
@@ -201,13 +208,13 @@ export function PiezaDelAviso({
         <div className="mt-1 flex flex-wrap gap-2.5">
           {banner.enlace &&
             aDonde(
-              <Button
-                tabIndex={vistaPrevia ? -1 : undefined}
-                className="h-11 rounded-[10px] bg-accion px-5 font-semibold text-white hover:bg-accion-hover"
-              >
+              buttonVariants({
+                className: "h-11 rounded-[10px] bg-accion px-5 font-semibold text-white hover:bg-accion-hover",
+              }),
+              <>
                 {banner.textoEnlace || t("avisos.aviso.ver")}
                 <ArrowRight className="h-4 w-4" />
-              </Button>,
+              </>,
             )}
           {vistaPrevia ? (
             <Button variant="ghost" tabIndex={-1} className="h-11 rounded-[10px] px-4">

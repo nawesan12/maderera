@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MailX } from "lucide-react";
-import { CargandoSitio } from "@/components/sitio/cargando";
+import { CargandoDocumento } from "@/components/sitio/cargando";
 import { apiPublica, datos } from "@/lib/api/servidor";
 import { BotonDeBaja } from "./boton";
+import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
+import { textos } from "@/lib/sitio/textos";
 
 export const metadata: Metadata = {
   title: "Dejar de recibir novedades",
@@ -20,7 +23,7 @@ export const metadata: Metadata = {
  */
 export default function BajaPage({ searchParams }: { searchParams: Promise<{ e?: string; t?: string }> }) {
   return (
-    <Suspense fallback={<CargandoSitio />}>
+    <Suspense fallback={<CargandoDocumento />}>
       <Baja searchParams={searchParams} />
     </Suspense>
   );
@@ -49,6 +52,12 @@ async function Baja({ searchParams }: { searchParams: Promise<{ e?: string; t?: 
               Puede que se haya cortado al copiarlo. Usá el enlace del final de cualquiera de nuestros
               correos, o escribinos y te damos de baja nosotros.
             </p>
+            {/* «Escribinos» sin a dónde dejaba a la persona sin salida. */}
+            <div className="mt-6 flex justify-center">
+              <BotonWhatsapp enlace={await enlaceWhatsapp()}>
+                {(await textos()).t("contacto.sucursal.whatsapp")}
+              </BotonWhatsapp>
+            </div>
           </>
         )}
       </div>

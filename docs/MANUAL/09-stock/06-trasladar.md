@@ -27,6 +27,6 @@ para: admin, vendedor, deposito
 
    ![](/manual/trasladar-6.jpg)
 
-> Ojo: hasta que no se toca **Recibir**, la mercadería no aparece en la sucursal que la recibe.
+> Ojo: hasta que no se toca **Recibir**, la mercadería no aparece en la sucursal que la recibe. Mientras tanto, en **Stock** queda arriba, en **Traslados en camino**.
 
 Ver también: [¿Cómo veo cuánto hay de algo?](ver-cuanto-hay) · [¿Cómo sé qué tengo que reponer?](que-reponer)

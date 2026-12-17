@@ -13,6 +13,8 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { enlaceDeConsulta } from "@/lib/catalogo/consulta";
 import { mensajeDeConsulta, quienConsulta } from "@/lib/cuenta/portal";
 import { useEstado } from "@/lib/estado-context";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
+import type { TARJETA, TextosDe } from "@/lib/sitio/editables/catalogo";
 
 /**
  * Tarjeta de producto del catálogo.
@@ -52,8 +54,11 @@ export function TarjetaDeProducto({
   etiqueta,
   precio,
   filtro,
+  textos,
 }: {
   product: ProductoListado;
+  /** Los botones y el mensaje de WhatsApp, resueltos en el servidor (se editan en el panel). */
+  textos: TextosDe<typeof TARJETA>;
   /** La categoría (y el rubro) por los que está filtrada la grilla, si hay. */
   filtro?: { cat?: string; rubro?: string };
   /** Número del negocio, en dígitos. Baja del servidor porque el dato es
@@ -94,8 +99,8 @@ export function TarjetaDeProducto({
     whatsapp,
     texto:
       product.labels.length === 1
-        ? `Hola! Quería el precio de ${product.name} — ${product.labels[0]}.`
-        : `Hola! Quería consultar por ${product.name}.`,
+        ? rellenar(textos.mensajeUna, { producto: product.name, medida: product.labels[0]! })
+        : rellenar(textos.mensajeVarias, { producto: product.name }),
   };
   /*
    * Sin precio, la acción de la tarjeta es preguntarlo, con nombre y a la
@@ -190,7 +195,9 @@ export function TarjetaDeProducto({
         {/* Las medidas que faltan ya las cuenta el «+N» del precio. */}
         <div className="hidden flex-wrap gap-[5px] sm:flex">
           <span className="inline-flex h-[23px] items-center rounded-md bg-chip px-2 text-[11.5px] text-texto-2">
-            por {formatearUnidad(unidadDeVenta(product.unit, `${product.name} ${product.labels.join(" ")}`))}
+            {rellenar(textos.por, {
+              unidad: formatearUnidad(unidadDeVenta(product.unit, `${product.name} ${product.labels.join(" ")}`)),
+            })}
           </span>
         </div>
 
@@ -201,7 +208,7 @@ export function TarjetaDeProducto({
               className="min-w-0 flex-1"
               aria-label={`Consultar el precio de ${product.name} por WhatsApp`}
             >
-              Consultar precio
+              {textos.consultarPrecio}
             </ConsultaPorWhatsapp>
           </div>
         ) : (
@@ -222,7 +229,7 @@ export function TarjetaDeProducto({
                     "h-11 min-w-0 flex-1 rounded-[10px] border-linea text-[14.5px] font-semibold max-sm:!hidden",
                 })}
               >
-                Elegir medida
+                {textos.elegirMedida}
               </Link>
             ) : (
               <Button
@@ -242,7 +249,7 @@ export function TarjetaDeProducto({
                 ) : (
                   <Plus className="h-4 w-4" />
                 )}
-                Agregar
+                {textos.agregar}
               </Button>
             )}
 

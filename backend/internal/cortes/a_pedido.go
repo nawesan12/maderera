@@ -3,7 +3,6 @@ package cortes
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -153,12 +152,7 @@ func (s *Servicio) lineasDeLaCuenta(ctx context.Context, f *Ficha) ([]linea, err
 		}
 	}
 	if k.SubtotalCorte > 0 {
-		piezas := int(UnidadesDelCorte(c))
-		nombre := "piezas"
-		if piezas == 1 {
-			nombre = "pieza"
-		}
-		lineas = append(lineas, linea{nil, nil, fmt.Sprintf("Corte a medida %s · %d %s", c.Numero, piezas, nombre), "pasada",
+		lineas = append(lineas, linea{nil, nil, DescripcionDeLasPasadas(c.Numero, int(UnidadesDelCorte(c))), "pasada",
 			float64(k.PasadasCobrables), k.PrecioPorPasada})
 	}
 	if k.SubtotalCanto > 0 && f.Tarifa != nil {

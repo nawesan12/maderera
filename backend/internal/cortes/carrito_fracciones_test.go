@@ -26,7 +26,7 @@ func TestElCarritoCobraLoQueLaCalculadora(t *testing.T) {
 		t.Errorf("precio del cuarto: %v", compra.Placas[0].Precio)
 	}
 
-	lineas := LineasDeLaCompra(placa, compra, nil)
+	lineas := LineasDeLaCompra(placa, compra, nil, piezas)
 	if len(lineas) != 3 {
 		t.Fatalf("renglones: %+v", lineas)
 	}
@@ -35,7 +35,9 @@ func TestElCarritoCobraLoQueLaCalculadora(t *testing.T) {
 		m.Descripcion != "Melamina Blanca — 2600 × 1830 mm · 18 mm — un cuarto de placa, en cruz" {
 		t.Errorf("material: %+v", m)
 	}
-	if p := lineas[1]; p.Unidad != "pasada" || p.Cantidad != float64(compra.Pasadas) || p.PrecioUnitario != 1320 {
+	// El renglón de las pasadas se llama como en el mostrador (17/12/2026).
+	if p := lineas[1]; p.Unidad != "pasada" || p.Cantidad != float64(compra.Pasadas) || p.PrecioUnitario != 1320 ||
+		p.Descripcion != "Corte a medida · 1 pieza" {
 		t.Errorf("pasadas: %+v", p)
 	}
 	if c := lineas[2]; c.Unidad != "m" || c.Cantidad != compra.MetrosCanto || c.Descripcion != "Tapacanto pegado" {
@@ -59,7 +61,7 @@ func TestLasPlacasSeAgrupanPorFraccion(t *testing.T) {
 		{Fraccion: Fraccion{Clave: "1/2-largo", Parte: 0.5}, Precio: 6250},
 		{Fraccion: Fraccion{Clave: "1/2-largo", Parte: 0.5}, Precio: 6250},
 	}}
-	lineas := LineasDeLaCompra(placa, compra, nil)
+	lineas := LineasDeLaCompra(placa, compra, nil, nil)
 	if len(lineas) != 2 || lineas[0].Presentacion != nil || lineas[0].Cantidad != 1 ||
 		lineas[1].Presentacion == nil || *lineas[1].Presentacion != "media_largo" || lineas[1].Cantidad != 2 ||
 		lineas[1].Descripcion != "MDF — media placa, al largo" {

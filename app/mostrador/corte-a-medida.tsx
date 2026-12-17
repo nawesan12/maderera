@@ -16,6 +16,7 @@ import { medidasSospechosas } from "@/lib/cortes/armador";
 import type { PiezaFijada } from "@/lib/cortes/tipos";
 import { usePlano } from "@/lib/cortes/en-vivo";
 import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
+import { descripcionDeLasPasadas } from "@/lib/cortes/renglon-del-corte";
 import {
   medidaDePlaca,
   nombreDeLaMitad,
@@ -309,7 +310,8 @@ export function CorteAMedida({
       const cuantas = validas.reduce((n, p) => n + p.cantidad, 0);
       lineas.push({
         variantId: null,
-        descripcion: `Corte a medida · ${cuantas} ${cuantas === 1 ? "pieza" : "piezas"}`,
+        // El mismo nombre que el carrito (cortes.DescripcionDeLasPasadas).
+        descripcion: descripcionDeLasPasadas(cuantas),
         unidad: "pasada",
         cantidad: pasadasACobrar,
         precioUnitario: precioPorPasada,

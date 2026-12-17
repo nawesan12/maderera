@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { descripcionDeLasPasadas } from "@/lib/cortes/renglon-del-corte";
 import {
   deQuienEsElRecorte,
   fraccionesDelPlano,
@@ -48,5 +49,13 @@ describe("la fracción vendida en el plano", () => {
     expect(resumenDeFracciones(["entera", "1/4-cruz", "1/4-cruz"])).toBe("1 entera · 2 × ¼ en cruz");
     expect(resumenDeFracciones(["entera", "entera"])).toBe("2 enteras");
     expect(resumenDeFracciones(null)).toBeNull();
+  });
+});
+
+describe("el renglón de las pasadas", () => {
+  it("se llama igual en el carrito y en el mostrador (como Go)", () => {
+    expect(descripcionDeLasPasadas(6)).toBe("Corte a medida · 6 piezas");
+    expect(descripcionDeLasPasadas(1)).toBe("Corte a medida · 1 pieza");
+    expect(descripcionDeLasPasadas(3, "CRT-5")).toBe("Corte a medida CRT-5 · 3 piezas");
   });
 });

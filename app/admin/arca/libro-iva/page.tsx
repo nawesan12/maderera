@@ -4,7 +4,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { libroIvaVentas } from "@/lib/dal/admin/facturacion";
 import { fechaCorta, formatearCuit, plural } from "@/lib/formato";
-import { leerPeriodoMensual } from "@/lib/periodos";
+import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { nombreComprobante, numeroFormateado } from "@/lib/fiscal/comprobantes";
 import { requireStaffRole } from "@/lib/dal/session";
@@ -52,7 +52,8 @@ export default async function LibroIvaPage({
   const hoy = new Date();
   // La misma lectura que usa la exportación: estaba escrita dos veces con la
   // fórmula copiada, que es como una arregla un borde y la otra no.
-  const { anio, mes } = leerPeriodoMensual(periodo, hoy);
+  // Sin mes elegido, el que se declara (el anterior), como ARCA.
+  const { anio, mes } = leerPeriodoMensual(periodo ?? mesADeclarar(hoy), hoy);
 
   // El mes lo corta Go en hora argentina (una factura de las 22 del último
   // día es de ese mes, no del siguiente).

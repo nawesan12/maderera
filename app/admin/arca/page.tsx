@@ -5,7 +5,7 @@ import { BookOpen, CircleAlert, Settings } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { hoyEnArgentina, moneda, plural } from "@/lib/formato";
-import { leerPeriodoMensual } from "@/lib/periodos";
+import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import {
   configuracionFiscalActual,
   estadoArca,
@@ -31,18 +31,6 @@ const IMPUESTOS: Record<string, string> = {
   suss: "SUSS",
   iibb: "Ingresos Brutos",
 };
-
-/**
- * El mes que se declara: el anterior al de hoy (hora argentina). El IVA de
- * octubre se presenta en noviembre, así que quien abre la pantalla en
- * noviembre viene a ver octubre.
- */
-function mesADeclarar(): string {
-  const [anio, mes] = hoyEnArgentina().split("-").map(Number);
-  return mes === 1
-    ? `${anio - 1}-12`
-    : `${anio}-${String(mes - 1).padStart(2, "0")}`;
-}
 
 /**
  * Los impuestos del mes.

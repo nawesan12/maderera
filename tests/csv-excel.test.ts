@@ -6,7 +6,7 @@ import {
   numeroCsv,
   textoCsv,
 } from "@/lib/csv-excel";
-import { leerPeriodoMensual } from "@/lib/periodos";
+import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 
 /**
  * El dialecto de Excel en español no es una manía: cada una de estas tres cosas
@@ -88,6 +88,18 @@ describe("período mensual", () => {
     const p = leerPeriodoMensual(null, ahora);
     expect(p.anio).toBe(2026);
     expect(p.mes).toBe(9);
+  });
+
+  it("el mes de hoy es el de Argentina, no el de UTC", () => {
+    // 31/10 a las 22 en Argentina ya es 1/11 en UTC (Next corre en UTC).
+    const p = leerPeriodoMensual(null, new Date("2026-11-01T01:00:00Z"));
+    expect(p.clave).toBe("2026-10");
+  });
+
+  it("el mes a declarar es el anterior, en hora argentina", () => {
+    expect(mesADeclarar(new Date("2026-11-01T01:00:00Z"))).toBe("2026-09");
+    expect(mesADeclarar(new Date("2026-01-15T12:00:00Z"))).toBe("2025-12");
+    expect(mesADeclarar(new Date("2026-12-17T12:00:00Z"))).toBe("2026-11");
   });
 
   it("un mes fuera de rango no genera fechas absurdas", () => {

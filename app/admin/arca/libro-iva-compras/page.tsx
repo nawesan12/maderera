@@ -5,7 +5,7 @@ import { requireStaffRole } from "@/lib/dal/session";
 import { Descarga } from "@/components/admin/descarga";
 import { MisComprobantes } from "./mis-comprobantes";
 import { libroIvaCompras } from "@/lib/dal/admin/compras-fiscal";
-import { leerPeriodoMensual } from "@/lib/periodos";
+import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { fechaCorta } from "@/lib/formato";
 import {
@@ -49,7 +49,8 @@ export default async function LibroIvaComprasPage({
   const esContador = (await requireStaffRole("admin", "contador")).staffRole === "contador";
 
   const { periodo: crudo } = await searchParams;
-  const periodo = leerPeriodoMensual(crudo, new Date());
+  // Sin mes elegido, el que se declara (el anterior), como ARCA.
+  const periodo = leerPeriodoMensual(crudo ?? mesADeclarar(), new Date());
   const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
     "es-AR",
     { month: "long", year: "numeric" },

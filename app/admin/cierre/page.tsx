@@ -9,7 +9,7 @@ import {
   pendientesDelCierre,
   resumenDelMes,
 } from "@/lib/dal/admin/cierre-mensual";
-import { leerPeriodoMensual } from "@/lib/periodos";
+import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import { fechaCorta, formatearMontoContable as formatearMonto, hoyEnArgentina, plural } from "@/lib/formato";
 import { ExportarAsientos } from "./exportar-asientos";
 import { Descarga } from "@/components/admin/descarga";
@@ -43,7 +43,9 @@ export default async function CierrePage({
   const entra = (ruta: string) => puedeEntrar(ruta.split("?")[0], usuario.staffRole);
 
   const { periodo: crudo } = await searchParams;
-  const periodo = leerPeriodoMensual(crudo, new Date());
+  // El contador entra acá y viene a cerrar el mes que pasó: con el mes en
+  // curso, su inicio era todo en cero (panel sin objeciones, 17/12/2026).
+  const periodo = leerPeriodoMensual(crudo ?? (esContador ? mesADeclarar() : undefined), new Date());
 
   const [resumen, pendientes, asientos, asientosB, circuito] = await Promise.all([
     resumenDelMes(periodo.clave),

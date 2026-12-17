@@ -11,6 +11,8 @@
  * alguien que está por tomar una decisión con ellos.
  */
 
+import { hoyEnArgentina } from "@/lib/formato";
+
 export type ClavePeriodo =
   | "mes"
   | "mes-pasado"
@@ -121,6 +123,18 @@ export function resolverPeriodo(
 }
 
 /**
+ * El mes que se declara y se cierra: el anterior al de hoy, en hora
+ * argentina. El IVA de octubre se presenta en noviembre, así que quien abre
+ * ARCA, los libros IVA o —siendo el contador— el cierre en noviembre viene a
+ * ver octubre. Estaba solo en ARCA; los libros y el cierre del contador
+ * abrían en el mes en curso, todo en cero.
+ */
+export function mesADeclarar(ahora: Date = new Date()): string {
+  const [anio, mes] = hoyEnArgentina(ahora).split("-").map(Number);
+  return mes === 1 ? `${anio - 1}-12` : `${anio}-${String(mes - 1).padStart(2, "0")}`;
+}
+
+/**
  * El período mensual de la URL, del estilo `2026-03`.
  *
  * Lo usan el libro IVA de ventas, el de compras y el cierre del mes. Estaba
@@ -135,9 +149,13 @@ export function leerPeriodoMensual(
   ahora: Date = new Date(),
 ): { anio: number; mes: number; desde: Date; hasta: Date; clave: string } {
   const [anioTexto, mesTexto] = (valor ?? "").split("-");
+  // Sin mes en la dirección, el de hoy **en Argentina**: Next corre en UTC y
+  // desde las 21 del último día ya era el mes siguiente (panel sin
+  // objeciones, 17/12/2026).
+  const [anioHoy, mesHoy] = hoyEnArgentina(ahora).split("-").map(Number);
 
-  const anio = Number(anioTexto) || ahora.getFullYear();
-  const mesCrudo = Number(mesTexto) || ahora.getMonth() + 1;
+  const anio = Number(anioTexto) || anioHoy;
+  const mesCrudo = Number(mesTexto) || mesHoy;
   const mes = Math.min(Math.max(mesCrudo, 1), 12);
 
   return {

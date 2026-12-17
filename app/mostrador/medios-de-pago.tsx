@@ -380,15 +380,19 @@ export function PagoPartido({
       {/* Lo que falta repartir, debajo de los importes y adentro de la
           tarjeta: al lado de los botones se salía del borde (M2S2-128). */}
       <p
-        className={`tabular text-right text-sm font-semibold ${
+        // La palabra en la letra del texto y el importe en la de las cifras.
+        className={`text-right text-sm font-semibold ${
           Math.abs(restante) > 0.01 ? "text-destructive" : "text-saldo-favor"
         }`}
       >
-        {Math.abs(restante) > 0.01
-          ? restante > 0
-            ? `Faltan ${formatearMonto(restante)}`
-            : `Sobran ${formatearMonto(-restante)}`
-          : "Cierra justo"}
+        {Math.abs(restante) > 0.01 ? (
+          <>
+            {restante > 0 ? "Faltan " : "Sobran "}
+            <span className="tabular">{formatearMonto(Math.abs(restante))}</span>
+          </>
+        ) : (
+          "Cierra justo"
+        )}
       </p>
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <div className="flex flex-wrap gap-2">

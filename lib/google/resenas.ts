@@ -13,6 +13,9 @@ import { api, apiPublica, datos } from "@/lib/api/servidor";
  * revisa antes de mostrarlas.
  */
 
+/** De qué local es una reseña; null es la maderera en general. */
+export type SucursalDeResena = "casa-central" | "aserradero";
+
 export interface ResenaDelNegocio {
   id: string;
   autor: string;
@@ -21,6 +24,16 @@ export interface ResenaDelNegocio {
   fecha: Date;
   origen: "manual" | "google";
   fotoUrl: string | null;
+  sucursal: SucursalDeResena | null;
+}
+
+export interface ResumenDeResenas {
+  promedio: number;
+  cuantas: number;
+  /** Solo las sucursales que tienen alguna publicada. */
+  sucursales: { sucursal: SucursalDeResena; promedio: number; cuantas: number }[];
+  /** El Place ID de Google de cada sucursal que lo tiene configurado. */
+  lugares: { sucursal: SucursalDeResena; placeId: string }[];
 }
 
 const publicadas = cachearPublico(
@@ -29,14 +42,17 @@ const publicadas = cachearPublico(
   ETIQUETAS.contenido,
 );
 
-/** Las publicadas, hasta 12. */
+/** Las publicadas, hasta 36. */
 export async function resenasDelNegocio(): Promise<ResenaDelNegocio[]> {
   return (await publicadas()).map((r) => ({ ...r, fecha: new Date(r.fecha) }));
 }
 
-/** El promedio (con un decimal) y cuántas hay publicadas, o null si ninguna. */
+/**
+ * El promedio (con un decimal) y cuántas hay publicadas, en total y por
+ * sucursal, o null si ninguna.
+ */
 export const resumenDelNegocio = cachearPublico(
-  async (): Promise<{ promedio: number; cuantas: number } | null> =>
+  async (): Promise<ResumenDeResenas | null> =>
     datos(await apiPublica.GET("/api/v1/contenido/negocio/resumen")) ?? null,
   ["resumen-resenas-negocio"],
   ETIQUETAS.contenido,

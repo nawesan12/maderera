@@ -3,12 +3,15 @@
 import { useActionState, useState, useTransition } from "react";
 import { Confirmar } from "@/components/admin/confirmar";
 import {
+  Building2,
   Download,
   Eye,
+  Factory,
   Loader2,
   MessageSquareQuote,
   Pencil,
   Star,
+  Store,
   Trash2,
 } from "lucide-react";
 import {
@@ -53,6 +56,33 @@ export interface ResenaEditable {
   fechaIso: string;
   origen: "manual" | "google";
   publicada: boolean;
+  /** De qué local es; null es la maderera en general. */
+  sucursal: "casa-central" | "aserradero" | null;
+}
+
+/** Los locales con reseñas propias, como los nombra el sitio (lib/sucursales.ts). */
+const SUCURSALES_DE_RESENA = [
+  { valor: "casa-central", texto: "Casa Central", icono: Store },
+  { valor: "aserradero", texto: "Aserradero", icono: Factory },
+] as const;
+
+const NOMBRE_DE_SUCURSAL: Record<string, string> = Object.fromEntries(
+  SUCURSALES_DE_RESENA.map((s) => [s.valor, s.texto]),
+);
+
+type Filtro = "todas" | "casa-central" | "aserradero" | "sin";
+
+const FILTROS: { valor: Filtro; texto: string }[] = [
+  { valor: "todas", texto: "Todas" },
+  { valor: "casa-central", texto: "Casa Central" },
+  { valor: "aserradero", texto: "Aserradero" },
+  { valor: "sin", texto: "Sin sucursal" },
+];
+
+function pasaElFiltro(resena: ResenaEditable, filtro: Filtro): boolean {
+  if (filtro === "todas") return true;
+  if (filtro === "sin") return resena.sucursal === null;
+  return resena.sucursal === filtro;
 }
 
 export function EditorDeResenas({
@@ -65,6 +95,9 @@ export function EditorDeResenas({
   const [estado, guardar, guardando] = useActionState(guardarYVaciar, inicial);
   const [trayendo, empezarTraida] = useTransition();
   const [aviso, setAviso] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<Filtro>("todas");
+  const cuantas = (f: Filtro) => resenas.filter((r) => pasaElFiltro(r, f)).length;
+  const visibles = resenas.filter((r) => pasaElFiltro(r, filtro));
 
   return (
     <div className="space-y-5">
@@ -94,8 +127,29 @@ export function EditorDeResenas({
         </div>
       )}
 
+      {resenas.length > 0 && (
+        <div role="group" aria-label="Filtrar por sucursal" className="flex flex-wrap gap-2">
+          {FILTROS.filter((f) => f.valor === "todas" || cuantas(f.valor) > 0).map((f) => (
+            <button
+              key={f.valor}
+              type="button"
+              aria-pressed={filtro === f.valor}
+              onClick={() => setFiltro(f.valor)}
+              className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-base font-medium transition-colors ${
+                filtro === f.valor
+                  ? "bg-foreground text-background"
+                  : "border border-linea hover:bg-hundida"
+              }`}
+            >
+              {f.texto}
+              <span className="tabular text-sm opacity-70">{cuantas(f.valor)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <ul className="space-y-3">
-        {resenas.map((resena) => (
+        {visibles.map((resena) => (
           <Fila key={resena.id} resena={resena} />
         ))}
       </ul>
@@ -147,6 +201,8 @@ function Fila({ resena }: { resena: ResenaEditable }) {
           <p className="tabular text-sm text-muted-foreground">
             {resena.fecha}
             {resena.origen === "google" && " · de Google"}
+            {" · "}
+            {resena.sucursal ? NOMBRE_DE_SUCURSAL[resena.sucursal] : "Toda la maderera"}
           </p>
           <p className="mt-0.5 text-base text-muted-foreground">
             {resena.texto}
@@ -243,6 +299,20 @@ function CamposDeResena({ titulo, resena }: { titulo: string; resena?: ResenaEdi
           className="tabular mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
         />
       </label>
+      <div className="md:col-span-2">
+        <p className="text-base font-medium">De qué sucursal</p>
+        <div className="mt-1">
+          <Opciones
+            nombre="sucursal"
+            columnas={3}
+            defecto={resena?.sucursal ?? ""}
+            opciones={[
+              ...SUCURSALES_DE_RESENA,
+              { valor: "", texto: "Toda la maderera", icono: Building2 },
+            ]}
+          />
+        </div>
+      </div>
       <div className="md:col-span-2">
         <p className="text-base font-medium">Estrellas</p>
         <div className="mt-1">

@@ -27,8 +27,13 @@ export default async function ResenasDelNegocioPage() {
   await requireStaff();
 
   const resenas = await listarResenasDelNegocio();
+  // La clave y el lugar de al menos un local; el GOOGLE_PLACE_ID de antes
+  // vale como Casa Central (backend/internal/contenido/negocio.go).
   const hayGoogle = Boolean(
-    process.env.GOOGLE_PLACES_API_KEY && process.env.GOOGLE_PLACE_ID,
+    process.env.GOOGLE_PLACES_API_KEY &&
+      (process.env.GOOGLE_PLACE_ID_CASA_CENTRAL ||
+        process.env.GOOGLE_PLACE_ID_ASERRADERO ||
+        process.env.GOOGLE_PLACE_ID),
   );
 
   return (
@@ -49,7 +54,7 @@ export default async function ResenasDelNegocioPage() {
       {!hayGoogle && (
         <p className="tarjeta-atencion flex items-start gap-2.5 p-4 text-base">
           <Star className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
-          {/* Cuando lleguen GOOGLE_PLACES_API_KEY y GOOGLE_PLACE_ID aparece el
+          {/* Cuando lleguen GOOGLE_PLACES_API_KEY y el lugar de cada local aparece el
               botón para traerlas solas, y lo cargado sigue funcionando igual. */}
           <span>
             Sin la cuenta de Google conectada: las reseñas se copian a mano de la
@@ -73,6 +78,7 @@ export default async function ResenasDelNegocioPage() {
           fechaIso: fechaParaInput(r.fecha),
           origen: r.origen,
           publicada: r.publicada,
+          sucursal: r.sucursal ?? null,
         }))}
         hayGoogle={hayGoogle}
       />

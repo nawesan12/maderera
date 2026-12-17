@@ -13,7 +13,7 @@ import {
   Tags,
 } from "lucide-react";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
-import { moneda } from "@/components/admin/formato";
+import { formatearMonto } from "@/components/admin/formato";
 import {
   candidatosParaSugerir,
   listarCategoriasAdmin,
@@ -150,12 +150,12 @@ export default async function EditarProductoPage({
             etiqueta="Precio"
             valor={
               precios.length > 0
-                ? moneda.format(Math.min(...precios))
+                ? formatearMonto(Math.min(...precios))
                 : "Sin cargar"
             }
             detalle={
               precios.length > 1
-                ? `hasta ${moneda.format(Math.max(...precios))}`
+                ? `hasta ${formatearMonto(Math.max(...precios))}`
                 : undefined
             }
             alerta={precios.length === 0}

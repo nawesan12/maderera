@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { EditorDeVariantes, atributosPorUnidad, etiquetaSugerida, vacia, type Atributos } from "./medidas";
+import { formatearMonto } from "@/lib/formato";
 import { FotosDelAlta, type FotoPendiente } from "./fotos-del-alta";
 import { normalizarAtributos, type Atributo } from "@/lib/catalogo/atributos";
 import Link from "next/link";
@@ -891,14 +892,9 @@ function numeroParaMandar(n: number | null | undefined): string {
   return String(n);
 }
 
-const PESOS = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
-
+/** Con centavos solo si los tiene, como en el resto del panel. */
 function formatearPesos(n: number): string {
-  return PESOS.format(n);
+  return formatearMonto(n);
 }
 
 /**

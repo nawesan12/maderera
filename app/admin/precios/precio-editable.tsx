@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { editarPrecio } from "./actions";
 import { precioTipeado, textoParaEditar } from "@/lib/precios/editar";
+import { formatearMonto } from "@/lib/formato";
 
 /**
  * Precio editable en la propia tabla.
@@ -44,11 +45,9 @@ export function PrecioEditable({
   const mostrado = recienGuardado && recienGuardado.de === valor ? String(recienGuardado.a) : valor;
   const [guardando, startTransition] = useTransition();
 
-  const formateado = new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: "ARS",
-    maximumFractionDigits: 0,
-  }).format(Number(mostrado));
+  // Con sus centavos si los tiene: «$ 85.401» en la lista y «$ 85.400,50»
+  // en el mostrador y en la ficha eran dos precios para la misma placa.
+  const formateado = formatearMonto(Number(mostrado));
 
   function guardar() {
     if (guardandoYa.current) return;

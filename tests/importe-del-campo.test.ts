@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importeDelCampo, importeIlegible, importeParaElCampo } from "@/lib/formato";
+import { importeDelCampo, importeIlegible, importeParaElCampo, porcentajeParaMandar } from "@/lib/formato";
 
 /*
  * Los campos de plata del panel y del mostrador (gastos, pagos a proveedores,
@@ -97,5 +97,19 @@ describe("los campos de plata no son type=number", () => {
     for (const m of texto.matchAll(/type="number"[\s\S]{0,240}?value=\{([^}]+)\}/g)) {
       expect(m[1]).not.toMatch(/precio|costo|base|importe|gastos|minimo/i);
     }
+  });
+});
+
+describe("porcentajeParaMandar", () => {
+  it("pasa la coma decimal al punto que lee Go", () => {
+    expect(porcentajeParaMandar("8,5")).toBe("8.5");
+    expect(porcentajeParaMandar("8,5 %")).toBe("8.5");
+    expect(porcentajeParaMandar("-3")).toBe("-3");
+    expect(porcentajeParaMandar("10")).toBe("10");
+  });
+
+  it("vacío queda vacío y lo ilegible va como está", () => {
+    expect(porcentajeParaMandar("  ")).toBe("");
+    expect(porcentajeParaMandar("diez")).toBe("diez");
   });
 });

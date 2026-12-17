@@ -5,7 +5,7 @@ import { hayFiltro } from "@/lib/formato";
 import { Barcode, FileSpreadsheet, ImageOff, Package, PackageX, Plus, Star, Tags } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { leerPagina, Paginador } from "@/components/admin/paginador";
-import { moneda, plural } from "@/components/admin/formato";
+import { plural, formatearMonto } from "@/components/admin/formato";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import {
@@ -231,7 +231,7 @@ function Tarjeta({ producto }: { producto: ProductoAdmin }) {
 
         <p className="tabular mt-1.5 text-lg font-semibold">
           {producto.precioDesde
-            ? moneda.format(Number(producto.precioDesde))
+            ? formatearMonto(Number(producto.precioDesde))
             : "Sin precio"}
         </p>
 

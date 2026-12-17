@@ -569,6 +569,19 @@ export function parsearImporte(texto: string): number {
 }
 
 /**
+ * Un porcentaje escrito en un campo, listo para mandarle a Go: «8,5», «8,5 %»
+ * o «-3» pasan a «8.5» y «-3». Go lee el punto decimal y rechazaba la coma
+ * («Porcentaje: tiene que ser un número» con «8,5», que es como se escribe
+ * acá). Lo que no se entiende va como está, para que Go diga qué falla.
+ */
+export function porcentajeParaMandar(texto: string): string {
+  const limpio = texto.replace(/%/g, "").trim();
+  if (!limpio) return "";
+  const n = parsearImporte(limpio);
+  return Number.isFinite(n) ? String(n) : texto;
+}
+
+/**
  * Lo que vale un campo de plata (`type="text"` con `inputMode="decimal"`),
  * leído con `parsearImporte`: «15.000» son quince mil y «1.234,56», mil
  * doscientos treinta y cuatro con cincuenta y seis. Vacío o ilegible es 0,

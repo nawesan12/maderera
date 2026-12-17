@@ -1,6 +1,6 @@
 "use server";
 
-import { parsearImporte } from "@/lib/formato";
+import { parsearImporte, porcentajeParaMandar } from "@/lib/formato";
 import { revalidatePath, updateTag } from "next/cache";
 import { ETIQUETAS } from "@/lib/cache-publico";
 import { api, comoFormulario, mensajeDe, type Problema } from "@/lib/api/servidor";
@@ -56,7 +56,7 @@ export async function terminarOferta(variantId: string, priceListId: string): Pr
 
 function pedidoDeAjuste(formData: FormData) {
   return {
-    porcentaje: texto(formData, "porcentaje"),
+    porcentaje: porcentajeParaMandar(texto(formData, "porcentaje")),
     categoria: texto(formData, "categoria"),
     rubro: texto(formData, "rubro"),
     listaSlug: texto(formData, "listaSlug") || "ambas",

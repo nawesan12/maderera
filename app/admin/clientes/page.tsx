@@ -126,19 +126,8 @@ export default async function ClientesPage({
             : plural(total, "cliente")
         }
       >
-        <Link
-          href="/admin/clientes/seguimiento"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
-        >
-          <ClipboardList className="h-4 w-4" />
-          Seguimiento
-        </Link>
-        <Link
-          href="/admin/clientes/vendedores"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
-        >
-          Vendedores
-        </Link>
+        {/* Seguimiento y Vendedores ya son pestañas de arriba: repetidos como
+            botones al lado de «Nuevo cliente» eran dos caminos al mismo lugar. */}
         <DialogoCliente
           listas={listas}
           vendedores={vendedores}
@@ -177,6 +166,9 @@ export default async function ClientesPage({
         </div>
       ) : (
         <>
+          {/* Sin nadie que deba, el grupo no va: un «0» naranja con «Nada por
+              acá» arriba de la cartera parecía un aviso. */}
+          {cartera.cantidadDeudores > 0 && (
           <GrupoListado
             titulo="Por cobrar, del más atrasado al menos"
             cantidad={cartera.cantidadDeudores}
@@ -202,6 +194,7 @@ export default async function ClientesPage({
               nombre="cobrar"
             />
           </GrupoListado>
+          )}
 
           <GrupoListado
             titulo="Al día"
@@ -388,8 +381,9 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
         <div>
           <dt className="text-sm text-muted-foreground">Saldo</dt>
           <dd
-            className={`tabular text-base font-medium ${
-              excedido ? "text-saldo-debe" : cliente.saldo > 0 ? "" : "text-muted-foreground"
+            // «Al día» es una palabra: va en la letra del texto, no en la de las cifras.
+            className={`text-base font-medium ${cliente.saldo > 0 ? "tabular" : "text-muted-foreground"} ${
+              excedido ? "text-saldo-debe" : ""
             }`}
           >
             {cliente.saldo > 0 ? formatearMonto(cliente.saldo) : "Al día"}
@@ -428,8 +422,13 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
       )}
 
       <p className="mt-auto pt-3 text-sm text-muted-foreground">
-        <span className="tabular">{formatearCuit(cliente.cuit)}</span>
-        {" · "}
+        {/* Sin CUIT no va «— ·» delante: se leía como un dato que falta. */}
+        {cliente.cuit && (
+          <>
+            <span className="tabular">{formatearCuit(cliente.cuit)}</span>
+            {" · "}
+          </>
+        )}
         {cliente.ultimaCompra
           ? `compró ${haceCuanto(cliente.ultimaCompra)}`
           : "sin compras"}

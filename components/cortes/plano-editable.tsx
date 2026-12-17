@@ -263,7 +263,10 @@ export function PlanoEditable({
                     {placa.piezas.length === 1 ? "pieza" : "piezas"}
                     {!sinPasadas && (
                       <>
-                        {" "}· {placa.cortes.length} {placa.cortes.length === 1 ? "pasada" : "pasadas"}
+                        {/* Los cortes de sierra dibujados en esta placa. Lo que
+                            se cobra puede ser uno más (el que separa la
+                            fracción vendida): lo dice «pasadas a cobrar». */}
+                        {" "}· {placa.cortes.length} {placa.cortes.length === 1 ? "corte" : "cortes"}
                       </>
                     )}
                   </>

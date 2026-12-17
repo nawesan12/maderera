@@ -138,8 +138,8 @@ function Numeros({
           quien.sinCargo
             ? plano.pasadasCobrables === 1 ? "pasada" : "pasadas"
             : `${pasadas === 1 ? "pasada a cobrar" : "pasadas a cobrar"}${
-                  precioPorPasada && pasadas > 0 ? ` · ${formatearMonto(pasadas * precioPorPasada)}` : ""
-                }`
+                  pasadasACobrar !== undefined && pasadasACobrar > plano.pasadas ? " (con el corte de la fracción)" : ""
+                }${precioPorPasada && pasadas > 0 ? ` · ${formatearMonto(pasadas * precioPorPasada)}` : ""}`
         }
       />
       <Celda

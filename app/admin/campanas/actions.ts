@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
+import { api, comoFormulario, mensajeDe, type Problema } from "@/lib/api/servidor";
 import type { SegmentoCampana } from "@/lib/dal/admin/campanas";
 
 /*
@@ -115,4 +115,21 @@ export async function eliminarBorrador(id: string): Promise<EstadoCampana> {
   const r = await (await api()).DELETE("/api/v1/admin/campanas/{id}", { params: { path: { id } } });
   if (r.data) refrescar();
   return resultado(r);
+}
+
+/**
+ * La foto de la campaña: se sube al elegirla y vuelve la dirección, que va
+ * al campo de la imagen (antes había que pegar una dirección ya subida).
+ */
+export async function subirImagenDeCampana(datos: FormData): Promise<{ url?: string; error?: string }> {
+  const imagen = datos.get("imagen");
+  if (!(imagen instanceof File) || imagen.size === 0) return { error: "Elegí una foto." };
+  const cuerpo = new FormData();
+  cuerpo.append("imagen", imagen);
+  const r = await (await api()).POST("/api/v1/admin/contenido/imagen-de-campana", {
+    body: cuerpo as never,
+    ...comoFormulario,
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo subir la foto.") };
+  return { url: r.data.url };
 }

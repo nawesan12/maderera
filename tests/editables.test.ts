@@ -32,7 +32,7 @@ describe("lo editable del sitio", () => {
     const usadas = new Set<string>();
     for (const f of [...archivos("app/(public)"), ...archivos("components"), ...archivos("app")]) {
       const s = readFileSync(f, "utf8");
-      for (const m of s.matchAll(/\b(?:t|imagen|con)\(\s*"([a-z0-9._-]+)"/g)) {
+      for (const m of s.matchAll(/\b(?:t|imagen|con|muestra)\(\s*"([a-z0-9._-]+)"/g)) {
         if (m[1].includes(".")) usadas.add(m[1]);
       }
     }

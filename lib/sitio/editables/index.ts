@@ -1,3 +1,5 @@
+import { AVISOS } from "./avisos";
+import { MENU, NEGOCIO, PIE } from "./general";
 import { PORTADA } from "./portada";
 import type { CampoEditable, PaginaEditable } from "./tipos";
 
@@ -6,7 +8,7 @@ import type { CampoEditable, PaginaEditable } from "./tipos";
  * muestra el panel (Tienda y contenido › Textos y fotos del sitio). Cada
  * página tiene su archivo en esta carpeta.
  */
-export const PAGINAS_EDITABLES: PaginaEditable[] = [PORTADA];
+export const PAGINAS_EDITABLES: PaginaEditable[] = [PORTADA, MENU, PIE, NEGOCIO, AVISOS];
 
 /** Cada campo por su clave. */
 export const CAMPOS: ReadonlyMap<string, CampoEditable> = new Map(

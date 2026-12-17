@@ -266,14 +266,14 @@ export const PROFESIONALES: PaginaEditable = {
         { clave: "profesionales.formulario.mensaje", etiqueta: "Etiqueta del mensaje", porDefecto: "Algo más (opcional)" },
         { clave: "profesionales.formulario.seguir", etiqueta: "Botón para seguir", porDefecto: "Seguir" },
         { clave: "profesionales.formulario.enviar", etiqueta: "Botón para mandarlo", porDefecto: "Pedir mi cuenta" },
-        { clave: "profesionales.formulario.listo", etiqueta: "Al mandarlo", porDefecto: "Recibimos tu pedido" },
+        { clave: "profesionales.formulario.listo", etiqueta: "Al mandarlo", porDefecto: "Recibimos tu solicitud" },
       ],
     },
     {
       id: "solicitud",
       titulo: "La solicitud ya mandada",
       campos: [
-        { clave: "profesionales.solicitud.revisando.titulo", etiqueta: "En revisión: título", porDefecto: "Estamos revisando tu pedido" },
+        { clave: "profesionales.solicitud.revisando.titulo", etiqueta: "En revisión: título", porDefecto: "Estamos revisando tu solicitud" },
         {
           clave: "profesionales.solicitud.revisando.texto",
           etiqueta: "En revisión: texto",

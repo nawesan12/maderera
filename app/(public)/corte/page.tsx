@@ -8,21 +8,28 @@ import { VistaDeCorteDeQuienMira } from "./vista";
 import { preciosDePlacas } from "@/lib/dal/visitante";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { DONDE_SE_CORTA } from "@/lib/sucursales";
+import { Fragment } from "react";
+import { textos } from "@/lib/sitio/textos";
+import { CATALOGO, CORTE, CORTE_PAGINA, resolver } from "@/lib/sitio/editables/catalogo";
+import { partes } from "@/lib/sitio/editables/rellenar";
 
-export const metadata: Metadata = {
-  ...metadatosDePagina({
-    titulo: "Corte de placas a medida en Mar del Plata",
-    descripcion:
-      `Armá tu despiece en milímetros, elegí el canto de cada pieza y mirá cómo entra en la placa. Melamina, MDF, fenólicos y tableros cortados ${DONDE_SE_CORTA.frase}.`,
-    ruta: "/corte",
-  }),
-  keywords: [
-    "corte a medida",
-    "corte de melamina mar del plata",
-    "despiece placas",
-    "optimizador de corte",
-  ],
-};
+/** El título y la descripción se editan en el panel (Textos y fotos del sitio › Corte a medida). */
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return {
+    ...metadatosDePagina({
+      titulo: tx.t(CORTE_PAGINA.seoTitulo.clave),
+      descripcion: tx.con(CORTE_PAGINA.seoDescripcion.clave, { donde: DONDE_SE_CORTA.frase }),
+      ruta: "/corte",
+    }),
+    keywords: [
+      "corte a medida",
+      "corte de melamina mar del plata",
+      "despiece placas",
+      "optimizador de corte",
+    ],
+  };
+}
 
 /**
  * El corte a medida, para el cliente.
@@ -51,19 +58,21 @@ export default async function CortePage() {
    * de precios corresponde, era pagar dos veces. El precio del profesional
    * llega aparte, en la misma respuesta: ver `VistaDeCorteDeQuienMira`.
    */
-  const [placas, sierra, sucursales, tapacantos] = await Promise.all([
+  const [placas, sierra, sucursales, tapacantos, tx] = await Promise.all([
     placasCortablesPublicas(),
     anchoDeSierra(),
     listarSucursalesPublicas(),
     tapacantosDelCatalogo(),
+    textos(),
   ]);
+  const pagina = resolver(tx.t, CORTE_PAGINA);
 
   return (
     <div className="bg-sitio-alt">
       <DatosEstructurados
         datos={migasJsonLd([
-          { nombre: "Inicio", ruta: "/" },
-          { nombre: "Corte a medida", ruta: "/corte" },
+          { nombre: tx.t(CATALOGO.migaInicio.clave), ruta: "/" },
+          { nombre: pagina.miga, ruta: "/corte" },
         ])}
       />
       {/* El armador es una herramienta de trabajo: ocupa el ancho entero y el
@@ -71,14 +80,24 @@ export default async function CortePage() {
       <div className="mx-auto max-w-[1680px] px-4 py-5 lg:px-6">
         {placas.length === 0 ? (
           <>
-          <h1 className="text-[30px] font-bold tracking-[-0.03em]">Corte de placas a medida</h1>
+          <h1 className="text-[30px] font-bold tracking-[-0.03em]">{pagina.titulo}</h1>
           <p className="mt-4 rounded-xl superficie px-5 py-6 text-base">
-            Por ahora el corte a medida se cotiza por WhatsApp o en el
-            mostrador.{" "}
-            <Link href="/contacto" className="font-medium underline underline-offset-2">
-              Escribinos
-            </Link>{" "}
-            y te pasamos el precio con tu despiece.
+            {/* El enlace va donde la clienta dejó {escribinos}. */}
+            {partes(pagina.sinPlacas).map((p, i) =>
+              typeof p === "string" ? (
+                p
+              ) : (
+                <Fragment key={i}>
+                  {p.marcador === "escribinos" ? (
+                    <Link href="/contacto" className="font-medium underline underline-offset-2">
+                      {pagina.escribinos}
+                    </Link>
+                  ) : (
+                    `{${p.marcador}}`
+                  )}
+                </Fragment>
+              ),
+            )}
           </p>
           </>
         ) : (
@@ -90,6 +109,7 @@ export default async function CortePage() {
               tapacantos={tapacantos}
               anchoSierra={sierra}
               sucursales={sucursales.map((s) => ({ slug: s.slug, nombre: s.nombre, whatsapp: s.whatsapp }))}
+              textos={resolver(tx.t, CORTE)}
             />
           </div>
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { createContext, Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Download, Info, Loader2, MessageCircle, Plus, RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
 import type { PlacaCortable } from "@/lib/dal/cortes-publico";
@@ -37,6 +37,22 @@ import { formatearMonto } from "@/lib/formato";
 import { agregarCorteAlCarrito, guardarConsultaDeCorte } from "./actions";
 import { useTienda } from "@/lib/tienda-context";
 import { DONDE_SE_CORTA, cortaPlacas } from "@/lib/sucursales";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
+import type { CORTE, TextosDe } from "@/lib/sitio/editables/catalogo";
+
+/**
+ * Lo que dice el armador: títulos, etiquetas, botones y ayudas. Se editan en
+ * el panel (Textos y fotos del sitio › Corte a medida) y llegan resueltos del
+ * servidor; cada parte de la pantalla los toma de acá con `useTextos`.
+ */
+type TextosDelCorte = TextosDe<typeof CORTE>;
+const Textos = createContext<TextosDelCorte | null>(null);
+
+function useTextos(): TextosDelCorte {
+  const t = use(Textos);
+  if (!t) throw new Error("El armador va dentro de VistaDeCorteDeQuienMira");
+  return t;
+}
 
 /**
  * El despiece a medio cargar queda en el navegador: en la obra se corta la
@@ -96,6 +112,7 @@ interface GrupoResuelto {
  */
 export function VistaDeCorteDeQuienMira({
   precios,
+  textos,
   ...props
 }: {
   placas: PlacaCortable[];
@@ -103,14 +120,17 @@ export function VistaDeCorteDeQuienMira({
   anchoSierra: number;
   sucursales: SucursalDelCorte[];
   precios: Promise<PreciosDePlaca>;
+  textos: TextosDelCorte;
 }) {
   // El enlace manda la placa o el despiece: con otro hash, el armador se
   // rearma desde cero con lo que trae (la `key`).
   const hash = useHash();
   return (
-    <Suspense fallback={<VistaDeCorte key={hash} {...props} hash={hash} propios={{}} />}>
-      <VistaConPrecios key={hash} promesa={precios} {...props} hash={hash} />
-    </Suspense>
+    <Textos value={textos}>
+      <Suspense fallback={<VistaDeCorte key={hash} {...props} hash={hash} propios={{}} />}>
+        <VistaConPrecios key={hash} promesa={precios} {...props} hash={hash} />
+      </Suspense>
+    </Textos>
   );
 }
 
@@ -175,6 +195,7 @@ function VistaDeCorte({
   propios: PreciosDePlaca;
 }) {
   const router = useRouter();
+  const tx = useTextos();
   // Con la tienda apagada la API manda los precios en cero: el armador dibuja
   // y cuenta, pero no cobra.
   const { activa } = useTienda();
@@ -445,8 +466,8 @@ function VistaDeCorte({
       className="inline-flex h-[50px] shrink-0 items-center justify-center gap-2 rounded-[10px] bg-accion px-4 text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-50"
     >
       {guardando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-      <span className="min-[400px]:hidden">PDF</span>
-      <span className="hidden min-[400px]:inline">Descargar presupuesto</span>
+      <span className="min-[400px]:hidden">{tx.descargarCorto}</span>
+      <span className="hidden min-[400px]:inline">{tx.descargar}</span>
     </button>
   );
   // WhatsApp queda de segunda: un <button> y no `BotonWhatsapp`, porque antes
@@ -456,8 +477,8 @@ function VistaDeCorte({
       type="button"
       onClick={() => antesPreguntar("whatsapp")}
       disabled={!sePuede || guardando || !destino?.whatsapp}
-      aria-label="Consultar por WhatsApp"
-      title="Consultar por WhatsApp"
+      aria-label={tx.whatsapp}
+      title={tx.whatsapp}
       className="inline-flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[10px] border border-linea text-whatsapp-boton transition-colors hover:bg-sitio-alt disabled:opacity-50"
     >
       <MessageCircle className="h-5 w-5" />
@@ -477,14 +498,14 @@ function VistaDeCorte({
         <div className="mr-auto min-w-0">
           {/* Sin «En el aserradero» ni los horarios abajo: eran relleno (la
               clienta, 8/12/2026). */}
-          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[24px]">Corte de placas a medida</h1>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[24px]">{tx.titulo}</h1>
         </div>
 
         <dl className="hidden items-center gap-6 sm:flex">
           <Cifra valor={totales.placas} nombre={totales.placas === 1 ? "placa" : "placas"} />
           <Cifra valor={totales.pasadas} nombre={totales.pasadas === 1 ? "pasada" : "pasadas"} />
-          <Cifra valor={Math.round(totales.metros * 100) / 100} nombre="m de canto" />
-          {conPrecios && totales.total > 0 && <Cifra valor={formatearMonto(totales.total)} nombre="total" />}
+          <Cifra valor={Math.round(totales.metros * 100) / 100} nombre={tx.mDeCanto} />
+          {conPrecios && totales.total > 0 && <Cifra valor={formatearMonto(totales.total)} nombre={tx.total} />}
         </dl>
 
         {ofrecidas.length > 1 && (
@@ -506,7 +527,7 @@ function VistaDeCorte({
                 type="button"
                 onClick={() => antesPreguntar("carrito")}
                 disabled={!sePuede || guardando}
-                aria-label="Agregarlo al carrito"
+                aria-label={tx.carrito}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-accion px-4 text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-50"
               >
                 <ShoppingCart className="h-4 w-4" />
@@ -529,8 +550,10 @@ function VistaDeCorte({
           className="mt-3 inline-flex h-11 items-center gap-2 rounded-lg bg-naranja-claro px-4 text-[14.5px] font-semibold text-acento-sobre-claro"
         >
           <RotateCcw className="h-4 w-4" />
-          Seguir con el corte anterior ({medidasDelBorrador(guardado)}{" "}
-          {medidasDelBorrador(guardado) === 1 ? "medida" : "medidas"})
+          {rellenar(tx.seguir, {
+            n: medidasDelBorrador(guardado),
+            medidas: medidasDelBorrador(guardado) === 1 ? "medida" : "medidas",
+          })}
         </button>
       )}
 
@@ -566,7 +589,7 @@ function VistaDeCorte({
                   {compraDe(i)?.placas.length
                     ? ` · ${queComprar(compraDe(i)!)}`
                     : aprovechado !== null && ` · ${plano.placas.length} ${plano.placas.length === 1 ? "placa" : "placas"} · ${aprovechado}%`}
-                  {plano.noEntran.length > 0 && " · no entra"}
+                  {plano.noEntran.length > 0 && ` · ${tx.noEntra}`}
                 </span>
               </button>
             );
@@ -577,16 +600,17 @@ function VistaDeCorte({
             className="inline-flex min-w-0 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-linea px-4 py-3 text-[15px] font-semibold text-texto-2 transition-colors hover:bg-sitio-alt"
           >
             <Plus className="h-4 w-4" />
-            Otra placa
+            {tx.otraPlaca}
           </button>
         </nav>
 
         <div className="flex gap-1.5 lg:hidden" role="group" aria-label="Qué ver">
           <Chip activo={enMovil === "piezas"} onClick={() => setEnMovil("piezas")} ancho>
-            Piezas
+            {tx.piezas}
           </Chip>
           <Chip activo={enMovil === "plano"} onClick={() => setEnMovil("plano")} ancho>
-            Plano{planoActual.placas.length > 0 ? ` (${planoActual.placas.length})` : ""}
+            {tx.plano}
+            {planoActual.placas.length > 0 ? ` (${planoActual.placas.length})` : ""}
           </Chip>
         </div>
 
@@ -609,14 +633,14 @@ function VistaDeCorte({
           {planoActual.noEntran.length > 0 && (
             <p className="mb-3 rounded-lg bg-[#fdf1ea] px-3.5 py-2.5 text-[14.5px] text-[#8a3b12]">
               {planoActual.noEntran.length === 1
-                ? "Una medida no entra en la placa"
-                : `${planoActual.noEntran.length} medidas no entran en la placa`}
+                ? tx.unaNoEntra
+                : rellenar(tx.variasNoEntran, { n: planoActual.noEntran.length })}
               : {planoActual.noEntran.map((p) => medidaEnMetros(p.largoMm, p.anchoMm)).join(", ")}.
             </p>
           )}
           {compraActual && compraActual.placas.length > 0 ? (
             <>
-              <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-texto-3">Qué comprar</h2>
+              <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-texto-3">{tx.queComprar}</h2>
               <div className="space-y-5">
                 {compraActual.placas.map((p, n) => (
                   <PlacaComprada key={n} numero={n + 1} placa={p} piezas={actual.piezas} conPrecios={conPrecios} />
@@ -665,7 +689,7 @@ function VistaDeCorte({
                 type="button"
                 onClick={() => antesPreguntar("carrito")}
                 disabled={!sePuede || guardando}
-                aria-label="Agregarlo al carrito"
+                aria-label={tx.carrito}
                 className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] bg-accion text-white transition-colors hover:bg-accion-hover disabled:opacity-50"
               >
                 <ShoppingCart className="h-5 w-5" />
@@ -729,25 +753,26 @@ function PlacaComprada({
 
 /** La cuenta del grupo: material, cada pasada y cada metro de canto. */
 function CuentaDelCorte({ compra, conPrecios }: { compra: CompraDeCorte; conPrecios: boolean }) {
+  const tx = useTextos();
   const metros = Math.round(compra.metrosCanto * 100) / 100;
   return (
     <dl className="mt-5 space-y-1.5 border-t border-linea-tenue pt-4 text-[14.5px]">
-      <Detalle que="Material" detalle={queComprar(compra)} cuanto={conPrecios ? compra.subtotalMaterial : null} />
+      <Detalle que={tx.material} detalle={queComprar(compra)} cuanto={conPrecios ? compra.subtotalMaterial : null} />
       <Detalle
-        que="Corte"
+        que={tx.corte}
         detalle={`${compra.pasadas} ${compra.pasadas === 1 ? "pasada" : "pasadas"}${conPrecios ? ` × ${formatearMonto(compra.precioPorPasada)}` : ""}`}
         cuanto={conPrecios ? compra.subtotalCorte : null}
       />
       {compra.metrosCanto > 0 && (
         <Detalle
-          que="Tapacanto"
+          que={tx.tapacanto}
           detalle={`${metros.toLocaleString("es-AR")} m${conPrecios ? ` × ${formatearMonto(compra.precioPorMetroCanto)}` : ""}`}
           cuanto={conPrecios ? compra.subtotalCanto : null}
         />
       )}
       {conPrecios && (
         <div className="flex items-baseline justify-between gap-3 pt-1.5 text-base font-bold">
-          <dt>Total</dt>
+          <dt>{tx.totalCuenta}</dt>
           <dd className="tabular-nums">{formatearMonto(compra.total)}</dd>
         </div>
       )}
@@ -787,6 +812,7 @@ function EditorDeGrupo({
   alSacar?: () => void;
 }) {
   const { filas } = grupo;
+  const tx = useTextos();
   const lista = useRef<HTMLDivElement>(null);
   // Qué pieza tiene abierto el editor del canto (una a la vez).
   const [cantoAbierto, setCantoAbierto] = useState<number | null>(null);
@@ -851,7 +877,7 @@ function EditorDeGrupo({
             <ElegirTapacanto key={grupo.clave} grupo={grupo} tapacantos={tapacantos} alCambiar={alCambiar} />
           </div>
           <span className="pb-3 text-sm tabular-nums text-texto-3">
-            Placa de {medidaEnMetros(medida.largo, medida.ancho)}
+            {rellenar(tx.placaDe, { medida: medidaEnMetros(medida.largo, medida.ancho) })}
           </span>
         </div>
       </div>
@@ -861,13 +887,13 @@ function EditorDeGrupo({
               favor o en contra»). Plegada para no llenar la planilla. */}
           {queEsVeta && <ExplicacionDeVeta alCerrar={() => setQueEsVeta(false)} />}
           <div className={`sticky top-0 z-10 hidden bg-card py-2 text-[13px] font-semibold uppercase tracking-[0.04em] text-texto-3 ${columnas}`}>
-            <span>Nombre (opcional)</span>
-            <span>Largo (m)</span>
-            <span>Ancho (m)</span>
-            <span>Cant.</span>
-            <span className="text-center">Canto</span>
+            <span>{tx.nombre}</span>
+            <span>{tx.largo}</span>
+            <span>{tx.ancho}</span>
+            <span>{tx.cantidad}</span>
+            <span className="text-center">{tx.canto}</span>
             <span className="flex items-center justify-center gap-1">
-              Veta
+              {tx.veta}
               <BotonQueEsVeta abierto={queEsVeta} alCambiar={setQueEsVeta} />
             </span>
             <span />
@@ -887,20 +913,20 @@ function EditorDeGrupo({
                 }}
               >
                 <label className="block w-full @2xl:w-auto">
-                  <span className="sr-only">Nombre de la pieza (opcional)</span>
+                  <span className="sr-only">{tx.nombrePieza}</span>
                   <input
                     type="text"
                     value={f.nombre}
                     onChange={(e) => actualizar(i, "nombre", e.target.value)}
-                    placeholder="Nombre de la pieza (opcional)"
+                    placeholder={tx.nombrePieza}
                     maxLength={40}
                     className="h-10 w-full rounded-lg border border-linea bg-background px-3 text-base"
                   />
                 </label>
                 <div className="grid w-full grid-cols-[1fr_1fr_72px] gap-2 @2xl:contents">
-                  <Numero etiqueta="Largo (m)" valor={f.largo} alCambiar={(v) => actualizar(i, "largo", v)} placeholder="1,20" marca="largo" decimal />
-                  <Numero etiqueta="Ancho (m)" valor={f.ancho} alCambiar={(v) => actualizar(i, "ancho", v)} placeholder="0,40" decimal />
-                  <Numero etiqueta="Cant." valor={f.cantidad} alCambiar={(v) => actualizar(i, "cantidad", v)} />
+                  <Numero etiqueta={tx.largo} valor={f.largo} alCambiar={(v) => actualizar(i, "largo", v)} placeholder="1,20" marca="largo" decimal />
+                  <Numero etiqueta={tx.ancho} valor={f.ancho} alCambiar={(v) => actualizar(i, "ancho", v)} placeholder="0,40" decimal />
+                  <Numero etiqueta={tx.cantidad} valor={f.cantidad} alCambiar={(v) => actualizar(i, "cantidad", v)} />
                 </div>
                 <div className="flex justify-center">
                   <BotonDeCanto
@@ -941,7 +967,7 @@ function EditorDeGrupo({
             className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg px-3 text-[14.5px] font-semibold text-acento-texto transition-colors hover:bg-sitio-alt"
           >
             <Plus className="h-4 w-4" />
-            Otra medida
+            {tx.otraMedida}
           </button>
         </div>
     </>
@@ -962,6 +988,7 @@ function ElegirTapacanto({
   tapacantos: Tapacanto[];
   alCambiar: (cambio: Partial<GrupoDelArmador>) => void;
 }) {
+  const tx = useTextos();
   const elegido = tapacantos.find((t) => t.variantId === grupo.cantoId);
   // Texto escrito a mano (o un borrador viejo): queda en «Otro».
   const valor = elegido ? elegido.variantId : grupo.canto ? OTRO_CANTO : "";
@@ -972,7 +999,7 @@ function ElegirTapacanto({
       onChange={(e) => alCambiar({ canto: e.target.value, cantoId: null })}
       // El ejemplo vuelve (comité final): «Tapacanto» solo no decía qué
       // escribir, y el color es lo que pregunta quien atiende.
-      placeholder="Tapacanto: blanco, o el de la placa"
+      placeholder={tx.tapacantoEjemplo}
       aria-label={tapacantos.length > 0 ? "Otro tapacanto" : undefined}
       className="h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
     />
@@ -1000,13 +1027,13 @@ function ElegirTapacanto({
           }}
           className="h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
         >
-          <option value="">Tapacanto: sin elegir</option>
+          <option value="">{tx.tapacantoSinElegir}</option>
           {tapacantos.map((t) => (
             <option key={t.variantId} value={t.variantId}>
               {nombreDelTapacanto(t)}
             </option>
           ))}
-          <option value={OTRO_CANTO}>Otro</option>
+          <option value={OTRO_CANTO}>{tx.tapacantoOtro}</option>
         </select>
       </label>
       {enOtro && <div className="mt-2">{libre}</div>}
@@ -1104,10 +1131,10 @@ function Cifra({ valor, nombre }: { valor: number | string; nombre: string }) {
 
 
 /** «Sin canto», «1 lado», «4 lados»: lo que entra en la celda de la planilla. */
-function cantoCorto(lados: LadosConCanto): string {
+function cantoCorto(lados: LadosConCanto, tx: TextosDelCorte): string {
   const { cantoLargo, cantoAncho } = contarCanto(lados);
   const n = cantoLargo + cantoAncho;
-  return n === 0 ? "Sin canto" : n === 1 ? "1 lado" : `${n} lados`;
+  return n === 0 ? tx.sinCanto : n === 1 ? tx.unLado : rellenar(tx.lados, { n });
 }
 
 /**
@@ -1125,6 +1152,7 @@ function BotonDeCanto({
   abierto: boolean;
   alTocar: () => void;
 }) {
+  const tx = useTextos();
   const barra = (prendido: boolean, clase: string) => (
     <span className={`absolute rounded-full ${prendido ? "bg-accion" : "bg-transparent"} ${clase}`} />
   );
@@ -1133,7 +1161,7 @@ function BotonDeCanto({
       type="button"
       onClick={alTocar}
       aria-expanded={abierto}
-      aria-label={`Canto: ${cantoCorto(lados)}. ${abierto ? "Cerrar" : "Elegir los lados"}`}
+      aria-label={`${tx.canto}: ${cantoCorto(lados, tx)}. ${abierto ? "Cerrar" : "Elegir los lados"}`}
       className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg border px-2.5 text-[14px] font-medium transition-colors ${
         abierto ? "border-accion bg-accion/10 text-foreground" : "border-linea text-texto-2 hover:border-accion"
       }`}
@@ -1144,7 +1172,7 @@ function BotonDeCanto({
         {barra(lados.izquierda, "inset-y-0 -left-px w-[3px]")}
         {barra(lados.derecha, "inset-y-0 -right-px w-[3px]")}
       </span>
-      {cantoCorto(lados)}
+      {cantoCorto(lados, tx)}
     </button>
   );
 }
@@ -1167,12 +1195,13 @@ function EditorDeCanto({
   alCambiar: (lados: LadosConCanto) => void;
   alCerrar: () => void;
 }) {
+  const tx = useTextos();
   const atajos: { nombre: string; lados: LadosConCanto }[] = [
-    { nombre: "Sin canto", lados: SIN_CANTO },
-    { nombre: "Los 4 lados", lados: { arriba: true, abajo: true, izquierda: true, derecha: true } },
-    { nombre: "Los 2 largos", lados: { arriba: true, abajo: true, izquierda: false, derecha: false } },
-    { nombre: "Los 2 anchos", lados: { arriba: false, abajo: false, izquierda: true, derecha: true } },
-    { nombre: "1 largo", lados: { arriba: true, abajo: false, izquierda: false, derecha: false } },
+    { nombre: tx.sinCanto, lados: SIN_CANTO },
+    { nombre: tx.cuatroLados, lados: { arriba: true, abajo: true, izquierda: true, derecha: true } },
+    { nombre: tx.dosLargos, lados: { arriba: true, abajo: true, izquierda: false, derecha: false } },
+    { nombre: tx.dosAnchos, lados: { arriba: false, abajo: false, izquierda: true, derecha: true } },
+    { nombre: tx.unLargo, lados: { arriba: true, abajo: false, izquierda: false, derecha: false } },
   ];
   const igual = (a: LadosConCanto, b: LadosConCanto) =>
     a.arriba === b.arriba && a.abajo === b.abajo && a.izquierda === b.izquierda && a.derecha === b.derecha;
@@ -1182,15 +1211,17 @@ function EditorDeCanto({
       <div className="grid grid-cols-[auto_auto] items-center gap-x-2 gap-y-1">
         <span />
         <span className="text-center text-[13px] font-medium tabular-nums text-texto-2">
-          Largo{largo > 0 ? ` · ${metros(largo)} m` : ""}
+          {tx.ladoLargo}
+          {largo > 0 ? ` · ${metros(largo)} m` : ""}
         </span>
         <span className="text-[13px] font-medium tabular-nums text-texto-2 [writing-mode:vertical-rl] rotate-180">
-          Ancho{ancho > 0 ? ` · ${metros(ancho)} m` : ""}
+          {tx.ladoAncho}
+          {ancho > 0 ? ` · ${metros(ancho)} m` : ""}
         </span>
         <SelectorDeCanto grande largo={largo} ancho={ancho} lados={lados} alCambiar={alCambiar} />
       </div>
       <div className="min-w-[220px] flex-1 space-y-3">
-        <p className="text-base font-medium">Tocá cada lado de la pieza para ponerle o sacarle canto.</p>
+        <p className="text-base font-medium">{tx.cantoTitulo}</p>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Atajos del canto">
           {atajos.map((a) => (
             <Chip key={a.nombre} activo={igual(lados, a.lados)} onClick={() => alCambiar(a.lados)}>
@@ -1204,7 +1235,7 @@ function EditorDeCanto({
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-foreground px-4 text-[14.5px] font-semibold text-background transition-opacity hover:opacity-90"
         >
           <Check className="h-4 w-4" />
-          Listo
+          {tx.listo}
         </button>
       </div>
     </div>
@@ -1213,12 +1244,13 @@ function EditorDeCanto({
 
 /** Respetar la veta: la pieza no se gira. Prendido, con las rayas de la veta. */
 function BotonDeVeta({ activo, alCambiar }: { activo: boolean; alCambiar: () => void }) {
+  const tx = useTextos();
   return (
     <button
       type="button"
       onClick={alCambiar}
       aria-pressed={activo}
-      title={activo ? "Va a lo largo de la veta: no se gira" : "Se puede girar para aprovechar la placa"}
+      title={activo ? tx.aLaVetaAyuda : tx.libreAyuda}
       className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg px-2.5 text-[14px] font-medium transition-colors ${
         activo ? "bg-accion text-white" : "border border-linea text-texto-2 hover:bg-sitio-alt"
       }`}
@@ -1228,7 +1260,7 @@ function BotonDeVeta({ activo, alCambiar }: { activo: boolean; alCambiar: () => 
           <span key={r} className={`h-[2px] rounded-full ${activo ? "bg-white" : "bg-texto-3"}`} />
         ))}
       </span>
-      {activo ? "A la veta" : "Libre"}
+      {activo ? tx.aLaVeta : tx.libre}
     </button>
   );
 }
@@ -1253,6 +1285,7 @@ function BotonQueEsVeta({ abierto, alCambiar }: { abierto: boolean; alCambiar: (
  * veta) y «Libre» deja que el plano la gire, y entonces puede quedar en contra.
  */
 function ExplicacionDeVeta({ alCerrar }: { alCerrar: () => void }) {
+  const tx = useTextos();
   const rayas = (
     <svg viewBox="0 0 120 60" className="h-[54px] w-[108px] shrink-0 rounded-[3px] ring-1 ring-linea" aria-hidden>
       <rect width="120" height="60" className="fill-card" />
@@ -1272,14 +1305,12 @@ function ExplicacionDeVeta({ alCerrar }: { alCerrar: () => void }) {
     <div className="mb-3 mt-2 flex flex-wrap items-start gap-4 rounded-xl bg-sitio-alt p-4">
       {rayas}
       <div className="min-w-[220px] flex-1 space-y-1.5 text-[14.5px] leading-snug">
-        <p className="font-semibold">La veta de la placa corre a lo largo.</p>
+        <p className="font-semibold">{tx.vetaTitulo}</p>
         <p className="text-texto-2">
-          <strong className="font-semibold text-foreground">A la veta:</strong> la pieza va con su largo en el mismo
-          sentido que la veta (a favor) y no se gira. Para frentes y laterales con dibujo de madera.
+          <strong className="font-semibold text-foreground">{tx.aLaVeta}:</strong> {tx.vetaAFavor}
         </p>
         <p className="text-texto-2">
-          <strong className="font-semibold text-foreground">Libre:</strong> se puede girar para aprovechar mejor la
-          placa, y la veta puede quedar a lo ancho (en contra). Para fondos, estantes ocultos o placas lisas.
+          <strong className="font-semibold text-foreground">{tx.libre}:</strong> {tx.vetaLibre}
         </p>
       </div>
       <button
@@ -1287,7 +1318,7 @@ function ExplicacionDeVeta({ alCerrar }: { alCerrar: () => void }) {
         onClick={alCerrar}
         className="h-9 rounded-lg px-3 text-[14px] font-medium text-texto-2 transition-colors hover:bg-card"
       >
-        Entendido
+        {tx.entendido}
       </button>
     </div>
   );

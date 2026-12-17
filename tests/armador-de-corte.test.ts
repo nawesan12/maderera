@@ -245,8 +245,13 @@ describe("el canto en el armador público (comité final)", () => {
     // lados y abre el editor grande, lado por lado y con atajos.
     expect(vista).toContain("<BotonDeCanto");
     expect(vista).toContain("<SelectorDeCanto grande");
-    expect(vista).toContain("Tocá cada lado de la pieza");
-    expect(vista).toContain('placeholder="Tapacanto: blanco, o el de la placa"');
+    // Los textos se editan en el panel (17/12/2026): la vista los lee del
+    // registro, que guarda los de siempre.
+    const { CORTE } = await import("@/lib/sitio/editables/catalogo");
+    expect(vista).toContain("{tx.cantoTitulo}");
+    expect(CORTE.cantoTitulo.porDefecto).toMatch(/^Tocá cada lado de la pieza/);
+    expect(vista).toContain("placeholder={tx.tapacantoEjemplo}");
+    expect(CORTE.tapacantoEjemplo.porDefecto).toBe("Tapacanto: blanco, o el de la placa");
   });
 });
 

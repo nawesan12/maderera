@@ -50,7 +50,8 @@ type Rubro struct {
 
 // tipos es cada tipo de perfil del catálogo con su rubro. El orden de los
 // rubros es el del pedido de la clienta (contramarcos, zócalos y listonería
-// primero) y después el del índice del catálogo.
+// primero) y después el del índice del catálogo (pág. 3: botagua, cornisa,
+// antepecho, mediacaña). Los nombres, como los dice el índice.
 var tipos = []struct {
 	Tipo  string // como lo dice la grilla, en singular
 	Rubro Rubro
@@ -64,9 +65,9 @@ var tipos = []struct {
 	{"Esquinero", Rubro{"esquineros", "Esquineros", 7}},
 	{"Contravidrio", Rubro{"contravidrios", "Contravidrios", 8}},
 	{"Pasamano", Rubro{"pasamanos", "Pasamanos", 9}},
-	{"Cornisa", Rubro{"cornisas", "Cornisas", 10}},
-	{"Antepecho", Rubro{"antepechos", "Antepechos", 11}},
-	{"Botagua", Rubro{"botaguas", "Botaguas", 12}},
+	{"Botagua", Rubro{"botaguas", "Botaguas", 10}},
+	{"Cornisa", Rubro{"cornisas", "Cornisas", 11}},
+	{"Antepecho", Rubro{"antepechos", "Antepechos", 12}},
 	{"Mediacaña", Rubro{"mediacanas", "Mediacañas", 13}},
 }
 

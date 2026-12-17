@@ -249,3 +249,10 @@ Son recortes de una copia ya achicada: en un teléfono de alta densidad se ven a
 Pendiente: una foto propia de cada línea (o recortarlas del original «ESTANTERIA MOLDURAS.jpg» con
 `scripts/fotos/seleccion.mjs`), y que la clienta confirme que los perfiles de la primera son
 contramarcos.
+
+## Moldava, desde el catálogo (17/12/2026)
+
+La clienta pidió que /moldava use las fotos del catálogo PDF (`public/moldava/catalogo-moldava-2026.pdf`).
+
+- **Cada perfil**: su dibujo del catálogo, en tinta sobre madera clara, 1600 × 1600. Lo arma `node scripts/fotos/moldava.mjs <salida>` con las cajas de `scripts/fotos/moldava-recortes.mjs` (página del PDF y caja a 300 dpi, una por código). Va a la biblioteca como `moldava-<código>.webp` (`backend/internal/fotos/biblioteca.go`) y se engancha con `mjbj fotos cargar --parcial <salida>` y `mjbj fotos adjuntar`.
+- **Las fotos de la página** (`lib/sitio/moldava-*.webp`): son las fotos incrustadas en el PDF (`pdfimages -all`). Encabezado: la estantería de la pág. 25. Puntas: la pág. 26. Contramarcos: la pág. 9. Zócalos: la tapa. Listonería: los listones de la pág. 22. Menú: la contratapa. El PDF las trae chicas (357 a 820 px, salvo las de las págs. 22, 25 y 26), así que no hay versión más grande.

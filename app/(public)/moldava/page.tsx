@@ -6,7 +6,7 @@ import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { FondoDeRubro } from "@/components/catalogo/fondo-de-rubro";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { migasJsonLd, metadatosDePagina } from "@/lib/seo";
-import { listarProductosPublicos, POR_PAGINA, rubrosDeCategoria } from "@/lib/dal/catalog";
+import { listarProductosPublicos, rubrosDeCategoria } from "@/lib/dal/catalog";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { TONOS, tonoDePlaca } from "@/lib/catalogo/placa";
 import {
@@ -73,13 +73,15 @@ const PROCESO = [
 ];
 
 /**
- * La foto de cada línea principal. Son recortes de la estantería de Moldava y
- * el zócalo 9076 (docs/fotos.md): todavía no hay una foto propia de cada línea.
+ * La foto de cada línea principal, sacada del catálogo 2026 (la clienta,
+ * 17/12/2026: «usar las fotos del catálogo»): el contramarco de la pág. 9, las
+ * molduras de la tapa y los listones apilados de la pág. 22. Todas las fotos de
+ * esta página salen de ahí (docs/fotos.md).
  */
 const FOTO_DE_LINEA: Record<ClaveDeLinea, { foto: StaticImageData; alt: string }> = {
-  contramarcos: { foto: moldavaContramarcos, alt: "Contramarcos Moldava apilados en la estantería" },
-  zocalos: { foto: moldavaZocalo, alt: "Zócalo Moldava de pino finger joint" },
-  listoneria: { foto: moldavaListones, alt: "Listones Moldava apilados en la estantería" },
+  contramarcos: { foto: moldavaContramarcos, alt: "Contramarco Moldava de pino finger joint" },
+  zocalos: { foto: moldavaZocalo, alt: "Zócalos y molduras Moldava de pino" },
+  listoneria: { foto: moldavaListones, alt: "Listones Moldava apilados, vistos de punta" },
 };
 
 /**
@@ -94,7 +96,9 @@ export default async function MoldavaPage() {
   const [rubros, productos, whatsapp] = await Promise.all([
     rubrosDeCategoria(CATEGORIA_MOLDAVA),
     // Solo para la foto de cada rubro: la primera que haya entre sus productos.
-    listarProductosPublicos({ categoria: CATEGORIA_MOLDAVA, orden: "relevancia", limite: POR_PAGINA }),
+    // Toda la línea y no la primera página: con 35 listones adelante, los
+    // rubros chicos quedaban sin foto (17/12/2026).
+    listarProductosPublicos({ categoria: CATEGORIA_MOLDAVA, orden: "relevancia", limite: 200 }),
     enlaceWhatsapp(
       "Hola! Quería consultar por la línea Moldava y precios mayoristas.",
     ),
@@ -210,7 +214,7 @@ export default async function MoldavaPage() {
           <div className="relative h-[300px] overflow-hidden rounded-2xl sm:h-[420px]">
             <Image
               src={moldavaPuntas}
-              alt="Perfiles Moldava de punta, en la estantería del depósito"
+              alt="Perfiles Moldava apilados, vistos de punta"
               fill
               placeholder="blur"
               className="object-cover"
@@ -268,23 +272,29 @@ export default async function MoldavaPage() {
                       className="group relative block h-full overflow-hidden rounded-[14px]"
                     >
                       {foto ? (
+                        // La foto de un perfil es su dibujo del catálogo, en
+                        // tinta sobre madera clara (scripts/fotos/moldava.mjs):
+                        // va entero arriba y el nombre en tinta abajo. Con
+                        // `object-cover` y velo oscuro el dibujo salía cortado
+                        // y el nombre, sobre una mancha negra.
                         <>
+                          <div className="absolute inset-0 bg-[#f6f1ea]" />
                           <Image
                             src={foto}
                             alt=""
                             fill
-                            className="object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="object-contain px-4 pb-12 pt-2 mix-blend-darken transition-transform duration-500 group-hover:scale-105"
                             sizes="(max-width: 1024px) 50vw, 25vw"
                           />
-                          <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.88)_0%,rgb(28_25_22_/_0.28)_52%,transparent_100%)]" />
                         </>
                       ) : (
                         <FondoDeRubro rubro={CATEGORIA_MOLDAVA} />
                       )}
-                      {/* Sin foto, la placa del rubro y el título en su tinta,
-                          como en la grilla de categorías de la portada. */}
+                      {/* El título en tinta: sobre el dibujo y sobre la placa
+                          del rubro, como en la grilla de categorías de la
+                          portada. */}
                       <div
-                        className={`absolute inset-x-4 bottom-3.5 ${foto ? "text-white" : "text-[var(--tinta)] dark:text-[var(--tinta-oscura)]"}`}
+                        className={`absolute inset-x-4 bottom-3.5 ${foto ? "text-[#2c2621]" : "text-[var(--tinta)] dark:text-[var(--tinta-oscura)]"}`}
                         style={
                           foto
                             ? undefined
@@ -295,7 +305,7 @@ export default async function MoldavaPage() {
                         }
                       >
                         <h3 className="text-[18px] font-bold tracking-[-0.02em]">{rubro.name}</h3>
-                        <p className={`tabular mt-0.5 text-[12.5px] ${foto ? "text-white/70" : "opacity-75"}`}>
+                        <p className="tabular mt-0.5 text-[12.5px] opacity-70">
                           {rubro.productCount === 1 ? "1 producto" : `${rubro.productCount} productos`}
                         </p>
                       </div>

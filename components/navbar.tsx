@@ -3,7 +3,8 @@
 import { Suspense, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
+import moldavaMenu from "@/lib/sitio/moldava-menu.webp";
 import { FondoDeRubro } from "@/components/catalogo/fondo-de-rubro";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -44,6 +45,8 @@ const productLinks: {
   href?: string;
   /** De qué rubro toma el tono de la placa, cuando no es una categoría. */
   tonoDe?: string;
+  /** La foto fija de lo que no es una categoría (la de las categorías se edita en el panel). */
+  imagen?: StaticImageData;
   propia?: boolean;
 }[] = [
   { name: "Techos", slug: "techos", icon: Home, desc: "Tirantes, machimbres, aislantes" },
@@ -52,12 +55,14 @@ const productLinks: {
   { name: "Molduras", slug: "molduras", icon: Minus, desc: "Finger Joint y otras marcas" },
   {
     // La línea propia, como un rubro más (notas del 9/11/2026). No es una
-    // categoría de la base sino una marca: lleva a su página. Sin la foto de
-    // las molduras, que repetida al lado parecía el mismo rubro dos veces
-    // (comité final, M18): va con la placa del pino.
+    // categoría de la base sino una marca: lleva a su página. Con su propia
+    // foto, sacada del catálogo Moldava (17/12/2026), y no la de las
+    // molduras, que repetida al lado parecía el mismo rubro dos veces
+    // (comité final, M18).
     name: "Moldava",
     slug: "moldava",
     href: "/moldava",
+    imagen: moldavaMenu,
     tonoDe: "molduras",
     icon: Minus,
     desc: "Molduras de fabricación propia",
@@ -358,6 +363,7 @@ export function Navbar({
                     <div className="entra-en-orden grid grid-cols-3 gap-2">
                       {productLinks.map((link, i) => {
                         const rubro = rubros[link.slug];
+                        const imagen = rubro?.imagen ?? link.imagen;
                         return (
                           <Link
                             key={link.slug}
@@ -365,9 +371,9 @@ export function Navbar({
                             style={{ "--i": i } as React.CSSProperties}
                             className="group/item relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-xl bg-oscuro-marca text-white"
                           >
-                            {rubro?.imagen ? (
+                            {imagen ? (
                               <Image
-                                src={rubro.imagen}
+                                src={imagen}
                                 alt=""
                                 fill
                                 sizes="160px"
@@ -669,6 +675,7 @@ export function Navbar({
                       ilegibles, y acá lo que se busca es leer rápido. */}
                   {productLinks.map((link) => {
                     const rubro = rubros[link.slug];
+                        const imagen = rubro?.imagen ?? link.imagen;
                     return (
                       <Link
                         key={link.slug}
@@ -676,9 +683,9 @@ export function Navbar({
                         onClick={() => setMobileMenuOpen(false)}
                         className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-sitio-alt"
                       >
-                        {rubro?.imagen ? (
+                        {imagen ? (
                           <Image
-                            src={rubro.imagen}
+                            src={imagen}
                             alt=""
                             width={36}
                             height={36}

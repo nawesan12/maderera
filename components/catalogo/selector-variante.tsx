@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useState, type ComponentProps } from "react";
+import { Suspense, use, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { useMedidaElegida } from "@/components/catalogo/medida-elegida";
 import { Check, Loader2, Plus, Scissors, TriangleAlert } from "lucide-react";
 import Link from "next/link";
@@ -44,6 +44,40 @@ import {
 } from "@/lib/unidades";
 
 /**
+ * Lo que eligió quien mira: la medida, la cantidad y la presentación.
+ *
+ * Vive arriba del `<Suspense>` de `SelectorVarianteDeQuienMira` y se le pasa
+ * al respaldo y al selector con los precios: el respaldo se desmonta cuando
+ * llegan los precios de quien mira, y con el estado adentro lo que se había
+ * tocado se perdía. Elegir «Media» mientras cargaba la página y tocar
+ * «Agregar» mandaba la placa entera al carrito (coherencia del 17/12/2026).
+ */
+function useEleccion(variantes: VarianteDetalle[]) {
+  const [medida, setMedida] = useState(variantes[0]);
+  const [cantidad, setCantidad] = useState(1);
+  /** Lo que se está tipeando en la cantidad, para dejar escribir «2,» a medias. */
+  const [cantidadTexto, setCantidadTexto] = useState("1");
+  const [presentacion, setPresentacion] = useState<Presentacion>(null);
+  return { medida, setMedida, cantidad, setCantidad, cantidadTexto, setCantidadTexto, presentacion, setPresentacion };
+}
+
+type Eleccion = ReturnType<typeof useEleccion>;
+
+const sinSuscripcion = () => () => {};
+
+/**
+ * Si la página ya se hidrató: en el servidor y mientras hidrata es falso. El
+ * botón de agregar espera: un toque antes no llevaba lo elegido.
+ */
+function useHidratado(): boolean {
+  return useSyncExternalStore(
+    sinSuscripcion,
+    () => true,
+    () => false,
+  );
+}
+
+/**
  * Elección de medida y compra.
  *
  * Cada medida tiene su precio y su stock, así que la elección cambia lo que se
@@ -72,7 +106,10 @@ export function SelectorVariante({
   atributoLibre = null,
   textos: tx,
   disponibilidad,
+  eleccion,
 }: {
+  /** Lo elegido, si lo lleva quien envuelve (`SelectorVarianteDeQuienMira`). */
+  eleccion?: Eleccion;
   textos: TextosDelSelector;
   disponibilidad: TextosDe<typeof DISPONIBILIDAD>;
   productName: string;
@@ -126,11 +163,10 @@ export function SelectorVariante({
 }) {
   const { agregar, guardando } = useCarrito();
   const tienda = useTienda();
-  const [medida, setMedida] = useState(variantes[0]);
-  const [cantidad, setCantidad] = useState(1);
-  /** Lo que se está tipeando en la cantidad, para dejar escribir «2,» a medias. */
-  const [cantidadTexto, setCantidadTexto] = useState("1");
-  const [presentacion, setPresentacion] = useState<Presentacion>(null);
+  const propia = useEleccion(variantes);
+  const { medida, setMedida, cantidad, setCantidad, cantidadTexto, setCantidadTexto, presentacion, setPresentacion } =
+    eleccion ?? propia;
+  const hidratado = useHidratado();
 
   const producto = { unit, formaDeVenta, precioMediaPct };
   const conMedia = admiteMedia(producto);
@@ -469,7 +505,8 @@ export function SelectorVariante({
                 </div>
 
                 <Button
-                  disabled={guardando}
+                  // Hasta hidratar, no: lo elegido todavía no llegó al estado.
+                  disabled={guardando || !hidratado}
                   className="h-[50px] flex-1 rounded-[10px] bg-accion text-base font-semibold text-white hover:bg-accion-hover"
                   onClick={() =>
                     agregar({
@@ -695,12 +732,14 @@ function ConsultaDeLaMedida({
 export function SelectorVarianteDeQuienMira({
   precios,
   ...props
-}: Omit<ComponentProps<typeof SelectorVariante>, "precios"> & {
+}: Omit<ComponentProps<typeof SelectorVariante>, "precios" | "eleccion"> & {
   precios: Promise<PreciosDeFicha>;
 }) {
+  // Lo elegido, de los dos: el respaldo se reemplaza al llegar los precios.
+  const eleccion = useEleccion(props.variantes);
   return (
-    <Suspense fallback={<SelectorVariante {...props} />}>
-      <SelectorConPrecios promesa={precios} {...props} />
+    <Suspense fallback={<SelectorVariante {...props} eleccion={eleccion} />}>
+      <SelectorConPrecios promesa={precios} {...props} eleccion={eleccion} />
     </Suspense>
   );
 }

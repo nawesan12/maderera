@@ -190,7 +190,9 @@ function FilaDeReparto({ pedido: p, cobra, viaje }: { pedido: PedidoListado; cob
         <EtiquetaEstado estado={p.estado} contexto="pedido" />
         {/* Sin día comprometido: el depósito no puede ponérselo y no se
             distinguía de uno con día (M4-080). */}
-        {!p.entregarEl && (
+        {/* En un viaje ya tiene día, el del viaje: «Sin día» al lado de
+            «jue 17/12 · parada 1» se contradecía. */}
+        {!p.entregarEl && !viaje && (
           <span className="estado-espera rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
             Sin día
           </span>

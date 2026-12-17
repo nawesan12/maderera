@@ -595,6 +595,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"CargarPin":                       "admin",                         // PUT /api/v1/sesion/pin
 	"DestrabarPin":                    "admin",                         // POST /api/v1/sesion/pin/destrabar
 	"CambiarClave":                    "sesion",                        // PUT /api/v1/sesion/clave
+	"EstadoDeMiCorreo":                "sesion",                        // GET /api/v1/sesion/correo
+	"ReenviarVerificacion":            "sesion",                        // POST /api/v1/sesion/correo
 	"EstadoDeClave":                   "sesion",                        // GET /api/v1/sesion/clave
 	"Salir":                           "publico",                       // DELETE /api/v1/sesion
 	"VerSesion":                       "sesion",                        // GET /api/v1/sesion

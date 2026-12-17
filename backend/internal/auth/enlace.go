@@ -25,6 +25,8 @@ import (
 //     Vence a los 7 días; el panel lo copia o lo manda por WhatsApp.
 //   - Ingreso: «mandame un link» en /ingresar. Vence a los 15 minutos y va
 //     solo al correo de la cuenta. También sirve de «olvidé mi clave».
+//   - Verificar: «Confirmá tu correo», al registrarse. Vence a la semana
+//     (verificar.go).
 //
 // Se guarda en `verification` (la tabla de better-auth que nadie usaba) **el
 // hash del token, nunca el token**: quien lea la base no puede entrar con lo
@@ -156,6 +158,11 @@ func (s *Servicio) UsarEnlace(ctx context.Context, w http.ResponseWriter, token,
 	}
 	s.escribirCookie(w, sesion, true)
 	ses, err := s.sesionDe(ctx, sesion)
+	if err == nil {
+		// El link le llegó a esa casilla: el correo queda probado, y lo que
+		// se compró sin cuenta con él pasa a la cuenta (verificar.go).
+		s.verificarAlEntrar(ctx, ses, proposito)
+	}
 	return ses, proposito, err
 }
 

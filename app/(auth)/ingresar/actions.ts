@@ -87,8 +87,11 @@ export async function entrarConEnlace(_previo: EstadoIngreso, formData: FormData
   await adoptarCarritoAnonimo(r.data.sesion.userId);
   const rol = r.data.sesion.rolStaff;
   // La activación lleva a ponerse una clave: la cuenta la creó la aprobación
-  // y no tiene ninguna.
-  redirect(r.data.proposito === "activacion" ? "/mi-cuenta/datos#clave" : rol ? inicioDelRol(rol) : "/mi-cuenta");
+  // y no tiene ninguna. El de confirmar el correo vuelve a Mi cuenta con el
+  // aviso de que quedó confirmado.
+  if (r.data.proposito === "activacion") redirect("/mi-cuenta/datos#clave");
+  if (r.data.proposito === "verificar") redirect("/mi-cuenta?correo=confirmado");
+  redirect(rol ? inicioDelRol(rol) : "/mi-cuenta");
 }
 
 export interface EstadoPedidoEnlace {

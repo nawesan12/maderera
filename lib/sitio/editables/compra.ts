@@ -30,19 +30,45 @@ export const CUENTA_DEL_PEDIDO = {
 
 /**
  * La invitación a crear la cuenta, en la página de un pedido hecho sin
- * cuenta. Decía «Creá tu cuenta y seguí el pedido», pero un pedido sin
- * cuenta no se suma solo a la que se crea después (lo une el local, a mano,
- * por el correo): la promesa no se cumplía.
+ * cuenta. Desde el 17/12/2026 el pedido sí se suma solo a la cuenta que se
+ * crea con el mismo correo, **cuando la persona confirma ese correo**
+ * (backend/internal/auth/verificar.go): antes lo unía el local a mano y el
+ * texto no podía prometerlo.
  */
 export const CUENTA_NUEVA_DEL_PEDIDO = {
   titulo: c("compra.pedido.cuenta.titulo", "Título", "Creá tu cuenta para la próxima"),
   texto: c(
     "compra.pedido.cuenta.texto",
     "Texto",
-    "Tus próximos pedidos quedan ahí, sin anotar números. Este lo seguís con este enlace.",
+    "Con este mismo correo, este pedido pasa a tu cuenta cuando lo confirmes, y los próximos quedan ahí sin anotar números.",
   ),
   boton: c("compra.pedido.cuenta.boton", "Botón", "Crear cuenta"),
 } satisfies Record<string, CampoEditable>;
+
+/**
+ * «Confirmá tu correo», arriba de Mi cuenta mientras la cuenta no lo
+ * confirmó (17/12/2026): recién al abrir el link lo que se compró sin cuenta
+ * con ese correo pasa a la cuenta.
+ */
+export const CONFIRMAR_CORREO = {
+  titulo: c("cuenta.correo.titulo", "Título", "Confirmá tu correo"),
+  texto: c(
+    "cuenta.correo.texto",
+    "Texto",
+    "Te mandamos un link a {correo}. Abrilo y, si hiciste pedidos sin cuenta con ese correo, pasan a tu cuenta.",
+    "{correo} es el de la cuenta.",
+  ),
+  reenviar: c("cuenta.correo.reenviar", "Botón para mandarlo otra vez", "Mandármelo de nuevo"),
+  reenviado: c("cuenta.correo.reenviado", "Después de mandarlo", "Listo, revisá tu correo (y la carpeta de spam)."),
+  confirmado: c("cuenta.correo.confirmado", "Al volver del link", "Confirmaste tu correo."),
+} satisfies Record<string, CampoEditable>;
+
+export const PAGINA_CUENTA: PaginaEditable = {
+  id: "cuenta",
+  titulo: "Mi cuenta",
+  ruta: "/mi-cuenta",
+  secciones: [{ id: "correo", titulo: "Confirmar el correo", campos: Object.values(CONFIRMAR_CORREO) }],
+};
 
 export const PAGINA_COMPRA: PaginaEditable = {
   id: "compra",

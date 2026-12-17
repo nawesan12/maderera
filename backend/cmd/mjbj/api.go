@@ -185,24 +185,43 @@ func correrAPI() error {
 	// El link de ingreso sale por el correo de los avisos: queda en el
 	// registro de envíos y se puede apagar desde /admin/avisos.
 	avisosDeSesion := avisos.Nuevo(pool, email.Elegir(cfg.Email, log), cfg.Email.Remitente, log)
+	// Confirmar el correo une a la cuenta lo que se compró sin ella con ese
+	// correo (auth/verificar.go, pedidos.UnirLoDelCorreo).
+	sesiones.ConAlVerificar(pedidos.UnirLoDelCorreo(log))
 	apiDeSesion := auth.NuevaAPI(sesiones, lim).ConEnlaces(cfg.Campanas.URLDelSitio(),
-		func(ctx context.Context, correo, nombre, url string) {
-			html, texto := email.Envolver(cfg.Campanas.URLDelSitio(), email.Opciones{
+		func(ctx context.Context, tipo, correo, nombre, url string) {
+			evento, asunto := "enlace_ingreso", "Tu link para entrar"
+			opciones := email.Opciones{
 				Titulo:   "Tu link para entrar",
 				Adelanto: "Entrá a tu cuenta sin contraseña.",
 				Saludo:   nombre,
 				Parrafos: []string{"Tocá el botón para entrar. El link sirve una sola vez y vence en 15 minutos."},
 				CTA:      &email.Enlace{Texto: "Entrar a mi cuenta", URL: url},
 				Cierre:   "Si no lo pediste vos, ignorá este correo: nadie puede entrar sin abrirlo.",
-			})
+			}
+			if tipo == auth.EnlaceVerificar {
+				evento, asunto = "verificar_correo", "Confirmá tu correo"
+				opciones = email.Opciones{
+					Titulo:   "Confirmá tu correo",
+					Adelanto: "Un toque y tu cuenta queda lista.",
+					Saludo:   nombre,
+					Parrafos: []string{
+						"Tocá el botón para confirmar que este correo es tuyo. Si hiciste pedidos sin cuenta con este mismo correo, pasan a tu cuenta.",
+						"El link sirve una sola vez y vence en una semana.",
+					},
+					CTA:    &email.Enlace{Texto: "Confirmar mi correo", URL: url},
+					Cierre: "Si no creaste una cuenta, ignorá este correo: sin abrirlo no pasa nada.",
+				}
+			}
+			html, texto := email.Envolver(cfg.Campanas.URLDelSitio(), opciones)
 			// En segundo plano: si el correo existe, mandarlo tarda cientos de
 			// milisegundos, y responder recién después delataba qué correos
 			// tienen cuenta (la respuesta es la misma, el tiempo no).
 			go func() {
 				ctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 				defer cancelar()
-				avisosDeSesion.Despachar(ctx, avisos.Despacho{Evento: "enlace_ingreso", Para: correo,
-					Correo: avisos.Correo{Asunto: "Tu link para entrar", HTML: html, Texto: texto}})
+				avisosDeSesion.Despachar(ctx, avisos.Despacho{Evento: evento, Para: correo,
+					Correo: avisos.Correo{Asunto: asunto, HTML: html, Texto: texto}})
 			}()
 		})
 	sesionapi.HandlerWithOptions(

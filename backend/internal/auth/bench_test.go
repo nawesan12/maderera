@@ -16,7 +16,7 @@ import (
 func BenchmarkEntrar(b *testing.B) {
 	pool := pruebas.Base(b)
 	s := Nuevo(Config{Secreto: "secreto-de-benchmark-mjbj-con-32-caracteres-o-mas", URL: "http://localhost"}, pool)
-	if _, err := s.Registrar(context.Background(), httptest.NewRecorder(), Alta{Nombre: "Bench", Correo: "bench@prueba.test", Clave: "clave de benchmark"}, "", ""); err != nil {
+	if _, _, err := s.Registrar(context.Background(), httptest.NewRecorder(), Alta{Nombre: "Bench", Correo: "bench@prueba.test", Clave: "clave de benchmark"}, "", ""); err != nil {
 		b.Fatal(err)
 	}
 	// Con el tope de producción (2 a la vez, la VPS tiene 2 núcleos) y con 4,

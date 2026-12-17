@@ -73,6 +73,7 @@ func (e SesionRolStaff) Valid() bool {
 const (
 	Activacion EntrarConEnlace200JSONResponseBodyProposito = "activacion"
 	Ingreso    EntrarConEnlace200JSONResponseBodyProposito = "ingreso"
+	Verificar  EntrarConEnlace200JSONResponseBodyProposito = "verificar"
 )
 
 // Valid indicates whether the value is a known member of the EntrarConEnlace200JSONResponseBodyProposito enum.
@@ -81,6 +82,8 @@ func (e EntrarConEnlace200JSONResponseBodyProposito) Valid() bool {
 	case Activacion:
 		return true
 	case Ingreso:
+		return true
+	case Verificar:
 		return true
 	default:
 		return false
@@ -222,6 +225,12 @@ type ServerInterface interface {
 	// CambiarClave Cambiar la clave (cierra las otras sesiones)
 	// (PUT /api/v1/sesion/clave)
 	CambiarClave(w http.ResponseWriter, r *http.Request)
+	// EstadoDeMiCorreo Si la cuenta ya confirmó su correo (abrió un link que le llegó ahí)
+	// (GET /api/v1/sesion/correo)
+	EstadoDeMiCorreo(w http.ResponseWriter, r *http.Request)
+	// ReenviarVerificacion Vuelve a mandar el link de «Confirmá tu correo» (nada si ya está confirmado)
+	// (POST /api/v1/sesion/correo)
+	ReenviarVerificacion(w http.ResponseWriter, r *http.Request)
 	// EntrarConEnlace Entrar con un link mágico (un solo uso)
 	// (POST /api/v1/sesion/enlace)
 	EntrarConEnlace(w http.ResponseWriter, r *http.Request)
@@ -323,6 +332,34 @@ func (siw *ServerInterfaceWrapper) CambiarClave(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CambiarClave(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EstadoDeMiCorreo operation middleware
+func (siw *ServerInterfaceWrapper) EstadoDeMiCorreo(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EstadoDeMiCorreo(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReenviarVerificacion operation middleware
+func (siw *ServerInterfaceWrapper) ReenviarVerificacion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReenviarVerificacion(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -528,6 +565,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/sesion/enlace", wrapper.EntrarConEnlace)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/sesion/enlace/clave", wrapper.ClaveConEnlace)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/sesion/enlace/pedir", wrapper.PedirEnlace)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/sesion/correo", wrapper.EstadoDeMiCorreo)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/sesion/correo", wrapper.ReenviarVerificacion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/sesion/clave", wrapper.EstadoDeClave)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/sesion/clave", wrapper.CambiarClave)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/sesion/pin", wrapper.CargarPin)
@@ -774,6 +813,90 @@ func (response CambiarClave422ApplicationProblemPlusJSONResponse) VisitCambiarCl
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EstadoDeMiCorreoRequestObject struct {
+}
+
+type EstadoDeMiCorreoResponseObject interface {
+	VisitEstadoDeMiCorreoResponse(w http.ResponseWriter) error
+}
+
+type EstadoDeMiCorreo200JSONResponse struct {
+	Verificado bool `json:"verificado"`
+}
+
+func (response EstadoDeMiCorreo200JSONResponse) VisitEstadoDeMiCorreoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EstadoDeMiCorreo401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response EstadoDeMiCorreo401ApplicationProblemPlusJSONResponse) VisitEstadoDeMiCorreoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReenviarVerificacionRequestObject struct {
+}
+
+type ReenviarVerificacionResponseObject interface {
+	VisitReenviarVerificacionResponse(w http.ResponseWriter) error
+}
+
+type ReenviarVerificacion204Response struct {
+}
+
+func (response ReenviarVerificacion204Response) VisitReenviarVerificacionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReenviarVerificacion401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response ReenviarVerificacion401ApplicationProblemPlusJSONResponse) VisitReenviarVerificacionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReenviarVerificacion429ApplicationProblemPlusJSONResponse Problema
+
+func (response ReenviarVerificacion429ApplicationProblemPlusJSONResponse) VisitReenviarVerificacionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1115,6 +1238,12 @@ type StrictServerInterface interface {
 	// CambiarClave Cambiar la clave (cierra las otras sesiones)
 	// (PUT /api/v1/sesion/clave)
 	CambiarClave(ctx context.Context, request CambiarClaveRequestObject) (CambiarClaveResponseObject, error)
+	// EstadoDeMiCorreo Si la cuenta ya confirmó su correo (abrió un link que le llegó ahí)
+	// (GET /api/v1/sesion/correo)
+	EstadoDeMiCorreo(ctx context.Context, request EstadoDeMiCorreoRequestObject) (EstadoDeMiCorreoResponseObject, error)
+	// ReenviarVerificacion Vuelve a mandar el link de «Confirmá tu correo» (nada si ya está confirmado)
+	// (POST /api/v1/sesion/correo)
+	ReenviarVerificacion(ctx context.Context, request ReenviarVerificacionRequestObject) (ReenviarVerificacionResponseObject, error)
 	// EntrarConEnlace Entrar con un link mágico (un solo uso)
 	// (POST /api/v1/sesion/enlace)
 	EntrarConEnlace(ctx context.Context, request EntrarConEnlaceRequestObject) (EntrarConEnlaceResponseObject, error)
@@ -1336,6 +1465,54 @@ func (sh *strictHandler) CambiarClave(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// EstadoDeMiCorreo operation middleware
+func (sh *strictHandler) EstadoDeMiCorreo(w http.ResponseWriter, r *http.Request) {
+	var request EstadoDeMiCorreoRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.EstadoDeMiCorreo(ctx, request.(EstadoDeMiCorreoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EstadoDeMiCorreo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EstadoDeMiCorreoResponseObject); ok {
+		if err := validResponse.VisitEstadoDeMiCorreoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReenviarVerificacion operation middleware
+func (sh *strictHandler) ReenviarVerificacion(w http.ResponseWriter, r *http.Request) {
+	var request ReenviarVerificacionRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReenviarVerificacion(ctx, request.(ReenviarVerificacionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReenviarVerificacion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReenviarVerificacionResponseObject); ok {
+		if err := validResponse.VisitReenviarVerificacionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // EntrarConEnlace operation middleware
 func (sh *strictHandler) EntrarConEnlace(w http.ResponseWriter, r *http.Request) {
 	var request EntrarConEnlaceRequestObject
@@ -1496,33 +1673,36 @@ func (sh *strictHandler) DestrabarPin(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"+p+C6WoTAGraQC1PL4EH8LVc/ncA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

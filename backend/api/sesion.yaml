@@ -63,7 +63,7 @@ paths:
                 required: [sesion, proposito]
                 properties:
                   sesion: { $ref: "#/components/schemas/Sesion" }
-                  proposito: { type: string, enum: [activacion, ingreso] }
+                  proposito: { type: string, enum: [activacion, ingreso, verificar] }
         "410": { $ref: "#/components/responses/Problema" }
         "429": { $ref: "#/components/responses/Problema" }
   /api/v1/sesion/enlace/clave:
@@ -111,6 +111,28 @@ paths:
       responses:
         "204": { description: Pedido (haya o no cuenta) }
         "422": { $ref: "#/components/responses/Problema" }
+        "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/sesion/correo:
+    get:
+      operationId: EstadoDeMiCorreo
+      summary: Si la cuenta ya confirmó su correo (abrió un link que le llegó ahí)
+      responses:
+        "200":
+          description: El estado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [verificado]
+                properties:
+                  verificado: { type: boolean }
+        "401": { $ref: "#/components/responses/Problema" }
+    post:
+      operationId: ReenviarVerificacion
+      summary: Vuelve a mandar el link de «Confirmá tu correo» (nada si ya está confirmado)
+      responses:
+        "204": { description: Mandado, o no hacía falta }
+        "401": { $ref: "#/components/responses/Problema" }
         "429": { $ref: "#/components/responses/Problema" }
   /api/v1/sesion/clave:
     get:

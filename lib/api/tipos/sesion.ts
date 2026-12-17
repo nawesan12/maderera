@@ -74,6 +74,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sesion/correo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si la cuenta ya confirmó su correo (abrió un link que le llegó ahí) */
+        get: operations["EstadoDeMiCorreo"];
+        put?: never;
+        /** Vuelve a mandar el link de «Confirmá tu correo» (nada si ya está confirmado) */
+        post: operations["ReenviarVerificacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sesion/clave": {
         parameters: {
             query?: never;
@@ -300,7 +318,7 @@ export interface operations {
                     "application/json": {
                         sesion: components["schemas"]["Sesion"];
                         /** @enum {string} */
-                        proposito: "activacion" | "ingreso";
+                        proposito: "activacion" | "ingreso" | "verificar";
                     };
                 };
             };
@@ -363,6 +381,49 @@ export interface operations {
                 content?: never;
             };
             422: components["responses"]["Problema"];
+            429: components["responses"]["Problema"];
+        };
+    };
+    EstadoDeMiCorreo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El estado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        verificado: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Problema"];
+        };
+    };
+    ReenviarVerificacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mandado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problema"];
             429: components["responses"]["Problema"];
         };
     };

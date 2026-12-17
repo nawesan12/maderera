@@ -103,6 +103,21 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 		if p.estado == "cancelado" {
 			return errCobro("El pedido está cancelado.")
 		}
+		// El pedido a cuenta corriente se paga por la cuenta: un recibo desde
+		// la ficha del cliente lo salda sin estar atado al pedido. Sin este
+		// tope, la ficha del pedido seguía ofreciendo «Cobrar $ 804.000» con
+		// la cuenta en cero, y cobrarlo dejaba un saldo a favor que nadie
+		// había pagado de más (recorrido de ventas, 17/12).
+		if !p.fuera && p.cliente != nil {
+			var deuda float64
+			if err := tx.QueryRow(ctx, `SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1`,
+				*p.cliente).Scan(&deuda); err != nil {
+				return err
+			}
+			if deuda < p.saldo {
+				p.saldo = max(jsmath.Redondear2(deuda), 0)
+			}
+		}
 		// Un reintento con la misma clave pasa antes del tope: el saldo ya
 		// incluye ese recibo.
 		total := TotalDePartes(importes(partes))

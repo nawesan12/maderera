@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { telefonoParaMarcar } from "@/lib/formato";
+import { telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { anioEnCurso } from "@/lib/reloj";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
@@ -136,7 +136,7 @@ export async function Footer() {
               {principal?.horario && (
                 <li className="flex items-center gap-2">
                   <Clock className="h-4 w-4 shrink-0 text-brand-orange" />
-                  {principal.horario}
+                  {horarioParaLeer(principal.horario)}
                 </li>
               )}
             </ul>

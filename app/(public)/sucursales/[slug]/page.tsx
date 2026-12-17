@@ -13,7 +13,7 @@ import {
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { buttonVariants } from "@/components/ui/button";
-import { telefonoParaMarcar } from "@/lib/formato";
+import { telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
 import { metadatosDePagina, sucursalJsonLd } from "@/lib/seo";
 import { SUCURSALES } from "@/lib/sucursales";
 import { sucursalDelSitio, sucursalesDelSitio } from "@/lib/sitio/sucursales";
@@ -154,7 +154,7 @@ export default async function SucursalPage({
                 <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
                 <div>
                   <dt className="sr-only">Horario</dt>
-                  <dd>{sucursal.horario}</dd>
+                  <dd>{horarioParaLeer(sucursal.horario)}</dd>
                 </div>
               </div>
               <div className="flex items-start gap-3">

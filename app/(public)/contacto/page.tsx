@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { telefonoParaMarcar } from "@/lib/formato";
+import { telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import {
   Clock,
@@ -203,7 +203,7 @@ export default async function ContactoPage() {
                 {sucursal.horario && (
                   <div className="flex items-center gap-2.5">
                     <Clock className="h-4 w-4 shrink-0 text-brand-orange" />
-                    <dd>{sucursal.horario}</dd>
+                    <dd>{horarioParaLeer(sucursal.horario)}</dd>
                   </div>
                 )}
 

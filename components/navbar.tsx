@@ -32,7 +32,7 @@ import { ETIQUETA_ASISTENTE, abrirAsistente } from "@/lib/asistente/abrir";
 import { useCarrito } from "@/lib/carrito-context";
 import { useTienda } from "@/lib/tienda-context";
 import { useEstado } from "@/lib/estado-context";
-import { primerNombre, telefonoParaMarcar } from "@/lib/formato";
+import { primerNombre, telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
 import { Marca } from "@/components/marca";
 
 /*
@@ -263,7 +263,7 @@ export function Navbar({
           {horario && (
             <span className="hidden items-center gap-[7px] md:flex">
               <Clock className="h-[13px] w-[13px] text-brand-orange" />
-              {horario}
+              {horarioParaLeer(horario)}
             </span>
           )}
           {/*
@@ -675,8 +675,12 @@ export function Navbar({
                     abajo y no había forma de llegar a "Pedir Presupuesto" en
                     una pantalla de teléfono. `min-h-0` es lo que habilita el
                     encogido dentro de un contenedor flex; sin eso, el
-                    `overflow-y-auto` no tiene efecto. */}
-                <div className="mt-8 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pb-8">
+                    `overflow-y-auto` no tiene efecto. Los hijos, en cambio, no
+                    encogen (`*:shrink-0`): con la lista más alta que la
+                    pantalla, «Pedir Presupuesto» —que mide por su `h-11` y no
+                    por su relleno— quedaba aplastado a una línea de 20 px. El
+                    `px-3` despega la cuenta y el botón del borde del cajón. */}
+                <div className="mt-8 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-8 *:shrink-0">
                   {/* La cuenta va arriba de todo en el teléfono: es lo que se
                       busca cuando el pedido ya está hecho. */}
                   <Suspense

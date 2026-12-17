@@ -1,7 +1,7 @@
 import { tienda } from "@/lib/dal/contenido";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { telefonoParaMarcar } from "@/lib/formato";
+import { telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { Clock, MapPin, Navigation, Phone } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -146,7 +146,7 @@ export default async function SucursalesPage() {
                       <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-orange" aria-hidden="true" />
                       <span className="sr-only">Horario: </span>
                       {/* «8:00‑12:00» no se parte en el guion. */}
-                      {sucursal.horario.replace(/(\d)-(\d)/g, "$1\u2011$2")}
+                      {horarioParaLeer(sucursal.horario)}
                     </p>
                   )}
                 </div>

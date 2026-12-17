@@ -17,6 +17,7 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import galponBanda from "@/lib/sitio/galpon-banda.webp";
 import { textos } from "@/lib/sitio/textos";
 import { ConSaltos } from "@/components/sitio/con-saltos";
+import { horarioParaLeer } from "@/lib/formato";
 
 /**
  * Quiénes somos.
@@ -96,7 +97,7 @@ export default async function NosotrosPage() {
               <div className="flex min-w-0 flex-1 flex-col">
                 <h3 className="text-[24px] font-bold tracking-[-0.02em]">{s.nombre}</h3>
                 <p className="mt-1 text-base text-texto-2">{s.direccion}</p>
-                {s.horario && <p className="text-base text-texto-2">{s.horario}</p>}
+                {s.horario && <p className="text-base text-texto-2">{horarioParaLeer(s.horario)}</p>}
                 {s.destacados && (
                   <ul className="mt-3 flex flex-wrap gap-1.5">
                     {s.destacados.split("\n").map((d) => (

@@ -346,7 +346,9 @@ func (s *Servicio) planoDelCorte(ctx context.Context, k CorteDeMostrador) (Cobro
 			d.Fijadas = cortes.LeerAcomodoManual(*k.AcomodoManual)
 		}
 		out.Cobro = cortes.ACobrar(d)
-		if cortes.MaterialSeCobra(ctx, s.pool) {
+		// La regla corte_chico_material, solo con la placa del cliente: una
+		// variante del catálogo se vende siempre (la otra rama).
+		if k.VariantID == nil && cortes.MaterialSeCobra(ctx, s.pool) {
 			out.Cobro = out.Cobro.ConMaterial()
 		}
 	} else {

@@ -47,10 +47,10 @@ func (o respuesta) escribir(w http.ResponseWriter) error {
 	return json.NewEncoder(w).Encode(plataforma.SinNulos(o.v))
 }
 
-func (o respuesta) VisitMiCarritoResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitMiCarritoResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitRetiroDelCarritoResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitVaciarCarritoResponse(w http.ResponseWriter) error   { return o.escribir(w) }
-func (o respuesta) VisitConfirmarCompraResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitVaciarCarritoResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitConfirmarCompraResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitAgregarCorteAlCarritoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }

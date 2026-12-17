@@ -596,7 +596,11 @@ func (a *API) CalcularPlano(ctx context.Context, r cortesapi.CalcularPlanoReques
 	if len(d.Fijadas) > 0 {
 		cobro = ACobrar(d)
 	}
-	if MaterialSeCobra(ctx, a.s.pool) {
+	// La regla corte_chico_material vale solo para la placa que trae el
+	// cliente: la del catálogo se vende siempre, en la fracción que alcanza
+	// (ArmarCompra). Antes la regla marcaba «se vende entera» el plano de la
+	// calculadora del sitio y del acomodo de cualquier corte.
+	if b.PlacaDelCliente != nil && *b.PlacaDelCliente && MaterialSeCobra(ctx, a.s.pool) {
 		cobro = cobro.ConMaterial()
 		plano = TodasDelCliente(plano)
 	}

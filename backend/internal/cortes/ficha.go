@@ -140,7 +140,7 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 	// sin cargo y lo que sobra es del cliente. Contado sobre el plano, las
 	// cifras decían «1 se vende entera · 3 pasadas a cobrar» con las dos
 	// placas selladas «Se vende entera» (mes simulado, H052 y H184).
-	delCliente := RetalesDelCliente(c, plano, pedido, placas) || (modo == "suelto" && MaterialSeCobra(ctx, s.pool))
+	delCliente := RetalesDelCliente(c, plano, pedido, placas) || (modo == "suelto" && ReglaDelCorteChico(ctx, s.pool, c))
 	if delCliente {
 		plano = TodasDelCliente(plano)
 	}
@@ -194,7 +194,7 @@ func (s *Servicio) RetalesDelClienteDe(ctx context.Context, c *Corte, plano Plan
 	}
 	modo := modoDeLasPlacas(ModoDelCorte(c, delCorte), pedido)
 	if modo == "suelto" {
-		return MaterialSeCobra(ctx, s.pool), nil
+		return ReglaDelCorteChico(ctx, s.pool, c), nil
 	}
 	if modo != "pedido" {
 		return false, nil
@@ -212,6 +212,14 @@ func (s *Servicio) RetalesDelClienteDe(ctx context.Context, c *Corte, plano Plan
 // mitad se cobran las pasadas y el recorte queda en la maderera.
 func MaterialSeCobra(ctx context.Context, c reglas.Consultador) bool {
 	return reglas.Es(ctx, c, reglas.CorteChicoMaterial, "cobrar")
+}
+
+// ReglaDelCorteChico es MaterialSeCobra para un trabajo: **solo la placa que
+// trae el cliente** (sin variante) la mira. La del catálogo se vende siempre,
+// entera o en la fracción que alcanza (ArmarCompra, coherencia del
+// 17/12/2026), así que la regla ya no decide nada sobre ella.
+func ReglaDelCorteChico(ctx context.Context, c reglas.Consultador, k *Corte) bool {
+	return k != nil && k.VariantID == nil && MaterialSeCobra(ctx, c)
 }
 
 // modoDeLasPlacas es de dónde salen las placas: un corte cuyas pasadas se

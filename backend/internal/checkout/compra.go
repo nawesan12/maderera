@@ -369,7 +369,6 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		}
 	}
 
-
 	stockVisible := s.stockVisible(ctx)
 	compra := &Compra{}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {

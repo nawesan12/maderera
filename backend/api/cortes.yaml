@@ -451,6 +451,7 @@ paths:
                 hoja: { type: boolean, description: Solo para el staff, la hoja de la máquina y lo que se lleva la sierra por placa }
                 variantId: { type: string, maxLength: 40, description: "Solo para el staff: la placa del catálogo, para devolver el precio de la pasada" }
                 customerId: { type: string, maxLength: 40, description: Con variantId, la lista de este cliente }
+                placaDelCliente: { type: boolean, description: "La placa la trae el cliente: solo ahí vale la regla corte_chico_material (coherencia del 17/12/2026)" }
                 presupuesto:
                   type: object
                   required: [precioPorPlaca, fraccion]

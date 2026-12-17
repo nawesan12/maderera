@@ -1,0 +1,14 @@
+import { PORTADA } from "./portada";
+import type { CampoEditable, PaginaEditable } from "./tipos";
+
+/**
+ * Todo lo editable del sitio, por página y sección, en el orden en que lo
+ * muestra el panel (Tienda y contenido › Textos y fotos del sitio). Cada
+ * página tiene su archivo en esta carpeta.
+ */
+export const PAGINAS_EDITABLES: PaginaEditable[] = [PORTADA];
+
+/** Cada campo por su clave. */
+export const CAMPOS: ReadonlyMap<string, CampoEditable> = new Map(
+  PAGINAS_EDITABLES.flatMap((p) => p.secciones.flatMap((s) => s.campos.map((c) => [c.clave, c] as const))),
+);

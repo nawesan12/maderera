@@ -41,6 +41,7 @@ import {
   House,
   IdCard,
   UserCog,
+  Type,
   Users,
   Wallet,
 } from "lucide-react";
@@ -192,6 +193,9 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       // La página «Quiénes somos» y las marcas (17/12/2026): la clienta la
       // buscaba y el botón de arriba de Tienda y contenido no se veía.
       { href: "/admin/contenido/nosotros", icon: Users, label: "Nosotros y marcas" },
+      // Todo lo que dice y muestra el sitio (17/12/2026: «editar absolutamente
+      // toda la plataforma»).
+      { href: "/admin/contenido/textos", icon: Type, label: "Textos y fotos del sitio" },
       /*
        * Quiénes bajaron el catálogo de Moldava (8/12/2026). Es del sitio,
        * pero en el menú va con Clientes, al lado de Profesionales: lo usa
@@ -324,6 +328,7 @@ export const menu: GrupoMenu[] = [
       RUTA_CONFIGURACION,
       "/admin/contenido",
       "/admin/contenido/nosotros",
+      "/admin/contenido/textos",
       "/admin/envios",
       "/admin/avisos",
       "/admin/campanas",

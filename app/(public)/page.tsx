@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ResenasDelNegocio } from "@/components/home/resenas";
 import { MarcasPartners } from "@/components/sitio/marcas-partners";
+import { ConSaltos } from "@/components/sitio/con-saltos";
+import { textos, type Textos } from "@/lib/sitio/textos";
 import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
 import { ProductCard } from "@/components/product-card";
 import { datosDePortada, numerosDeLaEmpresa } from "@/lib/dal/catalog";
@@ -39,7 +41,6 @@ import { metadatosDePagina } from "@/lib/seo";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 // Fotos propias del Drive de la clienta (docs/fotos.md), importadas: Next les
 // pone hash y caché permanente, y el desenfoque mientras cargan.
-import seccionadora from "@/lib/sitio/seccionadora.webp";
 import fenolico from "@/lib/sitio/fenolico.webp";
 import galponPasillo from "@/lib/sitio/galpon-pasillo.webp";
 import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
@@ -106,6 +107,7 @@ export default async function HomePage() {
     resumenResenas,
     laTienda,
     nosotros,
+    tx,
   ] = await Promise.all([
     datosDePortada(),
     listarSucursalesPublicas(),
@@ -120,6 +122,7 @@ export default async function HomePage() {
     tienda(),
     // Solo por las marcas: si la página no estuviera, la portada sigue.
     paginaNosotros().catch(() => ({ partners: [] })),
+    textos(),
   ]);
 
   return (
@@ -155,7 +158,7 @@ export default async function HomePage() {
 
       <Destacados productos={portada.destacados} />
 
-      <BannerCorte />
+      <BannerCorte tx={tx} />
 
       <ComoComprar tienda={laTienda} />
 
@@ -378,7 +381,8 @@ async function Destacados({
  * El panel de la derecha es la seccionadora de la maderera (Drive de la
  * clienta, 28/11/2026): la máquina que corta es lo que se ofrece.
  */
-function BannerCorte() {
+function BannerCorte({ tx }: { tx: Textos }) {
+  const foto = tx.imagen("portada.corte.imagen");
   return (
     <section className="bg-sitio-fondo pt-11">
       <div className="contenedor">
@@ -394,32 +398,30 @@ function BannerCorte() {
                   corte. */}
               <span className="inline-flex items-center gap-2 rounded-full bg-brand-orange/20 px-3 py-[5px] text-[12.5px] font-semibold uppercase tracking-[0.06em] text-brand-orange-light">
                 <Scissors className="h-3.5 w-3.5" />
-                Servicios
+                {tx.t("portada.corte.etiqueta")}
               </span>
+              {/* Los textos se editan en el panel (Textos y fotos del sitio). */}
               <h2 className="mt-4 text-[34px] font-bold leading-[1.1] tracking-[-0.03em]">
-                Cortes a medida
-                <br />
-                y pegado de tapacantos
+                <ConSaltos texto={tx.t("portada.corte.titulo")} />
               </h2>
               <p className="mt-3 max-w-[420px] text-base leading-relaxed text-white/70">
-                Cargá las medidas, elegí el canto de cada pieza y mandalo por
-                WhatsApp.
+                {tx.t("portada.corte.bajada.parrafo")}
               </p>
               <div className="mt-6 flex flex-wrap gap-2.5">
                 <Link
-                  href="/corte"
+                  href={tx.t("portada.corte.enlace")}
                   className="flex h-12 items-center rounded-[10px] bg-accion px-[22px] text-[15.5px] font-semibold text-white transition-colors hover:bg-accion-hover"
                 >
-                  Pedir un corte
+                  {tx.t("portada.corte.boton")}
                 </Link>
               </div>
             </div>
             <div className="relative order-first min-h-[200px] md:order-none md:min-h-[260px]" aria-hidden="true">
               <Image
-                src={seccionadora}
+                src={foto}
                 alt=""
                 fill
-                placeholder="blur"
+                placeholder={typeof foto === "string" ? "empty" : "blur"}
                 className="object-cover"
                 sizes="(max-width: 768px) 100vw, 40vw"
               />

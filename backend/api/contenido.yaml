@@ -970,6 +970,62 @@ paths:
         "204": { description: Ordenadas }
         "409": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/contenido/textos:
+    get:
+      operationId: TextosDelSitio
+      summary: Los textos, fotos y enlaces del sitio que se cambiaron desde el panel (el resto sale con su valor de siempre)
+      responses:
+        "200":
+          description: Por clave
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: { type: string } }
+  /api/v1/admin/contenido/textos/{clave}:
+    put:
+      operationId: GuardarTextoDelSitio
+      summary: Cambia un texto o un enlace; vacío vuelve al original
+      parameters:
+        - { name: clave, in: path, required: true, schema: { type: string, maxLength: 120 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valor]
+              additionalProperties: false
+              properties:
+                valor: { type: string, maxLength: 12000 }
+      responses:
+        "204": { description: Guardado }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/textos/{clave}/imagen:
+    post:
+      operationId: SubirImagenDelSitio
+      parameters:
+        - { name: clave, in: path, required: true, schema: { type: string, maxLength: 120 } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [imagen]
+              properties:
+                imagen: { type: string, format: binary }
+      responses:
+        "200":
+          description: La dirección de la foto
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
 components:
   parameters:
     DesdeDia:

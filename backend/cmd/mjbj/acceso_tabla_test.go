@@ -159,6 +159,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"EditarPartner":                   "/admin/contenido",              // PUT /api/v1/admin/contenido/partners/{id}
 	"BorrarPartner":                   "/admin/contenido",              // DELETE /api/v1/admin/contenido/partners/{id}
 	"OrdenarPartners":                 "/admin/contenido",              // PUT /api/v1/admin/contenido/orden-de-partners
+	"GuardarTextoDelSitio":            "/admin/contenido",              // PUT /api/v1/admin/contenido/textos/{clave}
+	"SubirImagenDelSitio":             "/admin/contenido",              // POST /api/v1/admin/contenido/textos/{clave}/imagen
 	"PrenderBanner":                   "/admin/contenido",              // POST /api/v1/admin/contenido/banners/{id}/activo
 	"DuplicarBanner":                  "/admin/contenido",              // POST /api/v1/admin/contenido/banners/{id}/duplicar
 	"TraerDeGoogle":                   "/admin/contenido",              // POST /api/v1/admin/contenido/negocio/google
@@ -476,6 +478,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"Ajustes":                         "publico",                       // GET /api/v1/contenido/ajustes
 	"Banners":                         "publico",                       // GET /api/v1/contenido/banners
 	"Nosotros":                        "publico",                       // GET /api/v1/contenido/nosotros
+	"TextosDelSitio":                  "publico",                       // GET /api/v1/contenido/textos
 	"EnviarConsulta":                  "publico",                       // POST /api/v1/contenido/contacto
 	"PedirCatalogo":                   "publico",                       // POST /api/v1/contenido/catalogo-moldava
 	"EstadoDelContacto":               "publico",                       // GET /api/v1/contenido/contacto

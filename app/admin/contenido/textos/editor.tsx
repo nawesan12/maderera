@@ -1,0 +1,340 @@
+"use client";
+
+import { useMemo, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Check, ExternalLink, ImagePlus, Loader2, RotateCcw, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { PAGINAS_EDITABLES } from "@/lib/sitio/editables";
+import { rutaDeImagen, tipoDe, type CampoEditable } from "@/lib/sitio/editables/tipos";
+import { prepararImagen } from "@/lib/imagenes/preparar";
+import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
+import { guardarTextoDelSitio, subirImagenDelSitio } from "./actions";
+
+async function conVersion<T>(fn: () => Promise<T>, siFalla: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (esVersionVieja(e)) {
+      toast.message("Hay una versión nueva del panel. Recargando…");
+      recargarUnaVez();
+    }
+    return siFalla;
+  }
+}
+
+/** Para buscar sin tildes ni mayúsculas: «tapacanto» encuentra «Tapacantos». */
+function plano(v: string) {
+  return v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
+/**
+ * Los textos, fotos y enlaces del sitio, por página. A la izquierda las
+ * páginas; a la derecha sus secciones, cada una con sus campos. Cada campo se
+ * guarda solo al salir de él (o con Enter en los cortos) y dice si está como
+ * siempre o cambiado, con «Volver al original».
+ */
+export function EditorDeTextos({ guardados: inicial }: { guardados: Record<string, string> }) {
+  const [guardados, setGuardados] = useState(inicial);
+  const [pagina, setPagina] = useState(PAGINAS_EDITABLES[0]?.id ?? "");
+  const [busqueda, setBusqueda] = useState("");
+
+  const cambiados = (id: string) =>
+    PAGINAS_EDITABLES.find((p) => p.id === id)
+      ?.secciones.flatMap((s) => s.campos)
+      .filter((c) => c.clave in guardados).length ?? 0;
+
+  // Con algo escrito en el buscador, se buscan todos los campos de todas las
+  // páginas, por su nombre, su sección o lo que dicen.
+  const resultados = useMemo(() => {
+    const q = plano(busqueda.trim());
+    if (q.length < 2) return null;
+    return PAGINAS_EDITABLES.flatMap((p) =>
+      p.secciones.flatMap((s) =>
+        s.campos
+          .filter((c) => {
+            const valor = guardados[c.clave] ?? (typeof c.porDefecto === "string" ? c.porDefecto : "");
+            return [p.titulo, s.titulo, c.etiqueta, valor].some((v) => plano(v).includes(q));
+          })
+          .map((c) => ({ pagina: p, seccion: s, campo: c })),
+      ),
+    );
+  }, [busqueda, guardados]);
+
+  const actual = PAGINAS_EDITABLES.find((p) => p.id === pagina) ?? PAGINAS_EDITABLES[0];
+  const alGuardar = (clave: string, valor: string | null) =>
+    setGuardados((g) => {
+      const n = { ...g };
+      if (valor === null) delete n[clave];
+      else n[clave] = valor;
+      return n;
+    });
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-[28px] font-bold tracking-[-0.02em]">Textos y fotos del sitio</h1>
+        <p className="text-base text-muted-foreground">
+          Todo lo que dice y muestra el sitio. Cada cambio se guarda solo y sale enseguida.
+        </p>
+      </div>
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar un texto: «tapacantos», «WhatsApp», «Ver el catálogo»…"
+          className="h-12 pl-10 text-base"
+          aria-label="Buscar un texto en todo el sitio"
+        />
+      </div>
+
+      {resultados ? (
+        <section className="space-y-3" aria-live="polite">
+          <p className="text-sm text-muted-foreground">
+            {resultados.length === 0 ? "No hay nada con eso." : `${resultados.length} ${resultados.length === 1 ? "resultado" : "resultados"}`}
+          </p>
+          {resultados.map(({ pagina: p, seccion: s, campo: c }) => (
+            <div key={c.clave} className="tarjeta p-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                {p.titulo} › {s.titulo}
+              </p>
+              <Campo campo={c} guardado={guardados[c.clave]} alGuardar={alGuardar} />
+            </div>
+          ))}
+        </section>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+          {/* Las páginas: en la computadora, una columna; en el teléfono, una
+              fila que se desliza. */}
+          <nav aria-label="Páginas del sitio" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
+            <ul className="flex gap-2 lg:sticky lg:top-[76px] lg:flex-col lg:gap-1">
+              {PAGINAS_EDITABLES.map((p) => {
+                const n = cambiados(p.id);
+                const activa = p.id === actual?.id;
+                return (
+                  <li key={p.id} className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPagina(p.id)}
+                      aria-current={activa ? "page" : undefined}
+                      className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium transition-colors ${
+                        activa ? "bg-naranja-claro text-acento-sobre-claro" : "hover:bg-muted"
+                      }`}
+                    >
+                      {p.titulo}
+                      {n > 0 && (
+                        <span className="tabular rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground" title="Cambiados">
+                          {n}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {actual && (
+            <div className="min-w-0 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-bold">{actual.titulo}</h2>
+                <a
+                  href={actual.ruta}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border px-3.5 text-sm font-semibold transition-colors hover:bg-muted"
+                >
+                  Ver en el sitio
+                  <ExternalLink className="h-4 w-4" aria-hidden />
+                </a>
+              </div>
+              {actual.secciones.map((s) => (
+                <section key={s.id} className="tarjeta space-y-4 p-5" aria-labelledby={`seccion-${actual.id}-${s.id}`}>
+                  <h3 id={`seccion-${actual.id}-${s.id}`} className="text-base font-semibold">
+                    {s.titulo}
+                  </h3>
+                  {s.campos.map((c) => (
+                    <Campo key={c.clave} campo={c} guardado={guardados[c.clave]} alGuardar={alGuardar} />
+                  ))}
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Campo({
+  campo,
+  guardado,
+  alGuardar,
+}: {
+  campo: CampoEditable;
+  guardado: string | undefined;
+  alGuardar: (clave: string, valor: string | null) => void;
+}) {
+  const tipo = tipoDe(campo.clave);
+  const original = typeof campo.porDefecto === "string" ? campo.porDefecto : rutaDeImagen(campo.porDefecto);
+  const valor = guardado ?? original;
+  const [borrador, setBorrador] = useState(valor);
+  const [error, setError] = useState<string | null>(null);
+  const [estado, setEstado] = useState<"quieto" | "guardando" | "listo">("quieto");
+  const [, startGuardar] = useTransition();
+  const entrada = useRef<HTMLInputElement>(null);
+  const id = `campo-${campo.clave}`;
+  const cambiado = guardado !== undefined;
+
+  function guardar(nuevo: string) {
+    // Igual al original es volver al original: no se guarda una copia.
+    const aGuardar = nuevo.trim() === original.trim() ? "" : nuevo;
+    if ((aGuardar === "" && !cambiado) || aGuardar === guardado) return;
+    setEstado("guardando");
+    startGuardar(async () => {
+      const r = await conVersion(() => guardarTextoDelSitio(campo.clave, aGuardar), { error: "No se pudo guardar. Revisá la conexión." });
+      if (r.error) {
+        setError(r.error);
+        setEstado("quieto");
+        return;
+      }
+      setError(null);
+      alGuardar(campo.clave, aGuardar === "" ? null : aGuardar.trim());
+      if (aGuardar === "") setBorrador(original);
+      setEstado("listo");
+      setTimeout(() => setEstado("quieto"), 1800);
+    });
+  }
+
+  async function subir(archivo: File | undefined) {
+    if (!archivo) return;
+    setEstado("guardando");
+    try {
+      const lista = await prepararImagen(archivo);
+      const datos = new FormData();
+      datos.set("clave", campo.clave);
+      datos.set("imagen", lista);
+      const r = await conVersion(() => subirImagenDelSitio(datos), { error: "No se pudo subir. Revisá la conexión." });
+      if (r.error || !r.url) {
+        setError(r.error ?? "No se pudo subir.");
+        setEstado("quieto");
+        return;
+      }
+      setError(null);
+      alGuardar(campo.clave, r.url);
+      setBorrador(r.url);
+      setEstado("listo");
+      setTimeout(() => setEstado("quieto"), 1800);
+    } catch {
+      setError("No se pudo leer esa foto.");
+      setEstado("quieto");
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor={id} className="text-sm font-semibold">
+          {campo.etiqueta}
+        </label>
+        <span className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
+          {estado === "guardando" && (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Guardando…
+            </>
+          )}
+          {estado === "listo" && (
+            <>
+              <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> Guardado
+            </>
+          )}
+          {estado === "quieto" && cambiado && (
+            <span className="rounded-full bg-naranja-claro px-2 py-0.5 font-semibold text-acento-sobre-claro">Cambiado</span>
+          )}
+          {cambiado && (
+            <button
+              type="button"
+              onClick={() => guardar("")}
+              className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:text-foreground hover:underline"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              Volver al original
+            </button>
+          )}
+        </span>
+      </div>
+
+      {tipo === "interruptor" ? (
+        <div className="flex items-center gap-3">
+          <Switch
+            id={id}
+            checked={valor !== "no"}
+            onCheckedChange={(v) => {
+              const nuevo = v ? "si" : "no";
+              setBorrador(nuevo);
+              guardar(nuevo);
+            }}
+          />
+          <span className="text-sm text-muted-foreground">{valor !== "no" ? "Se muestra" : "Oculto"}</span>
+        </div>
+      ) : tipo === "imagen" ? (
+        <div className="flex flex-wrap items-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={valor} alt="" className="h-28 w-48 rounded-lg bg-muted object-cover" />
+          <Button type="button" variant="outline" onClick={() => entrada.current?.click()} disabled={estado === "guardando"}>
+            <ImagePlus className="h-4 w-4" aria-hidden />
+            Cambiar la foto
+          </Button>
+          <input
+            ref={entrada}
+            id={id}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              void subir(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </div>
+      ) : tipo === "parrafo" || original.includes("\n") ? (
+        <Textarea
+          id={id}
+          value={borrador}
+          rows={Math.min(8, Math.max(2, Math.ceil(borrador.length / 70) + borrador.split("\n").length - 1))}
+          onChange={(e) => setBorrador(e.target.value)}
+          onBlur={() => guardar(borrador)}
+          aria-invalid={error ? true : undefined}
+          className="text-base"
+        />
+      ) : (
+        <Input
+          id={id}
+          value={borrador}
+          onChange={(e) => setBorrador(e.target.value)}
+          onBlur={() => guardar(borrador)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              guardar(borrador);
+            }
+          }}
+          inputMode={tipo === "enlace" ? "url" : undefined}
+          placeholder={tipo === "enlace" ? "/catalogo o https://…" : undefined}
+          aria-invalid={error ? true : undefined}
+          className="h-11 text-base"
+        />
+      )}
+      {campo.ayuda && !error && <p className="text-xs text-muted-foreground">{campo.ayuda}</p>}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

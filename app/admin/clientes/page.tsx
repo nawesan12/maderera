@@ -381,11 +381,22 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
           <dt className="text-sm text-muted-foreground">Saldo</dt>
           <dd
             // «Al día» es una palabra: va en la letra del texto, no en la de las cifras.
-            className={`text-base font-medium ${cliente.saldo > 0 ? "tabular" : "text-muted-foreground"} ${
-              excedido ? "text-saldo-debe" : ""
-            }`}
+            className={`text-base font-medium ${
+              cliente.saldo > 0 ? "tabular" : cliente.saldo < -0.005 ? "text-saldo-favor" : "text-muted-foreground"
+            } ${excedido ? "text-saldo-debe" : ""}`}
           >
-            {cliente.saldo > 0 ? formatearMonto(cliente.saldo) : "Al día"}
+            {/* Con plata a favor no está «al día» a secas: la constructora con
+                una nota de crédito por $ 134.000 decía «Al día» acá y
+                «Saldo a favor» en su ficha. */}
+            {cliente.saldo > 0 ? (
+              formatearMonto(cliente.saldo)
+            ) : cliente.saldo < -0.005 ? (
+              <>
+                A favor <span className="tabular">{formatearMonto(-cliente.saldo)}</span>
+              </>
+            ) : (
+              "Al día"
+            )}
           </dd>
         </div>
         <div className="text-right">

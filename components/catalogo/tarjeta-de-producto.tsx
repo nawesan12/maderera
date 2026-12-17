@@ -237,7 +237,10 @@ export function TarjetaDeProducto({
                 className="h-11 min-w-0 flex-1 rounded-[10px] bg-accion text-[14.5px] font-semibold text-white hover:bg-accion-hover"
                 onClick={() =>
                   agregar({
-                    descripcion: product.name,
+                    // Con la medida: sin `variantId` el carrito no le busca
+                    // precio y el renglón quedaba «a cotizar».
+                    variantId: product.varianteUnica ?? undefined,
+                    descripcion: product.labels.length === 1 ? `${product.name} — ${product.labels[0]}` : product.name,
                     unidad: product.unit,
                     cantidad: 1,
                     origen: "catalogo",

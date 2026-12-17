@@ -33,6 +33,8 @@ export interface ProductoDelAsistente {
   /** Todas las medidas del producto, para poder filtrar por espesor. */
   medidas: string[];
   precioDesde: string | null;
+  /** La medida de un producto que tiene una sola: el «+» la suma con su precio. */
+  varianteUnica: string | null;
   imagen: string | null;
   hayStock: boolean;
 }
@@ -46,6 +48,7 @@ function aProducto(p: Awaited<ReturnType<typeof listarProductos>>[number]) {
     medida: p.labels[0] ?? null,
     medidas: p.labels,
     precioDesde: p.precioDesde,
+    varianteUnica: p.varianteUnica ?? null,
     imagen: p.image,
     hayStock: p.hayStock,
   };

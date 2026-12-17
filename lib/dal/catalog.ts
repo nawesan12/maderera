@@ -66,6 +66,11 @@ export interface ProductoListado {
   /** Descuento en porcentaje, ya redondeado. */
   descuento: number | null;
   labels: string[];
+  /**
+   * La medida de un producto que tiene una sola. «Agregar» de la tarjeta la
+   * manda: sin ella el renglón entraba al carrito sin precio, «a cotizar».
+   */
+  varianteUnica: string | null;
   /** El nivel en cada sucursal activa, en el orden de `branches`. */
   stock: StockDeSucursal[];
   /** La de antes, por el slug; lo nuevo lee `stock`. */

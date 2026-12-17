@@ -26,7 +26,7 @@ import {
   type RespuestaDelAsistente,
   type ProductoDelAsistente,
 } from "@/app/(public)/asistente-actions";
-import { formatearPrecio } from "@/lib/formato";
+import { formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { useCarrito } from "@/lib/carrito-context";
 import { useTienda } from "@/lib/tienda-context";
 import { ETIQUETA_ASISTENTE, EVENTO_ABRIR_ASISTENTE } from "@/lib/asistente/abrir";
@@ -553,8 +553,10 @@ function Renglon({ renglon }: { renglon: Renglon }) {
               <span className="block truncate text-[15px] font-medium">
                 {p.nombre}
               </span>
+              {/* Con varias medidas no se nombra una: al lado del «desde»
+                  parecía que la de 18 mm costaba lo de la de 15. */}
               <span className="block text-sm text-texto-3">
-                {p.medida ?? p.categoria}
+                {p.medidas.length === 1 && p.medida ? medidasEnMetros(p.medida) : p.categoria}
               </span>
             </span>
 
@@ -564,6 +566,7 @@ function Renglon({ renglon }: { renglon: Renglon }) {
               <span className="shrink-0 text-right">
                 {tienda.activa && (
                   <span className="block text-[15px] font-semibold">
+                    {p.medidas.length > 1 && <span className="mr-1 text-xs font-normal text-texto-3">desde</span>}
                     {formatearPrecio(p.precioDesde)}
                   </span>
                 )}
@@ -589,9 +592,11 @@ function AgregarAlPresupuesto({ producto }: { producto: ProductoDelAsistente }) 
   const { agregar, guardando } = useCarrito();
   const [puesto, setPuesto] = useState(false);
 
-  // Sin precio no se puede presupuestar solo: eso se cotiza a mano.
+  // Sin precio no se puede presupuestar solo: eso se cotiza a mano. Y con
+  // varias medidas tampoco: sin saber cuál, el renglón entraba sin precio,
+  // «a cotizar». Esa se elige en la ficha, a un toque.
   const sinPrecio = !producto.precioDesde || Number(producto.precioDesde) <= 0;
-  if (sinPrecio) return null;
+  if (sinPrecio || !producto.varianteUnica) return null;
 
   return (
     <button
@@ -599,6 +604,7 @@ function AgregarAlPresupuesto({ producto }: { producto: ProductoDelAsistente }) 
       disabled={guardando || puesto}
       onClick={() => {
         agregar({
+          variantId: producto.varianteUnica ?? undefined,
           descripcion: producto.medida
             ? `${producto.nombre} — ${producto.medida}`
             : producto.nombre,

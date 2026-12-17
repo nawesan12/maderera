@@ -233,7 +233,9 @@ export default async function FichaClientePage({
                     className={`h-full rounded-full ${
                       excedido ? "bg-destructive" : "bg-brand-orange"
                     }`}
-                    style={{ width: `${Math.max(usoLimite, 2)}%` }}
+                    // Sin deuda, la barra va vacía: el mínimo de 2 % pintaba un punto
+                    // naranja con «$ 0 · Sin deuda» arriba.
+                    style={{ width: `${usoLimite > 0 ? Math.max(usoLimite, 2) : 0}%` }}
                   />
                 </div>
                 {excedido && (

@@ -250,6 +250,9 @@ type StockDeFicha struct {
 	Sucursal string  `json:"sucursal"`
 	Stock    float64 `json:"stock"`
 	Minimo   float64 `json:"minimo"`
+	// Reservado es lo vendido sin retirar: el encabezado de la ficha suma
+	// el disponible, como Stock (decía 36 con 33 para vender).
+	Reservado float64 `json:"reservado"`
 }
 
 // StockEn es el de la sucursal con ese id, o cero.
@@ -392,11 +395,14 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 		}
 		return "0"
 	}
-	cantidad := func(v string, suc *string, minimo bool) float64 {
+	cantidad := func(v string, suc *string, cual string) float64 {
 		for _, st := range stock {
 			if suc != nil && st.VariantID == v && st.BranchID == *suc {
-				if minimo {
+				switch cual {
+				case "minimo":
 					return float64(st.MinQty)
+				case "reservado":
+					return float64(st.Reservado)
 				}
 				return float64(st.Qty)
 			}
@@ -407,7 +413,8 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 	stocks := func(v string) []StockDeFicha {
 		out := make([]StockDeFicha, len(f.Sucursales))
 		for i, b := range f.Sucursales {
-			out[i] = StockDeFicha{Sucursal: b.ID, Stock: cantidad(v, &b.ID, false), Minimo: cantidad(v, &b.ID, true)}
+			out[i] = StockDeFicha{Sucursal: b.ID, Stock: cantidad(v, &b.ID, "stock"), Minimo: cantidad(v, &b.ID, "minimo"),
+				Reservado: cantidad(v, &b.ID, "reservado")}
 		}
 		return out
 	}

@@ -630,6 +630,11 @@ export interface components {
                     stock: number;
                     /** Format: double */
                     minimo: number;
+                    /**
+                     * Format: double
+                     * @description Lo vendido sin retirar
+                     */
+                    reservado: number;
                 }[];
             }[];
             sucursales: components["schemas"]["SucursalDeFicha"][];

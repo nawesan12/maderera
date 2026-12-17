@@ -49,6 +49,8 @@ export interface FilaStock {
   faltante: number;
   /** El mismo criterio que la pestaña «Para reponer» y el inicio. */
   paraReponer: boolean;
+  /** El ajuste rápido va de a media placa: se vende media o tiene fracciones. */
+  deAMedia: boolean;
 }
 
 /** Dos columnas de tarjetas. */

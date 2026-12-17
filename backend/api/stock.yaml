@@ -354,7 +354,7 @@ components:
         nivel: { $ref: "#/components/schemas/Nivel" }
     FilaStock:
       type: object
-      required: [variantId, productId, productSlug, productName, label, sku, codigoBarras, categoryName, unidad, largoMm, imagen, sucursales, total, faltante, paraReponer]
+      required: [variantId, productId, productSlug, productName, label, sku, codigoBarras, categoryName, unidad, largoMm, imagen, sucursales, total, faltante, paraReponer, deAMedia]
       properties:
         variantId: { type: string }
         productId: { type: string }
@@ -371,6 +371,7 @@ components:
         total: { type: number, format: double, description: la suma de lo disponible de las sucursales que tienen (un negativo no resta) }
         faltante: { type: number, format: double, description: lo vendido de más, sumado de las sucursales en negativo }
         paraReponer: { type: boolean }
+        deAMedia: { type: boolean, description: el ajuste rápido va de a media placa (se vende media o tiene fracciones) }
     Traslado:
       type: object
       required: [id, codigo, origenId, origen, destino, nota, estado, creadoPor, createdAt, recibidoPor, recibidoAt, faltante, anuladoPor, anuladoAt, renglones]

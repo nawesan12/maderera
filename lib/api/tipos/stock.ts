@@ -272,6 +272,8 @@ export interface components {
              */
             faltante: number;
             paraReponer: boolean;
+            /** @description el ajuste rápido va de a media placa (se vende media o tiene fracciones) */
+            deAMedia: boolean;
         };
         Traslado: {
             id: string;

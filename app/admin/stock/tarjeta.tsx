@@ -185,6 +185,7 @@ export function TarjetaStock({
                 unidad={codigo}
                 largoMm={fila.largoMm}
                 sucursal={s.nombre}
+                deAMedia={fila.deAMedia}
               />
             </div>
           </div>

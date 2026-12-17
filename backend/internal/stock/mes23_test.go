@@ -276,3 +276,23 @@ func TestTrasladoFaltantePorRenglon(t *testing.T) {
 		t.Fatalf("comprobante: %s", b)
 	}
 }
+
+// El ajuste rápido va de a media solo en la placa que se vende media o
+// tiene fracciones: la que se vende entera iba igual de a media.
+func TestAjusteDeAMediaSoloSiSeVendeMedia(t *testing.T) {
+	e := armar(t)
+	dep := e.staff(t, "deposito@prueba.test", "deposito")
+	e.exec(t, `update products set unit = 'placa', forma_de_venta = 'entera', fracciones = '{}'
+		where id = (select product_id from product_variants where id = $1)`, e.placa)
+	if f := grilla(t, e, dep, "?busqueda=FEN18").Filas[0]; f.DeAMedia {
+		t.Fatalf("la placa entera va de a una: %+v", f)
+	}
+	e.exec(t, `update products set forma_de_venta = 'entera_o_media'
+		where id = (select product_id from product_variants where id = $1)`, e.placa)
+	if f := grilla(t, e, dep, "?busqueda=FEN18").Filas[0]; !f.DeAMedia {
+		t.Fatalf("la que se vende media va de a media: %+v", f)
+	}
+	if f := grilla(t, e, dep, "?busqueda=TOR").Filas[0]; f.DeAMedia {
+		t.Fatalf("el tornillo no es placa: %+v", f)
+	}
+}

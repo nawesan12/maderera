@@ -11,7 +11,7 @@ import { DECIDEN_EN_LA_COLA } from "@/lib/roles";
 import { BuscadorCortes } from "@/app/admin/cortes/buscador";
 import { TableroDeCortes } from "@/app/admin/cortes/vista";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
-import { Marca } from "@/components/marca";
+import { Isotipo, Marca } from "@/components/marca";
 import { AvisoSinAcceso } from "@/components/admin/aviso-sin-acceso";
 
 export const metadata: Metadata = {
@@ -74,43 +74,52 @@ export default async function TallerPage({
           Los m² los dice cada columna: «11,81 m² por cortar» arriba, cola y
           máquina juntas, al lado de «En cola 9,77 m²» parecían dos cuentas
           (mes 23, también M2S3-066). */}
-      <header className="textura flex h-[60px] min-w-0 shrink-0 items-center gap-3 border-b border-linea bg-background px-4 lg:px-7">
-        <Marca tamano="panel" etiqueta="Taller" />
+      {/* A 375 px el logotipo entero, la insignia y los dos botones no
+          entraban y la página corría 60 px de costado: en el teléfono va la
+          «m» sola con su rótulo, y el logotipo entero desde la tableta. */}
+      <header className="textura flex h-[60px] min-w-0 shrink-0 items-center gap-2 border-b border-linea bg-background px-4 sm:gap-3 lg:px-7">
+        <span className="flex shrink-0 items-center gap-2 sm:hidden">
+          <Isotipo className="h-8 text-marca-naranja" />
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.28em] text-texto-3">Taller</span>
+        </span>
+        <span className="hidden sm:block">
+          <Marca tamano="panel" etiqueta="Taller" />
+        </span>
 
         {pendientes.length > 0 && (
           <span
-            className="tabular flex h-7 shrink-0 items-center justify-center rounded-full bg-accion px-3 text-sm font-semibold text-white"
+            className="tabular flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-accion px-3 text-sm font-semibold text-white"
           >
             {/* Con su palabra: el número solo no decía qué contaba (manual, 28/11). */}
             {plural(pendientes.length, "por hacer", "por hacer")}
           </span>
         )}
 
-        <span aria-hidden className="ml-auto" />
+        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className="hidden min-w-0 max-w-48 truncate text-base text-texto-2 xl:block">{usuario.name}</span>
 
-        <span className="hidden min-w-0 max-w-48 truncate text-base text-texto-2 xl:block">{usuario.name}</span>
-
-        {/* La guía, acá: el aserradero no tiene panel detrás, así que este
-            encabezado es todo lo que tiene. */}
-        <Link
-          href="/admin/ayuda/pantalla-taller"
-          aria-label="Cómo se usa"
-          className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
-        >
-          <CircleHelp className="h-5 w-5" />
-          <span className="hidden whitespace-nowrap xl:inline">Cómo se usa</span>
-        </Link>
-
-        {puedeVolverAlPanel && (
+          {/* La guía, acá: el aserradero no tiene panel detrás, así que este
+              encabezado es todo lo que tiene. */}
           <Link
-            href="/admin/cortes"
-            aria-label="Volver al panel"
+            href="/admin/ayuda/pantalla-taller"
+            aria-label="Cómo se usa"
             className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
           >
-            <LayoutDashboard className="h-5 w-5" />
-            <span className="hidden whitespace-nowrap xl:inline">Volver al panel</span>
+            <CircleHelp className="h-5 w-5" />
+            <span className="hidden whitespace-nowrap xl:inline">Cómo se usa</span>
           </Link>
-        )}
+
+          {puedeVolverAlPanel && (
+            <Link
+              href="/admin/cortes"
+              aria-label="Volver al panel"
+              className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
+            >
+              <LayoutDashboard className="h-5 w-5" />
+              <span className="hidden whitespace-nowrap xl:inline">Volver al panel</span>
+            </Link>
+          )}
+        </div>
       </header>
 
       {/* El padding tiene que ser el que espera `Tablero`, que se estira con

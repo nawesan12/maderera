@@ -108,7 +108,10 @@ export function BorradorDeRecepcion({
                         className="tabular h-11 w-24 rounded-lg border border-linea bg-background px-2 text-right text-base"
                       />
                       {r.pendiente != null && (
-                        <span className="tabular whitespace-nowrap text-base text-muted-foreground">
+                        // Con ancho mínimo, para que los campos de un renglón
+                        // y el de abajo queden en la misma columna aunque uno
+                        // diga «de 10 placas» y el otro «de 5 placas».
+                        <span className="tabular min-w-[8.5rem] whitespace-nowrap text-base text-muted-foreground">
                           de {texto(r.pendiente)} {unidadConcordada(r.pendiente, r.unidad ?? null, r.descripcion)}
                         </span>
                       )}
@@ -116,7 +119,7 @@ export function BorradorDeRecepcion({
                   </label>
                   {veCostos && (
                     <label className="block">
-                      <span className="text-sm text-muted-foreground">Costo neto</span>
+                      <span className="block text-sm text-muted-foreground">Costo neto</span>
                       <CampoImporte
                         valor={costos[r.id]}
                         alCambiar={(v) => setCostos((p) => ({ ...p, [r.id]: v }))}
@@ -135,16 +138,16 @@ export function BorradorDeRecepcion({
         {veCostos && (
           <div className="grid gap-3 border-t border-linea px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <label className="block">
-              <span className="text-sm text-muted-foreground">Flete y gastos</span>
+              <span className="block text-sm text-muted-foreground">Flete y gastos</span>
               <CampoImporte
                 valor={flete}
                 alCambiar={setFlete}
                 className="tabular mt-0.5 h-11 w-full rounded-lg border border-linea bg-background px-2 text-right text-base sm:w-40"
               />
             </label>
-            <p className="tabular text-right">
+            <p className="text-right">
               <span className="block text-sm text-muted-foreground">Neto total</span>
-              <span className="text-xl font-bold">{formatearMonto(mercaderia + importeDelCampo(flete))}</span>
+              <span className="tabular text-xl font-bold">{formatearMonto(mercaderia + importeDelCampo(flete))}</span>
             </p>
           </div>
         )}

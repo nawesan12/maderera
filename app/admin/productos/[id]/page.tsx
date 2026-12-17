@@ -13,7 +13,7 @@ import {
   Tags,
 } from "lucide-react";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
-import { moneda } from "@/components/admin/formato";
+import { formatearMonto } from "@/components/admin/formato";
 import {
   candidatosParaSugerir,
   listarCategoriasAdmin,
@@ -59,8 +59,12 @@ export default async function EditarProductoPage({
 
   // El encabezado resume lo que hay que saber antes de editar: si se ve en el
   // sitio, cuánto stock queda y en qué rango está el precio.
+  //
+  // El disponible, como Stock y el mostrador: físico menos lo vendido sin
+  // retirar, y una sucursal en negativo no resta. Sumaba el físico y decía
+  // 36 con 33 para vender.
   const stockTotal = producto.variantes.reduce(
-    (s, v) => s + v.stocks.reduce((t, st) => t + st.stock, 0),
+    (s, v) => s + v.stocks.reduce((t, st) => t + Math.max(0, st.stock - (st.reservado ?? 0)), 0),
     0,
   );
   const precios = producto.variantes
@@ -144,7 +148,7 @@ export default async function EditarProductoPage({
             alerta={sinPrecio > 0}
           />
           <Dato
-            etiqueta="Stock total"
+            etiqueta="Disponible"
             valor={String(stockTotal)}
             detalle={stockTotal === 0 ? "agotado" : undefined}
             alerta={stockTotal === 0}
@@ -153,12 +157,12 @@ export default async function EditarProductoPage({
             etiqueta="Precio"
             valor={
               precios.length > 0
-                ? moneda.format(Math.min(...precios))
+                ? formatearMonto(Math.min(...precios))
                 : "Sin cargar"
             }
             detalle={
               precios.length > 1
-                ? `hasta ${moneda.format(Math.max(...precios))}`
+                ? `hasta ${formatearMonto(Math.max(...precios))}`
                 : undefined
             }
             alerta={precios.length === 0}

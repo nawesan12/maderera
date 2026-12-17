@@ -29,7 +29,7 @@ SELECT id, slug, name, active FROM branches ORDER BY sort_order, name;
 SELECT price_list_id, variant_id, price::text AS price FROM price_list_items WHERE variant_id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: StockDeVariantes :many
-SELECT variant_id, branch_id, qty, min_qty FROM inventory WHERE variant_id = ANY(sqlc.arg(ids)::uuid[]);
+SELECT variant_id, branch_id, qty, min_qty, reservado FROM inventory WHERE variant_id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: CategoriasAdmin :many
 SELECT id, slug, name, image FROM categories ORDER BY sort_order;

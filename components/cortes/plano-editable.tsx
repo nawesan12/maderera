@@ -183,6 +183,11 @@ export function PlanoEditable({
     return () => document.removeEventListener("pointerdown", afuera);
   }, [elegida]);
 
+  // La placa que trae el cliente no se vendió: el corte se cobra (sus retales
+  // igual son suyos). Decía «Placa del cliente · corte sin cargo» con las 8
+  // pasadas en la cuenta (recorrido de cortes, 17/12).
+  const vendidaAlCliente = Boolean(quien.todasDelCliente) && !quien.placaDelCliente;
+
   return (
     <div
       ref={raiz}
@@ -250,7 +255,7 @@ export function PlanoEditable({
               >
                 {quien.fracciones?.[indice]
                   ? queSeHaceConLaPlaca(placa.seVendeEntera, quien, indice)
-                  : (placa.seVendeEntera || quien.todasDelCliente) && !quien.sinCargo
+                  : (placa.seVendeEntera || vendidaAlCliente) && !quien.sinCargo && !quien.placaDelCliente
                     ? `${queSeHaceConLaPlaca(true, quien)} · corte sin cargo`
                     : queSeHaceConLaPlaca(placa.seVendeEntera, quien)}
               </span>

@@ -13,7 +13,7 @@ para: admin, vendedor, deposito, aserradero, contador
 
 4. Si queda en blanco, revisá que haya internet y recargá la página (tecla F5, o deslizá hacia abajo en el celular).
 
-5. Si te manda a la pantalla de ingreso, volvé a entrar con tu correo y contraseña.
+5. Si te manda a la pantalla de ingreso (también al tocar un botón), se venció la sesión: volvé a entrar con tu correo y contraseña y te devuelve a la pantalla donde estabas.
 
 6. Si vuelve a pasar, sacale una foto a la pantalla con el código gris y mandásela a quien mantiene el panel.
 

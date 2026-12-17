@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { EditorDeVariantes, atributosPorUnidad, etiquetaSugerida, vacia, type Atributos } from "./medidas";
+import { formatearMonto } from "@/lib/formato";
 import { FotosDelAlta, type FotoPendiente } from "./fotos-del-alta";
 import { normalizarAtributos, type Atributo } from "@/lib/catalogo/atributos";
 import Link from "next/link";
@@ -407,12 +408,15 @@ export function FormularioProducto({
                   categorias.map((c) => [c.id, c.name]),
                 )}
               >
-                <SelectTrigger id="categoria" className="w-full">
+                {/* Del alto y la letra de la subcategoría de al lado: con
+                    los de fábrica, «Placas» se veía más chico que «Sin
+                    subcategoría». */}
+                <SelectTrigger id="categoria" className="h-11 w-full text-base">
                   <SelectValue placeholder="Elegí una categoría" />
                 </SelectTrigger>
                 <SelectContent>
                   {categorias.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
+                    <SelectItem key={c.id} value={c.id} className="py-2 text-base">
                       {c.name}
                     </SelectItem>
                   ))}
@@ -584,7 +588,9 @@ export function FormularioProducto({
           categoria={categorias.find((c) => c.id === categoria)?.name ?? ""}
           descripcion={descripcion}
           unidad={UNIDADES.find((u) => u.valor === unidad)?.texto ?? ""}
-          foto={galeria[0]?.url ?? inicial.imagen}
+          // En el alta, la primera foto subida: la vista previa seguía con
+          // el ícono vacío aunque ya hubiera dos fotos cargadas.
+          foto={galeria[0]?.url ?? fotos[0]?.url ?? inicial.imagen}
         />
       </div>
 
@@ -886,14 +892,9 @@ function numeroParaMandar(n: number | null | undefined): string {
   return String(n);
 }
 
-const PESOS = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
-
+/** Con centavos solo si los tiene, como en el resto del panel. */
 function formatearPesos(n: number): string {
-  return PESOS.format(n);
+  return formatearMonto(n);
 }
 
 /**

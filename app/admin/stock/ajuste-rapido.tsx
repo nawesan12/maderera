@@ -49,6 +49,7 @@ export function AjusteRapido({
   unidad,
   largoMm,
   galpon,
+  deAMedia = false,
 }: {
   variantId: string;
   /** El nombre y la medida van en el título del cuadro y en el aviso: con dos placas parecidas, se ajustaba la que no era. */
@@ -60,6 +61,8 @@ export function AjusteRapido({
   largoMm: number | null;
   /** Lo que tiene que haber en el estante: el físico menos lo que salió en el camión. */
   galpon: number;
+  /** De a media placa: la que se vende media o tiene fracciones. */
+  deAMedia?: boolean;
 }) {
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
@@ -114,8 +117,9 @@ export function AjusteRapido({
     });
   }
 
-  // La placa se ajusta de a media: es lo que queda cuando se vende una.
-  const paso = unidad === "placa" ? 0.5 : 1;
+  // La placa que se vende media (o en fracciones) se ajusta de a media: es lo
+  // que queda cuando se vende una. La que se vende solo entera, de a una.
+  const paso = unidad === "placa" && deAMedia ? 0.5 : 1;
   const nombrePaso = paso === 1 ? "uno" : "media";
 
   // De 44 px y separados: de 36 y pegados, el + caía en el − con el dedo.
@@ -146,6 +150,7 @@ export function AjusteRapido({
         sucursal={sucursal}
         galpon={galpon}
         pendiente={pendiente}
+        deAMedia={paso !== 1}
         onCargar={ajustar}
       />
     </div>
@@ -173,6 +178,7 @@ function CargaPorMedida({
   sucursal,
   galpon,
   pendiente,
+  deAMedia,
   onCargar,
 }: {
   nombre: string;
@@ -181,6 +187,8 @@ function CargaPorMedida({
   sucursal: string;
   galpon: number;
   pendiente: boolean;
+  /** El ejemplo del campo: «3,5» solo donde hay medias placas. */
+  deAMedia: boolean;
   onCargar: (cantidad: number, alTerminar?: () => void, extra?: Extra) => void;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -320,7 +328,7 @@ function CargaPorMedida({
                 else if (accion === "ingreso") cargar(1, "ingreso");
               }}
               className="tabular mt-1 block h-12 w-full rounded-md bg-hundida px-3 text-xl text-foreground"
-              placeholder={porPiezas && largoMm ? "12" : enteros ? "200" : "3,5"}
+              placeholder={porPiezas && largoMm ? "12" : enteros ? "200" : unidad === "placa" && !deAMedia ? "3" : "3,5"}
             />
           </label>
 

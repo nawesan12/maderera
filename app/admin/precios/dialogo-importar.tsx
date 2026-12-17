@@ -17,17 +17,12 @@ import {
   previsualizarImportacion,
   type VistaPreviaImportacion,
 } from "./actions";
-
-const moneda = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
+import { formatearMonto } from "@/lib/formato";
 
 // Sin precio es «—» siempre: un 0 guardado y uno que no está son lo mismo
 // para quien lee la comparación (M2S1-044).
 const money = (valor?: string) =>
-  valor === undefined || !(Number(valor) > 0) ? "—" : moneda.format(Number(valor));
+  valor === undefined || !(Number(valor) > 0) ? "—" : formatearMonto(Number(valor));
 
 /**
  * Importación de precios desde planilla.
@@ -198,7 +193,9 @@ export function DialogoImportar() {
                         <p className="text-base">
                           {fila.producto ?? fila.sku}
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        {/* El problema de la fila, en rojo: en gris se leía
+                            como la medida de cualquier otra. */}
+                        <p className={`text-sm ${fila.detalle ? "text-saldo-debe" : "text-muted-foreground"}`}>
                           {fila.detalle ?? `${fila.sku} · ${fila.medida ?? ""}`}
                         </p>
                       </td>

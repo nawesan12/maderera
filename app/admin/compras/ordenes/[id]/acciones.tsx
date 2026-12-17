@@ -71,8 +71,31 @@ export function AccionesDeOrden({
         </p>
       )}
 
+      {/* La acción principal primero y en la misma fila que las otras: sola
+          abajo de «Mandar por WhatsApp» parecía de otra sección. */}
       {(whatsapp || correo || estado === "borrador") && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {estado === "borrador" && (
+            <button
+              type="button"
+              onClick={() =>
+                empezar(async () => {
+                  const r = await marcarOrdenEnviada(id);
+                  setResultado(r);
+                  if (r.ok) router.refresh();
+                })
+              }
+              disabled={enCurso}
+              className="boton-accion inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-60 sm:w-auto"
+            >
+              {enCurso ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+              Marcar como enviada
+            </button>
+          )}
           {whatsapp && (
             <a
               href={whatsapp}
@@ -100,28 +123,6 @@ export function AccionesDeOrden({
             </Link>
           )}
         </div>
-      )}
-
-      {estado === "borrador" && (
-        <button
-          type="button"
-          onClick={() =>
-            empezar(async () => {
-              const r = await marcarOrdenEnviada(id);
-              setResultado(r);
-              if (r.ok) router.refresh();
-            })
-          }
-          disabled={enCurso}
-          className="boton-accion inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-60 sm:w-auto"
-        >
-          {enCurso ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Send className="h-4 w-4" />
-          )}
-          Marcar como enviada
-        </button>
       )}
 
       {recibible && borrador && (
@@ -176,7 +177,9 @@ export function AccionesDeOrden({
       {(estado === "enviada" || estado === "parcial") && (
         <div className="flex flex-wrap items-end gap-2 border-t border-linea pt-3">
           <label className="block">
-            <span className="text-base font-medium">Llega el</span>
+            {/* Arriba del campo, como «Número de remito»: al costado
+                quedaba cada etiqueta de un modo distinto. */}
+            <span className="block text-base font-medium">Llega el</span>
             <CampoFecha
               value={fecha}
               min={hoyEnArgentina()}

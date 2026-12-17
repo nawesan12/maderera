@@ -619,12 +619,23 @@ export function EditorDeVariantes({
               <thead>
                 <tr className="whitespace-nowrap text-left align-bottom text-sm text-muted-foreground">
                   <th className="w-8" />
-                  <th className="min-w-52 font-medium">Código</th>
-                  {sinAtributos && <th className="min-w-56 font-medium">Cómo se muestra</th>}
+                  {/* Cada título en una caja del alto del botón de igualar:
+                      sin ella, «Código» quedaba más abajo que «Precio lista»,
+                      que lleva el botón al lado. */}
+                  <th className="min-w-52 font-medium">
+                    <span className="flex h-10 items-center">Código</span>
+                  </th>
+                  {sinAtributos && (
+                    <th className="min-w-56 font-medium">
+                      <span className="flex h-10 items-center">Cómo se muestra</span>
+                    </th>
+                  )}
                   {columnas.map((a) => (
                     <th key={a} className={`font-medium ${a === "medida" ? "min-w-48" : a === "largo" || a === "ancho" || a === "espesor" ? "w-24" : "min-w-40"}`}>
-                      {nombreDeAtributo(a, libre)}
-                      {UNIDAD_DE_COLUMNA[a] && <span className="font-normal"> ({UNIDAD_DE_COLUMNA[a]})</span>}
+                      <span className="flex h-10 items-center gap-1">
+                        {nombreDeAtributo(a, libre)}
+                        {UNIDAD_DE_COLUMNA[a] && <span className="font-normal">({UNIDAD_DE_COLUMNA[a]})</span>}
+                      </span>
                     </th>
                   ))}
                   <th className="w-32 font-medium">
@@ -843,7 +854,10 @@ export function leerValor(a: Atributo, crudo: string): Valor | null {
 
 /** Qué separa un valor del siguiente: la coma es decimal en los números. */
 const SEPARADOR: Record<Atributo, RegExp> = {
-  medida: /[;\n]/,
+  // La coma seguida de un espacio también separa: «2440 x 1220, 2600 x
+  // 1830» es como lo escribe cualquiera, y lo rechazaba. La coma pegada a un
+  // número sigue siendo decimal («1220,5»).
+  medida: /[;\n]|,\s+/,
   largo: /[;\s]+/,
   ancho: /[;\s]+/,
   espesor: /[;\s]+/,
@@ -855,7 +869,7 @@ const SEPARADOR: Record<Atributo, RegExp> = {
 };
 
 const AYUDA: Record<Atributo, string> = {
-  medida: "2600 x 1830",
+  medida: "2600 x 1830, 2440 x 1220",
   largo: "2,15 3,05",
   ancho: "44 68",
   espesor: "15 18 12,5",
@@ -1069,7 +1083,8 @@ function ValoresDeAtributo({
             setMalo(false);
             const t = e.target.value;
             // Lo pegado o lo escrito con separador entra solo.
-            if (SEPARADOR[atributo].test(t.slice(-1)) && t.trim()) {
+            // La medida mira los dos últimos: su separador puede ser «, ».
+            if (SEPARADOR[atributo].test(t.slice(atributo === "medida" ? -2 : -1)) && t.trim()) {
               const ok = sumar(t);
               setMalo(!ok);
               setTexto(ok ? "" : t);

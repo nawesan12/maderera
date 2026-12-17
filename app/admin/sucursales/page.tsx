@@ -128,7 +128,8 @@ function TarjetaSucursal({ sucursal }: { sucursal: SucursalConMetricas }) {
       // A precio de lista, no de costo: se leía como el costo (M2S1-120).
       etiqueta: "Stock a precio de lista",
       valor: formatearMonto(sucursal.stockValor),
-      href: "/admin/stock",
+      // El stock de esta sucursal, no el de las dos.
+      href: `/admin/stock?suc=${sucursal.slug}`,
     },
     {
       icono: PackageX,

@@ -44,10 +44,12 @@ export default async function ProveedoresPage({
       </header>
 
       {/* Las dos cifras en una fila también en el teléfono (M2S1-116). */}
-      <section className="grid grid-cols-2 gap-3">
-        <article className="tarjeta p-4">
+      {/* A 375 px la deuda se cortaba («$ 2.529.433»): en el teléfono la
+          tarjeta de la plata va más ancha y la cifra un punto más chica. */}
+      <section className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3 sm:grid-cols-2">
+        <article className="tarjeta min-w-0 p-4">
           <p className="text-sm text-muted-foreground">Deuda total</p>
-          <p className="tabular mt-0.5 text-2xl font-bold text-saldo-debe">
+          <p className="tabular mt-0.5 break-words text-lg font-bold text-saldo-debe sm:text-2xl">
             {formatearMonto(deuda)}
           </p>
         </article>
@@ -58,7 +60,7 @@ export default async function ProveedoresPage({
           className="tarjeta block p-4 transition-colors hover:border-brand-orange/40 hover:bg-hundida"
         >
           <p className="text-sm text-muted-foreground">Proveedores activos</p>
-          <p className="tabular mt-0.5 text-2xl font-bold">
+          <p className="tabular mt-0.5 text-lg font-bold sm:text-2xl">
             {proveedores.filter((p) => p.estado === "activo").length}
           </p>
         </Link>

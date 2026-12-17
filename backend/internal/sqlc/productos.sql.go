@@ -1318,7 +1318,7 @@ func (q *Queries) StockDe(ctx context.Context, arg StockDeParams) (jsmath.Num, e
 }
 
 const stockDeVariantes = `-- name: StockDeVariantes :many
-SELECT variant_id, branch_id, qty, min_qty FROM inventory WHERE variant_id = ANY($1::uuid[])
+SELECT variant_id, branch_id, qty, min_qty, reservado FROM inventory WHERE variant_id = ANY($1::uuid[])
 `
 
 type StockDeVariantesRow struct {
@@ -1326,6 +1326,7 @@ type StockDeVariantesRow struct {
 	BranchID  string     `json:"branchId"`
 	Qty       jsmath.Num `json:"qty"`
 	MinQty    jsmath.Num `json:"minQty"`
+	Reservado jsmath.Num `json:"reservado"`
 }
 
 func (q *Queries) StockDeVariantes(ctx context.Context, ids []string) ([]StockDeVariantesRow, error) {
@@ -1342,6 +1343,7 @@ func (q *Queries) StockDeVariantes(ctx context.Context, ids []string) ([]StockDe
 			&i.BranchID,
 			&i.Qty,
 			&i.MinQty,
+			&i.Reservado,
 		); err != nil {
 			return nil, err
 		}

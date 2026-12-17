@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { AlertCircle, ArrowDown, ArrowUp, Check, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
-import { moneda } from "@/lib/formato";
+import { formatearMonto } from "@/lib/formato";
 import {
   aplicarLista,
   previsualizarLista,
@@ -361,9 +361,9 @@ export function ImportadorDeLista({
                   {f.variantId ? (
                     <div className="ml-auto shrink-0 text-right">
                       <p className="tabular text-sm text-muted-foreground">
-                        {f.costoAnterior !== null ? moneda.format(f.costoAnterior) : "—"}
+                        {f.costoAnterior !== null ? formatearMonto(f.costoAnterior) : "—"}
                         {" → "}
-                        {moneda.format(f.costoNeto)}
+                        {formatearMonto(f.costoNeto)}
                       </p>
                       <p
                         className={`tabular flex items-center justify-end gap-1 text-base font-medium ${
@@ -373,7 +373,7 @@ export function ImportadorDeLista({
                         {f.precioSugerido > 0 ? (
                           <>
                             <span className="font-normal text-muted-foreground">
-                              {f.precioActual !== null ? moneda.format(f.precioActual) : "sin precio"}
+                              {f.precioActual !== null ? formatearMonto(f.precioActual) : "sin precio"}
                             </span>
                             {baja ? (
                               <ArrowDown className="h-4 w-4" aria-label="baja" />
@@ -382,11 +382,11 @@ export function ImportadorDeLista({
                             ) : (
                               <span aria-hidden>→</span>
                             )}
-                            {moneda.format(f.precioSugerido)}
+                            {formatearMonto(f.precioSugerido)}
                           </>
                         ) : (
                           <span className="font-normal text-muted-foreground">
-                            {f.precioActual !== null ? moneda.format(f.precioActual) : "sin precio"}
+                            {f.precioActual !== null ? formatearMonto(f.precioActual) : "sin precio"}
                           </span>
                         )}
                       </p>

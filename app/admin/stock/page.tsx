@@ -89,6 +89,33 @@ export default async function AdminStockPage({
 
   const verFicha = puedeEntrar("/admin/productos", usuario.staffRole);
 
+  const enCaminoBloque = (clase: string) =>
+    traslados.length > 0 ? (
+      <section className={clase}>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+          Traslados en camino
+        </h2>
+        <ul className="tarjeta-atencion overflow-hidden">
+          {traslados.map((t) => (
+            <li key={t.id} className="border-b border-border/60 last:border-0">
+              <Link
+                href={`/admin/stock/traslados/${t.id}`}
+                className="flex items-center gap-3 px-3 py-3 hover:bg-muted"
+              >
+                <Truck className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base">
+                    <span className="codigo">{t.codigo}</span> · {t.origen} → {t.destino}
+                  </span>
+                  <span className="tabular block text-sm text-muted-foreground">{fechaHora.format(t.createdAt)}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
   return (
     <div>
       <EncabezadoPanel
@@ -179,6 +206,9 @@ export default async function AdminStockPage({
         </div>
       ) : (
         <div className="mt-6 grid min-w-0 gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
+          {/* Lo que está en camino, arriba de las tarjetas hasta que entra
+              la columna del costado. */}
+          {enCaminoBloque("2xl:hidden")}
           <div className="min-w-0">
             <div className="grid gap-3 lg:grid-cols-2">
               {filas.map((fila) => (
@@ -189,31 +219,9 @@ export default async function AdminStockPage({
           </div>
 
           <aside className="min-w-0 space-y-6 2xl:sticky 2xl:top-24 2xl:self-start">
-            {traslados.length > 0 && (
-              <section>
-                <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                  Traslados en camino
-                </h2>
-                <ul className="tarjeta-atencion overflow-hidden">
-                  {traslados.map((t) => (
-                    <li key={t.id} className="border-b border-border/60 last:border-0">
-                      <Link
-                        href={`/admin/stock/traslados/${t.id}`}
-                        className="flex items-center gap-3 px-3 py-3 hover:bg-muted"
-                      >
-                        <Truck className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-base">
-                            <span className="codigo">{t.codigo}</span> · {t.origen} → {t.destino}
-                          </span>
-                          <span className="tabular block text-sm text-muted-foreground">{fechaHora.format(t.createdAt)}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {/* Al costado solo desde 2xl: más angosto, la columna queda
+                abajo de las 30 tarjetas y el traslado en camino no se veía. */}
+            {enCaminoBloque("hidden 2xl:block")}
 
             <section id="movimientos" className="scroll-mt-24">
               <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">

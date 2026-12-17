@@ -205,7 +205,11 @@ func (s *Servicio) Confirmar(ctx context.Context, ses *auth.Sesion, cambios []Ca
 		return "", plataforma.Invalido(map[string]string{"cambios": "No hay cambios para aplicar."})
 	}
 	lote := uuid()
-	aplicados := 0
+	// aplicados cuenta precios (para la bitácora); renglones, las filas de la
+	// planilla que cambiaron algo, que es lo que dice el botón «Aplicar 2
+	// cambios»: el aviso decía «Se aplicaron 3» con una fila de lista y
+	// profesional.
+	aplicados, renglones := 0, 0
 	var invalidos, repetidos, cambiaron int
 	cuantas := map[string]int{}
 	for _, c := range cambios {
@@ -266,6 +270,7 @@ func (s *Servicio) Confirmar(ctx context.Context, ses *auth.Sesion, cambios []Ca
 				cambiaron++
 				continue
 			}
+			tocada := false
 			for _, x := range filas {
 				if x.lista == nil || x.valor == nil || *x.valor == "" {
 					continue
@@ -276,7 +281,11 @@ func (s *Servicio) Confirmar(ctx context.Context, ses *auth.Sesion, cambios []Ca
 				}
 				if hubo {
 					aplicados++
+					tocada = true
 				}
+			}
+			if tocada {
+				renglones++
 			}
 		}
 		return nil
@@ -288,7 +297,7 @@ func (s *Servicio) Confirmar(ctx context.Context, ses *auth.Sesion, cambios []Ca
 		"Importó una planilla: "+strconv.Itoa(aplicados)+" precio"+plural(aplicados)+" cambiado"+plural(aplicados),
 		map[string]any{"loteId": lote, "aplicados": aplicados, "filas": len(cambios),
 			"rechazadas": map[string]int{"cambiaron": cambiaron, "repetidas": repetidos, "invalidas": invalidos}})
-	m := "Se aplicaron " + strconv.Itoa(aplicados) + " cambio" + plural(aplicados) + " de precio."
+	m := "Se aplicaron " + strconv.Itoa(renglones) + " cambio" + plural(renglones) + " de precio."
 	if r := cambiaron + repetidos + invalidos; r > 0 {
 		var por []string
 		if cambiaron > 0 {

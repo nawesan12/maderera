@@ -1,5 +1,6 @@
 "use client";
 
+import { formatearMonto, porcentajeParaMandar } from "@/lib/formato";
 import { useRef, useState, useTransition } from "react";
 import { Eye, Loader2, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,6 @@ const REDONDEOS = {
   mil: "Al millar ($1.000)",
 };
 
-const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
 
 const LISTAS = {
   ambas: "Las dos listas",
@@ -64,7 +64,9 @@ export function DialogoAjuste({
     () => setAbierto(false),
   );
 
-  const [porcentaje, setPorcentaje] = useState("10");
+  // Vacío y no «10»: con el 10 ya escrito, un Enter de más subía todo el
+  // catálogo un 10 % sin que nadie lo hubiera pedido.
+  const [porcentaje, setPorcentaje] = useState("");
   const [categoria, setCategoria] = useState(categoriaActual);
   const [rubro, setRubro] = useState("todos");
   const [base, setBase] = useState("precio");
@@ -95,7 +97,8 @@ export function DialogoAjuste({
     });
   }
 
-  const numero = Number(porcentaje.replace(",", "."));
+  // Lo mismo que se le manda a Go: «8,5 %» también vale.
+  const numero = Number(porcentajeParaMandar(porcentaje));
   const valido = Number.isFinite(numero) && numero !== 0;
 
   // Los rubros son de la categoría elegida; cambiar de categoría deja el
@@ -154,6 +157,7 @@ export function DialogoAjuste({
                   onChange={(e) => setPorcentaje(e.target.value)}
                   inputMode="decimal"
                   className="pr-9"
+                  placeholder="10"
                   required
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
@@ -169,7 +173,7 @@ export function DialogoAjuste({
                 onValueChange={(v) => v && setBase(v)}
                 items={BASES}
               >
-                <SelectTrigger id="ajuste-base" className="w-full">
+                <SelectTrigger id="ajuste-base" className="h-11 w-full text-base">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -198,7 +202,7 @@ export function DialogoAjuste({
                   ...Object.fromEntries(categorias.map((c) => [c.slug, c.name])),
                 }}
               >
-                <SelectTrigger id="ajuste-categoria" className="w-full">
+                <SelectTrigger id="ajuste-categoria" className="h-11 w-full text-base">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -215,25 +219,25 @@ export function DialogoAjuste({
             {/* El corte por rubro que pidió la clienta: dentro de Ferretería,
                 tocar solo Tornillos. Aparece con la categoría elegida. */}
             <div className="space-y-2">
-              <Label htmlFor="ajuste-rubro">Qué rubro</Label>
+              <Label htmlFor="ajuste-rubro">Qué subcategoría</Label>
               <Select
                 value={rubroValido}
                 onValueChange={(v) => setRubro(v ?? "todos")}
                 items={{
-                  todos: "Todos los rubros",
+                  todos: "Todas",
                   ...Object.fromEntries(
                     rubrosDeLaCategoria.map((r) => [r.slug, r.name]),
                   ),
                 }}
               >
                 <SelectTrigger id="ajuste-rubro"
-                  className="w-full"
+                  className="h-11 w-full text-base"
                   disabled={rubrosDeLaCategoria.length === 0}
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="todos">Todos los rubros</SelectItem>
+                  <SelectItem value="todos">Todas</SelectItem>
                   {rubrosDeLaCategoria.map((r) => (
                     <SelectItem key={r.slug} value={r.slug}>
                       {r.name}
@@ -252,7 +256,7 @@ export function DialogoAjuste({
                 onValueChange={(v) => setProveedor(v ?? "todos")}
                 items={{ todos: "Todos", ...Object.fromEntries(proveedores.map((p) => [p.id, p.nombre])) }}
               >
-                <SelectTrigger id="ajuste-proveedor" className="w-full" disabled={proveedores.length === 0}>
+                <SelectTrigger id="ajuste-proveedor" className="h-11 w-full text-base" disabled={proveedores.length === 0}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -291,7 +295,7 @@ export function DialogoAjuste({
                 onValueChange={(v) => v && setLista(v)}
                 items={LISTAS}
               >
-                <SelectTrigger id="ajuste-lista" className="w-full">
+                <SelectTrigger id="ajuste-lista" className="h-11 w-full text-base">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -311,7 +315,7 @@ export function DialogoAjuste({
                 onValueChange={(v) => v && setRedondeo(v)}
                 items={REDONDEOS}
               >
-                <SelectTrigger id="ajuste-redondeo" className="w-full">
+                <SelectTrigger id="ajuste-redondeo" className="h-11 w-full text-base">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -362,8 +366,8 @@ export function DialogoAjuste({
                         <span className="text-muted-foreground"> · {m.lista}</span>
                       </span>
                       <span className="tabular whitespace-nowrap">
-                        <span className="text-muted-foreground line-through">{pesos.format(Number(m.antes))}</span>{" "}
-                        → <strong>{pesos.format(Number(m.despues))}</strong>
+                        <span className="text-muted-foreground line-through">{formatearMonto(m.antes)}</span>{" "}
+                        → <strong>{formatearMonto(m.despues)}</strong>
                       </span>
                     </li>
                   ))}
@@ -382,7 +386,7 @@ export function DialogoAjuste({
               ) : base !== "precio" ? (
                 `Recalcular ${vistaVigente.tocados} ${vistaVigente.tocados === 1 ? "precio" : "precios"}`
               ) : (
-                `${numero > 0 ? "Subir" : "Bajar"} ${Math.abs(numero)} % a ${vistaVigente.tocados} ${
+                `${numero > 0 ? "Subir" : "Bajar"} ${Math.abs(numero).toLocaleString("es-AR")} % a ${vistaVigente.tocados} ${
                   vistaVigente.tocados === 1 ? "precio" : "precios"
                 }`
               )}

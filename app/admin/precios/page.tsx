@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CreditCard, Download, FileText, ImageOff, Tags } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { leerPagina, Paginador } from "@/components/admin/paginador";
-import { fechaHora, formatearMonto, haceCuanto, moneda, plural } from "@/components/admin/formato";
+import { fechaHora, formatearMonto, haceCuanto, plural } from "@/components/admin/formato";
 import { BuscadorProductos } from "@/app/admin/productos/buscador";
 import { listarCategoriasAdmin, marcasDeProductos } from "@/lib/dal/admin/products";
 import {
@@ -246,7 +246,7 @@ export default async function PreciosPage({
                       <p className="mt-1 flex items-center gap-1.5 text-sm">
                         <span className="tabular text-muted-foreground line-through">
                           {cambio.precioAnterior
-                            ? moneda.format(anterior)
+                            ? formatearMonto(anterior)
                             : "—"}
                         </span>
                         <span
@@ -254,7 +254,7 @@ export default async function PreciosPage({
                             subio ? "text-brand-orange" : "text-saldo-favor"
                           }`}
                         >
-                          {moneda.format(nuevo)}
+                          {formatearMonto(nuevo)}
                         </span>
                       </p>
                       <p className="mt-0.5 text-sm text-muted-foreground">

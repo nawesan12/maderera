@@ -808,11 +808,12 @@ components:
                 description: Una por cada sucursal activa, en el orden de sucursales
                 items:
                   type: object
-                  required: [sucursal, stock, minimo]
+                  required: [sucursal, stock, minimo, reservado]
                   properties:
                     sucursal: { type: string }
                     stock: { type: number, format: double }
                     minimo: { type: number, format: double }
+                    reservado: { type: number, format: double, description: Lo vendido sin retirar }
         sucursales: { type: array, items: { $ref: "#/components/schemas/SucursalDeFicha" } }
     Etiqueta:
       type: object

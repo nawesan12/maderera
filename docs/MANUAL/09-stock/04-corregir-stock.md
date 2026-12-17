@@ -21,4 +21,6 @@ para: admin, vendedor, deposito
 
 > Ojo: si falta porque algo se rompió, tocá **Rotura** en vez de **Conteo**, así queda anotado por qué.
 
+> Los botones **−** y **+** de la tarjeta suman o restan de a uno. En las placas que se venden también por media (o en fracciones) van de a media placa.
+
 Ver también: [¿Cómo anoto una placa rota?](placa-rota) · [¿Cómo veo cuánto hay de algo?](ver-cuanto-hay)

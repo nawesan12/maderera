@@ -163,6 +163,11 @@ type FilaStock struct {
 	// ParaReponer es catalogo.MedidaParaReponer, el mismo criterio que la
 	// pestaña y el inicio.
 	ParaReponer bool `json:"paraReponer"`
+	// DeAMedia dice si el ajuste rápido va de a media placa: la placa que se
+	// vende entera o media, o que tiene fracciones. La que se vende solo
+	// entera iba igual de a media («− media», «+ media») y para sumar una
+	// placa había que tocar dos veces.
+	DeAMedia bool `json:"deAMedia"`
 }
 
 // ConteosDeStock son los totales de cada grupo con los mismos filtros.
@@ -306,7 +311,8 @@ func (s *Servicio) ListarEn(ctx context.Context, f listado.Filtros, sucursal str
 	filas, err := s.pool.Query(ctx, `
 		SELECT v.id, p.id, p.slug, p.name, v.label, v.sku, v.codigo_barras, c.name, p.unit::text, v.largo_mm,
 		  (SELECT i.url FROM product_images i WHERE i.product_id = p.id ORDER BY i.sort_order LIMIT 1),
-		  `+paraReponer+`
+		  `+paraReponer+`,
+		  p.unit = 'placa' AND (p.forma_de_venta <> 'entera' OR cardinality(p.fracciones) > 0)
 		`+desde+c.Donde()+`
 		ORDER BY `+primero+` DESC, p.name, v.sort_order, v.id
 		LIMIT `+c.Arg(limite)+` OFFSET `+c.Arg(salto), c.Args()...)
@@ -316,7 +322,7 @@ func (s *Servicio) ListarEn(ctx context.Context, f listado.Filtros, sucursal str
 	pagina, err := pgx.CollectRows(filas, func(r pgx.CollectableRow) (FilaStock, error) {
 		var x FilaStock
 		err := r.Scan(&x.VariantID, &x.ProductID, &x.ProductSlug, &x.ProductName, &x.Label, &x.SKU, &x.CodigoBarras,
-			&x.CategoryName, &x.Unidad, &x.LargoMm, &x.Imagen, &x.ParaReponer)
+			&x.CategoryName, &x.Unidad, &x.LargoMm, &x.Imagen, &x.ParaReponer, &x.DeAMedia)
 		return x, err
 	})
 	if err != nil || len(pagina) == 0 {

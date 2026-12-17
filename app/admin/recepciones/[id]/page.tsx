@@ -141,7 +141,7 @@ export default async function RecepcionPage({ params }: { params: Promise<{ id: 
               const venia =
                 Number(i.costoAnterior) > 0 && Number(i.costoAnterior) !== Number(i.costoResultante) ? i.costoAnterior : null;
               return (
-                <li key={i.id} className="space-y-1.5 px-4 py-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-baseline @3xl:gap-6 @3xl:space-y-0">
+                <li key={i.id} className="space-y-1.5 px-4 py-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center @3xl:gap-6 @3xl:space-y-0">
                   <div className="min-w-0">
                     <p className="flex items-baseline justify-between gap-3">
                       <span className="text-base font-medium">{descripcion}</span>
@@ -179,7 +179,7 @@ export default async function RecepcionPage({ params }: { params: Promise<{ id: 
                     // En el teléfono, un dato por renglón con su rótulo al
                     // lado: en tres columnas de 104 px los importes quedaban a
                     // 3 px uno del otro (mes simulado, H063).
-                    <dl className="tabular space-y-0.5 @md:grid @md:grid-cols-3 @md:gap-3 @md:space-y-0 @md:text-right @3xl:w-[26rem]">
+                    <dl className="space-y-0.5 @md:grid @md:grid-cols-3 @md:gap-3 @md:space-y-0 @md:text-right @3xl:w-[26rem]">
                       {conFlete ? <Dato nombre="Con flete" valor={conFlete} /> : <span className="hidden @md:block" />}
                       {venia ? <Dato nombre="Venía a" valor={venia} apagado /> : <span className="hidden @md:block" />}
                       <Dato nombre="Quedó en" valor={i.costoResultante} fuerte />
@@ -190,18 +190,20 @@ export default async function RecepcionPage({ params }: { params: Promise<{ id: 
             })}
           </ul>
           {veCostos && (
-            <dl className="tabular space-y-1 border-t border-linea px-4 py-3 text-base">
+            // Los rótulos en la letra del texto y solo los importes en mono:
+            // «Mercadería» y «Neto total» salían en la letra de los números.
+            <dl className="space-y-1 border-t border-linea px-4 py-3 text-base">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">Mercadería</dt>
-                <dd>{formatearMonto(neto)}</dd>
+                <dd className="tabular">{formatearMonto(neto)}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">Flete y gastos</dt>
-                <dd>{formatearMonto(gastos)}</dd>
+                <dd className="tabular">{formatearMonto(gastos)}</dd>
               </div>
               <div className="flex justify-between gap-3 pt-1">
                 <dt className="font-semibold">Neto total</dt>
-                <dd className="text-lg font-bold">{formatearMonto(neto + gastos)}</dd>
+                <dd className="tabular text-lg font-bold">{formatearMonto(neto + gastos)}</dd>
               </div>
             </dl>
           )}
@@ -233,7 +235,7 @@ function Dato({ nombre, valor, apagado, fuerte }: { nombre: string; valor: strin
   return (
     <div className="flex min-w-0 items-baseline justify-between gap-3 @md:block">
       <dt className="text-sm text-muted-foreground">{nombre}</dt>
-      <dd className={`${fuerte ? "font-semibold" : ""} ${apagado ? "text-muted-foreground" : ""}`}>
+      <dd className={`tabular ${fuerte ? "font-semibold" : ""} ${apagado ? "text-muted-foreground" : ""}`}>
         {valor ? formatearMonto(Number(valor)) : "—"}
       </dd>
     </div>

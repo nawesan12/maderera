@@ -89,17 +89,23 @@ export default async function TrasladoPage({ params }: { params: Promise<{ id: s
             {t.renglones.map((r) => (
               <tr key={r.variantId} className="border-b border-border/60 last:border-0">
                 <td className="px-4 py-3">
-                  <span className="font-medium">{r.producto}</span>
-                  <span className="text-muted-foreground"> · {r.medida}</span>
+                  {/* En un solo bloque: apilada en el teléfono, la medida
+                      quedaba en una columna aparte del nombre. */}
+                  <span>
+                    <span className="font-medium">{r.producto}</span>
+                    <span className="text-muted-foreground"> · {r.medida}</span>
+                  </span>
                 </td>
-                <td className="tabular px-4 py-3 text-muted-foreground">{r.sku}</td>
-                <td className="tabular px-4 py-3 text-right text-lg font-semibold">
+                {/* Enteros, sin cortarse: «PLA-FEN-2440X1220-» arriba y «18»
+                    abajo, y «5» sobre «placas» (recorrido de stock). */}
+                <td className="tabular whitespace-nowrap px-4 py-3 text-muted-foreground">{r.sku}</td>
+                <td className="tabular whitespace-nowrap px-4 py-3 text-right text-lg font-semibold">
                   {formatearCantidad(r.cantidad)}{" "}
                   <span className="text-base font-normal text-muted-foreground">{unidad(r.cantidad, r)}</span>
                 </td>
                 {conDiferencias && (
                   <td
-                    className={`tabular px-4 py-3 text-right text-lg font-semibold ${
+                    className={`tabular whitespace-nowrap px-4 py-3 text-right text-lg font-semibold ${
                       r.recibido !== null && r.recibido < r.cantidad ? "text-saldo-debe" : ""
                     }`}
                   >

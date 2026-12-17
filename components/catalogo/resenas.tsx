@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import type { ResenaPublicada, ResumenDeResenas } from "@/lib/dal/resenas";
 import { formatearDecimal } from "@/lib/formato";
+import { partes } from "@/lib/sitio/editables/rellenar";
+import type { RESENAS, TextosDe } from "@/lib/sitio/editables/catalogo";
 
 /**
  * Las reseñas de un producto.
@@ -11,22 +13,25 @@ import { formatearDecimal } from "@/lib/formato";
  * campo de comentarios, y es lo que hace que la opinión valga algo.
  *
  * Sin reseñas la sección invita a dejar la primera en vez de mostrar un cero.
+ *
+ * Los textos se editan en el panel (Textos y fotos del sitio › Ficha de
+ * producto › Opiniones).
  */
 export function ResenasDelProducto({
   resenas,
   resumen,
+  textos,
 }: {
   resenas: ResenaPublicada[];
   resumen: ResumenDeResenas | null;
+  textos: TextosDe<typeof RESENAS>;
 }) {
   return (
     <section className="mt-11">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">Opiniones</h2>
-          <p className="mt-0.5 text-sm text-texto-2">
-            Solo de quien compró el producto y ya lo recibió.
-          </p>
+          <h2 className="text-xl font-bold">{textos.titulo}</h2>
+          <p className="mt-0.5 text-sm text-texto-2">{textos.bajada}</p>
         </div>
 
         {resumen && (
@@ -37,7 +42,7 @@ export function ResenasDelProducto({
             </span>
             <span className="text-sm text-texto-3">
               ({resumen.cantidad}{" "}
-              {resumen.cantidad === 1 ? "opinión" : "opiniones"})
+              {resumen.cantidad === 1 ? textos.una : textos.varias})
             </span>
           </p>
         )}
@@ -45,18 +50,20 @@ export function ResenasDelProducto({
 
       {resenas.length === 0 ? (
         <div className="rounded-[14px] superficie p-8 text-center">
-          <p className="text-[15px] text-texto-2">
-            Todavía nadie opinó sobre este producto.
-          </p>
+          <p className="text-[15px] text-texto-2">{textos.vacio}</p>
           <p className="mt-1 text-sm text-texto-3">
-            Si ya lo compraste, contanos qué te pareció desde{" "}
-            <Link
-              href="/mi-cuenta/resenas"
-              className="font-semibold text-acento-texto"
-            >
-              tu cuenta
-            </Link>
-            .
+            {/* El enlace va donde la clienta dejó {cuenta}. */}
+            {partes(textos.vacioInvitacion).map((p, i) =>
+              typeof p === "string" ? (
+                p
+              ) : p.marcador === "cuenta" ? (
+                <Link key={i} href="/mi-cuenta/resenas" className="font-semibold text-acento-texto">
+                  {textos.vacioEnlace}
+                </Link>
+              ) : (
+                `{${p.marcador}}`
+              ),
+            )}
           </p>
         </div>
       ) : (
@@ -71,7 +78,7 @@ export function ResenasDelProducto({
                 <Estrellas cantidad={r.estrellas} />
               </div>
               <p className="mt-1 text-sm text-texto-3">
-                Compra verificada ·{" "}
+                {textos.verificada} ·{" "}
                 {r.fecha.toLocaleDateString("es-AR", {
                   month: "long",
                   year: "numeric",

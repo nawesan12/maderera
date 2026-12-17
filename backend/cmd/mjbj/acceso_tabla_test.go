@@ -299,6 +299,14 @@ var pantallaDeCadaRuta = map[string]string{
 	"ListarComprobantesPagina":        "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes/pagina
 	"NumerosDelDueno":                 "/admin/reportes",               // GET /api/v1/admin/inicio/dueno
 	"AjustarPrecios":                  "/admin/precios",                // POST /api/v1/admin/precios/ajuste
+	"BlanquearClaveDePersonal":        "/admin/personal",               // POST /api/v1/admin/personal/{id}/clave
+	"BorrarPinDePersonal":             "/admin/personal",               // DELETE /api/v1/admin/personal/{id}/pin
+	"ListarBajasDePersonal":           "/admin/personal",               // GET /api/v1/admin/personal/bajas
+	"ReactivarPersonal":               "/admin/personal",               // POST /api/v1/admin/personal/{id}/reactivar
+	"EscalasDeVolumen":                "/admin/precios",                // GET /api/v1/admin/precios/escalas
+	"CrearEscalaDeVolumen":            "/admin/precios",                // POST /api/v1/admin/precios/escalas
+	"BorrarEscalaDeVolumen":           "/admin/precios",                // DELETE /api/v1/admin/precios/escalas/{id}
+	"SubirImagenDeCampana":            "/admin/campanas",               // POST /api/v1/admin/contenido/imagen-de-campana
 	"PrevisualizarAjuste":             "/admin/precios",                // POST /api/v1/admin/precios/ajuste/previa
 	"UltimoAjuste":                    "/admin/precios",                // GET /api/v1/admin/precios/ajuste/ultimo
 	"DeshacerUltimoAjuste":            "/admin/precios",                // DELETE /api/v1/admin/precios/ajuste/ultimo

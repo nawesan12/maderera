@@ -407,12 +407,15 @@ export function FormularioProducto({
                   categorias.map((c) => [c.id, c.name]),
                 )}
               >
-                <SelectTrigger id="categoria" className="w-full">
+                {/* Del alto y la letra de la subcategoría de al lado: con
+                    los de fábrica, «Placas» se veía más chico que «Sin
+                    subcategoría». */}
+                <SelectTrigger id="categoria" className="h-11 w-full text-base">
                   <SelectValue placeholder="Elegí una categoría" />
                 </SelectTrigger>
                 <SelectContent>
                   {categorias.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
+                    <SelectItem key={c.id} value={c.id} className="py-2 text-base">
                       {c.name}
                     </SelectItem>
                   ))}
@@ -584,7 +587,9 @@ export function FormularioProducto({
           categoria={categorias.find((c) => c.id === categoria)?.name ?? ""}
           descripcion={descripcion}
           unidad={UNIDADES.find((u) => u.valor === unidad)?.texto ?? ""}
-          foto={galeria[0]?.url ?? inicial.imagen}
+          // En el alta, la primera foto subida: la vista previa seguía con
+          // el ícono vacío aunque ya hubiera dos fotos cargadas.
+          foto={galeria[0]?.url ?? fotos[0]?.url ?? inicial.imagen}
         />
       </div>
 

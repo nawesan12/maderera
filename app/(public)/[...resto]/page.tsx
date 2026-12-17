@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+
+// El de `not-found.tsx` sale en el HTML; este es el que queda en la pestaña
+// cuando el navegador termina de armar la página.
+export const metadata: Metadata = { title: "Página no encontrada" };
 
 /**
  * Una dirección del sitio que no existe (/melaminas, un enlace mal copiado):

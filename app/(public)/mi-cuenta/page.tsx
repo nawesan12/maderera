@@ -64,6 +64,9 @@ export default async function ResumenCuentaPage() {
 
   return (
     <div className="space-y-8">
+      {/* El título de la pantalla, para quien la lee con un lector: a la
+          vista ya está el saludo del encabezado. */}
+      <h1 className="sr-only">Mi cuenta</h1>
       {/* Lo que espera una decisión va primero y con borde de acento. */}
       {aResponder.length > 0 && (
         <section>
@@ -403,11 +406,11 @@ async function Bienvenida({
     <div className="space-y-6">
       <section className="overflow-hidden rounded-2xl border bg-card">
         <div className="bg-brand-gray p-8 text-white">
-          <h2 className="text-2xl font-bold">
+          <h1 className="text-2xl font-bold">
             {nombre
               ? `Te damos la bienvenida, ${nombre}`
               : "Te damos la bienvenida"}
-          </h2>
+          </h1>
         </div>
 
         {vende ? (

@@ -69,9 +69,11 @@ async function CuentaConSesion({
           <div>
             <p className="text-[15px] text-texto-3">Hola,</p>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-[26px] font-bold leading-[1.05] tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[38px]">
+              {/* El saludo no es el título: cada pantalla tiene el suyo
+                  («Mis pedidos», «Mis datos»…) y con este quedaban dos h1. */}
+              <p className="text-[26px] font-bold leading-[1.05] tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[38px]">
                 {nombreDePila}
-              </h1>
+              </p>
               {distintivo && (
                 <span className="rounded-full bg-naranja-claro px-[11px] py-[5px] text-[11.5px] font-bold uppercase tracking-[0.09em] text-acento-sobre-claro">
                   {distintivo}

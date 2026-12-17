@@ -107,7 +107,9 @@ export default async function ContenidoPage() {
       <section className="tarjeta p-5">
         <h2 className="flex items-center gap-2 text-base font-medium">
           <Settings2 className="h-5 w-5 text-muted-foreground" />
-          Textos del sitio
+          {/* Se llamaba «Textos del sitio», igual que la pantalla de textos y
+              fotos, y lo que hay acá son el WhatsApp y los mails de aviso. */}
+          Contacto y avisos
         </h2>
 
         <div className="mt-4">

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { guardarAjuste, type EstadoContenido } from "./actions";
 import { sinResetear } from "@/lib/acciones/sin-resetear";
+import { telefonoLegible } from "@/lib/formato";
 import type { listarAjustes } from "@/lib/dal/admin/contenido";
 
 type SiteSetting = Awaited<ReturnType<typeof listarAjustes>>[number];
@@ -39,7 +40,9 @@ function FilaAjuste({ ajuste: a }: { ajuste: SiteSetting }) {
         <input
           id={`ajuste-${a.clave}`}
           name="valor"
-          defaultValue={a.valor}
+          // El WhatsApp como se lee («223 590-3118»), no como lo guarda wa.me:
+          // al guardar, Go lo vuelve a llevar a esa forma.
+          defaultValue={a.clave.startsWith("whatsapp") ? telefonoLegible(a.valor) : a.valor}
           // El número de WhatsApp con el teclado de teléfono.
           inputMode={a.clave.startsWith("whatsapp") ? "tel" : undefined}
           aria-invalid={estado.error ? true : undefined}

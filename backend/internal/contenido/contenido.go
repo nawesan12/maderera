@@ -28,6 +28,7 @@ import (
 	reglasdel "mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
+	"mjbj/internal/whatsapp"
 )
 
 // Servicio lee y edita el contenido.
@@ -324,10 +325,13 @@ func (s *Servicio) GuardarAjuste(ctx context.Context, clave, valor string) error
 // vacío (sin derivación).
 var numerosDeWhatsApp = map[string]bool{"whatsapp_principal": false, "whatsapp_numero_humano": true}
 
-// NumeroDeWhatsApp lleva lo escrito a la forma de wa.me: «223 590-3118» o
-// «0223 5903118» quedan con el 54 adelante, y uno con código de país
-// («+54 9 223 590-3118»), en dígitos. Vacío, "" y true; lo que no es un
-// número, false.
+// NumeroDeWhatsApp lleva lo escrito a la forma de wa.me, **con el 9**:
+// «223 590-3118», «0223 15-590-3118» o «+54 9 223 590-3118» quedan
+// 5492235903118. Antes «223 590-3118» quedaba 542235903118, sin el 9 de
+// celular, y los botones del sitio abrían WhatsApp con un número que no existe
+// (panel sin objeciones, 17/12/2026). La regla es la de la bandeja
+// (whatsapp.AWaId); un número de otro país con su código entero queda como
+// vino. Vacío, "" y true; lo que no es un número, false.
 func NumeroDeWhatsApp(v string) (string, bool) {
 	d := strings.Map(func(r rune) rune {
 		switch r {
@@ -344,12 +348,10 @@ func NumeroDeWhatsApp(v string) (string, bool) {
 			return "", false
 		}
 	}
-	switch {
-	case len(d) == 11 && strings.HasPrefix(d, "0"):
-		return "54" + d[1:], true
-	case len(d) == 10:
-		return "54" + d, true
-	case len(d) >= 12 && len(d) <= 15:
+	if n := whatsapp.AWaId(v); n != "" {
+		return n, true
+	}
+	if !strings.HasPrefix(d, "54") && len(d) >= 12 && len(d) <= 15 {
 		return d, true
 	}
 	return "", false

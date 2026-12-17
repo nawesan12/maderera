@@ -24,6 +24,7 @@ import {
   areaDePlacaM2,
   nombreDePresentacion,
   precioDeLinea,
+  presentacionesDe,
   seVendePorM2,
   unidadDeLinea,
   type FormaDeVenta,
@@ -58,6 +59,7 @@ export function SelectorVariante({
   aPedido = false,
   formaDeVenta = "entera",
   precioMediaPct = 50,
+  fracciones = [],
   precios,
   atributos = [],
   atributoLibre = null,
@@ -99,6 +101,11 @@ export function SelectorVariante({
   /** Cómo se vende la placa (nota de la clienta del 30/9/2026). */
   formaDeVenta?: FormaDeVenta;
   precioMediaPct?: number;
+  /**
+   * Las fracciones que vende además de la entera («1/2», «1/3»…, 8/12/2026):
+   * la ficha las ofrece con el precio de la calculadora de cortes.
+   */
+  fracciones?: string[];
   /**
    * Los precios de quien mira, por medida. Sin esto se muestra el de público,
    * que es lo que queda en la ficha armada de antemano. Ver
@@ -294,38 +301,16 @@ export function SelectorVariante({
         </div>
       )}
 
-      {/* Entera o media: dos precios distintos sobre la misma medida, así que
-          se elige antes de ver el precio, igual que la medida. */}
+      {/* Entera o en fracciones: precios distintos sobre la misma medida, así
+          que se elige antes de ver el precio, igual que la medida. Primero
+          cuánto (entera, media, tercio…) y después el sentido: con todas las
+          fracciones juntas eran once botones (8/12/2026). */}
       {conMedia && (
-        <div>
-          <p className="mb-2.5 text-[15px] font-semibold">Cómo la querés</p>
-          <div className="flex flex-wrap gap-2">
-            {([null, "media_largo", "media_ancho"] as const).map((p) => {
-              const activa = presentacion === p;
-              return (
-                <button
-                  key={p ?? "entera"}
-                  onClick={() => setPresentacion(p)}
-                  aria-pressed={activa}
-                  className={`rounded-[10px] px-3.5 py-2.5 text-left text-[14.5px] transition-colors ${
-                    activa
-                      ? "border-[1.5px] border-accion bg-naranja-claro font-semibold text-acento-sobre-claro"
-                      : "superficie hover:border-accion/40"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    {activa && <Check className="h-3.5 w-3.5" />}
-                    {p === null
-                      ? "Placa entera"
-                      : p === "media_largo"
-                        ? "Media, al largo"
-                        : "Media, al ancho"}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <ComoLaQueres
+          presentaciones={presentacionesDe(fracciones)}
+          presentacion={presentacion}
+          onCambiar={setPresentacion}
+        />
       )}
 
       {!tienda.activa ? (
@@ -751,4 +736,89 @@ function valoresDeDetalle(v: VarianteDetalle): ValoresDeVariante {
     calidad: v.calidad,
     libre: v.valorLibre,
   };
+}
+
+/** Cuánto de la placa: la entera o una fracción, sin el sentido. */
+const CUANTO: { base: string; nombre: string }[] = [
+  { base: "entera", nombre: "Placa entera" },
+  { base: "media", nombre: "Media" },
+  { base: "1/3", nombre: "Un tercio" },
+  { base: "2/3", nombre: "Dos tercios" },
+  { base: "1/4", nombre: "Un cuarto" },
+  { base: "3/4", nombre: "Tres cuartos" },
+];
+
+const baseDe = (p: Presentacion) => (p === null ? "entera" : p.startsWith("media") ? "media" : p.split("-")[0]);
+const sentidoDe = (p: Exclude<Presentacion, null>) =>
+  p.endsWith("largo") ? "A lo largo" : p.endsWith("ancho") ? "Al ancho" : "En cruz";
+
+/**
+ * «Cómo la querés»: la placa entera o la fracción que vende el producto, y
+ * en qué sentido se parte. Los precios los pone la ficha con la misma
+ * regla que la calculadora de cortes (`precioDeLinea`, fraccion.Precio en Go).
+ */
+function ComoLaQueres({
+  presentaciones,
+  presentacion,
+  onCambiar,
+}: {
+  presentaciones: Exclude<Presentacion, null>[];
+  presentacion: Presentacion;
+  onCambiar: (p: Presentacion) => void;
+}) {
+  const bases = CUANTO.filter((c) => c.base === "entera" || presentaciones.some((p) => baseDe(p) === c.base));
+  const base = baseDe(presentacion);
+  const sentidos = presentaciones.filter((p) => baseDe(p) === base);
+  const boton = (activa: boolean) =>
+    `rounded-[10px] px-3.5 py-2.5 text-left text-[14.5px] transition-colors ${
+      activa
+        ? "border-[1.5px] border-accion bg-naranja-claro font-semibold text-acento-sobre-claro"
+        : "superficie hover:border-accion/40"
+    }`;
+  return (
+    <div className="grid gap-3">
+      <div>
+        <p className="mb-2.5 text-[15px] font-semibold">Cómo la querés</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Cómo la querés">
+          {bases.map((c) => {
+            const activa = base === c.base;
+            return (
+              <button
+                key={c.base}
+                type="button"
+                onClick={() =>
+                  onCambiar(c.base === "entera" ? null : (presentaciones.find((p) => baseDe(p) === c.base) ?? null))
+                }
+                aria-pressed={activa}
+                className={boton(activa)}
+              >
+                <span className="flex items-center gap-1.5">
+                  {activa && <Check className="h-3.5 w-3.5" />}
+                  {c.nombre}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {presentacion !== null && sentidos.length > 1 && (
+        <div>
+          <p className="mb-2.5 text-[15px] font-semibold">Partida</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Partida">
+            {sentidos.map((p) => {
+              const activa = presentacion === p;
+              return (
+                <button key={p} type="button" onClick={() => onCambiar(p)} aria-pressed={activa} className={boton(activa)}>
+                  <span className="flex items-center gap-1.5">
+                    {activa && <Check className="h-3.5 w-3.5" />}
+                    {sentidoDe(p)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

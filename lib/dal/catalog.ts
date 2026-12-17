@@ -136,6 +136,8 @@ export interface VarianteDetalle {
 }
 
 export interface ProductoDetalle {
+  /** Las fracciones que vende además de la entera («1/2», «1/3»…). */
+  fracciones?: string[] | null;
   id: string;
   slug: string;
   name: string;

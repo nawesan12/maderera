@@ -314,6 +314,7 @@ export default async function ProductoPage({
                 aPedido={producto.aPedido}
                 formaDeVenta={producto.formaDeVenta}
                 precioMediaPct={producto.precioMediaPct}
+                fracciones={producto.fracciones ?? []}
               />
             </div>
 

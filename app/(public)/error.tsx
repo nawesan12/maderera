@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva";
+import { TEXTOS_DEL_ERROR } from "@/lib/sitio/editables/error";
+import { ConSaltos } from "@/components/sitio/con-saltos";
 
 /**
  * Algo se rompió en una página pública.
@@ -15,6 +17,11 @@ import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva"
  * El `digest` sí se muestra: es el identificador que Next le pone al error, y
  * es lo único que permite encontrar *este* error en los registros cuando
  * alguien llama para contarlo.
+ *
+ * Los textos se editan en el panel (Textos y fotos del sitio › Error). Esta
+ * pantalla es de cliente y no recibe nada del servidor, así que sale con los
+ * de siempre y los cambiados se piden aparte: si lo que falló es la API, se
+ * queda con los de siempre.
  */
 export default function ErrorPublico({
   error,
@@ -31,6 +38,22 @@ export default function ErrorPublico({
   useEffect(() => {
     if (esVersionVieja(error)) recargarUnaVez();
   }, [error]);
+  const [tx, setTx] = useState(TEXTOS_DEL_ERROR);
+  useEffect(() => {
+    let vigente = true;
+    fetch("/api/v1/contenido/textos")
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((guardados: Record<string, string>) => {
+        if (!vigente) return;
+        // Solo las claves de esta pantalla: el resto no le sirve.
+        const propios = Object.entries(guardados).filter(([clave]) => clave in TEXTOS_DEL_ERROR);
+        if (propios.length > 0) setTx({ ...TEXTOS_DEL_ERROR, ...Object.fromEntries(propios) });
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   return (
     <div className="contenedor flex min-h-[60vh] flex-col items-center justify-center py-16 text-center">
@@ -52,11 +75,10 @@ export default function ErrorPublico({
       </span>
 
       <h1 className="mt-6 text-[28px] font-bold tracking-[-0.03em]">
-        Se nos rompió algo
+        {tx["error.titulo"]}
       </h1>
       <p className="mt-2 max-w-md text-base text-texto-2">
-        No es culpa tuya. Probá de nuevo; si sigue pasando, escribinos y lo
-        miramos.
+        <ConSaltos texto={tx["error.texto.parrafo"]} />
       </p>
 
       <div className="mt-7 flex flex-wrap justify-center gap-3">
@@ -65,19 +87,19 @@ export default function ErrorPublico({
           className="flex h-12 items-center gap-2 rounded-[10px] bg-accion px-6 text-[15px] font-semibold text-white transition-colors hover:bg-accion-hover"
         >
           <RotateCcw className="h-4 w-4" />
-          Probar de nuevo
+          {tx["error.reintentar"]}
         </button>
         <Link
           href="/"
           className="flex h-12 items-center rounded-[10px] border border-linea px-6 text-[15px] font-semibold transition-colors hover:bg-sitio-alt"
         >
-          Ir al inicio
+          {tx["error.inicio"]}
         </Link>
       </div>
 
       {error.digest && (
         <p className="tabular mt-8 text-xs text-texto-3">
-          Si nos escribís, pasanos este código: {error.digest}
+          {tx["error.codigo"]} {error.digest}
         </p>
       )}
     </div>

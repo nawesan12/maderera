@@ -13,22 +13,39 @@ import { pedirCatalogo, type EstadoCatalogo } from "./actions";
  * Antes de bajarlo pide nombre y WhatsApp: a la maderera le llega el aviso y
  * queda en el panel para hacer seguimiento. Con los datos bien, el PDF arranca
  * solo, y el enlace queda por si el teléfono no lo abrió.
+ *
+ * Los textos y el PDF llegan resueltos del servidor: se editan en el panel
+ * (Textos y fotos del sitio › Moldava). El pedido lo sigue registrando Go; lo
+ * que se baja es el archivo que diga el panel.
  */
-export function DescargarCatalogo() {
+export interface TextosDelCatalogo {
+  titulo: string;
+  boton: string;
+  dialogo: string;
+  nombre: string;
+  telefono: string;
+  enviar: string;
+  listo: string;
+  deNuevo: string;
+}
+
+export function DescargarCatalogo({ pdf, textos }: { pdf: string; textos: TextosDelCatalogo }) {
   const [abierto, setAbierto] = useState(false);
   const [estado, accion, enviando] = useActionState<EstadoCatalogo, FormData>(pedirCatalogo, {});
+  // Con el pedido aceptado, el PDF del panel (o el de Go, si el panel no dice).
+  const url = estado.url ? pdf || estado.url : undefined;
 
   // Se baja sin salir de la página: navegar al PDF lo abría en el visor y la
   // persona perdía Moldava.
   useEffect(() => {
-    if (!estado.url) return;
+    if (!url) return;
     const a = document.createElement("a");
-    a.href = estado.url;
+    a.href = url;
     a.download = "Catalogo-Moldava-2026.pdf";
     document.body.appendChild(a);
     a.click();
     a.remove();
-  }, [estado.url]);
+  }, [url]);
 
   const errorDe = (campo: string) => (estado.campo === campo ? estado.error : undefined);
   const errorGeneral = estado.error && !["nombre", "telefono"].includes(estado.campo ?? "") ? estado.error : undefined;
@@ -40,7 +57,7 @@ export function DescargarCatalogo() {
           <FileText className="h-7 w-7" aria-hidden="true" />
         </span>
         <div>
-          <h2 className="text-xl font-bold">Catálogo Moldava 2026</h2>
+          <h2 className="text-xl font-bold">{textos.titulo}</h2>
         </div>
       </div>
       <button
@@ -49,31 +66,31 @@ export function DescargarCatalogo() {
         className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-accion px-6 text-base font-semibold text-white transition-colors hover:bg-accion-hover"
       >
         <Download className="h-5 w-5" aria-hidden="true" />
-        Descargar el catálogo
+        {textos.boton}
       </button>
 
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
           <DialogHeader>
-            <DialogTitle>Descargar el catálogo</DialogTitle>
+            <DialogTitle>{textos.dialogo}</DialogTitle>
           </DialogHeader>
-          {estado.url ? (
+          {url ? (
             <div className="space-y-4">
-              <p className="text-base">Listo, ya se está bajando.</p>
+              <p className="text-base">{textos.listo}</p>
               <a
-                href={estado.url}
+                href={url}
                 download
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-accion px-6 text-base font-semibold text-white transition-colors hover:bg-accion-hover"
               >
                 <Download className="h-5 w-5" aria-hidden="true" />
-                Bajarlo de nuevo
+                {textos.deNuevo}
               </a>
             </div>
           ) : (
             <form key={JSON.stringify(estado.valores ?? {})} action={accion} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="catalogo-nombre" className="text-base">
-                  Nombre
+                  {textos.nombre}
                 </Label>
                 <Input
                   id="catalogo-nombre"
@@ -95,7 +112,7 @@ export function DescargarCatalogo() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="catalogo-telefono" className="text-base">
-                  WhatsApp
+                  {textos.telefono}
                 </Label>
                 <Input
                   id="catalogo-telefono"
@@ -132,7 +149,7 @@ export function DescargarCatalogo() {
                 ) : (
                   <Download className="h-5 w-5" aria-hidden="true" />
                 )}
-                Descargar
+                {textos.enviar}
               </button>
             </form>
           )}

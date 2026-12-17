@@ -15,7 +15,8 @@ import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
 import type { Bloque } from "@/lib/bloques/bloques";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import galponBanda from "@/lib/sitio/galpon-banda.webp";
-import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
+import { textos } from "@/lib/sitio/textos";
+import { ConSaltos } from "@/components/sitio/con-saltos";
 
 /**
  * Quiénes somos.
@@ -25,34 +26,40 @@ import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
  * bloques con sus fotos y las marcas salen de Tienda y contenido › Nosotros.
  * Arrancó con el texto de mjbj.ar/quienes-somos. Sin números ni «Lo que
  * hacemos» (notas de la clienta, 17/12/2026). Las sucursales salen de su
- * propia tabla y Moldava tiene su bloque fijo.
+ * propia tabla y Moldava tiene su bloque. Lo que no es de esa pantalla —el
+ * bloque de Moldava, «Dónde estamos» y la metadata— se edita en Textos y fotos
+ * del sitio › Nosotros.
  */
 
-export const metadata: Metadata = {
-  ...metadatosDePagina({
-    titulo: "Quiénes somos",
-    descripcion:
-      "Maderera Juan B. Justo: empresa familiar de Mar del Plata. Casa Central y Aserradero, corte a medida y Moldava, nuestra marca propia de molduras.",
-    ruta: "/nosotros",
-  }),
-  keywords: ["maderera juan b justo historia", "moldava molduras", "empresa madera mar del plata", "maderera familiar mar del plata"],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return {
+    ...metadatosDePagina({
+      titulo: tx.t("nosotros.metadata.titulo"),
+      descripcion: tx.t("nosotros.metadata.descripcion.parrafo"),
+      ruta: "/nosotros",
+    }),
+    keywords: ["maderera juan b justo historia", "moldava molduras", "empresa madera mar del plata", "maderera familiar mar del plata"],
+  };
+}
 
 export default async function NosotrosPage() {
-  const [pagina, sucursales, resenas, resumenResenas] = await Promise.all([
+  const [pagina, sucursales, resenas, resumenResenas, tx] = await Promise.all([
     paginaNosotros(),
     listarSucursalesPublicas(),
     resenasDelNegocio(),
     resumenDelNegocio(),
+    textos(),
   ]);
   const bloques = pagina.bloques as Bloque[];
+  const fotoMoldava = tx.imagen("nosotros.moldava.imagen");
 
   return (
     <div className="min-h-screen bg-sitio-fondo">
       <DatosEstructurados
         datos={migasJsonLd([
           { nombre: "Inicio", ruta: "/" },
-          { nombre: "Quiénes somos", ruta: "/nosotros" },
+          { nombre: tx.t("nosotros.metadata.titulo"), ruta: "/nosotros" },
         ])}
       />
 
@@ -73,7 +80,7 @@ export default async function NosotrosPage() {
       <MarcasPartners marcas={pagina.partners} />
 
       <section className="contenedor py-16">
-        <h2 className="text-[32px] font-bold tracking-[-0.03em]">Dónde estamos</h2>
+        <h2 className="text-[32px] font-bold tracking-[-0.03em]">{tx.t("nosotros.donde.titulo")}</h2>
         <div className="mt-7 grid gap-5 lg:grid-cols-2">
           {sucursales.map((s) => (
             <article key={s.slug} className="flex flex-col gap-5 rounded-2xl superficie p-5 sm:flex-row">
@@ -108,12 +115,12 @@ export default async function NosotrosPage() {
                       className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 font-semibold transition-colors hover:bg-sitio-alt"
                     >
                       <MapPin className="h-4 w-4" />
-                      Cómo llegar
+                      {tx.t("nosotros.donde.como-llegar")}
                     </a>
                   )}
                   {s.whatsapp && (
                     <BotonWhatsapp enlace={`https://wa.me/${s.whatsapp}`} className="px-4">
-                      WhatsApp
+                      {tx.t("nosotros.donde.whatsapp")}
                     </BotonWhatsapp>
                   )}
                 </div>
@@ -127,27 +134,26 @@ export default async function NosotrosPage() {
         <div className="contenedor grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <span className="rounded-full bg-accion px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em]">
-              Línea propia
+              {tx.t("nosotros.moldava.etiqueta")}
             </span>
-            <h2 className="mt-4 text-[48px] font-extrabold leading-none tracking-[-0.035em]">Moldava</h2>
+            <h2 className="mt-4 text-[48px] font-extrabold leading-none tracking-[-0.035em]">{tx.t("nosotros.moldava.titulo")}</h2>
             <p className="mt-4 max-w-[520px] text-lg text-white/75">
-              Molduras y listonería en pino finger joint, fabricadas en nuestra planta, sin nudos.
-              Venta minorista y mayorista en {ALCANCE_MOLDAVA}.
+              <ConSaltos texto={tx.con("nosotros.moldava.texto.parrafo", { alcance: ALCANCE_MOLDAVA })} />
             </p>
             <Link
-              href="/moldava"
+              href={tx.t("nosotros.moldava.enlace")}
               className="mt-6 inline-flex h-12 items-center gap-2 rounded-[10px] bg-accion px-5 font-semibold transition-colors hover:bg-accion-hover"
             >
-              Conocer Moldava
+              {tx.t("nosotros.moldava.boton")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
           <div className="relative h-72 overflow-hidden rounded-2xl lg:h-80">
             <Image
-              src={moldavaCasilleros}
-              alt="La estantería de molduras Moldava"
+              src={fotoMoldava}
+              alt={tx.t("nosotros.moldava.alt")}
               fill
-              placeholder="blur"
+              placeholder={typeof fotoMoldava === "string" ? "empty" : "blur"}
               sizes="(min-width: 1024px) 40vw, 100vw"
               className="object-cover"
             />

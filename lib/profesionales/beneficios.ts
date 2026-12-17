@@ -84,10 +84,15 @@ export const CUENTA_PROFESIONAL_EN_EL_ASISTENTE =
  * Apagadas las dos, el profesional aprobado no ve ningún precio, y prometerlo
  * es la promesa que el hallazgo 28 sacó.
  */
-export function beneficiosDeLaCuenta(conPrecios: boolean): string[] {
-  return [
-    ...(conPrecios ? ["Listas de precios mayoristas vigentes"] : []),
-    "Cuenta corriente",
-    "Eventos exclusivos",
-  ];
+export function beneficiosDeLaCuenta(
+  conPrecios: boolean,
+  // Los textos editables de /profesionales (profesionales.beneficios.*); la
+  // regla de cuándo va la lista sigue siendo esta.
+  textos: { precios: string; cuenta: string; eventos: string } = {
+    precios: "Listas de precios mayoristas vigentes",
+    cuenta: "Cuenta corriente",
+    eventos: "Eventos exclusivos",
+  },
+): string[] {
+  return [...(conPrecios ? [textos.precios] : []), textos.cuenta, textos.eventos].filter(Boolean);
 }

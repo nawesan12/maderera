@@ -7,17 +7,32 @@ import { solicitarAcceso, type EstadoSolicitud } from "./actions";
 
 const inicial: EstadoSolicitud = {};
 
-const RUBROS = [
-  { valor: "arquitecto", texto: "Arquitectura" },
-  { valor: "constructora", texto: "Constructora" },
-  { valor: "carpintero", texto: "Carpintería y mueblería" },
-  { valor: "disenador", texto: "Diseño de interiores" },
-  { valor: "woodframer", texto: "Wood frame" },
-  { valor: "instalador", texto: "Instalación" },
-  { valor: "otro", texto: "Otro" },
-];
+/** Los rubros que acepta Go, en el orden en que se muestran. */
+const RUBROS = ["arquitecto", "constructora", "carpintero", "disenador", "woodframer", "instalador", "otro"] as const;
 
-const PASOS = ["Vos", "Tu trabajo", "Contacto"] as const;
+/**
+ * Lo que dice el formulario: llega resuelto del servidor y se edita en el
+ * panel (Textos y fotos del sitio › Profesionales).
+ */
+export interface TextosDelFormularioProfesional {
+  pasos: [string, string, string];
+  nombre: string;
+  documento: string;
+  documentoAyuda: string;
+  empresa: string;
+  rubro: string;
+  rubros: Record<(typeof RUBROS)[number], string>;
+  red: string;
+  redEjemplo: string;
+  volumen: string;
+  volumenEjemplo: string;
+  email: string;
+  telefono: string;
+  mensaje: string;
+  seguir: string;
+  enviar: string;
+  listo: string;
+}
 
 /**
  * La solicitud de acceso profesional, en tres pasos (notas del 9/11/2026:
@@ -33,10 +48,12 @@ const PASOS = ["Vos", "Tu trabajo", "Contacto"] as const;
  * que es donde están los datos que se validan.
  */
 export function FormularioProfesional({
+  textos,
   emailSugerido,
   nombreSugerido,
   telefonoSugerido,
 }: {
+  textos: TextosDelFormularioProfesional;
   emailSugerido?: string | null;
   nombreSugerido?: string | null;
   /** El de la cuenta (lo dejó al registrarse): no se pide de nuevo (mes 23). */
@@ -62,7 +79,7 @@ export function FormularioProfesional({
         <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-green">
           <Check className="h-7 w-7 text-white" strokeWidth={3} />
         </span>
-        <p className="text-xl font-bold">Recibimos tu pedido</p>
+        <p className="text-xl font-bold">{textos.listo}</p>
         <p className="mt-1.5 text-texto-2">{estado.ok}</p>
       </div>
     );
@@ -71,6 +88,9 @@ export function FormularioProfesional({
   return (
     <Pasos
       key={estado.intento ?? 0}
+      nombres={textos.pasos}
+      seguir={textos.seguir}
+      enviar={textos.enviar}
       accion={accion}
       enviando={enviando}
       error={estado.error}
@@ -79,10 +99,10 @@ export function FormularioProfesional({
       {(paso) => (
         <>
           <fieldset hidden={paso !== 0} className="space-y-4">
-            <Campo nombre="nombre" etiqueta="Nombre y apellido" requerido defecto={previo?.nombre || nombreSugerido} autoComplete="name" />
+            <Campo nombre="nombre" etiqueta={textos.nombre} requerido defecto={previo?.nombre || nombreSugerido} autoComplete="name" />
             <div>
               <label htmlFor="documentoNumero" className="block text-sm font-medium">
-                DNI o CUIT
+                {textos.documento}
               </label>
               <div className="mt-1 flex gap-2">
                 <select
@@ -112,47 +132,47 @@ export function FormularioProfesional({
                   {errorDocumento}
                 </p>
               ) : (
-                <p className="mt-1 text-sm text-texto-3">Con DNI la factura sale B.</p>
+                <p className="mt-1 text-sm text-texto-3">{textos.documentoAyuda}</p>
               )}
             </div>
-            <Campo nombre="razonSocial" etiqueta="Empresa (opcional)" defecto={previo?.razonSocial} autoComplete="organization" />
+            <Campo nombre="razonSocial" etiqueta={textos.empresa} defecto={previo?.razonSocial} autoComplete="organization" />
           </fieldset>
 
           <fieldset hidden={paso !== 1} className="space-y-4">
-            <legend className="mb-2 block text-sm font-medium">A qué te dedicás</legend>
+            <legend className="mb-2 block text-sm font-medium">{textos.rubro}</legend>
             <div className="grid grid-cols-2 gap-2">
               {RUBROS.map((r) => (
                 <label
-                  key={r.valor}
+                  key={r}
                   className="flex h-12 cursor-pointer items-center rounded-[10px] border border-linea px-3.5 text-[15px] transition-colors hover:bg-sitio-alt has-[:checked]:border-accion has-[:checked]:bg-naranja-claro has-[:checked]:font-semibold has-[:checked]:text-acento-sobre-claro"
                 >
                   <input
                     type="radio"
                     name="rubro"
-                    value={r.valor}
+                    value={r}
                     required
-                    defaultChecked={previo?.rubro === r.valor}
+                    defaultChecked={previo?.rubro === r}
                     className="sr-only"
                   />
-                  {r.texto}
+                  {textos.rubros[r]}
                 </label>
               ))}
             </div>
-            <Campo nombre="redSocial" etiqueta="Instagram o web (opcional)" defecto={previo?.redSocial} placeholder="@tutaller" />
+            <Campo nombre="redSocial" etiqueta={textos.red} defecto={previo?.redSocial} placeholder={textos.redEjemplo} />
             <Campo
               nombre="volumenEstimado"
-              etiqueta="Qué comprás habitualmente (opcional)"
+              etiqueta={textos.volumen}
               defecto={previo?.volumenEstimado}
-              placeholder="Placas y molduras, unas 40 por mes"
+              placeholder={textos.volumenEjemplo}
             />
           </fieldset>
 
           <fieldset hidden={paso !== 2} className="space-y-4">
-            <Campo nombre="email" etiqueta="Correo" tipo="email" requerido defecto={previo?.email || emailSugerido} autoComplete="email" />
-            <Campo nombre="telefono" etiqueta="WhatsApp" requerido defecto={previo?.telefono || telefonoSugerido} autoComplete="tel" inputMode="tel" />
+            <Campo nombre="email" etiqueta={textos.email} tipo="email" requerido defecto={previo?.email || emailSugerido} autoComplete="email" />
+            <Campo nombre="telefono" etiqueta={textos.telefono} requerido defecto={previo?.telefono || telefonoSugerido} autoComplete="tel" inputMode="tel" />
             <div>
               <label htmlFor="mensaje" className="block text-sm font-medium">
-                Algo más (opcional)
+                {textos.mensaje}
               </label>
               <textarea
                 id="mensaje"
@@ -170,12 +190,18 @@ export function FormularioProfesional({
 }
 
 function Pasos({
+  nombres,
+  seguir,
+  enviar,
   accion,
   enviando,
   error,
   validarPaso,
   children,
 }: {
+  nombres: readonly string[];
+  seguir: string;
+  enviar: string;
   accion: (datos: FormData) => void;
   enviando: boolean;
   error?: string;
@@ -185,7 +211,7 @@ function Pasos({
 }) {
   const [paso, setPaso] = useState(0);
   const formulario = useRef<HTMLFormElement>(null);
-  const ultimo = paso === PASOS.length - 1;
+  const ultimo = paso === nombres.length - 1;
 
   // Valida solo lo que se ve: los campos de los otros pasos están ocultos y
   // el navegador no los puede señalar.
@@ -217,8 +243,8 @@ function Pasos({
       className="space-y-6"
     >
       <ol className="grid grid-cols-3 gap-2" aria-label="Pasos">
-        {PASOS.map((nombre, i) => (
-          <li key={nombre} aria-current={i === paso ? "step" : undefined}>
+        {nombres.map((nombre, i) => (
+          <li key={i} aria-current={i === paso ? "step" : undefined}>
             <span className={`block h-1.5 rounded-full ${i <= paso ? "bg-accion" : "bg-linea"}`} />
             <span className={`mt-1.5 block text-[13px] ${i === paso ? "font-semibold text-foreground" : "text-texto-3"}`}>
               {nombre}
@@ -253,7 +279,7 @@ function Pasos({
           className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] bg-accion text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
         >
           {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {ultimo ? "Pedir mi cuenta" : "Seguir"}
+          {ultimo ? enviar : seguir}
           {!ultimo && <ArrowRight className="h-4 w-4" />}
         </button>
       </div>

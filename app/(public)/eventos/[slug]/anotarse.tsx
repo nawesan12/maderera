@@ -4,9 +4,38 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { AlertCircle, Check, Loader2, Lock } from "lucide-react";
 import { anotarse, type EstadoInscripcion } from "../actions";
-import { formatearMonto } from "@/lib/formato";
 
 const inicial: EstadoInscripcion = {};
+
+/**
+ * Lo que dice el recuadro: llega resuelto del servidor (con el precio ya
+ * puesto) y se edita en el panel (Textos y fotos del sitio › Eventos).
+ */
+export interface TextosDeAnotarse {
+  titulo: string;
+  tituloPago: string;
+  detalle: string;
+  detallePago: string;
+  nombre: string;
+  email: string;
+  telefono: string;
+  boton: string;
+  botonPago: string;
+  enviando: string;
+  enviandoPago: string;
+  prueba: string;
+  porWhatsapp: string;
+  anotado: string;
+  anotadoTexto: string;
+  reservado: string;
+  reservadoTexto: string;
+  profesionales: string;
+  profesionalesTexto: string;
+  profesionalesBoton: string;
+  agotado: string;
+  agotadoTexto: string;
+  agotadoBoton: string;
+}
 
 /**
  * Anotarse a un evento.
@@ -16,6 +45,7 @@ const inicial: EstadoInscripcion = {};
  * ya anotado, sin cupo, reservado para profesionales, o el formulario.
  */
 export function Anotarse({
+  textos: tx,
   whatsapp,
   eventId,
   slug,
@@ -31,6 +61,7 @@ export function Anotarse({
   enVivo,
   pagoOnline = true,
 }: {
+  textos: TextosDeAnotarse;
   /** Número del negocio, en dígitos: es editable desde el panel. */
   whatsapp: string;
   eventId: string;
@@ -69,14 +100,10 @@ export function Anotarse({
       <div className="rounded-xl border bg-card p-5">
         <p className="flex items-start gap-2 font-medium">
           <Check className="mt-0.5 h-5 w-5 shrink-0 text-brand-green" />
-          {estadoInscripcion === "reservada"
-            ? "Tenés el lugar reservado"
-            : "Ya estás anotado"}
+          {estadoInscripcion === "reservada" ? tx.reservado : tx.anotado}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {estadoInscripcion === "reservada"
-            ? "Nos falta recibir el pago para confirmarlo. Si quedó a medias, escribinos y lo resolvemos."
-            : "Te esperamos. Si no vas a poder venir, avisanos así le damos el lugar a otra persona."}
+          {estadoInscripcion === "reservada" ? tx.reservadoTexto : tx.anotadoTexto}
         </p>
       </div>
     );
@@ -87,16 +114,16 @@ export function Anotarse({
       <div className="rounded-xl border bg-card p-5">
         <p className="flex items-start gap-2 font-medium">
           <Lock className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
-          Es para clientes profesionales
+          {tx.profesionales}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Pedí tu acceso al portal y te anotamos.
+          {tx.profesionalesTexto}
         </p>
         <Link
           href="/profesionales"
           className="mt-4 inline-flex h-11 items-center rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
         >
-          Pedir acceso
+          {tx.profesionalesBoton}
         </Link>
       </div>
     );
@@ -105,10 +132,9 @@ export function Anotarse({
   if (agotado) {
     return (
       <div className="rounded-xl border bg-card p-5">
-        <p className="font-medium">Se agotaron los lugares</p>
+        <p className="font-medium">{tx.agotado}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Escribinos por WhatsApp y te avisamos si se libera alguno o si
-          repetimos la fecha.
+          {tx.agotadoTexto}
         </p>
         <a
           href={`https://wa.me/${whatsapp}`}
@@ -116,7 +142,7 @@ export function Anotarse({
           rel="noopener noreferrer"
           className="mt-4 inline-flex h-11 items-center rounded-lg border px-5 font-medium transition-colors hover:bg-muted"
         >
-          Avisenme si hay lugar
+          {tx.agotadoBoton}
         </a>
       </div>
     );
@@ -125,14 +151,14 @@ export function Anotarse({
   if (precio > 0 && !pagoOnline && !yaAnotado) {
     return (
       <div className="rounded-xl border bg-card p-5">
-        <p className="font-medium">{`Anotate por ${formatearMonto(precio)}`}</p>
+        <p className="font-medium">{tx.tituloPago}</p>
         <a
           href={`https://wa.me/${whatsapp}`}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-lg bg-whatsapp-boton text-base font-medium text-white transition-colors hover:bg-whatsapp-boton-hover"
         >
-          Anotarme por WhatsApp
+          {tx.porWhatsapp}
         </a>
       </div>
     );
@@ -145,25 +171,23 @@ export function Anotarse({
 
       <div>
         <p className="font-medium">
-          {precio > 0 ? `Anotate por ${formatearMonto(precio)}` : "Anotate"}
+          {precio > 0 ? tx.tituloPago : tx.titulo}
         </p>
         <p className="text-sm text-muted-foreground">
-          {precio > 0
-            ? "Te llevamos al pago y confirmamos el lugar al acreditarse."
-            : "Sin cargo. Te confirmamos por correo."}
+          {precio > 0 ? tx.detallePago : tx.detalle}
         </p>
       </div>
 
       <Campo
         nombre="nombre"
-        etiqueta="Nombre y apellido"
+        etiqueta={tx.nombre}
         defecto={nombre}
         autoComplete="name"
         requerido
       />
       <Campo
         nombre="email"
-        etiqueta="Correo"
+        etiqueta={tx.email}
         tipo="email"
         defecto={email}
         autoComplete="email"
@@ -171,7 +195,7 @@ export function Anotarse({
       />
       <Campo
         nombre="telefono"
-        etiqueta="Teléfono"
+        etiqueta={tx.telefono}
         defecto={telefono}
         autoComplete="tel"
       />
@@ -191,18 +215,18 @@ export function Anotarse({
         {enviando ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            {precio > 0 ? "Abriendo el pago…" : "Anotando…"}
+            {precio > 0 ? tx.enviandoPago : tx.enviando}
           </>
         ) : precio > 0 ? (
-          "Anotarme y pagar"
+          tx.botonPago
         ) : (
-          "Anotarme"
+          tx.boton
         )}
       </button>
 
       {precio > 0 && !enVivo && (
         <p className="text-sm text-muted-foreground">
-          Los cobros están en modo de prueba: no se mueve plata.
+          {tx.prueba}
         </p>
       )}
     </form>

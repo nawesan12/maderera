@@ -18,15 +18,19 @@ import { formatearMonto, hora, ZONA } from "@/lib/formato";
 const fechaLarga = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: ZONA });
 const mesYAnioAR = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: ZONA });
 import { SelectorDeVista, VistaDeEventos } from "@/components/eventos/vista-de-eventos";
+import { textos, type Textos } from "@/lib/sitio/textos";
+import { ConSaltos } from "@/components/sitio/con-saltos";
 
-export const metadata: Metadata = {
-  ...metadatosDePagina({
-    titulo: "Capacitaciones y eventos en Mar del Plata",
-    descripcion:
-      "Capacitaciones, charlas técnicas y jornadas de Maderera Juan B. Justo en Mar del Plata, para profesionales y para quien hace su propia obra. Inscripción online y fotos de las que ya pasaron.",
+// Los textos fijos se editan en el panel (Textos y fotos del sitio › Eventos);
+// los eventos, en su propia pantalla.
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return metadatosDePagina({
+    titulo: tx.t("eventos.metadata.titulo"),
+    descripcion: tx.t("eventos.metadata.descripcion.parrafo"),
     ruta: "/eventos",
-  }),
-};
+  });
+}
 
 /**
  * Agenda de capacitaciones (cláusula 1.7) y, abajo, «Así fueron»: los que ya
@@ -42,15 +46,16 @@ export const metadata: Metadata = {
  * el servidor y es también lo que se ve mientras carga el calendario.
  */
 export default async function EventosPage() {
-  const [proximos, todosLosPasados] = await Promise.all([
+  const [proximos, todosLosPasados, tx] = await Promise.all([
     eventosProximos(),
     degradar("los eventos que ya pasaron", () => eventosPasados(), []),
+    textos(),
   ]);
   // «Así fueron» es para mostrar la experiencia: un evento pasado sin una
   // sola foto no la muestra, así que espera hasta que le carguen alguna
   // (9/12/2026). Su ficha sigue abriendo por la dirección.
   const pasados = todosLosPasados.filter((e) => e.fotos > 0 || e.imagenUrl);
-  const whatsapp = proximos.length === 0 ? await enlaceWhatsapp("Hola, quiero enterarme de las próximas capacitaciones.") : null;
+  const whatsapp = proximos.length === 0 ? await enlaceWhatsapp(tx.t("eventos.vacio.mensaje.parrafo")) : null;
 
   const lista = (
     <div className="space-y-16">
@@ -62,16 +67,16 @@ export default async function EventosPage() {
           <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {proximos.map((evento) => (
               <li key={evento.id}>
-                <TarjetaProximo evento={evento} />
+                <TarjetaProximo tx={tx} evento={evento} />
               </li>
             ))}
           </ul>
         </section>
       ) : (
-        <SinProximos whatsapp={whatsapp} hayPasados={pasados.length > 0} />
+        <SinProximos tx={tx} whatsapp={whatsapp} hayPasados={pasados.length > 0} />
       )}
 
-      {pasados.length > 0 && <AsiFueron pasados={pasados} principal={proximos.length === 0} />}
+      {pasados.length > 0 && <AsiFueron titulo={tx.t("eventos.asi-fueron")} pasados={pasados} principal={proximos.length === 0} />}
     </div>
   );
 
@@ -82,7 +87,7 @@ export default async function EventosPage() {
 
   return (
     <div className="min-h-screen bg-sitio-alt">
-      <EncabezadoPublico ruta="/eventos" titulo="Capacitaciones y eventos" bajada="Jornadas en la sucursal, con cupo limitado." />
+      <EncabezadoPublico ruta="/eventos" titulo={tx.t("eventos.encabezado.titulo")} bajada={tx.t("eventos.encabezado.bajada.parrafo")} />
 
       <div className="contenedor py-8 sm:py-10">
         <Suspense
@@ -100,7 +105,7 @@ export default async function EventosPage() {
   );
 }
 
-function TarjetaProximo({ evento }: { evento: EventoPublico }) {
+function TarjetaProximo({ tx, evento }: { tx: Textos; evento: EventoPublico }) {
   const lugares = evento.cupo > 0 ? evento.cupo - evento.inscriptos : null;
   const agotado = lugares !== null && lugares <= 0;
   return (
@@ -132,7 +137,7 @@ function TarjetaProximo({ evento }: { evento: EventoPublico }) {
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-sm">
-          <span className="font-medium">{evento.precio > 0 ? formatearMonto(evento.precio) : "Sin cargo"}</span>
+          <span className="font-medium">{evento.precio > 0 ? formatearMonto(evento.precio) : tx.t("eventos.tarjeta.sin-cargo")}</span>
 
           {lugares !== null && (
             <span
@@ -141,12 +146,12 @@ function TarjetaProximo({ evento }: { evento: EventoPublico }) {
               }`}
             >
               <Users className="h-4 w-4" aria-hidden />
-              {agotado ? "Sin lugares" : `${lugares} lugar${lugares === 1 ? "" : "es"}`}
+              {agotado ? tx.t("eventos.tarjeta.sin-lugares") : `${lugares} lugar${lugares === 1 ? "" : "es"}`}
             </span>
           )}
 
           {evento.soloProfesionales && (
-            <span className="rounded-full bg-naranja-claro px-2 py-0.5 text-acento-sobre-claro">Profesionales</span>
+            <span className="rounded-full bg-naranja-claro px-2 py-0.5 text-acento-sobre-claro">{tx.t("eventos.tarjeta.profesionales")}</span>
           )}
         </div>
       </div>
@@ -154,16 +159,16 @@ function TarjetaProximo({ evento }: { evento: EventoPublico }) {
   );
 }
 
-function SinProximos({ whatsapp, hayPasados }: { whatsapp: string | null; hayPasados: boolean }) {
+function SinProximos({ tx, whatsapp, hayPasados }: { tx: Textos; whatsapp: string | null; hayPasados: boolean }) {
   return (
     <div className="flex flex-col items-start gap-4 rounded-2xl bg-card px-5 py-6 shadow-sm ring-1 ring-black/5 sm:flex-row sm:items-center sm:px-7 dark:ring-white/10">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-naranja-claro text-acento-sobre-claro" aria-hidden>
         <CalendarDays className="h-6 w-6" />
       </span>
       <div className="flex-1">
-        <h2 className="text-lg font-semibold">Pronto hay nuevas fechas</h2>
+        <h2 className="text-lg font-semibold">{tx.t("eventos.vacio.titulo")}</h2>
         <p className="text-muted-foreground">
-          {hayPasados ? "Mientras tanto, mirá cómo fueron las anteriores." : "Escribinos y te avisamos cuando abra la inscripción."}
+          <ConSaltos texto={hayPasados ? tx.t("eventos.vacio.con-pasados") : tx.t("eventos.vacio.sin-pasados")} />
         </p>
       </div>
       {whatsapp && (
@@ -174,7 +179,7 @@ function SinProximos({ whatsapp, hayPasados }: { whatsapp: string | null; hayPas
           className="inline-flex h-11 items-center gap-2 rounded-full border px-5 text-base font-medium transition-colors hover:bg-muted"
         >
           <MessageCircle className="h-4 w-4" aria-hidden />
-          Avisame
+          {tx.t("eventos.vacio.boton")}
         </a>
       )}
     </div>
@@ -185,18 +190,18 @@ function SinProximos({ whatsapp, hayPasados }: { whatsapp: string | null; hayPas
  * Los que ya pasaron: la foto manda. El más reciente va grande; los demás,
  * en una grilla pareja. Cada uno dice cuándo fue y cuántas fotos tiene.
  */
-function AsiFueron({ pasados, principal }: { pasados: EventoPasado[]; principal: boolean }) {
+function AsiFueron({ titulo, pasados, principal }: { titulo: string; pasados: EventoPasado[]; principal: boolean }) {
   const [primero, ...resto] = pasados;
   return (
     <section aria-labelledby="titulo-asi-fueron">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
         {principal ? (
           <h2 id="titulo-asi-fueron" className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Así fueron
+            {titulo}
           </h2>
         ) : (
           <h2 id="titulo-asi-fueron" className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Así fueron
+            {titulo}
           </h2>
         )}
         <p className="text-base text-muted-foreground">

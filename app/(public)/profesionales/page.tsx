@@ -35,41 +35,98 @@ import { creditoDisponible } from "@/lib/dal/cuenta";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { DONDE_SE_CORTA } from "@/lib/sucursales";
-import { bajadaDelProfesional, beneficiosDeLaCuenta } from "@/lib/profesionales/beneficios";
-import fenolicoBanda from "@/lib/sitio/fenolico-banda.webp";
+import { beneficiosDeLaCuenta } from "@/lib/profesionales/beneficios";
+import { textos, type Textos } from "@/lib/sitio/textos";
+import { ConSaltos } from "@/components/sitio/con-saltos";
 
-export const metadata: Metadata = {
-  ...metadatosDePagina({
+/*
+ * Los textos de esta página se editan en el panel (Textos y fotos del sitio ›
+ * Profesionales, lib/sitio/editables/paginas.ts). Las reglas de qué se
+ * muestra según la tienda siguen acá y en lib/profesionales/beneficios.ts.
+ */
+
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return metadatosDePagina({
     // Neutra a propósito: la metadata es una sola y la tienda se prende y se
     // apaga. Con la tienda apagada, «precios de gremio» en Google era una
     // promesa que la página no cumplía (hallazgo 28).
-    titulo: "Portal de profesionales: cuenta corriente y presupuestos para la obra",
-    descripcion:
-      "Cuenta corriente y presupuestos para la obra para arquitectos, constructoras y carpinteros de Mar del Plata.",
+    titulo: tx.t("profesionales.metadata.titulo"),
+    descripcion: tx.t("profesionales.metadata.descripcion.parrafo"),
     ruta: "/profesionales",
-  }),
-};
+  });
+}
 
 // «La revisamos» va sin plazo, por la misma razón que el presupuesto en
 // `beneficiosDelProfesional`: el plazo nadie lo confirmó.
-const PASOS = [
-  { titulo: "Pedís la cuenta", detalle: "Tres pasos, dos minutos." },
-  { titulo: "La revisamos", detalle: "Un asesor mira cada pedido." },
-  { titulo: "Entrás", detalle: "Te llega un link para activar la cuenta." },
-];
+function pasos(tx: Textos) {
+  return [
+    { titulo: tx.t("profesionales.como.paso1.titulo"), detalle: tx.t("profesionales.como.paso1.detalle") },
+    { titulo: tx.t("profesionales.como.paso2.titulo"), detalle: tx.t("profesionales.como.paso2.detalle") },
+    { titulo: tx.t("profesionales.como.paso3.titulo"), detalle: tx.t("profesionales.como.paso3.detalle") },
+  ];
+}
 
-const PREGUNTAS = [
-  {
-    pregunta: "¿Quién puede pedirla?",
-    respuesta: "Arquitectos, constructoras, carpinteros, diseñadores, instaladores y quien compre seguido para obra o taller.",
-  },
-  { pregunta: "¿Necesito CUIT?", respuesta: "No. Con DNI entrás igual; con CUIT además te facturamos A." },
-  {
-    pregunta: "¿Cómo pago con cuenta corriente?",
-    respuesta: "El límite se acuerda al aprobar la cuenta. Ves el saldo y cada movimiento desde tu cuenta.",
-  },
-  { pregunta: "¿Tiene costo?", respuesta: "No. La cuenta profesional es sin cargo." },
-];
+/** Las preguntas frecuentes que están prendidas en el panel. */
+function preguntas(tx: Textos) {
+  return [
+    {
+      mostrar: tx.muestra("profesionales.preguntas.p1.mostrar"),
+      pregunta: tx.t("profesionales.preguntas.p1.pregunta"),
+      respuesta: tx.t("profesionales.preguntas.p1.respuesta.parrafo"),
+    },
+    {
+      mostrar: tx.muestra("profesionales.preguntas.p2.mostrar"),
+      pregunta: tx.t("profesionales.preguntas.p2.pregunta"),
+      respuesta: tx.t("profesionales.preguntas.p2.respuesta.parrafo"),
+    },
+    {
+      mostrar: tx.muestra("profesionales.preguntas.p3.mostrar"),
+      pregunta: tx.t("profesionales.preguntas.p3.pregunta"),
+      respuesta: tx.t("profesionales.preguntas.p3.respuesta.parrafo"),
+    },
+    {
+      mostrar: tx.muestra("profesionales.preguntas.p4.mostrar"),
+      pregunta: tx.t("profesionales.preguntas.p4.pregunta"),
+      respuesta: tx.t("profesionales.preguntas.p4.respuesta.parrafo"),
+    },
+  ].filter((p) => p.mostrar && p.pregunta.trim());
+}
+
+/** Lo que dice el formulario de la solicitud, resuelto para el cliente. */
+function textosDelFormulario(tx: Textos) {
+  return {
+    pasos: [
+      tx.t("profesionales.formulario.paso1"),
+      tx.t("profesionales.formulario.paso2"),
+      tx.t("profesionales.formulario.paso3"),
+    ] as [string, string, string],
+    nombre: tx.t("profesionales.formulario.nombre"),
+    documento: tx.t("profesionales.formulario.documento"),
+    documentoAyuda: tx.t("profesionales.formulario.documento-ayuda"),
+    empresa: tx.t("profesionales.formulario.empresa"),
+    rubro: tx.t("profesionales.formulario.rubro"),
+    rubros: {
+      arquitecto: tx.t("profesionales.formulario.rubro.arquitecto"),
+      constructora: tx.t("profesionales.formulario.rubro.constructora"),
+      carpintero: tx.t("profesionales.formulario.rubro.carpintero"),
+      disenador: tx.t("profesionales.formulario.rubro.disenador"),
+      woodframer: tx.t("profesionales.formulario.rubro.woodframer"),
+      instalador: tx.t("profesionales.formulario.rubro.instalador"),
+      otro: tx.t("profesionales.formulario.rubro.otro"),
+    },
+    red: tx.t("profesionales.formulario.red"),
+    redEjemplo: tx.t("profesionales.formulario.red-ejemplo"),
+    volumen: tx.t("profesionales.formulario.volumen"),
+    volumenEjemplo: tx.t("profesionales.formulario.volumen-ejemplo"),
+    email: tx.t("profesionales.formulario.email"),
+    telefono: tx.t("profesionales.formulario.telefono"),
+    mensaje: tx.t("profesionales.formulario.mensaje"),
+    seguir: tx.t("profesionales.formulario.seguir"),
+    enviar: tx.t("profesionales.formulario.enviar"),
+    listo: tx.t("profesionales.formulario.listo"),
+  };
+}
 
 /**
  * Portal de profesionales (cláusula 1.7).
@@ -86,7 +143,7 @@ const PREGUNTAS = [
  * trae a alguien acá es siempre la misma: "¿esto para mí qué es?".
  */
 export default async function ProfesionalesPage() {
-  const whatsapp = await enlaceWhatsapp();
+  const [whatsapp, tx] = await Promise.all([enlaceWhatsapp(), textos()]);
   /* El teléfono estaba escrito a mano —"(0223) 474-3328"— y no era el de
      ninguna de las dos sucursales. Sale de `branches` como el resto del sitio. */
   const [casaCentral] = await listarSucursalesPublicas();
@@ -110,19 +167,25 @@ export default async function ProfesionalesPage() {
   return (
     <div className="min-h-screen">
       <EncabezadoPublico
-        foto={fenolicoBanda}
+        foto={tx.imagen("profesionales.encabezado.imagen")}
         ruta="/profesionales"
-        titulo="Cuenta profesional"
+        titulo={tx.t("profesionales.encabezado.titulo")}
         bajada={
           estado.aprobado
-            ? `Hola ${saludoDelCliente(cliente?.nombre ?? estado.nombre ?? "", cliente?.cuit)}, tu cuenta está activa.`
-            : bajadaDelProfesional(laTienda.activa)
+            ? tx.con("profesionales.encabezado.saludo", {
+                nombre: saludoDelCliente(cliente?.nombre ?? estado.nombre ?? "", cliente?.cuit),
+              })
+            : // La misma regla que `bajadaDelProfesional`, con los textos del panel.
+              laTienda.activa
+              ? tx.t("profesionales.encabezado.bajada-con-tienda")
+              : tx.t("profesionales.encabezado.bajada-sin-tienda")
         }
       />
 
       <div className="contenedor py-12">
         {estado.aprobado ? (
           <PanelDelProfesional
+            tx={tx}
             nombreLista={estado.nombreLista}
             limiteCredito={estado.limiteCredito}
             saldo={credito?.saldo ?? 0}
@@ -140,10 +203,15 @@ export default async function ProfesionalesPage() {
               {/* Una lista con tildes y no cuatro tarjetas (la clienta,
                   28/11/2026): se lee de un vistazo qué se gana. */}
               <section>
-                <h2 className="text-[28px] font-bold tracking-[-0.03em]">Beneficios de crear tu cuenta mayorista</h2>
+                <h2 className="text-[28px] font-bold tracking-[-0.03em]">{tx.t("profesionales.beneficios.titulo")}</h2>
                 <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                   {beneficiosDeLaCuenta(
                     preciosDelProfesional(laTienda, valorDeRegla(ajustes, "precios_profesional_sin_tienda"), true),
+                    {
+                      precios: tx.t("profesionales.beneficios.precios"),
+                      cuenta: tx.t("profesionales.beneficios.cuenta"),
+                      eventos: tx.t("profesionales.beneficios.eventos"),
+                    },
                   ).map((b) => (
                     <li key={b} className="flex items-center gap-3 rounded-2xl superficie p-5 text-lg font-semibold">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-green text-white">
@@ -156,9 +224,9 @@ export default async function ProfesionalesPage() {
               </section>
 
               <section>
-                <h2 className="text-[28px] font-bold tracking-[-0.03em]">Cómo funciona</h2>
+                <h2 className="text-[28px] font-bold tracking-[-0.03em]">{tx.t("profesionales.como.titulo")}</h2>
                 <ol className="mt-6 grid gap-6 sm:grid-cols-3">
-                  {PASOS.map((p, i) => (
+                  {pasos(tx).map((p, i) => (
                     <li key={p.titulo}>
                       <span className="tabular flex h-10 w-10 items-center justify-center rounded-full bg-oscuro-marca text-base font-bold text-white">
                         {i + 1}
@@ -171,20 +239,25 @@ export default async function ProfesionalesPage() {
               </section>
 
 
+              {/* Sin ninguna pregunta prendida, la sección no sale. */}
+              {preguntas(tx).length > 0 && (
               <section>
-                <h2 className="text-[28px] font-bold tracking-[-0.03em]">Preguntas frecuentes</h2>
+                <h2 className="text-[28px] font-bold tracking-[-0.03em]">{tx.t("profesionales.preguntas.titulo")}</h2>
                 <div className="mt-5 divide-y divide-linea rounded-2xl superficie">
-                  {PREGUNTAS.map((p) => (
+                  {preguntas(tx).map((p) => (
                     <details key={p.pregunta} className="group px-5 py-4">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
                         {p.pregunta}
                         <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" />
                       </summary>
-                      <p className="mt-2 text-base text-texto-2">{p.respuesta}</p>
+                      <p className="mt-2 text-base text-texto-2">
+                        <ConSaltos texto={p.respuesta} />
+                      </p>
                     </details>
                   ))}
                 </div>
               </section>
+              )}
             </div>
 
             {/* En el teléfono el formulario va primero: quedaba al final, después
@@ -195,16 +268,17 @@ export default async function ProfesionalesPage() {
             <ZonaSinFlotante soloEnCelular className="order-first lg:sticky lg:top-[96px] lg:order-none">
             <aside id="pedir">
               {estado.solicitud?.estado === "pendiente" ? (
-                <EstadoDeSolicitud fecha={estado.solicitud.createdAt} tiendaActiva={laTienda.activa} />
+                <EstadoDeSolicitud tx={tx} fecha={estado.solicitud.createdAt} tiendaActiva={laTienda.activa} />
               ) : !estado.solicitud && fechaPedida ? (
-                <EstadoDeSolicitud fecha={fechaPedida} tiendaActiva={laTienda.activa} />
+                <EstadoDeSolicitud tx={tx} fecha={fechaPedida} tiendaActiva={laTienda.activa} />
               ) : estado.solicitud?.estado === "rechazada" ? (
-                <SolicitudRechazada motivo={estado.solicitud.motivoRechazo} />
+                <SolicitudRechazada tx={tx} motivo={estado.solicitud.motivoRechazo} />
               ) : (
                 <div className="rounded-2xl superficie p-7 shadow-[0_18px_40px_-28px_rgb(60_50_40_/_0.45)]">
-                  <h2 className="text-2xl font-bold tracking-[-0.025em]">Pedí tu cuenta</h2>
+                  <h2 className="text-2xl font-bold tracking-[-0.025em]">{tx.t("profesionales.pedir.titulo")}</h2>
                   <div className="mt-5">
                     <FormularioProfesional
+                      textos={textosDelFormulario(tx)}
                       emailSugerido={cliente?.email ?? sesion?.email}
                       nombreSugerido={cliente?.nombre ?? sesion?.name}
                       telefonoSugerido={cliente?.telefono}
@@ -221,13 +295,13 @@ export default async function ProfesionalesPage() {
           <section className="mt-14">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-2xl font-bold tracking-tight">
-                Próximas capacitaciones
+                {tx.t("profesionales.capacitaciones.titulo")}
               </h2>
               <Link
                 href="/eventos"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-orange-dark hover:underline"
               >
-                Ver todas
+                {tx.t("profesionales.capacitaciones.todas")}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -258,13 +332,13 @@ export default async function ProfesionalesPage() {
                     <p className="mt-3 text-sm">
                       {evento.precio > 0
                         ? formatearMonto(evento.precio)
-                        : "Sin cargo"}
+                        : tx.t("profesionales.capacitaciones.sin-cargo")}
                       {lugares !== null && (
                         <span className="text-muted-foreground">
                           {" · "}
                           {lugares > 0
                             ? `${lugares} lugar${lugares === 1 ? "" : "es"}`
-                            : "Sin cupo"}
+                            : tx.t("profesionales.capacitaciones.sin-cupo")}
                         </span>
                       )}
                     </p>
@@ -276,12 +350,12 @@ export default async function ProfesionalesPage() {
         )}
 
         <section className="mt-14 rounded-xl border border-brand-orange/20 bg-brand-orange/5 p-8 text-center">
-          <h2 className="text-2xl font-bold">¿Preferís hablar con alguien?</h2>
+          <h2 className="text-2xl font-bold">{tx.t("profesionales.hablar.titulo")}</h2>
           <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
-            Escribinos por WhatsApp y te asignamos un asesor.
+            {tx.t("profesionales.hablar.texto")}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <BotonWhatsapp enlace={whatsapp}>Escribir por WhatsApp</BotonWhatsapp>
+            <BotonWhatsapp enlace={whatsapp}>{tx.t("profesionales.hablar.boton")}</BotonWhatsapp>
             {casaCentral?.telefono && (
               <a
                 href={`tel:${telefonoParaMarcar(casaCentral.telefono)}`}
@@ -298,6 +372,7 @@ export default async function ProfesionalesPage() {
 }
 
 function PanelDelProfesional({
+  tx,
   nombreLista,
   limiteCredito,
   saldo,
@@ -305,6 +380,7 @@ function PanelDelProfesional({
   tiendaActiva,
   conPrecios,
 }: {
+  tx: Textos;
   nombreLista: string | null;
   limiteCredito: number;
   saldo: number;
@@ -318,37 +394,59 @@ function PanelDelProfesional({
     {
       href: "/catalogo",
       icono: Percent,
-      titulo: "Tus precios en el catálogo",
+      titulo: tx.t("profesionales.panel.catalogo.titulo"),
       detalle: nombreLista
-        ? `Estás viendo ${laLista(nombreLista).antes}${laLista(nombreLista).nombre}.`
-        : "Los precios que ves ya son los tuyos.",
+        ? tx.con("profesionales.panel.catalogo.detalle-con-lista", {
+            lista: `${laLista(nombreLista).antes}${laLista(nombreLista).nombre}`,
+          })
+        : tx.t("profesionales.panel.catalogo.detalle"),
     },
     {
       href: "/mi-cuenta/cuenta-corriente",
       icono: Wallet,
-      titulo: "Cuenta corriente",
+      titulo: tx.t("profesionales.panel.cuenta.titulo"),
       detalle:
         limiteCredito > 0
           ? `${saldo > 0 ? `Debés ${formatearMonto(saldo)}` : saldo < 0 ? `${formatearMonto(-saldo)} a favor` : "Al día"} · ${formatearMonto(disponible)} disponibles`
-          : "Consultanos para habilitarla.",
+          : tx.t("profesionales.panel.cuenta.detalle"),
     },
     {
       href: "/carrito",
       icono: Clock,
-      titulo: "Presupuesto express",
-      detalle: "Mandá la lista de la obra.",
+      titulo: tx.t("profesionales.panel.presupuesto.titulo"),
+      detalle: tx.t("profesionales.panel.presupuesto.detalle"),
     },
-    { href: "/corte", icono: Scissors, titulo: "Corte a medida", detalle: `Armá el despiece y lo cortamos ${DONDE_SE_CORTA.frase}.` },
-    { href: "/mi-cuenta/pedidos", icono: Package, titulo: "Tus pedidos", detalle: "En qué está cada uno." },
-    { href: "/mi-cuenta/presupuestos", icono: ScrollText, titulo: "Tus presupuestos", detalle: "Los que pediste y los que te pasamos." },
-    { href: "/eventos", icono: CalendarDays, titulo: "Capacitaciones", detalle: "Las próximas fechas." },
+    {
+      href: "/corte",
+      icono: Scissors,
+      titulo: tx.t("profesionales.panel.corte.titulo"),
+      detalle: tx.con("profesionales.panel.corte.detalle", { donde: DONDE_SE_CORTA.frase }),
+    },
+    {
+      href: "/mi-cuenta/pedidos",
+      icono: Package,
+      titulo: tx.t("profesionales.panel.pedidos.titulo"),
+      detalle: tx.t("profesionales.panel.pedidos.detalle"),
+    },
+    {
+      href: "/mi-cuenta/presupuestos",
+      icono: ScrollText,
+      titulo: tx.t("profesionales.panel.presupuestos.titulo"),
+      detalle: tx.t("profesionales.panel.presupuestos.detalle"),
+    },
+    {
+      href: "/eventos",
+      icono: CalendarDays,
+      titulo: tx.t("profesionales.panel.capacitaciones.titulo"),
+      detalle: tx.t("profesionales.panel.capacitaciones.detalle"),
+    },
     {
       // Sale del servidor con la lista de quien pide: nunca hay forma de
       // bajarse una lista que no es la propia.
       href: "/mi-lista-de-precios",
       icono: Download,
-      titulo: "Tu lista de precios en PDF",
-      detalle: "Con tus precios y la fecha de vigencia, para cotizar la obra.",
+      titulo: tx.t("profesionales.panel.lista.titulo"),
+      detalle: tx.t("profesionales.panel.lista.detalle"),
     },
   ];
 
@@ -382,45 +480,44 @@ function PanelDelProfesional({
   );
 }
 
-function EstadoDeSolicitud({ fecha, tiendaActiva }: { fecha: Date; tiendaActiva: boolean }) {
+function EstadoDeSolicitud({ tx, fecha, tiendaActiva }: { tx: Textos; fecha: Date; tiendaActiva: boolean }) {
   return (
     <div className="rounded-xl border bg-card p-6">
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-orange/10">
         <Clock className="h-5 w-5 text-brand-orange" />
       </span>
-      <h2 className="mt-4 text-xl font-semibold">Estamos revisando tu pedido</h2>
+      <h2 className="mt-4 text-xl font-semibold">{tx.t("profesionales.solicitud.revisando.titulo")}</h2>
       <p className="mt-1 text-muted-foreground">
         {/* Sin plazo: «24 horas hábiles» era una promesa a nombre de la clienta
             que nadie confirmó, la misma que salió de los beneficios. */}
-        La recibimos el {fechaLarga.format(fecha)}. Un asesor la está mirando.
+        {tx.con("profesionales.solicitud.revisando.texto", { fecha: fechaLarga.format(fecha) })}
       </p>
       {/* «Mientras tanto podés comprar normalmente» salió: con la tienda
           apagada no se compra por la web (hallazgo 28). */}
       {tiendaActiva && (
         <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
           <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
-          Al habilitarte, los precios cambian solos.
+          {tx.t("profesionales.solicitud.revisando.precios")}
         </p>
       )}
     </div>
   );
 }
 
-async function SolicitudRechazada({ motivo }: { motivo: string | null }) {
+async function SolicitudRechazada({ tx, motivo }: { tx: Textos; motivo: string | null }) {
   const whatsapp = await enlaceWhatsapp();
   return (
     <div className="rounded-xl border bg-card p-6">
-      <h2 className="text-xl font-semibold">Sobre tu solicitud</h2>
+      <h2 className="text-xl font-semibold">{tx.t("profesionales.solicitud.rechazada.titulo")}</h2>
       <p className="mt-1 text-muted-foreground">
-        Por ahora no pudimos habilitarte el acceso.
+        {tx.t("profesionales.solicitud.rechazada.texto")}
         {motivo ? ` ${motivo}` : ""}
       </p>
       <p className="mt-3 text-sm text-muted-foreground">
-        Si creés que hay un error, escribinos: la mayoría de los casos se
-        resuelven hablando.
+        <ConSaltos texto={tx.t("profesionales.solicitud.rechazada.ayuda.parrafo")} />
       </p>
       <BotonWhatsapp enlace={whatsapp} className="mt-5">
-        Hablar con un asesor
+        {tx.t("profesionales.solicitud.rechazada.boton")}
       </BotonWhatsapp>
     </div>
   );

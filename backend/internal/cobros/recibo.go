@@ -15,6 +15,7 @@ import (
 	"mjbj/internal/numeracion"
 	"mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
+	"mjbj/internal/ventas/fragmentos"
 )
 
 // ErrorDeCobro es un motivo que se puede mostrar tal cual. EmitirRecibo corre
@@ -452,6 +453,21 @@ func AnularRecibo(ctx context.Context, tx pgx.Tx, recibo, motivo string, usuario
 	}
 	if err := q.MarcarReciboAnulado(ctx, sqlc.MarcarReciboAnuladoParams{ID: recibo, MotivoAnulacion: &motivo,
 		AnuladoPorUserID: usuario, AnulacionMovementID: anulacion}); err != nil {
+		return "", nil, err
+	}
+	// El pedido que este recibo había dejado «Pagado» vuelve a deberse: con el
+	// recibo anulado, la ficha seguía diciendo «Pagado» y nadie lo reclamaba
+	// (recorrido de ventas, 17/12). Es la cuenta de CerrarElPedidoCobrado al
+	// revés, y solo para los que se cobraron con recibos: lo cobrado en la
+	// caja del mostrador (order_payments) no está en CobradoDelPedido.
+	if _, err := tx.Exec(ctx, `
+		UPDATE orders o SET estado_pago = 'pendiente', updated_at = now()
+		WHERE o.id IN (SELECT rp.order_id FROM receipts rp WHERE rp.id = $1 AND rp.order_id IS NOT NULL
+		               UNION SELECT f.order_id FROM invoice_payments ip JOIN invoices f ON f.id = ip.invoice_id
+		                     WHERE ip.receipt_id = $1 AND f.order_id IS NOT NULL)
+		  AND o.estado_pago = 'pagado' AND o.estado <> 'cancelado'
+		  AND NOT EXISTS (SELECT 1 FROM order_payments op WHERE op.order_id = o.id)
+		  AND `+fragmentos.CobradoDelPedido+` + 0.005 < `+fragmentos.ACobrarFueraDeLaCuenta, recibo); err != nil {
 		return "", nil, err
 	}
 	// La retención que cargó este recibo deja de ser crédito fiscal (y el

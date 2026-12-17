@@ -169,7 +169,7 @@ func (e Evento) JSON() obj {
 		o["mensaje"] = e.Mensaje.JSON()
 	case "estado":
 		o["estado"] = e.Estado
-	case "eco-cambio":
+	case "eco-cambio", "cambio":
 		o["cambio"], o["original"], o["texto"] = e.Cambio, e.Original, e.TextoCambio
 	case "historial":
 		hilos := []any{}
@@ -544,6 +544,13 @@ func LeerPayload(crudo any) []Evento {
 				}
 				for _, m := range comoLista(valor["messages"]) {
 					if mo := comoObj(m); mo != nil {
+						// El cliente editó o borró un mensaje: cambia el que ya
+						// estaba, no es uno nuevo.
+						if e := leerCambio(mo); e != nil {
+							e.Tipo = "cambio"
+							eventos = append(eventos, conNumero(*e))
+							continue
+						}
 						if mm := leerMensaje(mo, nombres, false); mm != nil {
 							eventos = append(eventos, conNumero(Evento{Tipo: "mensaje", Mensaje: mm}))
 						}
@@ -601,21 +608,7 @@ func leerEco(o obj) *Evento {
 	}
 	tipo := textoO(o["type"], "")
 	if tipo == "revoke" || tipo == "edit" {
-		contenido := comoObj(o[tipo])
-		original := texto(contenido["original_message_id"])
-		if vacio(original) {
-			return nil
-		}
-		var nuevo *string
-		cambio := "eliminado"
-		if tipo == "edit" {
-			cambio = "editado"
-			if m := comoObj(contenido["message"]); m != nil {
-				t, _, _ := leerContenido(m, textoO(m["type"], "text"))
-				nuevo = &t
-			}
-		}
-		return &Evento{Tipo: "eco-cambio", Cambio: cambio, Original: *original, TextoCambio: nuevo}
+		return leerCambio(o)
 	}
 	para, paraUsuario := texto(o["to"]), texto(o["to_user_id"])
 	if vacio(para) && vacio(paraUsuario) {
@@ -627,6 +620,31 @@ func leerEco(o obj) *Evento {
 	}
 	m.Para, m.ParaUsuario, m.esEco = para, paraUsuario, true
 	return &Evento{Tipo: "eco", Mensaje: m}
+}
+
+// leerCambio lee un mensaje editado o borrado (`type: edit` o `revoke`, con
+// el id del original): el eco de lo que se cambió desde el teléfono o lo que
+// cambió el cliente. nil si no es un cambio o le falta el original.
+func leerCambio(o obj) *Evento {
+	tipo := textoO(o["type"], "")
+	if tipo != "revoke" && tipo != "edit" {
+		return nil
+	}
+	contenido := comoObj(o[tipo])
+	original := texto(contenido["original_message_id"])
+	if vacio(original) {
+		return nil
+	}
+	var nuevo *string
+	cambio := "eliminado"
+	if tipo == "edit" {
+		cambio = "editado"
+		if m := comoObj(contenido["message"]); m != nil {
+			t, _, _ := leerContenido(m, textoO(m["type"], "text"))
+			nuevo = &t
+		}
+	}
+	return &Evento{Tipo: "eco-cambio", Cambio: cambio, Original: *original, TextoCambio: nuevo}
 }
 
 func digitos(p *string) string {

@@ -294,7 +294,8 @@ func correrAPI() error {
 					Titulo:   "Elegí tu contraseña",
 					Adelanto: "Tu usuario del panel de la maderera.",
 					Saludo:   nombre,
-					Parrafos: []string{"Te dieron de alta en el panel de la maderera. Tocá el botón y elegí tu contraseña; el link sirve una vez y vence en 3 días."},
+					// Sirve para el alta, la vuelta y el blanqueo: no dice cuál.
+					Parrafos: []string{"Para entrar al panel de la maderera, tocá el botón y elegí tu contraseña. El link sirve una vez y vence en 3 días."},
 					CTA:      &email.Enlace{Texto: "Elegir mi contraseña", URL: url},
 				})
 				go func() {

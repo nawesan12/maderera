@@ -1,11 +1,26 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { Check, Copy, Loader2, MessageCircle } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, MessageCircle, MoreHorizontal, UserMinus, UserPlus, X } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
-import { ETIQUETA_ROL, type RolStaff } from "@/lib/roles";
-import { cambiarPuesto, darDeAlta, darDeBaja, type EstadoPersonal } from "./actions";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ETIQUETA_ROL, QUE_VE_EL_ROL, type RolStaff } from "@/lib/roles";
+import {
+  blanquearClave,
+  borrarPin,
+  cambiarPuesto,
+  darDeAlta,
+  darDeBaja,
+  reactivar,
+  type EstadoPersonal,
+} from "./actions";
 
 const PUESTOS = Object.entries(ETIQUETA_ROL) as [RolStaff, string][];
 
@@ -16,70 +31,128 @@ interface Persona {
   nombre: string;
   correo: string;
   rol: RolStaff;
+  conClave: boolean;
+  conPin: boolean;
+}
+
+type Accion = "baja" | "clave" | "pin" | null;
+
+/** Una marca chica al lado del nombre: lo que falta para que pueda trabajar. */
+function Marca({ familia, children }: { familia: "espera" | "cerrado"; children: React.ReactNode }) {
+  return (
+    <span
+      className={`estado-${familia} inline-flex items-center rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]`}
+    >
+      {children}
+    </span>
+  );
 }
 
 /**
- * Un renglón: quién es y su puesto, que se cambia ahí mismo. La baja pregunta
- * antes (cierra las sesiones de esa persona). El renglón propio no se toca:
- * un admin que se saca el puesto se queda afuera de esta pantalla.
+ * Un renglón: quién es, qué le falta y su puesto, que se cambia ahí mismo.
+ * Lo demás —blanquearle la contraseña, borrarle el PIN, darle la baja— va en
+ * «Más», porque se hace una vez cada tanto y pregunta antes.
+ *
+ * El renglón propio no se toca desde acá: un admin que se saca el puesto se
+ * queda afuera de esta pantalla. Lo suyo (contraseña y PIN) está en el menú de
+ * su nombre, y el renglón lo dice.
  */
 export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boolean }) {
   const [cambiando, empezar] = useTransition();
-  const [confirmando, setConfirmando] = useState(false);
+  const [accion, setAccion] = useState<Accion>(null);
   // Entrar o salir de Administración da o saca todo el panel: se confirma.
   // Antes se aplicaba al soltar el desplegable (mes simulado, M2S1-132).
   const [puestoAConfirmar, setPuestoAConfirmar] = useState<RolStaff | null>(null);
+  const [link, setLink] = useState<{ url: string; nombre: string } | null>(null);
   const id = useId();
+  const esAdmin = persona.rol === "admin";
 
   function hacer(fn: () => Promise<EstadoPersonal>) {
     empezar(async () => {
       const r = await fn();
-      setConfirmando(false);
+      setAccion(null);
       setPuestoAConfirmar(null);
       if (r.error) toast.error(r.error);
-      else toast.success(r.ok ?? "Listo.");
+      else {
+        toast.success(r.ok ?? "Listo.");
+        if (r.enlace) setLink({ url: r.enlace, nombre: r.nombre ?? persona.nombre });
+      }
     });
   }
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
-      <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold">{persona.nombre}</p>
-        <p className="break-all text-sm text-texto-2">{persona.correo}</p>
+    <li className="px-4 py-4 sm:px-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold">
+            {persona.nombre}
+            {esVos && <span className="text-sm font-normal text-texto-2">(vos)</span>}
+            {!persona.conClave && <Marca familia="espera">Falta que elija su contraseña</Marca>}
+            {esAdmin && !persona.conPin && <Marca familia="cerrado">Sin PIN</Marca>}
+          </p>
+          <p className="break-all text-sm text-texto-2">{persona.correo}</p>
+        </div>
+        {esVos ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
+            <span className="font-medium text-texto-2">{ETIQUETA_ROL[persona.rol]}</span>
+            <Link href="/admin/mi-contrasena" className="underline-offset-2 hover:underline">
+              Mi contraseña
+            </Link>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${id}-rol`} className="sr-only">
+              Puesto de {persona.nombre}
+            </label>
+            <select
+              id={`${id}-rol`}
+              value={persona.rol}
+              disabled={cambiando}
+              onChange={(e) => {
+                const rol = e.target.value as RolStaff;
+                if (rol === "admin" || persona.rol === "admin") setPuestoAConfirmar(rol);
+                else hacer(() => cambiarPuesto(persona.id, rol));
+              }}
+              className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-2.5 text-base sm:w-44 sm:flex-none"
+            >
+              {PUESTOS.map(([valor, texto]) => (
+                <option key={valor} value={valor}>
+                  {texto}
+                </option>
+              ))}
+            </select>
+            {cambiando && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={`Más acciones de ${persona.nombre}`}
+                disabled={cambiando}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-linea hover:bg-hundida disabled:opacity-60"
+              >
+                <MoreHorizontal className="h-5 w-5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem className="h-11 gap-2 text-base" onClick={() => setAccion("clave")}>
+                  <KeyRound className="h-4 w-4" />
+                  Blanquear contraseña
+                </DropdownMenuItem>
+                {esAdmin && persona.conPin && (
+                  <DropdownMenuItem className="h-11 gap-2 text-base" onClick={() => setAccion("pin")}>
+                    <X className="h-4 w-4" />
+                    Borrar su PIN
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem variant="destructive" className="h-11 gap-2 text-base" onClick={() => setAccion("baja")}>
+                  <UserMinus className="h-4 w-4" />
+                  Dar de baja
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
       </div>
-      {esVos ? (
-        <p className="text-base font-medium text-texto-2">{ETIQUETA_ROL[persona.rol]}</p>
-      ) : (
-        <div className="flex items-center gap-2">
-          <label htmlFor={`${id}-rol`} className="sr-only">
-            Puesto de {persona.nombre}
-          </label>
-          <select
-            id={`${id}-rol`}
-            value={persona.rol}
-            disabled={cambiando}
-            onChange={(e) => {
-              const rol = e.target.value as RolStaff;
-              if (rol === "admin" || persona.rol === "admin") setPuestoAConfirmar(rol);
-              else hacer(() => cambiarPuesto(persona.id, rol));
-            }}
-            className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-2.5 text-base sm:flex-none"
-          >
-            {PUESTOS.map(([valor, texto]) => (
-              <option key={valor} value={valor}>
-                {texto}
-              </option>
-            ))}
-          </select>
-          {cambiando && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
-          <button
-            type="button"
-            disabled={cambiando}
-            onClick={() => setConfirmando(true)}
-            className="inline-flex h-11 shrink-0 items-center px-2 text-base text-destructive underline-offset-2 hover:underline disabled:opacity-60"
-          >
-            Dar de baja
-          </button>
+      {link && (
+        <div className="mt-3">
+          <LinkDeClave url={link.url} nombre={link.nombre} alCerrar={() => setLink(null)} />
         </div>
       )}
       <Confirmar
@@ -93,7 +166,9 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
         detalle={
           puestoAConfirmar === "admin"
             ? "Ve y cambia todo el panel, también precios, personal y reglas."
-            : "Deja de ver lo de Administración."
+            : puestoAConfirmar
+              ? `Pasa a ${ETIQUETA_ROL[puestoAConfirmar]}: ${QUE_VE_EL_ROL[puestoAConfirmar].toLowerCase()}`
+              : ""
         }
         confirmar={puestoAConfirmar ? `Sí, ${ETIQUETA_ROL[puestoAConfirmar]}` : "Sí"}
         pendiente={cambiando}
@@ -103,15 +178,88 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
         }}
       />
       <Confirmar
-        abierto={confirmando}
-        alCerrar={() => setConfirmando(false)}
+        abierto={accion === "clave"}
+        alCerrar={() => setAccion(null)}
+        titulo={`Blanquear la contraseña de ${persona.nombre}`}
+        detalle="La que tiene deja de servir y se le cierra el panel. Elige una nueva con un link que le llega al correo y que también podés mandarle por WhatsApp."
+        confirmar="Sí, blanquear"
+        pendiente={cambiando}
+        alConfirmar={() => hacer(() => blanquearClave(persona.id))}
+      />
+      <Confirmar
+        abierto={accion === "pin"}
+        alCerrar={() => setAccion(null)}
+        titulo={`Borrar el PIN de ${persona.nombre}`}
+        detalle="Deja de poder autorizar en el mostrador hasta que cargue uno nuevo desde su nombre, arriba a la derecha."
+        confirmar="Sí, borrar el PIN"
+        pendiente={cambiando}
+        alConfirmar={() => hacer(() => borrarPin(persona.id))}
+      />
+      <Confirmar
+        abierto={accion === "baja"}
+        alCerrar={() => setAccion(null)}
         titulo={`Dar de baja a ${persona.nombre}`}
-        detalle="Deja de entrar al panel ahora mismo. Lo que cargó sigue a su nombre."
+        detalle="Deja de entrar al panel ahora mismo. Lo que cargó sigue a su nombre, y si vuelve, lo habilitás desde «Dados de baja»."
         confirmar="Sí, dar de baja"
         peligro
         pendiente={cambiando}
         alConfirmar={() => hacer(() => darDeBaja(persona.id))}
       />
+    </li>
+  );
+}
+
+interface ExPersona {
+  id: string;
+  nombre: string;
+  correo: string;
+  rolAnterior: RolStaff;
+  baja: string;
+}
+
+/** Alguien dado de baja: vuelve con el puesto que tenía, con un toque. */
+export function FilaDeBaja({ persona }: { persona: ExPersona }) {
+  const [cambiando, empezar] = useTransition();
+  const [link, setLink] = useState<{ url: string; nombre: string } | null>(null);
+  const fecha = new Date(persona.baja).toLocaleDateString("es-AR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+  return (
+    <li className="px-4 py-4 sm:px-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold">{persona.nombre}</p>
+          <p className="break-all text-sm text-texto-2">
+            {persona.correo} · era {ETIQUETA_ROL[persona.rolAnterior]} · baja el {fecha}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={cambiando || link !== null}
+          onClick={() =>
+            empezar(async () => {
+              const r = await reactivar(persona.id);
+              if (r.error) toast.error(r.error);
+              else {
+                toast.success(r.ok ?? "Listo.");
+                if (r.enlace) setLink({ url: r.enlace, nombre: r.nombre ?? persona.nombre });
+              }
+            })
+          }
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-base font-medium hover:bg-hundida disabled:opacity-60"
+        >
+          {cambiando ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+          Volver a dar de alta
+        </button>
+      </div>
+      {link && (
+        <div className="mt-3">
+          <LinkDeClave url={link.url} nombre={link.nombre} />
+        </div>
+      )}
     </li>
   );
 }
@@ -125,6 +273,7 @@ const inicial: EstadoPersonal = {};
  */
 export function FormularioDeAlta() {
   const [estado, enviar, enviando] = useActionState(darDeAlta, inicial);
+  const [puesto, setPuesto] = useState<RolStaff>("vendedor");
   const formulario = useRef<HTMLFormElement>(null);
   const id = useId();
 
@@ -136,12 +285,16 @@ export function FormularioDeAlta() {
   }, [estado]);
 
   return (
-    <form ref={formulario} action={enviar} className="tarjeta grid gap-4 p-4 sm:grid-cols-3 sm:p-5">
+    <form
+      ref={formulario}
+      action={enviar}
+      onReset={() => setPuesto("vendedor")}
+      className="tarjeta grid gap-4 p-4 sm:grid-cols-3 sm:p-5">
       <div>
         <label htmlFor={`${id}-nombre`} className="block text-base font-medium">
-          Nombre
+          Nombre y apellido
         </label>
-        <input id={`${id}-nombre`} name="nombre" required autoComplete="off" className={CAMPO} />
+        <input id={`${id}-nombre`} name="nombre" required minLength={2} autoComplete="off" className={CAMPO} />
       </div>
       <div>
         <label htmlFor={`${id}-correo`} className="block text-base font-medium">
@@ -161,7 +314,14 @@ export function FormularioDeAlta() {
         <label htmlFor={`${id}-rol`} className="block text-base font-medium">
           Puesto
         </label>
-        <select id={`${id}-rol`} name="rol" defaultValue="vendedor" className={CAMPO}>
+        <select
+          id={`${id}-rol`}
+          name="rol"
+          value={puesto}
+          onChange={(e) => setPuesto(e.target.value as RolStaff)}
+          aria-describedby={`${id}-que-ve`}
+          className={CAMPO}
+        >
           {PUESTOS.map(([valor, texto]) => (
             <option key={valor} value={valor}>
               {texto}
@@ -169,12 +329,19 @@ export function FormularioDeAlta() {
           ))}
         </select>
       </div>
+      <p id={`${id}-que-ve`} className="text-base text-texto-2 sm:col-span-3">
+        <span className="font-medium text-foreground">{ETIQUETA_ROL[puesto]}:</span> {QUE_VE_EL_ROL[puesto]}
+      </p>
       {estado.error && (
         <p role="alert" className="estado-problema text-base font-medium sm:col-span-3">
           {estado.error}
         </p>
       )}
-      {estado.enlace && <LinkDeClave key={estado.enlace} url={estado.enlace} nombre={estado.nombre ?? ""} />}
+      {estado.enlace && (
+        <div className="sm:col-span-3">
+          <LinkDeClave key={estado.enlace} url={estado.enlace} nombre={estado.nombre ?? ""} />
+        </div>
+      )}
       <div className="sm:col-span-3">
         <button
           type="submit"
@@ -189,22 +356,24 @@ export function FormularioDeAlta() {
   );
 }
 
-/** El link del alta, para copiarlo o mandarlo por WhatsApp. */
-function LinkDeClave({ url, nombre }: { url: string; nombre: string }) {
+/** El link para elegir la contraseña, para copiarlo o mandarlo por WhatsApp. */
+function LinkDeClave({ url, nombre, alCerrar }: { url: string; nombre: string; alCerrar?: () => void }) {
   const [copiado, setCopiado] = useState(false);
-  const mensaje = `Hola ${nombre.split(" ")[0]}! Ya tenés tu usuario en el panel de la maderera. Elegí tu contraseña con este link (sirve una vez): ${url}`;
+  const mensaje = `Hola ${nombre.split(" ")[0]}! Ya tenés tu usuario en el panel de la maderera. Elegí tu contraseña con este link (sirve una vez y vence en 3 días): ${url}`;
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+    <div className="estado-info flex flex-wrap items-center gap-2 rounded-lg bg-[var(--estado-fondo)] p-3">
       {/* Para quién es: el formulario ya se vació y el aviso se va solo
           (manual, 28/11/2026). */}
-      <p className="w-full text-base font-medium">El link para que {nombre} elija su contraseña:</p>
+      <p className="w-full text-base font-medium text-[var(--estado-tinta)]">
+        El link para que {nombre} elija su contraseña también le va por correo. Si no le llega, mandáselo vos:
+      </p>
       <button
         type="button"
         onClick={() => {
           void navigator.clipboard.writeText(url);
           setCopiado(true);
         }}
-        className="inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+        className="inline-flex h-11 items-center gap-2 rounded-lg border bg-background px-3.5 text-base font-medium transition-colors hover:bg-muted"
       >
         {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         {copiado ? "Copiado" : "Copiar link"}
@@ -218,6 +387,15 @@ function LinkDeClave({ url, nombre }: { url: string; nombre: string }) {
         <MessageCircle className="h-4 w-4" />
         Mandar por WhatsApp
       </a>
+      {alCerrar && (
+        <button
+          type="button"
+          onClick={alCerrar}
+          className="ml-auto inline-flex h-11 items-center px-2 text-base text-texto-2 underline-offset-2 hover:underline"
+        >
+          Listo
+        </button>
+      )}
     </div>
   );
 }

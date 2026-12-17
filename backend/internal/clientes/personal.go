@@ -102,6 +102,86 @@ func (s *Servicio) BajaDePersonal(ctx context.Context, ses *auth.Sesion, id stri
 	return mensaje, err
 }
 
+// Bajas son los que se dieron de baja del personal, para volver a habilitarlos.
+func (s *Servicio) Bajas(ctx context.Context) ([]auth.ExPersona, error) {
+	return auth.ListarBajas(ctx, s.pool)
+}
+
+// Reactivar le devuelve a alguien dado de baja el puesto que tenía. Como en
+// el alta, la contraseña la elige la persona con el link: la de antes se
+// borró con la baja.
+func (s *Servicio) Reactivar(ctx context.Context, ses *auth.Sesion, id string) (mensaje, quien, token, correo string, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var nombre string
+		var rol sqlc.StaffRole
+		correo, nombre, rol, err = auth.DatosDeBaja(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		ahora := time.Now()
+		_, conSuClave, err := auth.AltaDePersonal(ctx, tx, correo, nombre, "", rol, ahora)
+		if err != nil {
+			return err
+		}
+		quien = nombre
+		if rol == sqlc.StaffRoleVendedor {
+			if err := vendedorDe(ctx, tx, quien); err != nil {
+				return err
+			}
+		}
+		// Si mientras tanto se puso una clave como cliente, entra con esa.
+		mensaje = quien + " vuelve al personal, con la contraseña que ya tenía."
+		if !conSuClave {
+			if token, err = auth.NuevoEnlace(ctx, tx, id, auth.EnlaceClavePersonal, auth.VenceClavePersonal, ahora); err != nil {
+				return err
+			}
+			mensaje = quien + " vuelve al personal. Falta que elija su contraseña con el link."
+		}
+		bitacora.Anotar(ctx, s.q.WithTx(tx), s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id,
+			"Volvió a dar de alta a "+quien+" en el personal ("+string(rol)+")", nil)
+		return nil
+	})
+	return mensaje, quien, token, correo, err
+}
+
+// BlanquearClave le borra la contraseña a alguien del personal, le cierra las
+// sesiones y devuelve el link con que elige una nueva (también va a su
+// correo). Antes, quien se olvidaba la clave dependía del programador.
+func (s *Servicio) BlanquearClave(ctx context.Context, ses *auth.Sesion, id string) (mensaje, quien, token, correo string, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if quien, err = auth.BlanquearClave(ctx, tx, ses, id); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT email FROM "user" WHERE id = $1`, id).Scan(&correo); err != nil {
+			return err
+		}
+		if token, err = auth.NuevoEnlace(ctx, tx, id, auth.EnlaceClavePersonal, auth.VenceClavePersonal, time.Now()); err != nil {
+			return err
+		}
+		mensaje = "La contraseña de " + quien + " ya no sirve. Falta que elija una nueva con el link."
+		bitacora.Anotar(ctx, s.q.WithTx(tx), s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id,
+			"Blanqueó la contraseña de "+quien, nil)
+		return nil
+	})
+	return mensaje, quien, token, correo, err
+}
+
+// BorrarPIN le saca el PIN de autorización a otro administrador.
+func (s *Servicio) BorrarPIN(ctx context.Context, ses *auth.Sesion, id string) (string, error) {
+	var mensaje string
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		quien, err := auth.BorrarPIN(ctx, tx, ses, id)
+		if err != nil {
+			return err
+		}
+		mensaje = "PIN de " + quien + " borrado: lo vuelve a cargar desde su nombre, arriba a la derecha."
+		bitacora.Anotar(ctx, s.q.WithTx(tx), s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id,
+			"Borró el PIN de autorización de "+quien, nil)
+		return nil
+	})
+	return mensaje, err
+}
+
 // vendedorDe deja a la persona en la lista de vendedores, activa.
 func vendedorDe(ctx context.Context, tx pgx.Tx, nombre string) error {
 	_, err := tx.Exec(ctx, `INSERT INTO sellers (nombre, tipo) VALUES ($1, 'salon')

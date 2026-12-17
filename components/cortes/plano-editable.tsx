@@ -183,6 +183,11 @@ export function PlanoEditable({
     return () => document.removeEventListener("pointerdown", afuera);
   }, [elegida]);
 
+  // La placa que trae el cliente no se vendió: el corte se cobra. Decía
+  // «Placa del cliente · corte sin cargo» con las 8 pasadas en la cuenta
+  // (recorrido de cortes, 17/12).
+  const vendidaAlCliente = Boolean(quien.todasDelCliente) && !quien.placaDelCliente;
+
   return (
     <div
       ref={raiz}
@@ -245,12 +250,12 @@ export function PlanoEditable({
                   (coherencia del 17/12/2026). */}
               <span
                 className={`inline-flex items-center rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)] ${
-                  (placa.seVendeEntera || quien.todasDelCliente || quien.fracciones?.[indice]) && !quien.sinCargo ? "estado-marca" : "estado-ok"
+                  (placa.seVendeEntera || vendidaAlCliente || quien.fracciones?.[indice]) && !quien.sinCargo ? "estado-marca" : "estado-ok"
                 }`}
               >
                 {quien.fracciones?.[indice]
                   ? queSeHaceConLaPlaca(placa.seVendeEntera, quien, indice)
-                  : (placa.seVendeEntera || quien.todasDelCliente) && !quien.sinCargo
+                  : (placa.seVendeEntera || vendidaAlCliente) && !quien.sinCargo
                     ? `${queSeHaceConLaPlaca(true, quien)} · corte sin cargo`
                     : queSeHaceConLaPlaca(placa.seVendeEntera, quien)}
               </span>

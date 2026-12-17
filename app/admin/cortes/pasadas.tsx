@@ -26,7 +26,9 @@ export function CargarPasadas({
   /** Lo que calculó el plano. Cero significa que no hay nada que cobrar. */
   sugeridas?: number;
 }) {
-  const [valor, setValor] = useState(String(actuales || ""));
+  // Sin pasadas guardadas, las del plano: el campo arrancaba vacío mientras
+  // la ficha decía «2 pasadas a cobrar» y las cobraba (recorrido de cortes).
+  const [valor, setValor] = useState(String(actuales || sugeridas || ""));
   const [pendiente, empezar] = useTransition();
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -51,10 +53,11 @@ export function CargarPasadas({
         <input
           id={`pasadas-${id}`}
           type="number"
+          inputMode="numeric"
           min={0}
           value={valor}
           onChange={(e) => setValor(e.target.value)}
-          className="tabular h-11 w-28 rounded-lg border bg-background px-3 text-base"
+          className="tabular h-11 w-28 rounded-lg border bg-background px-3 text-base [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
       </div>
 
@@ -67,11 +70,13 @@ export function CargarPasadas({
         Guardar
       </button>
 
-      {sugeridas !== undefined && sugeridas > 0 && sugeridas !== actuales && (
+      {sugeridas !== undefined && sugeridas > 0 && String(sugeridas) !== valor && (
         <button
           type="button"
           onClick={() => setValor(String(sugeridas))}
-          className="inline-flex h-11 items-center rounded-lg border border-dashed px-3.5 text-base text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          // Puede bajar de renglón: en la columna angosta de la ficha se salía
+          // de la tarjeta.
+          className="inline-flex min-h-11 max-w-full items-center rounded-lg border border-dashed px-3.5 py-2 text-left text-base text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           El plano dice {sugeridas} · usar ese número
         </button>

@@ -153,7 +153,9 @@ export function AccionesCorte({
               min={0}
               value={cuantas}
               onChange={(e) => setCuantas(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-              className={`tabular ${alto} w-16 bg-transparent text-center text-xl font-semibold`}
+              // Sin las flechitas del navegador: ya están el − y el +, y
+              // al lado del número se veían dos controles para lo mismo.
+              className={`tabular ${alto} w-16 appearance-none bg-transparent text-center text-xl font-semibold [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
             />
             <button
               type="button"

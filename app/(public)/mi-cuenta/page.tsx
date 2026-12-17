@@ -25,6 +25,14 @@ import { RespuestaPresupuesto } from "./presupuestos/respuesta";
 import { DONDE_SE_CORTA } from "@/lib/sucursales";
 import { tienda } from "@/lib/dal/contenido";
 
+/**
+ * Depende de la sesión antes de dibujar nada. Con Cache Components, `next dev`
+ * valida cada página por su cuenta (el `instant = false` de un layout no
+ * alcanza a la página) y tapaba la pantalla con «encountered uncached data».
+ * No cambia producción: la validación corre solo en desarrollo.
+ */
+export const instant = false;
+
 export default async function ResumenCuentaPage() {
   const [cliente, resumen, pedidos, presupuestos] = await Promise.all([
     clienteDeLaSesion(),

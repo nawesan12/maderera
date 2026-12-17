@@ -13,6 +13,14 @@ import { fechaCorta, formatearMonto } from "@/lib/formato";
 import { misMovimientos } from "@/lib/dal/historial-cliente";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
+/**
+ * Depende de la sesión antes de dibujar nada. Con Cache Components, `next dev`
+ * valida cada página por su cuenta (el `instant = false` de un layout no
+ * alcanza a la página) y tapaba la pantalla con «encountered uncached data».
+ * No cambia producción: la validación corre solo en desarrollo.
+ */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Cuenta corriente" };
 
 /** Cuántos renglones del libro se ven acá; el resto, en Movimientos. */

@@ -11,6 +11,14 @@ import {
 import { formatearMonto } from "@/lib/formato";
 import { avisoDePagosEnVerificacion } from "@/lib/cuenta/portal";
 
+/**
+ * Depende de la sesión antes de dibujar nada. Con Cache Components, `next dev`
+ * valida cada página por su cuenta (el `instant = false` de un layout no
+ * alcanza a la página) y tapaba la pantalla con «encountered uncached data».
+ * No cambia producción: la validación corre solo en desarrollo.
+ */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Movimientos" };
 
 /**

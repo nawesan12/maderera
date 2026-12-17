@@ -4952,6 +4952,7 @@ type BusinessReview struct {
 	Orden     int32        `json:"orden"`
 	CreatedAt time.Time    `json:"createdAt"`
 	UpdatedAt time.Time    `json:"updatedAt"`
+	Sucursal  *string      `json:"sucursal"`
 }
 
 type CajaFuerteMovimiento struct {
@@ -5522,6 +5523,14 @@ type FotosBibliotecaDescartada struct {
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
+type FotosDePagina struct {
+	ID        string    `json:"id"`
+	Slug      string    `json:"slug"`
+	Url       string    `json:"url"`
+	Alt       string    `json:"alt"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
 type FotosPendiente struct {
 	ID        string             `json:"id"`
 	Url       string             `json:"url"`
@@ -5722,6 +5731,17 @@ type LiquidacionesTarjetum struct {
 	AnuladaAt       pgtype.Timestamptz `json:"anuladaAt"`
 }
 
+type MarcasPartner struct {
+	ID        string    `json:"id"`
+	Nombre    string    `json:"nombre"`
+	LogoUrl   *string   `json:"logoUrl"`
+	Enlace    *string   `json:"enlace"`
+	Orden     int32     `json:"orden"`
+	Activa    bool      `json:"activa"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
 type MercadopagoConexion struct {
 	ID                  int16              `json:"id"`
 	MpUserID            string             `json:"mpUserId"`
@@ -5884,6 +5904,17 @@ type PadronIibbImportacione struct {
 	Renglones     int32              `json:"renglones"`
 	CargadoPor    *string            `json:"cargadoPor"`
 	CargadoAt     pgtype.Timestamptz `json:"cargadoAt"`
+}
+
+type PaginasDelSitio struct {
+	Slug        string          `json:"slug"`
+	Titulo      string          `json:"titulo"`
+	Bajada      string          `json:"bajada"`
+	FotoUrl     *string         `json:"fotoUrl"`
+	Bloques     json.RawMessage `json:"bloques"`
+	Borrador    json.RawMessage `json:"borrador"`
+	PublicadaAt *time.Time      `json:"publicadaAt"`
+	UpdatedAt   time.Time       `json:"updatedAt"`
 }
 
 type ParadasDeReparto struct {

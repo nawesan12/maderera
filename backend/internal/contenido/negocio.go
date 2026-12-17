@@ -22,6 +22,23 @@ import (
 
 // Las reseñas del negocio: las de Google y las que se cargan a mano, que la
 // portada muestra (lib/google/resenas.ts del TS).
+//
+// Desde el 17/12/2026 cada una dice de qué sucursal es: cada local tiene su
+// Perfil de Empresa en Google, con sus reseñas. Las que no lo dicen (las de
+// antes, o una copiada a mano sin elegir) hablan de la maderera en general.
+
+// Sucursales son las que pueden tener reseñas propias, las mismas del CHECK
+// de la migración 00550 y de lib/sucursales.ts.
+var Sucursales = []string{"casa-central", "aserradero"}
+
+func esSucursal(s string) bool {
+	for _, x := range Sucursales {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
 
 // ResenaDelNegocio es la que se publica.
 type ResenaDelNegocio struct {
@@ -32,9 +49,10 @@ type ResenaDelNegocio struct {
 	Fecha     time.Time `json:"fecha"`
 	Origen    string    `json:"origen"`
 	FotoURL   *string   `json:"fotoUrl"`
+	Sucursal  *string   `json:"sucursal"`
 }
 
-// ResenasDelNegocio son las publicadas, hasta 12.
+// ResenasDelNegocio son las publicadas, hasta 36.
 func (s *Servicio) ResenasDelNegocio(ctx context.Context) ([]ResenaDelNegocio, error) {
 	filas, err := s.q.ResenasDelNegocio(ctx)
 	if err != nil {
@@ -42,15 +60,41 @@ func (s *Servicio) ResenasDelNegocio(ctx context.Context) ([]ResenaDelNegocio, e
 	}
 	out := make([]ResenaDelNegocio, len(filas))
 	for i, f := range filas {
-		out[i] = ResenaDelNegocio{f.ID, f.Autor, f.Estrellas, f.Texto, f.Fecha, string(f.Origen), f.FotoUrl}
+		out[i] = ResenaDelNegocio{f.ID, f.Autor, f.Estrellas, f.Texto, f.Fecha, string(f.Origen), f.FotoUrl, f.Sucursal}
 	}
 	return out, nil
 }
 
-// ResumenNegocio es el promedio y cuántas hay publicadas.
+// ResumenNegocio es el promedio y cuántas hay publicadas, en total y por
+// sucursal, y el lugar de Google de cada una para los enlaces del sitio.
 type ResumenNegocio struct {
+	Promedio   float64           `json:"promedio"`
+	Cuantas    int32             `json:"cuantas"`
+	Sucursales []ResumenSucursal `json:"sucursales"`
+	Lugares    []LugarDeGoogle   `json:"lugares"`
+}
+
+// ResumenSucursal es el de un local; solo están los que tienen alguna.
+type ResumenSucursal struct {
+	Sucursal string  `json:"sucursal"`
 	Promedio float64 `json:"promedio"`
 	Cuantas  int32   `json:"cuantas"`
+}
+
+// LugarDeGoogle es el Place ID de un local. No es secreto: es lo que va en
+// el enlace «Dejanos tu reseña».
+type LugarDeGoogle struct {
+	Sucursal string `json:"sucursal"`
+	PlaceID  string `json:"placeId"`
+}
+
+// promedioRedondeado es el avg de Postgres con un decimal.
+func promedioRedondeado(texto any) (float64, error) {
+	var prom jsmath.Num
+	if err := prom.Scan(texto); err != nil {
+		return 0, err
+	}
+	return jsmath.Round(float64(prom)*10) / 10, nil
 }
 
 // ResumenDelNegocio es nil si no hay ninguna publicada.
@@ -59,18 +103,32 @@ func (s *Servicio) ResumenDelNegocio(ctx context.Context) (*ResumenNegocio, erro
 	if err != nil || f.Cuantas == 0 {
 		return nil, err
 	}
-	var prom jsmath.Num
-	if err := prom.Scan(f.Promedio); err != nil {
+	prom, err := promedioRedondeado(f.Promedio)
+	if err != nil {
 		return nil, err
 	}
-	return &ResumenNegocio{Promedio: jsmath.Round(float64(prom)*10) / 10, Cuantas: f.Cuantas}, nil
+	porSucursal, err := s.q.ResumenPorSucursal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	r := &ResumenNegocio{Promedio: prom, Cuantas: f.Cuantas, Sucursales: []ResumenSucursal{}, Lugares: []LugarDeGoogle{}}
+	for _, p := range porSucursal {
+		pp, err := promedioRedondeado(p.Promedio)
+		if err != nil {
+			return nil, err
+		}
+		r.Sucursales = append(r.Sucursales, ResumenSucursal{p.Sucursal, pp, p.Cuantas})
+	}
+	return r, nil
 }
 
 // FormResenaNegocio es el formulario del panel.
 type FormResenaNegocio struct {
 	ID, Autor, Texto, Fecha string
-	Estrellas               int
-	Publicada               bool
+	// Sucursal vacía es la maderera en general.
+	Sucursal  string
+	Estrellas int
+	Publicada bool
 }
 
 // GuardarResenaNegocio crea o edita una reseña cargada a mano.
@@ -84,6 +142,12 @@ func (s *Servicio) GuardarResenaNegocio(ctx context.Context, ses *auth.Sesion, f
 		return false, plataforma.Invalido(map[string]string{"estrellas": "De una a cinco estrellas."})
 	case largo(f.Texto) < 10 || largo(f.Texto) > 1500:
 		return false, plataforma.Invalido(map[string]string{"texto": "Copiá el texto de la reseña."})
+	case f.Sucursal != "" && !esSucursal(f.Sucursal):
+		return false, plataforma.Invalido(map[string]string{"sucursal": "Elegí una de las sucursales."})
+	}
+	var sucursal *string
+	if f.Sucursal != "" {
+		sucursal = &f.Sucursal
 	}
 	// El mediodía de ese día en Buenos Aires: así ninguna zona horaria la
 	// corre de fecha.
@@ -96,7 +160,7 @@ func (s *Servicio) GuardarResenaNegocio(ctx context.Context, ses *auth.Sesion, f
 	accion, id := sqlc.AccionAuditoriaEditar, f.ID
 	if f.ID == "" {
 		nuevo, err := s.q.CrearResenaDelNegocio(ctx, sqlc.CrearResenaDelNegocioParams{
-			Autor: f.Autor, Estrellas: int32(f.Estrellas), Texto: f.Texto, Fecha: fecha, Publicada: f.Publicada,
+			Autor: f.Autor, Estrellas: int32(f.Estrellas), Texto: f.Texto, Fecha: fecha, Publicada: f.Publicada, Sucursal: sucursal,
 		})
 		if err != nil {
 			return false, err
@@ -104,6 +168,7 @@ func (s *Servicio) GuardarResenaNegocio(ctx context.Context, ses *auth.Sesion, f
 		accion, id = sqlc.AccionAuditoriaCrear, nuevo
 	} else if n, err := s.q.EditarResenaDelNegocio(ctx, sqlc.EditarResenaDelNegocioParams{
 		ID: f.ID, Autor: f.Autor, Estrellas: int32(f.Estrellas), Texto: f.Texto, Fecha: fecha, Publicada: f.Publicada,
+		Sucursal: sucursal,
 	}); err != nil {
 		return false, err
 	} else if n == 0 {
@@ -143,12 +208,32 @@ func (s *Servicio) BorrarResenaNegocio(ctx context.Context, ses *auth.Sesion, id
 	return nil
 }
 
-// ConfigGoogle es la clave de Places y el lugar de la maderera.
+// ConfigGoogle es la clave de Places y el lugar de cada sucursal.
 type ConfigGoogle struct {
 	Clave string `env:"GOOGLE_PLACES_API_KEY"`
-	Lugar string `env:"GOOGLE_PLACE_ID"`
+	// El de antes, de cuando había un solo lugar: vale como Casa Central.
+	Lugar            string `env:"GOOGLE_PLACE_ID"`
+	LugarCasaCentral string `env:"GOOGLE_PLACE_ID_CASA_CENTRAL"`
+	LugarAserradero  string `env:"GOOGLE_PLACE_ID_ASERRADERO"`
 	// Para las pruebas: otra dirección en vez de la de Google.
 	URL string `env:"GOOGLE_PLACES_URL" envDefault:"https://places.googleapis.com/v1/places/"`
+}
+
+// Lugares son los de las sucursales que tienen uno, en el orden de
+// Sucursales.
+func (c ConfigGoogle) Lugares() []LugarDeGoogle {
+	out := []LugarDeGoogle{}
+	central := strings.TrimSpace(c.LugarCasaCentral)
+	if central == "" {
+		central = strings.TrimSpace(c.Lugar)
+	}
+	if central != "" {
+		out = append(out, LugarDeGoogle{"casa-central", central})
+	}
+	if a := strings.TrimSpace(c.LugarAserradero); a != "" {
+		out = append(out, LugarDeGoogle{"aserradero", a})
+	}
+	return out
 }
 
 // Sincronizacion es lo que trajo una pasada.
@@ -162,22 +247,35 @@ type ErrGoogle struct{ Mensaje string }
 
 func (e *ErrGoogle) Error() string { return e.Mensaje }
 
-// SincronizarGoogle trae las reseñas del lugar (Places API v1) y guarda las
-// nuevas sin publicar: alguien las revisa antes de mostrarlas.
+// SincronizarGoogle trae las reseñas de cada sucursal (Places API v1) y
+// guarda las nuevas sin publicar: alguien las revisa antes de mostrarlas.
+// Si un lugar falla, lo que ya se trajo de otro queda guardado.
 func (s *Servicio) SincronizarGoogle(ctx context.Context, cfg ConfigGoogle) (Sincronizacion, error) {
-	if cfg.Clave == "" || cfg.Lugar == "" {
-		return Sincronizacion{}, &ErrGoogle{"Faltan GOOGLE_PLACES_API_KEY y GOOGLE_PLACE_ID. Mientras tanto, las reseñas se cargan a mano."}
+	lugares := cfg.Lugares()
+	if cfg.Clave == "" || len(lugares) == 0 {
+		return Sincronizacion{}, &ErrGoogle{"Faltan GOOGLE_PLACES_API_KEY y el lugar de cada sucursal (GOOGLE_PLACE_ID_CASA_CENTRAL, GOOGLE_PLACE_ID_ASERRADERO). Mientras tanto, las reseñas se cargan a mano."}
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, cfg.URL+url.PathEscape(cfg.Lugar), nil)
+	var r Sincronizacion
+	for _, l := range lugares {
+		if err := s.sincronizarLugar(ctx, cfg, l, &r); err != nil {
+			return r, err
+		}
+	}
+	return r, nil
+}
+
+func (s *Servicio) sincronizarLugar(ctx context.Context, cfg ConfigGoogle, l LugarDeGoogle, r *Sincronizacion) error {
+	nombreLocal := map[string]string{"casa-central": "Casa Central", "aserradero": "el Aserradero"}[l.Sucursal]
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, cfg.URL+url.PathEscape(l.PlaceID), nil)
 	req.Header.Set("X-Goog-Api-Key", cfg.Clave)
 	req.Header.Set("X-Goog-FieldMask", "reviews")
 	resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
 	if err != nil {
-		return Sincronizacion{}, &ErrGoogle{"No se pudo hablar con Google. Probá de nuevo en un rato."}
+		return &ErrGoogle{"No se pudo hablar con Google. Probá de nuevo en un rato."}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return Sincronizacion{}, &ErrGoogle{fmt.Sprintf("Google contestó %d. Revisá la clave y el id del lugar.", resp.StatusCode)}
+		return &ErrGoogle{fmt.Sprintf("Google contestó %d con el lugar de %s. Revisá la clave y el id del lugar.", resp.StatusCode, nombreLocal)}
 	}
 	var datos struct {
 		Reviews []struct {
@@ -193,9 +291,10 @@ func (s *Servicio) SincronizarGoogle(ctx context.Context, cfg ConfigGoogle) (Sin
 		} `json:"reviews"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&datos); err != nil {
-		return Sincronizacion{}, &ErrGoogle{"Google devolvió algo que no se entiende."}
+		return &ErrGoogle{"Google devolvió algo que no se entiende."}
 	}
-	r := Sincronizacion{Traidas: len(datos.Reviews)}
+	r.Traidas += len(datos.Reviews)
+	sucursal := l.Sucursal
 	for _, g := range datos.Reviews {
 		texto := ""
 		if g.OriginalText != nil {
@@ -227,14 +326,20 @@ func (s *Servicio) SincronizarGoogle(ctx context.Context, cfg ConfigGoogle) (Sin
 		nombre := g.Name
 		_, err := s.q.GuardarResenaDeGoogle(ctx, sqlc.GuardarResenaDeGoogleParams{
 			Autor: autor, Estrellas: estrellas, Texto: texto, Fecha: fecha, ExternoID: &nombre, FotoUrl: foto,
+			Sucursal: &sucursal,
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
-			continue // ya estaba
+			// Ya estaba: si se trajo cuando había un solo lugar, ahora
+			// sabe de qué local es.
+			if err := s.q.SucursalDeResenaDeGoogle(ctx, sqlc.SucursalDeResenaDeGoogleParams{ExternoID: &nombre, Sucursal: &sucursal}); err != nil {
+				return err
+			}
+			continue
 		}
 		if err != nil {
-			return r, err
+			return err
 		}
 		r.Nuevas++
 	}
-	return r, nil
+	return nil
 }

@@ -19,6 +19,13 @@ function refrescar() {
   updateTag(ETIQUETAS.contenido);
   revalidatePath("/admin/contenido/resenas-negocio");
   revalidatePath("/");
+  revalidatePath("/nosotros");
+  revalidatePath("/sucursales", "layout");
+}
+
+/** «casa-central», «aserradero» o vacío: la maderera en general. */
+function sucursalDelFormulario(valor: FormDataEntryValue | null): "casa-central" | "aserradero" | "" {
+  return valor === "casa-central" || valor === "aserradero" ? valor : "";
 }
 
 export async function guardarResenaDelNegocio(_previo: EstadoResena, formData: FormData): Promise<EstadoResena> {
@@ -30,6 +37,7 @@ export async function guardarResenaDelNegocio(_previo: EstadoResena, formData: F
     texto: String(formData.get("texto") ?? ""),
     publicada: formData.get("publicada") === "on",
     ...(fecha ? { fecha } : {}),
+    sucursal: sucursalDelFormulario(formData.get("sucursal")),
   };
   const cliente = await api();
   const r = id

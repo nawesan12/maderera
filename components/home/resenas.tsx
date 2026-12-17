@@ -1,19 +1,31 @@
-import { Star } from "lucide-react";
-import type { ResenaDelNegocio } from "@/lib/google/resenas";
+import type { ResenaDelNegocio, ResumenDeResenas } from "@/lib/google/resenas";
+import { SUCURSALES } from "@/lib/sucursales";
+import {
+  deLaSucursal,
+  pestanasDeResenas,
+  type ClaveDePestana,
+} from "@/lib/sitio/resenas";
+import { CarruselDeResenas, type ResenaParaMostrar } from "./resenas-carrusel";
 
 /**
- * Lo que dicen los clientes, en la portada.
+ * Lo que dicen los clientes: el bloque protagonista de la portada, de
+ * /nosotros y de las sucursales.
  *
- * **Por qué está.** El brief decía que quien entra por primera vez tiene que
- * sentir «confianza y trayectoria», y hasta ahora eso lo sostenían el año de
- * fundación y poco más. Una reseña con nombre y fecha hace ese trabajo mejor que
- * cualquier frase que escribamos nosotros.
+ * **Por qué está, y tan arriba.** El brief decía que quien entra por primera
+ * vez tiene que sentir «confianza y trayectoria», y la clienta, el 17/12/2026:
+ * «que las reseñas tengan el mayor protagonismo posible». Una reseña con
+ * nombre y fecha hace ese trabajo mejor que cualquier frase nuestra, así que
+ * va pegada a la portada, antes que el catálogo.
+ *
+ * **Por sucursal.** Cada local tiene su Perfil de Empresa con sus reseñas:
+ * las pestañas muestran el promedio de cada uno y el de la maderera entera.
  *
  * **Sin JSON-LD, a propósito.** Marcar como propias reseñas que están publicadas
  * en Google va contra sus reglas de datos estructurados, y la penalización cae
  * sobre todo el sitio. Se muestran porque son verdad y porque sirven, no para
  * sacar estrellitas en el buscador.
  */
+
 /**
  * Cuántas publicadas hacen falta para que el bloque aparezca. Con una o dos
  * opiniones resta: «5,0 sobre 1 opinión» parece un sitio recién armado. El
@@ -25,82 +37,62 @@ export const MINIMO_EN_PORTADA = 3;
 export function ResenasDelNegocio({
   resenas,
   resumen,
+  sucursal,
+  titulo = "Lo que dicen de nosotros",
+  fondo = "alt",
 }: {
   resenas: ResenaDelNegocio[];
-  resumen: { promedio: number; cuantas: number } | null;
+  resumen: ResumenDeResenas | null;
+  /** En la ficha de un local, arranca en su pestaña si tiene las suficientes. */
+  sucursal?: string;
+  titulo?: string;
+  fondo?: "alt" | "fondo";
 }) {
-  if (resenas.length < MINIMO_EN_PORTADA) return null;
+  if (resenas.length < MINIMO_EN_PORTADA || !resumen) return null;
+
+  const pestanas = pestanasDeResenas(resumen, SUCURSALES);
+  const propia = pestanas.find((p) => p.clave === sucursal);
+  const inicial: ClaveDePestana =
+    propia && propia.cuantas >= MINIMO_EN_PORTADA ? propia.clave : "todas";
+  // En la ficha del local, el título lo nombra solo si arranca en su pestaña.
+  const tituloFinal = propia && inicial === propia.clave ? `Lo que dicen ${deLaSucursal(propia.clave, propia.nombre)}` : titulo;
+
+  const nombres = Object.fromEntries(SUCURSALES.map((s) => [s.slug, s.nombre]));
+  // Las de más estrellas primero, y entre iguales la más nueva: por fecha, la
+  // de 3 estrellas encabezaba (M3S1-073). El orden que llega es el de la base
+  // (fecha), y el sort es estable.
+  const lista: ResenaParaMostrar[] = [...resenas]
+    .sort((a, b) => b.estrellas - a.estrellas)
+    .map((r) => ({
+      id: r.id,
+      autor: r.autor,
+      estrellas: r.estrellas,
+      texto: r.texto,
+      // La fecha fija para el HTML; el «hace cuánto» lo pone el navegador:
+      // la portada se prerenderiza y no puede leer la hora.
+      fechaFija: r.fecha.toLocaleDateString("es-AR", {
+        month: "long",
+        year: "numeric",
+        timeZone: "America/Argentina/Buenos_Aires",
+      }),
+      fechaIso: r.fecha.toISOString(),
+      fotoUrl: r.fotoUrl,
+      sucursal: r.sucursal,
+      nombreSucursal: r.sucursal ? (nombres[r.sucursal] ?? null) : null,
+      deGoogle: r.origen === "google",
+    }));
 
   return (
-    <section className="bg-sitio-alt py-14">
-      <div className="contenedor">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-[26px] font-bold tracking-[-0.03em]">
-              Lo que dicen los clientes
-            </h2>
-            {resumen && (
-              <p className="mt-1 flex items-center gap-2 text-base text-texto-2">
-                <span className="flex items-center gap-0.5 text-brand-orange">
-                  {Array.from({ length: 5 }, (_, i) => (
-                    <Star
-                      key={i}
-                      className={`h-4 w-4 ${
-                        i < Math.round(resumen.promedio) ? "fill-current" : ""
-                      }`}
-                      aria-hidden
-                    />
-                  ))}
-                </span>
-                {/* Las cifras de la letra del bloque: en la mono de las
-                    tablas, el «4,0» parecía de otra página (M3S1-073). */}
-                <span className="font-semibold text-foreground [font-variant-numeric:tabular-nums]">
-                  {resumen.promedio.toLocaleString("es-AR", {
-                    minimumFractionDigits: 1,
-                  })}
-                </span>
-                sobre {resumen.cuantas}{" "}
-                {resumen.cuantas === 1 ? "opinión" : "opiniones"}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Las de más estrellas primero, y entre iguales la más nueva:
-              por fecha, la de 3 estrellas encabezaba (M3S1-073). El orden
-              de las que llegan es el de la base (fecha), y es estable. */}
-          {[...resenas].sort((a, b) => b.estrellas - a.estrellas).slice(0, 6).map((resena) => (
-            <li
-              key={resena.id}
-              className="flex flex-col rounded-2xl superficie px-5 py-[18px]"
-            >
-              <span
-                className="flex items-center gap-0.5 text-brand-orange"
-                aria-label={`${resena.estrellas} de 5 estrellas`}
-              >
-                {Array.from({ length: resena.estrellas }, (_, i) => (
-                  <Star key={i} className="h-4 w-4 fill-current" aria-hidden />
-                ))}
-              </span>
-
-              <p className="mt-2.5 text-[14.5px] leading-relaxed text-texto-2">
-                {resena.texto}
-              </p>
-
-              <p className="mt-auto pt-3 text-[13.5px] font-semibold">
-                {resena.autor}
-                <span className="ml-2 font-normal text-texto-3">
-                  {resena.fecha.toLocaleDateString("es-AR", {
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </span>
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
+    <section
+      aria-labelledby="resenas-titulo"
+      className={`${fondo === "alt" ? "bg-sitio-alt" : "bg-sitio-fondo"} py-14 sm:py-20`}
+    >
+      <CarruselDeResenas
+        titulo={tituloFinal}
+        pestanas={pestanas}
+        inicial={inicial}
+        resenas={lista}
+      />
     </section>
   );
 }

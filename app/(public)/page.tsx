@@ -141,6 +141,11 @@ export default async function HomePage() {
 
       <FranjaBeneficios />
 
+      {/* Lo que dicen los clientes, pegado al carrusel: la clienta, el
+          17/12/2026, «que las reseñas tengan el mayor protagonismo
+          posible». Con menos de tres publicadas no aparece. */}
+      <ResenasDelNegocio resenas={resenas} resumen={resumenResenas} />
+
       {portada.ofertas.length > 0 && <Ofertas productos={portada.ofertas} />}
 
       {/* Primero qué se vende: los medios de pago, con seis promos
@@ -155,8 +160,6 @@ export default async function HomePage() {
       <ComoComprar tienda={laTienda} />
 
       <MediosDePago promos={promos} escalasPago={escalasPago} />
-
-      <ResenasDelNegocio resenas={resenas} resumen={resumenResenas} />
 
       <BannerProfesionales tiendaActiva={laTienda.activa} />
 

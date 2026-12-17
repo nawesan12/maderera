@@ -10,6 +10,8 @@ import { DatosEstructurados } from "@/components/datos-estructurados";
 import { metadatosDePagina, migasJsonLd, sucursalJsonLd } from "@/lib/seo";
 import { REDES } from "@/lib/empresa";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { ResenasDelNegocio } from "@/components/home/resenas";
+import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
 
 /**
  * Las sucursales, contra la base.
@@ -59,7 +61,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SucursalesPage() {
-  const [sucursales, laTienda] = await Promise.all([listarSucursalesPublicas(), tienda()]);
+  const [sucursales, laTienda, resenas, resumenResenas] = await Promise.all([
+    listarSucursalesPublicas(),
+    tienda(),
+    resenasDelNegocio(),
+    resumenDelNegocio(),
+  ]);
 
   const marcado = [
     ...sucursales.map((s) =>
@@ -199,6 +206,9 @@ export default async function SucursalesPage() {
         </p>
         )}
       </div>
+
+      {/* Las reseñas de cada local, con sus pestañas (notas del 17/12/2026). */}
+      <ResenasDelNegocio resenas={resenas} resumen={resumenResenas} fondo="fondo" />
     </div>
   );
 }

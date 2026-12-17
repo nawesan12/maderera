@@ -38,6 +38,13 @@ export interface SucursalPublicada {
    */
   mapUrl: string | null;
   /**
+   * Las reseñas del local en Google: el enlace para compartir de su Perfil
+   * de Empresa. Con él (o con el Place ID de la sucursal configurado en la
+   * API) el bloque de reseñas muestra «Ver todas en Google» y «Dejanos tu
+   * reseña»; sin ninguno de los dos, no aparecen. Lo tiene la clienta.
+   */
+  googleUrl?: string | null;
+  /**
    * Las coordenadas del local, para el marcado (`geo`).
    *
    * Salen de los mapas que tenía insertados el sitio viejo

@@ -1155,7 +1155,13 @@ export interface components {
             /** @enum {string} */
             origen: "manual" | "google";
             fotoUrl: string | null;
+            sucursal: components["schemas"]["SucursalDeResena"];
         };
+        /**
+         * @description De qué local es; null es la maderera en general
+         * @enum {string|null}
+         */
+        SucursalDeResena: "casa-central" | "aserradero" | null;
         ResenaDelNegocioCompleta: {
             id: string;
             autor: string;
@@ -1173,11 +1179,26 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            sucursal: components["schemas"]["SucursalDeResena"];
         };
         ResumenNegocio: {
             /** Format: double */
             promedio: number;
             cuantas: number;
+            /** @description Solo las que tienen alguna publicada */
+            sucursales: {
+                /** @enum {string} */
+                sucursal: "casa-central" | "aserradero";
+                /** Format: double */
+                promedio: number;
+                cuantas: number;
+            }[];
+            /** @description El Place ID de Google de cada sucursal que lo tiene configurado */
+            lugares: {
+                /** @enum {string} */
+                sucursal: "casa-central" | "aserradero";
+                placeId: string;
+            }[];
         } | null;
         Publicada: {
             publicada: boolean;
@@ -1189,6 +1210,11 @@ export interface components {
             /** @description AAAA-MM-DD */
             fecha?: string;
             publicada: boolean;
+            /**
+             * @description Vacía es la maderera en general
+             * @enum {string}
+             */
+            sucursal?: "casa-central" | "aserradero" | "";
         };
         DocumentoTecnico: {
             id: string;
@@ -1930,7 +1956,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Las publicadas, hasta 12 */
+            /** @description Las publicadas, hasta 36 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1950,7 +1976,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description El promedio, o null si no hay ninguna publicada */
+            /** @description El promedio general y por sucursal, o null si no hay ninguna publicada */
             200: {
                 headers: {
                     [name: string]: unknown;

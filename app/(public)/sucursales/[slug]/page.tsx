@@ -18,6 +18,8 @@ import { REDES } from "@/lib/empresa";
 import { metadatosDePagina, sucursalJsonLd } from "@/lib/seo";
 import { SUCURSALES, conWhatsappDelSitio, sucursalPublicada } from "@/lib/sucursales";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { ResenasDelNegocio } from "@/components/home/resenas";
+import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
 
 /**
  * La ficha de cada sucursal.
@@ -35,7 +37,8 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
  * y en el Perfil de Empresa también. Es lo que Google compara para confiar en
  * la ficha.
  *
- * Es una página fija: no lee la base ni la sesión, se arma en el build.
+ * Es una página fija: no lee la sesión, y lo que pide a la API (la tienda,
+ * el WhatsApp, las reseñas) sale de la caché pública.
  */
 
 export function generateStaticParams() {
@@ -78,7 +81,11 @@ export default async function SucursalPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const laTienda = await tienda();
+  const [laTienda, resenas, resumenResenas] = await Promise.all([
+    tienda(),
+    resenasDelNegocio(),
+    resumenDelNegocio(),
+  ]);
   const ficha = sucursalPublicada(slug);
   if (!ficha) notFound();
   const [sucursal] = conWhatsappDelSitio([ficha], await ajuste("whatsapp_principal"));
@@ -280,6 +287,14 @@ export default async function SucursalPage({
           )}
         </div>
       </div>
+
+      {/* Arranca en la pestaña de este local si tiene las suficientes. */}
+      <ResenasDelNegocio
+        resenas={resenas}
+        resumen={resumenResenas}
+        sucursal={sucursal.slug}
+        fondo="fondo"
+      />
     </div>
   );
 }

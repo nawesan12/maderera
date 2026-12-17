@@ -143,24 +143,32 @@ UPDATE product_reviews SET estado = $2, motivo_rechazo = $3, resuelto_por = $4, 
 WHERE id = $1 RETURNING product_id;
 
 -- name: ResenasDelNegocio :many
-SELECT id, autor, estrellas, texto, fecha, origen, foto_url
+-- Hasta 36: doce por cada sucursal y las de la maderera en general, para que
+-- las pestañas del sitio tengan qué mostrar aunque una junte más que la otra.
+SELECT id, autor, estrellas, texto, fecha, origen, foto_url, sucursal
 FROM business_reviews WHERE publicada
-ORDER BY orden, fecha DESC LIMIT 12;
+ORDER BY orden, fecha DESC LIMIT 36;
 
 -- name: ResumenDelNegocio :one
 -- El promedio como texto: el TS lo leía con Number() y lo redondeaba él.
 SELECT coalesce(avg(estrellas)::text, '0') AS promedio, count(*)::int AS cuantas
 FROM business_reviews WHERE publicada;
 
+-- name: ResumenPorSucursal :many
+-- El de cada local; las que no dicen de cuál cuentan solo para el general.
+SELECT sucursal::text AS sucursal, avg(estrellas)::text AS promedio, count(*)::int AS cuantas
+FROM business_reviews WHERE publicada AND sucursal IS NOT NULL
+GROUP BY sucursal ORDER BY sucursal;
+
 -- name: ResenasDelNegocioTodas :many
 SELECT * FROM business_reviews ORDER BY orden, fecha DESC;
 
 -- name: CrearResenaDelNegocio :one
-INSERT INTO business_reviews (autor, estrellas, texto, fecha, publicada)
-VALUES ($1, $2, $3, $4, $5) RETURNING id;
+INSERT INTO business_reviews (autor, estrellas, texto, fecha, publicada, sucursal)
+VALUES ($1, $2, $3, $4, $5, $6) RETURNING id;
 
 -- name: EditarResenaDelNegocio :execrows
-UPDATE business_reviews SET autor = $2, estrellas = $3, texto = $4, fecha = $5, publicada = $6, updated_at = now()
+UPDATE business_reviews SET autor = $2, estrellas = $3, texto = $4, fecha = $5, publicada = $6, sucursal = $7, updated_at = now()
 WHERE id = $1;
 
 -- name: PublicarResenaDelNegocio :execrows
@@ -172,7 +180,13 @@ DELETE FROM business_reviews WHERE id = $1;
 -- name: GuardarResenaDeGoogle :one
 -- Una vez por reseña de Google (externo_id): las que ya estaban no se tocan,
 -- y las nuevas entran sin publicar hasta que alguien las revise.
-INSERT INTO business_reviews (autor, estrellas, texto, fecha, origen, externo_id, foto_url, publicada)
-VALUES ($1, $2, $3, $4, 'google', $5, $6, false)
+INSERT INTO business_reviews (autor, estrellas, texto, fecha, origen, externo_id, foto_url, publicada, sucursal)
+VALUES ($1, $2, $3, $4, 'google', $5, $6, false, $7)
 ON CONFLICT (externo_id) DO NOTHING
 RETURNING id;
+
+-- name: SucursalDeResenaDeGoogle :exec
+-- Las que se trajeron antes de que hubiera dos lugares no decían de cuál
+-- eran: la próxima pasada se lo pone, sin pisar la que ya tenga.
+UPDATE business_reviews SET sucursal = $2, updated_at = now()
+WHERE externo_id = $1 AND sucursal IS NULL;

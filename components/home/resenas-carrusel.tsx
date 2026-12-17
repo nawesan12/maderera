@@ -24,16 +24,26 @@ export interface ResenaParaMostrar {
   deGoogle: boolean;
 }
 
+/** Los textos fijos del bloque, editables en el panel; llegan del servidor. */
+export interface TextosDeResenas {
+  /** La pestaña de todas las sucursales juntas. */
+  todas: string;
+  dejar: string;
+  verEnGoogle: string;
+}
+
 /** Desde cuántas letras el texto se corta con «Leer más». */
 const LARGO_CORTO = 220;
 
 export function CarruselDeResenas({
   titulo,
+  textos,
   pestanas,
   inicial,
   resenas,
 }: {
   titulo: string;
+  textos: TextosDeResenas;
   pestanas: Pestana[];
   inicial: ClaveDePestana;
   resenas: ResenaParaMostrar[];
@@ -128,7 +138,7 @@ export function CarruselDeResenas({
                     className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${elegida ? "bg-accion" : "bg-transparent"}`}
                   />
                   <span className={`min-w-0 flex-1 truncate text-[16px] ${elegida ? "font-bold" : "font-medium"}`}>
-                    {p.nombre === "Todas" ? "Toda la maderera" : p.nombre}
+                    {p.nombre === "Todas" ? textos.todas : p.nombre}
                   </span>
                   <span className="flex items-center gap-1.5 text-[15px] font-semibold [font-variant-numeric:tabular-nums]">
                     <Star className="h-4 w-4 fill-brand-orange text-brand-orange" aria-hidden />
@@ -154,7 +164,7 @@ export function CarruselDeResenas({
                 className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-accion px-5 font-semibold text-white transition-colors hover:bg-accion-hover"
               >
                 <PenLine className="h-4 w-4" aria-hidden />
-                Dejanos tu reseña
+                {textos.dejar}
               </a>
             )}
             {pestana.verEnGoogle && (
@@ -164,7 +174,7 @@ export function CarruselDeResenas({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 font-semibold text-acento-texto hover:underline"
               >
-                Ver todas en Google
+                {textos.verEnGoogle}
                 <ExternalLink className="h-4 w-4" aria-hidden />
               </a>
             )}
@@ -174,7 +184,7 @@ export function CarruselDeResenas({
             // En «toda la maderera» con dos fichas en Google: cuál reseñar
             // lo elige quien escribe.
             <div className="mt-7">
-              <p className="text-[15px] font-medium text-texto-2">Dejanos tu reseña</p>
+              <p className="text-[15px] font-medium text-texto-2">{textos.dejar}</p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {otrosLugares.map((p) => (
                   <a

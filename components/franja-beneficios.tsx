@@ -1,4 +1,5 @@
 import { Layers, Scissors, Truck, Wallet } from "lucide-react";
+import { textos } from "@/lib/sitio/textos";
 
 /**
  * Por qué la maderera y no la de al lado.
@@ -15,20 +16,28 @@ import { Layers, Scissors, Truck, Wallet } from "lucide-react";
  * parte de que el catálogo se sintiera otro sitio: el mismo negocio decía
  * cosas diferentes según la pantalla.
  */
+/* Los textos, y si cada uno se muestra, se editan en el panel (Textos y fotos
+ * del sitio › Portada); los de siempre están en `lib/sitio/editables`. */
 const BENEFICIOS = [
-  { icono: Layers, texto: "Todo para tu obra en un solo lugar" },
-  { icono: Scissors, texto: "Cortes a medida y pegado de tapacantos" },
-  { icono: Truck, texto: "Coordinamos la entrega y el flete" },
-  { icono: Wallet, texto: "Facilidades de pago y cuenta corriente" },
+  { icono: Layers, clave: "portada.beneficios.obra" },
+  { icono: Scissors, clave: "portada.beneficios.cortes" },
+  { icono: Truck, clave: "portada.beneficios.entrega" },
+  { icono: Wallet, clave: "portada.beneficios.pago" },
 ];
 
-export function FranjaBeneficios({
+export async function FranjaBeneficios({
   tono = "oscuro",
 }: {
   /** "oscuro" para la portada; "claro" para el catálogo, sobre la tarjeta. */
   tono?: "oscuro" | "claro";
 }) {
   const esOscuro = tono === "oscuro";
+  const tx = await textos();
+  const beneficios = BENEFICIOS.filter((b) => tx.muestra(`${b.clave}.mostrar`)).map((b) => ({
+    icono: b.icono,
+    texto: tx.t(b.clave),
+  }));
+  if (beneficios.length === 0) return null;
 
   return (
     <section
@@ -39,8 +48,8 @@ export function FranjaBeneficios({
       }
     >
       <ul className="contenedor grid grid-cols-2 gap-x-6 gap-y-4 py-5 lg:grid-cols-4">
-        {BENEFICIOS.map((b) => (
-          <li key={b.texto} className="flex items-center gap-[11px]">
+        {beneficios.map((b, i) => (
+          <li key={i} className="flex items-center gap-[11px]">
             <span
               className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] ${
                 esOscuro

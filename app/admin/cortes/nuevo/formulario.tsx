@@ -374,8 +374,6 @@ export function FormularioCorte({
     anchoSierra,
     fijadas,
     ...(placa && !laTraeElCliente ? { variantId: placa.variantId } : {}),
-    // La regla corte_chico_material solo mira la placa del cliente.
-    ...(laTraeElCliente ? { placaDelCliente: true } : {}),
     ...(cliente ? { customerId: cliente.id } : {}),
   });
 

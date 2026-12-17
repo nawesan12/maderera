@@ -1913,8 +1913,6 @@ export interface operations {
                     variantId?: string;
                     /** @description Con variantId */
                     customerId?: string;
-                    /** @description La placa la trae el cliente: solo ahí vale la regla corte_chico_material (coherencia del 17/12/2026) */
-                    placaDelCliente?: boolean;
                     presupuesto?: {
                         tarifa?: components["schemas"]["TarifaDeCorte"];
                         /** Format: double */

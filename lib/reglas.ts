@@ -10,9 +10,6 @@ export const OPCIONES_DE_REGLAS = {
   cobro_antes_de_facturar: ["circuito_b", "anticipos"],
   excedente_cuenta_corriente: ["circuito_b", "anticipos"],
   asiento_sin_cae: ["al_cae", "transitoria"],
-  // Solo la placa que trae el cliente (cortes.ReglaDelCorteChico): la del
-  // catálogo se vende siempre en la fracción que alcanza (17/12/2026).
-  corte_chico_material: ["sin_cargo", "cobrar"],
   corte_chico_stock: ["no_mueve", "descuenta"],
   contado_por_lista: ["con_ventaja", "siempre"],
   descuento_al_flete: ["no", "si"],

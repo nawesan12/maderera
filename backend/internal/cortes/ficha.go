@@ -12,7 +12,6 @@ import (
 	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
-	"mjbj/internal/reglas"
 	"mjbj/internal/ventas"
 )
 
@@ -140,7 +139,7 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 	// sin cargo y lo que sobra es del cliente. Contado sobre el plano, las
 	// cifras decían «1 se vende entera · 3 pasadas a cobrar» con las dos
 	// placas selladas «Se vende entera» (mes simulado, H052 y H184).
-	delCliente := RetalesDelCliente(c, plano, pedido, placas) || (modo == "suelto" && ReglaDelCorteChico(ctx, s.pool, c))
+	delCliente := RetalesDelCliente(c, plano, pedido, placas)
 	if delCliente {
 		plano = TodasDelCliente(plano)
 	}
@@ -193,9 +192,6 @@ func (s *Servicio) RetalesDelClienteDe(ctx context.Context, c *Corte, plano Plan
 		return false, err
 	}
 	modo := modoDeLasPlacas(ModoDelCorte(c, delCorte), pedido)
-	if modo == "suelto" {
-		return ReglaDelCorteChico(ctx, s.pool, c), nil
-	}
 	if modo != "pedido" {
 		return false, nil
 	}
@@ -203,23 +199,6 @@ func (s *Servicio) RetalesDelClienteDe(ctx context.Context, c *Corte, plano Plan
 		return false, err
 	}
 	return RetalesDelCliente(c, plano, pedido, modo), nil
-}
-
-// MaterialSeCobra es la regla corte_chico_material (/admin/reglas, H019):
-// con «cobrar», la placa del corte que no pasa la mitad también se vende, y
-// el trabajo se cuenta como el de un pedido que vende todas sus placas
-// (TodasDelCliente). Con «sin_cargo» (el de arranque), por debajo de la
-// mitad se cobran las pasadas y el recorte queda en la maderera.
-func MaterialSeCobra(ctx context.Context, c reglas.Consultador) bool {
-	return reglas.Es(ctx, c, reglas.CorteChicoMaterial, "cobrar")
-}
-
-// ReglaDelCorteChico es MaterialSeCobra para un trabajo: **solo la placa que
-// trae el cliente** (sin variante) la mira. La del catálogo se vende siempre,
-// entera o en la fracción que alcanza (ArmarCompra, coherencia del
-// 17/12/2026), así que la regla ya no decide nada sobre ella.
-func ReglaDelCorteChico(ctx context.Context, c reglas.Consultador, k *Corte) bool {
-	return k != nil && k.VariantID == nil && MaterialSeCobra(ctx, c)
 }
 
 // modoDeLasPlacas es de dónde salen las placas: un corte cuyas pasadas se

@@ -3793,3 +3793,23 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   Profesionales hasta marcarlos atendidos. `TestCatalogoDeMoldava`.
 - Profesionales: «Beneficios de crear tu cuenta mayorista» con tildes; la lista de precios aparece
   solo si el profesional la puede ver (tienda prendida o la regla de precios sin tienda).
+
+## 17/12/2026: coherencia 2 (rama `coherencia-2`, 00600)
+
+- La tienda reparte el descuento por medio de pago en el precio de cada renglón con
+  `ventas.AplicarDescuento`, como el mostrador (`checkout.RepartirDescuento`): los renglones suman el
+  total sin el envío y `orders.subtotal` sigue siendo el de lista. La factura sale con factor 1 y
+  `netosDeLosRenglones` ya no vuelve a descontar. Los pedidos de antes no se tocan.
+- El retiro en una sucursal sin disponible se rechaza en la transacción que reserva, después de
+  `bloquearEnOrden` (`checkout/retiro.go`), con el error en `errores.sucursalId`. «Controla stock» es
+  tener alguna fila en `inventory`; lo «a pedido» y el envío no se frenan. `GET /api/v1/carrito/retiro`
+  es la pista del selector.
+- `corte_chico_material` solo se mira con la placa del cliente (`cortes.ReglaDelCorteChico`, y
+  `placaDelCliente` en el pedido del plano).
+- `cutting_orders.fracciones` (00600): qué se vendió de cada placa (`cortes.ClavesDeLaCompra`). Lo
+  guardan la tienda y el mostrador; lo muestran el taller, la ficha, la hoja, el plano y el PTX
+  (INFORMATION de BOARDS).
+- El renglón de las pasadas: `cortes.DescripcionDeLasPasadas` y su espejo `lib/cortes/renglon-del-corte.ts`.
+- Lo aprendido: una acción de React 19 vacía el formulario al volver; para no perder lo tipeado
+  después de un rechazo, la acción devuelve los datos y los campos se rehacen con `key` (Base UI avisa
+  si cambia el valor inicial de un campo no controlado).

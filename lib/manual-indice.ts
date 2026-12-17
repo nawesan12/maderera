@@ -141,6 +141,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "descuento-forma-de-pago": ["admin"],
   "lista-de-precios": ["admin"],
   "subcategoria": ["admin","vendedor"],
+  "descuento-por-cantidad": ["admin"],
   "contestar-whatsapp": ["admin","vendedor"],
   "tomar-consulta-bot": ["admin","vendedor"],
   "presupuesto-por-whatsapp": ["admin","vendedor"],

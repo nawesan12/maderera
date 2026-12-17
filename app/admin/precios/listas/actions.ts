@@ -21,3 +21,30 @@ export async function ajustarPorcentajeDeLista(_previo: EstadoLista, formData: F
   revalidatePath("/admin/precios/listas");
   return { ok: r.data.ok };
 }
+
+/**
+ * Los descuentos por cantidad de una lista (panel sin objeciones,
+ * 17/12/2026): antes solo se cargaban en la base.
+ */
+export async function crearEscala(_previo: EstadoLista, formData: FormData): Promise<EstadoLista> {
+  const r = await (await api()).POST("/api/v1/admin/precios/escalas", {
+    body: {
+      listaId: String(formData.get("listaId") ?? ""),
+      categoriaId: String(formData.get("categoriaId") ?? ""),
+      desde: String(formData.get("desde") ?? ""),
+      porcentaje: String(formData.get("porcentaje") ?? ""),
+    },
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá los números.") };
+  updateTag(ETIQUETAS.catalogo);
+  revalidatePath("/admin/precios/listas");
+  return { ok: r.data.ok };
+}
+
+export async function borrarEscala(id: string): Promise<EstadoLista> {
+  const r = await (await api()).DELETE("/api/v1/admin/precios/escalas/{id}", { params: { path: { id } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo borrar.") };
+  updateTag(ETIQUETAS.catalogo);
+  revalidatePath("/admin/precios/listas");
+  return { ok: r.data.ok };
+}

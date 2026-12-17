@@ -87,6 +87,61 @@ paths:
               schema: { $ref: "#/components/schemas/Mensaje" }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/precios/escalas:
+    get:
+      operationId: EscalasDeVolumen
+      responses:
+        "200":
+          description: Los descuentos por cantidad activos, por lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, listaId, categoria, medida, desde, porcentaje]
+                  properties:
+                    id: { type: string }
+                    listaId: { type: string }
+                    categoria: { type: string, nullable: true, description: Sin categoría ni medida, vale para toda la lista }
+                    medida: { type: string, nullable: true }
+                    desde: { type: number, format: double }
+                    porcentaje: { type: number, format: double }
+    post:
+      operationId: CrearEscalaDeVolumen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [listaId, desde, porcentaje]
+              additionalProperties: false
+              properties:
+                listaId: { type: string, format: uuid }
+                categoriaId: { type: string, maxLength: 64, description: Vacío, toda la lista }
+                desde: { type: string, maxLength: 20 }
+                porcentaje: { type: string, maxLength: 20 }
+      responses:
+        "200":
+          description: Guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mensaje" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/precios/escalas/{id}:
+    delete:
+      operationId: BorrarEscalaDeVolumen
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+      responses:
+        "200":
+          description: Borrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mensaje" }
+        "404": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/precios/rubros:
     get:
       operationId: RubrosParaAjuste

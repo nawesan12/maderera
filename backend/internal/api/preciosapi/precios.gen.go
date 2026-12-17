@@ -282,6 +282,15 @@ type EditarPrecioJSONBody struct {
 	VariantId   string `json:"variantId"`
 }
 
+// CrearEscalaDeVolumenJSONBody defines parameters for CrearEscalaDeVolumen.
+type CrearEscalaDeVolumenJSONBody struct {
+	// CategoriaId Vacío
+	CategoriaId *string            `json:"categoriaId,omitempty"`
+	Desde       string             `json:"desde"`
+	ListaId     openapi_types.UUID `json:"listaId"`
+	Porcentaje  string             `json:"porcentaje"`
+}
+
 // HistorialDePreciosParams defines parameters for HistorialDePrecios.
 type HistorialDePreciosParams struct {
 	Limite *int `form:"limite,omitempty" json:"limite,omitempty"`
@@ -336,6 +345,9 @@ type GuardarDescuentoDePagoJSONRequestBody GuardarDescuentoDePagoJSONBody
 // EditarPrecioJSONRequestBody defines body for EditarPrecio for application/json ContentType.
 type EditarPrecioJSONRequestBody EditarPrecioJSONBody
 
+// CrearEscalaDeVolumenJSONRequestBody defines body for CrearEscalaDeVolumen for application/json ContentType.
+type CrearEscalaDeVolumenJSONRequestBody CrearEscalaDeVolumenJSONBody
+
 // ConfirmarImportacionJSONRequestBody defines body for ConfirmarImportacion for application/json ContentType.
 type ConfirmarImportacionJSONRequestBody ConfirmarImportacionJSONBody
 
@@ -377,6 +389,15 @@ type ServerInterface interface {
 
 	// (POST /api/v1/admin/precios/editar)
 	EditarPrecio(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/v1/admin/precios/escalas)
+	EscalasDeVolumen(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/v1/admin/precios/escalas)
+	CrearEscalaDeVolumen(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /api/v1/admin/precios/escalas/{id})
+	BorrarEscalaDeVolumen(w http.ResponseWriter, r *http.Request, id string)
 
 	// (GET /api/v1/admin/precios/historial)
 	HistorialDePrecios(w http.ResponseWriter, r *http.Request, params HistorialDePreciosParams)
@@ -612,6 +633,60 @@ func (siw *ServerInterfaceWrapper) EditarPrecio(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.EditarPrecio(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EscalasDeVolumen operation middleware
+func (siw *ServerInterfaceWrapper) EscalasDeVolumen(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EscalasDeVolumen(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CrearEscalaDeVolumen operation middleware
+func (siw *ServerInterfaceWrapper) CrearEscalaDeVolumen(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CrearEscalaDeVolumen(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BorrarEscalaDeVolumen operation middleware
+func (siw *ServerInterfaceWrapper) BorrarEscalaDeVolumen(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BorrarEscalaDeVolumen(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -888,6 +963,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/precios/historial", wrapper.HistorialDePrecios)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/precios/listas", wrapper.ListasDePrecios)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/precios/listas/{id}/porcentaje", wrapper.FijarPorcentajeDeLista)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/precios/escalas", wrapper.EscalasDeVolumen)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/precios/escalas", wrapper.CrearEscalaDeVolumen)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/precios/escalas/{id}", wrapper.BorrarEscalaDeVolumen)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/precios/rubros", wrapper.RubrosParaAjuste)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/precios/editar", wrapper.EditarPrecio)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/precios/oferta", wrapper.OfertarPrecio)
@@ -1167,6 +1245,125 @@ func (response EditarPrecio422ApplicationProblemPlusJSONResponse) VisitEditarPre
 	return err
 }
 
+type EscalasDeVolumenRequestObject struct {
+}
+
+type EscalasDeVolumenResponseObject interface {
+	VisitEscalasDeVolumenResponse(w http.ResponseWriter) error
+}
+
+type EscalasDeVolumen200JSONResponse []struct {
+	// Categoria Sin categoría ni medida
+	Categoria  *string `json:"categoria"`
+	Desde      float64 `json:"desde"`
+	Id         string  `json:"id"`
+	ListaId    string  `json:"listaId"`
+	Medida     *string `json:"medida"`
+	Porcentaje float64 `json:"porcentaje"`
+}
+
+func (response EscalasDeVolumen200JSONResponse) VisitEscalasDeVolumenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CrearEscalaDeVolumenRequestObject struct {
+	Body *CrearEscalaDeVolumenJSONRequestBody
+}
+
+type CrearEscalaDeVolumenResponseObject interface {
+	VisitCrearEscalaDeVolumenResponse(w http.ResponseWriter) error
+}
+
+type CrearEscalaDeVolumen200JSONResponse Mensaje
+
+func (response CrearEscalaDeVolumen200JSONResponse) VisitCrearEscalaDeVolumenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CrearEscalaDeVolumen404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response CrearEscalaDeVolumen404ApplicationProblemPlusJSONResponse) VisitCrearEscalaDeVolumenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CrearEscalaDeVolumen422ApplicationProblemPlusJSONResponse Problema
+
+func (response CrearEscalaDeVolumen422ApplicationProblemPlusJSONResponse) VisitCrearEscalaDeVolumenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BorrarEscalaDeVolumenRequestObject struct {
+	Id string `json:"id"`
+}
+
+type BorrarEscalaDeVolumenResponseObject interface {
+	VisitBorrarEscalaDeVolumenResponse(w http.ResponseWriter) error
+}
+
+type BorrarEscalaDeVolumen200JSONResponse Mensaje
+
+func (response BorrarEscalaDeVolumen200JSONResponse) VisitBorrarEscalaDeVolumenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BorrarEscalaDeVolumen404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response BorrarEscalaDeVolumen404ApplicationProblemPlusJSONResponse) VisitBorrarEscalaDeVolumenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type HistorialDePreciosRequestObject struct {
 	Params HistorialDePreciosParams
 }
@@ -1438,6 +1635,15 @@ type StrictServerInterface interface {
 
 	// (POST /api/v1/admin/precios/editar)
 	EditarPrecio(ctx context.Context, request EditarPrecioRequestObject) (EditarPrecioResponseObject, error)
+
+	// (GET /api/v1/admin/precios/escalas)
+	EscalasDeVolumen(ctx context.Context, request EscalasDeVolumenRequestObject) (EscalasDeVolumenResponseObject, error)
+
+	// (POST /api/v1/admin/precios/escalas)
+	CrearEscalaDeVolumen(ctx context.Context, request CrearEscalaDeVolumenRequestObject) (CrearEscalaDeVolumenResponseObject, error)
+
+	// (DELETE /api/v1/admin/precios/escalas/{id})
+	BorrarEscalaDeVolumen(ctx context.Context, request BorrarEscalaDeVolumenRequestObject) (BorrarEscalaDeVolumenResponseObject, error)
 
 	// (GET /api/v1/admin/precios/historial)
 	HistorialDePrecios(ctx context.Context, request HistorialDePreciosRequestObject) (HistorialDePreciosResponseObject, error)
@@ -1725,6 +1931,87 @@ func (sh *strictHandler) EditarPrecio(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// EscalasDeVolumen operation middleware
+func (sh *strictHandler) EscalasDeVolumen(w http.ResponseWriter, r *http.Request) {
+	var request EscalasDeVolumenRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.EscalasDeVolumen(ctx, request.(EscalasDeVolumenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EscalasDeVolumen")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EscalasDeVolumenResponseObject); ok {
+		if err := validResponse.VisitEscalasDeVolumenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CrearEscalaDeVolumen operation middleware
+func (sh *strictHandler) CrearEscalaDeVolumen(w http.ResponseWriter, r *http.Request) {
+	var request CrearEscalaDeVolumenRequestObject
+
+	var body CrearEscalaDeVolumenJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CrearEscalaDeVolumen(ctx, request.(CrearEscalaDeVolumenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CrearEscalaDeVolumen")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CrearEscalaDeVolumenResponseObject); ok {
+		if err := validResponse.VisitCrearEscalaDeVolumenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BorrarEscalaDeVolumen operation middleware
+func (sh *strictHandler) BorrarEscalaDeVolumen(w http.ResponseWriter, r *http.Request, id string) {
+	var request BorrarEscalaDeVolumenRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.BorrarEscalaDeVolumen(ctx, request.(BorrarEscalaDeVolumenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BorrarEscalaDeVolumen")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BorrarEscalaDeVolumenResponseObject); ok {
+		if err := validResponse.VisitBorrarEscalaDeVolumenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // HistorialDePrecios operation middleware
 func (sh *strictHandler) HistorialDePrecios(w http.ResponseWriter, r *http.Request, params HistorialDePreciosParams) {
 	var request HistorialDePreciosRequestObject
@@ -1961,53 +2248,56 @@ func (sh *strictHandler) RubrosParaAjuste(w http.ResponseWriter, r *http.Request
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"0/3V1X8HAA==",
+	"7FvNbiS3EX4VohMDEtLa0cqyg8yeZMk/a0j2YNf2xVoENc2aGcpsskWyBxkvdM85b+CjEfikQ4D4tvMm",
+	"eZKAZP9Os3tmZWlXMXLa1TS7WKz66p/9OkpkmkmBwuho/DpSqDMpNLo/JkpOOaZg/59IYVAY+1/IMs4S",
+	"MEyKUeaX/OlKS2Gf6WRRvPBHhbNoHP1hVG8w8k/1qCJ8c3MTRxR1olhm6UXj6FOlpCJ7Lz47JX85/ujP",
+	"+5FdUrxo6Z5COmXyDCcKEybtL5mSGSrDPNOJQjBITxyrM6lSMNE4omDwwLAUozgyqwyjcaSNYmIe3cQR",
+	"o3Zt52fOtIHgkxQpoz2PpGFLx5bIOYcpx2hsVI6BbaVic3RSQ5Gn0fj7KAWRA4/iCK5ybfCvKWhLLI5Y",
+	"mkllILEiehUglTlhnAiDikm10+7+la9y9NwGnkuaJyb8UP+QB36/iSOF1zlTSO1pGI38ygaxSnaleDu8",
+	"tzmrpFRJNm5ouBaFnF5hYixrnzEOfdiAxOTA2Y9AZS86tgpuqjBZOOW3gfvmnxxIpuQMNZMCOEFNviIf",
+	"kHT9kyZTUGDgza9R3NhV5lM+sKXI0ykqu2UCBudSsTDkqqcveT4PrqCoN45eLJlKyRGEXcNSKNC4VQID",
+	"8JczVAa+AG0CEkJB/PMxSfL1T4JKYlClTEAU31EZGdMysBEnHkRkxqwmrnMkkKEATZJ8qpAgJ4nURpI9",
+	"zUTx3wTUHKiMid10/26K6tphrwRqHikSEAY12XMmQeYoUAHf799w04o/92/02LFdMalxOWTtz+l9+YI4",
+	"ygWjEKa3BMVAhHfbcCL10iaTQ36lNpZN06h4qtC+KcCQuCqLj1v+o2NVIWd0bhVaxioddEhsiWGDvL9A",
+	"xvQZziDnpsfyDaZ6omRWsNiGLJe6AKr91y0qTUU/syhWaK1HA0eLZF7ht2aQCYNzbyACUgxDTKoEhYEr",
+	"fCmnChuI3moDOuz2gtHIw8Bx0ZRLXGqiKfZepjZEFlL8BQoNV9jVuPxhO6vyhyDNZjrWJkrRAAsbNiol",
+	"lV8FlDLjMD1pvd15p7OzNmDy5tqGRg0zHLefyS+rSIXO9y03LJUnLvXpnjHJQQyE7VDMW0DCphwDoD6X",
+	"2gUFzeY5CoKi5Y458flXEMFcGuxxk2+R+2W1R9jcYkNwxX5xKYBGIlQSaR82JNrvvB/qk22aozbKAcsh",
+	"u7vCBai+3CLLe57dKYMeCDYbohnKKj3DNXshqRQ/gFKwsn9rJk6lNjKklTgyMrE+bweVlSsbFONKxr3q",
+	"mShcsoBxJ7bgARFmypl3UIwzxkEPaNT6DM7Dzhi1KfLEsjLxTERxxOa+QtFMHPgY7FkIVSVFIDhxQTK4",
+	"UbGivwrhTCCEj343CLmHZWwf4Kyxqp+7ncogf4QyYylEuwscnaixx+0WhTfsgkcPhbhCUk26SafLkqXD",
+	"xCyQYJ/bKK8NW98KG/TL/MC6zgwE8rHLAxTjHEgiBeGgCZWaOOvUMUF+KRZMG6kY8JggZQYUyUVBKSaV",
+	"Dya+Bo4twaoK9tteioyDsHvo2O3gqROKii2BgiYrwh1XOslRGJvASEUsblzSncFcPrkUl2JiixAtdYNr",
+	"x0HFIVkRd/wpUzG5zpkLGUYBgUsxApoyMfKMa7JnObe/7D9r8LTxFileSjjDIvOHSzFjyQKcDIvfCXI2",
+	"dymVzlfgki33HjFWkeufvVxzDTaAGVBsBnr/yaVVcBGVo4svP/mSvPkXmVShYolKeyU+dQWbLYsyFo2j",
+	"D58cPvnQIgLMwqFqBBkbLZ+2D2gfzNFlktabuC6QDYfR505uda5rCSlI0aDS0fj71xGze17nqFZlBjaO",
+	"prm+ztE57rpzlMLfzlHMzSIaHx0exl3zCtNq5v01sR1fLsyy+Wbp+oykUPjyAy+E4mwH1mFrUFEcAT+g",
+	"buMpXMmDpHD5DR9ykICyPzHhEs1W1riNtxRU0iuhp0e7SyhTcolIpWoR2/FlzlJmsPUmLauKjw5jyxNL",
+	"87TQWcqE/+tpHPBO4R1sqObwI6QW/DK8U5P0YYD0q7jdwjw6PBzoXna7lhuh174WrNv4GesJSxYBA1lE",
+	"DYDgY4urFwWs+vx+ialTUD2baCbqFlj3sUf0LnlMhfxJE/gvGrg/q2B/2kX9aT/o67DXTVSGWseN9l4g",
+	"ZBppgO9wsjIi+vVxpehwDGzHvm8FkGz905wJ8AWvJj4V0cQd0zaZpCA6r+pmF0zcVs67zxg3ShbBqdjZ",
+	"UkqA2vCTZ9JuexOHHfAI6iRe6oAjdkk+qNoP24OjNp9IunorWwjXizPgGuMNe5iCxuHeZH990Nu19H5v",
+	"uNAa6CP0pXWFC+zkNIz6/KVc8aylWlstGoYCrWZJsr6lbC5DdadCKgXFMHcqn6pdCpv6EGFE1ottfXnz",
+	"G53ekL2VjYyAIZzaHq5x7SCbVyrpuknHR0d9NCsmWwOgLUAfZXVdVOB9s5YnKdOpdCqq8saY2M5umbUR",
+	"ARSekIrjMlszMgGyIrkAUtRnzhDXt54cBfEkijfsy9Vp2rf91EnZKPi/kfUY2e/dQNqtlYCZnANZ2jWk",
+	"APJD2EjuWmfeNjj66NDm4rsc+RIJVG0uKIYUhFeWs/63I1NWXs6s17dkZa2HoTWW9S1xDZX1z7prGGeu",
+	"CYWq1cd7z65pKfmS4V1dUxwude7zgMD51zNXHw0dtbWjTXLbDcbQGL2jzrKQzkABySRFRWihMS7JnqVI",
+	"NCNCkgWs9gdRV1fUveXgWbXkDCcwl79VTn19yWTDSf22AQpFTfFCip7WERp2nWNPS7Nn+OLaDW/vRUPT",
+	"C0+qxWWLSoPBuJTMtnF5O4Pu4ugb6fo2UttYClwK1HGjjbIiqePDvRnORz/PQVFQFSAaeHjwkDkEj0er",
+	"67uo+W5R8LgbJ7y2qLzfMOUbfP01y6eUVSXLu0FGtlkfN9MXlqCd3D6/5+l1Tbac3Tx6vVmbh34v/6l/",
+	"fobfSZ6nbqD+EF6+leC2z/3S3t/wj9e/ABGMVKOg4SGc1SNHHw2NpGDbrMW8yr5YOoh27CgvgnQufgxd",
+	"IXtOt4zAtk8LW95jKzuh2FFy0r4fUcnKnzUeTqy3R4vzbrs9AWHspQtS9IB89PCSHogapwpBeXi10fXg",
+	"nqGSj9fbRhoNyfoXN86rW7AfH8dRAEF96UWnxR0P4qbSdp47RW4BxzDlzmiqBMVO+n80nYeWszs87qMU",
+	"cnYP4B1Hrxm9addebSx/IpUKgTk0ILHTl7ol7jTeFnnPHODj40pdlbJfvR/tuOPeSTkDsq5mcb2x6Ity",
+	"xVvOoIYGG8fNwcZHWwcbr+4r/A1JfuMC9I5euSgGi2ad1IPCLgatAwnbqRQzplJQzxs3k9+Re/b892cL",
+	"nWsHfZdDbdsjldqo9S3h7S7NM1sKlw0Q5xzt7FaKBN2s2fbwgWgk7mbgjxDFd7jb8K4vIthFOwT19kul",
+	"uP8X+tAaCTj6996KLg0i0IweaA7vahupbd9loMzIBvsDCr7q7JtKgkoWRVVbJQdTJsA5tS4E3n93tLjZ",
+	"FFJd3Wn34y9nV3Zn5dIp2/Ime9I2J901Izdww8TkCoY7VP7aRW+scPdydTNQPLzf3rgLvFvvxV9tKa/U",
+	"kkyxFJXc4eguKRm1c8MsD4jiM3YFalKtO3MlKtxHdrIlc715NWQT91fot0Sw+clGKdj//P0fX5EP3vz6",
+	"jCxdhk8oXrlZkL9MpDRG8e9iaPdIUmf/FUT/UG8iBTbu5FbfTZAF2CCdC0Jtub93cnJycnBxcXB2tu/u",
+	"R1XfUnifYiBZALVtyqWff2jJpR2CLFEkqMjexdHLo4PDDw/3u+OMr92G77QptYC++7KPpF0VFyw+8raV",
+	"x8poxkQ/wr7xXx5Z71pAy98CT2WKwjQgA50PdbpYKYgpj5l31cF8cL0/cjW7YXF/kH/hHk9Awf2M6oab",
+	"k6veEXvvNy+7fbjS/maltdtdW3RecI2OHCjw15JA1VconOxvbv47AA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -363,6 +363,13 @@ func TestImportacion(t *testing.T) {
 	if p := e.precio(t, e.fen18, e.general); p != "95000.00" {
 		t.Errorf("FEN18: %s", p)
 	}
+	// Una fila con lista y profesional es un cambio, como dice el botón
+	// «Aplicar 1 cambio»: el aviso contaba los dos precios.
+	ambos := map[string]any{"cambios": []map[string]string{{"sku": "FEN18", "generalNuevo": "99000", "profesionalNuevo": "80000",
+		"generalActual": e.precio(t, e.fen18, e.general), "profesionalActual": e.precio(t, e.fen18, e.profesional)}}}
+	if c, b := pedir(t, adm, "POST", u, ambos); c != 200 || !strings.Contains(b, `"Se aplicaron 1 cambio de precio."`) {
+		t.Fatalf("lista y profesional en una fila: %d %s", c, b)
+	}
 }
 
 func TestListasYDescuentos(t *testing.T) {

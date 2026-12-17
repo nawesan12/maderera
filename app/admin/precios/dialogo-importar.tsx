@@ -193,7 +193,9 @@ export function DialogoImportar() {
                         <p className="text-base">
                           {fila.producto ?? fila.sku}
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        {/* El problema de la fila, en rojo: en gris se leía
+                            como la medida de cualquier otra. */}
+                        <p className={`text-sm ${fila.detalle ? "text-saldo-debe" : "text-muted-foreground"}`}>
                           {fila.detalle ?? `${fila.sku} · ${fila.medida ?? ""}`}
                         </p>
                       </td>

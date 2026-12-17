@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Printer, X } from "lucide-react";
+import { Barcode, Plus, Printer, X } from "lucide-react";
+import { Vacio } from "@/components/admin/vacio";
 import { BotonesDeFiltro, CampoDeBusqueda } from "@/components/admin/filtros-de-lista";
 import {
   escribirPedidoDeEtiquetas,
@@ -134,6 +135,16 @@ export function ArmadorDeEtiquetas({
               </button>
             )}
           </div>
+        )}
+
+        {/* Sin nada elegido, qué hacer: abajo del buscador quedaba un hueco
+            y «Imprimir» apagado sin decir por qué. */}
+        {elegidas.length === 0 && resultados.length === 0 && (
+          <Vacio
+            icono={Barcode}
+            titulo="Buscá qué vas a etiquetar"
+            detalle="Por nombre, medida o código. Desde una recepción confirmada llegan con sus cantidades."
+          />
         )}
 
         {elegidas.length > 0 && (

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/cortes"
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/precios"
 	"mjbj/internal/reservas"
@@ -180,11 +181,10 @@ func atarRenglonesAlCorte(v *VentaPedida) {
 		}
 	}
 	k := v.Cortes[0]
-	presentacion := presentacionDeMitad(k.Mitad)
 	cero := 0
 	for i, l := range v.Lineas {
 		if esPasada(l) || esCanto(l) ||
-			(k.VariantID != nil && l.VariantID != nil && *l.VariantID == *k.VariantID && mismaPresentacion(l.Presentacion, presentacion)) {
+			(k.VariantID != nil && l.VariantID != nil && *l.VariantID == *k.VariantID && deLaPlaca(l.Presentacion)) {
 			v.Lineas[i].Corte = &cero
 		}
 	}
@@ -233,8 +233,8 @@ func (s *Servicio) revisarCobroDelCorte(ctx context.Context, v VentaPedida, i in
 	k := v.Cortes[i]
 	cobro, metrosDelPlano := s.planoDelCorte(ctx, k)
 
-	presentacion := presentacionDeMitad(k.Mitad)
 	placas, pasadas, metros := 0.0, 0.0, 0.0
+	fracciones := map[string]float64{}
 	hayPasadas, hayCanto := false, false
 	noCierra := "El corte de " + k.MaterialDescripcion + " no cierra con su plano. Tocá «Corregir» en el corte y guardalo."
 	// La pantalla carga las tarifas al abrirse: si el admin creó o activó
@@ -247,8 +247,12 @@ func (s *Servicio) revisarCobroDelCorte(ctx context.Context, v VentaPedida, i in
 			continue
 		}
 		switch {
-		case k.VariantID != nil && l.VariantID != nil && *l.VariantID == *k.VariantID && mismaPresentacion(l.Presentacion, presentacion):
-			placas += l.Cantidad
+		case k.VariantID != nil && l.VariantID != nil && *l.VariantID == *k.VariantID && deLaPlaca(l.Presentacion):
+			if fraccion.Es(l.Presentacion) {
+				fracciones[*l.Presentacion] += l.Cantidad
+			} else {
+				placas += l.Cantidad
+			}
 		case esPasada(l):
 			pasadas += l.Cantidad
 			hayPasadas = true
@@ -262,6 +266,17 @@ func (s *Servicio) revisarCobroDelCorte(ctx context.Context, v VentaPedida, i in
 	}
 	if k.VariantID != nil && math.Abs(placas-float64(cobro.Placas)) > 1e-6 {
 		return noCierra, nil
+	}
+	// Cada fracción, la que dice la compra: ni un cuarto donde va media.
+	for pres, n := range cobro.Fracciones {
+		if math.Abs(fracciones[pres]-float64(n)) > 1e-6 {
+			return noCierra, nil
+		}
+	}
+	for pres, n := range fracciones {
+		if n > 0 && cobro.Fracciones[pres] == 0 {
+			return noCierra, nil
+		}
 	}
 	if (hayPasadas || (tarifa != nil && tarifa.PrecioPorPasada > 0)) && math.Abs(pasadas-float64(cobro.Pasadas)) > 1e-6 {
 		if !hayPasadas {
@@ -280,19 +295,32 @@ func (s *Servicio) revisarCobroDelCorte(ctx context.Context, v VentaPedida, i in
 	return "", nil
 }
 
-// planoDelCorte es lo que cobra el plano del corte (las placas y las
-// pasadas, cortes.ACobrar) y sus metros de tapacanto: la misma cuenta que
-// el plano que se dibuja en la pantalla y la ficha del corte.
-func (s *Servicio) planoDelCorte(ctx context.Context, k CorteDeMostrador) (cortes.Cobro, float64) {
+// CobroDelCorte es lo que tiene que cobrar un corte del mostrador: las
+// placas enteras (Placas), las fracciones por presentación («media_largo»,
+// «1/4-cruz»: Fracciones) y todas las pasadas.
+type CobroDelCorte struct {
+	cortes.Cobro
+	Fracciones map[string]int
+}
+
+// planoDelCorte es lo que cobra el corte y sus metros de tapacanto, con la
+// regla de la calculadora del sitio (cortes.ArmarCompra): por cada placa del
+// plano, la fracción más chica que alcanza entre las que vende el producto
+// (o la entera), y todas las pasadas. El mostrador cobraba con la regla
+// vieja —menos de media placa, solo las pasadas y el material de regalo— y
+// el mismo corte salía $ 2.400 acá y $ 32.556,25 en /corte (auditoría del
+// 17/12/2026).
+//
+// La placa que trae el cliente (sin variante) no se vende: se cobran las
+// pasadas del plano, como siempre. El acomodo a mano es para el taller: lo
+// que se cobra es la compra.
+func (s *Servicio) planoDelCorte(ctx context.Context, k CorteDeMostrador) (CobroDelCorte, float64) {
 	var largo, ancho *float64
 	if k.PlacaLargoMm != nil && k.PlacaAnchoMm != nil {
 		l, a := float64(*k.PlacaLargoMm), float64(*k.PlacaAnchoMm)
 		largo, ancho = &l, &a
 	}
-	// La sierra va antes que la medida: la media placa sale de partirla con
-	// ese disco (T4, hallazgo 23).
 	sierra := sierraConfigurada(ctx, s.pool)
-	medida := cortes.ResolverMedida(nil, nil, largo, ancho, k.Mitad, sierra)
 	piezas := make([]cortes.PiezaAcortar, len(k.Piezas))
 	conCanto := make([]cortes.PiezaConCanto, len(k.Piezas))
 	for j, p := range k.Piezas {
@@ -301,18 +329,43 @@ func (s *Servicio) planoDelCorte(ctx context.Context, k CorteDeMostrador) (corte
 		conCanto[j] = cortes.PiezaConCanto{LargoMm: float64(p.LargoMm), AnchoMm: float64(p.AnchoMm), Cantidad: float64(p.Cantidad),
 			CantoLargo: float64(p.CantoLargo), CantoAncho: float64(p.CantoAncho)}
 	}
-	d := cortes.DatosDelPlano{Piezas: piezas, PlacaLargo: medida.Largo, PlacaAncho: medida.Ancho, AnchoSierra: &sierra}
-	if k.AcomodoManual != nil {
-		d.Fijadas = cortes.LeerAcomodoManual(*k.AcomodoManual)
+	metros := cortes.MetrosDeTapacanto(conCanto)
+	out := CobroDelCorte{Fracciones: map[string]int{}}
+
+	var fracciones []string
+	var pct float64
+	vende := false
+	if k.VariantID != nil {
+		fracciones, pct, vende, _ = cortes.FraccionesDeLaVariante(ctx, s.pool, *k.VariantID)
 	}
-	cobro := cortes.ACobrar(d)
-	if cortes.MaterialSeCobra(ctx, s.pool) {
-		cobro = cobro.ConMaterial()
+	if !vende {
+		// La placa del cliente: solo las pasadas del plano.
+		medida := cortes.ResolverMedida(nil, nil, largo, ancho, nil, sierra)
+		d := cortes.DatosDelPlano{Piezas: piezas, PlacaLargo: medida.Largo, PlacaAncho: medida.Ancho, AnchoSierra: &sierra}
+		if k.AcomodoManual != nil {
+			d.Fijadas = cortes.LeerAcomodoManual(*k.AcomodoManual)
+		}
+		out.Cobro = cortes.ACobrar(d)
+		if cortes.MaterialSeCobra(ctx, s.pool) {
+			out.Cobro = out.Cobro.ConMaterial()
+		}
+	} else {
+		medida := cortes.ResolverMedida(nil, nil, largo, ancho, nil, sierra)
+		_, compra := cortes.ArmarCompra(cortes.DatosDeCompra{Piezas: piezas, PlacaLargo: medida.Largo, PlacaAncho: medida.Ancho,
+			AnchoSierra: sierra, Fracciones: fracciones, PctMedia: pct})
+		for _, p := range compra.Placas {
+			if pres := fraccion.DeClave(p.Fraccion.Clave); pres != nil {
+				out.Fracciones[*pres]++
+			} else {
+				out.Placas++
+			}
+		}
+		out.Pasadas = compra.Pasadas
 	}
-	if n := pasadasConfirmadas(ctx, s.pool, k); n > 0 && cobro.Pasadas > 0 {
-		cobro.Pasadas = n
+	if n := pasadasConfirmadas(ctx, s.pool, k); n > 0 && out.Pasadas > 0 {
+		out.Pasadas = n
 	}
-	return cobro, cortes.MetrosDeTapacanto(conCanto)
+	return out, metros
 }
 
 // pasadasConfirmadas son las pasadas guardadas del corte de la cola que se
@@ -368,21 +421,10 @@ func sierraConfigurada(ctx context.Context, c precios.Consultador) float64 {
 	return sierra
 }
 
-// presentacionDeMitad es la presentación de la media placa de la que sale el
-// corte (presentacionDeMitad del TS).
-func presentacionDeMitad(mitad *string) *string {
-	if mitad == nil {
-		return nil
-	}
-	p := "media_" + *mitad
-	return &p
-}
-
-func mismaPresentacion(a, b *string) bool {
-	if a == nil || *a == "" {
-		return b == nil
-	}
-	return b != nil && *a == *b
+// deLaPlaca: el renglón es la placa del corte, entera (sin presentación) o
+// en una fracción.
+func deLaPlaca(p *string) bool {
+	return p == nil || *p == "" || fraccion.Es(p)
 }
 
 func fijo2ONulo(p *float64) *string {

@@ -3,6 +3,7 @@ import { formatearCantidad } from "@/lib/unidades";
 import { esLineaDelCorte } from "@/lib/mostrador/importes";
 import { fechaDelTicket, type DocumentoTicket } from "@/lib/mostrador/ticket";
 import { BotonImprimir } from "@/app/(impresion)/ticket/[id]/boton";
+import { cortoDe, esPresentacion } from "@/lib/ventas/forma-de-venta";
 
 const MEDIOS: Record<string, string> = {
   efectivo: "Efectivo",
@@ -92,11 +93,13 @@ export function TicketImpreso({ documento }: { documento: DocumentoTicket }) {
                       «14 pasada ×» abajo se leía como un cobro de más. */}
                   {!esLineaDelCorte(item) && (
                     <span className="detalle">
-                      {/* La media placa dice media placa, como la pantalla:
+                      {/* La fracción dice la fracción, como la pantalla:
                           «2 placas» y quien entrega da dos enteras (M2S1-084). */}
                       {item.presentacion === "media_largo" || item.presentacion === "media_ancho"
                         ? `${formatearCantidad(item.cantidad)} ${item.cantidad === 1 ? "media placa" : "medias placas"}`
-                        : cantidadConUnidad(item.cantidad, item.unidad, item.descripcion)}{" "}
+                        : esPresentacion(item.presentacion)
+                          ? `${formatearCantidad(item.cantidad)} × ${cortoDe(item.presentacion)}`
+                          : cantidadConUnidad(item.cantidad, item.unidad, item.descripcion)}{" "}
                       × {formatearMonto(item.precioUnitario)}
                     </span>
                   )}

@@ -14,6 +14,7 @@ import (
 	"mjbj/internal/precios"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/ventas"
+	"mjbj/internal/zodjs"
 )
 
 // Los controles de T3 sobre la venta: el precio de lista lo pone el
@@ -403,15 +404,22 @@ func TestPasadasDelCorteConTarifa(t *testing.T) {
 		values ('Placas', 2500, 900, true)`); err != nil {
 		t.Fatal(err)
 	}
-	// Treinta piezas de 600 × 400 con canto en un largo: dos placas, siete
-	// pasadas cobrables y 18 m de tapacanto.
+	// Treinta piezas de 600 × 400 con canto en un largo: las placas enteras
+	// que usa (el fenólico de prueba no se vende partido), todas sus pasadas
+	// (la regla de la calculadora) y 18 m de tapacanto.
 	pieza := map[string]any{"largoMm": 600, "anchoMm": 400, "cantidad": 30, "respetaVeta": 0, "cantoLargo": 1, "cantoAncho": 0, "etiqueta": nil, "aclaracion": nil}
 	corte := map[string]any{
 		"variantId": e.placa, "materialDescripcion": "Fenólico 18 mm", "placaLargoMm": 2440, "placaAnchoMm": 1220,
 		"mitad": nil, "placas": 2, "pasadas": 7, "acomodoManual": nil, "cantoDescripcion": nil, "piezas": []any{pieza},
 	}
+	cobro, _ := e.svc.planoDelCorte(context.Background(), *leerCorte(zodjs.Raiz(aJSON(t, corte))))
+	if cobro.Placas == 0 || len(cobro.Fracciones) != 0 || cobro.Pasadas == 0 {
+		t.Fatalf("el plano de prueba: %+v", cobro)
+	}
+	placas := float64(cobro.Placas)
+	n := float64(cobro.Pasadas)
 	pasadas := func(precio float64) map[string]any {
-		return map[string]any{"variantId": nil, "descripcion": "Corte a medida — 7 pasadas", "unidad": "pasada", "cantidad": 7, "precioUnitario": precio}
+		return map[string]any{"variantId": nil, "descripcion": "Corte a medida", "unidad": "pasada", "cantidad": n, "precioUnitario": precio}
 	}
 	canto := map[string]any{"variantId": nil, "descripcion": "Tapacanto pegado", "unidad": "m", "cantidad": 18, "precioUnitario": 900}
 	vender := func(lineas ...map[string]any) (int, map[string]any, string) {
@@ -420,8 +428,8 @@ func TestPasadasDelCorteConTarifa(t *testing.T) {
 		return pedir(t, ven, "POST", e.u+"/api/v1/mostrador/ventas", v)
 	}
 	// Con la pasada a $1: lo dejado de cobrar es la tarifa, y pide el PIN.
-	_, m, b := vender(e.lineaPlaca(2), pasadas(1), canto)
-	if a := autorizacionDe(t, m); a["motivo"] != "precio" || a["monto"] != float64(7*2499) {
+	_, m, b := vender(e.lineaPlaca(placas), pasadas(1), canto)
+	if a := autorizacionDe(t, m); a["motivo"] != "precio" || a["monto"] != n*2499 {
 		t.Fatalf("pasada a $1: %s", b)
 	}
 	// Sin el renglón de las pasadas, o sin el canto, el corte no cierra con
@@ -429,16 +437,16 @@ func TestPasadasDelCorteConTarifa(t *testing.T) {
 	// manda la pantalla abierta antes de que el admin cargara la tarifa, y
 	// el texto lo dice para que traiga las nuevas (revisión del carril F).
 	tarifasNuevas := "Las tarifas de corte cambiaron. Tocá «Corregir» en el corte de Fenólico 18 mm y guardalo."
-	_, m, b = vender(e.lineaPlaca(2), canto)
+	_, m, b = vender(e.lineaPlaca(placas), canto)
 	if m["error"] != tarifasNuevas || m["autorizacion"] != nil {
 		t.Fatalf("sin pasadas: %s", b)
 	}
-	_, m, b = vender(e.lineaPlaca(2), pasadas(2500))
+	_, m, b = vender(e.lineaPlaca(placas), pasadas(2500))
 	if m["error"] != tarifasNuevas || m["autorizacion"] != nil {
 		t.Fatalf("sin canto: %s", b)
 	}
 	// Todo a tarifa: pasa, con la tarifa como precio de lista de los renglones.
-	st, m, b := vender(e.lineaPlaca(2), pasadas(2500), canto)
+	st, m, b := vender(e.lineaPlaca(placas), pasadas(2500), canto)
 	if st != 200 || m["ok"] != true {
 		t.Fatalf("a tarifa: %d %s", st, b)
 	}

@@ -12,6 +12,7 @@ import {
 } from "./sincronizar";
 import { hayAlmacenLocal, pedirPersistencia } from "./db";
 import { useEnVivo } from "@/lib/vivo/use-en-vivo";
+import { parteDe, type Presentacion } from "@/lib/ventas/forma-de-venta";
 
 /**
  * La copia local, lista para usar en la pantalla.
@@ -47,7 +48,7 @@ export interface CopiaLista {
 export interface LineaApartada {
   variantId: string | null;
   cantidad: number;
-  presentacion?: "media_largo" | "media_ancho" | null;
+  presentacion?: Presentacion;
 }
 
 /*
@@ -239,9 +240,9 @@ export function useCopiaLocal(branchId: string): CopiaLista {
         if (!l.variantId || !(l.cantidad > 0)) continue;
         nuevos.push({
           variantId: l.variantId,
-          // La media placa descuenta media: es una aproximación hasta que el
+          // Una fracción descuenta su parte: es una aproximación hasta que el
           // servidor, que lee el producto (`factoresDeStock`), diga lo exacto.
-          cantidad: l.presentacion ? l.cantidad / 2 : l.cantidad,
+          cantidad: l.cantidad * parteDe(l.presentacion),
           enElServidorDesde: enLaCola ? null : ahora,
         });
       }

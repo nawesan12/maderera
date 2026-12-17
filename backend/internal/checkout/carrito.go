@@ -413,7 +413,7 @@ func (s *Servicio) Agregar(ctx context.Context, q Quien, m map[string]any) (Resu
 					jsmath.Fijo2(float64(cantidad)+item.Cantidad)); err != nil {
 					return err
 				}
-				r.Ok = "Sumaste " + formato.Cantidad(item.Cantidad) + " a " + item.Descripcion + "."
+				r.Ok = "Sumaste " + formato.Cantidad(item.Cantidad) + " a " + ventas.DescripcionConPresentacion(item.Descripcion, item.Presentacion) + "."
 				return nil
 			}
 			if !errors.Is(err, pgx.ErrNoRows) {
@@ -425,7 +425,9 @@ func (s *Servicio) Agregar(ctx context.Context, q Quien, m map[string]any) (Resu
 			VALUES ($1, $2, $3, $4, $5::numeric, $6, $7::numeric, $8, $9)`,
 			cart, item.VariantID, item.Descripcion, item.Unidad, jsmath.Fijo2(item.Cantidad), item.Presentacion, precio,
 			item.Origen, item.Notas)
-		r.Ok = item.Descripcion + " va al carrito."
+		// Con la fracción: «Melamina — 2,60 × 1,83 m» solo, al comprar media
+		// placa, decía que iba la entera.
+		r.Ok = ventas.DescripcionConPresentacion(item.Descripcion, item.Presentacion) + " va al carrito."
 		return err
 	})
 	return r, err

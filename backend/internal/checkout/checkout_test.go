@@ -186,7 +186,10 @@ func TestCarritoAnonimo(t *testing.T) {
 	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": "1"}); !strings.Contains(b, "Sumaste 1 a Fenólico 18 mm.") {
 		t.Fatalf("sumar: %s", b)
 	}
-	pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": 1, "presentacion": "media_largo"})
+	// El aviso dice que va la media, no la placa entera.
+	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": 1, "presentacion": "media_largo"}); !strings.Contains(b, "Fenólico 18 mm — Media placa, al largo va al carrito.") {
+		t.Fatalf("media: %s", b)
+	}
 	// Validaciones como zod y las del producto.
 	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"descripcion": "", "cantidad": 1}); leer[Resultado](t, b).Error != "Too small: expected string to have >=1 characters" {
 		t.Fatalf("zod: %s", b)

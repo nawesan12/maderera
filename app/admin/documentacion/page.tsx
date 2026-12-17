@@ -89,11 +89,13 @@ export default async function DocumentacionAdminPage() {
       )}
 
       {bajas.length > 0 && (
-        <section className="tarjeta">
-          <div className="border-b px-5 py-4">
-            <h2 className="text-base font-medium">Dados de baja</h2>
-          </div>
-          <ul className="divide-y">
+        // Plegados: con cuarenta dados de baja, la lista de lo que no se usa
+        // era lo más largo de la pantalla (panel sin objeciones, 17/12/2026).
+        <details className="tarjeta">
+          <summary className="cursor-pointer px-5 py-4 text-base font-medium">
+            Dados de baja · {bajas.length}
+          </summary>
+          <ul className="divide-y border-t">
             {bajas.map((doc) => (
               <li
                 key={doc.id}
@@ -114,7 +116,7 @@ export default async function DocumentacionAdminPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
     </div>
   );

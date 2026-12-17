@@ -353,7 +353,8 @@ export default async function FichaPedidoPage({
         detalle={
           <>
             <span className="tabular">{pedido.numero}</span>
-            {pedido.empresa && ` · ${pedido.empresa}`}
+            {/* La empresa, si no es ya el título: «Muebles Don Ernesto» iba dos veces. */}
+            {pedido.empresa && pedido.empresa !== pedido.cliente && ` · ${pedido.empresa}`}
             {` · ${fechaHora.format(pedido.createdAt)}`}
             {pedido.quoteId && pedido.numeroPresupuesto && puedeEntrar("/admin/presupuestos", usuario.staffRole) && (
               <>
@@ -814,8 +815,9 @@ export default async function FichaPedidoPage({
                 <div className="flex justify-between gap-3 border-t pt-2">
                   <dt className="text-muted-foreground">Cuenta del cliente</dt>
                   <dd
-                    className={`tabular font-medium ${
-                      pedido.saldoCliente > 0.004 ? "text-saldo-debe" : pedido.saldoCliente < -0.004 ? "text-saldo-favor" : ""
+                    // «Al día» es texto: la letra de las cifras, solo con un importe.
+                    className={`font-medium ${
+                      pedido.saldoCliente > 0.004 ? "tabular text-saldo-debe" : pedido.saldoCliente < -0.004 ? "tabular text-saldo-favor" : ""
                     }`}
                   >
                     {pedido.saldoCliente > 0.004

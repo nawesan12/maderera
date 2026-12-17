@@ -609,6 +609,11 @@ components:
         mitad, sinCargo, branchId, salioAt, cobrado]
       properties:
         cobrado: { type: boolean, description: El pedido del corte no debe nada }
+        fracciones:
+          type: array
+          nullable: true
+          description: Qué se vendió de cada placa del plano («entera», «1/2-largo», «1/4-cruz»…); nulo en la placa del cliente y lo de antes
+          items: { type: string }
         mitad: { type: string, nullable: true, description: Las placas son medias }
         sinCargo: { type: boolean }
         branchId: { type: string, nullable: true }
@@ -690,6 +695,11 @@ components:
         branchId: { type: string, nullable: true }
         telefono: { type: string, nullable: true, description: El que se anotó, el del pedido o el de la ficha }
         retiraEl: { type: string, nullable: true, description: AAAA-MM-DD }
+        fracciones:
+          type: array
+          nullable: true
+          description: Qué se vendió de cada placa del plano, en su orden («entera», «1/2-largo», «1/4-cruz»…; 00600); nulo en la placa del cliente, el corte suelto y lo de antes
+          items: { type: string }
         id: { type: string }
         numero: { type: string }
         cliente: { type: string }

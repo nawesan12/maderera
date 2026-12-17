@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/dal/session";
 import { hojaDelCorte } from "@/lib/dal/admin/cortes";
 import { nombreDeLaMitad } from "@/lib/cortes/placa";
 import { HojaDeCorteImpresa } from "@/components/cortes/hoja-de-corte";
+import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
 
 export const metadata: Metadata = {
   title: "Hoja de corte",
@@ -72,6 +73,8 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
           : null,
         sinCargo: corte.sinCargo,
         placaDelCliente: corte.variantId == null,
+        // Qué se vendió de cada placa (00600), si son las de la hoja.
+        fracciones: fraccionesDelPlano(corte.fracciones, hoja.placas),
       }}
     />
   );

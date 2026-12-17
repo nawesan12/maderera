@@ -5358,6 +5358,7 @@ type CuttingOrder struct {
 	TotalTomado         *jsmath.Num `json:"totalTomado"`
 	RehacerDe           *string     `json:"rehacerDe"`
 	PasadasPrevias      *int32      `json:"pasadasPrevias"`
+	Fracciones          []string    `json:"fracciones"`
 }
 
 type CuttingRate struct {
@@ -6685,6 +6686,12 @@ type TechnicalDocumentTarget struct {
 	DocumentID string  `json:"documentId"`
 	ProductID  *string `json:"productId"`
 	CategoryID *string `json:"categoryId"`
+}
+
+type TextosDelSitio struct {
+	Clave     string    `json:"clave"`
+	Valor     string    `json:"valor"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type Trabajo struct {

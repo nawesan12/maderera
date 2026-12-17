@@ -23,6 +23,7 @@ import { formatearSierra } from "@/lib/cortes/sierra";
 import { CobrarCorte, CorregirOAnular, MasArchivos, RemitoDeLaReposicion, SumarAlPedido } from "./gestion";
 import { listarPerfiles } from "@/lib/dal/admin/cortes-exportacion";
 import { MontoVivo, PasadasVivas, PlanoVivo, RetalMayorVivo, RotuloDePasadas, SobrantesVivos } from "./plano-vivo";
+import { fraccionesDelPlano, resumenDeFracciones } from "@/lib/cortes/de-quien";
 
 export default async function FichaCortePage({
   params,
@@ -72,10 +73,18 @@ export default async function FichaCortePage({
   // «2 placas, 1 se vende entera» se leía como dos placas enteras (H052).
   const media = Boolean(corte.medida.mitad);
   const nPlacas = plano.placas.length;
+  // Qué se vendió de cada placa: «1 entera · 1 × ¼ en cruz» (00600).
+  const vendido = corte.sinCargo ? null : resumenDeFracciones(corte.fracciones);
+  // Las enteras, de lo vendido si se sabe: la regla vieja de la media placa
+  // decía «0 se venden enteras» de un corte que vendió la placa (17/12).
+  const fraccionesDeLasPlacas = fraccionesDelPlano(corte.fracciones, plano.placas.length);
+  const enterasVendidas = fraccionesDeLasPlacas
+    ? fraccionesDeLasPlacas.filter((f) => f === "entera").length
+    : plano.placasEnteras;
   const rotuloPlacas = media ? (nPlacas === 1 ? "media placa" : "medias placas") : nPlacas === 1 ? "placa" : "placas";
   const rotuloEnteras = media
     ? plano.placasEnteras === 1 ? "media se vende" : "medias se venden"
-    : plano.placasEnteras === 1 ? "se vende entera" : "se venden enteras";
+    : enterasVendidas === 1 ? "se vende entera" : "se venden enteras";
   // Lo que se cobra de la placa en una sola cifra: «1 media placa ×
   // $ 37.698», no «1 placa entera × $ 75.395 = $ 37.698» (H123).
   const precioDeLaPlaca = cuenta.precioPorPlaca * cuenta.fraccion;
@@ -207,6 +216,12 @@ export default async function FichaCortePage({
                 {plano.placaAncho} mm
                 {corte.medida.supuesta ? " · medida supuesta" : ""}
               </p>
+              {/* Qué se vendió de las placas (el corte de la tienda y del
+                  mostrador, 00600): el plano es sobre la placa entera y el
+                  cliente puede llevarse un cuarto en cruz. */}
+              {vendido && (
+                <p className="text-base font-medium">Se vende: {vendido}</p>
+              )}
               {/* Los milímetros que se lleva el disco, de este trabajo y
                   editables mientras no se cortó. */}
               <div className="text-sm text-muted-foreground">
@@ -254,9 +269,9 @@ export default async function FichaCortePage({
             <Cifra valor={String(nPlacas)} rotulo={rotuloPlacas} />
             {!noCobra && (
               <Cifra
-                valor={String(plano.placasEnteras)}
+                valor={String(enterasVendidas)}
                 rotulo={rotuloEnteras}
-                destacada={plano.placasEnteras > 0}
+                destacada={enterasVendidas > 0}
               />
             )}
             <Cifra
@@ -405,7 +420,7 @@ export default async function FichaCortePage({
               lleva el cliente. */}
           <div className="border-t border-linea px-5 py-4">
             <h3 className="text-base font-medium">Lo que sobra</h3>
-            <SobrantesVivos guardado={plano} media={media} sinCargo={corte.sinCargo} todasDelCliente={ficha.retalesDelCliente} placaDelCliente={corte.variantId == null} />
+            <SobrantesVivos guardado={plano} media={media} sinCargo={corte.sinCargo} todasDelCliente={ficha.retalesDelCliente} placaDelCliente={corte.variantId == null} fracciones={corte.fracciones ?? null} />
             <p className="mt-2 text-sm text-muted-foreground">
               {Math.round(plano.aprovechadoTotal * 100)}% del material sale en
               piezas · sierra de {formatearSierra(plano.anchoSierra)}
@@ -428,7 +443,14 @@ export default async function FichaCortePage({
                 anchoSierra={plano.anchoSierra}
                 busqueda={corte.motorPlano >= 2}
                 inicial={ficha.fijadas}
-                quien={{ sinCargo: corte.sinCargo, media, todasDelCliente: ficha.retalesDelCliente, placaDelCliente: corte.variantId == null }}
+                quien={{
+                  sinCargo: corte.sinCargo,
+                  media,
+                  todasDelCliente: ficha.retalesDelCliente,
+                  placaDelCliente: corte.variantId == null,
+                  // Qué se vendió de cada placa (00600), si son las del plano.
+                  fracciones: fraccionesDelPlano(corte.fracciones, plano.placas.length),
+                }}
               />
             ) : (
               <PlanoSimple plano={plano} media={media} piezas={corte.piezas} />

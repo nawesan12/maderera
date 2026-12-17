@@ -1044,7 +1044,12 @@ func (a *API) ptx(w http.ResponseWriter, r *http.Request) {
 	for i, p := range c.Piezas {
 		piezas[i] = PiezaPtx{p.LargoMm, p.AnchoMm, p.Cantidad, p.RespetaVeta, p.Etiqueta}
 	}
-	archivo := ArmarPtx(TrabajoParaPtx{c.Numero, c.Cliente, c.Material, c.CreatedAt, piezas}, hoja)
+	// Lo vendido de cada placa, si son las del plano (00600).
+	var fracciones []string
+	if len(c.Fracciones) == len(plano.Placas) {
+		fracciones = c.Fracciones
+	}
+	archivo := ArmarPtx(TrabajoParaPtx{c.Numero, c.Cliente, c.Material, c.CreatedAt, piezas, fracciones}, hoja)
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+NombreDeArchivoPtx(c.Numero)+`"`)
 	w.Header().Set("Cache-Control", "private, no-store")

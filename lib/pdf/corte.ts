@@ -56,6 +56,11 @@ export interface CorteParaPdf {
   metrosCanto: number;
   /** Lo que se lleva la sierra en todo el trabajo, en mm² (lo calcula Go). */
   superficieSierra: number;
+  /**
+   * Qué se vendió de cada placa (`fraccionesDelPlano`, 00600): de una
+   * fracción, lo que sobra de ella es del cliente y el resto vuelve al stock.
+   */
+  fracciones?: string[] | null;
 }
 
 export async function cortePdf(
@@ -202,7 +207,7 @@ export async function cortePdf(
     y,
     "Sobrantes",
     ["Placa", "N.º", "Medida", "m²", "De quién es"],
-    plano.placas.flatMap((placa) =>
+    plano.placas.flatMap((placa, indice) =>
       placa.recortes.length === 0
         ? [
             [
@@ -218,7 +223,11 @@ export async function cortePdf(
             String(i + 1),
             `${r.ancho} × ${r.alto} mm`,
             metros((r.ancho * r.alto) / 1_000_000),
-            placa.seVendeEntera ? "Del cliente" : "Al stock",
+            corte.fracciones?.[indice] && corte.fracciones[indice] !== "entera"
+              ? "Del cliente si sale de su fracción"
+              : placa.seVendeEntera || corte.fracciones?.[indice] === "entera"
+                ? "Del cliente"
+                : "Al stock",
           ]),
     ),
   );

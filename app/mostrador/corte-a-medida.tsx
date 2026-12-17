@@ -15,6 +15,7 @@ import { PreguntaMm } from "@/components/cortes/pregunta-mm";
 import { medidasSospechosas } from "@/lib/cortes/armador";
 import type { PiezaFijada } from "@/lib/cortes/tipos";
 import { usePlano } from "@/lib/cortes/en-vivo";
+import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
 import {
   medidaDePlaca,
   nombreDeLaMitad,
@@ -379,6 +380,8 @@ export function CorteAMedida({
           anchoSierra,
           piezas: validas,
           fijadas,
+          // Qué se vende de cada placa: el PDF dice de quién es lo que sobra.
+          fracciones: compra?.placas.map((p) => p.fraccion.clave) ?? null,
         }),
       });
       if (!r.ok) throw new Error();
@@ -632,7 +635,12 @@ export function CorteAMedida({
                 girable={(indice) => !validas[indice]?.respetaVeta}
                 // La media placa dice media: el chip decía «Se vende entera»
                 // y el renglón «1 media placa» (mes simulado, M3S2-062).
-                quien={{ media: Boolean(mitad) }}
+                // Cada placa dice qué se le vende (la fracción de Go): decía
+                // «Se cobra el corte» de un cuarto que se cobraba (17/12).
+                quien={{
+                  media: Boolean(mitad),
+                  fracciones: fraccionesDelPlano(compra?.placas.map((p) => p.fraccion.clave), plano.placas.length),
+                }}
               />
             ) : (
               <div className="flex h-full min-h-[240px] items-center justify-center rounded-xl border border-dashed">

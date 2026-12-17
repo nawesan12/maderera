@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 import type { PlanoDeCorte } from "@/lib/cortes/tipos";
-import { sobraDelCliente } from "@/lib/cortes/de-quien";
+import { fraccionesDelPlano, nombreDeFraccion, sobraDelCliente } from "@/lib/cortes/de-quien";
 import { formatearMonto } from "@/lib/formato";
 
 /**
@@ -85,8 +85,11 @@ export function SobrantesVivos({
   sinCargo,
   todasDelCliente,
   placaDelCliente = false,
+  fracciones = null,
 }: {
   placaDelCliente?: boolean;
+  /** Qué se vendió de cada placa (00600): de una fracción, lo que sobra de ella es del cliente. */
+  fracciones?: string[] | null;
   guardado: PlanoDeCorte;
   media: boolean;
   sinCargo: boolean;
@@ -94,9 +97,11 @@ export function SobrantesVivos({
   todasDelCliente: boolean;
 }) {
   const plano = usePlanoVivo(guardado);
+  // Solo si son las del plano que se ve: probando otro acomodo puede cambiar.
+  const quien = { sinCargo, placaDelCliente, fracciones: fraccionesDelPlano(fracciones, plano.placas.length) };
   return (
     <ul className="mt-2 space-y-1.5">
-      {plano.placas.map((placa) => (
+      {plano.placas.map((placa, indice) => (
         <li key={placa.numero} className="text-base">
           <span className="text-muted-foreground">
             {media ? "Media" : "Placa"} {placa.numero}:
@@ -107,7 +112,13 @@ export function SobrantesVivos({
             <>
               {placa.recortes.map((r) => `${r.ancho} × ${r.alto} mm`).join(" · ")}{" "}
               <span className="text-muted-foreground">
-                ({sobraDelCliente(placa.seVendeEntera || todasDelCliente, { sinCargo, placaDelCliente }) ? "del cliente" : "al stock"})
+                (
+                {quien.fracciones?.[indice] && quien.fracciones[indice] !== "entera" && !sinCargo && !placaDelCliente
+                  ? `del cliente si sale de su ${nombreDeFraccion(quien.fracciones[indice]).toLowerCase()}`
+                  : sobraDelCliente(placa.seVendeEntera || todasDelCliente, quien, indice)
+                    ? "del cliente"
+                    : "al stock"}
+                )
               </span>
             </>
           )}

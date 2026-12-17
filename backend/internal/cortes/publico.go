@@ -408,6 +408,9 @@ type CorteResuelto struct {
 	AnchoSierraMm    float64            `json:"anchoSierraMm"`
 	Cuenta           PresupuestoDeCorte `json:"cuenta"`
 	Lineas           []LineaDelCorte    `json:"lineas"`
+	// Fracciones: qué se vende de cada placa del plano (ClavesDeLaCompra),
+	// para el taller.
+	Fracciones []string `json:"fracciones"`
 }
 
 // leerPiezasDelCarrito es leerPiezas: tolera basura devolviendo vacío.
@@ -520,7 +523,7 @@ func (s *Servicio) ResolverCarrito(ctx context.Context, l catalogo.Lista, cartID
 		resueltos = append(resueltos, CorteResuelto{
 			ID: c.id, Placa: *placa, Piezas: piezas, Mitad: nil, CantoDescripcion: c.canto, PlacaLargoMm: medida.Largo,
 			PlacaAnchoMm: medida.Ancho, Placas: len(plano.Placas), Pasadas: compra.Pasadas,
-			AnchoSierraMm: params.AnchoSierraMm, Cuenta: cuenta, Lineas: lineas,
+			AnchoSierraMm: params.AnchoSierraMm, Cuenta: cuenta, Lineas: lineas, Fracciones: ClavesDeLaCompra(compra),
 		})
 	}
 	return resueltos, "", nil

@@ -227,7 +227,7 @@ export function PlanoEditable({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {plano.placas.map((placa) => (
+        {plano.placas.map((placa, indice) => (
           <figure
             key={placa.numero}
             className="m-0 space-y-1.5"
@@ -239,15 +239,20 @@ export function PlanoEditable({
                 {quien.media ? "Media" : "Placa"} {placa.numero}
               </span>
               {/* La placa que vende el pedido es una placa vendida entera:
-                  el mismo sello, con el corte sin cargo (H184). */}
+                  el mismo sello, con el corte sin cargo (H184). Con la
+                  fracción vendida (el corte de la tienda y del mostrador),
+                  la dice: el material se vendió y las pasadas se cobran
+                  (coherencia del 17/12/2026). */}
               <span
                 className={`inline-flex items-center rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)] ${
-                  (placa.seVendeEntera || quien.todasDelCliente) && !quien.sinCargo ? "estado-marca" : "estado-ok"
+                  (placa.seVendeEntera || quien.todasDelCliente || quien.fracciones?.[indice]) && !quien.sinCargo ? "estado-marca" : "estado-ok"
                 }`}
               >
-                {(placa.seVendeEntera || quien.todasDelCliente) && !quien.sinCargo
-                  ? `${queSeHaceConLaPlaca(true, quien)} · corte sin cargo`
-                  : queSeHaceConLaPlaca(placa.seVendeEntera, quien)}
+                {quien.fracciones?.[indice]
+                  ? queSeHaceConLaPlaca(placa.seVendeEntera, quien, indice)
+                  : (placa.seVendeEntera || quien.todasDelCliente) && !quien.sinCargo
+                    ? `${queSeHaceConLaPlaca(true, quien)} · corte sin cargo`
+                    : queSeHaceConLaPlaca(placa.seVendeEntera, quien)}
               </span>
               <span className="tabular w-full text-sm text-muted-foreground">
                 {sencillo ? (
@@ -269,6 +274,7 @@ export function PlanoEditable({
             <Dibujo
               placa={placa}
               plano={plano}
+              rotulo={queSeHaceConLaPlaca(placa.seVendeEntera, quien, indice).toLowerCase()}
               resaltada={agarrada !== null && encima === placa.numero}
               agarrada={agarrada}
               movidas={movidas}
@@ -294,6 +300,7 @@ export function PlanoEditable({
 function Dibujo({
   placa,
   plano,
+  rotulo,
   resaltada,
   agarrada,
   movidas,
@@ -308,6 +315,8 @@ function Dibujo({
 }: {
   placa: PlacaDelPlano;
   plano: PlanoDeCorte;
+  /** Lo que se hace con la placa, como el sello («se vende ¼ en cruz»). */
+  rotulo: string;
   resaltada: boolean;
   agarrada: PiezaColocada | null;
   movidas: Set<string>;
@@ -340,9 +349,7 @@ function Dibujo({
       role="group"
       aria-label={`Placa ${placa.numero}: ${placa.piezas.length} piezas, ${Math.round(
         placa.aprovechado * 100,
-      )} por ciento aprovechado${
-        placa.seVendeEntera ? ", se vende entera" : ", se cobra el corte"
-      }`}
+      )} por ciento aprovechado, ${rotulo}`}
     >
       <rect
         x={0}

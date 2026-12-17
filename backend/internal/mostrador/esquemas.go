@@ -43,6 +43,9 @@ type CorteDeMostrador struct {
 	// el panel, «paga al retirar»): la venta lo cobra y lo ata, en vez de
 	// crear otro (mes simulado, H173). Sin él no había cómo cobrarlo.
 	Existente *string `json:"existente,omitempty"`
+	// fracciones es qué se vende de cada placa (CobroDelCorte.Claves): lo
+	// pone revisarCobroDelCorte y lo guarda insertarCorte. No viaja.
+	fracciones []string
 }
 
 // TopeDeCortes es cuántos despieces entran en una venta.

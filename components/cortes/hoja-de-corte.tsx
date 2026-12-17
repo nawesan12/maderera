@@ -3,7 +3,7 @@ import { BotonImprimir } from "@/components/fiscal/boton-imprimir";
 import { CasillasRecordadas } from "./casillas-recordadas";
 import { fechaCorta } from "@/lib/formato";
 import { formatearSierra } from "@/lib/cortes/sierra";
-import { queSeHaceConLaPlaca, sobraDelCliente } from "@/lib/cortes/de-quien";
+import { deQuienEsElRecorte, queSeHaceConLaPlaca, sobraDelCliente } from "@/lib/cortes/de-quien";
 import type {
   HojaDeCorte,
   OperacionDeCorte,
@@ -74,6 +74,12 @@ export function HojaDeCorteImpresa({
     sinCargo?: boolean;
     /** La placa la trae el cliente: lo que sobra es suyo. */
     placaDelCliente?: boolean;
+    /**
+     * Qué se vendió de cada placa (`fraccionesDelPlano`): el cliente se
+     * lleva la entera o un cuarto en cruz, y el taller lo tiene que saber
+     * antes de bajar la placa (coherencia del 17/12/2026).
+     */
+    fracciones?: string[] | null;
   };
 }) {
   const media = Boolean(corte.mitad);
@@ -188,7 +194,7 @@ export function HojaDeCorteImpresa({
       )}
 
       {hoja.patrones.map((patron, i) => (
-        <Patron key={i} patron={patron} hoja={hoja} indice={i} cantos={corte.cantos ?? []} media={media} sinCargo={Boolean(corte.sinCargo)} placaDelCliente={Boolean(corte.placaDelCliente)} />
+        <Patron key={i} patron={patron} hoja={hoja} indice={i} cantos={corte.cantos ?? []} media={media} sinCargo={Boolean(corte.sinCargo)} placaDelCliente={Boolean(corte.placaDelCliente)} fracciones={corte.fracciones ?? null} />
       ))}
 
       <p className="hc-pie">
@@ -218,6 +224,7 @@ function Patron({
   media,
   sinCargo,
   placaDelCliente,
+  fracciones,
 }: {
   patron: PatronDeCorte;
   hoja: HojaDeCorte;
@@ -226,8 +233,14 @@ function Patron({
   media: boolean;
   sinCargo: boolean;
   placaDelCliente: boolean;
+  fracciones: string[] | null;
 }) {
-  const delCliente = sobraDelCliente(patron.seVendeEntera, { sinCargo, placaDelCliente });
+  // La fracción vendida de las placas del patrón, si es la misma en todas
+  // (lo normal: el mismo dibujo sale de la misma fracción).
+  const primera = fracciones?.[patron.placas[0] - 1];
+  const deTodas = primera && patron.placas.every((n) => fracciones?.[n - 1] === primera) ? 0 : undefined;
+  const quien = { sinCargo, media, placaDelCliente, fracciones: deTodas === 0 ? [primera!] : null };
+  const delCliente = sobraDelCliente(patron.seVendeEntera, quien, deTodas);
   const cuantas = patron.placas.length;
   const nombre = media ? "Media" : "Placa";
   const placas =
@@ -247,8 +260,12 @@ function Patron({
         </span>
       </h2>
       <p className="hc-duenio">
-        {queSeHaceConLaPlaca(patron.seVendeEntera, { sinCargo, media, placaDelCliente })}
-        {delCliente ? ": los retales son del cliente y se van con él." : ": los retales quedan en la maderera."}
+        {queSeHaceConLaPlaca(patron.seVendeEntera, quien, deTodas)}
+        {quien.fracciones && quien.fracciones[0] !== "entera"
+          ? `: ${deQuienEsElRecorte(patron.seVendeEntera, quien, deTodas)}.`
+          : delCliente
+            ? ": los retales son del cliente y se van con él."
+            : ": los retales quedan en la maderera."}
       </p>
 
       <Dibujo patron={patron} hoja={hoja} indice={indice} />

@@ -4,6 +4,7 @@ import { hojaDelCorte } from "@/lib/dal/admin/cortes";
 import { obtenerConfiguracionFiscal } from "@/lib/fiscal/emitir";
 import { nombreDeLaMitad } from "@/lib/cortes/placa";
 import { cortePdf } from "@/lib/pdf/corte";
+import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
 
 /**
  * El reporte del trabajo de corte, en PDF.
@@ -38,6 +39,7 @@ export async function GET(
       createdAt: corte.createdAt,
       metrosCanto: datos.metrosCanto,
       superficieSierra: datos.superficies.reduce((t, x) => t + x, 0),
+      fracciones: corte.sinCargo ? null : fraccionesDelPlano(corte.fracciones, plano.placas.length),
     },
     // La reposición no vende ninguna placa: lo que sobra queda en la
     // maderera (mes simulado, ítem 10).

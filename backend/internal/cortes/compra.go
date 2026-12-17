@@ -178,6 +178,18 @@ func placaSola(piezas []PiezaAcortar, largo, ancho, sierra float64) (Plano, bool
 	return p, len(p.Placas) == 1 && len(p.NoEntran) == 0
 }
 
+// ClavesDeLaCompra es qué fracción se vende de cada placa del plano, en su
+// orden («entera», «1/2-largo», «1/4-cruz»…): lo que guarda el corte
+// (cutting_orders.fracciones) para que el taller sepa qué se llevó el
+// cliente.
+func ClavesDeLaCompra(c Compra) []string {
+	out := make([]string, len(c.Placas))
+	for i, p := range c.Placas {
+		out[i] = p.Fraccion.Clave
+	}
+	return out
+}
+
 // ArmarCompra resuelve el plano en placas enteras y, placa por placa, busca
 // la fracción más barata donde entran sus piezas. Entre dos fracciones del
 // mismo precio gana la de menos pasadas.

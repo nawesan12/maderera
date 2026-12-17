@@ -18,7 +18,7 @@ import {
 } from "@/lib/pdf/hoja";
 import type { HojaDeCorte, OperacionDeCorte, PatronDeCorte } from "@/lib/cortes/tipos";
 import { formatearSierra } from "@/lib/cortes/sierra";
-import { queSeHaceConLaPlaca, sobraDelCliente, type QuienSeQueda } from "@/lib/cortes/de-quien";
+import { deQuienEsElRecorte, queSeHaceConLaPlaca, sobraDelCliente, type QuienSeQueda } from "@/lib/cortes/de-quien";
 
 /**
  * La hoja de corte para la seccionadora, en PDF.
@@ -42,6 +42,10 @@ export interface CorteParaHoja {
   sinCargo?: boolean;
   /** Sale de media placa: se vende la media, no la entera. */
   media?: boolean;
+  /** La placa la trae el cliente: lo que sobra es suyo. */
+  placaDelCliente?: boolean;
+  /** Qué se vendió de cada placa (`fraccionesDelPlano`, 00600). */
+  fracciones?: string[] | null;
 }
 
 // Sin separador de miles: «1.160» se tipearía como 1,16 en la máquina.
@@ -129,11 +133,16 @@ function dibujarPatron(
   hojaNueva: () => void,
   leerY: () => number,
   fijarY: (y: number) => void,
-  quien: QuienSeQueda = {},
+  todo: QuienSeQueda = {},
 ): number {
   // De quién es lo que sobra, como la hoja en pantalla (mes simulado, ítem
-  // 10): la reposición no «se cobra» y la media no «se vende entera».
-  const delCliente = sobraDelCliente(patron.seVendeEntera, quien);
+  // 10): la reposición no «se cobra» y la media no «se vende entera». Con
+  // la fracción vendida, si es la misma en todas las placas del patrón, la
+  // dice (coherencia del 17/12/2026).
+  const primera = todo.fracciones?.[patron.placas[0] - 1];
+  const deTodas = primera && patron.placas.every((x) => todo.fracciones?.[x - 1] === primera) ? 0 : undefined;
+  const quien: QuienSeQueda = { ...todo, fracciones: deTodas === 0 ? [primera!] : null };
+  const delCliente = sobraDelCliente(patron.seVendeEntera, quien, deTodas);
   const deEste = { ...patron, seVendeEntera: delCliente };
   const anchoUtil = A4.ancho - MARGEN * 2;
   let y = desde;
@@ -147,7 +156,13 @@ function dibujarPatron(
   y -= 13;
   escribir(
     h,
-    `${patron.piezasPorPlaca} piezas · ${patron.pasadasPorPlaca} cortes${cuantas > 1 ? " por placa" : ""} · ${queSeHaceConLaPlaca(patron.seVendeEntera, quien).toLowerCase()}: ${delCliente ? "los retales son del cliente" : "los retales quedan en la maderera"}`,
+    `${patron.piezasPorPlaca} piezas · ${patron.pasadasPorPlaca} cortes${cuantas > 1 ? " por placa" : ""} · ${queSeHaceConLaPlaca(patron.seVendeEntera, quien, deTodas).toLowerCase()}: ${
+      quien.fracciones && quien.fracciones[0] !== "entera"
+        ? deQuienEsElRecorte(patron.seVendeEntera, quien, deTodas)
+        : delCliente
+          ? "los retales son del cliente"
+          : "los retales quedan en la maderera"
+    }`,
     { x: MARGEN, y, tamano: 9, color: TINTA_SUAVE },
   );
   y -= 8;

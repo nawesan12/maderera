@@ -179,7 +179,7 @@ func TestGoldenPlanos(t *testing.T) {
 			for k, p := range c.Datos.Piezas {
 				piezas[k] = PiezaPtx{p.LargoMm, p.AnchoMm, p.Cantidad, p.RespetaVeta, p.Etiqueta}
 			}
-			ptx := ArmarPtx(TrabajoParaPtx{c.Trabajo.Numero, c.Trabajo.Cliente, c.Trabajo.Material, c.Trabajo.CreatedAt, piezas}, hoja)
+			ptx := ArmarPtx(TrabajoParaPtx{c.Trabajo.Numero, c.Trabajo.Cliente, c.Trabajo.Material, c.Trabajo.CreatedAt, piezas, nil}, hoja)
 			if ptx != c.Ptx {
 				fallas++
 				t.Errorf("caso %d: PTX distinto\n go: %q\n ts: %q", i, ptx, c.Ptx)

@@ -79,6 +79,14 @@ func (s *Servicio) StockDeLaPlacaChica(ctx context.Context, ses *auth.Sesion, id
 // corte suelto o vendido por pasadas, y en un pedido solo lo que usa de más
 // de lo que vende (M2S4-009, M3S1-007).
 func (s *Servicio) placasParcialesSinVender(ctx context.Context, c *Corte) (float64, error) {
+	// Con lo que se vende de cada placa guardado (la compra de la tienda,
+	// del mostrador o del suelto del catálogo, 00600), cada placa sale
+	// vendida —entera o en su fracción— y es la venta la que mueve su parte
+	// del stock; el resto de la placa vuelve al stock. Descontarla otra vez
+	// al terminar el corte sacaba ¾ de placa de más (cierre del 17/12/2026).
+	if len(c.Fracciones) > 0 {
+		return 0, nil
+	}
 	plano, err := s.PlanoParaCobrar(ctx, c)
 	if err != nil {
 		return 0, err

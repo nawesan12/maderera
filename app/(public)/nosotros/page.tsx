@@ -10,6 +10,8 @@ import { ALCANCE_MOLDAVA } from "@/lib/empresa";
 import { paginaNosotros } from "@/lib/dal/contenido";
 import { VistaDeBloques } from "@/components/bloques/vista";
 import { MarcasPartners } from "@/components/sitio/marcas-partners";
+import { ResenasDelNegocio } from "@/components/home/resenas";
+import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
 import type { Bloque } from "@/lib/bloques/bloques";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import galponBanda from "@/lib/sitio/galpon-banda.webp";
@@ -37,7 +39,12 @@ export const metadata: Metadata = {
 };
 
 export default async function NosotrosPage() {
-  const [pagina, sucursales] = await Promise.all([paginaNosotros(), listarSucursalesPublicas()]);
+  const [pagina, sucursales, resenas, resumenResenas] = await Promise.all([
+    paginaNosotros(),
+    listarSucursalesPublicas(),
+    resenasDelNegocio(),
+    resumenDelNegocio(),
+  ]);
   const bloques = pagina.bloques as Bloque[];
 
   return (
@@ -58,6 +65,10 @@ export default async function NosotrosPage() {
           </div>
         </section>
       )}
+
+      {/* Las reseñas, con el mayor protagonismo posible (notas de la clienta,
+          17/12/2026): también acá, justo después de la historia. */}
+      <ResenasDelNegocio resenas={resenas} resumen={resumenResenas} />
 
       <MarcasPartners marcas={pagina.partners} />
 

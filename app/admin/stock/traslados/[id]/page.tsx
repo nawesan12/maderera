@@ -89,14 +89,16 @@ export default async function TrasladoPage({ params }: { params: Promise<{ id: s
                   <span className="font-medium">{r.producto}</span>
                   <span className="text-muted-foreground"> · {r.medida}</span>
                 </td>
-                <td className="tabular px-4 py-3 text-muted-foreground">{r.sku}</td>
-                <td className="tabular px-4 py-3 text-right text-lg font-semibold">
+                {/* Enteros, sin cortarse: «PLA-FEN-2440X1220-» arriba y «18»
+                    abajo, y «5» sobre «placas» (recorrido de stock). */}
+                <td className="tabular whitespace-nowrap px-4 py-3 text-muted-foreground">{r.sku}</td>
+                <td className="tabular whitespace-nowrap px-4 py-3 text-right text-lg font-semibold">
                   {formatearCantidad(r.cantidad)}{" "}
                   <span className="text-base font-normal text-muted-foreground">{unidad(r.cantidad, r)}</span>
                 </td>
                 {conDiferencias && (
                   <td
-                    className={`tabular px-4 py-3 text-right text-lg font-semibold ${
+                    className={`tabular whitespace-nowrap px-4 py-3 text-right text-lg font-semibold ${
                       r.recibido !== null && r.recibido < r.cantidad ? "text-saldo-debe" : ""
                     }`}
                   >

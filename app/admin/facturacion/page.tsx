@@ -7,7 +7,7 @@ import { FiltroRango } from "@/components/admin/filtro-rango";
 import { leerPeriodo, leerRango, resolverPeriodo } from "@/lib/periodos";
 import { BuscadorDeComprobantes } from "./buscador";
 import { AcentoEstado, EtiquetaEstado } from "@/components/admin/etiqueta-estado";
-import { fechaCorta, formatearCuit, formatearMonto, hoyEnArgentina, moneda, plural } from "@/lib/formato";
+import { fechaCorta, formatearCuit, formatearImporte, formatearMonto, hoyEnArgentina, plural } from "@/lib/formato";
 import {
   dadosDeBaja,
   estadoArca,
@@ -110,7 +110,7 @@ export default async function FacturacionPage({
       <RefrescarEnVivo canales={["ventas"]} />
       <EncabezadoPanel
         titulo="Facturación"
-        resumen={`${queSeMira.charAt(0).toUpperCase()}${queSeMira.slice(1)}${cobro === "contado" ? ", cobrados de contado" : cobro === "cuenta" ? ", en cuenta corriente" : ""} · ${estado === "rechazada" ? plural(lista.total, "comprobante") : `${moneda.format(lista.suma)} en ${plural(lista.cantidad, "comprobante")}`}`}
+        resumen={`${queSeMira.charAt(0).toUpperCase()}${queSeMira.slice(1)}${cobro === "contado" ? ", cobrados de contado" : cobro === "cuenta" ? ", en cuenta corriente" : ""} · ${estado === "rechazada" ? plural(lista.total, "comprobante") : `${formatearImporte(lista.suma)} en ${plural(lista.cantidad, "comprobante")}`}`}
       >
         {!rango && !conEstado && <FiltroPeriodo actual={periodo.clave} />}
         {bajas.length > 0 && (
@@ -175,7 +175,7 @@ export default async function FacturacionPage({
       {!conEstado && (
         <Indicador
           titulo={`IVA · ${periodo.etiqueta.toLowerCase()}`}
-          valor={moneda.format(resumen.ivaMes)}
+          valor={formatearImporte(resumen.ivaMes)}
           detalle="Débito fiscal"
         />
       )}
@@ -340,7 +340,7 @@ function Grupo({
                       {fechaCorta.format(c.fechaEmision)}
                     </td>
                     <td className="tabular whitespace-nowrap px-3 py-3.5 text-right text-base font-medium">
-                      {moneda.format(c.total)}
+                      {formatearImporte(c.total)}
                     </td>
                     <td
                       // La letra de las cifras solo con un importe: «Cobrado»

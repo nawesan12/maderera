@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Vacio } from "@/components/admin/vacio";
 import { puedeEntrar } from "@/lib/roles";
 import { requireStaff } from "@/lib/dal/session";
-import { formatearMonto, hayFiltro } from "@/lib/formato";
+import { formatearImporte, formatearMonto, hayFiltro } from "@/lib/formato";
 import { redirect } from "next/navigation";
 import {
   Building2,
@@ -23,7 +23,6 @@ import { leerPagina, Paginador } from "@/components/admin/paginador";
 import {
   formatearCuit,
   haceCuanto,
-  moneda,
   plural,
 } from "@/components/admin/formato";
 import {
@@ -122,7 +121,7 @@ export default async function ClientesPage({
             // «En cuenta corriente» y no «por cobrar»: «Me deben» del Resumen
             // suma además los pedidos entregados sin cobrar, y con el mismo
             // nombre las dos cifras parecían no cerrar.
-            ? `${plural(total, "cliente")} · ${moneda.format(cartera.deudaTotal)} en cuenta corriente`
+            ? `${plural(total, "cliente")} · ${formatearImporte(cartera.deudaTotal)} en cuenta corriente`
             : plural(total, "cliente")
         }
       >
@@ -175,8 +174,8 @@ export default async function ClientesPage({
             detalle={
               cartera.cantidadDeudores > 0
                 ? cartera.vencidoTotal > 0
-                  ? `${moneda.format(cartera.deudaTotal)} · ${moneda.format(cartera.vencidoTotal)} vencido`
-                  : moneda.format(cartera.deudaTotal)
+                  ? `${formatearImporte(cartera.deudaTotal)} · ${formatearImporte(cartera.vencidoTotal)} vencido`
+                  : formatearImporte(cartera.deudaTotal)
                 : undefined
             }
             destacado
@@ -359,7 +358,7 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
           </span>
           {deuda.vencido > 0 && (
             <span className="tabular">
-              {moneda.format(deuda.vencido)} vencidos
+              {formatearImporte(deuda.vencido)} vencidos
             </span>
           )}
           {deuda.prioridad.diasVencida > 0 && (
@@ -393,7 +392,7 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
           <dt className="text-sm text-muted-foreground">Comprado</dt>
           <dd className="tabular text-base text-muted-foreground">
             {cliente.totalComprado > 0
-              ? moneda.format(cliente.totalComprado)
+              ? formatearImporte(cliente.totalComprado)
               : "—"}
           </dd>
         </div>
@@ -416,7 +415,7 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
           <p className="mt-1 text-sm text-muted-foreground">
             {excedido
               ? `Excede el límite en ${formatearMonto(cliente.saldo - cliente.limiteCredito)}`
-              : `Límite ${moneda.format(cliente.limiteCredito)}`}
+              : `Límite ${formatearImporte(cliente.limiteCredito)}`}
           </p>
         </div>
       )}

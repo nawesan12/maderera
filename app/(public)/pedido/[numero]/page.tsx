@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CargandoSitio } from "@/components/sitio/cargando";
 import { existe } from "@/lib/dal/existencia";
-import { sucursalPublicada } from "@/lib/sucursales";
+import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import {
   ArrowRight,
   Check,
@@ -101,13 +101,14 @@ async function Seguimiento({
 
   const items = pedido.items;
 
-  const [sesion, estadoDelCobro, banco, whatsapp] = await Promise.all([
+  const [sesion, estadoDelCobro, banco, whatsapp, sucursal] = await Promise.all([
     getSession(),
     cobroDelPedido(pedido.numero, t),
     datosParaTransferir(),
     // Con el número puesto: es lo primero que se le pregunta a quien
     // escribe. Antes se le sumaba un segundo «?text=» al enlace.
     enlaceWhatsapp(`Hola! Consulto por mi pedido ${pedido.numero}.`),
+    pedido.sucursalSlug ? sucursalDelSitio(pedido.sucursalSlug) : undefined,
   ]);
   const cobro = estadoDelCobro?.cobro ?? null;
   const rechazado = cobro?.estado === "rechazado";
@@ -245,7 +246,7 @@ async function Seguimiento({
               <span>
                 {pedido.estado === "entregado" || pedido.estado === "por-firmar" ? "Retiraste en" : "Retirás en"} {pedido.sucursal}
                 <span className="block text-muted-foreground">
-                  {sucursalPublicada(pedido.sucursalSlug ?? "")?.direccion}
+                  {sucursal?.direccion}
                 </span>
               </span>
             </p>

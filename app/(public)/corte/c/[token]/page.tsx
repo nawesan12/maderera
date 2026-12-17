@@ -6,7 +6,7 @@ import { PlanoSimple } from "@/components/cortes/plano-simple";
 import { medidaEnMetros } from "@/lib/cortes/metros";
 import { consultaDeCorte, type GrupoDeConsulta } from "@/lib/dal/consultas-corte";
 import { staffOrNull } from "@/lib/dal/session";
-import { sucursalPublicada } from "@/lib/sucursales";
+import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import { fechaHora } from "@/lib/formato";
 
 export const metadata: Metadata = {
@@ -36,7 +36,7 @@ async function Consulta({ params }: { params: Promise<{ token: string }> }) {
   const [consulta, staff] = await Promise.all([consultaDeCorte(token), staffOrNull()]);
   if (!consulta) notFound();
 
-  const sucursal = consulta.sucursal ? sucursalPublicada(consulta.sucursal) : undefined;
+  const sucursal = consulta.sucursal ? await sucursalDelSitio(consulta.sucursal) : undefined;
   // Una consulta guardada antes de la 00118 puede llegar sin grupos: su única
   // placa es la de arriba.
   const grupos: GrupoDeConsulta[] = consulta.grupos?.length

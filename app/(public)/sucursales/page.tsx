@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { DatosEstructurados } from "@/components/datos-estructurados";
 import { metadatosDePagina, migasJsonLd, sucursalJsonLd } from "@/lib/seo";
-import { REDES } from "@/lib/empresa";
+import { textos } from "@/lib/sitio/textos";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ResenasDelNegocio } from "@/components/home/resenas";
 import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
@@ -61,11 +61,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SucursalesPage() {
-  const [sucursales, laTienda, resenas, resumenResenas] = await Promise.all([
+  const [sucursales, laTienda, resenas, resumenResenas, tx] = await Promise.all([
     listarSucursalesPublicas(),
     tienda(),
     resenasDelNegocio(),
     resumenDelNegocio(),
+    textos(),
   ]);
 
   const marcado = [
@@ -81,7 +82,8 @@ export default async function SucursalesPage() {
         geo: s.geo,
         mapa: s.mapUrl,
         foto: s.foto?.ruta ?? null,
-        redes: [REDES.facebook, REDES.instagram],
+        redes: [tx.t("negocio.facebook.enlace"), tx.t("negocio.instagram.enlace")],
+        negocio: tx.t("negocio.nombre"),
       }),
     ),
     migasJsonLd([

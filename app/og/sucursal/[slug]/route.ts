@@ -1,4 +1,4 @@
-import { sucursalPublicada } from "@/lib/sucursales";
+import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import { fotoParaTarjeta, tarjeta } from "../../plantilla";
 
 /**
@@ -10,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const sucursal = sucursalPublicada(slug);
+  const sucursal = await sucursalDelSitio(slug);
   if (!sucursal) return new Response("No existe", { status: 404 });
 
   return tarjeta({

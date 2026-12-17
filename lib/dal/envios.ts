@@ -6,6 +6,8 @@ import { conWhatsappDelSitio, sucursalPublicada } from "@/lib/sucursales";
 import { ajuste } from "@/lib/dal/contenido";
 import type { ZonaEnvio } from "@/lib/envios";
 import { cachearPublico, ETIQUETAS } from "@/lib/cache-publico";
+import { textos } from "@/lib/sitio/textos";
+import { conLoEditado } from "@/lib/sitio/sucursales";
 
 // El tipo y el cálculo viven en `lib/envios.ts`, sin `server-only`, para poder
 // probarlos. Se reexportan para que quien ya los importaba desde acá no cambie.
@@ -58,11 +60,19 @@ const sucursalesCacheadas = cache(
 );
 
 /**
- * Las sucursales publicadas, con el WhatsApp del sitio en la que lo atiende.
- * El número se pone afuera del caché de las sucursales: cambia con los ajustes
- * (`ETIQUETAS.ajustes`), y adentro quedaría el viejo hasta que venza.
+ * Las sucursales publicadas, con lo que la clienta editó de cada una y el
+ * WhatsApp del sitio en la que lo atiende. Lo editado y el número se ponen
+ * afuera del caché de las sucursales: cambian con otras etiquetas (el
+ * contenido y los ajustes), y adentro quedaría lo viejo hasta que venza.
  */
 export const listarSucursalesPublicas = cache(async () => {
-  const [sucursales, numero] = await Promise.all([sucursalesCacheadas(), ajuste("whatsapp_principal")]);
-  return conWhatsappDelSitio(sucursales, numero);
+  const [sucursales, numero, tx] = await Promise.all([
+    sucursalesCacheadas(),
+    ajuste("whatsapp_principal"),
+    textos(),
+  ]);
+  return conWhatsappDelSitio(
+    sucursales.map((s) => conLoEditado(s, tx)),
+    numero,
+  );
 });

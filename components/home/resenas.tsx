@@ -1,5 +1,5 @@
 import type { ResenaDelNegocio, ResumenDeResenas } from "@/lib/google/resenas";
-import { SUCURSALES } from "@/lib/sucursales";
+import { sucursalesDelSitio } from "@/lib/sitio/sucursales";
 import {
   deLaSucursal,
   pestanasDeResenas,
@@ -34,7 +34,7 @@ import { CarruselDeResenas, type ResenaParaMostrar } from "./resenas-carrusel";
  */
 export const MINIMO_EN_PORTADA = 3;
 
-export function ResenasDelNegocio({
+export async function ResenasDelNegocio({
   resenas,
   resumen,
   sucursal,
@@ -50,14 +50,16 @@ export function ResenasDelNegocio({
 }) {
   if (resenas.length < MINIMO_EN_PORTADA || !resumen) return null;
 
-  const pestanas = pestanasDeResenas(resumen, SUCURSALES);
+  // Los nombres, con lo que la clienta haya editado de cada sucursal.
+  const sucursales = await sucursalesDelSitio();
+  const pestanas = pestanasDeResenas(resumen, sucursales);
   const propia = pestanas.find((p) => p.clave === sucursal);
   const inicial: ClaveDePestana =
     propia && propia.cuantas >= MINIMO_EN_PORTADA ? propia.clave : "todas";
   // En la ficha del local, el título lo nombra solo si arranca en su pestaña.
   const tituloFinal = propia && inicial === propia.clave ? `Lo que dicen ${deLaSucursal(propia.clave, propia.nombre)}` : titulo;
 
-  const nombres = Object.fromEntries(SUCURSALES.map((s) => [s.slug, s.nombre]));
+  const nombres = Object.fromEntries(sucursales.map((s) => [s.slug, s.nombre]));
   // Las de más estrellas primero, y entre iguales la más nueva: por fecha, la
   // de 3 estrellas encabezaba (M3S1-073). El orden que llega es el de la base
   // (fecha), y el sort es estable.

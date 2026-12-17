@@ -1,6 +1,7 @@
 import type { ResenaDelNegocio, ResumenDeResenas } from "@/lib/google/resenas";
 import { SUCURSALES } from "@/lib/sucursales";
 import {
+  deLaSucursal,
   pestanasDeResenas,
   type ClaveDePestana,
 } from "@/lib/sitio/resenas";
@@ -54,7 +55,7 @@ export function ResenasDelNegocio({
   const inicial: ClaveDePestana =
     propia && propia.cuantas >= MINIMO_EN_PORTADA ? propia.clave : "todas";
   // En la ficha del local, el título lo nombra solo si arranca en su pestaña.
-  const tituloFinal = propia && inicial === propia.clave ? `Lo que dicen de ${propia.nombre}` : titulo;
+  const tituloFinal = propia && inicial === propia.clave ? `Lo que dicen ${deLaSucursal(propia.clave, propia.nombre)}` : titulo;
 
   const nombres = Object.fromEntries(SUCURSALES.map((s) => [s.slug, s.nombre]));
   // Las de más estrellas primero, y entre iguales la más nueva: por fecha, la

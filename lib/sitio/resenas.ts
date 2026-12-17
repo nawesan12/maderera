@@ -113,6 +113,11 @@ export function haceCuanto(fecha: Date, hoy: Date = new Date()): string {
   return anios === 1 ? "hace un año" : `hace ${anios} años`;
 }
 
+/** «de Casa Central», «del Aserradero»: para «Lo que dicen …» y «3 reseñas …». */
+export function deLaSucursal(clave: string, nombre: string): string {
+  return clave === "aserradero" ? `del ${nombre}` : `de ${nombre}`;
+}
+
 /** «4,8» con un decimal siempre, como se lee en Google. */
 export function promedioEnTexto(promedio: number): string {
   return promedio.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink, PenLine, Star } from "lucide-react";
-import { haceCuanto, promedioEnTexto, type ClaveDePestana, type Pestana } from "@/lib/sitio/resenas";
+import { deLaSucursal, haceCuanto, promedioEnTexto, type ClaveDePestana, type Pestana } from "@/lib/sitio/resenas";
 
 /**
  * La parte que se mueve del bloque de reseñas: las pestañas por sucursal, el
@@ -94,7 +94,7 @@ export function CarruselDeResenas({
             <Estrellas valor={pestana.promedio} tamano="h-6 w-6" />
             <span className="mt-1.5 block text-[15px] text-texto-2">
               {pestana.cuantas} {pestana.cuantas === 1 ? "reseña" : "reseñas"}
-              {activa !== "todas" && ` de ${pestana.nombre}`}
+              {activa !== "todas" && ` ${deLaSucursal(pestana.clave, pestana.nombre)}`}
             </span>
           </span>
         </div>
@@ -273,14 +273,21 @@ function Tarjeta({ resena, mostrarSucursal }: { resena: ResenaParaMostrar; mostr
   );
 }
 
+/** La hora no avisa cuando cambia: alcanza con leerla al pintar. */
+const sinSuscripcion = () => () => {};
+
 /**
  * «hace 2 meses». La página sale del CDN y se prerenderiza sin hora, así que
  * el HTML trae el mes y el navegador lo cambia al hidratar: el mismo texto en
  * el servidor y en la primera pintura, y nunca un «hace 3 días» de hace un mes.
  */
 function Cuando({ iso, fija }: { iso: string; fija: string }) {
-  const [texto, setTexto] = useState(fija);
-  useEffect(() => setTexto(haceCuanto(new Date(iso))), [iso]);
+  // En el servidor y al hidratar, el mes; después, el «hace cuánto».
+  const texto = useSyncExternalStore(
+    sinSuscripcion,
+    () => haceCuanto(new Date(iso)),
+    () => fija,
+  );
   return (
     <time dateTime={iso} title={fija}>
       {texto}

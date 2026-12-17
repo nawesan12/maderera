@@ -189,6 +189,9 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
     titulo: "Sitio y configuración",
     items: [
       { href: "/admin/contenido", icon: Newspaper, label: "Tienda y contenido" },
+      // La página «Quiénes somos» y las marcas (17/12/2026): la clienta la
+      // buscaba y el botón de arriba de Tienda y contenido no se veía.
+      { href: "/admin/contenido/nosotros", icon: Users, label: "Nosotros y marcas" },
       /*
        * Quiénes bajaron el catálogo de Moldava (8/12/2026). Es del sitio,
        * pero en el menú va con Clientes, al lado de Profesionales: lo usa
@@ -320,6 +323,7 @@ export const menu: GrupoMenu[] = [
     hrefs: [
       RUTA_CONFIGURACION,
       "/admin/contenido",
+      "/admin/contenido/nosotros",
       "/admin/envios",
       "/admin/avisos",
       "/admin/campanas",

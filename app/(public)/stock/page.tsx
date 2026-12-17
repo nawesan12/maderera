@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import { tienda } from "@/lib/dal/contenido";
 import { textos } from "@/lib/sitio/textos";
 import { CATALOGO, DISPONIBILIDAD, STOCK, rellenar, resolver, type TextosDe } from "@/lib/sitio/editables/catalogo";
+import { medidasEnMetros } from "@/lib/formato";
 
 type TextosDelStock = TextosDe<typeof STOCK>;
 
@@ -195,7 +196,7 @@ async function Tabla({
           {productos.map((producto) => (
             <li key={producto.id} className="px-4 py-3">
               <p className="text-base font-medium">{producto.name}</p>
-              {producto.labels[0] && <p className="text-sm text-muted-foreground">{producto.labels[0]}</p>}
+              {producto.labels[0] && <p className="text-sm text-muted-foreground">{medidasEnMetros(producto.labels[0])}</p>}
               {/* Una sucursal por renglón, alineadas: en fila, la de la
                   derecha quedaba abajo del WhatsApp flotante (mes 23). */}
               <dl className="mt-2 grid grid-cols-[auto_auto] items-center justify-start gap-x-3 gap-y-1.5 text-sm">
@@ -240,7 +241,7 @@ async function Tabla({
                     <p className="text-sm font-medium">{producto.name}</p>
                     {producto.labels[0] && (
                       <p className="text-xs text-muted-foreground">
-                        {producto.labels[0]}
+                        {medidasEnMetros(producto.labels[0])}
                       </p>
                     )}
                   </td>

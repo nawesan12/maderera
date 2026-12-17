@@ -104,6 +104,7 @@ async function Contenido({
     subtotal: Number(pedido.subtotal ?? pedido.total),
     descuento: Number(pedido.descuento ?? 0),
     descuentoMotivo: pedido.descuentoMotivo ?? null,
+    costoEnvio: Number(pedido.costoEnvio ?? 0),
     total: Number(pedido.total),
     medioPago: pedido.medioPago ?? null,
     pagos: pedido.pagos.map((p) => ({

@@ -56,6 +56,22 @@ export async function proxy(request: NextRequest) {
   if (!sessionCookie) {
     const url = new URL("/ingresar", request.url);
     url.searchParams.set("volver", request.nextUrl.pathname);
+    /*
+     * Una acción de servidor con la sesión vencida (la cookie caducó con la
+     * pantalla abierta). El 307 lo seguía el `fetch` de la acción hasta la
+     * página de ingreso, Next no entendía el HTML y el panel mostraba «Esta
+     * pantalla no cargó» al tocar el + del stock (recorrido de stock, 17/12).
+     * Con `x-action-redirect` el cliente navega al ingreso, como un
+     * `redirect()` dentro de la acción, y vuelve a la pantalla al entrar.
+     */
+    if (request.method === "POST" && request.headers.has("next-action")) {
+      const salida = new NextResponse(null, {
+        status: 200,
+        headers: { "x-action-redirect": `${url.pathname}${url.search};replace`, "content-type": "text/plain" },
+      });
+      salida.cookies.delete(SENAL_ESTADO);
+      return salida;
+    }
     const salida = NextResponse.redirect(url);
     // Si quedó una señal prendida sin sesión detrás, se apaga acá: el sitio
     // público la usa para decidir si preguntar por el encabezado, y una señal

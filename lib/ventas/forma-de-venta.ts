@@ -16,13 +16,90 @@ import { cantidadDeStock } from "@/lib/unidades";
 
 export type FormaDeVenta = "entera" | "entera_o_media" | "metro_cuadrado";
 
-/** Media placa partida al largo o al ancho. `null` es la unidad tal cual. */
-export type Presentacion = "media_largo" | "media_ancho" | null;
+/**
+ * Una fracción de placa: la media partida al largo o al ancho
+ * («media_largo», «media_ancho», los nombres de siempre) y, desde el
+ * 8/12/2026, el tercio, los dos tercios, el cuarto (en tiras o en cruz) y los
+ * tres cuartos, con la clave de la fracción de cortes («1/3-largo»,
+ * «1/4-cruz»). `null` es la unidad tal cual.
+ *
+ * Es el espejo de `backend/internal/fraccion`: la regla vive en Go y se
+ * prueba igual de los dos lados (tests/forma-de-venta.test.ts).
+ */
+export const PRESENTACIONES = [
+  "media_largo",
+  "media_ancho",
+  "1/3-largo",
+  "1/3-ancho",
+  "2/3-largo",
+  "2/3-ancho",
+  "1/4-largo",
+  "1/4-ancho",
+  "1/4-cruz",
+  "3/4-largo",
+  "3/4-ancho",
+] as const;
 
-export const PRESENTACIONES = ["media_largo", "media_ancho"] as const;
+export type Presentacion = (typeof PRESENTACIONES)[number] | null;
+
+/** Las fracciones que vende un producto (products.fracciones). */
+export type FraccionQueSeVende = "1/2" | "1/3" | "2/3" | "1/4" | "3/4";
+
+const FRACCIONES: Record<Exclude<Presentacion, null>, { base: FraccionQueSeVende; parte: number; nombre: string; corto: string }> = {
+  media_largo: { base: "1/2", parte: 0.5, nombre: "Media placa, al largo", corto: "½ a lo largo" },
+  media_ancho: { base: "1/2", parte: 0.5, nombre: "Media placa, al ancho", corto: "½ al ancho" },
+  "1/3-largo": { base: "1/3", parte: 1 / 3, nombre: "Un tercio de placa, a lo largo", corto: "⅓ a lo largo" },
+  "1/3-ancho": { base: "1/3", parte: 1 / 3, nombre: "Un tercio de placa, al ancho", corto: "⅓ al ancho" },
+  "2/3-largo": { base: "2/3", parte: 2 / 3, nombre: "Dos tercios de placa, a lo largo", corto: "⅔ a lo largo" },
+  "2/3-ancho": { base: "2/3", parte: 2 / 3, nombre: "Dos tercios de placa, al ancho", corto: "⅔ al ancho" },
+  "1/4-largo": { base: "1/4", parte: 0.25, nombre: "Un cuarto de placa, a lo largo", corto: "¼ a lo largo" },
+  "1/4-ancho": { base: "1/4", parte: 0.25, nombre: "Un cuarto de placa, al ancho", corto: "¼ al ancho" },
+  "1/4-cruz": { base: "1/4", parte: 0.25, nombre: "Un cuarto de placa, en cruz", corto: "¼ en cruz" },
+  "3/4-largo": { base: "3/4", parte: 0.75, nombre: "Tres cuartos de placa, a lo largo", corto: "¾ a lo largo" },
+  "3/4-ancho": { base: "3/4", parte: 0.75, nombre: "Tres cuartos de placa, al ancho", corto: "¾ al ancho" },
+};
 
 export function esPresentacion(valor: unknown): valor is Exclude<Presentacion, null> {
-  return valor === "media_largo" || valor === "media_ancho";
+  return typeof valor === "string" && Object.prototype.hasOwnProperty.call(FRACCIONES, valor);
+}
+
+/** La parte de la placa (1 si no es una fracción). */
+export function parteDe(presentacion: Presentacion | string | null | undefined): number {
+  return esPresentacion(presentacion) ? FRACCIONES[presentacion].parte : 1;
+}
+
+/** «⅓ a lo largo», para una línea angosta. */
+export function cortoDe(presentacion: Presentacion): string | null {
+  return presentacion ? FRACCIONES[presentacion].corto : null;
+}
+
+/**
+ * Las presentaciones que vende un producto, en el orden de la ficha: la
+ * media siempre que admita media; las demás, si el producto tiene esa
+ * fracción.
+ */
+export function presentacionesDe(fracciones: readonly string[] | null | undefined): Exclude<Presentacion, null>[] {
+  return PRESENTACIONES.filter((p) => FRACCIONES[p].base === "1/2" || (fracciones ?? []).includes(FRACCIONES[p].base));
+}
+
+/** La presentación de una fracción de cortes («1/2-largo» es «media_largo»). */
+export function presentacionDeClave(clave: string): Presentacion {
+  const p = clave === "1/2-largo" ? "media_largo" : clave === "1/2-ancho" ? "media_ancho" : clave;
+  return esPresentacion(p) ? p : null;
+}
+
+/** La media del producto por omisión: un 25 % sobre su parte (8/12/2026). */
+export const PCT_MEDIA_POR_OMISION = 62.5;
+
+/**
+ * Lo que sale una parte de la placa: su parte con el recargo de la media del
+ * producto, nunca más que la entera, al peso (fraccion.Precio en Go).
+ */
+export function precioDeFraccion(precioEntera: number, parte: number, pct: number): number {
+  if (parte >= 1) return precioEntera;
+  const p = pct > 0 ? pct : PCT_MEDIA_POR_OMISION;
+  if (parte === 0.5) return Math.min(precioEntera, Math.round((precioEntera * p) / 100));
+  return Math.min(precioEntera, Math.round(precioEntera * Math.min(1, (parte * p) / 50)));
 }
 
 /** Lo que hace falta saber del producto para vender una línea. */
@@ -61,7 +138,7 @@ export function areaDePlacaM2(largoMm?: number | null, anchoMm?: number | null):
  * intermedio. Sobre la lista que corresponda —la del profesional también—.
  */
 export function precioDeMedia(precioEntera: number, pct: number): number {
-  return Math.round((precioEntera * pct) / 100);
+  return precioDeFraccion(precioEntera, 0.5, pct);
 }
 
 /**
@@ -76,7 +153,7 @@ export function precioDeLinea(
   presentacion: Presentacion,
 ): number {
   if (presentacion && admiteMedia(producto)) {
-    return precioDeMedia(precioDeLista, producto.precioMediaPct);
+    return precioDeFraccion(precioDeLista, parteDe(presentacion), producto.precioMediaPct);
   }
   return precioDeLista;
 }
@@ -94,7 +171,7 @@ export function factorDeStock(
   producto: ProductoQueSeVende,
   presentacion: Presentacion,
 ): number {
-  if (presentacion && admiteMedia(producto)) return 0.5;
+  if (presentacion && admiteMedia(producto)) return parteDe(presentacion);
   if (seVendePorM2(producto)) {
     const area = areaDePlacaM2(producto.largoMm, producto.anchoMm);
     if (!area) {
@@ -127,10 +204,8 @@ export function presentacionDeMitad(mitad: "largo" | "ancho" | null): Presentaci
 }
 
 /** «Media placa al largo», para el renglón del ticket, la factura y el remito. */
-export function nombreDePresentacion(presentacion: Presentacion): string | null {
-  if (presentacion === "media_largo") return "Media placa, al largo";
-  if (presentacion === "media_ancho") return "Media placa, al ancho";
-  return null;
+export function nombreDePresentacion(presentacion: Presentacion | string | null | undefined): string | null {
+  return esPresentacion(presentacion) ? FRACCIONES[presentacion].nombre : null;
 }
 
 /** Descripción de la línea con la presentación al final, si la hay. */

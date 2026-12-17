@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/reglas"
@@ -436,11 +437,9 @@ func (s *Servicio) pedidoDelCorte(ctx context.Context, c *Corte) (*PedidoDelCort
 		}
 		if c.VariantID != nil && variante != nil && *variante == *c.VariantID {
 			deLaPlaca = append(deLaPlaca, r)
-			if presentacion != nil && strings.HasPrefix(*presentacion, "media") {
-				p.PlacasDelPedido += r.Cantidad / 2
-			} else {
-				p.PlacasDelPedido += r.Cantidad
-			}
+			// Una fracción cuenta su parte: dos medias son una placa, tres
+			// tercios también.
+			p.PlacasDelPedido += r.Cantidad * fraccion.Parte(presentacion)
 		}
 	}
 	if err := filas.Err(); err != nil {
@@ -516,6 +515,38 @@ func (s *Servicio) TarifaDeLaPlaca(ctx context.Context, variantID, customerID st
 		return nil, err
 	}
 	return BuscarTarifa(tarifas, []string{cat, producto}, lista), nil
+}
+
+// FraccionesDeLaPlaca son las fracciones que vende la placa de esa variante
+// (vacío si se vende solo entera) y el precio de su media: con eso
+// ArmarCompra elige qué se compra. ok es false si la variante no existe.
+func (s *Servicio) FraccionesDeLaPlaca(ctx context.Context, variantID string) (fracciones []string, pctMedia float64, ok bool, err error) {
+	return FraccionesDeLaVariante(ctx, s.pool, variantID)
+}
+
+// FraccionesDeLaVariante es FraccionesDeLaPlaca con cualquier consultador
+// (el mostrador revisa el corte con la misma lectura).
+func FraccionesDeLaVariante(ctx context.Context, c interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, variantID string) ([]string, float64, bool, error) {
+	if !plataforma.UUIDValido(variantID) {
+		return nil, 0, false, nil
+	}
+	var forma string
+	var pct jsmath.Num
+	var fracciones []string
+	err := c.QueryRow(ctx, `SELECT p.forma_de_venta::text, p.precio_media_pct, p.fracciones FROM product_variants v
+		JOIN products p ON p.id = v.product_id WHERE v.id = $1`, variantID).Scan(&forma, &pct, &fracciones)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, false, nil
+	}
+	if err != nil {
+		return nil, 0, false, err
+	}
+	if forma != "entera_o_media" {
+		fracciones = nil
+	}
+	return fracciones, pct.F(), true, nil
 }
 
 // TarifaPlacaDelCliente es el nombre de la tarifa de corte para el material

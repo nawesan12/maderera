@@ -13,17 +13,19 @@ package cortes
 import (
 	"math"
 	"sort"
+
+	"mjbj/internal/fraccion"
 )
 
 // PctMediaPorOmision es el precio de la media placa, en % de la entera: un
 // 25 % sobre su parte (la clienta, 8/12/2026). Con una placa de $10.000, la
 // mitad sale $6.250 y el cuarto $3.125. Cada producto puede tener el suyo
 // (products.precio_media_pct, el mismo que cobra el mostrador por la media).
-const PctMediaPorOmision = 62.5
+const PctMediaPorOmision = fraccion.PctMediaPorOmision
 
 // FraccionesQueSeVenden son las claves que acepta un producto, en el orden en
 // que se muestran en su ficha.
-var FraccionesQueSeVenden = []string{"1/2", "1/3", "2/3", "1/4", "3/4"}
+var FraccionesQueSeVenden = fraccion.QueSeVenden
 
 // Fraccion es un pedazo de placa que se puede comprar, con su medida ya
 // descontado lo que se come la sierra al partirla.
@@ -45,15 +47,16 @@ type Fraccion struct {
 
 // FactorDeFraccion es cuánto del precio de la entera cuesta una parte: la
 // misma proporción que la media del producto (con la media al 62,5 %, cada
-// parte con un 25 % encima). Nunca más que la entera.
+// parte con un 25 % encima). Nunca más que la entera. Es fraccion.Factor: la
+// misma regla para la calculadora, el carrito, el mostrador y la ficha.
 func FactorDeFraccion(parte, pctMedia float64) float64 {
-	if parte >= 1 {
-		return 1
-	}
-	if pctMedia <= 0 || math.IsNaN(pctMedia) {
-		pctMedia = PctMediaPorOmision
-	}
-	return math.Min(1, float64(parte*pctMedia)/50)
+	return fraccion.Factor(parte, pctMedia)
+}
+
+// PrecioDeFraccion es lo que sale esa fracción de una placa de precio
+// entero, al peso (fraccion.Precio).
+func PrecioDeFraccion(precioEntera float64, f Fraccion, pctMedia float64) float64 {
+	return fraccion.Precio(precioEntera, f.Parte, pctMedia)
 }
 
 // tramo es lo que queda de una medida partida en n con k partes juntas: de
@@ -231,7 +234,8 @@ func ArmarCompra(d DatosDeCompra) (Plano, Compra) {
 			sola.Placas[0].Numero = placa.Numero
 		}
 		sola.Placas[0].SeVendeEntera = true
-		precio := redondear(float64(d.PrecioPorPlaca * elegida.Factor))
+		// Al peso, como la ficha y el mostrador (fraccion.Precio).
+		precio := PrecioDeFraccion(d.PrecioPorPlaca, elegida, d.PctMedia)
 		c.Placas = append(c.Placas, PlacaAComprar{Fraccion: elegida, Precio: precio, Pasadas: sola.Pasadas, Piezas: len(placa.Piezas), Plano: sola})
 		c.SubtotalMaterial = redondear(c.SubtotalMaterial + precio)
 		c.Pasadas += sola.Pasadas

@@ -553,7 +553,8 @@ type FactorDeLinea struct {
 }
 
 // FactoresDeStock lee del producto (no del navegador) cuánto descuenta cada
-// línea: una media sobre una placa que no la admite se descarta.
+// línea: una fracción que la placa no vende (una media sobre una placa
+// entera, un tercio de un fenólico) se descarta.
 func FactoresDeStock(ctx context.Context, tx Tx, lineas []LineaConPresentacion) ([]FactorDeLinea, error) {
 	ids := map[string]bool{}
 	var lista []string
@@ -566,7 +567,7 @@ func FactoresDeStock(ctx context.Context, tx Tx, lineas []LineaConPresentacion) 
 	porVariante := map[string]ventas.ProductoQueSeVende{}
 	if len(lista) > 0 {
 		filas, err := tx.Query(ctx, `
-			SELECT v.id, v.largo_mm, v.ancho_mm, p.unit, p.forma_de_venta, p.precio_media_pct
+			SELECT v.id, v.largo_mm, v.ancho_mm, p.unit, p.forma_de_venta, p.precio_media_pct, p.fracciones
 			FROM product_variants v JOIN products p ON p.id = v.product_id
 			WHERE v.id = ANY($1::uuid[])`, lista)
 		if err != nil {
@@ -576,7 +577,7 @@ func FactoresDeStock(ctx context.Context, tx Tx, lineas []LineaConPresentacion) 
 			var id string
 			var p ventas.ProductoQueSeVende
 			var pct jsmath.Num
-			if err := filas.Scan(&id, &p.LargoMm, &p.AnchoMm, &p.Unit, &p.FormaDeVenta, &pct); err != nil {
+			if err := filas.Scan(&id, &p.LargoMm, &p.AnchoMm, &p.Unit, &p.FormaDeVenta, &pct, &p.Fracciones); err != nil {
 				filas.Close()
 				return nil, err
 			}
@@ -600,7 +601,7 @@ func FactoresDeStock(ctx context.Context, tx Tx, lineas []LineaConPresentacion) 
 			continue
 		}
 		var pres *string
-		if ventas.EsPresentacion(l.Presentacion) && ventas.AdmiteMedia(p) {
+		if ventas.PresentacionValida(p, l.Presentacion) {
 			x := *l.Presentacion
 			pres = &x
 		}

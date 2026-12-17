@@ -8,6 +8,11 @@ import {
   presentacionDeMitad,
   unidadDeLinea,
   unidadesDeStock,
+  nombreDePresentacion,
+  precioDeFraccion,
+  presentacionDeClave,
+  presentacionesDe,
+  type Presentacion,
   type ProductoQueSeVende,
 } from "@/lib/ventas/forma-de-venta";
 import { fraccionDePlaca } from "@/lib/cortes/placa";
@@ -89,5 +94,42 @@ describe("placa por metro cuadrado", () => {
     expect(() =>
       factorDeStock({ ...porM2, largoMm: null, anchoMm: null }, null),
     ).toThrow(/largo y ancho/);
+  });
+});
+
+/**
+ * Las fracciones de la clienta (8/12/2026), con la misma tabla que
+ * backend/internal/fraccion: la calculadora, el carrito, el mostrador y la
+ * ficha cobran lo mismo por el mismo pedazo de placa.
+ */
+describe("fracciones de placa", () => {
+  const melamina: ProductoQueSeVende = { ...mdf, precioMediaPct: 62.5 };
+
+  it("cuestan su parte con un 25 % encima, al peso y nunca más que la entera", () => {
+    const tabla: [Presentacion, number][] = [
+      ["media_largo", 6250],
+      ["1/3-largo", 4167],
+      ["2/3-ancho", 8333],
+      ["1/4-cruz", 3125],
+      ["3/4-ancho", 9375],
+    ];
+    for (const [p, quiere] of tabla) expect(precioDeLinea(10_000, melamina, p)).toBe(quiere);
+    expect(precioDeFraccion(10_000, 0.75, 90)).toBe(10_000);
+    // El cuarto en cruz de una melamina de $ 96.500: $ 30.156 (Go, cortes.ArmarCompra).
+    expect(precioDeLinea(96_500, melamina, "1/4-cruz")).toBe(30_156);
+  });
+
+  it("descuentan su parte del stock", () => {
+    expect(factorDeStock(melamina, "1/3-ancho")).toBeCloseTo(1 / 3);
+    expect(factorDeStock(melamina, "1/4-cruz")).toBe(0.25);
+  });
+
+  it("se ofrecen las que vende el producto, la media siempre", () => {
+    expect(presentacionesDe(["1/2"])).toEqual(["media_largo", "media_ancho"]);
+    expect(presentacionesDe(["1/2", "1/4"])).toEqual(["media_largo", "media_ancho", "1/4-largo", "1/4-ancho", "1/4-cruz"]);
+    expect(presentacionDeClave("1/2-ancho")).toBe("media_ancho");
+    expect(presentacionDeClave("1/4-cruz")).toBe("1/4-cruz");
+    expect(presentacionDeClave("entera")).toBeNull();
+    expect(nombreDePresentacion("2/3-largo")).toBe("Dos tercios de placa, a lo largo");
   });
 });

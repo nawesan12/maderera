@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Download } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { libroIvaVentas } from "@/lib/dal/admin/facturacion";
-import { fechaCorta, formatearCuit, moneda, plural } from "@/lib/formato";
+import { fechaCorta, formatearCuit, plural } from "@/lib/formato";
 import { leerPeriodoMensual } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { nombreComprobante, numeroFormateado } from "@/lib/fiscal/comprobantes";
@@ -16,6 +16,22 @@ const MESES = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
+
+/**
+ * Un libro IVA va con centavos: con la moneda del panel (sin decimales) la
+ * pantalla decía $ 8.678 donde la planilla y ARCA dicen 8.677,69.
+ */
+const conCentavos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
+
+/** Las columnas de importes; las que no son «siempre» salen si el mes tiene algo. */
+const COLUMNAS = [
+  { clave: "neto", titulo: "Neto (sin IVA)", siempre: true },
+  { clave: "iva21", titulo: "IVA 21%", siempre: true },
+  { clave: "iva105", titulo: "IVA 10,5%", siempre: false },
+  { clave: "iva27", titulo: "IVA 27%", siempre: false },
+  { clave: "exento", titulo: "Exento", siempre: false },
+  { clave: "tributos", titulo: "Percepciones", siempre: false },
+] as const;
 
 /**
  * Libro IVA ventas.
@@ -46,6 +62,7 @@ export default async function LibroIvaPage({
   // ofrece hasta corregirlo. Lo sin CAE antes era un enlace suelto (H421).
   const libro = await libroIvaVentas(actual);
   const listo = libro.controles.length === 0;
+  const columnas = COLUMNAS.filter((c) => c.siempre || libro.filas.some((f) => f[c.clave] !== 0));
 
   return (
     <div className="space-y-5">
@@ -133,22 +150,53 @@ export default async function LibroIvaPage({
           </p>
         </section>
       ) : (
-        <div className="tarjeta overflow-hidden">
-          {/* Sin ancho mínimo: debajo de 640 px se apila sola. */}
-          <div>
+        <>
+          {/* En el teléfono, un renglón por comprobante, como el libro de
+              compras: la tabla apilada medía once renglones por factura. */}
+          <ul className="tarjeta divide-y divide-linea sm:hidden">
+            {libro.filas.map((f) => {
+              const iva = f.iva21 + f.iva105 + f.iva27;
+              return (
+                <li key={f.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-base">
+                      <span className="tabular">{numeroFormateado(f.puntoVenta, f.numero)}</span>{" "}
+                      <span className="whitespace-nowrap text-sm text-muted-foreground">{nombreComprobante(f.tipo)}</span>
+                    </p>
+                    <p className="break-words text-base">{f.receptorNombre}</p>
+                    <p className="tabular text-sm text-muted-foreground">
+                      {fechaCorta.format(f.fechaEmision)}
+                      {f.receptorCuit && ` · ${formatearCuit(f.receptorCuit)}`}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="tabular text-base font-medium">{conCentavos.format(f.total)}</p>
+                    <p className="tabular text-sm text-muted-foreground">neto {conCentavos.format(f.neto)}</p>
+                    {iva !== 0 && <p className="tabular text-sm text-muted-foreground">IVA {conCentavos.format(iva)}</p>}
+                  </div>
+                </li>
+              );
+            })}
+            <li className="flex items-start justify-between gap-3 bg-hundida px-4 py-3 font-semibold">
+              <span className="text-base">Totales del período</span>
+              <span className="tabular text-right text-base">{conCentavos.format(libro.totales.total)}</span>
+            </li>
+          </ul>
+          <div className="tarjeta hidden overflow-hidden sm:block">
+            {/* Solo las columnas que tienen algo en el mes (la planilla las trae
+                todas): con las once, en la compu tampoco entraba y se apilaba
+                (panel sin objeciones, 17/12/2026). El CUIT va bajo el cliente. */}
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b text-sm uppercase tracking-[0.06em] text-muted-foreground">
                   <th scope="col" className="px-4 py-3 font-semibold">Fecha</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Comprobante</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Cliente</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">CUIT</th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">Neto (sin IVA)</th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">IVA 21%</th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">IVA 10,5%</th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">IVA 27%</th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">Exento</th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">Percepciones</th>
+                  {columnas.map((c) => (
+                    <th key={c.clave} scope="col" className="px-3 py-3 text-right font-semibold">
+                      {c.titulo}
+                    </th>
+                  ))}
                   <th scope="col" className="px-4 py-3 text-right font-semibold">Total</th>
                 </tr>
               </thead>
@@ -182,49 +230,45 @@ export default async function LibroIvaPage({
                         </Link>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-base">{fila.receptorNombre}</td>
-                    <td className="tabular whitespace-nowrap px-3 py-3 text-base text-muted-foreground">
-                      {formatearCuit(fila.receptorCuit)}
+                    <td className="px-3 py-3">
+                      <span className="block text-base">{fila.receptorNombre}</span>
+                      {fila.receptorCuit && (
+                        <span className="tabular block text-sm text-muted-foreground">
+                          {formatearCuit(fila.receptorCuit)}
+                        </span>
+                      )}
                     </td>
-                    <Importe valor={fila.neto} />
-                    <Importe valor={fila.iva21} />
-                    <Importe valor={fila.iva105} />
-                    <Importe valor={fila.iva27} />
-                    <Importe valor={fila.exento} />
-                    <Importe valor={fila.tributos} />
+                    {columnas.map((c) => (
+                      <Importe key={c.clave} valor={fila[c.clave]} />
+                    ))}
                     <td className="tabular whitespace-nowrap px-4 py-3 text-right text-base font-medium">
-                      {moneda.format(fila.total)}
+                      {conCentavos.format(fila.total)}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t-2 bg-muted/40 font-semibold">
-                  <td colSpan={4} className="px-4 py-3.5 text-base">
+                  <td colSpan={3} className="px-4 py-3.5 text-base">
                     Totales del período
                   </td>
-                  <Importe valor={libro.totales.neto} destacado />
-                  <Importe valor={libro.totales.iva21} destacado />
-                  <Importe valor={libro.totales.iva105} destacado />
-                  <Importe valor={libro.totales.iva27} destacado />
-                  <Importe valor={libro.totales.exento} destacado />
-                  <Importe valor={libro.totales.tributos} destacado />
+                  {columnas.map((c) => (
+                    <Importe key={c.clave} valor={libro.totales[c.clave]} destacado />
+                  ))}
                   <td className="tabular whitespace-nowrap px-4 py-3.5 text-right text-base">
-                    {moneda.format(libro.totales.total)}
+                    {conCentavos.format(libro.totales.total)}
                   </td>
                 </tr>
               </tfoot>
             </table>
           </div>
-        </div>
+        </>
       )}
 
       <p className="text-base text-muted-foreground">
         El IVA a declarar del período es{" "}
         <span className="tabular font-medium text-foreground">
-          {moneda.format(
-            libro.totales.iva21 + libro.totales.iva105 + libro.totales.iva27,
-          )}
+          {conCentavos.format(libro.totales.iva21 + libro.totales.iva105 + libro.totales.iva27)}
         </span>
         .
       </p>
@@ -242,10 +286,10 @@ function Importe({
   return (
     <td
       className={`tabular whitespace-nowrap px-3 py-3 text-right text-base ${
-        destacado ? "" : valor < 0 ? "text-saldo-favor" : "text-muted-foreground"
+        destacado ? "" : "text-muted-foreground"
       }`}
     >
-      {valor === 0 ? "—" : moneda.format(valor)}
+      {valor === 0 ? "—" : conCentavos.format(valor)}
     </td>
   );
 }

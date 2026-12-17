@@ -4,7 +4,14 @@ import { connection } from "next/server";
 import { BookOpen, CircleAlert, Settings } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
-import { hoyEnArgentina, moneda, plural } from "@/lib/formato";
+import { hoyEnArgentina, plural } from "@/lib/formato";
+
+/**
+ * Los impuestos van con centavos, como el libro IVA y ARCA: con la moneda del
+ * panel decía $ 97.433 donde el libro dice 97.433,06 (panel sin objeciones,
+ * 17/12/2026).
+ */
+const moneda = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
 import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import {
   configuracionFiscalActual,

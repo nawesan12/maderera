@@ -9,6 +9,19 @@ import { ETIQUETAS } from "@/lib/cache-publico";
 
 export interface EstadoDeCompra {
   error?: string;
+  /**
+   * El campo del error, si es de uno: el retiro en una sucursal sin stock
+   * se muestra junto al selector de la sucursal.
+   */
+  campo?: "sucursalId";
+  /**
+   * Lo tipeado, para volver a ponerlo: React vacía el formulario al terminar
+   * la acción, y con el rechazo de la sucursal había que escribir todo de
+   * nuevo (coherencia del 17/12/2026).
+   */
+  datos?: { nombre: string; telefono: string; email: string; direccion: string; notas: string };
+  /** Cambia en cada intento: los campos se rehacen con lo tipeado (Base UI no deja cambiar el valor inicial). */
+  intento?: number;
   /** Número del pedido creado, para la pantalla de confirmación. */
   numero?: string;
 }
@@ -44,7 +57,21 @@ export async function confirmarCompra(
       notas: (formData.get("notas") as string) || undefined,
     },
   });
-  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá los datos.") };
+  if (!r.data) {
+    const problema = r.error as Problema | undefined;
+    const campo = (k: string) => String(formData.get(k) ?? "").slice(0, 400);
+    const datos = {
+      nombre: campo("nombre"),
+      telefono: campo("telefono"),
+      email: campo("email"),
+      direccion: campo("direccion"),
+      notas: campo("notas"),
+    };
+    const enLaSucursal = problema?.errores?.sucursalId;
+    const intento = Date.now();
+    if (enLaSucursal) return { error: enLaSucursal, campo: "sucursalId", datos, intento };
+    return { error: mensajeDe(problema, "Revisá los datos."), datos, intento };
+  }
 
   const { numero, token } = r.data;
 

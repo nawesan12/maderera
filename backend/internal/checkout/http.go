@@ -47,9 +47,10 @@ func (o respuesta) escribir(w http.ResponseWriter) error {
 	return json.NewEncoder(w).Encode(plataforma.SinNulos(o.v))
 }
 
-func (o respuesta) VisitMiCarritoResponse(w http.ResponseWriter) error       { return o.escribir(w) }
-func (o respuesta) VisitVaciarCarritoResponse(w http.ResponseWriter) error   { return o.escribir(w) }
-func (o respuesta) VisitConfirmarCompraResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitMiCarritoResponse(w http.ResponseWriter) error        { return o.escribir(w) }
+func (o respuesta) VisitRetiroDelCarritoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitVaciarCarritoResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitConfirmarCompraResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitAgregarCorteAlCarritoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -114,6 +115,18 @@ func (a *API) MiCarrito(ctx context.Context, _ checkoutapi.MiCarritoRequestObjec
 		return nil, err
 	}
 	return respuesta{codigo: http.StatusOK, v: c}, nil
+}
+
+// RetiroDelCarrito es qué sucursal tiene todo para retirar (retiro.go).
+func (a *API) RetiroDelCarrito(ctx context.Context, _ checkoutapi.RetiroDelCarritoRequestObject) (checkoutapi.RetiroDelCarritoResponseObject, error) {
+	if a.apagada(ctx) != nil {
+		return respuesta{codigo: http.StatusOK, v: []RetiroEnSucursal{}}, nil
+	}
+	r, err := a.s.Retiro(ctx, quien(ctx))
+	if err != nil {
+		return nil, err
+	}
+	return respuesta{codigo: http.StatusOK, v: r}, nil
 }
 
 func (a *API) AgregarAlCarrito(ctx context.Context, r checkoutapi.AgregarAlCarritoRequestObject) (checkoutapi.AgregarAlCarritoResponseObject, error) {

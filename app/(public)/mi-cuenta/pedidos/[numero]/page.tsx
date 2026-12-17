@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
+import { textos } from "@/lib/sitio/textos";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { CUENTA_DEL_PEDIDO } from "@/lib/sitio/editables/compra";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -153,6 +156,7 @@ export default async function DetallePedidoPage({
     costoEnvio: Number(pedido.costoEnvio),
     total: Number(pedido.total),
   });
+  const txCuenta = resolver((await textos()).t, CUENTA_DEL_PEDIDO);
 
   const reclamos = await Promise.all(
     pedido.entregas.map((e) =>
@@ -439,8 +443,14 @@ export default async function DetallePedidoPage({
               {/* Los renglones suman el subtotal. El descuento se resta en
                   su línea solo si no viene ya en los precios
                   (cuentasDelPedido, H209). */}
+              {/* Con el descuento ya en el precio de cada producto (la
+                  tienda desde el 17/12/2026, el mostrador), los productos
+                  suman el total: el primer renglón es lo que sumaban sin
+                  el descuento, y lo dice. */}
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Subtotal</dt>
+                <dt className="text-muted-foreground">
+                  {cuentas.enLosPrecios ? txCuenta.sinDescuento : txCuenta.subtotal}
+                </dt>
                 <dd className="tabular">{formatearMonto(cuentas.subtotal)}</dd>
               </div>
               {/* El descuento con su nombre («10% por transferencia»), como

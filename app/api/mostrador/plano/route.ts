@@ -7,6 +7,7 @@ import { obtenerConfiguracionFiscal } from "@/lib/fiscal/emitir";
 import { cortePdf } from "@/lib/pdf/corte";
 import { hojaDeCortePdf } from "@/lib/pdf/hoja-de-corte";
 import type { HojaDeCorte, PiezaFijada, PlanoDeCorte } from "@/lib/cortes/tipos";
+import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
 
 /**
  * El plano que se está armando en el mostrador, en PDF, antes de cobrar.
@@ -41,6 +42,8 @@ interface Pedido {
     etiqueta: string | null;
   }[];
   fijadas: PiezaFijada[];
+  /** Qué se vende de cada placa (la compra de Go), para decir de quién es lo que sobra. */
+  fracciones?: unknown;
 }
 
 const MAX_PLACAS = 60;
@@ -82,6 +85,14 @@ export async function POST(request: Request) {
     return new NextResponse(`Son más de ${MAX_PLACAS} placas: partilo en varios planos.`, { status: 422 });
   }
 
+  // Solo rótulos: claves cortas como las de Go («entera», «1/4-cruz»), y
+  // solo si son las del plano.
+  const fracciones = fraccionesDelPlano(
+    Array.isArray(pedido.fracciones) && pedido.fracciones.every((f) => typeof f === "string" && /^(entera|[1-3]\/[2-4]-(largo|ancho|cruz))$/.test(f))
+      ? (pedido.fracciones as string[])
+      : null,
+    plano.placas.length,
+  );
   const datos = {
     numero: "BORRADOR",
     cliente: texto(pedido.cliente).trim().slice(0, 120) || "Mostrador",
@@ -95,6 +106,7 @@ export async function POST(request: Request) {
       cantoDescripcion: texto(pedido.canto).slice(0, 200) || null,
       metrosCanto: Number(pedido.metrosCanto) || 0,
       superficieSierra: (r.data.superficies ?? []).reduce((t, x) => t + x, 0),
+      fracciones,
     },
     plano,
     await obtenerConfiguracionFiscal(),
@@ -103,7 +115,7 @@ export async function POST(request: Request) {
   // Sin hoja (un plano que no se corta en guillotina) sale solo el reporte.
   let pdf = reporte;
   if (r.data.hoja) {
-    const hoja = await hojaDeCortePdf(datos, r.data.hoja as HojaDeCorte);
+    const hoja = await hojaDeCortePdf({ ...datos, fracciones }, r.data.hoja as HojaDeCorte);
     const junto = await PDFDocument.load(reporte);
     const otro = await PDFDocument.load(hoja);
     for (const pagina of await junto.copyPages(otro, otro.getPageIndices())) junto.addPage(pagina);

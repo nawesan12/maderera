@@ -88,4 +88,10 @@ func TestElCorteChicoYSuMaterial(t *testing.T) {
 	if d := e.num(t, `select qty::float8 from inventory where variant_id = $1 and branch_id = $2`, e.placa, e.central); d != antes-fraccion.Parte(&pres) {
 		t.Errorf("stock: antes %v, después %v", antes, d)
 	}
+	// El taller sabe qué se vendió de la placa (coherencia del 17/12/2026):
+	// el corte guarda la fracción de cada placa del plano.
+	clave := e.txt(t, `select array_to_string(fracciones, ',') from cutting_orders where order_id = $1`, m["orderId"])
+	if p := fraccion.DeClave(clave); p == nil || *p != pres {
+		t.Errorf("fracciones del corte: %q (se vendió %s)", clave, pres)
+	}
 }

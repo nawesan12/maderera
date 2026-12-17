@@ -287,10 +287,28 @@ func (s *Servicio) cotizar(ctx context.Context, placa *PlacaCortable, piezas []P
 	return medida, plano, compra, sierra, nil
 }
 
+// DescripcionDeLasPasadas es cómo se llama el renglón de las pasadas, igual
+// en el carrito, el mostrador (lib/cortes/renglon-del-corte.ts) y el corte
+// pasado a pedido: nombra lo que pidió el cliente —las piezas— y no lo que
+// hace la sierra, que va en la cantidad («4 cortes», formato.ts). El carrito
+// decía «Corte a medida — 14 pasadas» y el mostrador «Corte a medida · 6
+// piezas» (coherencia del 17/12/2026). Con número, el del trabajo: «Corte a
+// medida CRT-5 · 6 piezas».
+func DescripcionDeLasPasadas(numero string, piezas int) string {
+	nombre := "piezas"
+	if piezas == 1 {
+		nombre = "pieza"
+	}
+	if numero != "" {
+		return fmt.Sprintf("Corte a medida %s · %d %s", numero, piezas, nombre)
+	}
+	return fmt.Sprintf("Corte a medida · %d %s", piezas, nombre)
+}
+
 // LineasDeLaCompra son los renglones con que se cobra un corte del sitio: el
 // material, una línea por fracción (con su presentación, que mueve su parte
 // del stock), las pasadas y el tapacanto. Suman Compra.Total.
-func LineasDeLaCompra(placa *PlacaCortable, compra Compra, canto *string) []LineaDelCorte {
+func LineasDeLaCompra(placa *PlacaCortable, compra Compra, canto *string, piezas []PiezaAcortar) []LineaDelCorte {
 	lineas := []LineaDelCorte{}
 	indice := map[string]int{}
 	for _, p := range compra.Placas {
@@ -310,11 +328,11 @@ func LineasDeLaCompra(placa *PlacaCortable, compra Compra, canto *string) []Line
 			Cantidad: 1, PrecioUnitario: p.Precio, Presentacion: pres})
 	}
 	if compra.SubtotalCorte > 0 {
-		pas := "pasadas"
-		if compra.Pasadas == 1 {
-			pas = "pasada"
+		cuantas := 0.0
+		for _, p := range piezas {
+			cuantas += p.Cantidad
 		}
-		lineas = append(lineas, LineaDelCorte{Descripcion: fmt.Sprintf("Corte a medida — %d %s", compra.Pasadas, pas),
+		lineas = append(lineas, LineaDelCorte{Descripcion: DescripcionDeLasPasadas("", int(cuantas)),
 			Unidad: "pasada", Cantidad: float64(compra.Pasadas), PrecioUnitario: compra.PrecioPorPasada})
 	}
 	if compra.SubtotalCanto > 0 {
@@ -408,6 +426,9 @@ type CorteResuelto struct {
 	AnchoSierraMm    float64            `json:"anchoSierraMm"`
 	Cuenta           PresupuestoDeCorte `json:"cuenta"`
 	Lineas           []LineaDelCorte    `json:"lineas"`
+	// Fracciones: qué se vende de cada placa del plano (ClavesDeLaCompra),
+	// para el taller.
+	Fracciones []string `json:"fracciones"`
 }
 
 // leerPiezasDelCarrito es leerPiezas: tolera basura devolviendo vacío.
@@ -515,12 +536,12 @@ func (s *Servicio) ResolverCarrito(ctx context.Context, l catalogo.Lista, cartID
 		if len(plano.NoEntran) > 0 {
 			return []CorteResuelto{}, "En el corte de " + c.material + " hay medidas que no entran en la placa. Revisalo antes de comprar.", nil
 		}
-		lineas := LineasDeLaCompra(placa, compra, c.canto)
+		lineas := LineasDeLaCompra(placa, compra, c.canto, piezas)
 		cuenta := cuentaDeLaCompra(placa, compra)
 		resueltos = append(resueltos, CorteResuelto{
 			ID: c.id, Placa: *placa, Piezas: piezas, Mitad: nil, CantoDescripcion: c.canto, PlacaLargoMm: medida.Largo,
 			PlacaAnchoMm: medida.Ancho, Placas: len(plano.Placas), Pasadas: compra.Pasadas,
-			AnchoSierraMm: params.AnchoSierraMm, Cuenta: cuenta, Lineas: lineas,
+			AnchoSierraMm: params.AnchoSierraMm, Cuenta: cuenta, Lineas: lineas, Fracciones: ClavesDeLaCompra(compra),
 		})
 	}
 	return resueltos, "", nil

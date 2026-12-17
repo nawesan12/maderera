@@ -10,6 +10,7 @@ import { diasDesde } from "@/lib/formato";
 import { formatearDecimal } from "@/lib/unidades";
 import type { CorteListado } from "@/lib/dal/admin/cortes";
 import { AccionesCorte } from "./acciones";
+import { resumenDeFracciones } from "@/lib/cortes/de-quien";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import type { AvisoManualListo } from "@/lib/whatsapp/aviso-manual-datos";
 
@@ -305,6 +306,16 @@ function TarjetaCorte({
       {/* El espesor primero: es lo que mira el operario para bajar la
           placa, y al final pasaba al segundo renglón (M4-091). */}
       <MaterialConEspesor material={corte.material} />
+
+      {/* Qué se lleva el cliente de cada placa (00600): el plano es sobre
+          la entera y del depósito se baja la entera, pero lo que se vendió
+          puede ser un cuarto en cruz (coherencia del 17/12/2026). */}
+      {!corte.sinCargo && resumenDeFracciones(corte.fracciones) && (
+        <p className="mt-1 text-sm">
+          <span className="text-muted-foreground">Se vende:</span>{" "}
+          <span className="font-medium">{resumenDeFracciones(corte.fracciones)}</span>
+        </p>
+      )}
 
       {/* Las tres cifras que define el trabajo del operario: las placas son
           las del plano, que es lo que se baja del depósito. */}

@@ -232,6 +232,9 @@ func conTarifaDelCorte(lineas []ventas.LineaDeVenta, tarifas []*cortes.TarifaDeC
 func (s *Servicio) revisarCobroDelCorte(ctx context.Context, v VentaPedida, i int, tarifa *cortes.TarifaDeCorte) (string, error) {
 	k := v.Cortes[i]
 	cobro, metrosDelPlano := s.planoDelCorte(ctx, k)
+	// Lo que se vende de cada placa queda en el corte para el taller
+	// (insertarCorte): v.Cortes comparte el arreglo con quien llama.
+	v.Cortes[i].fracciones = cobro.Claves
 
 	placas, pasadas, metros := 0.0, 0.0, 0.0
 	fracciones := map[string]float64{}
@@ -301,6 +304,9 @@ func (s *Servicio) revisarCobroDelCorte(ctx context.Context, v VentaPedida, i in
 type CobroDelCorte struct {
 	cortes.Cobro
 	Fracciones map[string]int
+	// Claves: qué fracción se vende de cada placa, en el orden del plano
+	// (cortes.ClavesDeLaCompra). Nil con la placa del cliente.
+	Claves []string
 }
 
 // planoDelCorte es lo que cobra el corte y sus metros de tapacanto, con la
@@ -346,13 +352,16 @@ func (s *Servicio) planoDelCorte(ctx context.Context, k CorteDeMostrador) (Cobro
 			d.Fijadas = cortes.LeerAcomodoManual(*k.AcomodoManual)
 		}
 		out.Cobro = cortes.ACobrar(d)
-		if cortes.MaterialSeCobra(ctx, s.pool) {
+		// La regla corte_chico_material, solo con la placa del cliente: una
+		// variante del catálogo se vende siempre (la otra rama).
+		if k.VariantID == nil && cortes.MaterialSeCobra(ctx, s.pool) {
 			out.Cobro = out.Cobro.ConMaterial()
 		}
 	} else {
 		medida := cortes.ResolverMedida(nil, nil, largo, ancho, nil, sierra)
 		_, compra := cortes.ArmarCompra(cortes.DatosDeCompra{Piezas: piezas, PlacaLargo: medida.Largo, PlacaAncho: medida.Ancho,
 			AnchoSierra: sierra, Fracciones: fracciones, PctMedia: pct})
+		out.Claves = cortes.ClavesDeLaCompra(compra)
 		for _, p := range compra.Placas {
 			if pres := fraccion.DeClave(p.Fraccion.Clave); pres != nil {
 				out.Fracciones[*pres]++

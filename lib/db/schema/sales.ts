@@ -596,6 +596,8 @@ export const cuttingOrders = pgTable(
     cargoOrderId: uuid(),
     /* 00390: el total que se le dijo al cliente al tomar el corte suelto. */
     totalTomado: numeric({ precision: 14, scale: 2, mode: "number" }),
+    /* 00600: qué se vendió de cada placa del plano («entera», «1/4-cruz»…). */
+    fracciones: text().array(),
   },
   (t) => [
     uniqueIndex("cutting_orders_numero_idx").on(t.numero),

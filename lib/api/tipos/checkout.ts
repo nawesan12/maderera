@@ -20,6 +20,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/carrito/retiro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Qué sucursal tiene todo lo del carrito para retirar (disponible =
+         *     físico − reservado, sin los productos «a pedido» ni los que no
+         *     controlan stock). Sin cantidades. Es una pista para el selector:
+         *     confirmar lo vuelve a mirar con el candado del stock.
+         */
+        get: operations["RetiroDelCarrito"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/carrito/items": {
         parameters: {
             query?: never;
@@ -266,6 +288,12 @@ export interface components {
             express: boolean;
             quoteId: string;
         };
+        RetiroEnSucursal: {
+            sucursalId: string;
+            alcanza: boolean;
+            /** @description Los productos que no alcanzan ahí, por nombre. */
+            faltan: string[];
+        };
         CompraConfirmada: {
             pedidoId: string;
             numero: string;
@@ -329,6 +357,26 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["RespuestaCarrito"];
+        };
+    };
+    RetiroDelCarrito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una por sucursal activa (vacío si el carrito no mueve stock) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetiroEnSucursal"][];
+                };
+            };
         };
     };
     AgregarAlCarrito: {

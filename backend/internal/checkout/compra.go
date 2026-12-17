@@ -182,6 +182,51 @@ type lineaDePedido struct {
 	unidad       string
 	cantidad     float64
 	precio       float64
+	// delCorte: es del despiece de un corte (la placa, las pasadas, el
+	// tapacanto), no un producto del carrito.
+	delCorte bool
+}
+
+// RepartirDescuento reparte el descuento por medio de pago en los precios de
+// los renglones, con la misma función que el mostrador
+// (ventas.AplicarDescuento): los renglones guardan lo que se cobró y suman
+// justo el total sin el envío. El renglón que absorbe el centavo del
+// redondeo es el que elige esa función (uno de a uno; si no hay, uno de
+// cantidad entera se parte en dos).
+//
+// Antes la tienda guardaba los renglones a precio lleno y el descuento solo
+// en el pedido: la factura cerraba porque la facturación lo reparte, pero
+// los reportes por producto, por rubro y de margen contaban de más (10 % por
+// efectivo: renglones por $ 62.952 y un total de $ 56.656,80), y la ficha
+// del corte decía cobrado lo de lista.
+//
+// Devuelve las cuentas con el descuento que efectivamente quedó (puede
+// diferir en un centavo si no hay cómo cerrarlo exacto) y el total de nuevo.
+// El subtotal sigue siendo el de lista, como en el mostrador: así
+// pedidos.netosDeLosRenglones, la factura y Mi cuenta saben que el descuento
+// ya está en los renglones.
+func RepartirDescuento(lineas []lineaDePedido, cu Cuentas) ([]lineaDePedido, Cuentas) {
+	if cu.Descuento <= 0 || len(lineas) == 0 {
+		return lineas, cu
+	}
+	ventasDe := make([]ventas.LineaDeVenta, len(lineas))
+	for i, l := range lineas {
+		// Corte lleva el índice del renglón de origen: una línea partida en
+		// dos sale con el mismo y se recupera lo que no viaja en LineaDeVenta.
+		origen := i
+		ventasDe[i] = ventas.LineaDeVenta{VariantID: l.variante, Presentacion: l.presentacion, Descripcion: l.descripcion,
+			Unidad: l.unidad, Cantidad: l.cantidad, PrecioUnitario: l.precio, Corte: &origen}
+	}
+	rebajadas, descuento := ventas.AplicarDescuento(ventasDe, cu.Descuento)
+	out := make([]lineaDePedido, len(rebajadas))
+	for i, r := range rebajadas {
+		l := lineas[*r.Corte]
+		l.cantidad, l.precio = r.Cantidad, r.PrecioUnitario
+		out[i] = l
+	}
+	cu.Descuento = descuento
+	cu.Total = ventas.ACentavos(float64(cu.Subtotal-cu.Descuento) + cu.CostoEnvio)
+	return out, cu
 }
 
 // Confirmar es confirmarCompra: crea el pedido con los precios de la base
@@ -289,6 +334,22 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 	if msj != "" {
 		return nil, fallo(msj)
 	}
+	var lineas []lineaDePedido
+	for _, it := range carrito.Items {
+		lineas = append(lineas, lineaDePedido{variante: it.VariantID, presentacion: it.Presentacion, descripcion: it.Descripcion,
+			unidad: it.Unidad, cantidad: it.Cantidad, precio: precioDelItem(it)})
+	}
+	for _, c := range resueltos {
+		for _, l := range c.Lineas {
+			// El material va con su fracción (cortes.LineasDeLaCompra): la
+			// reserva mueve su parte de la placa.
+			lineas = append(lineas, lineaDePedido{variante: l.VariantID, presentacion: l.Presentacion, descripcion: l.Descripcion,
+				unidad: l.Unidad, cantidad: l.Cantidad, precio: l.PrecioUnitario, delCorte: true})
+		}
+	}
+	// El descuento por medio de pago, en los precios de los renglones (como
+	// el mostrador), antes de mirar el crédito: el total es el que queda.
+	lineas, cu = RepartirDescuento(lineas, cu)
 	if d.MedioPago == "cuenta_corriente" {
 		c, err := cuentas.CreditoDeLaSesion(ctx, s.pool, q.Ses, cu.Total)
 		if err != nil {
@@ -308,19 +369,7 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		}
 	}
 
-	var lineas []lineaDePedido
-	for _, it := range carrito.Items {
-		lineas = append(lineas, lineaDePedido{it.VariantID, it.Presentacion, it.Descripcion, it.Unidad, it.Cantidad, precioDelItem(it)})
-	}
-	nItems := len(lineas)
-	for _, c := range resueltos {
-		for _, l := range c.Lineas {
-			// El material va con su fracción (cortes.LineasDeLaCompra): la
-			// reserva mueve su parte de la placa.
-			lineas = append(lineas, lineaDePedido{l.VariantID, l.Presentacion, l.Descripcion, l.Unidad, l.Cantidad, l.PrecioUnitario})
-		}
-	}
-
+	stockVisible := s.stockVisible(ctx)
 	compra := &Compra{}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if !s.SinCandado {
@@ -392,7 +441,7 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 			}
 			f := factores[i]
 			desc := l.descripcion
-			if i < nItems {
+			if !l.delCorte {
 				desc = ventas.DescripcionConPresentacion(l.descripcion, f.Presentacion)
 			}
 			if _, err := tx.Exec(ctx, `
@@ -405,7 +454,7 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 				// corte, como en el mostrador: sin la marca, la ficha del corte
 				// cobraba «Fuera del pedido» lo que la compra ya cobró (mes
 				// simulado, CRT-3 de PED-1116).
-				reservas.CostoPorUnidadDeVenta(costo, f.StockPorUnidad), alicuota, i, i >= nItems); err != nil {
+				reservas.CostoPorUnidadDeVenta(costo, f.StockPorUnidad), alicuota, i, l.delCorte); err != nil {
 				return err
 			}
 		}
@@ -433,6 +482,18 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		// mostrador o una entrega que toque las mismas placas en otro orden.
 		if err := bloquearEnOrden(ctx, tx, d.SucursalID, variantes); err != nil {
 			return err
+		}
+		// Con los candados tomados: la sucursal del retiro tiene que tener
+		// lo que se lleva (ver retiro.go). Dos compras a la vez de la última
+		// placa no pasan las dos.
+		if d.Entrega == "retiro" && d.SucursalID != nil {
+			msj, err := faltaParaRetirar(ctx, tx, *d.SucursalID, lineasDeStock(lineas), stockVisible)
+			if err != nil {
+				return err
+			}
+			if msj != "" {
+				return sinStockParaRetirar(msj)
+			}
 		}
 		if err := reservas.ReservarPedido(ctx, tx, compra.PedidoID); err != nil {
 			return err
@@ -498,12 +559,13 @@ func abrirCorte(ctx context.Context, tx pgx.Tx, c cortes.CorteResuelto, pedido s
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO cutting_orders (numero, customer_id, order_id, contacto_nombre, branch_id, variant_id, material_descripcion,
 		                            placa_largo_mm, placa_ancho_mm, mitad, placas, ancho_sierra_mm, pasadas, canto_descripcion,
-		                            estado, notas, created_by_user_id, motor_plano)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::mitad_placa, $11, $12::numeric, $13, $14, 'en-cola', 'Pedido desde el sitio', $15, $16)
+		                            estado, notas, created_by_user_id, motor_plano, fracciones)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::mitad_placa, $11, $12::numeric, $13, $14, 'en-cola', 'Pedido desde el sitio', $15, $16, $17)
 		RETURNING id`,
 		numero, cliente, pedido, d.Nombre, d.SucursalID, c.Placa.VariantID, c.Placa.Descripcion, entero(c.PlacaLargoMm),
 		entero(c.PlacaAnchoMm), c.Mitad, int32(c.Placas), jsmath.Texto(c.AnchoSierraMm), int32(c.Pasadas), c.CantoDescripcion,
-		usuario, int32(cortes.MotorActual)).Scan(&id); err != nil {
+		// Qué fracción de cada placa se vendió: el taller lo muestra.
+		usuario, int32(cortes.MotorActual), c.Fracciones).Scan(&id); err != nil {
 		return err
 	}
 	for i, p := range c.Piezas {

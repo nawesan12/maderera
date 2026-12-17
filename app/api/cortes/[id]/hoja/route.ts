@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/dal/session";
 import { hojaDelCorte } from "@/lib/dal/admin/cortes";
 import { nombreDeLaMitad } from "@/lib/cortes/placa";
 import { hojaDeCortePdf } from "@/lib/pdf/hoja-de-corte";
+import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
 
 /**
  * La hoja de corte para la seccionadora, en PDF.
@@ -31,6 +32,8 @@ export async function GET(
       createdAt: corte.createdAt,
       sinCargo: corte.sinCargo,
       media: Boolean(corte.medida.mitad),
+      placaDelCliente: corte.variantId == null,
+      fracciones: fraccionesDelPlano(corte.fracciones, hoja.placas),
     },
     hoja,
   );

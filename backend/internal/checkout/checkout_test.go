@@ -553,4 +553,13 @@ func TestLaCompraMarcaLosRenglonesDelCorte(t *testing.T) {
 	if n := e.numero(t, `select count(*) from order_items where order_id = $1 and variant_id = $2 and del_corte`, compra.PedidoID, e.tirante); n != 0 {
 		t.Fatalf("el tirante del carrito quedó como del corte")
 	}
+	// El taller sabe qué se vendió de la placa (coherencia del 17/12/2026):
+	// el fenólico de prueba no tiene fracciones cargadas, así que es la entera.
+	var fracciones string
+	if err := e.pool.QueryRow(context.Background(), `select array_to_string(fracciones, ',') from cutting_orders where order_id = $1`, compra.PedidoID).Scan(&fracciones); err != nil {
+		t.Fatal(err)
+	}
+	if fracciones != "entera" {
+		t.Fatalf("fracciones del corte: %q", fracciones)
+	}
 }

@@ -61,6 +61,8 @@ export function AcomodoDelCorte({
     anchoSierra,
     fijadas,
     busqueda,
+    // La regla corte_chico_material solo mira la placa del cliente.
+    ...(quien?.placaDelCliente ? { placaDelCliente: true } : {}),
   });
 
   // Comparado como texto: las dos listas son del mismo origen y el orden no

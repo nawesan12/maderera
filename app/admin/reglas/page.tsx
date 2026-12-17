@@ -256,7 +256,10 @@ const SECCIONES: { titulo: string; reglas: Pregunta[] }[] = [
       },
       {
         clave: "corte_chico_material",
-        pregunta: "El material de un corte de menos de media placa",
+        // Solo la placa que trae el cliente: la del catálogo se vende
+        // siempre, entera o en la fracción que alcanza (coherencia del
+        // 17/12/2026).
+        pregunta: "Con la placa que trae el cliente, el material de un corte de menos de media placa",
         opciones: [
           { valor: "sin_cargo", texto: "Sin cargo" },
           { valor: "cobrar", texto: "Se cobra" },

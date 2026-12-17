@@ -64,10 +64,11 @@ func netosDeLosRenglones(ctx context.Context, q consultas, pedido string) (map[s
 		netos[r.id] = r.subtotal
 		suma = ventas.ACentavos(suma + r.subtotal)
 	}
-	// El mostrador reparte el descuento en los precios de los renglones
-	// (ventas.AplicarDescuento) y guarda el subtotal de lista: ahí los
-	// renglones ya son lo cobrado. Solo cuando suman el subtotal del pedido
-	// el descuento quedó afuera (presupuesto, tienda).
+	// El mostrador y la tienda reparten el descuento en los precios de los
+	// renglones (ventas.AplicarDescuento) y guardan el subtotal de lista:
+	// ahí los renglones ya son lo cobrado. Solo cuando suman el subtotal del
+	// pedido el descuento quedó afuera (un presupuesto pasado a pedido, o un
+	// pedido de la tienda de antes del 17/12/2026).
 	if descuento <= 0.005 || math.Abs(suma-subtotal) > 0.005 {
 		return netos, nil
 	}

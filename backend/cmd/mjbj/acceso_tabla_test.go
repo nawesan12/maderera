@@ -458,6 +458,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"QuitarLosQueSeCotizan":           "publico",                       // POST /api/v1/carrito/sin-precio
 	"VaciarCarrito":                   "publico",                       // DELETE /api/v1/carrito
 	"MiCarrito":                       "publico",                       // GET /api/v1/carrito
+	"RetiroDelCarrito":                "publico",                       // GET /api/v1/carrito/retiro
 	"Categorias":                      "publico",                       // GET /api/v1/catalogo/categorias
 	"Complementos":                    "publico",                       // POST /api/v1/catalogo/complementos
 	"ListaVigente":                    "publico",                       // GET /api/v1/catalogo/lista

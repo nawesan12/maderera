@@ -35,6 +35,49 @@ type TrabajoParaPtx struct {
 	Material  string
 	CreatedAt time.Time
 	Piezas    []PiezaPtx
+	// Fracciones: qué se vendió de cada placa (Corte.Fracciones). Va en la
+	// INFORMATION de la placa, un texto libre que la máquina muestra y no
+	// interpreta: el formato no cambia.
+	Fracciones []string
+}
+
+// ResumenDeFraccionesPtx es lo vendido en ASCII, para la INFORMATION de la
+// placa: «SE VENDE 1 ENTERA + 2 x 1/4 EN CRUZ». Vacío si no se sabe.
+func ResumenDeFraccionesPtx(claves []string) string {
+	if len(claves) == 0 {
+		return ""
+	}
+	cuenta := map[string]int{}
+	var orden []string
+	for _, c := range claves {
+		if cuenta[c] == 0 {
+			orden = append(orden, c)
+		}
+		cuenta[c]++
+	}
+	partes := make([]string, len(orden))
+	for i, c := range orden {
+		n := cuenta[c]
+		if c == "entera" {
+			if n == 1 {
+				partes[i] = "1 ENTERA"
+			} else {
+				partes[i] = strconv.Itoa(n) + " ENTERAS"
+			}
+			continue
+		}
+		base, sentido, _ := strings.Cut(c, "-")
+		switch sentido {
+		case "largo":
+			sentido = "A LO LARGO"
+		case "ancho":
+			sentido = "AL ANCHO"
+		case "cruz":
+			sentido = "EN CRUZ"
+		}
+		partes[i] = strconv.Itoa(n) + " x " + base + " " + sentido
+	}
+	return "SE VENDE " + strings.Join(partes, " + ")
 }
 
 type registroDeCorte struct {
@@ -245,7 +288,7 @@ func ArmarPtx(trabajo TrabajoParaPtx, hoja HojaDeCorte) string {
 		cm40 = cm40[:40]
 	}
 	lineas = append(lineas, unir("BOARDS", 1, 1, codigoPtx(cm40+"/01", 50), 1, dim(hoja.PlacaLargo), dim(hoja.PlacaAncho),
-		max(placasTotales, 1), placasTotales, "0.000", 0, "", "", grano, 0, "", ""))
+		max(placasTotales, 1), placasTotales, "0.000", 0, TextoPtx(ResumenDeFraccionesPtx(trabajo.Fracciones), 50), "", grano, 0, "", ""))
 
 	rule3 := 0
 	for _, p := range patrones {

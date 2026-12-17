@@ -85,6 +85,9 @@ type CorteListado struct {
 	// UpdatedAt es lo que compara el agente del taller para volver a bajar
 	// un corte corregido. No sale en la cola.
 	UpdatedAt time.Time `json:"-"`
+	// Fracciones: qué se vendió de cada placa (Corte.Fracciones): la
+	// tarjeta del taller dice qué bajar del depósito.
+	Fracciones []string `json:"fracciones"`
 }
 
 // condicionBusqueda es coincideBusqueda: cada palabra (hasta 6) en alguna
@@ -147,7 +150,8 @@ func (s *Servicio) Listar(ctx context.Context, busqueda, estado string, sucursal
 		       CASE WHEN co.estado IN ('terminado', 'retirado') THEN coalesce(co.terminado_at, co.updated_at) END,
 		       pv.largo_mm, pv.ancho_mm, co.order_id::text,
 		       (o.id IS NOT NULL AND o.estado <> 'cancelado' AND coalesce(`+fragmentos.SinCobrarDelPedido+`, 0) <= 0.009
-		        AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = co.cargo_order_id AND coalesce(`+fragmentos.SinCobrarDelPedido+`, 0) > 0.009))
+		        AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = co.cargo_order_id AND coalesce(`+fragmentos.SinCobrarDelPedido+`, 0) > 0.009)),
+		       co.fracciones
 		FROM cutting_orders co
 		LEFT JOIN branches b ON b.id = co.branch_id
 		LEFT JOIN product_variants pv ON pv.id = co.variant_id
@@ -175,7 +179,7 @@ func (s *Servicio) Listar(ctx context.Context, busqueda, estado string, sucursal
 		var sup *jsmath.Num
 		var vl, va *int32
 		if err := filas.Scan(&c.ID, &c.Numero, &c.Cliente, &c.Material, &c.Placas, &c.Pasadas, &c.Estado, &urgente,
-			&c.Notas, &c.Sucursal, &c.CreatedAt, &c.UpdatedAt, &piezas, &sup, &c.Mitad, &c.SinCargo, &c.BranchID, &c.SalioAt, &vl, &va, &c.OrderID, &c.Cobrado); err != nil {
+			&c.Notas, &c.Sucursal, &c.CreatedAt, &c.UpdatedAt, &piezas, &sup, &c.Mitad, &c.SinCargo, &c.BranchID, &c.SalioAt, &vl, &va, &c.OrderID, &c.Cobrado, &c.Fracciones); err != nil {
 			return nil, err
 		}
 		c.Material = MaterialEnOrden(c.Material, vl, va)
@@ -323,6 +327,10 @@ type Corte struct {
 	BranchID      *string `json:"branchId"`
 	// PedidoEntregarEl es el día comprometido del pedido (AAAA-MM-DD).
 	PedidoEntregarEl *string `json:"-"`
+	// Fracciones: qué se vendió de cada placa del plano, en su orden
+	// («entera», «1/2-largo», «1/4-cruz»…; 00600). Nil en la placa del
+	// cliente, el corte suelto y lo de antes.
+	Fracciones []string `json:"fracciones"`
 }
 
 func i32f(p *int32) *float64 {
@@ -355,7 +363,7 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Corte, error) {
 		       p.forma_de_venta::text, p.unit::text,
 		       (o.id IS NOT NULL AND o.estado <> 'cancelado' AND coalesce(`+fragmentos.SinCobrarDelPedido+`, 0) <= 0.009
 		        AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = co.cargo_order_id AND coalesce(`+fragmentos.SinCobrarDelPedido+`, 0) > 0.009)),
-		       co.sin_cargo, co.motivo_anulado, co.branch_id::text, to_char(o.entregar_el, 'YYYY-MM-DD')
+		       co.sin_cargo, co.motivo_anulado, co.branch_id::text, to_char(o.entregar_el, 'YYYY-MM-DD'), co.fracciones
 		FROM cutting_orders co
 		LEFT JOIN product_variants pv ON pv.id = co.variant_id
 		LEFT JOIN products p ON p.id = pv.product_id
@@ -368,7 +376,7 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Corte, error) {
 		&c.Material, &c.VariantID, &vl, &va, &pl, &pa, &c.Mitad, &c.Color, &c.Categoria, &pct, &c.Placas,
 		&c.Pasadas, &c.CantoDescripcion, &c.AcomodoManual, &sierra, &c.MotorPlano, &c.Estado, &urgente,
 		&c.Notas, &c.Sucursal, &c.CreatedAt, &c.Telefono, &c.RetiraEl, &c.FormaDeVenta, &c.Unidad, &c.Cobrado,
-		&c.SinCargo, &c.MotivoAnulado, &c.BranchID, &c.PedidoEntregarEl)
+		&c.SinCargo, &c.MotivoAnulado, &c.BranchID, &c.PedidoEntregarEl, &c.Fracciones)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

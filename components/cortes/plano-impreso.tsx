@@ -4,7 +4,7 @@ import { fechaCorta } from "@/lib/formato";
 import { formatearDecimal } from "@/lib/unidades";
 import type { PlanoDeCorte, PlacaDelPlano } from "@/lib/cortes/tipos";
 import { formatearSierra } from "@/lib/cortes/sierra";
-import { queSeHaceConLaPlaca, sobraDelCliente, type QuienSeQueda } from "@/lib/cortes/de-quien";
+import { deQuienEsElRecorte, queSeHaceConLaPlaca, sobraDelCliente, type QuienSeQueda } from "@/lib/cortes/de-quien";
 
 /**
  * El plano de corte en papel.
@@ -46,14 +46,25 @@ export function PlanoImpreso({
     placaDelCliente?: boolean;
     /** Sale de media placa. */
     media?: boolean;
+    /**
+     * Qué se vendió de cada placa (`fraccionesDelPlano`): el taller corta
+     * de la placa entera y tiene que saber si el cliente se lleva la
+     * entera o un cuarto en cruz (coherencia del 17/12/2026).
+     */
+    fracciones?: string[] | null;
   };
 }) {
   const desperdicio = 1 - plano.aprovechadoTotal;
-  const quien: QuienSeQueda = { sinCargo: corte.sinCargo, media: corte.media, placaDelCliente: corte.placaDelCliente };
+  const quien: QuienSeQueda = {
+    sinCargo: corte.sinCargo,
+    media: corte.media,
+    placaDelCliente: corte.placaDelCliente,
+    fracciones: corte.fracciones,
+  };
   const nombre = corte.media ? "Media" : "Placa";
   const enteras = corte.sinCargo ? 0 : plano.placasEnteras;
   const todasDelCliente =
-    !corte.placaDelCliente && plano.placas.every((p) => sobraDelCliente(p.seVendeEntera, quien));
+    !corte.placaDelCliente && plano.placas.every((p, i) => sobraDelCliente(p.seVendeEntera, quien, i));
 
   return (
     <div className="plano-pagina">
@@ -212,7 +223,7 @@ export function PlanoImpreso({
         </p>
       )}
 
-      {plano.placas.map((placa) => (
+      {plano.placas.map((placa, indice) => (
         <section key={placa.numero} className="plano-placa">
           <h3>
             {nombre} {placa.numero} de {plano.placas.length}{" "}
@@ -226,16 +237,15 @@ export function PlanoImpreso({
                 cliente** y se va con él. Guardarlo en el depósito sería
                 quedarse con material ajeno. */}
             <span
-              className={sobraDelCliente(placa.seVendeEntera, quien) ? "sello-entera" : "sello-corte"}
+              className={sobraDelCliente(placa.seVendeEntera, quien, indice) ? "sello-entera" : "sello-corte"}
             >
-              {queSeHaceConLaPlaca(placa.seVendeEntera, quien)}
-              {sobraDelCliente(placa.seVendeEntera, quien)
-                ? " · el recorte se lo lleva el cliente"
-                : " · el recorte queda en la maderera"}
+              {queSeHaceConLaPlaca(placa.seVendeEntera, quien, indice)}
+              {" · "}
+              {deQuienEsElRecorte(placa.seVendeEntera, quien, indice)}
             </span>
           </h3>
           <Ampliable etiqueta={`${nombre} ${placa.numero}`} proporcion={(plano.placaLargo + 12) / (plano.placaAncho + 12)}>
-            <DibujoDePlaca placa={placa} plano={plano} delCliente={sobraDelCliente(placa.seVendeEntera, quien)} />
+            <DibujoDePlaca placa={placa} plano={plano} delCliente={sobraDelCliente(placa.seVendeEntera, quien, indice)} />
           </Ampliable>
         </section>
       ))}
@@ -527,7 +537,7 @@ function TablaDeSobrantes({ plano, sierra, quien }: { plano: PlanoDeCorte; sierr
           </tr>
         </thead>
         <tbody>
-          {plano.placas.flatMap((placa) =>
+          {plano.placas.flatMap((placa, indice) =>
             placa.recortes.length === 0
               ? [
                   <tr key={`v${placa.numero}`}>
@@ -548,7 +558,11 @@ function TablaDeSobrantes({ plano, sierra, quien }: { plano: PlanoDeCorte; sierr
                       })}
                     </td>
                     <td className="quien" data-label="De quién es">
-                      {sobraDelCliente(placa.seVendeEntera, quien) ? "Del cliente" : "Al stock de la maderera"}
+                      {quien.fracciones?.[indice] && quien.fracciones[indice] !== "entera" && !quien.sinCargo && !quien.placaDelCliente
+                        ? "Del cliente si sale de su fracción"
+                        : sobraDelCliente(placa.seVendeEntera, quien, indice)
+                          ? "Del cliente"
+                          : "Al stock de la maderera"}
                     </td>
                   </tr>
                 )),

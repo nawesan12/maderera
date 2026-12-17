@@ -596,7 +596,11 @@ func (a *API) CalcularPlano(ctx context.Context, r cortesapi.CalcularPlanoReques
 	if len(d.Fijadas) > 0 {
 		cobro = ACobrar(d)
 	}
-	if MaterialSeCobra(ctx, a.s.pool) {
+	// La regla corte_chico_material vale solo para la placa que trae el
+	// cliente: la del catálogo se vende siempre, en la fracción que alcanza
+	// (ArmarCompra). Antes la regla marcaba «se vende entera» el plano de la
+	// calculadora del sitio y del acomodo de cualquier corte.
+	if b.PlacaDelCliente != nil && *b.PlacaDelCliente && MaterialSeCobra(ctx, a.s.pool) {
 		cobro = cobro.ConMaterial()
 		plano = TodasDelCliente(plano)
 	}
@@ -1040,7 +1044,12 @@ func (a *API) ptx(w http.ResponseWriter, r *http.Request) {
 	for i, p := range c.Piezas {
 		piezas[i] = PiezaPtx{p.LargoMm, p.AnchoMm, p.Cantidad, p.RespetaVeta, p.Etiqueta}
 	}
-	archivo := ArmarPtx(TrabajoParaPtx{c.Numero, c.Cliente, c.Material, c.CreatedAt, piezas}, hoja)
+	// Lo vendido de cada placa, si son las del plano (00600).
+	var fracciones []string
+	if len(c.Fracciones) == len(plano.Placas) {
+		fracciones = c.Fracciones
+	}
+	archivo := ArmarPtx(TrabajoParaPtx{c.Numero, c.Cliente, c.Material, c.CreatedAt, piezas, fracciones}, hoja)
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+NombreDeArchivoPtx(c.Numero)+`"`)
 	w.Header().Set("Cache-Control", "private, no-store")

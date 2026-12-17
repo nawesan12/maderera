@@ -524,6 +524,8 @@ export interface components {
         CorteListado: {
             /** @description El pedido del corte no debe nada */
             cobrado: boolean;
+            /** @description Qué se vendió de cada placa del plano («entera», «1/2-largo», «1/4-cruz»…); nulo en la placa del cliente y lo de antes */
+            fracciones?: string[] | null;
             /** @description Las placas son medias */
             mitad: string | null;
             sinCargo: boolean;
@@ -618,6 +620,8 @@ export interface components {
             telefono: string | null;
             /** @description AAAA-MM-DD */
             retiraEl: string | null;
+            /** @description Qué se vendió de cada placa del plano, en su orden («entera», «1/2-largo», «1/4-cruz»…; 00600); nulo en la placa del cliente, el corte suelto y lo de antes */
+            fracciones?: string[] | null;
             id: string;
             numero: string;
             cliente: string;
@@ -1909,6 +1913,8 @@ export interface operations {
                     variantId?: string;
                     /** @description Con variantId */
                     customerId?: string;
+                    /** @description La placa la trae el cliente: solo ahí vale la regla corte_chico_material (coherencia del 17/12/2026) */
+                    placaDelCliente?: boolean;
                     presupuesto?: {
                         tarifa?: components["schemas"]["TarifaDeCorte"];
                         /** Format: double */

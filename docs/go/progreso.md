@@ -3813,3 +3813,21 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
 - Lo aprendido: una acción de React 19 vacía el formulario al volver; para no perder lo tipeado
   después de un rechazo, la acción devuelve los datos y los campos se rehacen con `key` (Base UI avisa
   si cambia el valor inicial de un campo no controlado).
+
+## 17/12/2026: el bot de WhatsApp, listo para conectar (rama `bot-qa`)
+
+- **Banco de conversaciones** (`internal/whatsapp/testdata/banco_de_conversaciones.json`, 196 charlas y
+  232 mensajes como escribe la gente, con el catálogo de `catalogo_del_banco.json`). Lo corren
+  `TestBancoDeConversacionesPorResponder` (sin base) y `cmd/mjbj` `TestBancoDeConversacionesPorElWebhook`
+  (webhook firmado, cola, turno, catálogo, cortes y presupuestos de verdad, en demostración, con un
+  whisper de mentira). `BANCO_SOLO=id1,id2` corre algunas. Una charla que falle se suma ahí.
+- El bot lee las sucursales editadas (`sucursalesDelBot`, horario con el patrón de `horariosJsonLd`), el
+  cupón (`cupon_salida_codigo`) y la tarifa del corte (`cutting_rates` de «Placas», con la tienda
+  prendida o `precios_de_corte_sin_tienda`). Las fracciones van con `fraccion.Precio` y la presentación
+  del renglón; la medida se elige también por la etiqueta (`porEtiqueta`).
+- `presupuestar` se partió: `decidirPresupuesto` es puro (lo usa el banco) y lo demás escribe.
+- Los `edit`/`revoke` del cliente son el evento `cambio` (`AplicarCambioDelCliente`).
+- `mjbj whatsapp prueba`: la prueba de humo del día de la conexión (`PruebaDeHumo`).
+- Lo aprendido: con una hora fija en el servicio (`ConReloj`), la cola pone el turno del bot antes que
+  los mensajes que faltan de la ráfaga, y lo dicho «en las últimas 12 horas» se lee viejo: las pruebas
+  de ráfagas van con la hora de verdad.

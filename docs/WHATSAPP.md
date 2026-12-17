@@ -34,9 +34,63 @@ la documentación oficial de Meta el **14/10/2026**
   presupuestos, facturas, remitos y la ficha del cliente: abre la app del
   teléfono con el mensaje escrito (ver «Qué cuesta»).
 
-El código: `lib/whatsapp/` (adaptador, webhook, plantillas, ventana, números),
-`app/admin/whatsapp/` (pantallas), `app/api/whatsapp/` (webhook, adjuntos,
-subida de archivos).
+El código: `backend/internal/whatsapp` (webhook, cola, envíos, adjuntos,
+plantillas, ventana, bot) y `backend/internal/asistente` (el motor que
+entiende lo que escriben), en Go desde la mudanza; en Next quedan las
+pantallas (`app/admin/whatsapp/`) y las plantillas de texto
+(`lib/whatsapp/plantillas-base.ts`).
+
+## El día de la conexión (la lista corta)
+
+Lo que hay que hacer, en orden, el día que Meta deja agregar el número del bot
+(+54 9 223 636-3531, ver «El trámite» más abajo para el detalle de cada paso).
+Todo lo del servidor se hace en la VPS, en la carpeta del proyecto.
+
+1. **Número** (WhatsApp Manager → Teléfonos → Agregar): nombre visible
+   «Maderera Juan B. Justo», verificar por SMS y **registrarlo con un PIN**
+   de seis dígitos (anotarlo):
+   `curl -X POST "https://graph.facebook.com/v26.0/<PHONE_NUMBER_ID>/register" -H "Authorization: Bearer <TOKEN>" -H "Content-Type: application/json" -d '{"messaging_product":"whatsapp","pin":"<PIN>"}'`
+2. **Medio de pago** en WhatsApp Manager → Configuración de pago (sin él no
+   sale ni una respuesta).
+3. **Token permanente**: Configuración del negocio → Usuarios del sistema →
+   (admin) → Asignar la app y la cuenta de WhatsApp con control total →
+   Generar token, vencimiento **Nunca**, permisos
+   `whatsapp_business_messaging`, `whatsapp_business_management` y
+   `business_management`.
+4. **Variables** en `.env.produccion`: `WHATSAPP_PHONE_NUMBER_ID`,
+   `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_BUSINESS_ACCOUNT_ID`,
+   `WHATSAPP_APP_SECRET` (la app → Configuración → Básica),
+   `WHATSAPP_WEBHOOK_SECRET` (`openssl rand -hex 24`) y
+   `WHATSAPP_BUSINESS_PHONE="+54 9 223 636-3531"`. Sin `WHATSAPP_PROVIDER`.
+   Desplegar: `./scripts/desplegar.sh`.
+5. **Webhook** (la app → WhatsApp → Configuración): URL
+   `<APP_URL>/api/whatsapp/webhook` (hoy `https://mjbj.iamnaw.dev/api/whatsapp/webhook`),
+   el mismo `WHATSAPP_WEBHOOK_SECRET` como token de verificación, y los campos
+   `messages`, `message_template_status_update` y
+   `phone_number_quality_update`.
+6. **Suscribir la app a la cuenta** (el paso que más se olvida):
+   `curl -X POST "https://graph.facebook.com/v26.0/<WABA_ID>/subscribed_apps" -H "Authorization: Bearer <TOKEN>"`
+7. **Publicar la app** (arriba, «Sin publicar» → «Publicada»): sin eso Meta
+   solo entrega los avisos de los números de prueba.
+8. **Prueba de humo**:
+   `docker compose --env-file .env.produccion -f docker-compose.prod.yml exec api /mjbj whatsapp prueba`.
+   Revisa el token, que el número esté **registrado** y en la Cloud API, que
+   sea de la cuenta, que la app esté suscripta, que la URL pública conteste el
+   alta de Meta con el token de verificación, que acepte la firma del secreto
+   de la app (y rechace otra), y que el bot esté prendido con el número
+   humano. Sale con error y dice qué falta. No manda mensajes.
+9. **Bot**: en WhatsApp → Configuración, prender **Respuestas automáticas**,
+   cargar el número humano (hoy 223 590-3118) y revisar el tope del mes.
+10. **Con un celular**: escribir «hola» y «cuánto sale el fenólico de 18» al
+    número. Tiene que aparecer en la bandeja al instante, el bot tiene que
+    contestar en unos 10 segundos (espera la ráfaga) y el presupuesto tiene
+    que quedar en Presupuestos → En revisión. Escribir «persona» tiene que
+    devolver el enlace al número humano. En la configuración, «Último aviso
+    de Meta» tiene que tener la hora.
+
+Si algo no anda, la prueba de humo dice qué. Lo más común: el token temporal
+de 24 h en vez del permanente, la app sin suscribir, el número sin registrar
+y el `WHATSAPP_APP_SECRET` de otra app (todo lo que llega da 401).
 
 ## El bot (respuestas automáticas)
 
@@ -47,6 +101,41 @@ Desde el 10/11/2026 la plataforma puede contestar sola, sin IA, con el mismo mot
 - **Audios:** los transcribe whisper.cpp en el mismo servidor (servicio `whisper`). La transcripción se lee en la bandeja debajo del audio y el bot la contesta.
 - **Deriva a una persona:** si se lo piden, en temas de acopio, si no entiende dos veces o si el producto no tiene precio cargado. Le manda al cliente un `wa.me` al número de la persona con la consulta ya escrita. A partir de ahí no contesta más en esa conversación, hasta que alguien toque **Devolver al bot** en la bandeja. Si en las últimas 12 horas contestó una persona, tampoco se mete.
 - **Costo:** cada respuesta es un mensaje que Meta cobra y entra en el tope de gasto del mes.
+
+### Lo que se probó y se ajustó antes de conectar (17/12/2026)
+
+Un banco de 196 conversaciones escritas como escribe la gente (sin tildes,
+con tipeos, abreviado, con medidas en mm, cm y m, audios y mensajes raros)
+corre en cada `go test`: por `Responder` (`internal/whatsapp/bot_banco_test.go`)
+y por el webhook entero en modo demostración (`cmd/mjbj/bot_banco_test.go`).
+Está en `backend/internal/whatsapp/testdata/banco_de_conversaciones.json`:
+una conversación nueva que falle se suma ahí. Lo que cambió:
+
+- **Sucursales editadas**: la dirección, el teléfono, el nombre y el horario
+  salen de lo que la clienta cambia en el panel (`sucursal.<slug>.*`), y
+  «ahora estamos cerrados» sigue ese horario. También los avisos de pedido
+  listo y de corte listo.
+- **Cupón**: quien manda el código del aviso «No te vayas» (el que esté
+  cargado, hoy MADERERA2026) o pregunta por un código de descuento pasa a una
+  persona, con el código en el resumen para que aplique el descuento.
+- **Precios**: no da el precio de ningún producto (arma el presupuesto en
+  revisión). Sí dice la tarifa del corte (la pasada y el metro de canto, y la
+  profesional) cuando la calculadora del sitio la muestra: con la tienda
+  prendida o con la regla `precios_de_corte_sin_tienda`.
+- **Presupuestos**: con la cantidad dicha («quiero 3 placas de…») ya es un
+  pedido; entiende la medida como está en la etiqueta («el de 2x4», «2,15»,
+  «los de 3 pulgadas»); la media placa y las demás fracciones van con el
+  precio de la regla única (`fraccion.Precio`), o a una persona si el
+  producto no se vende así; los metros de algo que se vende por tira (Moldava)
+  se pasan a tiras enteras; un solo presupuesto por ráfaga; si la medida no
+  queda clara después de preguntarla, pasa a una persona.
+- **Cortes** en centímetros («60x40») y en metros («1,20 x 0,45»).
+- **No contesta** insultos sueltos, publicidad ni cadenas con enlaces, ni los
+  elogios («gracias genio»). Un mensaje que el cliente edita o borra cambia la
+  burbuja y no es una consulta nueva.
+- **Deriva** también los reclamos dichos con bronca («nadie me contesta»), la
+  pregunta por un pedido suyo, el pedido de una factura o un remito, el
+  asesoramiento y «¿sos un bot?».
 
 ### Cómo ahorra mensajes (18/11/2026)
 
@@ -322,7 +411,9 @@ aplicada (el script migra antes de construir).
 ### 9. Probar (sistema, con la clienta)
 
 `/admin/whatsapp/configuracion` → **Probar la conexión**. Tiene que dar todo en
-verde: token, número (en la Cloud API), cuenta, webhook suscripto. Después:
+verde: token, número (registrado y en la Cloud API), cuenta, webhook
+suscripto. Desde el servidor, `mjbj whatsapp prueba` además prueba la URL
+pública del webhook (ver «El día de la conexión»). Después:
 
 1. Desde un celular, escribirle al número. Tiene que aparecer en la bandeja en
    un segundo y «Último aviso de Meta» tiene que tener la hora.

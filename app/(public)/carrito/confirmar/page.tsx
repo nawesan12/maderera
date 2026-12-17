@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { obtenerCarrito } from "@/lib/dal/carrito";
+import { obtenerCarrito, retiroDelCarrito } from "@/lib/dal/carrito";
 import { listarSucursalesPublicas, listarZonasDeEnvio } from "@/lib/dal/envios";
 import { getSession } from "@/lib/dal/session";
 import {
@@ -16,6 +16,9 @@ import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { ajustesDelSitio, tienda } from "@/lib/dal/contenido";
 import { datosParaTransferir, pagoOnlineDisponible } from "@/lib/dal/pagos";
 import { valorDeRegla } from "@/lib/reglas";
+import { textos } from "@/lib/sitio/textos";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { RETIRO } from "@/lib/sitio/editables/compra";
 import { FormularioDeCompra } from "./formulario";
 import { ACotizar } from "./a-cotizar";
 
@@ -60,7 +63,7 @@ export default async function ConfirmarCompraPage() {
         )
       : "";
 
-  const [zonas, sucursales, sesion, cliente, credito, direcciones, lista, pagoOnline, banco, ajustes] =
+  const [zonas, sucursales, sesion, cliente, credito, direcciones, lista, pagoOnline, banco, ajustes, retiro, tx] =
     await Promise.all([
       listarZonasDeEnvio(),
       listarSucursalesPublicas(),
@@ -75,6 +78,8 @@ export default async function ConfirmarCompraPage() {
       pagoOnlineDisponible(),
       datosParaTransferir(),
       ajustesDelSitio(),
+      retiroDelCarrito(),
+      textos(),
     ]);
 
   return (
@@ -153,6 +158,10 @@ export default async function ConfirmarCompraPage() {
           }}
           zonas={zonas}
           sucursales={sucursales}
+          // Qué sucursal no tiene todo para retirar: el selector lo dice
+          // antes de confirmar (coherencia del 17/12/2026).
+          retiro={retiro}
+          textosRetiro={resolver(tx.t, RETIRO)}
           datosIniciales={{
             nombre: cliente?.nombre ?? sesion?.name ?? "",
             email: cliente?.email ?? sesion?.email ?? "",

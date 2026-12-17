@@ -9,6 +9,11 @@ import { ETIQUETAS } from "@/lib/cache-publico";
 
 export interface EstadoDeCompra {
   error?: string;
+  /**
+   * El campo del error, si es de uno: el retiro en una sucursal sin stock
+   * se muestra junto al selector de la sucursal.
+   */
+  campo?: "sucursalId";
   /** Número del pedido creado, para la pantalla de confirmación. */
   numero?: string;
 }
@@ -44,7 +49,12 @@ export async function confirmarCompra(
       notas: (formData.get("notas") as string) || undefined,
     },
   });
-  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá los datos.") };
+  if (!r.data) {
+    const problema = r.error as Problema | undefined;
+    const enLaSucursal = problema?.errores?.sucursalId;
+    if (enLaSucursal) return { error: enLaSucursal, campo: "sucursalId" };
+    return { error: mensajeDe(problema, "Revisá los datos.") };
+  }
 
   const { numero, token } = r.data;
 

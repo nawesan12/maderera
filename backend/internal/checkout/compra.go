@@ -370,6 +370,7 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 	}
 
 
+	stockVisible := s.stockVisible(ctx)
 	compra := &Compra{}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if !s.SinCandado {
@@ -482,6 +483,18 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		// mostrador o una entrega que toque las mismas placas en otro orden.
 		if err := bloquearEnOrden(ctx, tx, d.SucursalID, variantes); err != nil {
 			return err
+		}
+		// Con los candados tomados: la sucursal del retiro tiene que tener
+		// lo que se lleva (ver retiro.go). Dos compras a la vez de la última
+		// placa no pasan las dos.
+		if d.Entrega == "retiro" && d.SucursalID != nil {
+			msj, err := faltaParaRetirar(ctx, tx, *d.SucursalID, lineasDeStock(lineas), stockVisible)
+			if err != nil {
+				return err
+			}
+			if msj != "" {
+				return sinStockParaRetirar(msj)
+			}
 		}
 		if err := reservas.ReservarPedido(ctx, tx, compra.PedidoID); err != nil {
 			return err

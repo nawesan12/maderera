@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   AlertCircle,
   Banknote,
@@ -28,6 +28,7 @@ import {
 } from "@/lib/precios/medio-pago";
 import { confirmarCompra, type EstadoDeCompra } from "./actions";
 import type { ZonaEnvio } from "@/lib/dal/envios";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
 
 interface ItemResumen {
   id: string;
@@ -78,6 +79,8 @@ export function FormularioDeCompra({
   subtotal,
   zonas,
   sucursales,
+  retiro = [],
+  textosRetiro,
   datosIniciales,
   cuentaCorriente,
   direcciones,
@@ -91,6 +94,14 @@ export function FormularioDeCompra({
   subtotal: number;
   zonas: ZonaEnvio[];
   sucursales: { id: string; nombre: string; direccion: string; horario: string | null }[];
+  /**
+   * Qué sucursal tiene todo lo del carrito para retirar (sin cantidades). Go
+   * lo vuelve a mirar al confirmar, con el candado del stock: esto es para
+   * que nadie elija una sucursal sin enterarse de que no tiene.
+   */
+  retiro?: { sucursalId: string; alcanza: boolean; faltan: string[] }[];
+  /** Los textos del aviso (Textos y fotos del sitio › Compra y pedido). */
+  textosRetiro: { noTieneTodo: string; falta: string };
   datosIniciales: { nombre: string; email: string; telefono: string };
   cuentaCorriente: {
     habilitado: boolean;
@@ -123,7 +134,25 @@ export function FormularioDeCompra({
   );
 
   const [entrega, setEntrega] = useState<"retiro" | "envio">("retiro");
-  const [sucursalId, setSucursalId] = useState(sucursales[0]?.id ?? "");
+  const noAlcanza = (id: string) => retiro.find((r) => r.sucursalId === id && !r.alcanza);
+  // Arranca en la primera sucursal que tiene todo: elegir por defecto una
+  // que no tiene era mandar al cliente al rechazo.
+  const [sucursalId, setSucursalIdElegida] = useState(
+    sucursales.find((s) => !noAlcanza(s.id))?.id ?? sucursales[0]?.id ?? "",
+  );
+  // El rechazo de la sucursal se muestra junto al selector, hasta que se
+  // elige otra o se vuelve a confirmar.
+  const [errorVisto, setErrorVisto] = useState<EstadoDeCompra | null>(null);
+  const errorDeSucursal = estado.campo === "sucursalId" && errorVisto !== estado ? estado.error : undefined;
+  const setSucursalId = (id: string) => {
+    setSucursalIdElegida(id);
+    setErrorVisto(estado);
+  };
+  // El botón de confirmar queda lejos del selector (en el teléfono, abajo de
+  // todo): sin llevar la vista al aviso, el rechazo no se veía.
+  useEffect(() => {
+    if (errorDeSucursal) document.getElementById("error-sucursal")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [errorDeSucursal]);
   const [zonaId, setZonaId] = useState(zonas[0]?.id ?? "");
   const medios = mediosHabilitados(MEDIOS, precioMayorista).filter(
     (m) =>
@@ -196,7 +225,7 @@ export function FormularioDeCompra({
       <input type="hidden" name="medioPago" value={medioPago} />
 
       <div className="space-y-4">
-        {estado.error && (
+        {estado.error && estado.campo !== "sucursalId" && (
           <p
             role="alert"
             className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
@@ -275,16 +304,36 @@ export function FormularioDeCompra({
 
             {entrega === "retiro" ? (
               <div className="mt-4 space-y-2">
-                {sucursales.map((s) => (
-                  <OpcionLista
-                    key={s.id}
-                    activa={sucursalId === s.id}
-                    onClick={() => setSucursalId(s.id)}
-                    titulo={s.nombre}
-                    detalle={s.direccion}
-                    extra={s.horario ?? undefined}
-                  />
-                ))}
+                {sucursales.map((s) => {
+                  const falta = noAlcanza(s.id);
+                  return (
+                    <OpcionLista
+                      key={s.id}
+                      activa={sucursalId === s.id}
+                      onClick={() => setSucursalId(s.id)}
+                      titulo={s.nombre}
+                      detalle={s.direccion}
+                      extra={s.horario ?? undefined}
+                      aviso={
+                        falta
+                          ? falta.faltan.length > 0
+                            ? `${textosRetiro.noTieneTodo} · ${rellenar(textosRetiro.falta, { productos: falta.faltan.join(", ") })}`
+                            : textosRetiro.noTieneTodo
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+                {errorDeSucursal && (
+                  <p
+                    id="error-sucursal"
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    {errorDeSucursal}
+                  </p>
+                )}
               </div>
             ) : (
               <div className="mt-4 space-y-4">
@@ -633,6 +682,7 @@ function OpcionLista({
   valor,
   nota,
   extra,
+  aviso,
   icono: Icono,
 }: {
   activa: boolean;
@@ -643,6 +693,8 @@ function OpcionLista({
   valor?: string;
   nota?: string;
   extra?: string;
+  /** Algo que conviene saber antes de elegirla (la sucursal que no tiene todo). */
+  aviso?: string;
   icono?: React.ElementType;
 }) {
   return (
@@ -680,6 +732,12 @@ function OpcionLista({
         )}
         {nota && (
           <span className="block text-[13.5px] text-acento-texto">{nota}</span>
+        )}
+        {aviso && (
+          <span className="mt-0.5 flex items-start gap-1.5 text-[13.5px] font-medium text-brand-orange-dark">
+            <AlertCircle className="mt-[3px] h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {aviso}
+          </span>
         )}
       </span>
 

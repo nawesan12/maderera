@@ -32,6 +32,18 @@ export const obtenerCarrito = cache(
   async (): Promise<Carrito> => datos(await (await api()).GET("/api/v1/carrito")),
 );
 
+export type RetiroEnSucursal = Esquemas["RetiroEnSucursal"];
+
+/**
+ * Qué sucursal tiene todo lo del carrito para retirar (sin cantidades): el
+ * selector de «Cómo lo recibís» lo dice antes de confirmar. Es una pista;
+ * Go lo vuelve a mirar con el candado del stock al confirmar.
+ */
+export async function retiroDelCarrito(): Promise<RetiroEnSucursal[]> {
+  const r = await (await api()).GET("/api/v1/carrito/retiro");
+  return r.data ?? [];
+}
+
 /**
  * Pasa el carrito armado sin sesión a la cuenta de quien acaba de entrar (lo
  * llaman ingresar y registrarse). Va con el secreto interno y el id de la

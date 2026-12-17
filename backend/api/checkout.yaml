@@ -30,6 +30,22 @@ paths:
       operationId: VaciarCarrito
       responses:
         "200": { $ref: "#/components/responses/RespuestaCarrito" }
+  /api/v1/carrito/retiro:
+    get:
+      operationId: RetiroDelCarrito
+      description: |
+        Qué sucursal tiene todo lo del carrito para retirar (disponible =
+        físico − reservado, sin los productos «a pedido» ni los que no
+        controlan stock). Sin cantidades. Es una pista para el selector:
+        confirmar lo vuelve a mirar con el candado del stock.
+      responses:
+        "200":
+          description: Una por sucursal activa (vacío si el carrito no mueve stock)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/RetiroEnSucursal" }
   /api/v1/carrito/items:
     post:
       operationId: AgregarAlCarrito
@@ -236,6 +252,16 @@ components:
         numero: { type: string }
         express: { type: boolean }
         quoteId: { type: string }
+    RetiroEnSucursal:
+      type: object
+      required: [sucursalId, alcanza, faltan]
+      properties:
+        sucursalId: { type: string }
+        alcanza: { type: boolean }
+        faltan:
+          type: array
+          description: Los productos que no alcanzan ahí, por nombre.
+          items: { type: string }
     CompraConfirmada:
       type: object
       required: [pedidoId, numero, token]

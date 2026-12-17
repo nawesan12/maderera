@@ -729,6 +729,14 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 	var cond []string
 	pie := ""
 	orden := "o.created_at DESC"
+	// Lo que falta cobrar de cada renglón. En el filtro «sin cobrar» es lo
+	// que salió y no se cobró, la misma regla con que se filtra y que suma el
+	// encabezado: con el saldo del pedido entero, un remito parcial decía
+	// «$ 42 sin cobrar» arriba y «$ 4.200» en la única fila.
+	columnaSinCobrar := fragmentos.SinCobrarDelPedido
+	if v.Vista == "historial" && f.Estado == EstadoSinCobrar {
+		columnaSinCobrar = fragmentos.SinCobrarDeLoQueSalio
+	}
 	switch v.Vista {
 	case "tablero":
 		// El entregado sin cobrar sigue en curso hasta que se cobre: a la
@@ -771,7 +779,7 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 	filas, err := s.pool.Query(ctx, `
 		SELECT o.id, o.numero, o.contacto_nombre, c.razon_social, b.name, b.slug, o.estado::text, o.tipo_entrega::text,
 		       o.direccion_entrega, o.medio_pago::text, o.estado_pago::text, o.total::text, o.created_at,
-		       coalesce(conteo.items, 0), o.customer_id, o.zona_envio, `+fragmentos.SinCobrarDelPedido+`::float8,
+		       coalesce(conteo.items, 0), o.customer_id, o.zona_envio, `+columnaSinCobrar+`::float8,
 		       `+fragmentos.PagoEnRevision+`,
 		       CASE WHEN o.estado = 'entregado' THEN (SELECT max(h.created_at) FROM order_status_history h
 		                                             WHERE h.order_id = o.id AND h.estado = 'entregado') END,

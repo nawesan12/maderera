@@ -316,7 +316,7 @@ async function Historial({
         titulo="Pedidos"
         resumen={
           totalSinCobrar && totalSinCobrar.cantidad > 0
-            ? `${formatearMonto(totalSinCobrar.total)} en ${plural(totalSinCobrar.cantidad, "pedido sin cobrar", "pedidos sin cobrar")}`
+            ? `${formatearMonto(totalSinCobrar.total)} entregados sin cobrar · ${plural(totalSinCobrar.cantidad, "pedido")}`
             : "Historial"
         }
       />

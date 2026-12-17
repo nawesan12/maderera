@@ -64,7 +64,7 @@ export async function NumerosDelNegocio({
             // renglón lleva a la lista para reclamarla, del más viejo al más
             // nuevo.
             sinCobrar.cantidad > 0 && {
-              texto: `${moneda.format(sinCobrar.total)} en ${plural(sinCobrar.cantidad, "pedido sin cobrar", "pedidos sin cobrar")}`,
+              texto: `${moneda.format(sinCobrar.total)} entregados sin cobrar · ${plural(sinCobrar.cantidad, "pedido")}`,
               problema: true,
               href: "/admin/pedidos?ver=historial&estado=sin-cobrar&periodo=todo",
             },

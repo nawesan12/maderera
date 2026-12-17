@@ -2,10 +2,12 @@ package pedidos
 
 import (
 	"context"
+	"math"
 	"strings"
 	"testing"
 
 	"mjbj/internal/sqlc"
+	"mjbj/internal/ventas/fragmentos"
 )
 
 // Entregar sin cobrar se puede, pero deja firma en el historial: cuánto
@@ -76,5 +78,19 @@ func TestSinCobrarListaLosRemitosParciales(t *testing.T) {
 	}
 	if len(lista) != 1 || lista[0].ID != conRemito {
 		t.Fatalf("sin cobrar: %+v", lista)
+	}
+	// La fila dice lo que salió sin cobrar (un remito de 1 de 2), la misma
+	// cifra que suma el encabezado («Me deben»), y no el saldo del pedido
+	// entero: con el saldo, arriba decía $ 42 y la única fila $ 4.200.
+	var total, salio float64
+	if err := e.pool.QueryRow(ctx, `select o.total::float8, `+fragmentos.SinCobrarDeLoQueSalio+`::float8
+		from orders o where o.id = $1`, conRemito).Scan(&total, &salio); err != nil {
+		t.Fatal(err)
+	}
+	if !(salio < total) {
+		t.Fatalf("el remito parcial no es parcial: salió %v de %v", salio, total)
+	}
+	if lista[0].SinCobrar == nil || math.Abs(*lista[0].SinCobrar-salio) > 0.01 {
+		t.Fatalf("sin cobrar de la fila: %v, salió sin cobrar %v (el pedido es de %v)", lista[0].SinCobrar, salio, total)
 	}
 }

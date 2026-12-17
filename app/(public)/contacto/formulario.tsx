@@ -33,11 +33,30 @@ export interface QuienEscribe {
   email: string;
 }
 
+/** Lo que dice el formulario: se edita en el panel (Textos y fotos del sitio › Contacto). */
+export interface TextosDelContacto {
+  titulo: string;
+  motivo: string;
+  nombre: string;
+  nombreEjemplo: string;
+  telefono: string;
+  email: string;
+  mensaje: string;
+  mensajeEjemplo: string;
+  enviar: string;
+  enviando: string;
+  prefieroWhatsapp: string;
+  porWhatsapp: string;
+  enviada: string;
+}
+
 export function FormularioContacto({
+  textos,
   whatsapp,
   correo,
   quien,
 }: {
+  textos: TextosDelContacto;
   whatsapp: string;
   /** Si hay correo conectado. Sin él, lo principal es WhatsApp (H211). */
   correo: boolean;
@@ -73,7 +92,7 @@ export function FormularioContacto({
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-green">
           <CheckCircle className="h-8 w-8 text-white" />
         </div>
-        <h2 className="mb-2 text-2xl font-bold">Consulta enviada</h2>
+        <h2 className="mb-2 text-2xl font-bold">{textos.enviada}</h2>
         <p className="text-muted-foreground">{estado.ok}</p>
       </div>
     );
@@ -118,11 +137,11 @@ export function FormularioContacto({
         </>
       )}
       <div>
-        <h2 className="text-2xl font-bold">Escribinos</h2>
+        <h2 className="text-2xl font-bold">{textos.titulo}</h2>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="motivo">¿Sobre qué nos consultás?</Label>
+        <Label htmlFor="motivo">{textos.motivo}</Label>
         {/* Un <select> nativo: es un campo de seis opciones en un formulario
             público, y el nativo anda en cualquier teléfono sin JavaScript. */}
         <select
@@ -142,7 +161,7 @@ export function FormularioContacto({
 
       {!conNombre && (
         <div className="space-y-2">
-          <Label htmlFor="nombre">Nombre completo</Label>
+          <Label htmlFor="nombre">{textos.nombre}</Label>
           <div className="relative">
             <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/50" />
             <Input
@@ -150,7 +169,7 @@ export function FormularioContacto({
               name="nombre"
               required
               autoComplete="name"
-              placeholder="Tu nombre"
+              placeholder={textos.nombreEjemplo}
               defaultValue={valor("nombre")}
               aria-invalid={errorDe("nombre") ? true : undefined}
               aria-describedby={errorDe("nombre") ? "error-nombre" : undefined}
@@ -171,7 +190,7 @@ export function FormularioContacto({
           <legend className="sr-only">Cómo te contestamos</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="telefono">WhatsApp</Label>
+              <Label htmlFor="telefono">{textos.telefono}</Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/50" />
                 <Input
@@ -191,7 +210,7 @@ export function FormularioContacto({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Correo</Label>
+              <Label htmlFor="email">{textos.email}</Label>
               <div className="relative">
                 <AtSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/50" />
                 <Input
@@ -214,13 +233,13 @@ export function FormularioContacto({
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="mensaje">Mensaje</Label>
+        <Label htmlFor="mensaje">{textos.mensaje}</Label>
         <Textarea
           id="mensaje"
           name="mensaje"
           required
           rows={5}
-          placeholder="Medidas, cantidades o el tipo de proyecto."
+          placeholder={textos.mensajeEjemplo}
           defaultValue={valor("mensaje")}
           aria-invalid={errorDe("mensaje") ? true : undefined}
           aria-describedby={errorDe("mensaje") ? "error-mensaje" : undefined}
@@ -256,7 +275,7 @@ export function FormularioContacto({
             ) : (
               <Send className="mr-2 h-4 w-4" />
             )}
-            {enviando ? "Enviando…" : "Enviar consulta"}
+            {enviando ? textos.enviando : textos.enviar}
           </Button>
         )}
 
@@ -267,7 +286,7 @@ export function FormularioContacto({
           variante={!correo || estado.usarWhatsapp ? "lleno" : "secundario"}
           className="sm:flex-1"
         >
-          {correo ? "Prefiero WhatsApp" : "Mandar por WhatsApp"}
+          {correo ? textos.prefieroWhatsapp : textos.porWhatsapp}
         </BotonWhatsapp>
       </div>
     </form>

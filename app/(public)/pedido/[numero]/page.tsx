@@ -25,6 +25,9 @@ import { cobroDelPedido, datosParaTransferir } from "@/lib/dal/pagos";
 import { BloquePago } from "@/components/pagos/bloque-pago";
 import { fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
+import { textos } from "@/lib/sitio/textos";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { CUENTA_DEL_PEDIDO } from "@/lib/sitio/editables/compra";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
 
@@ -122,6 +125,7 @@ async function Seguimiento({
     costoEnvio: Number(pedido.costoEnvio ?? 0),
     total: Number(pedido.total),
   });
+  const txCuenta = resolver((await textos()).t, CUENTA_DEL_PEDIDO);
   // El descuento del medio de pago se dice como en el checkout («10% por
   // transferencia»): sin el renglón, Subtotal y Total no cerraban (M2S2-060).
   const porcentaje = Number(pedido.subtotal) > 0 ? Math.round((pedido.descuento / Number(pedido.subtotal)) * 100) : 0;
@@ -206,7 +210,9 @@ async function Seguimiento({
 
             <dl className="space-y-2 border-t pt-4 text-sm">
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Subtotal</dt>
+                <dt className="text-muted-foreground">
+                  {cuentas.enLosPrecios ? txCuenta.sinDescuento : txCuenta.subtotal}
+                </dt>
                 <dd className="tabular">
                   {formatearPrecio(cuentas.restaElAhorro ? cuentas.subtotal : Number(pedido.subtotal))}
                 </dd>

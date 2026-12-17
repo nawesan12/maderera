@@ -127,11 +127,12 @@ func (s *Servicio) FacturarPedido(ctx context.Context, ses *auth.Sesion, orderID
 	if len(lineas) == 0 {
 		return "", errEmision("Se devolvió todo: no queda nada para facturar.")
 	}
-	// Lo que se cobró manda. La tienda guarda los renglones a precio lleno y
-	// el descuento (el de la forma de pago) aparte, en el pedido: sin esto la
-	// factura salía por más de lo cobrado y se le informaba a ARCA más IVA.
-	// Va sobre la mercadería y no sobre el envío, como en la compra. Con los
-	// renglones ya rebajados (el mostrador) el factor es 1 y no se toca nada.
+	// Lo que se cobró manda. Un presupuesto pasado a pedido (y la tienda
+	// hasta el 17/12/2026) guarda los renglones a precio lleno y el
+	// descuento aparte, en el pedido: sin esto la factura salía por más de lo
+	// cobrado y se le informaba a ARCA más IVA. Va sobre la mercadería y no
+	// sobre el envío, como en la compra. Con los renglones ya rebajados (el
+	// mostrador, la tienda) el factor es 1 y no se toca nada.
 	mercaderia := 0.0
 	for _, l := range lineas {
 		mercaderia = float64(l.Cantidad*l.PrecioFinalUnitario) + mercaderia

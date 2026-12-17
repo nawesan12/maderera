@@ -13,6 +13,11 @@
  * sin decir contra qué (mes simulado, M2S2-116). `restaElAhorro` es falso
  * solo si los números no cierran de ninguna de las dos maneras: ahí se dice
  * lo ahorrado sin restarlo.
+ *
+ * `enLosPrecios` dice que el descuento ya viene en el precio de cada
+ * renglón (el mostrador y, desde el 17/12/2026, la tienda): ahí el primer
+ * renglón de la cuenta no es un «Subtotal» que los productos suman, sino lo
+ * que sumaban sin el descuento, y se dice así.
  */
 export function cuentasDelPedido({
   sumaRenglones,
@@ -24,17 +29,17 @@ export function cuentasDelPedido({
   descuento: number;
   costoEnvio: number;
   total: number;
-}): { subtotal: number; ahorro: number; restaElAhorro: boolean } {
+}): { subtotal: number; ahorro: number; restaElAhorro: boolean; enLosPrecios: boolean } {
   const suma = Math.round(sumaRenglones * 100) / 100;
   const ahorro = descuento > 0.005 ? descuento : 0;
-  if (ahorro === 0) return { subtotal: suma, ahorro, restaElAhorro: false };
+  if (ahorro === 0) return { subtotal: suma, ahorro, restaElAhorro: false, enLosPrecios: false };
   if (Math.abs(suma + costoEnvio - ahorro - total) < 0.01) {
-    return { subtotal: suma, ahorro, restaElAhorro: true };
+    return { subtotal: suma, ahorro, restaElAhorro: true, enLosPrecios: false };
   }
   if (Math.abs(suma + costoEnvio - total) < 0.01) {
-    return { subtotal: Math.round((suma + ahorro) * 100) / 100, ahorro, restaElAhorro: true };
+    return { subtotal: Math.round((suma + ahorro) * 100) / 100, ahorro, restaElAhorro: true, enLosPrecios: true };
   }
-  return { subtotal: suma, ahorro, restaElAhorro: false };
+  return { subtotal: suma, ahorro, restaElAhorro: false, enLosPrecios: false };
 }
 
 /** El nombre del renglón del descuento: el motivo guardado, o «Descuento». */

@@ -194,7 +194,7 @@ async function Seguimiento({
           <CardContent className="p-5 sm:p-6">
             <ul className="divide-y">
               {items.map((item) => (
-                <li key={item.id} className="flex justify-between gap-4 py-3">
+                <li key={item.id} className="flex justify-between gap-4 py-3 first:pt-0">
                   <span className="min-w-0">
                     <span className="tabular text-muted-foreground">
                       {Number(item.cantidad)}×
@@ -312,7 +312,9 @@ async function Seguimiento({
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <BotonWhatsapp enlace={whatsapp}>Escribirnos por WhatsApp</BotonWhatsapp>
-          <Button render={<Link href="/catalogo" />} variant="outline">
+          {/* De la misma altura que el de WhatsApp: al lado, uno de 44 px y otro
+              de 32 se veían como dos botones de pantallas distintas. */}
+          <Button render={<Link href="/catalogo" />} variant="outline" className="h-11 px-5 text-[15px]">
             Seguir comprando
           </Button>
         </div>

@@ -434,7 +434,7 @@ function Tabla({
           <thead>
             <tr className="border-b text-left">
               <th className="px-5 py-3 text-sm font-medium text-muted-foreground">Producto</th>
-              <th className="px-4 py-3 text-sm font-medium text-muted-foreground">Rubro</th>
+              <th className="px-4 py-3 text-sm font-medium text-muted-foreground">Subcategoría</th>
               {verCentral && <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Central</th>}
               {verAserradero && <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Aserradero</th>}
               <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Vendido</th>

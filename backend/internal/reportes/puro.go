@@ -179,7 +179,7 @@ func celdaReposicion(t string) string {
 
 // CsvReposicion es el CSV de la reposición (sin CRLF al final, como el TS).
 func CsvReposicion(r ReporteDeReposicion) string {
-	lineas := []string{"Producto;Medida;Código;Categoría;Rubro;Central;Aserradero;Vendido;Cobertura (días);Comprar"}
+	lineas := []string{"Producto;Medida;Código;Categoría;Subcategoría;Central;Aserradero;Vendido;Cobertura (días);Comprar"}
 	de := func(p *string) string {
 		if p == nil {
 			return ""
@@ -228,7 +228,7 @@ type Corte struct {
 
 // Cortes es CORTES, en el mismo orden.
 var Cortes = []Corte{
-	{"producto", "Por producto"}, {"rubro", "Por rubro"}, {"elaboracion", "Elaborado vs. bruto"},
+	{"producto", "Por producto"}, {"rubro", "Por categoría"}, {"elaboracion", "Elaborado vs. bruto"},
 	{"cliente", "Por cliente"}, {"vendedor", "Por vendedor"}, {"sucursal", "Por sucursal"}, {"canal", "Por canal"},
 }
 

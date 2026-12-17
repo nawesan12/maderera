@@ -127,7 +127,7 @@ export default async function ReportesPage({
                 corte === "producto"
                   ? ` en ${plural(totales.filas, "producto", "productos")}`
                   : corte === "rubro"
-                    ? ` en ${plural(totales.filas, "rubro", "rubros")}`
+                    ? ` en ${plural(totales.filas, "categoría", "categorías")}`
                     : porRenglon
                       ? ""
                       : ` en ${plural(operaciones, "operación", "operaciones")}`

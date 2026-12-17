@@ -391,7 +391,7 @@ function Tarjeta({
           {fechaCorta.format(c.fechaPago)}
           {/* «en 23 días» entero: se partía en dos renglones (M2S4-037). */}
           {dias !== null && (
-            <span className="whitespace-nowrap">
+            <span className="whitespace-nowrap font-sans tracking-normal">
               {vencido ? ` · ${yaVencido(c)}` : dias === 0 ? " · hoy" : ` · en ${plural(dias, "día")}`}
             </span>
           )}
@@ -496,9 +496,9 @@ function Tarjeta({
                 href={`/api/recibos/${c.receiptId}/pdf`}
                 target="_blank"
                 rel="noopener"
-                className="tabular whitespace-nowrap hover:text-brand-orange hover:underline"
+                className="whitespace-nowrap hover:text-brand-orange hover:underline"
               >
-                recibo {c.recibo}
+                recibo <span className="tabular">{c.recibo}</span>
               </a>
             </>
           )}

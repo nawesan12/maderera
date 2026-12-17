@@ -217,8 +217,11 @@ export function AccionesDeCheque({
         {/* Antes de su fecha, en lugar del botón gris sin explicación, desde
             cuándo se puede (M2S4-037). */}
         {principal && antesDeTiempo && fecha && (
-          <p className="tabular flex h-11 flex-1 items-center text-base text-muted-foreground sm:flex-none">
-            {principal.a === "depositado" ? "Se deposita" : "Se cobra"} desde el {fechaCorta.format(fecha)}
+          // La frase en la letra del texto y solo la fecha en la de las cifras:
+          // la oración entera en mono se leía como un código.
+          <p className="flex h-11 flex-1 items-center gap-1 text-base text-muted-foreground sm:flex-none">
+            {principal.a === "depositado" ? "Se deposita" : "Se cobra"} desde el{" "}
+            <span className="tabular">{fechaCorta.format(fecha)}</span>
           </p>
         )}
         {principal && !(antesDeTiempo && fecha) && (

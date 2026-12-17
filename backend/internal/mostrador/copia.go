@@ -249,8 +249,8 @@ func (s *Servicio) Copia(ctx context.Context, desde *time.Time) (CopiaDelMostrad
 	}
 	filas, err = s.pool.Query(ctx, `
 		SELECT i.branch_id, i.variant_id,
-		       greatest(i.qty - coalesce((SELECT sum(r.cantidad) FROM stock_reservations r
-		         WHERE r.variant_id = i.variant_id AND r.branch_id = i.branch_id AND r.estado = 'activa'), 0), 0)
+		       -- El reservado de inventory, el mismo que Stock y el buscador.
+		       greatest(i.qty - coalesce(i.reservado, 0), 0)
 		FROM inventory i JOIN branches b ON b.id = i.branch_id
 		WHERE b.active = true`+stockCambiado, args...)
 	if err != nil {

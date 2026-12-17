@@ -234,9 +234,11 @@ func (s *Servicio) buscar(ctx context.Context, texto, sucursal string, cliente *
 		SELECT v.id, v.sku, p.name, v.label, v.largo_mm, v.ancho_mm, v.color, c.name, p.unit::text,
 		       p.forma_de_venta::text, p.precio_media_pct, ` + pr + `, ` + ant + `,
 		       -- Lo disponible y no el físico: lo reservado para un acopio
-		       -- aparecía libre y se volvía a vender (mes simulado, H023).
-		       greatest(coalesce(i.qty, 0) - coalesce((SELECT sum(r.cantidad) FROM stock_reservations r
-		         WHERE r.variant_id = v.id AND r.branch_id = ` + suc + `::uuid AND r.estado = 'activa'), 0), 0)
+		       -- aparecía libre y se volvía a vender (mes simulado, H023). Con
+		       -- el mismo reservado que Stock, la ficha y el sitio
+		       -- (inventory.reservado): sumando las reservas por su cuenta, el
+		       -- mostrador decía «16 disponibles» donde Stock decía 13.
+		       greatest(coalesce(i.qty, 0) - coalesce(i.reservado, 0), 0)
 		FROM product_variants v
 		JOIN products p ON p.id = v.product_id
 		JOIN categories c ON c.id = p.category_id

@@ -39,6 +39,11 @@ func TestBuscarDelMesSimulado(t *testing.T) {
 	if _, err := e.pool.Exec(ctx, `insert into stock_reservations (order_id, order_item_id, variant_id, branch_id, cantidad) values ($1, $2, $3, $4, 40)`, pedido, item, e.placa, e.central); err != nil {
 		t.Fatal(err)
 	}
+	// Como lo hace reservas.ReservarPedido: la reserva y el reservado de
+	// inventory juntos. El buscador lee el reservado, el mismo de Stock.
+	if _, err := e.pool.Exec(ctx, `update inventory set reservado = 40 where variant_id = $1 and branch_id = $2`, e.placa, e.central); err != nil {
+		t.Fatal(err)
+	}
 	r, err = e.svc.Buscar(ctx, "FEN18", e.central, nil)
 	if err != nil || len(r) != 1 || r[0].Stock != 60 {
 		t.Fatalf("disponible: %+v %v", r, err)

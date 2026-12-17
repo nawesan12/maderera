@@ -127,7 +127,12 @@ export default async function ConfiguracionWhatsappPage() {
           </div>
         )}
 
-        <dl className="tarjeta-hundida grid gap-x-6 gap-y-2 p-5 text-base sm:grid-cols-[auto_1fr]">
+        {/* Lo que mira quien conecta la cuenta de Meta, plegado: eran nombres
+            de variables del servidor a la vista de la dueña (panel sin
+            objeciones, 17/12/2026). */}
+        <details className="tarjeta-hundida rounded-xl">
+          <summary className="cursor-pointer px-5 py-3.5 text-base font-medium">Datos para quien conecta la cuenta de Meta</summary>
+        <dl className="grid gap-x-6 gap-y-2 px-5 pb-5 text-base sm:grid-cols-[auto_1fr]">
           <dt className="text-muted-foreground">Dirección del webhook</dt>
           <dd className="tabular break-all">{urlWebhook}</dd>
           <dt className="text-muted-foreground">Verify token</dt>
@@ -147,6 +152,7 @@ export default async function ConfiguracionWhatsappPage() {
             </>
           )}
         </dl>
+        </details>
       </section>
 
       {/* 2. Gasto y tope */}

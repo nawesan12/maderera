@@ -481,6 +481,17 @@ type Periodo struct {
 	AnteriorDesde, AnteriorHasta *time.Time
 }
 
+// ClaveDelArchivo es cómo se llama el período en el nombre de un archivo:
+// «mes» y «mes-pasado» dicen el mes («2026-11»), así un archivo bajado en
+// diciembre no se llama «mes-pasado» en enero (panel sin objeciones,
+// 17/12/2026). Los demás, su clave.
+func ClaveDelArchivo(p Periodo) string {
+	if (p.Clave == "mes" || p.Clave == "mes-pasado") && p.Desde != nil {
+		return p.Desde.In(Argentina).Format("2006-01")
+	}
+	return p.Clave
+}
+
 var periodos = [][2]string{{"mes", "Este mes"}, {"mes-pasado", "Mes pasado"}, {"trimestre", "Últimos 90 días"}, {"anio", "Este año"}, {"todo", "Todo"}}
 
 // LeerPeriodo es leerPeriodo: lo raro es «mes».

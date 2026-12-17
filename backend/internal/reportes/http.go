@@ -161,7 +161,7 @@ func (a *API) ReporteDeVentasArchivo(ctx context.Context, r reportesapi.ReporteD
 		return nil, err
 	}
 	filas, t := rep.Filas, rep.Totales
-	nombre := "ventas-" + corte + "-" + p.Clave
+	nombre := "ventas-" + corte + "-" + ClaveDelArchivo(p)
 	// En planilla de Excel también, como lo que se le manda al estudio: el
 	// CSV pedía saber importarlo (panel sin objeciones, 17/12/2026).
 	if f := texto(r.Params.Formato); f != "pdf" {

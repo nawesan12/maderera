@@ -212,7 +212,7 @@ func TestReporteDeVentasYMeses(t *testing.T) {
 
 	// Los archivos.
 	c, b, h := pedir(t, adm, e.u+"reportes/ventas/archivo?corte=producto&periodo=mes")
-	if c != 200 || !strings.HasPrefix(b, "\ufeff\"Producto\";\"Detalle\";\"Unidades\"") || !strings.Contains(h.Get("Content-Disposition"), "ventas-producto-mes.csv") {
+	if c != 200 || !strings.HasPrefix(b, "\ufeff\"Producto\";\"Detalle\";\"Unidades\"") || !strings.Contains(h.Get("Content-Disposition"), "ventas-producto-2026-10.csv") {
 		t.Errorf("csv: %d %q %v", c, b, h)
 	}
 	c, b, h = pedir(t, adm, e.u+"reportes/ventas/archivo?corte=producto&periodo=mes&formato=pdf&rubro=todos")

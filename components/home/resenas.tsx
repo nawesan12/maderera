@@ -1,5 +1,6 @@
 import type { ResenaDelNegocio, ResumenDeResenas } from "@/lib/google/resenas";
 import { SUCURSALES } from "@/lib/sucursales";
+import { textos } from "@/lib/sitio/textos";
 import {
   deLaSucursal,
   pestanasDeResenas,
@@ -34,28 +35,30 @@ import { CarruselDeResenas, type ResenaParaMostrar } from "./resenas-carrusel";
  */
 export const MINIMO_EN_PORTADA = 3;
 
-export function ResenasDelNegocio({
+export async function ResenasDelNegocio({
   resenas,
   resumen,
   sucursal,
-  titulo = "Lo que dicen de nosotros",
+  titulo,
   fondo = "alt",
 }: {
   resenas: ResenaDelNegocio[];
   resumen: ResumenDeResenas | null;
   /** En la ficha de un local, arranca en su pestaña si tiene las suficientes. */
   sucursal?: string;
+  /** Sin título propio, el del panel (Textos y fotos del sitio › Portada). */
   titulo?: string;
   fondo?: "alt" | "fondo";
 }) {
   if (resenas.length < MINIMO_EN_PORTADA || !resumen) return null;
+  const tx = await textos();
 
   const pestanas = pestanasDeResenas(resumen, SUCURSALES);
   const propia = pestanas.find((p) => p.clave === sucursal);
   const inicial: ClaveDePestana =
     propia && propia.cuantas >= MINIMO_EN_PORTADA ? propia.clave : "todas";
   // En la ficha del local, el título lo nombra solo si arranca en su pestaña.
-  const tituloFinal = propia && inicial === propia.clave ? `Lo que dicen ${deLaSucursal(propia.clave, propia.nombre)}` : titulo;
+  const tituloFinal = propia && inicial === propia.clave ? `Lo que dicen ${deLaSucursal(propia.clave, propia.nombre)}` : (titulo ?? tx.t("portada.resenas.titulo"));
 
   const nombres = Object.fromEntries(SUCURSALES.map((s) => [s.slug, s.nombre]));
   // Las de más estrellas primero, y entre iguales la más nueva: por fecha, la
@@ -89,6 +92,11 @@ export function ResenasDelNegocio({
     >
       <CarruselDeResenas
         titulo={tituloFinal}
+        textos={{
+          todas: tx.t("portada.resenas.todas"),
+          dejar: tx.t("portada.resenas.dejar"),
+          verEnGoogle: tx.t("portada.resenas.ver_en_google"),
+        }}
         pestanas={pestanas}
         inicial={inicial}
         resenas={lista}

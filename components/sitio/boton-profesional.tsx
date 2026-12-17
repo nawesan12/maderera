@@ -12,23 +12,34 @@ const CLASE =
  * para todos, y al profesional ya adentro le ofrecía «Solicitar cuenta
  * profesional» (mes 23): con la sesión resuelta, lo lleva a su portal.
  */
-export function BotonProfesional() {
+interface Textos {
+  /** Para quien todavía no tiene cuenta profesional. */
+  texto: string;
+  /** Para el profesional que ya entró. */
+  textoProfesional: string;
+}
+
+/**
+ * Los textos llegan del servidor, editables en el panel (Textos y fotos del
+ * sitio › Portada).
+ */
+export function BotonProfesional(textos: Textos) {
   return (
-    <Suspense fallback={<Boton profesional={false} />}>
-      <BotonVigente />
+    <Suspense fallback={<Boton profesional={false} {...textos} />}>
+      <BotonVigente {...textos} />
     </Suspense>
   );
 }
 
-function BotonVigente() {
+function BotonVigente(textos: Textos) {
   const { sesion } = useEstado();
-  return <Boton profesional={Boolean(sesion?.profesional)} />;
+  return <Boton profesional={Boolean(sesion?.profesional)} {...textos} />;
 }
 
-function Boton({ profesional }: { profesional: boolean }) {
+function Boton({ profesional, texto, textoProfesional }: Textos & { profesional: boolean }) {
   return (
     <Link href="/profesionales" className={CLASE}>
-      {profesional ? "Ir a mi portal" : "Solicitar cuenta profesional"}
+      {profesional ? textoProfesional : texto}
     </Link>
   );
 }

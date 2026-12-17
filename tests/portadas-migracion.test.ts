@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PORTADA, PORTADAS_DE_BANCO, PORTADAS_RETIRADAS } from "@/lib/db/portadas-datos";
+import { CAMPOS } from "@/lib/sitio/editables";
 
 /*
  * La 00150 borra de los productos las fotos de banco. Si alguien cambia una
@@ -67,9 +68,12 @@ describe("las tarjetas de los rubros", () => {
   });
   it("Moldava lleva la estantería y Molduras otra foto (revisión del 19/11)", () => {
     // La tarjeta más grande de la grilla era un degradado liso.
-    const tarjeta = portada.slice(portada.indexOf('href="/moldava"'), portada.indexOf("{categorias.map"));
-    expect(tarjeta).toContain("src={moldavaCasilleros}");
+    // La foto se edita en el panel: la de siempre es la estantería.
+    const tarjeta = portada.slice(portada.indexOf('tx.t("portada.moldava.enlace")'), portada.indexOf("{categorias.map"));
+    expect(tarjeta).toContain("src={fotoMoldava}");
     expect(tarjeta).not.toContain("<FondoDeRubro");
+    const foto = CAMPOS.get("portada.moldava.imagen")?.porDefecto;
+    expect(typeof foto === "string" ? foto : foto?.src).toMatch(/moldava-casilleros/);
     // Y Molduras, al lado, no repite la estantería.
     expect(PORTADA.molduras).toBeDefined();
     expect(PORTADA.molduras).not.toMatch(/moldava|estanteria|casilleros/);

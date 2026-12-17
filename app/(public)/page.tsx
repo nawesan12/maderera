@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { StaticImageData } from "next/image";
 import { BotonProfesional } from "@/components/sitio/boton-profesional";
 import Image from "next/image";
 import { FondoDeRubro } from "@/components/catalogo/fondo-de-rubro";
@@ -33,49 +34,58 @@ import { escalasDePagoPublicas } from "@/lib/dal/descuentos-pago";
 import { ALCANCE_MOLDAVA } from "@/lib/empresa";
 import { SliderDePromos } from "@/components/home/slider-promos";
 import { FranjaBeneficios } from "@/components/franja-beneficios";
-import { bannerDelProfesional } from "@/lib/profesionales/beneficios";
 import { LetraChica } from "@/components/home/letra-chica";
 import { BotonCrearCuenta } from "@/components/boton-crear-cuenta";
 import { MARCAS_DE_PAGO, marcaDelMedio, type MarcaDePago } from "@/lib/medios-de-pago";
 import { metadatosDePagina } from "@/lib/seo";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
-// Fotos propias del Drive de la clienta (docs/fotos.md), importadas: Next les
-// pone hash y caché permanente, y el desenfoque mientras cargan.
-import fenolico from "@/lib/sitio/fenolico.webp";
-import galponPasillo from "@/lib/sitio/galpon-pasillo.webp";
-import moldavaCasilleros from "@/lib/sitio/moldava-casilleros.webp";
-import galpon from "@/lib/sitio/galpon.webp";
+
+/*
+ * Cada texto, foto y enlace de la portada se edita en el panel (Tienda y
+ * contenido › Textos y fotos del sitio); los de siempre, y las fotos propias
+ * del Drive de la clienta (docs/fotos.md), viven en
+ * `lib/sitio/editables/portada.ts`.
+ */
+
+/** La dirección de una foto, sea la importada de siempre o una subida. */
+function rutaDe(foto: string | StaticImageData): string {
+  return typeof foto === "string" ? foto : foto.src;
+}
 
 /**
  * La portada mientras no haya ningún banner cargado (o se venzan todos): la
  * del galpón con el lema de la clienta. Sin esto, borrar el último banner
  * dejaba la página arrancando por la franja de beneficios.
  */
-const PORTADA_DE_RESPALDO: BannerPublicado = {
-  id: "respaldo",
-  etiqueta: "Desde 1981",
-  titulo: "Construí con propósito y respaldo.",
-  bajada: "Placas, maderas y ferretería para obra y carpintería. Cortes a medida y entrega en toda la ciudad.",
-  enlace: "/catalogo",
-  textoEnlace: "Ver el catálogo",
-  imagenUrl: galpon.src,
-  imagenMovilUrl: null,
-  posicionTexto: "izquierda-medio",
-  actualizado: new Date(0),
-};
+function portadaDeRespaldo(tx: Textos): BannerPublicado {
+  return {
+    id: "respaldo",
+    etiqueta: tx.t("portada.respaldo.etiqueta"),
+    titulo: tx.t("portada.respaldo.titulo"),
+    bajada: tx.t("portada.respaldo.bajada.parrafo"),
+    enlace: tx.t("portada.respaldo.enlace"),
+    textoEnlace: tx.t("portada.respaldo.boton"),
+    imagenUrl: rutaDe(tx.imagen("portada.respaldo.imagen")),
+    imagenMovilUrl: null,
+    posicionTexto: "izquierda-medio",
+    actualizado: new Date(0),
+  };
+}
 
 /**
  * La portada dice primero qué es y dónde: «maderera en Mar del Plata» es lo
  * que se escribe en el buscador. La marca va al final del título, que es lo
  * que Google recorta primero si no entra.
  */
-export const metadata: Metadata = metadatosDePagina({
-  titulo: "Maderera en Mar del Plata desde 1981 | Maderera Juan B. Justo",
-  tituloAbsoluto: true,
-  descripcion:
-    "Maderera en Mar del Plata desde 1981: tirantes, machimbre, placas con corte a medida, molduras Moldava, pisos, decks y ferretería. Casa Central y Aserradero.",
-  ruta: "/",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return metadatosDePagina({
+    titulo: tx.t("portada.seo.titulo"),
+    tituloAbsoluto: true,
+    descripcion: tx.t("portada.seo.descripcion.parrafo"),
+    ruta: "/",
+  });
+}
 
 /**
  * Los años de la empresa se leen al renderizar y no una vez al cargar el
@@ -132,7 +142,7 @@ export default async function HomePage() {
         portada abre con el carrusel de banners, y lo que se busca —«maderera
         en Mar del Plata»— tiene que seguir siendo el h1.
       */}
-      <h1 className="sr-only">Maderera Juan B. Justo: maderera en Mar del Plata desde 1981</h1>
+      <h1 className="sr-only">{tx.t("portada.seo.encabezado")}</h1>
 
       {/*
         Un solo carrusel a todo el ancho, hecho de banners que se cargan desde
@@ -140,7 +150,7 @@ export default async function HomePage() {
         sea todo un slider enorme que ocupe todo el ancho», y el 8/12/2026,
         sin el texto fijo de la izquierda.
       */}
-      <SliderDePromos banners={avisos.length > 0 ? avisos : [PORTADA_DE_RESPALDO]} />
+      <SliderDePromos banners={avisos.length > 0 ? avisos : [portadaDeRespaldo(tx)]} />
 
       <FranjaBeneficios />
 
@@ -149,34 +159,34 @@ export default async function HomePage() {
           posible». Con menos de tres publicadas no aparece. */}
       <ResenasDelNegocio resenas={resenas} resumen={resumenResenas} />
 
-      {portada.ofertas.length > 0 && <Ofertas productos={portada.ofertas} />}
+      {portada.ofertas.length > 0 && <Ofertas productos={portada.ofertas} tx={tx} />}
 
       {/* Primero qué se vende: los medios de pago, con seis promos
           bancarias, empujaban las categorías al tercer pantallazo del
           celular. */}
-      <Categorias categorias={portada.categorias} />
+      <Categorias categorias={portada.categorias} tx={tx} />
 
-      <Destacados productos={portada.destacados} />
+      <Destacados productos={portada.destacados} tx={tx} />
 
       <BannerCorte tx={tx} />
 
-      <ComoComprar tienda={laTienda} />
+      {tx.muestra("portada.como.mostrar") && <ComoComprar tienda={laTienda} tx={tx} />}
 
-      <MediosDePago promos={promos} escalasPago={escalasPago} />
+      <MediosDePago promos={promos} escalasPago={escalasPago} tx={tx} />
 
-      <BannerProfesionales tiendaActiva={laTienda.activa} />
+      {tx.muestra("portada.profesionales.mostrar") && (
+        <BannerProfesionales tiendaActiva={laTienda.activa} tx={tx} />
+      )}
 
-      <Historia anios={numeros.anios} />
+      {tx.muestra("portada.historia.mostrar") && <Historia anios={numeros.anios} tx={tx} />}
 
       {/* Las marcas con las que trabaja la maderera (notas de la clienta,
           17/12/2026); se cargan en el panel, junto con Nosotros. */}
       <MarcasPartners marcas={nosotros.partners} />
 
+      {tx.muestra("portada.sucursales.mostrar") && <Sucursales sucursales={sucursales} tx={tx} />}
 
-      <Sucursales sucursales={sucursales} />
-
-
-      <CierreCta />
+      {tx.muestra("portada.cierre.mostrar") && <CierreCta tx={tx} />}
     </div>
   );
 }
@@ -212,8 +222,10 @@ function TituloSeccion({
 
 async function Ofertas({
   productos,
+  tx,
 }: {
   productos: Awaited<ReturnType<typeof datosDePortada>>["ofertas"];
+  tx: Textos;
 }) {
   const whatsapp = await numeroWhatsapp();
 
@@ -221,12 +233,12 @@ async function Ofertas({
     <section className="bg-sitio-fondo pt-[48px]">
       <div className="contenedor">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <TituloSeccion>Ofertas</TituloSeccion>
+          <TituloSeccion>{tx.t("portada.ofertas.titulo")}</TituloSeccion>
           <Link
-            href="/catalogo?ofertas=1"
+            href={tx.t("portada.ofertas.enlace")}
             className="text-[15px] font-semibold text-acento-texto hover:underline"
           >
-            Ver todas las ofertas &rarr;
+            {tx.t("portada.ofertas.ver")} &rarr;
           </Link>
         </div>
 
@@ -242,19 +254,22 @@ async function Ofertas({
 
 function Categorias({
   categorias,
+  tx,
 }: {
   categorias: Awaited<ReturnType<typeof datosDePortada>>["categorias"];
+  tx: Textos;
 }) {
+  const fotoMoldava = tx.imagen("portada.moldava.imagen");
   return (
     <section className="bg-sitio-alt py-[48px]">
       <div className="contenedor">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <TituloSeccion>Categorías</TituloSeccion>
+          <TituloSeccion>{tx.t("portada.categorias.titulo")}</TituloSeccion>
           <Link
-            href="/catalogo"
+            href={tx.t("portada.categorias.enlace")}
             className="text-[15px] font-semibold text-acento-texto hover:underline"
           >
-            Ver el catálogo completo &rarr;
+            {tx.t("portada.categorias.ver")} &rarr;
           </Link>
         </div>
 
@@ -263,7 +278,7 @@ function Categorias({
             tres filas justas. */}
         <div className="mt-7 grid auto-rows-[184px] grid-cols-2 gap-4 lg:grid-cols-4">
           <Link
-            href="/moldava"
+            href={tx.t("portada.moldava.enlace")}
             className="group relative col-span-2 row-span-2 overflow-hidden rounded-[14px] bg-oscuro-marca"
           >
             {/* La estantería de Moldava, de cerca: la tarjeta más grande de
@@ -271,20 +286,22 @@ function Categorias({
                 al lado, lleva un zócalo sobre blanco, así no se leen como el
                 mismo rubro dos veces (comité final, M18). */}
             <Image
-              src={moldavaCasilleros}
+              src={fotoMoldava}
               alt=""
               fill
-              placeholder="blur"
+              placeholder={typeof fotoMoldava === "string" ? "empty" : "blur"}
               className="object-cover transition-transform duration-500 group-hover:scale-105"
               sizes="(max-width: 1024px) 100vw, 50vw"
             />
             <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.92)_0%,rgb(28_25_22_/_0.35)_60%,transparent_100%)]" />
             <div className="absolute inset-x-6 bottom-6">
               <span className="rounded-full bg-accion px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em] text-white">
-                Línea propia
+                {tx.t("portada.moldava.etiqueta")}
               </span>
-              <h3 className="mt-3 text-[40px] font-bold leading-none tracking-[-0.03em] text-white">Moldava</h3>
-              <p className="mt-2 text-[15px] text-white/75">Molduras y listonería en pino finger joint</p>
+              <h3 className="mt-3 text-[40px] font-bold leading-none tracking-[-0.03em] text-white">
+                {tx.t("portada.moldava.titulo")}
+              </h3>
+              <p className="mt-2 text-[15px] text-white/75">{tx.t("portada.moldava.texto")}</p>
             </div>
           </Link>
           {categorias.map((cat) => (
@@ -341,8 +358,10 @@ function Categorias({
 
 async function Destacados({
   productos,
+  tx,
 }: {
   productos: Awaited<ReturnType<typeof datosDePortada>>["destacados"];
+  tx: Textos;
 }) {
   if (productos.length === 0) return null;
 
@@ -352,12 +371,12 @@ async function Destacados({
     <section className="bg-sitio-fondo py-[48px]">
       <div className="contenedor">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <TituloSeccion>Los que más salen</TituloSeccion>
+          <TituloSeccion>{tx.t("portada.destacados.titulo")}</TituloSeccion>
           <Link
-            href="/catalogo"
+            href={tx.t("portada.destacados.enlace")}
             className="text-[15px] font-semibold text-acento-texto hover:underline"
           >
-            Ver todo el catálogo &rarr;
+            {tx.t("portada.destacados.ver")} &rarr;
           </Link>
         </div>
 
@@ -449,9 +468,11 @@ function BannerCorte({ tx }: { tx: Textos }) {
 function MediosDePago({
   promos,
   escalasPago,
+  tx,
 }: {
   promos: PromoVigente[];
   escalasPago: Awaited<ReturnType<typeof escalasDePagoPublicas>>;
+  tx: Textos;
 }) {
   /*
    * El descuento de contado, con los medios que de verdad lo tienen cargado.
@@ -459,10 +480,13 @@ function MediosDePago({
    * ninguna franja que una que la caja después no aplica.
    */
   const NOMBRES: Record<string, string> = {
-    efectivo: "efectivo",
-    transferencia: "transferencia",
-    debito: "débito",
+    efectivo: tx.t("portada.pagos.medio.efectivo"),
+    transferencia: tx.t("portada.pagos.medio.transferencia"),
+    debito: tx.t("portada.pagos.medio.debito"),
   };
+  // Las marcas con el nombre y el logo que dejó la clienta; las que apagó no
+  // van en la franja, y un banco apagado va con el nombre escrito.
+  const marcas = marcasDePago(tx);
   const conDescuento = Object.keys(NOMBRES)
     .map((medio) => ({
       medio,
@@ -493,7 +517,7 @@ function MediosDePago({
     <section className="bg-sitio-fondo pt-11 pb-3">
       <div className="contenedor">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <TituloSeccion>Medios de pago y promociones</TituloSeccion>
+          <TituloSeccion>{tx.t("portada.pagos.titulo")}</TituloSeccion>
         </div>
 
         {contadoPct > 0 && (
@@ -503,7 +527,7 @@ function MediosDePago({
             </span>
             <div>
               <p className="text-[17px] font-semibold leading-snug">
-                Pagando de contado, todos los días
+                {tx.t("portada.pagos.contado")}
               </p>
               <p className="text-[14px] text-white/70">
                 {mediosDeContado.charAt(0).toUpperCase() +
@@ -514,7 +538,7 @@ function MediosDePago({
           </div>
         )}
 
-        <MarcasQueAceptamos />
+        <MarcasQueAceptamos marcas={marcas} titulo={tx.t("portada.pagos.marcas")} />
 
         {promos.length > 0 && (
           // Compactas y de a dos en el celular: apiladas, seis promos ocupaban
@@ -523,7 +547,8 @@ function MediosDePago({
             {promos.map((p) => {
               // Sin imagen cargada, el logo fijo de la marca si es una de
               // las conocidas; si tampoco, el nombre escrito.
-              const marca = p.imagenUrl ? null : marcaDelMedio(p.medio);
+              const deSiempre = p.imagenUrl ? null : marcaDelMedio(p.medio);
+              const marca = deSiempre ? marcas.find((m) => m.clave === deSiempre.clave) : undefined;
               return (
               <article
                 key={p.id}
@@ -586,12 +611,13 @@ function MediosDePago({
  * visual cada uno, que es lo que hace que una fila de marcas se vea ordenada
  * y no un collage.
  */
-function MarcasQueAceptamos() {
-  const aceptadas = MARCAS_DE_PAGO.filter((m) => m.tipo !== "banco");
+function MarcasQueAceptamos({ marcas, titulo }: { marcas: MarcaDePago[]; titulo: string }) {
+  const aceptadas = marcas.filter((m) => m.tipo !== "banco");
+  if (aceptadas.length === 0) return null;
   return (
     <div className="mt-7">
       <p className="text-xs font-bold uppercase tracking-[0.08em] text-texto-2">
-        Tarjetas y billeteras
+        {titulo}
       </p>
       <ul className="mt-3 grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
         {aceptadas.map((m) => (
@@ -607,6 +633,19 @@ function MarcasQueAceptamos() {
       </ul>
     </div>
   );
+}
+
+/**
+ * Las marcas de pago como las dejó la clienta en el panel: su nombre, su logo
+ * y solo las que tiene prendidas. La constante de siempre no se toca: la usa
+ * también la caja del mostrador.
+ */
+function marcasDePago(tx: Textos): MarcaDePago[] {
+  return MARCAS_DE_PAGO.filter((m) => tx.muestra(`portada.pagos.marca.${m.clave}.mostrar`)).map((m) => ({
+    ...m,
+    nombre: tx.t(`portada.pagos.marca.${m.clave}.nombre`),
+    logo: rutaDe(tx.imagen(`portada.pagos.marca.${m.clave}.imagen`)),
+  }));
 }
 
 /** Un logo fijo a la altura pedida, con el ancho que da su proporción. */
@@ -645,8 +684,12 @@ function LogoDeMarca({
  * Si algún día existe de verdad, se anuncia con los números de la base y no
  * con ejemplos escritos acá.
  */
-function BannerProfesionales({ tiendaActiva }: { tiendaActiva: boolean }) {
-  const { titulo, bajada } = bannerDelProfesional(tiendaActiva);
+function BannerProfesionales({ tiendaActiva, tx }: { tiendaActiva: boolean; tx: Textos }) {
+  // La misma regla que `bannerDelProfesional`: sin tienda no se prometen
+  // precios de gremio. Cada estado tiene sus textos en el panel.
+  const titulo = tx.t(tiendaActiva ? "portada.profesionales.titulo" : "portada.profesionales.titulo_sin_tienda");
+  const bajada = tx.t(tiendaActiva ? "portada.profesionales.bajada" : "portada.profesionales.bajada_sin_tienda");
+  const foto = tx.imagen("portada.profesionales.imagen");
   return (
     <section className="bg-sitio-fondo py-[48px]">
       <div className="contenedor">
@@ -658,10 +701,10 @@ function BannerProfesionales({ tiendaActiva }: { tiendaActiva: boolean }) {
                 ancho de banda a lo primero que se ve. */}
             <div className="relative h-[220px] md:h-auto md:min-h-[320px]">
               <Image
-                src={fenolico}
+                src={foto}
                 alt=""
                 fill
-                placeholder="blur"
+                placeholder={typeof foto === "string" ? "empty" : "blur"}
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, 50vw"
               />
@@ -669,7 +712,7 @@ function BannerProfesionales({ tiendaActiva }: { tiendaActiva: boolean }) {
 
             <div className="flex flex-col justify-center px-8 py-8 sm:px-[34px]">
               <span className="inline-block w-fit rounded-full bg-naranja-claro px-[11px] py-[5px] text-xs font-bold uppercase tracking-[0.08em] text-acento-sobre-claro">
-                Portal profesionales
+                {tx.t("portada.profesionales.etiqueta")}
               </span>
               <h3 className="mt-3.5 text-[26px] font-bold tracking-[-0.025em]">
                 {titulo}
@@ -678,7 +721,10 @@ function BannerProfesionales({ tiendaActiva }: { tiendaActiva: boolean }) {
                 {bajada}
               </p>
 
-              <BotonProfesional />
+              <BotonProfesional
+                texto={tx.t("portada.profesionales.boton")}
+                textoProfesional={tx.t("portada.profesionales.boton_profesional")}
+              />
             </div>
           </article>
 
@@ -695,21 +741,25 @@ function BannerProfesionales({ tiendaActiva }: { tiendaActiva: boolean }) {
  * sección de herramientas tenía una sola tarjeta, el corte, que repetía el
  * banner de arriba.
  */
-function ComoComprar({ tienda }: { tienda: Tienda }) {
+function ComoComprar({ tienda, tx }: { tienda: Tienda; tx: Textos }) {
   const pasos = [
-    { icono: Search, titulo: "Elegí", texto: "Lo que necesitás, del catálogo." },
+    { icono: Search, titulo: tx.t("portada.como.paso1.titulo"), texto: tx.t("portada.como.paso1.texto") },
     tienda.activa
-      ? { icono: ClipboardList, titulo: "Pedí", texto: "Armá el carrito o pedí presupuesto." }
-      : { icono: MessageCircle, titulo: "Escribinos", texto: "Te pasamos el precio por WhatsApp." },
-    { icono: Truck, titulo: "Retirá o te lo llevamos", texto: "En el local o en tu obra." },
+      ? { icono: ClipboardList, titulo: tx.t("portada.como.paso2.titulo"), texto: tx.t("portada.como.paso2.texto") }
+      : {
+          icono: MessageCircle,
+          titulo: tx.t("portada.como.paso2_sin_tienda.titulo"),
+          texto: tx.t("portada.como.paso2_sin_tienda.texto"),
+        },
+    { icono: Truck, titulo: tx.t("portada.como.paso3.titulo"), texto: tx.t("portada.como.paso3.texto") },
   ];
   return (
     <section className="bg-sitio-alt py-[48px]">
       <div className="contenedor">
-        <TituloSeccion>Cómo comprar</TituloSeccion>
+        <TituloSeccion>{tx.t("portada.como.titulo")}</TituloSeccion>
         <ol className="mt-7 grid gap-[18px] sm:grid-cols-3">
           {pasos.map((p, i) => (
-            <li key={p.titulo} className="superficie flex items-center gap-4 rounded-2xl px-6 py-5">
+            <li key={i} className="superficie flex items-center gap-4 rounded-2xl px-6 py-5">
               <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-naranja-claro text-acento-texto">
                 <p.icono className="h-6 w-6" />
                 <span className="tabular absolute -left-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-accion text-[13px] font-bold text-white">
@@ -731,30 +781,26 @@ function ComoComprar({ tienda }: { tienda: Tienda }) {
 // Los años y las sucursales van en el texto, sin contadores: antes estaban
 // en el hero (que el 8/12/2026 pasó a ser un carrusel de banners) y acá se
 // repetían, con un párrafo genérico de «sinónimo de calidad».
-function Historia({ anios }: { anios: number }) {
-
+function Historia({ anios, tx }: { anios: number; tx: Textos }) {
+  const foto = tx.imagen("portada.historia.imagen");
   return (
     <section className="bg-sitio-fondo py-[48px]">
       <div className="contenedor">
         <div className="grid items-center gap-14 lg:grid-cols-2">
           <div>
             <TituloSeccion className="mb-6">
-              Más de{" "}
-              <span className="text-acento-texto">{anios} años</span>{" "}
-              construyendo confianza
+              <ConAnios texto={tx.t("portada.historia.titulo")} anios={anios} />
             </TituloSeccion>
             <p className="mb-8 text-lg leading-relaxed text-texto-2">
-              Desde 1981 en Mar del Plata. Dos sucursales y marca propia,
-              Moldava.
+              {tx.t("portada.historia.texto.parrafo")}
             </p>
 
-
             <Button
-              render={<Link href="/nosotros" />}
+              render={<Link href={tx.t("portada.historia.enlace")} />}
               variant="outline"
               className="rounded-full"
             >
-              Conocé nuestra historia
+              {tx.t("portada.historia.boton")}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
@@ -762,20 +808,20 @@ function Historia({ anios }: { anios: number }) {
           <div className="relative">
             <div className="relative h-[360px] overflow-hidden rounded-3xl lg:h-[480px]">
               <Image
-                src={galponPasillo}
-                alt="El pasillo del galpón, entre los tableros y los racks"
+                src={foto}
+                alt={tx.t("portada.historia.imagen_alt")}
                 fill
-                placeholder="blur"
+                placeholder={typeof foto === "string" ? "empty" : "blur"}
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, 50vw"
               />
             </div>
             <div className="superficie absolute -bottom-6 -left-2 max-w-[240px] rounded-2xl p-6 sm:-left-6">
-              <p className="mb-1 text-lg font-bold">Moldava</p>
+              <p className="mb-1 text-lg font-bold">{tx.t("portada.historia.moldava.titulo")}</p>
               {/* El alcance es el que dio la clienta y vive en
                   `lib/empresa.ts`. */}
               <p className="text-sm text-muted-foreground">
-                Nuestra marca propia de molduras, con envíos a {ALCANCE_MOLDAVA}.
+                {tx.con("portada.historia.moldava.texto", { alcance: ALCANCE_MOLDAVA })}
               </p>
             </div>
           </div>
@@ -785,15 +831,37 @@ function Historia({ anios }: { anios: number }) {
   );
 }
 
+/**
+ * El título de la historia con los años resaltados: «{anios} años» (o
+ * {anios} solo, si la clienta sacó la palabra) va en naranja, como siempre.
+ */
+function ConAnios({ texto, anios }: { texto: string; anios: number }) {
+  return (
+    <>
+      {texto.split(/(\{anios\}(?: años)?)/).map((parte, i) =>
+        i % 2 === 1 ? (
+          <span key={i} className="text-acento-texto">
+            {parte.replace("{anios}", String(anios))}
+          </span>
+        ) : (
+          parte
+        ),
+      )}
+    </>
+  );
+}
+
 function Sucursales({
   sucursales,
+  tx,
 }: {
   sucursales: Awaited<ReturnType<typeof listarSucursalesPublicas>>;
+  tx: Textos;
 }) {
   return (
     <section className="bg-sitio-fondo py-[48px]">
       <div className="contenedor">
-        <TituloSeccion>Nuestras sucursales</TituloSeccion>
+        <TituloSeccion>{tx.t("portada.sucursales.titulo")}</TituloSeccion>
 
         <div className="mt-7 grid gap-[18px] md:grid-cols-2">
           {sucursales.map((s) => (
@@ -840,7 +908,7 @@ function Sucursales({
                     className="h-11 rounded-[10px] px-4 text-[15px]"
                   >
                     <MapPin className="mr-1.5 h-4 w-4" />
-                    Cómo llegar
+                    {tx.t("portada.sucursales.como_llegar")}
                   </Button>
                   {/* El número sale de la sucursal de la tarjeta: estaba fijo
                       en el de Casa Central, así que "Llamar" en la ficha del
@@ -854,12 +922,12 @@ function Sucursales({
                       className="h-11 rounded-[10px] px-4 text-[15px]"
                     >
                       <Phone className="mr-1.5 h-4 w-4" />
-                      Llamar
+                      {tx.t("portada.sucursales.llamar")}
                     </Button>
                   )}
                   {s.whatsapp && (
                     <BotonWhatsapp enlace={`https://wa.me/${s.whatsapp.replace(/\D/g, "")}`} className="px-4">
-                      WhatsApp
+                      {tx.t("portada.sucursales.whatsapp")}
                     </BotonWhatsapp>
                   )}
                 </div>
@@ -872,7 +940,7 @@ function Sucursales({
   );
 }
 
-async function CierreCta() {
+async function CierreCta({ tx }: { tx: Textos }) {
   const whatsapp = await enlaceWhatsapp();
   return (
     <section className="relative overflow-hidden bg-oscuro-marca py-[52px] text-white">
@@ -887,19 +955,19 @@ async function CierreCta() {
       <div className="contenedor relative flex flex-wrap items-center justify-between gap-8">
         <div>
           <h2 className="text-4xl font-bold tracking-[-0.03em]">
-            ¿Arrancamos tu proyecto?
+            {tx.t("portada.cierre.titulo")}
           </h2>
           <p className="mt-2.5 text-[17px] text-white/70">
-            Escribinos y lo armamos juntos.
+            {tx.t("portada.cierre.bajada")}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button
-            render={<Link href="/catalogo" />}
+            render={<Link href={tx.t("portada.cierre.enlace")} />}
             size="lg"
             className="h-14 rounded-full bg-accion px-8 text-base font-semibold text-white hover:bg-brand-orange-dark"
           >
-            Ver el catálogo
+            {tx.t("portada.cierre.boton")}
             <ArrowRight className="ml-2 h-5 w-5" />
           </Button>
           {/* "Hacer más promoción de hacer una cuenta": en toda la portada no
@@ -908,7 +976,7 @@ async function CierreCta() {
           {/* Se muestra solo a quien no entró, y eso lo decide el navegador:
               preguntarlo en el servidor obligaba a rearmar la portada entera en
               cada visita para esconder un botón. */}
-          <BotonCrearCuenta />
+          <BotonCrearCuenta texto={tx.t("portada.cierre.cuenta")} />
           <Button
             render={
               <a href={whatsapp} target="_blank" rel="noopener noreferrer" />
@@ -917,7 +985,7 @@ async function CierreCta() {
             className="h-14 rounded-full border-2 border-white/30 bg-white/10 px-8 text-base !text-white backdrop-blur-sm hover:bg-white/20"
           >
             <MessageCircle className="mr-2 h-5 w-5" />
-            Escribinos por WhatsApp
+            {tx.t("portada.cierre.whatsapp")}
           </Button>
         </div>
       </div>

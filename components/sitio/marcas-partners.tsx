@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { textos } from "@/lib/sitio/textos";
 
 export interface MarcaDelSitio {
   id: string;
@@ -17,12 +18,14 @@ export interface MarcaDelSitio {
  * marca sin logo va con su nombre en la misma ficha, así la franja no queda
  * con huecos. En el teléfono es una fila que se desliza.
  */
-export function MarcasPartners({ marcas, titulo = "Trabajamos con" }: { marcas: MarcaDelSitio[]; titulo?: string }) {
+export async function MarcasPartners({ marcas, titulo }: { marcas: MarcaDelSitio[]; titulo?: string }) {
   if (marcas.length === 0) return null;
+  // Sin título propio, el del panel (Textos y fotos del sitio › Portada).
+  const encabezado = titulo ?? (await textos()).t("portada.marcas.titulo");
   return (
     <section aria-labelledby="marcas-partners" className="contenedor py-14">
       <h2 id="marcas-partners" className="text-center text-[13px] font-bold uppercase tracking-[0.16em] text-texto-3">
-        {titulo}
+        {encabezado}
       </h2>
       <ul className="-mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         {marcas.map((m) => {

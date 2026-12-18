@@ -539,6 +539,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"FirmarRemito":                    "publico",                       // POST /api/v1/firmar
 	"EmisorFiscal":                    "personal",                      // GET /api/v1/fiscal/emisor
 	"AdoptarCarrito":                  "interno",                       // POST /api/v1/interno/carrito/adoptar
+	"EscalasPorVariante":              "interno",                       // GET /api/v1/interno/escalas-de-volumen
 	"Existe":                          "interno",                       // GET /api/v1/interno/existe
 	"AutorizarComprobanteInterno":     "interno",                       // POST /api/v1/interno/facturacion/comprobantes/{id}/autorizar
 	"EmitirComprobanteInterno":        "interno",                       // POST /api/v1/interno/facturacion/comprobantes

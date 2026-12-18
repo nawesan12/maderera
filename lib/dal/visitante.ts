@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { getSession } from "@/lib/dal/session";
 import { obtenerCarrito } from "@/lib/dal/carrito";
 import { listaVigente, vistaDePrecio, type VistaDePrecio } from "@/lib/dal/precios-sesion";
-import { listarProductos, preciosPropiosPorVariante } from "@/lib/dal/catalog";
+import { escalasPropiasPorVariante, listarProductos, preciosPropiosPorVariante, type TramoDeVolumen } from "@/lib/dal/catalog";
 import { placasCortables } from "@/lib/dal/cortes-publico";
 import { SENAL_ESTADO } from "@/lib/senal-cliente";
 import { degradar } from "@/lib/degradar";
@@ -152,6 +152,11 @@ export interface PreciosDeFicha {
   /** Por id de variante, solo las de esta ficha. Vacío para el público. */
   porVariante: Record<string, string>;
   vista: VistaDePrecio;
+  /**
+   * Los tramos del descuento por cantidad de su lista, por id de variante,
+   * solo las de esta ficha (17/12/2026). Vacío para el público.
+   */
+  volumen: Record<string, TramoDeVolumen[]>;
 }
 
 /**
@@ -164,12 +169,20 @@ export async function preciosDeFicha(variantIds: string[]): Promise<PreciosDeFic
   return degradar(
     "los precios de la ficha para quien mira",
     async () => {
-      const [mapa, vista] = await Promise.all([preciosPropiosPorVariante(), vistaDePrecio()]);
+      const [mapa, vista, escalas] = await Promise.all([
+        preciosPropiosPorVariante(),
+        vistaDePrecio(),
+        degradar("el descuento por cantidad de quien mira", escalasPropiasPorVariante, {}),
+      ]);
       const porVariante: Record<string, string> = {};
-      for (const id of variantIds) if (mapa[id]) porVariante[id] = mapa[id];
-      return { porVariante, vista };
+      const volumen: Record<string, TramoDeVolumen[]> = {};
+      for (const id of variantIds) {
+        if (mapa[id]) porVariante[id] = mapa[id];
+        if (escalas[id]?.length) volumen[id] = escalas[id];
+      }
+      return { porVariante, vista, volumen };
     },
-    { porVariante: {}, vista: "final" as VistaDePrecio },
+    { porVariante: {}, vista: "final" as VistaDePrecio, volumen: {} },
   );
 }
 

@@ -490,6 +490,32 @@ const preciosPorListaCacheados = cachearPublico(
   ETIQUETAS.catalogo,
 );
 
+/** Un escalón del descuento por cantidad de una medida: desde cuánto y cuánto. */
+export interface TramoDeVolumen {
+  desde: number;
+  porcentaje: number;
+}
+
+/**
+ * Los tramos del descuento por cantidad de la lista de quien mira, por id de
+ * variante (17/12/2026): la ficha le dice al profesional «−5 % llevando 10 o
+ * más» antes de agregar. Los calcula Go con la regla del carrito
+ * (backend/internal/checkout/volumen.go). Vacío para el público.
+ */
+export async function escalasPropiasPorVariante(): Promise<Record<string, TramoDeVolumen[]>> {
+  const lista = await listaVigente();
+  if (!lista.esDiferenciada || !lista.id) return {};
+  return escalasPorListaCacheadas(lista.id);
+}
+
+/** Por lista; se invalidan con el catálogo, que es lo que tocan las escalas al guardarse. */
+const escalasPorListaCacheadas = cachearPublico(
+  async (lista: string): Promise<Record<string, TramoDeVolumen[]>> =>
+    datos(await apiInterna.GET("/api/v1/interno/escalas-de-volumen", { params: { query: { lista } } })),
+  ["catalogo", "escalas-por-lista"],
+  ETIQUETAS.catalogo,
+);
+
 /**
  * Los sugeridos de una ficha: los que cargó el vendedor, y si no cargó
  * similares, otros de la categoría. A precio de público, como la ficha.

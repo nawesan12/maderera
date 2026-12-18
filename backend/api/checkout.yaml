@@ -154,6 +154,32 @@ paths:
               schema: { $ref: "#/components/schemas/CompraConfirmada" }
         "422": { $ref: "#/components/responses/Problema" }
         "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/interno/escalas-de-volumen:
+    get:
+      operationId: EscalasPorVariante
+      description: >-
+        Los tramos del descuento por cantidad de cada medida para una lista
+        («−5 % llevando 10 o más»), con la regla del carrito: la ficha se los
+        muestra al profesional. Solo las medidas que tienen alguno. Solo el
+        servidor de Next (secreto interno).
+      parameters:
+        - { name: lista, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Medida → tramos, de menor a mayor cantidad
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: object
+                    required: [desde, porcentaje]
+                    properties:
+                      desde: { type: number, format: double }
+                      porcentaje: { type: number, format: double }
+        "403": { $ref: "#/components/responses/Problema" }
   /api/v1/interno/carrito/adoptar:
     post:
       operationId: AdoptarCarrito

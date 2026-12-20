@@ -30,6 +30,8 @@ const SOLO_EN_GO = new Set([
   "goose_db_version",
   // Vacaciones y feriados (00752): los escribe el panel por Go.
   "cierres_del_local",
+  // Los retazos que sobran de los cortes (00801): los escribe el panel por Go.
+  "retazos",
   // Las fotos subidas en un alta que todavía no se guardó (00491).
   "fotos_pendientes",
   "bases_de_retencion",

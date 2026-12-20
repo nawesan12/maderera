@@ -54,6 +54,12 @@
    "vendedor",
    "deposito"
   ],
+  "/admin/retazos": [
+   "admin",
+   "vendedor",
+   "deposito",
+   "aserradero"
+  ],
   "/admin/precios": [
    "admin"
   ],
@@ -493,6 +499,14 @@
   ],
   "/admin/reportes/reposicion/algo": null,
   "/admin/reportes/reposicion/nuevo/123": null,
+  "/admin/retazos": [
+   "admin",
+   "vendedor",
+   "deposito",
+   "aserradero"
+  ],
+  "/admin/retazos/algo": null,
+  "/admin/retazos/nuevo/123": null,
   "/admin/sistema": [
    "admin"
   ],
@@ -4902,6 +4916,96 @@
   },
   {
    "ruta": "/admin/reportes/reposicion/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/retazos",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/retazos",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/retazos/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos/algo",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos/algo",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos/algo",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/retazos/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/retazos/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos/nuevo/123",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos/nuevo/123",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos/nuevo/123",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/retazos/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/retazos/nuevo/123",
    "rol": null,
    "puede": false
   },

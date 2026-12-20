@@ -21,6 +21,7 @@ import {
   History,
   ServerCog,
   Landmark,
+  Layers,
   LayoutDashboard,
   Mail,
   MapPin,
@@ -157,6 +158,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
     titulo: "Depósito",
     items: [
       { href: "/admin/stock", icon: Package, label: "Stock" },
+      // Lo que sobra de los cortes, buscado por medida (casos del equipo, 25).
+      { href: "/admin/retazos", icon: Layers, label: "Retazos" },
       { href: "/admin/recepciones", icon: PackagePlus, label: "Recepciones" },
       { href: "/admin/reparto", icon: Truck, label: "Reparto" },
     ],
@@ -311,6 +314,7 @@ export const menu: GrupoMenu[] = [
     icon: Package,
     hrefs: [
       "/admin/stock",
+      "/admin/retazos",
       "/admin/recepciones",
       "/admin/reparto",
       "/admin/productos",

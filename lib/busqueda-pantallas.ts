@@ -70,6 +70,8 @@ const ALIAS: Record<string, string> = {
   "/admin/whatsapp": "bot apagar prender atiendo yo mensajes chat",
   "/admin/cortes": "taller cuando sale",
   "/admin/mi-contrasena": "cambiar clave olvidé",
+  // Casos del equipo (D, 21 a 27): con las palabras del mostrador y el depósito.
+  "/admin/retazos": "retazo retal retales sobrante sobrantes recorte recortes pedazo pedazos",
   ...ALIAS_DEL_SITIO,
 };
 

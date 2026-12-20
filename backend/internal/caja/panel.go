@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -96,6 +98,13 @@ type TurnoCerrado struct {
 	Contado    *float64   `json:"contado"`
 	Notas      *string    `json:"notas"`
 	AbiertaPor string     `json:"abiertaPor"`
+	// AbiertaPorID y CerradaPorID: para filtrar por persona (casos de la
+	// dueña, 14).
+	AbiertaPorID string  `json:"abiertaPorId"`
+	CerradaPorID *string `json:"cerradaPorId"`
+	// VentasDelTurno son las ventas del mostrador del turno, para llegar
+	// desde la diferencia a lo que se cobró (casos de la dueña, 14).
+	VentasDelTurno []VentaDelTurno `json:"ventasDelTurno"`
 	// CerradaPor es quien cerró el turno: la lista mostraba a quien lo
 	// abrió con la hora del cierre (manual, 28/11/2026).
 	CerradaPor *string `json:"cerradaPor"`
@@ -155,17 +164,146 @@ type TurnoCerrado struct {
 // partir de `desplazamiento`, con cuántos hay en total para paginar. Antes
 // traía los últimos 30 sin importar el mes elegido arriba, y el turno de hace
 // dos meses que había que revisar no aparecía nunca.
-func (p *Panel) TurnosCerrados(ctx context.Context, desde, hasta time.Time, limite, desplazamiento int) ([]TurnoCerrado, int, error) {
+//
+// Con `persona` (el id de un usuario), solo los turnos que abrió o cerró
+// («Al cerrar la caja faltan $ 5.000»: ¿de quién son las diferencias?).
+func (p *Panel) TurnosCerrados(ctx context.Context, desde, hasta time.Time, limite, desplazamiento int, persona string) ([]TurnoCerrado, int, error) {
 	var total int
-	if err := p.pool.QueryRow(ctx, `SELECT count(*)::int FROM cash_sessions WHERE estado = 'cerrada' AND cerrada_at >= $1 AND cerrada_at <= $2`,
-		desde, hasta).Scan(&total); err != nil {
+	if err := p.pool.QueryRow(ctx, `SELECT count(*)::int FROM cash_sessions s WHERE s.estado = 'cerrada' AND s.cerrada_at >= $1 AND s.cerrada_at <= $2 AND `+dePersona(3),
+		desde, hasta, persona).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	out, err := turnosCerrados(ctx, p.pool, "s.cerrada_at >= $1 AND s.cerrada_at <= $2", "LIMIT $3 OFFSET $4", desde, hasta, limite, desplazamiento)
+	out, err := turnosCerrados(ctx, p.pool, "s.cerrada_at >= $1 AND s.cerrada_at <= $2 AND "+dePersona(5), "LIMIT $3 OFFSET $4", desde, hasta, limite, desplazamiento, persona)
 	if err != nil {
 		return nil, 0, err
 	}
 	return out, total, nil
+}
+
+// dePersona filtra los turnos que abrió o cerró el usuario del parámetro n
+// (vacío: todos).
+func dePersona(n int) string {
+	return fmt.Sprintf("($%[1]d::text = '' OR s.abierta_por = $%[1]d OR s.cerrada_por = $%[1]d)", n)
+}
+
+// DiferenciaDePersona es lo que dieron los arqueos de los turnos que cerró
+// una persona en el mes: cuántos, cuántos con diferencia y cuánto faltó y
+// sobró. El turno es de quien lo cerró (de quien lo abrió, si no se sabe).
+type DiferenciaDePersona struct {
+	ID            string  `json:"id"`
+	Nombre        string  `json:"nombre"`
+	Turnos        int     `json:"turnos"`
+	ConDiferencia int     `json:"conDiferencia"`
+	Faltante      float64 `json:"faltante"`
+	Sobrante      float64 `json:"sobrante"`
+}
+
+// DiferenciaDelTurno es lo contado (o lo corregido al abrir el siguiente)
+// menos lo que tendría que haber; nil si no se contó.
+func DiferenciaDelTurno(t TurnoCerrado) *float64 {
+	c := t.Contado
+	if t.ContadoCorregido != nil {
+		c = t.ContadoCorregido
+	}
+	if c == nil {
+		return nil
+	}
+	d := jsmath.Redondear2(*c - t.Esperado)
+	return &d
+}
+
+// DiferenciasPorPersona son las del mes, de quien más faltó a quien menos.
+func (p *Panel) DiferenciasPorPersona(ctx context.Context, desde, hasta time.Time) ([]DiferenciaDePersona, error) {
+	ts, err := turnosCerrados(ctx, p.pool, "s.cerrada_at >= $1 AND s.cerrada_at <= $2", "", desde, hasta)
+	if err != nil {
+		return nil, err
+	}
+	por := map[string]*DiferenciaDePersona{}
+	orden := []string{}
+	for _, t := range ts {
+		id, nombre := t.AbiertaPorID, t.AbiertaPor
+		if t.CerradaPorID != nil && t.CerradaPor != nil {
+			id, nombre = *t.CerradaPorID, *t.CerradaPor
+		}
+		x, ok := por[id]
+		if !ok {
+			x = &DiferenciaDePersona{ID: id, Nombre: nombre}
+			por[id] = x
+			orden = append(orden, id)
+		}
+		x.Turnos++
+		if d := DiferenciaDelTurno(t); d != nil && math.Abs(*d) > ToleranciaArqueo {
+			x.ConDiferencia++
+			if *d < 0 {
+				x.Faltante = jsmath.Redondear2(x.Faltante - *d)
+			} else {
+				x.Sobrante = jsmath.Redondear2(x.Sobrante + *d)
+			}
+		}
+	}
+	out := make([]DiferenciaDePersona, 0, len(orden))
+	for _, id := range orden {
+		out = append(out, *por[id])
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Faltante != out[j].Faltante {
+			return out[i].Faltante > out[j].Faltante
+		}
+		return out[i].Nombre < out[j].Nombre
+	})
+	return out, nil
+}
+
+// VentaDelTurno es una venta del mostrador cobrada en el turno.
+type VentaDelTurno struct {
+	ID      string  `json:"id"`
+	Numero  string  `json:"numero"`
+	Cliente string  `json:"cliente"`
+	Total   float64 `json:"total"`
+	// Medios: los del cobro, en orden («efectivo», «debito»…).
+	Medios  []string  `json:"medios"`
+	Anulada bool      `json:"anulada"`
+	Fecha   time.Time `json:"fecha"`
+}
+
+// ventasDeTurnos son las ventas de cada turno, las mismas que suma su
+// cierre Z (CierresDeTurnos): del mostrador, de la sucursal del turno y
+// cobradas entre la apertura y el cierre. Hasta 200 por turno.
+func ventasDeTurnos(ctx context.Context, c Consultador, sesiones []string) (map[string][]VentaDelTurno, error) {
+	por := map[string][]VentaDelTurno{}
+	if len(sesiones) == 0 {
+		return por, nil
+	}
+	filas, err := c.Query(ctx, `
+		SELECT s.id, v.id, v.numero, v.contacto_nombre, v.total, v.medios, v.anulada, v.created_at
+		FROM cash_sessions s
+		CROSS JOIN LATERAL (
+		  SELECT o.id, o.numero, o.contacto_nombre, o.total, o.estado = 'cancelado' AS anulada, o.created_at,
+		         coalesce((SELECT array_agg(DISTINCT p.medio::text) FROM order_payments p WHERE p.order_id = o.id),
+		                  CASE WHEN o.medio_pago IS NULL THEN '{}'::text[] ELSE ARRAY[o.medio_pago::text] END) AS medios
+		  FROM orders o
+		  WHERE coalesce(o.caja_branch_id, o.branch_id) = s.branch_id AND o.origen = 'mostrador' AND o.clave_mostrador IS NOT NULL
+		    AND o.created_at >= s.abierta_at AND (s.cerrada_at IS NULL OR o.created_at <= s.cerrada_at)
+		  ORDER BY o.created_at, o.id
+		  LIMIT 200
+		) v
+		WHERE s.id = ANY($1::uuid[])
+		ORDER BY s.id, v.created_at, v.id`, sesiones)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	for filas.Next() {
+		var s string
+		var v VentaDelTurno
+		var total jsmath.Num
+		if err := filas.Scan(&s, &v.ID, &v.Numero, &v.Cliente, &total, &v.Medios, &v.Anulada, &v.Fecha); err != nil {
+			return nil, err
+		}
+		v.Total = total.F()
+		por[s] = append(por[s], v)
+	}
+	return por, filas.Err()
 }
 
 // consultaDeTurnos es la de los turnos cerrados con su cuenta del efectivo;
@@ -197,7 +335,7 @@ const consultaDeTurnos = `
 		          AND coalesce(o.cobrada_at, o.created_at) BETWEEN s.abierta_at AND s.cerrada_at),
 		       (SELECT coalesce(sum(o.credito_sin_autorizar), 0) FROM orders o WHERE o.credito_sin_autorizar > 0 AND coalesce(o.caja_branch_id, o.branch_id) = s.branch_id
 		          AND coalesce(o.cobrada_at, o.created_at) BETWEEN s.abierta_at AND s.cerrada_at),
-		       cz.name
+		       cz.name, s.abierta_por, s.cerrada_por
 		FROM cash_sessions s
 		JOIN branches b ON b.id = s.branch_id
 		JOIN "user" u ON u.id = s.abierta_por
@@ -226,7 +364,7 @@ func turnosCerrados(ctx context.Context, c Consultador, donde, limite string, ar
 		if err := filas.Scan(&t.ID, &t.Sucursal, &t.AbiertaAt, &t.CerradaAt, &contado, &t.Notas, &t.AbiertaPor,
 			&corregido, &t.CorreccionMotivo, &t.CorregidoPor, &t.CorregidoAt, &esperado,
 			&fondo, &ventas, &ingresos, &cobrosDelTurno, &retiros, &devoluciones, &gastos, &t.Puesto, &t.Tardios, &tardios,
-			&t.BajoLista, &bajoLista, &t.CreditoSinAutorizar, &credito, &t.CerradaPor); err != nil {
+			&t.BajoLista, &bajoLista, &t.CreditoSinAutorizar, &credito, &t.CerradaPor, &t.AbiertaPorID, &t.CerradaPorID); err != nil {
 			return nil, err
 		}
 		t.Esperado, t.TardiosMonto, t.BajoListaMonto, t.CreditoSinAutorizarMonto = esperado.F(), tardios.F(), bajoLista.F(), credito.F()
@@ -254,7 +392,15 @@ func turnosCerrados(ctx context.Context, c Consultador, donde, limite string, ar
 	if err != nil {
 		return nil, err
 	}
+	vendidas, err := ventasDeTurnos(ctx, c, ids)
+	if err != nil {
+		return nil, err
+	}
 	for i := range out {
+		out[i].VentasDelTurno = vendidas[out[i].ID]
+		if out[i].VentasDelTurno == nil {
+			out[i].VentasDelTurno = []VentaDelTurno{}
+		}
 		out[i].Cierre = cierres[out[i].ID]
 		if out[i].Cierre == nil {
 			out[i].Cierre = []RenglonDelCierre{}

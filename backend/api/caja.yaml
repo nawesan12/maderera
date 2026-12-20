@@ -43,15 +43,29 @@ paths:
         - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso), schema: { type: string } }
         - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
         - { name: desplazamiento, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: persona, in: query, description: el id de un usuario, solo los turnos que abrió o cerró, schema: { type: string } }
       responses:
         "200":
-          description: Los turnos cerrados en el mes (argentino), del más nuevo al más viejo, de a 30 si no se dice, con el total para paginar
+          description: Los turnos cerrados en el mes (argentino), del más nuevo al más viejo, de a 30 si no se dice, con el total para paginar y las diferencias de cada persona en el mes
           content:
             application/json:
               schema:
                 type: object
-                required: [filas, total]
+                required: [filas, total, personas]
                 properties:
+                  personas:
+                    type: array
+                    description: De quien más faltó a quien menos; el turno es de quien lo cerró
+                    items:
+                      type: object
+                      required: [id, nombre, turnos, conDiferencia, faltante, sobrante]
+                      properties:
+                        id: { type: string }
+                        nombre: { type: string }
+                        turnos: { type: integer }
+                        conDiferencia: { type: integer }
+                        faltante: { type: number, format: double }
+                        sobrante: { type: number, format: double }
                   filas: { type: array, items: { $ref: "#/components/schemas/TurnoCerrado" } }
                   total: { type: integer }
                   primerMes: { type: string, nullable: true, description: "aaaa-mm del primer mes con algo en la caja" }
@@ -270,7 +284,7 @@ components:
         pedidos: { type: string, nullable: true, description: "los pedidos de las devoluciones parciales, o los recibos que cobró otra persona" }
     TurnoCerrado:
       type: object
-      required: [id, sucursal, abiertaAt, cerradaAt, contado, notas, abiertaPor, esperado, tardios, tardiosMonto, bajoLista, bajoListaMonto, creditoSinAutorizar, creditoSinAutorizarMonto, cierre, fondo, ventas, otrosIngresos, retiros, devoluciones, gastos, puesto, movimientos]
+      required: [id, sucursal, abiertaAt, cerradaAt, contado, notas, abiertaPor, abiertaPorId, cerradaPorId, ventasDelTurno, esperado, tardios, tardiosMonto, bajoLista, bajoListaMonto, creditoSinAutorizar, creditoSinAutorizarMonto, cierre, fondo, ventas, otrosIngresos, retiros, devoluciones, gastos, puesto, movimientos]
       properties:
         id: { type: string }
         sucursal: { type: string }
@@ -279,7 +293,23 @@ components:
         contado: { type: number, format: double, nullable: true }
         notas: { type: string, nullable: true }
         abiertaPor: { type: string }
+        abiertaPorId: { type: string }
         cerradaPor: { type: string, nullable: true, description: Quien cerró el turno }
+        cerradaPorId: { type: string, nullable: true }
+        ventasDelTurno:
+          type: array
+          description: Las ventas del mostrador del turno (las del cierre Z), hasta 200
+          items:
+            type: object
+            required: [id, numero, cliente, total, medios, anulada, fecha]
+            properties:
+              id: { type: string }
+              numero: { type: string }
+              cliente: { type: string }
+              total: { type: number, format: double }
+              medios: { type: array, items: { type: string } }
+              anulada: { type: boolean }
+              fecha: { type: string, format: date-time }
         esperado: { type: number, format: double, description: Lo que entró hasta el arqueo }
         tardios: { type: integer, description: Movimientos que entraron después del arqueo }
         tardiosMonto: { type: number, format: double, description: Su suma; no cambia la diferencia del cierre }

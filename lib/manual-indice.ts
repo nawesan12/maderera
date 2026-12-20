@@ -98,6 +98,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "entregar-corte": ["admin","vendedor"],
   "precio-corte": ["admin"],
   "cuando-sale-el-corte": ["admin","vendedor"],
+  "cotizar-corte-del-sitio": ["admin","vendedor"],
   "facturar-pedido": ["admin"],
   "factura-sin-pedido": ["admin"],
   "nota-de-credito": ["admin"],

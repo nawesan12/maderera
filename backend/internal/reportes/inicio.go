@@ -564,6 +564,22 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 		agregar(n, Pendiente{Clave: "pedidos-solicitudes", Texto: uno(n, "cliente pide cambiar o cancelar un pedido", "clientes piden cambiar o cancelar un pedido"),
 			Href: href, Urgente: true})
 	}
+	// El corte pedido desde el sitio que el cliente aceptó y nadie pasó a la
+	// cola (casos, 29): lleva al enlace del corte, donde está «Pasar a corte».
+	if ve("/admin/cortes/nuevo") {
+		var n int
+		var token *string
+		if err := s.pool.QueryRow(ctx, `SELECT count(*)::int, min(token) FROM consultas_corte
+			WHERE aceptado_at IS NOT NULL AND cutting_order_id IS NULL`).Scan(&n, &token); err != nil {
+			return nil, err
+		}
+		href := "/admin/cortes"
+		if n == 1 && token != nil {
+			href = "/corte/c/" + *token
+		}
+		agregar(n, Pendiente{Clave: "cortes-aceptados", Texto: uno(n, "corte aceptado para pasar a la cola", "cortes aceptados para pasar a la cola"),
+			Href: href, Urgente: true})
+	}
 	// El precio de lista bajo el costo: cada venta pierde plata (H139).
 	agregar(c.bajoCosto, Pendiente{Clave: "bajo-costo", Texto: uno(c.bajoCosto, "medida con el precio bajo el costo", "medidas con el precio bajo el costo"),
 		Href: "/admin/precios?estado=bajo-costo", Urgente: true})

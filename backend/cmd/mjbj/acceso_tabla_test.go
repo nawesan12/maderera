@@ -71,6 +71,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"GuardarConsultaDeCorte":          "publico",                       // POST /api/v1/cortes/consulta
 	"ConsultaDeCorte":                 "publico",                       // GET /api/v1/cortes/consulta/{token}
 	"PresupuestoDeConsultaPdf":        "publico",                       // GET /api/v1/cortes/consulta/{token}/pdf
+	"AceptarConsultaDeCorte":          "publico",                       // POST /api/v1/cortes/consulta/{token}/aceptar
+	"CotizarConsultaDeCorte":          "cola",                          // POST /api/v1/admin/cortes/consulta/{token}/cotizar
 	"AlcanceDelSegmento":              "/admin/campanas",               // POST /api/v1/admin/campanas/alcance
 	"EstadoDeCampanas":                "/admin/campanas",               // GET /api/v1/admin/campanas/estado
 	"EnviarPruebaDeCampana":           "/admin/campanas",               // POST /api/v1/admin/campanas/prueba

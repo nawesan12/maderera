@@ -38,6 +38,8 @@ type ConsultaDeCorte struct {
 	CorteID          *string           `json:"corteId"`
 	CreatedAt        time.Time         `json:"createdAt"`
 	Grupos           []GrupoDeConsulta `json:"grupos"`
+	// Seguimiento: en qué está (casos, 29). Lo pone la ruta pública.
+	Seguimiento *SeguimientoDeConsulta `json:"seguimiento,omitempty"`
 }
 
 // GrupoDeConsulta es una placa del pedido con sus piezas. El orden 0 es el

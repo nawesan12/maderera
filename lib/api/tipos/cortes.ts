@@ -486,6 +486,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cortes/consulta/{token}/aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description El cliente acepta la cotización desde el enlace del corte (el token
+         *     autoriza). Al panel le llega el aviso. Con el freno «corte» por IP.
+         */
+        post: operations["AceptarConsultaDeCorte"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cortes/consulta/{token}/cotizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Le pone el precio al corte pedido desde el sitio: el que se pasa, o el
+         *     del presupuesto con la lista general. Quien decide en la cola.
+         */
+        post: operations["CotizarConsultaDeCorte"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cortes/consulta/{token}/pdf": {
         parameters: {
             query?: never;
@@ -1109,6 +1149,22 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             grupos: components["schemas"]["GrupoDeConsulta"][];
+            seguimiento?: components["schemas"]["SeguimientoDeConsulta"];
+        };
+        /** @description En qué está el corte pedido desde el sitio (casos, 29) */
+        SeguimientoDeConsulta: {
+            /** @enum {string} */
+            etapa: "recibido" | "cotizado" | "aceptado" | "taller" | "listo" | "retirado" | "cancelado";
+            /** Format: double */
+            cotizacion: number | null;
+            /** Format: date-time */
+            cotizadoAt: string | null;
+            /** Format: date-time */
+            aceptadoAt: string | null;
+            /** @description AAAA-MM-DD */
+            retiraEl: string | null;
+            /** @description El de la orden de corte */
+            numero: string | null;
         };
         GrupoDeConsulta: {
             orden: number;
@@ -2074,6 +2130,58 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problema"];
+        };
+    };
+    AceptarConsultaDeCorte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+            429: components["responses"]["Problema"];
+        };
+    };
+    CotizarConsultaDeCorte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    total?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description El precio puesto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: string;
+                        /** Format: double */
+                        total: number;
+                    };
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
     PresupuestoDeConsultaPdf: {

@@ -556,6 +556,49 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ConsultaDeCorte" }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/cortes/consulta/{token}/aceptar:
+    post:
+      operationId: AceptarConsultaDeCorte
+      description: |
+        El cliente acepta la cotización desde el enlace del corte (el token
+        autoriza). Al panel le llega el aviso. Con el freno «corte» por IP.
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+        "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/cortes/consulta/{token}/cotizar:
+    post:
+      operationId: CotizarConsultaDeCorte
+      description: |
+        Le pone el precio al corte pedido desde el sitio: el que se pasa, o el
+        del presupuesto con la lista general. Quien decide en la cola.
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                total: { type: string, maxLength: 20 }
+      responses:
+        "200":
+          description: El precio puesto
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, total]
+                properties:
+                  ok: { type: string }
+                  total: { type: number, format: double }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/cortes/consulta/{token}/pdf:
     get:
       operationId: PresupuestoDeConsultaPdf
@@ -1174,6 +1217,18 @@ components:
         corteId: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
         grupos: { type: array, items: { $ref: "#/components/schemas/GrupoDeConsulta" } }
+        seguimiento: { $ref: "#/components/schemas/SeguimientoDeConsulta" }
+    SeguimientoDeConsulta:
+      type: object
+      description: En qué está el corte pedido desde el sitio (casos, 29)
+      required: [etapa, cotizacion, cotizadoAt, aceptadoAt, retiraEl, numero]
+      properties:
+        etapa: { type: string, enum: [recibido, cotizado, aceptado, taller, listo, retirado, cancelado] }
+        cotizacion: { type: number, format: double, nullable: true }
+        cotizadoAt: { type: string, format: date-time, nullable: true }
+        aceptadoAt: { type: string, format: date-time, nullable: true }
+        retiraEl: { type: string, nullable: true, description: AAAA-MM-DD }
+        numero: { type: string, nullable: true, description: El de la orden de corte }
     GrupoDeConsulta:
       type: object
       required: [orden, variantId, material, placaLargoMm, placaAnchoMm, mitad, cantoDescripcion, piezas, metrosCanto, plano, corteId]

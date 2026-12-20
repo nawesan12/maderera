@@ -56,10 +56,10 @@ export default async function ConfiguracionArcaPage() {
     <div className="space-y-8">
       <Link
         href="/admin/arca"
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" />
-        Impuestos del mes
+        Volver a ARCA e impuestos
       </Link>
 
       <EncabezadoPanel titulo="Configuración de ARCA" />

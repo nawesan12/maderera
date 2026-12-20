@@ -1,5 +1,5 @@
 ---
-pantalla: Pagos
+pantalla: Pagos a proveedores
 ruta: /admin/compras/pagos
 para: admin
 ---

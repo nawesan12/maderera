@@ -15,7 +15,7 @@ import { Vacio } from "@/components/admin/vacio";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
-export const metadata: Metadata = { title: "Avisos automáticos" };
+export const metadata: Metadata = { title: "Avisos por correo" };
 
 const ESTADOS: Record<string, { texto: string; clase: string }> = {
   enviada: { texto: "Enviado", clase: "text-brand-green" },
@@ -46,7 +46,7 @@ export default async function AvisosPage() {
   return (
     <div className="space-y-6">
       <EncabezadoPanel
-        titulo="Avisos automáticos"
+        titulo="Avisos por correo"
       >
         <Link
           href="/admin/whatsapp/configuracion"

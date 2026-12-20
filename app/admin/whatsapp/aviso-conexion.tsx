@@ -59,10 +59,10 @@ export function AvisoConexion({
         {esAdmin && (
         <Link
           href="/admin/whatsapp/configuracion"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border bg-white px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className="inline-flex h-11 items-center gap-2 rounded-lg border bg-card px-3.5 text-base font-medium transition-colors hover:bg-muted"
         >
-          <Settings2 className="h-5 w-5" />
-          Qué falta
+          <Settings2 className="h-5 w-5" aria-hidden="true" />
+          Configurar WhatsApp
         </Link>
         )}
       </section>
@@ -151,9 +151,9 @@ function AvisoCompacto({ estado, esAdmin }: { estado: EstadoConexion; esAdmin: b
         {esAdmin && (
           <Link
             href="/admin/whatsapp/configuracion"
-            className="ml-auto shrink-0 font-medium text-brand-orange-dark underline underline-offset-2"
+            className="ml-auto inline-flex min-h-11 shrink-0 items-center font-medium text-acento-texto underline underline-offset-2"
           >
-            Qué falta
+            Configurar WhatsApp
           </Link>
         )}
       </p>

@@ -28,7 +28,7 @@ import { daCreditoFiscal } from "@/lib/fiscal/comprobantes-compra";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
-export const metadata: Metadata = { title: "ARCA" };
+export const metadata: Metadata = { title: "ARCA e impuestos" };
 
 const REGIMENES: Record<string, string> = {
   local: "Local",
@@ -101,7 +101,7 @@ export default async function ArcaPage({
 
   return (
     <div className="space-y-6">
-      <EncabezadoPanel titulo="Impuestos del mes" resumen={etiqueta + queMes}>
+      <EncabezadoPanel titulo="ARCA e impuestos" resumen={etiqueta + queMes}>
         <SelectorDeMes actual={periodo.clave} />
         {editable && (
           <Link
@@ -127,7 +127,7 @@ export default async function ArcaPage({
               href={estado.operativo ? "/admin/facturacion" : "/admin/arca/configuracion"}
               className="tarjeta inline-flex h-11 items-center px-3.5 text-base font-medium"
             >
-              {estado.operativo ? "Ir a facturación" : "Ver qué falta"}
+              {estado.operativo ? "Ir a facturación" : "Configurar ARCA"}
             </Link>
           )}
         </section>
@@ -188,7 +188,7 @@ export default async function ArcaPage({
           <h2 className="text-lg font-semibold">Retenciones sufridas</h2>
           <Link
             href={conMes("/admin/arca/retenciones")}
-            className="text-base font-medium text-acento-texto hover:underline"
+            className="-my-2 inline-flex min-h-11 items-center text-base font-medium text-acento-texto underline-offset-4 hover:underline"
           >
             Ver y cargar
           </Link>

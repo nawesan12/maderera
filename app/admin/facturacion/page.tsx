@@ -174,7 +174,7 @@ export default async function FacturacionPage({
             href="/admin/arca/configuracion"
             className="tarjeta inline-flex h-11 items-center px-3.5 text-base font-medium"
           >
-            Qué falta
+            Configurar ARCA
           </Link>
         </section>
       )}

@@ -31,7 +31,7 @@ test.describe("panel", () => {
 
   test("avisos: la configuración sembrada y la bitácora", async ({ page }) => {
     await page.goto("/admin/avisos");
-    await expect(page.getByRole("heading", { name: "Avisos automáticos", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Avisos por correo", level: 1 })).toBeVisible();
     // Los avisos de profesionales y eventos están sembrados (los siembra Go al listar).
     await expect(page.getByText("Cuando alguien pide acceso profesional")).toBeVisible();
     await expect(page.getByText("Cuando alguien se anota a un evento")).toBeVisible();

@@ -94,7 +94,7 @@ export function EditorDeNosotros({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-bold tracking-[-0.02em]">Nosotros</h1>
+          <h1 className="text-[28px] font-bold tracking-[-0.02em]">Nosotros y marcas</h1>
           <p className="text-base text-muted-foreground">La página «Quiénes somos» del sitio.</p>
         </div>
         <Link

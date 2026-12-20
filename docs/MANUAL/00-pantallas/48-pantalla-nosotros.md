@@ -1,5 +1,5 @@
 ---
-pantalla: Nosotros
+pantalla: Nosotros y marcas
 ruta: /admin/contenido/nosotros
 para: admin
 ---

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Banknote, WifiOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, WifiOff } from "lucide-react";
 import { diaCorto, formatearMonto, hoyEnArgentina } from "@/lib/formato";
 import type { EstadoCola } from "@/lib/mostrador/offline/use-cola";
 import type { EstadoConexion } from "@/lib/mostrador/offline/use-conexion";
@@ -55,19 +55,28 @@ export function BarraSuperior({
   return (
     // En la tablet vertical no entra todo en una fila: se parte en dos.
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-linea px-4 py-2 lg:flex-nowrap lg:py-0">
-      <Link href="/admin" className="text-base font-bold tracking-tight">
-        Mostrador
+      {/* «Mostrador» era un enlace que llevaba al inicio del panel: el
+          nombre no decía a dónde iba. Ahora la salida dice «Panel», con su
+          flecha, y el nombre de la pantalla queda como título. */}
+      <Link
+        href="/admin"
+        className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-base font-medium text-texto-2 transition-colors hover:bg-hundida hover:text-foreground"
+      >
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+        Panel
       </Link>
+      <h1 className="text-base font-bold tracking-tight">Mostrador</h1>
 
       <div className="flex items-center gap-1.5">
         {sucursales.map((s) => (
           <Link
             key={s.id}
             href={`/mostrador?sucursal=${s.slug}`}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+            aria-current={s.id === sucursal.id ? "page" : undefined}
+            className={`inline-flex h-10 items-center rounded-lg px-3.5 text-[15px] font-medium transition-colors ${
               s.id === sucursal.id
                 ? "bg-accion text-white"
-                : "text-muted-foreground hover:bg-hundida"
+                : "bg-hundida text-foreground hover:bg-muted"
             }`}
           >
             {s.nombre}

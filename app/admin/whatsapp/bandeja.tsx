@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BellOff, BotOff, MessageSquarePlus, Search } from "lucide-react";
+import { BellOff, Bot, BotOff, Loader2, MessageSquarePlus, Search } from "lucide-react";
+import { toast } from "sonner";
+import { cambiarBot } from "./configuracion/acciones";
 import { haceCuanto, jidCorto, sinMarcasDeWhatsapp } from "./formato-wa";
 import { Hilo } from "./hilo";
 import { PanelCliente } from "./panel-cliente";
@@ -51,6 +53,7 @@ export function Bandeja({
   gasto = null,
   mensajes = null,
   botApagado = false,
+  puedePrenderBot = false,
 }: {
   conversaciones: ConversacionListada[];
   detalle: DetalleConversacion | null;
@@ -67,6 +70,8 @@ export function Bandeja({
   mensajes?: { usados: number; tope: number; ahorro: boolean; alcanzado: boolean } | null;
   /** El bot está apagado en la configuración: nadie contesta solo. */
   botApagado?: boolean;
+  /** Administración lo prende y lo apaga desde acá (casos de la dueña, 19). */
+  puedePrenderBot?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -188,12 +193,19 @@ export function Bandeja({
               {gasto.alcanzado ? " · tope alcanzado: contestá desde el teléfono" : " · desde el teléfono es gratis"}
             </p>
           )}
-          {/* Fija, para que nadie espere una respuesta del bot (M2S1-101). */}
-          {botApagado && (
-            <p className="estado-espera inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]" data-bot-apagado>
-              <BotOff className="h-4 w-4" aria-hidden="true" />
-              Bot apagado
-            </p>
+          {/* Fija, para que nadie espere una respuesta del bot (M2S1-101).
+              Administración lo prende y lo apaga acá mismo: estaba solo en
+              la configuración, y «apagá el bot, atiendo yo» no lo encontraba
+              (casos de la dueña, 19). */}
+          {puedePrenderBot ? (
+            <InterruptorDelBot apagado={botApagado} />
+          ) : (
+            botApagado && (
+              <p className="estado-espera inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]" data-bot-apagado>
+                <BotOff className="h-4 w-4" aria-hidden="true" />
+                Bot apagado
+              </p>
+            )
           )}
           {mensajes && !botApagado && (
             <p
@@ -302,6 +314,7 @@ export function Bandeja({
           modoDemo={modoDemo}
           alto={alto}
           clienteAlCostado={clienteAlCostado}
+          botApagado={botApagado}
         />
       ) : (
         <section className={`tarjeta hidden items-center justify-center p-10 text-center lg:flex ${alto}`}>
@@ -351,4 +364,53 @@ function inicial(nombre: string): string {
   const limpio = nombre.trim();
   if (!limpio || limpio === "Sin identificar") return "?";
   return limpio[0].toUpperCase();
+}
+
+/**
+ * El bot para todas las conversaciones, a la vista: dice si contesta solo y
+ * lo prende o lo apaga con un toque. Mientras guarda muestra el estado nuevo.
+ */
+function InterruptorDelBot({ apagado }: { apagado: boolean }) {
+  const router = useRouter();
+  const [pendiente, empezar] = useTransition();
+  const [optimista, setOptimista] = useState<boolean | null>(null);
+  const estaApagado = optimista ?? apagado;
+  return (
+    <div
+      className={`flex items-center gap-2 rounded-xl px-3 py-1.5 ${estaApagado ? "estado-espera bg-[var(--estado-fondo)]" : "bg-hundida"}`}
+      data-bot-apagado={estaApagado ? "" : undefined}
+    >
+      {estaApagado ? (
+        <BotOff className="h-5 w-5 shrink-0 text-[var(--estado-tinta)]" aria-hidden="true" />
+      ) : (
+        <Bot className="h-5 w-5 shrink-0" aria-hidden="true" />
+      )}
+      <span className={`min-w-0 flex-1 text-[15px] font-semibold ${estaApagado ? "text-[var(--estado-tinta)]" : ""}`}>
+        {estaApagado ? "Bot apagado: contestan ustedes" : "El bot contesta solo"}
+      </span>
+      <button
+        type="button"
+        disabled={pendiente}
+        onClick={() => {
+          const encender = estaApagado;
+          setOptimista(!encender);
+          empezar(async () => {
+            const r = await cambiarBot(encender);
+            if (r.error) {
+              setOptimista(null);
+              toast.error(r.error);
+              return;
+            }
+            toast.success(encender ? "El bot contesta los mensajes nuevos." : "Bot apagado: no contesta más hasta que lo prendas.");
+            router.refresh();
+            setOptimista(null);
+          });
+        }}
+        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border bg-card px-3.5 text-[15px] font-semibold transition-colors hover:bg-muted disabled:opacity-60 sm:min-h-10"
+      >
+        {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
+        {estaApagado ? "Prender el bot" : "Apagar el bot"}
+      </button>
+    </div>
+  );
 }

@@ -71,6 +71,7 @@ func (o respuesta) VisitAsignarConversacionResponse(w http.ResponseWriter) error
 	return o.escribir(w)
 }
 func (o respuesta) VisitDevolverAlBotResponse(w http.ResponseWriter) error   { return o.escribir(w) }
+func (o respuesta) VisitAtiendoYoResponse(w http.ResponseWriter) error       { return o.escribir(w) }
 func (o respuesta) VisitCambiarBajaResponse(w http.ResponseWriter) error     { return o.escribir(w) }
 func (o respuesta) VisitEnviarDocumentoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitCambiarEstadoConversacionResponse(w http.ResponseWriter) error {
@@ -367,6 +368,25 @@ func (a *API) DevolverAlBot(ctx context.Context, r whatsappapi.DevolverAlBotRequ
 		return nil, err
 	}
 	return ok(Resultado{Ok: "El bot vuelve a contestar en esta conversación."}), nil
+}
+
+// AtiendoYo calla al bot en una conversación: la contesta una persona.
+func (a *API) AtiendoYo(ctx context.Context, r whatsappapi.AtiendoYoRequestObject) (whatsappapi.AtiendoYoResponseObject, error) {
+	ses, err := bandeja(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !plataforma.UUIDValido(r.Id) {
+		return ok(conError(noEncontrada)), nil
+	}
+	encontrada, err := a.s.AtiendeUnaPersona(ctx, r.Id, ses.UserID, ses.Nombre)
+	if err != nil {
+		return nil, err
+	}
+	if !encontrada {
+		return ok(conError(noEncontrada)), nil
+	}
+	return ok(Resultado{Ok: "El bot no contesta más en esta conversación. Atendés vos."}), nil
 }
 
 func (a *API) CambiarEstadoConversacion(ctx context.Context, r whatsappapi.CambiarEstadoConversacionRequestObject) (whatsappapi.CambiarEstadoConversacionResponseObject, error) {

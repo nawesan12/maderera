@@ -438,6 +438,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ConfiguracionWhatsapp":           "/admin/whatsapp/configuracion", // GET /api/v1/admin/whatsapp/configuracion
 	"AsignarConversacion":             "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/asignar
 	"DevolverAlBot":                   "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/bot
+	"AtiendoYo":                       "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/persona
 	"CambiarBaja":                     "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/baja
 	"EnviarDocumento":                 "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/documento
 	"CambiarEstadoConversacion":       "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/estado

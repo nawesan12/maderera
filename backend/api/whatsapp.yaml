@@ -173,6 +173,17 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
         "200": { $ref: "#/components/responses/Resultado" }
+  /api/v1/admin/whatsapp/conversaciones/{id}/persona:
+    post:
+      operationId: AtiendoYo
+      description: >-
+        «Atiendo yo» (casos de la dueña, 19): el bot deja de contestar en esta
+        conversación hasta que se la devuelvan, y queda asignada a quien la
+        toma si no era de nadie.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Resultado" }
   /api/v1/admin/whatsapp/conversaciones/{id}/estado:
     post:
       operationId: CambiarEstadoConversacion

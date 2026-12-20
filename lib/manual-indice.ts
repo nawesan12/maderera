@@ -183,6 +183,10 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "sin-permiso": ["admin","vendedor","deposito","aserradero","contador"],
   "pantalla-no-carga": ["admin","vendedor","deposito","aserradero","contador"],
   "le-cobramos-de-mas": ["admin"],
+  "arca-no-responde": ["admin","vendedor"],
+  "pago-tarde-o-repetido": ["admin"],
+  "precio-mal-cargado": ["admin"],
+  "saque-algo-sin-querer": ["admin","vendedor"],
 };
 
 /** Si ese puesto abre esa pregunta. El admin las abre todas. */

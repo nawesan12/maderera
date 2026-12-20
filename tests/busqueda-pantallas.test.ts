@@ -55,6 +55,17 @@ describe("pantallas en el buscador", () => {
     expect(primera("diferencia de caja")).toBe("/admin/caja");
   });
 
+  it("cuando algo sale mal (casos 35 a 40)", () => {
+    const primera = (q: string) => pantallasQueCoinciden(q, de("admin"))[0]?.href;
+    expect(primera("ARCA no responde")).toBe("/admin/facturacion");
+    expect(primera("facturas pendientes de autorizar")).toBe("/admin/facturacion");
+    expect(primera("pago repetido")).toBe("/admin/pagos");
+    expect(primera("el stock no coincide con el galpón")).toBe("/admin/stock");
+    expect(primera("precio con un cero de más")).toBe("/admin/precios");
+    expect(primera("borré una foto sin querer")).toBe("/admin/productos");
+    expect(primera("volver a abrir un presupuesto")).toBe("/admin/presupuestos");
+  });
+
   it("una letra suelta o nada no trae pantallas", () => {
     expect(pantallasQueCoinciden("a", de("admin"))).toEqual([]);
     expect(pantallasQueCoinciden("   ", de("admin"))).toEqual([]);

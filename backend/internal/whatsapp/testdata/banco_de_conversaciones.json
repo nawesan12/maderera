@@ -112,6 +112,11 @@
     {"id": "fac-01", "turnos": [{"mensajes": ["hacen factura A?"], "espera": "contesta", "contiene": ["CUIT"]}]},
     {"id": "fac-02", "turnos": [{"mensajes": ["facturan a responsable inscripto?"], "espera": "contesta", "contiene": ["CUIT"]}]},
     {"id": "fac-03", "turnos": [{"mensajes": ["me mandas la factura de la compra de ayer?"], "espera": "deriva"}]},
+    {"id": "fac-04", "turnos": [{"mensajes": ["necesito factura A, mi cuit es 30-71234567-1 soy responsable inscripto"], "espera": "persona", "contiene": ["30-71234567-1", "responsable inscripto", "sale A"], "motivo": "Factura A"}]},
+    {"id": "fac-05", "turnos": [{"mensajes": ["para la factura a el cuit 30712345670"], "espera": "contesta", "contiene": ["30-71234567-0", "no da"]}]},
+    {"id": "fac-06", "turnos": [{"mensajes": ["[audio] hola buenas necesito la factura a nombre de la empresa el cuit es 20 28765432 5 y soy monotributista"], "espera": "persona", "contiene": ["20-28765432-5", "monotributista"]}]},
+    {"id": "fac-07", "turnos": [{"mensajes": ["factura A cuit 27324567890"], "espera": "persona", "contiene": ["27-32456789-0", "responsable inscripto o monotributista"], "motivo": "falta la condición"}]},
+    {"id": "fac-08", "turnos": [{"mensajes": ["[audio] buenas tardes cuanto me salen 10 placas de fenolico de 18"], "espera": "presupuesto", "item": {"descripcion": "Fenólico 2440 x 1220 — 18mm", "cantidad": 10}}, {"mensajes": ["ah y necesito factura A", "cuit 30-71234567-1 responsable inscripto"], "espera": "persona", "contiene": ["30-71234567-1", "sale A"]}]},
 
     {"id": "evt-01", "turnos": [{"mensajes": ["tienen cursos de carpinteria?"], "espera": "contesta", "contiene": ["/eventos"]}]},
     {"id": "evt-02", "turnos": [{"mensajes": ["cuando es la proxima capacitacion"], "espera": "contesta", "contiene": ["/eventos"]}]},

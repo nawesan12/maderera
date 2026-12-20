@@ -277,6 +277,10 @@ func (cp *conversacionPura) resolver(texto string, yaPresupuesto bool) (Respuest
 		r = Responder(texto, cp.estado, d, true)
 	}
 	var item *ItemDelBanco
+	// El CUIT para la factura: como resolverTexto, sigue una persona.
+	if r.DatosFiscales != nil {
+		cp.pasaAPersona = true
+	}
 	if r.Presupuestar != nil && yaPresupuesto {
 		r.Motivo = "También pidió precio de: «" + r.Presupuestar.Texto + "»."
 		r.Texto = "Lo otro que pediste lo suma al presupuesto la persona que lo revisa."

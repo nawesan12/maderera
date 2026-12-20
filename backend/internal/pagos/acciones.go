@@ -386,6 +386,15 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 	if err != nil {
 		return Resultado{}, err
 	}
+	// Un pedido cancelado no se cobra: la plata se devuelve (casos, 37).
+	if aprueba && r.Estado == "en_revision" {
+		var m string
+		_ = s.pool.QueryRow(ctx, `SELECT coalesce(motivo_rechazo, '') FROM payments WHERE id = $1`, pagoID).Scan(&m)
+		if m == "" {
+			m = "Este cobro no se puede acreditar."
+		}
+		return Resultado{}, fallo(m)
+	}
 	if _, err := s.pool.Exec(ctx, `UPDATE payments SET conciliado_por = $2, conciliado_at = now() WHERE id = $1`, pagoID, ses.UserID); err != nil {
 		return Resultado{}, err
 	}

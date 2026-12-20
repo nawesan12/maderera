@@ -30,7 +30,7 @@ export default async function CierresPage() {
     proximos.length === 0
       ? "Abierto como siempre"
       : proximos.some((c) => c.fase === "durante")
-        ? "Cerrado ahora"
+        ? `${proximos.find((c) => c.fase === "durante")?.sucursalNombre ?? "Todo"} cerrado hoy`
         : `${proximos.length} ${proximos.length === 1 ? "cierre cargado" : "cierres cargados"}`;
 
   return (

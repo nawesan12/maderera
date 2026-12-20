@@ -32,7 +32,7 @@ export const INGRESO = {
   linkPersonal: c(
     "ingresar.link.personal",
     "Aviso al personal",
-    "Si trabajás en la maderera, el link no te llega: pedile a quien administra el panel que te blanquee la contraseña.",
+    "Si trabajás en la maderera, te llega un link para elegir una contraseña nueva. Vence en una hora.",
   ),
   sinCuenta: c("ingresar.sin-cuenta", "Para quien no tiene cuenta", "¿Todavía no tenés cuenta?"),
   crearla: c("ingresar.crearla", "Enlace para crearla", "Creala en un minuto"),

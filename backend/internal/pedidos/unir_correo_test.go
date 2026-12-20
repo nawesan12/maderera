@@ -87,7 +87,7 @@ func TestUnirLoDelCorreoAlVerificar(t *testing.T) {
 		t.Fatal("el link sirvió dos veces")
 	}
 	despues := e.id(t, `insert into orders (numero, contacto_nombre, contacto_email, origen) values ('PED-4', 'Juan', 'juan@prueba.test', 'tienda') returning id`)
-	_, ingreso, err := e.ses.EnlaceDeIngreso(ctx, "juan@prueba.test")
+	_, ingreso, _, err := e.ses.EnlaceDeIngreso(ctx, "juan@prueba.test")
 	if err != nil || ingreso == "" {
 		t.Fatalf("link de ingreso: %v", err)
 	}
@@ -122,7 +122,7 @@ func TestUnirLoDelCorreoConElLinkMagico(t *testing.T) {
 		t.Fatal("el link de activación unió el pedido")
 	}
 
-	_, token, err := e.ses.EnlaceDeIngreso(ctx, "ana@prueba.test")
+	_, token, _, err := e.ses.EnlaceDeIngreso(ctx, "ana@prueba.test")
 	if err != nil || token == "" {
 		t.Fatalf("link de ingreso: %v", err)
 	}

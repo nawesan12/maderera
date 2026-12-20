@@ -50,7 +50,7 @@ func TestClaveDespuesDelLink(t *testing.T) {
 	}
 
 	// Olvidó la clave: entra con un link y la cambia sin la actual, una vez.
-	nombre, token, err := s.EnlaceDeIngreso(ctx, "ana@prueba.test")
+	nombre, token, _, err := s.EnlaceDeIngreso(ctx, "ana@prueba.test")
 	if err != nil || token == "" || nombre != "Ana" {
 		t.Fatalf("link de ingreso: %q %v", token, err)
 	}
@@ -79,8 +79,8 @@ func TestClaveDespuesDelLink(t *testing.T) {
 	}
 
 	// Cambiar la clave anula los links pendientes; un link nuevo anula el anterior.
-	_, viejo, _ := s.EnlaceDeIngreso(ctx, "ana@prueba.test")
-	_, nuevo, _ := s.EnlaceDeIngreso(ctx, "ana@prueba.test")
+	_, viejo, _, _ := s.EnlaceDeIngreso(ctx, "ana@prueba.test")
+	_, nuevo, _, _ := s.EnlaceDeIngreso(ctx, "ana@prueba.test")
 	if _, _, err := s.UsarEnlace(ctx, httptest.NewRecorder(), viejo, "", ""); !errors.Is(err, ErrEnlaceInvalido) {
 		t.Errorf("el link anterior sigue valiendo: %v", err)
 	}

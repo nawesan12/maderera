@@ -45,6 +45,9 @@ const (
 	// VenceClavePersonal: tres días, lo que tarda en llegarle a quien entra
 	// a trabajar el lunes.
 	VenceClavePersonal = 72 * time.Hour
+	// VenceClaveOlvidada: el «¿Te la olvidaste?» de alguien del personal
+	// (casos de la dueña, 17). Lo pide la persona y lo usa enseguida.
+	VenceClaveOlvidada = time.Hour
 )
 
 // habilitaClave es la fila que permite, a la sesión que entró con un link,
@@ -169,34 +172,40 @@ func (s *Servicio) UsarEnlace(ctx context.Context, w http.ResponseWriter, token,
 // EnlaceDeIngreso arma el enlace de 15 minutos para el correo de una cuenta.
 // Si el correo no tiene cuenta devuelve vacío sin error: quien pide no se
 // entera de si el correo existe.
-func (s *Servicio) EnlaceDeIngreso(ctx context.Context, correo string) (nombre, token string, err error) {
+//
+// Al personal no le abre sesión (entra solo con clave: con un link, quien
+// lea el correo del local entraría al panel sin ella): le manda el de elegir
+// una contraseña nueva, que es su «¿Te la olvidaste?» (casos de la dueña,
+// 17). Antes contestaba como a un correo sin cuenta y el empleado que se la
+// olvidaba dependía de la dueña. `tipo` dice cuál de los dos es.
+func (s *Servicio) EnlaceDeIngreso(ctx context.Context, correo string) (nombre, token, tipo string, err error) {
 	var userID string
 	var personal bool
 	err = s.pool.QueryRow(ctx, `SELECT u.id, u.name, coalesce(p.role::text = 'staff', false) FROM "user" u
 		LEFT JOIN profiles p ON p.user_id = u.id WHERE u.email = $1`, normalizarCorreo(correo)).Scan(&userID, &nombre, &personal)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", nil
+		return "", "", "", nil
 	}
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
-	// El personal entra solo con clave: con un link, quien lea el correo del
-	// local entraría al panel sin ella. Responde igual que un correo sin
-	// cuenta.
+	tipo, vence := EnlaceIngreso, VenceIngreso
 	if personal {
-		return "", "", nil
+		tipo, vence = EnlaceClavePersonal, VenceClaveOlvidada
 	}
-	token, err = NuevoEnlace(ctx, s.pool, userID, EnlaceIngreso, VenceIngreso, s.ahora())
-	return nombre, token, err
+	token, err = NuevoEnlace(ctx, s.pool, userID, tipo, vence, s.ahora())
+	return nombre, token, tipo, err
 }
 
 // ErrClaveCorta es la contraseña de menos de 8 caracteres.
 var ErrClaveCorta = errors.New("la contraseña necesita 8 caracteres o más")
 
-// PonerClaveConEnlace consume el link del alta del personal y le pone la
-// contraseña que eligió la persona. No abre sesión: después entra con su
-// correo y esa clave. Un link de otro tipo no sirve, ni el de alguien que ya
-// no es del personal.
+// PonerClaveConEnlace consume el link del alta del personal (o el de
+// «¿Te la olvidaste?») y le pone la contraseña que eligió la persona. No
+// abre sesión: después entra con su correo y esa clave. Un link de otro tipo
+// no sirve, ni el de alguien que ya no es del personal. Las sesiones que
+// tenía abiertas se cierran: si la cambió porque alguien más la sabía, ese
+// alguien queda afuera.
 func (s *Servicio) PonerClaveConEnlace(ctx context.Context, token, clave string) (correo string, err error) {
 	if utf8.RuneCountInString(clave) < 8 {
 		return "", ErrClaveCorta
@@ -232,6 +241,9 @@ func (s *Servicio) PonerClaveConEnlace(ctx context.Context, token, clave string)
 			return ErrEnlaceInvalido
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM account WHERE user_id = $1 AND provider_id = 'credential'`, userID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM session WHERE user_id = $1`, userID); err != nil {
 			return err
 		}
 		return sqlc.New(tx).CrearCuentaConClave(ctx, sqlc.CrearCuentaConClaveParams{ID: nuevoID(), AccountID: userID, Password: &hash, CreatedAt: s.ahora()})

@@ -77,7 +77,7 @@ func (a *API) ClaveConEnlace(ctx context.Context, req sesionapi.ClaveConEnlaceRe
 	case errors.Is(err, ErrClaveCorta):
 		return nil, plataforma.Invalido(map[string]string{"clave": "La contraseña necesita 8 caracteres o más."})
 	case errors.Is(err, ErrEnlaceVencido):
-		return nil, plataforma.NuevoProblema(http.StatusGone, "El link venció. Pedile uno nuevo a quien te dio de alta.")
+		return nil, plataforma.NuevoProblema(http.StatusGone, "El link venció. Pedí uno nuevo con «¿Te la olvidaste?», al entrar.")
 	case errors.Is(err, ErrEnlaceInvalido):
 		return nil, plataforma.NuevoProblema(http.StatusGone, "Este link ya se usó o no es válido.")
 	case err != nil:
@@ -99,12 +99,17 @@ func (a *API) PedirEnlace(ctx context.Context, req sesionapi.PedirEnlaceRequestO
 	if v := a.lim.PorAmbos(ctx, limites.Ingresar, ip, "correo", correo); !v.Permitido {
 		return nil, espera(v)
 	}
-	nombre, token, err := a.s.EnlaceDeIngreso(ctx, correo)
+	nombre, token, tipo, err := a.s.EnlaceDeIngreso(ctx, correo)
 	if err != nil {
 		return nil, err
 	}
 	if token != "" && a.enviarEnlace != nil {
-		a.enviarEnlace(ctx, EnlaceIngreso, correo, nombre, a.sitio+"/entrar/"+token)
+		// El del personal es el de elegir una contraseña nueva: otra página.
+		ruta := "/entrar/"
+		if tipo == EnlaceClavePersonal {
+			ruta = "/entrar/clave/"
+		}
+		a.enviarEnlace(ctx, tipo, correo, nombre, a.sitio+ruta+token)
 	}
 	return sesionapi.PedirEnlace204Response{}, nil
 }

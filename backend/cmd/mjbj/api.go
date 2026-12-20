@@ -199,6 +199,19 @@ func correrAPI() error {
 				CTA:      &email.Enlace{Texto: "Entrar a mi cuenta", URL: url},
 				Cierre:   "Si no lo pediste vos, ignorá este correo: nadie puede entrar sin abrirlo.",
 			}
+			if tipo == auth.EnlaceClavePersonal {
+				// «¿Te la olvidaste?» de alguien del personal (casos de la
+				// dueña, 17): no entra con el link, elige una clave nueva.
+				evento, asunto = "clave_personal", "Elegí una contraseña nueva"
+				opciones = email.Opciones{
+					Titulo:   "Elegí una contraseña nueva",
+					Adelanto: "Para volver a entrar al panel de la maderera.",
+					Saludo:   nombre,
+					Parrafos: []string{"Tocá el botón y elegí una contraseña nueva. La de antes deja de servir. El link sirve una vez y vence en una hora."},
+					CTA:      &email.Enlace{Texto: "Elegir mi contraseña", URL: url},
+					Cierre:   "Si no lo pediste vos, ignorá este correo: tu contraseña sigue igual.",
+				}
+			}
 			if tipo == auth.EnlaceVerificar {
 				evento, asunto = "verificar_correo", "Confirmá tu correo"
 				opciones = email.Opciones{

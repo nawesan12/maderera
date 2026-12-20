@@ -76,8 +76,13 @@ func TestLinkDeAcceso(t *testing.T) {
 		t.Errorf("sin cuenta web: %d %v", st, p)
 	}
 
-	// El personal no recibe links de ingreso.
-	if _, token, err := e.ses.EnlaceDeIngreso(ctx, "vendedor@prueba.test"); err != nil || token != "" {
-		t.Errorf("link de ingreso para el personal: %q %v", token, err)
+	// El personal no recibe links de ingreso: recibe el de elegir una
+	// contraseña nueva, que no abre sesión.
+	_, token, tipo, err := e.ses.EnlaceDeIngreso(ctx, "vendedor@prueba.test")
+	if err != nil || tipo != auth.EnlaceClavePersonal {
+		t.Errorf("link para el personal: %q %v", tipo, err)
+	}
+	if _, _, err := e.ses.UsarEnlace(ctx, httptest.NewRecorder(), token, "", ""); err != auth.ErrEnlaceInvalido {
+		t.Errorf("el link del personal abrió una sesión: %v", err)
 	}
 }

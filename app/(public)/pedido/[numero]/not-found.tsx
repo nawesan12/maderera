@@ -1,6 +1,7 @@
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { textos } from "@/lib/sitio/textos";
 
 /**
  * El seguimiento que no se puede abrir: el número no existe, el enlace no
@@ -11,12 +12,13 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
  * dibujar): distinguirlos diría qué números de pedido existen (M3S2-046).
  */
 export default async function PedidoNoEncontrado() {
-  const whatsapp = await enlaceWhatsapp("Hola! No puedo abrir el seguimiento de mi pedido.");
+  const tx = await textos();
+  const whatsapp = await enlaceWhatsapp(tx.t("pedido.no-encontrado.mensaje"));
   return (
     <>
-      <EncabezadoPublico titulo="No encontramos ese pedido" bajada="Abrilo desde el enlace del correo." />
+      <EncabezadoPublico titulo={tx.t("pedido.no-encontrado")} bajada={tx.t("pedido.no-encontrado-bajada")} />
       <div className="contenedor flex justify-center py-12">
-        <BotonWhatsapp enlace={whatsapp}>Escribirnos por WhatsApp</BotonWhatsapp>
+        <BotonWhatsapp enlace={whatsapp}>{tx.t("pedido.whatsapp")}</BotonWhatsapp>
       </div>
     </>
   );

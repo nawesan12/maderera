@@ -27,7 +27,8 @@ import { fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
-import { CUENTA_DEL_PEDIDO, CUENTA_NUEVA_DEL_PEDIDO } from "@/lib/sitio/editables/compra";
+import { CUENTA_DEL_PEDIDO, CUENTA_NUEVA_DEL_PEDIDO, PAGO, SEGUIMIENTO, type TextosDe } from "@/lib/sitio/editables/compra";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
 
@@ -45,10 +46,10 @@ export async function generateMetadata({
   searchParams: Promise<{ t?: string }>;
 }): Promise<Metadata> {
   const [{ numero }, { t }] = await Promise.all([params, searchParams]);
-  const pedido = await pedidoParaSeguimiento(numero, t);
+  const [pedido, tx] = await Promise.all([pedidoParaSeguimiento(numero, t), textos()]);
 
   return {
-    title: pedido ? `Pedido ${pedido.numero}` : "Pedido no encontrado",
+    title: pedido ? rellenar(tx.t("pedido.pestana"), { numero: pedido.numero }) : tx.t("pedido.no-encontrado"),
     robots: { index: false, follow: false },
   };
 }
@@ -104,18 +105,20 @@ async function Seguimiento({
 
   const items = pedido.items;
 
+  const tx = await textos();
+  const txSeguimiento = resolver(tx.t, SEGUIMIENTO);
   const [sesion, estadoDelCobro, banco, whatsapp, sucursal] = await Promise.all([
     getSession(),
     cobroDelPedido(pedido.numero, t),
     datosParaTransferir(),
     // Con el número puesto: es lo primero que se le pregunta a quien
     // escribe. Antes se le sumaba un segundo «?text=» al enlace.
-    enlaceWhatsapp(`Hola! Consulto por mi pedido ${pedido.numero}.`),
+    enlaceWhatsapp(rellenar(txSeguimiento.mensaje, { numero: pedido.numero })),
     pedido.sucursalSlug ? sucursalDelSitio(pedido.sucursalSlug) : undefined,
   ]);
   const cobro = estadoDelCobro?.cobro ?? null;
   const rechazado = cobro?.estado === "rechazado";
-  const cabecera = cabeceraDelEstado(pedido);
+  const cabecera = cabeceraDelEstado(pedido, txSeguimiento);
   const Icono = cabecera.icono;
 
   const sumaRenglones = items.reduce((s, i) => s + Number(i.subtotal), 0);
@@ -125,7 +128,6 @@ async function Seguimiento({
     costoEnvio: Number(pedido.costoEnvio ?? 0),
     total: Number(pedido.total),
   });
-  const tx = await textos();
   const txCuenta = resolver(tx.t, CUENTA_DEL_PEDIDO);
   const txCuentaNueva = resolver(tx.t, CUENTA_NUEVA_DEL_PEDIDO);
   // El descuento del medio de pago se dice como en el checkout («10% por
@@ -134,7 +136,9 @@ async function Seguimiento({
   // Con su nombre, como en la confirmación (M2S4-044), si lo tiene.
   const etiquetaDescuento =
     pedido.descuentoMotivo ??
-    (pedido.medioPago === "transferencia" && porcentaje > 0 ? `${porcentaje}% por transferencia` : "Descuento");
+    (pedido.medioPago === "transferencia" && porcentaje > 0
+      ? rellenar(txSeguimiento.descuentoTransferencia, { porcentaje })
+      : txSeguimiento.descuento);
 
   const pago = (
     <BloquePago
@@ -159,6 +163,7 @@ async function Seguimiento({
       banco={banco}
       enVivo={estadoDelCobro?.enVivo ?? false}
       disponible={estadoDelCobro?.disponible ?? false}
+      textos={resolver(tx.t, PAGO)}
     />
   );
 
@@ -174,11 +179,7 @@ async function Seguimiento({
           </div>
           <h1 className="text-3xl font-bold text-balance">{cabecera.titulo}</h1>
           <p className="mt-2 text-muted-foreground">
-            {cabecera.bajada ?? (
-              <>
-                Pedido <span className="tabular font-semibold text-foreground">{pedido.numero}</span>
-              </>
-            )}
+            {cabecera.bajada ?? rellenar(txSeguimiento.pedido, { numero: pedido.numero })}
           </p>
         </div>
 
@@ -227,7 +228,7 @@ async function Seguimiento({
               )}
               {Number(pedido.costoEnvio) > 0 && (
                 <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Envío</dt>
+                  <dt className="text-muted-foreground">{txSeguimiento.envio}</dt>
                   <dd className="tabular">
                     {formatearPrecio(pedido.costoEnvio)}
                   </dd>
@@ -236,7 +237,7 @@ async function Seguimiento({
             </dl>
 
             <div className="mt-3 flex items-baseline justify-between border-t pt-3">
-              <span className="font-semibold">Total</span>
+              <span className="font-semibold">{txSeguimiento.total}</span>
               <span className="tabular text-2xl font-bold">
                 {formatearPrecio(pedido.total)}
               </span>
@@ -246,13 +247,13 @@ async function Seguimiento({
 
         <section className="mt-4 rounded-xl bg-card p-5 shadow-sm">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Entrega
+            {txSeguimiento.entrega}
           </h2>
           {pedido.tipoEntrega === "retiro" ? (
             <p className="flex items-start gap-2 text-sm">
               <Store className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               <span>
-                {pedido.estado === "entregado" || pedido.estado === "por-firmar" ? "Retiraste en" : "Retirás en"} {pedido.sucursal}
+                {pedido.estado === "entregado" || pedido.estado === "por-firmar" ? txSeguimiento.retiraste : txSeguimiento.retiras} {pedido.sucursal}
                 <span className="block text-muted-foreground">
                   {sucursal?.direccion}
                 </span>
@@ -290,7 +291,7 @@ async function Seguimiento({
           >
             <UserRound className="h-5 w-5 shrink-0 text-brand-orange" />
             <span className="flex-1 text-sm font-medium">
-              {pedido.deLaSesion ? "Seguí este pedido desde tu cuenta" : "Entrá a tu cuenta para seguirlo"}
+              {pedido.deLaSesion ? txSeguimiento.desdeTuCuenta : txSeguimiento.entraATuCuenta}
             </span>
             <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
           </Link>
@@ -311,11 +312,11 @@ async function Seguimiento({
         )}
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <BotonWhatsapp enlace={whatsapp}>Escribirnos por WhatsApp</BotonWhatsapp>
+          <BotonWhatsapp enlace={whatsapp}>{txSeguimiento.whatsapp}</BotonWhatsapp>
           {/* De la misma altura que el de WhatsApp: al lado, uno de 44 px y otro
               de 32 se veían como dos botones de pantallas distintas. */}
-          <Button render={<Link href="/catalogo" />} variant="outline" className="h-11 px-5 text-[15px]">
-            Seguir comprando
+          <Button render={<Link href={txSeguimiento.seguirEnlace} />} variant="outline" className="h-11 px-5 text-[15px]">
+            {txSeguimiento.seguir}
           </Button>
         </div>
       </div>
@@ -329,7 +330,10 @@ type PedidoSeguido = NonNullable<Awaited<ReturnType<typeof pedidoParaSeguimiento
  * El título de la página según la etapa del pedido, la del tablero del
  * panel. La fecha de la entrega va en hora argentina.
  */
-function cabeceraDelEstado(p: PedidoSeguido): {
+function cabeceraDelEstado(
+  p: PedidoSeguido,
+  tx: TextosDe<typeof SEGUIMIENTO>,
+): {
   titulo: string;
   bajada?: React.ReactNode;
   icono: typeof Check;
@@ -339,11 +343,11 @@ function cabeceraDelEstado(p: PedidoSeguido): {
   const naranja = "bg-accion";
   switch (p.estado) {
     case "cancelado":
-      return { titulo: "Pedido cancelado", icono: XCircle, fondo: "bg-muted-foreground" };
+      return { titulo: tx.cancelado, icono: XCircle, fondo: "bg-muted-foreground" };
     case "entregado": {
       const dia = p.entregadoAt ? ` el ${fechaCorta.format(new Date(p.entregadoAt))}` : "";
       return {
-        titulo: p.tipoEntrega === "retiro" ? `Retirado${dia}` : `Entregado${dia}`,
+        titulo: rellenar(p.tipoEntrega === "retiro" ? tx.retirado : tx.entregado, { dia }),
         icono: PackageCheck,
         fondo: verde,
       };
@@ -351,24 +355,19 @@ function cabeceraDelEstado(p: PedidoSeguido): {
     // Se lo llevó y falta la firma del remito (fragmentos.EstadoParaElCliente):
     // decía «Listo para retirar» con el panel en «Entregado» (mes 23, PED-1150).
     case "por-firmar":
-      return { titulo: "Falta firmar el remito", icono: PenLine, fondo: naranja };
+      return { titulo: tx.porFirmar, icono: PenLine, fondo: naranja };
     case "en-camino":
-      return { titulo: "Tu pedido está en camino", icono: Truck, fondo: naranja };
+      return { titulo: tx.enCamino, icono: Truck, fondo: naranja };
     case "listo":
       return p.tipoEntrega === "retiro"
-        ? { titulo: "Listo para retirar", bajada: `En ${p.sucursal ?? "el local"}`, icono: Store, fondo: verde }
-        : { titulo: "Listo, sale para la entrega", icono: Truck, fondo: verde };
+        ? { titulo: tx.listoRetiro, bajada: rellenar(tx.listoRetiroBajada, { sucursal: p.sucursal ?? "el local" }), icono: Store, fondo: verde }
+        : { titulo: tx.listoEnvio, icono: Truck, fondo: verde };
     case "preparando":
-      return { titulo: "Estamos preparando tu pedido", icono: Package, fondo: naranja };
+      return { titulo: tx.preparando, icono: Package, fondo: naranja };
     default:
       return {
-        titulo: "Listo, recibimos tu pedido",
-        bajada: (
-          <>
-            Guardá el número{" "}
-            <span className="tabular font-semibold text-foreground">{p.numero}</span>. Te escribimos para coordinar.
-          </>
-        ),
+        titulo: tx.recibido,
+        bajada: rellenar(tx.recibidoBajada, { numero: p.numero }),
         icono: Check,
         fondo: verde,
       };

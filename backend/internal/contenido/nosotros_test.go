@@ -36,11 +36,11 @@ func TestNosotrosEditable(t *testing.T) {
 	anon := &http.Client{}
 	u := e.srv.URL + "/api/v1/"
 
-	// Arranca con el texto de la migración y las nueve marcas.
+	// Arranca con el texto de la migración y las quince marcas (00570 y 00740).
 	c, b := pedir(t, anon, "GET", u+"contenido/nosotros", nil)
 	var pub PaginaNosotros
 	_ = json.Unmarshal(b, &pub)
-	if c != 200 || pub.Titulo != "Nosotros" || len(pub.Bloques) == 0 || len(pub.Partners) != 9 {
+	if c != 200 || pub.Titulo != "Nosotros" || len(pub.Bloques) == 0 || len(pub.Partners) != 15 {
 		t.Fatalf("arranque: %d %s", c, b)
 	}
 	if strings.ContainsAny(string(b), "0123456789") && strings.Contains(string(b), "años de trabajo") {

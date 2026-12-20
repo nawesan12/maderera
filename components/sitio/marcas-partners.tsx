@@ -22,12 +22,20 @@ export async function MarcasPartners({ marcas, titulo }: { marcas: MarcaDelSitio
   if (marcas.length === 0) return null;
   // Sin título propio, el del panel (Textos y fotos del sitio › Portada).
   const encabezado = titulo ?? (await textos()).t("portada.marcas.titulo");
+  // Filas parejas en la computadora: con 15 marcas, 7 + 7 + 1 dejaba una
+  // sola abajo. Se elige cuántas van por fila para que la última quede
+  // llena o con una menos, y el ancho de la lista sale de eso.
+  const n = marcas.length;
+  const porFila = [7, 6, 5, 4].find((c) => n <= c || n % c === 0 || n % c >= c - 1) ?? 7;
+  const ancho = porFila * 168 + (porFila - 1) * 12;
   return (
     <section aria-labelledby="marcas-partners" className="contenedor py-14">
       <h2 id="marcas-partners" className="text-center text-[13px] font-bold uppercase tracking-[0.16em] text-texto-3">
         {encabezado}
       </h2>
-      <ul className="-mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <ul
+        style={{ maxWidth: ancho }}
+        className="-mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-auto sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         {marcas.map((m) => {
           const ficha = (
             <span className="flex h-[88px] w-[168px] items-center justify-center rounded-2xl bg-white px-5 py-4 shadow-[0_1px_2px_rgb(60_50_40/0.08),0_8px_24px_-12px_rgb(60_50_40/0.25)] ring-1 ring-black/5 transition-transform duration-200 group-hover:-translate-y-0.5">

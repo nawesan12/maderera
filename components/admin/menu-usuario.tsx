@@ -41,7 +41,7 @@ export function MenuUsuario({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-muted">
+        <DropdownMenuTrigger className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-muted">
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground">
             {iniciales}
           </span>

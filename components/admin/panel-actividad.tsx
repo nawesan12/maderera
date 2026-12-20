@@ -79,13 +79,13 @@ export function PanelDeActividad({ eventos }: { eventos: EventoDeActividad[] }) 
   return (
     <Sheet open={abierto} onOpenChange={setAbierto}>
       <SheetTrigger aria-label="Actividad reciente del panel">
-        <span className="relative flex cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground">
+        <span className="relative flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground">
           <Bell className="h-5 w-5" />
           <span className="sr-only">Actividad reciente del panel</span>
           {eventos.length > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-brand-orange"
+              className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-brand-orange"
             />
           )}
         </span>

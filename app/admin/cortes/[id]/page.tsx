@@ -639,7 +639,7 @@ export default async function FichaCortePage({
             {corte.telefono && (
               <a
                 href={`tel:${corte.telefono.replace(/[^\d+]/g, "")}`}
-                className="tabular mt-1 block text-base text-muted-foreground hover:text-foreground"
+                className="tabular mt-1 flex min-h-11 items-center text-base text-muted-foreground hover:text-foreground"
               >
                 {telefonoLegible(corte.telefono)}
               </a>
@@ -663,7 +663,7 @@ export default async function FichaCortePage({
               {vePedidos ? (
                 <Link
                   href={`/admin/pedidos/${corte.orderId}`}
-                  className="tabular text-base font-medium hover:text-brand-orange"
+                  className="tabular inline-flex min-h-11 items-center text-base font-medium hover:text-brand-orange"
                 >
                   {corte.pedidoNumero}
                 </Link>

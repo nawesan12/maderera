@@ -80,3 +80,18 @@ func TestLugarEnLaCola(t *testing.T) {
 		t.Errorf("el de la máquina sale %v, quería hoy", d)
 	}
 }
+
+// El día estimado salta los domingos y los feriados de fecha fija.
+func TestDiaEstimadoSaltaFeriados(t *testing.T) {
+	// Miércoles 23/12/2026, doce terminados en dos semanas: uno por día.
+	ahora := time.Date(2026, 12, 23, 13, 0, 0, 0, time.UTC)
+	for antes, quiere := range map[int]string{0: "2026-12-23", 1: "2026-12-24", 2: "2026-12-26", 3: "2026-12-28"} {
+		if d, ok := DiaEstimado(antes, 12, ahora); !ok || d.Format("2006-01-02") != quiere {
+			t.Errorf("%d antes: %v, quería %s", antes, d, quiere)
+		}
+	}
+	// Pedido el 25/12 (feriado), el primero sale el 26.
+	if d, _ := DiaEstimado(0, 12, time.Date(2026, 12, 25, 13, 0, 0, 0, time.UTC)); d.Format("2006-01-02") != "2026-12-26" {
+		t.Errorf("desde el feriado: %v", d)
+	}
+}

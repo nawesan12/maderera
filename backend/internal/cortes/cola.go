@@ -83,14 +83,26 @@ func DiaEstimado(antes, terminados int, ahora time.Time) (time.Time, bool) {
 	dias := int(math.Floor(float64(antes) / porDia))
 	d := ahora.In(zonaArgentina)
 	d = time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, zonaArgentina)
-	if d.Weekday() == time.Sunday {
+	for d.Weekday() == time.Sunday || feriadoFijo(d) {
 		d = d.AddDate(0, 0, 1)
 	}
 	for dias > 0 {
 		d = d.AddDate(0, 0, 1)
-		if d.Weekday() != time.Sunday {
+		if d.Weekday() != time.Sunday && !feriadoFijo(d) {
 			dias--
 		}
 	}
 	return d, true
+}
+
+// feriadoFijo son los feriados nacionales de fecha fija: decía «sale el
+// viernes 25/12». Los trasladables no se saben de antemano; es «más o
+// menos».
+func feriadoFijo(d time.Time) bool {
+	switch [2]int{int(d.Month()), d.Day()} {
+	case [2]int{1, 1}, [2]int{3, 24}, [2]int{4, 2}, [2]int{5, 1}, [2]int{5, 25}, [2]int{6, 20}, [2]int{7, 9},
+		[2]int{12, 8}, [2]int{12, 25}:
+		return true
+	}
+	return false
 }

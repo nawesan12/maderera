@@ -244,8 +244,9 @@ export function FilaDeBaja({ persona }: { persona: ExPersona }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="text-base font-semibold">{persona.nombre}</p>
-          <p className="break-all text-sm text-texto-2">
-            {persona.correo} · era {ETIQUETA_ROL[persona.rolAnterior]} · baja el {fecha}
+          {/* Solo el correo se corta donde sea: «baja» se partía en «ba ja». */}
+          <p className="text-sm text-texto-2">
+            <span className="break-all">{persona.correo}</span> · era {ETIQUETA_ROL[persona.rolAnterior]} · baja el {fecha}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

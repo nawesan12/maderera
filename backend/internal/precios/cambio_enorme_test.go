@@ -21,7 +21,7 @@ func TestCambioEnorme(t *testing.T) {
 			t.Errorf("%v → %v: quería %v", c.antes, c.nuevo, c.si)
 		}
 	}
-	if m := AvisoDeCambioEnorme(84500, 845000); m != "Pasa de $\u00a084.500 a $\u00a0845.000: 10 veces más. ¿Es así?" {
+	if m := AvisoDeCambioEnorme(84500, 845000); m != "Pasa de $\u00a084.500 a $\u00a0845.000: 10 veces más." {
 		t.Errorf("%q", m)
 	}
 	if m := AvisoDeCambioEnorme(84500, 8450); !strings.Contains(m, ": 10 veces menos.") {

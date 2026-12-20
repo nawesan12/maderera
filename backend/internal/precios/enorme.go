@@ -25,7 +25,8 @@ func CambioEnorme(antes, nuevo float64) bool {
 	return antes > 0 && nuevo > 0 && (nuevo > float64(antes*FactorEnorme) || float64(nuevo*FactorEnorme) < antes)
 }
 
-// AvisoDeCambioEnorme es lo que se le pregunta a quien lo cargó.
+// AvisoDeCambioEnorme es lo que se le muestra a quien lo cargó; la pregunta
+// la hace la pantalla («¿El precio es…?», «Sí, el precio es así»).
 func AvisoDeCambioEnorme(antes, nuevo float64) string {
 	veces := nuevo / antes
 	cuanto := "veces más"
@@ -33,5 +34,5 @@ func AvisoDeCambioEnorme(antes, nuevo float64) string {
 		veces, cuanto = antes/nuevo, "veces menos"
 	}
 	n := strings.Replace(jsmath.Texto(jsmath.Round(float64(veces*10))/10), ".", ",", 1)
-	return "Pasa de " + formato.Importe(antes) + " a " + formato.Importe(nuevo) + ": " + n + " " + cuanto + ". ¿Es así?"
+	return "Pasa de " + formato.Importe(antes) + " a " + formato.Importe(nuevo) + ": " + n + " " + cuanto + "."
 }

@@ -156,7 +156,7 @@ func (s *Servicio) Comparar(ctx context.Context, leidas []FilaLeida) (VistaPrevi
 				// de aplicar (casos, 39).
 				for _, par := range [][2]*string{{f.GeneralActual, f.GeneralNuevo}, {f.ProfesionalActual, f.ProfesionalNuevo}} {
 					if par[0] != nil && par[1] != nil && CambioEnorme(jsmath.Numero(*par[0]), jsmath.Numero(*par[1])) {
-						f.Detalle = ptr("Revisalo: " + strings.TrimSuffix(AvisoDeCambioEnorme(jsmath.Numero(*par[0]), jsmath.Numero(*par[1])), " ¿Es así?"))
+						f.Detalle = ptr("Revisalo: " + AvisoDeCambioEnorme(jsmath.Numero(*par[0]), jsmath.Numero(*par[1])))
 						break
 					}
 				}

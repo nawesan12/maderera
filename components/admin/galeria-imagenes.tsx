@@ -168,7 +168,7 @@ export function GaleriaImagenes({
                     onClick={() => setABorrar(imagen)}
                     disabled={subiendo}
                     className="flex h-9 items-center justify-center rounded-md bg-card/95 px-3 text-destructive shadow-sm backdrop-blur transition-colors hover:bg-card pointer-coarse:h-11"
-                    aria-label="Eliminar esta foto"
+                    aria-label="Sacar esta foto"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -247,29 +247,6 @@ export function GaleriaImagenes({
         }}
       />
 
-      {sacadas.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-base font-medium text-texto-2">Fotos sacadas</p>
-          <ul className="flex flex-wrap gap-3">
-            {sacadas.map((foto) => (
-              <li key={foto.id} className="flex items-center gap-2 rounded-lg bg-hundida p-1.5 pr-2">
-                <span className="relative h-11 w-14 overflow-hidden rounded-md bg-muted">
-                  <Image src={foto.url} alt="" fill className="object-cover opacity-70" sizes="56px" />
-                </span>
-                <button
-                  type="button"
-                  disabled={subiendo}
-                  onClick={() => accion(() => recuperarImagen(foto.id), "Foto recuperada.")}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-base font-medium text-acento-texto transition-colors hover:bg-muted disabled:opacity-50"
-                >
-                  <Undo2 className="h-5 w-5" aria-hidden="true" />
-                  Recuperar
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       <SacarFoto alSacar={(f) => subir(f)} deshabilitado={subiendo} />
 
@@ -329,6 +306,29 @@ export function GaleriaImagenes({
       </label>
 
       {/* La foto marcada como principal es la que se ve en el catálogo. */}
+      {sacadas.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-base font-medium text-texto-2">Fotos sacadas</p>
+          <ul className="flex flex-wrap gap-3">
+            {sacadas.map((foto) => (
+              <li key={foto.id} className="flex items-center gap-2 rounded-lg bg-hundida p-1.5 pr-2">
+                <span className="relative h-11 w-14 overflow-hidden rounded-md bg-muted">
+                  <Image src={foto.url} alt="" fill className="object-cover opacity-70" sizes="56px" />
+                </span>
+                <button
+                  type="button"
+                  disabled={subiendo}
+                  onClick={() => accion(() => recuperarImagen(foto.id), "Foto recuperada.")}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-base font-medium text-acento-texto transition-colors hover:bg-muted disabled:opacity-50"
+                >
+                  <Undo2 className="h-5 w-5" aria-hidden="true" />
+                  Recuperar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

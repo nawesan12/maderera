@@ -7,6 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ingresar, type EstadoIngreso } from "./actions";
 import { PedirLink } from "./pedir-link";
+import type { TextosDe } from "@/lib/sitio/editables/catalogo";
+import type { INGRESO } from "@/lib/sitio/editables/acceso";
+
+export type TextosDelIngreso = TextosDe<typeof INGRESO>;
 
 const estadoInicial: EstadoIngreso = {};
 
@@ -15,7 +19,15 @@ const estadoInicial: EstadoIngreso = {};
  * formulario se limpia solo después de la acción) y el link al correo lo usa
  * sin volver a pedirlo (mes simulado, M2S1-067 y M3S2-023).
  */
-export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: string; linkAbierto?: boolean }) {
+export function FormularioIngreso({
+  volver,
+  linkAbierto = false,
+  textos: tx,
+}: {
+  volver?: string;
+  linkAbierto?: boolean;
+  textos: TextosDelIngreso;
+}) {
   const [estado, accion, pendiente] = useActionState(ingresar, estadoInicial);
   const [correo, setCorreo] = useState("");
   // «¿Te la olvidaste?» abre el link al correo: es la manera de entrar sin
@@ -29,7 +41,7 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
       {volver && <input type="hidden" name="volver" value={volver} />}
 
       <div className="space-y-2">
-        <Label htmlFor="email">Correo electrónico</Label>
+        <Label htmlFor="email">{tx.correo}</Label>
         {/* Con `key`: el correo que vuelve de la acción es otro valor de
             entrada, y Base UI avisaba que cambiaba el de un campo no
             controlado. */}
@@ -48,13 +60,13 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
 
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
-          <Label htmlFor="password">Contraseña</Label>
+          <Label htmlFor="password">{tx.clave}</Label>
           <button
             type="button"
             onClick={() => setOlvido((n) => n + 1)}
             className="text-sm font-medium text-acento-texto hover:underline"
           >
-            ¿Te la olvidaste?
+            {tx.olvido}
           </button>
         </div>
         <Input
@@ -86,10 +98,10 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
         {pendiente ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Ingresando…
+            {tx.ingresando}
           </>
         ) : (
-          "Ingresar"
+          tx.boton
         )}
       </Button>
     </form>
@@ -97,6 +109,7 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
       key={olvido}
       abierto={linkAbierto || olvido > 0}
       correo={correo || estado.correo || ""}
+      textos={tx}
     />
     </>
   );

@@ -7,7 +7,7 @@ import { entrarConEnlace, type EstadoIngreso } from "../../ingresar/actions";
 
 const inicial: EstadoIngreso = {};
 
-export function BotonEntrar({ token }: { token: string }) {
+export function BotonEntrar({ token, textos }: { token: string; textos: { boton: string; otroLink: string } }) {
   const [estado, accion, pendiente] = useActionState(entrarConEnlace, inicial);
 
   if (estado.error) {
@@ -18,7 +18,7 @@ export function BotonEntrar({ token }: { token: string }) {
           href="/ingresar?link=1"
           className="inline-flex h-[52px] w-full items-center justify-center rounded-[10px] border border-linea font-semibold transition-colors hover:bg-sitio-alt"
         >
-          Pedir un link nuevo
+          {textos.otroLink}
         </Link>
       </div>
     );
@@ -33,7 +33,7 @@ export function BotonEntrar({ token }: { token: string }) {
         className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-accion text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
       >
         {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
-        Entrar
+        {textos.boton}
       </button>
     </form>
   );

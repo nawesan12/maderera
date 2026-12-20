@@ -11,15 +11,18 @@ import Link from "next/link";
 export function PestanasAcceso({
   activa,
   volver,
+  textos,
 }: {
   activa: "ingresar" | "registro";
   volver?: string;
+  /** Textos y fotos del sitio › Ingresar y crear cuenta. */
+  textos: { pestanaIngresar: string; pestanaRegistro: string };
 }) {
   const sufijo = volver ? `?volver=${encodeURIComponent(volver)}` : "";
 
   const pestanas = [
-    { id: "ingresar", label: "Ingresar", href: `/ingresar${sufijo}` },
-    { id: "registro", label: "Crear cuenta", href: `/registro${sufijo}` },
+    { id: "ingresar", label: textos.pestanaIngresar, href: `/ingresar${sufijo}` },
+    { id: "registro", label: textos.pestanaRegistro, href: `/registro${sufijo}` },
   ] as const;
 
   return (

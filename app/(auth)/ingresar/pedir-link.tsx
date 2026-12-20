@@ -3,11 +3,20 @@
 import { useActionState, useState } from "react";
 import { Loader2, Mail } from "lucide-react";
 import { pedirEnlace, type EstadoPedidoEnlace } from "./actions";
+import type { TextosDelIngreso } from "./formulario";
 
 const inicial: EstadoPedidoEnlace = {};
 
 /** Entrar sin contraseña: un link de un solo uso al correo de la cuenta. */
-export function PedirLink({ abierto: deEntrada = false, correo = "" }: { abierto?: boolean; correo?: string }) {
+export function PedirLink({
+  abierto: deEntrada = false,
+  correo = "",
+  textos: tx,
+}: {
+  abierto?: boolean;
+  correo?: string;
+  textos: TextosDelIngreso;
+}) {
   const [abierto, setAbierto] = useState(deEntrada);
   const [estado, accion, pendiente] = useActionState(pedirEnlace, inicial);
 
@@ -19,7 +28,7 @@ export function PedirLink({ abierto: deEntrada = false, correo = "" }: { abierto
         className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-linea text-[15px] font-semibold transition-colors hover:bg-sitio-alt"
       >
         <Mail className="h-4 w-4" />
-        Entrar con un link al correo
+        {tx.link}
       </button>
     );
   }
@@ -27,12 +36,11 @@ export function PedirLink({ abierto: deEntrada = false, correo = "" }: { abierto
   if (estado.enviado) {
     return (
       <p className="mt-5 rounded-[10px] bg-naranja-claro px-4 py-3 text-[15px] text-acento-sobre-claro">
-        Si ese correo tiene cuenta, te llega un link para entrar. Vence en 15 minutos.
+        {tx.linkEnviado}
         {/* El personal entra solo con contraseña y el link no le llega nunca
             (EnlaceDeIngreso): sin esto se quedaba esperando un correo. */}
         <span className="mt-1 block">
-          Si trabajás en la maderera, el link no te llega: pedile a quien administra el panel que te blanquee la
-          contraseña.
+          {tx.linkPersonal}
         </span>
       </p>
     );
@@ -41,7 +49,7 @@ export function PedirLink({ abierto: deEntrada = false, correo = "" }: { abierto
   return (
     <form action={accion} className="mt-5 space-y-2 border-t border-linea pt-5">
       <label htmlFor="correo-link" className="block text-sm font-medium">
-        Tu correo
+        {tx.linkCorreo}
       </label>
       <div className="flex gap-2">
         <input
@@ -60,7 +68,7 @@ export function PedirLink({ abierto: deEntrada = false, correo = "" }: { abierto
           className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-accion px-4 font-semibold text-white hover:bg-accion-hover disabled:opacity-60"
         >
           {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
-          Mandar
+          {tx.linkMandar}
         </button>
       </div>
       {estado.error && <p className="text-sm text-destructive">{estado.error}</p>}

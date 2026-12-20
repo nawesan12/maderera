@@ -29,6 +29,24 @@ func TestCambioEnorme(t *testing.T) {
 	}
 }
 
+// La planilla con un cero de más lo dice en la vista previa, antes de
+// aplicar; el aumento normal no.
+func TestLaPlanillaMarcaElCeroDeMas(t *testing.T) {
+	e := armar(t)
+	s := Nuevo(e.pool, silencio)
+	diez, nueve := "845000", "92000"
+	v, err := s.Comparar(t.Context(), []FilaLeida{{Linea: 2, SKU: "FEN18", PrecioGeneral: &diez}, {Linea: 3, SKU: "FEN12", PrecioGeneral: &nueve}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := v.Filas[0]; f.Estado != "cambia" || f.Detalle == nil || !strings.Contains(*f.Detalle, "10 veces más") {
+		t.Fatalf("el cero de más: %+v", f)
+	}
+	if f := v.Filas[1]; f.Estado != "cambia" || f.Detalle != nil {
+		t.Fatalf("un aumento normal: %+v", f)
+	}
+}
+
 // **Un cero de más (casos, 39).** Se tipea 845000 en vez de 84500: no se
 // guarda sin preguntar; confirmado, sí. Y desde «Últimos cambios» vuelve al
 // precio de antes en un toque, salvo que alguien lo haya cambiado después.

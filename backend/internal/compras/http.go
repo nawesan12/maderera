@@ -556,7 +556,19 @@ func (a *API) LoQueEstaPorLlegar(ctx context.Context, r comprasapi.LoQueEstaPorL
 
 func (a *API) BuscarMercaderia(ctx context.Context, r comprasapi.BuscarMercaderiaRequestObject) (comprasapi.BuscarMercaderiaResponseObject, error) {
 	if _, err := compras(ctx); err != nil {
-		return nil, err
+		// El depósito busca lo que llegó de otra medida al recibir (casos
+		// del equipo, 23): sin el costo, que no ve.
+		ses, err2 := recepciones(ctx)
+		if err2 != nil {
+			return nil, err
+		}
+		v, err := a.s.BuscarParaRecibir(ctx, deTexto(r.Params.Texto), "")
+		if !veCostos(ses) {
+			for i := range v {
+				v[i].CostoActual = nil
+			}
+		}
+		return ok(v), err
 	}
 	if r.Params.Ids != nil {
 		v, err := a.s.VariantesParaPedir(ctx, strings.Split(*r.Params.Ids, ","), deTexto(r.Params.Proveedor))

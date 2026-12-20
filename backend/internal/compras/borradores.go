@@ -29,8 +29,18 @@ type RenglonCorregido struct {
 	CostoUnitario float64
 }
 
-// leerCorreccion es el cuerpo de EditarRecepcion: el flete y cada renglón.
-func leerCorreccion(m map[string]any) (float64, []RenglonCorregido, error) {
+// RenglonNuevo es mercadería que llegó y no estaba en el remito esperado:
+// otra medida, otro espesor (casos del equipo, 23). Sin costo (el depósito
+// no lo ve), va el de la lista del proveedor o el promedio.
+type RenglonNuevo struct {
+	VariantID     string
+	Cantidad      float64
+	CostoUnitario *float64
+}
+
+// leerCorreccion es el cuerpo de EditarRecepcion: el flete, cada renglón y
+// lo que vino de más.
+func leerCorreccion(m map[string]any) (float64, []RenglonCorregido, []RenglonNuevo, error) {
 	l := leer(m)
 	gastos := l.numero("gastos", f(0), minimo(0))
 	var lineas []RenglonCorregido
@@ -41,7 +51,19 @@ func leerCorreccion(m map[string]any) (float64, []RenglonCorregido, error) {
 			CostoUnitario: e.numero("costoUnitario", nil, minimo(0)),
 		})
 	})
-	return gastos, lineas, l.Problema()
+	var nuevas []RenglonNuevo
+	l.lista("nuevas", true, 0, "", 30, func(_ int, e *lector) {
+		n := RenglonNuevo{
+			VariantID: e.uuid("variantId", "Elegí qué llegó."),
+			Cantidad:  e.numero("cantidad", nil, minimoMsj(0.0001, "Escribí cuánto vino.")),
+		}
+		if _, hay := e.m["costoUnitario"]; hay {
+			c := e.numero("costoUnitario", nil, minimo(0))
+			n.CostoUnitario = &c
+		}
+		nuevas = append(nuevas, n)
+	})
+	return gastos, lineas, nuevas, l.Problema()
 }
 
 // EditarRecepcion corrige el borrador: lo que vino de cada renglón (en cero,
@@ -54,11 +76,11 @@ func (s *Servicio) EditarRecepcion(ctx context.Context, ses *auth.Sesion, id str
 	if !plataforma.UUIDValido(id) {
 		return "", fallo("Esa recepción no existe.")
 	}
-	gastos, lineas, err := leerCorreccion(m)
+	gastos, lineas, nuevas, err := leerCorreccion(m)
 	if err != nil {
 		return "", err
 	}
-	quedan := 0
+	quedan := len(nuevas)
 	for _, l := range lineas {
 		if l.Cantidad > 0 {
 			quedan++
@@ -90,6 +112,30 @@ func (s *Servicio) EditarRecepcion(ctx context.Context, ses *auth.Sesion, id str
 				return fallo("Ese renglón ya no está en la recepción.")
 			}
 		}
+		for _, n := range nuevas {
+			// El costo que no trae: el de la lista del proveedor, si no el
+			// promedio, si no cero (quien ve costos lo corrige antes de
+			// confirmar: el renglón a $0 se marca).
+			costo := "coalesce((SELECT x.costo_neto FROM supplier_variant_codes x WHERE x.supplier_id = g.supplier_id AND x.variant_id = v.id AND x.costo_neto IS NOT NULL ORDER BY x.costo_at DESC NULLS LAST LIMIT 1), vc.costo_promedio, 0)"
+			var dado any
+			if n.CostoUnitario != nil {
+				dado = jsmath.ToFixed(*n.CostoUnitario, 4)
+			}
+			tag, err := execTag(ctx, tx, `
+				INSERT INTO goods_receipt_items (receipt_id, variant_id, cantidad, costo_unitario, alicuota_iva, orden)
+				SELECT g.id, v.id, $3::numeric, coalesce($4::numeric, `+costo+`), `+alicuotaDelProveedor("g.supplier_id", "p.alicuota_iva")+`,
+				  (SELECT coalesce(max(orden), -1) + 1 FROM goods_receipt_items WHERE receipt_id = g.id)
+				FROM goods_receipts g, product_variants v
+				JOIN products p ON p.id = v.product_id
+				LEFT JOIN variant_costs vc ON vc.variant_id = v.id
+				WHERE g.id = $1 AND v.id = $2 AND v.active`, id, n.VariantID, jsmath.ToFixed(n.Cantidad, 4), dado)
+			if err != nil {
+				return err
+			}
+			if tag == 0 {
+				return fallo("Esa mercadería ya no existe.")
+			}
+		}
 		_, err = tx.Exec(ctx, `UPDATE goods_receipts SET gastos = $2::numeric WHERE id = $1`, id, jsmath.Fijo2(gastos))
 		return err
 	})
@@ -97,8 +143,16 @@ func (s *Servicio) EditarRecepcion(ctx context.Context, ses *auth.Sesion, id str
 		return "", err
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "recepcion", id,
-		"Corrigió el borrador: "+formato.Cuantos(quedan, "renglón", "renglones")+", flete "+formato.Importe(gastos), nil)
+		"Corrigió el borrador: "+formato.Cuantos(quedan, "renglón", "renglones")+masDeLoEsperado(len(nuevas))+", flete "+formato.Importe(gastos), nil)
 	return "Recepción corregida.", nil
+}
+
+// masDeLoEsperado dice en la bitácora cuántos renglones se sumaron.
+func masDeLoEsperado(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return " (" + formato.Cuantos(n, "sumado", "sumados") + " que no estaba en la orden)"
 }
 
 func execTag(ctx context.Context, tx pgx.Tx, sql string, args ...any) (int64, error) {

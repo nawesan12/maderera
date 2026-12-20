@@ -127,7 +127,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"LibroIvaCompras":                 "/admin/arca/libro-iva-compras", // GET /api/v1/admin/compras/libro-iva
 	"AplicarLista":                    "/admin/compras",                // POST /api/v1/admin/compras/lista-proveedor/aplicar
 	"VistaPreviaDeLista":              "/admin/compras",                // POST /api/v1/admin/compras/lista-proveedor/vista-previa
-	"BuscarMercaderia":                "/admin/compras",                // GET /api/v1/admin/compras/mercaderia
+	"BuscarMercaderia":                "/admin/recepciones",            // GET /api/v1/admin/compras/mercaderia
 	"AnularOrdenDeCompra":             "/admin/compras",                // POST /api/v1/admin/compras/ordenes/{id}/anular
 	"MarcarOrdenEnviada":              "/admin/compras",                // POST /api/v1/admin/compras/ordenes/{id}/enviada
 	"RecibirDeLaOrden":                "/admin/recepciones",            // POST /api/v1/admin/compras/ordenes/{id}/recibir

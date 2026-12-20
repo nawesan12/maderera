@@ -1275,10 +1275,34 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 
 // ReactivarBot le devuelve la conversación al bot.
 func (s *Servicio) ReactivarBot(ctx context.Context, convID string) error {
-	// bot_devuelto_at: lo que escribió una persona antes ya no lo calla.
+	// bot_devuelto_at: lo que escribió una persona antes ya no lo calla. La
+	// asignación se suelta: con alguien asignado el bot calla, y «Devolver
+	// al bot» después de «Atiendo yo» no lo prendía (casos de la dueña, 19).
 	_, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'activo', bot_fallos = 0, bot_derivada_at = null, bot_pendiente = null,
-		bot_motivo = null, bot_devuelto_at = now() where id = $1`, convID)
+		bot_motivo = null, bot_devuelto_at = now(), asignado_a_user_id = null where id = $1`, convID)
 	return err
+}
+
+// AtiendeUnaPersona es «Atiendo yo» (casos de la dueña, 19): la conversación
+// pasa a una persona como si el bot la hubiera derivado (el bot calla hasta
+// que se la devuelvan con ReactivarBot), con el nombre de quien la tomó, y
+// queda asignada a esa persona si no era de nadie. Dice si existía.
+func (s *Servicio) AtiendeUnaPersona(ctx context.Context, convID, userID, nombre string) (bool, error) {
+	t, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_fallos = 0,
+		bot_pendiente = null, bot_motivo = $2, asignado_a_user_id = coalesce(asignado_a_user_id, $3) where id = $1`,
+		convID, "Atiende "+primerNombre(nombre)+".", userID)
+	return t.RowsAffected() > 0, err
+}
+
+// primerNombre es el nombre de pila: «Atiende Marta.», no el nombre completo.
+func primerNombre(nombre string) string {
+	if n, _, ok := strings.Cut(strings.TrimSpace(nombre), " "); ok && n != "" {
+		return n
+	}
+	if strings.TrimSpace(nombre) == "" {
+		return "una persona"
+	}
+	return strings.TrimSpace(nombre)
 }
 
 // creadoPorElBot es lo que el bot creó a partir de un mensaje (un corte, un

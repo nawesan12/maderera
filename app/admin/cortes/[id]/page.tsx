@@ -10,6 +10,7 @@ import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { ETAPAS_CORTE, Pasos } from "@/components/admin/pasos";
 import { fechaHora, plural } from "@/components/admin/formato";
 import { fichaDeCorte } from "@/lib/dal/admin/cortes";
+import { cuandoSale, queTieneAdelante } from "@/lib/cortes/cola";
 import { AcomodoDelCorte } from "../acomodo";
 import { PlanoSimple } from "@/components/cortes/plano-simple";
 import { nombreDeLaMitad } from "@/lib/cortes/placa";
@@ -186,6 +187,13 @@ export default async function FichaCortePage({
       ) : (
         <section className="tarjeta p-5">
           <Pasos etapas={ETAPAS_CORTE} actual={corte.estado} />
+          {/* «¿Cuándo sale?» (casos de la dueña, 18): cuántos hay antes en
+              el taller y el día estimado con el ritmo de dos semanas. */}
+          {ficha.cola && (
+            <p className="mt-4 text-[17px] font-semibold" data-cola-del-corte>
+              {[queTieneAdelante(corte.estado, ficha.cola), cuandoSale(ficha.cola)].filter(Boolean).join(" · ")}
+            </p>
+          )}
           {/* Deshacer va con la barra que deshace, como botón (M3S2-047). */}
           {(corte.estado === "en-proceso" || corte.estado === "terminado") && (
             <div className="mt-4 flex justify-end">
@@ -631,7 +639,7 @@ export default async function FichaCortePage({
             {corte.telefono && (
               <a
                 href={`tel:${corte.telefono.replace(/[^\d+]/g, "")}`}
-                className="tabular mt-1 block text-base text-muted-foreground hover:text-foreground"
+                className="tabular mt-1 flex min-h-11 items-center text-base text-muted-foreground hover:text-foreground"
               >
                 {telefonoLegible(corte.telefono)}
               </a>
@@ -655,7 +663,7 @@ export default async function FichaCortePage({
               {vePedidos ? (
                 <Link
                   href={`/admin/pedidos/${corte.orderId}`}
-                  className="tabular text-base font-medium hover:text-brand-orange"
+                  className="tabular inline-flex min-h-11 items-center text-base font-medium hover:text-brand-orange"
                 >
                   {corte.pedidoNumero}
                 </Link>

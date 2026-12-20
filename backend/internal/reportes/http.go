@@ -81,6 +81,7 @@ func pdfDe(nombre string, b []byte) respuesta {
 
 func (o respuesta) VisitAsientosDelPeriodoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitAsientosCsvResponse(w http.ResponseWriter) error        { return o.escribir(w) }
+func (o respuesta) VisitPaqueteDelMesResponse(w http.ResponseWriter) error      { return o.escribir(w) }
 func (o respuesta) VisitDeudoresCsvResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitCuentasAPagarCsvResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitPendientesDelCierreResponse(w http.ResponseWriter) error {
@@ -321,6 +322,22 @@ func (a *API) AsientosCsv(ctx context.Context, r reportesapi.AsientosCsvRequestO
 	}
 	a.exportado(ctx, ses, "cierre", "los asientos de "+p.Clave)
 	return exportar("asientos-"+p.Clave+".csv", CsvAsientos(v, "blanco"), texto(r.Params.Formato), "Asientos "+p.Clave)
+}
+
+// PaqueteDelMes es el .zip del mes para el contador (casos de la dueña, 20).
+// Lo baja el admin o el contador, y sale igual para los dos: lo del estudio.
+func (a *API) PaqueteDelMes(ctx context.Context, r reportesapi.PaqueteDelMesRequestObject) (reportesapi.PaqueteDelMesResponseObject, error) {
+	ses, err := pantalla(ctx, "/admin/cierre")
+	if err != nil {
+		return nil, err
+	}
+	p := a.mes(r.Params.Periodo)
+	b, err := a.s.PaqueteDelMes(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	a.exportado(ctx, ses, "cierre", "el paquete del mes de "+p.Clave)
+	return respuesta{datos: b, tipo: "application/zip", nombre: "mes-" + p.Clave + "-para-el-contador.zip"}, nil
 }
 
 func (a *API) PendientesDelCierre(ctx context.Context, r reportesapi.PendientesDelCierreRequestObject) (reportesapi.PendientesDelCierreResponseObject, error) {

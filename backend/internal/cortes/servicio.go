@@ -244,6 +244,8 @@ type CorteDelPedido struct {
 	// Piezas del despiece: el ticket de la venta las dice junto al número
 	// del corte, que es con lo que el cliente vuelve a retirar (M2S3-095).
 	Piezas int `json:"piezas"`
+	// Cola: cuántos tiene adelante y qué día sale (casos de la dueña, 18).
+	Cola *EnLaCola `json:"cola"`
 }
 
 // DelPedido son los cortes que salieron de un pedido, el más nuevo primero.
@@ -256,12 +258,29 @@ func (s *Servicio) DelPedido(ctx context.Context, orderID string) ([]CorteDelPed
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(filas, func(r pgx.CollectableRow) (CorteDelPedido, error) {
+	out, err := pgx.CollectRows(filas, func(r pgx.CollectableRow) (CorteDelPedido, error) {
 		var c CorteDelPedido
 		err := r.Scan(&c.ID, &c.Numero, &c.Material, &c.Estado, &c.Urgente, &c.CreatedAt, &c.VariantID, &c.PlacasEnteras, &c.SinCargo, &c.Piezas)
 		c.Material = MaterialEnOrden(c.Material, nil, nil)
 		return c, err
 	})
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(out))
+	for i, c := range out {
+		ids[i] = c.ID
+	}
+	cola, err := s.LugarEnLaCola(ctx, ids, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if l, ok := cola[out[i].ID]; ok {
+			out[i].Cola = &l
+		}
+	}
+	return out, nil
 }
 
 // PiezaDelCorte es una fila de cutting_items.

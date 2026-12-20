@@ -58,6 +58,7 @@ export async function VistaWhatsapp({
         gasto={usuario.staffRole === "admin" ? gasto : null}
         mensajes={mensajes}
         botApagado={bot !== "si"}
+        puedePrenderBot={usuario.staffRole === "admin"}
       />
     </>
   );

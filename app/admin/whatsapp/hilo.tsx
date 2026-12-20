@@ -3,6 +3,7 @@
 import { distintivoDeLista } from "@/lib/cuenta/portal";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
@@ -40,7 +41,7 @@ import {
   type EstadoWhatsapp,
 } from "./actions";
 import { etiquetaDia, horaMensaje, jidCorto, tramosDeWhatsapp } from "./formato-wa";
-import { devolverAlBot } from "./configuracion/acciones";
+import { atiendoYo, devolverAlBot } from "./configuracion/acciones";
 import { CompositorPlantilla } from "./compositor-plantilla";
 import { ElegirDocumento } from "./elegir-documento";
 import type { Persona } from "./bandeja";
@@ -71,6 +72,7 @@ export function Hilo({
   modoDemo,
   alto = "max-h-[calc(100vh-16rem)] min-h-[32rem]",
   clienteAlCostado = "2xl",
+  botApagado = false,
 }: {
   detalle: DetalleConversacion;
   plantillas: PlantillaDisponible[];
@@ -85,6 +87,8 @@ export function Hilo({
    * cómo armar el presupuesto o el corte desde la conversación).
    */
   clienteAlCostado?: "xl" | "2xl";
+  /** El bot está apagado para todas: no hay nada que tomar acá. */
+  botApagado?: boolean;
 }) {
   const [verCliente, setVerCliente] = useState(false);
   const pathname = usePathname();
@@ -243,7 +247,9 @@ export function Hilo({
       </Dialog>
 
       {/* Resuelta, la franja ya no pide nada (M2S3-072). */}
-      {detalle.botEstado === "derivada" && detalle.estado !== "cerrada" && <AvisoDerivada conversacionId={detalle.id} motivo={detalle.botMotivo} />}
+      {detalle.estado !== "cerrada" && !botApagado && (
+        <BotDeLaConversacion conversacionId={detalle.id} derivada={detalle.botEstado === "derivada"} motivo={detalle.botMotivo} />
+      )}
 
       {detalle.bajaAt && (
         <p className="flex items-center gap-2 border-b bg-muted/50 px-4 py-2 text-sm text-muted-foreground">
@@ -891,7 +897,7 @@ function Asignar({
         defaultValue={asignado ?? ""}
         key={asignado ?? "nadie"}
         onChange={() => formRef.current?.requestSubmit()}
-        className="h-10 max-w-[11rem] rounded-lg border bg-background px-2 text-base"
+        className="h-11 max-w-[11rem] rounded-lg border bg-background px-2 text-base sm:h-10"
       >
         <option value="">Sin asignar</option>
         {personal.map((p) => (
@@ -915,7 +921,7 @@ function FormularioEstado({ conversacionId, estado }: { conversacionId: string; 
       <button
         type="submit"
         disabled={pendiente}
-        className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+        className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60 sm:h-10"
       >
         {pendiente ? (
           <Loader2 className="h-5 w-5 animate-spin" />
@@ -968,31 +974,48 @@ function SimuladorEntrante({ conversacionId }: { conversacionId: string }) {
   );
 }
 
-/** El bot la pasó a una persona y no contesta más acá hasta que se la devuelvan. */
-/** El porqué de la derivación iba solo en el push (mes 23): ahora queda acá. */
-function AvisoDerivada({ conversacionId, motivo }: { conversacionId: string; motivo?: string | null }) {
+/**
+ * El bot en esta conversación (casos de la dueña, 19): si contesta, «Atiendo
+ * yo» lo calla acá; si la pasó a una persona (sola o con «Atiendo yo»),
+ * «Devolver al bot» lo vuelve a prender. El porqué de la derivación iba solo
+ * en el push (mes 23): queda acá.
+ */
+function BotDeLaConversacion({ conversacionId, derivada, motivo }: { conversacionId: string; derivada: boolean; motivo?: string | null }) {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
+  const cambiar = () =>
+    empezar(async () => {
+      const r = await (derivada ? devolverAlBot(conversacionId) : atiendoYo(conversacionId));
+      if (r.error) toast.error(r.error);
+      else if (r.ok) toast.success(r.ok);
+      router.refresh();
+    });
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-naranja-claro/60 px-4 py-2 text-sm font-medium text-acento-sobre-claro">
-      <UserRound className="h-4 w-4 shrink-0" />
+    <p
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5 text-sm font-medium ${
+        derivada ? "bg-naranja-claro/60 text-acento-sobre-claro" : "bg-hundida text-texto-2"
+      }`}
+      data-bot-conversacion={derivada ? "persona" : "bot"}
+    >
+      {derivada ? <UserRound className="h-4 w-4 shrink-0" /> : <Bot className="h-4 w-4 shrink-0" />}
       <span className="min-w-0">
-        El bot la pasó a una persona
-        {motivo && <span className="font-normal">: {motivo}</span>}
+        {derivada ? (
+          <>
+            Contesta una persona
+            {motivo && <span className="font-normal">: {motivo}</span>}
+          </>
+        ) : (
+          "Contesta el bot"
+        )}
       </span>
       <button
         type="button"
         disabled={pendiente}
-        onClick={() =>
-          empezar(async () => {
-            await devolverAlBot(conversacionId);
-            router.refresh();
-          })
-        }
-        className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-semibold text-foreground"
+        onClick={cambiar}
+        className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-60 sm:min-h-9"
       >
-        <Bot className="h-4 w-4" />
-        Devolver al bot
+        {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : derivada ? <Bot className="h-4 w-4" /> : <UserRound className="h-4 w-4" />}
+        {derivada ? "Devolver al bot" : "Atiendo yo"}
       </button>
     </p>
   );

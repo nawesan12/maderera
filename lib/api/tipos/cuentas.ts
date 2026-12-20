@@ -150,6 +150,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/clientes/{id}/anonimizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Borra los datos personales de un cliente que lo pidió (Ley 25.326): la ficha queda como «Cliente anonimizado» y sus comprobantes se conservan. Solo administración, escribiendo BORRAR. */
+        post: operations["AnonimizarCliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/clientes/{id}/bloqueo": {
         parameters: {
             query?: never;
@@ -782,6 +801,11 @@ export interface components {
             createdAt: string;
         };
         FichaDeCliente: {
+            /**
+             * Format: date-time
+             * @description Cuándo se borraron sus datos personales (Ley 25.326)
+             */
+            anonimizadoAt: string | null;
             id: string;
             userId: string | null;
             nombre: string;
@@ -1316,6 +1340,28 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["Problema"];
+        };
+    };
+    AnonimizarCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    confirmacion: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
         };
     };

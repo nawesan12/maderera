@@ -88,6 +88,17 @@ export default async function CierrePage({
         <div className="flex flex-wrap gap-2">
           <SelectorDeMes actual={periodo.clave} etiqueta="Mes del cierre" desde={resumen.primerMes || undefined} />
 
+          {/* «El contador me pide todo el mes» (casos de la dueña, 20): un
+              .zip con las planillas de Excel, en un toque. */}
+          <a
+            href={`/admin/cierre/paquete?periodo=${periodo.clave}`}
+            className="boton-accion inline-flex h-11 items-center gap-1.5 rounded-lg px-4 text-base font-semibold"
+            data-paquete-del-mes
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Todo el mes para el contador
+          </a>
+
           <CerrarMes
             periodo={periodo.clave}
             nombre={new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString("es-AR", { month: "long" })}
@@ -233,7 +244,7 @@ export default async function CierrePage({
                   {resultado.actual.ventasSinCosto > 0 && (
                     <Link
                       href="/admin/reportes?corte=producto#ventas"
-                      className="whitespace-nowrap underline decoration-current/30 underline-offset-4 hover:decoration-current"
+                      className="-my-3 inline-block whitespace-nowrap py-3 underline decoration-current/30 underline-offset-4 hover:decoration-current"
                     >
                       {plural(resultado.actual.lineasSinCosto, "renglón", "renglones")} sin costo{" "}
                       {formatearMonto(resultado.actual.ventasSinCosto)}
@@ -374,7 +385,7 @@ export default async function CierrePage({
                           {entra(c.donde) ? (
                             <Link
                               href={c.donde}
-                              className="flex min-h-9 items-center justify-between gap-3 rounded-lg px-2 text-sm hover:bg-hundida"
+                              className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 text-sm hover:bg-hundida sm:min-h-9"
                             >
                               <span className="min-w-0 truncate">{c.nombre}</span>
                               {c.importe !== undefined && (

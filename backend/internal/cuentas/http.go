@@ -37,6 +37,15 @@ type API struct {
 	// enviarClave manda el link con que alguien del personal elige su
 	// contraseña.
 	enviarClave func(ctx context.Context, correo, nombre, url string)
+	// borrarArchivo borra un archivo subido (los de WhatsApp de un cliente
+	// anonimizado). Sin él, quedan en el disco.
+	borrarArchivo func(url string) error
+}
+
+// ConBorrarArchivos le da a la API cómo borrar los archivos subidos.
+func (a *API) ConBorrarArchivos(borrar func(url string) error) *API {
+	a.borrarArchivo = borrar
+	return a
 }
 
 // ConClaveDelPersonal le da a la API cómo mandar el link del alta del
@@ -110,6 +119,9 @@ func (o respuesta) VisitListarClientesResponse(w http.ResponseWriter) error { re
 func (o respuesta) VisitGuardarClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitFichaDeClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitBloquearCuentaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitAnonimizarClienteResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitCobrarAClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitCajaDelCobroACuentaResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
@@ -294,6 +306,26 @@ func (a *API) BloquearCuenta(ctx context.Context, r cuentasapi.BloquearCuentaReq
 	m, err := a.clientes.Bloquear(ctx, ses, r.Id, r.Body.Bloquear, texto(r.Body.Motivo))
 	if err != nil {
 		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+// AnonimizarCliente borra los datos personales de un cliente (Ley 25.326).
+// Los archivos de sus conversaciones se borran después de confirmar: si la
+// transacción vuelve atrás, quedan.
+func (a *API) AnonimizarCliente(ctx context.Context, r cuentasapi.AnonimizarClienteRequestObject) (cuentasapi.AnonimizarClienteResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, archivos, err := a.clientes.Anonimizar(ctx, ses, r.Id, r.Body.Confirmacion)
+	if err != nil {
+		return nil, err
+	}
+	if a.borrarArchivo != nil {
+		for _, u := range archivos {
+			_ = a.borrarArchivo(u)
+		}
 	}
 	return mensaje(m), nil
 }

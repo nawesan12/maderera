@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Check, Copy, KeyRound, Loader2, MessageCircle, MoreHorizontal, UserMinus, UserPlus, X } from "lucide-react";
+import { Check, Copy, History, KeyRound, Loader2, MessageCircle, MoreHorizontal, UserMinus, UserPlus, X } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
 import {
   DropdownMenu,
@@ -36,6 +36,14 @@ interface Persona {
 }
 
 type Accion = "baja" | "clave" | "pin" | null;
+
+/**
+ * Lo que hizo alguien, en la bitácora: los últimos 30 días de esa persona
+ * (casos de la dueña, 15: «se fue un empleado, ¿qué hizo los últimos días?»).
+ */
+function enlaceALoQueHizo(id: string) {
+  return `/admin/bitacora?usuario=${encodeURIComponent(id)}&dias=30`;
+}
 
 /** Una marca chica al lado del nombre: lo que falta para que pueda trabajar. */
 function Marca({ familia, children }: { familia: "espera" | "cerrado"; children: React.ReactNode }) {
@@ -95,7 +103,7 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
         {esVos ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
             <span className="font-medium text-texto-2">{ETIQUETA_ROL[persona.rol]}</span>
-            <Link href="/admin/mi-contrasena" className="underline-offset-2 hover:underline">
+            <Link href="/admin/mi-contrasena" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
               Mi contraseña
             </Link>
           </div>
@@ -131,6 +139,10 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
                 <MoreHorizontal className="h-5 w-5" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem className="h-11 gap-2 text-base" render={<Link href={enlaceALoQueHizo(persona.id)} />}>
+                  <History className="h-4 w-4" />
+                  Ver lo que hizo
+                </DropdownMenuItem>
                 <DropdownMenuItem className="h-11 gap-2 text-base" onClick={() => setAccion("clave")}>
                   <KeyRound className="h-4 w-4" />
                   Blanquear contraseña
@@ -199,7 +211,7 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
         abierto={accion === "baja"}
         alCerrar={() => setAccion(null)}
         titulo={`Dar de baja a ${persona.nombre}`}
-        detalle="Deja de entrar al panel ahora mismo. Lo que cargó sigue a su nombre, y si vuelve, lo habilitás desde «Dados de baja»."
+        detalle="Deja de entrar al panel y al mostrador ahora mismo, y su PIN deja de servir. Lo que cargó sigue a su nombre, y si vuelve, lo habilitás desde «Dados de baja»."
         confirmar="Sí, dar de baja"
         peligro
         pendiente={cambiando}
@@ -232,10 +244,19 @@ export function FilaDeBaja({ persona }: { persona: ExPersona }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="text-base font-semibold">{persona.nombre}</p>
-          <p className="break-all text-sm text-texto-2">
-            {persona.correo} · era {ETIQUETA_ROL[persona.rolAnterior]} · baja el {fecha}
+          {/* Solo el correo se corta donde sea: «baja» se partía en «ba ja». */}
+          <p className="text-sm text-texto-2">
+            <span className="break-all">{persona.correo}</span> · era {ETIQUETA_ROL[persona.rolAnterior]} · baja el {fecha}
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <Link
+          href={enlaceALoQueHizo(persona.id)}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-base font-medium hover:bg-hundida"
+        >
+          <History className="h-4 w-4" />
+          Ver lo que hizo
+        </Link>
         <button
           type="button"
           disabled={cambiando || link !== null}
@@ -254,6 +275,7 @@ export function FilaDeBaja({ persona }: { persona: ExPersona }) {
           {cambiando ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
           Volver a dar de alta
         </button>
+        </div>
       </div>
       {link && (
         <div className="mt-3">

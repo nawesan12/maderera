@@ -182,6 +182,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/whatsapp/conversaciones/{id}/persona": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description «Atiendo yo» (casos de la dueña, 19): el bot deja de contestar en esta conversación hasta que se la devuelvan, y queda asignada a quien la toma si no era de nadie. */
+        post: operations["AtiendoYo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/whatsapp/conversaciones/{id}/estado": {
         parameters: {
             query?: never;
@@ -1170,6 +1187,20 @@ export interface operations {
         };
     };
     DevolverAlBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Resultado"];
+        };
+    };
+    AtiendoYo: {
         parameters: {
             query?: never;
             header?: never;

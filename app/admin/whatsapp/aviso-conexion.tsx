@@ -51,7 +51,8 @@ export function AvisoConexion({
         {/* La bandeja funciona completa y guarda todo. Para que los mensajes
             salgan hay que dar de alta el número en la Cloud API de Meta:
             verificar la empresa, migrar el número y hacer aprobar los textos. */}
-        <h2 className="min-w-0 flex-1 text-base">
+        {/* Con un mínimo: a 375 el botón lo apretaba a una palabra por renglón. */}
+        <h2 className="min-w-[12rem] flex-1 text-base">
           <span className="font-medium">Modo demostración:</span>{" "}
           <span className="text-muted-foreground">los mensajes no salen a WhatsApp.</span>
         </h2>

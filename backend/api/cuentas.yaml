@@ -150,6 +150,29 @@ paths:
                   ok: { type: string }
                   url: { type: string }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/clientes/{id}/anonimizar:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: AnonimizarCliente
+      description: >-
+        Borra los datos personales de un cliente que lo pidió (Ley 25.326):
+        la ficha queda como «Cliente anonimizado» y sus comprobantes se
+        conservan. Solo administración, escribiendo BORRAR.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmacion]
+              additionalProperties: false
+              properties:
+                confirmacion: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/clientes/{id}/bloqueo:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -894,8 +917,9 @@ components:
       type: object
       required: [id, userId, nombre, razonSocial, cuit, condicionIva, email, telefono, direccion, rubro, tipo, estado, priceListId,
         limiteCredito, asesor, notas, active, createdAt, updatedAt, codigoLegacy, sellerId, diasCredito, cuentaBloqueada,
-        motivoBloqueo, vendedor, cuentaWebSinVincular, saldo, pedidos, presupuestos, cortes, facturas, anterior]
+        motivoBloqueo, vendedor, cuentaWebSinVincular, saldo, pedidos, presupuestos, cortes, facturas, anterior, anonimizadoAt]
       properties:
+        anonimizadoAt: { type: string, format: date-time, nullable: true, description: Cuándo se borraron sus datos personales (Ley 25.326) }
         id: { type: string }
         userId: { type: string, nullable: true }
         nombre: { type: string }

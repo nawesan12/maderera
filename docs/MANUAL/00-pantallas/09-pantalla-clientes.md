@@ -13,5 +13,6 @@ Todos los clientes, con lo que debe cada uno. Arriba van los que deben, del más
 - **Por cobrar**: los que deben, con su **Saldo**, desde cuándo deben y la barra hasta su **Límite**.
 - **Al día**: los que no deben nada.
 - **Una tarjeta**: abre la ficha del cliente, con su cuenta, sus pedidos, sus facturas y su **Precio**.
+- **Borrar sus datos personales**: al pie de la ficha, solo para administración, cuando el cliente lo pide.
 
-Ver también: [¿Cómo doy de alta un cliente?](alta-cliente) · [¿Cómo veo cuánto me debe un cliente?](cuanto-debe) · [¿Cómo le habilito la cuenta corriente?](habilitar-cuenta-corriente)
+Ver también: [¿Cómo doy de alta un cliente?](alta-cliente) · [¿Cómo veo cuánto me debe un cliente?](cuanto-debe) · [¿Qué hago si un cliente pide que borremos sus datos?](borrar-datos-de-un-cliente)

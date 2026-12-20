@@ -41,7 +41,7 @@ const ALIAS_DEL_SITIO: Record<string, string> = {
 
 /** Otras palabras con que se busca una pantalla. */
 const ALIAS: Record<string, string> = {
-  "/admin/personal": "usuarios empleados equipo contraseñas pin puestos cuentas",
+  "/admin/personal": "usuarios empleados equipo contraseñas pin puestos cuentas dar baja alta nuevo nueva fue renuncia blanquear clave rol",
   "/admin/reglas": "ajustes opciones",
   "/admin/configuracion": "ajustes opciones",
   "/admin/contenido": "tienda sitio web portada",
@@ -49,8 +49,8 @@ const ALIAS: Record<string, string> = {
   "/admin/arca": "impuestos afip iva puntos de venta",
   "/admin/arca/libro-iva": "iva ventas contador",
   "/admin/arca/libro-iva-compras": "iva compras contador",
-  "/admin/cierre": "contador asientos fin de mes",
-  "/admin/bitacora": "quién hizo qué historial auditoría",
+  "/admin/cierre": "contador asientos fin de mes excel exportar paquete todo bajar descargar planillas",
+  "/admin/bitacora": "quién hizo qué historial auditoría empleado",
   "/admin/migracion": "importar planillas excel isis",
   "/admin/envios": "flete reparto zonas",
   "/admin/avisos": "correos mails automáticos",
@@ -60,12 +60,16 @@ const ALIAS: Record<string, string> = {
   "/admin/caja": "efectivo cajas",
   // Casos de la dueña, B (8 a 14): con las palabras con que lo pregunta.
   "/admin": "vendimos vendido hoy ventas del día mes pasado semana",
-  "/admin/clientes": "deudores deuda deben debe morosos plata saldo cobrar avisar precio especial descuento lista constructora",
+  "/admin/clientes": "deudores deuda deben debe morosos plata saldo cobrar avisar precio especial descuento lista constructora borrar datos personales anonimizar ley 25326 privacidad",
   "/admin/pedidos": "venta ventas anular anulá devolver devolución cobramos cobro nota crédito equivoqué",
   "/admin/cheques": "vencen vencimiento vence semana depositar cobrar rechazados echeq",
   // Casos de la dueña, A (precios, catálogo y sitio): con sus palabras.
   "/admin/precios": "aumento aumentar subir bajar porcentaje ajuste lista proveedor",
   "/admin/productos": "ocultar consultar sacar sitio publicar catálogo",
+  // Casos de la dueña (C): con las palabras con que lo pide.
+  "/admin/whatsapp": "bot apagar prender atiendo yo mensajes chat",
+  "/admin/cortes": "taller cuando sale",
+  "/admin/mi-contrasena": "cambiar clave olvidé",
   ...ALIAS_DEL_SITIO,
 };
 
@@ -81,7 +85,7 @@ const ALIAS_DE_CAJA = "cierre cierres cerrar cerramos arqueo turno turnos faltan
  */
 const VACIAS = new Set([
   "a", "al", "con", "cual", "cuanto", "cuantos", "de", "del", "el", "en", "esa", "ese", "esta", "este", "hay", "la", "las", "le", "les",
-  "lo", "los", "mas", "me", "mi", "nos", "para", "por", "que", "quien", "quienes", "se", "su", "un", "una", "y", "como", "donde", "contra",
+  "lo", "los", "mas", "me", "mi", "nos", "o", "para", "por", "que", "quien", "quienes", "se", "su", "un", "una", "y", "como", "donde", "contra",
 ]);
 
 function palabras(texto: string): string[] {

@@ -133,6 +133,11 @@ export const customers = pgTable(
     cuentaSaldo: numeric().notNull().default("0"),
     cuentaUltimoAt: timestamp({ withTimezone: true }),
     cuentaUltimoId: uuid(),
+    /**
+     * Migración 00790: cuándo se borraron sus datos personales porque lo
+     * pidió (Ley 25.326). Lo escribe solo Go.
+     */
+    anonimizadoAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     index("customers_nombre_idx").on(t.nombre),

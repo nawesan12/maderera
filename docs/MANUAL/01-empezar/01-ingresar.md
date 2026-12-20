@@ -15,6 +15,6 @@ para: admin, vendedor, deposito, aserradero, contador
 
    ![](/manual/ingresar-3.jpg)
 
-> Ojo: si no te acordás la contraseña, pedile a un administrador que te la blanquee: te llega un link para elegir una nueva. «Entrar con un link al correo» es para los clientes de la tienda.
+> Ojo: si no te acordás la contraseña, tocá **¿Te la olvidaste?**: te llega al correo un link para elegir una nueva.
 
-Ver también: [¿Cómo cambio mi contraseña?](cambiar-contrasena), [¿Qué tengo que hacer hoy?](para-hoy)
+Ver también: [¿Qué hago si me olvidé la contraseña?](me-olvide-la-contrasena), [¿Cómo cambio mi contraseña?](cambiar-contrasena), [¿Qué tengo que hacer hoy?](para-hoy)

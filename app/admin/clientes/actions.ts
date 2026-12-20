@@ -109,3 +109,19 @@ export async function cambiarPlazoDePago(customerId: string, dias: number): Prom
   }
   return resultado(r, "El plazo va en días, de 0 a 365.");
 }
+
+/**
+ * Borra los datos personales de un cliente que lo pidió (Ley 25.326). La
+ * ficha queda como «Cliente anonimizado» y los comprobantes quedan.
+ */
+export async function anonimizarCliente(customerId: string, confirmacion: string): Promise<EstadoCliente> {
+  const r = await (await api()).POST("/api/v1/admin/clientes/{id}/anonimizar", {
+    params: { path: { id: customerId } },
+    body: { confirmacion },
+  });
+  if (r.data) {
+    revalidatePath("/admin/clientes");
+    revalidatePath(`/admin/clientes/${customerId}`);
+  }
+  return resultado(r, "No se pudieron borrar los datos.");
+}

@@ -97,8 +97,10 @@ var pantallaDeCadaRuta = map[string]string{
 	"CargarLiquidacion":               "admin",                         // POST /api/v1/admin/cierre/liquidaciones
 	"AsientosDelPeriodo":              "/admin/cierre",                 // GET /api/v1/admin/cierre/asientos
 	"PendientesDelCierre":             "/admin/cierre",                 // GET /api/v1/admin/cierre/pendientes
+	"PaqueteDelMes":                   "/admin/cierre",                 // GET /api/v1/admin/cierre/paquete
 	"ResumenDelMes":                   "/admin/cierre",                 // GET /api/v1/admin/cierre/resumen
 	"BloquearCuenta":                  "admin",                         // PUT /api/v1/admin/clientes/{id}/bloqueo
+	"AnonimizarCliente":               "admin",                         // POST /api/v1/admin/clientes/{id}/anonimizar
 	"CobrarACliente":                  "plata",                         // POST /api/v1/admin/clientes/{id}/cobros
 	"CreditoDeCliente":                "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/credito
 	"VincularCuentaWeb":               "/admin/clientes",               // POST /api/v1/admin/clientes/{id}/cuenta-web
@@ -446,6 +448,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ConfiguracionWhatsapp":           "/admin/whatsapp/configuracion", // GET /api/v1/admin/whatsapp/configuracion
 	"AsignarConversacion":             "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/asignar
 	"DevolverAlBot":                   "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/bot
+	"AtiendoYo":                       "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/persona
 	"CambiarBaja":                     "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/baja
 	"EnviarDocumento":                 "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/documento
 	"CambiarEstadoConversacion":       "/admin/whatsapp",               // POST /api/v1/admin/whatsapp/conversaciones/{id}/estado

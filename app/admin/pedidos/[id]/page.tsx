@@ -36,6 +36,7 @@ import { saldoDeAcopio } from "@/lib/entregas";
 import { seOfreceLaFirma } from "@/lib/entregas/firma";
 import { otrosAcopios, remitosDelPedido } from "@/lib/dal/admin/entregas";
 import { cortesDelPedido } from "@/lib/dal/admin/cortes";
+import { cuandoSale, queTieneAdelante } from "@/lib/cortes/cola";
 import { requireStaff } from "@/lib/dal/session";
 import { cobroDelPedido } from "../cobro";
 import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
@@ -639,7 +640,7 @@ export default async function FichaPedidoPage({
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">Corte</h2>
               {!["cancelado", "entregado"].includes(pedido.estado) ? (
-                <Link href={`/admin/cortes/nuevo?pedido=${pedido.id}`} className="text-base text-brand-orange hover:underline">
+                <Link href={`/admin/cortes/nuevo?pedido=${pedido.id}`} className="inline-flex min-h-11 items-center text-base text-brand-orange hover:underline">
                   Mandar a cortar
                 </Link>
               ) : (
@@ -670,6 +671,13 @@ export default async function FichaPedidoPage({
                       <span className="min-w-0 flex-1">
                         <span className="tabular block text-base">{c.numero}</span>
                         <span className="block text-sm text-muted-foreground">{c.material}</span>
+                        {/* Lo que se le contesta al cliente que llama (casos
+                            de la dueña, 18). */}
+                        {c.cola && (
+                          <span className="mt-0.5 block text-base font-medium" data-cola-del-corte>
+                            {[queTieneAdelante(c.estado, c.cola), cuandoSale(c.cola)].filter(Boolean).join(" · ")}
+                          </span>
+                        )}
                       </span>
                       <EtiquetaEstado estado={c.estado} />
                     </Link>

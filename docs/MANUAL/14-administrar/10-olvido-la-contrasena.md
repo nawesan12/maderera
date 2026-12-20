@@ -15,6 +15,6 @@ para: admin
 
    ![](/manual/olvido-la-contrasena-2.jpg)
 
-> Ojo: también sirve si alguien más sabe su contraseña. La tuya la cambiás desde **Mi contraseña**, en tu nombre arriba a la derecha.
+> Ojo: la persona también la puede recuperar sola con **¿Te la olvidaste?**, al entrar. Blanquear sirve si alguien más sabe su contraseña. La tuya la cambiás desde **Mi contraseña**, en tu nombre arriba a la derecha.
 
-Ver también: [¿Cómo cambio mi contraseña?](cambiar-contrasena) · [¿Cómo le borro el PIN a otro administrador?](borrar-pin)
+Ver también: [¿Qué hago si me olvidé la contraseña?](me-olvide-la-contrasena) · [¿Cómo cambio mi contraseña?](cambiar-contrasena) · [¿Cómo le borro el PIN a otro administrador?](borrar-pin)

@@ -147,3 +147,10 @@ export async function devolverAlBot(id: string): Promise<EstadoAviso> {
   revalidatePath("/admin/whatsapp");
   return estado(r);
 }
+
+/** «Atiendo yo»: el bot deja de contestar en esta conversación. */
+export async function atiendoYo(id: string): Promise<EstadoAviso> {
+  const r = await (await api()).POST("/api/v1/admin/whatsapp/conversaciones/{id}/persona", { params: { path: { id } } });
+  revalidatePath("/admin/whatsapp");
+  return estado(r);
+}

@@ -968,6 +968,20 @@ type FichaDePedido struct {
 	ReceptorSugerido string                 `json:"receptorSugerido"`
 	Devoluciones     []DevolucionEnLaFicha  `json:"devoluciones"`
 	Comprobantes     []ComprobanteDelPedido `json:"comprobantes"`
+	// CobrosEnLinea son los pagos de Mercado Pago o transferencia que no
+	// quedaron acreditados al pedido: en revisión (el que llegó tarde a un
+	// pedido cancelado, casos 37), devueltos o rechazados. El aprobado ya se
+	// ve en «Pagado».
+	CobrosEnLinea []CobroEnLinea `json:"cobrosEnLinea"`
+}
+
+// CobroEnLinea es un pago en línea del pedido, con su estado real.
+type CobroEnLinea struct {
+	Proveedor string    `json:"proveedor"`
+	Estado    string    `json:"estado"`
+	Monto     string    `json:"monto"`
+	Motivo    *string   `json:"motivo"`
+	Fecha     time.Time `json:"fecha"`
 }
 
 // ReciboDelPedido es un recibo que cobró el pedido.
@@ -1069,6 +1083,25 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 			return nil, err
 		}
 		p.Historial = append(p.Historial, h)
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return nil, err
+	}
+
+	p.CobrosEnLinea = []CobroEnLinea{}
+	filas, err = s.pool.Query(ctx, `SELECT proveedor::text, estado::text, monto::text, motivo_rechazo, updated_at FROM payments
+		WHERE order_id = $1 AND estado IN ('en_revision', 'reintegrado', 'rechazado') ORDER BY created_at, id`, id)
+	if err != nil {
+		return nil, err
+	}
+	for filas.Next() {
+		var x CobroEnLinea
+		if err := filas.Scan(&x.Proveedor, &x.Estado, &x.Monto, &x.Motivo, &x.Fecha); err != nil {
+			filas.Close()
+			return nil, err
+		}
+		p.CobrosEnLinea = append(p.CobrosEnLinea, x)
 	}
 	filas.Close()
 	if err := filas.Err(); err != nil {

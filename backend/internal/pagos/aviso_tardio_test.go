@@ -50,6 +50,11 @@ func TestAvisoTardioDeUnPedidoCancelado(t *testing.T) {
 		t.Fatalf("%v avisos guardados", n)
 	}
 
+	// Cobranzas lo muestra como de un pedido cancelado, sin «Debe».
+	lista, err := e.s.Listar(ctx, "en_revision", nil)
+	if err != nil || len(lista) != 1 || !lista[0].PedidoCancelado || lista[0].SaldoCliente != nil {
+		t.Fatalf("en Cobranzas: %+v %v", lista, err)
+	}
 	if _, err := e.ses.AltaDeStaff(ctx, "duena40@prueba.test", "una clave larga", "Sim Dueña", sqlc.StaffRoleAdmin); err != nil {
 		t.Fatal(err)
 	}

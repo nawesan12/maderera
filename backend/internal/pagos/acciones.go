@@ -495,10 +495,26 @@ func (s *Servicio) Reconsultar(ctx context.Context, ses *auth.Sesion, pagoID str
 	}
 	if r.Cambio {
 		bitacora.Anotar(ctx, sqlc.New(s.pool), s.log, ses, sqlc.AccionAuditoriaCambiarEstado, "pago", pagoID,
-			"Reconsultó un cobro a Mercado Pago y quedó "+r.Estado, nil)
-		return Resultado{Ok: "Actualizado: el cobro quedó " + r.Estado + ".", Trabajo: r.Trabajo}, nil
+			"Reconsultó un cobro a Mercado Pago y quedó "+palabraDelEstado(r.Estado), nil)
+		return Resultado{Ok: "Actualizado: el cobro quedó " + palabraDelEstado(r.Estado) + ".", Trabajo: r.Trabajo}, nil
 	}
-	return Resultado{Ok: "Sin cambios: sigue " + r.Estado + "."}, nil
+	return Resultado{Ok: "Sin cambios: sigue " + palabraDelEstado(r.Estado) + "."}, nil
+}
+
+// palabraDelEstado es el estado de un cobro como lo dice la pantalla: el
+// mensaje decía «sigue en_revision».
+func palabraDelEstado(e string) string {
+	switch e {
+	case Aprobado:
+		return "acreditado"
+	case "en_revision":
+		return "a verificar"
+	case Reintegrado:
+		return "devuelto"
+	case "iniciado":
+		return "sin pagar"
+	}
+	return e
 }
 
 // GuardarDatosBancarios: una sola fila, editable.

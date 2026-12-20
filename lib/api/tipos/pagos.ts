@@ -298,6 +298,8 @@ export interface components {
             saldoCliente: number | null;
             /** @description el mismo aviso que otro anterior (mismo cliente o pedido */
             duplicado: boolean;
+            /** @description el pago es de un pedido que se canceló antes de que llegara; se devuelve */
+            pedidoCancelado?: boolean;
         };
         ResumenPagos: {
             /** Format: double */

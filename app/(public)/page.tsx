@@ -625,7 +625,9 @@ function MediosDePago({
                     tope de reintegro de»), que es lo que hay que leer
                     (hallazgo 47). Va entera si entra; si no, tres renglones
                     y «Ver más», medido de verdad en `LetraChica`. */}
-                {p.detalle && <LetraChica texto={p.detalle} />}
+                {p.detalle && (
+                  <LetraChica texto={p.detalle} verMas={tx.t("portada.pagos.ver-mas")} verMenos={tx.t("portada.pagos.ver-menos")} />
+                )}
                 <p className="mt-auto pt-3 text-[12.5px] font-medium text-texto-2">
                   {p.dias}
                   {p.dias && p.vigenciaHasta && " · "}

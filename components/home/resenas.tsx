@@ -98,6 +98,8 @@ export async function ResenasDelNegocio({
           todas: tx.t("portada.resenas.todas"),
           dejar: tx.t("portada.resenas.dejar"),
           verEnGoogle: tx.t("portada.resenas.ver_en_google"),
+          leerMas: tx.t("portada.resenas.leer-mas"),
+          leerMenos: tx.t("portada.resenas.leer-menos"),
         }}
         pestanas={pestanas}
         inicial={inicial}

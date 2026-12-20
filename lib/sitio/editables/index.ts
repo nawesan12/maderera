@@ -1,6 +1,7 @@
 import { AVISOS } from "./avisos";
 import { PAGINA_ACCESO } from "./acceso";
 import { PAGINA_ASISTENTE } from "./asistente";
+import { PAGINA_BAJA } from "./varios";
 import { PAGINA_CARRITO } from "./carrito";
 import { PAGINAS_DEL_CATALOGO } from "./catalogo";
 import { PAGINA_COMPRA, PAGINA_CUENTA } from "./compra";
@@ -27,6 +28,7 @@ export const PAGINAS_EDITABLES: PaginaEditable[] = [
   NEGOCIO,
   AVISOS,
   PAGINA_ASISTENTE,
+  PAGINA_BAJA,
 ];
 
 /** Cada campo por su clave. */

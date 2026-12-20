@@ -38,17 +38,17 @@ import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
  * conviene publicar.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const sucursales = await listarSucursalesPublicas();
+  const [sucursales, tx] = await Promise.all([listarSucursalesPublicas(), textos()]);
   const detalle = sucursales
     .map((s) => `${s.nombre} en ${s.direccion}`)
     .join(" y ");
 
   return {
     ...metadatosDePagina({
-      titulo: "Sucursales en Mar del Plata: dirección, horario y teléfono",
+      titulo: tx.t("sucursales.seo.titulo"),
       descripcion: sucursales.length
-        ? `Nuestras sucursales en Mar del Plata: ${detalle}. Horarios, servicios y contacto directo.`
-        : "Nuestras sucursales en Mar del Plata. Horarios, servicios y contacto directo.",
+        ? tx.con("sucursales.seo.descripcion.parrafo", { detalle })
+        : tx.t("sucursales.seo.descripcion.parrafo").replace(/:?\s*\{detalle\}\.?/, "."),
       ruta: "/sucursales",
     }),
     keywords: [
@@ -190,7 +190,7 @@ export default async function SucursalesPage() {
                     })}
                   >
                     <Navigation className="h-4 w-4" aria-hidden="true" />
-                    Cómo llegar
+                    {tx.t("sucursales.como-llegar")}
                   </a>
                 </div>
               </li>

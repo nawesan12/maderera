@@ -54,6 +54,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/productos/{id}/medidas/{variante}/volver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vuelve a poner en la ficha una medida que se sacó, con su precio y su stock */
+        post: operations["VolverAPonerMedida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/productos/{id}/en-el-sitio": {
         parameters: {
             query?: never;
@@ -181,6 +198,23 @@ export interface paths {
         put?: never;
         /** @description Ata la foto a una variante del mismo producto (la galería de la ficha pública pasa a esa foto al elegirla), o la suelta con null. */
         post: operations["FotoDeVariante"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/imagenes/{id}/recuperar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Vuelve a poner en el producto una foto sacada en los últimos treinta días (casos, 40). */
+        post: operations["RecuperarImagen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -604,6 +638,19 @@ export interface components {
             }[];
         };
         Ficha: {
+            /** @description Las fotos sacadas en los últimos treinta días, para recuperarlas (casos, 40) */
+            fotosSacadas: {
+                id: string;
+                url: string;
+                /** Format: date-time */
+                sacadaAt: string;
+            }[];
+            /** @description Las medidas que se sacaron de la ficha; se pueden volver a poner (casos, 40) */
+            dadasDeBaja: {
+                id: string;
+                sku: string;
+                label: string;
+            }[];
             /** @description A la vista en el sitio, sin precio ni compra (00750) */
             soloConsulta: boolean;
             id: string;
@@ -882,6 +929,32 @@ export interface operations {
             };
         };
     };
+    VolverAPonerMedida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                variante: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cómo quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: string;
+                    };
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
     CambiarEnElSitio: {
         parameters: {
             query?: never;
@@ -1123,6 +1196,29 @@ export interface operations {
             };
             404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
+        };
+    };
+    RecuperarImagen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recuperada; el producto, para revalidar su ficha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConProducto"];
+                };
+            };
+            404: components["responses"]["Problema"];
         };
     };
     BorrarImagen: {

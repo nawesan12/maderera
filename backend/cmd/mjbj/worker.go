@@ -202,8 +202,14 @@ func correrWorker() error {
 		// con su archivo después de un día.
 		Nombre: "fotos-pendientes", Frecuencia: tareas.Hora,
 		Ejecutar: func(ctx context.Context) (map[string]any, error) {
-			n, err := productos.Nuevo(pool, subidas.Nuevo(cfg.Subidas), log).LimpiarFotosPendientes(ctx, productos.VidaDeFotoPendiente)
-			return map[string]any{"fotosPendientesBorradas": n}, err
+			prod := productos.Nuevo(pool, subidas.Nuevo(cfg.Subidas), log)
+			n, err := prod.LimpiarFotosPendientes(ctx, productos.VidaDeFotoPendiente)
+			if err != nil {
+				return map[string]any{"fotosPendientesBorradas": n}, err
+			}
+			// Y las sacadas de un producto hace más de treinta días (00840).
+			sacadas, err := prod.LimpiarFotosSacadas(ctx, productos.VidaDeFotoSacada)
+			return map[string]any{"fotosPendientesBorradas": n, "fotosSacadasBorradas": sacadas}, err
 		},
 	})
 	lista = append(lista, tareas.Tarea{

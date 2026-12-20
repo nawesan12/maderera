@@ -47,6 +47,7 @@ import {
 import { generarSlug } from "@/lib/validation/product";
 import { importeDelCampo, importeParaElCampo } from "@/lib/formato";
 import { guardarProducto, type EstadoFormulario } from "./actions";
+import { MedidasSacadas } from "./medidas-sacadas";
 import {
   BarraGuardar,
   Hoja,
@@ -178,6 +179,8 @@ export function FormularioProducto({
   categorias,
   rubros,
   galeria = [],
+  fotosSacadas = [],
+  medidasSacadas = [],
   atributos: sugerencias = { material: [], color: [], terminacion: [], calidad: [] },
   pestanaInicial = "datos",
   sucursales,
@@ -196,6 +199,10 @@ export function FormularioProducto({
   /** Todos los rubros; el select muestra los de la categoría elegida. */
   rubros: { id: string; categoryId: string; name: string; active: boolean }[];
   galeria?: ImagenProducto[];
+  /** Las fotos sacadas en los últimos treinta días (casos, 40). */
+  fotosSacadas?: { id: string; url: string }[];
+  /** Las medidas sacadas de la ficha, para volver a ponerlas (casos, 40). */
+  medidasSacadas?: { id: string; sku: string; label: string }[];
   /** Quien no entra a Precios no cambia el precio de una medida que ya está. */
   cambiaPrecios?: boolean;
 }) {
@@ -611,6 +618,7 @@ export function FormularioProducto({
             <GaleriaImagenes
               productId={inicial.id}
               imagenes={galeria}
+              sacadas={fotosSacadas}
               variantes={inicial.variantes
                 .filter((v): v is VarianteForm & { id: string } => Boolean(v.id))
                 .map((v) => ({ id: v.id, nombre: v.label || etiquetaSugerida(v, atributosVigentes) || v.sku }))}
@@ -656,6 +664,7 @@ export function FormularioProducto({
             campoConError={estado.campo}
             cambiaPrecios={cambiaPrecios}
           />
+          {inicial.id && <MedidasSacadas productId={inicial.id} medidas={medidasSacadas} />}
         </CardContent>
       </Card>
 

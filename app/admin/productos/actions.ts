@@ -131,6 +131,18 @@ export async function guardarProducto(_previo: EstadoFormulario, formData: FormD
   redirect(`/admin/productos/${guardado}?guardado=${Date.now()}${id ? "" : "&pestana=fotos"}`);
 }
 
+/** Vuelve a poner una medida que se sacó de la ficha, con su precio y su stock (casos, 40). */
+export async function volverAPonerMedida(id: string, variante: string): Promise<{ error?: string; ok?: string }> {
+  const r = await (await api()).POST("/api/v1/admin/productos/{id}/medidas/{variante}/volver", {
+    params: { path: { id, variante } },
+  });
+  if (r.error) return { error: mensajeDe(r.error as Problema, "No se pudo volver a poner.") };
+  updateTag(ETIQUETAS.catalogo);
+  revalidatePath("/catalogo");
+  revalidatePath("/admin/productos");
+  return { ok: r.data?.ok };
+}
+
 export async function alternarActivo(id: string, activo: boolean) {
   await (await api()).POST("/api/v1/admin/productos/{id}/activo", { params: { path: { id } }, body: { activo } });
   updateTag(ETIQUETAS.catalogo);

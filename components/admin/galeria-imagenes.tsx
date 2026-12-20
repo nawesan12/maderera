@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { prepararImagen } from "@/lib/imagenes/preparar";
 import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
-import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, Trash2, Undo2, Upload } from "lucide-react";
 import { SacarFoto } from "@/components/admin/sacar-foto";
 import {
   eliminarImagen,
   fotoDeVariante,
   hacerPrincipal,
   moverImagen,
+  recuperarImagen,
   subirImagen,
 } from "@/app/admin/productos/imagenes-actions";
 import { Confirmar } from "@/components/admin/confirmar";
@@ -37,11 +38,14 @@ export function GaleriaImagenes({
   productId,
   imagenes,
   variantes = [],
+  sacadas = [],
 }: {
   productId: string;
   imagenes: ImagenProducto[];
   /** Las variantes guardadas: con más de una, cada foto puede ir atada a una. */
   variantes?: { id: string; nombre: string }[];
+  /** Las fotos sacadas en los últimos treinta días: se recuperan (casos, 40). */
+  sacadas?: { id: string; url: string }[];
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -222,16 +226,50 @@ export function GaleriaImagenes({
       <Confirmar
         abierto={aBorrar !== null}
         alCerrar={() => setABorrar(null)}
-        titulo="Borrar esta foto"
-        detalle="Sale del producto y del sitio. Para volver a tenerla hay que subirla de nuevo."
-        confirmar="Borrar la foto"
-        peligro
+        titulo="Sacar esta foto"
+        detalle="Sale del producto y del sitio. Se puede recuperar durante treinta días."
+        confirmar="Sacar la foto"
         alConfirmar={() => {
           const imagen = aBorrar;
           setABorrar(null);
-          if (imagen) accion(() => eliminarImagen(imagen.id), "Foto eliminada.");
+          if (!imagen) return;
+          startSubida(async () => {
+            const r = await eliminarImagen(imagen.id);
+            if (r.error) {
+              toast.error(r.error);
+              return;
+            }
+            toast.success("Foto sacada.", {
+              action: { label: "Deshacer", onClick: () => accion(() => recuperarImagen(imagen.id), "Foto recuperada.") },
+            });
+            router.refresh();
+          });
         }}
       />
+
+      {sacadas.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-base font-medium text-texto-2">Fotos sacadas</p>
+          <ul className="flex flex-wrap gap-3">
+            {sacadas.map((foto) => (
+              <li key={foto.id} className="flex items-center gap-2 rounded-lg bg-hundida p-1.5 pr-2">
+                <span className="relative h-11 w-14 overflow-hidden rounded-md bg-muted">
+                  <Image src={foto.url} alt="" fill className="object-cover opacity-70" sizes="56px" />
+                </span>
+                <button
+                  type="button"
+                  disabled={subiendo}
+                  onClick={() => accion(() => recuperarImagen(foto.id), "Foto recuperada.")}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-base font-medium text-acento-texto transition-colors hover:bg-muted disabled:opacity-50"
+                >
+                  <Undo2 className="h-5 w-5" aria-hidden="true" />
+                  Recuperar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <SacarFoto alSacar={(f) => subir(f)} deshabilitado={subiendo} />
 

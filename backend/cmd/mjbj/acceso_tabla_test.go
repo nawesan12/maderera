@@ -271,6 +271,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"SubirFotoPendiente":              "/admin/productos",              // POST /api/v1/admin/fotos-pendientes
 	"BorrarFotoPendiente":             "/admin/productos",              // DELETE /api/v1/admin/fotos-pendientes/{id}
 	"BorrarImagen":                    "/admin/productos",              // DELETE /api/v1/admin/imagenes/{id}
+	"RecuperarImagen":                 "/admin/productos",              // POST /api/v1/admin/imagenes/{id}/recuperar
 	"CambiarFotoDeCategoria":          "/admin/productos",              // PUT /api/v1/admin/categorias/{id}/imagen
 	"ActividadReciente":               "admin",                         // GET /api/v1/admin/inicio/actividad
 	"MetricasDelResumen":              "admin",                         // GET /api/v1/admin/inicio/metricas
@@ -348,6 +349,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ImputacionesUsadas":              "/admin/productos",              // GET /api/v1/admin/productos-imputaciones
 	"AtributosUsados":                 "/admin/productos",              // GET /api/v1/admin/productos-atributos
 	"ActivarProducto":                 "/admin/productos",              // POST /api/v1/admin/productos/{id}/activo
+	"VolverAPonerMedida":              "/admin/productos",              // POST /api/v1/admin/productos/{id}/medidas/{variante}/volver
 	"CambiarEnElSitio":                "/admin/productos",              // POST /api/v1/admin/productos/{id}/en-el-sitio
 	"MoverImagen":                     "/admin/productos",              // POST /api/v1/admin/imagenes/{id}/mover
 	"SubirImagen":                     "/admin/productos",              // POST /api/v1/admin/productos/{id}/imagenes

@@ -216,7 +216,19 @@ type Ficha struct {
 	Imagen        string            `json:"imagen"`
 	Galeria       []ImagenDeGaleria `json:"galeria"`
 	Variantes     []VarianteDeFicha `json:"variantes"`
-	Sucursales    []SucursalDeFicha `json:"sucursales"`
+	// DadasDeBaja son las medidas que se sacaron de la ficha: no se borran
+	// (tienen ventas y stock) y se pueden volver a poner (casos, 40).
+	DadasDeBaja []MedidaDeBaja `json:"dadasDeBaja"`
+	// FotosSacadas son las que se pueden recuperar (00840).
+	FotosSacadas []FotoSacada      `json:"fotosSacadas"`
+	Sucursales   []SucursalDeFicha `json:"sucursales"`
+}
+
+// MedidaDeBaja es una medida sacada de la ficha.
+type MedidaDeBaja struct {
+	ID    string `json:"id"`
+	SKU   string `json:"sku"`
+	Label string `json:"label"`
 }
 
 // ImagenDeGaleria es una foto del producto.
@@ -352,7 +364,7 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 		Description: p.Description, Brand: p.Brand, Unit: p.Unit, Featured: p.Featured, Active: p.Active,
 		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, AlicuotaIva: p.AlicuotaIva, APedido: p.APedido,
 		SubcategoryID: p.SubcategoryID, Imputacion: p.Imputacion, FormaDeVenta: p.FormaDeVenta,
-		PrecioMediaPct: float64(p.PrecioMediaPct), Galeria: []ImagenDeGaleria{}, Variantes: []VarianteDeFicha{},
+		PrecioMediaPct: float64(p.PrecioMediaPct), Galeria: []ImagenDeGaleria{}, Variantes: []VarianteDeFicha{}, DadasDeBaja: []MedidaDeBaja{}, FotosSacadas: []FotoSacada{},
 	}
 	if p.RecargoElaboracionPct != nil {
 		t := strconv.FormatFloat(float64(*p.RecargoElaboracionPct), 'f', 2, 64)
@@ -370,6 +382,23 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 	}
 	if len(imgs) > 0 {
 		f.Imagen = imgs[0].Url
+	}
+	sacadas, err := s.pool.Query(ctx, `SELECT id, url, sacada_at FROM fotos_sacadas WHERE product_id = $1
+		AND sacada_at >= now() - make_interval(secs => $2) ORDER BY sacada_at DESC`, id, VidaDeFotoSacada.Seconds())
+	if err != nil {
+		return nil, err
+	}
+	for sacadas.Next() {
+		var x FotoSacada
+		if err := sacadas.Scan(&x.ID, &x.URL, &x.SacadaAt); err != nil {
+			sacadas.Close()
+			return nil, err
+		}
+		f.FotosSacadas = append(f.FotosSacadas, x)
+	}
+	sacadas.Close()
+	if err := sacadas.Err(); err != nil {
+		return nil, err
 	}
 	vs, err := s.q.VariantesDelProducto(ctx, id)
 	if err != nil {
@@ -424,6 +453,12 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 	}
 	var valores []atributos.Valores
 	for _, v := range vs {
+		// La medida sacada no vuelve al formulario: antes reaparecía y el
+		// próximo «Guardar» la volvía a poner sin que nadie lo pidiera.
+		if !v.Active {
+			f.DadasDeBaja = append(f.DadasDeBaja, MedidaDeBaja{ID: v.ID, SKU: v.Sku, Label: v.Label})
+			continue
+		}
 		x := VarianteDeFicha{
 			ID: v.ID, SKU: v.Sku, Label: v.Label, LargoMm: v.LargoMm, AnchoMm: v.AnchoMm, EspesorMm: EspesorDe(v.EspesorExactoMm, v.EspesorMm),
 			Material: deref(v.Material), Color: deref(v.Color), Terminacion: deref(v.Terminacion), Calidad: deref(v.Calidad),
@@ -561,9 +596,9 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 	}
 	id := p.ID
 	var nuevas []fotos.Medida
-	var preciosCambiados []string
+	var preciosCambiados, bajas []string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		nuevas, preciosCambiados = nil, nil
+		nuevas, preciosCambiados, bajas = nil, nil, nil
 		q := s.q.WithTx(tx)
 		ls, err := s.listasYSucursales(ctx, q)
 		if err != nil {
@@ -620,6 +655,20 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 			}
 		}
 		if len(desactivar) > 0 {
+			// Las que estaban a la venta y salen ahora, para la bitácora.
+			filas, err := tx.Query(ctx, `SELECT sku, label FROM product_variants WHERE id = ANY($1::uuid[]) AND active ORDER BY sort_order`, desactivar)
+			if err != nil {
+				return err
+			}
+			for filas.Next() {
+				var sku, label string
+				if err := filas.Scan(&sku, &label); err != nil {
+					filas.Close()
+					return err
+				}
+				bajas = append(bajas, strings.TrimSpace(label+" ("+sku+")"))
+			}
+			filas.Close()
 			if err := q.DesactivarVariantes(ctx, desactivar); err != nil {
 				return err
 			}
@@ -649,10 +698,18 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 				var pgErr *pgconn.PgError
 				if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "product_variants_sku_idx" {
 					var duenio string
-					_ = s.pool.QueryRow(ctx, `SELECT p.name FROM product_variants v JOIN products p ON p.id = v.product_id
-						WHERE lower(v.sku) = lower($1) LIMIT 1`, v.SKU).Scan(&duenio)
+					var deBaja bool
+					_ = s.pool.QueryRow(ctx, `SELECT p.name, NOT v.active FROM product_variants v JOIN products p ON p.id = v.product_id
+						WHERE lower(v.sku) = lower($1) LIMIT 1`, v.SKU).Scan(&duenio, &deBaja)
 					msj := "El código " + v.SKU + " ya es de otra medida."
-					if duenio != "" {
+					switch {
+					case deBaja && duenio == p.Name:
+						// La que se sacó sin querer: se vuelve a poner, no
+						// se carga de nuevo (casos, 40).
+						msj = "El código " + v.SKU + " es de una medida que se sacó: volvé a ponerla desde «Medidas sacadas», abajo."
+					case deBaja && duenio != "":
+						msj = "El código " + v.SKU + " es de una medida sacada de " + duenio + "."
+					case duenio != "":
 						msj = "El código " + v.SKU + " ya es de " + duenio + "."
 					}
 					return &ErrorDeCampo{msj, "variantes." + strconv.Itoa(orden) + ".sku"}
@@ -806,12 +863,33 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 	for _, texto := range preciosCambiados {
 		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "precio", p.ID, texto+" · "+p.Name, nil)
 	}
+	for _, medida := range bajas {
+		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEliminar, "producto", id, "Sacó la medida "+medida+" de "+p.Name, nil)
+	}
 	accion, verbo, entidad := sqlc.AccionAuditoriaCrear, "Cargó", ""
 	if p.ID != "" {
 		accion, verbo, entidad = sqlc.AccionAuditoriaEditar, "Editó", p.ID
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, accion, "producto", entidad, verbo+" el producto "+p.Name, nil)
 	return id, nil
+}
+
+// VolverAPonerMedida devuelve a la ficha una medida que se sacó (casos, 40):
+// con su código, su precio y su stock, que nunca se borraron.
+func (s *Servicio) VolverAPonerMedida(ctx context.Context, ses *auth.Sesion, producto, variante string) (string, error) {
+	var sku, label, nombre string
+	err := s.pool.QueryRow(ctx, `UPDATE product_variants v SET active = true, updated_at = now() FROM products p
+		WHERE v.id = $1 AND v.product_id = $2 AND p.id = v.product_id AND NOT v.active
+		RETURNING v.sku, v.label, p.name`, variante, producto).Scan(&sku, &label, &nombre)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", plataforma.Invalido(map[string]string{"variante": "Esa medida ya está en la ficha."})
+	}
+	if err != nil {
+		return "", err
+	}
+	medida := strings.TrimSpace(label + " (" + sku + ")")
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "producto", producto, "Volvió a poner la medida "+medida+" de "+nombre, nil)
+	return "Volvió " + medida + ", con su precio y su stock.", nil
 }
 
 // Activar lo publica o lo da de baja.

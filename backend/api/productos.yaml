@@ -97,6 +97,24 @@ paths:
             schema: { $ref: "#/components/schemas/Activo" }
       responses:
         "204": { description: Hecho }
+  /api/v1/admin/productos/{id}/medidas/{variante}/volver:
+    post:
+      operationId: VolverAPonerMedida
+      summary: Vuelve a poner en la ficha una medida que se sacó, con su precio y su stock
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: variante, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Cómo quedó
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: string }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/productos/{id}/en-el-sitio:
     post:
       operationId: CambiarEnElSitio
@@ -255,6 +273,19 @@ paths:
               schema: { $ref: "#/components/schemas/ConProducto" }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/imagenes/{id}/recuperar:
+    post:
+      operationId: RecuperarImagen
+      description: Vuelve a poner en el producto una foto sacada en los últimos treinta días (casos, 40).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Recuperada; el producto, para revalidar su ficha
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConProducto" }
+        "404": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/imagenes/{id}:
     delete:
       operationId: BorrarImagen
@@ -790,8 +821,28 @@ components:
       type: object
       required: [id, slug, name, categoryId, subcategory, description, brand, unit, featured, active, createdAt, updatedAt,
         alicuotaIva, aPedido, subcategoryId, recargoElaboracionPct, imputacion, formaDeVenta, precioMediaPct, imagen, galeria, variantes,
-        usos, cuidados, sucursales, soloConsulta]
+        usos, cuidados, sucursales, soloConsulta, dadasDeBaja, fotosSacadas]
       properties:
+        fotosSacadas:
+          type: array
+          description: Las fotos sacadas en los últimos treinta días, para recuperarlas (casos, 40)
+          items:
+            type: object
+            required: [id, url, sacadaAt]
+            properties:
+              id: { type: string }
+              url: { type: string }
+              sacadaAt: { type: string, format: date-time }
+        dadasDeBaja:
+          type: array
+          description: Las medidas que se sacaron de la ficha; se pueden volver a poner (casos, 40)
+          items:
+            type: object
+            required: [id, sku, label]
+            properties:
+              id: { type: string }
+              sku: { type: string }
+              label: { type: string }
         soloConsulta: { type: boolean, description: "A la vista en el sitio, sin precio ni compra (00750)" }
         id: { type: string }
         slug: { type: string }

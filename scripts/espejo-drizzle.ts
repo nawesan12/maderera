@@ -32,6 +32,8 @@ const SOLO_EN_GO = new Set([
   "cierres_del_local",
   // Las fotos subidas en un alta que todavía no se guardó (00491).
   "fotos_pendientes",
+  // Las fotos sacadas de un producto, que se recuperan treinta días (00840).
+  "fotos_sacadas",
   "bases_de_retencion",
   // Lo que sale de la caja fuerte al banco (00350): lo escribe solo Go.
   "caja_fuerte_movimientos",

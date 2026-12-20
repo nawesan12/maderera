@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -301,22 +302,104 @@ func (s *Servicio) SubirImagen(ctx context.Context, producto string, datos []byt
 	return id, url, nil
 }
 
-// BorrarImagen la saca de la galería y del disco. Devuelve el producto.
-func (s *Servicio) BorrarImagen(ctx context.Context, id string) (string, error) {
-	img, err := s.q.ImagenPorID(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", plataforma.NuevoProblema(404, "Esa imagen ya no está.")
-	}
+// VidaDeFotoSacada es cuánto se puede recuperar una foto sacada del
+// producto: después la limpieza la borra con su archivo.
+const VidaDeFotoSacada = 30 * 24 * time.Hour
+
+// BorrarImagen la saca de la galería (casos, 40): la fila pasa a
+// fotos_sacadas (00840) y el archivo queda en el disco, así se recupera con
+// «Deshacer» o desde «Fotos sacadas» durante VidaDeFotoSacada. Antes se
+// borraba del disco en el acto y sin bitácora. Devuelve el producto.
+func (s *Servicio) BorrarImagen(ctx context.Context, ses *auth.Sesion, id string) (string, error) {
+	var producto, nombre string
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `WITH sale AS (DELETE FROM product_images WHERE id = $1 RETURNING *)
+			INSERT INTO fotos_sacadas (id, product_id, url, alt, sort_order, origen_biblioteca, variant_id, sacada_por)
+			SELECT id, product_id, url, alt, sort_order, origen_biblioteca, variant_id, $2 FROM sale
+			RETURNING product_id, (SELECT name FROM products WHERE id = fotos_sacadas.product_id)`, id, ses.UserID).Scan(&producto, &nombre)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return plataforma.NuevoProblema(404, "Esa imagen ya no está.")
+		}
+		if err != nil {
+			return err
+		}
+		// Si era de la biblioteca de fotos, queda descartada: no vuelve al
+		// crear la medida otra vez ni con `mjbj fotos adjuntar` (00186).
+		_, err = tx.Exec(ctx, `INSERT INTO fotos_biblioteca_descartadas (product_id, origen)
+			SELECT product_id, origen_biblioteca FROM fotos_sacadas WHERE id = $1 AND origen_biblioteca IS NOT NULL
+			ON CONFLICT DO NOTHING`, id)
+		return err
+	})
 	if err != nil {
 		return "", err
 	}
-	if err := s.q.BorrarImagenDeProducto(ctx, id); err != nil {
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEliminar, "producto", producto, "Sacó una foto de "+nombre, map[string]string{"foto": id})
+	return producto, nil
+}
+
+// FotoSacada es una foto que se sacó y todavía se puede recuperar.
+type FotoSacada struct {
+	ID       string    `json:"id"`
+	URL      string    `json:"url"`
+	SacadaAt time.Time `json:"sacadaAt"`
+}
+
+// RecuperarImagen vuelve a poner una foto sacada, al final de la galería
+// (o donde estaba, si no se movió nada), atada a su variante si sigue.
+func (s *Servicio) RecuperarImagen(ctx context.Context, ses *auth.Sesion, id string) (string, error) {
+	var producto, nombre string
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `WITH vuelve AS (DELETE FROM fotos_sacadas WHERE id = $1 RETURNING *)
+			INSERT INTO product_images (id, product_id, url, alt, sort_order, origen_biblioteca, variant_id)
+			SELECT v.id, v.product_id, v.url, v.alt, v.sort_order,
+			       CASE WHEN EXISTS (SELECT 1 FROM product_images i WHERE i.product_id = v.product_id AND i.origen_biblioteca = v.origen_biblioteca)
+			            THEN NULL ELSE v.origen_biblioteca END,
+			       v.variant_id
+			FROM vuelve v
+			RETURNING product_id, (SELECT name FROM products WHERE id = product_images.product_id)`, id).Scan(&producto, &nombre)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return plataforma.NuevoProblema(404, "Esa foto ya no se puede recuperar.")
+		}
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM fotos_biblioteca_descartadas d USING product_images i
+			WHERE i.id = $1 AND d.product_id = i.product_id AND d.origen = i.origen_biblioteca`, id)
+		return err
+	})
+	if err != nil {
 		return "", err
 	}
-	if err := s.disco.Borrar(img.Url); err != nil {
-		s.log.Warn("no se pudo borrar la imagen del disco", "url", img.Url, "error", err)
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "producto", producto, "Recuperó una foto de "+nombre, map[string]string{"foto": id})
+	return producto, nil
+}
+
+// LimpiarFotosSacadas borra, con su archivo, las fotos sacadas hace más de
+// vida. Devuelve cuántas.
+func (s *Servicio) LimpiarFotosSacadas(ctx context.Context, vida time.Duration) (int, error) {
+	filas, err := s.pool.Query(ctx, `DELETE FROM fotos_sacadas WHERE sacada_at < now() - make_interval(secs => $1)
+		RETURNING url, EXISTS (SELECT 1 FROM product_images i WHERE i.url = fotos_sacadas.url)`, vida.Seconds())
+	if err != nil {
+		return 0, err
 	}
-	return img.ProductID, nil
+	defer filas.Close()
+	n := 0
+	for filas.Next() {
+		var url string
+		var enUso bool
+		if err := filas.Scan(&url, &enUso); err != nil {
+			return n, err
+		}
+		n++
+		// La misma foto puede estar en otro producto (la biblioteca).
+		if enUso {
+			continue
+		}
+		if err := s.disco.Borrar(url); err != nil {
+			s.log.Warn("no se pudo borrar la foto sacada del disco", "url", url, "error", err)
+		}
+	}
+	return n, filas.Err()
 }
 
 // HacerPrincipal la pone primera y corre las demás, en una transacción.

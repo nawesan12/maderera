@@ -101,7 +101,7 @@ func TestFotoBorradaDesdeElPanelNoVuelve(t *testing.T) {
 	if err := e.pool.QueryRow(ctx, `select id from product_images where product_id = $1`, id).Scan(&foto); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.BorrarImagen(ctx, foto); err != nil {
+	if _, err := s.BorrarImagen(ctx, ses, foto); err != nil {
 		t.Fatal(err)
 	}
 	if n := b.Adjuntar(ctx, e.pool, fotos.Medida{ProductoID: id, Codigo: "392"}); n != 0 {

@@ -550,6 +550,9 @@ var mensajeDelEstado = map[string]string{
 // CambiarEstadoPresupuestoConMotivo es CambiarEstadoPresupuesto con el
 // motivo del rechazo (uno de MotivosDeRechazo; vacío al rechazar es «Otro»).
 func (s *Servicio) CambiarEstadoPresupuestoConMotivo(ctx context.Context, ses *auth.Sesion, id, estado, motivo string) (*Resultado, error) {
+	if estado == EstadoReabrir {
+		return s.reabrirPresupuesto(ctx, ses, id)
+	}
 	var motivoRechazo *string
 	if estado == "rechazado" {
 		m := strings.TrimSpace(motivo)
@@ -642,6 +645,49 @@ func (s *Servicio) CambiarEstadoPresupuestoConMotivo(ctx context.Context, ses *a
 		ok = "Presupuesto actualizado."
 	}
 	return &Resultado{Ok: ok, Estado: estado}, nil
+}
+
+// EstadoReabrir es lo que pide «Volver a abrir» en un presupuesto
+// rechazado: no es un estado, vuelve al que tenía.
+const EstadoReabrir = "reabrir"
+
+// reabrirPresupuesto devuelve un presupuesto rechazado (sin querer, o el
+// cliente volvió) al estado que tenía antes, según la bitácora; pendiente si
+// no hay nada anotado (casos, 40). No le vuelve a mandar nada al cliente.
+// Antes un rechazo no tenía vuelta: había que duplicarlo con otro número.
+func (s *Servicio) reabrirPresupuesto(ctx context.Context, ses *auth.Sesion, id string) (*Resultado, error) {
+	volvio := "pendiente"
+	err := s.enTransaccion(ctx, func(tx pgx.Tx) error {
+		var anterior string
+		err := tx.QueryRow(ctx, `SELECT estado::text FROM quotes WHERE id = $1 FOR UPDATE`, id).Scan(&anterior)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return noEsta("No se encontró el presupuesto.")
+		}
+		if err != nil {
+			return err
+		}
+		if anterior != "rechazado" {
+			return fallo("Solo se vuelve a abrir un presupuesto rechazado.")
+		}
+		var antes string
+		err = tx.QueryRow(ctx, `SELECT substring(descripcion FROM '^Pasó el presupuesto a ([a-z]+)') FROM audit_log
+			WHERE entidad = 'presupuesto' AND entidad_id = $1 AND descripcion LIKE 'Pasó el presupuesto a %'
+			  AND descripcion NOT LIKE 'Pasó el presupuesto a rechazado%'
+			ORDER BY created_at DESC LIMIT 1`, id).Scan(&antes)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if slices.Contains([]string{"pendiente", "revision", "enviado", "aceptado"}, antes) {
+			volvio = antes
+		}
+		_, err = tx.Exec(ctx, `UPDATE quotes SET estado = $2, motivo_rechazo = NULL, updated_at = now() WHERE id = $1`, id, volvio)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.anotar(ctx, ses, sqlc.AccionAuditoriaCambiarEstado, "presupuesto", id, "Volvió a abrir el presupuesto rechazado (quedó "+volvio+")", nil)
+	return &Resultado{Ok: "Presupuesto abierto otra vez.", Estado: volvio}, nil
 }
 
 // ConvertirEnPedido pasa un presupuesto a pedido: copia las líneas con el

@@ -1205,7 +1205,7 @@ components:
       type: object
       required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl, porcentaje]
       properties:
-        porcentaje: { type: number, nullable: true, description: "El descuento de la que pone la maderera (00751)" }
+        porcentaje: { type: number, format: double, nullable: true, description: "El descuento de la que pone la maderera (00751)" }
         id: { type: string }
         medio: { type: string }
         titulo: { type: string }
@@ -1308,7 +1308,7 @@ components:
       required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl, orden, activo, createdAt, updatedAt, vigenciaDesde, porcentaje]
       properties:
         vigenciaDesde: { type: string, format: date-time, nullable: true }
-        porcentaje: { type: number, nullable: true }
+        porcentaje: { type: number, format: double, nullable: true }
         id: { type: string }
         medio: { type: string }
         titulo: { type: string }

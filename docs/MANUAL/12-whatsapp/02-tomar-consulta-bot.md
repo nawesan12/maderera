@@ -7,7 +7,7 @@ para: admin, vendedor
 
    ![](/manual/tomar-consulta-bot-1.jpg)
 
-2. Tocá la conversación. Arriba dice **El bot la pasó a una persona** y por qué.
+2. Tocá la conversación. Arriba dice **Contesta una persona** y por qué.
 
    Si dice **Tiene el cupón MADERERA2026**, el cliente viene del aviso del sitio: aplicale el descuento a mano en el presupuesto o en la venta.
 

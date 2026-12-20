@@ -5,12 +5,12 @@ para: admin
 
 1. En **Cierre del mes**, elegí el mes arriba.
 
-2. Bajá los tres archivos: **Asientos en CSV**, **Deudores** y **Cuentas a pagar**. Al lado de cada uno, **Excel** baja el mismo en planilla.
+2. Tocá **Todo el mes para el contador**. Se baja un solo archivo con las planillas de Excel del mes: ventas, libros de IVA, compras, cheques, cajas, asientos, deudores y cuentas a pagar.
 
    ![](/manual/que-mandar-al-contador-1.jpg)
 
-3. Mandale esos tres archivos por correo.
+3. Mandale ese archivo por correo.
 
-> Ojo: el contador tiene su propio usuario y puede bajar todo solo, también los libros IVA.
+> Ojo: el contador tiene su propio usuario y puede bajar todo solo, también con **Todo el mes para el contador**.
 
 Ver también: [¿Cómo bajo el libro IVA?](bajar-libro-iva), [¿Cómo bajo los asientos del mes?](bajar-asientos)

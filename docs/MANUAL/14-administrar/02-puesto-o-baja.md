@@ -13,10 +13,10 @@ para: admin
 
    ![](/manual/puesto-o-baja-2.jpg)
 
-4. Tocá **Sí, dar de baja**: deja de entrar en ese mismo momento.
+4. Tocá **Sí, dar de baja**: deja de entrar al panel y al mostrador en ese mismo momento, y su PIN deja de servir.
 
    ![](/manual/puesto-o-baja-3.jpg)
 
 > Ojo: pasar a alguien a **Administración** le deja ver y cambiar todo, también precios y personal. Siempre tiene que quedar al menos un administrador.
 
-Ver también: [¿Cómo le doy usuario a un empleado nuevo?](usuario-nuevo) · [¿Cómo vuelvo a habilitar a alguien que di de baja?](volver-a-habilitar) · [¿Cómo veo quién hizo qué?](quien-hizo-que)
+Ver también: [¿Cómo le doy usuario a un empleado nuevo?](usuario-nuevo) · [¿Cómo vuelvo a habilitar a alguien que di de baja?](volver-a-habilitar) · [¿Cómo veo lo que hizo alguien que se fue?](lo-que-hizo)

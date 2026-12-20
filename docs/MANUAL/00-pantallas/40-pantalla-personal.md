@@ -12,7 +12,7 @@ Quién entra al panel, con qué puesto, y lo que le falta para poder trabajar.
 - **El equipo**: cada persona con su puesto, que se cambia ahí mismo y vale enseguida.
 - **Falta que elija su contraseña**: todavía no usó el link para entrar.
 - **Sin PIN**: un administrador que todavía no puede autorizar en el mostrador.
-- **Los tres puntos**: blanquear la contraseña, borrar el PIN o dar de baja.
-- **Dados de baja**: abajo de todo, para volver a habilitar a quien vuelve.
+- **Los tres puntos**: ver lo que hizo, blanquear la contraseña, borrar el PIN o dar de baja.
+- **Dados de baja**: abajo de todo, con **Ver lo que hizo** y **Volver a dar de alta**.
 
-Ver también: [¿Cómo le doy usuario a un empleado nuevo?](usuario-nuevo) · [¿Cómo le cambio el puesto o lo doy de baja?](puesto-o-baja) · [¿Qué hago si alguien se olvidó la contraseña?](olvido-la-contrasena)
+Ver también: [¿Cómo le doy usuario a un empleado nuevo?](usuario-nuevo) · [¿Cómo le cambio el puesto o lo doy de baja?](puesto-o-baja) · [¿Cómo veo lo que hizo alguien que se fue?](lo-que-hizo)

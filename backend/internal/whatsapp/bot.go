@@ -349,6 +349,12 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		if dia := respuestaDelDiaEn(texto, ss); dia != "" {
 			r.Texto = dia + "\n\n" + r.Texto
 		}
+		// Un cierre cargado (vacaciones, feriado) va antes que todo (00752).
+		if !d.Ahora.IsZero() {
+			if aviso := avisoDeCierre(d.Ahora, ss); aviso != "" {
+				r.Texto = aviso + "\n\n" + r.Texto
+			}
+		}
 	case asistente.Envios:
 		if lugar := lugarDeEnvio(texto); lugar != "" {
 			if z := zonaDeEnvio(lugar, d.Envios); z != "" {

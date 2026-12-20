@@ -108,6 +108,32 @@ export const promosVigentes = cachearPublico(
   ETIQUETAS.contenido,
 );
 
+/** Un cierre del local (vacaciones, feriado), como lo manda Go. */
+export interface CierreDelLocal {
+  id: string;
+  /** «2026-12-24»: días de acá, los dos cerrados. */
+  desde: string;
+  hasta: string;
+  /** El día que se vuelve a abrir. */
+  vuelta: string;
+  sucursal: string | null;
+  sucursalNombre: string | null;
+  motivo: string;
+  fase: "antes" | "durante" | "pasado";
+}
+
+/**
+ * Los cierres que el sitio anuncia hoy: los que corren y los de la semana
+ * que viene. La fase la decide Go con la fecha de acá; la tarea
+ * «vencer-portada» invalida `contenido` cada hora, así que el aviso aparece y
+ * se va solo.
+ */
+export const cierresParaAvisar = cachearPublico(
+  async (): Promise<CierreDelLocal[]> => datos(await apiPublica.GET("/api/v1/contenido/cierres")),
+  ["cierres-del-local"],
+  ETIQUETAS.contenido,
+);
+
 /**
  * La página «Nosotros» (17/12/2026: se edita desde el panel): el encabezado,
  * el relato publicado y las marcas prendidas. Se comparte entre visitas como

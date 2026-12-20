@@ -33,6 +33,7 @@ const FICHAS: Record<string, string> = {
 const LISTADOS: Record<string, string> = {
   banner: "/admin/contenido/banners",
   promo_bancaria: "/admin/contenido/promociones",
+  cierre_local: "/admin/contenido/cierres",
   caja: "/admin/caja",
   cheque: "/admin/cheques",
   condicion_proveedor: "/admin/proveedores",
@@ -132,6 +133,7 @@ const ETIQUETAS: Record<string, string> = {
   producto: "Producto",
   profesional: "Profesional",
   promo_bancaria: "Promoción bancaria",
+  cierre_local: "Cierre del local",
   presupuesto: "Presupuesto",
   proveedor: "Proveedor",
   recepcion: "Recepción de mercadería",

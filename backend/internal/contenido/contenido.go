@@ -885,10 +885,10 @@ type FormPromo struct {
 	VigenciaDesde, VigenciaHasta            string
 	// Porcentaje: el descuento de la que pone la maderera («20»); vacío en
 	// la del banco.
-	Porcentaje string
-	Orden      int
-	Activo, QuitarImagen                    bool
-	Imagen                                  *Imagen
+	Porcentaje           string
+	Orden                int
+	Activo, QuitarImagen bool
+	Imagen               *Imagen
 }
 
 // GuardarPromo crea o edita una promoción bancaria.

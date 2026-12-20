@@ -17,13 +17,17 @@ import (
 
 // Sucursal es lo que se publica de cada local (lib/sucursales.ts): lo que
 // usan los textos de los avisos y el bot.
-type Sucursal struct{ Slug, Nombre, Direccion, Horario, Telefono string }
+type Sucursal struct {
+	Slug, Nombre, Direccion, Horario, Telefono string
+	// Cierres son los períodos cargados como cerrados (00752).
+	Cierres []CierreDelLocal
+}
 
 // Sucursales son las dos, en el orden del TS, con sus datos de siempre. Lo
 // que la clienta edita en el panel va encima (sucursalesDelBot).
 var Sucursales = []Sucursal{
-	{"casa-central", "Casa Central", "Av. Juan B. Justo 4153, Mar del Plata", "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00", "223 590-3118"},
-	{"aserradero", "Aserradero", "Diagonal Canosa 61, Mar del Plata", "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00", "223 506-0817"},
+	{"casa-central", "Casa Central", "Av. Juan B. Justo 4153, Mar del Plata", "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00", "223 590-3118", nil},
+	{"aserradero", "Aserradero", "Diagonal Canosa 61, Mar del Plata", "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00", "223 506-0817", nil},
 }
 
 var reMarDelPlata = regexp.MustCompile(`, Mar del Plata$`)

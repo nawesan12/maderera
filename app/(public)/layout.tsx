@@ -7,7 +7,8 @@ import { PanelDelAsistente } from "@/components/asistente/panel";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { CarritoProvider } from "@/lib/carrito-context";
 import { EstadoProvider } from "@/lib/estado-context";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelSitio, cierresParaAvisar } from "@/lib/dal/contenido";
+import { AvisoDeCierre } from "@/components/sitio/aviso-de-cierre";
 import { bannersDe } from "@/lib/dal/banners";
 import { AvisoModal } from "@/components/aviso-modal";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
@@ -53,7 +54,7 @@ export default async function PublicLayout({
   // `error.tsx` de esta carpeta —sube hasta el global y reemplaza el documento
   // entero—, así que el teléfono de la barra no puede tener el poder de dejar
   // el sitio sin marca ni navegación.
-  const [ajustes, sucursales, whatsapp, avisos, categorias, tx] = await Promise.all([
+  const [ajustes, sucursales, whatsapp, avisos, categorias, tx, cierres] = await Promise.all([
     degradar("los ajustes del sitio", ajustesDelSitio, {}),
     degradar("las sucursales", listarSucursalesPublicas, []),
     degradar("el enlace de WhatsApp", () => enlaceWhatsapp(), ""),
@@ -67,6 +68,8 @@ export default async function PublicLayout({
     // Los textos del menú, el pie y los avisos que la clienta cambió. Si la
     // API no contesta, `textos()` ya sale con los de siempre.
     textos(),
+    // Vacaciones y feriados (00752): la franja de arriba de todo.
+    degradar("los cierres del local", cierresParaAvisar, []),
   ]);
   const textosDelMenu = textosDe(tx, MENU);
   const textosDeLosAvisos = textosDe(tx, AVISOS);
@@ -121,6 +124,14 @@ export default async function PublicLayout({
           textos={textosDeLosAvisos}
         />
       )}
+      <AvisoDeCierre
+        cierres={cierres}
+        plantillas={{
+          durante: tx.t("avisos.cierre.durante"),
+          antes: tx.t("avisos.cierre.antes"),
+          unDia: tx.t("avisos.cierre.un-dia"),
+        }}
+      />
       <Navbar
         telefono={principal?.telefono}
         horario={principal?.horario}

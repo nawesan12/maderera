@@ -64,6 +64,13 @@ export const GRILLA = {
   vacioTitulo: c("catalogo.vacio.titulo", "Sin resultados: título", "No encontramos nada así"),
   vacioTexto: c("catalogo.vacio.parrafo", "Sin resultados: texto", "Probá con otra palabra o mirá el catálogo completo."),
   vacioBoton: c("catalogo.vacio.boton", "Sin resultados: botón", "Ver todo el catálogo"),
+  vacioWhatsapp: c("catalogo.vacio.whatsapp", "Sin resultados: botón de WhatsApp", "Preguntar por WhatsApp", "Sale cuando se buscó algo y no apareció nada."),
+  vacioMensaje: c(
+    "catalogo.vacio.mensaje",
+    "Sin resultados: mensaje de WhatsApp",
+    "Hola! Busco {busqueda} y no lo encontré en el sitio. ¿Lo tienen?",
+    "{busqueda} es lo que escribió el cliente.",
+  ),
   viste: c("catalogo.grilla.viste", "Cuántos se vieron", "Viste {vistos} de {total} productos", "{vistos} y {total} son cantidades."),
   verMas: c("catalogo.grilla.ver-mas", "Botón para ver más", "Ver más productos"),
   tope: c(

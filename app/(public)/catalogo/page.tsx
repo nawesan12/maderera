@@ -5,6 +5,7 @@ import { bannersDe } from "@/lib/dal/banners";
 import { Banner } from "@/components/banner";
 import { RailDeCategorias } from "@/components/catalogo/rail-categorias";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
+import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { FranjaBeneficios } from "@/components/franja-beneficios";
 import { numeroWhatsapp } from "@/lib/whatsapp/enlace";
 import { Suspense } from "react";
@@ -613,18 +614,31 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
 
   if (productos.length === 0) {
     return (
-      <div className="rounded-[14px] superficie p-16 text-center shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
+      <div className="rounded-[14px] superficie px-5 py-12 text-center shadow-[0_1px_2px_rgb(60_50_40_/_0.05)] sm:p-16">
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[14px] bg-chip">
           <Search className="h-7 w-7 text-texto-3" />
         </div>
         <h2 className="text-lg font-bold">{grilla.vacioTitulo}</h2>
         <p className="mt-1.5 text-sm text-texto-2">{grilla.vacioTexto}</p>
-        <Link
-          href="/catalogo"
-          className="mt-5 inline-block rounded-[10px] bg-accion px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accion-hover"
-        >
-          {grilla.vacioBoton}
-        </Link>
+        {/* Lo buscado viaja escrito en el mensaje: quien no lo encontró no
+            tiene que volver a tipearlo en WhatsApp (caso 32). */}
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          {params.buscar?.trim() && (
+            <BotonWhatsapp
+              enlace={`https://wa.me/${whatsapp}?text=${encodeURIComponent(
+                rellenar(grilla.vacioMensaje, { busqueda: `«${recortar(params.buscar.trim(), 60)}»` }),
+              )}`}
+            >
+              {grilla.vacioWhatsapp}
+            </BotonWhatsapp>
+          )}
+          <Link
+            href="/catalogo"
+            className="inline-flex h-11 items-center rounded-[10px] bg-accion px-5 text-[15px] font-semibold text-white transition-colors hover:bg-accion-hover"
+          >
+            {grilla.vacioBoton}
+          </Link>
+        </div>
       </div>
     );
   }

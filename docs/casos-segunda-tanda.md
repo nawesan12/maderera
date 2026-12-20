@@ -1,0 +1,172 @@
+# 20 casos más: el equipo, los clientes y cuando algo sale mal
+
+Esta es la continuación de [los casos de la dueña](casos-de-la-duena.md). Ahora la mirada es la de:
+- los empleados en el día a día;
+- los clientes del sitio y de WhatsApp;
+- los días en que algo falla.
+
+Un caso está **cubierto** si:
+- se encuentra fácil;
+- se hace en pocos pasos y sin jerga;
+- deja claro qué pasó;
+- anda a 375 px;
+- y, si algo falla, nadie pierde plata ni datos y se sabe qué hacer.
+
+---
+
+## D. El equipo en el día a día
+
+### 21. Presupuesto por teléfono que se acepta días después
+**Necesita:** el vendedor arma un presupuesto mientras habla con el cliente y se lo manda en PDF por WhatsApp. Tres días después el cliente dice «dale»: el presupuesto pasa a pedido sin volver a cargar nada.
+**Cubierto si:**
+- desde el presupuesto hay «Mandar por WhatsApp» con el PDF o el link;
+- con «Aceptado → Hacer pedido» se arma el pedido;
+- si los precios cambiaron en el medio, el sistema lo avisa y deja elegir.
+
+### 22. Paga una parte en efectivo y otra con tarjeta
+**Necesita:** cobrar en el mostrador con dos o tres formas de pago en la misma venta.
+**Cubierto si:**
+- se suman formas de pago hasta completar el total, y se ve lo que falta;
+- cada forma va a su lugar: el efectivo a la caja y la tarjeta al posnet.
+
+### 23. El proveedor mandó de menos
+**Necesita:** el depósito recibe mercadería contra la orden de compra y faltan cosas o vino otra medida.
+**Cubierto si:**
+- la recepción se carga contra la orden, renglón por renglón, con lo que llegó;
+- la diferencia queda pendiente en la orden;
+- el stock sube solo con lo recibido.
+
+### 24. Mandar mercadería de una sucursal a la otra
+**Necesita:** pasar stock de Casa Central al Aserradero y ver qué está en camino.
+**Cubierto si:**
+- se crea el traslado y queda «en camino»;
+- la otra sucursal lo recibe con un toque;
+- mientras viaja, no aparece disponible en ninguna de las dos;
+- una diferencia al recibir queda registrada.
+
+### 25. El cliente trae su placa y sobra un retal
+**Necesita:** el aserradero corta una placa que trae el cliente, o una propia, y el retal que sobra se guarda para venderlo.
+**Cubierto si:**
+- la placa del cliente cobra solo las pasadas;
+- el retal útil se puede cargar como stock de retazos con su medida;
+- el retal aparece al buscar esa medida.
+
+### 26. Seña y retiro en dos semanas
+**Necesita:** el cliente deja una seña y la mercadería le queda reservada (acopio) hasta que la retira.
+**Cubierto si:**
+- la venta se cobra en parte;
+- la mercadería queda reservada y no se le vende a otro;
+- se ve cuánto falta cobrar;
+- al retirar se cobra el resto y se entrega con remito.
+
+### 27. La hoja de ruta del reparto
+**Necesita:** armar las entregas del día por zona y que el chofer marque «entregado» con la firma en el teléfono.
+**Cubierto si:**
+- hay una hoja de ruta del día con las direcciones, en orden, y un link a Maps;
+- el chofer, desde el teléfono, marca entregado con la firma o la foto;
+- el pedido pasa a entregado.
+
+---
+
+## E. Los clientes
+
+### 28. El profesional quiere su cuenta y sus facturas
+**Necesita:** el cliente con cuenta corriente entra al sitio, ve cuánto debe y qué compró, y descarga sus facturas.
+**Cubierto si:**
+- en Mi cuenta ve su saldo, los movimientos y las facturas en PDF;
+- puede pagar el saldo o avisar que transfirió.
+
+### 29. Pidió un corte en /corte y quiere saber por dónde va
+**Necesita:** un cliente sin cuenta mandó un despiece y quiere saber si se lo cotizaron y cuándo está.
+**Cubierto si:**
+- recibe un link de seguimiento por correo o WhatsApp;
+- en ese link ve el estado (recibido, cotizado, en el taller, listo);
+- puede aceptar la cotización desde ahí.
+
+### 30. Quiere cambiar la dirección o cancelar
+**Necesita:** el cliente compró online y quiere cambiar la dirección de entrega o cancelar el pedido, que ya está pagado.
+**Cubierto si:**
+- desde el seguimiento puede pedir el cambio o la cancelación mientras el pedido no salió;
+- al personal le llega el aviso;
+- la cancelación de algo pagado sigue el camino de devolución, con registro.
+
+### 31. Factura A por WhatsApp
+**Necesita:** un cliente pide por audio el precio de 10 placas y después pide factura A con su CUIT.
+**Cubierto si:**
+- el bot entiende el audio y arma el presupuesto;
+- toma el CUIT y la condición frente al IVA y los deja en el presupuesto, o pasa con una persona;
+- la factura sale A con los datos validados.
+
+### 32. Busca «fenolico 18mm» o «multilaminado»
+**Necesita:** el cliente busca en el catálogo con faltas de ortografía, sin tildes, con «mm» o con sinónimos, y encuentra lo que busca.
+**Cubierto si:**
+- las búsquedas típicas encuentran el producto: sin tildes, «18mm» o «18 mm», plurales y sinónimos del rubro como multilaminado o fenólico;
+- si no encuentra nada, ofrece WhatsApp con lo buscado ya escrito.
+
+### 33. Mercado Pago quedó pendiente o rechazado
+**Necesita:** el cliente pagó desde el celular y el pago quedó pendiente o fue rechazado. Hay que saber qué ve él y qué hace.
+**Cubierto si:**
+- el pedido muestra el estado del pago con palabras claras;
+- si el pago fue rechazado, puede reintentar o elegir otra forma de pago sin rehacer el pedido;
+- un pendiente que se acredita tarde se actualiza solo.
+
+### 34. Se da de baja de las novedades / la reseña después de comprar
+**Necesita:** el cliente se da de baja con un toque. Además, después de recibir la compra, se le pide una reseña una sola vez.
+**Cubierto si:**
+- el link de baja funciona sin iniciar sesión y la baja se respeta;
+- el pedido de reseña sale una vez después de la entrega;
+- la reseña llega al panel para aprobarla.
+
+---
+
+## F. Cuando algo sale mal
+
+### 35. Se corta internet en medio de una venta
+**Necesita:** el mostrador se queda sin conexión con una venta a medias.
+**Cubierto si:**
+- la venta no se pierde;
+- se puede seguir vendiendo o el sistema avisa con claridad qué no se puede hacer;
+- al volver la conexión se sincroniza sin duplicar nada.
+
+### 36. ARCA no responde al facturar
+**Necesita:** al emitir una factura, ARCA está caído.
+**Cubierto si:**
+- la venta queda hecha;
+- la factura queda «pendiente de autorizar» y se reintenta sola;
+- la dueña ve cuáles están pendientes;
+- nunca se saltea un número.
+
+### 37. Mercado Pago avisa tarde o dos veces
+**Necesita:** el aviso del pago llega horas después, o llega repetido.
+**Cubierto si:**
+- un aviso repetido no cobra dos veces;
+- uno tardío actualiza el pedido;
+- en el panel se ve el pago con su estado real.
+
+### 38. El stock del sistema no coincide con el galpón
+**Necesita:** al contar, hay más o menos de lo que dice el sistema.
+**Cubierto si:**
+- hay un ajuste por conteo con motivo, por sucursal y renglón por renglón;
+- deja registro de quién lo hizo y la diferencia;
+- se puede hacer desde el teléfono.
+
+### 39. Un precio quedó en $0 o con un cero de más
+**Necesita:** alguien cargó mal un precio.
+**Cubierto si:**
+- el sistema avisa antes de guardar un precio en 0 o un cambio enorme (por ejemplo, más del 200 %);
+- no deja vender en 0 en el sitio;
+- la dueña puede ver los últimos cambios de precio y volverlos atrás.
+
+### 40. Alguien borró algo sin querer
+**Necesita:** un empleado borró un producto, un cliente o un presupuesto por error.
+**Cubierto si:**
+- lo que tiene historia (ventas, facturas) no se puede borrar, solo dar de baja;
+- lo que se borra se puede recuperar por un tiempo («Deshacer» o papelera);
+- todo queda en la bitácora.
+
+---
+
+## Estado
+
+| # | Caso | Estado | Qué se hizo |
+|---|------|--------|-------------|

@@ -23,6 +23,18 @@ describe("pantallas en el buscador", () => {
     expect(pantallasQueCoinciden("contraseñas", de("admin"))[0]?.href).toBe("/admin/personal");
   });
 
+  it("con las palabras de la dueña (casos 15–20)", () => {
+    const primera = (q: string) => pantallasQueCoinciden(q, de("admin"))[0]?.href;
+    expect(primera("se fue un empleado")).toBe("/admin/personal");
+    expect(primera("dar de baja")).toBe("/admin/personal");
+    expect(primera("empleado nuevo")).toBe("/admin/personal");
+    expect(primera("apagar el bot")).toBe("/admin/whatsapp");
+    expect(primera("atiendo yo")).toBe("/admin/whatsapp");
+    expect(primera("excel del mes para el contador")).toBe("/admin/cierre");
+    expect(primera("borrar datos de un cliente")).toBe("/admin/clientes");
+    expect(primera("qué hizo")).toBe("/admin/bitacora");
+  });
+
   it("solo las que el rol puede abrir", () => {
     expect(pantallasQueCoinciden("reglas", de("vendedor"))).toEqual([]);
     expect(pantallasQueCoinciden("stock", de("deposito"))[0]?.href).toBe("/admin/stock");

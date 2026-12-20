@@ -1,5 +1,3 @@
-import { normalizarBusqueda } from "@/lib/busqueda";
-
 /**
  * Las pantallas que encuentra el buscador del panel (⌘K).
  *
@@ -18,7 +16,7 @@ export interface PantallaBuscable {
 
 /** Otras palabras con que se busca una pantalla. */
 const ALIAS: Record<string, string> = {
-  "/admin/personal": "usuarios empleados equipo contraseñas pin puestos cuentas",
+  "/admin/personal": "usuarios empleados equipo contraseñas pin puestos cuentas dar baja alta nuevo nueva fue renuncia blanquear clave rol",
   "/admin/reglas": "ajustes opciones",
   "/admin/configuracion": "ajustes opciones",
   "/admin/contenido": "tienda sitio web portada",
@@ -26,8 +24,8 @@ const ALIAS: Record<string, string> = {
   "/admin/arca": "impuestos afip iva puntos de venta",
   "/admin/arca/libro-iva": "iva ventas contador",
   "/admin/arca/libro-iva-compras": "iva compras contador",
-  "/admin/cierre": "contador asientos fin de mes",
-  "/admin/bitacora": "quién hizo qué historial auditoría",
+  "/admin/cierre": "contador asientos fin de mes excel exportar paquete todo bajar descargar planillas",
+  "/admin/bitacora": "quién hizo qué historial auditoría empleado",
   "/admin/migracion": "importar planillas excel isis",
   "/admin/envios": "flete reparto zonas",
   "/admin/avisos": "correos mails automáticos",
@@ -35,14 +33,35 @@ const ALIAS: Record<string, string> = {
   "/admin/reportes": "ventas números estadísticas",
   "/admin/pagos": "mercado pago transferencias",
   "/admin/caja": "efectivo cajas",
+  // Casos de la dueña (C): con las palabras con que lo pide.
+  "/admin/whatsapp": "bot apagar prender atiendo yo mensajes chat",
+  "/admin/clientes": "borrar datos personales anonimizar ley 25326 privacidad",
+  "/admin/cortes": "taller cuando sale",
+  "/admin/mi-contrasena": "cambiar clave olvidé",
 };
 
+/**
+ * Lo que no dice qué se busca: «se fue un empleado» buscaba también «se» y
+ * «un», y no encontraba Personal.
+ */
+const VACIAS = new Set(["el", "la", "los", "las", "un", "una", "de", "del", "al", "a", "se", "que", "me", "mi", "le", "lo", "en", "y", "o", "por", "para", "con"]);
+
+/**
+ * Sin tildes ni mayúsculas, palabra por palabra. Sin el tope de seis palabras
+ * de `normalizarBusqueda` (es de la caché del catálogo): cortaba los alias
+ * largos y «se fue un empleado» no llegaba a «fue».
+ */
 function palabras(texto: string): string[] {
-  return (normalizarBusqueda(texto) ?? "").split(" ").filter(Boolean);
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
 }
 
 export function pantallasQueCoinciden(termino: string, pantallas: PantallaBuscable[], maximo = 4): PantallaBuscable[] {
-  const buscadas = palabras(termino).filter((p) => p.length >= 2);
+  const buscadas = palabras(termino).filter((p) => p.length >= 2 && !VACIAS.has(p));
   if (buscadas.length === 0) return [];
   const vistas = new Set<string>();
   return pantallas

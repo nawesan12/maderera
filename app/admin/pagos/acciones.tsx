@@ -33,7 +33,10 @@ export function AccionesCobro({
   cliente,
   monto,
   revisar,
+  pedidoCancelado = false,
 }: {
+  /** El pedido se canceló antes de que llegara el pago: se devuelve, no se acredita (casos, 37). */
+  pedidoCancelado?: boolean;
   pagoId: string;
   estado: string;
   proveedor: string;
@@ -92,7 +95,7 @@ export function AccionesCobro({
         </a>
       )}
 
-      {estado === "en_revision" && (
+      {estado === "en_revision" && !pedidoCancelado && (
         <>
           <form
             action={conciliar}
@@ -191,13 +194,13 @@ export function AccionesCobro({
       )}
 
       {proveedor === "mercado_pago" &&
-        (estado === "iniciado" || estado === "pendiente") && (
+        (estado === "iniciado" || estado === "pendiente" || (estado === "en_revision" && pedidoCancelado)) && (
           <form action={reconsultar}>
             <input type="hidden" name="pagoId" value={pagoId} />
             <button
               type="submit"
               disabled={consultando}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
             >
               {consultando ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

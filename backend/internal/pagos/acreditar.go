@@ -185,6 +185,36 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 			return nil
 		}
 
+		// El aviso que llega tarde, con el pedido ya cancelado (casos, 37):
+		// el cliente pagó y el pedido no existe más. Antes quedaba «pagado»
+		// un pedido cancelado, con la mercadería liberada y nadie que
+		// devolviera la plata. Queda en revisión, con lo que hay que hacer,
+		// y la repetición del mismo aviso no lo vuelve a anotar.
+		if r.Estado == Aprobado && p.orderID != nil {
+			var estadoPedido, numero string
+			if err := tx.QueryRow(ctx, `SELECT estado::text, numero FROM orders WHERE id = $1`, *p.orderID).Scan(&estadoPedido, &numero); err != nil {
+				return err
+			}
+			if estadoPedido == "cancelado" {
+				if p.estado == "en_revision" {
+					return nil
+				}
+				motivo := "Se aprobó con el pedido " + numero + " ya cancelado: devolvé el pago desde Mercado Pago."
+				medio := r.Medio
+				if p.proveedor == "transferencia" {
+					motivo = "Llegó con el pedido " + numero + " ya cancelado: devolvele la plata al cliente."
+					medio = p.medio
+				}
+				if _, err := tx.Exec(ctx, `
+					UPDATE payments SET estado = 'en_revision', proveedor_payment_id = $2, medio = $3, detalle = $4, motivo_rechazo = $5,
+					       updated_at = now() WHERE id = $1`, pagoID, r.ID, medio, crudo(r), motivo); err != nil {
+					return err
+				}
+				res.Cambio, res.Estado, res.Motivo = true, "en_revision", &motivo
+				return nil
+			}
+		}
+
 		acredita := r.Estado == Aprobado
 		revierte := r.Estado == Reintegrado && p.estado == Aprobado
 		movimiento := p.movimiento

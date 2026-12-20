@@ -631,6 +631,15 @@ export interface components {
             }[];
         };
         FichaDePedido: {
+            /** @description Los pagos en línea que no quedaron acreditados (en revisión, devueltos o rechazados), con su estado real (casos, 37) */
+            cobrosEnLinea?: {
+                proveedor: string;
+                estado: string;
+                monto: string;
+                motivo: string | null;
+                /** Format: date-time */
+                fecha: string;
+            }[];
             /** @description Tiene una factura viva */
             facturado: boolean;
             /**

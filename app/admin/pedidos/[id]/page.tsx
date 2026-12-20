@@ -806,6 +806,28 @@ export default async function FichaPedidoPage({
                   ))}
                 </ul>
               )}
+              {/* El pago en línea que no quedó acreditado, con su estado
+                  real: el que llegó tarde a un pedido cancelado dice qué
+                  hacer (casos, 37). */}
+              {(pedido.cobrosEnLinea ?? []).map((c, i) => (
+                <div key={i} className="space-y-1 border-t pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <dt className="text-muted-foreground">
+                      {c.proveedor === "transferencia" ? "Transferencia" : "Mercado Pago"}{" "}
+                      <span className="tabular">{formatearMonto(Number(c.monto))}</span>
+                    </dt>
+                    <dd>
+                      <EtiquetaEstado estado={c.estado} />
+                    </dd>
+                  </div>
+                  {c.motivo && <p className="text-base text-brand-orange-dark">{c.motivo}</p>}
+                  {c.estado === "en_revision" && puedeEntrar("/admin/pagos", usuario.staffRole) && (
+                    <Link href="/admin/pagos" className="inline-flex h-11 items-center text-base font-medium text-acento-texto hover:underline">
+                      Ver en Cobranzas
+                    </Link>
+                  )}
+                </div>
+              ))}
               {/* Lo que volvió por la caja o el banco, y lo neto (M2S1-082). */}
               {devueltoEnPlata > 0.004 && (
                 <>

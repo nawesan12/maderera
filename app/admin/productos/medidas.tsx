@@ -742,9 +742,8 @@ export function EditorDeVariantes({
         abierto={aQuitar !== null}
         alCerrar={() => setAQuitar(null)}
         titulo={`Quitar ${aQuitar !== null && variantes[aQuitar] ? nombreFila(variantes[aQuitar], aQuitar) : ""}`}
-        detalle="Al guardar, la variante sale del catálogo con su precio y su stock."
+        detalle="Al guardar, sale del catálogo. Se vuelve a poner desde «Medidas sacadas», con su precio y su stock."
         confirmar="Quitar la variante"
-        peligro
         alConfirmar={() => {
           const i = aQuitar;
           setAQuitar(null);

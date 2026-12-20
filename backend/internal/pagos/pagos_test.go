@@ -252,7 +252,14 @@ func firmar(dataID, requestID string, ts int64, clave string) string {
 // avisar manda el webhook como Mercado Pago (query, cuerpo y firma).
 func (e *entorno) avisar(t *testing.T, pagoMP, requestID, clave string) int {
 	t.Helper()
-	cuerpo := fmt.Sprintf(`{"action":"payment.updated","api_version":"v1","data":{"id":"%s"},"date_created":"2026-10-29T15:00:00Z","id":123456789,"live_mode":false,"type":"payment","user_id":"202809963"}`, pagoMP)
+	return e.avisarEvento(t, pagoMP, requestID, clave, 123456789)
+}
+
+// avisarEvento es avisar con el id del aviso: Mercado Pago repite el mismo id
+// en sus reintentos y usa otro para cada cambio del pago.
+func (e *entorno) avisarEvento(t *testing.T, pagoMP, requestID, clave string, evento int64) int {
+	t.Helper()
+	cuerpo := fmt.Sprintf(`{"action":"payment.updated","api_version":"v1","data":{"id":"%s"},"date_created":"2026-10-29T15:00:00Z","id":%d,"live_mode":false,"type":"payment","user_id":"202809963"}`, pagoMP, evento)
 	req, _ := http.NewRequest("POST", e.srv.URL+"/api/pagos/webhook?data.id="+pagoMP+"&type=payment", strings.NewReader(cuerpo))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-request-id", requestID)

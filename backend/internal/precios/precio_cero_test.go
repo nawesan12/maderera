@@ -16,7 +16,7 @@ func TestPrecioEnCeroNoSeGuarda(t *testing.T) {
 	const v, l = "8f2b5c1e-1d2a-4c3b-9a8e-000000000001", "8f2b5c1e-1d2a-4c3b-9a8e-000000000002"
 	for _, precio := range []string{"0", "0.00", "-1", "abc"} {
 		var p *plataforma.Problema
-		if err := s.Editar(context.Background(), nil, v, l, precio); !errors.As(err, &p) || p.Errores["precio"] == "" {
+		if err := s.Editar(context.Background(), nil, v, l, precio, false); !errors.As(err, &p) || p.Errores["precio"] == "" {
 			t.Errorf("%q: %v", precio, err)
 		}
 	}

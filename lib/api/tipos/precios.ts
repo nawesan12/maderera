@@ -36,6 +36,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/precios/historial/{id}/volver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Vuelve al precio de antes un cambio del historial, si nadie lo tocó después (casos, 39). */
+        post: operations["VolverCambioDePrecio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/precios/listas": {
         parameters: {
             query?: never;
@@ -333,6 +350,8 @@ export interface components {
             piso?: number | null;
         };
         CambioDePrecio: {
+            /** @description es el último cambio de ese precio y sigue vigente */
+            sePuedeVolver: boolean;
             id: string;
             sku: string;
             producto: string;
@@ -456,6 +475,29 @@ export interface operations {
                     "application/json": components["schemas"]["CambioDePrecio"][];
                 };
             };
+        };
+    };
+    VolverCambioDePrecio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cómo quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensaje"];
+                };
+            };
+            422: components["responses"]["Problema"];
         };
     };
     ListasDePrecios: {
@@ -632,6 +674,8 @@ export interface operations {
                     variantId: string;
                     priceListId: string;
                     precio: string;
+                    /** @description Guarda aunque el precio pase a más del triple o a menos de un tercio (el 422 con el campo «confirmar» lo pregunta). */
+                    confirmar?: boolean;
                 };
             };
         };

@@ -56,7 +56,7 @@ const ALIAS: Record<string, string> = {
   "/admin/avisos": "correos mails automáticos",
   "/admin/campanas": "mails correos newsletter",
   "/admin/reportes": "ventas números estadísticas vendimos vendido hoy semana mes pasado vendedor vendedores sucursal",
-  "/admin/pagos": "mercado pago transferencias",
+  "/admin/pagos": "mercado pago transferencias aviso avisó tarde repetido dos veces devolver",
   "/admin/caja": "efectivo cajas",
   // Casos de la dueña, B (8 a 14): con las palabras con que lo pregunta.
   "/admin": "vendimos vendido hoy ventas del día mes pasado semana",
@@ -64,8 +64,12 @@ const ALIAS: Record<string, string> = {
   "/admin/pedidos": "venta ventas anular anulá devolver devolución cobramos cobro nota crédito equivoqué",
   "/admin/cheques": "vencen vencimiento vence semana depositar cobrar rechazados echeq",
   // Casos de la dueña, A (precios, catálogo y sitio): con sus palabras.
-  "/admin/precios": "aumento aumentar subir bajar porcentaje ajuste lista proveedor",
-  "/admin/productos": "ocultar consultar sacar sitio publicar catálogo",
+  "/admin/precios": "aumento aumentar subir bajar porcentaje ajuste lista proveedor cero ceros equivocado mal cargado volver atrás deshacer",
+  "/admin/productos": "ocultar consultar sacar sitio publicar catálogo borré borrar borrado sin querer recuperar foto fotos medida medidas volver poner",
+  // Segunda tanda, F (cuando algo sale mal): con las palabras con que lo dice.
+  "/admin/stock": "contar conteo contamos galpón no coincide inventario sobra sobran faltan diferencia",
+  "/admin/facturacion": "arca no responde caído cayó pendiente pendientes autorizar factura facturas",
+  "/admin/presupuestos": "rechacé rechazado volver abrir reabrir deshacer",
   // Casos de la dueña (C): con las palabras con que lo pide.
   "/admin/whatsapp": "bot apagar prender atiendo yo mensajes chat",
   "/admin/cortes": "taller cuando sale",

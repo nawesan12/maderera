@@ -76,6 +76,9 @@ func (o respuesta) VisitPrevisualizarImportacionResponse(w http.ResponseWriter) 
 func (o respuesta) VisitConfirmarImportacionResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
+func (o respuesta) VisitVolverCambioDePrecioResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitDescuentosDePagoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitGuardarDescuentoDePagoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
@@ -199,7 +202,7 @@ func (a *API) EditarPrecio(ctx context.Context, r preciosapi.EditarPrecioRequest
 	if err != nil {
 		return nil, err
 	}
-	return listo(), a.s.Editar(ctx, ses, r.Body.VariantId, r.Body.PriceListId, r.Body.Precio)
+	return listo(), a.s.Editar(ctx, ses, r.Body.VariantId, r.Body.PriceListId, r.Body.Precio, r.Body.Confirmar != nil && *r.Body.Confirmar)
 }
 
 func (a *API) OfertarPrecio(ctx context.Context, r preciosapi.OfertarPrecioRequestObject) (preciosapi.OfertarPrecioResponseObject, error) {
@@ -262,6 +265,18 @@ func (a *API) DeshacerUltimoAjuste(ctx context.Context, _ preciosapi.DeshacerUlt
 		return nil, err
 	}
 	m, err := a.s.DeshacerUltimo(ctx, ses)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+func (a *API) VolverCambioDePrecio(ctx context.Context, r preciosapi.VolverCambioDePrecioRequestObject) (preciosapi.VolverCambioDePrecioResponseObject, error) {
+	ses, err := gestion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.VolverCambio(ctx, ses, r.Id.String())
 	if err != nil {
 		return nil, err
 	}

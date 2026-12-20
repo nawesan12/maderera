@@ -414,7 +414,7 @@ func sinConexion(err error) error {
 		return err
 	}
 	if errors.Is(err, fiscal.ErrSinRespuesta) {
-		return errEmision("No se pudo conectar con ARCA.")
+		return errEmision(MensajeSinConexion)
 	}
 	return errEmision(err.Error())
 }
@@ -604,6 +604,14 @@ func (a *arca) alDia(ctx context.Context, c *comprobanteArca) error {
 		return nil
 	}
 	if a.sinMover {
+		// Lo de los últimos días del mismo mes sale con su fecha: ARCA lo
+		// acepta (cinco días para atrás) si nada de la serie se autorizó
+		// con una fecha posterior. Es el caso de ARCA caído un sábado a la
+		// tarde y vuelto el lunes (casos, 36): no se le cambia la fecha a
+		// nadie ni el mes de la venta, así que no hay nada que decidir.
+		if ok, err := a.conSuFecha(ctx, c, hoy); err != nil || ok {
+			return err
+		}
 		return errEmision("El " + etiqueta(c.tipo, c.puntoVenta, c.numero) + " es del " + c.fecha.In(fiscal.Argentina).Format("02/01/2006") +
 			" y sigue sin CAE: se autoriza desde Facturación.")
 	}
@@ -617,6 +625,21 @@ func (a *arca) alDia(ctx context.Context, c *comprobanteArca) error {
 		c.fecha = hoy
 	}
 	return nil
+}
+
+// conSuFecha dice si el comprobante puede salir a ARCA con la fecha con que
+// se emitió: es de los últimos diasConSuFecha días, del mismo mes que hoy, y
+// ningún comprobante de su serie tiene CAE con una fecha posterior.
+func (a *arca) conSuFecha(ctx context.Context, c *comprobanteArca, hoy time.Time) (bool, error) {
+	suya, hoyAR := c.fecha.In(fiscal.Argentina), hoy.In(fiscal.Argentina)
+	if suya.Format("2006-01") != hoyAR.Format("2006-01") || hoyAR.Sub(suya) > diasConSuFecha*24*time.Hour {
+		return false, nil
+	}
+	var despues bool
+	err := a.s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM invoices WHERE punto_venta = $1 AND tipo = $2::tipo_comprobante
+		AND cae IS NOT NULL AND (fecha_emision AT TIME ZONE 'America/Argentina/Buenos_Aires')::date > $3::date)`,
+		c.puntoVenta, c.tipo, suya.Format("2006-01-02")).Scan(&despues)
+	return !despues, err
 }
 
 // aplicar guarda lo que contestó ARCA: el CAE, o el rechazo con su motivo.

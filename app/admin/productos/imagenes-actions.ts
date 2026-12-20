@@ -43,6 +43,14 @@ export async function eliminarImagen(imagenId: string): Promise<ResultadoImagen>
   return {};
 }
 
+/** Vuelve a poner una foto sacada en los últimos treinta días (casos, 40). */
+export async function recuperarImagen(imagenId: string): Promise<ResultadoImagen> {
+  const r = await (await api()).POST("/api/v1/admin/imagenes/{id}/recuperar", { params: { path: { id: imagenId } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Esa foto ya no se puede recuperar.") };
+  refrescar(r.data.productId);
+  return {};
+}
+
 export async function hacerPrincipal(imagenId: string): Promise<ResultadoImagen> {
   const r = await (await api()).POST("/api/v1/admin/imagenes/{id}/principal", { params: { path: { id: imagenId } } });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Esa imagen ya no está.") };

@@ -336,6 +336,8 @@ type CambioDePrecio struct {
 	Origen         string    `json:"origen"`
 	Motivo         *string   `json:"motivo"`
 	CreatedAt      time.Time `json:"createdAt"`
+	// SePuedeVolver: es el último cambio de ese precio y sigue vigente.
+	SePuedeVolver bool `json:"sePuedeVolver"`
 }
 
 // Historial son los últimos cambios de precio.
@@ -348,7 +350,7 @@ func (s *Servicio) Historial(ctx context.Context, limite int) ([]CambioDePrecio,
 	for i, f := range filas {
 		nuevo := f.PrecioNuevo
 		out[i] = CambioDePrecio{f.ID, f.Sku, f.Producto, f.Medida, f.Lista, texto2(f.PrecioAnterior), *texto2(&nuevo),
-			string(f.Origen), f.Motivo, f.CreatedAt}
+			string(f.Origen), f.Motivo, f.CreatedAt, f.SePuedeVolver}
 	}
 	return out, nil
 }
@@ -420,8 +422,9 @@ func uuid() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
 
-// Editar es editarPrecio: un precio a mano.
-func (s *Servicio) Editar(ctx context.Context, ses *auth.Sesion, variante, lista, precio string) error {
+// Editar es editarPrecio: un precio a mano. Un cambio enorme (CambioEnorme)
+// vuelve con el campo «confirmar» y no se guarda hasta que venga confirmado.
+func (s *Servicio) Editar(ctx context.Context, ses *auth.Sesion, variante, lista, precio string, confirmar bool) error {
 	n := jsmath.Numero(precio)
 	if !plataforma.UUIDValido(variante) || !plataforma.UUIDValido(lista) {
 		return plataforma.Invalido(map[string]string{"precio": "Invalid UUID"})
@@ -441,6 +444,9 @@ func (s *Servicio) Editar(ctx context.Context, ses *auth.Sesion, variante, lista
 			FROM product_variants v JOIN products p ON p.id = v.product_id, price_lists l WHERE v.id = $1 AND l.id = $2`,
 			variante, lista).Scan(&antes, &producto, &nombreLista); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
+		}
+		if antes != nil && !confirmar && CambioEnorme(jsmath.Numero(*antes), n) {
+			return plataforma.Invalido(map[string]string{CampoConfirmar: AvisoDeCambioEnorme(jsmath.Numero(*antes), n)})
 		}
 		cambio, err := cambiar(ctx, s.q.WithTx(tx), ses, variante, lista, valor, sqlc.PriceChangeSourceManual, nil, nil)
 		if err != nil || !cambio {
@@ -728,6 +734,60 @@ func (s *Servicio) Ultimo(ctx context.Context) (*UltimoAjuste, error) {
 		return nil, err
 	}
 	return &u, nil
+}
+
+// VolverCambio vuelve al precio de antes un cambio del historial (casos, 39):
+// el precio con un cero de más que se cargó a mano o desde la ficha. Solo si
+// sigue vigente y es el último de ese precio: lo que alguien corrigió después
+// no se pisa. Queda en el historial como otro cambio y en la bitácora.
+func (s *Servicio) VolverCambio(ctx context.Context, ses *auth.Sesion, id string) (string, error) {
+	var texto string
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var variante, lista, nuevo, producto, nombreLista string
+		var anterior *string
+		var creado time.Time
+		err := tx.QueryRow(ctx, `SELECT h.variant_id, h.price_list_id, h.precio_anterior::text, h.precio_nuevo::text, h.created_at,
+			  p.name || CASE WHEN v.label <> '' AND v.label <> p.name THEN ' · ' || v.label ELSE '' END, l.name
+			FROM price_history h JOIN product_variants v ON v.id = h.variant_id JOIN products p ON p.id = v.product_id
+			JOIN price_lists l ON l.id = h.price_list_id WHERE h.id = $1`, id).
+			Scan(&variante, &lista, &anterior, &nuevo, &creado, &producto, &nombreLista)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return plataforma.Invalido(map[string]string{"id": "Ese cambio ya no está en el historial."})
+		}
+		if err != nil {
+			return err
+		}
+		if anterior == nil || !(jsmath.Numero(*anterior) > 0) {
+			return plataforma.Invalido(map[string]string{"id": "Ese precio no tenía uno anterior: corregilo en la tabla."})
+		}
+		var ahora string
+		err = tx.QueryRow(ctx, `SELECT price::text FROM price_list_items WHERE variant_id = $1 AND price_list_id = $2 FOR UPDATE`,
+			variante, lista).Scan(&ahora)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		var despues bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM price_history WHERE variant_id = $1 AND price_list_id = $2 AND created_at > $3)`,
+			variante, lista, creado).Scan(&despues); err != nil {
+			return err
+		}
+		if despues || jsmath.Numero(ahora) != jsmath.Numero(nuevo) {
+			return plataforma.Invalido(map[string]string{"id": "Ese precio se cambió después: ahora es " + formato.Importe(jsmath.Numero(ahora)) + "."})
+		}
+		motivo := "Volvió al precio anterior"
+		if _, err := cambiar(ctx, s.q.WithTx(tx), ses, variante, lista, *anterior, sqlc.PriceChangeSourceManual, &motivo, nil); err != nil {
+			return err
+		}
+		texto = producto + " (" + nombreLista + ") volvió a " + formato.Importe(jsmath.Numero(*anterior))
+		bitacora.Anotar(ctx, sqlc.New(tx), s.log, ses, sqlc.AccionAuditoriaEditar, "precio", variante,
+			"Volvió atrás el precio "+nombreLista+" de "+producto+": "+formato.Importe(jsmath.Numero(nuevo))+" → "+formato.Importe(jsmath.Numero(*anterior)),
+			map[string]any{"priceListId": lista, "antes": nuevo, "despues": *anterior})
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return texto + ".", nil
 }
 
 // DeshacerUltimo vuelve al precio anterior lo que cambió el último ajuste

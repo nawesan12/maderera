@@ -386,6 +386,15 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 	if err != nil {
 		return Resultado{}, err
 	}
+	// Un pedido cancelado no se cobra: la plata se devuelve (casos, 37).
+	if aprueba && r.Estado == "en_revision" {
+		var m string
+		_ = s.pool.QueryRow(ctx, `SELECT coalesce(motivo_rechazo, '') FROM payments WHERE id = $1`, pagoID).Scan(&m)
+		if m == "" {
+			m = "Este cobro no se puede acreditar."
+		}
+		return Resultado{}, fallo(m)
+	}
 	if _, err := s.pool.Exec(ctx, `UPDATE payments SET conciliado_por = $2, conciliado_at = now() WHERE id = $1`, pagoID, ses.UserID); err != nil {
 		return Resultado{}, err
 	}
@@ -486,10 +495,26 @@ func (s *Servicio) Reconsultar(ctx context.Context, ses *auth.Sesion, pagoID str
 	}
 	if r.Cambio {
 		bitacora.Anotar(ctx, sqlc.New(s.pool), s.log, ses, sqlc.AccionAuditoriaCambiarEstado, "pago", pagoID,
-			"Reconsultó un cobro a Mercado Pago y quedó "+r.Estado, nil)
-		return Resultado{Ok: "Actualizado: el cobro quedó " + r.Estado + ".", Trabajo: r.Trabajo}, nil
+			"Reconsultó un cobro a Mercado Pago y quedó "+palabraDelEstado(r.Estado), nil)
+		return Resultado{Ok: "Actualizado: el cobro quedó " + palabraDelEstado(r.Estado) + ".", Trabajo: r.Trabajo}, nil
 	}
-	return Resultado{Ok: "Sin cambios: sigue " + r.Estado + "."}, nil
+	return Resultado{Ok: "Sin cambios: sigue " + palabraDelEstado(r.Estado) + "."}, nil
+}
+
+// palabraDelEstado es el estado de un cobro como lo dice la pantalla: el
+// mensaje decía «sigue en_revision».
+func palabraDelEstado(e string) string {
+	switch e {
+	case Aprobado:
+		return "acreditado"
+	case "en_revision":
+		return "a verificar"
+	case Reintegrado:
+		return "devuelto"
+	case "iniciado":
+		return "sin pagar"
+	}
+	return e
 }
 
 // GuardarDatosBancarios: una sola fila, editable.

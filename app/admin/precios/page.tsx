@@ -18,6 +18,7 @@ import {
 } from "@/lib/dal/admin/precios";
 import { DialogoAjuste } from "./dialogo-ajuste";
 import { DeshacerAjuste } from "./deshacer-ajuste";
+import { VolverCambio } from "./volver-cambio";
 import { proveedoresParaElegir } from "@/lib/dal/admin/proveedores";
 import { DialogoImportar } from "./dialogo-importar";
 import { PrecioEditable } from "./precio-editable";
@@ -46,6 +47,8 @@ function origenDelCambio(origen: string, motivo: string | null): string {
   }
   const deshecho = /^Se deshizo el ajuste(?: «(.+)»)?/.exec(motivo ?? "");
   if (deshecho) return deshecho[1] ? `Deshecho: ${deshecho[1]}` : "Deshecho";
+  if (motivo === "Desde la ficha del producto") return "Ficha del producto";
+  if (motivo === "Volvió al precio anterior") return "Vuelto atrás";
   return origenTexto[origen] ?? origen;
 }
 
@@ -261,6 +264,16 @@ export default async function PreciosPage({
                         {origenDelCambio(cambio.origen, cambio.motivo)} ·{" "}
                         {fechaHora.format(cambio.createdAt)}
                       </p>
+                      {cambio.sePuedeVolver && cambio.precioAnterior && (
+                        <div className="-ml-3 mt-1">
+                          <VolverCambio
+                            id={cambio.id}
+                            producto={`${cambio.producto} ${cambio.medida}`.trim()}
+                            antes={formatearMonto(anterior)}
+                            ahora={formatearMonto(nuevo)}
+                          />
+                        </div>
+                      )}
                     </li>
                   );
                 })}

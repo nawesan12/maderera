@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Copy, Loader2, Mail, Package, PencilLine, ShoppingCart, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, Loader2, Mail, Package, PencilLine, ShoppingCart, Undo2, X } from "lucide-react";
 import {
   cambiarEstadoPresupuesto,
   convertirEnPedido,
@@ -48,7 +48,11 @@ function useCambiarEstado(id: string) {
       const r = await cambiarEstadoPresupuesto(id, estado, motivo);
       if (r.error) toast.error(r.error, { id: `presupuesto-${id}` });
       else {
-        toast.success(r.ok ?? "Listo.", { id: `presupuesto-${id}` });
+        toast.success(r.ok ?? "Listo.", {
+          id: `presupuesto-${id}`,
+          // Rechazado sin querer: vuelve al estado de antes (casos, 40).
+          ...(estado === "rechazado" ? { action: { label: "Deshacer", onClick: () => cambiar("reabrir") } } : {}),
+        });
         despues?.();
         router.refresh();
       }
@@ -195,6 +199,16 @@ export function AccionesPresupuesto({
         </Link>
       ) : (
         <Duplicar id={id} />
+      )}
+      {estado === "rechazado" && (
+        <button
+          onClick={() => cambiar("reabrir")}
+          disabled={pendiente}
+          className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-hundida px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-50"
+        >
+          {pendiente ? <Loader2 className="h-5 w-5 animate-spin" /> : <Undo2 className="h-5 w-5" />}
+          Volver a abrir
+        </button>
       )}
       {rechazable && (
         <>

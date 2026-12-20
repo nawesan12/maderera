@@ -54,7 +54,7 @@ func TestOfertaDeUnProducto(t *testing.T) {
 	if err := s.Ofertar(ctx, ses, e.fen18, e.general, "70000", hoy, ahora); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Editar(ctx, ses, e.fen18, e.general, "88000"); err != nil {
+	if err := s.Editar(ctx, ses, e.fen18, e.general, "88000", false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.pool.Exec(ctx, `update price_list_items set oferta_hasta = now() - interval '1 minute' where variant_id = $1 and price_list_id = $2 and oferta_hasta is not null`, e.fen18, e.general); err != nil {

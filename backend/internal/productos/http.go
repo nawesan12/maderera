@@ -46,12 +46,14 @@ func ok(v any) respuesta     { return respuesta{http.StatusOK, v} }
 func creado(v any) respuesta { return respuesta{http.StatusCreated, v} }
 func listo() respuesta       { return respuesta{codigo: http.StatusNoContent} }
 
-func (o respuesta) VisitListarProductosResponse(w http.ResponseWriter) error  { return o.escribir(w) }
-func (o respuesta) VisitCrearProductoResponse(w http.ResponseWriter) error    { return o.escribir(w) }
-func (o respuesta) VisitFichaDeProductoResponse(w http.ResponseWriter) error  { return o.escribir(w) }
-func (o respuesta) VisitEditarProductoResponse(w http.ResponseWriter) error   { return o.escribir(w) }
-func (o respuesta) VisitActivarProductoResponse(w http.ResponseWriter) error  { return o.escribir(w) }
-func (o respuesta) VisitCambiarEnElSitioResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitListarProductosResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitCrearProductoResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitFichaDeProductoResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitEditarProductoResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitActivarProductoResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitVolverAPonerMedidaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitRecuperarImagenResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitCambiarEnElSitioResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitSugeridosDelProductoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -212,6 +214,18 @@ func (a *API) EditarProducto(ctx context.Context, r productosapi.EditarProductoR
 	return ok(map[string]string{"id": id}), nil
 }
 
+func (a *API) VolverAPonerMedida(ctx context.Context, r productosapi.VolverAPonerMedidaRequestObject) (productosapi.VolverAPonerMedidaResponseObject, error) {
+	ses, err := gestion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.VolverAPonerMedida(ctx, ses, r.Id.String(), r.Variante.String())
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"ok": m}), nil
+}
+
 func (a *API) ActivarProducto(ctx context.Context, r productosapi.ActivarProductoRequestObject) (productosapi.ActivarProductoResponseObject, error) {
 	ses, err := gestion(ctx)
 	if err != nil {
@@ -311,10 +325,23 @@ func (a *API) SubirImagen(ctx context.Context, r productosapi.SubirImagenRequest
 }
 
 func (a *API) BorrarImagen(ctx context.Context, r productosapi.BorrarImagenRequestObject) (productosapi.BorrarImagenResponseObject, error) {
-	if _, err := gestion(ctx); err != nil {
+	ses, err := gestion(ctx)
+	if err != nil {
 		return nil, err
 	}
-	p, err := a.s.BorrarImagen(ctx, r.Id.String())
+	p, err := a.s.BorrarImagen(ctx, ses, r.Id.String())
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"productId": p}), nil
+}
+
+func (a *API) RecuperarImagen(ctx context.Context, r productosapi.RecuperarImagenRequestObject) (productosapi.RecuperarImagenResponseObject, error) {
+	ses, err := gestion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := a.s.RecuperarImagen(ctx, ses, r.Id.String())
 	if err != nil {
 		return nil, err
 	}

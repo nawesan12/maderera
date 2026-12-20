@@ -359,6 +359,13 @@ const tiempoWsfe = 25 * time.Second
 // pudo leer: no se sabe qué pasó del otro lado.
 var ErrSinRespuesta = errors.New("ARCA no respondió")
 
+// Caido dice si el código es de un servicio que no está (502, 503, 504): ARCA
+// en mantenimiento o caído, no un error del pedido. Es lo mismo que no poder
+// conectar: se reintenta.
+func Caido(codigo int) bool {
+	return codigo == http.StatusBadGateway || codigo == http.StatusServiceUnavailable || codigo == http.StatusGatewayTimeout
+}
+
 // Llamar manda un método al WSFEv1 y devuelve el Body.
 func Llamar(ctx context.Context, cfg *Config, bit Bitacora, metodo, cuerpo string, invoiceID *string) (*nodo, error) {
 	sobre := SobreWsfe(metodo, cuerpo)
@@ -391,6 +398,9 @@ func Llamar(ctx context.Context, cfg *Config, bit Bitacora, metodo, cuerpo strin
 		return nil, errors.Join(ErrSinRespuesta, err)
 	}
 	exito = resp.StatusCode >= 200 && resp.StatusCode < 300
+	if Caido(resp.StatusCode) {
+		return nil, errors.Join(ErrSinRespuesta, errors.New("ARCA respondió "+strconv.Itoa(resp.StatusCode)))
+	}
 	if !exito {
 		return nil, errors.New("ARCA respondió " + strconv.Itoa(resp.StatusCode))
 	}

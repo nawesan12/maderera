@@ -202,8 +202,14 @@ func correrWorker() error {
 		// con su archivo después de un día.
 		Nombre: "fotos-pendientes", Frecuencia: tareas.Hora,
 		Ejecutar: func(ctx context.Context) (map[string]any, error) {
-			n, err := productos.Nuevo(pool, subidas.Nuevo(cfg.Subidas), log).LimpiarFotosPendientes(ctx, productos.VidaDeFotoPendiente)
-			return map[string]any{"fotosPendientesBorradas": n}, err
+			prod := productos.Nuevo(pool, subidas.Nuevo(cfg.Subidas), log)
+			n, err := prod.LimpiarFotosPendientes(ctx, productos.VidaDeFotoPendiente)
+			if err != nil {
+				return map[string]any{"fotosPendientesBorradas": n}, err
+			}
+			// Y las sacadas de un producto hace más de treinta días (00840).
+			sacadas, err := prod.LimpiarFotosSacadas(ctx, productos.VidaDeFotoSacada)
+			return map[string]any{"fotosPendientesBorradas": n, "fotosSacadasBorradas": sacadas}, err
 		},
 	})
 	lista = append(lista, tareas.Tarea{
@@ -304,6 +310,29 @@ func correrWorker() error {
 			case <-ctx.Done():
 				return
 			case <-minuto.C:
+			}
+		}
+	}()
+
+	// Las facturas que ARCA no autorizó porque no contestaba: se vuelven a
+	// pedir solas (casos, 36). La primera vuelta, al arrancar: un worker
+	// reiniciado no espera diez minutos.
+	go func() {
+		fact := facturacion.Nuevo(pool, log)
+		cada := time.NewTicker(facturacion.CadaCuantoReintentar)
+		defer cada.Stop()
+		for {
+			vuelta, cancelar := context.WithTimeout(ctx, 5*time.Minute)
+			if r, err := fact.ReintentarPendientes(vuelta); err != nil {
+				log.Error("arca: reintento de lo pendiente", "error", err)
+			} else if r.Autorizados > 0 || r.SinConexion {
+				log.Info("arca: reintento de lo pendiente", "autorizados", r.Autorizados, "pendientes", r.Pendientes, "sinConexion", r.SinConexion)
+			}
+			cancelar()
+			select {
+			case <-ctx.Done():
+				return
+			case <-cada.C:
 			}
 		}
 	}()

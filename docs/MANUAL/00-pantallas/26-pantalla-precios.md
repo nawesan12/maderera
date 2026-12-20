@@ -13,5 +13,6 @@ El precio de cada medida, para el público y para los profesionales.
 - **Formas de pago**: el descuento o recargo de cada forma de pago.
 - **Para revisar**: los precios que conviene mirar, por ejemplo cuando el de profesional quedó más caro.
 - **Lista** y **Profesional**: los dos precios de cada medida; se cambian tocando el precio.
+- **Últimos cambios**: lo que se cambió y cuándo; **Volver a** deja el precio de antes. Un precio que pasa a más del triple o a menos de un tercio pide confirmar.
 
-Ver también: [¿Cómo cambio el precio de un producto?](cambiar-precio) · [¿Cómo aumento muchos precios a la vez?](aumentar-precios) · [¿Cómo imprimo o mando la lista de precios?](lista-de-precios) · [¿Cómo cambio el descuento por forma de pago?](descuento-forma-de-pago)
+Ver también: [¿Cómo cambio el precio de un producto?](cambiar-precio) · [¿Qué hago si un precio quedó mal cargado?](precio-mal-cargado) · [¿Cómo aumento muchos precios a la vez?](aumentar-precios) · [¿Cómo imprimo o mando la lista de precios?](lista-de-precios) · [¿Cómo cambio el descuento por forma de pago?](descuento-forma-de-pago)

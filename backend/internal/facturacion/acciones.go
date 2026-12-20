@@ -610,6 +610,12 @@ func (s *Servicio) EmitirParaLaVenta(ctx context.Context, p PedidoDeComprobante)
 		if m == sinValorFiscal {
 			return ResultadoComprobante{InvoiceID: &id, Aviso: AvisoSinARCA}, nil
 		}
+		// ARCA no contesta: la factura queda pendiente y el worker la
+		// autoriza sola (ReintentarPendientes). El vendedor no tiene nada
+		// que hacer, y el aviso se lo dice (casos, 36).
+		if m == MensajeSinConexion {
+			return ResultadoComprobante{InvoiceID: &id, Aviso: AvisoSinConexion}, nil
+		}
 		return ResultadoComprobante{InvoiceID: &id, Aviso: "Comprobante creado, pero sin autorizar en ARCA: " + m}, nil
 	}
 	return ResultadoComprobante{InvoiceID: &id, Aviso: "Comprobante autorizado.", Autorizado: true}, nil

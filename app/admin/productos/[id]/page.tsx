@@ -242,6 +242,8 @@ export default async function EditarProductoPage({
         atributos={atributos}
         pestanaInicial={pestana === "fotos" || pestana === "medidas" ? pestana : "datos"}
         galeria={producto.galeria.map((g) => ({ ...g, varianteId: g.varianteId ?? null }))}
+        fotosSacadas={producto.fotosSacadas}
+        medidasSacadas={producto.dadasDeBaja}
         inicial={{
           id: producto.id,
           name: producto.name,

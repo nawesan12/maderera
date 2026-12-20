@@ -5137,6 +5137,16 @@ type ChequeEstado struct {
 	CreatedByUserID *string            `json:"createdByUserId"`
 }
 
+type CierresDelLocal struct {
+	ID        string      `json:"id"`
+	Desde     pgtype.Date `json:"desde"`
+	Hasta     pgtype.Date `json:"hasta"`
+	Sucursal  *string     `json:"sucursal"`
+	Motivo    string      `json:"motivo"`
+	CreadoPor *string     `json:"creadoPor"`
+	CreatedAt time.Time   `json:"createdAt"`
+}
+
 type ConfiguracionFiscal struct {
 	ID                     string             `json:"id"`
 	RazonSocial            string             `json:"razonSocial"`

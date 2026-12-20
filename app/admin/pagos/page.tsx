@@ -452,6 +452,7 @@ function Grupo({
               comprobanteUrl={pago.comprobanteUrl}
               cliente={pago.cliente}
               monto={formatearImporte(pago.monto)}
+              pedidoCancelado={pago.pedidoCancelado}
               revisar={
                 pago.estado === "en_revision" && (pago.duplicado || (pago.saldoCliente !== null && pago.saldoCliente <= 0.005))
                   ? pago.duplicado

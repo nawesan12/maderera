@@ -222,7 +222,8 @@ func TestLaFichaDeProducto(t *testing.T) {
 	}
 	var bitacora int
 	_ = e.pool.QueryRow(ctx, `select count(*) from audit_log where entidad = 'producto'`).Scan(&bitacora)
-	if bitacora != 4 {
+	// Las dos altas, la edición, la medida sacada (casos, 40) y la baja.
+	if bitacora != 5 {
 		t.Errorf("bitácora: %d líneas", bitacora)
 	}
 }

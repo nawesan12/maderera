@@ -32,6 +32,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/smallstep/pkcs7"
@@ -62,6 +63,7 @@ type Simulador struct {
 	siguiente  int64
 	srv        *httptest.Server
 	antesDeCAE func(metodo string) // para cortar la conexión en las pruebas
+	caido      atomic.Bool
 }
 
 type clave struct{ pv, tipo int64 }
@@ -144,7 +146,15 @@ func (s *Simulador) AntesDeResponder(f func(metodo string)) {
 	s.antesDeCAE = f
 }
 
+// Caer deja a ARCA sin servicio (503 a todo, como en un mantenimiento) o lo
+// vuelve a levantar.
+func (s *Simulador) Caer(si bool) { s.caido.Store(si) }
+
 func (s *Simulador) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.caido.Load() {
+		http.Error(w, "Service Unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	if s.Demora > 0 || s.Variacion > 0 {
 		d := s.Demora
 		if s.Variacion > 0 {

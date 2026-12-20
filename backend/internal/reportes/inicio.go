@@ -580,7 +580,7 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 		Href: "/admin/clientes", Urgente: true, Vencido: true})
 	// Sin CAE: no es urgente (no depende de la maderera), pero tiene que
 	// verse sin entrar a Facturación (H141).
-	agregar(o.sinCAE, Pendiente{Clave: "sin-cae", Texto: uno(o.sinCAE, "comprobante sin CAE", "comprobantes sin CAE"), Href: "/admin/facturacion"})
+	agregar(o.sinCAE, Pendiente{Clave: "sin-cae", Texto: uno(o.sinCAE, "comprobante sin autorizar en ARCA", "comprobantes sin autorizar en ARCA"), Href: "/admin/facturacion"})
 	// La carga del catálogo es de quien administra: a quien vende, «40
 	// medidas sin foto» le tapaba lo suyo (M2S4-026).
 	if vende {

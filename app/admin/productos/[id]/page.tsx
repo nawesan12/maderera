@@ -89,7 +89,13 @@ export default async function EditarProductoPage({
           className="estado-ok flex items-center gap-2 rounded-lg bg-[var(--estado-fondo)] px-4 py-3 text-base text-[var(--estado-tinta)]"
         >
           <CheckCircle2 className="h-5 w-5 shrink-0" />
-          {pestana === "fotos" ? "Producto creado. Ahora sus fotos." : "Guardado."}
+          {pestana !== "fotos"
+            ? "Guardado."
+            : producto.galeria.length === 0
+              ? "Producto creado. Ahora sus fotos."
+              : producto.active
+                ? "Producto creado. Ya está en el sitio."
+                : "Producto creado. Para mostrarlo, tocá «Se vende»."}
         </p>
       )}
 

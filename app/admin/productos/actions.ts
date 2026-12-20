@@ -49,8 +49,37 @@ function cuerpo(formData: FormData) {
     atributos: formData.getAll("atributos").map(String),
     atributoLibre: texto(formData, "atributoLibre"),
     fotos: leerFotos(formData.get("fotos")),
-    variantes: variantes ? JSON.parse(String(variantes)) : [],
+    variantes: conCodigo(variantes ? JSON.parse(String(variantes)) : [], texto(formData, "name")),
   };
+}
+
+/**
+ * La variante sin código sale con uno armado del nombre (casos de la dueña,
+ * 6: cargando desde el teléfono, «El código tiene que tener…» frenaba el
+ * alta por un dato que ella no tiene). «Tirante de pino» → «TDP-LX3K-1».
+ */
+function conCodigo(variantes: { sku?: string; label?: string }[], nombre: string): never {
+  const iniciales =
+    nombre
+      .normalize("NFD")
+      .replace(/[^\p{L}\p{N} ]/gu, "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((p) => p[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 5) || "PROD";
+  const marca = Date.now().toString(36).toUpperCase().slice(-4);
+  // `never`: es lo que vino del formulario, con el mismo tipo que lee la API.
+  // Una sola variante sin nada que la distinga se muestra «Única» (el sitio
+  // no la ofrece para elegir); con atributos, Go la arma de ellos.
+  const sola = variantes.length === 1;
+  return variantes.map((v, i) => {
+    if (!v) return v;
+    const sku = String(v.sku ?? "").trim() ? v.sku : `${iniciales}-${marca}-${i + 1}`;
+    const label = sola && !String(v.label ?? "").trim() ? "Única" : v.label;
+    return { ...v, sku, label };
+  }) as never;
 }
 
 /** Las fotos del alta: el id de cada pendiente y la posición de su variante. */

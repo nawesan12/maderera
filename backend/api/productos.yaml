@@ -267,6 +267,30 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ConProducto" }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/imagenes/{id}/mover:
+    post:
+      operationId: MoverImagen
+      summary: Corre la foto un lugar antes o después en la galería
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hacia]
+              additionalProperties: false
+              properties:
+                hacia: { type: integer, enum: [-1, 1] }
+      responses:
+        "200":
+          description: Movida
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConProducto" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/imagenes/{id}/principal:
     post:
       operationId: HacerPrincipal

@@ -63,6 +63,7 @@ func (o respuesta) VisitCandidatosParaSugerirResponse(w http.ResponseWriter) err
 func (o respuesta) VisitSubirImagenResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitBorrarImagenResponse(w http.ResponseWriter) error       { return o.escribir(w) }
 func (o respuesta) VisitHacerPrincipalResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitMoverImagenResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitCategoriasAdminResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitRubrosAdminResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitCrearRubroResponse(w http.ResponseWriter) error         { return o.escribir(w) }
@@ -325,6 +326,17 @@ func (a *API) HacerPrincipal(ctx context.Context, r productosapi.HacerPrincipalR
 		return nil, err
 	}
 	p, err := a.s.HacerPrincipal(ctx, r.Id.String())
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"productId": p}), nil
+}
+
+func (a *API) MoverImagen(ctx context.Context, r productosapi.MoverImagenRequestObject) (productosapi.MoverImagenResponseObject, error) {
+	if _, err := gestion(ctx); err != nil {
+		return nil, err
+	}
+	p, err := a.s.MoverImagen(ctx, r.Id.String(), int(r.Body.Hacia))
 	if err != nil {
 		return nil, err
 	}

@@ -203,6 +203,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/imagenes/{id}/mover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Corre la foto un lugar antes o después en la galería */
+        post: operations["MoverImagen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/imagenes/{id}/principal": {
         parameters: {
             query?: never;
@@ -1127,6 +1144,37 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problema"];
+        };
+    };
+    MoverImagen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {integer} */
+                    hacia: -1 | 1;
+                };
+            };
+        };
+        responses: {
+            /** @description Movida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConProducto"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
     HacerPrincipal: {

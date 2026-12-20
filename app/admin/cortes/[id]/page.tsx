@@ -24,7 +24,9 @@ import { formatearSierra } from "@/lib/cortes/sierra";
 import { CobrarCorte, CorregirOAnular, MasArchivos, RemitoDeLaReposicion, SumarAlPedido } from "./gestion";
 import { listarPerfiles } from "@/lib/dal/admin/cortes-exportacion";
 import { MontoVivo, PasadasVivas, PlanoVivo, RetalMayorVivo, RotuloDePasadas, SobrantesVivos } from "./plano-vivo";
-import { fraccionesDelPlano, nombreDeFraccion, resumenDeFracciones } from "@/lib/cortes/de-quien";
+import { fraccionesDelPlano, nombreDeFraccion, resumenDeFracciones, sobraDelCliente } from "@/lib/cortes/de-quien";
+import { api, datos } from "@/lib/api/servidor";
+import { RetazosDelCorte } from "./retazos";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -58,6 +60,26 @@ export default async function FichaCortePage({
   const anulado = corte.estado === "cancelado";
 
   const totalPiezas = corte.piezas.reduce((s, p) => s + p.cantidad, 0);
+
+  // Los retales que quedan en la maderera, para guardarlos como retazos
+  // (casos del equipo, 25): ya cortado, y los que no son del cliente.
+  const guardaRetazos = puedeEntrar("/admin/retazos", rol) && !anulado && corte.estado !== "en-cola";
+  const quienSeQueda = {
+    sinCargo: corte.sinCargo,
+    placaDelCliente: corte.variantId == null,
+    fracciones: fraccionesDelPlano(corte.fracciones, plano.placas.length),
+  };
+  const sobrantesAlStock = guardaRetazos
+    ? plano.placas.flatMap((placa, i) =>
+        sobraDelCliente(placa.seVendeEntera || ficha.retalesDelCliente, quienSeQueda, i)
+          ? []
+          : placa.recortes.map((r) => ({ largo: Math.round(r.ancho), ancho: Math.round(r.alto) })),
+      )
+    : [];
+  const retazosGuardados =
+    sobrantesAlStock.length > 0
+      ? datos(await (await api()).GET("/api/v1/admin/retazos", { params: { query: { corte: corte.id, estado: "todos" } } }))
+      : [];
 
   // Terminado: el cliente tiene que enterarse para venir a buscarlo.
   // Solo para quien atiende el WhatsApp de la maderera (no el aserradero ni depósito).
@@ -436,6 +458,13 @@ export default async function FichaCortePage({
           <div className="border-t border-linea px-5 py-4">
             <h3 className="text-base font-medium">Lo que sobra</h3>
             <SobrantesVivos guardado={plano} media={media} sinCargo={corte.sinCargo} todasDelCliente={ficha.retalesDelCliente} placaDelCliente={corte.variantId == null} fracciones={corte.fracciones ?? null} />
+            {sobrantesAlStock.length > 0 && (
+              <RetazosDelCorte
+                corte={corte.id}
+                sobrantes={sobrantesAlStock}
+                guardados={retazosGuardados.map((r) => ({ id: r.id, codigo: r.codigo, largo: r.largo, ancho: r.ancho }))}
+              />
+            )}
             <p className="mt-2 text-sm text-muted-foreground">
               {Math.round(plano.aprovechadoTotal * 100)}% del material sale en
               piezas · sierra de {formatearSierra(plano.anchoSierra)}

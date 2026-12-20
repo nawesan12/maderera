@@ -13,11 +13,11 @@ para: admin, vendedor, deposito
 
    ![](/manual/reparto-2.jpg)
 
-4. Al llegar a la casa del cliente, tocá **Marcar entregado**.
+4. Al llegar, en el viaje tocá el nombre del cliente y después **Marcar entregado**.
 
    ![](/manual/reparto-4.jpg)
 
-5. Tocá **Firmar el remito**.
+5. Tocá **Firmar**.
 
    ![](/manual/reparto-5.jpg)
 
@@ -25,7 +25,7 @@ para: admin, vendedor, deposito
 
    ![](/manual/reparto-7.jpg)
 
-7. Listo: el pedido sale del reparto y queda entregado.
+7. Listo: el pedido queda entregado y en el viaje aparece tildado.
 
 > Ojo: si el pedido no está cobrado, **Despachar** pide el PIN de un administrador.
 

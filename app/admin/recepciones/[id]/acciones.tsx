@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Plus, Search, X } from "lucide-react";
 import { formatearMonto, importeDelCampo, importeIlegible, importeParaElCampo, unidadConcordada } from "@/lib/formato";
 import { CampoImporte } from "@/components/admin/campo-importe";
-import { anularRecepcion, confirmarRecepcion, editarRecepcion, type EstadoRecepcion } from "../actions";
+import { anularRecepcion, buscarMercaderia, confirmarRecepcion, editarRecepcion, type EstadoRecepcion } from "../actions";
 
 interface Renglon {
   id: string;
@@ -16,6 +16,14 @@ interface Renglon {
   /** Lo que faltaba de la orden en este renglón; null sin orden. */
   pendiente?: number | null;
   unidad?: string | null;
+}
+
+/** Lo que llegó y no estaba en la orden: otra medida, otro espesor. */
+interface Nueva {
+  variantId: string;
+  descripcion: string;
+  unidad: string | null;
+  cantidad: string;
 }
 
 const texto = (n: number) => (n ? String(n).replace(".", ",") : "0");
@@ -55,27 +63,32 @@ export function BorradorDeRecepcion({
   const [cantidades, setCantidades] = useState(() => Object.fromEntries(items.map((i) => [i.id, texto(i.cantidad)])));
   const [costos, setCostos] = useState(() => Object.fromEntries(items.map((i) => [i.id, importeParaElCampo(i.costoUnitario)])));
   const [flete, setFlete] = useState(gastos ? importeParaElCampo(gastos) : "");
+  const [nuevas, setNuevas] = useState<Nueva[]>([]);
 
   const cant = (r: Renglon) => leerCantidad(cantidades[r.id] ?? "");
   const costo = (r: Renglon) => importeDelCampo(costos[r.id] ?? "");
   const cambiado =
+    nuevas.length > 0 ||
     items.some((r) => cant(r) !== r.cantidad || (veCostos && costo(r) !== r.costoUnitario)) ||
     (veCostos && importeDelCampo(flete) !== gastos);
   const ilegible =
+    nuevas.some((n) => !(leerCantidad(n.cantidad) > 0)) ||
     items.some((r) => !(cant(r) >= 0)) ||
     (veCostos && (items.some((r) => importeIlegible(costos[r.id] ?? "")) || importeIlegible(flete)));
-  const vienen = items.filter((r) => cant(r) > 0);
-  const enCero = veCostos ? vienen.filter((r) => costo(r) === 0).length : 0;
+  const vienen = [...items.filter((r) => cant(r) > 0), ...nuevas];
+  const enCero = veCostos ? items.filter((r) => cant(r) > 0 && costo(r) === 0).length : 0;
   const mercaderia = items.reduce((t, r) => t + (cant(r) > 0 ? cant(r) * costo(r) : 0), 0);
 
   const datos = () => ({
     ...(veCostos ? { gastos: importeDelCampo(flete) } : {}),
     lineas: items.map((r) => ({ id: r.id, cantidad: cant(r), ...(veCostos ? { costoUnitario: costo(r) } : {}) })),
+    ...(nuevas.length > 0 ? { nuevas: nuevas.map((n) => ({ variantId: n.variantId, cantidad: leerCantidad(n.cantidad) })) } : {}),
   });
 
   function guardar(): Promise<boolean> {
     return editarRecepcion(id, datos()).then((r) => {
       setResultado(r);
+      if (r.ok) setNuevas([]);
       return Boolean(r.ok);
     });
   }
@@ -134,7 +147,41 @@ export function BorradorDeRecepcion({
               </li>
             );
           })}
+          {nuevas.map((n, i) => (
+            <li key={n.variantId} className="grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div className="min-w-0">
+                <p className="text-base font-medium">{n.descripcion}</p>
+                <p className="estado-info text-sm font-medium text-[var(--estado-tinta)]">No estaba en la orden</p>
+              </div>
+              <div className="flex items-end gap-2">
+                <label className="block">
+                  <span className="block text-sm text-muted-foreground">Vino</span>
+                  <input
+                    inputMode="decimal"
+                    autoFocus
+                    value={n.cantidad}
+                    aria-label={`Cuánto vino de ${n.descripcion}`}
+                    aria-invalid={(n.cantidad !== "" && !(leerCantidad(n.cantidad) > 0)) || undefined}
+                    onChange={(e) => setNuevas((p) => p.map((x, j) => (j === i ? { ...x, cantidad: e.target.value } : x)))}
+                    className="tabular mt-0.5 h-11 w-24 rounded-lg border border-linea bg-background px-2 text-right text-base"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setNuevas((p) => p.filter((_, j) => j !== i))}
+                  aria-label={`Sacar ${n.descripcion}`}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-hundida"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          ))}
         </ul>
+        <OtraMercaderia
+          yaEstan={[...nuevas.map((n) => n.variantId)]}
+          alElegir={(m) => setNuevas((p) => [...p, { ...m, cantidad: "" }])}
+        />
         {veCostos && (
           <div className="grid gap-3 border-t border-linea px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <label className="block">
@@ -239,6 +286,111 @@ export function BorradorDeRecepcion({
         )}
       </section>
     </>
+  );
+}
+
+/**
+ * «Vino otra cosa»: el proveedor mandó otra medida u otro espesor que el de
+ * la orden (casos del equipo, 23). Se busca y se suma con lo que vino; el
+ * renglón de la orden se deja en lo que llegó de verdad (o en cero), y lo
+ * que falta queda esperando en la orden.
+ */
+function OtraMercaderia({
+  yaEstan,
+  alElegir,
+}: {
+  yaEstan: string[];
+  alElegir: (m: { variantId: string; descripcion: string; unidad: string | null }) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [consulta, setConsulta] = useState("");
+  const [resultados, setResultados] = useState<Awaited<ReturnType<typeof buscarMercaderia>>>([]);
+  const [buscando, empezar] = useTransition();
+
+  function buscar(t: string) {
+    setConsulta(t);
+    if (t.trim().length < 2) {
+      setResultados([]);
+      return;
+    }
+    empezar(async () => setResultados(await buscarMercaderia(t)));
+  }
+
+  if (!abierto) {
+    return (
+      <div className="border-t border-linea px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setAbierto(true)}
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-hundida px-3.5 text-base font-medium hover:bg-muted"
+        >
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          Vino otra cosa
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2 border-t border-linea px-4 py-3">
+      <div className="flex gap-2">
+        <label className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input
+            autoFocus
+            value={consulta}
+            onChange={(e) => buscar(e.target.value)}
+            aria-label="Qué llegó"
+            placeholder="Qué llegó: nombre o medida"
+            className="h-11 w-full rounded-lg border border-linea bg-background pl-10 pr-3 text-base"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => {
+            setAbierto(false);
+            setConsulta("");
+            setResultados([]);
+          }}
+          className="h-11 shrink-0 rounded-lg px-3 text-base font-medium text-muted-foreground hover:bg-hundida"
+        >
+          Listo
+        </button>
+      </div>
+      {buscando && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />}
+      {resultados.length > 0 && (
+        <ul className="divide-y divide-linea overflow-hidden rounded-lg border border-linea">
+          {resultados
+            .filter((m) => !yaEstan.includes(m.variantId))
+            .slice(0, 8)
+            .map((m) => (
+              <li key={m.variantId}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    alElegir({
+                      variantId: m.variantId,
+                      descripcion: [m.producto, m.variante].filter(Boolean).join(" "),
+                      unidad: m.unidad ?? null,
+                    });
+                    setConsulta("");
+                    setResultados([]);
+                    setAbierto(false);
+                  }}
+                  className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-base hover:bg-hundida"
+                >
+                  <Plus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    {m.producto} <span className="text-muted-foreground">{m.variante}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+        </ul>
+      )}
+      {consulta.trim().length >= 2 && !buscando && resultados.length === 0 && (
+        <p className="text-base text-muted-foreground">Sin resultados</p>
+      )}
+    </div>
   );
 }
 

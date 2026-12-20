@@ -105,13 +105,18 @@ export default async function RepartoPage() {
       <Viajes
         hoy={hoyEnArgentina()}
         viajes={viajes.map((v) => ({ id: v.id, fecha: v.fecha, chofer: v.chofer, vehiculo: v.vehiculo, pedidos: v.pedidos }))}
-        pedidos={pedidos.map((p) => ({
+        // También lo entregado en la semana: la parada se ve tildada en su
+        // viaje en vez de desaparecer (casos del equipo, 27).
+        pedidos={todos
+          .filter((p) => p.tipoEntrega === "envio" && p.estado !== "cancelado")
+          .map((p) => ({
           id: p.id,
           numero: p.numero,
           cliente: p.cliente,
           direccion: p.direccionEntrega ?? null,
           zona: zonaDe(p),
           entregarEl: p.entregarEl ?? null,
+          estado: p.estado,
         }))}
       />
 
@@ -163,7 +168,7 @@ function FilaDeReparto({ pedido: p, cobra, viaje }: { pedido: PedidoListado; cob
     <li className={`space-y-2 border-b px-5 py-4 last:border-0 ${p.estado === "listo" || p.estado === "en-camino" ? "" : "opacity-80"}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-0 flex-1 basis-56">
-          <Link href={`/admin/pedidos/${p.id}`} className="text-base font-medium hover:text-brand-orange">
+          <Link href={`/admin/pedidos/${p.id}`} className="-my-2.5 inline-flex min-h-11 items-center text-base font-medium hover:text-brand-orange">
             {p.cliente}
           </Link>
           <p className="text-base text-muted-foreground">{p.direccionEntrega ?? "Sin dirección"}</p>

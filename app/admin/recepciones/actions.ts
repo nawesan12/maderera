@@ -4,7 +4,6 @@ import { revalidatePath, updateTag } from "next/cache";
 import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 import { ETIQUETAS } from "@/lib/cache-publico";
 import { buscarParaRecibir } from "@/lib/dal/admin/recepciones";
-import { formatearMonto } from "@/lib/formato";
 
 /*
  * Las recepciones de mercadería. Las carga, las confirma (entra el stock con
@@ -47,9 +46,17 @@ export async function crearRecepcion(datos: DatosRecepcion): Promise<EstadoRecep
  * renglón (en cero, sale), su costo y el flete. Quien no ve precios manda
  * solo las cantidades.
  */
+/** Lo que se corrige del borrador: cada renglón, el flete y lo que llegó de más. */
+export type DatosDelBorrador = {
+  gastos?: number;
+  lineas: { id: string; cantidad: number; costoUnitario?: number }[];
+  /** Lo que llegó y no estaba en la orden (otra medida): casos del equipo, 23. */
+  nuevas?: { variantId: string; cantidad: number }[];
+};
+
 export async function editarRecepcion(
   id: string,
-  datos: { gastos?: number; lineas: { id: string; cantidad: number; costoUnitario?: number }[] },
+  datos: DatosDelBorrador,
 ): Promise<EstadoRecepcion> {
   const r = await (await api()).PUT("/api/v1/admin/recepciones/{id}", { params: { path: { id } }, body: { ...datos } });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá los datos.") };
@@ -66,7 +73,7 @@ export async function editarRecepcion(
  */
 export async function confirmarRecepcion(
   id: string,
-  cambios?: { gastos?: number; lineas: { id: string; cantidad: number; costoUnitario?: number }[] },
+  cambios?: DatosDelBorrador,
 ): Promise<EstadoRecepcion> {
   const cliente = await api();
   if (cambios) {
@@ -78,7 +85,8 @@ export async function confirmarRecepcion(
   // El stock cambió y el catálogo público muestra disponibilidad.
   updateTag(ETIQUETAS.catalogo);
   refrescar(id);
-  return { ok: `Recepción confirmada: ${r.data.lineas} renglones, ${formatearMonto(r.data.neto)} netos.` };
+  // Sin el neto: el depósito confirma y no ve precios (H097).
+  return { ok: `Recepción confirmada: ${r.data.lineas} ${r.data.lineas === 1 ? "renglón" : "renglones"}.` };
 }
 
 export async function anularRecepcion(id: string, motivo: string): Promise<EstadoRecepcion> {

@@ -93,6 +93,8 @@ export const quotes = pgTable(
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** La clave por intento del presupuesto del mostrador: el doble toque no emite dos (00350). */
     claveMostrador: text(),
+    /** El token del enlace al PDF que se le manda al cliente (00800). */
+    publicToken: uuid().notNull().defaultRandom(),
   },
   (t) => [
     uniqueIndex("quotes_numero_idx").on(t.numero),

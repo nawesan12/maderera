@@ -228,14 +228,14 @@ export function AccionesPedido({
           medio={cobro.medio}
           pedido={{ id, numero: cobro.numero }}
           etiqueta="Cobrar"
-          claseBoton={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted ${ancho}`}
+          claseBoton={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted ${ancho}`}
         />
       )}
 
       {sinAvance ? null : preparaRemito ? (
         <Link
           href={enLaFicha ? "?remito=1#remito" : `/admin/pedidos/${id}?remito=1#remito`}
-          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg boton-accion px-3 text-base font-medium ${ancho}`}
+          className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg boton-accion px-3 text-base font-medium ${ancho}`}
         >
           <FileText className="h-5 w-5" />
           Preparar remito
@@ -244,7 +244,7 @@ export function AccionesPedido({
         firmar || !enLaFicha ? (
           <Link
             href={firmar ?? `/admin/pedidos/${id}#remito`}
-            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg boton-accion px-3 text-base font-medium ${ancho}`}
+            className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg boton-accion px-3 text-base font-medium ${ancho}`}
           >
             <PenLine className="h-5 w-5" aria-hidden="true" />
             Firmar
@@ -252,7 +252,7 @@ export function AccionesPedido({
         ) : null
       ) : esperaCorte ? (
         <span
-          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-hundida px-3 text-base font-medium text-muted-foreground ${ancho}`}
+          className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-hundida px-3 text-base font-medium text-muted-foreground ${ancho}`}
         >
           <Scissors className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span className="truncate">{cortesSinTerminar.join(", ")}</span>
@@ -267,7 +267,7 @@ export function AccionesPedido({
             setConfirmando(true);
           }}
           disabled={pendiente}
-          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg ${secundario ? "border bg-card" : "boton-accion"} px-3 text-base font-medium transition-colors disabled:opacity-50 ${ancho}`}
+          className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg ${secundario ? "border bg-card" : "boton-accion"} px-3 text-base font-medium transition-colors disabled:opacity-50 ${ancho}`}
         >
           {pendiente ? (
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -510,7 +510,7 @@ export function CancelarPedido({ id, numero, cobrado }: { id: string; numero: st
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <Ban className="h-5 w-5" />
         Cancelar pedido

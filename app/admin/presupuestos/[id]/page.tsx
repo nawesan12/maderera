@@ -133,6 +133,18 @@ export default async function FichaPresupuestoPage({
           </p>
         )}
 
+        {/* Vigente, pero la lista cambió desde que se armó (casos del
+            equipo, 21): se ve antes de pasarlo a pedido. */}
+        {!p.vencido && (p.preciosCambiados ?? 0) > 0 && p.totalDeHoy && (
+          <p className="estado-espera flex items-center gap-2 rounded-lg bg-[var(--estado-fondo)] px-3 py-2 text-base font-medium text-[var(--estado-tinta)]">
+            <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>
+              Cambiaron precios: con los de hoy sería{" "}
+              <span className="tabular">{formatearMonto(Number(p.totalDeHoy))}</span>
+            </span>
+          </p>
+        )}
+
         <AccionesPresupuesto
           id={p.id}
           numero={p.numero}
@@ -143,6 +155,11 @@ export default async function FichaPresupuestoPage({
           conCliente={!!p.customerId}
           direccion={p.clienteDireccion}
           vencido={p.vencido ? { totalDeHoy: Number(p.totalDeHoy ?? p.total) } : null}
+          cambiaron={
+            !p.vencido && (p.preciosCambiados ?? 0) > 0
+              ? { totalDeHoy: Number(p.totalDeHoy ?? p.total), renglones: p.preciosCambiados ?? 0 }
+              : null
+          }
           abrirPasar={pasar === "1"}
           credito={credito}
           bajoCosto={bajoCosto}
@@ -197,6 +214,11 @@ export default async function FichaPresupuestoPage({
                       {cantidadConUnidad(Number(item.cantidad), item.unidad, item.descripcion)} ×{" "}
                       {formatearMonto(Number(item.precioUnitario))}
                     </span>
+                    {item.precioDeHoy && (
+                      <span className="estado-espera ml-2 font-medium text-[var(--estado-tinta)]">
+                        hoy <span className="tabular">{formatearMonto(Number(item.precioDeHoy))}</span>
+                      </span>
+                    )}
                     {item.bajoCosto && (
                       <span className="estado-problema ml-2 font-medium text-[var(--estado-tinta)]">bajo costo</span>
                     )}

@@ -131,6 +131,16 @@ func (s *Servicio) conCostosGuardados(ctx context.Context, id string, m map[stri
 		}
 	}
 	out["lineas"] = lineas
+	// Lo que llegó y no estaba: sin costo, que pone Go.
+	if l, ok := m["nuevas"].([]any); ok {
+		var nuevas []any
+		for _, x := range l {
+			if r, _ := x.(map[string]any); r != nil {
+				nuevas = append(nuevas, map[string]any{"variantId": r["variantId"], "cantidad": r["cantidad"]})
+			}
+		}
+		out["nuevas"] = nuevas
+	}
 	return out, nil
 }
 

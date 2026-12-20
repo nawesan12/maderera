@@ -453,7 +453,8 @@ export interface paths {
         /**
          * @description Corrige el borrador con lo que de verdad llegó: la cantidad de cada
          *     renglón (en cero, sale), su costo y el flete. El costo y el flete solo
-         *     los cambia quien ve los precios.
+         *     los cambia quien ve los precios. `nuevas` suma lo que llegó y no
+         *     estaba (otra medida): variantId y cantidad, y el costo si lo ve.
          */
         put: operations["EditarRecepcion"];
         post?: never;

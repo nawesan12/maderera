@@ -92,6 +92,7 @@ export function AccionesPresupuesto({
   conCliente,
   direccion,
   vencido = null,
+  cambiaron = null,
   abrirPasar = false,
   credito = null,
   bajoCosto = 0,
@@ -105,6 +106,8 @@ export function AccionesPresupuesto({
   baseEscala?: number;
   /** Pasó su validez: al pasarlo a pedido se eligen los precios. */
   vencido?: { totalDeHoy: number } | null;
+  /** Vigente, pero la lista cambió desde que se armó: también se eligen. */
+  cambiaron?: { totalDeHoy: number; renglones: number } | null;
   /** Recién guardado con «Guardar y pasar a pedido»: el paso ya abierto. */
   abrirPasar?: boolean;
   id: string;
@@ -166,6 +169,7 @@ export function AccionesPresupuesto({
           numero={numero}
           total={total}
           vencido={vencido}
+          cambiaron={cambiaron}
           zonas={zonas}
           conCliente={conCliente}
           direccion={direccion ?? ""}
@@ -294,6 +298,7 @@ function PasarAPedido({
   direccion: direccionDelCliente,
   destacado,
   vencido,
+  cambiaron = null,
   abierto: abiertoDeEntrada = false,
   credito,
   bajoCosto,
@@ -311,6 +316,7 @@ function PasarAPedido({
   numero: string;
   total: number;
   vencido: { totalDeHoy: number } | null;
+  cambiaron?: { totalDeHoy: number; renglones: number } | null;
   zonas: ZonaParaPedido[];
   conCliente: boolean;
   direccion: string;
@@ -340,7 +346,13 @@ function PasarAPedido({
    * marcado; «Respetar» muestra lo que se deja de cobrar y, pasado lo
    * libre, pide el PIN de un admin.
    */
-  const [precios, setPrecios] = useState<"actualizar" | "respetar">("actualizar");
+  const [precios, setPrecios] = useState<"actualizar" | "respetar">(vencido ? "actualizar" : "respetar");
+  /*
+   * Vigente con la lista cambiada (casos del equipo, 21): el cliente dijo
+   * «dale» días después. Se respeta lo que se le pasó salvo que el vendedor
+   * elija los precios de hoy; Go actualiza solo los renglones que cambiaron.
+   */
+  const eleccion = vencido ?? cambiaron;
   const [pidePin, setPidePin] = useState<Autorizacion | null>(null);
   const entrega = useRef<HTMLDivElement>(null);
   /*
@@ -357,7 +369,7 @@ function PasarAPedido({
     })
     .filter((r): r is RenglonConStock & { hay: number } => r !== null);
 
-  const totalBase = vencido && precios === "actualizar" ? vencido.totalDeHoy : total;
+  const totalBase = eleccion && precios === "actualizar" ? eleccion.totalDeHoy : total;
 
   const medios: { valor: Medio; texto: string }[] = [
     ...MEDIOS_DEL_PEDIDO,
@@ -418,7 +430,7 @@ function PasarAPedido({
           ? { medioPago: medioResto ?? undefined, aCuenta: Math.round(parte * 100) / 100 }
           : { medioPago: medio ?? undefined }),
         entregarEl: entregarEl || undefined,
-        ...(vencido ? { precios } : {}),
+        ...(eleccion ? { precios } : {}),
         ...(pin ? { pin } : {}),
         ...(sucursal && sucursal !== sucursalDelPresupuesto ? { sucursal } : {}),
       });
@@ -463,24 +475,30 @@ function PasarAPedido({
               </p>
             )}
 
-            {vencido && (
+            {eleccion && (
               <div className="space-y-2">
-                <p className="text-base font-medium">Venció: los precios</p>
+                <p className="text-base font-medium">
+                  {vencido
+                    ? "Venció: los precios"
+                    : `${cambiaron && cambiaron.renglones === 1 ? "Un precio cambió" : `${cambiaron?.renglones ?? 0} precios cambiaron`} desde el presupuesto`}
+                </p>
                 <div role="radiogroup" aria-label="Los precios" className="grid gap-2 sm:grid-cols-2">
                   {[
-                    { valor: "actualizar" as const, texto: "Actualizar", cifra: formatearMonto(vencido.totalDeHoy) },
-                    {
-                      valor: "respetar" as const,
-                      texto: "Respetar",
-                      cifra: `${total - vencido.totalDeHoy < 0 ? "−" : "+"}${formatearMonto(Math.abs(total - vencido.totalDeHoy))}`,
-                    },
+                    { valor: "actualizar" as const, texto: "Actualizar", cifra: formatearMonto(eleccion.totalDeHoy) },
+                    vencido
+                      ? {
+                          valor: "respetar" as const,
+                          texto: "Respetar",
+                          cifra: `${total - vencido.totalDeHoy < 0 ? "−" : "+"}${formatearMonto(Math.abs(total - vencido.totalDeHoy))}`,
+                        }
+                      : { valor: "respetar" as const, texto: "Respetar", cifra: formatearMonto(total) },
                   ].map((o) => (
                     <button
                       key={o.valor}
                       type="button"
                       role="radio"
                       aria-checked={precios === o.valor}
-                      autoFocus={o.valor === "actualizar"}
+                      autoFocus={o.valor === (vencido ? "actualizar" : "respetar")}
                       onClick={() => {
                         setPrecios(o.valor);
                         setPidePin(null);

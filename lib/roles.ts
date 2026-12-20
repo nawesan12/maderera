@@ -116,6 +116,11 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
    */
   "/admin/productos/rubros": ["admin", "vendedor"],
   "/admin/stock": ["admin", "vendedor", "deposito"],
+  /*
+   * Los retazos que sobran de los cortes (casos del equipo, 25): los guarda
+   * el aserradero desde la ficha del corte y los busca quien vende.
+   */
+  "/admin/retazos": ["admin", "vendedor", "deposito", "aserradero"],
   "/admin/precios": ["admin"],
   "/admin/clientes": ["admin", "vendedor"],
   "/admin/profesionales": ["admin", "vendedor"],

@@ -718,7 +718,8 @@ type Entrega struct {
 	EntregarEl string
 	// Precios, para un presupuesto vencido: «actualizar» (los de lista de
 	// hoy) o «respetar» (los del presupuesto; pasado lo libre, con el PIN de
-	// un admin). Vacío en uno vigente.
+	// un admin). En uno vigente, «actualizar» pasa al precio de hoy solo los
+	// renglones cuya lista cambió; vacío o «respetar», los del presupuesto.
 	Precios    string
 	PIN, Ficha string
 	// Sucursal es el slug de la sucursal de donde sale, si no es la del
@@ -826,6 +827,7 @@ func (s *Servicio) ConvertirConEntrega(ctx context.Context, ses *auth.Sesion, qu
 	}
 	var numero, pedidoID, numeroPresupuesto, quienAutorizo string
 	var autorizadoPor *string
+	vencidoAlPasar := false
 	var dejado float64
 	err := s.enTransaccion(ctx, func(tx pgx.Tx) error {
 		var q struct {
@@ -929,6 +931,7 @@ func (s *Servicio) ConvertirConEntrega(ctx context.Context, ses *auth.Sesion, qu
 		// se emitió (la que prometió el precio); uno sin esa lista guardada
 		// (anterior a la 00142, o de la tienda), contra la de hoy.
 		vencido := PresupuestoVencido(q.estado, q.validoHasta, s.ahora())
+		vencidoAlPasar = vencido
 		motivo := autorizacion.Precio
 		if vencido {
 			switch ent.Precios {
@@ -954,11 +957,33 @@ func (s *Servicio) ConvertirConEntrega(ctx context.Context, ses *auth.Sesion, qu
 				return plataforma.Invalido(map[string]string{"precios": "El presupuesto venció: elegí si se actualizan los precios o se respetan."})
 			}
 		} else {
+			// Vigente con «actualizar» (casos del equipo, 21): solo los
+			// renglones cuya lista cambió desde que se emitió pasan al
+			// precio de hoy; los demás conservan el suyo, con su descuento.
+			actualizados := 0.0
+			cambio := false
 			for i := range lineas {
-				if lineas[i].listaAlEmitir != nil && renglones[i].VariantID != nil {
+				var alEmitir *float64
+				if lineas[i].listaAlEmitir != nil {
 					v := jsmath.Numero(*lineas[i].listaAlEmitir)
-					renglones[i].PrecioLista = &v
+					alEmitir = &v
 				}
+				if ent.Precios == "actualizar" && listas[i] != nil && ListaCambio(alEmitir, *listas[i]) {
+					renglones[i].PrecioUnitario = *listas[i]
+					lineas[i].precio = jsmath.Fijo2(*listas[i])
+					lineas[i].subt = jsmath.Fijo2(ventas.ACentavos(float64(renglones[i].Cantidad * *listas[i])))
+					cambio = true
+				} else if alEmitir != nil && renglones[i].VariantID != nil {
+					renglones[i].PrecioLista = alEmitir
+				}
+				actualizados += jsmath.Numero(lineas[i].subt)
+			}
+			if cambio {
+				extra := jsmath.Numero(q.total) - jsmath.Numero(q.subtotal)
+				q.subtotal = jsmath.Fijo2(ventas.ACentavos(actualizados))
+				q.total = jsmath.Fijo2(ventas.ACentavos(actualizados + extra))
+			} else if ent.Precios == "actualizar" {
+				ent.Precios = ""
 			}
 		}
 		d := ventas.DesvioDeLaVenta(renglones, 0, 0)
@@ -1170,7 +1195,11 @@ func (s *Servicio) ConvertirConEntrega(ctx context.Context, ses *auth.Sesion, qu
 	case "actualizar":
 		desc += ", con los precios de hoy"
 	case "respetar":
-		desc += ", respetando los precios vencidos"
+		if vencidoAlPasar {
+			desc += ", respetando los precios vencidos"
+		} else {
+			desc += ", respetando los precios del presupuesto"
+		}
 	}
 	if quienAutorizo != "" || dejado > 0 {
 		detalle = map[string]any{"dejadoDeCobrar": dejado, "autorizadoPor": quienAutorizo, "precios": ent.Precios}

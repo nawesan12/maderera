@@ -15,15 +15,17 @@ para: admin, deposito
 
    ![](/manual/recibir-camion-3.jpg)
 
-4. Tocá **Confirmar la recepción**.
+4. Si vino otra medida, dejá en 0 la que no llegó, tocá **Vino otra cosa**, buscala y escribí cuánto vino.
+
+5. Tocá **Confirmar la recepción**.
 
    ![](/manual/recibir-camion-4.jpg)
 
-5. Tocá **Sí, confirmar**.
+6. Tocá **Sí, confirmar**.
 
    ![](/manual/recibir-camion-5.jpg)
 
-6. Listo: la mercadería ya se puede vender y lo que faltó queda esperando en la orden.
+7. Listo: la mercadería ya se puede vender y lo que faltó queda esperando en la orden.
 
    ![](/manual/recibir-camion-6.jpg)
 

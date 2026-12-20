@@ -2,10 +2,12 @@
 
 import { CampoFecha } from "@/components/ui/campo-fecha";
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Loader2, Map as Mapa, Plus, Printer, Trash2, Truck, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Loader2, Map as Mapa, MapPin, Plus, Printer, Trash2, Truck, X } from "lucide-react";
 import { toast } from "sonner";
 import { borrarViaje, guardarViaje, type ViajeParaGuardar } from "./actions";
+import { comoLlegar, recorridoEnMaps } from "@/lib/recorrido";
 
 export interface ViajeDeLaPantalla {
   id: string;
@@ -24,7 +26,18 @@ export interface ParadaPosible {
   zona: string;
   /** «2026-12-01» o null. */
   entregarEl: string | null;
+  /** El estado del pedido: la parada entregada se ve tildada, no desaparece. */
+  estado: string;
 }
+
+/** Lo que dice cada parada de dónde va el pedido. */
+const ESTADO_DE_LA_PARADA: Record<string, string> = {
+  pendiente: "Sin preparar",
+  preparando: "Preparando",
+  listo: "Listo para cargar",
+  "en-camino": "En camino",
+  entregado: "Entregado",
+};
 
 const diaCorto = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
 const dia = (f: string) => diaCorto.format(new Date(`${f}T00:00:00Z`));
@@ -39,7 +52,8 @@ export function Viajes({ viajes, pedidos, hoy }: { viajes: ViajeDeLaPantalla[]; 
   const router = useRouter();
   const [creando, empezar] = useTransition();
   const enAlgunViaje = new Set(viajes.flatMap((v) => v.pedidos));
-  const sueltos = pedidos.filter((p) => !enAlgunViaje.has(p.id));
+  // Un entregado sin viaje ya no se suma a ninguno.
+  const sueltos = pedidos.filter((p) => !enAlgunViaje.has(p.id) && p.estado !== "entregado");
   // El viaje nuevo, para el día más cercano que tiene envíos sin viaje.
   const proximo = sueltos.map((p) => p.entregarEl).filter((f): f is string => Boolean(f) && f! >= hoy).sort()[0] ?? hoy;
 
@@ -117,13 +131,12 @@ function Viaje({ viaje, pedidos, sueltos }: { viaje: ViajeDeLaPantalla; pedidos:
     guardar({ pedidos: lista });
   }
 
-  const direcciones = paradas.map((p) => p.direccion).filter((d): d is string => Boolean(d));
-  const mapa =
-    direcciones.length > 0
-      ? `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(direcciones[direcciones.length - 1])}${
-          direcciones.length > 1 ? `&waypoints=${encodeURIComponent(direcciones.slice(0, -1).join("|"))}` : ""
-        }`
-      : null;
+  // El recorrido, con lo que falta entregar.
+  const direcciones = paradas
+    .filter((p) => p.estado !== "entregado")
+    .map((p) => p.direccion)
+    .filter((d): d is string => Boolean(d));
+  const mapa = recorridoEnMaps(direcciones);
 
   const campo = "h-11 w-full rounded-xl border border-linea bg-background px-3 text-base";
 
@@ -168,43 +181,74 @@ function Viaje({ viaje, pedidos, sueltos }: { viaje: ViajeDeLaPantalla; pedidos:
       ) : (
         <ol className="divide-y divide-linea rounded-xl border border-linea">
           {paradas.map((p, i) => (
-            <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
-              <span className="boton-accion flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base font-bold" aria-hidden>
-                {i + 1}
-              </span>
-              <span className="min-w-0 flex-1">
+            <li key={p.id} className={`flex flex-wrap items-center gap-x-2 px-3 py-2 ${p.estado === "entregado" ? "bg-hundida" : ""}`}>
+              {p.estado === "entregado" ? (
+                <span className="estado-ok flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--estado-fondo)] text-[var(--estado-tinta)]">
+                  <Check className="h-5 w-5" aria-label="Entregado" />
+                </span>
+              ) : (
+                <span className="boton-accion flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base font-bold" aria-hidden>
+                  {i + 1}
+                </span>
+              )}
+              {/* El chofer abre el pedido desde la parada: ahí lo marca
+                  entregado y hace firmar el remito (casos del equipo, 27). */}
+              <Link href={`/admin/pedidos/${p.id}`} className="min-h-11 min-w-[11rem] flex-1 py-0.5 hover:text-acento-texto">
                 <span className="block truncate text-base font-medium">{p.cliente}</span>
                 <span className="block truncate text-sm text-muted-foreground">
                   {p.direccion ?? "Sin dirección"} · <span className="codigo">{p.numero}</span>
                 </span>
+                <span className={`block text-sm font-medium ${p.estado === "entregado" ? "estado-ok text-[var(--estado-tinta)]" : "text-muted-foreground"}`}>
+                  {ESTADO_DE_LA_PARADA[p.estado] ?? p.estado}
+                </span>
+              </Link>
+              {/* Las acciones de la parada: en el teléfono, abajo a la derecha. */}
+              <span className="ml-auto flex">
+                {p.direccion && p.estado !== "entregado" && (
+                  <a
+                    href={comoLlegar(p.direccion)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Cómo llegar a ${p.direccion}`}
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-acento-texto hover:bg-hundida"
+                  >
+                    <MapPin className="h-5 w-5" aria-hidden />
+                  </a>
+                )}
+                {p.estado !== "entregado" && (
+                  <>
+                  <button
+                    type="button"
+                    disabled={i === 0 || guardando}
+                    onClick={() => mover(i, -1)}
+                    aria-label={`Subir ${p.numero}`}
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-hundida hover:text-foreground disabled:opacity-30"
+                  >
+                    <ArrowUp className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={i === paradas.length - 1 || guardando}
+                    onClick={() => mover(i, 1)}
+                    aria-label={`Bajar ${p.numero}`}
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-hundida hover:text-foreground disabled:opacity-30"
+                  >
+                    <ArrowDown className="h-5 w-5" />
+                  </button>
+                  </>
+                )}
+                {p.estado !== "entregado" && (
+                  <button
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => guardar({ pedidos: actual.pedidos.filter((x) => x !== p.id) })}
+                    aria-label={`Sacar ${p.numero} del viaje`}
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-hundida hover:text-foreground disabled:opacity-30"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                )}
               </span>
-              <button
-                type="button"
-                disabled={i === 0 || guardando}
-                onClick={() => mover(i, -1)}
-                aria-label={`Subir ${p.numero}`}
-                className="rounded-lg p-2 text-muted-foreground hover:bg-hundida hover:text-foreground disabled:opacity-30"
-              >
-                <ArrowUp className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                disabled={i === paradas.length - 1 || guardando}
-                onClick={() => mover(i, 1)}
-                aria-label={`Bajar ${p.numero}`}
-                className="rounded-lg p-2 text-muted-foreground hover:bg-hundida hover:text-foreground disabled:opacity-30"
-              >
-                <ArrowDown className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                disabled={guardando}
-                onClick={() => guardar({ pedidos: actual.pedidos.filter((x) => x !== p.id) })}
-                aria-label={`Sacar ${p.numero} del viaje`}
-                className="rounded-lg p-2 text-muted-foreground hover:bg-hundida hover:text-foreground disabled:opacity-30"
-              >
-                <X className="h-5 w-5" />
-              </button>
             </li>
           ))}
         </ol>

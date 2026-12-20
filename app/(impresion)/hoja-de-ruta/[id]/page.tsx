@@ -9,6 +9,8 @@ import { cantidadConUnidad, telefonoLegible } from "@/lib/formato";
 import { moneda } from "@/components/admin/formato";
 import { Logotipo } from "@/components/marca";
 import { BotonImprimir } from "@/components/impresion/boton-imprimir";
+import QRCode from "qrcode";
+import { recorridoEnMaps } from "@/lib/recorrido";
 
 export const metadata: Metadata = {
   title: "Hoja de ruta",
@@ -50,6 +52,10 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   const porId = new Map(pedidos.map((p) => [p.id, p]));
   const paradas = viaje.pedidos.map((pid) => porId.get(pid)).filter((p) => p !== undefined);
   const aCobrar = paradas.reduce((t, p) => t + (p.sinCobrar ?? 0), 0);
+  // El recorrido en el teléfono del chofer: escanea y se abre Maps con las
+  // paradas en orden (casos del equipo, 27).
+  const mapa = recorridoEnMaps(paradas.map((p) => p.direccionEntrega ?? ""));
+  const qr = mapa ? await QRCode.toString(mapa, { type: "svg", margin: 0, errorCorrectionLevel: "M" }) : null;
   const dia = new Date(`${viaje.fecha}T00:00:00Z`).toLocaleDateString("es-AR", {
     weekday: "long",
     day: "numeric",
@@ -89,6 +95,13 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
               </>
             )}
           </dl>
+          {qr && mapa && (
+            <a href={mapa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-[10pt] text-[#5c564f]">
+              {/* El SVG sale de `qrcode` en el servidor, con la dirección de Maps adentro. */}
+              <span className="block h-24 w-24" dangerouslySetInnerHTML={{ __html: qr }} />
+              <span className="max-w-28 leading-tight">Escaneá para ver el recorrido en el mapa</span>
+            </a>
+          )}
         </header>
 
         <ol className="space-y-4">

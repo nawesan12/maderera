@@ -575,6 +575,77 @@ paths:
               schema: { type: string, format: binary }
         "404": { $ref: "#/components/responses/Problema" }
         "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/retazos:
+    get:
+      operationId: ListarRetazos
+      description: |
+        Los retazos guardados (00801). Con largo y ancho, los que sirven para
+        esa medida (girándolos), del más chico al más grande; sin medida, los
+        últimos guardados. Por defecto, los disponibles.
+      parameters:
+        - { name: largo, in: query, schema: { type: integer, minimum: 0, maximum: 100000 } }
+        - { name: ancho, in: query, schema: { type: integer, minimum: 0, maximum: 100000 } }
+        - { name: material, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: sucursal, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: estado, in: query, schema: { type: string, enum: [disponible, vendido, descartado, todos] } }
+        - { name: corte, in: query, description: El id del corte del que salieron, schema: { type: string, maxLength: 40 } }
+      responses:
+        "200":
+          description: Los retazos
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Retazo" } }
+    post:
+      operationId: GuardarRetazo
+      description: >-
+        Guarda un retazo: del corte (pone el material y la sucursal) o a mano.
+        Del mismo corte, uno igual que sigue disponible no se guarda dos veces.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [largo, ancho]
+              additionalProperties: false
+              properties:
+                largo: { type: integer, minimum: 0, maximum: 100000 }
+                ancho: { type: integer, minimum: 0, maximum: 100000 }
+                material: { type: string, maxLength: 300 }
+                variantId: { type: string, maxLength: 40 }
+                sucursal: { type: string, maxLength: 40 }
+                corte: { type: string, maxLength: 40 }
+                notas: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: El retazo guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Retazo" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/retazos/{id}/estado:
+    post:
+      operationId: CambiarRetazo
+      description: Vendido o descartado lo saca de la lista; disponible lo devuelve (Deshacer).
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              additionalProperties: false
+              properties: { estado: { type: string, enum: [disponible, vendido, descartado] } }
+      responses:
+        "200":
+          description: El retazo como quedó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Retazo" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
 components:
   parameters:
     Id:
@@ -594,6 +665,26 @@ components:
         application/json:
           schema: { type: object, required: [ok], properties: { ok: { type: string } } }
   schemas:
+    Retazo:
+      type: object
+      required: [id, codigo, material, variantId, largo, ancho, branchId, sucursal, corteId, corte, estado, notas, creadoPor, createdAt, cerradoPor, cerradoAt]
+      properties:
+        id: { type: string }
+        codigo: { type: string, description: "R-12: se escribe en el pedazo" }
+        material: { type: string }
+        variantId: { type: string, nullable: true }
+        largo: { type: integer, description: mm, el lado más largo }
+        ancho: { type: integer, description: mm }
+        branchId: { type: string }
+        sucursal: { type: string }
+        corteId: { type: string, nullable: true }
+        corte: { type: string, nullable: true, description: El número del corte del que salió }
+        estado: { type: string, enum: [disponible, vendido, descartado] }
+        notas: { type: string, nullable: true }
+        creadoPor: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        cerradoPor: { type: string, nullable: true }
+        cerradoAt: { type: string, format: date-time, nullable: true }
     Problema:
       type: object
       required: [title, status]

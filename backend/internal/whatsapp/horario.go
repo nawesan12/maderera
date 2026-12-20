@@ -99,7 +99,7 @@ func abiertoEn(t time.Time, ss []Sucursal) bool {
 	t = t.In(argentina)
 	minuto := t.Hour()*60 + t.Minute()
 	for _, s := range ss {
-		if desde, hasta, ok := delDia(horarioDe(s), t.Weekday()); ok && minuto >= desde && minuto < hasta {
+		if desde, hasta, ok := horarioDelDia(s, t); ok && minuto >= desde && minuto < hasta {
 			return true
 		}
 	}
@@ -115,10 +115,12 @@ func aperturaSiguienteEn(t time.Time, ss []Sucursal) (time.Time, int) {
 	}
 	var mejor time.Time
 	dias := 0
-	for d := 0; d < 8; d++ {
+	// Con un cierre cargado (vacaciones) la próxima apertura puede estar
+	// semanas adelante: se mira hasta tres meses.
+	for d := 0; d < 100; d++ {
 		dia := t.AddDate(0, 0, d)
 		for _, s := range ss {
-			desde, _, ok := delDia(horarioDe(s), dia.Weekday())
+			desde, _, ok := horarioDelDia(s, dia)
 			if !ok {
 				continue
 			}
@@ -147,6 +149,10 @@ func proximaAperturaEn(t time.Time, ss []Sucursal) string {
 		return "hoy " + hora
 	case 1:
 		return "mañana " + hora
+	}
+	if d >= 7 {
+		// Pasada la semana el día solo no alcanza: «el lunes 4/1».
+		return fechaDicha(a) + " " + hora
 	}
 	return "el " + nombreDelDia(a.Weekday()) + " " + hora
 }
@@ -265,5 +271,7 @@ func (s *Servicio) sucursalesDelBot(ctx context.Context) []Sucursal {
 			}
 		}
 	}
+	filas.Close()
+	s.cargarCierres(ctx, out)
 	return out
 }

@@ -513,12 +513,19 @@ export function FormularioProducto({
               {/* «Activo» y no «Visible en el sitio»: apagado, el producto
                   sale también del buscador del mostrador. Cómo arranca en el
                   alta lo decide la regla «alta_de_producto» (M3S2-036). */}
-              <Interruptor
-                nombre="active"
-                etiqueta="Activo"
-                icono={Eye}
-                defecto={inicial.active}
-              />
+              {/* En la ficha, cómo sale en el sitio se cambia arriba, de un
+                  toque («En el sitio»); acá viaja lo guardado, para que
+                  guardar la ficha no lo pise (casos de la dueña, 2). */}
+              {inicial.id ? (
+                <input type="hidden" name="active" value={inicial.active ? "on" : ""} />
+              ) : (
+                <Interruptor
+                  nombre="active"
+                  etiqueta="Activo"
+                  icono={Eye}
+                  defecto={inicial.active}
+                />
+              )}
               <Interruptor
                 nombre="aPedido"
                 etiqueta="Se fabrica a pedido"

@@ -180,6 +180,10 @@ var pantallaDeCadaRuta = map[string]string{
 	"EditarPromo":                     "/admin/contenido",              // PUT /api/v1/admin/contenido/promos/{id}
 	"AdminPromos":                     "/admin/contenido",              // GET /api/v1/admin/contenido/promos
 	"CrearPromo":                      "/admin/contenido",              // POST /api/v1/admin/contenido/promos
+	"AdminCierres":                    "/admin/contenido",              // GET /api/v1/admin/contenido/cierres
+	"CrearCierre":                     "/admin/contenido",              // POST /api/v1/admin/contenido/cierres
+	"BorrarCierre":                    "/admin/contenido",              // DELETE /api/v1/admin/contenido/cierres/{id}
+	"CierresParaAvisar":               "publico",                       // GET /api/v1/contenido/cierres
 	"ModerarResena":                   "/admin/contenido",              // POST /api/v1/admin/contenido/resenas/{id}/moderar
 	"AdminResenas":                    "/admin/contenido",              // GET /api/v1/admin/contenido/resenas
 	"VistaPreviaDePerfil":             "/admin/cortes",                 // POST /api/v1/admin/cortes/perfiles/vista-previa
@@ -341,6 +345,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"ImputacionesUsadas":              "/admin/productos",              // GET /api/v1/admin/productos-imputaciones
 	"AtributosUsados":                 "/admin/productos",              // GET /api/v1/admin/productos-atributos
 	"ActivarProducto":                 "/admin/productos",              // POST /api/v1/admin/productos/{id}/activo
+	"CambiarEnElSitio":                "/admin/productos",              // POST /api/v1/admin/productos/{id}/en-el-sitio
+	"MoverImagen":                     "/admin/productos",              // POST /api/v1/admin/imagenes/{id}/mover
 	"SubirImagen":                     "/admin/productos",              // POST /api/v1/admin/productos/{id}/imagenes
 	"CandidatosParaSugerir":           "/admin/productos",              // GET /api/v1/admin/productos/{id}/para-sugerir
 	"QuitarSugerido":                  "/admin/productos",              // DELETE /api/v1/admin/productos/{id}/sugeridos/{relacion}

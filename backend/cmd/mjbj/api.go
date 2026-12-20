@@ -71,6 +71,7 @@ import (
 	"mjbj/internal/sqlc"
 	"mjbj/internal/stock"
 	"mjbj/internal/subidas"
+	"mjbj/internal/sucursales"
 	"mjbj/internal/vivo"
 	"mjbj/internal/whatsapp"
 )
@@ -132,6 +133,8 @@ func correrAPI() error {
 		return err
 	}
 	defer pool.Close()
+	// Los presupuestos y los correos firman con lo editado de cada sucursal.
+	sucursales.Configurar(pool)
 	poolReportes, err := cfg.Base.PoolCon(ctx, topesDeReportes)
 	if err != nil {
 		return err

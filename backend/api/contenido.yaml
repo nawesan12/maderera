@@ -322,6 +322,55 @@ paths:
       responses:
         "204": { description: Borrada }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/contenido/cierres:
+    get:
+      operationId: CierresParaAvisar
+      summary: Los cierres que el sitio anuncia hoy (corriendo o dentro de 7 días)
+      responses:
+        "200":
+          description: Los cierres, del más próximo al más lejano
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Cierre" } }
+  /api/v1/admin/contenido/cierres:
+    get:
+      operationId: AdminCierres
+      responses:
+        "200":
+          description: Los que no terminaron y los del último mes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Cierre" } }
+    post:
+      operationId: CrearCierre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [desde, hasta]
+              additionalProperties: false
+              properties:
+                desde: { type: string, description: AAAA-MM-DD }
+                hasta: { type: string, description: AAAA-MM-DD }
+                sucursal: { type: string, nullable: true, description: El slug; vacío o nulo son las dos }
+                motivo: { type: string }
+      responses:
+        "200":
+          description: Creado
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string } } }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/contenido/cierres/{id}:
+    delete:
+      operationId: BorrarCierre
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Borrado }
+        "404": { $ref: "#/components/responses/Problema" }
   /api/v1/contenido/negocio/resenas:
     get:
       operationId: ResenasDelNegocio
@@ -1063,6 +1112,18 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problema" }
   schemas:
+    Cierre:
+      type: object
+      required: [id, desde, hasta, vuelta, sucursal, sucursalNombre, motivo, fase]
+      properties:
+        id: { type: string }
+        desde: { type: string, description: AAAA-MM-DD }
+        hasta: { type: string, description: AAAA-MM-DD }
+        vuelta: { type: string, description: El día siguiente a hasta }
+        sucursal: { type: string, nullable: true }
+        sucursalNombre: { type: string, nullable: true }
+        motivo: { type: string }
+        fase: { type: string, enum: [antes, durante, pasado] }
     PaginaNosotros:
       type: object
       required: [titulo, bajada, fotoUrl, bloques, partners]
@@ -1142,8 +1203,9 @@ components:
         slug: { type: string, description: el producto, para revalidar su ficha }
     PromoVigente:
       type: object
-      required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl]
+      required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl, porcentaje]
       properties:
+        porcentaje: { type: number, format: double, nullable: true, description: "El descuento de la que pone la maderera (00751)" }
         id: { type: string }
         medio: { type: string }
         titulo: { type: string }
@@ -1243,8 +1305,10 @@ components:
         updatedAt: { type: string, format: date-time }
     PromoCompleta:
       type: object
-      required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl, orden, activo, createdAt, updatedAt]
+      required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl, orden, activo, createdAt, updatedAt, vigenciaDesde, porcentaje]
       properties:
+        vigenciaDesde: { type: string, format: date-time, nullable: true }
+        porcentaje: { type: number, format: double, nullable: true }
         id: { type: string }
         medio: { type: string }
         titulo: { type: string }
@@ -1488,6 +1552,8 @@ components:
         dias: { type: string }
         quienPaga: { type: string }
         vigenciaHasta: { type: string, description: AAAA-MM-DD }
+        vigenciaDesde: { type: string, description: AAAA-MM-DD }
+        porcentaje: { type: string, description: El descuento de la que pone la maderera }
         orden: { type: string }
         activo: { type: string, description: «on» si está marcado }
         quitarImagen: { type: string, description: «on» si está marcado }

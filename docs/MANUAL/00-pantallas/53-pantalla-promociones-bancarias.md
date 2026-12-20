@@ -8,8 +8,8 @@ Las promociones de bancos y billeteras que se muestran en el sitio: cuotas, rein
 
 ![](/manual/pantalla-promociones-bancarias-1.jpg)
 
-- **Cargar una promoción**: el banco, qué ofrece, hasta cuándo y su logo.
-- **Cada promoción**: dice si está **Al aire** o **Vencida**; al vencer sale sola del sitio.
-- **El descuento al cobrar**: se carga aparte, en Precios → Formas de pago, para que se descuente solo.
+- **Cargar una promoción**: el banco, qué ofrece, su logo y **Cuándo**: **Este fin de semana**, **7 días**, **Hasta fin de mes** o las fechas a mano.
+- **Cada promoción**: dice si está **Al aire**, **Programado** o **Vencida**; sale sola el primer día y se va sola al vencer.
+- **La que pone la maderera**: con **Cuánto descuenta**, el mostrador ofrece **Aplicar** al cobrar. La del banco no se descuenta.
 
-Ver también: [¿Cómo cambio el descuento por forma de pago?](descuento-forma-de-pago)
+Ver también: [¿Cómo cargo una promoción del banco con fecha?](promo-del-banco) · [¿Cómo cambio el descuento por forma de pago?](descuento-forma-de-pago)

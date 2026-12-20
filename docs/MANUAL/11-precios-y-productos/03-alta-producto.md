@@ -13,7 +13,7 @@ para: admin, vendedor
 
 3. En **Unidad de venta**, tocá cómo se vende (por ejemplo, **Por placa**).
 
-4. Si tenés las fotos a mano, en la pestaña **Fotos** arrastralas o tocá para elegirlas. La primera es la principal; con varias variantes, cada foto puede ir a una.
+4. En la pestaña **Fotos**, tocá **Sacar una foto** (en el teléfono) o elegilas. La primera es la principal; las flechas cambian el orden.
 
 5. Pasá a la pestaña **Variantes y precios**. Arriba marcá **qué cambia entre una variante y otra**: una placa trae marcados **Medida**, **Espesor** y **Color**; un tornillo o una lata usan **Otro atributo** con su nombre (**Medida**, **Presentación**).
 
@@ -29,7 +29,7 @@ para: admin, vendedor
 
    ![](/manual/alta-producto-5.jpg)
 
-> Ojo: el precio va con IVA incluido, tal cual lo paga el cliente.
+> Ojo: el precio va con IVA incluido, tal cual lo paga el cliente. Sin código, se arma uno solo.
 
 > Los números se escriben con coma: **2,15**, **18,5**. El largo de lo que va por tira se escribe en metros (**3,05**); la medida de una placa, en milímetros. En el sitio el cliente la ve en metros.
 

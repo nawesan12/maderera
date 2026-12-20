@@ -16,6 +16,29 @@ export interface PantallaBuscable {
   label: string;
 }
 
+/**
+ * Pantallas que no están en el menú pero se buscan por su nombre: viven
+ * dentro de otra (Tienda y contenido, Stock, Productos). Quien llama las
+ * suma a las del menú, filtradas por `puedeEntrar` como todas.
+ */
+export const PANTALLAS_ADENTRO: PantallaBuscable[] = [
+  { href: "/admin/productos/nuevo", label: "Producto nuevo" },
+  { href: "/admin/stock?estado=reponer", label: "Para reponer" },
+  { href: "/admin/contenido/promociones", label: "Promociones bancarias" },
+  { href: "/admin/contenido/carrusel", label: "Carrusel de la portada" },
+  { href: "/admin/contenido/banners", label: "Avisos y banners" },
+];
+
+const ALIAS_DEL_SITIO: Record<string, string> = {
+  "/admin/productos/nuevo": "cargar alta subir agregar crear foto",
+  "/admin/stock?estado=reponer": "reponer sin stock faltante falta bajo mínimo agotado comprar",
+  "/admin/contenido/promociones": "promo promos banco bancos descuento tarjeta reintegro cuotas modo provincia nación",
+  "/admin/contenido/carrusel": "banner banners portada imagen foto inicio canva slider día padre madre",
+  "/admin/contenido/banners": "banner aviso cartel catálogo",
+  "/admin/contenido/cierres": "vacaciones feriado cerrado cerramos cierre aviso horario especial navidad",
+  "/admin/contenido/contacto": "whatsapp teléfono celular número horario horarios dirección contacto sucursales datos",
+};
+
 /** Otras palabras con que se busca una pantalla. */
 const ALIAS: Record<string, string> = {
   "/admin/personal": "usuarios empleados equipo contraseñas pin puestos cuentas",
@@ -40,6 +63,10 @@ const ALIAS: Record<string, string> = {
   "/admin/clientes": "deudores deuda deben debe morosos plata saldo cobrar avisar precio especial descuento lista constructora",
   "/admin/pedidos": "venta ventas anular anulá devolver devolución cobramos cobro nota crédito equivoqué",
   "/admin/cheques": "vencen vencimiento vence semana depositar cobrar rechazados echeq",
+  // Casos de la dueña, A (precios, catálogo y sitio): con sus palabras.
+  "/admin/precios": "aumento aumentar subir bajar porcentaje ajuste lista proveedor",
+  "/admin/productos": "ocultar consultar sacar sitio publicar catálogo",
+  ...ALIAS_DEL_SITIO,
 };
 
 /**
@@ -74,9 +101,15 @@ function palabrasDeLaPantalla(texto: string): string[] {
     .filter(Boolean);
 }
 
+/** Las que no dicen qué se busca: «cambiar el whatsapp» busca «whatsapp». */
+const DE_RELLENO = new Set(["de", "del", "el", "la", "los", "las", "un", "una", "al", "a", "en", "por", "para", "con", "que", "me", "mi", "y", "lo", "como", "cambiar", "cambio", "cargar", "poner", "ver", "donde"]);
+
 export function pantallasQueCoinciden(termino: string, pantallas: PantallaBuscable[], maximo = 4): PantallaBuscable[] {
-  // Sin las palabras vacías ni los números (el número lo busca Go).
-  const buscadas = palabras(termino).filter((p) => p.length >= 2 && !VACIAS.has(p) && !/^\d+$/.test(p));
+  // Sin las palabras vacías ni los números (el número lo busca Go). Si no
+  // queda nada («cargar»), se busca igual: también es un nombre.
+  const todas = palabras(termino).filter((p) => p.length >= 2 && !/^\d+$/.test(p));
+  const utiles = todas.filter((p) => !VACIAS.has(p) && !DE_RELLENO.has(p));
+  const buscadas = utiles.length > 0 ? utiles : todas.filter((p) => !VACIAS.has(p));
   if (buscadas.length === 0) return [];
   const vistas = new Set<string>();
   return pantallas

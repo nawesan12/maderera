@@ -310,15 +310,16 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
 // «Diagonal Canosa 61». Igual que pieSucursales de scripts/golden/originales/email/plantillas.ts.
 func pieSucursalesHTML() string {
 	var b strings.Builder
-	for _, s := range sucursales.Publicadas {
+	for _, s := range sucursales.Vigentes() {
 		b.WriteString(s.Nombre + " · " + s.Direccion + " · " + s.Telefono + "<br>")
 	}
 	return b.String()
 }
 
 func pieSucursalesTexto() string {
-	partes := make([]string, len(sucursales.Publicadas))
-	for i, s := range sucursales.Publicadas {
+	vigentes := sucursales.Vigentes()
+	partes := make([]string, len(vigentes))
+	for i, s := range vigentes {
 		partes[i] = s.Nombre + " " + s.Telefono
 	}
 	return strings.Join(partes, " · ")

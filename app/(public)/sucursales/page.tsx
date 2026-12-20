@@ -1,9 +1,11 @@
-import { tienda } from "@/lib/dal/contenido";
+import { cierresParaAvisar, tienda } from "@/lib/dal/contenido";
+import { diaDicho } from "@/lib/sitio/cierres";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
-import { Clock, MapPin, Navigation, Phone } from "lucide-react";
+import { CalendarX2, Clock, MapPin, Navigation, Phone } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { DatosEstructurados } from "@/components/datos-estructurados";
@@ -61,12 +63,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SucursalesPage() {
-  const [sucursales, laTienda, resenas, resumenResenas, tx] = await Promise.all([
+  const [sucursales, laTienda, resenas, resumenResenas, tx, cierres] = await Promise.all([
     listarSucursalesPublicas(),
     tienda(),
     resenasDelNegocio(),
     resumenDelNegocio(),
     textos(),
+    // El horario especial: vacaciones y feriados cargados (00752).
+    cierresParaAvisar().catch(() => []),
   ]);
 
   const marcado = [
@@ -149,6 +153,15 @@ export default async function SucursalesPage() {
                       {horarioParaLeer(sucursal.horario)}
                     </p>
                   )}
+                  {cierres
+                    .filter((c) => c.fase !== "pasado" && (!c.sucursal || c.sucursal === sucursal.slug))
+                    .map((c) => (
+                      <p key={c.id} className="flex items-start gap-2 text-[15px] font-semibold text-[var(--estado-tinta)] estado-espera">
+                        <CalendarX2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        {rellenar(tx.t("avisos.cierre.sucursales"), { desde: diaDicho(c.desde), hasta: diaDicho(c.hasta) })}
+                        {c.motivo ? ` (${c.motivo.replace(/^por (el |la )?/, "")})` : ""}
+                      </p>
+                    ))}
                 </div>
 
                 {/* Anclas con estilo de botón: un <button> adentro de un <a>

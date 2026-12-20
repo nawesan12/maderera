@@ -57,7 +57,9 @@ export function Inspector({
   alElegirImagen,
   alQuitarMovil,
   duplicando,
+  destinos = [],
 }: {
+  destinos?: { texto: string; enlace: string }[];
   d: Diapositiva;
   numero: number;
   total: number;
@@ -218,8 +220,28 @@ export function Inspector({
       </Bloque>
 
       <Bloque titulo="Enlace" icono={Link2}>
+        {destinos.length > 0 && (
+          <div>
+            <label htmlFor={`destino-${d.id}`} className="block text-base font-medium">
+              {conTexto ? "El botón lleva a" : "Al tocar la imagen, lleva a"}
+            </label>
+            <select
+              id={`destino-${d.id}`}
+              value={destinos.some((x) => x.enlace === d.enlace.trim()) ? d.enlace.trim() : ""}
+              onChange={(e) => e.target.value && alCambiar({ enlace: e.target.value })}
+              className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
+            >
+              <option value="">{d.enlace.trim() ? "Otra dirección (abajo)" : "Elegí una página…"}</option>
+              {destinos.map((x) => (
+                <option key={x.enlace} value={x.enlace}>
+                  {x.texto}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <Campo
-          etiqueta={conTexto ? "A dónde lleva el botón" : "Al tocar la imagen, lleva a"}
+          etiqueta={destinos.length > 0 ? "O escribí la dirección" : conTexto ? "A dónde lleva el botón" : "Al tocar la imagen, lleva a"}
           valor={d.enlace}
           alCambiar={(v) => alCambiar({ enlace: v })}
           largo={LARGOS.enlace}

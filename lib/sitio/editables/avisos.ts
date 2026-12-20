@@ -62,6 +62,33 @@ export const AVISOS: PaginaEditable = {
       ],
     },
     {
+      // Los períodos se cargan en Tienda y contenido › Cierres y feriados
+      // (00752); acá, cómo se dicen.
+      id: "cierre",
+      titulo: "El aviso de cierre (vacaciones, feriados)",
+      campos: [
+        {
+          clave: "avisos.cierre.durante",
+          etiqueta: "Mientras está cerrado",
+          porDefecto: "Estamos cerrados {motivo} hasta el {hasta}. Volvemos el {vuelta}.",
+          ayuda: "{motivo}, {hasta} y {vuelta} se completan solos.",
+        },
+        {
+          clave: "avisos.cierre.antes",
+          etiqueta: "La semana anterior",
+          porDefecto: "Cerramos {motivo} del {desde} al {hasta}. Volvemos el {vuelta}.",
+          ayuda: "{motivo}, {desde}, {hasta} y {vuelta} se completan solos.",
+        },
+        {
+          clave: "avisos.cierre.un-dia",
+          etiqueta: "Si es un solo día",
+          porDefecto: "El {desde} cerramos {motivo}.",
+          ayuda: "{motivo} y {desde} se completan solos.",
+        },
+        { clave: "avisos.cierre.sucursales", etiqueta: "En Sucursales", porDefecto: "Cerrado del {desde} al {hasta}" },
+      ],
+    },
+    {
       id: "encabezado",
       titulo: "El encabezado de las páginas internas",
       campos: [

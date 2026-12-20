@@ -9,9 +9,10 @@ SELECT clave, valor, descripcion, updated_at FROM site_settings ORDER BY clave;
 UPDATE site_settings SET valor = $2, updated_at = now() WHERE clave = $1;
 
 -- name: PromosVigentes :many
-SELECT id, medio, titulo, detalle, dias, vigencia_hasta, quien_paga, imagen_url
+SELECT id, medio, titulo, detalle, dias, vigencia_hasta, quien_paga, imagen_url, vigencia_desde, porcentaje
 FROM bank_promotions
 WHERE activo AND (vigencia_hasta IS NULL OR vigencia_hasta >= now())
+  AND (vigencia_desde IS NULL OR vigencia_desde <= now())
 ORDER BY orden, created_at;
 
 -- name: PromosTodas :many
@@ -21,12 +22,12 @@ SELECT * FROM bank_promotions ORDER BY orden, created_at DESC;
 SELECT * FROM bank_promotions WHERE id = $1;
 
 -- name: CrearPromo :one
-INSERT INTO bank_promotions (medio, titulo, detalle, dias, quien_paga, vigencia_hasta, orden, activo, imagen_url)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id;
+INSERT INTO bank_promotions (medio, titulo, detalle, dias, quien_paga, vigencia_hasta, orden, activo, imagen_url, vigencia_desde, porcentaje)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id;
 
 -- name: EditarPromo :exec
 UPDATE bank_promotions SET medio = $2, titulo = $3, detalle = $4, dias = $5, quien_paga = $6,
-  vigencia_hasta = $7, orden = $8, activo = $9, imagen_url = $10, updated_at = now()
+  vigencia_hasta = $7, orden = $8, activo = $9, imagen_url = $10, vigencia_desde = $11, porcentaje = $12, updated_at = now()
 WHERE id = $1;
 
 -- name: BorrarPromo :exec

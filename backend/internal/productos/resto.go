@@ -349,6 +349,52 @@ func (s *Servicio) HacerPrincipal(ctx context.Context, id string) (string, error
 	})
 }
 
+// MoverImagen corre una foto un lugar antes (hacia = -1) o después (+1) en
+// la galería (casos de la dueña, 6: elegir el orden desde el teléfono). La
+// primera es la principal.
+func (s *Servicio) MoverImagen(ctx context.Context, id string, hacia int) (string, error) {
+	if hacia != -1 && hacia != 1 {
+		return "", plataforma.Invalido(map[string]string{"hacia": "Se mueve un lugar: antes o después."})
+	}
+	img, err := s.q.ImagenPorID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", plataforma.NuevoProblema(404, "Esa imagen ya no está.")
+	}
+	if err != nil {
+		return "", err
+	}
+	return img.ProductID, pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		// Una a la vez por producto: dos toques rápidos no se pisan.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM products WHERE id = $1 FOR UPDATE`, img.ProductID); err != nil {
+			return err
+		}
+		todas, err := q.ImagenesDelProducto(ctx, img.ProductID)
+		if err != nil {
+			return err
+		}
+		orden := make([]string, len(todas))
+		donde := -1
+		for i, x := range todas {
+			orden[i] = x.ID
+			if x.ID == id {
+				donde = i
+			}
+		}
+		otro := donde + hacia
+		if donde < 0 || otro < 0 || otro >= len(orden) {
+			return nil
+		}
+		orden[donde], orden[otro] = orden[otro], orden[donde]
+		for pos, iid := range orden {
+			if err := q.OrdenarImagen(ctx, sqlc.OrdenarImagenParams{ID: iid, ProductID: img.ProductID, SortOrder: int32(pos)}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // nombreDeCategoria valida el nombre como el de un rubro.
 func nombreDeCategoria(nombre string) (string, error) {
 	nombre = strings.TrimSpace(nombre)

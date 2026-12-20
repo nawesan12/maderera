@@ -50,6 +50,17 @@ export async function hacerPrincipal(imagenId: string): Promise<ResultadoImagen>
   return {};
 }
 
+/** Corre la foto un lugar antes (-1) o después (+1): la primera es la principal. */
+export async function moverImagen(imagenId: string, hacia: -1 | 1): Promise<ResultadoImagen> {
+  const r = await (await api()).POST("/api/v1/admin/imagenes/{id}/mover", {
+    params: { path: { id: imagenId } },
+    body: { hacia },
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Esa imagen ya no está.") };
+  refrescar(r.data.productId);
+  return {};
+}
+
 /**
  * Una foto del alta, antes de que el producto exista (la clienta, 8/12/2026).
  * Queda pendiente en Go y pasa al producto en la misma transacción que lo

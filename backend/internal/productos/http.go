@@ -46,11 +46,12 @@ func ok(v any) respuesta     { return respuesta{http.StatusOK, v} }
 func creado(v any) respuesta { return respuesta{http.StatusCreated, v} }
 func listo() respuesta       { return respuesta{codigo: http.StatusNoContent} }
 
-func (o respuesta) VisitListarProductosResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitCrearProductoResponse(w http.ResponseWriter) error   { return o.escribir(w) }
-func (o respuesta) VisitFichaDeProductoResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitEditarProductoResponse(w http.ResponseWriter) error  { return o.escribir(w) }
-func (o respuesta) VisitActivarProductoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitListarProductosResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitCrearProductoResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitFichaDeProductoResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitEditarProductoResponse(w http.ResponseWriter) error   { return o.escribir(w) }
+func (o respuesta) VisitActivarProductoResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitCambiarEnElSitioResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitSugeridosDelProductoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -62,6 +63,7 @@ func (o respuesta) VisitCandidatosParaSugerirResponse(w http.ResponseWriter) err
 func (o respuesta) VisitSubirImagenResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitBorrarImagenResponse(w http.ResponseWriter) error       { return o.escribir(w) }
 func (o respuesta) VisitHacerPrincipalResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitMoverImagenResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitCategoriasAdminResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitRubrosAdminResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitCrearRubroResponse(w http.ResponseWriter) error         { return o.escribir(w) }
@@ -218,6 +220,18 @@ func (a *API) ActivarProducto(ctx context.Context, r productosapi.ActivarProduct
 	return listo(), a.s.Activar(ctx, ses, r.Id.String(), r.Body.Activo)
 }
 
+func (a *API) CambiarEnElSitio(ctx context.Context, r productosapi.CambiarEnElSitioRequestObject) (productosapi.CambiarEnElSitioResponseObject, error) {
+	ses, err := gestion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	err = a.s.CambiarEnElSitio(ctx, ses, r.Id.String(), string(r.Body.Modo))
+	if errors.Is(err, ErrNoExiste) {
+		return nil, plataforma.NuevoProblema(http.StatusNotFound, "Ese producto no existe.")
+	}
+	return listo(), err
+}
+
 func (a *API) SugeridosDelProducto(ctx context.Context, r productosapi.SugeridosDelProductoRequestObject) (productosapi.SugeridosDelProductoResponseObject, error) {
 	if _, err := gestion(ctx); err != nil {
 		return nil, err
@@ -312,6 +326,17 @@ func (a *API) HacerPrincipal(ctx context.Context, r productosapi.HacerPrincipalR
 		return nil, err
 	}
 	p, err := a.s.HacerPrincipal(ctx, r.Id.String())
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"productId": p}), nil
+}
+
+func (a *API) MoverImagen(ctx context.Context, r productosapi.MoverImagenRequestObject) (productosapi.MoverImagenResponseObject, error) {
+	if _, err := gestion(ctx); err != nil {
+		return nil, err
+	}
+	p, err := a.s.MoverImagen(ctx, r.Id.String(), int(r.Body.Hacia))
 	if err != nil {
 		return nil, err
 	}

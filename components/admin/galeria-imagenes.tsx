@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { prepararImagen } from "@/lib/imagenes/preparar";
 import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
-import { ImagePlus, Loader2, Star, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, Trash2, Upload } from "lucide-react";
+import { SacarFoto } from "@/components/admin/sacar-foto";
 import {
   eliminarImagen,
   fotoDeVariante,
   hacerPrincipal,
+  moverImagen,
   subirImagen,
 } from "@/app/admin/productos/imagenes-actions";
 import { Confirmar } from "@/components/admin/confirmar";
@@ -138,8 +140,9 @@ export function GaleriaImagenes({
                 )}
 
                 {/* Los controles aparecen al pasar por encima, pero siguen siendo
-                    alcanzables con el teclado. */}
-                <div className="absolute inset-x-2 bottom-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                    alcanzables con el teclado; en el teléfono, que no tiene
+                    «encima», están siempre. */}
+                <div className="absolute inset-x-2 bottom-2 flex gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                   {i !== 0 && (
                     <button
                       type="button"
@@ -150,7 +153,7 @@ export function GaleriaImagenes({
                         )
                       }
                       disabled={subiendo}
-                      className="flex h-9 flex-1 items-center justify-center gap-1 rounded-md bg-card/95 text-sm font-medium shadow-sm backdrop-blur transition-colors hover:bg-card"
+                      className="flex h-9 flex-1 items-center justify-center gap-1 rounded-md bg-card/95 text-sm font-medium shadow-sm backdrop-blur transition-colors hover:bg-card pointer-coarse:h-11"
                     >
                       <Star className="h-4 w-4" />
                       Principal
@@ -160,13 +163,36 @@ export function GaleriaImagenes({
                     type="button"
                     onClick={() => setABorrar(imagen)}
                     disabled={subiendo}
-                    className="flex h-9 items-center justify-center rounded-md bg-card/95 px-3 text-destructive shadow-sm backdrop-blur transition-colors hover:bg-card"
+                    className="flex h-9 items-center justify-center rounded-md bg-card/95 px-3 text-destructive shadow-sm backdrop-blur transition-colors hover:bg-card pointer-coarse:h-11"
                     aria-label="Eliminar esta foto"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
+              {/* El orden: la primera es la principal y la de la tarjeta. */}
+              {imagenes.length > 1 && (
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={subiendo || i === 0}
+                    onClick={() => accion(() => moverImagen(imagen.id, -1), "Foto movida.")}
+                    aria-label={`Mover la foto ${i + 1} antes`}
+                    className="flex h-11 flex-1 items-center justify-center rounded-lg border border-linea transition-colors hover:bg-muted disabled:opacity-30"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={subiendo || i === imagenes.length - 1}
+                    onClick={() => accion(() => moverImagen(imagen.id, 1), "Foto movida.")}
+                    aria-label={`Mover la foto ${i + 1} después`}
+                    className="flex h-11 flex-1 items-center justify-center rounded-lg border border-linea transition-colors hover:bg-muted disabled:opacity-30"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </div>
+              )}
               {variantes.length > 1 && (
                 <select
                   aria-label={`A qué variante va la foto ${i + 1}`}
@@ -206,6 +232,8 @@ export function GaleriaImagenes({
           if (imagen) accion(() => eliminarImagen(imagen.id), "Foto eliminada.");
         }}
       />
+
+      <SacarFoto alSacar={(f) => subir(f)} deshabilitado={subiendo} />
 
       <label
         onDragOver={(e) => {
@@ -255,7 +283,7 @@ export function GaleriaImagenes({
         <input
           ref={inputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif"
+          accept="image/*,.heic,.heif"
           multiple
           className="sr-only"
           onChange={(e) => e.target.files && subir(e.target.files)}

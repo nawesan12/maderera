@@ -112,8 +112,11 @@ func (a *API) ocultarDelPublico(ctx context.Context, l Lista, f *Filtros) error 
 // son un precio rebajado: sin precios no hay ninguna.
 func (a *API) listado(ctx context.Context, l Lista, ps []ProductoListado, soloOfertas bool) ([]ProductoListado, error) {
 	apagada, err := a.apagada(ctx, l)
-	if err != nil || !apagada {
+	if err != nil {
 		return ps, err
+	}
+	if !apagada {
+		return a.s.ConsultaEnListado(ctx, ps, soloOfertas)
 	}
 	if soloOfertas {
 		return []ProductoListado{}, nil
@@ -307,6 +310,8 @@ func (a *API) Producto(ctx context.Context, r catalogoapi.ProductoRequestObject)
 	apagada, err := a.apagada(ctx, l)
 	if apagada {
 		FichaSinPrecios(p)
+	} else if err == nil {
+		err = a.s.ConsultaEnFicha(ctx, p)
 	}
 	return ok{p}, err
 }
@@ -325,6 +330,10 @@ func (a *API) Sugeridos(ctx context.Context, r catalogoapi.SugeridosRequestObjec
 	if apagada {
 		SinPrecios(s.Complementarios)
 		SinPrecios(s.Similares)
+	} else if err == nil {
+		if s.Complementarios, err = a.s.ConsultaEnListado(ctx, s.Complementarios, false); err == nil {
+			s.Similares, err = a.s.ConsultaEnListado(ctx, s.Similares, false)
+		}
 	}
 	return ok{s}, err
 }
@@ -338,6 +347,9 @@ func (a *API) PreciosPorVariante(ctx context.Context, r catalogoapi.PreciosPorVa
 		return ok{map[string]string{}}, err
 	}
 	m, err := a.s.PreciosPorVariante(ctx, l)
+	if err == nil {
+		err = a.s.ConsultaEnPrecios(ctx, m)
+	}
 	return ok{m}, err
 }
 
@@ -372,6 +384,10 @@ func (a *API) Portada(ctx context.Context, _ catalogoapi.PortadaRequestObject) (
 	if apagada {
 		p.Ofertas = []ProductoListado{}
 		SinPrecios(p.Destacados)
+	} else if err == nil {
+		if p.Ofertas, err = a.s.ConsultaEnListado(ctx, p.Ofertas, true); err == nil {
+			p.Destacados, err = a.s.ConsultaEnListado(ctx, p.Destacados, false)
+		}
 	}
 	return ok{p}, err
 }

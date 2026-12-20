@@ -30,6 +30,7 @@ import (
 	"mjbj/internal/revalidar"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
+	"mjbj/internal/sucursales"
 	"mjbj/internal/tareas"
 	"mjbj/internal/whatsapp"
 )
@@ -67,6 +68,8 @@ func correrWorker() error {
 		return err
 	}
 	defer pool.Close()
+	// Los presupuestos y los correos firman con lo editado de cada sucursal.
+	sucursales.Configurar(pool)
 	// La cuenta de Mercado Pago conectada por OAuth (pagos.Conexion).
 	conexionMP, err := pagos.NuevaConexion(pool, cfg.Pagos.ClaveCifrado)
 	if err != nil {

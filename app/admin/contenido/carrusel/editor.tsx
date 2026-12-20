@@ -77,7 +77,16 @@ async function llamar(accion: () => Promise<Resultado>): Promise<Resultado> {
  * quedaron, y el editor las toma, salvo lo que se está escribiendo en ese
  * momento (que se guarda en la vuelta siguiente).
  */
-export function EditorDelCarrusel({ inicial, hoy }: { inicial: Diapositiva[]; hoy: string }) {
+export function EditorDelCarrusel({
+  inicial,
+  hoy,
+  destinos = [],
+}: {
+  inicial: Diapositiva[];
+  hoy: string;
+  /** Las páginas a las que puede llevar, para elegir sin escribir la dirección. */
+  destinos?: { texto: string; enlace: string }[];
+}) {
   const [lista, setLista] = useState(inicial);
   const [elegida, setElegida] = useState<string | null>(inicial[0]?.id ?? null);
   const [pantalla, setPantalla] = useState<Pantalla>("computadora");
@@ -581,6 +590,7 @@ export function EditorDelCarrusel({ inicial, hoy }: { inicial: Diapositiva[]; ho
                 alElegirImagen={(f, cual) => void elegirImagen(d.id, f, cual)}
                 alQuitarMovil={() => quitarMovil(d.id)}
                 duplicando={duplicando}
+                destinos={destinos}
               />
             </div>
           )}

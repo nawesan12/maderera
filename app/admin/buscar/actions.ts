@@ -3,7 +3,7 @@
 import { buscarEnElPanel } from "@/lib/dal/admin/busqueda-panel";
 import { requireStaff } from "@/lib/dal/session";
 import { RUTA_CONFIGURACION, secciones } from "@/components/admin/secciones";
-import { pantallasQueCoinciden } from "@/lib/busqueda-pantallas";
+import { PANTALLAS_ADENTRO, pantallasQueCoinciden } from "@/lib/busqueda-pantallas";
 import { buscarEnElManual } from "@/lib/manual";
 import { puedeEntrar } from "@/lib/roles";
 
@@ -41,7 +41,8 @@ export async function buscarEnPanel(
     ...secciones.flatMap((s) => s.items.map((i) => ({ href: i.href, label: i.label }))),
     { href: RUTA_CONFIGURACION, label: "Configuración" },
     { href: "/admin/mi-contrasena", label: "Mi contraseña" },
-  ].filter((p) => puedeEntrar(p.href, rol)));
+    ...PANTALLAS_ADENTRO,
+  ].filter((p) => puedeEntrar(p.href.split("?")[0], rol)));
   const [datos, manual] = await Promise.all([buscarEnElPanel(texto), buscarEnElManual(texto, rol)]);
   return [
     ...pantallas.map((p) => ({ id: p.href, tipo: "Pantalla", titulo: p.label, detalle: "", href: p.href })),

@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ImagePlus, Loader2, Star, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, Trash2, Upload } from "lucide-react";
+import { SacarFoto } from "@/components/admin/sacar-foto";
 import { prepararImagen } from "@/lib/imagenes/preparar";
 import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
 import { borrarFotoPendiente, subirFotoPendiente } from "./imagenes-actions";
@@ -89,6 +90,16 @@ export function FotosDelAlta({
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  function mover(i: number, hacia: -1 | 1) {
+    setFotos((prev) => {
+      const otra = i + hacia;
+      if (otra < 0 || otra >= prev.length) return prev;
+      const copia = [...prev];
+      [copia[i], copia[otra]] = [copia[otra], copia[i]];
+      return copia;
+    });
+  }
+
   function principal(id: string) {
     setFotos((prev) => [...prev.filter((f) => f.id === id), ...prev.filter((f) => f.id !== id)]);
   }
@@ -119,7 +130,7 @@ export function FotosDelAlta({
                     <button
                       type="button"
                       onClick={() => principal(f.id)}
-                      className="flex h-9 flex-1 items-center justify-center gap-1 rounded-md bg-card/95 text-sm font-medium shadow-sm backdrop-blur hover:bg-card"
+                      className="flex h-11 flex-1 items-center justify-center gap-1 rounded-md bg-card/95 text-sm font-medium shadow-sm backdrop-blur hover:bg-card"
                     >
                       <Star className="h-4 w-4" />
                       Principal
@@ -129,12 +140,34 @@ export function FotosDelAlta({
                     type="button"
                     onClick={() => quitar(f.id)}
                     aria-label="Sacar esta foto"
-                    className="ml-auto flex h-9 items-center justify-center rounded-md bg-card/95 px-3 text-destructive shadow-sm backdrop-blur hover:bg-card"
+                    className="ml-auto flex h-11 items-center justify-center rounded-md bg-card/95 px-3 text-destructive shadow-sm backdrop-blur hover:bg-card"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
+              {fotos.length > 1 && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={i === 0}
+                    onClick={() => mover(i, -1)}
+                    aria-label={`Mover la foto ${i + 1} antes`}
+                    className="flex h-11 flex-1 items-center justify-center rounded-lg border border-linea transition-colors hover:bg-muted disabled:opacity-30"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={i === fotos.length - 1}
+                    onClick={() => mover(i, 1)}
+                    aria-label={`Mover la foto ${i + 1} después`}
+                    className="flex h-11 flex-1 items-center justify-center rounded-lg border border-linea transition-colors hover:bg-muted disabled:opacity-30"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </div>
+              )}
               {conVariantes && (
                 <select
                   aria-label={`A qué variante va la foto ${i + 1}`}
@@ -156,6 +189,8 @@ export function FotosDelAlta({
           ))}
         </ul>
       )}
+
+      <SacarFoto alSacar={(f) => void subir(f)} deshabilitado={subiendo !== null} />
 
       <label
         onDragOver={(e) => {
@@ -187,7 +222,14 @@ export function FotosDelAlta({
               <Upload className="h-6 w-6 text-muted-foreground" />
             )}
             <span className="text-base font-medium">
-              {fotos.length === 0 ? "Arrastrá las fotos o tocá para elegirlas" : "Agregar más fotos"}
+              {fotos.length === 0 ? (
+                <>
+                  <span className="pointer-coarse:hidden">Arrastrá las fotos o tocá para elegirlas</span>
+                  <span className="hidden pointer-coarse:inline">Elegir de la galería</span>
+                </>
+              ) : (
+                "Agregar más fotos"
+              )}
             </span>
             <span className="text-sm text-muted-foreground">Se pueden elegir varias · las del teléfono se achican solas</span>
           </>

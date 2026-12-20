@@ -90,6 +90,8 @@ export interface PromoVigente {
   quienPaga: "banco" | "nosotros";
   /** El logo del banco o de la billetera. Vacío muestra solo el nombre. */
   imagenUrl: string | null;
+  /** Lo que descuenta la que pone la maderera; el mostrador la aplica de un toque. */
+  porcentaje: number | null;
 }
 
 /**
@@ -103,6 +105,32 @@ export interface PromoVigente {
 export const promosVigentes = cachearPublico(
   async (): Promise<PromoVigente[]> => datos(await apiPublica.GET("/api/v1/contenido/promos")),
   ["promos-bancarias"],
+  ETIQUETAS.contenido,
+);
+
+/** Un cierre del local (vacaciones, feriado), como lo manda Go. */
+export interface CierreDelLocal {
+  id: string;
+  /** «2026-12-24»: días de acá, los dos cerrados. */
+  desde: string;
+  hasta: string;
+  /** El día que se vuelve a abrir. */
+  vuelta: string;
+  sucursal: string | null;
+  sucursalNombre: string | null;
+  motivo: string;
+  fase: "antes" | "durante" | "pasado";
+}
+
+/**
+ * Los cierres que el sitio anuncia hoy: los que corren y los de la semana
+ * que viene. La fase la decide Go con la fecha de acá; la tarea
+ * «vencer-portada» invalida `contenido` cada hora, así que el aviso aparece y
+ * se va solo.
+ */
+export const cierresParaAvisar = cachearPublico(
+  async (): Promise<CierreDelLocal[]> => datos(await apiPublica.GET("/api/v1/contenido/cierres")),
+  ["cierres-del-local"],
   ETIQUETAS.contenido,
 );
 

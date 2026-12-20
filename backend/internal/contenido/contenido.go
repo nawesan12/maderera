@@ -77,6 +77,9 @@ type PromoVigente struct {
 	VigenciaHasta string  `json:"vigenciaHasta"`
 	QuienPaga     string  `json:"quienPaga"`
 	ImagenURL     *string `json:"imagenUrl"`
+	// Porcentaje es lo que descuenta la que pone la maderera (00751): el
+	// mostrador lo aplica de un toque. Nil en la que paga el banco.
+	Porcentaje *float64 `json:"porcentaje"`
 }
 
 // Promos es promosVigentes: activas y sin vencer. La fecha va escrita
@@ -92,6 +95,10 @@ func (s *Servicio) Promos(ctx context.Context) ([]PromoVigente, error) {
 	for i, f := range filas {
 		p := PromoVigente{ID: f.ID, Medio: f.Medio, Titulo: f.Titulo, Detalle: f.Detalle, Dias: f.Dias,
 			QuienPaga: string(f.QuienPaga), ImagenURL: f.ImagenUrl}
+		if f.Porcentaje != nil && f.QuienPaga == sqlc.QuienPagaPromoNosotros {
+			v := float64(*f.Porcentaje)
+			p.Porcentaje = &v
+		}
 		if f.VigenciaHasta != nil {
 			p.VigenciaHasta = f.VigenciaHasta.In(argentina).Format("02/01/06")
 		}
@@ -875,10 +882,13 @@ func (s *Servicio) DuplicarBanner(ctx context.Context, ses *auth.Sesion, id stri
 type FormPromo struct {
 	ID                                      string
 	Medio, Titulo, Detalle, Dias, QuienPaga string
-	VigenciaHasta                           string
-	Orden                                   int
-	Activo, QuitarImagen                    bool
-	Imagen                                  *Imagen
+	VigenciaDesde, VigenciaHasta            string
+	// Porcentaje: el descuento de la que pone la maderera («20»); vacío en
+	// la del banco.
+	Porcentaje           string
+	Orden                int
+	Activo, QuitarImagen bool
+	Imagen               *Imagen
 }
 
 // GuardarPromo crea o edita una promoción bancaria.
@@ -897,17 +907,33 @@ func (s *Servicio) GuardarPromo(ctx context.Context, ses *auth.Sesion, f FormPro
 	case f.Orden < 0 || f.Orden > 99:
 		return plataforma.Invalido(map[string]string{"orden": "El orden va de 0 a 99."})
 	}
-	// La promo vale todo el último día.
+	// La promo vale todo el último día, y desde la primera hora del primero.
 	hasta, err := fechaDelFormulario(f.VigenciaHasta, 23, 59, 59)
 	if err != nil {
 		return plataforma.Invalido(map[string]string{"vigenciaHasta": "Revisá la fecha."})
+	}
+	desde, err := fechaDelFormulario(f.VigenciaDesde, 0, 0, 0)
+	if err != nil {
+		return plataforma.Invalido(map[string]string{"vigenciaDesde": "Revisá la fecha."})
+	}
+	if desde != nil && hasta != nil && hasta.Before(*desde) {
+		return plataforma.Invalido(map[string]string{"vigenciaHasta": "Termina antes de empezar: revisá las fechas."})
+	}
+	var porcentaje *jsmath.Num
+	if t := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(f.Porcentaje), "%")); t != "" && f.QuienPaga == "nosotros" {
+		v, err := strconv.ParseFloat(strings.Replace(t, ",", ".", 1), 64)
+		if err != nil || !(v > 0) || v > 100 {
+			return plataforma.Invalido(map[string]string{"porcentaje": "El descuento va de 1 a 100 %."})
+		}
+		n := jsmath.Num(jsmath.Round(v*100) / 100)
+		porcentaje = &n
 	}
 	nueva, err := s.guardarImagen(f.Imagen, "promo")
 	if err != nil {
 		return err
 	}
 	detalle := map[string]any{"medio": f.Medio, "titulo": f.Titulo, "detalle": f.Detalle, "dias": f.Dias,
-		"quienPaga": f.QuienPaga, "vigenciaHasta": hasta, "orden": f.Orden, "activo": f.Activo}
+		"quienPaga": f.QuienPaga, "vigenciaDesde": desde, "vigenciaHasta": hasta, "porcentaje": porcentaje, "orden": f.Orden, "activo": f.Activo}
 	if f.ID == "" {
 		imagen := nueva
 		if f.QuitarImagen {
@@ -916,6 +942,7 @@ func (s *Servicio) GuardarPromo(ctx context.Context, ses *auth.Sesion, f FormPro
 		id, err := s.q.CrearPromo(ctx, sqlc.CrearPromoParams{
 			Medio: f.Medio, Titulo: f.Titulo, Detalle: f.Detalle, Dias: f.Dias, QuienPaga: sqlc.QuienPagaPromo(f.QuienPaga),
 			VigenciaHasta: hasta, Orden: int32(f.Orden), Activo: f.Activo, ImagenUrl: imagen,
+			VigenciaDesde: desde, Porcentaje: porcentaje,
 		})
 		if err != nil {
 			return err
@@ -941,6 +968,7 @@ func (s *Servicio) GuardarPromo(ctx context.Context, ses *auth.Sesion, f FormPro
 	if err := s.q.EditarPromo(ctx, sqlc.EditarPromoParams{
 		ID: f.ID, Medio: f.Medio, Titulo: f.Titulo, Detalle: f.Detalle, Dias: f.Dias, QuienPaga: sqlc.QuienPagaPromo(f.QuienPaga),
 		VigenciaHasta: hasta, Orden: int32(f.Orden), Activo: f.Activo, ImagenUrl: imagen,
+		VigenciaDesde: desde, Porcentaje: porcentaje,
 	}); err != nil {
 		return err
 	}

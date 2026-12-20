@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requireStaff } from "@/lib/dal/session";
 import { fechaParaInput, listarBannersDelPanel } from "@/lib/dal/admin/contenido";
+import { listarCategorias } from "@/lib/dal/catalog";
 import { diapositivaDe, hoyEnArgentina } from "./diapositiva";
 import { EditorDelCarrusel } from "./editor";
 
@@ -22,7 +23,18 @@ export const metadata: Metadata = { title: "Carrusel de la portada" };
  */
 export default async function CarruselPage() {
   await requireStaff();
-  const filas = await listarBannersDelPanel();
+  const [filas, categorias] = await Promise.all([listarBannersDelPanel(), listarCategorias().catch(() => [])]);
+  // A dónde puede llevar una diapositiva, con nombres y no con direcciones
+  // (casos de la dueña, 7: «elige el enlace»).
+  const destinos = [
+    { texto: "El catálogo", enlace: "/catalogo" },
+    ...categorias.map((c) => ({ texto: c.name, enlace: `/catalogo?cat=${c.slug}` })),
+    { texto: "Ofertas", enlace: "/catalogo?ofertas=1" },
+    { texto: "Cortes a medida", enlace: "/corte" },
+    { texto: "Profesionales", enlace: "/profesionales" },
+    { texto: "Sucursales", enlace: "/sucursales" },
+    { texto: "Contacto", enlace: "/contacto" },
+  ];
   const diapositivas = filas
     .filter((b) => b.ubicacion === "portada")
     .map((b) => diapositivaDe({ ...b, desde: fechaParaInput(b.desde), hasta: fechaParaInput(b.hasta) }));
@@ -36,7 +48,7 @@ export default async function CarruselPage() {
         <ArrowLeft className="h-5 w-5" aria-hidden />
         Volver a Tienda y contenido
       </Link>
-      <EditorDelCarrusel inicial={diapositivas} hoy={hoyEnArgentina()} />
+      <EditorDelCarrusel inicial={diapositivas} hoy={hoyEnArgentina()} destinos={destinos} />
     </div>
   );
 }

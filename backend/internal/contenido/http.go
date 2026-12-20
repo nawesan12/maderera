@@ -80,20 +80,24 @@ func (o respuesta) VisitGuardarCuponDeSalidaResponse(w http.ResponseWriter) erro
 func (o respuesta) VisitDestinosDeDocumentoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
-func (o respuesta) VisitAdminResenasResponse(w http.ResponseWriter) error    { return o.escribir(w) }
-func (o respuesta) VisitModerarResenaResponse(w http.ResponseWriter) error   { return o.escribir(w) }
-func (o respuesta) VisitAdminBannersResponse(w http.ResponseWriter) error    { return o.escribir(w) }
-func (o respuesta) VisitCrearBannerResponse(w http.ResponseWriter) error     { return o.escribir(w) }
-func (o respuesta) VisitEditarBannerResponse(w http.ResponseWriter) error    { return o.escribir(w) }
-func (o respuesta) VisitBorrarBannerResponse(w http.ResponseWriter) error    { return o.escribir(w) }
-func (o respuesta) VisitOrdenarBannersResponse(w http.ResponseWriter) error  { return o.escribir(w) }
-func (o respuesta) VisitPrenderBannerResponse(w http.ResponseWriter) error   { return o.escribir(w) }
-func (o respuesta) VisitDuplicarBannerResponse(w http.ResponseWriter) error  { return o.escribir(w) }
-func (o respuesta) VisitAdminPromosResponse(w http.ResponseWriter) error     { return o.escribir(w) }
-func (o respuesta) VisitCrearPromoResponse(w http.ResponseWriter) error      { return o.escribir(w) }
-func (o respuesta) VisitEditarPromoResponse(w http.ResponseWriter) error     { return o.escribir(w) }
-func (o respuesta) VisitBorrarPromoResponse(w http.ResponseWriter) error     { return o.escribir(w) }
-func (o respuesta) VisitAdminDocumentosResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitAdminResenasResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitModerarResenaResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitAdminBannersResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitCrearBannerResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitEditarBannerResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitBorrarBannerResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitOrdenarBannersResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitPrenderBannerResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitDuplicarBannerResponse(w http.ResponseWriter) error    { return o.escribir(w) }
+func (o respuesta) VisitAdminPromosResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitCierresParaAvisarResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitAdminCierresResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitCrearCierreResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitBorrarCierreResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitCrearPromoResponse(w http.ResponseWriter) error        { return o.escribir(w) }
+func (o respuesta) VisitEditarPromoResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitBorrarPromoResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitAdminDocumentosResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitCategoriasDeDocumentosResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -328,6 +332,43 @@ func (a *API) AdminBanners(ctx context.Context, _ contenidoapi.AdminBannersReque
 	return ok(v), err
 }
 
+func (a *API) CierresParaAvisar(ctx context.Context, _ contenidoapi.CierresParaAvisarRequestObject) (contenidoapi.CierresParaAvisarResponseObject, error) {
+	v, err := a.s.CierresParaAvisar(ctx, time.Now())
+	return ok(v), err
+}
+
+func (a *API) AdminCierres(ctx context.Context, _ contenidoapi.AdminCierresRequestObject) (contenidoapi.AdminCierresResponseObject, error) {
+	if _, err := admin(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.s.CierresDelPanel(ctx, time.Now())
+	return ok(v), err
+}
+
+func (a *API) CrearCierre(ctx context.Context, r contenidoapi.CrearCierreRequestObject) (contenidoapi.CrearCierreResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	f := FormCierre{Desde: r.Body.Desde, Hasta: r.Body.Hasta, Sucursal: r.Body.Sucursal}
+	if r.Body.Motivo != nil {
+		f.Motivo = *r.Body.Motivo
+	}
+	id, err := a.s.CrearCierre(ctx, ses, f, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"id": id}), nil
+}
+
+func (a *API) BorrarCierre(ctx context.Context, r contenidoapi.BorrarCierreRequestObject) (contenidoapi.BorrarCierreResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return listo(), a.s.BorrarCierre(ctx, ses, r.Id.String())
+}
+
 func (a *API) AdminPromos(ctx context.Context, _ contenidoapi.AdminPromosRequestObject) (contenidoapi.AdminPromosResponseObject, error) {
 	if _, err := admin(ctx); err != nil {
 		return nil, err
@@ -421,7 +462,8 @@ func formPromo(id string, r *multipart.Reader) (FormPromo, error) {
 	}
 	return FormPromo{
 		ID: id, Medio: c["medio"], Titulo: c["titulo"], Detalle: c["detalle"], Dias: c["dias"], QuienPaga: c["quienPaga"],
-		VigenciaHasta: c["vigenciaHasta"], Orden: entero(c["orden"]), Activo: marcado(c["activo"]),
+		VigenciaDesde: c["vigenciaDesde"], VigenciaHasta: c["vigenciaHasta"], Porcentaje: c["porcentaje"],
+		Orden: entero(c["orden"]), Activo: marcado(c["activo"]),
 		QuitarImagen: marcado(c["quitarImagen"]), Imagen: img,
 	}, nil
 }

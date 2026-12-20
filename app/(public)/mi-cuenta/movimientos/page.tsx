@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { textos } from "@/lib/sitio/textos";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { clienteDeLaSesion } from "@/lib/dal/cuenta";
@@ -30,6 +31,7 @@ export default async function MovimientosPage({
 }: {
   searchParams: Promise<{ periodo?: string; ver?: string }>;
 }) {
+  const tx = await textos();
   const cliente = await clienteDeLaSesion();
   if (!cliente) redirect("/ingresar?volver=/mi-cuenta/movimientos");
 
@@ -56,7 +58,7 @@ export default async function MovimientosPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Movimientos</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{tx.t("cuenta.movimientos.titulo")}</h1>
         </div>
         {saldo !== 0 && (
           <Link
@@ -64,7 +66,7 @@ export default async function MovimientosPage({
             className="rounded-xl superficie px-4 py-2.5 text-right transition-colors hover:bg-chip"
           >
             <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-              {saldo > 0 ? "Tu saldo" : "A tu favor"}
+              {saldo > 0 ? tx.t("cuenta.saldo") : tx.t("cuenta.saldo.a-favor")}
             </span>
             <span
               className={`tabular text-xl font-semibold ${saldo > 0 ? "text-saldo-debe" : "text-saldo-favor"}`}
@@ -85,15 +87,15 @@ export default async function MovimientosPage({
 
       {sinHistoria ? (
         <div className="rounded-2xl border border-dashed bg-card/60 px-6 py-14 text-center">
-          <h2 className="text-xl font-semibold">Todavía no hay movimientos</h2>
+          <h2 className="text-xl font-semibold">{tx.t("cuenta.movimientos.vacio")}</h2>
           <p className="mx-auto mt-1.5 max-w-sm text-muted-foreground">
-            Acá vas a ver lo que compres y lo que pagues.
+            {tx.t("cuenta.movimientos.vacio-texto")}
           </p>
           <Link
             href="/catalogo"
             className="mt-5 inline-flex h-11 items-center rounded-lg border bg-card px-5 font-medium transition-colors hover:bg-muted"
           >
-            Ver el catálogo
+            {tx.t("cuenta.ver-catalogo")}
           </Link>
         </div>
       ) : (

@@ -1,5 +1,6 @@
 import type { CampoEditable, PaginaEditable } from "./tipos";
 import { SECCIONES_DE_LA_COMPRA } from "./carrito";
+import { SECCIONES_DE_LA_CUENTA } from "./cuenta";
 
 export type { TextosDe } from "./catalogo";
 
@@ -159,7 +160,7 @@ export const PAGINA_CUENTA: PaginaEditable = {
   id: "cuenta",
   titulo: "Mi cuenta",
   ruta: "/mi-cuenta",
-  secciones: [{ id: "correo", titulo: "Confirmar el correo", campos: Object.values(CONFIRMAR_CORREO) }],
+  secciones: [{ id: "correo", titulo: "Confirmar el correo", campos: Object.values(CONFIRMAR_CORREO) }, ...SECCIONES_DE_LA_CUENTA],
 };
 
 export const PAGINA_COMPRA: PaginaEditable = {

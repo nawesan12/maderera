@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { textos } from "@/lib/sitio/textos";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { productosQuePuedoResenar } from "@/lib/dal/resenas";
@@ -41,15 +42,15 @@ function EstadoDeLaResena({ estado }: { estado: string }) {
 export default async function MisResenasPage() {
   // Una tarjeta por producto, en el orden en que llegan: al publicar, la
   // tarjeta se queda en su lugar como «Enviada» (H391).
-  const items = unaPorProducto(await productosQuePuedoResenar());
+  const [lista, tx] = await Promise.all([productosQuePuedoResenar(), textos()]);
+  const items = unaPorProducto(lista);
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-[26px] font-bold tracking-[-0.02em]">Reseñas</h1>
+        <h1 className="text-[26px] font-bold tracking-[-0.02em]">{tx.t("cuenta.resenas.titulo")}</h1>
         <p className="mt-1 text-[15px] text-texto-2">
-          Contá qué te pareció lo que compraste. Publicamos las reseñas después
-          de leerlas.
+          {tx.t("cuenta.resenas.bajada")}
         </p>
       </div>
 
@@ -58,15 +59,15 @@ export default async function MisResenasPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[14px] bg-chip">
             <Star className="h-6 w-6 text-texto-3" />
           </div>
-          <h2 className="text-lg font-bold">Todavía no hay nada que reseñar</h2>
+          <h2 className="text-lg font-bold">{tx.t("cuenta.resenas.vacio")}</h2>
           <p className="mt-1.5 text-[15px] text-texto-2">
-            Vas a poder reseñar los productos de tus pedidos cuando los recibas.
+            {tx.t("cuenta.resenas.vacio-texto")}
           </p>
           <Link
             href="/catalogo"
             className="mt-5 inline-block rounded-[10px] bg-accion px-5 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-accion-hover"
           >
-            Ver el catálogo
+            {tx.t("cuenta.ver-catalogo")}
           </Link>
         </div>
       )}

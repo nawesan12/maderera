@@ -24,17 +24,24 @@ import { diasHasta, fechaCorta, formatearMonto, plural } from "@/lib/formato";
 import { RespuestaPresupuesto } from "./presupuestos/respuesta";
 import { DONDE_SE_CORTA } from "@/lib/sucursales";
 import { tienda } from "@/lib/dal/contenido";
+import { textos } from "@/lib/sitio/textos";
+import { resolver, type TextosDe } from "@/lib/sitio/editables/catalogo";
+import { BIENVENIDA, ENCABEZADO_CUENTA, INICIO_CUENTA } from "@/lib/sitio/editables/cuenta";
+import { partes, rellenar } from "@/lib/sitio/editables/rellenar";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
 export const instant = false;
 
 export default async function ResumenCuentaPage() {
-  const [cliente, resumen, pedidos, presupuestos] = await Promise.all([
+  const [cliente, resumen, pedidos, presupuestos, tx] = await Promise.all([
     clienteDeLaSesion(),
     resumenCuenta(),
     misPedidos(),
     misPresupuestos(),
+    textos(),
   ]);
+  const ti = resolver(tx.t, INICIO_CUENTA);
+  const te = resolver(tx.t, ENCABEZADO_CUENTA);
 
   const enCurso = pedidos.filter(
     (p) => p.estado !== "entregado" && p.estado !== "cancelado",
@@ -49,6 +56,7 @@ export default async function ResumenCuentaPage() {
       <Bienvenida
         nombre={cliente ? saludoDelCliente(cliente.nombre, cliente.cuit) : ""}
         vinculada={cliente?.vinculada ?? false}
+        textos={resolver(tx.t, BIENVENIDA)}
       />
     );
   }
@@ -74,7 +82,7 @@ export default async function ResumenCuentaPage() {
       {aResponder.length > 0 && (
         <section>
           <EncabezadoSeccion
-            titulo="Esperan tu respuesta"
+            titulo={ti.esperan}
             detalle={plural(aResponder.length, "presupuesto")}
             destacado
           />
@@ -135,7 +143,7 @@ export default async function ResumenCuentaPage() {
           <div className="flex flex-wrap items-end justify-between gap-4 p-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                Cuenta corriente
+                {ti.cuentaCorriente}
               </p>
               <p
                 className={`tabular mt-1 text-3xl font-semibold ${
@@ -149,24 +157,17 @@ export default async function ResumenCuentaPage() {
                 {formatearMonto(Math.abs(resumen.saldo))}
               </p>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                {resumen.saldo > 0
-                  ? "Pendiente de pago"
-                  : resumen.saldo < 0
-                    ? "A tu favor"
-                    : "Estás al día"}
+                {resumen.saldo > 0 ? te.debe : resumen.saldo < 0 ? te.aFavor : te.alDia}
                 {cuenta && cuenta.sinEntregar > 0 && (
                   <>
                     {" · "}
-                    <span className="tabular">
-                      {formatearMonto(cuenta.sinEntregar)}
-                    </span>{" "}
-                    de pedidos sin entregar
+                    {rellenar(ti.sinEntregar, { monto: formatearMonto(cuenta.sinEntregar) })}
                   </>
                 )}
                 {resumen.saldo > 0 && enRevision > 0 && (
                   <>
                     {" · "}
-                    <span className="tabular">{formatearMonto(enRevision)}</span> en revisión
+                    {rellenar(ti.enRevision, { monto: formatearMonto(enRevision) })}
                   </>
                 )}
               </p>
@@ -177,19 +178,20 @@ export default async function ResumenCuentaPage() {
               href="/mi-cuenta/cuenta-corriente"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-acento-texto hover:underline"
             >
-              Ver movimientos
+              {ti.verMovimientos}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
           {/* Bloqueada, no se ofrece lo disponible (M3S1-017). */}
           {resumen.limiteCredito > 0 && resumen.cuentaPausada && (
-            <p className="border-t bg-sitio-alt px-5 py-4 text-sm font-medium text-saldo-debe">Cuenta corriente pausada</p>
+            <p className="border-t bg-sitio-alt px-5 py-4 text-sm font-medium text-saldo-debe">{ti.pausada}</p>
           )}
           {resumen.limiteCredito > 0 && !resumen.cuentaPausada && (
             <MedidorCredito
               saldo={resumen.saldo}
               limite={resumen.limiteCredito}
+              tx={ti}
             />
           )}
         </section>
@@ -198,11 +200,12 @@ export default async function ResumenCuentaPage() {
       {/* Pedidos en curso */}
       <section>
         <EncabezadoSeccion
-          titulo={enCurso.length > 0 ? "Pedidos en curso" : "Tus pedidos"}
+          titulo={enCurso.length > 0 ? ti.enCurso : ti.tusPedidos}
           detalle={
             enCurso.length > 0 ? pedidosEnCurso(enCurso.length) : undefined
           }
           verMas={pedidos.length > 0 ? "/mi-cuenta/pedidos" : undefined}
+          verTodos={ti.verTodos}
         />
 
         <div className="mt-3 space-y-3">
@@ -214,24 +217,31 @@ export default async function ResumenCuentaPage() {
               ))
           ) : pedidos.length > 0 ? (
             <p className="rounded-xl border border-dashed bg-card/60 px-5 py-6 text-center text-muted-foreground">
-              No tenés pedidos en curso. El último fue{" "}
-              <Link
-                href={`/mi-cuenta/pedidos/${pedidos[0].numero}`}
-                className="tabular font-medium text-acento-texto hover:underline"
-              >
-                {pedidos[0].numero}
-              </Link>
-              .
+              {partes(ti.ultimo).map((p, i) =>
+                typeof p === "string" ? (
+                  p
+                ) : p.marcador === "numero" ? (
+                  <Link
+                    key={i}
+                    href={`/mi-cuenta/pedidos/${pedidos[0].numero}`}
+                    className="tabular font-medium text-acento-texto hover:underline"
+                  >
+                    {pedidos[0].numero}
+                  </Link>
+                ) : (
+                  `{${p.marcador}}`
+                ),
+              )}
             </p>
           ) : (
             <p className="rounded-xl border border-dashed bg-card/60 px-5 py-6 text-center text-muted-foreground">
-              Todavía no hiciste ningún pedido.
+              {ti.ninguno}
             </p>
           )}
         </div>
       </section>
 
-      <AccesosRapidos />
+      {ti.accesosMostrar !== "no" && <AccesosRapidos tx={ti} />}
     </div>
   );
 }
@@ -240,8 +250,10 @@ function EncabezadoSeccion({
   titulo,
   detalle,
   verMas,
+  verTodos,
   destacado = false,
 }: {
+  verTodos?: string;
   titulo: string;
   detalle?: string;
   verMas?: string;
@@ -266,7 +278,7 @@ function EncabezadoSeccion({
           href={verMas}
           className="shrink-0 text-sm font-medium text-acento-texto hover:underline"
         >
-          Ver todos
+          {verTodos}
         </Link>
       )}
     </div>
@@ -279,7 +291,15 @@ function EncabezadoSeccion({
  * El número solo no dice si queda margen para el próximo pedido; la barra
  * contra el límite sí, y sin hacer la resta.
  */
-function MedidorCredito({ saldo, limite }: { saldo: number; limite: number }) {
+function MedidorCredito({
+  saldo,
+  limite,
+  tx,
+}: {
+  saldo: number;
+  limite: number;
+  tx: TextosDe<typeof INICIO_CUENTA>;
+}) {
   const usado = Math.max(saldo, 0);
   const porcentaje = Math.min((usado / limite) * 100, 100);
   const excedido = usado > limite;
@@ -288,7 +308,7 @@ function MedidorCredito({ saldo, limite }: { saldo: number; limite: number }) {
     <div className="border-t bg-sitio-alt px-5 py-4">
       <div className="mb-1.5 flex items-baseline justify-between text-sm">
         <span className="text-muted-foreground">
-          {excedido ? "Superaste tu límite" : "Disponible para comprar"}
+          {excedido ? tx.excedido : tx.disponible}
         </span>
         <span className="tabular font-medium">
           {formatearMonto(Math.max(limite - usado, 0))}
@@ -318,27 +338,17 @@ function MedidorCredito({ saldo, limite }: { saldo: number; limite: number }) {
   );
 }
 
-function AccesosRapidos() {
+function AccesosRapidos({ tx }: { tx: TextosDe<typeof INICIO_CUENTA> }) {
   const accesos = [
+    { href: tx.acceso1Enlace, icono: PackageOpen, titulo: tx.acceso1, texto: tx.acceso1Texto },
     {
-      href: "/catalogo",
-      icono: PackageOpen,
-      titulo: "Seguir comprando",
-      texto: "Todo el catálogo, por rubro y por medida",
-    },
-    {
-      href: "/corte",
+      href: tx.acceso2Enlace,
       icono: Scissors,
-      titulo: "Pedir un corte a medida",
-      texto: `Mandanos el despiece y lo cortamos ${DONDE_SE_CORTA.frase}`,
+      titulo: tx.acceso2,
+      texto: rellenar(tx.acceso2Texto, { donde: DONDE_SE_CORTA.frase }),
     },
-    {
-      href: "/mi-cuenta/presupuestos",
-      icono: ScrollText,
-      titulo: "Mis presupuestos",
-      texto: "Los que pediste y los que te pasamos",
-    },
-  ];
+    { href: tx.acceso3Enlace, icono: ScrollText, titulo: tx.acceso3, texto: tx.acceso3Texto },
+  ].filter((a) => a.titulo.trim());
 
   return (
     <section className="grid gap-3 sm:grid-cols-3">
@@ -397,9 +407,11 @@ function UltimoMovimiento({
 async function Bienvenida({
   nombre,
   vinculada,
+  textos: tx,
 }: {
   nombre: string;
   vinculada: boolean;
+  textos: TextosDe<typeof BIENVENIDA>;
 }) {
   const [whatsapp, laTienda] = await Promise.all([enlaceWhatsapp(), tienda()]);
   // Con la tienda apagada no hay carrito (redirige al catálogo): los pasos son
@@ -410,9 +422,7 @@ async function Bienvenida({
       <section className="overflow-hidden rounded-2xl border bg-card">
         <div className="bg-brand-gray p-8 text-white">
           <h1 className="text-2xl font-bold">
-            {nombre
-              ? `Te damos la bienvenida, ${nombre}`
-              : "Te damos la bienvenida"}
+            {nombre ? rellenar(tx.titulo, { nombre }) : tx.tituloSinNombre}
           </h1>
         </div>
 
@@ -420,36 +430,36 @@ async function Bienvenida({
           <div className="grid gap-4 p-6 sm:grid-cols-3">
             <Paso
               numero={1}
-              titulo="Armá tu presupuesto"
-              texto="Sumá productos del catálogo o pedí un corte a medida."
+              titulo={tx.paso1}
+              texto={tx.paso1Texto}
             />
             <Paso
               numero={2}
-              titulo="Confirmá el pedido"
-              texto="Elegís retiro en sucursal o envío, y cómo lo querés abonar."
+              titulo={tx.paso2}
+              texto={tx.paso2Texto}
             />
             <Paso
               numero={3}
-              titulo="Seguilo desde acá"
-              texto="Te mostramos en qué etapa está hasta que lo tenés en la obra."
+              titulo={tx.paso3}
+              texto={tx.paso3Texto}
             />
           </div>
         ) : (
           <div className="grid gap-4 p-6 sm:grid-cols-3">
             <Paso
               numero={1}
-              titulo="Elegí del catálogo"
-              texto="Medidas, maderas y placas que trabajamos."
+              titulo={tx.sinTienda1}
+              texto={tx.sinTienda1Texto}
             />
             <Paso
               numero={2}
-              titulo="Consultanos"
-              texto="Por WhatsApp te pasamos precio y disponibilidad."
+              titulo={tx.sinTienda2}
+              texto={tx.sinTienda2Texto}
             />
             <Paso
               numero={3}
-              titulo="Seguilo desde acá"
-              texto="Los presupuestos y pedidos que te armemos aparecen en tu cuenta."
+              titulo={tx.sinTienda3}
+              texto={tx.sinTienda3Texto}
             />
           </div>
         )}
@@ -463,7 +473,7 @@ async function Bienvenida({
               className="inline-flex h-11 items-center gap-2 rounded-lg bg-whatsapp-boton px-5 font-medium text-white transition-colors hover:bg-whatsapp-boton-hover"
             >
               <MessageCircle className="h-4 w-4" />
-              Consultar por WhatsApp
+              {tx.whatsapp}
             </a>
           )}
           <Link
@@ -474,7 +484,7 @@ async function Bienvenida({
                 : "inline-flex h-11 items-center gap-2 rounded-lg border border-linea bg-card px-5 font-medium transition-colors hover:bg-sitio-alt"
             }
           >
-            Ver el catálogo
+            {tx.catalogo}
             <ArrowRight className="h-4 w-4" />
           </Link>
           {vende && (
@@ -483,7 +493,7 @@ async function Bienvenida({
               className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea bg-card px-5 font-medium transition-colors hover:bg-sitio-alt"
             >
               <Scissors className="h-4 w-4" />
-              Pedir un corte a medida
+              {tx.corte}
             </Link>
           )}
         </div>
@@ -495,11 +505,10 @@ async function Bienvenida({
         <section className="rounded-xl border border-dashed p-5">
           <h3 className="flex items-center gap-2 font-medium">
             <Receipt className="h-4 w-4 text-muted-foreground" />
-            ¿Ya comprás en el mostrador?
+            {tx.mostrador}
           </h3>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Si tenés cuenta corriente con nosotros, escribinos y la vinculamos
-            con esta cuenta web para que veas tu saldo y tu historial acá.
+            {tx.mostradorTexto}
           </p>
           <a
             href={whatsapp}
@@ -508,7 +517,7 @@ async function Bienvenida({
             className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-brand-green hover:underline"
           >
             <MessageCircle className="h-4 w-4" />
-            Escribirnos por WhatsApp
+            {tx.mostradorBoton}
           </a>
         </section>
       )}

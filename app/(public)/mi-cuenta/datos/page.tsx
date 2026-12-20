@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { textos } from "@/lib/sitio/textos";
 import { Mail } from "lucide-react";
 import { verifySession } from "@/lib/dal/session";
 import { clienteDeLaSesion } from "@/lib/dal/cuenta";
@@ -16,9 +17,10 @@ export const instant = false;
 export const metadata: Metadata = { title: "Mis datos" };
 
 export default async function MisDatosPage() {
-  const [sesion, cliente] = await Promise.all([
+  const [sesion, cliente, tx] = await Promise.all([
     verifySession(),
     clienteDeLaSesion(),
+    textos(),
   ]);
   const [{ recibe }, clave, pedirCambio] = await Promise.all([
     (await api()).GET("/api/v1/mi-cuenta/novedades").then(datos),
@@ -31,7 +33,7 @@ export default async function MisDatosPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">Mis datos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{tx.t("cuenta.datos.titulo")}</h1>
       </header>
 
       {/* Sin clave (la cuenta la creó la aprobación), ponerla va primero. */}

@@ -7,7 +7,7 @@ import { cerrarSesion as salirDeLaApi } from "@/lib/api/salir";
 import { SENAL_ESTADO } from "@/lib/senal-navegador";
 import { olvidarEstado } from "@/lib/estado-context";
 
-export function BotonSalir() {
+export function BotonSalir({ textos }: { textos: { salir: string; saliendo: string } }) {
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
 
@@ -38,7 +38,7 @@ export function BotonSalir() {
       className="inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
     >
       <LogOut className="h-4 w-4" />
-      {saliendo ? "Cerrando…" : "Cerrar sesión"}
+      {saliendo ? textos.saliendo : textos.salir}
     </button>
   );
 }

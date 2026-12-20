@@ -16,6 +16,7 @@ import { degradar } from "@/lib/degradar";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
 import { CONFIRMAR_CORREO } from "@/lib/sitio/editables/compra";
+import { ENCABEZADO_CUENTA, MENU_CUENTA } from "@/lib/sitio/editables/cuenta";
 
 export const metadata: Metadata = {
   title: { default: "Mi cuenta", template: "%s · Mi cuenta" },
@@ -75,6 +76,7 @@ async function CuentaConSesion({
     textos(),
   ]);
   const textosCorreo = resolver(tx.t, CONFIRMAR_CORREO);
+  const te = resolver(tx.t, ENCABEZADO_CUENTA);
 
   const operaACuenta = resumen.limiteCredito > 0 || resumen.saldo !== 0;
   const nombreDePila = saludoDelCliente(cliente?.nombre ?? sesion.name, cliente?.cuit);
@@ -85,7 +87,7 @@ async function CuentaConSesion({
       <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:py-10">
         <header className="mb-4 flex flex-wrap items-end justify-between gap-x-5 gap-y-2 lg:mb-[26px]">
           <div>
-            <p className="text-[15px] text-texto-3">Hola,</p>
+            <p className="text-[15px] text-texto-3">{te.hola}</p>
             <div className="flex flex-wrap items-center gap-3">
               {/* El saludo no es el título: cada pantalla tiene el suyo
                   («Mis pedidos», «Mis datos»…) y con este quedaban dos h1. */}
@@ -99,18 +101,18 @@ async function CuentaConSesion({
               )}
             </div>
           </div>
-          <BotonSalir />
+          <BotonSalir textos={{ salir: te.salir, saliendo: te.saliendo }} />
         </header>
 
         {sesion.role === "staff" && (
           <p className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-brand-orange/30 bg-brand-orange/[0.07] px-4 py-3 text-sm">
             <ShieldCheck className="h-4 w-4 shrink-0 text-brand-orange-dark" />
-            Estás con una cuenta del equipo. Esta es la vista del cliente.
+            {te.equipo}
             <Link
               href="/admin"
               className="font-medium text-brand-orange-dark underline underline-offset-2"
             >
-              Ir al panel
+              {te.equipoPanel}
             </Link>
           </p>
         )}
@@ -131,11 +133,12 @@ async function CuentaConSesion({
               pedidosEnCurso={resumen.pedidosEnCurso}
               presupuestosAResponder={resumen.presupuestosAResponder}
               operaACuenta={operaACuenta}
+              textos={resolver(tx.t, MENU_CUENTA)}
               saldo={
                 operaACuenta && (
                   <div className="mt-4 hidden rounded-xl superficie p-4 lg:block">
                     <p className="text-xs font-semibold uppercase tracking-[0.1em] text-texto-3">
-                      Tu saldo
+                      {te.saldo}
                     </p>
                     <p
                       className={`tabular mt-1 text-2xl font-semibold ${
@@ -149,11 +152,7 @@ async function CuentaConSesion({
                       {formatearMonto(Math.abs(resumen.saldo))}
                     </p>
                     <p className="mt-0.5 text-sm text-texto-2">
-                      {resumen.saldo > 0
-                        ? "Pendiente de pago"
-                        : resumen.saldo < 0
-                          ? "A tu favor"
-                          : "Sin deuda"}
+                      {resumen.saldo > 0 ? te.debe : resumen.saldo < 0 ? te.aFavor : te.sinDeuda}
                     </p>
                   </div>
                 )

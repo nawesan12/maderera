@@ -687,7 +687,15 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description Dónde está el trabajo en la cola de su taller (casos de la dueña, 18). Nulo si ya no está en la cola ni en la máquina. */
+        EnLaCola: {
+            /** @description Los trabajos que se cortan antes que este */
+            antes: number;
+            /** @description AAAA-MM-DD estimado con el ritmo de las dos últimas semanas */
+            saleAprox: string | null;
+        } | null;
         FichaCorte: {
+            cola: components["schemas"]["EnLaCola"];
             remito: {
                 id: string;
                 numero: string;
@@ -1757,6 +1765,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        cola: components["schemas"]["EnLaCola"];
                         id: string;
                         numero: string;
                         /** @description las piezas del despiece (el ticket dice «Corte CRT-16 · 6 piezas») */

@@ -361,8 +361,9 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, numero, material, estado, urgente, createdAt, variantId, placasEnteras, sinCargo, piezas]
+                  required: [id, numero, material, estado, urgente, createdAt, variantId, placasEnteras, sinCargo, piezas, cola]
                   properties:
+                    cola: { $ref: "#/components/schemas/EnLaCola" }
                     id: { type: string }
                     numero: { type: string }
                     piezas: { type: integer, description: "las piezas del despiece (el ticket dice «Corte CRT-16 · 6 piezas»)" }
@@ -755,11 +756,22 @@ components:
         activo: { type: boolean }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    EnLaCola:
+      description: >-
+        Dónde está el trabajo en la cola de su taller (casos de la dueña, 18).
+        Nulo si ya no está en la cola ni en la máquina.
+      nullable: true
+      type: object
+      required: [antes, saleAprox]
+      properties:
+        antes: { type: integer, description: Los trabajos que se cortan antes que este }
+        saleAprox: { type: string, nullable: true, description: "AAAA-MM-DD estimado con el ritmo de las dos últimas semanas" }
     FichaCorte:
       type: object
       required: [corte, tarifa, cargo, metrosCanto, cargoCanto, plano, superficies, cuenta, fijadas, modo, pasadasACobrar,
-        pedido, retalesDelCliente, sinPlata, sumar, remito]
+        pedido, retalesDelCliente, sinPlata, sumar, remito, cola]
       properties:
+        cola: { $ref: "#/components/schemas/EnLaCola" }
         remito:
           nullable: true
           type: object

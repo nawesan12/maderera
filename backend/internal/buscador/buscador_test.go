@@ -55,3 +55,30 @@ func TestBuscar(t *testing.T) {
 		t.Errorf("el corte del pedido: %v", r)
 	}
 }
+
+// «¿Cuándo sale el corte de Pérez?» (casos de la dueña, 18): la pregunta
+// como la escribe la dueña encuentra el corte, aunque «cuándo», «sale» y
+// «corte» no estén en ningún dato.
+func TestBuscarLaPreguntaDelCorte(t *testing.T) {
+	pool := pruebas.Base(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `insert into cutting_orders (numero, contacto_nombre, material_descripcion, estado)
+		values ('CRT-77', 'Jorge Pérez', 'Melamina blanca 18', 'en-cola')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{"corte perez", "¿cuándo sale el corte de Pérez?", "cuando sale el corte de perez", "cortes perez"} {
+		r, err := Buscar(ctx, pool, rol(sqlc.StaffRoleAdmin), q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		encontrado := false
+		for _, x := range r {
+			if x.Tipo == "Corte" && x.Titulo == "CRT-77 · Jorge Pérez" && x.Detalle == "Melamina blanca 18 · En cola" {
+				encontrado = true
+			}
+		}
+		if !encontrado {
+			t.Errorf("%q: %v", q, r)
+		}
+	}
+}

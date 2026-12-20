@@ -97,7 +97,9 @@ const minimoDeLetras = 3
 func terminos(texto string) []string {
 	var t []string
 	for _, p := range strings.Fields(texto) {
-		if len([]rune(p)) >= minimoDeLetras {
+		// Los signos de la pregunta no son parte de la palabra: «Pérez?».
+		p = strings.Trim(p, signos)
+		if len([]rune(p)) >= minimoDeLetras && !vacias[strings.ToLower(p)] {
 			t = append(t, p)
 		}
 	}
@@ -105,6 +107,32 @@ func terminos(texto string) []string {
 		t = t[:6]
 	}
 	return t
+}
+
+// vacias son las palabras de una pregunta que no están en ningún dato:
+// «¿cuándo sale el corte de Pérez?» no encontraba nada porque pedía que
+// «cuándo» y «sale» también coincidieran (casos de la dueña, 18).
+var vacias = map[string]bool{"del": true, "los": true, "las": true, "que": true, "qué": true, "cuando": true,
+	"cuándo": true, "sale": true, "esta": true, "está": true, "para": true, "con": true, "por": true, "una": true}
+
+const signos = "¿?¡!.,;:\"'()"
+
+// sinPalabras saca de lo buscado las palabras que nombran lo que se busca:
+// en los cortes, «corte de Pérez» busca «Pérez».
+func sinPalabras(texto string, palabras ...string) string {
+	var out []string
+	for _, p := range strings.Fields(texto) {
+		saca := false
+		for _, q := range palabras {
+			if strings.EqualFold(strings.Trim(p, signos), q) {
+				saca = true
+			}
+		}
+		if !saca {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, " ")
 }
 
 // Consultor es lo que el buscador le pide a la base (un pool, o en las
@@ -418,7 +446,7 @@ func Buscar(ctx context.Context, pool Consultor, rol *sqlc.StaffRole, texto stri
 				       pv.largo_mm, pv.ancho_mm
 				FROM cutting_orders co LEFT JOIN orders o ON o.id = co.order_id
 				LEFT JOIN product_variants pv ON pv.id = co.variant_id WHERE `+
-				coincide(texto, &a, "co.numero", "co.contacto_nombre", "co.material_descripcion", "o.numero")+` ORDER BY co.created_at DESC LIMIT 4`, a...)
+				coincide(sinPalabras(texto, "corte", "cortes"), &a, "co.numero", "co.contacto_nombre", "co.material_descripcion", "o.numero")+` ORDER BY co.created_at DESC LIMIT 4`, a...)
 			if err != nil {
 				return nil, err
 			}

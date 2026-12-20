@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -60,6 +61,9 @@ type Ficha struct {
 	// pasadas (ArmarCompra, como la calculadora y el mostrador). Nil en otro
 	// corte. Cuenta es esta misma cuenta, dicha como siempre.
 	Compra *Compra `json:"compra"`
+	// Cola es dónde está en la cola de su taller y qué día sale más o menos
+	// (casos de la dueña, 18). Nil si ya no está en la cola ni en la máquina.
+	Cola *EnLaCola `json:"cola"`
 }
 
 // PedidoDelCorte es el pedido del trabajo, con los renglones que son suyos.
@@ -170,6 +174,13 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 	}
 	if f.Sumar, err = s.sumaDeLaFicha(ctx, f); err != nil {
 		return nil, err
+	}
+	cola, err := s.LugarEnLaCola(ctx, []string{c.ID}, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	if l, ok := cola[c.ID]; ok {
+		f.Cola = &l
 	}
 	if modo == "suelto" {
 		var tomado *jsmath.Num

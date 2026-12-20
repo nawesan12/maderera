@@ -28,6 +28,21 @@ describe("pantallas en el buscador", () => {
     expect(pantallasQueCoinciden("stock", de("deposito"))[0]?.href).toBe("/admin/stock");
   });
 
+  it("con las palabras de la dueña (casos 8 a 14)", () => {
+    const primera = (t: string) => pantallasQueCoinciden(t, [...de("admin"), { href: "/admin", label: "Inicio" }])[0]?.href;
+    const todas = (t: string) => pantallasQueCoinciden(t, de("admin")).map((p) => p.href);
+    expect(todas("¿Cuánto vendimos hoy?")).toContain("/admin/reportes");
+    expect(primera("cuánto vendimos hoy")).toBe("/admin");
+    expect(primera("¿Quién nos debe plata?")).toBe("/admin/clientes");
+    expect(primera("deudores")).toBe("/admin/clientes");
+    expect(primera("¿qué cheques vencen esta semana?")).toBe("/admin/cheques");
+    expect(primera("precio especial")).toBe("/admin/clientes");
+    expect(primera("anular venta")).toBe("/admin/pedidos");
+    expect(primera("le cobramos de más")).toBe("/admin/pedidos");
+    expect(primera("al cerrar la caja faltan $5.000")).toBe("/admin/caja");
+    expect(primera("diferencia de caja")).toBe("/admin/caja");
+  });
+
   it("una letra suelta o nada no trae pantallas", () => {
     expect(pantallasQueCoinciden("a", de("admin"))).toEqual([]);
     expect(pantallasQueCoinciden("   ", de("admin"))).toEqual([]);

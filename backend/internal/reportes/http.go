@@ -430,6 +430,18 @@ func (a *API) MetricasDelResumen(ctx context.Context, r reportesapi.MetricasDelR
 	return ok(v), err
 }
 
+func (o respuesta) VisitVentasDelDuenoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// VentasDelDueno: hoy, la semana y el mes, por sucursal y vendedor. Solo el
+// admin, como el resto de los números del inicio.
+func (a *API) VentasDelDueno(ctx context.Context, _ reportesapi.VentasDelDuenoRequestObject) (reportesapi.VentasDelDuenoResponseObject, error) {
+	if err := numerosDelNegocio(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.s.VentasDelDueno(ctx, a.s.ahora())
+	return ok(v), err
+}
+
 // NumerosDelDueno: me deben, debo, cheques, plata y ganancia. Solo el admin.
 func (a *API) NumerosDelDueno(ctx context.Context, _ reportesapi.NumerosDelDuenoRequestObject) (reportesapi.NumerosDelDuenoResponseObject, error) {
 	if err := numerosDelNegocio(ctx); err != nil {

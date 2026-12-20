@@ -230,6 +230,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inicio/ventas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lo vendido hoy, esta semana y este mes (hora argentina), cada uno contra el mismo lapso anterior hasta el mismo momento, por sucursal y por vendedor. Los totales son los de Reportes con ese período. Solo el admin. */
+        get: operations["VentasDelDueno"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cobranzas": {
         parameters: {
             query?: never;
@@ -628,6 +645,32 @@ export interface components {
                 sinArranque: boolean;
             };
             resultado: components["schemas"]["ResultadoComparado"];
+        };
+        VentaPorQuien: {
+            clave: string;
+            nombre: string;
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            operaciones: number;
+        };
+        TramoDeVentas: {
+            /** @enum {string} */
+            tramo: "hoy" | "semana" | "mes";
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            operaciones: number;
+            /** Format: double */
+            anterior: number;
+            /** Format: date-time */
+            anteriorDesde: string;
+            /** Format: date-time */
+            anteriorHasta: string;
+            /** Format: double */
+            variacion: number | null;
+            porSucursal: components["schemas"]["VentaPorQuien"][];
+            porVendedor: components["schemas"]["VentaPorQuien"][];
         };
         InicioMetricas: {
             /** Format: double */
@@ -1358,6 +1401,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InicioMetricas"];
+                };
+            };
+        };
+    };
+    VentasDelDueno: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los tres tramos, en orden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tramos: components["schemas"]["TramoDeVentas"][];
+                    };
                 };
             };
         };

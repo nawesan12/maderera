@@ -183,7 +183,7 @@ export default async function ReportesPage({
 
       <div className="flex flex-wrap items-center gap-3">
         <Suspense fallback={null}>
-          <FiltroPeriodo actual={clave} />
+          <FiltroPeriodo actual={clave} conDias />
         </Suspense>
         <Suspense fallback={null}>
           <ElegirCorte actual={corte} />

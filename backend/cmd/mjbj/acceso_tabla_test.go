@@ -304,6 +304,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"CobranzasDelPeriodo":             "/admin/pagos",                  // GET /api/v1/admin/cobranzas
 	"ListarComprobantesPagina":        "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes/pagina
 	"NumerosDelDueno":                 "admin",                         // GET /api/v1/admin/inicio/dueno
+	"VentasDelDueno":                  "admin",                         // GET /api/v1/admin/inicio/ventas
 	"AjustarPrecios":                  "/admin/precios",                // POST /api/v1/admin/precios/ajuste
 	"BlanquearClaveDePersonal":        "/admin/personal",               // POST /api/v1/admin/personal/{id}/clave
 	"BorrarPinDePersonal":             "/admin/personal",               // DELETE /api/v1/admin/personal/{id}/pin

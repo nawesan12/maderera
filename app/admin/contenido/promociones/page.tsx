@@ -34,7 +34,8 @@ export default async function PromocionesPage() {
 
   const ahora = new Date();
   const alAire = (p: (typeof filas)[number]) =>
-    p.activo && (!p.vigenciaHasta || p.vigenciaHasta >= ahora);
+    p.activo && (!p.vigenciaHasta || p.vigenciaHasta >= ahora) && (!p.vigenciaDesde || p.vigenciaDesde <= ahora);
+  const programada = (p: (typeof filas)[number]) => p.activo && !!p.vigenciaDesde && p.vigenciaDesde > ahora;
 
   const enVivo = filas.filter(alAire).length;
   const vencidas = filas.filter(
@@ -45,6 +46,7 @@ export default async function PromocionesPage() {
   const resumen = [
     enVivo === 0 ? "Ninguna en el sitio" : `${enVivo} en el sitio`,
     vencidas > 0 ? `${vencidas} ${vencidas === 1 ? "vencida" : "vencidas"}` : null,
+    filas.filter(programada).length === 1 ? "1 programada" : filas.filter(programada).length > 1 ? `${filas.filter(programada).length} programadas` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -76,7 +78,7 @@ export default async function PromocionesPage() {
       {filas.length > 0 && (
         <div className="tarjeta divide-y overflow-hidden">
           {filas.map((p) => {
-            const estado = !p.activo ? "apagado" : alAire(p) ? "al_aire" : "vencido";
+            const estado = !p.activo ? "apagado" : alAire(p) ? "al_aire" : programada(p) ? "banner_programado" : "vencido";
             return (
               <details key={p.id} className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-muted/40">
@@ -84,7 +86,18 @@ export default async function PromocionesPage() {
                     <span className="block truncate text-base font-semibold">{p.medio}</span>
                     <span className="block truncate text-base">{p.titulo}</span>
                     <span className="tabular block text-sm text-muted-foreground">
-                      {p.vigenciaHasta ? `hasta ${dia(p.vigenciaHasta)}` : "sin vencimiento"}
+                      {[
+                        p.quienPaga === "nosotros" && p.porcentaje ? `${String(p.porcentaje).replace(".", ",")} % en el mostrador` : null,
+                        p.vigenciaDesde && p.vigenciaHasta
+                          ? `del ${dia(p.vigenciaDesde)} al ${dia(p.vigenciaHasta)}`
+                          : p.vigenciaDesde
+                            ? `desde el ${dia(p.vigenciaDesde)}`
+                            : p.vigenciaHasta
+                              ? `hasta el ${dia(p.vigenciaHasta)}`
+                              : "sin vencimiento",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   </span>
                   <EtiquetaEstado estado={estado} />
@@ -99,6 +112,8 @@ export default async function PromocionesPage() {
                       dias: p.dias,
                       quienPaga: p.quienPaga,
                       vigenciaHasta: paraInput(p.vigenciaHasta),
+                      vigenciaDesde: paraInput(p.vigenciaDesde),
+                      porcentaje: p.porcentaje != null ? String(p.porcentaje).replace(".", ",") : "",
                       orden: p.orden,
                       activo: p.activo,
                       imagenUrl: p.imagenUrl,

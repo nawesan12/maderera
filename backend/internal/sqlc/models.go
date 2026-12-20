@@ -4899,6 +4899,8 @@ type BankPromotion struct {
 	UpdatedAt     time.Time      `json:"updatedAt"`
 	QuienPaga     QuienPagaPromo `json:"quienPaga"`
 	ImagenUrl     *string        `json:"imagenUrl"`
+	VigenciaDesde *time.Time     `json:"vigenciaDesde"`
+	Porcentaje    *jsmath.Num    `json:"porcentaje"`
 }
 
 type Banner struct {
@@ -6066,6 +6068,7 @@ type Product struct {
 	Fracciones            []string     `json:"fracciones"`
 	Atributos             []string     `json:"atributos"`
 	AtributoLibre         *string      `json:"atributoLibre"`
+	SoloConsulta          bool         `json:"soloConsulta"`
 }
 
 type ProductImage struct {

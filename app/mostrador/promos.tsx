@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ChevronDown, Landmark } from "lucide-react";
+import { BadgePercent, ChevronDown, Landmark } from "lucide-react";
 import type { PromoVigente } from "@/lib/dal/contenido";
 
 /**
@@ -22,12 +22,36 @@ import type { PromoVigente } from "@/lib/dal/contenido";
  * Va plegado porque el mostrador se usa de pie y con gente esperando: se abre
  * cuando el cliente pregunta "¿qué promociones tienen?".
  */
-export function PromosDelBanco({ promos }: { promos: PromoVigente[] }) {
+export function PromosDelBanco({
+  promos,
+  alAplicar,
+}: {
+  promos: PromoVigente[];
+  /**
+   * La que pone la maderera, con su porcentaje (00751): se aplica de un
+   * toque como descuento de la venta, con la promo de motivo. La del banco
+   * nunca: esa la devuelve el banco.
+   */
+  alAplicar?: (p: PromoVigente) => void;
+}) {
   const [abierto, setAbierto] = useState(false);
 
   if (promos.length === 0) return null;
+  const aplicables = alAplicar ? promos.filter((p) => p.quienPaga === "nosotros" && p.porcentaje) : [];
 
   return (
+    <>
+    {aplicables.map((p) => (
+      <button
+        key={p.id}
+        type="button"
+        onClick={() => alAplicar?.(p)}
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-accion/40 bg-accion/10 px-3.5 text-left text-base font-semibold text-acento-texto transition-colors hover:bg-accion/15"
+      >
+        <BadgePercent className="h-5 w-5 shrink-0" aria-hidden />
+        Aplicar {String(p.porcentaje).replace(".", ",")} % · {p.medio}
+      </button>
+    ))}
     <section className="rounded-xl border border-linea bg-card">
       <button
         type="button"
@@ -54,7 +78,9 @@ export function PromosDelBanco({ promos }: { promos: PromoVigente[] }) {
           {/* Son para contarle al cliente: el descuento por contado o
               transferencia se aplica solo al elegir el medio de pago. */}
           <p className="mb-3 text-base text-muted-foreground">
-            <strong className="text-foreground">Ninguna se descuenta acá.</strong>
+            <strong className="text-foreground">
+              {aplicables.length > 0 ? "Las del banco no se descuentan acá." : "Ninguna se descuenta acá."}
+            </strong>
           </p>
 
           <ul className="space-y-2.5">
@@ -103,5 +129,6 @@ export function PromosDelBanco({ promos }: { promos: PromoVigente[] }) {
         </div>
       )}
     </section>
+    </>
   );
 }

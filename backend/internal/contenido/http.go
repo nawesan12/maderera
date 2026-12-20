@@ -421,7 +421,8 @@ func formPromo(id string, r *multipart.Reader) (FormPromo, error) {
 	}
 	return FormPromo{
 		ID: id, Medio: c["medio"], Titulo: c["titulo"], Detalle: c["detalle"], Dias: c["dias"], QuienPaga: c["quienPaga"],
-		VigenciaHasta: c["vigenciaHasta"], Orden: entero(c["orden"]), Activo: marcado(c["activo"]),
+		VigenciaDesde: c["vigenciaDesde"], VigenciaHasta: c["vigenciaHasta"], Porcentaje: c["porcentaje"],
+		Orden: entero(c["orden"]), Activo: marcado(c["activo"]),
 		QuitarImagen: marcado(c["quitarImagen"]), Imagen: img,
 	}, nil
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useId, useState, useTransition } from "react";
-import Link from "next/link";
 import {
   BadgePercent,
   CalendarDays,
@@ -35,6 +34,10 @@ export interface PromoEditable {
   quienPaga: "banco" | "nosotros";
   /** "2026-10-22", como lo espera el input de fecha. Vacía es sin vencimiento. */
   vigenciaHasta: string;
+  /** Desde cuándo sale. Vacía es desde ya. */
+  vigenciaDesde: string;
+  /** El descuento de la que pone la maderera, «20». */
+  porcentaje: string;
   orden: number;
   activo: boolean;
   /** El logo del banco o de la billetera, si tiene. */
@@ -136,35 +139,43 @@ export function EditorDePromo({ promo }: { promo: PromoEditable | null }) {
               banco.
             </p>
           ) : (
-            <p className="text-base text-muted-foreground">
-              Para que se descuente solo al cobrar, cargá el porcentaje en{" "}
-              <Link href="/admin/precios/formas-de-pago" className="underline underline-offset-2">
-                Precios → Formas de pago
-              </Link>
-              .
-            </p>
+            /* La que pone la maderera: el mostrador la ofrece con su
+               porcentaje y se aplica de un toque al cobrar. */
+            <div className="max-w-56">
+              <label htmlFor={`${id}-porcentaje`} className="block text-base font-medium">
+                Cuánto descuenta
+              </label>
+              <div className="relative mt-1">
+                <input
+                  id={`${id}-porcentaje`}
+                  name="porcentaje"
+                  inputMode="decimal"
+                  defaultValue={promo?.porcentaje ?? ""}
+                  placeholder="20"
+                  className="h-11 w-full rounded-lg border bg-background pl-3 pr-9 text-base"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
+              </div>
+            </div>
           )}
         </Seccion>
 
-        <Seccion titulo="Cuándo" icono={CalendarDays} columnas={3}>
-          <Campo
-            nombre="dias"
-            etiqueta="Qué días corre"
-            valorInicial={promo?.dias ?? ""}
-            placeholder="Todos los días"
-          />
-          <Campo
-            nombre="vigenciaHasta"
-            etiqueta="Vigente hasta"
-            tipo="date"
-            valorInicial={promo?.vigenciaHasta ?? ""}
-          />
-          <Campo
-            nombre="orden"
-            etiqueta="Orden"
-            valorInicial={String(promo?.orden ?? 0)}
-          />
-          <div className="md:col-span-3">
+        <Seccion titulo="Cuándo" icono={CalendarDays} columnas={1}>
+          <Vigencia desdeInicial={promo?.vigenciaDesde ?? ""} hastaInicial={promo?.vigenciaHasta ?? ""} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo
+              nombre="dias"
+              etiqueta="Qué días corre"
+              valorInicial={promo?.dias ?? ""}
+              placeholder="Todos los días"
+            />
+            <Campo
+              nombre="orden"
+              etiqueta="Orden"
+              valorInicial={String(promo?.orden ?? 0)}
+            />
+          </div>
+          <div>
             <Interruptor
               nombre="activo"
               etiqueta="Encendida"
@@ -179,7 +190,7 @@ export function EditorDePromo({ promo }: { promo: PromoEditable | null }) {
         <button
           type="submit"
           disabled={guardando}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           {promo ? "Guardar" : "Crear promoción"}
@@ -190,7 +201,7 @@ export function EditorDePromo({ promo }: { promo: PromoEditable | null }) {
             type="button"
             disabled={borrando}
             onClick={() => setConfirmarBorrado(true)}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium text-destructive transition-colors hover:bg-muted disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-base font-medium text-destructive transition-colors hover:bg-muted disabled:opacity-60"
           >
             {borrando ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -232,6 +243,93 @@ export function EditorDePromo({ promo }: { promo: PromoEditable | null }) {
   );
 }
 
+/** «2026-12-19» de una fecha, en el día de acá. */
+function aInput(d: Date): string {
+  return d.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+}
+
+function masDias(d: Date, n: number): Date {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+
+/**
+ * Desde y hasta, con los atajos que se piden en voz alta: «este fin de
+ * semana», «esta semana», «hasta fin de mes». Fuera de esas fechas la promo
+ * no sale en el sitio ni en el mostrador, y vuelve sola.
+ */
+function Vigencia({ desdeInicial, hastaInicial }: { desdeInicial: string; hastaInicial: string }) {
+  const id = useId();
+  const [desde, setDesde] = useState(desdeInicial);
+  const [hasta, setHasta] = useState(hastaInicial);
+  const hoy = new Date();
+  // El sábado que viene (hoy, si es sábado; el de esta semana, si es domingo).
+  const dia = hoy.getDay();
+  const sabado = dia === 0 ? masDias(hoy, -1) : masDias(hoy, 6 - dia);
+  const finDeMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
+  const atajos = [
+    { texto: "Este fin de semana", desde: aInput(sabado), hasta: aInput(masDias(sabado, 1)) },
+    { texto: "7 días", desde: aInput(hoy), hasta: aInput(masDias(hoy, 6)) },
+    { texto: "Hasta fin de mes", desde: aInput(hoy), hasta: aInput(finDeMes) },
+    { texto: "Sin fecha", desde: "", hasta: "" },
+  ];
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Atajos de fechas">
+        {atajos.map((a) => {
+          const elegido = a.desde === desde && a.hasta === hasta;
+          return (
+            <button
+              key={a.texto}
+              type="button"
+              aria-pressed={elegido}
+              onClick={() => {
+                setDesde(a.desde);
+                setHasta(a.hasta);
+              }}
+              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-base font-medium transition-colors ${
+                elegido ? "border-transparent bg-foreground text-background" : "border-linea hover:bg-muted"
+              }`}
+            >
+              {a.texto}
+            </button>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor={`${id}-desde`} className="block text-base font-medium">
+            Empieza
+          </label>
+          <input
+            id={`${id}-desde`}
+            name="vigenciaDesde"
+            type="date"
+            value={desde}
+            onChange={(e) => setDesde(e.target.value)}
+            className="mt-1 h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base"
+          />
+        </div>
+        <div>
+          <label htmlFor={`${id}-hasta`} className="block text-base font-medium">
+            Termina
+          </label>
+          <input
+            id={`${id}-hasta`}
+            name="vigenciaHasta"
+            type="date"
+            value={hasta}
+            min={desde || undefined}
+            onChange={(e) => setHasta(e.target.value)}
+            className="mt-1 h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Campo({
   nombre,
   etiqueta,
@@ -261,7 +359,7 @@ function Campo({
         required={requerido}
         defaultValue={valorInicial}
         placeholder={placeholder}
-        className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-base"
+        className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
       />
     </div>
   );

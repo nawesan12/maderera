@@ -1142,8 +1142,9 @@ components:
         slug: { type: string, description: el producto, para revalidar su ficha }
     PromoVigente:
       type: object
-      required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl]
+      required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl, porcentaje]
       properties:
+        porcentaje: { type: number, nullable: true, description: "El descuento de la que pone la maderera (00751)" }
         id: { type: string }
         medio: { type: string }
         titulo: { type: string }
@@ -1243,8 +1244,10 @@ components:
         updatedAt: { type: string, format: date-time }
     PromoCompleta:
       type: object
-      required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl, orden, activo, createdAt, updatedAt]
+      required: [id, medio, titulo, detalle, dias, vigenciaHasta, quienPaga, imagenUrl, orden, activo, createdAt, updatedAt, vigenciaDesde, porcentaje]
       properties:
+        vigenciaDesde: { type: string, format: date-time, nullable: true }
+        porcentaje: { type: number, nullable: true }
         id: { type: string }
         medio: { type: string }
         titulo: { type: string }
@@ -1488,6 +1491,8 @@ components:
         dias: { type: string }
         quienPaga: { type: string }
         vigenciaHasta: { type: string, description: AAAA-MM-DD }
+        vigenciaDesde: { type: string, description: AAAA-MM-DD }
+        porcentaje: { type: string, description: El descuento de la que pone la maderera }
         orden: { type: string }
         activo: { type: string, description: «on» si está marcado }
         quitarImagen: { type: string, description: «on» si está marcado }

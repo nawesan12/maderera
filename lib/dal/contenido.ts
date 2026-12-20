@@ -90,6 +90,8 @@ export interface PromoVigente {
   quienPaga: "banco" | "nosotros";
   /** El logo del banco o de la billetera. Vacío muestra solo el nombre. */
   imagenUrl: string | null;
+  /** Lo que descuenta la que pone la maderera; el mostrador la aplica de un toque. */
+  porcentaje: number | null;
 }
 
 /**

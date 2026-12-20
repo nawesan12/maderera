@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  numeric,
   pgEnum,
   pgTable,
   text,
@@ -201,6 +202,10 @@ export const bankPromotions = pgTable(
     imagenUrl: text(),
     /** Hasta cuándo. Vacía es "hasta nuevo aviso" y no vence sola. */
     vigenciaHasta: timestamp({ withTimezone: true }),
+    /** Desde cuándo sale (00751). Vacía es desde ya. */
+    vigenciaDesde: timestamp({ withTimezone: true }),
+    /** Lo que descuenta la que pone la maderera (00751). */
+    porcentaje: numeric({ precision: 5, scale: 2 }),
     /**
      * Quién pone la plata.
      *

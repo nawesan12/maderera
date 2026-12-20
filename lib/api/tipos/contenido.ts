@@ -1092,6 +1092,8 @@ export interface components {
             slug: string;
         };
         PromoVigente: {
+            /** @description El descuento de la que pone la maderera (00751) */
+            porcentaje: number | null;
             id: string;
             medio: string;
             titulo: string;
@@ -1195,6 +1197,9 @@ export interface components {
             updatedAt: string;
         };
         PromoCompleta: {
+            /** Format: date-time */
+            vigenciaDesde: string | null;
+            porcentaje: number | null;
             id: string;
             medio: string;
             titulo: string;
@@ -1428,6 +1433,10 @@ export interface components {
             quienPaga: string;
             /** @description AAAA-MM-DD */
             vigenciaHasta?: string;
+            /** @description AAAA-MM-DD */
+            vigenciaDesde?: string;
+            /** @description El descuento de la que pone la maderera */
+            porcentaje?: string;
             orden?: string;
             /** @description «on» si está marcado */
             activo?: string;

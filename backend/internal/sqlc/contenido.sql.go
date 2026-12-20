@@ -8,6 +8,8 @@ package sqlc
 import (
 	"context"
 	"time"
+
+	"mjbj/internal/jsmath"
 )
 
 const ajustes = `-- name: Ajustes :many
@@ -256,8 +258,8 @@ func (q *Queries) CrearBanner(ctx context.Context, arg CrearBannerParams) (strin
 }
 
 const crearPromo = `-- name: CrearPromo :one
-INSERT INTO bank_promotions (medio, titulo, detalle, dias, quien_paga, vigencia_hasta, orden, activo, imagen_url)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id
+INSERT INTO bank_promotions (medio, titulo, detalle, dias, quien_paga, vigencia_hasta, orden, activo, imagen_url, vigencia_desde, porcentaje)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
 `
 
 type CrearPromoParams struct {
@@ -270,6 +272,8 @@ type CrearPromoParams struct {
 	Orden         int32          `json:"orden"`
 	Activo        bool           `json:"activo"`
 	ImagenUrl     *string        `json:"imagenUrl"`
+	VigenciaDesde *time.Time     `json:"vigenciaDesde"`
+	Porcentaje    *jsmath.Num    `json:"porcentaje"`
 }
 
 func (q *Queries) CrearPromo(ctx context.Context, arg CrearPromoParams) (string, error) {
@@ -283,6 +287,8 @@ func (q *Queries) CrearPromo(ctx context.Context, arg CrearPromoParams) (string,
 		arg.Orden,
 		arg.Activo,
 		arg.ImagenUrl,
+		arg.VigenciaDesde,
+		arg.Porcentaje,
 	)
 	var id string
 	err := row.Scan(&id)
@@ -395,7 +401,7 @@ func (q *Queries) EditarBanner(ctx context.Context, arg EditarBannerParams) erro
 
 const editarPromo = `-- name: EditarPromo :exec
 UPDATE bank_promotions SET medio = $2, titulo = $3, detalle = $4, dias = $5, quien_paga = $6,
-  vigencia_hasta = $7, orden = $8, activo = $9, imagen_url = $10, updated_at = now()
+  vigencia_hasta = $7, orden = $8, activo = $9, imagen_url = $10, vigencia_desde = $11, porcentaje = $12, updated_at = now()
 WHERE id = $1
 `
 
@@ -410,6 +416,8 @@ type EditarPromoParams struct {
 	Orden         int32          `json:"orden"`
 	Activo        bool           `json:"activo"`
 	ImagenUrl     *string        `json:"imagenUrl"`
+	VigenciaDesde *time.Time     `json:"vigenciaDesde"`
+	Porcentaje    *jsmath.Num    `json:"porcentaje"`
 }
 
 func (q *Queries) EditarPromo(ctx context.Context, arg EditarPromoParams) error {
@@ -424,6 +432,8 @@ func (q *Queries) EditarPromo(ctx context.Context, arg EditarPromoParams) error 
 		arg.Orden,
 		arg.Activo,
 		arg.ImagenUrl,
+		arg.VigenciaDesde,
+		arg.Porcentaje,
 	)
 	return err
 }
@@ -665,7 +675,7 @@ func (q *Queries) ProductosResenables(ctx context.Context, customerID string) ([
 }
 
 const promoPorID = `-- name: PromoPorID :one
-SELECT id, medio, titulo, detalle, dias, vigencia_hasta, orden, activo, created_at, updated_at, quien_paga, imagen_url FROM bank_promotions WHERE id = $1
+SELECT id, medio, titulo, detalle, dias, vigencia_hasta, orden, activo, created_at, updated_at, quien_paga, imagen_url, vigencia_desde, porcentaje FROM bank_promotions WHERE id = $1
 `
 
 func (q *Queries) PromoPorID(ctx context.Context, id string) (BankPromotion, error) {
@@ -684,12 +694,14 @@ func (q *Queries) PromoPorID(ctx context.Context, id string) (BankPromotion, err
 		&i.UpdatedAt,
 		&i.QuienPaga,
 		&i.ImagenUrl,
+		&i.VigenciaDesde,
+		&i.Porcentaje,
 	)
 	return i, err
 }
 
 const promosTodas = `-- name: PromosTodas :many
-SELECT id, medio, titulo, detalle, dias, vigencia_hasta, orden, activo, created_at, updated_at, quien_paga, imagen_url FROM bank_promotions ORDER BY orden, created_at DESC
+SELECT id, medio, titulo, detalle, dias, vigencia_hasta, orden, activo, created_at, updated_at, quien_paga, imagen_url, vigencia_desde, porcentaje FROM bank_promotions ORDER BY orden, created_at DESC
 `
 
 func (q *Queries) PromosTodas(ctx context.Context) ([]BankPromotion, error) {
@@ -714,6 +726,8 @@ func (q *Queries) PromosTodas(ctx context.Context) ([]BankPromotion, error) {
 			&i.UpdatedAt,
 			&i.QuienPaga,
 			&i.ImagenUrl,
+			&i.VigenciaDesde,
+			&i.Porcentaje,
 		); err != nil {
 			return nil, err
 		}
@@ -726,9 +740,10 @@ func (q *Queries) PromosTodas(ctx context.Context) ([]BankPromotion, error) {
 }
 
 const promosVigentes = `-- name: PromosVigentes :many
-SELECT id, medio, titulo, detalle, dias, vigencia_hasta, quien_paga, imagen_url
+SELECT id, medio, titulo, detalle, dias, vigencia_hasta, quien_paga, imagen_url, vigencia_desde, porcentaje
 FROM bank_promotions
 WHERE activo AND (vigencia_hasta IS NULL OR vigencia_hasta >= now())
+  AND (vigencia_desde IS NULL OR vigencia_desde <= now())
 ORDER BY orden, created_at
 `
 
@@ -741,6 +756,8 @@ type PromosVigentesRow struct {
 	VigenciaHasta *time.Time     `json:"vigenciaHasta"`
 	QuienPaga     QuienPagaPromo `json:"quienPaga"`
 	ImagenUrl     *string        `json:"imagenUrl"`
+	VigenciaDesde *time.Time     `json:"vigenciaDesde"`
+	Porcentaje    *jsmath.Num    `json:"porcentaje"`
 }
 
 func (q *Queries) PromosVigentes(ctx context.Context) ([]PromosVigentesRow, error) {
@@ -761,6 +778,8 @@ func (q *Queries) PromosVigentes(ctx context.Context) ([]PromosVigentesRow, erro
 			&i.VigenciaHasta,
 			&i.QuienPaga,
 			&i.ImagenUrl,
+			&i.VigenciaDesde,
+			&i.Porcentaje,
 		); err != nil {
 			return nil, err
 		}

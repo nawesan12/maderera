@@ -53,6 +53,7 @@ export async function listarPromosDelPanel() {
   return filas.map((f) => ({
     ...f,
     vigenciaHasta: fechaONull(f.vigenciaHasta),
+    vigenciaDesde: fechaONull(f.vigenciaDesde),
     createdAt: fecha(f.createdAt),
     updatedAt: fecha(f.updatedAt),
   }));

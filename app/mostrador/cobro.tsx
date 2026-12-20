@@ -592,7 +592,14 @@ export function Cobro({
               Partir el pago en más de un medio
             </button>
           )}
-          <PromosDelBanco promos={promos} />
+          <PromosDelBanco
+            promos={promos}
+            alAplicar={(p) => {
+              onTipoDesc("porcentaje");
+              onValorDesc(String(p.porcentaje ?? "").replace(".", ","));
+              onMotivoDesc(`Promo ${p.medio}: ${p.titulo}`);
+            }}
+          />
         </div>
 
         {otrosPrecios && (

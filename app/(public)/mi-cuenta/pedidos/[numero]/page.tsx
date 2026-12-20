@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
-import { CUENTA_DEL_PEDIDO } from "@/lib/sitio/editables/compra";
+import { CAMBIOS, CUENTA_DEL_PEDIDO } from "@/lib/sitio/editables/compra";
+import { CambiarPedido } from "@/components/pedidos/cambiar-pedido";
+import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -102,7 +104,7 @@ export default async function DetallePedidoPage({
 
   // Un solo `?text=`: enlaceWhatsapp ya lo arma (antes la página le sumaba
   // otro y el mensaje llegaba con basura, H081).
-  const [consulta, pedirDatos, banco, enLinea, cobroMp] = await Promise.all([
+  const [consulta, pedirDatos, banco, enLinea, cobroMp, seguido] = await Promise.all([
     enlaceWhatsapp(
       mensajeDeConsulta(
         `Hola! Consulto por mi pedido ${pedido.numero}.`,
@@ -124,6 +126,7 @@ export default async function DetallePedidoPage({
     pedido.medioPago === "mercado_pago" && pedido.estadoPago !== "pagado"
       ? cobroDelPedido(pedido.numero, pedido.publicToken).catch(() => null)
       : Promise.resolve(null),
+    pedidoParaSeguimiento(pedido.numero, pedido.publicToken).catch(() => null),
   ]);
   // Lo que dijo Mercado Pago del último intento (caso 33): pendiente no se
   // vuelve a pagar; rechazado se reintenta o se transfiere desde el pedido.
@@ -171,7 +174,8 @@ export default async function DetallePedidoPage({
     costoEnvio: Number(pedido.costoEnvio),
     total: Number(pedido.total),
   });
-  const txCuenta = resolver((await textos()).t, CUENTA_DEL_PEDIDO);
+  const tx = await textos();
+  const txCuenta = resolver(tx.t, CUENTA_DEL_PEDIDO);
 
   const reclamos = await Promise.all(
     pedido.entregas.map((e) =>
@@ -569,6 +573,18 @@ export default async function DetallePedidoPage({
                 />
               )}
             </section>
+          )}
+
+          {/* Cambiar la dirección o cancelar, mientras no salió (casos, 30). */}
+          {seguido && (
+            <CambiarPedido
+              numero={pedido.numero}
+              envio={pedido.tipoEntrega === "envio"}
+              pagado={pedido.estadoPago === "pagado"}
+              sePuede={seguido.sePuedeCambiar}
+              solicitudes={seguido.solicitudes}
+              textos={resolver(tx.t, CAMBIOS)}
+            />
           )}
 
           {/* Facturas y recibos del pedido, para bajarlos sin pedirlos (H305). */}

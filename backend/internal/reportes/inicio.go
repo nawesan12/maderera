@@ -549,6 +549,21 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 		agregar(negativos, Pendiente{Clave: "stock-negativo", Texto: uno(negativos, "medida con stock en negativo", "medidas con stock en negativo"),
 			Href: hrefNegativo, Urgente: true, Vencido: true})
 	}
+	// Lo que el cliente pidió desde el seguimiento: cambiar la dirección o
+	// cancelar (casos, 30). Con uno solo, el atajo abre ese pedido.
+	if ve("/admin/pedidos") {
+		var n int
+		var elPedido *string
+		if err := s.pool.QueryRow(ctx, `SELECT count(*)::int, min(order_id::text) FROM pedido_solicitudes WHERE estado = 'pendiente'`).Scan(&n, &elPedido); err != nil {
+			return nil, err
+		}
+		href := "/admin/pedidos"
+		if n == 1 && elPedido != nil {
+			href = "/admin/pedidos/" + *elPedido
+		}
+		agregar(n, Pendiente{Clave: "pedidos-solicitudes", Texto: uno(n, "cliente pide cambiar o cancelar un pedido", "clientes piden cambiar o cancelar un pedido"),
+			Href: href, Urgente: true})
+	}
 	// El precio de lista bajo el costo: cada venta pierde plata (H139).
 	agregar(c.bajoCosto, Pendiente{Clave: "bajo-costo", Texto: uno(c.bajoCosto, "medida con el precio bajo el costo", "medidas con el precio bajo el costo"),
 		Href: "/admin/precios?estado=bajo-costo", Urgente: true})

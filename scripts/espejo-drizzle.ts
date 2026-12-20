@@ -30,6 +30,8 @@ const SOLO_EN_GO = new Set([
   "goose_db_version",
   // Vacaciones y feriados (00752): los escribe el panel por Go.
   "cierres_del_local",
+  // Lo que el cliente pide cambiar o cancelar de un pedido (00820): solo Go.
+  "pedido_solicitudes",
   // Las fotos subidas en un alta que todavía no se guardó (00491).
   "fotos_pendientes",
   "bases_de_retencion",

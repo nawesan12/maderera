@@ -66,7 +66,11 @@ type Seguimiento struct {
 	// (abrió el enlace de una compra hecha sin cuenta), «Seguí este pedido
 	// desde tu cuenta» llevaba a un 404: el pedido no está en su cuenta.
 	DeLaSesion bool `json:"deLaSesion"`
-	customerID *string
+	// Solicitudes: lo que el cliente pidió cambiar o cancelar (casos, 30),
+	// y si todavía se puede pedir (el pedido no salió).
+	Solicitudes    []Solicitud `json:"solicitudes"`
+	SePuedeCambiar bool        `json:"sePuedeCambiar"`
+	customerID     *string
 }
 
 // RenglonDelPedido es lo que la página muestra de cada renglón: ni el costo
@@ -144,6 +148,13 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 		return nil, err
 	}
 	p.Items, err = pgx.CollectRows(filas, pgx.RowToStructByPos[RenglonDelPedido])
+	if err != nil {
+		return nil, err
+	}
+	if p.Solicitudes, err = s.SolicitudesDe(ctx, p.ID); err != nil {
+		return nil, err
+	}
+	p.SePuedeCambiar, err = s.sePuedeCambiar(ctx, p.ID, p.Estado)
 	return &p, err
 }
 

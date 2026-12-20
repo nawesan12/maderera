@@ -9,6 +9,7 @@ import (
 	"mjbj/internal/api/portalapi"
 	"mjbj/internal/auth"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/roles"
 )
 
 // API son las rutas de api/portal.yaml.
@@ -205,4 +206,58 @@ func (a *API) MiPedido(ctx context.Context, r portalapi.MiPedidoRequestObject) (
 		return nil, plataforma.NuevoProblema(http.StatusNotFound, "Ese pedido no está.")
 	}
 	return respuesta{p}, err
+}
+
+func (o respuesta) VisitSolicitarCambioDePedidoResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitSolicitudesDelPedidoResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitResolverSolicitudDelPedidoResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+
+// SolicitarCambioDePedido: el cliente pide cambiar la dirección o cancelar.
+func (a *API) SolicitarCambioDePedido(ctx context.Context, r portalapi.SolicitarCambioDePedidoRequestObject) (portalapi.SolicitarCambioDePedidoResponseObject, error) {
+	if r.Body == nil {
+		return nil, plataforma.Invalido(map[string]string{"tipo": "No entendimos qué querés cambiar."})
+	}
+	m, err := a.s.Solicitar(ctx, auth.DeContexto(ctx), r.Numero, texto(r.Body.T), string(r.Body.Tipo),
+		texto(r.Body.Direccion), texto(r.Body.Motivo))
+	if errors.Is(err, ErrNoEsta) {
+		return nil, plataforma.NuevoProblema(http.StatusNotFound, "No encontramos ese pedido.")
+	}
+	if err != nil {
+		return nil, err
+	}
+	return hecho(m), nil
+}
+
+// SolicitudesDelPedido: las de la ficha del pedido, para quien entra a Pedidos.
+func (a *API) SolicitudesDelPedido(ctx context.Context, r portalapi.SolicitudesDelPedidoRequestObject) (portalapi.SolicitudesDelPedidoResponseObject, error) {
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/pedidos")...); err != nil {
+		return nil, err
+	}
+	l, err := a.s.SolicitudesDe(ctx, r.Id.String())
+	if err != nil {
+		return nil, err
+	}
+	return respuesta{l}, nil
+}
+
+// ResolverSolicitudDelPedido: aplicar la dirección, darla por hecha o descartarla.
+func (a *API) ResolverSolicitudDelPedido(ctx context.Context, r portalapi.ResolverSolicitudDelPedidoRequestObject) (portalapi.ResolverSolicitudDelPedidoResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/pedidos")...)
+	if err != nil {
+		return nil, err
+	}
+	if r.Body == nil {
+		return nil, plataforma.Invalido(map[string]string{"accion": "No entendimos qué hacer."})
+	}
+	m, err := a.s.ResolverSolicitud(ctx, ses, r.Id.String(), r.Solicitud.String(), string(r.Body.Accion))
+	if err != nil {
+		return nil, err
+	}
+	return hecho(m), nil
 }

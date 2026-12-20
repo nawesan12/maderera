@@ -21,6 +21,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for ClienteDelPortalEstado.
@@ -98,6 +99,66 @@ func (e PedidoSeguidoTipoEntrega) Valid() bool {
 	}
 }
 
+// Defines values for SolicitudDelPedidoEstado.
+const (
+	SolicitudDelPedidoEstadoDescartada SolicitudDelPedidoEstado = "descartada"
+	SolicitudDelPedidoEstadoHecha      SolicitudDelPedidoEstado = "hecha"
+	SolicitudDelPedidoEstadoPendiente  SolicitudDelPedidoEstado = "pendiente"
+)
+
+// Valid indicates whether the value is a known member of the SolicitudDelPedidoEstado enum.
+func (e SolicitudDelPedidoEstado) Valid() bool {
+	switch e {
+	case SolicitudDelPedidoEstadoDescartada:
+		return true
+	case SolicitudDelPedidoEstadoHecha:
+		return true
+	case SolicitudDelPedidoEstadoPendiente:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SolicitudDelPedidoTipo.
+const (
+	SolicitudDelPedidoTipoCancelar  SolicitudDelPedidoTipo = "cancelar"
+	SolicitudDelPedidoTipoDireccion SolicitudDelPedidoTipo = "direccion"
+)
+
+// Valid indicates whether the value is a known member of the SolicitudDelPedidoTipo enum.
+func (e SolicitudDelPedidoTipo) Valid() bool {
+	switch e {
+	case SolicitudDelPedidoTipoCancelar:
+		return true
+	case SolicitudDelPedidoTipoDireccion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResolverSolicitudDelPedidoJSONBodyAccion.
+const (
+	ResolverSolicitudDelPedidoJSONBodyAccionAplicar   ResolverSolicitudDelPedidoJSONBodyAccion = "aplicar"
+	ResolverSolicitudDelPedidoJSONBodyAccionDescartar ResolverSolicitudDelPedidoJSONBodyAccion = "descartar"
+	ResolverSolicitudDelPedidoJSONBodyAccionHecha     ResolverSolicitudDelPedidoJSONBodyAccion = "hecha"
+)
+
+// Valid indicates whether the value is a known member of the ResolverSolicitudDelPedidoJSONBodyAccion enum.
+func (e ResolverSolicitudDelPedidoJSONBodyAccion) Valid() bool {
+	switch e {
+	case ResolverSolicitudDelPedidoJSONBodyAccionAplicar:
+		return true
+	case ResolverSolicitudDelPedidoJSONBodyAccionDescartar:
+		return true
+	case ResolverSolicitudDelPedidoJSONBodyAccionHecha:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MisPedidos200JSONResponseBodyTipoEntrega.
 const (
 	MisPedidos200JSONResponseBodyTipoEntregaEnvio  MisPedidos200JSONResponseBodyTipoEntrega = "envio"
@@ -110,6 +171,24 @@ func (e MisPedidos200JSONResponseBodyTipoEntrega) Valid() bool {
 	case MisPedidos200JSONResponseBodyTipoEntregaEnvio:
 		return true
 	case MisPedidos200JSONResponseBodyTipoEntregaRetiro:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SolicitarCambioDePedidoJSONBodyTipo.
+const (
+	SolicitarCambioDePedidoJSONBodyTipoCancelar  SolicitarCambioDePedidoJSONBodyTipo = "cancelar"
+	SolicitarCambioDePedidoJSONBodyTipoDireccion SolicitarCambioDePedidoJSONBodyTipo = "direccion"
+)
+
+// Valid indicates whether the value is a known member of the SolicitarCambioDePedidoJSONBodyTipo enum.
+func (e SolicitarCambioDePedidoJSONBodyTipo) Valid() bool {
+	switch e {
+	case SolicitarCambioDePedidoJSONBodyTipoCancelar:
+		return true
+	case SolicitarCambioDePedidoJSONBodyTipoDireccion:
 		return true
 	default:
 		return false
@@ -260,8 +339,12 @@ type PedidoSeguido struct {
 	Numero           string             `json:"numero"`
 	PublicToken      string             `json:"publicToken"`
 
+	// SePuedeCambiar El pedido todavía no salió
+	SePuedeCambiar bool `json:"sePuedeCambiar"`
+
 	// SinCobrar Lo que falta cobrar fuera de la cuenta corriente; 0 si nada o en revisión
 	SinCobrar    float64                  `json:"sinCobrar"`
+	Solicitudes  []SolicitudDelPedido     `json:"solicitudes"`
 	Subtotal     string                   `json:"subtotal"`
 	Sucursal     *string                  `json:"sucursal"`
 	SucursalSlug *string                  `json:"sucursalSlug"`
@@ -324,10 +407,35 @@ type RenglonDelPedido struct {
 	VariantId      *string `json:"variantId"`
 }
 
+// SolicitudDelPedido defines model for SolicitudDelPedido.
+type SolicitudDelPedido struct {
+	CreatedAt  time.Time                `json:"createdAt"`
+	Direccion  *string                  `json:"direccion"`
+	Estado     SolicitudDelPedidoEstado `json:"estado"`
+	Id         string                   `json:"id"`
+	Motivo     *string                  `json:"motivo"`
+	ResueltaAt *time.Time               `json:"resueltaAt"`
+	Tipo       SolicitudDelPedidoTipo   `json:"tipo"`
+}
+
+// SolicitudDelPedidoEstado defines model for SolicitudDelPedido.Estado.
+type SolicitudDelPedidoEstado string
+
+// SolicitudDelPedidoTipo defines model for SolicitudDelPedido.Tipo.
+type SolicitudDelPedidoTipo string
+
 // Hecho defines model for Hecho.
 type Hecho struct {
 	Ok string `json:"ok"`
 }
+
+// ResolverSolicitudDelPedidoJSONBody defines parameters for ResolverSolicitudDelPedido.
+type ResolverSolicitudDelPedidoJSONBody struct {
+	Accion ResolverSolicitudDelPedidoJSONBodyAccion `json:"accion"`
+}
+
+// ResolverSolicitudDelPedidoJSONBodyAccion defines parameters for ResolverSolicitudDelPedido.
+type ResolverSolicitudDelPedidoJSONBodyAccion string
 
 // GuardarMisDatosJSONBody defines parameters for GuardarMisDatos.
 type GuardarMisDatosJSONBody struct {
@@ -364,6 +472,20 @@ type SeguirPedidoParams struct {
 	T *string `form:"t,omitempty" json:"t,omitempty"`
 }
 
+// SolicitarCambioDePedidoJSONBody defines parameters for SolicitarCambioDePedido.
+type SolicitarCambioDePedidoJSONBody struct {
+	Direccion *string                             `json:"direccion,omitempty"`
+	Motivo    *string                             `json:"motivo,omitempty"`
+	T         *string                             `json:"t,omitempty"`
+	Tipo      SolicitarCambioDePedidoJSONBodyTipo `json:"tipo"`
+}
+
+// SolicitarCambioDePedidoJSONBodyTipo defines parameters for SolicitarCambioDePedido.
+type SolicitarCambioDePedidoJSONBodyTipo string
+
+// ResolverSolicitudDelPedidoJSONRequestBody defines body for ResolverSolicitudDelPedido for application/json ContentType.
+type ResolverSolicitudDelPedidoJSONRequestBody ResolverSolicitudDelPedidoJSONBody
+
 // GuardarMisDatosJSONRequestBody defines body for GuardarMisDatos for application/json ContentType.
 type GuardarMisDatosJSONRequestBody GuardarMisDatosJSONBody
 
@@ -373,8 +495,17 @@ type GuardarDireccionJSONRequestBody GuardarDireccionJSONBody
 // ResponderPresupuestoJSONRequestBody defines body for ResponderPresupuesto for application/json ContentType.
 type ResponderPresupuestoJSONRequestBody ResponderPresupuestoJSONBody
 
+// SolicitarCambioDePedidoJSONRequestBody defines body for SolicitarCambioDePedido for application/json ContentType.
+type SolicitarCambioDePedidoJSONRequestBody SolicitarCambioDePedidoJSONBody
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+
+	// (GET /api/v1/admin/pedidos/{id}/solicitudes)
+	SolicitudesDelPedido(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+
+	// (POST /api/v1/admin/pedidos/{id}/solicitudes/{solicitud})
+	ResolverSolicitudDelPedido(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, solicitud openapi_types.UUID)
 
 	// (PUT /api/v1/cuenta/datos)
 	GuardarMisDatos(w http.ResponseWriter, r *http.Request)
@@ -411,6 +542,9 @@ type ServerInterface interface {
 
 	// (GET /api/v1/pedidos/{numero}/seguimiento)
 	SeguirPedido(w http.ResponseWriter, r *http.Request, numero string, params SeguirPedidoParams)
+
+	// (POST /api/v1/pedidos/{numero}/solicitud)
+	SolicitarCambioDePedido(w http.ResponseWriter, r *http.Request, numero string)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -421,6 +555,67 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// SolicitudesDelPedido operation middleware
+func (siw *ServerInterfaceWrapper) SolicitudesDelPedido(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SolicitudesDelPedido(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolverSolicitudDelPedido operation middleware
+func (siw *ServerInterfaceWrapper) ResolverSolicitudDelPedido(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "solicitud" -------------
+	var solicitud openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "solicitud", r.PathValue("solicitud"), &solicitud, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "solicitud", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolverSolicitudDelPedido(w, r, id, solicitud)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GuardarMisDatos operation middleware
 func (siw *ServerInterfaceWrapper) GuardarMisDatos(w http.ResponseWriter, r *http.Request) {
@@ -666,6 +861,32 @@ func (siw *ServerInterfaceWrapper) SeguirPedido(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// SolicitarCambioDePedido operation middleware
+func (siw *ServerInterfaceWrapper) SolicitarCambioDePedido(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "numero" -------------
+	var numero string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "numero", r.PathValue("numero"), &numero, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "numero", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SolicitarCambioDePedido(w, r, numero)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -798,6 +1019,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/cuenta/direcciones/{id}", wrapper.BorrarDireccion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cuenta/pedidos/{numero}", wrapper.MiPedido)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/pedidos/{numero}/seguimiento", wrapper.SeguirPedido)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/pedidos/{numero}/solicitud", wrapper.SolicitarCambioDePedido)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/pedidos/{id}/solicitudes", wrapper.SolicitudesDelPedido)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/pedidos/{id}/solicitudes/{solicitud}", wrapper.ResolverSolicitudDelPedido)
 
 	return m
 }
@@ -807,6 +1031,126 @@ type HechoJSONResponse struct {
 }
 
 type ProblemaApplicationProblemPlusJSONResponse Problema
+
+type SolicitudesDelPedidoRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type SolicitudesDelPedidoResponseObject interface {
+	VisitSolicitudesDelPedidoResponse(w http.ResponseWriter) error
+}
+
+type SolicitudesDelPedido200JSONResponse []SolicitudDelPedido
+
+func (response SolicitudesDelPedido200JSONResponse) VisitSolicitudesDelPedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SolicitudesDelPedido401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response SolicitudesDelPedido401ApplicationProblemPlusJSONResponse) VisitSolicitudesDelPedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SolicitudesDelPedido403ApplicationProblemPlusJSONResponse Problema
+
+func (response SolicitudesDelPedido403ApplicationProblemPlusJSONResponse) VisitSolicitudesDelPedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolverSolicitudDelPedidoRequestObject struct {
+	Id        openapi_types.UUID `json:"id"`
+	Solicitud openapi_types.UUID `json:"solicitud"`
+	Body      *ResolverSolicitudDelPedidoJSONRequestBody
+}
+
+type ResolverSolicitudDelPedidoResponseObject interface {
+	VisitResolverSolicitudDelPedidoResponse(w http.ResponseWriter) error
+}
+
+type ResolverSolicitudDelPedido200JSONResponse struct{ HechoJSONResponse }
+
+func (response ResolverSolicitudDelPedido200JSONResponse) VisitResolverSolicitudDelPedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolverSolicitudDelPedido401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response ResolverSolicitudDelPedido401ApplicationProblemPlusJSONResponse) VisitResolverSolicitudDelPedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolverSolicitudDelPedido403ApplicationProblemPlusJSONResponse Problema
+
+func (response ResolverSolicitudDelPedido403ApplicationProblemPlusJSONResponse) VisitResolverSolicitudDelPedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolverSolicitudDelPedido422ApplicationProblemPlusJSONResponse Problema
+
+func (response ResolverSolicitudDelPedido422ApplicationProblemPlusJSONResponse) VisitResolverSolicitudDelPedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GuardarMisDatosRequestObject struct {
 	Body *GuardarMisDatosJSONRequestBody
@@ -1275,8 +1619,67 @@ func (response SeguirPedido404ApplicationProblemPlusJSONResponse) VisitSeguirPed
 	return err
 }
 
+type SolicitarCambioDePedidoRequestObject struct {
+	Numero string `json:"numero"`
+	Body   *SolicitarCambioDePedidoJSONRequestBody
+}
+
+type SolicitarCambioDePedidoResponseObject interface {
+	VisitSolicitarCambioDePedidoResponse(w http.ResponseWriter) error
+}
+
+type SolicitarCambioDePedido200JSONResponse struct{ HechoJSONResponse }
+
+func (response SolicitarCambioDePedido200JSONResponse) VisitSolicitarCambioDePedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SolicitarCambioDePedido404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response SolicitarCambioDePedido404ApplicationProblemPlusJSONResponse) VisitSolicitarCambioDePedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SolicitarCambioDePedido422ApplicationProblemPlusJSONResponse Problema
+
+func (response SolicitarCambioDePedido422ApplicationProblemPlusJSONResponse) VisitSolicitarCambioDePedidoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+
+	// (GET /api/v1/admin/pedidos/{id}/solicitudes)
+	SolicitudesDelPedido(ctx context.Context, request SolicitudesDelPedidoRequestObject) (SolicitudesDelPedidoResponseObject, error)
+
+	// (POST /api/v1/admin/pedidos/{id}/solicitudes/{solicitud})
+	ResolverSolicitudDelPedido(ctx context.Context, request ResolverSolicitudDelPedidoRequestObject) (ResolverSolicitudDelPedidoResponseObject, error)
 
 	// (PUT /api/v1/cuenta/datos)
 	GuardarMisDatos(ctx context.Context, request GuardarMisDatosRequestObject) (GuardarMisDatosResponseObject, error)
@@ -1313,6 +1716,9 @@ type StrictServerInterface interface {
 
 	// (GET /api/v1/pedidos/{numero}/seguimiento)
 	SeguirPedido(ctx context.Context, request SeguirPedidoRequestObject) (SeguirPedidoResponseObject, error)
+
+	// (POST /api/v1/pedidos/{numero}/solicitud)
+	SolicitarCambioDePedido(ctx context.Context, request SolicitarCambioDePedidoRequestObject) (SolicitarCambioDePedidoResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -1352,6 +1758,66 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// SolicitudesDelPedido operation middleware
+func (sh *strictHandler) SolicitudesDelPedido(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request SolicitudesDelPedidoRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SolicitudesDelPedido(ctx, request.(SolicitudesDelPedidoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SolicitudesDelPedido")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SolicitudesDelPedidoResponseObject); ok {
+		if err := validResponse.VisitSolicitudesDelPedidoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResolverSolicitudDelPedido operation middleware
+func (sh *strictHandler) ResolverSolicitudDelPedido(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, solicitud openapi_types.UUID) {
+	var request ResolverSolicitudDelPedidoRequestObject
+
+	request.Id = id
+	request.Solicitud = solicitud
+
+	var body ResolverSolicitudDelPedidoJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolverSolicitudDelPedido(ctx, request.(ResolverSolicitudDelPedidoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolverSolicitudDelPedido")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolverSolicitudDelPedidoResponseObject); ok {
+		if err := validResponse.VisitResolverSolicitudDelPedidoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // GuardarMisDatos operation middleware
@@ -1674,56 +2140,97 @@ func (sh *strictHandler) SeguirPedido(w http.ResponseWriter, r *http.Request, nu
 	}
 }
 
+// SolicitarCambioDePedido operation middleware
+func (sh *strictHandler) SolicitarCambioDePedido(w http.ResponseWriter, r *http.Request, numero string) {
+	var request SolicitarCambioDePedidoRequestObject
+
+	request.Numero = numero
+
+	var body SolicitarCambioDePedidoJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SolicitarCambioDePedido(ctx, request.(SolicitarCambioDePedidoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SolicitarCambioDePedido")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SolicitarCambioDePedidoResponseObject); ok {
+		if err := validResponse.VisitSolicitarCambioDePedidoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

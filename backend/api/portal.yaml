@@ -210,6 +210,71 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PedidoSeguido" }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/pedidos/{numero}/solicitud:
+    parameters:
+      - { name: numero, in: path, required: true, schema: { type: string, maxLength: 40 } }
+    post:
+      operationId: SolicitarCambioDePedido
+      description: |
+        El cliente pide cambiar la dirección de entrega o cancelar un pedido
+        que todavía no salió (casos, 30). Lo autoriza lo mismo que el
+        seguimiento: el token del enlace o la sesión del dueño. No cambia el
+        pedido: le avisa al personal.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo]
+              additionalProperties: false
+              properties:
+                t: { type: string, maxLength: 64 }
+                tipo: { type: string, enum: [direccion, cancelar] }
+                direccion: { type: string, maxLength: 400 }
+                motivo: { type: string, maxLength: 600 }
+      responses:
+        "200": { $ref: "#/components/responses/Hecho" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/pedidos/{id}/solicitudes:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: SolicitudesDelPedido
+      description: Lo que el cliente pidió cambiar o cancelar; quien entra a /admin/pedidos.
+      responses:
+        "200":
+          description: Las solicitudes, la más nueva primero
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SolicitudDelPedido" } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/pedidos/{id}/solicitudes/{solicitud}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: solicitud, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: ResolverSolicitudDelPedido
+      description: |
+        «aplicar» pone la dirección nueva en el pedido; «hecha» y «descartar»
+        solo la cierran. La cancelación se hace con «Cancelar pedido».
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accion]
+              additionalProperties: false
+              properties:
+                accion: { type: string, enum: [aplicar, hecha, descartar] }
+      responses:
+        "200": { $ref: "#/components/responses/Hecho" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
 components:
   responses:
     Problema:
@@ -300,8 +365,11 @@ components:
     PedidoSeguido:
       type: object
       required: [id, numero, publicToken, cliente, telefono, tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, total,
-        medioPago, estadoPago, estado, sucursal, sucursalSlug, createdAt, items, descuento, descuentoMotivo, sinCobrar, entregadoAt, conCuenta, deLaSesion]
+        medioPago, estadoPago, estado, sucursal, sucursalSlug, createdAt, items, descuento, descuentoMotivo, sinCobrar, entregadoAt, conCuenta, deLaSesion,
+        solicitudes, sePuedeCambiar]
       properties:
+        solicitudes: { type: array, items: { $ref: "#/components/schemas/SolicitudDelPedido" } }
+        sePuedeCambiar: { type: boolean, description: El pedido todavía no salió }
         descuento: { type: number, format: double, description: El repartido en los renglones }
         descuentoMotivo: { type: string, nullable: true }
         sinCobrar: { type: number, format: double, description: Lo que falta cobrar fuera de la cuenta corriente; 0 si nada o en revisión }
@@ -326,6 +394,17 @@ components:
         sucursalSlug: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
         items: { type: array, items: { $ref: "#/components/schemas/RenglonDelPedido" } }
+    SolicitudDelPedido:
+      type: object
+      required: [id, tipo, direccion, motivo, estado, createdAt, resueltaAt]
+      properties:
+        id: { type: string }
+        tipo: { type: string, enum: [direccion, cancelar] }
+        direccion: { type: string, nullable: true }
+        motivo: { type: string, nullable: true }
+        estado: { type: string, enum: [pendiente, hecha, descartada] }
+        createdAt: { type: string, format: date-time }
+        resueltaAt: { type: string, format: date-time, nullable: true }
     PedidoPropio:
       type: object
       required: [id, numero, estado, estadoPago, medioPago, tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, total, notas,

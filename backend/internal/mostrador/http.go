@@ -149,6 +149,18 @@ func (a *API) DescargarVentas(ctx context.Context, r mostradorapi.DescargarVenta
 	return ok(a.s.Descargar(ctx, ses, lote)), nil
 }
 
+func (o respuesta) VisitPreverAnulacionResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// PreverAnulacion: lo que dice el diálogo de «Anular» antes de confirmar
+// (casos de la dueña, 13). Quien entra al mostrador, como la anulación.
+func (a *API) PreverAnulacion(ctx context.Context, r mostradorapi.PreverAnulacionRequestObject) (mostradorapi.PreverAnulacionResponseObject, error) {
+	if _, err := puesto(ctx); err != nil {
+		return nil, err
+	}
+	p, err := a.s.Prever(ctx, r.Id)
+	return ok(p), err
+}
+
 func (a *API) AnularVentaDeMostrador(ctx context.Context, r mostradorapi.AnularVentaDeMostradorRequestObject) (mostradorapi.AnularVentaDeMostradorResponseObject, error) {
 	ses, err := puesto(ctx)
 	if err != nil {

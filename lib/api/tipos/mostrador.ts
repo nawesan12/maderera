@@ -61,7 +61,8 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /** @description Lo que va a pasar si se anula la venta (la plata que sale de la caja, la deuda, lo que vuelve por afuera, los cheques, el stock y la factura), o por qué no se puede. Solo lee. */
+        get: operations["PreverAnulacion"];
         put?: never;
         post: operations["AnularVentaDeMostrador"];
         delete?: never;
@@ -795,6 +796,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MostradorErrorDeCola"];
+                };
+            };
+        };
+    };
+    PreverAnulacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La prevista */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        numero: string;
+                        /** Format: double */
+                        total: number;
+                        noSePuede: string;
+                        /** Format: double */
+                        efectivo: number;
+                        sucursal: string;
+                        cajaAbierta: boolean;
+                        /** Format: double */
+                        cuenta: number;
+                        /** Format: double */
+                        porAfuera: number;
+                        cheques: string[];
+                        renglones: number;
+                        facturaId: string | null;
+                        factura: string | null;
+                        facturaSinCae: boolean;
+                        cortes: number;
+                    };
                 };
             };
         };

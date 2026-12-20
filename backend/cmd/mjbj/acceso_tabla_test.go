@@ -575,6 +575,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"PreciosDelCliente":               "/mostrador",                    // POST /api/v1/mostrador/precios
 	"PresupuestoDeMostrador":          "/mostrador",                    // POST /api/v1/mostrador/presupuestos
 	"AnularVentaDeMostrador":          "/mostrador",                    // POST /api/v1/mostrador/ventas/{id}/anular
+	"PreverAnulacion":                 "/mostrador",                    // GET /api/v1/mostrador/ventas/{id}/anular
 	"DevolucionDeMostradorDatos":      "/mostrador",                    // GET /api/v1/mostrador/ventas/{id}/devolucion
 	"DevolucionSinFacturaDatos":       "/mostrador",                    // GET /api/v1/mostrador/ventas/{id}/devolucion-sin-factura
 	"DevolucionSinFacturaDeMostrador": "/mostrador",                    // POST /api/v1/mostrador/ventas/{id}/devolucion-sin-factura

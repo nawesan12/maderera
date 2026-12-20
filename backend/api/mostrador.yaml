@@ -67,6 +67,32 @@ paths:
   /api/v1/mostrador/ventas/{id}/anular:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: PreverAnulacion
+      description: Lo que va a pasar si se anula la venta (la plata que sale de la caja, la deuda, lo que vuelve por afuera, los cheques, el stock y la factura), o por qué no se puede. Solo lee.
+      responses:
+        "200":
+          description: La prevista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [numero, total, noSePuede, efectivo, sucursal, cajaAbierta, cuenta, porAfuera, cheques, renglones, facturaId, factura, facturaSinCae, cortes]
+                properties:
+                  numero: { type: string }
+                  total: { type: number, format: double }
+                  noSePuede: { type: string }
+                  efectivo: { type: number, format: double }
+                  sucursal: { type: string }
+                  cajaAbierta: { type: boolean }
+                  cuenta: { type: number, format: double }
+                  porAfuera: { type: number, format: double }
+                  cheques: { type: array, items: { type: string } }
+                  renglones: { type: integer }
+                  facturaId: { type: string, nullable: true }
+                  factura: { type: string, nullable: true }
+                  facturaSinCae: { type: boolean }
+                  cortes: { type: integer }
     post:
       operationId: AnularVentaDeMostrador
       requestBody:

@@ -13,6 +13,8 @@ para: admin, vendedor, deposito
 
 3. Para ver el camino en el mapa, tocá **Ver el recorrido**: se abre Google Maps con las paradas en orden.
 
+4. En el teléfono, el chofer escanea el código de la hoja, o toca el alfiler de cada parada para ir a esa dirección.
+
    ![](/manual/hoja-de-ruta-3.jpg)
 
 > Ojo: la hoja dice qué lleva cada parada y cuánto hay que cobrar; que el cliente firme en su recuadro.

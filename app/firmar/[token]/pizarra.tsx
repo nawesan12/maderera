@@ -252,12 +252,13 @@ export function Pizarra({
       )}
 
       <div>
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <span className="font-medium">Firmá acá abajo</span>
+          {/* 44 px: se toca con el dedo, en el teléfono del chofer. */}
           <button
             type="button"
             onClick={borrar}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="-mr-2 inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-base text-muted-foreground transition-colors hover:bg-hundida hover:text-foreground"
           >
             <Eraser className="h-4 w-4" />
             Borrar

@@ -249,7 +249,7 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
       : 0;
 
   return (
-    <article className="tarjeta tarjeta-activa flex flex-col p-4">
+    <article className="tarjeta tarjeta-activa relative flex flex-col p-4">
       <div className="flex items-start gap-3">
         <span
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-semibold ${
@@ -263,9 +263,12 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
         </span>
 
         <div className="min-w-0 flex-1">
+          {/* El nombre cubre la tarjeta entera (`after:inset-0`): la
+              tarjeta se levanta al pasar por encima y parecía tocable, pero
+              solo respondía el renglón del nombre. */}
           <Link
             href={`/admin/clientes/${cliente.id}`}
-            className="text-base font-medium leading-snug hover:text-brand-orange"
+            className="text-base font-medium leading-snug after:absolute after:inset-0 after:rounded-[inherit] hover:text-acento-texto"
           >
             {cliente.nombre}
           </Link>
@@ -288,7 +291,7 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
           </p>
         </div>
 
-        <span className="flex shrink-0 items-start">
+        <span className="relative z-10 flex shrink-0 items-start">
           {/*
             Lo que se hace con un cliente sin entrar a su ficha.
 

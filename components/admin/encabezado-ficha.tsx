@@ -37,7 +37,7 @@ export function EncabezadoFicha({
     <div className="mb-6 space-y-4">
       <Link
         href={volverA}
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         {volverTexto}

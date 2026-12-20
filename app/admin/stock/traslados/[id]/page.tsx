@@ -33,7 +33,7 @@ export default async function TrasladoPage({ params }: { params: Promise<{ id: s
     <div className="hoja-sola mx-auto max-w-3xl space-y-6">
       <Link
         href="/admin/stock"
-        className="no-imprimir inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="no-imprimir inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Stock

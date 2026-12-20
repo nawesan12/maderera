@@ -107,7 +107,7 @@ export default async function FichaCortePage({
       {/* El aserradero vuelve a su taller, no al panel (H127). */}
       <Link
         href={decide ? "/admin/cortes" : "/taller"}
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" />
         {decide ? "Volver a cortes" : "Volver al taller"}

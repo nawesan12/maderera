@@ -711,7 +711,8 @@ func TestLoQueVenceEn48HorasEsDeHoy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	quiere := map[string]bool{"cheques-48h": true, "cheques": false, "compras-48h": true, "compras": false}
+	// Los cheques de la semana también son de «Para hoy» (casos de la dueña, 11).
+	quiere := map[string]bool{"cheques-48h": true, "cheques": true, "compras-48h": true, "compras": false}
 	vistos := map[string]bool{}
 	for _, p := range ps {
 		// Lo que vence pronto es de hoy, pero no está vencido: no va en rojo.

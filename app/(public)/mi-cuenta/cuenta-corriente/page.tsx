@@ -3,9 +3,10 @@ import { textos } from "@/lib/sitio/textos";
 import { connection } from "next/server";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
-import { Printer, Receipt } from "lucide-react";
+import { FileText, Printer, Receipt } from "lucide-react";
 import { estiloDeEstado } from "@/components/admin/etiqueta-estado";
-import { clienteDeLaSesion, miCuentaCorriente } from "@/lib/dal/cuenta";
+import { clienteDeLaSesion, miCuentaCorriente, misComprobantes } from "@/lib/dal/cuenta";
+import { nombreComprobante, numeroFormateado, type TipoComprobante } from "@/lib/fiscal/comprobantes";
 import { datosParaTransferir } from "@/lib/dal/pagos";
 import { tienda } from "@/lib/dal/contenido";
 import { PagarDeuda } from "@/components/cuenta/pagar-deuda";
@@ -35,14 +36,22 @@ export default async function CuentaCorrientePage({
   const whatsapp = await enlaceWhatsapp("Hola! Consulto por mi cuenta corriente.");
   // Todo lo informado de los últimos meses, no solo los pagos: el cheque
   // informado es de la clase «cheques» y no salía arriba del libro (H216).
-  const [cuenta, banco, { pago }, cliente, recientes, laTienda] = await Promise.all([
+  const [cuenta, banco, { pago }, cliente, recientes, laTienda, comprobantes] = await Promise.all([
     miCuentaCorriente(),
     datosParaTransferir(),
     searchParams,
     clienteDeLaSesion(),
     misMovimientos({ periodo: "3m", filtro: "todo" }),
     tienda(),
+    misComprobantes(),
   ]);
+  // La factura de cada pedido, para bajarla desde el renglón del libro (caso
+  // 28): el profesional busca «la factura de la compra del martes» ahí.
+  const facturaDelPedido = new Map<string, (typeof comprobantes)[number]>();
+  for (const c of comprobantes) {
+    if (!c.pedido || c.tipo.startsWith("nota_") || c.estado === "anulada" || (c.ventaAnulada && !c.cae)) continue;
+    if (!facturaDelPedido.has(c.pedido)) facturaDelPedido.set(c.pedido, c);
+  }
   const enCamino = recientes.movimientos.filter((m) => m.clase === "pago_en_revision" || m.clase === "cheque_por_recibir");
   const enRevision = enCamino.reduce((t, m) => t + Math.abs(m.importeInformativo ?? 0), 0);
 
@@ -77,17 +86,28 @@ export default async function CuentaCorrientePage({
 
         {/* El mismo resumen que imprime el panel. Que el cliente pueda sacarlo
             solo evita el pedido por WhatsApp y la respuesta a mano. */}
-        {cliente && (
-          <a
-            href={`/cuenta/${cliente.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-11 items-center gap-2 rounded-lg superficie px-3.5 text-sm font-medium transition-colors hover:bg-chip"
-          >
-            <Printer className="h-4 w-4" />
-            Resumen
-          </a>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {comprobantes.length > 0 && (
+            <Link
+              href="/mi-cuenta/comprobantes"
+              className="inline-flex h-11 items-center gap-2 rounded-lg superficie px-3.5 text-sm font-medium transition-colors hover:bg-chip"
+            >
+              <FileText className="h-4 w-4" />
+              Facturas
+            </Link>
+          )}
+          {cliente && (
+            <a
+              href={`/cuenta/${cliente.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-lg superficie px-3.5 text-sm font-medium transition-colors hover:bg-chip"
+            >
+              <Printer className="h-4 w-4" />
+              Resumen
+            </a>
+          )}
+        </div>
       </div>
 
       {/* Estado de la cuenta: saldo grande y el margen que queda, medido */}
@@ -302,6 +322,9 @@ export default async function CuentaCorrientePage({
                       m.referencia &&
                       !m.detalle?.includes(m.referencia) && <PedidoRelacionado referencia={m.referencia} />
                     )}
+                    {m.referencia && facturaDelPedido.has(m.referencia) && m.monto > 0 && (
+                      <FacturaDelRenglon factura={facturaDelPedido.get(m.referencia)!} />
+                    )}
                   </div>
                   <div className="shrink-0 text-right">
                     <p className={`tabular font-semibold ${m.monto > 0 ? "" : "text-saldo-favor"}`}>
@@ -384,5 +407,23 @@ function PedidoRelacionado({ referencia }: { referencia: string }) {
     >
       {referencia}
     </Link>
+  );
+}
+
+/** La factura del pedido del renglón, en PDF, con su número. */
+function FacturaDelRenglon({
+  factura,
+}: {
+  factura: { id: string; tipo: string; puntoVenta: number; numero: number };
+}) {
+  return (
+    <a
+      href={`/api/comprobantes/${factura.id}/pdf`}
+      className="tabular -my-3 inline-flex flex-wrap items-center gap-x-1 py-3 text-sm text-acento-texto hover:underline"
+    >
+      <FileText className="h-3.5 w-3.5" aria-hidden />
+      {nombreComprobante(factura.tipo as TipoComprobante)}{" "}
+      <span className="whitespace-nowrap">{numeroFormateado(factura.puntoVenta, factura.numero)}</span>
+    </a>
   );
 }

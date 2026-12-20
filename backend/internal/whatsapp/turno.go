@@ -173,6 +173,11 @@ type entranteDelTurno struct {
 	transcripcion    *string
 	audioFallido     bool
 	ocurrido         time.Time
+	// llegado: cuándo lo guardó el webhook. WhatsApp fecha al segundo, y dos
+	// mensajes del mismo segundo («cuánto sale el fenólico 18» / «y el mdf
+	// 18?») se desempataban por el id, que es al azar: a veces el bot leía
+	// la ráfaga al revés.
+	llegado time.Time
 }
 
 // atenderTurno contesta, en un solo mensaje, todo lo que la conversación
@@ -475,7 +480,7 @@ func (s *Servicio) tomarEntrantes(ctx context.Context, convID string) ([]entrant
 		       and o.direccion = 'saliente' and coalesce(o.origen, '') in ('panel', 'telefono', 'aviso')), '-infinity'::timestamptz)
 		   and not (m.tipo = 'audio' and m.datos->>'transcripcion' is null and coalesce(m.datos->>'audio', '') <> 'fallido'
 		       and (m.created_at > now() - make_interval(secs => $2) or coalesce(m.media_estado, '') = 'pendiente'))
-		returning m.id, m.tipo, coalesce(m.cuerpo, ''), m.datos->>'transcripcion', coalesce(m.datos->>'audio', '') = 'fallido', m.ocurrido_at`,
+		returning m.id, m.tipo, coalesce(m.cuerpo, ''), m.datos->>'transcripcion', coalesce(m.datos->>'audio', '') = 'fallido', m.ocurrido_at, m.created_at`,
 		convID, esperaAudio.Seconds())
 	if err != nil {
 		return nil, err
@@ -484,7 +489,7 @@ func (s *Servicio) tomarEntrantes(ctx context.Context, convID string) ([]entrant
 	var out []entranteDelTurno
 	for filas.Next() {
 		var e entranteDelTurno
-		if err := filas.Scan(&e.id, &e.tipo, &e.cuerpo, &e.transcripcion, &e.audioFallido, &e.ocurrido); err != nil {
+		if err := filas.Scan(&e.id, &e.tipo, &e.cuerpo, &e.transcripcion, &e.audioFallido, &e.ocurrido, &e.llegado); err != nil {
 			return nil, err
 		}
 		out = append(out, e)
@@ -495,6 +500,9 @@ func (s *Servicio) tomarEntrantes(ctx context.Context, convID string) ([]entrant
 	sort.SliceStable(out, func(i, j int) bool {
 		if !out[i].ocurrido.Equal(out[j].ocurrido) {
 			return out[i].ocurrido.Before(out[j].ocurrido)
+		}
+		if !out[i].llegado.Equal(out[j].llegado) {
+			return out[i].llegado.Before(out[j].llegado)
 		}
 		return out[i].id < out[j].id
 	})

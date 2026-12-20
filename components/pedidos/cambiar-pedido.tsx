@@ -42,9 +42,11 @@ export function CambiarPedido({
   const [abierto, setAbierto] = useState<"direccion" | "cancelar" | null>(null);
   const [estado, accion, enviando] = useActionState<EstadoCambio, FormData>(pedirCambio, {});
   // Lo último de cada tipo: la abierta, o la resuelta más reciente.
+  // Con el pedido ya en camino o entregado, lo pendiente quedó viejo: se
+  // muestra solo lo que el local contestó.
   const ultimas = (["cancelar", "direccion"] as const)
     .map((t) => solicitudes.find((s) => s.tipo === t))
-    .filter((s): s is SolicitudVista => Boolean(s));
+    .filter((s): s is SolicitudVista => Boolean(s) && (sePuede || s!.estado !== "pendiente"));
   const abiertas = new Set(ultimas.filter((s) => s.estado === "pendiente").map((s) => s.tipo));
   const puedeDireccion = sePuede && envio && !abiertas.has("direccion") && !abiertas.has("cancelar");
   const puedeCancelar = sePuede && !abiertas.has("cancelar");

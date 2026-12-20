@@ -219,6 +219,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos/{numero}/resenas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description La reseña de un producto de un pedido entregado, desde el enlace del
+         *     pedido (casos, 34): el token o la sesión del dueño autorizan. Queda
+         *     pendiente hasta que alguien la publica.
+         */
+        post: operations["OpinarDelPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/pedidos/{id}/solicitudes": {
         parameters: {
             query?: never;
@@ -334,6 +357,13 @@ export interface components {
             createdAt: string;
         };
         PedidoSeguido: {
+            /** @description Los productos del pedido entregado, para dejar la reseña (casos, 34) */
+            paraOpinar: {
+                productId: string;
+                nombre: string;
+                medida: string;
+                yaOpino: boolean;
+            }[];
             solicitudes: components["schemas"]["SolicitudDelPedido"][];
             /** @description El pedido todavía no salió */
             sePuedeCambiar: boolean;
@@ -856,6 +886,43 @@ export interface operations {
         responses: {
             200: components["responses"]["Hecho"];
             404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    OpinarDelPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    t?: string;
+                    productId: string;
+                    estrellas: number;
+                    texto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Guardada; el slug del producto para revalidar su ficha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: string;
+                        slug: string;
+                    };
+                };
+            };
+            404: components["responses"]["Problema"];
+            409: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
         };
     };

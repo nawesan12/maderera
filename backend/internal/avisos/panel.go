@@ -17,7 +17,7 @@ import (
 // de vida de un pedido, que es como se lee la lista.
 var OrdenEventos = []string{
 	"presupuesto_recibido", "presupuesto_listo", "pedido_recibido", "pago_acreditado", "preparando", "listo",
-	"remito_para_firmar", "en-camino", "entregado", "remito_firmado", "factura_emitida", "solicitud_profesional",
+	"remito_para_firmar", "en-camino", "entregado", "remito_firmado", "resena_pedida", "factura_emitida", "solicitud_profesional",
 	"profesional_aprobado", "profesional_rechazado", "inscripcion_evento", "recordatorio_evento", "enlace_ingreso", "verificar_correo",
 }
 
@@ -45,6 +45,8 @@ var porDefecto = []struct {
 	{"presupuesto_listo", "Tu presupuesto está listo", nil},
 	{"remito_firmado", "Constancia de entrega", nil},
 	{"remito_para_firmar", "Firmá el remito de tu retiro", nil},
+	// La reseña después de la entrega, una sola vez (casos, 34).
+	{"resena_pedida", "¿Qué te pareció tu compra?", nil},
 	{"presupuesto_recibido", "Recibimos tu pedido de presupuesto", nil},
 	{"solicitud_profesional", "Recibimos tu solicitud de acceso profesional", nil},
 	{"profesional_aprobado", "Tu acceso profesional está activo", nil},

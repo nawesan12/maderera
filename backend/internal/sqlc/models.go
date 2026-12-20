@@ -5137,6 +5137,16 @@ type ChequeEstado struct {
 	CreatedByUserID *string            `json:"createdByUserId"`
 }
 
+type CierresDelLocal struct {
+	ID        string      `json:"id"`
+	Desde     pgtype.Date `json:"desde"`
+	Hasta     pgtype.Date `json:"hasta"`
+	Sucursal  *string     `json:"sucursal"`
+	Motivo    string      `json:"motivo"`
+	CreadoPor *string     `json:"creadoPor"`
+	CreatedAt time.Time   `json:"createdAt"`
+}
+
 type ConfiguracionFiscal struct {
 	ID                     string             `json:"id"`
 	RazonSocial            string             `json:"razonSocial"`
@@ -5178,6 +5188,10 @@ type ConsultasCorte struct {
 	CuttingOrderID         *string            `json:"cuttingOrderId"`
 	CreatedAt              pgtype.Timestamptz `json:"createdAt"`
 	WhatsappConversacionID *string            `json:"whatsappConversacionId"`
+	CotizadoTotal          *jsmath.Num        `json:"cotizadoTotal"`
+	CotizadoAt             *time.Time         `json:"cotizadoAt"`
+	CotizadoPor            *string            `json:"cotizadoPor"`
+	AceptadoAt             *time.Time         `json:"aceptadoAt"`
 }
 
 type ConsultasCorteGrupo struct {
@@ -5856,6 +5870,7 @@ type Order struct {
 	SalidaAutorizadaPor    *string            `json:"salidaAutorizadaPor"`
 	SalidaSinCobrar        *jsmath.Num        `json:"salidaSinCobrar"`
 	SalidaAutorizadaAt     pgtype.Timestamptz `json:"salidaAutorizadaAt"`
+	ResenaPedidaAt         *time.Time         `json:"resenaPedidaAt"`
 }
 
 type OrderItem struct {
@@ -5989,6 +6004,18 @@ type PaymentRefund struct {
 	DevolucionID      *string            `json:"devolucionId"`
 }
 
+type PedidoSolicitude struct {
+	ID          string     `json:"id"`
+	OrderID     string     `json:"orderId"`
+	Tipo        string     `json:"tipo"`
+	Direccion   *string    `json:"direccion"`
+	Motivo      *string    `json:"motivo"`
+	Estado      string     `json:"estado"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	ResueltaAt  *time.Time `json:"resueltaAt"`
+	ResueltaPor *string    `json:"resueltaPor"`
+}
+
 type PedidosDelCatalogo struct {
 	ID          string             `json:"id"`
 	Nombre      string             `json:"nombre"`
@@ -6097,7 +6124,7 @@ type ProductImagesRubro00150 struct {
 type ProductReview struct {
 	ID            string       `json:"id"`
 	ProductID     string       `json:"productId"`
-	CustomerID    string       `json:"customerId"`
+	CustomerID    *string      `json:"customerId"`
 	OrderID       string       `json:"orderId"`
 	Estrellas     int32        `json:"estrellas"`
 	Texto         string       `json:"texto"`

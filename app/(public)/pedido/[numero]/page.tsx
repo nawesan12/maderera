@@ -27,8 +27,9 @@ import { fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
-import { CAMBIOS, CUENTA_DEL_PEDIDO, CUENTA_NUEVA_DEL_PEDIDO, PAGO, SEGUIMIENTO, type TextosDe } from "@/lib/sitio/editables/compra";
+import { CAMBIOS, CUENTA_DEL_PEDIDO, OPINAR, CUENTA_NUEVA_DEL_PEDIDO, PAGO, SEGUIMIENTO, type TextosDe } from "@/lib/sitio/editables/compra";
 import { CambiarPedido } from "@/components/pedidos/cambiar-pedido";
+import { OpinarDelPedido } from "@/components/pedidos/opinar-del-pedido";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
@@ -278,6 +279,9 @@ async function Seguimiento({
             {pago}
           </ZonaSinFlotante>
         )}
+
+        {/* La reseña, a donde lleva el correo de después de la entrega (casos, 34). */}
+        <OpinarDelPedido numero={pedido.numero} token={t} productos={pedido.paraOpinar} textos={resolver(tx.t, OPINAR)} />
 
         {/* Cambiar la dirección o cancelar, mientras no salió (casos, 30). */}
         <CambiarPedido

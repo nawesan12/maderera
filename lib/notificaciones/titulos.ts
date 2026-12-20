@@ -99,6 +99,10 @@ export const TITULOS_EVENTO: Record<
     titulo: "Cuando el banco rechaza un cheque",
     cuando: "Le avisa al cliente que el importe volvió a su cuenta corriente.",
   },
+  resena_pedida: {
+    titulo: "Para pedir una reseña",
+    cuando: "Una sola vez, a los dos días de entregado el pedido. No le llega a quien se dio de baja de las novedades.",
+  },
   recibo_emitido: {
     titulo: "Cuando se registra un pago",
     cuando: "Con el recibo y el saldo que le queda.",
@@ -122,6 +126,7 @@ export const ORDEN_EVENTOS = [
   "en-camino",
   "entregado",
   "remito_firmado",
+  "resena_pedida",
   "factura_emitida",
   "recibo_emitido",
   "cheque_rechazado",

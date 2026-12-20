@@ -237,6 +237,37 @@ paths:
         "200": { $ref: "#/components/responses/Hecho" }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/pedidos/{numero}/resenas:
+    parameters:
+      - { name: numero, in: path, required: true, schema: { type: string, maxLength: 40 } }
+    post:
+      operationId: OpinarDelPedido
+      description: |
+        La reseña de un producto de un pedido entregado, desde el enlace del
+        pedido (casos, 34): el token o la sesión del dueño autorizan. Queda
+        pendiente hasta que alguien la publica.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, estrellas]
+              additionalProperties: false
+              properties:
+                t: { type: string, maxLength: 64 }
+                productId: { type: string, maxLength: 40 }
+                estrellas: { type: integer }
+                texto: { type: string, maxLength: 4000 }
+      responses:
+        "200":
+          description: Guardada; el slug del producto para revalidar su ficha
+          content:
+            application/json:
+              schema: { type: object, required: [ok, slug], properties: { ok: { type: string }, slug: { type: string } } }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/pedidos/{id}/solicitudes:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -366,8 +397,19 @@ components:
       type: object
       required: [id, numero, publicToken, cliente, telefono, tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, total,
         medioPago, estadoPago, estado, sucursal, sucursalSlug, createdAt, items, descuento, descuentoMotivo, sinCobrar, entregadoAt, conCuenta, deLaSesion,
-        solicitudes, sePuedeCambiar]
+        solicitudes, sePuedeCambiar, paraOpinar]
       properties:
+        paraOpinar:
+          type: array
+          description: Los productos del pedido entregado, para dejar la reseña (casos, 34)
+          items:
+            type: object
+            required: [productId, nombre, medida, yaOpino]
+            properties:
+              productId: { type: string }
+              nombre: { type: string }
+              medida: { type: string }
+              yaOpino: { type: boolean }
         solicitudes: { type: array, items: { $ref: "#/components/schemas/SolicitudDelPedido" } }
         sePuedeCambiar: { type: boolean, description: El pedido todavía no salió }
         descuento: { type: number, format: double, description: El repartido en los renglones }

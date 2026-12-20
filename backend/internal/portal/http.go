@@ -261,3 +261,20 @@ func (a *API) ResolverSolicitudDelPedido(ctx context.Context, r portalapi.Resolv
 	}
 	return hecho(m), nil
 }
+
+func (o respuesta) VisitOpinarDelPedidoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// OpinarDelPedido: la reseña desde el enlace del pedido entregado.
+func (a *API) OpinarDelPedido(ctx context.Context, r portalapi.OpinarDelPedidoRequestObject) (portalapi.OpinarDelPedidoResponseObject, error) {
+	if r.Body == nil {
+		return nil, plataforma.Invalido(map[string]string{"estrellas": "Elegí de una a cinco estrellas."})
+	}
+	slug, err := a.s.OpinarDelPedido(ctx, auth.DeContexto(ctx), r.Numero, texto(r.Body.T), r.Body.ProductId, r.Body.Estrellas, texto(r.Body.Texto))
+	if errors.Is(err, ErrNoEsta) {
+		return nil, plataforma.NuevoProblema(http.StatusNotFound, "No encontramos ese pedido.")
+	}
+	if err != nil {
+		return nil, err
+	}
+	return respuesta{map[string]string{"ok": "Gracias. La publicamos apenas la revisemos.", "slug": slug}}, nil
+}

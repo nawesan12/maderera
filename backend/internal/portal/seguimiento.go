@@ -70,7 +70,10 @@ type Seguimiento struct {
 	// y si todavía se puede pedir (el pedido no salió).
 	Solicitudes    []Solicitud `json:"solicitudes"`
 	SePuedeCambiar bool        `json:"sePuedeCambiar"`
-	customerID     *string
+	// ParaOpinar: los productos del pedido entregado, para dejar la reseña
+	// desde el enlace (casos, 34). Vacío si no se entregó.
+	ParaOpinar []ProductoParaOpinar `json:"paraOpinar"`
+	customerID *string
 }
 
 // RenglonDelPedido es lo que la página muestra de cada renglón: ni el costo
@@ -154,7 +157,13 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 	if p.Solicitudes, err = s.SolicitudesDe(ctx, p.ID); err != nil {
 		return nil, err
 	}
-	p.SePuedeCambiar, err = s.sePuedeCambiar(ctx, p.ID, p.Estado)
+	if p.SePuedeCambiar, err = s.sePuedeCambiar(ctx, p.ID, p.Estado); err != nil {
+		return nil, err
+	}
+	p.ParaOpinar = []ProductoParaOpinar{}
+	if p.Estado == "entregado" {
+		p.ParaOpinar, err = s.paraOpinar(ctx, p.ID)
+	}
 	return &p, err
 }
 

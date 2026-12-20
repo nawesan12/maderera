@@ -181,6 +181,14 @@ export const CAMBIOS = {
   descartada: c("cambios.descartada", "Cuando no se pudo", "No se pudo: te escribimos para explicarte."),
 } satisfies Record<string, CampoEditable>;
 
+/** La reseña desde el enlace del pedido entregado (casos, 34). */
+export const OPINAR = {
+  titulo: c("opinar.titulo", "Título", "¿Qué te pareció?"),
+  placeholder: c("opinar.placeholder", "Dentro del campo de texto", "Cómo llegó, si era lo que esperabas…"),
+  boton: c("opinar.boton", "Botón", "Publicar reseña"),
+  enviada: c("opinar.enviada", "Ya opinó", "Enviada"),
+} satisfies Record<string, CampoEditable>;
+
 export const PAGINA_CUENTA: PaginaEditable = {
   id: "cuenta",
   titulo: "Mi cuenta",
@@ -200,5 +208,6 @@ export const PAGINA_COMPRA: PaginaEditable = {
     { id: "seguimiento", titulo: "Seguimiento del pedido", campos: Object.values(SEGUIMIENTO), ruta: "/mi-cuenta/pedidos" },
     { id: "pago", titulo: "Pagar un pedido", campos: Object.values(PAGO), ruta: "/mi-cuenta/pedidos" },
     { id: "cambios", titulo: "Cambiar o cancelar un pedido", campos: Object.values(CAMBIOS), ruta: "/mi-cuenta/pedidos" },
+    { id: "opinar", titulo: "Opinar de lo que compró", campos: Object.values(OPINAR), ruta: "/mi-cuenta/pedidos" },
   ],
 };

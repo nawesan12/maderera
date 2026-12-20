@@ -42,7 +42,7 @@ export function BotonDeBaja({
         <>
           <p className="text-lg font-medium">{textos.listo}</p>
           <p className="mt-1 text-texto-2">{textos.listoTexto}</p>
-          <button type="button" onClick={() => cambiar(true)} disabled={pendiente} className="mt-5 text-base font-medium text-acento-texto underline-offset-4 hover:underline disabled:opacity-60">
+          <button type="button" onClick={() => cambiar(true)} disabled={pendiente} className="mt-4 inline-flex min-h-11 items-center text-base font-medium text-acento-texto underline-offset-4 hover:underline disabled:opacity-60">
             {textos.deshacer}
           </button>
         </>

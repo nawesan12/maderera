@@ -605,6 +605,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"PagarPedido":                     "publico",                       // POST /api/v1/pagos/pedido
 	"SeguirPedido":                    "publico",                       // GET /api/v1/pedidos/{numero}/seguimiento
 	"SolicitarCambioDePedido":         "publico",                       // POST /api/v1/pedidos/{numero}/solicitud
+	"OpinarDelPedido":                 "publico",                       // POST /api/v1/pedidos/{numero}/resenas
 	"SolicitudesDelPedido":            "/admin/pedidos",                // GET /api/v1/admin/pedidos/{id}/solicitudes
 	"ResolverSolicitudDelPedido":      "/admin/pedidos",                // POST /api/v1/admin/pedidos/{id}/solicitudes/{solicitud}
 	"PresupuestoPdf":                  "publico",                       // GET /api/v1/presupuestos/{id}/pdf

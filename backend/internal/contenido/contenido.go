@@ -206,7 +206,7 @@ func (s *Servicio) Resenables(ctx context.Context, ses *auth.Sesion) ([]sqlc.Pro
 	if err != nil || c == nil {
 		return []sqlc.ProductosResenablesRow{}, err
 	}
-	filas, err := s.q.ProductosResenables(ctx, c.ID)
+	filas, err := s.q.ProductosResenables(ctx, &c.ID)
 	if filas == nil {
 		filas = []sqlc.ProductosResenablesRow{}
 	}
@@ -246,7 +246,7 @@ func (s *Servicio) DejarResena(ctx context.Context, ses *auth.Sesion, r NuevaRes
 		return "", plataforma.NuevoProblema(422, "Solo se pueden reseñar los productos de un pedido que ya recibiste.")
 	}
 	if _, err := s.q.CrearResena(ctx, sqlc.CrearResenaParams{
-		ProductID: r.ProductID, CustomerID: c.ID, OrderID: r.OrderID, Estrellas: int32(r.Estrellas), Texto: texto, Nombre: c.Nombre,
+		ProductID: r.ProductID, CustomerID: &c.ID, OrderID: r.OrderID, Estrellas: int32(r.Estrellas), Texto: texto, Nombre: c.Nombre,
 	}); errors.Is(err, pgx.ErrNoRows) {
 		return "", plataforma.NuevoProblema(409, "Ya dejaste una reseña de este producto en esa compra.")
 	} else if err != nil {

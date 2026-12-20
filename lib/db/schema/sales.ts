@@ -303,6 +303,8 @@ export const orders = pgTable(
     salidaAutorizadaPor: text(),
     salidaSinCobrar: numeric({ precision: 12, scale: 2 }),
     salidaAutorizadaAt: timestamp({ withTimezone: true }),
+    /** Cuándo se le pidió la reseña al cliente: una sola vez por pedido (00822). */
+    resenaPedidaAt: timestamp({ withTimezone: true }),
   },
 
   (t) => [

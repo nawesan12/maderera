@@ -22,6 +22,7 @@ import (
 	"mjbj/internal/pagos"
 	"mjbj/internal/pedidos"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/portal"
 	"mjbj/internal/precios"
 	"mjbj/internal/productos"
 	"mjbj/internal/profesionales"
@@ -261,6 +262,16 @@ func correrWorker() error {
 			},
 		})
 	}
+	lista = append(lista, tareas.Tarea{
+		// La reseña después de comprar (casos, 34): a los dos días de
+		// entregado, un correo por pedido, una sola vez.
+		Nombre: "pedir-resenas", Frecuencia: tareas.Dia, DesdeHora: 10,
+		Ejecutar: func(ctx context.Context) (map[string]any, error) {
+			n, err := portal.Nuevo(pool).PedirResenas(ctx, avisosT10.Nuevo(pool, correoT10, cfg.Email.Remitente, log),
+				cfg.Campanas.URLDelSitio(), cfg.Campanas.Secreto, time.Now())
+			return map[string]any{"resenasPedidas": n}, err
+		},
+	})
 	lista = append(lista, tareas.Tarea{
 		// Los presupuestos enviados que el cliente nunca contestó, un mes
 		// después de vencer (pedidos.GraciaDeVencidos).

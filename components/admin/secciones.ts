@@ -9,6 +9,7 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
+  CalendarX2,
   ClipboardList,
   CreditCard,
   DatabaseZap,
@@ -196,6 +197,10 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       // Todo lo que dice y muestra el sitio (17/12/2026: «editar absolutamente
       // toda la plataforma»).
       { href: "/admin/contenido/textos", icon: Type, label: "Textos y fotos del sitio" },
+      // Casos de la dueña (A): el teléfono, el horario y los cierres, cada
+      // uno en un solo lugar.
+      { href: "/admin/contenido/contacto", icon: PhoneCall, label: "Teléfonos y horarios" },
+      { href: "/admin/contenido/cierres", icon: CalendarX2, label: "Cierres y feriados" },
       /*
        * Quiénes bajaron el catálogo de Moldava (8/12/2026). Es del sitio,
        * pero en el menú va con Clientes, al lado de Profesionales: lo usa
@@ -329,6 +334,8 @@ export const menu: GrupoMenu[] = [
       "/admin/contenido",
       "/admin/contenido/nosotros",
       "/admin/contenido/textos",
+      "/admin/contenido/contacto",
+      "/admin/contenido/cierres",
       "/admin/envios",
       "/admin/avisos",
       "/admin/campanas",

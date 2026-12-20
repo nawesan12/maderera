@@ -19,6 +19,10 @@ para: admin
 
    ![](/manual/ver-cierres-4.jpg)
 
+5. Tocá **Ventas del turno** para ver cada venta; tocá una para abrirla.
+
+6. Para ver los turnos de una sola persona, tocá su nombre arriba de **Turnos cerrados**.
+
 > Ojo: la **Diferencia** en rojo es plata que faltó; en verde, plata que sobró.
 
 Ver también: [¿Qué hago si falta o sobra plata?](falta-o-sobra)

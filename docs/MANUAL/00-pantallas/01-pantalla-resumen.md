@@ -10,8 +10,9 @@ Lo primero que se ve al entrar: qué hacer, lo que está esperando y, para admin
 
 - **¿Qué querés hacer?**: los cuatro botones grandes de tu puesto, como **Nueva venta** o **Nuevo presupuesto**.
 - **Lo que te espera hoy** (en administración, **Necesita tu decisión**): cada tarjeta es algo pendiente; tocala y te lleva a resolverlo. Lo atrasado sale en rojo.
-- **Los números**: cuánto te deben, cuánto debés, la plata de hoy y lo vendido.
-- **Este mes**: cambia el período de los números (mes pasado, este año, todo).
+- **Ventas**: lo vendido hoy, esta semana y este mes, contra lo mismo de antes y por sucursal.
+- **Por sucursal** y **Por vendedor**: abren el detalle en Reportes, con el mismo número.
+- **Los números**: cuánto te deben, cuánto debés, la plata de hoy y la ganancia.
 - **Buscar**: arriba de todo, encuentra un cliente, un pedido o una factura desde cualquier pantalla.
 
-Ver también: [¿Qué tengo que hacer hoy?](para-hoy) · [¿Cómo encuentro rápido un cliente, un pedido o una factura?](buscador) · [¿Cómo veo cuánto vendí?](cuanto-vendi)
+Ver también: [¿Qué tengo que hacer hoy?](para-hoy) · [¿Cómo encuentro rápido un cliente, un pedido o una factura?](buscador) · [¿Cuánto vendimos hoy?](cuanto-vendimos-hoy)

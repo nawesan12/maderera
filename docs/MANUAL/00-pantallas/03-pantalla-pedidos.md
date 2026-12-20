@@ -12,7 +12,7 @@ Todos los pedidos en curso, por etapa: de lo que hay que preparar a lo que está
 - **El buscador**: encuentra un pedido por número, cliente o dirección.
 - **Todas**, **Casa Central**, **Aserradero**: muestra los pedidos de una sola sucursal.
 - **Una tarjeta**: abre la ficha del pedido; sus botones (**Preparar**, **Marcar listo**, **Cobrar**) lo avanzan sin abrirlo.
-- **Historial**: los pedidos ya entregados o cancelados.
+- **Historial**: los pedidos ya entregados o cancelados. En la ficha de una venta del mostrador está **Anular venta**.
 - **Los pedidos de la tienda**: el descuento por cómo paga (efectivo, transferencia) ya viene en el precio de cada producto, como en el mostrador.
 - **Debajo de los productos**: **Sin descuento**, el descuento con su nombre (por ejemplo «10 % en efectivo») y el **Total**. El papel de **Imprimir** dice lo mismo.
 

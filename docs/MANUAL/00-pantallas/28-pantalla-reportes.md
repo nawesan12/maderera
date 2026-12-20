@@ -8,7 +8,7 @@ Qué se vendió, a quién y cuánto se ganó, en el período que se elija.
 
 ![](/manual/pantalla-reportes-1.jpg)
 
-- **Período**: este mes, el pasado, los últimos 90 días, el año o todo.
+- **Período**: hoy, esta semana, este mes, el pasado, los últimos 90 días, el año o todo.
 - **Por producto**, **Por cliente**, **Por vendedor**, **Por sucursal**: cambian cómo se agrupa lo vendido.
 - **Vendido sin IVA**, **Costo de lo vendido** y **Margen**: lo que entró y lo que quedó.
 - **La tabla**: cada producto con unidades, total y margen; dice **sin costo** si falta cargar el costo.

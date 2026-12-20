@@ -7,7 +7,7 @@ import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import { avisoDelUltimoRecibo, avisoManual } from "@/lib/whatsapp/aviso-manual-datos";
 import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
-import { ArrowLeft, CalendarClock, ClipboardList, Download, MessageCircle, MessageSquareText, Printer, Scissors } from "lucide-react";
+import { ArrowLeft, CalendarClock, ClipboardList, Download, MessageCircle, MessageSquareText, Printer, Scissors, ShieldCheck } from "lucide-react";
 import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { enlaceDeWhatsapp, fechaSolaCorta, telefonoLegible } from "@/lib/formato";
@@ -25,6 +25,7 @@ import { DialogoMovimiento } from "./dialogo-movimiento";
 import { DialogoCobro } from "@/components/cobros/dialogo-cobro";
 import { AnularRecibo } from "@/components/cobros/anular-recibo";
 import { InvitarAlPortal } from "./invitar-portal";
+import { BorrarDatosPersonales } from "./borrar-datos";
 import { RechazarCheque } from "@/components/cobros/rechazar-cheque";
 import { LineaDeTiempo } from "@/components/cuenta/linea-de-tiempo";
 import { FiltrosDeMovimientos, esFiltro } from "@/components/cuenta/filtros-de-movimientos";
@@ -190,6 +191,15 @@ export default async function FichaClientePage({
           </Link>
         )}
       </nav>
+
+      {/* Ley 25.326 (casos de la dueña, 20): la ficha quedó sin datos
+          personales y lo dice, con la fecha. */}
+      {cliente.anonimizadoAt && (
+        <p className="tarjeta-hundida flex items-center gap-2.5 rounded-xl px-4 py-3 text-base" data-anonimizado>
+          <ShieldCheck className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          Sus datos personales se borraron el {new Date(cliente.anonimizadoAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}, a su pedido. Los comprobantes quedan.
+        </p>
+      )}
 
       {cliente.cuentaWebSinVincular && (
         <AvisoCuentaWeb
@@ -523,6 +533,14 @@ export default async function FichaClientePage({
           <DelSistemaAnterior anterior={cliente.anterior} />
         </div>
       </div>
+
+      {/* Al pie, lejos de lo de todos los días: se hace una vez y no tiene
+          vuelta. */}
+      {esAdmin && !cliente.anonimizadoAt && (
+        <div className="flex justify-end border-t border-linea pt-6">
+          <BorrarDatosPersonales customerId={cliente.id} nombre={cliente.nombre} />
+        </div>
+      )}
     </div>
   );
 }

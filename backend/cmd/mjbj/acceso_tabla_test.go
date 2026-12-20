@@ -99,6 +99,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"PendientesDelCierre":             "/admin/cierre",                 // GET /api/v1/admin/cierre/pendientes
 	"ResumenDelMes":                   "/admin/cierre",                 // GET /api/v1/admin/cierre/resumen
 	"BloquearCuenta":                  "admin",                         // PUT /api/v1/admin/clientes/{id}/bloqueo
+	"AnonimizarCliente":               "admin",                         // POST /api/v1/admin/clientes/{id}/anonimizar
 	"CobrarACliente":                  "plata",                         // POST /api/v1/admin/clientes/{id}/cobros
 	"CreditoDeCliente":                "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/credito
 	"VincularCuentaWeb":               "/admin/clientes",               // POST /api/v1/admin/clientes/{id}/cuenta-web

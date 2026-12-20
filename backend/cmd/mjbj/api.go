@@ -302,6 +302,9 @@ func correrAPI() error {
 	servicioCobros := cobros.Nuevo(pool, log)
 	cuentasapi.HandlerWithOptions(
 		cuentasapi.NewStrictHandlerWithOptions(cuentas.NuevaAPI(pool, clientes.Nuevo(pool, log), servicioCobros, cfg.Interna).
+			// Los archivos de WhatsApp de un cliente que pidió borrar sus
+			// datos (Ley 25.326).
+			ConBorrarArchivos(subidas.Nuevo(cfg.Subidas).Borrar).
 			// La invitación al portal de un cliente del panel (M2S1-097): el link
 			// de activación, por el mismo correo de los avisos.
 			ConInvitacion(cfg.Campanas.URLDelSitio(), func(ctx context.Context, correo, nombre, url string) {

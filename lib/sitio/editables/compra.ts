@@ -154,6 +154,13 @@ export const PAGO = {
   comprobanteAyuda: c("pago.comprobante-ayuda", "Debajo del comprobante", "Imagen o PDF. Lo verificamos contra el extracto antes de confirmar."),
   subiendo: c("pago.subiendo", "Mientras sube", "Subiendo…"),
   informar: c("pago.informar", "Botón para informar el pago", "Informar el pago"),
+  pendiente: c("pago.pendiente", "Mercado Pago pendiente: título", "Tu pago está pendiente"),
+  pendienteTexto: c(
+    "pago.pendiente-texto",
+    "Mercado Pago pendiente: texto",
+    "Mercado Pago todavía no lo acreditó. Si elegiste pagar en efectivo, se acredita cuando lo abonás. Esta página se actualiza sola.",
+  ),
+  otraForma: c("pago.otra-forma", "Pago rechazado: botón para transferir", "Pagar con transferencia"),
 } satisfies Record<string, CampoEditable>;
 
 export const PAGINA_CUENTA: PaginaEditable = {

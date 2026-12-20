@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useTransition, type FormEvent } from "react";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
+import { RefrescarSolo } from "@/components/admin/refrescar-solo";
 import { sinRomper } from "@/lib/acciones/sin-romper";
 import { CampoArchivo } from "@/components/campo-archivo";
 import {
@@ -138,6 +139,25 @@ export function BloquePago({
     );
   }
 
+  // Mercado Pago dijo «pendiente» (efectivo en un punto de pago, o en
+  // revisión): no se ofrece pagar de nuevo, y la página se vuelve a pedir
+  // sola hasta que llegue el aviso (caso 33). Volver a pagar acá cobraba dos
+  // veces.
+  if (cobro?.estado === "pendiente" && (cobro.proveedor === "mercado_pago" || cobro.proveedor === "demo")) {
+    return (
+      <Card className="border-0 shadow-sm">
+        <CardContent className="flex items-start gap-3 p-5">
+          <RefrescarSolo cadaSegundos={30} />
+          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
+          <div className="text-[15px]">
+            <p className="font-semibold">{tx.pendiente}</p>
+            <p className="text-muted-foreground">{tx.pendienteTexto}</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (medioPago === "cuenta_corriente") {
     return (
       <Card className="border-0 shadow-sm">
@@ -194,6 +214,7 @@ export function BloquePago({
       enVivo={enVivo}
       rechazado={rechazado}
       motivo={motivo}
+      banco={banco}
       tx={tx}
     />
   );
@@ -206,6 +227,7 @@ function PagoOnline({
   enVivo,
   rechazado,
   motivo,
+  banco,
   tx,
 }: {
   tx: TextosDelPago;
@@ -215,8 +237,25 @@ function PagoOnline({
   enVivo: boolean;
   rechazado: boolean;
   motivo: string | null;
+  banco: DatosParaTransferir | null;
 }) {
   const [estado, accion, pendiente] = useActionState(pagarPedido, inicial);
+  // Con el pago rechazado, otra forma de pagar sin rehacer el pedido: la
+  // transferencia con su comprobante (caso 33).
+  const [transferir, setTransferir] = useState(false);
+  if (transferir && banco) {
+    return (
+      <TransferenciaBancaria
+        numero={numero}
+        token={token}
+        total={total}
+        banco={banco}
+        rechazado={false}
+        motivo={null}
+        tx={tx}
+      />
+    );
+  }
 
   return (
     <Card className="border-0 shadow-sm">
@@ -265,6 +304,18 @@ function PagoOnline({
             )}
           </Button>
         </form>
+
+        {rechazado && banco && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setTransferir(true)}
+            className="mt-3 h-12 w-full text-base"
+          >
+            <Banknote className="mr-2 h-4 w-4" />
+            {tx.otraForma}
+          </Button>
+        )}
 
         {!enVivo && !estado.error && (
           <p className="mt-3 text-xs text-muted-foreground">
@@ -370,7 +421,7 @@ function TransferenciaBancaria({
             <Button
               type="submit"
               disabled={pendiente}
-              className="w-full bg-accion text-white hover:bg-brand-orange-dark"
+              className="h-12 w-full bg-accion text-base text-white hover:bg-brand-orange-dark"
             >
               {pendiente ? (
                 <>

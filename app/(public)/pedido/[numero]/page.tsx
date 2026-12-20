@@ -304,7 +304,7 @@ async function Seguimiento({
             </span>
             <Button
               render={<Link href="/registro" />}
-              className="bg-accion text-white hover:bg-brand-orange-dark"
+              className="h-11 bg-accion px-5 text-[15px] text-white hover:bg-brand-orange-dark"
             >
               {txCuentaNueva.boton}
             </Button>

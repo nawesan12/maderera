@@ -24,7 +24,7 @@ import {
 } from "@/components/admin/etiqueta-estado";
 import { ETAPAS_PEDIDO, ETAPAS_RETIRO, Pasos } from "@/components/admin/pasos";
 import { clienteDeLaSesion, miPedido } from "@/lib/dal/cuenta";
-import { datosParaTransferir, pagoOnlineDisponible } from "@/lib/dal/pagos";
+import { cobroDelPedido, datosParaTransferir, pagoOnlineDisponible } from "@/lib/dal/pagos";
 import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import { fechaCorta,
   fechaHora,
@@ -102,7 +102,7 @@ export default async function DetallePedidoPage({
 
   // Un solo `?text=`: enlaceWhatsapp ya lo arma (antes la página le sumaba
   // otro y el mensaje llegaba con basura, H081).
-  const [consulta, pedirDatos, banco, enLinea] = await Promise.all([
+  const [consulta, pedirDatos, banco, enLinea, cobroMp] = await Promise.all([
     enlaceWhatsapp(
       mensajeDeConsulta(
         `Hola! Consulto por mi pedido ${pedido.numero}.`,
@@ -121,7 +121,13 @@ export default async function DetallePedidoPage({
     pedido.medioPago === "mercado_pago" && pedido.estadoPago !== "pagado"
       ? pagoOnlineDisponible().catch(() => false)
       : Promise.resolve(false),
+    pedido.medioPago === "mercado_pago" && pedido.estadoPago !== "pagado"
+      ? cobroDelPedido(pedido.numero, pedido.publicToken).catch(() => null)
+      : Promise.resolve(null),
   ]);
+  // Lo que dijo Mercado Pago del último intento (caso 33): pendiente no se
+  // vuelve a pagar; rechazado se reintenta o se transfiere desde el pedido.
+  const intento = cobroMp?.cobro?.estado;
 
   const pago = estadoDelPago({
     estado: pedido.estado,
@@ -139,7 +145,13 @@ export default async function DetallePedidoPage({
   // Con Mercado Pago pendiente solo decía «Falta abonarlo», sin cómo (mes
   // 23, PED-1161): se paga en la página del pedido, que tiene el cobro.
   const pagarEnLinea =
-    !cancelado && enLinea && pedido.medioPago === "mercado_pago" && pago?.clave === "pendiente";
+    !cancelado && enLinea && pedido.medioPago === "mercado_pago" && pago?.clave === "pendiente" && intento !== "pendiente";
+  const etiquetaDelPago =
+    pago?.clave === "pendiente" && intento === "pendiente"
+      ? "Pago pendiente en Mercado Pago"
+      : pago?.clave === "pendiente" && intento === "rechazado"
+        ? "Pago rechazado"
+        : pago?.etiqueta;
 
   // Lo entregado por renglón, para decir «110 de 120» cuando se entregó menos
   // de lo pedido y ya no queda nada por retirar (H302). Se compara contra la
@@ -519,7 +531,7 @@ export default async function DetallePedidoPage({
                 <span
                   className={`${claseDeFamilia(pago.clave)} rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium text-[var(--estado-tinta)]`}
                 >
-                  {pago.etiqueta}
+                  {etiquetaDelPago}
                 </span>
               </div>
               {pago.falta !== null && (
@@ -546,7 +558,7 @@ export default async function DetallePedidoPage({
                   href={`/pedido/${pedido.numero}?t=${pedido.publicToken}`}
                   className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
                 >
-                  Pagar {formatearMonto(pago.falta ?? Number(pedido.total))}
+                  {intento === "rechazado" ? "Reintentar o pagar de otra forma" : `Pagar ${formatearMonto(pago.falta ?? Number(pedido.total))}`}
                 </Link>
               )}
               {informar && (

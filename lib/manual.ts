@@ -205,7 +205,13 @@ function normalizar(texto: string): string {
   return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-const VACIAS = new Set(["como", "que", "con", "por", "para", "los", "las", "del", "una", "uno", "hago", "hacer", "cuando", "donde"]);
+// Las de la pregunta que no dicen qué se busca: con «nos», «¿quién nos debe
+// plata?» traía «Nosotros y marcas» (20/12/2026).
+const VACIAS = new Set([
+  "como", "que", "con", "por", "para", "los", "las", "del", "una", "uno", "hago", "hacer", "cuando", "donde",
+  "nos", "les", "quien", "quienes", "cual", "cuales", "cuanto", "cuanta", "cuantos", "hay", "esta", "este", "esa", "ese",
+  "mis", "sus", "tus", "mas", "pero", "algo", "tengo", "tiene", "puedo",
+]);
 
 /**
  * Las preguntas que hablan de lo que se busca: primero las que lo tienen en la

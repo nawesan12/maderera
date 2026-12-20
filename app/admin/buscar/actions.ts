@@ -43,7 +43,11 @@ export async function buscarEnPanel(
     { href: "/admin/mi-contrasena", label: "Mi contraseña" },
     ...PANTALLAS_ADENTRO,
   ].filter((p) => puedeEntrar(p.href.split("?")[0], rol)));
-  const [datos, manual] = await Promise.all([buscarEnElPanel(texto), buscarEnElManual(texto, rol)]);
+  const [datos, encontradas] = await Promise.all([buscarEnElPanel(texto), buscarEnElManual(texto, rol)]);
+  // La página del manual que se llama como una pantalla ya encontrada
+  // («Precios», «Caja») salía dos veces seguidas: queda la pantalla.
+  const yaEstan = new Set(pantallas.map((p) => p.label.toLowerCase()));
+  const manual = encontradas.filter((m) => !yaEstan.has(m.pregunta.toLowerCase()));
   return [
     ...pantallas.map((p) => ({ id: p.href, tipo: "Pantalla", titulo: p.label, detalle: "", href: p.href })),
     ...datos,

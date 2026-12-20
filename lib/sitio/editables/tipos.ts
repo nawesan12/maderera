@@ -41,6 +41,11 @@ export interface SeccionEditable {
   id: string;
   titulo: string;
   campos: CampoEditable[];
+  /**
+   * Dónde se ve esta sección, si no es la página de arriba (la ficha de la
+   * sucursal, el seguimiento de un pedido): para su «Ver en el sitio».
+   */
+  ruta?: string;
 }
 
 export interface PaginaEditable {

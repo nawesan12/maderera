@@ -164,10 +164,11 @@ export const SECCIONES_DE_LA_CUENTA: SeccionEditable[] = [
   { id: "encabezado", titulo: "Saludo, saldo y salir", campos: Object.values(ENCABEZADO_CUENTA) },
   { id: "inicio", titulo: "Resumen", campos: Object.values(INICIO_CUENTA) },
   { id: "bienvenida", titulo: "Bienvenida (cuenta nueva)", campos: Object.values(BIENVENIDA) },
-  { id: "pedidos", titulo: "Pedidos", campos: [P.pedidos, P.pedidosEnCurso, P.pedidosVacio, P.pedidosVacioTexto] },
+  { id: "pedidos", titulo: "Pedidos", ruta: "/mi-cuenta/pedidos", campos: [P.pedidos, P.pedidosEnCurso, P.pedidosVacio, P.pedidosVacioTexto] },
   {
     id: "presupuestos",
     titulo: "Presupuestos",
+    ruta: "/mi-cuenta/presupuestos",
     campos: [
       P.presupuestos,
       P.presupuestosOtro,
@@ -180,9 +181,9 @@ export const SECCIONES_DE_LA_CUENTA: SeccionEditable[] = [
       P.presupuestosMensaje,
     ],
   },
-  { id: "facturas", titulo: "Facturas", campos: [P.facturas, P.facturasVacio, P.facturasVacioTexto, P.facturasVacioBoton] },
-  { id: "movimientos", titulo: "Movimientos", campos: [P.movimientos, P.movimientosVacio, P.movimientosVacioTexto] },
-  { id: "corriente", titulo: "Cuenta corriente", campos: [P.cuentaCorriente, P.sinCuenta, P.sinCuentaTexto, P.sinCuentaBoton] },
-  { id: "resenas", titulo: "Reseñas", campos: [P.resenas, P.resenasBajada, P.resenasVacio, P.resenasVacioTexto] },
-  { id: "otras", titulo: "Direcciones, datos y botones comunes", campos: [P.direcciones, P.datos, P.verCatalogo, P.consultarWhatsapp] },
+  { id: "facturas", titulo: "Facturas", ruta: "/mi-cuenta/comprobantes", campos: [P.facturas, P.facturasVacio, P.facturasVacioTexto, P.facturasVacioBoton] },
+  { id: "movimientos", titulo: "Movimientos", ruta: "/mi-cuenta/movimientos", campos: [P.movimientos, P.movimientosVacio, P.movimientosVacioTexto] },
+  { id: "corriente", titulo: "Cuenta corriente", ruta: "/mi-cuenta/cuenta-corriente", campos: [P.cuentaCorriente, P.sinCuenta, P.sinCuentaTexto, P.sinCuentaBoton] },
+  { id: "resenas", titulo: "Reseñas", ruta: "/mi-cuenta/resenas", campos: [P.resenas, P.resenasBajada, P.resenasVacio, P.resenasVacioTexto] },
+  { id: "otras", titulo: "Direcciones, datos y botones comunes", ruta: "/mi-cuenta/datos", campos: [P.direcciones, P.datos, P.verCatalogo, P.consultarWhatsapp] },
 ];

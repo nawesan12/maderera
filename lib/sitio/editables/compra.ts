@@ -171,8 +171,8 @@ export const PAGINA_COMPRA: PaginaEditable = {
     ...SECCIONES_DE_LA_COMPRA,
     { id: "retiro", titulo: "Retiro en sucursal", campos: Object.values(RETIRO) },
     { id: "pedido", titulo: "La cuenta del pedido", campos: Object.values(CUENTA_DEL_PEDIDO) },
-    { id: "cuenta", titulo: "Crear cuenta, en un pedido sin cuenta", campos: Object.values(CUENTA_NUEVA_DEL_PEDIDO) },
-    { id: "seguimiento", titulo: "Seguimiento del pedido", campos: Object.values(SEGUIMIENTO) },
-    { id: "pago", titulo: "Pagar un pedido", campos: Object.values(PAGO) },
+    { id: "cuenta", titulo: "Crear cuenta, en un pedido sin cuenta", campos: Object.values(CUENTA_NUEVA_DEL_PEDIDO), ruta: "/mi-cuenta/pedidos" },
+    { id: "seguimiento", titulo: "Seguimiento del pedido", campos: Object.values(SEGUIMIENTO), ruta: "/mi-cuenta/pedidos" },
+    { id: "pago", titulo: "Pagar un pedido", campos: Object.values(PAGO), ruta: "/mi-cuenta/pedidos" },
   ],
 };

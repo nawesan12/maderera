@@ -100,7 +100,7 @@ export const PAGINA_ACCESO: PaginaEditable = {
   secciones: [
     { id: "comun", titulo: "Lo de las dos pantallas", campos: Object.values(ACCESO) },
     { id: "ingresar", titulo: "Ingresar", campos: Object.values(INGRESO) },
-    { id: "registro", titulo: "Crear cuenta", campos: Object.values(REGISTRO) },
+    { id: "registro", titulo: "Crear cuenta", campos: Object.values(REGISTRO), ruta: "/registro" },
     { id: "link", titulo: "El link del correo", campos: Object.values(LINK_DEL_CORREO) },
   ],
 };

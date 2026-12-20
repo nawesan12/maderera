@@ -9,6 +9,7 @@ import { placasCortables } from "@/lib/dal/cortes-publico";
 import { SENAL_ESTADO } from "@/lib/senal-cliente";
 import { degradar } from "@/lib/degradar";
 import { clienteDeLaSesion } from "@/lib/dal/cuenta";
+import { puedeEditarElSitio } from "@/lib/roles";
 
 /**
  * Lo que las páginas públicas saben de quien está mirando, resuelto en el
@@ -46,6 +47,11 @@ export interface EstadoDelVisitante {
     firma: string | null;
     /** Si su ficha es de profesional: la portada no le ofrece pedir la cuenta. */
     profesional: boolean;
+    /**
+     * Si puede entrar a Textos y fotos del sitio: ve «Editar esta página»
+     * (`components/sitio/editar-esta-pagina.tsx`). Solo dice eso, no el rol.
+     */
+    editaElSitio: boolean;
   } | null;
   cantidadItems: number;
   /**
@@ -84,7 +90,13 @@ export async function estadoDelVisitante(): Promise<EstadoDelVisitante> {
       const cliente = sesion && !esStaff ? await degradar("la ficha de quien mira", clienteDeLaSesion, null) : null;
       return {
         sesion: sesion
-          ? { nombre: sesion.name, esStaff, firma: cliente?.nombre ?? null, profesional: cliente?.tipo === "profesional" }
+          ? {
+              nombre: sesion.name,
+              esStaff,
+              firma: cliente?.nombre ?? null,
+              profesional: cliente?.tipo === "profesional",
+              editaElSitio: esStaff && puedeEditarElSitio(sesion.staffRole),
+            }
           : null,
         cantidadItems: carrito.cantidadItems,
         senal,

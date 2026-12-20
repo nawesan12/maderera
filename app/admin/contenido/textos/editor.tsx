@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Check, ExternalLink, ImagePlus, Loader2, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,9 +36,40 @@ function plano(v: string) {
  * guarda solo al salir de él (o con Enter en los cortos) y dice si está como
  * siempre o cambiado, con «Volver al original».
  */
-export function EditorDeTextos({ guardados: inicial }: { guardados: Record<string, string> }) {
+export function EditorDeTextos({
+  guardados: inicial,
+  paginaInicial,
+  parteInicial,
+}: {
+  guardados: Record<string, string>;
+  /** La página que se abre (`?seccion=portada`), desde «Editar esta página». */
+  paginaInicial?: string;
+  /** La sección de esa página a la que se baja (`&parte=pagos`). */
+  parteInicial?: string;
+}) {
   const [guardados, setGuardados] = useState(inicial);
-  const [pagina, setPagina] = useState(PAGINAS_EDITABLES[0]?.id ?? "");
+  const [pagina, setPaginaElegida] = useState(
+    PAGINAS_EDITABLES.some((p) => p.id === paginaInicial) ? paginaInicial! : (PAGINAS_EDITABLES[0]?.id ?? ""),
+  );
+  // La página elegida queda en la dirección: al recargar, o al volver desde
+  // el sitio, se abre la misma.
+  const setPagina = (id: string) => {
+    setPaginaElegida(id);
+    const url = new URL(window.location.href);
+    url.searchParams.set("seccion", id);
+    url.searchParams.delete("parte");
+    window.history.replaceState(window.history.state, "", url);
+  };
+  // Al llegar con una página (o una sección) pedida, se la lleva a la vista:
+  // en el teléfono las páginas son una fila que se desliza y la elegida
+  // podía quedar fuera.
+  useEffect(() => {
+    if (!paginaInicial) return;
+    document.querySelector(`[data-pagina="${CSS.escape(paginaInicial)}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    if (parteInicial) {
+      document.getElementById(`seccion-${paginaInicial}-${parteInicial}`)?.scrollIntoView({ block: "start" });
+    }
+  }, [paginaInicial, parteInicial]);
   const [busqueda, setBusqueda] = useState("");
 
   const cambiados = (id: string) =>
@@ -102,9 +133,12 @@ export function EditorDeTextos({ guardados: inicial }: { guardados: Record<strin
           </p>
           {resultados.map(({ pagina: p, seccion: s, campo: c }) => (
             <div key={c.clave} className="tarjeta p-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                {p.titulo} › {s.titulo}
-              </p>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                  {p.titulo} › {s.titulo}
+                </p>
+                <VerEnElSitio ruta={s.ruta ?? p.ruta} chico />
+              </div>
               <Campo campo={c} guardado={guardados[c.clave]} alGuardar={alGuardar} />
             </div>
           ))}
@@ -122,6 +156,7 @@ export function EditorDeTextos({ guardados: inicial }: { guardados: Record<strin
                   <li key={p.id} className="shrink-0">
                     <button
                       type="button"
+                      data-pagina={p.id}
                       onClick={() => setPagina(p.id)}
                       aria-current={activa ? "page" : undefined}
                       className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium transition-colors ${
@@ -145,21 +180,21 @@ export function EditorDeTextos({ guardados: inicial }: { guardados: Record<strin
             <div className="min-w-0 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold">{actual.titulo}</h2>
-                <a
-                  href={actual.ruta}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border px-3.5 text-sm font-semibold transition-colors hover:bg-muted"
-                >
-                  Ver en el sitio
-                  <ExternalLink className="h-4 w-4" aria-hidden />
-                </a>
+                <VerEnElSitio ruta={actual.ruta} />
               </div>
               {actual.secciones.map((s) => (
-                <section key={s.id} className="tarjeta space-y-4 p-5" aria-labelledby={`seccion-${actual.id}-${s.id}`}>
-                  <h3 id={`seccion-${actual.id}-${s.id}`} className="text-base font-semibold">
-                    {s.titulo}
-                  </h3>
+                <section
+                  key={s.id}
+                  className="tarjeta scroll-mt-24 space-y-4 p-5"
+                  aria-labelledby={`titulo-${actual.id}-${s.id}`}
+                  id={`seccion-${actual.id}-${s.id}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold" id={`titulo-${actual.id}-${s.id}`}>
+                      {s.titulo}
+                    </h3>
+                    <VerEnElSitio ruta={s.ruta ?? actual.ruta} chico />
+                  </div>
                   {s.campos.map((c) => (
                     <Campo key={c.clave} campo={c} guardado={guardados[c.clave]} alGuardar={alGuardar} />
                   ))}
@@ -170,6 +205,26 @@ export function EditorDeTextos({ guardados: inicial }: { guardados: Record<strin
         </div>
       )}
     </div>
+  );
+}
+
+/** «Ver en el sitio»: abre la página pública en otra pestaña, para mirar el cambio. */
+function VerEnElSitio({ ruta, chico = false }: { ruta: string; chico?: boolean }) {
+  return (
+    <a
+      href={ruta}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={
+        chico
+          ? "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-acento-texto transition-colors hover:bg-muted"
+          : "inline-flex h-10 items-center gap-2 rounded-[10px] border border-border px-3.5 text-sm font-semibold transition-colors hover:bg-muted"
+      }
+    >
+      Ver en el sitio
+      <ExternalLink className={chico ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden />
+      <span className="sr-only">(se abre en otra pestaña)</span>
+    </a>
   );
 }
 

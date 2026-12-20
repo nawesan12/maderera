@@ -785,13 +785,15 @@ export default async function FichaPedidoPage({
               {pedido.recibos.length > 0 && (
                 <ul className="space-y-1 pt-1">
                   {pedido.recibos.map((r) => (
-                    <li key={r.id} className="flex items-baseline justify-between gap-3">
+                    <li key={r.id} className="flex items-center justify-between gap-3">
                       <span className="min-w-0">
+                        {/* 44 px de alto: con una seña y el resto son dos
+                            recibos uno abajo del otro (casos del equipo, 26). */}
                         <a
                           href={`/api/recibos/${r.id}/pdf`}
                           target="_blank"
                           rel="noreferrer"
-                          className={`codigo hover:text-brand-orange ${r.estado === "anulado" ? "line-through" : ""}`}
+                          className={`codigo inline-flex min-h-11 items-center hover:text-brand-orange ${r.estado === "anulado" ? "line-through" : ""}`}
                         >
                           {r.numero}
                         </a>{" "}

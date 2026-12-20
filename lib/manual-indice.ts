@@ -91,6 +91,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "armar-viaje": ["admin","vendedor","deposito"],
   "hoja-de-ruta": ["admin","vendedor","deposito"],
   "anular-venta-desde-el-pedido": ["admin","vendedor"],
+  "sena-y-retiro": ["admin","vendedor"],
   "cargar-corte": ["admin","vendedor","deposito"],
   "cortar-desde-pedido": ["admin","vendedor","deposito"],
   "taller-ver": ["aserradero"],

@@ -153,7 +153,7 @@ func (s *Servicio) chequesDelMes(ctx context.Context, desde, hasta time.Time) (s
 // cajasDelMes son los turnos cerrados del mes con su diferencia: lo que
 // sobró o faltó al contar, que es lo que va a Diferencias de caja.
 func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (string, error) {
-	turnos, _, err := caja.NuevoPanel(s.lectura, s.log).TurnosCerrados(ctx, desde, hasta, 10000, 0)
+	turnos, _, err := caja.NuevoPanel(s.lectura, s.log).TurnosCerrados(ctx, desde, hasta, 10000, 0, "")
 	if err != nil {
 		return "", err
 	}

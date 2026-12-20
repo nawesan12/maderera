@@ -61,7 +61,7 @@ function Boton() {
   }, [abierta]);
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 sm:bottom-6 sm:left-6" data-editar-esta-pagina>
+    <div className="flotante-editar fixed bottom-4 left-4 z-50 sm:bottom-6 sm:left-6" data-editar-esta-pagina>
       {abierta && (
         <div
           ref={hoja}
@@ -122,10 +122,15 @@ function Boton() {
         onClick={() => setAbierta(!abierta)}
         aria-expanded={abierta}
         aria-controls={abierta ? id : undefined}
-        className="flex h-11 items-center gap-2 rounded-full bg-oscuro-marca pl-3.5 pr-4 text-[14.5px] font-semibold text-white shadow-[0_10px_30px_-8px_rgb(0_0_0_/_0.45)] ring-4 ring-white/70 transition-colors hover:bg-[#35302a] dark:ring-black/30"
+        aria-label="Editar esta página"
+        className="flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-oscuro-marca text-[14.5px] font-semibold text-white shadow-[0_10px_30px_-8px_rgb(0_0_0_/_0.45)] ring-4 ring-white/70 transition-colors hover:bg-[#35302a] sm:h-11 sm:w-auto sm:pl-3.5 sm:pr-4 dark:ring-black/30"
       >
-        <PencilLine className="h-4 w-4" aria-hidden />
-        Editar esta página
+        <PencilLine className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden />
+        {/* En el teléfono, solo el lápiz: con el texto tapaba los botones
+            del carrito junto con el WhatsApp. */}
+        <span className="hidden sm:inline" aria-hidden>
+          Editar esta página
+        </span>
       </button>
     </div>
   );

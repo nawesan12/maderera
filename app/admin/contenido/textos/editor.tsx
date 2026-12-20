@@ -65,10 +65,14 @@ export function EditorDeTextos({
   // podía quedar fuera.
   useEffect(() => {
     if (!paginaInicial) return;
-    document.querySelector(`[data-pagina="${CSS.escape(paginaInicial)}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
-    if (parteInicial) {
-      document.getElementById(`seccion-${paginaInicial}-${parteInicial}`)?.scrollIntoView({ block: "start" });
-    }
+    // Después de que Next deja la vista arriba al terminar de navegar.
+    const espera = setTimeout(() => {
+      document.querySelector(`[data-pagina="${CSS.escape(paginaInicial)}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+      if (parteInicial) {
+        document.getElementById(`seccion-${paginaInicial}-${parteInicial}`)?.scrollIntoView({ block: "start" });
+      }
+    }, 150);
+    return () => clearTimeout(espera);
   }, [paginaInicial, parteInicial]);
   const [busqueda, setBusqueda] = useState("");
 

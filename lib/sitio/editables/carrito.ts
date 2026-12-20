@@ -291,7 +291,7 @@ export const SECCIONES_DE_LA_COMPRA = [
     ],
   },
   {
-    id: "pago",
+    id: "medios",
     titulo: "Paso 3: medios de pago",
     campos: [
       F.pasoPago,

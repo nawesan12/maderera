@@ -20,6 +20,7 @@ import { textos } from "@/lib/sitio/textos";
 import { textosDe } from "@/lib/sitio/textos-de";
 import { MENU } from "@/lib/sitio/editables/general";
 import { AVISOS } from "@/lib/sitio/editables/avisos";
+import { PAGINA_ASISTENTE } from "@/lib/sitio/editables/asistente";
 import { leerTienda } from "@/lib/tienda";
 import { fichaTecnicaPublicada } from "@/lib/reglas";
 import { TiendaProvider } from "@/lib/tienda-context";
@@ -124,6 +125,7 @@ export default async function PublicLayout({
         whatsapp={whatsapp || null}
         documentacion={fichaTecnicaPublicada(ajustes)}
         textos={textosDelMenu}
+        nombreDelAsistente={tx.t("asistente.titulo")}
         imagenMoldava={tx.imagen("menu.rubro.moldava.imagen")}
         rubros={Object.fromEntries(
           categorias.map((c) => [
@@ -157,6 +159,7 @@ export default async function PublicLayout({
           que la conversación siga si se abre desde otro lado. */}
       <PanelDelAsistente
         enlaceWhatsapp={`${whatsapp}?text=${encodeURIComponent(tx.t("avisos.asistente.mensaje"))}`}
+        textos={textosDe(tx, PAGINA_ASISTENTE)}
       />
     </CarritoProvider>
     </TiendaProvider>

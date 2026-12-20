@@ -168,6 +168,8 @@ interface PropsDeLaBarra {
   textos: Record<string, string>;
   /** La foto de Moldava en el desplegable, también editable. */
   imagenMoldava?: string | StaticImageData;
+  /** El nombre del asistente (Textos y fotos del sitio › Asistente). */
+  nombreDelAsistente?: string;
 }
 
 /** Un enlace del menú, ya con su texto y su dirección. */
@@ -185,6 +187,7 @@ export function Navbar({
   documentacion = false,
   textos,
   imagenMoldava,
+  nombreDelAsistente = ETIQUETA_ASISTENTE,
 }: PropsDeLaBarra) {
   const t = (clave: string) => textos[clave] ?? "";
 
@@ -774,7 +777,7 @@ export function Navbar({
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-naranja-claro">
                       <PersonajeAsistente className="h-[18px] w-[18px] text-acento-sobre-claro" />
                     </span>
-                    {ETIQUETA_ASISTENTE}
+                    {nombreDelAsistente}
                   </button>
                   {lasHerramientas.map((h) => (
                     <Link

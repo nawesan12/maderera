@@ -53,7 +53,36 @@ export interface PasoDelGuion {
 export const PASO_INICIAL = "inicio";
 
 /** Vuelve al principio; se agrega solo a los pasos que no lo tengan. */
-const VOLVER: OpcionDelPaso = { texto: "Volver al inicio", va: PASO_INICIAL };
+const VOLVER_OPCION: OpcionDelPaso = { texto: "Volver al inicio", va: PASO_INICIAL };
+
+/**
+ * El botón de volver que se suma a cada rama, con su clave de Textos y fotos
+ * del sitio (lib/sitio/editables/asistente.ts).
+ */
+export const VOLVER = { clave: "asistente.volver", texto: VOLVER_OPCION.texto, opcion: VOLVER_OPCION } as const;
+
+/** La clave editable de lo que dice un paso. */
+export const claveDelPaso = (id: string) => `asistente.paso.${id}.parrafo`;
+/** La clave editable del botón número `i` (desde 0) de un paso, sin contar «Volver». */
+export const claveDeLaOpcion = (id: string, i: number) => `asistente.paso.${id}.opcion${i + 1}`;
+
+/**
+ * Un paso con lo que la clienta cambió en Textos y fotos del sitio (20/12/2026).
+ * A dónde lleva cada botón no cambia: eso es la conversación.
+ */
+export function pasoConTextos(paso: PasoDelGuion, textos: Record<string, string> | undefined): PasoDelGuion {
+  if (!textos) return paso;
+  let i = 0;
+  return {
+    ...paso,
+    mensaje: textos[claveDelPaso(paso.id)] ?? paso.mensaje,
+    opciones: paso.opciones.map((o) =>
+      o === VOLVER_OPCION
+        ? { ...o, texto: textos[VOLVER.clave] ?? o.texto }
+        : { ...o, texto: textos[claveDeLaOpcion(paso.id, i++)] ?? o.texto },
+    ),
+  };
+}
 
 const PASOS: PasoDelGuion[] = [
   {
@@ -183,7 +212,7 @@ export const GUION: PasoDelGuion[] = PASOS.map((paso) => ({
   opciones:
     paso.id === PASO_INICIAL || paso.opciones.some((o) => o.va === PASO_INICIAL)
       ? paso.opciones
-      : [...paso.opciones, VOLVER],
+      : [...paso.opciones, VOLVER_OPCION],
 }));
 
 export function pasoPorId(id: string): PasoDelGuion | null {

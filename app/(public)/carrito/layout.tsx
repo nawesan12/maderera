@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { textos } from "@/lib/sitio/textos";
 
-export const metadata: Metadata = {
-  title: "Presupuesto Online Sin Cargo",
-  description:
-    "Armá tu lista de materiales y recibí un presupuesto sin cargo por email o WhatsApp. Retirá en Casa Central o Aserradero en Mar del Plata.",
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return {
+  title: tx.t("carrito.seo.titulo"),
+  description: tx.t("carrito.seo.descripcion.parrafo"),
   keywords: [
     "presupuesto madera",
     "presupuesto sin cargo",
@@ -11,11 +13,11 @@ export const metadata: Metadata = {
     "presupuesto online maderera",
   ],
   openGraph: {
-    title: "Presupuesto Online Sin Cargo",
-    description:
-      "Presupuestos sin cargo para tu obra. Armá tu lista online y recibí respuesta en 24hs.",
+    title: tx.t("carrito.seo.titulo"),
+    description: tx.t("carrito.seo.compartir.parrafo"),
   },
-};
+  };
+}
 
 export default function CarritoLayout({
   children,

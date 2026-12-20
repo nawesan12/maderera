@@ -27,6 +27,12 @@ import { PrecioSecundario } from "@/components/precio";
 import { PedirPresupuesto, type SucursalElegible } from "./pedir";
 import { quitarCorteDelCarrito } from "@/app/(public)/corte/actions";
 import type { CorteEnCarrito } from "@/lib/dal/carrito";
+import type { TextosDe } from "@/lib/sitio/editables/catalogo";
+import type { CARRITO, PEDIR_PRESUPUESTO } from "@/lib/sitio/editables/carrito";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
+
+/** Los textos del carrito (Textos y fotos del sitio › Carrito). */
+export type TextosDelCarrito = TextosDe<typeof CARRITO>;
 
 /**
  * La pantalla del carrito.
@@ -47,7 +53,11 @@ export function VistaDelCarrito({
   esProfesional,
   whatsapp,
   cortes,
+  textos: tx,
+  textosPedir,
 }: {
+  textos: TextosDelCarrito;
+  textosPedir: TextosDe<typeof PEDIR_PRESUPUESTO>;
   /** El número del presupuesto recién pedido: el carrito ya se vació. */
   presupuestoPedido?: string;
   sucursales: SucursalElegible[];
@@ -87,7 +97,7 @@ export function VistaDelCarrito({
   // Los cortes van también: antes el mensaje solo listaba los productos, y
   // quien pedía un corte a medida mandaba «quiero un presupuesto por:» y nada.
   const mensajeWhatsapp = encodeURIComponent(
-    `Hola! Quiero un presupuesto por:\n\n${[
+    rellenar(tx.mensajeWhatsapp, { detalle: [
       ...items.map(
         (i) =>
           `· ${i.descripcion}: ${cantidadConUnidad(i.cantidad, i.unidad, i.descripcion)}`,
@@ -96,13 +106,13 @@ export function VistaDelCarrito({
         (c) =>
           `· Corte a medida en ${c.material}: ${c.piezas} ${c.piezas === 1 ? "pieza" : "piezas"} (${c.placas} ${c.placas === 1 ? "placa" : "placas"})${c.cantoDescripcion ? `, canto ${c.cantoDescripcion}` : ""}`,
       ),
-    ].join("\n")}\n\nGracias.`,
+    ].join("\n") }),
   );
 
   if (items.length === 0 && cortes.length === 0) {
     return (
       <div className="min-h-screen bg-sitio-alt">
-        <Encabezado productos={0} cortes={0} />
+        <Encabezado productos={0} cortes={0} tx={tx} />
         <div className="contenedor py-16">
           <Card className="mx-auto max-w-lg rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
             <CardContent className="p-12 text-center">
@@ -111,24 +121,24 @@ export function VistaDelCarrito({
               </div>
               {presupuestoPedido ? (
                 <h2 className="mb-6 text-xl font-bold">
-                  Recibimos tu pedido <span className="tabular">{presupuestoPedido}</span>
+                  {rellenar(tx.recibido, { numero: presupuestoPedido })}
                 </h2>
               ) : (
                 <>
                   <h2 className="mb-2 text-xl font-bold">
-                    Tu carrito está vacío
+                    {tx.vacioTitulo}
                   </h2>
                   <p className="mb-6 text-muted-foreground">
-                    Agregá los productos que necesites del catálogo.
+                    {tx.vacioTexto}
                   </p>
                 </>
               )}
               <div className="flex flex-wrap justify-center gap-3">
                 <Button
-                  render={<Link href="/catalogo" />}
+                  render={<Link href={tx.verCatalogoEnlace} />}
                   className="h-11 rounded-[10px] bg-accion px-5 font-semibold text-white hover:bg-accion-hover"
                 >
-                  Ver el catálogo
+                  {tx.verCatalogo}
                 </Button>
               </div>
             </CardContent>
@@ -140,7 +150,7 @@ export function VistaDelCarrito({
 
   return (
     <div className="min-h-screen bg-sitio-alt">
-      <Encabezado productos={items.length} cortes={cortes.length} />
+      <Encabezado productos={items.length} cortes={cortes.length} tx={tx} />
 
       <div className="contenedor pb-[70px] pt-6">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_344px] lg:items-start">
@@ -148,14 +158,11 @@ export function VistaDelCarrito({
           <div>
             {listaDiferenciada && (
               <p className="mb-4 rounded-xl border border-brand-green/30 bg-brand-green/5 px-4 py-3 text-sm">
-                Estás viendo {laLista(listaDiferenciada).antes}
-                <strong>{laLista(listaDiferenciada).nombre}</strong>
+                {rellenar(tx.lista, { lista: `${laLista(listaDiferenciada).antes}${laLista(listaDiferenciada).nombre}` })}
                 {ahorroPorVolumen > 0 && (
                   <>
                     {" "}
-                    y ya llevás{" "}
-                    <strong>{formatearPrecio(String(ahorroPorVolumen))}</strong>{" "}
-                    de ahorro por cantidad
+                    {rellenar(tx.ahorro, { monto: formatearPrecio(String(ahorroPorVolumen)) })}
                   </>
                 )}
                 .
@@ -167,8 +174,8 @@ export function VistaDelCarrito({
                 <p className="flex items-start gap-2 text-sm text-amber-900">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   {conPrecioDesactualizado === 1
-                    ? "El precio de un producto cambió desde que lo agregaste."
-                    : `Cambió el precio de ${conPrecioDesactualizado} productos desde que los agregaste.`}
+                    ? tx.precioCambio
+                    : rellenar(tx.preciosCambiaron, { n: conPrecioDesactualizado })}
                 </p>
                 <Button
                   variant="outline"
@@ -183,7 +190,7 @@ export function VistaDelCarrito({
                   <RefreshCw
                     className={`h-4 w-4 ${actualizando ? "animate-spin" : ""}`}
                   />
-                  Actualizar precios
+                  {tx.actualizar}
                 </Button>
               </div>
             )}
@@ -214,7 +221,7 @@ export function VistaDelCarrito({
                             renglón. */}
                         <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
                           <p className="text-[15.5px] font-semibold leading-snug">
-                            Corte a medida — {descripcionEnMetros(corte.material)}
+                            {rellenar(tx.corte, { material: descripcionEnMetros(corte.material) })}
                           </p>
                           <p className="mt-0.5 text-sm text-texto-2">
                             {/* «Sobre», no «Placa de»: con la regla de la
@@ -224,7 +231,7 @@ export function VistaDelCarrito({
                             {sobreQuePlaca(corte)}
                             {" · "}
                             {corte.piezas}{" "}
-                            {corte.piezas === 1 ? "pieza" : "piezas"}
+                            {corte.piezas === 1 ? tx.pieza : tx.piezas}
                             {corte.pasadas > 0 &&
                               ` · ${corte.pasadas} ${corte.pasadas === 1 ? "pasada" : "pasadas"}`}
                             {corte.cantoDescripcion &&
@@ -298,13 +305,13 @@ export function VistaDelCarrito({
                             este producto no suma al total. */}
                         {(item.precioActual ?? item.precioUnitario ?? 0) <= 0 && (
                           <p className="mt-1 inline-flex rounded-full bg-naranja-claro px-2 py-0.5 text-[12.5px] font-medium text-acento-texto">
-                            A cotizar
+                            {tx.aCotizar}
                           </p>
                         )}
 
                         {/* «Del catálogo» no distinguía nada cuando todo viene
                             del catálogo: solo lo que viene de otro lado. */}
-                        {item.origen !== "catalogo" && <ChipOrigen origen={item.origen} />}
+                        {item.origen !== "catalogo" && <ChipOrigen origen={item.origen} tx={tx} />}
 
                         {/* El descuento por volumen se muestra en el renglón que
                             lo generó: enterarse recién en el total no explica
@@ -312,7 +319,7 @@ export function VistaDelCarrito({
                         {item.descuento > 0 && item.precioSinDescuento && (
                           <p className="mt-0.5 text-sm">
                             <span className="rounded-full bg-brand-green/10 px-2 py-0.5 font-medium text-brand-green">
-                              −{item.descuento}% por cantidad
+                              {rellenar(tx.porCantidad, { porcentaje: item.descuento })}
                             </span>{" "}
                             <span className="text-muted-foreground line-through">
                               {formatearPrecio(String(item.precioSinDescuento))}
@@ -382,7 +389,7 @@ export function VistaDelCarrito({
                       <p className="tabular w-[110px] text-right text-base font-semibold">
                         {item.subtotal > 0
                           ? formatearPrecio(String(item.subtotal))
-                          : "A consultar"}
+                          : tx.aConsultar}
                       </p>
                       </div>
                     </li>
@@ -398,7 +405,7 @@ export function VistaDelCarrito({
                 href="/catalogo"
                 className="flex h-11 items-center rounded-[9px] border border-linea bg-card px-4 text-[14.5px] font-semibold transition-colors hover:bg-sitio-alt"
               >
-                Seguir agregando
+                {tx.seguir}
               </Link>
               <Button
                 variant="ghost"
@@ -406,7 +413,7 @@ export function VistaDelCarrito({
                 disabled={guardando}
                 className="h-11 rounded-[9px] px-4 text-[14.5px] text-texto-2 hover:text-destructive"
               >
-                Vaciar carrito
+                {tx.vaciar}
               </Button>
             </div>
           </div>
@@ -416,7 +423,7 @@ export function VistaDelCarrito({
             <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
               <CardContent className="p-5">
                 <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-texto-3">
-                  Resumen
+                  {tx.resumen}
                 </h2>
 
                 <dl className="mt-3.5 flex flex-col gap-2.5 text-[15px]">
@@ -424,8 +431,8 @@ export function VistaDelCarrito({
                     <div className="flex justify-between gap-3">
                       <dt className="text-texto-2">
                         {items.length === 1
-                          ? "1 producto"
-                          : `${items.length} productos`}
+                          ? tx.unProducto
+                          : rellenar(tx.productos, { n: items.length })}
                       </dt>
                       <dd className="tabular font-semibold">
                         {formatearPrecio(String(subtotal))}
@@ -436,8 +443,8 @@ export function VistaDelCarrito({
                     <div className="flex justify-between gap-3">
                       <dt className="text-texto-2">
                         {cortes.length === 1
-                          ? "1 corte a medida"
-                          : `${cortes.length} cortes a medida`}
+                          ? tx.unCorte
+                          : rellenar(tx.cortes, { n: cortes.length })}
                       </dt>
                       <dd className="tabular font-semibold">
                         {formatearPrecio(String(subtotalCortes))}
@@ -445,16 +452,16 @@ export function VistaDelCarrito({
                     </div>
                   )}
                   <div className="flex justify-between gap-3">
-                    <dt className="text-texto-2">Envío</dt>
+                    <dt className="text-texto-2">{tx.envio}</dt>
                     <dd className="text-sm text-texto-3">
-                      se calcula al finalizar
+                      {tx.envioDetalle}
                     </dd>
                   </div>
                 </dl>
 
                 <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-linea-suave pt-3">
                   <span className="text-[17px] font-semibold">
-                    Total estimado
+                    {tx.total}
                   </span>
                   <span className="tabular text-[22px] font-bold tracking-[-0.02em]">
                     {formatearPrecio(String(totalGeneral))}
@@ -470,7 +477,7 @@ export function VistaDelCarrito({
                     render={<Link href="/carrito/confirmar" />}
                     className="h-[52px] w-full rounded-[10px] bg-accion text-base font-semibold text-white hover:bg-accion-hover"
                   >
-                    Continuar con el pedido
+                    {tx.continuar}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
 
@@ -478,13 +485,16 @@ export function VistaDelCarrito({
                       registrado con número y cae en el panel; por WhatsApp es
                       lo que la gente hace igual, y forzarla al formulario
                       pierde el pedido. */}
+                  {textosPedir.mostrar !== "no" && (
                   <PedirPresupuesto
+                    textos={textosPedir}
                     sucursales={sucursales}
                     nombre={contacto.nombre}
                     email={contacto.email}
                     telefono={contacto.telefono}
                     esProfesional={esProfesional}
                   />
+                  )}
 
                   <a
                     href={`https://wa.me/${whatsapp}?text=${mensajeWhatsapp}`}
@@ -496,15 +506,13 @@ export function VistaDelCarrito({
                       variant="ghost"
                       className="h-11 w-full rounded-[10px] font-semibold"
                     >
-                      Pedirlo por WhatsApp
+                      {tx.whatsapp}
                     </Button>
                   </a>
                 </div>
 
                 <p className="mt-3.5 text-xs leading-relaxed text-texto-3">
-                  Los precios pueden variar hasta confirmar el pedido. Para
-                  cortes a medida y productos especiales te pasamos la cotización
-                  por WhatsApp.
+                  {tx.letraChica}
                 </p>
               </CardContent>
             </Card>
@@ -517,13 +525,13 @@ export function VistaDelCarrito({
             {/* Tampoco a quien ya compra con una lista propia sin ser
                 profesional aprobado: arriba dice «Estás viendo la Lista
                 profesional» y acá se le ofrecía tenerla. */}
-            {!esProfesional && !listaDiferenciada && (
+            {!esProfesional && !listaDiferenciada && tx.profesionalMostrar !== "no" && (
               <section className="rounded-xl border border-[#f5d9b8] bg-naranja-claro px-[18px] py-4 dark:border-brand-orange/25">
                 <p className="text-[14.5px] font-semibold text-acento-sobre-claro">
-                  ¿Sos profesional?
+                  {tx.profesionalTitulo}
                 </p>
                 <p className="mt-1.5 text-[13.5px] leading-normal text-acento-sobre-claro">
-                  Con cuenta habilitada este carrito sale con tu lista de precios.
+                  {tx.profesionalTexto}
                 </p>
               </section>
             )}
@@ -541,15 +549,13 @@ export function VistaDelCarrito({
  * catálogo es un producto elegido: cuando hay que revisar el carrito,
  * saber cuál es cuál cambia qué se mira.
  */
-function ChipOrigen({ origen }: { origen: string }) {
+function ChipOrigen({ origen, tx }: { origen: string; tx: TextosDelCarrito }) {
   const texto =
     origen === "calculadora"
-      ? "De la calculadora"
-      : origen === "catalogo"
-        ? "Del catálogo"
-        : origen === "repetido"
-          ? "De un pedido anterior"
-          : "A medida";
+      ? tx.deLaCalculadora
+      : origen === "repetido"
+        ? tx.deUnPedido
+        : tx.aMedida;
 
   return (
     <span className="mt-1.5 inline-flex items-center rounded-md bg-naranja-claro px-2 py-0.5 text-[11.5px] font-medium text-acento-sobre-claro">
@@ -562,19 +568,19 @@ function ChipOrigen({ origen }: { origen: string }) {
  * Lo que hay en el carrito, contando los cortes: con solo un corte decía
  * «Todavía no agregaste nada» arriba del corte y del total (M3S1-074).
  */
-function Encabezado({ productos, cortes }: { productos: number; cortes: number }) {
+function Encabezado({ productos, cortes, tx }: { productos: number; cortes: number; tx: TextosDelCarrito }) {
   const partes = [
-    productos > 0 && (productos === 1 ? "1 producto" : `${productos} productos`),
-    cortes > 0 && (cortes === 1 ? "1 corte a medida" : `${cortes} cortes a medida`),
+    productos > 0 && (productos === 1 ? tx.unProducto : rellenar(tx.productos, { n: productos })),
+    cortes > 0 && (cortes === 1 ? tx.unCorte : rellenar(tx.cortes, { n: cortes })),
   ].filter(Boolean);
   return (
     <div className="contenedor pt-10">
       <h1 className="text-[34px] font-bold tracking-[-0.03em]">
-        Tu carrito
+        {tx.titulo}
       </h1>
       <p className="mt-1.5 text-base text-texto-2">
         {partes.length === 0
-          ? "Todavía no agregaste nada."
+          ? tx.nada
           : partes.join(" y ")}
       </p>
     </div>

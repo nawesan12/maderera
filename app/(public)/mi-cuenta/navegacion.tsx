@@ -15,6 +15,10 @@ import {
   Star,
   UserRound,
 } from "lucide-react";
+import type { TextosDe } from "@/lib/sitio/editables/catalogo";
+import type { MENU_CUENTA } from "@/lib/sitio/editables/cuenta";
+
+type TextosDelMenu = TextosDe<typeof MENU_CUENTA>;
 
 /**
  * Navegación del portal.
@@ -28,29 +32,32 @@ import {
  * cuatro o cinco renglones y empujaban el saldo fuera de la primera pantalla
  * (mes simulado, M2S1-069 y M2S2-051). Nada se corre de costado (H093).
  */
-const SECCIONES = [
-  { href: "/mi-cuenta", titulo: "Resumen", icono: LayoutGrid, exacto: true },
-  { href: "/mi-cuenta/pedidos", titulo: "Pedidos", icono: Package },
-  { href: "/mi-cuenta/presupuestos", titulo: "Presupuestos", icono: ScrollText },
-  { href: "/mi-cuenta/comprobantes", titulo: "Facturas", icono: FileText },
+/** Las pantallas de la cuenta, con sus nombres de Textos y fotos del sitio. */
+const seccionesDe = (tx: TextosDelMenu) => [
+  { href: "/mi-cuenta", titulo: tx.resumen, icono: LayoutGrid, exacto: true },
+  { href: "/mi-cuenta/pedidos", titulo: tx.pedidos, icono: Package },
+  { href: "/mi-cuenta/presupuestos", titulo: tx.presupuestos, icono: ScrollText },
+  { href: "/mi-cuenta/comprobantes", titulo: tx.facturas, icono: FileText },
   // Para todos: quien compra de contado también tiene movimientos.
-  { href: "/mi-cuenta/movimientos", titulo: "Movimientos", icono: ArrowLeftRight },
+  { href: "/mi-cuenta/movimientos", titulo: tx.movimientos, icono: ArrowLeftRight },
   {
     href: "/mi-cuenta/cuenta-corriente",
-    titulo: "Cuenta corriente",
+    titulo: tx.cuentaCorriente,
     icono: Receipt,
   },
-  { href: "/mi-cuenta/resenas", titulo: "Reseñas", icono: Star },
-  { href: "/mi-cuenta/direcciones", titulo: "Direcciones", icono: MapPin },
-  { href: "/mi-cuenta/datos", titulo: "Mis datos", icono: UserRound },
-] as const;
+  { href: "/mi-cuenta/resenas", titulo: tx.resenas, icono: Star },
+  { href: "/mi-cuenta/direcciones", titulo: tx.direcciones, icono: MapPin },
+  { href: "/mi-cuenta/datos", titulo: tx.datos, icono: UserRound },
+];
 
 export function NavegacionCuenta({
   pedidosEnCurso,
   presupuestosAResponder,
   operaACuenta,
   saldo,
+  textos: tx,
 }: {
+  textos: TextosDelMenu;
   pedidosEnCurso: number;
   presupuestosAResponder: number;
   operaACuenta: boolean;
@@ -63,15 +70,15 @@ export function NavegacionCuenta({
     "/mi-cuenta/presupuestos": presupuestosAResponder,
   };
 
-  const visibles = SECCIONES.filter(
+  const visibles = seccionesDe(tx).filter(
     (s) => operaACuenta || s.href !== "/mi-cuenta/cuenta-corriente",
   );
-  const esActiva = (s: (typeof SECCIONES)[number]) =>
+  const esActiva = (s: Seccion) =>
     "exacto" in s && s.exacto ? pathname === s.href : pathname.startsWith(s.href);
 
   return (
     <nav aria-label="Secciones de mi cuenta">
-      <EnElTelefono visibles={visibles} contadores={contadores} operaACuenta={operaACuenta} esActiva={esActiva} />
+      <EnElTelefono visibles={visibles} contadores={contadores} operaACuenta={operaACuenta} esActiva={esActiva} tx={tx} />
       <ul className="hidden lg:flex lg:flex-col lg:gap-1.5">
         {visibles.map((seccion) => {
           const activa =
@@ -130,7 +137,7 @@ export function NavegacionCuenta({
 
 const CON_SALDO_PROPIO = ["/mi-cuenta", "/mi-cuenta/cuenta-corriente", "/mi-cuenta/movimientos"];
 
-type Seccion = (typeof SECCIONES)[number];
+type Seccion = ReturnType<typeof seccionesDe>[number];
 
 /** Las tres de todos los días, en el teléfono; el resto va en «Más». */
 function EnElTelefono({
@@ -138,7 +145,9 @@ function EnElTelefono({
   contadores,
   operaACuenta,
   esActiva,
+  tx,
 }: {
+  tx: TextosDelMenu;
   visibles: readonly Seccion[];
   contadores: Record<string, number>;
   operaACuenta: boolean;
@@ -172,7 +181,7 @@ function EnElTelefono({
               <Link href={s.href} aria-current={activa ? "page" : undefined} className={celda(activa)}>
                 <s.icono className={`h-[18px] w-[18px] shrink-0 ${activa ? "text-acento-texto" : "text-texto-3"}`} />
                 <span className="max-w-full truncate">
-                  {s.href === "/mi-cuenta/cuenta-corriente" ? "Cuenta" : s.titulo}
+                  {s.href === "/mi-cuenta/cuenta-corriente" ? tx.cuentaCorta : s.titulo}
                 </span>
                 {n > 0 && <Contador n={n} className="absolute right-1 top-1" />}
               </Link>
@@ -192,7 +201,7 @@ function EnElTelefono({
             ) : (
               <ChevronDown className={`h-[18px] w-[18px] shrink-0 text-texto-3 transition-transform ${abierto ? "rotate-180" : ""}`} />
             )}
-            <span className="max-w-full truncate">{activaEnResto ? activaEnResto.titulo : "Más"}</span>
+            <span className="max-w-full truncate">{activaEnResto ? activaEnResto.titulo : tx.mas}</span>
             {pendientesEnResto > 0 && <Contador n={pendientesEnResto} className="absolute right-1 top-1" />}
           </button>
         </li>

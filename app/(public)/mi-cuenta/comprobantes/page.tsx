@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { textos } from "@/lib/sitio/textos";
 import Link from "next/link";
 import { Download, FileText, Printer, ShieldCheck } from "lucide-react";
 import { AcentoEstado, EtiquetaEstado } from "@/components/admin/etiqueta-estado";
@@ -16,22 +17,21 @@ export const instant = false;
 export const metadata: Metadata = { title: "Comprobantes" };
 
 export default async function MisComprobantesPage() {
-  const comprobantes = await misComprobantes();
+  const [comprobantes, tx] = await Promise.all([misComprobantes(), textos()]);
 
   if (comprobantes.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed bg-card/60 px-6 py-16 text-center">
         <FileText className="mx-auto h-10 w-10 text-muted-foreground/60" />
-        <h1 className="mt-4 text-xl font-semibold">Todavía no hay facturas</h1>
+        <h1 className="mt-4 text-xl font-semibold">{tx.t("cuenta.facturas.vacio")}</h1>
         <p className="mx-auto mt-1.5 max-w-sm text-muted-foreground">
-          Cuando te facturemos una compra, la vas a poder ver y descargar desde
-          acá.
+          {tx.t("cuenta.facturas.vacio-texto")}
         </p>
         <Link
           href="/mi-cuenta/pedidos"
           className="mt-5 inline-flex h-11 items-center rounded-lg border bg-card px-5 font-medium transition-colors hover:bg-muted"
         >
-          Ver mis pedidos
+          {tx.t("cuenta.facturas.vacio-boton")}
         </Link>
       </div>
     );
@@ -49,7 +49,7 @@ export default async function MisComprobantesPage() {
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Mis comprobantes</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{tx.t("cuenta.facturas.titulo")}</h1>
         <p className="text-sm text-muted-foreground">
           {plural(comprobantes.length, "comprobante")} ·{" "}
           <span className="tabular">{formatearMonto(total)}</span> facturados

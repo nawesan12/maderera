@@ -30,6 +30,8 @@ export interface TextosDeResenas {
   todas: string;
   dejar: string;
   verEnGoogle: string;
+  leerMas: string;
+  leerMenos: string;
 }
 
 /** Desde cuántas letras el texto se corta con «Leer más». */
@@ -226,7 +228,7 @@ export function CarruselDeResenas({
           className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-5 overflow-x-auto px-6 pb-3 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
         >
           {visibles.map((r) => (
-            <Tarjeta key={r.id} resena={r} mostrarSucursal={activa === "todas"} />
+            <Tarjeta key={r.id} resena={r} mostrarSucursal={activa === "todas"} textos={textos} />
           ))}
         </ul>
       </div>
@@ -234,7 +236,15 @@ export function CarruselDeResenas({
   );
 }
 
-function Tarjeta({ resena, mostrarSucursal }: { resena: ResenaParaMostrar; mostrarSucursal: boolean }) {
+function Tarjeta({
+  resena,
+  mostrarSucursal,
+  textos,
+}: {
+  resena: ResenaParaMostrar;
+  mostrarSucursal: boolean;
+  textos: TextosDeResenas;
+}) {
   const [abierta, setAbierta] = useState(false);
   const larga = resena.texto.length > LARGO_CORTO;
 
@@ -264,7 +274,7 @@ function Tarjeta({ resena, mostrarSucursal }: { resena: ResenaParaMostrar; mostr
             onClick={() => setAbierta((v) => !v)}
             className="mt-2 text-[15px] font-semibold text-acento-texto hover:underline"
           >
-            {abierta ? "Leer menos" : "Leer más"}
+            {abierta ? textos.leerMenos : textos.leerMas}
           </button>
         )}
       </blockquote>

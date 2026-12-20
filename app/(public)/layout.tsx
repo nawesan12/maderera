@@ -20,11 +20,14 @@ import { textos } from "@/lib/sitio/textos";
 import { textosDe } from "@/lib/sitio/textos-de";
 import { MENU } from "@/lib/sitio/editables/general";
 import { AVISOS } from "@/lib/sitio/editables/avisos";
+import { PAGINA_ASISTENTE } from "@/lib/sitio/editables/asistente";
 import { leerTienda } from "@/lib/tienda";
 import { fichaTecnicaPublicada } from "@/lib/reglas";
 import { TiendaProvider } from "@/lib/tienda-context";
 import { leerCuponDeSalida } from "@/lib/cupon-de-salida";
 import { CuponDeSalidaEnElSitio } from "@/components/sitio/cupon-de-salida";
+import { EditarEstaPagina } from "@/components/sitio/editar-esta-pagina";
+import { Suspense } from "react";
 
 export default async function PublicLayout({
   children,
@@ -124,6 +127,7 @@ export default async function PublicLayout({
         whatsapp={whatsapp || null}
         documentacion={fichaTecnicaPublicada(ajustes)}
         textos={textosDelMenu}
+        nombreDelAsistente={tx.t("asistente.titulo")}
         imagenMoldava={tx.imagen("menu.rubro.moldava.imagen")}
         rubros={Object.fromEntries(
           categorias.map((c) => [
@@ -155,8 +159,16 @@ export default async function PublicLayout({
           abren el buscador del catálogo, el menú del celular y la página de
           «no existe» (`lib/asistente/abrir.ts`). Vive acá, una sola vez, para
           que la conversación siga si se abre desde otro lado. */}
+      {/* «Editar esta página», solo para quien edita el contenido. Espera la
+          sesión en su propio límite, como el saludo del menú: las páginas se
+          siguen armando iguales para todos. */}
+      <Suspense fallback={null}>
+        <EditarEstaPagina />
+      </Suspense>
+
       <PanelDelAsistente
         enlaceWhatsapp={`${whatsapp}?text=${encodeURIComponent(tx.t("avisos.asistente.mensaje"))}`}
+        textos={textosDe(tx, PAGINA_ASISTENTE)}
       />
     </CarritoProvider>
     </TiendaProvider>

@@ -303,3 +303,12 @@ export function rolTrasAprobarProfesional(
 ): "profesional" | null {
   return rolActual === "staff" ? null : "profesional";
 }
+
+/**
+ * Si un rol edita el contenido del sitio: entra a Textos y fotos del sitio.
+ * Decide quién ve «Editar esta página» en las páginas públicas (20/12/2026);
+ * la página del panel lo vuelve a exigir igual.
+ */
+export function puedeEditarElSitio(rol: RolStaff | null): boolean {
+  return puedeEntrar("/admin/contenido/textos", rol);
+}

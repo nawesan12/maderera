@@ -8,6 +8,8 @@ import fenolicoBanda from "@/lib/sitio/fenolico-banda.webp";
 import galponBanda from "@/lib/sitio/galpon-banda.webp";
 import type { CampoEditable, PaginaEditable } from "./tipos";
 import { PAGINA_ERROR } from "./error";
+import { CALENDARIO, SUCURSAL } from "./varios";
+import { SUCURSALES } from "@/lib/sucursales";
 
 /**
  * Las páginas de contenido del sitio: Moldava, Profesionales, Eventos,
@@ -503,6 +505,7 @@ export const EVENTOS: PaginaEditable = {
         },
       ],
     },
+    { id: "calendario", titulo: "Lista y calendario", campos: Object.values(CALENDARIO), ruta: "/eventos?vista=calendario" },
   ],
 };
 
@@ -857,6 +860,24 @@ export const SUCURSALES_PAGINA: PaginaEditable = {
       campos: [
         { clave: "sucursales.stock.pregunta", etiqueta: "Pregunta", porDefecto: "¿Buscás algo puntual?" },
         { clave: "sucursales.stock.enlace", etiqueta: "Enlace", porDefecto: "Consultá la disponibilidad por sucursal" },
+      ],
+    },
+    { id: "listado", titulo: "El listado", campos: [SUCURSAL.comoLlegar, SUCURSAL.seoTitulo, SUCURSAL.seoDescripcion] },
+    {
+      id: "ficha",
+      titulo: "La ficha de cada sucursal",
+      ruta: `/sucursales/${SUCURSALES[0]?.slug ?? ""}`,
+      campos: [
+        SUCURSAL.fichaTitulo,
+        SUCURSAL.comoEncontrarnos,
+        SUCURSAL.llamar,
+        SUCURSAL.whatsapp,
+        SUCURSAL.queVasAEncontrar,
+        SUCURSAL.antesDeVenir,
+        SUCURSAL.stock,
+        SUCURSAL.catalogoConPrecios,
+        SUCURSAL.catalogo,
+        SUCURSAL.tambien,
       ],
     },
   ],

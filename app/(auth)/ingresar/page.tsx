@@ -9,6 +9,9 @@ import { ArrowLeft } from "lucide-react";
 import { getSession } from "@/lib/dal/session";
 import { FormularioIngreso } from "./formulario";
 import Cargando from "../loading";
+import { textos } from "@/lib/sitio/textos";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { ACCESO, INGRESO } from "@/lib/sitio/editables/acceso";
 
 /**
  * Depende de la sesión antes de dibujar nada. Con Cache Components, `next dev`
@@ -18,12 +21,14 @@ import Cargando from "../loading";
  */
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Ingresar",
-  description:
-    "Entrá a tu cuenta de Maderera Juan B. Justo para ver tus pedidos, presupuestos y cuenta corriente.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return {
+    title: tx.t("ingresar.seo.titulo"),
+    description: tx.t("ingresar.seo.descripcion.parrafo"),
+    robots: { index: false, follow: false },
+  };
+}
 
 /*
  * La pantalla mira la sesión (para mandar a quien ya entró adonde le toca) y
@@ -51,8 +56,9 @@ async function Ingreso({
 }: {
   searchParams: Promise<{ volver?: string; link?: string }>;
 }) {
-  const whatsapp = await enlaceWhatsapp();
-  const { volver, link } = await searchParams;
+  const [whatsapp, { volver, link }, tx] = await Promise.all([enlaceWhatsapp(), searchParams, textos()]);
+  const txIngreso = resolver(tx.t, INGRESO);
+  const txAcceso = resolver(tx.t, ACCESO);
 
   // Con la sesión abierta, esta pantalla no tiene sentido: va a donde
   // corresponda según quién sea.
@@ -67,15 +73,15 @@ async function Ingreso({
           className="mb-6 inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-texto-2 transition-colors hover:text-acento-texto"
         >
           <ArrowLeft className="h-4 w-4" />
-          Volver al sitio
+          {txAcceso.volver}
         </Link>
 
         <div className="rounded-2xl border border-linea bg-card px-[30px] py-7 shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
-          <PestanasAcceso activa="ingresar" volver={volver} />
+          <PestanasAcceso activa="ingresar" volver={volver} textos={txAcceso} />
 
           <div className="mb-5 mt-[22px] flex items-center gap-3">
             <Image
-              src="/cropped-icon-180x180.png"
+              src={txAcceso.logo}
               alt=""
               width={40}
               height={40}
@@ -83,18 +89,18 @@ async function Ingreso({
             />
             <div>
               <h1 className="text-2xl font-bold tracking-[-0.025em]">
-                Entrá a tu cuenta
+                {txIngreso.titulo}
               </h1>
               <p className="mt-0.5 text-[15px] text-texto-2">
-                Para seguir pedidos, presupuestos y tu cuenta corriente.
+                {txIngreso.bajada}
               </p>
             </div>
           </div>
 
-          <FormularioIngreso volver={volver} linkAbierto={link === "1"} />
+          <FormularioIngreso volver={volver} linkAbierto={link === "1"} textos={txIngreso} />
 
           <p className="mt-6 border-t pt-5 text-center text-sm text-muted-foreground">
-            ¿Todavía no tenés cuenta?{" "}
+            {txIngreso.sinCuenta}{" "}
             <Link
               href={
                 volver
@@ -103,18 +109,18 @@ async function Ingreso({
               }
               className="font-medium text-acento-texto hover:underline"
             >
-              Creala en un minuto
+              {txIngreso.crearla}
             </Link>
           </p>
         </div>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          ¿Problemas para entrar? Escribinos al{" "}
+          {txIngreso.problemas}{" "}
           <a
             href={whatsapp}
             className="font-medium text-acento-texto hover:underline"
           >
-            WhatsApp de Casa Central
+            {txIngreso.problemasWhatsapp}
           </a>
         </p>
       </div>

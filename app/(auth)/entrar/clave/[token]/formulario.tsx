@@ -6,7 +6,13 @@ import { elegirClaveConEnlace, type EstadoIngreso } from "../../../ingresar/acti
 
 const inicial: EstadoIngreso = {};
 
-export function ElegirClave({ token }: { token: string }) {
+export function ElegirClave({
+  token,
+  textos,
+}: {
+  token: string;
+  textos: { campo: string; ayuda: string; boton: string };
+}) {
   const [estado, accion, pendiente] = useActionState(elegirClaveConEnlace, inicial);
   const [ver, setVer] = useState(false);
 
@@ -15,7 +21,7 @@ export function ElegirClave({ token }: { token: string }) {
       <input type="hidden" name="token" value={token} />
       <div>
         <label htmlFor="password" className="block text-sm font-medium">
-          Contraseña
+          {textos.campo}
         </label>
         <div className="relative mt-1">
           <input
@@ -46,7 +52,7 @@ export function ElegirClave({ token }: { token: string }) {
           </p>
         ) : (
           <p id="clave-ayuda" className="mt-1.5 text-sm text-texto-3">
-            8 caracteres o más.
+            {textos.ayuda}
           </p>
         )}
       </div>
@@ -56,7 +62,7 @@ export function ElegirClave({ token }: { token: string }) {
         className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-accion text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
       >
         {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
-        Guardar y entrar
+        {textos.boton}
       </button>
     </form>
   );

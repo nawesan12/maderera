@@ -7,11 +7,11 @@ import { BotonDeBaja } from "./boton";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { textos } from "@/lib/sitio/textos";
+import { partes } from "@/lib/sitio/editables/rellenar";
 
-export const metadata: Metadata = {
-  title: "Dejar de recibir novedades",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await textos()).t("baja.pestana"), robots: { index: false, follow: false } };
+}
 
 /**
  * La página del enlace «date de baja» de las campañas.
@@ -32,6 +32,7 @@ export default function BajaPage({ searchParams }: { searchParams: Promise<{ e?:
 async function Baja({ searchParams }: { searchParams: Promise<{ e?: string; t?: string }> }) {
   const { e = "", t = "" } = await searchParams;
   const { email, dadoDeBaja } = datos(await apiPublica.GET("/api/v1/bajas", { params: { query: { e, t } } }));
+  const tx = await textos();
 
   return (
     <div className="contenedor flex min-h-[60vh] items-center py-16">
@@ -39,23 +40,39 @@ async function Baja({ searchParams }: { searchParams: Promise<{ e?: string; t?: 
         <MailX className="mx-auto h-12 w-12 text-acento-texto" />
         {email ? (
           <>
-            <h1 className="mt-5 text-3xl font-bold tracking-tight">Novedades por correo</h1>
+            <h1 className="mt-5 text-3xl font-bold tracking-tight">{tx.t("baja.titulo")}</h1>
             <p className="mt-3 text-lg text-texto-2">
-              Para <strong className="text-foreground">{email}</strong>
+              {partes(tx.t("baja.para")).map((p, i) =>
+                typeof p === "string" ? (
+                  p
+                ) : (
+                  <strong key={i} className="text-foreground">
+                    {p.marcador === "correo" ? email : `{${p.marcador}}`}
+                  </strong>
+                ),
+              )}
             </p>
-            <BotonDeBaja e={e} t={t} dadoDeBaja={dadoDeBaja} />
+            <BotonDeBaja
+              e={e}
+              t={t}
+              dadoDeBaja={dadoDeBaja}
+              textos={{
+                explicacion: tx.t("baja.explicacion.parrafo"),
+                boton: tx.t("baja.boton"),
+                listo: tx.t("baja.listo"),
+                listoTexto: tx.t("baja.listo-texto"),
+                deshacer: tx.t("baja.deshacer"),
+              }}
+            />
           </>
         ) : (
           <>
-            <h1 className="mt-5 text-3xl font-bold tracking-tight">Este enlace no es válido</h1>
-            <p className="mt-3 text-lg text-texto-2">
-              Puede que se haya cortado al copiarlo. Usá el enlace del final de cualquiera de nuestros
-              correos, o escribinos y te damos de baja nosotros.
-            </p>
+            <h1 className="mt-5 text-3xl font-bold tracking-tight">{tx.t("baja.invalido")}</h1>
+            <p className="mt-3 text-lg text-texto-2">{tx.t("baja.invalido-texto.parrafo")}</p>
             {/* «Escribinos» sin a dónde dejaba a la persona sin salida. */}
             <div className="mt-6 flex justify-center">
               <BotonWhatsapp enlace={await enlaceWhatsapp()}>
-                {(await textos()).t("contacto.sucursal.whatsapp")}
+                {tx.t("contacto.sucursal.whatsapp")}
               </BotonWhatsapp>
             </div>
           </>

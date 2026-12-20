@@ -19,6 +19,8 @@ const fechaLarga = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "lo
 const mesYAnioAR = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: ZONA });
 import { SelectorDeVista, VistaDeEventos } from "@/components/eventos/vista-de-eventos";
 import { textos, type Textos } from "@/lib/sitio/textos";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { CALENDARIO } from "@/lib/sitio/editables/varios";
 import { ConSaltos } from "@/components/sitio/con-saltos";
 
 // Los textos fijos se editan en el panel (Textos y fotos del sitio › Eventos);
@@ -85,6 +87,8 @@ export default async function EventosPage() {
     ...pasados.map((e) => ({ slug: e.slug, titulo: e.titulo, inicia: e.inicia.toISOString(), lugar: e.lugar, imagenUrl: e.imagenUrl, pasado: true })),
   ];
 
+  const textosDelCalendario = resolver(tx.t, CALENDARIO);
+
   return (
     <div className="min-h-screen bg-sitio-alt">
       <EncabezadoPublico ruta="/eventos" titulo={tx.t("eventos.encabezado.titulo")} bajada={tx.t("eventos.encabezado.bajada.parrafo")} />
@@ -93,12 +97,12 @@ export default async function EventosPage() {
         <Suspense
           fallback={
             <>
-              <SelectorDeVista calendario={false} />
+              <SelectorDeVista calendario={false} textos={textosDelCalendario} />
               <div className="mt-8">{lista}</div>
             </>
           }
         >
-          <VistaDeEventos lista={lista} eventos={paraCalendario} />
+          <VistaDeEventos lista={lista} eventos={paraCalendario} textos={textosDelCalendario} />
         </Suspense>
       </div>
     </div>

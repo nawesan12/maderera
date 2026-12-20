@@ -18,6 +18,7 @@ import { metadatosDePagina, sucursalJsonLd } from "@/lib/seo";
 import { SUCURSALES } from "@/lib/sucursales";
 import { sucursalDelSitio, sucursalesDelSitio } from "@/lib/sitio/sucursales";
 import { textos } from "@/lib/sitio/textos";
+import { partes } from "@/lib/sitio/editables/rellenar";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ResenasDelNegocio } from "@/components/home/resenas";
 import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
@@ -55,7 +56,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const sucursal = await sucursalDelSitio(slug);
-  if (!sucursal) return { title: "Sucursal no encontrada", robots: { index: false } };
+  if (!sucursal) return { title: (await textos()).t("no-encontrada.titulo"), robots: { index: false } };
 
   return metadatosDePagina({
     titulo: `${sucursal.nombre}: ${sucursal.direccion}`,
@@ -124,9 +125,9 @@ export default async function SucursalPage({
       />
 
       <EncabezadoPublico
-        titulo={`Sucursal ${sucursal.nombre}`}
+        titulo={tx.con("sucursales.ficha.titulo", { nombre: sucursal.nombre })}
         bajada={`${sucursal.direccion}. ${destacados.join(" · ")}.`}
-        migas={[{ nombre: "Sucursales", ruta: "/sucursales" }]}
+        migas={[{ nombre: tx.t("sucursales.encabezado.titulo"), ruta: "/sucursales" }]}
         ruta={`/sucursales/${slug}`}
       />
 
@@ -136,7 +137,7 @@ export default async function SucursalPage({
           className="tarjeta space-y-6 rounded-2xl border bg-card p-6 shadow-sm lg:p-8"
         >
           <h2 id="como-encontrarnos" className="text-2xl font-bold tracking-[-0.025em]">
-            Cómo encontrarnos
+            {tx.t("sucursales.ficha.encontrarnos")}
           </h2>
 
           {/* El NAP —nombre, dirección, teléfono— con el mismo texto que el
@@ -196,7 +197,7 @@ export default async function SucursalPage({
               })}
             >
               <Phone className="mr-2 h-4 w-4" />
-              Llamar
+              {tx.t("sucursales.ficha.llamar")}
             </a>
             <a
               href={comoLlegar}
@@ -205,10 +206,10 @@ export default async function SucursalPage({
               className={buttonVariants({ variant: "outline", className: "h-11 rounded-[10px] px-5 text-[15px]" })}
             >
               <Navigation className="mr-2 h-4 w-4" />
-              Cómo llegar
+              {tx.t("sucursales.como-llegar")}
             </a>
             <BotonWhatsapp enlace={`https://wa.me/${sucursal.whatsapp.replace(/\D/g, "")}`}>
-              WhatsApp
+              {tx.t("sucursales.ficha.whatsapp")}
             </BotonWhatsapp>
           </div>
 
@@ -234,7 +235,7 @@ export default async function SucursalPage({
             className="rounded-2xl border bg-card p-6 shadow-sm lg:p-8"
           >
             <h2 id="servicios" className="text-2xl font-bold tracking-[-0.025em]">
-              Qué vas a encontrar
+              {tx.t("sucursales.ficha.servicios")}
             </h2>
             <ul className="mt-4 grid gap-2.5 text-[15.5px]">
               {servicios.map((servicio) => (
@@ -249,16 +250,22 @@ export default async function SucursalPage({
             </ul>
             {laTienda.stockVisible && (
             <p className="mt-5 text-[15px] text-texto-2">
-              Antes de venir,{" "}
-              <Link href="/stock" className="font-medium text-acento-texto hover:underline">
-                fijate si hay stock
-              </Link>{" "}
-              o mirá el{" "}
-              <Link href="/catalogo" className="font-medium text-acento-texto hover:underline">
-                {/* Con la tienda apagada el catálogo no muestra precios (M3S1-075). */}
-                {laTienda.activa ? "catálogo con precios" : "catálogo"}
-              </Link>
-              .
+              {partes(tx.t("sucursales.ficha.antes")).map((p, i) =>
+                typeof p === "string" ? (
+                  p
+                ) : p.marcador === "stock" ? (
+                  <Link key={i} href="/stock" className="font-medium text-acento-texto hover:underline">
+                    {tx.t("sucursales.ficha.stock")}
+                  </Link>
+                ) : p.marcador === "catalogo" ? (
+                  <Link key={i} href="/catalogo" className="font-medium text-acento-texto hover:underline">
+                    {/* Con la tienda apagada el catálogo no muestra precios (M3S1-075). */}
+                    {laTienda.activa ? tx.t("sucursales.ficha.catalogo-precios") : tx.t("sucursales.ficha.catalogo")}
+                  </Link>
+                ) : (
+                  `{${p.marcador}}`
+                ),
+              )}
             </p>
             )}
           </section>
@@ -276,7 +283,7 @@ export default async function SucursalPage({
 
           {otras.length > 0 && (
             <p className="text-[15px] text-texto-2">
-              También estamos en{" "}
+              {tx.t("sucursales.ficha.tambien")}{" "}
               {otras.map((o, i) => (
                 <span key={o.slug}>
                   {i > 0 && " y "}

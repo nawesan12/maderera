@@ -11,12 +11,15 @@ import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { estadoProfesional } from "@/lib/dal/profesionales";
 import { redirect } from "next/navigation";
 import { tienda } from "@/lib/dal/contenido";
+import { textos } from "@/lib/sitio/textos";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { CARRITO, PEDIR_PRESUPUESTO } from "@/lib/sitio/editables/carrito";
 import { VistaDelCarrito } from "./vista";
 
-export const metadata: Metadata = {
-  title: "Tu carrito",
-  description: "Los materiales que elegiste en MJBJ.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return { title: tx.t("carrito.titulo"), description: tx.t("carrito.seo.descripcion.parrafo") };
+}
 
 /**
  * El carrito.
@@ -35,7 +38,7 @@ export default async function CarritoPage({
   // puede agregar. Quien llega por un enlace viejo va al catálogo.
   if (!(await tienda()).activa) redirect("/catalogo");
 
-  const [sucursales, sesion, cliente, profesional, carrito, whatsapp, vista] =
+  const [sucursales, sesion, cliente, profesional, carrito, whatsapp, vista, tx] =
     await Promise.all([
       listarSucursalesPublicas(),
       getSession(),
@@ -44,6 +47,7 @@ export default async function CarritoPage({
       obtenerCarrito(),
       numeroWhatsapp(),
       vistaDePrecio(),
+      textos(),
     ]);
 
   const complementos = await complementosDelCarrito(
@@ -69,12 +73,14 @@ export default async function CarritoPage({
         }}
         esProfesional={profesional.aprobado}
         whatsapp={whatsapp}
+        textos={resolver(tx.t, CARRITO)}
+        textosPedir={resolver(tx.t, PEDIR_PRESUPUESTO)}
       />
 
-      {complementos.length > 0 && (
+      {complementos.length > 0 && tx.muestra("carrito.complementos.mostrar") && (
         <section className="contenedor pb-16">
           <div className="mb-5">
-            <h2 className="text-xl font-bold">También vas a necesitar</h2>
+            <h2 className="text-xl font-bold">{tx.t("carrito.complementos")}</h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {complementos.map((p) => (

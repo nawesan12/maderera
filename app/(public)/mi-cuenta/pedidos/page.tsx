@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { textos } from "@/lib/sitio/textos";
 import Link from "next/link";
 import { PackageOpen } from "lucide-react";
 import { TarjetaPedido } from "@/components/cuenta/tarjeta-pedido";
@@ -12,7 +13,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "Pedidos" };
 
 export default async function MisPedidosPage() {
-  const pedidos = await misPedidos();
+  const [pedidos, tx] = await Promise.all([misPedidos(), textos()]);
 
   const enCurso = pedidos.filter(
     (p) => p.estado !== "entregado" && p.estado !== "cancelado",
@@ -27,16 +28,15 @@ export default async function MisPedidosPage() {
     return (
       <div className="rounded-2xl border border-dashed bg-card/60 px-6 py-16 text-center">
         <PackageOpen className="mx-auto h-10 w-10 text-muted-foreground/60" />
-        <h1 className="mt-4 text-xl font-semibold">Todavía no hay pedidos</h1>
+        <h1 className="mt-4 text-xl font-semibold">{tx.t("cuenta.pedidos.vacio")}</h1>
         <p className="mx-auto mt-1.5 max-w-sm text-muted-foreground">
-          Cuando hagas tu primera compra vas a poder seguirla desde acá, etapa
-          por etapa.
+          {tx.t("cuenta.pedidos.vacio-texto")}
         </p>
         <Link
           href="/catalogo"
           className="mt-5 inline-flex h-11 items-center rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
         >
-          Ver el catálogo
+          {tx.t("cuenta.ver-catalogo")}
         </Link>
       </div>
     );
@@ -45,7 +45,7 @@ export default async function MisPedidosPage() {
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Mis pedidos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{tx.t("cuenta.pedidos.titulo")}</h1>
         <p className="text-sm text-muted-foreground">
           {plural(comprados, "pedido")} ·{" "}
           <span className="tabular">{formatearMonto(totalComprado)}</span> en
@@ -58,7 +58,7 @@ export default async function MisPedidosPage() {
       {enCurso.length > 0 && (
         <section>
           <h2 className="mb-3 flex items-baseline gap-2.5 text-lg font-semibold">
-            En curso
+            {tx.t("cuenta.pedidos.en-curso")}
             <span className="text-sm font-normal text-muted-foreground">
               {plural(enCurso.length, "pedido")}
             </span>

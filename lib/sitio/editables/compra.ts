@@ -1,4 +1,8 @@
 import type { CampoEditable, PaginaEditable } from "./tipos";
+import { SECCIONES_DE_LA_COMPRA } from "./carrito";
+import { SECCIONES_DE_LA_CUENTA } from "./cuenta";
+
+export type { TextosDe } from "./catalogo";
 
 /**
  * Lo que agregó la coherencia del 17/12/2026 a la compra y al pedido: el
@@ -63,11 +67,100 @@ export const CONFIRMAR_CORREO = {
   confirmado: c("cuenta.correo.confirmado", "Al volver del link", "Confirmaste tu correo."),
 } satisfies Record<string, CampoEditable>;
 
+
+/**
+ * El seguimiento del pedido (/pedido/…): el título según la etapa, la
+ * entrega y los botones de abajo (20/12/2026).
+ */
+export const SEGUIMIENTO = {
+  pestana: c("pedido.pestana", "Título en la pestaña", "Pedido {numero}", "{numero} es el del pedido."),
+  pedido: c("pedido.numero", "Debajo del título", "Pedido {numero}", "{numero} es el del pedido."),
+  recibido: c("pedido.estado.recibido", "Recién hecho: título", "Listo, recibimos tu pedido"),
+  recibidoBajada: c(
+    "pedido.estado.recibido-bajada",
+    "Recién hecho: debajo",
+    "Guardá el número {numero}. Te escribimos para coordinar.",
+    "{numero} es el del pedido.",
+  ),
+  preparando: c("pedido.estado.preparando", "Preparando", "Estamos preparando tu pedido"),
+  listoRetiro: c("pedido.estado.listo-retiro", "Listo para retirar", "Listo para retirar"),
+  listoRetiroBajada: c("pedido.estado.listo-retiro-bajada", "Listo para retirar: debajo", "En {sucursal}", "{sucursal} es dónde se retira."),
+  listoEnvio: c("pedido.estado.listo-envio", "Listo para enviar", "Listo, sale para la entrega"),
+  enCamino: c("pedido.estado.en-camino", "En camino", "Tu pedido está en camino"),
+  porFirmar: c("pedido.estado.por-firmar", "Falta la firma", "Falta firmar el remito"),
+  retirado: c("pedido.estado.retirado", "Retirado", "Retirado{dia}", "{dia} es « el 3/12»."),
+  entregado: c("pedido.estado.entregado", "Entregado", "Entregado{dia}", "{dia} es « el 3/12»."),
+  cancelado: c("pedido.estado.cancelado", "Cancelado", "Pedido cancelado"),
+  descuento: c("pedido.descuento", "Renglón del descuento", "Descuento"),
+  descuentoTransferencia: c(
+    "pedido.descuento-transferencia",
+    "Descuento por transferencia",
+    "{porcentaje}% por transferencia",
+    "{porcentaje} es el descuento.",
+  ),
+  envio: c("pedido.envio", "Envío", "Envío"),
+  total: c("pedido.total", "Total", "Total"),
+  entrega: c("pedido.entrega", "Título de la entrega", "Entrega"),
+  retiras: c("pedido.retiras", "Retira en", "Retirás en"),
+  retiraste: c("pedido.retiraste", "Ya retiró en", "Retiraste en"),
+  desdeTuCuenta: c("pedido.desde-tu-cuenta", "Con sesión", "Seguí este pedido desde tu cuenta"),
+  entraATuCuenta: c("pedido.entra-a-tu-cuenta", "Con cuenta, sin sesión", "Entrá a tu cuenta para seguirlo"),
+  whatsapp: c("pedido.whatsapp", "Botón de WhatsApp", "Escribirnos por WhatsApp"),
+  mensaje: c("pedido.whatsapp.mensaje", "Mensaje que llega por WhatsApp", "Hola! Consulto por mi pedido {numero}.", "{numero} es el del pedido."),
+  seguir: c("pedido.seguir", "Botón para seguir comprando", "Seguir comprando"),
+  seguirEnlace: c("pedido.seguir.enlace", "A dónde lleva", "/catalogo"),
+  noEncontrado: c("pedido.no-encontrado", "Enlace que no abre: título", "No encontramos ese pedido"),
+  noEncontradoBajada: c("pedido.no-encontrado-bajada", "Enlace que no abre: debajo", "Abrilo desde el enlace del correo."),
+  noEncontradoMensaje: c(
+    "pedido.no-encontrado.mensaje",
+    "Enlace que no abre: mensaje de WhatsApp",
+    "Hola! No puedo abrir el seguimiento de mi pedido.",
+  ),
+} satisfies Record<string, CampoEditable>;
+
+/** El bloque de pago del seguimiento (componente de cliente). */
+export const PAGO = {
+  acreditado: c("pago.acreditado", "Pagado: título", "Pago acreditado"),
+  recibimos: c("pago.recibimos", "Pagado: cuánto", "Recibimos {monto}.", "{monto} es lo cobrado."),
+  preparando: c("pago.preparando", "Pagado, en preparación", "Ya estamos preparando tu pedido."),
+  verificando: c("pago.verificando", "Comprobante en revisión: título", "Estamos verificando tu pago"),
+  verificandoEnCurso: c(
+    "pago.verificando-en-curso",
+    "Comprobante en revisión, pedido en curso",
+    "Recibimos el comprobante. Apenas lo vemos en la cuenta te confirmamos y arrancamos con el pedido.",
+  ),
+  verificandoTexto: c(
+    "pago.verificando-texto",
+    "Comprobante en revisión, pedido ya entregado",
+    "Recibimos el comprobante. Apenas lo vemos en la cuenta te confirmamos.",
+  ),
+  cuenta: c("pago.cuenta", "A cuenta corriente: título", "Cargado a tu cuenta corriente"),
+  cuentaTexto: c("pago.cuenta-texto", "A cuenta corriente: texto", "Lo ves reflejado en el saldo de tu cuenta."),
+  alRetirar: c("pago.al-retirar", "Se paga al retirar", "Abonás al retirar o cuando te lo entregamos."),
+  mercadoPago: c("pago.mercado-pago", "Mercado Pago: título", "Pagá con Mercado Pago"),
+  mercadoPagoTexto: c("pago.mercado-pago-texto", "Mercado Pago: texto", "Tarjeta, dinero en cuenta o efectivo en un punto de pago."),
+  noAprobado: c(
+    "pago.no-aprobado",
+    "Pago anterior rechazado",
+    "El pago anterior no se aprobó{motivo}. Podés intentar de nuevo con otro medio.",
+    "{motivo} es el motivo, entre paréntesis, si lo hay.",
+  ),
+  pagar: c("pago.pagar", "Botón para pagar", "Pagar {monto}", "{monto} es lo que falta."),
+  abriendo: c("pago.abriendo", "Mientras abre el pago", "Abriendo el pago…"),
+  transferi: c("pago.transferi", "Transferencia: título", "Transferí {monto}", "{monto} es lo que falta."),
+  referencia: c("pago.referencia", "Transferencia: referencia", "Poné el número {numero} como referencia.", "{numero} es el del pedido."),
+  noAcreditado: c("pago.no-acreditado", "Comprobante rechazado", "No pudimos acreditar el pago{motivo}.", "{motivo} es «: » y el motivo, si lo hay."),
+  comprobante: c("pago.comprobante", "Campo del comprobante", "Subí el comprobante"),
+  comprobanteAyuda: c("pago.comprobante-ayuda", "Debajo del comprobante", "Imagen o PDF. Lo verificamos contra el extracto antes de confirmar."),
+  subiendo: c("pago.subiendo", "Mientras sube", "Subiendo…"),
+  informar: c("pago.informar", "Botón para informar el pago", "Informar el pago"),
+} satisfies Record<string, CampoEditable>;
+
 export const PAGINA_CUENTA: PaginaEditable = {
   id: "cuenta",
   titulo: "Mi cuenta",
   ruta: "/mi-cuenta",
-  secciones: [{ id: "correo", titulo: "Confirmar el correo", campos: Object.values(CONFIRMAR_CORREO) }],
+  secciones: [{ id: "correo", titulo: "Confirmar el correo", campos: Object.values(CONFIRMAR_CORREO) }, ...SECCIONES_DE_LA_CUENTA],
 };
 
 export const PAGINA_COMPRA: PaginaEditable = {
@@ -75,8 +168,11 @@ export const PAGINA_COMPRA: PaginaEditable = {
   titulo: "Compra y pedido",
   ruta: "/carrito/confirmar",
   secciones: [
+    ...SECCIONES_DE_LA_COMPRA,
     { id: "retiro", titulo: "Retiro en sucursal", campos: Object.values(RETIRO) },
     { id: "pedido", titulo: "La cuenta del pedido", campos: Object.values(CUENTA_DEL_PEDIDO) },
-    { id: "cuenta", titulo: "Crear cuenta, en un pedido sin cuenta", campos: Object.values(CUENTA_NUEVA_DEL_PEDIDO) },
+    { id: "cuenta", titulo: "Crear cuenta, en un pedido sin cuenta", campos: Object.values(CUENTA_NUEVA_DEL_PEDIDO), ruta: "/mi-cuenta/pedidos" },
+    { id: "seguimiento", titulo: "Seguimiento del pedido", campos: Object.values(SEGUIMIENTO), ruta: "/mi-cuenta/pedidos" },
+    { id: "pago", titulo: "Pagar un pedido", campos: Object.values(PAGO), ruta: "/mi-cuenta/pedidos" },
   ],
 };

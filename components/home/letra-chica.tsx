@@ -16,7 +16,15 @@ import { useLayoutEffect, useRef, useState } from "react";
  * Mientras no se midió (el HTML del servidor), va recortado y sin botón; si
  * resulta que entra, el recorte no se nota porque no corta nada.
  */
-export function LetraChica({ texto }: { texto: string }) {
+export function LetraChica({
+  texto,
+  verMas = "Ver más",
+  verMenos = "Ver menos",
+}: {
+  texto: string;
+  verMas?: string;
+  verMenos?: string;
+}) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [desborda, setDesborda] = useState(false);
   const [abierta, setAbierta] = useState(false);
@@ -46,7 +54,7 @@ export function LetraChica({ texto }: { texto: string }) {
           onClick={() => setAbierta((a) => !a)}
           className="mt-1 inline-flex min-h-11 items-center font-semibold text-acento-texto underline-offset-4 hover:underline"
         >
-          {abierta ? "Ver menos" : "Ver más"}
+          {abierta ? verMenos : verMas}
         </button>
       )}
     </div>

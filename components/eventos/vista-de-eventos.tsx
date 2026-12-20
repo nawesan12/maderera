@@ -4,28 +4,40 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CalendarDays, LayoutGrid } from "lucide-react";
 import { CalendarioDeEventos, type EventoDelCalendario } from "./calendario";
+import type { TextosDe } from "@/lib/sitio/editables/catalogo";
+import type { CALENDARIO } from "@/lib/sitio/editables/varios";
+
+export type TextosDelCalendario = TextosDe<typeof CALENDARIO>;
 
 /**
  * «Lista» o «Calendario» en /eventos. La vista va en la dirección
  * (`?vista=calendario`): se comparte, se recuerda al volver atrás y la lista
  * —lo que indexan los buscadores— sigue siendo la página sin parámetros.
  */
-export function VistaDeEventos({ lista, eventos }: { lista: React.ReactNode; eventos: EventoDelCalendario[] }) {
+export function VistaDeEventos({
+  lista,
+  eventos,
+  textos,
+}: {
+  lista: React.ReactNode;
+  eventos: EventoDelCalendario[];
+  textos: TextosDelCalendario;
+}) {
   const params = useSearchParams();
   const calendario = params.get("vista") === "calendario";
   return (
     <>
-      <SelectorDeVista calendario={calendario} />
-      <div className="mt-8">{calendario ? <CalendarioDeEventos eventos={eventos} /> : lista}</div>
+      <SelectorDeVista calendario={calendario} textos={textos} />
+      <div className="mt-8">{calendario ? <CalendarioDeEventos eventos={eventos} textos={textos} /> : lista}</div>
     </>
   );
 }
 
-export function SelectorDeVista({ calendario }: { calendario: boolean }) {
+export function SelectorDeVista({ calendario, textos }: { calendario: boolean; textos: TextosDelCalendario }) {
   const ruta = usePathname() ?? "/eventos";
   const opciones = [
-    { nombre: "Lista", href: ruta, activa: !calendario, icono: LayoutGrid },
-    { nombre: "Calendario", href: `${ruta}?vista=calendario`, activa: calendario, icono: CalendarDays },
+    { nombre: textos.lista, href: ruta, activa: !calendario, icono: LayoutGrid },
+    { nombre: textos.calendario, href: `${ruta}?vista=calendario`, activa: calendario, icono: CalendarDays },
   ];
   return (
     <nav aria-label="Cómo ver los eventos" className="inline-flex rounded-full bg-card p-1 shadow-sm ring-1 ring-black/5 dark:ring-white/10">

@@ -9,6 +9,9 @@ import { ArrowLeft, MapPin, PackageSearch, Receipt, Ruler } from "lucide-react";
 import { getSession } from "@/lib/dal/session";
 import { FormularioRegistro } from "./formulario";
 import Cargando from "../loading";
+import { textos } from "@/lib/sitio/textos";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { ACCESO, REGISTRO } from "@/lib/sitio/editables/acceso";
 
 /**
  * Depende de la sesión antes de dibujar nada. Con Cache Components, `next dev`
@@ -18,12 +21,14 @@ import Cargando from "../loading";
  */
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Crear cuenta",
-  description:
-    "Creá tu cuenta para seguir tus pedidos, ver tus presupuestos y tu cuenta corriente en Maderera Juan B. Justo.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await textos();
+  return {
+    title: tx.t("registro.seo.titulo"),
+    description: tx.t("registro.seo.descripcion.parrafo"),
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * Lo que se gana creando la cuenta, en concreto.
@@ -31,28 +36,15 @@ export const metadata: Metadata = {
  * No son beneficios genéricos de e-commerce: son las cuatro cosas que este
  * portal hace de verdad, y cada una tiene su pantalla del otro lado.
  */
-const VENTAJAS = [
-  {
-    icono: PackageSearch,
-    titulo: "Seguí tu pedido",
-    texto: "Mirá en qué anda sin llamar por teléfono, desde que entra hasta que lo retirás.",
-  },
-  {
-    icono: Ruler,
-    titulo: "Tus presupuestos, guardados",
-    texto: "Los aceptás desde acá y pasan a pedido con los precios que te pasamos.",
-  },
-  {
-    icono: Receipt,
-    titulo: "Tu cuenta corriente",
-    texto: "El saldo y cada movimiento, con el detalle de dónde salió cada cifra.",
-  },
-  {
-    icono: MapPin,
-    titulo: "Direcciones de obra",
-    texto: "Se guardan una vez y no las volvés a tipear en cada compra.",
-  },
-];
+/** Las cuatro ventajas, con sus textos de Textos y fotos del sitio. */
+function ventajas(tx: ReturnType<typeof resolver<typeof REGISTRO>>) {
+  return [
+    { icono: PackageSearch, titulo: tx.ventaja1, texto: tx.ventaja1Texto },
+    { icono: Ruler, titulo: tx.ventaja2, texto: tx.ventaja2Texto },
+    { icono: Receipt, titulo: tx.ventaja3, texto: tx.ventaja3Texto },
+    { icono: MapPin, titulo: tx.ventaja4, texto: tx.ventaja4Texto },
+  ].filter((v) => v.titulo.trim());
+}
 
 /*
  * La pantalla mira la sesión (para mandar a quien ya entró adonde le toca) y
@@ -80,16 +72,20 @@ async function Registro({
 }: {
   searchParams: Promise<{ volver?: string }>;
 }) {
-  const whatsapp = await enlaceWhatsapp();
-  const { volver } = await searchParams;
+  const [whatsapp, { volver }, tx] = await Promise.all([enlaceWhatsapp(), searchParams, textos()]);
+  const txRegistro = resolver(tx.t, REGISTRO);
+  const txAcceso = resolver(tx.t, ACCESO);
 
   // Quien ya entró no tiene nada que hacer acá.
   const sesion = await getSession();
   if (sesion) redirect(sesion.role === "staff" ? "/admin" : "/mi-cuenta");
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1fr_minmax(28rem,34rem)]">
+    <main
+      className={`grid min-h-screen ${txRegistro.mostrarVentajas !== "no" ? "lg:grid-cols-[1fr_minmax(28rem,34rem)]" : ""}`}
+    >
       {/* Propuesta: solo en pantallas grandes, donde el espacio sobra. */}
+      {txRegistro.mostrarVentajas !== "no" && (
       <section className="relative hidden flex-col justify-between overflow-hidden bg-brand-gray p-12 text-white lg:flex">
         <div
           aria-hidden
@@ -105,19 +101,19 @@ async function Registro({
           className="relative inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-white/80 transition-colors hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          Volver al sitio
+          {txAcceso.volver}
         </Link>
 
         <div className="relative max-w-md">
           <p className="text-sm font-medium uppercase tracking-[0.14em] text-acento-texto">
-            Desde 1981 en Mar del Plata
+            {txRegistro.marca}
           </p>
           <h2 className="mt-3 text-3xl font-bold leading-tight">
-            Tu obra, ordenada en un solo lugar
+            {txRegistro.lema}
           </h2>
 
           <ul className="mt-8 space-y-6">
-            {VENTAJAS.map((v) => (
+            {ventajas(txRegistro).map((v) => (
               <li key={v.titulo} className="flex gap-4">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-orange/15 text-brand-orange">
                   <v.icono className="h-5 w-5" />
@@ -134,27 +130,28 @@ async function Registro({
         </div>
 
         <p className="relative text-sm text-white/50">
-          Casa Central y Aserradero · Marca propia Moldava
+          {txRegistro.pie}
         </p>
       </section>
+      )}
 
       {/* Formulario */}
       <section className="flex flex-col justify-center bg-sitio-alt px-4 py-12 sm:px-8">
         <div className="mx-auto w-full max-w-[460px]">
           <Link
             href="/"
-            className="mb-6 inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-texto-2 transition-colors hover:text-acento-texto lg:hidden"
+            className={`mb-6 inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-texto-2 transition-colors hover:text-acento-texto ${txRegistro.mostrarVentajas !== "no" ? "lg:hidden" : ""}`}
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver al sitio
+            {txAcceso.volver}
           </Link>
 
           <div className="rounded-2xl border border-linea bg-card px-[30px] py-7 shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
-            <PestanasAcceso activa="registro" volver={volver} />
+            <PestanasAcceso activa="registro" volver={volver} textos={txAcceso} />
 
             <div className="mb-5 mt-[22px] flex items-center gap-3">
               <Image
-                src="/cropped-icon-180x180.png"
+                src={txAcceso.logo}
                 alt=""
                 width={40}
                 height={40}
@@ -162,18 +159,18 @@ async function Registro({
               />
               <div>
                 <h1 className="text-2xl font-bold tracking-[-0.025em]">
-                  Creá tu cuenta
+                  {txRegistro.titulo}
                 </h1>
                 <p className="mt-0.5 text-[15px] text-texto-2">
-                  Con la cuenta web seguís tus pedidos y presupuestos.
+                  {txRegistro.bajada}
                 </p>
               </div>
             </div>
 
-            <FormularioRegistro volver={volver} />
+            <FormularioRegistro volver={volver} textos={txRegistro} />
 
             <p className="mt-6 border-t pt-5 text-center text-sm text-muted-foreground">
-              ¿Ya tenés cuenta?{" "}
+              {txRegistro.yaTenes}{" "}
               <Link
                 href={
                   volver
@@ -182,20 +179,20 @@ async function Registro({
                 }
                 className="font-medium text-acento-texto hover:underline"
               >
-                Ingresá
+                {txRegistro.ingresa}
               </Link>
             </p>
           </div>
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            ¿Comprás a cuenta corriente?{" "}
+            {txRegistro.cuentaCorriente}{" "}
             <a
               href={whatsapp}
               className="font-medium text-acento-texto hover:underline"
             >
-              Escribinos
+              {txRegistro.escribinos}
             </a>{" "}
-            y vinculamos tu cuenta del mostrador.
+            {txRegistro.vinculamos}
           </p>
         </div>
       </section>

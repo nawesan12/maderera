@@ -7,6 +7,7 @@ import { ALCANCE_MOLDAVA } from "@/lib/empresa";
 import { MARCAS_DE_PAGO } from "@/lib/medios-de-pago";
 import { bannerDelProfesional } from "@/lib/profesionales/beneficios";
 import type { CampoEditable, PaginaEditable } from "./tipos";
+import { LEER_MAS, LETRA_CHICA } from "./varios";
 
 /** El interruptor de una sección entera: prendido, como estuvo siempre. */
 function mostrarSeccion(clave: string): CampoEditable {
@@ -128,6 +129,7 @@ export const PORTADA: PaginaEditable = {
         { clave: "portada.resenas.todas", etiqueta: "Pestaña de todas las sucursales", porDefecto: "Toda la maderera" },
         { clave: "portada.resenas.dejar", etiqueta: "Botón para dejar una reseña", porDefecto: "Dejanos tu reseña" },
         { clave: "portada.resenas.ver_en_google", etiqueta: "Enlace a Google", porDefecto: "Ver todas en Google" },
+        ...Object.values(LEER_MAS),
       ],
     },
     {
@@ -232,6 +234,7 @@ export const PORTADA: PaginaEditable = {
         { clave: "portada.pagos.medio.debito", etiqueta: "Cómo se nombra el débito", porDefecto: "débito" },
         { clave: "portada.pagos.marcas", etiqueta: "Título de los logos", porDefecto: "Tarjetas y billeteras" },
         ...CAMPOS_DE_MARCAS,
+        ...Object.values(LETRA_CHICA),
       ],
     },
     {

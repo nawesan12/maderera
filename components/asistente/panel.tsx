@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   PASO_INICIAL,
+  pasoConTextos,
   pasoPorId,
   type PasoDelGuion,
 } from "@/lib/asistente/guion";
@@ -77,11 +78,23 @@ type Renglon =
  * ventana en la esquina. El foco entra al campo, Tab no se escapa del panel,
  * Escape lo cierra y el foco vuelve a lo que lo abrió.
  */
-export function PanelDelAsistente({ enlaceWhatsapp }: { enlaceWhatsapp: string }) {
+export function PanelDelAsistente({
+  enlaceWhatsapp,
+  textos = {},
+}: {
+  enlaceWhatsapp: string;
+  /** Textos y fotos del sitio › Asistente, ya resueltos por clave. */
+  textos?: Record<string, string>;
+}) {
+  const t = (clave: string, siNo: string) => textos[clave] ?? siNo;
+  const pasoDe = (id: string) => {
+    const p = pasoPorId(id);
+    return p ? pasoConTextos(p, textos) : null;
+  };
   const [abierto, setAbierto] = useState(false);
-  const [paso, setPaso] = useState<PasoDelGuion>(() => pasoPorId(PASO_INICIAL)!);
+  const [paso, setPaso] = useState<PasoDelGuion>(() => pasoDe(PASO_INICIAL)!);
   const [renglones, setRenglones] = useState<Renglon[]>([
-    { tipo: "asistente", texto: pasoPorId(PASO_INICIAL)!.mensaje },
+    { tipo: "asistente", texto: pasoDe(PASO_INICIAL)!.mensaje },
   ]);
   const [equipaje, setEquipaje] = useState<EquipajeDelAsistente | null>(null);
   const [texto, setTexto] = useState("");
@@ -218,7 +231,7 @@ export function PanelDelAsistente({ enlaceWhatsapp }: { enlaceWhatsapp: string }
   }
 
   async function ir(id: string, textoDelBoton?: string) {
-    const destino = pasoPorId(id);
+    const destino = pasoDe(id);
     if (!destino) return;
 
     if (textoDelBoton) decir([{ tipo: "persona", texto: textoDelBoton }]);
@@ -243,7 +256,7 @@ export function PanelDelAsistente({ enlaceWhatsapp }: { enlaceWhatsapp: string }
       decir(
         items.length > 0
           ? [{ tipo: "productos", items }]
-          : [{ tipo: "vacio", texto: "No tengo nada cargado en ese rubro." }],
+          : [{ tipo: "vacio", texto: t("asistente.sin-nada", "No tengo nada cargado en ese rubro.") }],
       );
     }
   }
@@ -260,7 +273,7 @@ export function PanelDelAsistente({ enlaceWhatsapp }: { enlaceWhatsapp: string }
             { tipo: "asistente", texto: `Esto es lo que tengo de ${rubro.nombre.toLowerCase()}:` },
             { tipo: "productos", items },
           ]
-        : [{ tipo: "vacio", texto: "No tengo nada cargado en ese rubro." }],
+        : [{ tipo: "vacio", texto: t("asistente.sin-nada", "No tengo nada cargado en ese rubro.") }],
     );
   }
 
@@ -292,7 +305,7 @@ export function PanelDelAsistente({ enlaceWhatsapp }: { enlaceWhatsapp: string }
     const [respuesta] = await Promise.all([
       preguntarAlAsistente(escrito, ultimaConsulta).catch(
         (): RespuestaDelAsistente => ({
-          texto: "Ahora no te puedo contestar. Te paso con alguien del mostrador.",
+          texto: t("asistente.sin-respuesta", "Ahora no te puedo contestar. Te paso con alguien del mostrador."),
           aPersona: true,
         }),
       ),
@@ -352,8 +365,8 @@ export function PanelDelAsistente({ enlaceWhatsapp }: { enlaceWhatsapp: string }
           <PersonajeAsistente className="h-5 w-5 text-acento-texto" />
         </span>
         <div className="flex-1">
-          <p id="asistente-titulo" className="font-semibold leading-tight">{ETIQUETA_ASISTENTE}</p>
-          <p className="text-sm text-texto-3">Maderera Juan B. Justo</p>
+          <p id="asistente-titulo" className="font-semibold leading-tight">{t("asistente.titulo", ETIQUETA_ASISTENTE)}</p>
+          <p className="text-sm text-texto-3">{t("asistente.subtitulo", "Maderera Juan B. Justo")}</p>
         </div>
         <button
           type="button"
@@ -404,7 +417,7 @@ export function PanelDelAsistente({ enlaceWhatsapp }: { enlaceWhatsapp: string }
                 }
               }}
               ref={campoRef}
-              placeholder="Escribime lo que necesitás…"
+              placeholder={t("asistente.escribir", "Escribime lo que necesitás…")}
               className="pl-9"
               aria-label="Escribí tu consulta"
             />
@@ -454,13 +467,13 @@ export function PanelDelAsistente({ enlaceWhatsapp }: { enlaceWhatsapp: string }
             }
             className="w-full"
           >
-            Escribir por WhatsApp
+            {t("asistente.whatsapp", "Escribir por WhatsApp")}
           </BotonWhatsapp>
         )}
 
         {irA && (
           <Button render={<Link href={irA} />} variant="outline" className="w-full">
-            Ver más
+            {t("asistente.ver-mas", "Ver más")}
             <ArrowRight className="h-4 w-4" />
           </Button>
         )}

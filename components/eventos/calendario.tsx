@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import type { TextosDelCalendario } from "./vista-de-eventos";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
 
 /** Un evento en el calendario: con su fecha como texto (viene del servidor). */
 export interface EventoDelCalendario {
@@ -56,7 +58,14 @@ function sumarMes(mes: string, paso: number): string {
  * El mes viaja en la dirección (`?mes=2026-12`): se puede compartir y el
  * botón «atrás» lo respeta.
  */
-export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[] }) {
+export function CalendarioDeEventos({
+  eventos,
+  textos,
+}: {
+  eventos: EventoDelCalendario[];
+  /** Textos y fotos del sitio › Eventos › Lista y calendario. */
+  textos: TextosDelCalendario;
+}) {
   const router = useRouter();
   const ruta = usePathname();
   const params = useSearchParams();
@@ -151,7 +160,7 @@ export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[
             type="button"
             onClick={() => irAlMes(sumarMes(mes, -1))}
             className="grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-muted"
-            aria-label="Mes anterior"
+            aria-label={textos.mesAnterior}
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -162,7 +171,7 @@ export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[
             type="button"
             onClick={() => irAlMes(sumarMes(mes, 1))}
             className="grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-muted"
-            aria-label="Mes siguiente"
+            aria-label={textos.mesSiguiente}
           >
             <ChevronRight className="h-5 w-5" />
           </button>
@@ -231,10 +240,10 @@ export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[
 
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-brand-orange" aria-hidden /> Próximos
+            <span className="h-2.5 w-2.5 rounded-full bg-brand-orange" aria-hidden /> {textos.proximos}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/60" aria-hidden /> Ya pasaron
+            <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/60" aria-hidden /> {textos.pasaron}
           </span>
         </div>
       </div>
@@ -242,24 +251,24 @@ export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[
       <section aria-live="polite" aria-labelledby="titulo-agenda">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="titulo-agenda" className="text-lg font-semibold first-letter:uppercase">
-            {elegido ? diaLargo.format(new Date(`${elegido}T12:00:00Z`)) : `En ${tituloDelMes}`}
+            {elegido ? diaLargo.format(new Date(`${elegido}T12:00:00Z`)) : rellenar(textos.enElMes, { mes: tituloDelMes })}
           </h3>
           {elegido && (
             <button type="button" onClick={() => setElegido(null)} className="h-10 text-sm font-medium underline underline-offset-2">
-              Ver todo el mes
+              {textos.verTodoElMes}
             </button>
           )}
         </div>
         {lista.length === 0 ? (
           <div className="rounded-2xl border border-dashed px-5 py-10 text-center text-muted-foreground">
-            {elegido ? "Ese día no hay eventos." : "Este mes no hay eventos."}
+            {elegido ? textos.sinEventosDia : textos.sinEventosMes}
             {!elegido && (
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={() => irAlMes(sumarMes(mes, -1))} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-muted">
-                  Mes anterior
+                  {textos.mesAnterior}
                 </button>
                 <button type="button" onClick={() => irAlMes(sumarMes(mes, 1))} className="h-10 rounded-full border px-4 text-sm font-medium hover:bg-muted">
-                  Mes siguiente
+                  {textos.mesSiguiente}
                 </button>
               </div>
             )}
@@ -296,7 +305,7 @@ export function CalendarioDeEventos({ eventos }: { eventos: EventoDelCalendario[
                             <span className="truncate">{e.lugar}</span>
                           </span>
                         )}
-                        {e.pasado && <span>· Ya pasó</span>}
+                        {e.pasado && <span>· {textos.yaPaso}</span>}
                       </span>
                     </span>
                     {e.imagenUrl && (

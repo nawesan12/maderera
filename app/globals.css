@@ -1855,13 +1855,17 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   body:has([data-sin-flotantes]) .flotante-cupon {
     bottom: calc(5.75rem + 60px + 0.625rem + env(safe-area-inset-bottom));
   }
+  /* «Editar esta página» (solo personal) sube igual que el WhatsApp. */
+  body:has([data-sin-flotantes]) .flotante-editar {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* En el teléfono, mientras se escribe en un campo, el flotante se va: con el
    teclado abierto quedaba encima del campo o del botón de mandar (comité
    final, a 390 px). Vuelve apenas se sale del campo. */
 @media (max-width: 639px) {
-  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) :is(.flotante-whatsapp, .flotante-cupon) {
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) :is(.flotante-whatsapp, .flotante-cupon, .flotante-editar) {
     display: none;
   }
 }

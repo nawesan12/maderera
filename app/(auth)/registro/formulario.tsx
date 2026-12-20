@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registrarse, type EstadoRegistro } from "./actions";
+import type { TextosDe } from "@/lib/sitio/editables/catalogo";
+import type { REGISTRO } from "@/lib/sitio/editables/acceso";
 
 const estadoInicial: EstadoRegistro = {};
 
-export function FormularioRegistro({ volver }: { volver?: string }) {
+export function FormularioRegistro({ volver, textos: tx }: { volver?: string; textos: TextosDe<typeof REGISTRO> }) {
   const [estado, accion, pendiente] = useActionState(registrarse, estadoInicial);
   const clave = useRef<HTMLInputElement>(null);
   const noCoinciden = estado.error === "Las dos contraseñas tienen que coincidir.";
@@ -25,7 +27,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
       {volver && <input type="hidden" name="volver" value={volver} />}
 
       <div className="space-y-2">
-        <Label htmlFor="nombre">Nombre y apellido</Label>
+        <Label htmlFor="nombre">{tx.nombre}</Label>
         <Input
           className="h-11 text-base"
           id="nombre"
@@ -37,7 +39,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="email">Correo electrónico</Label>
+        <Label htmlFor="email">{tx.correo}</Label>
         <Input
           className="h-11 text-base"
           id="email"
@@ -50,7 +52,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="telefono">Teléfono</Label>
+        <Label htmlFor="telefono">{tx.telefono}</Label>
         <Input
           className="h-11 text-base"
           id="telefono"
@@ -61,13 +63,13 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
           required
         />
         <p className="text-xs text-muted-foreground">
-          Lo usamos para avisarte cuando el pedido esté listo.
+          {tx.telefonoAyuda}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="password">Contraseña</Label>
+          <Label htmlFor="password">{tx.clave}</Label>
           <Input
             className="h-11 text-base"
             id="password"
@@ -81,7 +83,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="repetir">Repetir contraseña</Label>
+          <Label htmlFor="repetir">{tx.repetir}</Label>
           <Input
             className="h-11 text-base"
             id="repetir"
@@ -102,7 +104,7 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
           defaultChecked={estado.valores?.novedades ?? false}
           className="h-5 w-5 shrink-0 accent-[var(--accion)]"
         />
-        Quiero recibir novedades y promociones por correo
+        {tx.novedades}
       </label>
 
       {estado.error && (
@@ -123,10 +125,10 @@ export function FormularioRegistro({ volver }: { volver?: string }) {
         {pendiente ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Creando la cuenta…
+            {tx.creando}
           </>
         ) : (
-          "Crear mi cuenta"
+          tx.boton
         )}
       </Button>
     </form>

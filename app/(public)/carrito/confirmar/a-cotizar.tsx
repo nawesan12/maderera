@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { quitarLosQueSeCotizan } from "./actions";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { medidasEnMetros } from "@/lib/formato";
+import type { TextosDe } from "@/lib/sitio/editables/catalogo";
+import type { COTIZAR } from "@/lib/sitio/editables/carrito";
 
 export interface ItemACotizar {
   id: string;
@@ -30,7 +32,10 @@ export function ACotizar({
   items,
   enlace,
   hayOtros,
+  textos: tx,
 }: {
+  /** Textos y fotos del sitio › Compra y pedido › Productos que se cotizan. */
+  textos: TextosDe<typeof COTIZAR>;
   items: ItemACotizar[];
   /** Enlace de WhatsApp ya armado con el detalle de estos productos. */
   enlace: string;
@@ -41,13 +46,10 @@ export function ACotizar({
     <section className="rounded-2xl superficie p-6 shadow-sm">
       <h2 className="flex items-center gap-2 text-lg font-bold tracking-[-0.02em]">
         <Ruler className="h-5 w-5 text-acento-texto" />
-        {items.length === 1
-          ? "Este producto se cotiza"
-          : "Estos productos se cotizan"}
+        {items.length === 1 ? tx.uno : tx.varios}
       </h2>
       <p className="mt-1.5 text-[15px] text-texto-2">
-        Se cortan a medida o se traen por encargo, así que el precio lo pasamos a
-        mano. Mandanos el detalle y te lo cotizamos hoy.
+        {tx.texto}
       </p>
 
       <ul className="mt-4 space-y-2">
@@ -66,7 +68,7 @@ export function ACotizar({
 
       <div className="mt-5 space-y-2.5">
         <BotonWhatsapp enlace={enlace} tamano="grande" className="w-full">
-          Pedir la cotización por WhatsApp
+          {tx.whatsapp}
         </BotonWhatsapp>
 
         {/* Con productos con precio en el mismo presupuesto, el pedido no tiene
@@ -78,7 +80,7 @@ export function ACotizar({
               variant="outline"
               className="h-[46px] w-full rounded-[10px] border-linea text-[15px] font-semibold"
             >
-              Quitarlos y seguir con el resto
+              {tx.quitar}
             </Button>
           </form>
         )}
@@ -89,7 +91,7 @@ export function ACotizar({
           className="h-[46px] w-full rounded-[10px] text-[15px] font-medium text-texto-2"
         >
           <ArrowLeft className="h-4 w-4" />
-          Volver al presupuesto
+          {tx.volver}
         </Button>
       </div>
     </section>

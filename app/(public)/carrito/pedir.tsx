@@ -5,6 +5,8 @@ import { AlertCircle, Check, Clock, Loader2, Send } from "lucide-react";
 import { pedirPresupuesto, type EstadoPresupuesto } from "./actions";
 import { MOTIVOS_DE_COTIZACION } from "./motivos";
 import { CampoFecha } from "@/components/ui/campo-fecha";
+import type { TextosDe } from "@/lib/sitio/editables/catalogo";
+import type { PEDIR_PRESUPUESTO } from "@/lib/sitio/editables/carrito";
 
 const inicial: EstadoPresupuesto = {};
 
@@ -24,12 +26,15 @@ export interface SucursalElegible {
  * que manda es el botón de comprar, y cinco campos abiertos compiten con él.
  */
 export function PedirPresupuesto({
+  textos: tx,
   sucursales,
   nombre,
   email,
   telefono,
   esProfesional,
 }: {
+  /** Textos y fotos del sitio › Carrito › Pedir presupuesto por escrito. */
+  textos: TextosDe<typeof PEDIR_PRESUPUESTO>;
   sucursales: SucursalElegible[];
   nombre?: string | null;
   email?: string | null;
@@ -58,7 +63,7 @@ export function PedirPresupuesto({
         className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border text-base font-medium transition-colors hover:bg-muted"
       >
         <Send className="h-4 w-4" />
-        Pedir presupuesto por escrito
+        {tx.abrir}
       </button>
     );
   }
@@ -68,35 +73,34 @@ export function PedirPresupuesto({
     // de la tarjeta (M4-071; regla `data-sin-flotante-en-celular`).
     <form action={accion} data-sin-flotante-en-celular className="space-y-3 rounded-xl border p-4">
       <div>
-        <p className="font-medium">Pedir el presupuesto</p>
+        <p className="font-medium">{tx.titulo}</p>
         {!esProfesional && (
           <p className="text-sm text-muted-foreground">
-            Te lo contestamos el mismo día, dentro del horario de atención.
+            {tx.demora}
           </p>
         )}
         <p className="mt-1 text-sm text-muted-foreground">
-          Los campos con <span className="text-acento-texto">*</span> hay que
-          completarlos.
+          {tx.obligatorios}
         </p>
       </div>
 
       {esProfesional && (
         <p className="flex items-center gap-2 rounded-lg bg-naranja-claro px-3 py-2 text-sm text-acento-sobre-claro">
           <Clock className="h-4 w-4 shrink-0" />
-          Entra por la cola express
+          {tx.express}
         </p>
       )}
 
       <Campo
         nombre="nombre"
-        etiqueta="Nombre"
+        etiqueta={tx.nombre}
         defecto={nombre}
         autoComplete="name"
         requerido
       />
       <Campo
         nombre="email"
-        etiqueta="Correo"
+        etiqueta={tx.correo}
         tipo="email"
         defecto={email}
         autoComplete="email"
@@ -104,7 +108,7 @@ export function PedirPresupuesto({
       />
       <Campo
         nombre="telefono"
-        etiqueta="Teléfono"
+        etiqueta={tx.telefono}
         defecto={telefono}
         autoComplete="tel"
         requerido
@@ -113,14 +117,14 @@ export function PedirPresupuesto({
       {sucursales.length > 0 && (
         <div>
           <label htmlFor="sucursalId" className="block text-sm font-medium">
-            Sucursal
+            {tx.sucursal}
           </label>
           <select
             id="sucursalId"
             name="sucursalId"
             className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
           >
-            <option value="">La que quede mejor</option>
+            <option value="">{tx.cualquiera}</option>
             {sucursales.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.nombre}
@@ -132,7 +136,7 @@ export function PedirPresupuesto({
 
       <fieldset>
         <legend className="block text-sm font-medium">
-          ¿Alguno de estos aplica?
+          {tx.motivos}
         </legend>
         <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
           {MOTIVOS_DE_COTIZACION.map((motivo) => (
@@ -154,7 +158,7 @@ export function PedirPresupuesto({
 
       <div>
         <label htmlFor="necesitaPara" className="block text-sm font-medium">
-          ¿Para cuándo lo necesitás?
+          {tx.cuando}
         </label>
         <CampoFecha
           id="necesitaPara"
@@ -165,13 +169,13 @@ export function PedirPresupuesto({
 
       <div>
         <label htmlFor="notas" className="block text-sm font-medium">
-          Algo que tengamos que saber
+          {tx.notas}
         </label>
         <textarea
           id="notas"
           name="notas"
           rows={2}
-          placeholder="Medidas especiales, quién retira, forma de pago…"
+          placeholder={tx.notasEjemplo}
           className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-base"
         />
       </div>
@@ -192,10 +196,10 @@ export function PedirPresupuesto({
           {enviando ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Enviando…
+              {tx.enviando}
             </>
           ) : (
-            "Enviar el pedido"
+            tx.enviar
           )}
         </button>
         <button
@@ -203,7 +207,7 @@ export function PedirPresupuesto({
           onClick={() => setAbierto(false)}
           className="inline-flex h-11 items-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
         >
-          Cancelar
+          {tx.cancelar}
         </button>
       </div>
     </form>

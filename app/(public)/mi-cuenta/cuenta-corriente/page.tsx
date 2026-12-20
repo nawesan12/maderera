@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { textos } from "@/lib/sitio/textos";
 import { connection } from "next/server";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
@@ -26,6 +27,7 @@ export default async function CuentaCorrientePage({
 }: {
   searchParams: Promise<{ pago?: string }>;
 }) {
+  const tx = await textos();
   // Los datos bancarios se leen sin caché y sin la sesión: sin marcar antes
   // que la página es de cada pedido, el modo desarrollo avisaba «uncached
   // data outside of <Suspense>».
@@ -49,15 +51,13 @@ export default async function CuentaCorrientePage({
       <div className="rounded-2xl border border-dashed bg-card/60 px-6 py-16 text-center">
         <Receipt className="mx-auto h-10 w-10 text-muted-foreground/60" />
         <h1 className="mt-4 text-xl font-semibold">
-          No tenés cuenta corriente
+          {tx.t("cuenta.corriente.sin")}
         </h1>
         <p className="mx-auto mt-1.5 max-w-md text-muted-foreground">
-          La cuenta corriente es para clientes habilitados: comprás y abonás
-          después, dentro de un límite acordado. Si te interesa, escribinos y lo
-          vemos.
+          {tx.t("cuenta.corriente.sin-texto")}
         </p>
         <BotonWhatsapp enlace={whatsapp} className="mt-5">
-          Consultar por cuenta corriente
+          {tx.t("cuenta.corriente.sin-boton")}
         </BotonWhatsapp>
       </div>
     );
@@ -73,7 +73,7 @@ export default async function CuentaCorrientePage({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Cuenta corriente</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{tx.t("cuenta.corriente.titulo")}</h1>
 
         {/* El mismo resumen que imprime el panel. Que el cliente pueda sacarlo
             solo evita el pedido por WhatsApp y la respuesta a mano. */}

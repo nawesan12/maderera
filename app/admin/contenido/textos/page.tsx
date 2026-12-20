@@ -16,8 +16,15 @@ export const metadata: Metadata = { title: "Textos y fotos del sitio" };
  * editable y su valor de siempre está en lib/sitio/editables; acá llega lo
  * que ya se cambió, sin caché, para editar sobre lo último.
  */
-export default async function TextosDelSitioPage() {
+export default async function TextosDelSitioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seccion?: string; parte?: string }>;
+}) {
   await requireStaff();
+  // Desde «Editar esta página» llega la página del sitio (y a veces la
+  // sección) que hay que abrir.
+  const { seccion, parte } = await searchParams;
   const guardados = datos(await (await api()).GET("/api/v1/contenido/textos"));
   return (
     <div className="space-y-4">
@@ -28,7 +35,7 @@ export default async function TextosDelSitioPage() {
         <ArrowLeft className="h-5 w-5" aria-hidden />
         Volver a Tienda y contenido
       </Link>
-      <EditorDeTextos guardados={guardados} />
+      <EditorDeTextos guardados={guardados} paginaInicial={seccion} parteInicial={parte} />
     </div>
   );
 }

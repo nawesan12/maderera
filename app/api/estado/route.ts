@@ -4,6 +4,7 @@ import { getSession } from "@/lib/dal/session";
 import { apagarSenal } from "@/lib/senal-cliente";
 import { clienteDeLaSesion } from "@/lib/dal/cuenta";
 import { degradar } from "@/lib/degradar";
+import { puedeEditarElSitio } from "@/lib/roles";
 
 /**
  * Lo que el encabezado necesita saber de quien está mirando.
@@ -33,7 +34,14 @@ export async function GET() {
   return NextResponse.json(
     {
       sesion: sesion
-        ? { nombre: sesion.name, esStaff, firma: cliente?.nombre ?? null }
+        ? {
+            nombre: sesion.name,
+            esStaff,
+            firma: cliente?.nombre ?? null,
+            profesional: cliente?.tipo === "profesional",
+            // Si ve «Editar esta página»: un sí o no, no el rol del panel.
+            editaElSitio: esStaff && puedeEditarElSitio(sesion.staffRole),
+          }
         : null,
       cantidadItems: carrito.cantidadItems,
     },

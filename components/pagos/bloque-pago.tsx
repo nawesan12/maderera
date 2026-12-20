@@ -24,6 +24,11 @@ import {
 import type { DatosParaTransferir } from "@/lib/dal/pagos";
 import { DatosBancarios } from "@/components/pagos/datos-bancarios";
 import { caminoDelPago } from "@/lib/pagos/camino";
+import type { PAGO, TextosDe } from "@/lib/sitio/editables/compra";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
+
+/** Textos y fotos del sitio › Compra y pedido › Pagar un pedido. */
+type TextosDelPago = TextosDe<typeof PAGO>;
 
 /**
  * El bloque de pago de la pantalla de confirmación del pedido.
@@ -65,6 +70,7 @@ interface Props {
   enVivo: boolean;
   /** Hay con qué cobrar en línea: sin eso no se ofrece «Pagar» (M2S2-002). */
   disponible: boolean;
+  textos: TextosDelPago;
 }
 
 const inicial: EstadoPago = {};
@@ -84,6 +90,7 @@ export function BloquePago({
   banco,
   enVivo,
   disponible,
+  textos: tx,
 }: Props) {
   const enCurso = estadoPedido === "pendiente" || estadoPedido === "preparando";
   const rechazado = cobro?.estado === "rechazado";
@@ -102,10 +109,10 @@ export function BloquePago({
             <Check className="h-4 w-4 text-white" strokeWidth={3} />
           </span>
           <div className="text-sm">
-            <p className="font-semibold">Pago acreditado</p>
+            <p className="font-semibold">{tx.acreditado}</p>
             <p className="text-muted-foreground">
-              Recibimos {formatearPrecio(cobro?.estado === "aprobado" ? cobro.monto : total)}.
-              {enCurso && " Ya estamos preparando tu pedido."}
+              {rellenar(tx.recibimos, { monto: formatearPrecio(cobro?.estado === "aprobado" ? cobro.monto : total) })}
+              {enCurso && ` ${tx.preparando}`}
             </p>
           </div>
         </CardContent>
@@ -119,13 +126,11 @@ export function BloquePago({
         <CardContent className="flex items-start gap-3 p-5">
           <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
           <div className="text-sm">
-            <p className="font-semibold">Estamos verificando tu pago</p>
+            <p className="font-semibold">{tx.verificando}</p>
             {/* Al que ya retiró no se le promete «arrancamos con el
                 pedido» (mes 23): paga lo que se llevó. */}
             <p className="text-muted-foreground">
-              {enCurso
-                ? "Recibimos el comprobante. Apenas lo vemos en la cuenta te confirmamos y arrancamos con el pedido."
-                : "Recibimos el comprobante. Apenas lo vemos en la cuenta te confirmamos."}
+              {enCurso ? tx.verificandoEnCurso : tx.verificandoTexto}
             </p>
           </div>
         </CardContent>
@@ -139,11 +144,11 @@ export function BloquePago({
         <CardContent className="flex items-start gap-3 p-5">
           <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
           <div className="text-sm">
-            <p className="font-semibold">Cargado a tu cuenta corriente</p>
+            <p className="font-semibold">{tx.cuenta}</p>
             {/* Prometía «podés cancelarlo cuando quieras desde el portal», y
                 el portal no cancela (mes simulado, M2S3-032). */}
             <p className="text-muted-foreground">
-              Lo ves reflejado en el saldo de tu cuenta.
+              {tx.cuentaTexto}
             </p>
           </div>
         </CardContent>
@@ -160,7 +165,7 @@ export function BloquePago({
         <CardContent className="flex items-start gap-3 p-5">
           <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            Abonás al retirar o cuando te lo entregamos.
+            {tx.alRetirar}
           </p>
         </CardContent>
       </Card>
@@ -176,6 +181,7 @@ export function BloquePago({
         banco={banco}
         rechazado={rechazado}
         motivo={motivo}
+        tx={tx}
       />
     );
   }
@@ -188,6 +194,7 @@ export function BloquePago({
       enVivo={enVivo}
       rechazado={rechazado}
       motivo={motivo}
+      tx={tx}
     />
   );
 }
@@ -199,7 +206,9 @@ function PagoOnline({
   enVivo,
   rechazado,
   motivo,
+  tx,
 }: {
+  tx: TextosDelPago;
   numero: string;
   token: string;
   total: number;
@@ -215,9 +224,9 @@ function PagoOnline({
         <div className="mb-4 flex items-center gap-3">
           <CreditCard className="h-5 w-5 shrink-0 text-brand-orange" />
           <div className="text-sm">
-            <p className="font-semibold">Pagá con Mercado Pago</p>
+            <p className="font-semibold">{tx.mercadoPago}</p>
             <p className="text-muted-foreground">
-              Tarjeta, dinero en cuenta o efectivo en un punto de pago.
+              {tx.mercadoPagoTexto}
             </p>
           </div>
         </div>
@@ -226,9 +235,7 @@ function PagoOnline({
           <p className="mb-3 flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              El pago anterior no se aprobó
-              {motivo ? ` (${motivo})` : ""}. Podés intentar de nuevo con otro
-              medio.
+              {rellenar(tx.noAprobado, { motivo: motivo ? ` (${motivo})` : "" })}
             </span>
           </p>
         )}
@@ -251,10 +258,10 @@ function PagoOnline({
             {pendiente ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Abriendo el pago…
+                {tx.abriendo}
               </>
             ) : (
-              `Pagar ${formatearPrecio(total)}`
+              rellenar(tx.pagar, { monto: formatearPrecio(total) })
             )}
           </Button>
         </form>
@@ -277,7 +284,9 @@ function TransferenciaBancaria({
   banco,
   rechazado,
   motivo,
+  tx,
 }: {
+  tx: TextosDelPago;
   numero: string;
   token: string;
   total: number;
@@ -303,10 +312,10 @@ function TransferenciaBancaria({
           <Banknote className="h-5 w-5 shrink-0 text-brand-orange" />
           <div className="text-sm">
             <p className="font-semibold">
-              Transferí {formatearPrecio(total)}
+              {rellenar(tx.transferi, { monto: formatearPrecio(total) })}
             </p>
             <p className="text-muted-foreground">
-              Poné el número {numero} como referencia.
+              {rellenar(tx.referencia, { numero })}
             </p>
           </div>
         </div>
@@ -316,7 +325,7 @@ function TransferenciaBancaria({
           <p role="alert" className="mb-4 flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              No pudimos acreditar el pago{motivo ? `: ${motivo}` : ""}.
+              {rellenar(tx.noAcreditado, { motivo: motivo ? `: ${motivo}` : "" })}
             </span>
           </p>
         )}
@@ -337,7 +346,7 @@ function TransferenciaBancaria({
 
             <div>
               <Label htmlFor="comprobante" className="text-sm">
-                Subí el comprobante
+                {tx.comprobante}
               </Label>
               <CampoArchivo
                 id="comprobante"
@@ -347,8 +356,7 @@ function TransferenciaBancaria({
                 className="mt-1.5"
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                Imagen o PDF. Lo verificamos contra el extracto antes de
-                confirmar.
+                {tx.comprobanteAyuda}
               </p>
             </div>
 
@@ -367,12 +375,12 @@ function TransferenciaBancaria({
               {pendiente ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Subiendo…
+                  {tx.subiendo}
                 </>
               ) : (
                 <>
                   <Upload className="mr-2 h-4 w-4" />
-                  Informar el pago
+                  {tx.informar}
                 </>
               )}
             </Button>

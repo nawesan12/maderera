@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { textos } from "@/lib/sitio/textos";
 import { misDirecciones } from "@/lib/dal/cuenta";
 import { GestorDirecciones } from "./gestor";
 
@@ -8,12 +9,12 @@ export const instant = false;
 export const metadata: Metadata = { title: "Direcciones" };
 
 export default async function DireccionesPage() {
-  const direcciones = await misDirecciones();
+  const [direcciones, tx] = await Promise.all([misDirecciones(), textos()]);
 
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">Mis direcciones</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{tx.t("cuenta.direcciones.titulo")}</h1>
       </header>
 
       <GestorDirecciones

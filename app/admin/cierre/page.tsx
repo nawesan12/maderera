@@ -244,7 +244,7 @@ export default async function CierrePage({
                   {resultado.actual.ventasSinCosto > 0 && (
                     <Link
                       href="/admin/reportes?corte=producto#ventas"
-                      className="whitespace-nowrap underline decoration-current/30 underline-offset-4 hover:decoration-current"
+                      className="-my-3 inline-block whitespace-nowrap py-3 underline decoration-current/30 underline-offset-4 hover:decoration-current"
                     >
                       {plural(resultado.actual.lineasSinCosto, "renglón", "renglones")} sin costo{" "}
                       {formatearMonto(resultado.actual.ventasSinCosto)}
@@ -385,7 +385,7 @@ export default async function CierrePage({
                           {entra(c.donde) ? (
                             <Link
                               href={c.donde}
-                              className="flex min-h-9 items-center justify-between gap-3 rounded-lg px-2 text-sm hover:bg-hundida"
+                              className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 text-sm hover:bg-hundida sm:min-h-9"
                             >
                               <span className="min-w-0 truncate">{c.nombre}</span>
                               {c.importe !== undefined && (

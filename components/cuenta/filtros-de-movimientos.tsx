@@ -54,7 +54,7 @@ export function FiltrosDeMovimientos({
             href={href({ ver: f.valor })}
             scroll={false}
             aria-current={filtro === f.valor ? "true" : undefined}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium transition-colors sm:min-h-9 ${
               filtro === f.valor
                 ? "bg-foreground text-background"
                 : "bg-hundida text-muted-foreground hover:text-foreground"
@@ -71,11 +71,9 @@ export function FiltrosDeMovimientos({
             href={href({ periodo: p.valor })}
             scroll={false}
             aria-current={periodo === p.valor ? "true" : undefined}
-            className={
-              periodo === p.valor
-                ? "font-semibold text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }
+            className={`inline-flex min-h-11 items-center sm:min-h-0 ${
+              periodo === p.valor ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"
+            }`}
           >
             {p.texto}
           </Link>

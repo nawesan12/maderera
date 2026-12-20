@@ -406,14 +406,14 @@ export default async function FichaClientePage({
                 <Link
                   href={`/cuenta/${cliente.id}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1.5 text-base text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-base text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <Printer className="h-4 w-4" />
                   Imprimir resumen
                 </Link>
                 <a
                   href={`/api/cuenta/${cliente.id}/pdf`}
-                  className="inline-flex items-center gap-1.5 text-base text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-base text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <Download className="h-4 w-4" />
                   Resumen en PDF

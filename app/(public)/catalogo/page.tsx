@@ -332,11 +332,11 @@ function Encabezado({
             que declara el marcado y lo que ve la persona coinciden. */}
         <nav
           aria-label="Dónde estás"
-          className="flex flex-wrap items-center gap-2 text-[13.5px] text-white/60"
+          className="-my-3 flex flex-wrap items-center gap-x-2 text-[13.5px] text-white/70"
         >
           {tramos.slice(0, -1).map((t) => (
             <span key={t.ruta} className="flex items-center gap-2">
-              <Link href={t.ruta} className="transition-colors hover:text-white">
+              <Link href={t.ruta} className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-white hover:underline">
                 {t.nombre}
               </Link>
               <span aria-hidden="true">&rsaquo;</span>

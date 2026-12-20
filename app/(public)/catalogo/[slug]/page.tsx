@@ -242,23 +242,23 @@ export default async function ProductoPage({
       <div className="border-b border-linea-suave bg-card">
         <div className="contenedor py-3.5">
           <nav
-            className="flex flex-wrap items-center gap-2 text-[13.5px] text-texto-3"
+            className="-my-3 flex flex-wrap items-center gap-x-2 text-[13.5px] text-texto-2"
             aria-label="Ubicación"
           >
-            <Link href="/" className="transition-colors hover:text-acento-texto">
+            <Link href="/" className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-acento-texto hover:underline">
               {tx.t(CATALOGO.migaInicio.clave)}
             </Link>
             <ChevronRight className="h-3 w-3" />
             <Link
               href="/catalogo"
-              className="transition-colors hover:text-acento-texto"
+              className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-acento-texto hover:underline"
             >
               {ficha.migaCatalogo}
             </Link>
             <ChevronRight className="h-3 w-3" />
             <Link
               href={`/catalogo?cat=${producto.categorySlug}`}
-              className="transition-colors hover:text-acento-texto"
+              className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-acento-texto hover:underline"
             >
               {producto.categoryName}
             </Link>
@@ -267,7 +267,7 @@ export default async function ProductoPage({
                 <ChevronRight className="h-3 w-3" />
                 <Link
                   href={`/catalogo?cat=${producto.categorySlug}&rubro=${producto.subcategorySlug}`}
-                  className="transition-colors hover:text-acento-texto"
+                  className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-acento-texto hover:underline"
                 >
                   {producto.subcategoryName}
                 </Link>

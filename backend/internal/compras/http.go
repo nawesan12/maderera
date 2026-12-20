@@ -914,7 +914,8 @@ func (a *API) RegimenesDeRetencion(ctx context.Context, r comprasapi.RegimenesDe
 }
 
 func (a *API) GuardarRegimen(ctx context.Context, r comprasapi.GuardarRegimenRequestObject) (comprasapi.GuardarRegimenResponseObject, error) {
-	ses, err := admin(ctx, "/admin/arca")
+	// Guardar un régimen es cambiar ARCA: el contador lo mira y no lo toca.
+	ses, err := auth.Exigir(ctx, roles.QuienModifica("/admin/arca")...)
 	if err != nil {
 		return nil, err
 	}

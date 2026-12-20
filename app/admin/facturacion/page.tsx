@@ -21,6 +21,8 @@ import {
   numeroFormateado,
 } from "@/lib/fiscal/comprobantes";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
+import { requireStaff } from "@/lib/dal/session";
+import { puedeModificar } from "@/lib/roles";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -82,6 +84,8 @@ export default async function FacturacionPage({
     busqueda: params.buscar,
   };
 
+  // El contador mira y no factura (17/12/2026): sin «Nueva factura».
+  const editable = puedeModificar("/admin/facturacion", (await requireStaff()).staffRole);
   const [lista, rechazados, sinAutorizar, resumen, arca, bajas] = await Promise.all([
     listarComprobantesPagina(filtros, pagina, POR_PAGINA),
     listarComprobantesPagina({ estado: "rechazada" }, 1, 1),
@@ -135,13 +139,15 @@ export default async function FacturacionPage({
           <Landmark className="h-5 w-5" />
           ARCA
         </Link>
-        <Link
-          href="/admin/facturacion/nueva"
-          className="boton-accion inline-flex h-11 items-center gap-2 rounded-lg px-3.5 text-base font-medium transition-colors"
-        >
-          <FilePlus2 className="h-5 w-5" />
-          Nueva factura
-        </Link>
+        {editable && (
+          <Link
+            href="/admin/facturacion/nueva"
+            className="boton-accion inline-flex h-11 items-center gap-2 rounded-lg px-3.5 text-base font-medium transition-colors"
+          >
+            <FilePlus2 className="h-5 w-5" />
+            Nueva factura
+          </Link>
+        )}
       </EncabezadoPanel>
 
       {/* Buscar y cortar por fecha o por forma de cobro. Es lo que convierte

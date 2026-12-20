@@ -23,6 +23,6 @@ para: admin
 
    ![](/manual/usuario-nuevo-5.jpg)
 
-> Ojo: el estudio contable entra con el puesto **Contador**: ve el cierre del mes y los libros de IVA, nada más.
+> Ojo: el estudio contable entra con el puesto **Contador**: mira facturación, ARCA, los libros de IVA, cheques, reportes y el cierre del mes, sin poder cambiar nada.
 
 Ver también: [¿Cómo le cambio el puesto o lo doy de baja?](puesto-o-baja) · [¿Cómo vuelvo a habilitar a alguien que di de baja?](volver-a-habilitar)

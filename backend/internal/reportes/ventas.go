@@ -51,7 +51,21 @@ func (s *Servicio) ConLectura(p *pgxpool.Pool) *Servicio {
 // cliente y la sucursal («todos»/«todas» o vacío no filtran).
 type Filtros struct {
 	Rubro, Sucursal string
+	// SoloFacturadas: solo las ventas que salieron facturadas enteras (el
+	// contador, 17/12/2026). El contador nunca ve el circuito B (decisión de
+	// Nahuel, 25/11), y una venta facturada en parte lo lleva adentro: esa
+	// queda afuera entera y se ve en el libro IVA, que tiene su factura.
+	SoloFacturadas bool
 }
+
+// facturadaEntera es, sobre la fila `o` de los hechos de venta, que el
+// pedido tiene facturas vivas y autorizables (no borrador, no anuladas, no
+// de homologación) que suman su total, con un peso de tolerancia por los
+// redondeos de cada renglón.
+const facturadaEntera = `(SELECT coalesce(sum(ff.total), 0) FROM invoices ff WHERE ff.order_id = o.id AND ff.tipo::text LIKE 'factura%'
+	  AND ff.estado NOT IN ('borrador', 'anulada') AND ff.cae_ambiente IS DISTINCT FROM 'homologacion') >= o.total - 1
+	AND EXISTS (SELECT 1 FROM invoices ff WHERE ff.order_id = o.id AND ff.tipo::text LIKE 'factura%'
+	  AND ff.estado NOT IN ('borrador', 'anulada') AND ff.cae_ambiente IS DISTINCT FROM 'homologacion')`
 
 // condiciones es enElPeriodo: los hechos de venta del período,
 // acotados si se pidió. Los parámetros empiezan en $1.
@@ -74,6 +88,9 @@ func condiciones(p Periodo, f Filtros) (string, []any) {
 	if f.Sucursal != "" && f.Sucursal != "todas" {
 		// Como texto: un id roto no es un error de la base, es un filtro vacío.
 		agregar("o.branch_id::text = $%d", f.Sucursal)
+	}
+	if f.SoloFacturadas {
+		c = append(c, facturadaEntera)
 	}
 	return strings.Join(c, " AND "), args
 }
@@ -367,6 +384,8 @@ func (s *Servicio) ReporteDeVentas(ctx context.Context, corte string, p Periodo,
 	if t.Filas < len(filas) {
 		t.Filas = len(filas)
 	}
+	// Las facturas manuales (sin pedido) son del libro IVA: con el filtro
+	// del contador también van, son blancas por definición.
 	if (f.Rubro == "" || f.Rubro == "todos") && (f.Sucursal == "" || f.Sucursal == "todas") {
 		desde, hasta := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
 		if p.Desde != nil {

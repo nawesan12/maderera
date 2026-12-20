@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -241,32 +242,53 @@ func TestAccesoPorPantalla(t *testing.T) {
 			continue
 		}
 		quiero := map[string]bool{}
-		switch pantalla {
-		case "publico":
+		switch {
+		case pantalla == "publico":
 			quiero["anonimo"] = true
-		case "interno":
-		case "sesion":
+		case pantalla == "interno":
+		case pantalla == "sesion":
 			for _, q := range quienes[1:] {
 				quiero[q] = true
 			}
-		case "personal":
+		case pantalla == "todo-el-personal":
+			for _, r := range roles.TodoElPersonal {
+				quiero[string(r)] = true
+			}
+		case pantalla == "personal":
 			for _, r := range roles.Operativos {
 				quiero[string(r)] = true
 			}
-		case "admin":
+		case pantalla == "admin":
 			quiero[string(sqlc.StaffRoleAdmin)] = true
-		case "plata":
+		case pantalla == "plata":
 			for _, r := range roles.ManejanPlata {
 				quiero[string(r)] = true
 			}
-		case "cola":
+		case pantalla == "cola":
 			// Lo que decide en la cola de corte: todo /admin/cortes menos el
 			// aserradero (roles.DecidenEnLaCola, mes simulado H115).
 			for _, r := range roles.DecidenEnLaCola {
 				quiero[string(r)] = true
 			}
+		case strings.HasPrefix(pantalla, "modifica:"):
+			rs := roles.QuienModifica(strings.TrimPrefix(pantalla, "modifica:"))
+			if len(rs) == 0 {
+				t.Errorf("%s: «%s» no es una pantalla de roles.Acceso", n, pantalla)
+				continue
+			}
+			for _, r := range rs {
+				quiero[string(r)] = true
+			}
 		default:
 			rs := roles.QuienEntra(pantalla)
+			// Una escritura en una pantalla que alguien mira sin cambiar
+			// nada (el contador) se declara «modifica:» (17/12/2026): así
+			// una ruta nueva que emite o guarda no le queda abierta.
+			if !strings.HasPrefix(ops[n], "GET ") && !lecturasPorPost[n] && slices.ContainsFunc(rs, func(r sqlc.StaffRole) bool {
+				return slices.Contains(roles.SoloLectura, r)
+			}) {
+				t.Errorf("%s (%s): escribe en %s, que mira el contador: declarala «modifica:%s»", n, ops[n], pantalla, pantalla)
+			}
 			if len(rs) == 0 {
 				t.Errorf("%s: «%s» no es una pantalla de roles.Acceso", n, pantalla)
 				continue
@@ -291,6 +313,12 @@ func TestAccesoPorPantalla(t *testing.T) {
 		}
 	}
 }
+
+// lecturasPorPost son las rutas que no van por GET y el contador usa a
+// propósito: cruzar el libro de compras con Mis Comprobantes de ARCA (no
+// cambia nada) y cerrar el mes (lo cierra él o el admin, decisión de Nahuel
+// del 25/11; reabrir es solo del admin).
+var lecturasPorPost = map[string]bool{"CruzarMisComprobantes": true, "CerrarElMes": true}
 
 // TestVerAcceso imprime la matriz observada (para declarar una ruta nueva):
 //

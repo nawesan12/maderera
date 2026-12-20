@@ -39,7 +39,10 @@ export default async function RetencionesSufridasPage({
 }: {
   searchParams: Promise<{ periodo?: string }>;
 }) {
-  await requireStaffRole("admin");
+  // El contador mira los certificados (17/12/2026): sin cargar, anular ni
+  // tocar los regímenes, que son del admin (Go lo exige igual).
+  const usuario = await requireStaffRole("admin", "contador");
+  const editable = usuario.staffRole === "admin";
 
   const { periodo: crudo } = await searchParams;
   const periodo = leerPeriodoMensual(crudo, new Date());
@@ -50,7 +53,7 @@ export default async function RetencionesSufridasPage({
     // Con qué se retiene. Va en esta misma pantalla porque es la única que
     // habla de retenciones, y hasta ahora las alícuotas solo se podían cambiar
     // entrando a la base.
-    todosLosRegimenes(),
+    editable ? todosLosRegimenes() : Promise.resolve([]),
   ]);
 
   const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
@@ -100,7 +103,7 @@ export default async function RetencionesSufridasPage({
         </section>
       )}
 
-      <CargarSufrida />
+      {editable && <CargarSufrida />}
 
       <section className="tarjeta overflow-hidden">
         {sufridas.length === 0 ? (
@@ -133,9 +136,13 @@ export default async function RetencionesSufridasPage({
                   </td>
                   <td className="codigo px-5 py-3">{r.numero}</td>
                   <td className="px-5 py-3">
-                    <Link href={`/admin/clientes/${r.customerId}`} className="hover:underline">
-                      {r.cliente}
-                    </Link>
+                    {editable ? (
+                      <Link href={`/admin/clientes/${r.customerId}`} className="hover:underline">
+                        {r.cliente}
+                      </Link>
+                    ) : (
+                      r.cliente
+                    )}
                   </td>
                   <td className="px-5 py-3 text-muted-foreground">
                     {IMPUESTOS[r.impuesto] ?? r.impuesto}
@@ -151,7 +158,7 @@ export default async function RetencionesSufridasPage({
                       PIN, como en la ficha) y se vuelve a cargar. Había que
                       buscar el recibo en la ficha del cliente (M3S1-027). */}
                   <td className="px-5 py-3 text-right">
-                    {r.reciboId && r.recibo && (
+                    {editable && r.reciboId && r.recibo && (
                       <AnularRecibo id={r.reciboId} numero={r.recibo} importe={Number(r.importe)} cliente={r.cliente} />
                     )}
                   </td>
@@ -165,6 +172,7 @@ export default async function RetencionesSufridasPage({
       {/* Con qué se retiene, plegado y al final: se configura una vez y se
           mira cuando algo no cuadra. Arriba tapaba la carga del día (a 375
           px eran 2.000 px de configuración antes del certificado, M2S1-041). */}
+      {editable && (
       <Regimenes
         regimenes={regimenes.map((r) => ({
           id: r.id,
@@ -179,6 +187,7 @@ export default async function RetencionesSufridasPage({
           activo: r.activo,
         }))}
       />
+      )}
     </div>
   );
 }

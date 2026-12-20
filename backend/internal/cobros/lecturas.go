@@ -100,7 +100,10 @@ func leerCheques(filas pgx.Rows) ([]ChequeListado, error) {
 // pantalla pide los terminados aparte, de a páginas: ChequesTerminados), y
 // los rechazados sin cliente que esperan el reclamo: terminaron para el
 // banco, no para la plata.
-func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string) ([]ChequeListado, error) {
+//
+// Con soloBlanco (el contador, 17/12/2026) trae solo los del circuito
+// blanco: el contador nunca ve el B (decisión de Nahuel, 25/11).
+func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string, soloBlanco ...bool) ([]ChequeListado, error) {
 	if estado == "todos" {
 		estado = ""
 	}
@@ -110,8 +113,9 @@ func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string) ([
 	filas, err := pool.Query(ctx, columnasDeCheque+`
 		WHERE ($1 = '' OR ch.estado::text = $1 OR ($1 = 'vivos' AND (ch.estado IN `+EstadosVivos+` OR ch.reclamo = 'pendiente')))
 		  AND ($2 = '' OR ch.sentido::text = $2)
+		  AND (NOT $3 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')
 		ORDER BY CASE WHEN ch.estado IN `+EstadosVivos+` THEN 0 ELSE 1 END,
-		  ch.fecha_pago, ch.created_at DESC`, estado, sentido)
+		  ch.fecha_pago, ch.created_at DESC`, estado, sentido, len(soloBlanco) > 0 && soloBlanco[0])
 	if err != nil {
 		return nil, err
 	}
@@ -122,16 +126,19 @@ func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string) ([
 // que cambió primero, de a `limite`, con cuántos hay. Antes salían todos,
 // sin tope, debajo de la cartera: con los años, la pantalla eran miles. Un
 // rechazado que espera el reclamo no terminó: va con los vivos.
-func ChequesTerminados(ctx context.Context, pool *pgxpool.Pool, limite, desplazamiento int) ([]ChequeListado, int, error) {
+// Con soloBlanco, como en Cheques: solo los del circuito blanco.
+func ChequesTerminados(ctx context.Context, pool *pgxpool.Pool, limite, desplazamiento int, soloBlanco ...bool) ([]ChequeListado, int, error) {
+	blanco := len(soloBlanco) > 0 && soloBlanco[0]
 	var total int
-	if err := pool.QueryRow(ctx, `SELECT count(*)::int FROM cheques WHERE estado NOT IN `+EstadosVivos+
-		` AND reclamo IS DISTINCT FROM 'pendiente'`).Scan(&total); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*)::int FROM cheques ch WHERE ch.estado NOT IN `+EstadosVivos+
+		` AND ch.reclamo IS DISTINCT FROM 'pendiente' AND (NOT $1 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')`, blanco).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	filas, err := pool.Query(ctx, columnasDeCheque+`
 		WHERE ch.estado NOT IN `+EstadosVivos+` AND ch.reclamo IS DISTINCT FROM 'pendiente'
+		  AND (NOT $3 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')
 		ORDER BY ch.updated_at DESC, ch.id
-		LIMIT $1 OFFSET $2`, limite, desplazamiento)
+		LIMIT $1 OFFSET $2`, limite, desplazamiento, blanco)
 	if err != nil {
 		return nil, 0, err
 	}

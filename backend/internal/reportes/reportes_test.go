@@ -209,6 +209,25 @@ func TestReporteDeVentasYMeses(t *testing.T) {
 	if c, _, _ := pedir(t, ven, e.u+"reportes/ventas"); c != 403 {
 		t.Errorf("el vendedor no ve los reportes: %d", c)
 	}
+	// El contador (17/12/2026) ve solo lo facturado entero: la A-2, con su
+	// factura con CAE. La A-1 salió sin factura (circuito B) y no aparece, ni
+	// en las filas ni en los meses ni en el archivo. La reposición no es suya.
+	con := e.staff(t, "contador@prueba.test", "contador")
+	_, b, _ = pedir(t, con, e.u+"reportes/ventas?corte=canal&periodo=mes")
+	if !strings.Contains(b, `"clave":"tienda"`) || strings.Contains(b, `"clave":"mostrador"`) {
+		t.Errorf("el contador vio lo no facturado: %s", b)
+	}
+	_, b, _ = pedir(t, con, e.u+"reportes/ventas/meses?periodo=todo")
+	_ = json.Unmarshal([]byte(b), &meses)
+	if len(meses) != 6 || meses[4].Total != 0 || meses[5].Total != 605 {
+		t.Errorf("meses del contador: %s", b)
+	}
+	if _, b, _ := pedir(t, con, e.u+"reportes/ventas/archivo?corte=cliente&periodo=mes"); strings.Contains(b, "Carpintería Sur") {
+		t.Errorf("el archivo del contador trae lo no facturado: %s", b)
+	}
+	if c, _, _ := pedir(t, con, e.u+"reportes/reposicion"); c != 403 {
+		t.Errorf("el contador abrió la reposición: %d", c)
+	}
 
 	// Los archivos.
 	c, b, h := pedir(t, adm, e.u+"reportes/ventas/archivo?corte=producto&periodo=mes")

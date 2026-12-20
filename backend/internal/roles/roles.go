@@ -13,6 +13,7 @@
 package roles
 
 import (
+	"slices"
 	"strings"
 
 	"mjbj/internal/sqlc"
@@ -42,8 +43,10 @@ var Acceso = map[string][]sqlc.StaffRole{
 	"/admin/contenido":              {sqlc.StaffRoleAdmin},
 	"/admin/eventos":                {sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor},
 	"/admin/pagos":                  {sqlc.StaffRoleAdmin},
-	"/admin/facturacion":            {sqlc.StaffRoleAdmin},
-	"/admin/arca":                   {sqlc.StaffRoleAdmin},
+	"/admin/facturacion":            {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
+	"/admin/facturacion/nueva":      {sqlc.StaffRoleAdmin},
+	"/admin/arca":                   {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
+	"/admin/arca/configuracion":     {sqlc.StaffRoleAdmin},
 	"/admin/arca/libro-iva":         {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
 	"/admin/arca/libro-iva-compras": {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
 	"/admin/avisos":                 {sqlc.StaffRoleAdmin},
@@ -57,9 +60,10 @@ var Acceso = map[string][]sqlc.StaffRole{
 	"/admin/compras/facturas":       {sqlc.StaffRoleAdmin},
 	"/admin/compras/pagos":          {sqlc.StaffRoleAdmin},
 	"/admin/compras/gastos":         {sqlc.StaffRoleAdmin},
-	"/admin/cheques":                {sqlc.StaffRoleAdmin},
+	"/admin/cheques":                {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
 	"/admin/cierre":                 {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
-	"/admin/reportes":               {sqlc.StaffRoleAdmin},
+	"/admin/reportes":               {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
+	"/admin/reportes/reposicion":    {sqlc.StaffRoleAdmin},
 	"/admin/sucursales":             {sqlc.StaffRoleAdmin},
 	"/admin/envios":                 {sqlc.StaffRoleAdmin},
 	"/admin/reparto":                {sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor, sqlc.StaffRoleDeposito},
@@ -85,6 +89,29 @@ var Operativos = []sqlc.StaffRole{sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor, s
 // circuito blanco (repasada contable, decisión de Nahuel del 25/11).
 func EsContador(rol *sqlc.StaffRole) bool {
 	return rol != nil && *rol == sqlc.StaffRoleContador
+}
+
+// TodoElPersonal son todos los roles del panel, el contador incluido: lo
+// que se lee en todas partes y no es de nadie (los datos del emisor).
+var TodoElPersonal = append(append([]sqlc.StaffRole{}, Operativos...), sqlc.StaffRoleContador)
+
+// SoloLectura es SOLO_LECTURA de lib/roles.ts: los roles que miran una
+// pantalla sin cambiar nada (el contador, desde el 17/12/2026, en
+// Facturación, ARCA, Cheques y Reportes).
+var SoloLectura = []sqlc.StaffRole{sqlc.StaffRoleContador}
+
+// QuienModifica son los roles de la pantalla que además pueden cambiar
+// algo en ella: los de QuienEntra menos los de SoloLectura. Toda escritura
+// de una pantalla que mira el contador lo usa en vez de QuienEntra
+// (TestAccesoPorPantalla lo controla).
+func QuienModifica(ruta string) []sqlc.StaffRole {
+	var out []sqlc.StaffRole
+	for _, r := range QuienEntra(ruta) {
+		if !slices.Contains(SoloLectura, r) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // ManejanPlata es MANEJAN_PLATA de lib/roles.ts: quién cobra, emite recibos

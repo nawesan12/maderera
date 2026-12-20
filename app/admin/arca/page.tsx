@@ -20,6 +20,8 @@ import {
   resumenFacturacion,
 } from "@/lib/dal/admin/facturacion";
 import { libroIvaCompras } from "@/lib/dal/admin/compras-fiscal";
+import { requireStaff } from "@/lib/dal/session";
+import { puedeModificar } from "@/lib/roles";
 import { creditoPorRetenciones } from "@/lib/dal/admin/retenciones-sufridas";
 import { daCreditoFiscal } from "@/lib/fiscal/comprobantes-compra";
 
@@ -67,6 +69,8 @@ export default async function ArcaPage({
   // El mes por omisión depende del reloj: con Cache Components, leerlo sin
   // haber leído antes algo del pedido es un error de compilación.
   await connection();
+  // El contador mira los impuestos del mes y no configura ARCA (17/12/2026).
+  const editable = puedeModificar("/admin/arca", (await requireStaff()).staffRole);
   const { periodo: crudo } = await searchParams;
   const periodo = leerPeriodoMensual(crudo ?? mesADeclarar(), new Date());
 
@@ -99,13 +103,15 @@ export default async function ArcaPage({
     <div className="space-y-6">
       <EncabezadoPanel titulo="Impuestos del mes" resumen={etiqueta + queMes}>
         <SelectorDeMes actual={periodo.clave} />
-        <Link
-          href="/admin/arca/configuracion"
-          className="tarjeta inline-flex h-11 items-center gap-2 px-3.5 text-base font-medium transition-colors hover:text-acento-texto"
-        >
-          <Settings className="h-5 w-5" />
-          Configuración
-        </Link>
+        {editable && (
+          <Link
+            href="/admin/arca/configuracion"
+            className="tarjeta inline-flex h-11 items-center gap-2 px-3.5 text-base font-medium transition-colors hover:text-acento-texto"
+          >
+            <Settings className="h-5 w-5" />
+            Configuración
+          </Link>
+        )}
       </EncabezadoPanel>
 
       {(!estado.operativo || resumen.pendientesDeAutorizar > 0) && (
@@ -116,12 +122,14 @@ export default async function ArcaPage({
               ? "Sin conexión con ARCA"
               : `${plural(resumen.pendientesDeAutorizar, "comprobante")} sin autorizar`}
           </p>
-          <Link
-            href={estado.operativo ? "/admin/facturacion" : "/admin/arca/configuracion"}
-            className="tarjeta inline-flex h-11 items-center px-3.5 text-base font-medium"
-          >
-            {estado.operativo ? "Ir a facturación" : "Ver qué falta"}
-          </Link>
+          {(estado.operativo || editable) && (
+            <Link
+              href={estado.operativo ? "/admin/facturacion" : "/admin/arca/configuracion"}
+              className="tarjeta inline-flex h-11 items-center px-3.5 text-base font-medium"
+            >
+              {estado.operativo ? "Ir a facturación" : "Ver qué falta"}
+            </Link>
+          )}
         </section>
       )}
 

@@ -183,8 +183,12 @@ func texto2(p *string) string {
 /* ------------------------------ el emisor ------------------------------ */
 
 func (a *API) EmisorFiscal(ctx context.Context, _ facturacionapi.EmisorFiscalRequestObject) (facturacionapi.EmisorFiscalResponseObject, error) {
-	if err := a.staffOInterno(ctx); err != nil {
-		return nil, err
+	// Todo el personal, el contador también: son los datos que van impresos
+	// en cada comprobante, y ARCA los muestra (17/12/2026).
+	if !a.esInterno(ctx) {
+		if _, err := auth.Exigir(ctx, roles.TodoElPersonal...); err != nil {
+			return nil, err
+		}
 	}
 	e, err := a.s.ObtenerEmisor(ctx)
 	return ok(e), err
@@ -293,8 +297,8 @@ func (a *API) puedeVer(ctx context.Context, c *Completo) error {
 	if ses.EsStaff() {
 		// El comprobante lo abre quien factura o cobra: la ficha del pedido
 		// (la pantalla más amplia que lo enlaza), la facturación, el
-		// mostrador. El aserradero no.
-		if ses.Tiene(roles.QuienEntra("/admin/pedidos")...) {
+		// mostrador. El aserradero no. El contador, desde Facturación.
+		if ses.Tiene(roles.QuienEntra("/admin/pedidos")...) || ses.Tiene(roles.QuienEntra("/admin/facturacion")...) {
 			return nil
 		}
 		return noEsta("No encontrado")
@@ -478,7 +482,8 @@ func (a *API) FacturarPedido(ctx context.Context, r facturacionapi.FacturarPedid
 }
 
 func (a *API) EmitirComprobanteManual(ctx context.Context, r facturacionapi.EmitirComprobanteManualRequestObject) (facturacionapi.EmitirComprobanteManualResponseObject, error) {
-	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/facturacion")...)
+	// QuienModifica: el contador mira Facturación y no emite (17/12/2026).
+	ses, err := auth.Exigir(ctx, roles.QuienModifica("/admin/facturacion")...)
 	if err != nil {
 		return nil, err
 	}
@@ -497,7 +502,7 @@ func (a *API) EmitirComprobanteManual(ctx context.Context, r facturacionapi.Emit
 // con `error` (un rechazo no es un error del pedido). Queda en la bitácora
 // salga como salga, y con el CAE se le manda al cliente el definitivo.
 func (a *API) AutorizarComprobante(ctx context.Context, r facturacionapi.AutorizarComprobanteRequestObject) (facturacionapi.AutorizarComprobanteResponseObject, error) {
-	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/facturacion")...)
+	ses, err := auth.Exigir(ctx, roles.QuienModifica("/admin/facturacion")...)
 	if err != nil {
 		return nil, err
 	}
@@ -569,7 +574,8 @@ func (a *API) CorregirReceptorYReintentar(ctx context.Context, r facturacionapi.
 }
 
 func (a *API) SerieDelComprobante(ctx context.Context, r facturacionapi.SerieDelComprobanteRequestObject) (facturacionapi.SerieDelComprobanteResponseObject, error) {
-	if _, err := admin(ctx); err != nil {
+	// Una lectura de la ficha del comprobante: también la mira el contador.
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/facturacion")...); err != nil {
 		return nil, err
 	}
 	v, err := a.s.Serie(ctx, r.Id.String())
@@ -602,7 +608,7 @@ func (a *API) DarDeBajaComprobante(ctx context.Context, r facturacionapi.DarDeBa
 }
 
 func (a *API) ListarDadosDeBaja(ctx context.Context, _ facturacionapi.ListarDadosDeBajaRequestObject) (facturacionapi.ListarDadosDeBajaResponseObject, error) {
-	if _, err := admin(ctx); err != nil {
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/facturacion")...); err != nil {
 		return nil, err
 	}
 	v, err := a.s.DadosDeBaja(ctx)
@@ -660,7 +666,8 @@ func (a *API) NotaDeCreditoParcial(ctx context.Context, r facturacionapi.NotaDeC
 }
 
 func (a *API) PadronIibb(ctx context.Context, _ facturacionapi.PadronIibbRequestObject) (facturacionapi.PadronIibbResponseObject, error) {
-	if _, err := admin(ctx); err != nil {
+	// Leerlo es de ARCA (el contador lo mira); importarlo, del admin.
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/arca")...); err != nil {
 		return nil, err
 	}
 	p, err := a.s.Padron(ctx)
@@ -773,7 +780,7 @@ func (a *API) NotaDeDebito(ctx context.Context, r facturacionapi.NotaDeDebitoReq
 }
 
 func (a *API) CobrarComprobante(ctx context.Context, r facturacionapi.CobrarComprobanteRequestObject) (facturacionapi.CobrarComprobanteResponseObject, error) {
-	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/facturacion")...)
+	ses, err := auth.Exigir(ctx, roles.QuienModifica("/admin/facturacion")...)
 	if err != nil {
 		return nil, err
 	}

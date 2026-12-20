@@ -96,3 +96,28 @@ func TestChequeSinClienteQueRebotaQuedaAReclamar(t *testing.T) {
 		t.Fatal("se resolvió dos veces")
 	}
 }
+
+// El contador mira la cartera (17/12/2026) y nunca ve el circuito B: con
+// soloBlanco, ni los vivos ni los terminados traen un cheque del B.
+func TestElContadorVeSoloLosChequesDelBlanco(t *testing.T) {
+	b := armarBase(t)
+	ctx := context.Background()
+	for _, c := range []struct{ numero, estado, circuito string }{
+		{"10000001", "cartera", "blanco"}, {"10000002", "cartera", "negro"},
+		{"10000003", "acreditado", "blanco"}, {"10000004", "acreditado", "negro"},
+	} {
+		if _, err := b.pool.Exec(ctx, `insert into cheques (sentido, tipo, numero, banco, fecha_pago, importe, estado, circuito)
+			values ('recibido', 'fisico', $1, 'Nación', now(), 1000, $2, $3)`, c.numero, c.estado, c.circuito); err != nil {
+			t.Fatal(err)
+		}
+	}
+	vivos, _ := Cheques(ctx, b.pool, "vivos", "", true)
+	terminados, total, _ := ChequesTerminados(ctx, b.pool, 30, 0, true)
+	if len(vivos) != 1 || vivos[0].Numero != "10000001" || total != 1 || len(terminados) != 1 || terminados[0].Numero != "10000003" {
+		t.Fatalf("el contador vio: %+v / %d %+v", vivos, total, terminados)
+	}
+	todos, _ := Cheques(ctx, b.pool, "vivos", "")
+	if len(todos) != 2 {
+		t.Fatalf("el admin ve los dos: %+v", todos)
+	}
+}

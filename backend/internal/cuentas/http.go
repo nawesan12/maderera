@@ -413,16 +413,19 @@ func (o respuesta) VisitCargarRetencionSufridaResponse(w http.ResponseWriter) er
 /* ----------------------------- cheques ---------------------------- */
 
 func (a *API) ListarCheques(ctx context.Context, r cuentasapi.ListarChequesRequestObject) (cuentasapi.ListarChequesResponseObject, error) {
-	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...); err != nil {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...)
+	if err != nil {
 		return nil, err
 	}
-	v, err := cobros.Cheques(ctx, a.pool, texto(r.Params.Estado), texto(r.Params.Sentido))
+	// El contador mira la cartera, solo la del circuito blanco.
+	v, err := cobros.Cheques(ctx, a.pool, texto(r.Params.Estado), texto(r.Params.Sentido), roles.EsContador(ses.RolStaff))
 	return ok(v), err
 }
 
 // ChequesTerminados: los que ya no mueven plata, de a páginas.
 func (a *API) ChequesTerminados(ctx context.Context, r cuentasapi.ChequesTerminadosRequestObject) (cuentasapi.ChequesTerminadosResponseObject, error) {
-	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...); err != nil {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...)
+	if err != nil {
 		return nil, err
 	}
 	limite, desplazamiento := 30, 0
@@ -432,7 +435,7 @@ func (a *API) ChequesTerminados(ctx context.Context, r cuentasapi.ChequesTermina
 	if r.Params.Desplazamiento != nil {
 		desplazamiento = *r.Params.Desplazamiento
 	}
-	v, total, err := cobros.ChequesTerminados(ctx, a.pool, limite, desplazamiento)
+	v, total, err := cobros.ChequesTerminados(ctx, a.pool, limite, desplazamiento, roles.EsContador(ses.RolStaff))
 	if err != nil {
 		return nil, err
 	}

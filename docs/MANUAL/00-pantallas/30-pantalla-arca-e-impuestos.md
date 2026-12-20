@@ -1,7 +1,7 @@
 ---
 pantalla: ARCA e impuestos
 ruta: /admin/arca
-para: admin
+para: admin, contador
 ---
 
 Los impuestos de cada mes y cómo está la conexión con ARCA para facturar.
@@ -14,5 +14,6 @@ Los impuestos de cada mes y cómo está la conexión con ARCA para facturar.
 - **IVA por alícuota** e **Ingresos Brutos**: el detalle de lo facturado y lo percibido.
 - **Retenciones sufridas**: las que nos hicieron los clientes; **Ver y cargar** para anotarlas.
 - **Abajo**: los accesos a los dos libros IVA y al cierre del mes.
+- **El contador**: ve los impuestos y las retenciones, sin **Configuración** ni la carga de certificados.
 
 Ver también: [¿Qué hago si una factura no se autoriza?](factura-no-autorizada) · [¿Cómo bajo el libro IVA?](bajar-libro-iva)

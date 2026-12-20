@@ -28,7 +28,7 @@ func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, 
 	}
 	d := pdf.DatosPresupuestoDeCorte{Codigo: codigoDeConsulta(token), Enlace: enlace, ConIva: conPrecios}
 	if c.Sucursal != nil {
-		for _, su := range sucursales.Publicadas {
+		for _, su := range sucursales.Vigentes() {
 			if su.Slug == *c.Sucursal {
 				d.Sucursal = su.Nombre + " (" + su.Direccion + ")"
 			}

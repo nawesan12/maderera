@@ -301,7 +301,7 @@ func Presupuesto(d DatosPresupuesto, _ time.Time) ([]byte, error) {
 	}
 	anchoPie := (AnchoA4 - Margen*2) / columnas
 
-	for i, s := range sucursales.Publicadas {
+	for i, s := range sucursales.Vigentes() {
 		x := Margen + float64(float64(i)*anchoPie)
 		h.Escribir(s.Nombre, Opciones{X: x, Y: yPie - 8, Tamano: 7, Fuente: Negrita})
 		h.Escribir(s.Direccion, Opciones{X: x, Y: yPie - 17, Tamano: 6.5, Color: TintaSuave})

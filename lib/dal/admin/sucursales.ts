@@ -2,6 +2,7 @@ import "server-only";
 
 import { api, datos } from "@/lib/api/servidor";
 import { sucursalPublicada } from "@/lib/sucursales";
+import { textos } from "@/lib/sitio/textos";
 
 /*
  * Los números de cada sucursal los da la API de Go (backend/internal/stock/
@@ -45,12 +46,18 @@ export interface SucursalConMetricas {
  * `group by` por cada métrica igual.
  */
 export async function sucursalesConMetricas(): Promise<SucursalConMetricas[]> {
-  const filas = datos(await (await api()).GET("/api/v1/admin/sucursales/metricas"));
+  const [filas, tx] = await Promise.all([
+    (async () => datos(await (await api()).GET("/api/v1/admin/sucursales/metricas")))(),
+    textos(),
+  ]);
+  // Con lo editado en Teléfonos y horarios: la constante es el de siempre.
+  const t = (slug: string, campo: string) =>
+    sucursalPublicada(slug) ? tx.t(`sucursal.${slug}.${campo}`) : null;
   return filas.map((f) => ({
     ...f,
-    direccion: sucursalPublicada(f.slug)?.direccion ?? "",
-    telefono: sucursalPublicada(f.slug)?.telefono ?? null,
-    horario: sucursalPublicada(f.slug)?.horario ?? null,
+    direccion: t(f.slug, "direccion") ?? "",
+    telefono: t(f.slug, "telefono") || null,
+    horario: t(f.slug, "horario") || null,
   }));
 }
 

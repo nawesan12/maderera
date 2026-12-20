@@ -167,7 +167,7 @@ export function CompositorPlantilla({
               setEditados({});
               setDocumento("");
             }}
-            className="h-10 w-full rounded-lg border bg-background px-2.5 text-base"
+            className="h-11 w-full rounded-lg border bg-background px-2.5 text-base sm:h-10"
             aria-label="Elegir el mensaje preparado"
           >
             {plantillas.map((p) => (
@@ -190,7 +190,7 @@ export function CompositorPlantilla({
                   // Los datos del PDF nuevo mandan sobre lo tipeado para el anterior.
                   setEditados({});
                 }}
-                className="mt-0.5 h-10 w-full rounded-lg border bg-background px-2.5 text-base"
+                className="mt-0.5 h-11 w-full rounded-lg border bg-background px-2.5 text-base sm:h-10"
               >
                 <option value="">{pdfs.length ? "Elegí el PDF" : "La conversación no tiene ficha: no hay documentos"}</option>
                 {pdfs.map((d) => (

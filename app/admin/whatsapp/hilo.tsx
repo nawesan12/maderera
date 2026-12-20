@@ -897,7 +897,7 @@ function Asignar({
         defaultValue={asignado ?? ""}
         key={asignado ?? "nadie"}
         onChange={() => formRef.current?.requestSubmit()}
-        className="h-10 max-w-[11rem] rounded-lg border bg-background px-2 text-base"
+        className="h-11 max-w-[11rem] rounded-lg border bg-background px-2 text-base sm:h-10"
       >
         <option value="">Sin asignar</option>
         {personal.map((p) => (
@@ -921,7 +921,7 @@ function FormularioEstado({ conversacionId, estado }: { conversacionId: string; 
       <button
         type="submit"
         disabled={pendiente}
-        className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+        className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60 sm:h-10"
       >
         {pendiente ? (
           <Loader2 className="h-5 w-5 animate-spin" />

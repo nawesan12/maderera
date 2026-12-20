@@ -49,6 +49,9 @@ type FormProducto struct {
 	AtributoLibre string         `json:"atributoLibre"`
 	Fotos         []FotoDelAlta  `json:"fotos"`
 	Variantes     []FormVariante `json:"variantes"`
+	// ConfirmarPrecios guarda aunque un precio pase a más del triple o a
+	// menos de un tercio (precios.CambioEnorme): la ficha lo pregunta antes.
+	ConfirmarPrecios bool `json:"confirmarPrecios"`
 }
 
 // FormVariante es una medida o presentación, como texto.

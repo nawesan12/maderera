@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { editarPrecio } from "./actions";
+import { Confirmar } from "@/components/admin/confirmar";
 import { precioTipeado, textoParaEditar } from "@/lib/precios/editar";
 import { formatearMonto } from "@/lib/formato";
 
@@ -44,6 +45,8 @@ export function PrecioEditable({
   const [recienGuardado, setRecienGuardado] = useState<{ de: string; a: number } | null>(null);
   const mostrado = recienGuardado && recienGuardado.de === valor ? String(recienGuardado.a) : valor;
   const [guardando, startTransition] = useTransition();
+  /** Un cero de más o de menos: lo que contestó Go, y el precio que espera el sí (casos, 39). */
+  const [pregunta, setPregunta] = useState<{ nuevo: number; texto: string } | null>(null);
 
   // Con sus centavos si los tiene: «$ 85.401» en la lista y «$ 85.400,50»
   // en el mostrador y en la ficha eran dos precios para la misma placa.
@@ -65,16 +68,23 @@ export function PrecioEditable({
       return;
     }
 
+    mandar(nuevo, false);
+  }
+
+  function mandar(nuevo: number, confirmado: boolean) {
     guardandoYa.current = true;
     startTransition(async () => {
       const datos = new FormData();
       datos.set("variantId", variantId);
       datos.set("priceListId", priceListId);
       datos.set("precio", String(nuevo));
+      if (confirmado) datos.set("confirmar", "1");
 
       const resultado = await editarPrecio({}, datos);
 
-      if (resultado.error) {
+      if (resultado.confirmar) {
+        setPregunta({ nuevo, texto: resultado.confirmar });
+      } else if (resultado.error) {
         toast.error(resultado.error);
         setTexto(textoParaEditar(valor));
       } else {
@@ -87,21 +97,47 @@ export function PrecioEditable({
     });
   }
 
+  const confirmacion = (
+    <Confirmar
+      abierto={pregunta !== null}
+      alCerrar={() => {
+        // «Corregir»: vuelve al campo con lo que se tipeó.
+        if (pregunta) setTexto(textoParaEditar(String(pregunta.nuevo)));
+        setPregunta(null);
+        setEditando(true);
+      }}
+      titulo={pregunta ? `¿El precio es ${formatearMonto(pregunta.nuevo)}?` : ""}
+      detalle={pregunta?.texto ?? ""}
+      confirmar="Sí, guardar"
+      cancelar="Corregir"
+      pendiente={guardando}
+      alConfirmar={() => {
+        if (!pregunta) return;
+        const { nuevo } = pregunta;
+        setPregunta(null);
+        mandar(nuevo, true);
+      }}
+    />
+  );
+
   const alto = tactil ? "min-h-11 py-2" : "py-1";
   const de = rotulo ? ` de ${rotulo.toLowerCase()}` : "";
 
   if (!editando) {
     return (
-      <button
-        onClick={() => {
-          setTexto(textoParaEditar(valor));
-          setEditando(true);
-        }}
-        className={`tabular w-full whitespace-nowrap rounded-md px-2 ${alto} text-right text-base transition-colors hover:bg-muted`}
-        aria-label={`Editar precio${de}, actualmente ${formateado}`}
-      >
-        {Number(mostrado) > 0 ? formateado : "—"}
-      </button>
+      <>
+        {confirmacion}
+        <button
+          onClick={() => {
+            setTexto(textoParaEditar(valor));
+            setEditando(true);
+          }}
+          className={`tabular w-full whitespace-nowrap rounded-md px-2 ${alto} text-right text-base transition-colors hover:bg-muted`}
+          aria-label={`Editar precio${de}, actualmente ${formateado}`}
+        >
+          {Number(mostrado) > 0 ? formateado : "—"}
+        </button>
+      </>
     );
   }
 

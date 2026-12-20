@@ -16,6 +16,8 @@ import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 export interface EstadoFormulario {
   error?: string;
   campo?: string;
+  /** El error es la pregunta por un precio con un cero de más: se ofrece «Sí, guardar así». */
+  confirmar?: boolean;
 }
 
 const texto = (formData: FormData, campo: string) => String(formData.get(campo) ?? "");
@@ -49,6 +51,8 @@ function cuerpo(formData: FormData) {
     atributos: formData.getAll("atributos").map(String),
     atributoLibre: texto(formData, "atributoLibre"),
     fotos: leerFotos(formData.get("fotos")),
+    // «Sí, guardar así» después de la pregunta por un cero de más (casos, 39).
+    ...(formData.get("confirmarPrecios") === "1" ? { confirmarPrecios: true } : {}),
     variantes: conCodigo(variantes ? JSON.parse(String(variantes)) : [], texto(formData, "name")),
   };
 }
@@ -101,6 +105,12 @@ export async function guardarProducto(_previo: EstadoFormulario, formData: FormD
     : await cliente.POST("/api/v1/admin/productos", { body: cuerpo(formData) });
   if (r.error) {
     const p = r.error as Problema;
+    // Un precio que pasa a más del triple o a menos de un tercio: se
+    // pregunta, con el campo del precio para ir a él.
+    if (p.errores?.confirmar) {
+      const precio = Object.keys(p.errores).find((k) => k !== "confirmar");
+      return { error: p.errores.confirmar, confirmar: true, ...(precio ? { campo: precio } : {}) };
+    }
     const [campo] = Object.keys(p.errores ?? {});
     return { error: mensajeDe(p, "Revisá los datos del formulario."), ...(campo ? { campo } : {}) };
   }

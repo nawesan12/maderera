@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,6 +22,7 @@ import (
 	"mjbj/internal/jsmath"
 	"mjbj/internal/listado"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/precios"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
@@ -701,6 +703,14 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 					return &ErrorDeCampo{"El precio de una medida que ya existe lo cambia administración.",
 						"variantes." + strconv.Itoa(orden) + ".precioGeneral"}
 				}
+				// Un cero de más o de menos se pregunta antes (casos, 39).
+				if antes != nil && !f.ConfirmarPrecios && precios.CambioEnorme(previo, nuevo) {
+					aviso := precios.AvisoDeCambioEnorme(previo, nuevo)
+					return plataforma.Invalido(map[string]string{
+						"variantes." + strconv.Itoa(orden) + ".precio" + strings.ToUpper(lp.nombre[:1]) + lp.nombre[1:]: aviso,
+						precios.CampoConfirmar: aviso,
+					})
+				}
 				if (nuevo > 0 || previo > 0) && math.Abs(nuevo-previo) > 0.005 {
 					cual := v.SKU
 					if cual == "" {
@@ -725,6 +735,16 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 				}
 				if err := q.GuardarPrecio(ctx, sqlc.GuardarPrecioParams{PriceListID: *lp.lista, VariantID: vid, Price: lp.precio}); err != nil {
 					return err
+				}
+				// En el historial de Precios, como el cambio hecho en la tabla:
+				// la dueña lo ve en «Últimos cambios» y lo puede volver atrás
+				// (casos, 39). Desde la ficha no quedaba.
+				if math.Abs(nuevo-previo) > 0.005 {
+					desde := "Desde la ficha del producto"
+					if err := q.AnotarPrecio(ctx, sqlc.AnotarPrecioParams{VariantID: vid, PriceListID: *lp.lista, Origen: sqlc.PriceChangeSourceManual,
+						Motivo: &desde, CreatedByUserID: &ses.UserID, Anterior: antes, Nuevo: lp.precio}); err != nil {
+						return err
+					}
 				}
 			}
 			for _, x := range v.Stocks {

@@ -55,6 +55,19 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/CambioDePrecio" } }
+  /api/v1/admin/precios/historial/{id}/volver:
+    post:
+      operationId: VolverCambioDePrecio
+      description: Vuelve al precio de antes un cambio del historial, si nadie lo tocó después (casos, 39).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Cómo quedó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mensaje" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/precios/listas:
     get:
       operationId: ListasDePrecios
@@ -174,6 +187,9 @@ paths:
                 variantId: { type: string }
                 priceListId: { type: string }
                 precio: { type: string }
+                confirmar:
+                  type: boolean
+                  description: Guarda aunque el precio pase a más del triple o a menos de un tercio (el 422 con el campo «confirmar» lo pregunta).
       responses:
         "204": { description: Guardado }
         "422": { $ref: "#/components/responses/Problema" }
@@ -452,8 +468,9 @@ components:
         piso: { type: number, format: double, nullable: true, description: "el precio final que apenas cubre el costo (sin costo cargado, null)" }
     CambioDePrecio:
       type: object
-      required: [id, sku, producto, medida, lista, precioAnterior, precioNuevo, origen, motivo, createdAt]
+      required: [id, sku, producto, medida, lista, precioAnterior, precioNuevo, origen, motivo, createdAt, sePuedeVolver]
       properties:
+        sePuedeVolver: { type: boolean, description: es el último cambio de ese precio y sigue vigente }
         id: { type: string }
         sku: { type: string }
         producto: { type: string }

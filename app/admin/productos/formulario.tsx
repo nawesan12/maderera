@@ -365,13 +365,13 @@ export function FormularioProducto({
       <input type="hidden" name="categoryId" value={categoria} />
 
       {(numeroMalo ?? estado.error) && (
-        <p
+        <div
           role="alert"
-          className="flex items-center gap-2 rounded-lg bg-brand-red/10 px-4 py-3 text-base text-brand-red"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-brand-red/10 px-4 py-3 text-base text-brand-red"
         >
           <AlertCircle className="h-5 w-5 shrink-0" />
-          {numeroMalo ?? estado.error}
-        </p>
+          <span className="min-w-0 flex-1">{numeroMalo ?? estado.error}</span>
+        </div>
       )}
 
       <Pestanas pestanas={PESTANAS} activa={pestana} alCambiar={setPestana} />
@@ -659,8 +659,15 @@ export function FormularioProducto({
         </CardContent>
       </Card>
 
-      <BarraGuardar>
-        <Button type="submit" disabled={pendiente} className="boton-accion">
+      <BarraGuardar error={!numeroMalo && estado.confirmar ? estado.error : undefined}>
+        {/* Un cero de más o de menos (casos, 39): se guarda solo si se
+            confirma; la pregunta está arriba y en el precio. */}
+        {!numeroMalo && estado.confirmar && (
+          <Button type="submit" name="confirmarPrecios" value="1" disabled={pendiente} className="boton-accion">
+            Sí, el precio es así
+          </Button>
+        )}
+        <Button type="submit" disabled={pendiente} className={estado.confirmar ? "" : "boton-accion"} variant={estado.confirmar ? "outline" : undefined}>
           {pendiente ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" />

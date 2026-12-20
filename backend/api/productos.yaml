@@ -736,6 +736,7 @@ components:
           description: Qué atributos usan las variantes (medida, largo, ancho, espesor, material, color, terminacion, calidad, libre). Vacío, se deducen de lo cargado.
           items: { type: string }
         atributoLibre: { type: string, description: "El nombre del atributo libre: «Presentación», «Tipo»" }
+        confirmarPrecios: { type: boolean, description: "Guarda aunque un precio pase a más del triple o a menos de un tercio (el 422 con el campo «confirmar» lo pregunta)" }
         fotos:
           type: array
           maxItems: 30

@@ -14,7 +14,13 @@ WHERE product_id = ANY(sqlc.arg(ids)::uuid[]) ORDER BY product_id, sort_order;
 
 -- name: HistorialDePrecios :many
 SELECT h.id, v.sku, p.name AS producto, v.label AS medida, l.name AS lista,
-  h.precio_anterior, h.precio_nuevo, h.origen, h.motivo, h.created_at
+  h.precio_anterior, h.precio_nuevo, h.origen, h.motivo, h.created_at,
+  -- Se puede volver atrás si es el último cambio de ese precio y sigue
+  -- vigente (casos, 39).
+  (h.precio_anterior IS NOT NULL AND EXISTS (SELECT 1 FROM price_list_items i
+     WHERE i.variant_id = h.variant_id AND i.price_list_id = h.price_list_id AND i.price = h.precio_nuevo)
+   AND NOT EXISTS (SELECT 1 FROM price_history d WHERE d.variant_id = h.variant_id AND d.price_list_id = h.price_list_id
+     AND d.created_at > h.created_at))::boolean AS se_puede_volver
 FROM price_history h
 JOIN product_variants v ON v.id = h.variant_id
 JOIN products p ON p.id = v.product_id

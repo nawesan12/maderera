@@ -15,6 +15,8 @@ import { api, comoFormulario, mensajeDe, type Problema } from "@/lib/api/servido
 export interface EstadoPrecios {
   error?: string;
   ok?: string;
+  /** El precio cambia demasiado (más del triple o menos de un tercio): la pregunta, y no se guardó. */
+  confirmar?: string;
 }
 
 function refrescar() {
@@ -27,11 +29,29 @@ const texto = (formData: FormData, campo: string) => String(formData.get(campo) 
 
 export async function editarPrecio(_previo: EstadoPrecios, formData: FormData): Promise<EstadoPrecios> {
   const r = await (await api()).POST("/api/v1/admin/precios/editar", {
-    body: { variantId: texto(formData, "variantId"), priceListId: texto(formData, "priceListId"), precio: texto(formData, "precio") },
+    body: {
+      variantId: texto(formData, "variantId"),
+      priceListId: texto(formData, "priceListId"),
+      precio: texto(formData, "precio"),
+      ...(formData.get("confirmar") === "1" ? { confirmar: true } : {}),
+    },
   });
-  if (r.error) return { error: mensajeDe(r.error as Problema, "Revisá el precio.") };
+  if (r.error) {
+    const p = r.error as Problema;
+    // Un cero de más o de menos: se pregunta antes de guardar (casos, 39).
+    if (p.errores?.confirmar) return { confirmar: p.errores.confirmar };
+    return { error: mensajeDe(p, "Revisá el precio.") };
+  }
   refrescar();
   return { ok: "Precio actualizado." };
+}
+
+/** Vuelve al precio de antes un cambio de «Últimos cambios» (casos, 39). */
+export async function volverCambioDePrecio(id: string): Promise<EstadoPrecios> {
+  const r = await (await api()).POST("/api/v1/admin/precios/historial/{id}/volver", { params: { path: { id } } });
+  if (r.error) return { error: mensajeDe(r.error as Problema, "No se pudo volver al precio de antes.") };
+  refrescar();
+  return { ok: (r.data as { ok?: string } | undefined)?.ok ?? "Volvió al precio de antes." };
 }
 
 /** Pone un precio en oferta hasta un día (M2S2-030). «70.000» son setenta mil. */

@@ -330,6 +330,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"OfertarPrecio":                   "/admin/precios",                // POST /api/v1/admin/precios/oferta
 	"TerminarOferta":                  "/admin/precios",                // POST /api/v1/admin/precios/oferta/fin
 	"HistorialDePrecios":              "/admin/precios",                // GET /api/v1/admin/precios/historial
+	"VolverCambioDePrecio":            "/admin/precios",                // POST /api/v1/admin/precios/historial/{id}/volver
 	"PrevisualizarImportacion":        "/admin/precios",                // POST /api/v1/admin/precios/importar/previa
 	"ConfirmarImportacion":            "/admin/precios",                // POST /api/v1/admin/precios/importar
 	"FijarPorcentajeDeLista":          "/admin/precios",                // PUT /api/v1/admin/precios/listas/{id}/porcentaje

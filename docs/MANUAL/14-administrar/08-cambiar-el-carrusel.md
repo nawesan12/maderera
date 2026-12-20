@@ -17,7 +17,7 @@ para: admin
 
    ![](/manual/cambiar-el-carrusel-3.jpg)
 
-5. Para cambiar el orden, arrastrá la diapositiva desde la manija hasta su lugar.
+5. Elegí a dónde lleva en **Enlace** y cuándo sale en **Cuándo sale** (por ejemplo, **7 días**). Para cambiar el orden, arrastrá la manija.
 
    ![](/manual/cambiar-el-carrusel-4.jpg)
 

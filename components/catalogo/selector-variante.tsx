@@ -435,7 +435,7 @@ export function SelectorVariante({
                   return (
                     <li
                       key={tr.desde}
-                      className={`tabular inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13.5px] font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-full tabular-nums px-2.5 py-1 text-[13.5px] font-semibold ${
                         corre ? "bg-naranja-claro text-acento-sobre-claro" : "bg-chip text-texto-2"
                       }`}
                     >

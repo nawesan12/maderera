@@ -23,7 +23,6 @@ import { RETIRO } from "@/lib/sitio/editables/compra";
 import { COTIZAR, FORMULARIO_COMPRA } from "@/lib/sitio/editables/carrito";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { descripcionConPresentacion } from "@/lib/ventas/forma-de-venta";
-import { descripcionEnMetros } from "@/lib/cortes/metros";
 import { FormularioDeCompra } from "./formulario";
 import { ACotizar } from "./a-cotizar";
 

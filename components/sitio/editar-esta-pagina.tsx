@@ -29,25 +29,27 @@ export function EditarEstaPagina() {
 
 function Boton() {
   const ruta = usePathname() ?? "/";
-  const [abierta, setAbierta] = useState(false);
+  // Abierta en qué ruta: al navegar a otra página se cierra sola.
+  const [abiertaEn, setAbiertaEn] = useState<string | null>(null);
+  const abierta = abiertaEn === ruta;
+  const setAbierta = (si: boolean) => setAbiertaEn(si ? ruta : null);
   const hoja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const id = useId();
   const { seccion, otras } = edicionDe(ruta);
 
-  // Se cierra al navegar, con Escape y tocando afuera.
-  useEffect(() => setAbierta(false), [ruta]);
+  // Se cierra con Escape y tocando afuera.
   useEffect(() => {
     if (!abierta) return;
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setAbierta(false);
+        setAbiertaEn(null);
         boton.current?.focus();
       }
     };
     const afuera = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (!hoja.current?.contains(t) && !boton.current?.contains(t)) setAbierta(false);
+      if (!hoja.current?.contains(t) && !boton.current?.contains(t)) setAbiertaEn(null);
     };
     document.addEventListener("keydown", tecla);
     document.addEventListener("pointerdown", afuera);
@@ -117,7 +119,7 @@ function Boton() {
       <button
         ref={boton}
         type="button"
-        onClick={() => setAbierta((a) => !a)}
+        onClick={() => setAbierta(!abierta)}
         aria-expanded={abierta}
         aria-controls={abierta ? id : undefined}
         className="flex h-11 items-center gap-2 rounded-full bg-oscuro-marca pl-3.5 pr-4 text-[14.5px] font-semibold text-white shadow-[0_10px_30px_-8px_rgb(0_0_0_/_0.45)] ring-4 ring-white/70 transition-colors hover:bg-[#35302a] dark:ring-black/30"

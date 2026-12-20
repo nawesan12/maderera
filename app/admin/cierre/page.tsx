@@ -271,7 +271,7 @@ export default async function CierrePage({
           ) : resumen.iva.sinArranque ? (
             <Link
               href="/admin/arca/configuracion"
-              className="mt-2 inline-block text-base font-medium text-acento-texto hover:underline"
+              className="mt-1 inline-flex min-h-11 items-center text-base font-medium text-acento-texto underline underline-offset-4"
             >
               Falta la última DDJJ
             </Link>
@@ -584,7 +584,7 @@ function Renglon({
         {descarga ? (
           <a
             href={descarga}
-            className="inline-flex items-center gap-1.5 text-base underline decoration-current/30 underline-offset-4 hover:decoration-current"
+            className="-my-2.5 inline-flex min-h-11 items-center gap-1.5 text-base underline decoration-current/30 underline-offset-4 hover:decoration-current"
           >
             {titulo}
             <Download className="h-4 w-4 text-muted-foreground" aria-hidden />

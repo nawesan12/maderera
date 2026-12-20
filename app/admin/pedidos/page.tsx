@@ -221,7 +221,7 @@ export default async function PedidosPage({
 function VistasDePedidos({ actual }: { actual: "curso" | "historial" }) {
   const clase = (activa: boolean) =>
     `inline-flex h-10 items-center rounded-lg px-4 text-base font-medium ${
-      activa ? "bg-foreground text-background" : "bg-hundida text-muted-foreground hover:text-foreground"
+      activa ? "bg-foreground font-semibold text-background" : "bg-hundida text-foreground shadow-[var(--relieve-suave)] hover:bg-muted"
     }`;
   return (
     <nav aria-label="Ver pedidos" className="mb-4 flex gap-2">

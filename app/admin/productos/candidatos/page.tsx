@@ -8,7 +8,7 @@ import { UmbralDeBaja } from "./umbral";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
-export const metadata = { title: "Candidatos a dar de baja" };
+export const metadata = { title: "Candidatos a baja" };
 
 /**
  * Productos que quizá haya que dar de baja.
@@ -31,14 +31,14 @@ export default async function CandidatosPage() {
     <div className="space-y-6">
       <Link
         href="/admin/productos"
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" />
         Volver a productos
       </Link>
 
       <EncabezadoPanel
-        titulo="Candidatos a dar de baja"
+        titulo="Candidatos a baja"
       >
         <UmbralDeBaja meses={meses} />
       </EncabezadoPanel>

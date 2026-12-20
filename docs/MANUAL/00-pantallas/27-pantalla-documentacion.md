@@ -1,5 +1,5 @@
 ---
-pantalla: Documentación
+pantalla: Documentación técnica
 ruta: /admin/documentacion
 para: admin, vendedor
 ---

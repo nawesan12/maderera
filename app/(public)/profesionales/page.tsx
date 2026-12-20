@@ -246,7 +246,7 @@ export default async function ProfesionalesPage() {
                 <div className="mt-5 divide-y divide-linea rounded-2xl superficie">
                   {preguntas(tx).map((p) => (
                     <details key={p.pregunta} className="group px-5 py-4">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
                         {p.pregunta}
                         <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" />
                       </summary>

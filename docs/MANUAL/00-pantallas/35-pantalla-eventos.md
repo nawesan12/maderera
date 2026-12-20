@@ -1,5 +1,5 @@
 ---
-pantalla: Eventos
+pantalla: Eventos y capacitaciones
 ruta: /admin/eventos
 para: admin, vendedor
 ---

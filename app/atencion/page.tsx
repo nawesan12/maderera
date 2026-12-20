@@ -59,10 +59,11 @@ export default async function AtencionPage({
 
         <Link
           href="/admin/whatsapp"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          aria-label="Volver a WhatsApp"
+          className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
         >
-          <Minimize2 className="h-5 w-5" />
-          <span className="hidden sm:inline">Volver al panel</span>
+          <Minimize2 className="h-5 w-5" aria-hidden="true" />
+          <span className="hidden sm:inline">Volver a WhatsApp</span>
         </Link>
       </header>
 

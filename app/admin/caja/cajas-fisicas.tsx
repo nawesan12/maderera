@@ -157,7 +157,7 @@ export function CajasFisicas({
   }
 
   return (
-    <section className="tarjeta overflow-hidden">
+    <section id="cajas" className="tarjeta scroll-mt-20 overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-linea px-5 py-3.5">
         <div>
           <h2 className="text-base font-semibold">Cajas del mostrador</h2>

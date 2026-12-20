@@ -111,7 +111,7 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
   {
     titulo: "Vender",
     items: [
-      { href: "/admin", icon: LayoutDashboard, label: "Resumen" },
+      { href: "/admin", icon: LayoutDashboard, label: "Inicio" },
       /*
        * El mostrador es una pantalla completa fuera del panel, como el taller.
        * Va igual en el menú: es la única forma de llegar sin escribir la
@@ -148,7 +148,7 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       { href: "/admin/proveedores", icon: Factory, label: "Proveedores" },
       { href: "/admin/compras/ordenes", icon: ClipboardList, label: "Órdenes de compra" },
       { href: "/admin/compras/facturas", icon: ReceiptText, label: "Facturas de compra" },
-      { href: "/admin/compras/pagos", icon: Wallet, label: "Pagos" },
+      { href: "/admin/compras/pagos", icon: Wallet, label: "Pagos a proveedores" },
       { href: "/admin/compras/gastos", icon: Receipt, label: "Gastos" },
     ],
   },
@@ -171,7 +171,7 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
        */
       { href: "/admin/productos/rubros", icon: FolderTree, label: "Categorías y subcategorías" },
       { href: "/admin/precios", icon: Tags, label: "Precios" },
-      { href: "/admin/documentacion", icon: BookOpen, label: "Documentación" },
+      { href: "/admin/documentacion", icon: BookOpen, label: "Documentación técnica" },
     ],
   },
   {
@@ -202,8 +202,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
        * quien los llama, y el vendedor no entra a Configuración.
        */
       { href: "/admin/catalogo-moldava", icon: BookOpenText, label: "Catálogo Moldava" },
-      { href: "/admin/eventos", icon: CalendarDays, label: "Eventos" },
-      { href: "/admin/avisos", icon: Mail, label: "Avisos" },
+      { href: "/admin/eventos", icon: CalendarDays, label: "Eventos y capacitaciones" },
+      { href: "/admin/avisos", icon: Mail, label: "Avisos por correo" },
       { href: "/admin/campanas", icon: Megaphone, label: "Campañas" },
       { href: "/admin/reglas", icon: SlidersHorizontal, label: "Reglas del negocio" },
       { href: "/admin/envios", icon: MapPin, label: "Zonas de envío" },

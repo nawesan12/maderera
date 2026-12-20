@@ -152,7 +152,10 @@ export function Bandeja({
             </button>
           </div>
 
-          <nav className="flex flex-wrap gap-1" aria-label="Filtrar conversaciones">
+          {/* Pastillas con fondo, no texto gris suelto: no se veía que se
+              pudieran tocar, y la elegida en naranja claro no llegaba al
+              contraste en oscuro. */}
+          <nav className="flex flex-wrap gap-1.5" aria-label="Filtrar conversaciones">
             {FILTROS.map((f) => {
               const cantidad = f.contador ? contadores[f.contador] : 0;
               return (
@@ -160,10 +163,10 @@ export function Bandeja({
                   key={f.valor}
                   href={enlaceFiltro(f.valor)}
                   aria-current={filtro === f.valor ? "page" : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-[15px] transition-colors ${
                     filtro === f.valor
-                      ? "bg-brand-orange/12 font-medium text-brand-orange-dark"
-                      : "text-muted-foreground hover:bg-muted"
+                      ? "bg-foreground font-semibold text-background"
+                      : "bg-hundida font-medium text-foreground hover:bg-muted"
                   }`}
                 >
                   {f.texto}

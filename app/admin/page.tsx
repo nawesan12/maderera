@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   BarChart3,
+  ChevronRight,
   Banknote,
   BellRing,
   Truck,
@@ -261,6 +262,10 @@ export default async function ResumenPage({
                 <span className="text-lg font-semibold leading-tight group-hover:underline">{p.texto}</span>
                 {p.detalle && <span className="text-[15px] leading-snug text-texto-2">{p.detalle}</span>}
               </span>
+              <ChevronRight
+                className="ml-auto h-6 w-6 shrink-0 text-texto-3 transition-transform group-hover:translate-x-0.5 group-hover:text-acento-texto"
+                aria-hidden="true"
+              />
             </Link>
           ),
         )}

@@ -73,7 +73,7 @@ function DialogContent({
               <Button
                 variant="ghost"
                 // Encima de un encabezado fijo (el del cobro), que la tapaba.
-                className="absolute top-2 right-2 z-20"
+                className="absolute top-2 right-2 z-20 size-11 [&_svg:not([class*='size-'])]:size-5"
                 size="icon-sm"
               />
             }

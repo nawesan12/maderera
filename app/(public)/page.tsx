@@ -240,9 +240,10 @@ async function Ofertas({
           <TituloSeccion>{tx.t("portada.ofertas.titulo")}</TituloSeccion>
           <Link
             href={tx.t("portada.ofertas.enlace")}
-            className="text-[15px] font-semibold text-acento-texto hover:underline"
+            className="group/ver inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-acento-texto underline-offset-4 hover:underline"
           >
-            {tx.t("portada.ofertas.ver")} &rarr;
+            {tx.t("portada.ofertas.ver")}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover/ver:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -271,9 +272,10 @@ function Categorias({
           <TituloSeccion>{tx.t("portada.categorias.titulo")}</TituloSeccion>
           <Link
             href={tx.t("portada.categorias.enlace")}
-            className="text-[15px] font-semibold text-acento-texto hover:underline"
+            className="group/ver inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-acento-texto underline-offset-4 hover:underline"
           >
-            {tx.t("portada.categorias.ver")} &rarr;
+            {tx.t("portada.categorias.ver")}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover/ver:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -378,9 +380,10 @@ async function Destacados({
           <TituloSeccion>{tx.t("portada.destacados.titulo")}</TituloSeccion>
           <Link
             href={tx.t("portada.destacados.enlace")}
-            className="text-[15px] font-semibold text-acento-texto hover:underline"
+            className="group/ver inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-acento-texto underline-offset-4 hover:underline"
           >
-            {tx.t("portada.destacados.ver")} &rarr;
+            {tx.t("portada.destacados.ver")}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover/ver:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -838,7 +841,7 @@ function Historia({ anios, tx }: { anios: number; tx: Textos }) {
             <Button
               render={<Link href={tx.t("portada.historia.enlace")} />}
               variant="outline"
-              className="rounded-full"
+              className="h-11 rounded-full px-5 text-[15px]"
             >
               {tx.t("portada.historia.boton")}
               <ArrowRight className="ml-2 h-4 w-4" />

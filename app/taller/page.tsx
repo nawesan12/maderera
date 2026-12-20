@@ -112,11 +112,11 @@ export default async function TallerPage({
           {puedeVolverAlPanel && (
             <Link
               href="/admin/cortes"
-              aria-label="Volver al panel"
+              aria-label="Volver a Cortes"
               className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
             >
               <LayoutDashboard className="h-5 w-5" />
-              <span className="hidden whitespace-nowrap xl:inline">Volver al panel</span>
+              <span className="hidden whitespace-nowrap xl:inline">Volver a Cortes</span>
             </Link>
           )}
         </div>

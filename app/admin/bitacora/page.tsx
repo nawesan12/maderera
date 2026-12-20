@@ -194,7 +194,7 @@ export default async function BitacoraPage({
           <Link
             key={p.dias}
             href={conFiltro({ dias: String(p.dias), pagina: undefined })}
-            className={`h-9 rounded-lg px-3 text-base font-medium leading-9 transition-colors ${
+            className={`inline-flex min-h-11 items-center rounded-lg px-3.5 text-base font-medium transition-colors ${
               dias === p.dias
                 ? "bg-accion text-white"
                 : "border hover:bg-muted"

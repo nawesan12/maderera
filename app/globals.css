@@ -812,6 +812,36 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   font-size: 1rem !important;
 }
 
+/* En el teléfono, 44 px: el blanco que se acierta con el pulgar (WCAG 2.5.5).
+   Con los 40 de arriba, «Cobrar», los filtros y los «⋯» de cada tarjeta se
+   erraban por un par de píxeles. Alcanza también a los enlaces con forma de
+   botón (`Nuevo presupuesto` medía 32) y a los botones de solo ícono, que
+   además crecen de ancho. */
+@media (max-width: 767px) {
+  .panel :is(button, [role="tab"]):not([data-slot="dropdown-menu-item"], [data-slot="switch"], [data-slot="checkbox"]),
+  .panel a:is([data-slot="button"], .inline-flex[class*="h-8"], .inline-flex[class*="h-9"], .inline-flex[class*="h-10"]),
+  [data-slot="dialog-content"] button:not([data-slot="dropdown-menu-item"], [data-slot="switch"], [data-slot="checkbox"]),
+  [data-slot="sheet-content"] :is(button, a[data-slot="button"]) {
+    min-height: 2.75rem;
+  }
+
+  :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"]) :is(button, a):is([data-slot="button"][class*="size-"], [class*="h-10 w-10"], [class*="size-10"]) {
+    min-width: 2.75rem;
+  }
+}
+
+/* En oscuro, los textos rojos y naranjas fijos no llegaban a 4,5:1 sobre la
+   tarjeta: «Dar de baja» daba 2,8 y «Ver ficha» 3,1. El fondo sólido de
+   `bg-destructive` (con letra blanca) queda como está: solo se aclara la
+   letra. Fuera de capa para ganarle a la utilidad de Tailwind. */
+.dark .text-destructive {
+  color: oklch(0.72 0.16 28);
+}
+
+.dark .text-brand-orange-dark {
+  color: var(--acento-texto);
+}
+
 /* Barra de acento del ítem activo del menú. */
 .nav-activa {
   box-shadow: inset 2px 0 0 0 var(--color-brand-orange);

@@ -22,7 +22,7 @@ test("el listado de facturación y la pantalla de ARCA cargan desde la API", asy
   await page.goto("/admin/facturacion");
   await expect(page.getByRole("heading", { name: "Facturación", level: 1 })).toBeVisible();
   await page.goto("/admin/arca");
-  await expect(page.getByRole("heading", { name: "Impuestos del mes", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ARCA e impuestos", level: 1 })).toBeVisible();
   await page.goto("/admin/arca/configuracion");
   await expect(page.getByRole("heading", { name: "Configuración de ARCA", level: 1 })).toBeVisible();
   // Sin certificado, el proveedor interno; con él, ARCA (de prueba o en producción).

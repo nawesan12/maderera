@@ -25,10 +25,13 @@ export function PestanasDeSeccion({ rol }: { rol: RolStaff | null }) {
           key={p.href}
           href={p.href}
           aria-current={p.activa ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center rounded-full px-4 text-base font-medium transition-colors ${
+          // Las que no están elegidas también tienen que verse tocables: en
+          // oscuro, `bg-card` sobre el fondo del panel no se distinguía y las
+          // pestañas parecían texto suelto.
+          className={`inline-flex min-h-11 items-center rounded-full px-4 text-base transition-colors ${
             p.activa
-              ? "bg-foreground text-background"
-              : "border border-linea bg-card text-texto-2 hover:text-foreground"
+              ? "bg-foreground font-semibold text-background"
+              : "bg-card font-medium text-foreground shadow-[var(--relieve-suave)] hover:bg-hundida dark:bg-white/[0.09] dark:hover:bg-white/[0.14]"
           }`}
         >
           {p.label}

@@ -31,7 +31,7 @@ export default async function DadosDeBajaPage() {
     <div className="space-y-6">
       <Link
         href="/admin/facturacion"
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" />
         Volver a facturación

@@ -10,7 +10,7 @@ import { MEDIOS } from "./medios";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
-export const metadata: Metadata = { title: "Descuentos por forma de pago" };
+export const metadata: Metadata = { title: "Formas de pago" };
 
 /**
  * El descuento por pagar de contado.
@@ -31,14 +31,14 @@ export default async function FormasDePagoPage() {
     <div className="space-y-6">
       <Link
         href="/admin/precios"
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" />
         Volver a precios
       </Link>
 
       <EncabezadoPanel
-        titulo="Descuentos por forma de pago"
+        titulo="Formas de pago"
       />
 
       {/* Es una escala: con uno desde cero al 10 % y otro desde $500.000 al 15 %,

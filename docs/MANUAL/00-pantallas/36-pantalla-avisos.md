@@ -1,5 +1,5 @@
 ---
-pantalla: Avisos
+pantalla: Avisos por correo
 ruta: /admin/avisos
 para: admin
 ---

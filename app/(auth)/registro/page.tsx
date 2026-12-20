@@ -102,7 +102,7 @@ async function Registro({
 
         <Link
           href="/"
-          className="relative inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-white"
+          className="relative inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-white/80 transition-colors hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
           Volver al sitio
@@ -143,7 +143,7 @@ async function Registro({
         <div className="mx-auto w-full max-w-[460px]">
           <Link
             href="/"
-            className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-brand-orange lg:hidden"
+            className="mb-6 inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-texto-2 transition-colors hover:text-acento-texto lg:hidden"
           >
             <ArrowLeft className="h-4 w-4" />
             Volver al sitio

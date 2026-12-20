@@ -120,10 +120,10 @@ export function AdminSidebar({
       <Link
         href="/"
         target="_blank"
-        className="mx-2.5 mb-3 flex items-center justify-between rounded-lg px-2.5 py-2.5 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+        className="mx-2.5 mb-3 flex min-h-11 items-center justify-between rounded-lg px-3 text-[15px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
       >
         Ver el sitio público
-        <ArrowUpRight className="h-4 w-4" />
+        <ArrowUpRight className="h-[18px] w-[18px]" aria-hidden="true" />
       </Link>
     </>
   );
@@ -138,10 +138,10 @@ export function AdminSidebar({
       {/* Móvil */}
       <button
         onClick={() => setAbierto(true)}
-        className="fixed left-4 top-3.5 z-40 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted lg:hidden"
+        className="fixed left-2.5 top-2 z-40 inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted lg:hidden"
         aria-label="Abrir menú"
       >
-        <Menu className="h-5 w-5" />
+        <Menu className="h-6 w-6" />
       </button>
 
       {abierto && (
@@ -154,7 +154,7 @@ export function AdminSidebar({
           <aside className="textura relative flex h-full w-[260px] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
             <button
               onClick={() => setAbierto(false)}
-              className="absolute right-3 top-4 rounded-lg p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              className="absolute right-2 top-2.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
               aria-label="Cerrar menú"
             >
               <X className="h-5 w-5" />

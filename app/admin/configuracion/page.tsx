@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Banknote,
+  ChevronRight,
   Building2,
   CreditCard,
   DatabaseZap,
@@ -51,7 +52,7 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
       { href: "/admin/contenido/textos", icon: Type, label: "Textos y fotos del sitio", texto: "Todo lo que dice y muestra el sitio" },
       { href: "/admin/contenido/nosotros", icon: Users, label: "Nosotros y marcas", texto: "La historia y las marcas que trabajan" },
       { href: "/admin/envios", icon: MapPin, label: "Zonas de envío", texto: "A dónde y cuánto cuesta" },
-      { href: "/admin/avisos", icon: Mail, label: "Avisos", texto: "Los correos automáticos" },
+      { href: "/admin/avisos", icon: Mail, label: "Avisos por correo", texto: "Pedido recibido, listo y pagado" },
       { href: "/admin/campanas", icon: Megaphone, label: "Campañas", texto: "Correos a muchos clientes" },
     ],
   },
@@ -63,9 +64,9 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
       { href: "/admin/cortes/tarifas", icon: Scissors, label: "Tarifas de corte", texto: "Cuánto se cobra cada pasada" },
       { href: "/admin/sucursales", icon: Building2, label: "Sucursales", texto: "Horarios y puntos de venta" },
       // Lo que se configura una vez y vivía solo dentro de otras pantallas.
-      { href: "/admin/arca", icon: Landmark, label: "ARCA", texto: "Datos fiscales y puntos de venta" },
+      { href: "/admin/arca/configuracion", icon: Landmark, label: "ARCA", texto: "Datos fiscales y puntos de venta" },
       { href: "/admin/pagos", icon: Wallet, label: "Mercado Pago y banco", texto: "La cuenta que cobra y los datos para transferir" },
-      { href: "/admin/caja", icon: Banknote, label: "Cajas del mostrador", texto: "Las computadoras que cobran" },
+      { href: "/admin/caja#cajas", icon: Banknote, label: "Cajas del mostrador", texto: "Las computadoras que cobran" },
       { href: "/admin/whatsapp/configuracion", icon: MessageCircle, label: "WhatsApp", texto: "Mensajes automáticos y el bot" },
     ],
   },
@@ -79,7 +80,7 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
   {
     titulo: "Datos y sistema",
     items: [
-      { href: "/admin/bitacora", icon: History, label: "Quién hizo qué", texto: "La bitácora" },
+      { href: "/admin/bitacora", icon: History, label: "Bitácora", texto: "Quién hizo qué y cuándo" },
       { href: "/admin/migracion", icon: DatabaseZap, label: "Importar planillas", texto: "Del sistema viejo" },
       { href: "/admin/sistema", icon: ServerCog, label: "Sistema", texto: "Las tareas automáticas y lo que falló" },
     ],
@@ -114,6 +115,12 @@ export default async function ConfiguracionPage() {
                   <span className="text-lg font-semibold leading-tight group-hover:underline">{i.label}</span>
                   <span className="text-base text-texto-2">{i.texto}</span>
                 </span>
+                {/* La flecha dice «esto lleva a otra pantalla»: sin ella la
+                    tarjeta se leía como un cartel. */}
+                <ChevronRight
+                  className="ml-auto h-6 w-6 shrink-0 text-texto-3 transition-transform group-hover:translate-x-0.5 group-hover:text-acento-texto"
+                  aria-hidden="true"
+                />
               </Link>
             ))}
           </div>

@@ -105,7 +105,7 @@ export default async function NuevoCortePage({
       <div className="space-y-6">
         <Link
           href="/admin/cortes"
-          className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-5 w-5" />
           Volver a cortes
@@ -137,7 +137,7 @@ export default async function NuevoCortePage({
       <div className="space-y-6">
         <Link
           href={`/admin/cortes/${corregido.corte.id}`}
-          className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-5 w-5" />
           Volver a {corregido.corte.numero}
@@ -252,7 +252,7 @@ export default async function NuevoCortePage({
     <div className="space-y-6">
       <Link
         href={vuelta.href}
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" />
         {vuelta.texto}

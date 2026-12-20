@@ -291,7 +291,7 @@ function VistaPrevia({ cupon, whatsapp }: { cupon: CuponDeSalida; whatsapp: stri
           href={enlace}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-medium text-acento-texto hover:underline"
+          className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-acento-texto underline-offset-4 hover:underline"
         >
           Probar en WhatsApp
           <ExternalLink className="h-4 w-4" />

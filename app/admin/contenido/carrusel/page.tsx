@@ -31,10 +31,10 @@ export default async function CarruselPage() {
     <div className="space-y-4">
       <Link
         href="/admin/contenido"
-        className="inline-flex items-center gap-2 text-base text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden />
-        Volver a contenido
+        Volver a Tienda y contenido
       </Link>
       <EditorDelCarrusel inicial={diapositivas} hoy={hoyEnArgentina()} />
     </div>

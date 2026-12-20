@@ -47,12 +47,12 @@ export function FormularioIngreso({ volver, linkAbierto = false }: { volver?: st
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <Label htmlFor="password">Contraseña</Label>
           <button
             type="button"
             onClick={() => setOlvido((n) => n + 1)}
-            className="text-sm font-medium text-acento-texto hover:underline"
+            className="-my-3 inline-flex min-h-11 items-center text-[15px] font-medium text-acento-texto underline-offset-4 hover:underline"
           >
             ¿Te la olvidaste?
           </button>

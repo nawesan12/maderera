@@ -113,7 +113,7 @@ func (s *Servicio) ReintentarPendientes(ctx context.Context) (Reintento, error) 
 				s.log.Error("encolando el aviso de la factura", "invoiceId", p.id, "error", e)
 			}
 			bitacora.AnotarDelSistema(ctx, s.q, s.log, sqlc.AccionAuditoriaCambiarEstado, "factura", p.id,
-				"ARCA autorizó el "+etiqueta(p.tipo, p.pv, p.numero)+" al reintentar solo")
+				"ARCA autorizó la "+etiqueta(p.tipo, p.pv, p.numero)+" al reintentar solo")
 			continue
 		}
 		m := Mensaje(err)

@@ -118,11 +118,13 @@ export default async function ArcaPage({
         <section className="tarjeta-atencion flex flex-wrap items-center gap-3 p-4">
           <CircleAlert className="h-5 w-5 shrink-0 text-brand-orange" />
           <p className="flex-1 text-base font-medium">
-            {!estado.operativo
-              ? "Sin conexión con ARCA"
-              : `${plural(resumen.pendientesDeAutorizar, "comprobante")} sin autorizar`}
+            {estado.id === "arca" && estado.servicioArriba === false
+              ? `ARCA no responde${resumen.pendientesDeAutorizar > 0 ? ` · ${plural(resumen.pendientesDeAutorizar, "comprobante")} sin autorizar, se autorizan solos cuando vuelva` : ""}`
+              : !estado.operativo
+                ? "Sin conexión con ARCA"
+                : `${plural(resumen.pendientesDeAutorizar, "comprobante")} sin autorizar`}
           </p>
-          {(estado.operativo || editable) && (
+          {(estado.operativo || (editable && !(estado.id === "arca" && estado.servicioArriba === false))) && (
             <Link
               href={estado.operativo ? "/admin/facturacion" : "/admin/arca/configuracion"}
               className="tarjeta inline-flex h-11 items-center px-3.5 text-base font-medium"

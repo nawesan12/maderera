@@ -164,19 +164,30 @@ export default async function FacturacionPage({
         {!conEstado && <FiltroRango desde={params.desde} hasta={params.hasta} />}
       </section>
 
-      {!arca.operativo && (
+      {/* ARCA configurado pero caído (casos, 36): no hay nada que
+          configurar; lo facturado espera y se autoriza solo. */}
+      {arca.id === "arca" && arca.servicioArriba === false ? (
         <section className="tarjeta-atencion flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
           <TriangleAlert className="h-5 w-5 shrink-0 text-brand-orange" />
           <h2 className="min-w-[14rem] flex-1 text-base font-medium">
-            Los comprobantes todavía no tienen valor fiscal
+            ARCA no responde: lo que se facture queda sin autorizar y se autoriza solo cuando vuelva
           </h2>
-          <Link
-            href="/admin/arca/configuracion"
-            className="tarjeta inline-flex h-11 items-center px-3.5 text-base font-medium"
-          >
-            Configurar ARCA
-          </Link>
         </section>
+      ) : (
+        !arca.operativo && (
+          <section className="tarjeta-atencion flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+            <TriangleAlert className="h-5 w-5 shrink-0 text-brand-orange" />
+            <h2 className="min-w-[14rem] flex-1 text-base font-medium">
+              Los comprobantes todavía no tienen valor fiscal
+            </h2>
+            <Link
+              href="/admin/arca/configuracion"
+              className="tarjeta inline-flex h-11 items-center px-3.5 text-base font-medium"
+            >
+              Configurar ARCA
+            </Link>
+          </section>
+        )
       )}
 
       {/* El débito fiscal del período: solo lo autorizado por ARCA, el mismo

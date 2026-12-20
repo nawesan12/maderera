@@ -20,9 +20,17 @@ export function BuscadorGlobal({
   // Corto: a 375 px la promesa larga se cortaba en «Buscar cliente, ped»
   // (M2S4-050).
   queBusca = "Buscar",
+  grande = false,
 }: {
   /** Lo que de verdad encuentra para el rol: el aserradero solo cortes (M2S4-041). */
   queBusca?: string;
+  /**
+   * La barra grande del inicio (20/12/2026: «la búsqueda ella nunca la va a
+   * usar, habría que ponerla más visible»). El ⌘K lo atiende la del
+   * encabezado: con las dos escuchándolo, el foco caía en la que se montó
+   * última.
+   */
+  grande?: boolean;
 } = {}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -47,6 +55,7 @@ export function BuscadorGlobal({
 
   // ⌘K / Ctrl+K enfoca el buscador desde cualquier parte del panel.
   useEffect(() => {
+    if (grande) return;
     function atajo(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -55,7 +64,7 @@ export function BuscadorGlobal({
     }
     window.addEventListener("keydown", atajo);
     return () => window.removeEventListener("keydown", atajo);
-  }, []);
+  }, [grande]);
 
   // Solo dispara la búsqueda. Con menos de dos letras no hace nada: el panel
   // ya está cerrado porque `abierto` se deriva de la longitud del texto.
@@ -103,8 +112,12 @@ export function BuscadorGlobal({
   }
 
   return (
-    <div className="relative w-full max-w-[420px]">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-texto-3" />
+    <div className={`relative w-full ${grande ? "" : "max-w-[420px]"}`}>
+      <Search
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+          grande ? "left-4 h-6 w-6 text-acento-texto" : "left-3 h-5 w-5 text-texto-2"
+        }`}
+      />
       <input
         ref={inputRef}
         value={texto}
@@ -121,14 +134,22 @@ export function BuscadorGlobal({
         aria-label="Buscar en el panel"
         // El lugar del ⌘K solo donde se ve: en el teléfono «Buscar corte o
         // pedido…» se cortaba en «Buscar corte» (M4-092).
-        className="h-10 w-full rounded-lg border border-linea bg-card pl-10 pr-3 text-[15px] sm:pr-14 outline-none transition-colors placeholder:text-texto-3 focus:border-accion/50"
+        type="search"
+        enterKeyHint="search"
+        className={
+          grande
+            ? "h-16 w-full rounded-2xl border-2 border-accion/40 bg-card pl-14 pr-4 !text-[19px] font-medium shadow-[0_1px_2px_rgb(60_50_40/0.06),0_10px_30px_-14px_rgb(60_50_40/0.35)] outline-none transition-colors placeholder:font-normal placeholder:text-texto-2 focus:border-accion"
+            : "h-11 w-full rounded-xl border border-linea bg-card pl-10 pr-3 !text-[16px] outline-none transition-colors placeholder:text-texto-2 focus:border-accion/60 sm:pr-14"
+        }
       />
-      <kbd className="tabular pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-[5px] border border-linea px-1.5 py-0.5 text-xs text-texto-2 sm:block">
-        ⌘K
-      </kbd>
+      {!grande && (
+        <kbd className="tabular pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-[5px] border border-linea px-1.5 py-0.5 text-xs text-texto-2 sm:block">
+          ⌘K
+        </kbd>
+      )}
 
       {abierto && (
-        <div className="absolute left-0 right-0 top-13 z-50 overflow-hidden rounded-xl border bg-popover shadow-lg">
+        <div className={`absolute left-0 right-0 z-50 ${grande ? "top-[4.5rem]" : "top-13"} overflow-hidden rounded-xl border bg-popover shadow-lg`}>
           {buscando && resultados.length === 0 ? (
             <p className="flex items-center gap-2 px-3 py-3 text-base text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />

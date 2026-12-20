@@ -19,6 +19,7 @@ import {
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
+import { BuscadorGlobal } from "@/components/admin/buscador-global";
 import { NumerosDelNegocio } from "@/components/admin/numeros-del-negocio";
 import { FiltroPeriodo } from "@/components/admin/filtro-periodo";
 import { CeldaPin } from "@/components/admin/aviso-sin-pin";
@@ -317,6 +318,22 @@ export default async function ResumenPage({
   return (
     <div className="space-y-9">
       {saludo}
+
+      {/* La búsqueda, a la vista y grande: la del encabezado pasaba como un
+          campo más y nadie la usaba (Nahuel, 20/12/2026). El contador no la
+          tiene: recorre los dos circuitos. */}
+      {staffRole !== "contador" && (
+        <div className="relative z-20 -mt-3">
+          <BuscadorGlobal
+            grande
+            queBusca={
+              staffRole === "aserradero"
+                ? "Buscá un corte o pedido"
+                : "¿Qué buscás?"
+            }
+          />
+        </div>
+      )}
 
       {staffRole === "admin" && <AvisosPush soloSiFaltan />}
 

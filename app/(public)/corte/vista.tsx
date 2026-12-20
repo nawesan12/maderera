@@ -884,7 +884,11 @@ function EditorDeGrupo({
         </div>
       </div>
 
-        <div ref={lista} className="@container min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4">
+        {/* En el teléfono la lista deja libre la columna del WhatsApp
+            flotante (60 px a 16 px del borde, globals.css): el tacho de cada
+            pieza quedaba debajo al ir bajando (revisión del 17/12/2026). El
+            flotante sigue en todas las páginas; la lista se corre. */}
+        <div ref={lista} className="@container min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 max-lg:pr-16">
           {/* Qué es la veta, a pedido (la clienta, 8/12/2026: «explicar si a
               favor o en contra»). Plegada para no llenar la planilla. */}
           {queEsVeta && <ExplicacionDeVeta alCerrar={() => setQueEsVeta(false)} />}
@@ -914,7 +918,9 @@ function EditorDeGrupo({
                   if (i === filas.length - 1) agregarFila();
                 }}
               >
-                <label className="block w-full @2xl:w-auto">
+                {/* En el teléfono el tacho va al lado del nombre: abajo a la
+                    derecha caía en la columna del WhatsApp flotante. */}
+                <label className="block min-w-0 flex-1 @2xl:w-auto">
                   <span className="sr-only">{tx.nombrePieza}</span>
                   <input
                     type="text"
@@ -925,19 +931,19 @@ function EditorDeGrupo({
                     className="h-10 w-full rounded-lg border border-linea bg-background px-3 text-base"
                   />
                 </label>
-                <div className="grid w-full grid-cols-[1fr_1fr_72px] gap-2 @2xl:contents">
+                <div className="order-2 grid w-full grid-cols-[1fr_1fr_72px] gap-2 @2xl:contents">
                   <Numero etiqueta={tx.largo} valor={f.largo} alCambiar={(v) => actualizar(i, "largo", v)} placeholder="1,20" marca="largo" decimal />
                   <Numero etiqueta={tx.ancho} valor={f.ancho} alCambiar={(v) => actualizar(i, "ancho", v)} placeholder="0,40" decimal />
                   <Numero etiqueta={tx.cantidad} valor={f.cantidad} alCambiar={(v) => actualizar(i, "cantidad", v)} />
                 </div>
-                <div className="flex justify-center">
+                <div className="order-2 flex justify-center @2xl:order-none">
                   <BotonDeCanto
                     lados={f.lados}
                     abierto={cantoAbierto === i}
                     alTocar={() => setCantoAbierto(cantoAbierto === i ? null : i)}
                   />
                 </div>
-                <div className="flex items-center justify-center gap-1">
+                <div className="order-2 flex items-center justify-center gap-1 @2xl:order-none">
                   <BotonDeVeta activo={f.veta} alCambiar={() => actualizar(i, "veta", !f.veta)} />
                   <span className="@2xl:hidden">
                     <BotonQueEsVeta abierto={queEsVeta} alCambiar={setQueEsVeta} />
@@ -947,7 +953,7 @@ function EditorDeGrupo({
                   type="button"
                   onClick={() => alCambiar({ filas: filas.length === 1 ? [filaVacia()] : filas.filter((_, j) => j !== i) })}
                   aria-label={`Sacar la medida ${i + 1}`}
-                  className="ml-auto flex h-10 w-10 items-center justify-center rounded-lg text-texto-3 transition-colors hover:bg-sitio-alt hover:text-destructive @2xl:ml-0"
+                  className="order-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-texto-3 transition-colors hover:bg-sitio-alt hover:text-destructive @2xl:order-none"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1209,7 +1215,7 @@ function EditorDeCanto({
     a.arriba === b.arriba && a.abajo === b.abajo && a.izquierda === b.izquierda && a.derecha === b.derecha;
 
   return (
-    <div className="mt-1 flex w-full flex-wrap items-center gap-x-8 gap-y-4 rounded-xl bg-sitio-alt p-4 @2xl:col-span-full">
+    <div className="order-3 mt-1 flex w-full flex-wrap items-center gap-x-8 gap-y-4 rounded-xl bg-sitio-alt p-4 @2xl:order-none @2xl:col-span-full">
       <div className="grid grid-cols-[auto_auto] items-center gap-x-2 gap-y-1">
         <span />
         <span className="text-center text-[13px] font-medium tabular-nums text-texto-2">

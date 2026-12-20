@@ -22,7 +22,10 @@ var unidades = map[string]string{"mm": "mm", "cm": "cm", "m": "m", "mts": "m", "
 
 // vacias no dicen nada del producto: «placa de 18» busca «placa» y «18».
 var vacias = map[string]bool{"de": true, "del": true, "la": true, "el": true, "los": true, "las": true,
-	"para": true, "con": true, "y": true, "en": true, "un": true, "una": true}
+	"para": true, "con": true, "y": true, "en": true, "un": true, "una": true,
+	// La parte de la placa no es parte del nombre: «media placa de mdf» busca
+	// el MDF («media» daba «Medida a consultar»).
+	"media": true, "medio": true, "mitad": true, "entera": true}
 
 // sinonimos son las otras formas de nombrar lo mismo en el rubro, ya sin
 // tildes ni terminación (se comparan con la raíz). De lo general a lo que
@@ -132,7 +135,11 @@ func condicionDeBusqueda(terminos []string, arg func(any) string, aproximada boo
 			for _, c := range []string{"p.name", "p.description", "p.subcategory", "p.brand", "c.name"} {
 				col = append(col, "f_unaccent("+c+") ILIKE f_unaccent("+patron+")")
 			}
-			col = append(col, "EXISTS (SELECT 1 FROM product_variants tv WHERE tv.product_id = p.id AND tv.active AND f_unaccent(tv.label) ILIKE f_unaccent("+patron+"))")
+			// El nombre de la variante («Blanco · 18 mm»), solo con palabras:
+			// «3/4» en una medida es otra cosa (el machimbre de 3/4").
+			if !tieneDigito(forma) {
+				col = append(col, "EXISTS (SELECT 1 FROM product_variants tv WHERE tv.product_id = p.id AND tv.active AND f_unaccent(tv.label) ILIKE f_unaccent("+patron+"))")
+			}
 		}
 		if aproximada && len([]rune(t)) >= 4 {
 			col = append(col, "word_similarity(f_unaccent("+arg(t)+"), f_unaccent(p.name || ' ' || coalesce(p.subcategory, '') || ' ' || c.name)) >= 0.5")
@@ -169,3 +176,5 @@ func tieneTexto(terminos []string) bool {
 	}
 	return false
 }
+
+func tieneDigito(t string) bool { return strings.ContainsAny(t, "0123456789") }

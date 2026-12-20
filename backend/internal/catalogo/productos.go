@@ -204,7 +204,10 @@ type Filtros struct {
 	// devolvía el orden de los precios ocultos, y la relevancia subía las
 	// ofertas y lo que tiene stock. Los pone ocultarDelPublico.
 	sinPrecios, sinStock bool
-	// aproximada es la segunda vuelta de la búsqueda (ver Claves).
+	// Aproximada: sin nada con las palabras tal cual, Claves da una segunda
+	// vuelta con lo que se les parece. La pide el sitio; el bot no.
+	Aproximada bool
+	// aproximada es esa segunda vuelta (ver Claves).
 	aproximada bool
 }
 
@@ -663,7 +666,7 @@ func (s *Servicio) Claves(ctx context.Context, f Filtros, l Lista) ([]ProductoLi
 	}
 	// Sin nada con las palabras tal cual, una segunda vuelta con lo que se
 	// les parece: «fenolco» encuentra el fenólico.
-	if len(ps) == 0 && tieneTexto(terminosDeBusqueda(f.Busqueda)) {
+	if len(ps) == 0 && f.Aproximada && tieneTexto(terminosDeBusqueda(f.Busqueda)) {
 		f.aproximada = true
 		if ps, err = s.claves(ctx, f, l.paraConsulta()); err != nil {
 			return nil, err

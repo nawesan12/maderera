@@ -67,7 +67,7 @@ func TestBusquedasDelCliente(t *testing.T) {
 		"osb":             {},
 	}
 	for b, quiero := range casos {
-		ps, err := Nuevo(e.pool).Claves(ctx, Filtros{Busqueda: b}, general)
+		ps, err := Nuevo(e.pool).Claves(ctx, Filtros{Busqueda: b, Aproximada: true}, general)
 		if err != nil {
 			t.Fatalf("%q: %v", b, err)
 		}

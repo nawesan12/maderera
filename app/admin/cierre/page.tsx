@@ -88,6 +88,17 @@ export default async function CierrePage({
         <div className="flex flex-wrap gap-2">
           <SelectorDeMes actual={periodo.clave} etiqueta="Mes del cierre" desde={resumen.primerMes || undefined} />
 
+          {/* «El contador me pide todo el mes» (casos de la dueña, 20): un
+              .zip con las planillas de Excel, en un toque. */}
+          <a
+            href={`/admin/cierre/paquete?periodo=${periodo.clave}`}
+            className="boton-accion inline-flex h-11 items-center gap-1.5 rounded-lg px-4 text-base font-semibold"
+            data-paquete-del-mes
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Todo el mes para el contador
+          </a>
+
           <CerrarMes
             periodo={periodo.clave}
             nombre={new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString("es-AR", { month: "long" })}

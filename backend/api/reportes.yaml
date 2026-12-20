@@ -116,6 +116,19 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
+  /api/v1/admin/cierre/paquete:
+    get:
+      operationId: PaqueteDelMes
+      description: >-
+        Todo el mes para el contador en un .zip de planillas de Excel (casos de la dueña, 20): ventas, libros IVA,
+        cheques, cajas, asientos, deudores y cuentas a pagar. Solo lo facturado y el circuito blanco.
+      parameters: [{ $ref: "#/components/parameters/Mes" }]
+      responses:
+        "200":
+          description: El paquete del mes
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
   /api/v1/admin/contador/deudores-csv:
     get:
       operationId: DeudoresCsv

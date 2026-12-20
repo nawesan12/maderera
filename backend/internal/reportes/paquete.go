@@ -1,0 +1,187 @@
+package reportes
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"time"
+
+	"mjbj/internal/caja"
+	"mjbj/internal/compras"
+	"mjbj/internal/csvexcel"
+	"mjbj/internal/facturacion"
+	"mjbj/internal/planilla"
+	"mjbj/internal/ventas/fragmentos"
+)
+
+// «El contador me pide todo el mes» (casos de la dueña, 20): un solo
+// archivo con las planillas de Excel del mes, en vez de bajar seis por
+// separado desde tres pantallas. Es lo del estudio: solo lo facturado y el
+// circuito blanco, como lo ve el contador, lo baje quien lo baje.
+//
+//   - ventas del mes por producto (Reportes, lo facturado);
+//   - libro IVA ventas y libro IVA compras (ARCA);
+//   - cheques recibidos y entregados del mes (Cheques);
+//   - cajas: cada turno cerrado con su diferencia (sin los totales, que
+//     mezclan los dos circuitos);
+//   - asientos, deudores y cuentas a pagar (Cierre del mes).
+
+// ArchivoDelPaquete es una planilla del paquete.
+type archivoDelPaquete struct {
+	nombre, hoja, csv string
+}
+
+// PaqueteDelMes arma el .zip del mes `p`.
+func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte, error) {
+	ahora := s.ahora()
+	var archivos []archivoDelPaquete
+
+	hasta := time.Date(p.Anio, time.Month(p.Mes)+1, 1, 0, 0, 0, 0, Argentina)
+	periodo := Periodo{Clave: p.Clave, Etiqueta: p.Clave, Desde: &p.Desde, Hasta: &hasta}
+	rep, err := s.ReporteDeVentas(ctx, "producto", periodo, Filtros{SoloFacturadas: true})
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"1-ventas-por-producto", "Ventas " + p.Clave, CsvReporteDeVentas("producto", rep.Filas, rep.Totales)})
+
+	pf := facturacion.LeerPeriodo(p.Clave, ahora)
+	libro, err := facturacion.Nuevo(s.lectura, s.log).LibroIva(ctx, pf.Desde, pf.Hasta)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"2-libro-iva-ventas", "IVA ventas " + p.Clave, facturacion.CsvLibroIva(libro)})
+
+	pc := compras.LeerPeriodoMensual(p.Clave, ahora)
+	filas, totales, err := compras.Nuevo(s.lectura, s.log).LibroIvaCompras(ctx, pc.Desde, pc.Hasta)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"3-libro-iva-compras", "IVA compras " + p.Clave, compras.CsvLibroIva(filas, totales)})
+
+	cheques, err := s.chequesDelMes(ctx, p.Desde, hasta)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"4-cheques", "Cheques " + p.Clave, cheques})
+
+	cajas, err := s.cajasDelMes(ctx, p.Desde, p.Hasta)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"5-cajas", "Cajas " + p.Clave, cajas})
+
+	asientos, _, err := s.AsientosDelMes(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"6-asientos", "Asientos " + p.Clave, CsvAsientos(asientos, "blanco")})
+	deudores, err := s.CsvDeudores(ctx, ahora, true)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"7-deudores", "Deudores", deudores})
+	aPagar, err := s.CsvCuentasAPagar(ctx, ahora)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"8-cuentas-a-pagar", "Cuentas a pagar", aPagar})
+
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	for _, a := range archivos {
+		x, err := planilla.XlsxDesdeCsv(a.csv, a.hoja)
+		if err != nil {
+			return nil, err
+		}
+		w, err := z.CreateHeader(&zip.FileHeader{Name: a.nombre + "-" + p.Clave + ".xlsx", Method: zip.Deflate, Modified: ahora})
+		if err != nil {
+			return nil, err
+		}
+		if _, err := w.Write(x); err != nil {
+			return nil, err
+		}
+	}
+	if err := z.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// sentidos son los nombres del sentido del cheque en la planilla.
+var sentidos = map[string]string{"recibido": "Recibido", "entregado": "Entregado"}
+
+// estadosDeCheque son los de la pantalla de Cheques.
+var estadosDeCheque = map[string]string{"informado": "Informado", "cartera": "En cartera", "depositado": "Depositado",
+	"acreditado": "Acreditado", "entregado": "Entregado", "rechazado": "Rechazado", "anulado": "Anulado"}
+
+// chequesDelMes son los cheques del circuito blanco que entraron o salieron
+// en el mes, o que se cobraban en el mes.
+func (s *Servicio) chequesDelMes(ctx context.Context, desde, hasta time.Time) (string, error) {
+	filas, err := s.lectura.Query(ctx, `
+		SELECT ch.sentido::text, ch.numero, ch.banco, ch.librador, ch.emision, ch.fecha_pago, ch.importe::float8, ch.estado::text,
+		       coalesce(nullif(cu.razon_social, ''), cu.nombre)
+		FROM cheques ch LEFT JOIN customers cu ON cu.id = ch.customer_id
+		WHERE `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco'
+		  AND ((ch.created_at >= $1 AND ch.created_at < $2) OR (ch.fecha_pago >= $1 AND ch.fecha_pago < $2))
+		ORDER BY ch.fecha_pago, ch.numero`, desde, hasta)
+	if err != nil {
+		return "", err
+	}
+	defer filas.Close()
+	var out [][]string
+	total := 0.0
+	for filas.Next() {
+		var sentido, numero, estado string
+		var banco, librador, cliente *string
+		var emision, pago *time.Time
+		var importe float64
+		if err := filas.Scan(&sentido, &numero, &banco, &librador, &emision, &pago, &importe, &estado, &cliente); err != nil {
+			return "", err
+		}
+		total += importe
+		out = append(out, []string{csvexcel.Texto(nombreDe(sentidos, sentido)), csvexcel.Texto(numero), csvexcel.TextoCsv(banco),
+			csvexcel.TextoCsv(librador), csvexcel.TextoCsv(cliente), csvexcel.FechaCsv(emision), csvexcel.FechaCsv(pago),
+			csvexcel.NumeroCsv(importe, 2), csvexcel.Texto(nombreDe(estadosDeCheque, estado))})
+	}
+	if err := filas.Err(); err != nil {
+		return "", err
+	}
+	return csvexcel.ArmarCsv([]string{"Sentido", "Número", "Banco", "Librador", "Cliente", "Emisión", "Fecha de pago", "Importe", "Estado"},
+		out, []string{csvexcel.Texto("Total"), "", "", "", "", "", "", csvexcel.NumeroCsv(total, 2), ""}), nil
+}
+
+// cajasDelMes son los turnos cerrados del mes con su diferencia: lo que
+// sobró o faltó al contar, que es lo que va a Diferencias de caja.
+func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (string, error) {
+	turnos, _, err := caja.NuevoPanel(s.lectura, s.log).TurnosCerrados(ctx, desde, hasta, 10000, 0)
+	if err != nil {
+		return "", err
+	}
+	var out [][]string
+	suma := 0.0
+	for i := len(turnos) - 1; i >= 0; i-- {
+		t := turnos[i]
+		dif := ""
+		contado := t.Contado
+		if t.ContadoCorregido != nil {
+			contado = t.ContadoCorregido
+		}
+		if contado != nil {
+			d := *contado - t.Esperado
+			suma += d
+			dif = csvexcel.NumeroCsv(d, 2)
+		}
+		abierta := t.AbiertaAt
+		out = append(out, []string{csvexcel.Texto(t.Sucursal), csvexcel.FechaCsv(&abierta), csvexcel.Texto(t.AbiertaPor),
+			csvexcel.FechaCsv(t.CerradaAt), csvexcel.TextoCsv(t.CerradaPor), dif})
+	}
+	return csvexcel.ArmarCsv([]string{"Sucursal", "Abrió el", "Abrió", "Cerró el", "Cerró", "Sobrante o faltante"},
+		out, []string{csvexcel.Texto("Total"), "", "", "", "", csvexcel.NumeroCsv(suma, 2)}), nil
+}
+
+func nombreDe(m map[string]string, v string) string {
+	if n, ok := m[v]; ok {
+		return n
+	}
+	return v
+}

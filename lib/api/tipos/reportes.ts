@@ -116,6 +116,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cierre/paquete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Todo el mes para el contador en un .zip de planillas de Excel (casos de la dueña, 20): ventas, libros IVA, cheques, cajas, asientos, deudores y cuentas a pagar. Solo lo facturado y el circuito blanco. */
+        get: operations["PaqueteDelMes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/contador/deudores-csv": {
         parameters: {
             query?: never;
@@ -1183,6 +1200,29 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    PaqueteDelMes: {
+        parameters: {
+            query?: {
+                /** @description aaaa-mm (si falta */
+                periodo?: components["parameters"]["Mes"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El paquete del mes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
                 };
             };
         };

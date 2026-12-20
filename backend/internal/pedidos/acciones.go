@@ -463,6 +463,12 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 			id, motivo, ses.UserID); err != nil {
 			return err
 		}
+		// Si el cliente lo había pedido desde el seguimiento (casos, 30),
+		// queda hecho: la ficha deja de mostrarlo como pendiente.
+		if _, err := tx.Exec(ctx, `UPDATE pedido_solicitudes SET estado = 'hecha', resuelta_at = now(), resuelta_por = $2
+			WHERE order_id = $1 AND tipo = 'cancelar' AND estado = 'pendiente'`, id, ses.UserID); err != nil {
+			return err
+		}
 		// El presupuesto del pedido cancelado (M4-030): con la regla en
 		// «se_rechaza» se cierra con el mismo motivo; si no (lo de siempre),
 		// vuelve a «aceptado sin pedido» para pasarlo de nuevo.

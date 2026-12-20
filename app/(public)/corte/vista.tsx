@@ -228,6 +228,8 @@ function VistaDeCorte({
     ofrecidas.find((s) => s.slug === DONDE_SE_CORTA.sucursal)?.slug ?? ofrecidas[0]?.slug ?? "",
   );
   const [aviso, setAviso] = useState<string | null>(null);
+  // El enlace del corte ya guardado (casos, 29): queda a mano para seguirlo.
+  const [enviado, setEnviado] = useState<string | null>(null);
   const [guardando, empezar] = useTransition();
 
   const resueltos: GrupoResuelto[] = grupos.map((grupo) => {
@@ -358,6 +360,7 @@ function VistaDeCorte({
         setAviso(r.error ?? "No se pudo guardar el corte.");
         return;
       }
+      setEnviado(r.token);
       const texto = textoDelPedido(
         listos.map((g) => ({ placa: g.placa!.descripcion, mitad: g.mitad, canto: g.grupo.canto, piezas: g.piezas })),
         `${window.location.origin}/corte/c/${r.token}`,
@@ -382,6 +385,7 @@ function VistaDeCorte({
         return;
       }
       setAviso(null);
+      setEnviado(r.token);
       // Un enlace de descarga y no una navegación: es un archivo, no una
       // página, y el armador queda como estaba.
       const enlace = document.createElement("a");
@@ -541,6 +545,18 @@ function VistaDeCorte({
 
       {aviso && (
         <p className="mt-3 rounded-lg bg-[#fdf1ea] px-3.5 py-2.5 text-[14.5px] text-[#8a3b12]">{aviso}</p>
+      )}
+
+      {enviado && (
+        <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-naranja-claro px-4 py-3">
+          <p className="text-[15px] text-acento-sobre-claro">{tx.enviado}</p>
+          <a
+            href={`/corte/c/${enviado}`}
+            className="inline-flex h-11 items-center rounded-lg bg-accion px-4 text-[15px] font-semibold text-white hover:bg-accion-hover"
+          >
+            {tx.seguirMiCorte}
+          </a>
+        </div>
       )}
 
       {guardado && !hayCarga && (

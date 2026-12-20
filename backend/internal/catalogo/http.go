@@ -142,6 +142,9 @@ func filtros(p parametrosDeFiltro) Filtros {
 	f := Filtros{
 		Categoria: texto(p.Categoria), Subcategoria: texto(p.Subcategoria), Busqueda: texto(p.Busqueda),
 		Marca: texto(p.Marca), Stock: p.Stock, Orden: p.Orden, SoloOfertas: p.SoloOfertas != nil && *p.SoloOfertas,
+		// Desde el sitio, sin nada tal cual se prueba lo que se parece
+		// («fenolco»). El bot no: con cero resultados prueba otras cosas.
+		Aproximada: true,
 	}
 	if p.Ids != nil {
 		f.IDs = []string{}

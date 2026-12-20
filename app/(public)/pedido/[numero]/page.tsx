@@ -27,7 +27,9 @@ import { fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
-import { CUENTA_DEL_PEDIDO, CUENTA_NUEVA_DEL_PEDIDO, PAGO, SEGUIMIENTO, type TextosDe } from "@/lib/sitio/editables/compra";
+import { CAMBIOS, CUENTA_DEL_PEDIDO, OPINAR, CUENTA_NUEVA_DEL_PEDIDO, PAGO, SEGUIMIENTO, type TextosDe } from "@/lib/sitio/editables/compra";
+import { CambiarPedido } from "@/components/pedidos/cambiar-pedido";
+import { OpinarDelPedido } from "@/components/pedidos/opinar-del-pedido";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
@@ -278,6 +280,20 @@ async function Seguimiento({
           </ZonaSinFlotante>
         )}
 
+        {/* La reseña, a donde lleva el correo de después de la entrega (casos, 34). */}
+        <OpinarDelPedido numero={pedido.numero} token={t} productos={pedido.paraOpinar} textos={resolver(tx.t, OPINAR)} />
+
+        {/* Cambiar la dirección o cancelar, mientras no salió (casos, 30). */}
+        <CambiarPedido
+          numero={pedido.numero}
+          token={t}
+          envio={pedido.tipoEntrega === "envio"}
+          pagado={pedido.estadoPago === "pagado"}
+          sePuede={pedido.sePuedeCambiar}
+          solicitudes={pedido.solicitudes}
+          textos={resolver(tx.t, CAMBIOS)}
+        />
+
         {/* Con sesión, el pedido vive en el portal. Quien ya tiene cuenta y
             abrió el enlace del correo entra a la suya; a quien no tiene, se
             le ofrece crearla (M2S1-103: «Creá tu cuenta» a una clienta que
@@ -304,7 +320,7 @@ async function Seguimiento({
             </span>
             <Button
               render={<Link href="/registro" />}
-              className="bg-accion text-white hover:bg-brand-orange-dark"
+              className="h-11 bg-accion px-5 text-[15px] text-white hover:bg-brand-orange-dark"
             >
               {txCuentaNueva.boton}
             </Button>

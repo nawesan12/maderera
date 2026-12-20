@@ -17,7 +17,6 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/unicode/norm"
 
-	"mjbj/internal/busqueda"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
@@ -205,6 +204,11 @@ type Filtros struct {
 	// devolvía el orden de los precios ocultos, y la relevancia subía las
 	// ofertas y lo que tiene stock. Los pone ocultarDelPublico.
 	sinPrecios, sinStock bool
+	// Aproximada: sin nada con las palabras tal cual, Claves da una segunda
+	// vuelta con lo que se les parece. La pide el sitio; el bot no.
+	Aproximada bool
+	// aproximada es esa segunda vuelta (ver Claves).
+	aproximada bool
 }
 
 // NormalizarBusqueda es normalizarBusqueda (lib/busqueda.ts): sin tildes, en
@@ -220,16 +224,6 @@ func NormalizarBusqueda(texto string) string {
 		limpio = string(r[:60])
 	}
 	return strings.TrimSpace(limpio)
-}
-
-// terminosDeBusqueda es lo que hace coincideBusqueda con el texto: partir en
-// palabras y quedarse con 6.
-func terminosDeBusqueda(texto string) []string {
-	t := strings.Fields(texto)
-	if len(t) > 6 {
-		t = t[:6]
-	}
-	return t
 }
 
 // listaParaConsulta son los tres datos de la lista que cambian la consulta.
@@ -344,28 +338,11 @@ func (s *Servicio) claves(ctx context.Context, f Filtros, l listaParaConsulta) (
 	if f.Subcategoria != "" && f.Subcategoria != "todos" {
 		condiciones = append(condiciones, "s.slug = "+arg(f.Subcategoria))
 	}
-	// coincideBusqueda: cada palabra tiene que aparecer en alguna columna.
-	// f_unaccent y no unaccent: es el envoltorio IMMUTABLE sobre el que están
-	// los índices de trigramas (migración 0019); con el otro no se usan.
+	// coincideBusqueda: cada palabra tiene que aparecer en el producto
+	// (busqueda.go: «18 mm», plurales, sinónimos y, en la segunda vuelta,
+	// lo que se le parece).
 	if terminos := terminosDeBusqueda(f.Busqueda); len(terminos) > 0 {
-		var porTermino []string
-		for _, t := range terminos {
-			// «2x4» es una medida: está en el nombre o en una medida como
-			// «2" x 4"» (el bot buscaba «pino 2x4», no encontraba nada y
-			// caía a todo el pino, con el machimbre primero).
-			if re, ok := busqueda.Medida(t); ok {
-				r := arg(re)
-				porTermino = append(porTermino, "(p.name ~* "+r+" OR EXISTS (SELECT 1 FROM product_variants mv WHERE mv.product_id = p.id AND mv.active AND mv.label ~* "+r+"))")
-				continue
-			}
-			patron := arg("%" + t + "%")
-			var col []string
-			for _, c := range []string{"p.name", "p.description", "p.subcategory", "p.brand", "c.name"} {
-				col = append(col, "f_unaccent("+c+") ILIKE f_unaccent("+patron+")")
-			}
-			porTermino = append(porTermino, "("+strings.Join(col, " OR ")+")")
-		}
-		condiciones = append(condiciones, "("+strings.Join(porTermino, " AND ")+")")
+		condiciones = append(condiciones, condicionDeBusqueda(terminos, arg, f.aproximada))
 	}
 	filas, err := s.pool.Query(ctx, `
 		SELECT p.id, p.slug, p.name, p.subcategory, p.brand, p.unit::text,
@@ -686,6 +663,14 @@ func (s *Servicio) Claves(ctx context.Context, f Filtros, l Lista) ([]ProductoLi
 	ps, err := s.claves(ctx, f, l.paraConsulta())
 	if err != nil {
 		return nil, err
+	}
+	// Sin nada con las palabras tal cual, una segunda vuelta con lo que se
+	// les parece: «fenolco» encuentra el fenólico.
+	if len(ps) == 0 && f.Aproximada && tieneTexto(terminosDeBusqueda(f.Busqueda)) {
+		f.aproximada = true
+		if ps, err = s.claves(ctx, f, l.paraConsulta()); err != nil {
+			return nil, err
+		}
 	}
 	if f.Limite > 0 && len(ps) > f.Limite {
 		ps = ps[:f.Limite]

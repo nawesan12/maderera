@@ -217,6 +217,9 @@ type RespuestaBot struct {
 	// AlDerivar es cómo empieza el pase a una persona si no es el de siempre
 	// («Te paso con una persona, que te aplica el descuento del código…»).
 	AlDerivar string
+	// DatosFiscales: mandó un CUIT válido para la factura (casos, 31). Se
+	// anota en el presupuesto y sigue una persona por este número.
+	DatosFiscales *DatosFiscalesBot
 }
 
 // TopeBotPorHora es cuántas respuestas da el bot en una conversación en una
@@ -260,6 +263,12 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// respuesta automática que sirva, y gana sobre todo lo demás.
 	if pideUnaPersona(texto) {
 		return derivar(RespuestaBot{Entendio: asistente.Persona, Estado: EstadoBot{Consulta: est.Consulta}}, d, texto)
+	}
+	// Mandó su CUIT para la factura (casos, 31): se valida y se anota, y
+	// sigue una persona por este número. Antes que el motivo de persona:
+	// «la factura a nombre de la empresa» lo mandaba al otro número.
+	if f := responderFiscal(texto, est); f != nil {
+		return *f
 	}
 	if m := motivoDePersona(texto); m != "" {
 		r := derivar(RespuestaBot{Entendio: asistente.Persona, Estado: EstadoBot{Consulta: est.Consulta}}, d, texto)
@@ -307,6 +316,12 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// sucursal, aunque nombre el aserradero (que también es el corte).
 	if pideTelefono(texto) {
 		e.Intencion, r.Entendio = asistente.Horarios, asistente.Horarios
+	}
+	// «¿Cuánto me salen 10 placas de fenólico de 18?» es un pedido de precio
+	// de un producto, no la calculadora (casos, 31: llegaba por audio y
+	// contestaba «pasame las piezas»).
+	if e.Intencion == asistente.Calcular && quierePrecio && e.Consulta != "" && nombraAlgo(texto) {
+		e.Intencion, r.Entendio = asistente.Buscar, asistente.Buscar
 	}
 	// «¿Cuánto sale el contramarco de Moldava?» es un producto, no la línea.
 	if e.Intencion == asistente.Moldava && (quierePrecio || preguntaStock(texto)) && productoDeMoldava(e.Consulta) != "" {
@@ -411,7 +426,7 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	case asistente.Eventos:
 		r.Texto = "Las capacitaciones y charlas están en la agenda:\n" + sitio + "/eventos"
 	case asistente.Factura:
-		r.Texto = "Facturamos A o B según tu condición frente al IVA. Para la A, pasanos el CUIT cuando compres."
+		r.Texto = "Facturamos A o B según tu condición frente al IVA. Para la A, pasame acá tu CUIT y si sos responsable inscripto o monotributista, y lo dejo anotado para tu factura."
 	case asistente.Devoluciones:
 		r.Texto = "Los cambios y devoluciones se hacen en la sucursal donde compraste, con el comprobante. Las condiciones:\n" + sitio + "/cambios-y-devoluciones"
 	case asistente.Calcular:
@@ -1268,6 +1283,14 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 			r = derivar(r, d, r.Presupuestar.Texto)
 			r.Motivo = pr.Motivo
 		}
+	}
+	if r.DatosFiscales != nil {
+		if err := s.anotarDatosFiscales(ctx, convID, waJid, *r.DatosFiscales); err != nil {
+			return p, err
+		}
+		p.pasaAPersona = true
+		p.aviso = &push.Aviso{Titulo: "Factura por WhatsApp", Cuerpo: r.Motivo, URL: "/admin/whatsapp?chat=" + convID,
+			Etiqueta: "whatsapp-" + convID, Pantalla: "/admin/whatsapp"}
 	}
 	p.r = r
 	return p, nil

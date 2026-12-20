@@ -8,6 +8,13 @@ import { consultaDeCorte, type GrupoDeConsulta } from "@/lib/dal/consultas-corte
 import { staffOrNull } from "@/lib/dal/session";
 import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import { fechaHora } from "@/lib/formato";
+import { SeguimientoDelCorte } from "@/components/cortes/seguimiento-del-corte";
+import { contactoDeLaConsulta } from "@/lib/dal/consultas-corte";
+import { textos } from "@/lib/sitio/textos";
+import { resolver, SEGUIMIENTO_CORTE } from "@/lib/sitio/editables/catalogo";
+import { enlaceWaMe } from "@/lib/whatsapp/aviso-manual";
+import { formatearPrecio } from "@/lib/formato";
+import { urlAbsoluta } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Pedido de corte",
@@ -37,6 +44,18 @@ async function Consulta({ params }: { params: Promise<{ token: string }> }) {
   if (!consulta) notFound();
 
   const sucursal = consulta.sucursal ? await sucursalDelSitio(consulta.sucursal) : undefined;
+  const tx = await textos();
+  // Quien atiende le avisa al cliente con el enlace (casos, 29): el teléfono
+  // sale de la conversación de WhatsApp de donde vino el corte.
+  const contacto = staff ? await contactoDeLaConsulta(consulta.token).catch(() => null) : null;
+  const seg = consulta.seguimiento;
+  const avisarle =
+    staff && seg?.cotizacion != null
+      ? enlaceWaMe(
+          contacto?.telefono,
+          `Hola! Tu corte ya tiene precio: ${formatearPrecio(seg.cotizacion)}. Lo aceptás desde acá: ${urlAbsoluta(`/corte/c/${consulta.token}`)}`,
+        )
+      : null;
   // Una consulta guardada antes de la 00118 puede llegar sin grupos: su única
   // placa es la de arriba.
   const grupos: GrupoDeConsulta[] = consulta.grupos?.length
@@ -61,6 +80,16 @@ async function Consulta({ params }: { params: Promise<{ token: string }> }) {
             {sucursal ? ` · ${sucursal.nombre}` : ""} · {fechaHora.format(new Date(consulta.createdAt))}
           </p>
         </div>
+
+        {seg && (
+          <SeguimientoDelCorte
+            token={consulta.token}
+            seguimiento={seg}
+            staff={Boolean(staff)}
+            avisarle={avisarle}
+            textos={resolver(tx.t, SEGUIMIENTO_CORTE)}
+          />
+        )}
 
         <dl className="grid grid-cols-3 gap-3 rounded-xl superficie p-5 text-center sm:max-w-md">
           <Cifra valor={placas} nombre={placas === 1 ? "placa" : "placas"} />

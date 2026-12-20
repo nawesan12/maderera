@@ -195,6 +195,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos/{numero}/solicitud": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description El cliente pide cambiar la dirección de entrega o cancelar un pedido
+         *     que todavía no salió (casos, 30). Lo autoriza lo mismo que el
+         *     seguimiento: el token del enlace o la sesión del dueño. No cambia el
+         *     pedido: le avisa al personal.
+         */
+        post: operations["SolicitarCambioDePedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{numero}/resenas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description La reseña de un producto de un pedido entregado, desde el enlace del
+         *     pedido (casos, 34): el token o la sesión del dueño autorizan. Queda
+         *     pendiente hasta que alguien la publica.
+         */
+        post: operations["OpinarDelPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/solicitudes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Lo que el cliente pidió cambiar o cancelar; quien entra a /admin/pedidos. */
+        get: operations["SolicitudesDelPedido"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pedidos/{id}/solicitudes/{solicitud}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                solicitud: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description «aplicar» pone la dirección nueva en el pedido; «hecha» y «descartar»
+         *     solo la cierran. La cancelación se hace con «Cancelar pedido».
+         */
+        post: operations["ResolverSolicitudDelPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -268,6 +357,16 @@ export interface components {
             createdAt: string;
         };
         PedidoSeguido: {
+            /** @description Los productos del pedido entregado, para dejar la reseña (casos, 34) */
+            paraOpinar: {
+                productId: string;
+                nombre: string;
+                medida: string;
+                yaOpino: boolean;
+            }[];
+            solicitudes: components["schemas"]["SolicitudDelPedido"][];
+            /** @description El pedido todavía no salió */
+            sePuedeCambiar: boolean;
             /**
              * Format: double
              * @description El repartido en los renglones
@@ -305,6 +404,19 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             items: components["schemas"]["RenglonDelPedido"][];
+        };
+        SolicitudDelPedido: {
+            id: string;
+            /** @enum {string} */
+            tipo: "direccion" | "cancelar";
+            direccion: string | null;
+            motivo: string | null;
+            /** @enum {string} */
+            estado: "pendiente" | "hecha" | "descartada";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resueltaAt: string | null;
         };
         PedidoPropio: {
             /** @description El del enlace de seguimiento */
@@ -749,6 +861,118 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problema"];
+        };
+    };
+    SolicitarCambioDePedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    t?: string;
+                    /** @enum {string} */
+                    tipo: "direccion" | "cancelar";
+                    direccion?: string;
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Hecho"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    OpinarDelPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    t?: string;
+                    productId: string;
+                    estrellas: number;
+                    texto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Guardada; el slug del producto para revalidar su ficha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: string;
+                        slug: string;
+                    };
+                };
+            };
+            404: components["responses"]["Problema"];
+            409: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    SolicitudesDelPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las solicitudes, la más nueva primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SolicitudDelPedido"][];
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+        };
+    };
+    ResolverSolicitudDelPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                solicitud: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aplicar" | "hecha" | "descartar";
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Hecho"];
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
 }

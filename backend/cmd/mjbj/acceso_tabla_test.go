@@ -71,6 +71,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"GuardarConsultaDeCorte":          "publico",                       // POST /api/v1/cortes/consulta
 	"ConsultaDeCorte":                 "publico",                       // GET /api/v1/cortes/consulta/{token}
 	"PresupuestoDeConsultaPdf":        "publico",                       // GET /api/v1/cortes/consulta/{token}/pdf
+	"AceptarConsultaDeCorte":          "publico",                       // POST /api/v1/cortes/consulta/{token}/aceptar
+	"CotizarConsultaDeCorte":          "cola",                          // POST /api/v1/admin/cortes/consulta/{token}/cotizar
 	"AlcanceDelSegmento":              "/admin/campanas",               // POST /api/v1/admin/campanas/alcance
 	"EstadoDeCampanas":                "/admin/campanas",               // GET /api/v1/admin/campanas/estado
 	"EnviarPruebaDeCampana":           "/admin/campanas",               // POST /api/v1/admin/campanas/prueba
@@ -608,6 +610,10 @@ var pantallaDeCadaRuta = map[string]string{
 	"CobroDelPedido":                  "publico",                       // GET /api/v1/pagos/pedido/{numero}/cobro
 	"PagarPedido":                     "publico",                       // POST /api/v1/pagos/pedido
 	"SeguirPedido":                    "publico",                       // GET /api/v1/pedidos/{numero}/seguimiento
+	"SolicitarCambioDePedido":         "publico",                       // POST /api/v1/pedidos/{numero}/solicitud
+	"OpinarDelPedido":                 "publico",                       // POST /api/v1/pedidos/{numero}/resenas
+	"SolicitudesDelPedido":            "/admin/pedidos",                // GET /api/v1/admin/pedidos/{id}/solicitudes
+	"ResolverSolicitudDelPedido":      "/admin/pedidos",                // POST /api/v1/admin/pedidos/{id}/solicitudes/{solicitud}
 	"PresupuestoPdf":                  "publico",                       // GET /api/v1/presupuestos/{id}/pdf
 	"EstadoProfesional":               "publico",                       // GET /api/v1/profesionales/estado
 	"SolicitarAccesoProfesional":      "publico",                       // POST /api/v1/profesionales/solicitud

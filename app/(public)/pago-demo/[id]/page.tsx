@@ -116,6 +116,19 @@ async function PagoDemo({ id }: { id: string }) {
                     Simular pago rechazado
                   </Button>
                 </form>
+
+                {/* El efectivo en un punto de pago queda pendiente hasta que
+                    se acredita: este cobro se puede aprobar después, como el
+                    aviso tardío de Mercado Pago (caso 33). */}
+                {pago.estado !== "pendiente" && (
+                  <form action={simularResultado}>
+                    <input type="hidden" name="pagoId" value={pago.id} />
+                    <input type="hidden" name="decision" value="pendiente" />
+                    <Button type="submit" variant="outline" className="h-12 w-full text-base">
+                      Simular pago pendiente
+                    </Button>
+                  </form>
+                )}
               </div>
             )}
           </CardContent>

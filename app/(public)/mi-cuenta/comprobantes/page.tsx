@@ -116,14 +116,14 @@ export default async function MisComprobantesPage() {
                       <Link
                         href={`/comprobante/${comprobante.id}`}
                         target="_blank"
-                        className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors hover:bg-muted"
+                        className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-[15px] font-medium transition-colors hover:bg-muted"
                       >
                         <Printer className="h-4 w-4" />
                         Ver
                       </Link>
                       <a
                         href={`/api/comprobantes/${comprobante.id}/pdf`}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors hover:bg-muted"
+                        className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-[15px] font-medium transition-colors hover:bg-muted"
                       >
                         <Download className="h-4 w-4" />
                         PDF

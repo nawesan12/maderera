@@ -64,6 +64,13 @@ export const GRILLA = {
   vacioTitulo: c("catalogo.vacio.titulo", "Sin resultados: título", "No encontramos nada así"),
   vacioTexto: c("catalogo.vacio.parrafo", "Sin resultados: texto", "Probá con otra palabra o mirá el catálogo completo."),
   vacioBoton: c("catalogo.vacio.boton", "Sin resultados: botón", "Ver todo el catálogo"),
+  vacioWhatsapp: c("catalogo.vacio.whatsapp", "Sin resultados: botón de WhatsApp", "Preguntar por WhatsApp", "Sale cuando se buscó algo y no apareció nada."),
+  vacioMensaje: c(
+    "catalogo.vacio.mensaje",
+    "Sin resultados: mensaje de WhatsApp",
+    "Hola! Busco {busqueda} y no lo encontré en el sitio. ¿Lo tienen?",
+    "{busqueda} es lo que escribió el cliente.",
+  ),
   viste: c("catalogo.grilla.viste", "Cuántos se vieron", "Viste {vistos} de {total} productos", "{vistos} y {total} son cantidades."),
   verMas: c("catalogo.grilla.ver-mas", "Botón para ver más", "Ver más productos"),
   tope: c(
@@ -381,6 +388,8 @@ export const CORTE = {
   carrito: c("corte.barra.carrito", "Botón del carrito (al pasar el mouse)", "Agregarlo al carrito"),
   seguir: c("corte.barra.seguir", "Retomar el corte anterior", "Seguir con el corte anterior ({n} {medidas})", "{n} es la cantidad; {medidas}, «medida» o «medidas»."),
   otraPlaca: c("corte.placas.otra", "Agregar otra placa", "Otra placa"),
+  enviado: c("corte.enviado", "Después de mandarlo o bajarlo: texto", "Listo. En este enlace ves en qué está y aceptás el precio."),
+  seguirMiCorte: c("corte.enviado.seguir", "Después de mandarlo o bajarlo: botón", "Seguir mi corte"),
   piezas: c("corte.placas.piezas", "Pestaña: piezas (teléfono)", "Piezas"),
   plano: c("corte.placas.plano", "Pestaña: plano (teléfono)", "Plano"),
   noEntra: c("corte.placas.no-entra", "Una placa con piezas que no entran", "no entra"),
@@ -434,6 +443,23 @@ export const CORTE = {
   entendido: c("corte.veta.entendido", "Cerrar la explicación", "Entendido"),
 } satisfies Record<string, CampoEditable>;
 
+/** El enlace de un corte pedido desde el sitio: en qué está (casos, 29). */
+export const SEGUIMIENTO_CORTE = {
+  recibido: c("corte.seguimiento.recibido", "Paso: recibido", "Recibido"),
+  cotizado: c("corte.seguimiento.cotizado", "Paso: cotizado", "Cotizado"),
+  taller: c("corte.seguimiento.taller", "Paso: en el taller", "En el taller"),
+  listo: c("corte.seguimiento.listo", "Paso: listo", "Listo"),
+  recibidoTexto: c("corte.seguimiento.recibido-texto", "Recibido: texto", "Lo revisamos y te pasamos el precio por acá y por WhatsApp."),
+  cotizadoTitulo: c("corte.seguimiento.cotizado-titulo", "Cotizado: título", "El precio de tu corte"),
+  aceptar: c("corte.seguimiento.aceptar", "Botón para aceptar", "Aceptar y pedir el corte"),
+  pdf: c("corte.seguimiento.pdf", "Botón del presupuesto", "Bajar el presupuesto"),
+  aceptado: c("corte.seguimiento.aceptado", "Aceptado: texto", "Aceptaste el precio. Te avisamos cuando entre al taller."),
+  tallerTexto: c("corte.seguimiento.taller-texto", "En el taller: texto", "Ya está en el taller. Sale más o menos el {dia}.", "{dia} es el día que se le dijo."),
+  tallerSinDia: c("corte.seguimiento.taller-sin-dia", "En el taller, sin día: texto", "Ya está en el taller."),
+  listoTexto: c("corte.seguimiento.listo-texto", "Listo: texto", "Ya podés pasar a buscarlo."),
+  retirado: c("corte.seguimiento.retirado", "Retirado: texto", "Ya lo retiraste. ¡Gracias!"),
+} satisfies Record<string, CampoEditable>;
+
 export const PAGINA_CORTE: PaginaEditable = {
   id: "corte",
   titulo: "Corte a medida",
@@ -446,6 +472,7 @@ export const PAGINA_CORTE: PaginaEditable = {
       // El título ya está en la sección de arriba.
       campos: Object.values(CORTE).filter((x) => x !== CORTE_PAGINA.titulo),
     },
+    { id: "seguimiento", titulo: "El enlace del corte", campos: Object.values(SEGUIMIENTO_CORTE) },
   ],
 };
 

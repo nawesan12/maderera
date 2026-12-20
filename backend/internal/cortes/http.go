@@ -16,6 +16,7 @@ import (
 	"mjbj/internal/api/cortesapi"
 	"mjbj/internal/auth"
 	"mjbj/internal/catalogo"
+	"mjbj/internal/jsmath"
 	"mjbj/internal/limites"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/reglas"
@@ -790,7 +791,44 @@ func (a *API) ConsultaDeCorte(ctx context.Context, r cortesapi.ConsultaDeCorteRe
 	if err != nil {
 		return nil, err
 	}
+	if c.Seguimiento, err = a.s.SeguimientoDe(ctx, r.Token); err != nil {
+		return nil, err
+	}
 	return ok(c), nil
+}
+
+// CotizarConsultaDeCorte le pone precio al corte pedido desde el sitio.
+func (a *API) CotizarConsultaDeCorte(ctx context.Context, r cortesapi.CotizarConsultaDeCorteRequestObject) (cortesapi.CotizarConsultaDeCorteResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.DecidenEnLaCola...)
+	if err != nil {
+		return nil, err
+	}
+	var total *float64
+	if r.Body != nil && r.Body.Total != nil && strings.TrimSpace(*r.Body.Total) != "" {
+		t := jsmath.Numero(*r.Body.Total)
+		if t <= 0 {
+			return nil, error422("Poné el precio del corte.")
+		}
+		total = &t
+	}
+	monto, err := a.s.Cotizar(ctx, ses, r.Token, total)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]any{"ok": "Listo, el cliente ve el precio en su enlace.", "total": monto}), nil
+}
+
+// AceptarConsultaDeCorte: el cliente acepta la cotización desde el enlace.
+func (a *API) AceptarConsultaDeCorte(ctx context.Context, r cortesapi.AceptarConsultaDeCorteRequestObject) (cortesapi.AceptarConsultaDeCorteResponseObject, error) {
+	ip := plataforma.IPDelCliente(plataforma.PedidoDe(ctx))
+	if v := a.lim.Permitido(ctx, limites.Corte, "ip:"+ip); !v.Permitido {
+		return nil, plataforma.NuevoProblema(http.StatusTooManyRequests, limites.AvisoDeEspera(v))
+	}
+	m, err := a.s.Aceptar(ctx, r.Token)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"ok": m}), nil
 }
 
 // --- las rutas del agente del taller (las de siempre, fuera del contrato) ---
@@ -1075,4 +1113,11 @@ func (a *API) VistaPreviaDePerfil(ctx context.Context, r cortesapi.VistaPreviaDe
 		c.Piezas = append(c.Piezas, PiezaParaExportar{x.LargoMm, x.AnchoMm, x.Cantidad, x.RespetaVeta, x.CantoLargo, x.CantoAncho, x.Etiqueta})
 	}
 	return ok(map[string]string{"archivo": ArmarArchivoDeCorte(c, p), "nombre": NombreDeArchivo(c.Numero, p.Separador)}), nil
+}
+
+func (o respuesta) VisitCotizarConsultaDeCorteResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitAceptarConsultaDeCorteResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
 }

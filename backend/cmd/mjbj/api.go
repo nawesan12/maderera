@@ -364,7 +364,7 @@ func correrAPI() error {
 
 	// Cortes: el plano, la cola del taller, las calculadoras y las rutas de
 	// siempre del agente del taller (/api/cortes/...), que no cambian.
-	apiCortes := cortes.NuevaAPI(cortes.Nuevo(pool, log), lim, cfg.Interna)
+	apiCortes := cortes.NuevaAPI(cortes.Nuevo(pool, log).ConAvisos(push.Nuevo(cfg.Push, q, log)), lim, cfg.Interna)
 	apiCortes.Registrar(m)
 	cortesapi.HandlerWithOptions(
 		cortesapi.NewStrictHandlerWithOptions(apiCortes,

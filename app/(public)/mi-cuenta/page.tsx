@@ -176,7 +176,7 @@ export default async function ResumenCuentaPage() {
 
             <Link
               href="/mi-cuenta/cuenta-corriente"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-acento-texto hover:underline"
+              className="-my-2.5 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-acento-texto hover:underline"
             >
               {ti.verMovimientos}
               <ArrowRight className="h-4 w-4" />
@@ -276,7 +276,7 @@ function EncabezadoSeccion({
       {verMas && (
         <Link
           href={verMas}
-          className="shrink-0 text-sm font-medium text-acento-texto hover:underline"
+          className="-my-2.5 inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-acento-texto hover:underline"
         >
           {verTodos}
         </Link>

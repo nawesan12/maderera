@@ -66,10 +66,8 @@ export const productReviews = pgTable(
     productId: uuid()
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
-    /** Quién la escribió. Se conserva para poder contestarle. */
-    customerId: uuid()
-      .notNull()
-      .references(() => customers.id, { onDelete: "cascade" }),
+    /** Quién la escribió, si tiene ficha: la de un pedido sin cuenta llega por el enlace del pedido (00822). */
+    customerId: uuid().references(() => customers.id, { onDelete: "cascade" }),
     /** El pedido entregado que la habilita. Es lo que la hace verificada. */
     orderId: uuid()
       .notNull()

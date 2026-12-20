@@ -38,6 +38,7 @@ import { otrosAcopios, remitosDelPedido } from "@/lib/dal/admin/entregas";
 import { cortesDelPedido } from "@/lib/dal/admin/cortes";
 import { cuandoSale, queTieneAdelante } from "@/lib/cortes/cola";
 import { requireStaff } from "@/lib/dal/session";
+import { SolicitudesDelCliente } from "./solicitudes";
 import { cobroDelPedido } from "../cobro";
 import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
@@ -506,6 +507,13 @@ export default async function FichaPedidoPage({
           cancelado={pedido.estado === "cancelado"}
         />
       </section>
+
+      {/* Lo que el cliente pidió desde el seguimiento (casos, 30). */}
+      <SolicitudesDelCliente
+        pedidoId={pedido.id}
+        cancelado={pedido.estado === "cancelado"}
+        pagado={pedido.estadoPago === "pagado"}
+      />
 
       {/* Avisarle al cliente, gratis, desde WhatsApp Business. Lo que pide una
           decisión —listo o en camino y todavía sin avisar— va con borde de acento. */}

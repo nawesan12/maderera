@@ -303,12 +303,12 @@ RETURNING id
 `
 
 type CrearResenaParams struct {
-	ProductID  string `json:"productId"`
-	CustomerID string `json:"customerId"`
-	OrderID    string `json:"orderId"`
-	Estrellas  int32  `json:"estrellas"`
-	Texto      string `json:"texto"`
-	Nombre     string `json:"nombre"`
+	ProductID  string  `json:"productId"`
+	CustomerID *string `json:"customerId"`
+	OrderID    string  `json:"orderId"`
+	Estrellas  int32   `json:"estrellas"`
+	Texto      string  `json:"texto"`
+	Nombre     string  `json:"nombre"`
 }
 
 // El índice único (order_id, product_id) frena la segunda reseña de la
@@ -645,7 +645,7 @@ type ProductosResenablesRow struct {
 // Con la medida que compró (la lista decía solo «Fenólico» y no se sabía de
 // qué se estaba reseñando) y el estado de su reseña: la rechazada seguía
 // diciendo «Enviada» (mes simulado, M3S4-032 y M2S3-077).
-func (q *Queries) ProductosResenables(ctx context.Context, customerID string) ([]ProductosResenablesRow, error) {
+func (q *Queries) ProductosResenables(ctx context.Context, customerID *string) ([]ProductosResenablesRow, error) {
 	rows, err := q.db.Query(ctx, productosResenables, customerID)
 	if err != nil {
 		return nil, err

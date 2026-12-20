@@ -154,6 +154,39 @@ export const PAGO = {
   comprobanteAyuda: c("pago.comprobante-ayuda", "Debajo del comprobante", "Imagen o PDF. Lo verificamos contra el extracto antes de confirmar."),
   subiendo: c("pago.subiendo", "Mientras sube", "Subiendo…"),
   informar: c("pago.informar", "Botón para informar el pago", "Informar el pago"),
+  pendiente: c("pago.pendiente", "Mercado Pago pendiente: título", "Tu pago está pendiente"),
+  pendienteTexto: c(
+    "pago.pendiente-texto",
+    "Mercado Pago pendiente: texto",
+    "Mercado Pago todavía no lo acreditó. Si elegiste pagar en efectivo, se acredita cuando lo abonás. Esta página se actualiza sola.",
+  ),
+  otraForma: c("pago.otra-forma", "Pago rechazado: botón para transferir", "Pagar con transferencia"),
+} satisfies Record<string, CampoEditable>;
+
+/** Cambiar la dirección o cancelar un pedido que no salió (casos, 30). */
+export const CAMBIOS = {
+  titulo: c("cambios.titulo", "Título", "¿Necesitás cambiar algo?"),
+  direccion: c("cambios.direccion", "Botón: cambiar la dirección", "Cambiar la dirección"),
+  cancelar: c("cambios.cancelar", "Botón: cancelar", "Cancelar el pedido"),
+  direccionCampo: c("cambios.direccion-campo", "Campo de la dirección nueva", "Dirección nueva"),
+  motivoCampo: c("cambios.motivo-campo", "Campo del motivo", "¿Por qué? (opcional)"),
+  pedirDireccion: c("cambios.pedir-direccion", "Botón que manda el cambio", "Pedir el cambio"),
+  pedirCancelar: c("cambios.pedir-cancelar", "Botón que manda la cancelación", "Pedir la cancelación"),
+  pagado: c("cambios.pagado", "Al cancelar algo pagado", "Ya está pagado: te devolvemos la plata por el mismo medio."),
+  volver: c("cambios.volver", "Botón para no cambiar nada", "Dejarlo así"),
+  pedisteDireccion: c("cambios.pediste-direccion", "Pidió la dirección", "Pediste cambiar la dirección a {direccion}", "{direccion} es la nueva."),
+  pedisteCancelar: c("cambios.pediste-cancelar", "Pidió cancelar", "Pediste cancelar el pedido"),
+  esperando: c("cambios.esperando", "Mientras el local lo mira", "Te confirmamos apenas lo veamos."),
+  hecha: c("cambios.hecha", "Cuando ya se hizo", "Listo, ya está hecho."),
+  descartada: c("cambios.descartada", "Cuando no se pudo", "No se pudo: te escribimos para explicarte."),
+} satisfies Record<string, CampoEditable>;
+
+/** La reseña desde el enlace del pedido entregado (casos, 34). */
+export const OPINAR = {
+  titulo: c("opinar.titulo", "Título", "¿Qué te pareció?"),
+  placeholder: c("opinar.placeholder", "Dentro del campo de texto", "Cómo llegó, si era lo que esperabas…"),
+  boton: c("opinar.boton", "Botón", "Publicar reseña"),
+  enviada: c("opinar.enviada", "Ya opinó", "Enviada"),
 } satisfies Record<string, CampoEditable>;
 
 export const PAGINA_CUENTA: PaginaEditable = {
@@ -174,5 +207,7 @@ export const PAGINA_COMPRA: PaginaEditable = {
     { id: "cuenta", titulo: "Crear cuenta, en un pedido sin cuenta", campos: Object.values(CUENTA_NUEVA_DEL_PEDIDO), ruta: "/mi-cuenta/pedidos" },
     { id: "seguimiento", titulo: "Seguimiento del pedido", campos: Object.values(SEGUIMIENTO), ruta: "/mi-cuenta/pedidos" },
     { id: "pago", titulo: "Pagar un pedido", campos: Object.values(PAGO), ruta: "/mi-cuenta/pedidos" },
+    { id: "cambios", titulo: "Cambiar o cancelar un pedido", campos: Object.values(CAMBIOS), ruta: "/mi-cuenta/pedidos" },
+    { id: "opinar", titulo: "Opinar de lo que compró", campos: Object.values(OPINAR), ruta: "/mi-cuenta/pedidos" },
   ],
 };

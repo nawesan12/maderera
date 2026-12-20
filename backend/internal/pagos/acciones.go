@@ -330,9 +330,15 @@ func (s *Servicio) Simular(ctx context.Context, pagoID, decision string) (*Simul
 	if err != nil || p == nil {
 		return nil, err
 	}
+	// «pendiente» es el pago en efectivo en un punto de pago, o el que
+	// Mercado Pago deja en revisión: después se aprueba o se rechaza con el
+	// mismo cobro, como el aviso tardío (caso 33).
 	estado := Rechazado
-	if decision == "aprobar" {
+	switch decision {
+	case "aprobar":
 		estado = Aprobado
+	case "pendiente":
+		estado = Pendiente
 	}
 	cuerpo := []byte(`{"id":"demo-evento-` + pagoID + `-` + estado + `","type":"payment","data":{"id":"` + IDSimulado(pagoID, estado) + `"}}`)
 	r, err := s.ProcesarAviso(ctx, CargaAviso{Proveedor: "demo", Cuerpo: cuerpo, URL: "https://demo.local/api/pagos/webhook"})

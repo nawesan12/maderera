@@ -26,6 +26,7 @@ import (
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/push"
 	"mjbj/internal/reglas"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
@@ -38,6 +39,8 @@ type Servicio struct {
 	q    *sqlc.Queries
 	cat  *catalogo.Servicio
 	log  *slog.Logger
+	// push avisa al panel (una cotización aceptada); nil en las pruebas.
+	push *push.Avisador
 }
 
 // Nuevo arma el servicio.

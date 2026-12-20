@@ -219,9 +219,15 @@ services:
       SMTP_NOMBRE_TLS: ${SMTP_NOMBRE_TLS:-mail.${CORREO_DOMINIO:-${DOMINIO}}}
       # El worker transcribe los audios de WhatsApp (whatsapp.audio).
       WHISPER_URL: http://whisper:8178
+      # El worker vuelve a pedir el CAE de lo que quedó pendiente porque ARCA
+      # no contestaba (facturacion.ReintentarPendientes): el mismo
+      # certificado que `api`.
+      ARCA_CERTIFICADO_ARCHIVO: /run/secrets/arca/arca.crt
+      ARCA_CLAVE_PRIVADA_ARCHIVO: /run/secrets/arca/arca.key
     volumes:
       - subidas:/datos/subidas
       - privado:/datos/privado
+      - ./secretos/arca:/run/secrets/arca:ro
     stop_grace_period: 30s
 
   # Transcribe los audios de WhatsApp para el bot (10/11/2026): whisper.cpp

@@ -308,6 +308,29 @@ func correrWorker() error {
 		}
 	}()
 
+	// Las facturas que ARCA no autorizó porque no contestaba: se vuelven a
+	// pedir solas (casos, 36). La primera vuelta, al arrancar: un worker
+	// reiniciado no espera diez minutos.
+	go func() {
+		fact := facturacion.Nuevo(pool, log)
+		cada := time.NewTicker(facturacion.CadaCuantoReintentar)
+		defer cada.Stop()
+		for {
+			vuelta, cancelar := context.WithTimeout(ctx, 5*time.Minute)
+			if r, err := fact.ReintentarPendientes(vuelta); err != nil {
+				log.Error("arca: reintento de lo pendiente", "error", err)
+			} else if r.Autorizados > 0 || r.SinConexion {
+				log.Info("arca: reintento de lo pendiente", "autorizados", r.Autorizados, "pendientes", r.Pendientes, "sinConexion", r.SinConexion)
+			}
+			cancelar()
+			select {
+			case <-ctx.Done():
+				return
+			case <-cada.C:
+			}
+		}
+	}()
+
 	// Un trabajo nuevo despierta al worker en el acto (el trigger de
 	// `trabajos`); la vuelta de 2 s queda para los reintentos que vencen y
 	// por si la escucha se cae.

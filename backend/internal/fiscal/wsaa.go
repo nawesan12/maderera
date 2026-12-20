@@ -198,5 +198,8 @@ func PedirTicket(ctx context.Context, cfg *Config, servicio string, ahora time.T
 	if err != nil {
 		return Ticket{}, errors.Join(ErrSinRespuesta, err)
 	}
+	if Caido(resp.StatusCode) {
+		return Ticket{}, errors.Join(ErrSinRespuesta, errors.New("ARCA respondió "+strconv.Itoa(resp.StatusCode)))
+	}
 	return LeerTicket(string(b), resp.StatusCode, ahora)
 }

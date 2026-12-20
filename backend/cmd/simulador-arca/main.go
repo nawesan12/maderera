@@ -10,6 +10,11 @@
 //	ARCA_CLAVE_PRIVADA_ARCHIVO=<carpeta>/clave.pem
 //	ARCA_URL_WSAA=http://127.0.0.1:8407/ws/services/LoginCms
 //	ARCA_URL_WSFE=http://127.0.0.1:8407/wsfev1/service.asmx
+//
+// Para probar ARCA caído sin perder lo que ya autorizó:
+//
+//	curl -X POST 'http://127.0.0.1:8407/sim/caido?si=1'   (503 a todo)
+//	curl -X POST 'http://127.0.0.1:8407/sim/caido?si=0'   (vuelve)
 package main
 
 import (
@@ -47,6 +52,13 @@ func main() {
 	s := simulador.Armar()
 	s.Demora, s.Variacion = *demora, *variacion
 	log.Printf("ARCA simulado en %s (demora %s); certificado en %s", *escuchar, *demora, *carpeta)
-	srv := &http.Server{Addr: *escuchar, Handler: s, ReadHeaderTimeout: 10 * time.Second}
+	m := http.NewServeMux()
+	m.HandleFunc("POST /sim/caido", func(w http.ResponseWriter, r *http.Request) {
+		si := r.URL.Query().Get("si") == "1"
+		s.Caer(si)
+		log.Printf("ARCA simulado caído: %v", si)
+	})
+	m.Handle("/", s)
+	srv := &http.Server{Addr: *escuchar, Handler: m, ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())
 }

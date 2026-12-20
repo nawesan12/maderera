@@ -500,7 +500,7 @@ paths:
                 medioPago: { $ref: "#/components/schemas/MedioPago" }
                 aCuenta: { type: number, format: double, minimum: 0, description: "la parte a cuenta corriente de un pedido partido (H047); el resto se paga con medioPago" }
                 entregarEl: { type: string, description: AAAA-MM-DD }
-                precios: { type: string, enum: [actualizar, respetar], description: "para un presupuesto vencido: los de hoy o los del presupuesto (pasado lo libre, con el PIN de un admin)" }
+                precios: { type: string, enum: [actualizar, respetar], description: "vencido: los de hoy o los del presupuesto (pasado lo libre, con el PIN de un admin); vigente: actualizar pasa al de hoy solo los renglones cuya lista cambió" }
                 pin: { type: string, maxLength: 128, description: "el PIN de un admin, o su contraseña si ninguno cargó PIN" }
                 ficha: { type: string, maxLength: 400 }
                 sucursal: { type: string, maxLength: 80, description: "el slug de la sucursal de donde sale, si no es la del presupuesto" }
@@ -511,12 +511,15 @@ paths:
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
   /api/v1/presupuestos/{id}/pdf:
-    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: t, in: query, required: false, schema: { type: string, maxLength: 64 }, description: "el token del enlace que se le manda al cliente" }
     get:
       operationId: PresupuestoPdf
       description: |
         El personal baja cualquiera; el cliente, solo los que apuntan a su
-        ficha. A los demás, 404 (no 403: confirmaría que existe).
+        ficha; con el token del enlace (t), cualquiera. A los demás, 404 (no
+        403: confirmaría que existe).
       responses:
         "200":
           description: El PDF
@@ -615,6 +618,7 @@ components:
               sucursal: { type: string }
               nombre: { type: string }
               disponible: { type: number, format: double }
+        precioDeHoy: { type: string, nullable: true, description: "vigente y con otra lista que al emitirse: el precio de lista de hoy" }
     FichaParaUnir:
       type: object
       description: >-
@@ -633,7 +637,8 @@ components:
       properties:
         vencido: { type: boolean, description: "pasó su validez: para pasarlo a pedido hay que elegir los precios" }
         motivoRechazo: { type: string, nullable: true, description: "por qué se perdió" }
-        totalDeHoy: { type: string, nullable: true, description: "el total con los precios de lista de hoy, si venció" }
+        totalDeHoy: { type: string, nullable: true, description: "el total con los precios de lista de hoy, si venció o si cambiaron (preciosCambiados)" }
+        preciosCambiados: { type: integer, description: "vigente: cuántos renglones tienen hoy otro precio de lista que al emitirse" }
         emailFicha: { type: string, nullable: true, description: "el correo de la ficha del cliente" }
         pedidosCancelados:
           type: array

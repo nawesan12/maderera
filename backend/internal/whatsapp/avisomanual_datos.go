@@ -132,8 +132,9 @@ func (s *Servicio) cargarAviso(ctx context.Context, evento, tipo, id string) (*b
 		var total float64
 		var valido *time.Time
 		var cNombre, cTel, clTel *string
-		ok, err := fila(`select q.numero, q.total::float8, q.valido_hasta, q.contacto_nombre, q.contacto_telefono, c.telefono
-			from quotes q left join customers c on c.id = q.customer_id where q.id = $1`, &numero, &total, &valido, &cNombre, &cTel, &clTel)
+		var token string
+		ok, err := fila(`select q.numero, q.total::float8, q.valido_hasta, q.contacto_nombre, q.contacto_telefono, c.telefono, q.public_token::text
+			from quotes q left join customers c on c.id = q.customer_id where q.id = $1`, &numero, &total, &valido, &cNombre, &cTel, &clTel, &token)
 		if !ok {
 			return nil, err
 		}
@@ -142,7 +143,10 @@ func (s *Servicio) cargarAviso(ctx context.Context, evento, tipo, id string) (*b
 			vence = FechaCorta(*valido)
 		}
 		return &baseAviso{nombre: cNombre, telefono: primero(cTel, clTel), valores: map[string]string{"presupuesto": numero, "total": formato.Importe(total),
-			"vence": vence, "documento": "el presupuesto " + numero}, pdf: ptr("/api/presupuestos/" + id + "/pdf")}, nil
+			"vence": vence, "documento": "el presupuesto " + numero}, pdf: ptr("/api/presupuestos/" + id + "/pdf"),
+			// El PDF también en el aviso gratis (casos del equipo, 21): el
+			// enlace lo autoriza su token, sin pedirle que entre.
+			enlace: &Enlace{"El presupuesto en PDF", s.urlBase() + "/api/presupuestos/" + id + "/pdf?t=" + token}}, nil
 	case "receipt":
 		var numero string
 		var total, saldo float64

@@ -15,6 +15,6 @@ para: admin, vendedor
 
 4. Listo: arriba aparece «Presupuesto enviado al cliente» y el presupuesto queda como **Enviado**.
 
-> Ojo: **Avisar por WhatsApp** manda solo el aviso con el total, sin el PDF. Para mandar el PDF por WhatsApp está **WhatsApp con el PDF**, que tiene costo.
+> Ojo: **Avisar por WhatsApp** es gratis y lleva el enlace para que el cliente baje el PDF. **WhatsApp con el PDF** lo manda pegado, y tiene costo.
 
 Ver también: [¿Cómo hago un presupuesto?](hacer-presupuesto) · [¿Cómo paso un presupuesto a pedido?](pasar-a-pedido)

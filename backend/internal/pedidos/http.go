@@ -440,7 +440,17 @@ func (a *API) PresupuestoPdf(ctx context.Context, r ventasapi.PresupuestoPdfRequ
 	no := noEsta("No encontrado")
 	interno := a.interna.EsInterno(plataforma.PedidoDe(ctx))
 	ses := auth.DeContexto(ctx)
-	if ses == nil && !interno {
+	// El enlace del aviso por WhatsApp (casos del equipo, 21): con su
+	// token entra cualquiera, como al seguimiento del pedido.
+	conToken := false
+	if r.Params.T != nil && *r.Params.T != "" {
+		ok, err := a.s.TokenDelPresupuesto(ctx, r.Id.String(), *r.Params.T)
+		if err != nil {
+			return nil, err
+		}
+		conToken = ok
+	}
+	if ses == nil && !interno && !conToken {
 		return nil, no
 	}
 	p, err := a.s.Presupuesto(ctx, r.Id.String())
@@ -449,6 +459,17 @@ func (a *API) PresupuestoPdf(ctx context.Context, r ventasapi.PresupuestoPdfRequ
 	}
 	if p == nil {
 		return nil, no
+	}
+	if conToken {
+		// El que armó el bot sigue sin salir hasta que una persona lo revisa.
+		if p.Origen == "whatsapp" && p.Estado == "revision" {
+			return nil, no
+		}
+		b, err := a.s.PresupuestoPdf(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		return respuesta{pdf: b, nombre: p.Numero + ".pdf"}, nil
 	}
 	// Del personal, quien arma o vende presupuestos (antes, también el
 	// aserradero y el depósito: precios y datos del cliente).

@@ -2,8 +2,10 @@ package pedidos
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -261,6 +263,9 @@ type ItemDePresupuesto struct {
 	// 20 sin stock en Casa Central y la dejaba en −20). Vacío en un renglón
 	// sin variante, en una presentación o en otra unidad que la del stock.
 	Disponible []DisponibleEnSucursal `json:"disponible"`
+	// PrecioDeHoy: el presupuesto sigue vigente y la lista de este renglón
+	// cambió desde que se emitió; es el precio de lista de hoy.
+	PrecioDeHoy *string `json:"precioDeHoy"`
 }
 
 // DisponibleEnSucursal es lo que hay de un renglón en una sucursal.
@@ -303,6 +308,10 @@ type FichaDePresupuesto struct {
 	// que elegir entre los precios de hoy (TotalDeHoy) y los suyos.
 	Vencido    bool    `json:"vencido"`
 	TotalDeHoy *string `json:"totalDeHoy"`
+	// PreciosCambiados: vigente, cuántos renglones tienen hoy otro precio
+	// de lista que al emitirse (con TotalDeHoy, lo que saldría al
+	// actualizarlos). Cero si no cambió nada o si venció.
+	PreciosCambiados int `json:"preciosCambiados"`
 	// FichaPorCorreo: como en FichaDePedido.
 	FichaPorCorreo *FichaParaUnir `json:"fichaPorCorreo"`
 	// EmailFicha es el correo de la ficha del cliente: al que sale el
@@ -451,44 +460,85 @@ func (s *Servicio) Presupuesto(ctx context.Context, id string) (*FichaDePresupue
 		}
 	}
 	p.Vencido = p.PedidoID == nil && PresupuestoVencido(p.Estado, p.ValidoHasta, s.ahora())
-	if p.Vencido {
-		total, err := s.totalDeHoy(ctx, id, p.CustomerID, jsmath.Numero(p.Total)-jsmath.Numero(p.Subtotal))
+	p.PreciosCambiados = 0
+	if p.PedidoID == nil && p.Estado != "rechazado" {
+		hoy, err := s.preciosDeHoy(ctx, id, p.CustomerID, jsmath.Numero(p.Total)-jsmath.Numero(p.Subtotal), !p.Vencido)
 		if err != nil {
 			return nil, err
 		}
-		p.TotalDeHoy = &total
+		if p.Vencido {
+			p.TotalDeHoy = &hoy.total
+		} else if len(hoy.cambiados) > 0 {
+			// Vigente, pero la lista cambió desde que se armó (casos del
+			// equipo, 21): el cliente dice «dale» tres días después y el
+			// vendedor elige si respeta lo que le pasó o actualiza.
+			p.TotalDeHoy = &hoy.total
+			p.PreciosCambiados = len(hoy.cambiados)
+			for i := range p.Items {
+				if v, ok := hoy.cambiados[p.Items[i].ID]; ok {
+					txt := jsmath.Fijo2(v)
+					p.Items[i].PrecioDeHoy = &txt
+				}
+			}
+		}
 	}
 	return &p, nil
 }
 
-// totalDeHoy es el total del presupuesto con los precios de lista de hoy
-// (la misma cuenta que «actualizar» al pasarlo a pedido).
-func (s *Servicio) totalDeHoy(ctx context.Context, id string, cliente *string, extra float64) (string, error) {
-	filas, err := s.pool.Query(ctx, `SELECT variant_id, presentacion, cantidad::float8, subtotal::float8 FROM quote_items WHERE quote_id = $1 ORDER BY orden, id`, id)
+// TokenDelPresupuesto dice si el token es el del enlace del presupuesto.
+// Se compara en tiempo constante, como el del seguimiento del pedido.
+func (s *Servicio) TokenDelPresupuesto(ctx context.Context, id, token string) (bool, error) {
+	var guardado string
+	err := s.pool.QueryRow(ctx, `SELECT public_token::text FROM quotes WHERE id = $1`, id).Scan(&guardado)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
 	if err != nil {
-		return "", err
+		return false, err
+	}
+	return subtle.ConstantTimeCompare([]byte(token), []byte(guardado)) == 1, nil
+}
+
+// deHoy es el presupuesto con los precios de lista de hoy: el total y, de
+// los renglones que cambiaron, el precio nuevo.
+type deHoy struct {
+	total     string
+	cambiados map[string]float64
+}
+
+// preciosDeHoy es la misma cuenta que «actualizar» al pasarlo a pedido.
+// Vencido (soloCambiados false), cada renglón con lista vuelve al precio de
+// hoy. Vigente (soloCambiados true), solo los renglones cuya lista cambió
+// desde que se emitió: un descuento puesto a mano en otro renglón se
+// respeta.
+func (s *Servicio) preciosDeHoy(ctx context.Context, id string, cliente *string, extra float64, soloCambiados bool) (deHoy, error) {
+	filas, err := s.pool.Query(ctx, `SELECT id, variant_id, presentacion, cantidad::float8, subtotal::float8, precio_lista::float8 FROM quote_items WHERE quote_id = $1 ORDER BY orden, id`, id)
+	if err != nil {
+		return deHoy{}, err
 	}
 	type renglon struct {
+		id       string
 		r        precios.RenglonConVariante
 		cantidad float64
 		subtotal float64
+		alEmitir *float64
 	}
 	var rs []renglon
 	for filas.Next() {
 		var r renglon
-		if err := filas.Scan(&r.r.VariantID, &r.r.Presentacion, &r.cantidad, &r.subtotal); err != nil {
+		if err := filas.Scan(&r.id, &r.r.VariantID, &r.r.Presentacion, &r.cantidad, &r.subtotal, &r.alEmitir); err != nil {
 			filas.Close()
-			return "", err
+			return deHoy{}, err
 		}
 		rs = append(rs, r)
 	}
 	filas.Close()
 	if err := filas.Err(); err != nil {
-		return "", err
+		return deHoy{}, err
 	}
 	lista, err := precios.ListaDelCliente(ctx, s.pool, cliente)
 	if err != nil {
-		return "", err
+		return deHoy{}, err
 	}
 	conVariante := make([]precios.RenglonConVariante, len(rs))
 	for i, r := range rs {
@@ -496,17 +546,29 @@ func (s *Servicio) totalDeHoy(ctx context.Context, id string, cliente *string, e
 	}
 	listas, err := precios.PreciosDeLista(ctx, s.pool, conVariante, lista)
 	if err != nil {
-		return "", err
+		return deHoy{}, err
 	}
+	out := deHoy{cambiados: map[string]float64{}}
 	total := 0.0
 	for i, r := range rs {
-		if listas[i] != nil {
+		if listas[i] != nil && (!soloCambiados || ListaCambio(r.alEmitir, *listas[i])) {
 			total += ventas.ACentavos(float64(r.cantidad * *listas[i]))
+			if soloCambiados {
+				out.cambiados[r.id] = *listas[i]
+			}
 		} else {
 			total += r.subtotal
 		}
 	}
-	return jsmath.Fijo2(ventas.ACentavos(total + extra)), nil
+	out.total = jsmath.Fijo2(ventas.ACentavos(total + extra))
+	return out, nil
+}
+
+// ListaCambio dice si el precio de lista de un renglón no es el que tenía
+// al emitirse el presupuesto. Sin el de entonces (anterior a la 00142, o de
+// la tienda) no se sabe, y no se avisa.
+func ListaCambio(alEmitir *float64, hoy float64) bool {
+	return alEmitir != nil && math.Abs(*alEmitir-hoy) >= 0.005
 }
 
 /* -------------------------------- pedidos -------------------------------- */

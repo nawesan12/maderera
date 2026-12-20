@@ -7,15 +7,17 @@ para: admin, vendedor
 
    ![](/manual/pasar-a-pedido-1.jpg)
 
-2. Elegí **Lo retira** o **Se lo llevamos**. Si se lo llevan, escribí la **Dirección**, elegí la zona y el día.
+2. Si arriba dice que cambiaron precios, elegí **Respetar** (el precio que le pasaste) o **Actualizar** (el de hoy).
+
+3. Elegí **Lo retira** o **Se lo llevamos**. Si se lo llevan, escribí la **Dirección**, elegí la zona y el día.
 
    ![](/manual/pasar-a-pedido-2.jpg)
 
-3. En **Cómo paga**, elegí el medio de pago y tocá **Crear el pedido**.
+4. En **Cómo paga**, elegí el medio de pago y tocá **Crear el pedido**.
 
    ![](/manual/pasar-a-pedido-3.jpg)
 
-4. Listo: se abre el pedido nuevo, con la mercadería apartada para ese cliente.
+5. Listo: se abre el pedido nuevo, con la mercadería apartada para ese cliente.
 
 > Ojo: el botón dice **Falta la dirección** o **Falta cómo paga** hasta que completes eso; no se puede crear el pedido antes.
 

@@ -292,7 +292,10 @@ export interface paths {
     };
     "/api/v1/presupuestos/{id}/pdf": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description el token del enlace que se le manda al cliente */
+                t?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -301,7 +304,8 @@ export interface paths {
         };
         /**
          * @description El personal baja cualquiera; el cliente, solo los que apuntan a su
-         *     ficha. A los demás, 404 (no 403: confirmaría que existe).
+         *     ficha; con el token del enlace (t), cualquiera. A los demás, 404 (no
+         *     403: confirmaría que existe).
          */
         get: operations["PresupuestoPdf"];
         put?: never;
@@ -391,6 +395,8 @@ export interface components {
                 /** Format: double */
                 disponible: number;
             }[];
+            /** @description vigente y con otra lista que al emitirse: el precio de lista de hoy */
+            precioDeHoy?: string | null;
         };
         /** @description La única ficha activa sin cuenta web con el correo del contacto. Con dos o más, ninguna: se busca a mano. */
         FichaParaUnir: {
@@ -406,8 +412,10 @@ export interface components {
             vencido: boolean;
             /** @description por qué se perdió */
             motivoRechazo?: string | null;
-            /** @description el total con los precios de lista de hoy, si venció */
+            /** @description el total con los precios de lista de hoy, si venció o si cambiaron (preciosCambiados) */
             totalDeHoy: string | null;
+            /** @description vigente: cuántos renglones tienen hoy otro precio de lista que al emitirse */
+            preciosCambiados?: number;
             /** @description el correo de la ficha del cliente */
             emailFicha?: string | null;
             /** @description Los pedidos que salieron de él y se cancelaron */
@@ -1340,7 +1348,7 @@ export interface operations {
                     /** @description AAAA-MM-DD */
                     entregarEl?: string;
                     /**
-                     * @description para un presupuesto vencido: los de hoy o los del presupuesto (pasado lo libre, con el PIN de un admin)
+                     * @description vencido: los de hoy o los del presupuesto (pasado lo libre, con el PIN de un admin); vigente: actualizar pasa al de hoy solo los renglones cuya lista cambió
                      * @enum {string}
                      */
                     precios?: "actualizar" | "respetar";
@@ -1362,7 +1370,10 @@ export interface operations {
     };
     PresupuestoPdf: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description el token del enlace que se le manda al cliente */
+                t?: string;
+            };
             header?: never;
             path: {
                 id: string;

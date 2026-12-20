@@ -1,4 +1,5 @@
 import { AVISOS } from "./avisos";
+import { PAGINA_CARRITO } from "./carrito";
 import { PAGINAS_DEL_CATALOGO } from "./catalogo";
 import { PAGINA_COMPRA, PAGINA_CUENTA } from "./compra";
 import { MENU, NEGOCIO, PIE } from "./general";
@@ -14,6 +15,7 @@ import type { CampoEditable, PaginaEditable } from "./tipos";
 export const PAGINAS_EDITABLES: PaginaEditable[] = [
   PORTADA,
   ...PAGINAS_DEL_CATALOGO,
+  PAGINA_CARRITO,
   PAGINA_COMPRA,
   PAGINA_CUENTA,
   ...PAGINAS_DE_CONTENIDO,

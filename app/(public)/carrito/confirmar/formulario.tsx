@@ -29,6 +29,10 @@ import {
 import { confirmarCompra, type EstadoDeCompra } from "./actions";
 import type { ZonaEnvio } from "@/lib/dal/envios";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
+import type { TextosDe } from "@/lib/sitio/editables/catalogo";
+import type { FORMULARIO_COMPRA } from "@/lib/sitio/editables/carrito";
+
+type TextosDelFormulario = TextosDe<typeof FORMULARIO_COMPRA> & { subtotal: string };
 
 interface ItemResumen {
   id: string;
@@ -47,32 +51,20 @@ export interface DireccionElegible {
   predeterminada: boolean;
 }
 
-const MEDIOS = [
-  {
-    valor: "mercado_pago",
-    titulo: "Mercado Pago",
-    detalle: "Tarjeta, dinero en cuenta o cuotas",
-    icono: CreditCard,
-  },
-  {
-    valor: "transferencia",
-    titulo: "Transferencia bancaria",
-    detalle: "Te pasamos los datos al confirmar",
-    icono: Banknote,
-  },
-  {
-    valor: "debito",
-    titulo: "Tarjeta de débito",
-    detalle: "Al retirar o contra entrega",
-    icono: CreditCard,
-  },
-  {
-    valor: "efectivo",
-    titulo: "Efectivo",
-    detalle: "Al retirar o contra entrega",
-    icono: Wallet,
-  },
-] as const;
+/**
+ * Los medios de pago, con sus nombres de Textos y fotos del sitio (20/12/2026:
+ * la clienta los cambia y apaga desde el panel). Apagar uno lo saca de esta
+ * pantalla; si los apagara todos, se ofrecen igual: un pedido sin forma de
+ * pago no se puede confirmar.
+ */
+function mediosDe(tx: TextosDelFormulario) {
+  return [
+    { valor: "mercado_pago", titulo: tx.mercadoPago, detalle: tx.mercadoPagoDetalle, icono: CreditCard, mostrar: tx.mercadoPagoMostrar },
+    { valor: "transferencia", titulo: tx.transferencia, detalle: tx.transferenciaDetalle, icono: Banknote, mostrar: tx.transferenciaMostrar },
+    { valor: "debito", titulo: tx.debito, detalle: tx.debitoDetalle, icono: CreditCard, mostrar: tx.debitoMostrar },
+    { valor: "efectivo", titulo: tx.efectivo, detalle: tx.efectivoDetalle, icono: Wallet, mostrar: tx.efectivoMostrar },
+  ] as const;
+}
 
 export function FormularioDeCompra({
   items,
@@ -81,6 +73,7 @@ export function FormularioDeCompra({
   sucursales,
   retiro = [],
   textosRetiro,
+  textos: tx,
   datosIniciales,
   cuentaCorriente,
   direcciones,
@@ -102,6 +95,8 @@ export function FormularioDeCompra({
   retiro?: { sucursalId: string; alcanza: boolean; faltan: string[] }[];
   /** Los textos del aviso (Textos y fotos del sitio › Compra y pedido). */
   textosRetiro: { noTieneTodo: string; falta: string };
+  /** Textos y fotos del sitio › Compra y pedido. */
+  textos: TextosDelFormulario;
   datosIniciales: { nombre: string; email: string; telefono: string };
   cuentaCorriente: {
     habilitado: boolean;
@@ -154,11 +149,13 @@ export function FormularioDeCompra({
     if (errorDeSucursal) document.getElementById("error-sucursal")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [errorDeSucursal]);
   const [zonaId, setZonaId] = useState(zonas[0]?.id ?? "");
-  const medios = mediosHabilitados(MEDIOS, precioMayorista).filter(
+  const posibles = mediosHabilitados(mediosDe(tx), precioMayorista).filter(
     (m) =>
       (m.valor !== "mercado_pago" || pagoOnline) &&
       (m.valor !== "transferencia" || hayDatosBancarios),
   );
+  const prendidos = posibles.filter((m) => m.mostrar !== "no");
+  const medios = prendidos.length > 0 ? prendidos : posibles;
   // Tipado como string y no como la unión de `MEDIOS`: la cuenta corriente es
   // una opción más de esta pantalla y no sale de esa lista. Arranca sin
   // elegir: quedaba marcado Mercado Pago y, sin cuenta corriente a la vista,
@@ -238,10 +235,10 @@ export function FormularioDeCompra({
         {/* Datos */}
         <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
           <CardContent className="px-6 py-[22px]">
-            <TituloPaso numero={1}>Tus datos</TituloPaso>
+            <TituloPaso numero={1}>{tx.pasoDatos}</TituloPaso>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="nombre">Nombre y apellido</Label>
+                <Label htmlFor="nombre">{tx.nombre}</Label>
                 <Input
                   className="h-12"
                   id="nombre"
@@ -252,7 +249,7 @@ export function FormularioDeCompra({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="telefono">Teléfono</Label>
+                <Label htmlFor="telefono">{tx.telefono}</Label>
                 <Input
                   className="h-12"
                   id="telefono"
@@ -260,12 +257,12 @@ export function FormularioDeCompra({
                   inputMode="tel"
                   key={`telefono-${estado.intento ?? 0}`}
                   defaultValue={estado.datos?.telefono ?? datosIniciales.telefono}
-                  placeholder="223 555-1234"
+                  placeholder={tx.telefonoEjemplo}
                   required
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="email">Correo</Label>
+                <Label htmlFor="email">{tx.correo}</Label>
                 <Input
                   className="h-12"
                   id="email"
@@ -276,7 +273,7 @@ export function FormularioDeCompra({
                   required
                 />
                 <p className="text-xs text-muted-foreground">
-                  Te mandamos ahí la confirmación del pedido.
+                  {tx.correoAyuda}
                 </p>
               </div>
             </div>
@@ -286,22 +283,22 @@ export function FormularioDeCompra({
         {/* Entrega */}
         <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
           <CardContent className="px-6 py-[22px]">
-            <TituloPaso numero={2}>Cómo lo recibís</TituloPaso>
+            <TituloPaso numero={2}>{tx.pasoEntrega}</TituloPaso>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <OpcionGrande
                 activa={entrega === "retiro"}
                 onClick={() => setEntrega("retiro")}
                 icono={Store}
-                titulo="Retiro en sucursal"
-                detalle="Sin costo"
+                titulo={tx.retiro}
+                detalle={tx.retiroDetalle}
               />
               <OpcionGrande
                 activa={entrega === "envio"}
                 onClick={() => setEntrega("envio")}
                 icono={Truck}
-                titulo="Envío a domicilio"
-                detalle="Según la zona"
+                titulo={tx.envio}
+                detalle={tx.envioDetalle}
               />
             </div>
 
@@ -353,14 +350,14 @@ export function FormularioDeCompra({
                         detalle={z.demoraEstimada ?? ""}
                         valor={
                           z.aCotizar
-                            ? "A cotizar"
+                            ? tx.aCotizar
                             : gratis
-                              ? "Sin cargo"
+                              ? tx.sinCargo
                               : formatearPrecio(String(z.costo))
                         }
                         nota={
                           !z.aCotizar && !gratis && z.envioGratisDesde > 0
-                            ? `Gratis desde ${formatearPrecio(String(z.envioGratisDesde))}`
+                            ? rellenar(tx.gratisDesde, { monto: formatearPrecio(String(z.envioGratisDesde)) })
                             : undefined
                         }
                       />
@@ -372,7 +369,7 @@ export function FormularioDeCompra({
                       envío (M4-055). */}
                   {zona?.aCotizar && (
                     <p className="px-1 text-[13.5px] text-acento-texto">
-                      Te pasamos el costo del flete al confirmar
+                      {tx.fleteAlConfirmar}
                     </p>
                   )}
                 </div>
@@ -381,7 +378,7 @@ export function FormularioDeCompra({
                     un click en vez de volver a escribir la obra entera. */}
                 {direcciones.length > 0 && (
                   <div className="space-y-2">
-                    <Label>Tus direcciones</Label>
+                    <Label>{tx.direcciones}</Label>
                     <div className="space-y-2">
                       {direcciones.map((d) => (
                         <OpcionLista
@@ -396,8 +393,8 @@ export function FormularioDeCompra({
                       <OpcionLista
                         activa={direccionId === ""}
                         onClick={() => setDireccionId("")}
-                        titulo="Otra dirección"
-                        detalle="La escribo abajo"
+                        titulo={tx.otraDireccion}
+                        detalle={tx.otraDireccionDetalle}
                         icono={Plus}
                       />
                     </div>
@@ -405,7 +402,7 @@ export function FormularioDeCompra({
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="direccion">Dirección de entrega</Label>
+                  <Label htmlFor="direccion">{tx.direccion}</Label>
                   <Input
                     id="direccion"
                     name="direccion"
@@ -422,7 +419,7 @@ export function FormularioDeCompra({
                           }`
                         : ""
                     }
-                    placeholder="Calle, número, piso y depto"
+                    placeholder={tx.direccionEjemplo}
                     required={entrega === "envio"}
                   />
                 </div>
@@ -434,7 +431,7 @@ export function FormularioDeCompra({
         {/* Pago */}
         <Card id="como-pagas" className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
           <CardContent className="px-6 py-[22px]">
-            <TituloPaso numero={3}>Cómo pagás</TituloPaso>
+            <TituloPaso numero={3}>{tx.pasoPago}</TituloPaso>
             {/* El aviso del precio de profesional nombraba cuotas que no se
                 ofrecen y callaba la cuenta corriente: los medios que se ven
                 ya son los que valen (M3S2-058). */}
@@ -456,12 +453,10 @@ export function FormularioDeCompra({
                 <OpcionLista
                   activa={medioPago === "cuenta_corriente"}
                   onClick={() => elegirMedio("cuenta_corriente")}
-                  titulo={cuentaCorriente.soloSaldoAFavor ? "Con mi saldo a favor" : "Cuenta corriente"}
-                  detalle={
-                    cuentaCorriente.soloSaldoAFavor
-                      ? `Tenés ${formatearPrecio(cuentaCorriente.disponible)} a favor`
-                      : `Tenés ${formatearPrecio(cuentaCorriente.disponible)} disponibles`
-                  }
+                  titulo={cuentaCorriente.soloSaldoAFavor ? tx.saldoAFavor : tx.cuentaCorriente}
+                  detalle={rellenar(cuentaCorriente.soloSaldoAFavor ? tx.saldoDisponible : tx.cuentaDisponible, {
+                    monto: formatearPrecio(cuentaCorriente.disponible),
+                  })}
                   icono={Receipt}
                 />
               )}
@@ -470,7 +465,7 @@ export function FormularioDeCompra({
                   activa={false}
                   deshabilitada
                   onClick={() => {}}
-                  titulo="Cuenta corriente"
+                  titulo={tx.cuentaCorriente}
                   detalle={cuentaCorriente.motivo ?? ""}
                   icono={Receipt}
                 />
@@ -479,7 +474,7 @@ export function FormularioDeCompra({
             {faltaMedio && (
               <p role="alert" className="mt-3 flex items-center gap-2 text-sm font-medium text-destructive">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                Elegí cómo pagás.
+                {tx.faltaMedio}
               </p>
             )}
 
@@ -489,8 +484,7 @@ export function FormularioDeCompra({
               cuentaCorriente.soloSaldoAFavor &&
               cuentaCorriente.disponible > 0 && (
                 <p className="mt-3 rounded-lg bg-sitio-alt px-3.5 py-2.5 text-sm text-texto-2">
-                  Tenés {formatearPrecio(cuentaCorriente.disponible)} a favor, que no alcanzan
-                  para esta compra. En el mostrador lo podés combinar con otro medio.
+                  {rellenar(tx.saldoNoAlcanza, { monto: formatearPrecio(cuentaCorriente.disponible) })}
                 </p>
               )}
 
@@ -501,9 +495,7 @@ export function FormularioDeCompra({
                   role="alert"
                   className="mt-3 rounded-lg bg-brand-red/10 px-3.5 py-2.5 text-sm text-brand-red"
                 >
-                  Este pedido supera tu crédito disponible por{" "}
-                  {formatearPrecio(total - cuentaCorriente.disponible)}. Elegí
-                  otro medio de pago o escribinos para ampliarlo.
+                  {rellenar(tx.superaCredito, { monto: formatearPrecio(total - cuentaCorriente.disponible) })}
                 </p>
               )}
           </CardContent>
@@ -511,7 +503,7 @@ export function FormularioDeCompra({
 
         <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
           <CardContent className="px-6 py-[22px]">
-            <TituloPaso numero={4}>Algo que tengamos que saber</TituloPaso>
+            <TituloPaso numero={4}>{tx.pasoNotas}</TituloPaso>
             <Textarea
               id="notas"
               name="notas"
@@ -520,7 +512,7 @@ export function FormularioDeCompra({
               defaultValue={estado.datos?.notas ?? ""}
               rows={3}
               className="mt-4 min-h-24"
-              placeholder="Horarios de entrega, referencias del lugar, medidas especiales…"
+              placeholder={tx.notasEjemplo}
             />
           </CardContent>
         </Card>
@@ -531,7 +523,7 @@ export function FormularioDeCompra({
         <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
           <CardContent className="px-6 py-[22px]">
             <h2 className="mb-4 text-xs font-bold uppercase tracking-[0.1em] text-texto-3">
-              Tu pedido
+              {tx.tuPedido}
             </h2>
 
             <ul className="space-y-2.5 border-b pb-4">
@@ -552,7 +544,7 @@ export function FormularioDeCompra({
 
             <dl className="space-y-2 py-4 text-sm">
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Subtotal</dt>
+                <dt className="text-muted-foreground">{tx.subtotal}</dt>
                 <dd className="tabular">{formatearPrecio(String(subtotal))}</dd>
               </div>
               {/* Es plata a favor: en el color del saldo a favor, no en el
@@ -566,23 +558,23 @@ export function FormularioDeCompra({
                 </div>
               )}
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Envío</dt>
+                <dt className="text-muted-foreground">{tx.envioResumen}</dt>
                 {/* La letra de los números solo para el importe: «Retirás
                     vos» en monoespaciada parecía código (M3S3-047). */}
                 <dd className={entrega === "envio" && !zona?.aCotizar && !envioGratis ? "tabular" : ""}>
                   {entrega === "retiro"
-                    ? "Retirás vos"
+                    ? tx.retirasVos
                     : zona?.aCotizar
-                      ? "A cotizar"
+                      ? tx.aCotizar
                       : envioGratis
-                        ? "Sin cargo"
+                        ? tx.sinCargo
                         : formatearPrecio(String(costoEnvio))}
                 </dd>
               </div>
             </dl>
 
             <div className="flex items-baseline justify-between border-t pt-4">
-              <span className="font-semibold">Total</span>
+              <span className="font-semibold">{tx.total}</span>
               <span className="tabular text-2xl font-bold">
                 {formatearPrecio(String(total))}
               </span>
@@ -601,16 +593,15 @@ export function FormularioDeCompra({
               {pendiente ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Confirmando…
+                  {tx.confirmando}
                 </>
               ) : (
-                "Confirmar pedido"
+                tx.confirmar
               )}
             </Button>
 
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              Al confirmar te contactamos para coordinar el pago y la entrega. No
-              se cobra nada en este paso.
+              {tx.letraChica}
             </p>
           </CardContent>
         </Card>

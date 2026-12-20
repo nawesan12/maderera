@@ -20,6 +20,8 @@ import { valorDeRegla } from "@/lib/reglas";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
 import { RETIRO } from "@/lib/sitio/editables/compra";
+import { COTIZAR, FORMULARIO_COMPRA } from "@/lib/sitio/editables/carrito";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { descripcionConPresentacion } from "@/lib/ventas/forma-de-venta";
 import { descripcionEnMetros } from "@/lib/cortes/metros";
 import { FormularioDeCompra } from "./formulario";
@@ -44,7 +46,8 @@ export const metadata: Metadata = {
  * interruptores salen de la caché pública, no de quien pide.
  */
 export default async function ConfirmarCompraPage() {
-  if (!(await tienda()).activa) redirect("/catalogo");
+  const [laTienda, tx] = await Promise.all([tienda(), textos()]);
+  if (!laTienda.activa) redirect("/catalogo");
 
   return (
     <div className="min-h-screen bg-sitio-alt">
@@ -56,13 +59,13 @@ export default async function ConfirmarCompraPage() {
           className="inline-flex items-center gap-2 text-sm text-texto-2 transition-colors hover:text-acento-texto"
         >
           <ArrowLeft className="h-4 w-4" />
-          Volver al carrito
+          {tx.t("compra.volver")}
         </Link>
         <h1 className="mt-3 text-[34px] font-bold tracking-[-0.03em]">
-          Finalizar compra
+          {tx.t("compra.titulo")}
         </h1>
         <p className="mt-1.5 text-base text-texto-2">
-          Tus datos, cómo lo recibís y cómo pagás. Nada más.
+          {tx.t("compra.bajada")}
         </p>
       </div>
 
@@ -111,18 +114,6 @@ async function Compra() {
     (i) => (i.precioActual ?? i.precioUnitario ?? 0) > 0,
   );
 
-  const enlaceCotizacion =
-    aCotizar.length > 0
-      ? await enlaceWhatsapp(
-          `Hola! Quisiera cotizar:\n${aCotizar
-            .map(
-              (i) =>
-                `• ${i.descripcion} — ${i.cantidad} ${i.unidad.replace("_", " ")}`,
-            )
-            .join("\n")}`,
-        )
-      : "";
-
   const [zonas, sucursales, sesion, cliente, credito, direcciones, lista, pagoOnline, banco, ajustes, retiro, tx] =
     await Promise.all([
       listarZonasDeEnvio(),
@@ -142,6 +133,17 @@ async function Compra() {
       textos(),
     ]);
 
+  const enlaceCotizacion =
+    aCotizar.length > 0
+      ? await enlaceWhatsapp(
+          rellenar(tx.t("compra.cotizar.mensaje.parrafo"), {
+            detalle: aCotizar
+              .map((i) => `• ${i.descripcion} — ${i.cantidad} ${i.unidad.replace("_", " ")}`)
+              .join("\n"),
+          }),
+        )
+      : "";
+
   return (
     <div className="contenedor space-y-5 pb-[70px] pt-6">
       {aCotizar.length > 0 && (
@@ -156,6 +158,7 @@ async function Compra() {
               cantidad: i.cantidad,
             }))}
             enlace={enlaceCotizacion}
+            textos={resolver(tx.t, COTIZAR)}
             hayOtros={conPrecio.length > 0}
           />
         </div>
@@ -180,8 +183,8 @@ async function Compra() {
           })),
           ...carrito.cortes.map((c) => ({
             id: c.id,
-            descripcion: `Corte a medida — ${c.material} (${c.piezas} ${
-              c.piezas === 1 ? "pieza" : "piezas"
+            descripcion: `${rellenar(tx.t("carrito.corte"), { material: c.material })} (${c.piezas} ${
+              c.piezas === 1 ? tx.t("carrito.pieza") : tx.t("carrito.piezas")
             })`,
             unidad: "trabajo",
             cantidad: 1,
@@ -205,6 +208,7 @@ async function Compra() {
         // antes de confirmar (coherencia del 17/12/2026).
         retiro={retiro}
         textosRetiro={resolver(tx.t, RETIRO)}
+        textos={{ ...resolver(tx.t, FORMULARIO_COMPRA), subtotal: tx.t("compra.pedido.subtotal") }}
         datosIniciales={{
           nombre: cliente?.nombre ?? sesion?.name ?? "",
           email: cliente?.email ?? sesion?.email ?? "",

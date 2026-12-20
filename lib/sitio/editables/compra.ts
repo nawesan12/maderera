@@ -1,4 +1,5 @@
 import type { CampoEditable, PaginaEditable } from "./tipos";
+import { SECCIONES_DE_LA_COMPRA } from "./carrito";
 
 /**
  * Lo que agregó la coherencia del 17/12/2026 a la compra y al pedido: el
@@ -75,6 +76,7 @@ export const PAGINA_COMPRA: PaginaEditable = {
   titulo: "Compra y pedido",
   ruta: "/carrito/confirmar",
   secciones: [
+    ...SECCIONES_DE_LA_COMPRA,
     { id: "retiro", titulo: "Retiro en sucursal", campos: Object.values(RETIRO) },
     { id: "pedido", titulo: "La cuenta del pedido", campos: Object.values(CUENTA_DEL_PEDIDO) },
     { id: "cuenta", titulo: "Crear cuenta, en un pedido sin cuenta", campos: Object.values(CUENTA_NUEVA_DEL_PEDIDO) },

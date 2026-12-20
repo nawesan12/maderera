@@ -103,7 +103,7 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
         {esVos ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
             <span className="font-medium text-texto-2">{ETIQUETA_ROL[persona.rol]}</span>
-            <Link href="/admin/mi-contrasena" className="underline-offset-2 hover:underline">
+            <Link href="/admin/mi-contrasena" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
               Mi contraseña
             </Link>
           </div>

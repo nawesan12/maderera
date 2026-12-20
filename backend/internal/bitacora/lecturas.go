@@ -112,8 +112,18 @@ func Opciones(ctx context.Context, pool *pgxpool.Pool) ([]string, []Persona, err
 	if err != nil {
 		return nil, nil, err
 	}
-	filas, err = pool.Query(ctx, `SELECT DISTINCT usuario_id, usuario_nombre FROM audit_log
-		WHERE usuario_id IS NOT NULL AND usuario_id <> '' ORDER BY usuario_nombre`)
+	// También el personal y los dados de baja aunque no hayan hecho nada:
+	// «Ver lo que hizo» desde Personal filtraba por alguien que el selector
+	// no tenía y decía «Todo» (casos de la dueña, 15). Una sola vez cada
+	// uno, con el nombre de la bitácora si lo tiene.
+	filas, err = pool.Query(ctx, `SELECT id, nombre FROM (
+		  SELECT DISTINCT ON (id) id, nombre FROM (
+		    SELECT usuario_id AS id, usuario_nombre AS nombre, 0 AS orden FROM audit_log WHERE usuario_id IS NOT NULL AND usuario_id <> ''
+		    UNION ALL
+		    SELECT u.id, u.name, 1 FROM "user" u JOIN profiles p ON p.user_id = u.id
+		    WHERE (p.role = 'staff' AND p.staff_role IS NOT NULL) OR p.personal_baja_at IS NOT NULL
+		  ) t ORDER BY id, orden
+		) x ORDER BY nombre, id`)
 	if err != nil {
 		return nil, nil, err
 	}

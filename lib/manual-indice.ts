@@ -171,6 +171,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "me-equivoque": ["admin","vendedor"],
   "sin-permiso": ["admin","vendedor","deposito","aserradero","contador"],
   "pantalla-no-carga": ["admin","vendedor","deposito","aserradero","contador"],
+  "le-cobramos-de-mas": ["admin"],
 };
 
 /** Si ese puesto abre esa pregunta. El admin las abre todas. */

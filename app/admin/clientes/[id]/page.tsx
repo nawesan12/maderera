@@ -32,6 +32,8 @@ import { historialDelCliente } from "@/lib/dal/historial-cliente";
 import { requireStaff } from "@/lib/dal/session";
 import { DialogoCliente } from "../dialogo-cliente";
 import { listarListasParaClientes } from "@/lib/dal/admin/clientes";
+import { listasDePreciosConLasDeClientes, PREFIJO_LISTA_DE_CLIENTE } from "@/lib/dal/admin/precios";
+import { PrecioDelCliente } from "./precio-del-cliente";
 import { vendedoresActivos } from "@/lib/dal/admin/vendedores";
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
 
@@ -64,13 +66,14 @@ export default async function FichaClientePage({
   const { periodo = "12m", ver } = await searchParams;
   const filtro = esFiltro(ver) ? ver : "todo";
 
-  const [cliente, historial, usuario, listas, vendedores, gestiones] = await Promise.all([
+  const [cliente, historial, usuario, listas, vendedores, gestiones, todasLasListas] = await Promise.all([
     obtenerCliente(id),
     historialDelCliente(id, { periodo, filtro }),
     requireStaff(),
     listarListasParaClientes(),
     vendedoresActivos(),
     gestionesDelCliente(id),
+    listasDePreciosConLasDeClientes(),
   ]);
 
   if (!cliente) notFound();
@@ -91,7 +94,10 @@ export default async function FichaClientePage({
   const tieneMovimientos = historial.movimientos.length > 0 || cliente.saldo !== 0;
   // La lista de precios a la vista: había que abrir «Editar datos» para saber
   // cuál tenía (mes simulado). Sin lista propia es la general.
-  const lista = listas.find((l) => l.id === cliente.priceListId) ?? listas.find((l) => l.isDefault);
+  const lista = todasLasListas.find((l) => l.id === cliente.priceListId) ?? listas.find((l) => l.isDefault);
+  // Su «X % menos que la general» propio (casos de la dueña, 12).
+  const propia = lista?.slug === `${PREFIJO_LISTA_DE_CLIENTE}${cliente.id}` ? lista : null;
+  const pctPropio = propia?.porcentajeSobreGeneral ? -Number(propia.porcentajeSobreGeneral) : null;
   // El seguimiento abierto con este cliente (mes simulado: no aparecía en la
   // ficha, al lado de la deuda que se está gestionando).
   const abiertas = gestiones.filter((g) => g.etapa !== "cerrado");
@@ -143,7 +149,14 @@ export default async function FichaClientePage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DialogoCliente listas={listas} vendedores={vendedores} cliente={cliente} daCredito={esAdmin} />
+          {/* Con su precio propio, la lista va entre las opciones con ese
+              nombre: sin ella el selector quedaba en blanco. */}
+          <DialogoCliente
+            listas={propia ? [...listas, { ...propia, name: `${pctPropio?.toLocaleString("es-AR")} % menos que la general` }] : listas}
+            vendedores={vendedores}
+            cliente={cliente}
+            daCredito={esAdmin}
+          />
           {whatsapp && (
             <a
               href={whatsapp}
@@ -321,7 +334,21 @@ export default async function FichaClientePage({
               <Dato etiqueta="Correo" valor={cliente.email ?? "—"} />
               <Dato etiqueta="Teléfono" valor={cliente.telefono ? telefonoLegible(cliente.telefono) : "—"} tabular />
               <Dato etiqueta="Domicilio" valor={cliente.direccion ?? "—"} />
-              <Dato etiqueta="Lista de precios" valor={lista?.name ?? "General"} />
+              <PrecioDelCliente
+                customerId={cliente.id}
+                nombre={cliente.nombre}
+                actual={
+                  pctPropio != null
+                    ? `${pctPropio.toLocaleString("es-AR")} % menos que la general`
+                    : lista && !lista.isDefault
+                      ? lista.name
+                      : "Lista general"
+                }
+                listaId={!propia && lista && !lista.isDefault ? lista.id : null}
+                porcentaje={pctPropio}
+                listas={listas.filter((l) => !l.isDefault).map((l) => ({ id: l.id, nombre: l.name }))}
+                editable={esAdmin}
+              />
               {/* El vendedor asignado; `asesor` es el texto que dejó la
                   migración y se muestra solo si no hay uno de verdad. */}
               <Dato

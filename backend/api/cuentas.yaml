@@ -189,6 +189,26 @@ paths:
         "200": { $ref: "#/components/responses/Ok" }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/clientes/{id}/precio:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: PrecioEspecialDelCliente
+      description: La lista general (sin lista ni porcentaje), una lista, o un porcentaje de descuento sobre la general (una lista derivada propia del cliente). Solo el admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                lista: { type: string, nullable: true }
+                porcentaje: { type: number, format: double, nullable: true, description: "descuento sobre la general, de 0,01 a 50" }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/clientes/{id}/cobros:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }

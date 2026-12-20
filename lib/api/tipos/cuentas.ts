@@ -186,6 +186,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/clientes/{id}/precio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description La lista general (sin lista ni porcentaje), una lista, o un porcentaje de descuento sobre la general (una lista derivada propia del cliente). Solo el admin. */
+        put: operations["PrecioEspecialDelCliente"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/clientes/{id}/cobros": {
         parameters: {
             query?: never;
@@ -1337,6 +1356,33 @@ export interface operations {
                 "application/json": {
                     /** Format: double */
                     dias: number;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    PrecioEspecialDelCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lista?: string | null;
+                    /**
+                     * Format: double
+                     * @description descuento sobre la general, de 0,01 a 50
+                     */
+                    porcentaje?: number | null;
                 };
             };
         };

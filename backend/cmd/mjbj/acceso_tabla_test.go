@@ -106,6 +106,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"HistorialDeCliente":              "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/historial
 	"RegistrarMovimiento":             "admin",                         // POST /api/v1/admin/clientes/{id}/movimientos
 	"CambiarPlazo":                    "admin",                         // PUT /api/v1/admin/clientes/{id}/plazo
+	"PrecioEspecialDelCliente":        "admin",                         // PUT /api/v1/admin/clientes/{id}/precio
 	"ResumenDeCuenta":                 "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/resumen
 	"FichaDeCliente":                  "/admin/clientes",               // GET /api/v1/admin/clientes/{id}
 	"ListarClientes":                  "/admin/clientes",               // GET /api/v1/admin/clientes

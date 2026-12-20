@@ -32,24 +32,58 @@ const ALIAS: Record<string, string> = {
   "/admin/envios": "flete reparto zonas",
   "/admin/avisos": "correos mails automáticos",
   "/admin/campanas": "mails correos newsletter",
-  "/admin/reportes": "ventas números estadísticas",
+  "/admin/reportes": "ventas números estadísticas vendimos vendido hoy semana mes pasado vendedor vendedores sucursal",
   "/admin/pagos": "mercado pago transferencias",
   "/admin/caja": "efectivo cajas",
+  // Casos de la dueña, B (8 a 14): con las palabras con que lo pregunta.
+  "/admin": "vendimos vendido hoy ventas del día mes pasado semana",
+  "/admin/clientes": "deudores deuda deben debe morosos plata saldo cobrar avisar precio especial descuento lista constructora",
+  "/admin/pedidos": "venta ventas anular anulá devolver devolución cobramos cobro nota crédito equivoqué",
+  "/admin/cheques": "vencen vencimiento vence semana depositar cobrar rechazados echeq",
 };
 
+/**
+ * Cajas: «faltan $ 5.000», «cierre de caja», «diferencia». Va aparte para no
+ * pisar la línea de arriba, que comparten otras pantallas.
+ */
+const ALIAS_DE_CAJA = "cierre cierres cerrar cerramos arqueo turno turnos faltan faltante sobra sobrante diferencia diferencias";
+
+/**
+ * Las palabras que no buscan nada: con ellas «¿quién nos debe plata?» no
+ * encontraba nada, porque todas las palabras tienen que coincidir.
+ */
+const VACIAS = new Set([
+  "a", "al", "con", "cual", "cuanto", "cuantos", "de", "del", "el", "en", "esa", "ese", "esta", "este", "hay", "la", "las", "le", "les",
+  "lo", "los", "mas", "me", "mi", "nos", "para", "por", "que", "quien", "quienes", "se", "su", "un", "una", "y", "como", "donde", "contra",
+]);
+
 function palabras(texto: string): string[] {
-  return (normalizarBusqueda(texto) ?? "").split(" ").filter(Boolean);
+  return (normalizarBusqueda(texto.replace(/[¿?¡!.,;:$%()«»"']/g, " ")) ?? "").split(" ").filter(Boolean);
+}
+
+/**
+ * Las de una pantalla, sin el tope de seis palabras de lo que se escribe
+ * (`normalizarBusqueda` corta ahí): un alias largo perdía sus últimas.
+ */
+function palabrasDeLaPantalla(texto: string): string[] {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
 }
 
 export function pantallasQueCoinciden(termino: string, pantallas: PantallaBuscable[], maximo = 4): PantallaBuscable[] {
-  const buscadas = palabras(termino).filter((p) => p.length >= 2);
+  // Sin las palabras vacías ni los números (el número lo busca Go).
+  const buscadas = palabras(termino).filter((p) => p.length >= 2 && !VACIAS.has(p) && !/^\d+$/.test(p));
   if (buscadas.length === 0) return [];
   const vistas = new Set<string>();
   return pantallas
     .filter((p) => !vistas.has(p.href) && vistas.add(p.href))
     .map((p) => {
-      const nombre = palabras(p.label);
-      const otras = palabras(ALIAS[p.href] ?? "");
+      const nombre = palabrasDeLaPantalla(p.label);
+      const otras = palabrasDeLaPantalla(`${ALIAS[p.href] ?? ""} ${p.href === "/admin/caja" ? ALIAS_DE_CAJA : ""}`);
       let puntos = 0;
       for (const b of buscadas) {
         if (nombre.some((n) => n.startsWith(b))) puntos += 3;

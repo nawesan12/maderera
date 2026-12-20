@@ -376,6 +376,14 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
         </p>
       )}
 
+      {/* Al día pero con saldo: desde cuándo debe, de la compra más vieja
+          sin pagar («¿Quién nos debe plata?», casos de la dueña, 10). */}
+      {deuda && deuda.prioridad.urgencia === "al-dia" && (deuda.diasDeLaMasVieja ?? 0) > 0 && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Debe desde hace {deuda.diasDeLaMasVieja} {deuda.diasDeLaMasVieja === 1 ? "día" : "días"}
+        </p>
+      )}
+
       {cliente.cuentaBloqueada && cliente.motivoBloqueo && (
         <p className="mt-1.5 text-sm text-muted-foreground">
           {cliente.motivoBloqueo}

@@ -106,6 +106,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"HistorialDeCliente":              "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/historial
 	"RegistrarMovimiento":             "admin",                         // POST /api/v1/admin/clientes/{id}/movimientos
 	"CambiarPlazo":                    "admin",                         // PUT /api/v1/admin/clientes/{id}/plazo
+	"PrecioEspecialDelCliente":        "admin",                         // PUT /api/v1/admin/clientes/{id}/precio
 	"ResumenDeCuenta":                 "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/resumen
 	"FichaDeCliente":                  "/admin/clientes",               // GET /api/v1/admin/clientes/{id}
 	"ListarClientes":                  "/admin/clientes",               // GET /api/v1/admin/clientes
@@ -304,6 +305,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"CobranzasDelPeriodo":             "/admin/pagos",                  // GET /api/v1/admin/cobranzas
 	"ListarComprobantesPagina":        "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes/pagina
 	"NumerosDelDueno":                 "admin",                         // GET /api/v1/admin/inicio/dueno
+	"VentasDelDueno":                  "admin",                         // GET /api/v1/admin/inicio/ventas
 	"AjustarPrecios":                  "/admin/precios",                // POST /api/v1/admin/precios/ajuste
 	"BlanquearClaveDePersonal":        "/admin/personal",               // POST /api/v1/admin/personal/{id}/clave
 	"BorrarPinDePersonal":             "/admin/personal",               // DELETE /api/v1/admin/personal/{id}/pin
@@ -574,6 +576,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"PreciosDelCliente":               "/mostrador",                    // POST /api/v1/mostrador/precios
 	"PresupuestoDeMostrador":          "/mostrador",                    // POST /api/v1/mostrador/presupuestos
 	"AnularVentaDeMostrador":          "/mostrador",                    // POST /api/v1/mostrador/ventas/{id}/anular
+	"PreverAnulacion":                 "/mostrador",                    // GET /api/v1/mostrador/ventas/{id}/anular
 	"DevolucionDeMostradorDatos":      "/mostrador",                    // GET /api/v1/mostrador/ventas/{id}/devolucion
 	"DevolucionSinFacturaDatos":       "/mostrador",                    // GET /api/v1/mostrador/ventas/{id}/devolucion-sin-factura
 	"DevolucionSinFacturaDeMostrador": "/mostrador",                    // POST /api/v1/mostrador/ventas/{id}/devolucion-sin-factura

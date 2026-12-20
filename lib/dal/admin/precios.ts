@@ -62,11 +62,22 @@ export async function historialDePrecios(limite = 40) {
   return filas.map((f) => ({ ...f, createdAt: new Date(f.createdAt) }));
 }
 
-/** Todas las listas, la general primero, con cuántos precios propios tiene cada una. */
-export const listarListasDePrecios = cache(async () => {
+/**
+ * Las listas de un solo cliente: su «X % menos que la general» desde la
+ * ficha (casos de la dueña, 12). No se ofrecen ni se editan como listas.
+ */
+export const PREFIJO_LISTA_DE_CLIENTE = "cliente-";
+
+/** Todas las listas con las de un solo cliente, la general primero. */
+export const listasDePreciosConLasDeClientes = cache(async () => {
   const filas = datos(await (await api()).GET("/api/v1/admin/precios/listas"));
   return filas.map((f) => ({ ...f, createdAt: new Date(f.createdAt) }));
 });
+
+/** Todas las listas, la general primero, con cuántos precios propios tiene cada una. */
+export const listarListasDePrecios = cache(async () =>
+  (await listasDePreciosConLasDeClientes()).filter((l) => !l.slug.startsWith(PREFIJO_LISTA_DE_CLIENTE)),
+);
 
 export async function rubrosParaAjuste() {
   return datos(await (await api()).GET("/api/v1/admin/precios/rubros"));

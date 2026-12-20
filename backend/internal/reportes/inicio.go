@@ -492,8 +492,11 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 	// mañana se deposita o se cubre hoy, no «esta semana».
 	agregar(c.chequesEn48, Pendiente{Clave: "cheques-48h", Texto: uno(c.chequesEn48, "cheque vence en 48 horas", "cheques vencen en 48 horas"),
 		Detalle: detalle("Los recibidos hay que depositarlos; los entregados, cubrirlos"), Href: "/admin/cheques", Urgente: true})
+	// Los de la semana también van arriba («¿Qué cheques vencen esta
+	// semana?», casos de la dueña, 11): en «Sin apuro» eran una pastilla más
+	// entre las medidas sin foto. Sin rojo: no vencieron.
 	agregar(c.chequesPorVencer, Pendiente{Clave: "cheques", Texto: uno(c.chequesPorVencer, "cheque vence esta semana", "cheques vencen esta semana"),
-		Detalle: detalle("Los recibidos hay que depositarlos; los entregados, cubrirlos"), Href: "/admin/cheques"})
+		Detalle: detalle("Los recibidos hay que depositarlos; los entregados, cubrirlos"), Href: "/admin/cheques", Urgente: true})
 	// Lo que hay que aceptar o acreditar (H379): la transferencia que el
 	// cliente informó y el cheque que avisó que manda.
 	agregar(o.transferencias, Pendiente{Clave: "transferencias", Texto: uno(o.transferencias, "transferencia a verificar", "transferencias a verificar"),

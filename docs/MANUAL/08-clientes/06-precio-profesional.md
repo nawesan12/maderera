@@ -17,7 +17,7 @@ para: admin, vendedor
 
 4. Tocá **Guardar los cambios**.
 
-5. Listo: en la ficha dice **Profesional** y, en **Lista de precios**, **Lista profesional**.
+5. Listo: en la ficha dice **Profesional** y, en **Precio**, **Lista profesional**.
 
    ![](/manual/precio-profesional-4.jpg)
 

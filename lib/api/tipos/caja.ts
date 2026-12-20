@@ -306,8 +306,22 @@ export interface components {
             contado: number | null;
             notas: string | null;
             abiertaPor: string;
+            abiertaPorId: string;
             /** @description Quien cerró el turno */
             cerradaPor?: string | null;
+            cerradaPorId: string | null;
+            /** @description Las ventas del mostrador del turno (las del cierre Z), hasta 200 */
+            ventasDelTurno: {
+                id: string;
+                numero: string;
+                cliente: string;
+                /** Format: double */
+                total: number;
+                medios: string[];
+                anulada: boolean;
+                /** Format: date-time */
+                fecha: string;
+            }[];
             /**
              * Format: double
              * @description Lo que entró hasta el arqueo
@@ -566,6 +580,8 @@ export interface operations {
                 periodo?: string;
                 limite?: number;
                 desplazamiento?: number;
+                /** @description el id de un usuario */
+                persona?: string;
             };
             header?: never;
             path?: never;
@@ -573,13 +589,24 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Los turnos cerrados en el mes (argentino), del más nuevo al más viejo, de a 30 si no se dice, con el total para paginar */
+            /** @description Los turnos cerrados en el mes (argentino), del más nuevo al más viejo, de a 30 si no se dice, con el total para paginar y las diferencias de cada persona en el mes */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        /** @description De quien más faltó a quien menos; el turno es de quien lo cerró */
+                        personas: {
+                            id: string;
+                            nombre: string;
+                            turnos: number;
+                            conDiferencia: number;
+                            /** Format: double */
+                            faltante: number;
+                            /** Format: double */
+                            sobrante: number;
+                        }[];
                         filas: components["schemas"]["TurnoCerrado"][];
                         total: number;
                         /** @description aaaa-mm del primer mes con algo en la caja */

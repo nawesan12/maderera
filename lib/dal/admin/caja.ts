@@ -19,15 +19,18 @@ export async function sucursalesConCaja() {
  * más viejo, de a `porPagina`, cada uno con su cierre Z (cuánto entró por cada
  * medio) en `cierre`, y cuántos hay en total para paginar.
  */
-export async function turnosCerrados(periodo: string, pagina = 1, porPagina = 30) {
+export async function turnosCerrados(periodo: string, pagina = 1, porPagina = 30, persona?: string) {
   const r = datos(
     await (await api()).GET("/api/v1/admin/caja/turnos-cerrados", {
-      params: { query: { periodo, limite: porPagina, desplazamiento: (pagina - 1) * porPagina } },
+      params: {
+        query: { periodo, limite: porPagina, desplazamiento: (pagina - 1) * porPagina, ...(persona ? { persona } : {}) },
+      },
     }),
   );
   return {
     total: r.total,
     primerMes: r.primerMes ?? null,
+    personas: r.personas,
     filas: r.filas.map((t) => ({
       ...t,
       abiertaAt: new Date(t.abiertaAt),

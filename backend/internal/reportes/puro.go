@@ -492,7 +492,11 @@ func ClaveDelArchivo(p Periodo) string {
 	return p.Clave
 }
 
-var periodos = [][2]string{{"mes", "Este mes"}, {"mes-pasado", "Mes pasado"}, {"trimestre", "Últimos 90 días"}, {"anio", "Este año"}, {"todo", "Todo"}}
+var periodos = [][2]string{{"mes", "Este mes"}, {"mes-pasado", "Mes pasado"}, {"trimestre", "Últimos 90 días"}, {"anio", "Este año"}, {"todo", "Todo"},
+	// «¿Cuánto vendimos hoy?» (casos de la dueña, 8): Reportes cortaba por
+	// sucursal y vendedor solo de a meses. Los dos van en hora argentina y
+	// el anterior es el mismo lapso, hasta el mismo momento (VentasDelDueno).
+	{"hoy", "Hoy"}, {"semana", "Esta semana"}}
 
 // LeerPeriodo es leerPeriodo: lo raro es «mes».
 func LeerPeriodo(v string) string {
@@ -521,6 +525,10 @@ func ResolverPeriodo(clave string, ahora time.Time) Periodo {
 	switch clave {
 	case "todo":
 		return p
+	case "hoy", "semana":
+		d := InicioDelTramo(clave, ahora)
+		ad, ah := TramoAnterior(clave, d, ahora)
+		p.Desde, p.AnteriorDesde, p.AnteriorHasta = &d, &ad, &ah
 	case "mes-pasado":
 		p.Desde, p.Hasta = ptr(InicioDeMes(ahora, 1)), ptr(InicioDeMes(ahora, 0))
 		p.AnteriorDesde, p.AnteriorHasta = ptr(InicioDeMes(ahora, 2)), p.Desde
@@ -539,6 +547,55 @@ func ResolverPeriodo(clave string, ahora time.Time) Periodo {
 		p.AnteriorDesde, p.AnteriorHasta = ptr(InicioDeMes(ahora, 1)), p.Desde
 	}
 	return p
+}
+
+// InicioDelTramo es el principio de hoy, de esta semana (el lunes) o de
+// este mes, en hora argentina.
+func InicioDelTramo(tramo string, ahora time.Time) time.Time {
+	a := ahora.In(Argentina)
+	hoy := time.Date(a.Year(), a.Month(), a.Day(), 0, 0, 0, 0, Argentina)
+	switch tramo {
+	case "hoy":
+		return hoy
+	case "semana":
+		// time.Weekday arranca el domingo: el lunes es 1.
+		atras := (int(hoy.Weekday()) + 6) % 7
+		return hoy.AddDate(0, 0, -atras)
+	}
+	return time.Date(a.Year(), a.Month(), 1, 0, 0, 0, 0, Argentina)
+}
+
+// TramoAnterior es el mismo lapso antes, cortado en el mismo momento: hoy
+// a las 11 contra el mismo día del mes pasado hasta las 11; la semana
+// contra la anterior hasta el mismo día y hora; el mes contra el pasado
+// hasta el mismo día (el 31 de marzo contra el 28 de febrero entero). Contra
+// el día o el mes anterior completo, a la mañana siempre daba en baja.
+func TramoAnterior(tramo string, desde, ahora time.Time) (time.Time, time.Time) {
+	transcurrido := ahora.Sub(desde)
+	var antes time.Time
+	switch tramo {
+	case "semana":
+		antes = desde.AddDate(0, 0, -7)
+	case "hoy":
+		a := desde
+		antes = time.Date(a.Year(), a.Month()-1, 1, 0, 0, 0, 0, Argentina)
+		ultimo := antes.AddDate(0, 1, -1).Day()
+		antes = time.Date(antes.Year(), antes.Month(), min(a.Day(), ultimo), 0, 0, 0, 0, Argentina)
+	default:
+		antes = time.Date(desde.Year(), desde.Month()-1, 1, 0, 0, 0, 0, Argentina)
+	}
+	hasta := antes.Add(transcurrido)
+	// Nunca se mete en el tramo de ahora (el mes pasado más corto).
+	if hasta.After(desde) {
+		hasta = desde
+	}
+	if tramo == "hoy" {
+		// El mismo día, sin pasarse al siguiente.
+		if fin := antes.AddDate(0, 0, 1); hasta.After(fin) {
+			hasta = fin
+		}
+	}
+	return antes, hasta
 }
 
 // PeriodoMensual es leerPeriodoMensual.

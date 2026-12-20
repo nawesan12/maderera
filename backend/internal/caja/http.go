@@ -114,8 +114,12 @@ func (a *PanelAPI) TurnosCerrados(ctx context.Context, r cajaapi.TurnosCerradosR
 	if r.Params.Periodo != nil {
 		periodo = *r.Params.Periodo
 	}
+	persona := ""
+	if r.Params.Persona != nil {
+		persona = *r.Params.Persona
+	}
 	desde, hasta := MesArgentino(periodo, a.ahora())
-	v, total, err := a.p.TurnosCerrados(ctx, desde, hasta, limite, desplazamiento)
+	v, total, err := a.p.TurnosCerrados(ctx, desde, hasta, limite, desplazamiento, persona)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +127,11 @@ func (a *PanelAPI) TurnosCerrados(ctx context.Context, r cajaapi.TurnosCerradosR
 	if err != nil {
 		return nil, err
 	}
-	return okPanel(map[string]any{"filas": v, "total": total, "primerMes": primer}), nil
+	personas, err := a.p.DiferenciasPorPersona(ctx, desde, hasta)
+	if err != nil {
+		return nil, err
+	}
+	return okPanel(map[string]any{"filas": v, "total": total, "primerMes": primer, "personas": personas}), nil
 }
 
 func (o respuestaPanel) VisitCajasFuertesResponse(w http.ResponseWriter) error { return o.escribir(w) }

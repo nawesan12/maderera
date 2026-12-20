@@ -211,6 +211,20 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/InicioMetricas" }
+  /api/v1/admin/inicio/ventas:
+    get:
+      operationId: VentasDelDueno
+      description: Lo vendido hoy, esta semana y este mes (hora argentina), cada uno contra el mismo lapso anterior hasta el mismo momento, por sucursal y por vendedor. Los totales son los de Reportes con ese período. Solo el admin.
+      responses:
+        "200":
+          description: Los tres tramos, en orden
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tramos]
+                properties:
+                  tramos: { type: array, items: { $ref: "#/components/schemas/TramoDeVentas" } }
   /api/v1/admin/cobranzas:
     get:
       operationId: CobranzasDelPeriodo
@@ -318,7 +332,7 @@ paths:
 components:
   parameters:
     Corte: { name: corte, in: query, schema: { type: string } }
-    Periodo: { name: periodo, in: query, description: mes, mes-pasado, trimestre, anio o todo, schema: { type: string } }
+    Periodo: { name: periodo, in: query, description: mes, mes-pasado, trimestre, anio, todo, hoy o semana, schema: { type: string } }
     Rubro: { name: rubro, in: query, description: El rubro del cliente, schema: { type: string } }
     Sucursal: { name: sucursal, in: query, description: El id de la sucursal, schema: { type: string } }
     Formato: { name: formato, in: query, schema: { type: string, enum: [csv, pdf, xlsx] } }
@@ -524,6 +538,27 @@ components:
             saldoLibre: { type: number, format: double }
             sinArranque: { type: boolean, description: Sin el mes y los saldos de la última DDJJ presentada }
         resultado: { $ref: "#/components/schemas/ResultadoComparado" }
+    VentaPorQuien:
+      type: object
+      required: [clave, nombre, total, operaciones]
+      properties:
+        clave: { type: string }
+        nombre: { type: string }
+        total: { type: number, format: double }
+        operaciones: { type: number, format: double }
+    TramoDeVentas:
+      type: object
+      required: [tramo, total, operaciones, anterior, anteriorDesde, anteriorHasta, variacion, porSucursal, porVendedor]
+      properties:
+        tramo: { type: string, enum: [hoy, semana, mes] }
+        total: { type: number, format: double }
+        operaciones: { type: number, format: double }
+        anterior: { type: number, format: double }
+        anteriorDesde: { type: string, format: date-time }
+        anteriorHasta: { type: string, format: date-time }
+        variacion: { type: number, format: double, nullable: true }
+        porSucursal: { type: array, items: { $ref: "#/components/schemas/VentaPorQuien" } }
+        porVendedor: { type: array, items: { $ref: "#/components/schemas/VentaPorQuien" } }
     InicioMetricas:
       type: object
       required: [ventasMes, variacionVentas, presupuestosPendientes, presupuestosRevision, clientesActivos, reponer, reponerPorSucursal, reponerCentral, reponerAserradero, pedidosSinEntregar, clientesConPedido]

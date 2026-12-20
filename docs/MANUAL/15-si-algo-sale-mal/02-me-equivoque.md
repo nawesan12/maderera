@@ -27,6 +27,6 @@ para: admin, vendedor
 
    ![](/manual/me-equivoque-6.jpg)
 
-> Ojo: así se anula solo una venta del día; si ya estaba facturada o es de otro día, avisale a administración.
+> Ojo: una venta de otro día se anula desde su ficha, con **Anular venta**.
 
-Ver también: [¿Qué hago si me dice que no tengo permiso?](sin-permiso)
+Ver también: [¿Cómo anulo una venta de otro día o con la caja ya cerrada?](anular-venta-desde-el-pedido) · [¿Qué hago si me dice que no tengo permiso?](sin-permiso)

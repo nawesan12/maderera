@@ -6,12 +6,7 @@ import { plural } from "@/components/admin/formato";
 // Con sus centavos, como Proveedores y Clientes: «Debo $ 2.529.434» acá y
 // «$ 2.529.433,88» allá no coincidían (recorrido del 17/12).
 import { formatearImporte } from "@/lib/formato";
-import {
-  metricasDelResumen,
-  numerosDelDueno,
-  ventasPorSucursal,
-} from "@/lib/dal/admin/resumen";
-import type { resolverPeriodo } from "@/lib/periodos";
+import { numerosDelDueno, ventasPorSucursal } from "@/lib/dal/admin/resumen";
 import { MESES_PARA_EL_GRAFICO, mesesConVentas } from "@/lib/inicio";
 import { SaldoDelBanco } from "@/components/admin/saldo-del-banco";
 
@@ -31,16 +26,8 @@ import { SaldoDelBanco } from "@/components/admin/saldo-del-banco";
  *
  * **Solo lo ve administración**, y esa es una decisión de negocio.
  */
-export async function NumerosDelNegocio({
-  periodo,
-}: {
-  periodo: ReturnType<typeof resolverPeriodo>;
-}) {
-  const [n, metricas, ventas] = await Promise.all([
-    numerosDelDueno(),
-    metricasDelResumen(periodo),
-    ventasPorSucursal(),
-  ]);
+export async function NumerosDelNegocio() {
+  const [n, ventas] = await Promise.all([numerosDelDueno(), ventasPorSucursal()]);
 
   const { meDeben, debo, cheques, plataHoy: plata, ganancia, anuladas, controles, devoluciones } = n;
   const sinCobrar = meDeben.pedidosSinCobrar;
@@ -209,20 +196,8 @@ export async function NumerosDelNegocio({
             g.envios > 0 && `Envíos cobrados sin IVA ${formatearImporte(g.envios)}`,
             ganancia.anterior.resultado !== 0 &&
               `Mismo día del mes pasado ${formatearImporte(ganancia.anterior.resultado)}`,
-          ]}
-        />
-        <Tarjeta
-          // Con IVA, a diferencia del «Vendido sin IVA» de la Ganancia: con
-          // el mismo nombre, las dos cifras parecían no cerrar.
-          titulo={`Vendido con IVA · ${periodo.etiqueta.toLowerCase()}`}
-          valor={metricas.ventasMes}
-          href="/admin/reportes"
-          variacion={metricas.variacionVentas}
-          renglones={[
-            metricas.pedidosSinEntregar > 0 &&
-              plural(metricas.pedidosSinEntregar, "pedido sin entregar", "pedidos sin entregar"),
-            // Las devoluciones del mes van a la vista: la plata que sale de
-            // la caja por una devolución se controla mirándola.
+            // Estaba en «Vendido con IVA», que pasó a Ventas (casos de la
+            // dueña, 8): la plata que sale por devoluciones se controla acá.
             devoluciones.cantidad > 0 &&
               `Devoluciones del mes ${formatearImporte(devoluciones.total)} · ${plural(devoluciones.cantidad, "devolución", "devoluciones")}`,
           ]}

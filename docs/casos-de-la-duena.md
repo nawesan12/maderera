@@ -176,4 +176,11 @@ Los casos se reparten en tres áreas (A, B y C) para revisarlos y arreglarlos. E
 
 | # | Caso | Estado | Qué se hizo |
 |---|------|--------|-------------|
+| 8 | Cuánto vendimos hoy | cubierto | Inicio: **Ventas** con hoy, esta semana y este mes contra el mismo lapso hasta la misma hora, por sucursal, con **Por sucursal** y **Por vendedor**; Reportes suma **Hoy** y **Esta semana** y da la misma cifra (prueba de Go). ⌘K «cuánto vendimos hoy». |
+| 9 | Le cobramos de más | cubierto | El ⌘K encuentra por nombre, teléfono, CUIT y número; el pedido muestra el cobro y la factura; **Devolver** y **Anular venta** (nuevo en la ficha) devuelven la plata y hacen la nota de crédito con confirmación y bitácora; manual «¿Qué hago si un cliente dice que le cobramos de más?». |
+| 10 | Quién nos debe plata | cubierto | Clientes: deudores del más atrasado al menos, con días de atraso y, al día, «Debe desde hace N días»; desde la ficha, **Avisar por WhatsApp** con el saldo y **Registrar cobro**. ⌘K «deudores», «¿quién nos debe plata?». |
+| 11 | Cheques de la semana | cubierto | Cheques agrupa **Esta semana**; los que vencen en 7 días pasan arriba en el inicio (antes, en «Sin apuro»); **Depositar** en un paso con confirmación desde su fecha. |
+| 12 | Precio especial | cubierto | Ficha del cliente: **Precio** → **Cambiar** (admin): la general, una lista o «X % menos que la general» (una lista derivada propia, que ya usan mostrador, pedidos, cortes y portal), con bitácora; el descuento puntual del mostrador sigue con su tope y el PIN. |
+| 13 | Anulá esa venta | cubierto | **Anular venta** en la ficha de toda venta del mostrador, aunque su caja esté cerrada: Go dice antes qué pasa (stock, caja abierta, cuenta, posnet, cheques, factura), pide motivo y PIN si corresponde, hace la nota de crédito y queda en la bitácora. |
+| 14 | Faltan $ 5.000 en la caja | cubierto | Caja: lo que faltó y sobró a cada persona en el mes, filtro por persona y por mes, quién abrió y cerró cada turno, la diferencia resaltada y, abierto, **Ventas del turno** con enlace a cada venta. |
 | 1–20 | | por revisar | |

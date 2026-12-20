@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { CalendarRange, ChevronDown } from "lucide-react";
-import { PERIODOS, PERIODO_POR_OMISION, type ClavePeriodo } from "@/lib/periodos";
+import { PERIODOS, PERIODOS_CORTOS, PERIODO_POR_OMISION, type ClavePeriodo } from "@/lib/periodos";
 
 /**
  * Selector de período.
@@ -15,7 +15,14 @@ import { PERIODOS, PERIODO_POR_OMISION, type ClavePeriodo } from "@/lib/periodos
  * El valor por omisión no se escribe en la URL. Una dirección limpia es la del
  * caso normal.
  */
-export function FiltroPeriodo({ actual }: { actual: ClavePeriodo }) {
+export function FiltroPeriodo({
+  actual,
+  conDias = false,
+}: {
+  actual: ClavePeriodo;
+  /** Ofrece también «Hoy» y «Esta semana» (Reportes). */
+  conDias?: boolean;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pendiente, iniciar] = useTransition();
@@ -41,7 +48,7 @@ export function FiltroPeriodo({ actual }: { actual: ClavePeriodo }) {
           aria-busy={pendiente}
           className="h-10 appearance-none rounded-lg border border-linea bg-card pl-10 pr-9 text-[15px] outline-none transition-colors focus:border-accion/50"
         >
-          {PERIODOS.map((p) => (
+          {(conDias ? [...PERIODOS_CORTOS, ...PERIODOS] : PERIODOS).map((p) => (
             <option key={p.clave} value={p.clave}>
               {p.etiqueta}
             </option>

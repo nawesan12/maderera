@@ -27,7 +27,7 @@ func TestRetiroTardioNoCambiaElArqueo(t *testing.T) {
 	}
 	cerrados := func() caja.TurnoCerrado {
 		t.Helper()
-		ts, _, err := caja.NuevoPanel(e.pool, silencio).TurnosCerrados(ctx, time.Now().AddDate(0, 0, -3), time.Now(), 10, 0)
+		ts, _, err := caja.NuevoPanel(e.pool, silencio).TurnosCerrados(ctx, time.Now().AddDate(0, 0, -3), time.Now(), 10, 0, "")
 		if err != nil || len(ts) != 1 {
 			t.Fatalf("turnos: %v %v", ts, err)
 		}

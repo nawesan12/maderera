@@ -86,6 +86,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "cancelar-pedido": ["admin","vendedor"],
   "armar-viaje": ["admin","vendedor","deposito"],
   "hoja-de-ruta": ["admin","vendedor","deposito"],
+  "anular-venta-desde-el-pedido": ["admin","vendedor"],
   "cargar-corte": ["admin","vendedor","deposito"],
   "cortar-desde-pedido": ["admin","vendedor","deposito"],
   "taller-ver": ["aserradero"],
@@ -120,6 +121,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "precio-profesional": ["admin","vendedor"],
   "seguimiento": ["admin","vendedor"],
   "catalogo-moldava": ["admin","vendedor"],
+  "precio-especial": ["admin"],
   "ver-cuanto-hay": ["admin","vendedor","deposito"],
   "recibir-camion": ["admin","deposito"],
   "camion-sin-orden": ["admin"],
@@ -152,6 +154,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "bajar-libro-iva": ["contador","admin"],
   "bajar-asientos": ["contador","admin"],
   "cruzar-con-arca": ["admin","contador"],
+  "cuanto-vendimos-hoy": ["admin"],
   "usuario-nuevo": ["admin"],
   "puesto-o-baja": ["admin"],
   "regla-del-negocio": ["admin"],
@@ -168,6 +171,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "me-equivoque": ["admin","vendedor"],
   "sin-permiso": ["admin","vendedor","deposito","aserradero","contador"],
   "pantalla-no-carga": ["admin","vendedor","deposito","aserradero","contador"],
+  "le-cobramos-de-mas": ["admin"],
 };
 
 /** Si ese puesto abre esa pregunta. El admin las abre todas. */

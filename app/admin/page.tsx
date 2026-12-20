@@ -21,10 +21,9 @@ import {
 } from "lucide-react";
 import { BuscadorGlobal } from "@/components/admin/buscador-global";
 import { NumerosDelNegocio } from "@/components/admin/numeros-del-negocio";
-import { FiltroPeriodo } from "@/components/admin/filtro-periodo";
+import { VentasDelDia, VentasDelDiaCargando } from "@/components/admin/ventas-del-dia";
 import { CeldaPin } from "@/components/admin/aviso-sin-pin";
 import { AvisosPush } from "@/components/admin/avisos-push";
-import { leerPeriodo, resolverPeriodo } from "@/lib/periodos";
 import { trabajoPendiente } from "@/lib/dal/admin/pendientes";
 import { requireStaff } from "@/lib/dal/session";
 import { api, datos } from "@/lib/api/servidor";
@@ -139,17 +138,12 @@ const PRINCIPALES: Partial<Record<string, { href: string; icon: LucideIcon; labe
 const TARJETA_HOY =
   "tarjeta group flex min-h-[104px] min-w-0 items-center gap-5 p-5 transition-colors hover:bg-hundida/60";
 
-export default async function ResumenPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ periodo?: string }>;
-}) {
+export default async function ResumenPage() {
   const [{ staffRole, name }, pendientes] = await Promise.all([
     requireStaff(),
     trabajoPendiente(),
   ]);
 
-  const periodo = resolverPeriodo(leerPeriodo((await searchParams).periodo));
   const principales = (PRINCIPALES[staffRole ?? ""] ?? []).filter((a) =>
     puedeEntrar(a.href.split("?")[0], staffRole),
   );
@@ -345,16 +339,21 @@ export default async function ResumenPage({
          */
         <>
           {seccionParaHoy}
+          {/* Lo que vendió hoy, en la semana y en el mes, contra lo mismo de
+              antes (casos de la dueña, 8). */}
+          <section>
+            <Encabezado titulo="Ventas" />
+            <Suspense fallback={<VentasDelDiaCargando />}>
+              <VentasDelDia />
+            </Suspense>
+          </section>
           {seccionHacer}
           <section>
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-              <Encabezado titulo="Los números" sinMargen />
-              <FiltroPeriodo actual={periodo.clave} />
-            </div>
+            <Encabezado titulo="Los números" />
             {/* Llegan después de que la pantalla ya se pintó: son catorce de las
                 veinte consultas que antes frenaban todo. */}
             <Suspense fallback={<NumerosCargando />}>
-              <NumerosDelNegocio periodo={periodo} />
+              <NumerosDelNegocio />
             </Suspense>
           </section>
           {seccionPendientes}

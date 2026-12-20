@@ -18,7 +18,9 @@ export type ClavePeriodo =
   | "mes-pasado"
   | "trimestre"
   | "anio"
-  | "todo";
+  | "todo"
+  | "hoy"
+  | "semana";
 
 export interface Periodo {
   clave: ClavePeriodo;
@@ -39,6 +41,16 @@ export const PERIODOS: { clave: ClavePeriodo; etiqueta: string }[] = [
   { clave: "todo", etiqueta: "Todo" },
 ];
 
+/**
+ * Hoy y esta semana (casos de la dueña, 8: «¿cuánto vendimos hoy?»). Van
+ * aparte porque solo los ofrecen Reportes y el inicio: Go los resuelve en
+ * hora argentina (reportes.ResolverPeriodo).
+ */
+export const PERIODOS_CORTOS: { clave: ClavePeriodo; etiqueta: string }[] = [
+  { clave: "hoy", etiqueta: "Hoy" },
+  { clave: "semana", etiqueta: "Esta semana" },
+];
+
 export const PERIODO_POR_OMISION: ClavePeriodo = "mes";
 
 function inicioDeMes(fecha: Date, desplazamiento = 0): Date {
@@ -55,7 +67,7 @@ function inicioDeMes(fecha: Date, desplazamiento = 0): Date {
 
 /** Lee la clave que vino en la URL. Cualquier cosa rara cae en la de siempre. */
 export function leerPeriodo(valor?: string): ClavePeriodo {
-  return PERIODOS.some((p) => p.clave === valor)
+  return [...PERIODOS, ...PERIODOS_CORTOS].some((p) => p.clave === valor)
     ? (valor as ClavePeriodo)
     : PERIODO_POR_OMISION;
 }
@@ -65,7 +77,18 @@ export function resolverPeriodo(
   ahora: Date = new Date(),
 ): Periodo {
   const etiqueta =
-    PERIODOS.find((p) => p.clave === clave)?.etiqueta ?? "Este mes";
+    [...PERIODOS, ...PERIODOS_CORTOS].find((p) => p.clave === clave)?.etiqueta ?? "Este mes";
+
+  if (clave === "hoy" || clave === "semana") {
+    // Medianoche argentina (UTC−3, sin horario de verano): Next corre en UTC.
+    const hoy = new Date(`${hoyEnArgentina(ahora)}T00:00:00-03:00`);
+    const desde = new Date(hoy);
+    if (clave === "semana") desde.setUTCDate(desde.getUTCDate() - ((new Date(hoy.getTime() - 3 * 3600_000).getUTCDay() + 6) % 7));
+    const lapso = clave === "hoy" ? 1 : 7;
+    const anteriorDesde = new Date(desde);
+    anteriorDesde.setUTCDate(anteriorDesde.getUTCDate() - lapso);
+    return { clave, etiqueta, desde, hasta: null, anterior: { desde: anteriorDesde, hasta: desde } };
+  }
 
   if (clave === "todo") {
     return { clave, etiqueta, desde: null, hasta: null, anterior: null };

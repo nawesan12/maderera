@@ -121,7 +121,10 @@ func (o respuesta) VisitInvitarAlPortalResponse(w http.ResponseWriter) error    
 func (o respuesta) VisitRegistrarMovimientoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
-func (o respuesta) VisitCambiarPlazoResponse(w http.ResponseWriter) error      { return o.escribir(w) }
+func (o respuesta) VisitCambiarPlazoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitPrecioEspecialDelClienteResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitResumenDeCuentaResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitAnularReciboResponse(w http.ResponseWriter) error      { return o.escribir(w) }
 func (o respuesta) VisitListarGestionesResponse(w http.ResponseWriter) error   { return o.escribir(w) }
@@ -301,6 +304,20 @@ func (a *API) CambiarPlazo(ctx context.Context, r cuentasapi.CambiarPlazoRequest
 		return nil, err
 	}
 	m, err := a.clientes.Plazo(ctx, ses, r.Id, r.Body.Dias)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+// PrecioEspecialDelCliente: la lista o el porcentaje del cliente (casos de
+// la dueña, 12). Solo el admin, como el plazo y el bloqueo.
+func (a *API) PrecioEspecialDelCliente(ctx context.Context, r cuentasapi.PrecioEspecialDelClienteRequestObject) (cuentasapi.PrecioEspecialDelClienteResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.PrecioEspecial(ctx, ses, r.Id, r.Body.Lista, r.Body.Porcentaje)
 	if err != nil {
 		return nil, err
 	}

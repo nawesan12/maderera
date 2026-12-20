@@ -27,6 +27,7 @@ import { BotonFacturar } from "./facturar";
 import { api } from "@/lib/api/servidor";
 import { CorregirPedido, DevolverPedido } from "./corregir-devolver";
 import { FaltoAlgo } from "./falto-algo";
+import { AnularVenta } from "./anular-venta";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { DevolverFacturado } from "./devolver-facturado";
 import { zonasParaPedido } from "../../presupuestos/zonas";
@@ -186,6 +187,7 @@ export default async function FichaPedidoPage({
   // por la factura y su nota). Corregir, además, sin nada cobrado y fuera
   // del mostrador (la venta del mostrador se anula desde ahí).
   const manejaPlata = Boolean(usuario.staffRole && MANEJAN_PLATA.includes(usuario.staffRole));
+  const anulable = manejaPlata && !cancelado && pedido.origen === "mostrador" && puedeEntrar("/mostrador", usuario.staffRole);
   // Devuelto entero, no queda nada para devolver ni anular: seguía
   // ofreciendo las dos cosas con el pedido en $ 0 (mes 23).
   const quedaAlgo = pedido.items.some((i) => Number(i.cantidad) - (i.devuelto ?? 0) > 0.0001);
@@ -382,6 +384,9 @@ export default async function FichaPedidoPage({
         acciones={
           <>
             {cancelable && <CancelarPedido id={pedido.id} numero={pedido.numero} cobrado={pedido.estadoPago === "pagado"} />}
+            {/* La venta del mostrador se anula también desde acá, aunque su
+                caja ya se haya cerrado (casos de la dueña, 13). */}
+            {anulable && <AnularVenta id={pedido.id} numero={pedido.numero} />}
             {corregible && (
               <CorregirPedido
                 id={pedido.id}

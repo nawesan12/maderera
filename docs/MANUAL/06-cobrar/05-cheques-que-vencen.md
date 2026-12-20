@@ -15,6 +15,8 @@ para: admin
 
    ![](/manual/cheques-que-vencen-3.jpg)
 
+4. Los que vencen en los próximos 7 días también salen arriba en el **Inicio**.
+
 > Ojo: los de **Ya se pueden cobrar** llegaron a su fecha de pago: depositalos cuanto antes, el banco los toma hasta 30 días después.
 
 Ver también: [¿Cómo cargo un cheque que me dieron?](cargar-cheque) · [¿Qué hago si un cheque rebota?](cheque-rebotado)

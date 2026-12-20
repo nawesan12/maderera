@@ -54,6 +54,11 @@ const EMITIDOS_POR_PAGINA = 100;
 /** El día argentino de un instante, para comparar dos. */
 const diaArgentino = (d: Date) => d.toLocaleDateString("es-AR", { timeZone: ZONA });
 
+/** Las pastillas del filtro por persona, como las pestañas de la sección. */
+const CHIP_ACTIVO = "bg-foreground font-semibold text-background";
+const CHIP =
+  "bg-card font-medium text-foreground shadow-[var(--relieve-suave)] hover:bg-hundida dark:bg-white/[0.09] dark:hover:bg-white/[0.14]";
+
 /** Cómo se lee cada medio en el cierre. */
 const MEDIOS: Record<string, string> = {
   efectivo: "Efectivo",
@@ -68,11 +73,11 @@ const MEDIOS: Record<string, string> = {
 export default async function CajaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodo?: string; pagina?: string; emitidos?: string }>;
+  searchParams: Promise<{ periodo?: string; pagina?: string; emitidos?: string; persona?: string }>;
 }) {
   await requireStaff();
 
-  const { periodo: crudo, pagina: paginaCruda, emitidos: emitidosCruda } = await searchParams;
+  const { periodo: crudo, pagina: paginaCruda, emitidos: emitidosCruda, persona } = await searchParams;
   const periodo = leerPeriodoMensual(crudo, new Date());
   const pagina = leerPagina(paginaCruda);
   const paginaEmitidos = leerPagina(emitidosCruda);
@@ -83,7 +88,7 @@ export default async function CajaPage({
   // de la primera quincena.
   const [sucursales, turnosDelMes, cajas, sueltas, emitidoDelMes, anulaciones, fueraDeCaja, fuertes] = await Promise.all([
     sucursalesConCaja(),
-    turnosCerrados(periodo.clave, pagina, POR_PAGINA),
+    turnosCerrados(periodo.clave, pagina, POR_PAGINA, persona),
     listarCajasFisicas(),
     ventasSinCaja(),
     emitidoPorCaja(periodo.clave, paginaEmitidos, EMITIDOS_POR_PAGINA),
@@ -208,7 +213,48 @@ export default async function CajaPage({
         sucursales={sucursales.map((s) => ({ id: s.id, nombre: s.nombre }))}
       />
 
-      <section className="tarjeta overflow-hidden">
+      {/* Las diferencias de cada persona en el mes, y el filtro: «al cerrar
+          faltan $ 5.000» se mira por quién cerró (casos de la dueña, 14). */}
+      {turnosDelMes.personas.length > 0 && (
+        <nav aria-label="Diferencias por persona" className="flex flex-wrap gap-2">
+          <Link
+            href={`/admin/caja${crudo ? `?periodo=${crudo}` : ""}#turnos`}
+            aria-current={!persona ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center rounded-full px-4 text-base transition-colors ${
+              !persona ? CHIP_ACTIVO : CHIP
+            }`}
+          >
+            Todas las personas
+          </Link>
+          {turnosDelMes.personas.map((p) => {
+            const activa = persona === p.id;
+            const params = new URLSearchParams({ ...(crudo ? { periodo: crudo } : {}), persona: p.id });
+            return (
+              <Link
+                key={p.id}
+                href={`/admin/caja?${params}#turnos`}
+                aria-current={activa ? "page" : undefined}
+                className={`inline-flex min-h-11 flex-wrap items-center gap-x-2 rounded-full px-4 py-1.5 text-base transition-colors [font-variant-numeric:tabular-nums] ${
+                  activa ? CHIP_ACTIVO : CHIP
+                }`}
+              >
+                <span className="font-semibold">{p.nombre}</span>
+                <span className={activa ? "" : "text-texto-2"}>{plural(p.turnos, "turno")}</span>
+                {p.faltante > 0 && (
+                  <span className={activa ? "font-semibold" : "font-semibold text-saldo-debe"}>
+                    faltó {formatearImporte(p.faltante)}
+                  </span>
+                )}
+                {p.sobrante > 0 && (
+                  <span className={activa ? "" : "text-saldo-favor"}>sobró {formatearImporte(p.sobrante)}</span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+
+      <section id="turnos" className="tarjeta scroll-mt-20 overflow-hidden">
         <header className="tarjeta-cabecera grid grid-cols-[1fr_auto] items-baseline gap-x-4 px-5 py-3.5 sm:grid-cols-[1fr_repeat(3,8.5rem)_1.25rem] lg:grid-cols-[1fr_repeat(3,10.5rem)_1.25rem]">
           <h2 className="text-base font-semibold">
             Turnos cerrados <span className="tabular ml-1 text-muted-foreground">{turnosDelMes.total}</span>
@@ -269,8 +315,12 @@ export default async function CajaPage({
                           {t.sucursal}
                           {t.puesto && <span className="codigo ml-1.5 text-sm text-muted-foreground">{t.puesto}</span>}
                         </span>
-                        <span className="block truncate text-sm text-muted-foreground">
-                          {t.cerradaPor ? `Cerró ${t.cerradaPor}` : t.abiertaPor} · {t.cerradaAt ? fechaHora.format(t.cerradaAt) : "—"}
+                        <span className="block text-sm text-muted-foreground">
+                          {/* Quién la abrió y quién la cerró, si no es la misma persona. */}
+                          {t.cerradaPor && t.cerradaPor !== t.abiertaPor
+                            ? `Abrió ${t.abiertaPor} · cerró ${t.cerradaPor}`
+                            : `Abrió y cerró ${t.cerradaPor ?? t.abiertaPor}`}{" "}
+                          · {t.cerradaAt ? fechaHora.format(t.cerradaAt) : "—"}
                         </span>
                       </span>
                       <span className="tabular hidden text-right text-base sm:block">{formatearImporte(esperado)}</span>
@@ -281,14 +331,14 @@ export default async function CajaPage({
                           redondeada, una diferencia de 40 centavos se leía
                           «-$ 0» (H164, H263, H363). */}
                       <span
-                        className={`tabular text-right text-base font-semibold lg:whitespace-nowrap ${
+                        className={`tabular justify-self-end text-right text-base font-semibold lg:whitespace-nowrap ${
                           diferencia === null
                             ? "text-muted-foreground"
                             : cuadra
                               ? "text-saldo-cero"
                               : diferencia < 0
-                                ? "text-saldo-debe"
-                                : "text-saldo-favor"
+                                ? "estado-problema rounded-md bg-[var(--estado-fondo)] px-2 text-[var(--estado-tinta)]"
+                                : "estado-ok rounded-md bg-[var(--estado-fondo)] px-2 text-[var(--estado-tinta)]"
                         }`}
                       >
                         {/* Siempre un importe: «cierra» en la columna de
@@ -333,7 +383,7 @@ export default async function CajaPage({
                       )}
                     </summary>
                     <div className="tarjeta-hundida mx-5 mb-4 grid gap-4 rounded-xl p-4 sm:grid-cols-2">
-                      <dl className="space-y-1 text-base">
+                      <dl className="min-w-0 space-y-1 text-base">
                         {cuenta.map(([titulo, v]) => (
                           <div key={titulo} className="flex items-baseline justify-between gap-3">
                             <dt className="text-muted-foreground">{titulo}</dt>
@@ -358,6 +408,33 @@ export default async function CajaPage({
                           </div>
                         )}
                         {t.notas && <p className="pt-1 text-sm text-muted-foreground">{t.notas}</p>}
+                        {/* Las ventas del turno, para ir desde la diferencia a
+                            lo que se cobró (casos de la dueña, 14). */}
+                        {t.ventasDelTurno.length > 0 && (
+                          <details className="mt-2 border-t border-linea pt-2">
+                            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-medium [&::-webkit-details-marker]:hidden">
+                              Ventas del turno · {t.ventasDelTurno.length}
+                              <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                            </summary>
+                            <ul className="space-y-0.5 text-sm">
+                              {t.ventasDelTurno.map((v) => (
+                                <li key={v.id}>
+                                  <Link
+                                    href={`/admin/pedidos/${v.id}`}
+                                    className={`flex min-h-11 items-center justify-between gap-3 rounded-md px-1 hover:bg-hundida/60 ${
+                                      v.anulada ? "text-muted-foreground line-through" : ""
+                                    }`}
+                                  >
+                                    <span className="min-w-0 truncate">
+                                      {v.numero} · {hora.format(new Date(v.fecha))} · {v.medios.map((m) => MEDIOS[m] ?? m).join(" + ")}
+                                    </span>
+                                    <span className="tabular shrink-0">{formatearImporte(v.total)}</span>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
                         {/* Cada ingreso, retiro y gasto, con quién lo cargó si no
                             fue quien abrió: «Otros ingresos $ 164.200» no se
                             podía rehacer desde acá (M2S3-044). */}
@@ -379,7 +456,7 @@ export default async function CajaPage({
                         )}
                       </dl>
                       {t.cierre.length > 0 && (
-                        <dl className="space-y-1 text-base">
+                        <dl className="min-w-0 space-y-1 text-base">
                           {t.cierre.map((r) => (
                             <div
                               key={`${r.devolucion ? "dev-" : r.cobranza ? (r.dePedido ? "ped-" : "cob-") : ""}${r.medioPago}-${r.quien ?? ""}`}
@@ -415,7 +492,7 @@ export default async function CajaPage({
           <Paginador
             pagina={pagina}
             total={turnosDelMes.total}
-            params={{ periodo: crudo, emitidos: emitidosCruda }}
+            params={{ periodo: crudo, emitidos: emitidosCruda, persona }}
           />
         </div>
       </section>

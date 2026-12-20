@@ -103,3 +103,23 @@ describe("rango de fechas libre", () => {
     expect(leerRango("2026-13-40", null)).toBeNull();
   });
 });
+
+describe("hoy y esta semana (casos de la dueña, 8)", () => {
+  // Domingo 20/12/2026 a las 2 de la mañana argentinas (5 UTC).
+  const domingo = new Date("2026-12-20T05:00:00Z");
+
+  it("hoy arranca a la medianoche argentina, aunque Next corra en UTC", () => {
+    expect(leerPeriodo("hoy")).toBe("hoy");
+    const p = resolverPeriodo("hoy", domingo);
+    expect(p.desde?.toISOString()).toBe("2026-12-20T03:00:00.000Z");
+    expect(p.hasta).toBeNull();
+    // A las 23 del sábado argentino ya es domingo en UTC: sigue siendo sábado.
+    expect(resolverPeriodo("hoy", new Date("2026-12-20T02:00:00Z")).desde?.toISOString()).toBe("2026-12-19T03:00:00.000Z");
+  });
+
+  it("la semana arranca el lunes, y el domingo es su último día", () => {
+    expect(leerPeriodo("semana")).toBe("semana");
+    expect(resolverPeriodo("semana", domingo).desde?.toISOString()).toBe("2026-12-14T03:00:00.000Z");
+    expect(resolverPeriodo("semana", new Date("2026-12-14T15:00:00Z")).desde?.toISOString()).toBe("2026-12-14T03:00:00.000Z");
+  });
+});

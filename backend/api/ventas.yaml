@@ -675,8 +675,9 @@ components:
       type: object
       required: [id, numero, cliente, empresa, sucursal, sucursalSlug, estado, tipoEntrega, direccionEntrega, medioPago, estadoPago,
         total, items, customerId, createdAt, zonaEnvio, sinCobrar, pagoEnRevision, entregadoAt, entregarEl, porEntregar, cortesSinTerminar,
-        comprobante, facturado, acopio]
+        comprobante, facturado, acopio, receptorSugerido]
       properties:
+        receptorSugerido: { type: string, description: "a quién propone «Quién retira»: una persona, nunca la empresa (vacío si no hay)" }
         aCuenta: { type: number, format: double, nullable: true, description: "lo que un pedido partido cargó a la cuenta corriente (H047)" }
         acopio: { type: boolean, description: Se retira de a partes (ya salió algo, o es la venta del mostrador en acopio) }
         entregarEl: { type: string, nullable: true, description: AAAA-MM-DD }
@@ -854,12 +855,13 @@ components:
       required: [id, numero, numeroProvisorio, cliente, email, telefono, empresa, branchId, customerId, sucursal, estado, origen,
         tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, descuento, descuentoMotivo, total, medioPago, estadoPago,
         notas, createdAt, items, historial, pagos, margen, quoteId, numeroPresupuesto, saldoCliente, entregarEl, sinCobrar,
-        cobrado, aCobrar, recibos, comprobante, acopio, facturado, devoluciones, comprobantes]
+        cobrado, aCobrar, recibos, comprobante, acopio, facturado, devoluciones, comprobantes, receptorSugerido]
       properties:
         facturado: { type: boolean, description: Tiene una factura viva }
         efectivoRecibido: { type: number, format: double, nullable: true, description: "con cuánto pagó en efectivo en el mostrador (el vuelto del ticket)" }
         facturaId: { type: string, nullable: true, description: "la factura viva de la venta: el papel que vale" }
         fleteSinCargo: { type: boolean, description: "el envío se pasó a pedido con «Sin cargo» a propósito" }
+        receptorSugerido: { type: string, description: "a quién propone «Quién retira» en el remito: una persona, nunca la empresa (vacío si no hay)" }
         devoluciones: { type: array, items: { $ref: "#/components/schemas/DevolucionEnLaFicha" } }
         comprobantes: { type: array, items: { $ref: "#/components/schemas/ComprobanteDelPedido" } }
         acopio: { type: boolean, description: Se retira de a partes (ya salió algo, o es la venta del mostrador en acopio) }

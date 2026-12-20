@@ -416,6 +416,28 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/cheques/{id}/reclamo:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: ResolverReclamoDeCheque
+      description: >-
+        Cierra el reclamo de un cheque recibido sin cliente que rebotó: se
+        cobró por otra vía o se perdió, con el motivo (migración 00730).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resultado, motivo]
+              additionalProperties: false
+              properties:
+                resultado: { type: string, enum: [cobrado, perdido] }
+                motivo: { type: string, maxLength: 1000 }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/cheques/{id}/rechazo:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -1080,7 +1102,7 @@ components:
     ChequeListado:
       type: object
       required: [id, sentido, tipo, numero, banco, librador, fechaPago, importe, estado, cliente, customerId, circuito, proveedor, proveedorId,
-        notas, receiptId, recibo, motivoRechazo, saldoCliente]
+        notas, receiptId, recibo, motivoRechazo, saldoCliente, reclamo, reclamoMotivo]
       properties:
         id: { type: string }
         sentido: { type: string, enum: [recibido, entregado] }
@@ -1105,6 +1127,12 @@ components:
         devuelto: { type: boolean, description: rechazado desde la cartera, devuelto al cliente }
         esperaCae: { type: boolean, description: de una venta con su factura esperando el CAE }
         clienteRazonSocial: { type: string, nullable: true, description: la razón social del cliente, para reconocer al librador }
+        reclamo:
+          type: string
+          nullable: true
+          enum: [pendiente, cobrado, perdido, null]
+          description: el de un recibido sin cliente que rebotó; pendiente hasta que alguien dice si se cobró por otra vía o se perdió
+        reclamoMotivo: { type: string, nullable: true, description: lo que se escribió al resolver el reclamo }
     Gestion:
       type: object
       required: [id, customerId, cliente, etapa, asunto, notas, proximaAccionAt, vencida, paraHoy, createdAt]

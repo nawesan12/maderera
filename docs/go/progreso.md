@@ -3858,3 +3858,25 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
 - Lo aprendido: con una hora fija en el servicio (`ConReloj`), la cola pone el turno del bot antes que
   los mensajes que faltan de la ráfaga, y lo dicho «en las últimas 12 horas» se lee viejo: las pruebas
   de ráfagas van con la hora de verdad.
+
+## 17/12/2026: últimos detalles (rama `ultimos-detalles`, 00720 y 00730)
+
+- **El contador mira sin cambiar nada** Facturación, ARCA, Cheques y Reportes: `roles.SoloLectura`
+  y `roles.QuienModifica` (TS: `SOLO_LECTURA`, `puedeModificar`). En la tabla de acceso, una ruta
+  que no es GET en una pantalla del contador se declara `modifica:/pantalla` o falla
+  `TestAccesoPorPantalla` (salvo `lecturasPorPost`: cruzar Mis Comprobantes y cerrar el mes, que
+  son suyos a propósito). Sigue sin ver el B: cheques filtrados por `CircuitoDelCheque`, ventas con
+  `Filtros.SoloFacturadas` (facturadas enteras); `/admin/reportes/reposicion`,
+  `/admin/facturacion/nueva` y `/admin/arca/configuracion` tienen clave propia sin él.
+  `todo-el-personal` es la categoría nueva de los datos del emisor.
+- **Correo verificado** (`auth/verificar.go`): el registro manda «Confirmá tu correo» (evento
+  `verificar_correo`); ese link y el mágico de ingreso marcan `email_verified` y, solo esa primera
+  vez y en la misma transacción, `pedidos.UnirLoDelCorreo` pasa a la cuenta lo comprado sin cuenta
+  con ese correo. El de activación no verifica.
+- **00730**: el cheque recibido sin cliente que rebota queda `reclamo = 'pendiente'` hasta
+  «cobrado» o «perdido» con motivo (`cobros/reclamo.go`), con los vivos y en «Para hoy».
+- **00720**: las zonas del brief nacen con la base; `db:seed-ventas` ya no toca las zonas.
+- `ReceptorSugerido`: «Quién retira» propone una persona y nunca la razón social; un retiro exige
+  el nombre (`entregas.MsjFaltaQuienRetira`).
+- `GET /api/v1/interno/escalas-de-volumen`: los tramos del descuento por cantidad por medida, con la
+  regla del carrito (`checkout.TramosDeVolumen`), para la ficha del profesional.

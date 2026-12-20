@@ -447,6 +447,8 @@ export interface components {
             numeroPedido: string | null;
         };
         PedidoListado: {
+            /** @description a quién propone «Quién retira»: una persona, nunca la empresa (vacío si no hay) */
+            receptorSugerido: string;
             /**
              * Format: double
              * @description lo que un pedido partido cargó a la cuenta corriente (H047)
@@ -640,6 +642,8 @@ export interface components {
             facturaId?: string | null;
             /** @description el envío se pasó a pedido con «Sin cargo» a propósito */
             fleteSinCargo?: boolean;
+            /** @description a quién propone «Quién retira» en el remito: una persona, nunca la empresa (vacío si no hay) */
+            receptorSugerido: string;
             devoluciones: components["schemas"]["DevolucionEnLaFicha"][];
             comprobantes: components["schemas"]["ComprobanteDelPedido"][];
             /** @description Se retira de a partes (ya salió algo */

@@ -284,6 +284,12 @@ export const SELECTOR = {
   cantidad: c("ficha.selector.cantidad", "Campo de la cantidad", "Cant."),
   pedilaCortada: c("ficha.selector.pedila-cortada", "Botón del corte", "Pedila cortada"),
   codigo: c("ficha.selector.codigo", "El código", "Código {codigo}", "{codigo} es el de la medida."),
+  volumen: c(
+    "ficha.selector.volumen",
+    "Descuento por cantidad (solo profesionales)",
+    "−{porcentaje} % llevando {desde} o más",
+    "Lo ve quien tiene una lista con descuento por cantidad. {porcentaje} y {desde} salen de su lista.",
+  ),
 } satisfies Record<string, CampoEditable>;
 
 export const FICHA_TECNICA = {

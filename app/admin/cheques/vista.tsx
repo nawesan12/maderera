@@ -39,6 +39,7 @@ import {
   cambiarEstadoDeCheque,
   cargarCheque,
   deudaDelCliente,
+  resolverReclamoDeCheque,
   type EstadoCheque,
 } from "./actions";
 import { CampoFecha } from "@/components/ui/campo-fecha";
@@ -288,9 +289,10 @@ export function AccionesDeCheque({
               : sentido === "recibido" && !cliente
                 ? // Cargado sin cliente (un tercero, un endoso): no hay cuenta
                   // de cliente que reabrir (mes 23).
+                  // Queda en «Para reclamar» hasta que se resuelva (00730).
                   estado === "entregado"
-                  ? `A ${proveedor ?? "el proveedor"} se le vuelven a deber los ${pesos(importe)}.`
-                  : "No tiene cliente: ninguna cuenta cambia."
+                  ? `A ${proveedor ?? "el proveedor"} se le vuelven a deber los ${pesos(importe)}, y el cheque queda en «Para reclamar».`
+                  : "No tiene cliente: queda en «Para reclamar» hasta que se cobre por otra vía o se dé por perdido."
               : sentido === "recibido"
                 ? estado === "entregado"
                   ? // Endosado: rebota en las dos cuentas (cobros.reabrirDeudaConElProveedor).
@@ -638,3 +640,115 @@ export function AltaDeCheque() {
   );
 }
 
+
+/**
+ * Cierra el reclamo de un cheque sin cliente que rebotó (17/12/2026): se
+ * cobró por otra vía o se perdió, siempre con el motivo. Hasta entonces el
+ * cheque sigue arriba, en «Para reclamar», y en «Para hoy» del inicio.
+ */
+export function AccionesDeReclamo({ id, numero, importe }: { id: string; numero: string; importe: number }) {
+  const [pendiente, empezar] = useTransition();
+  const [resultado, setResultado] = useState<"cobrado" | "perdido" | null>(null);
+  const [motivo, setMotivo] = useState("");
+  const [aviso, setAviso] = useState<string | null>(null);
+  const idMotivo = useId();
+
+  function cerrar() {
+    setResultado(null);
+    setMotivo("");
+    setAviso(null);
+  }
+
+  function resolver() {
+    if (!resultado) return;
+    empezar(async () => {
+      const r = await resolverReclamoDeCheque(id, resultado, motivo);
+      if (r.error) {
+        setAviso(r.error);
+        return;
+      }
+      cerrar();
+      if (r.ok) toast.success(r.ok);
+    });
+  }
+
+  return (
+    <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
+      <button
+        type="button"
+        onClick={() => setResultado("cobrado")}
+        className="boton-accion inline-flex h-11 flex-1 items-center justify-center rounded-lg px-4 text-base font-semibold sm:flex-none"
+      >
+        Lo cobramos
+      </button>
+      <button
+        type="button"
+        onClick={() => setResultado("perdido")}
+        className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida sm:flex-none"
+      >
+        Se perdió
+      </button>
+
+      <Dialog open={resultado !== null} onOpenChange={(v) => !v && !pendiente && cerrar()}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {resultado === "cobrado"
+                ? `Cobramos el cheque ${numero} por otra vía`
+                : `Dar por perdido el cheque ${numero}`}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-base text-muted-foreground">
+            {resultado === "cobrado"
+              ? `Registrá los ${pesos(importe)} donde entraron, en la caja o en el banco: esto solo cierra el reclamo.`
+              : `Los ${pesos(importe)} no se cobran. Queda anotado quién lo decidió y por qué.`}
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              resolver();
+            }}
+            className="space-y-3"
+          >
+            <label htmlFor={idMotivo} className="block text-base font-medium">
+              {resultado === "cobrado" ? "Cómo se cobró" : "Por qué se pierde"}
+            </label>
+            <input
+              id={idMotivo}
+              autoFocus
+              data-enter="enviar"
+              value={motivo}
+              maxLength={300}
+              onChange={(e) => {
+                setMotivo(e.target.value);
+                setAviso(null);
+              }}
+              placeholder={resultado === "cobrado" ? "Pagó en efectivo el 18/12…" : "El librador no aparece…"}
+              className="h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
+            />
+            {aviso && <p className="estado-problema text-base font-medium">{aviso}</p>}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={cerrar}
+                className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+              >
+                Volver
+              </button>
+              <button
+                type="submit"
+                disabled={pendiente || motivo.trim().length < 3}
+                className={`inline-flex h-11 items-center gap-2 rounded-lg px-4 text-base font-medium disabled:opacity-50 ${
+                  resultado === "perdido" ? "bg-destructive text-white" : "boton-accion"
+                }`}
+              >
+                {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
+                {resultado === "cobrado" ? "Cerrar el reclamo" : "Darlo por perdido"}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

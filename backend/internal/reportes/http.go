@@ -127,36 +127,45 @@ func (a *API) periodo(p *reportesapi.Periodo) Periodo {
 	return ResolverPeriodo(LeerPeriodo(texto(p)), a.s.ahora())
 }
 
+// filtrosDe son los filtros de la pantalla; al contador, solo lo facturado
+// entero (Filtros.SoloFacturadas): nunca ve el circuito B.
+func filtrosDe(ses *auth.Sesion, rubro, sucursal string) Filtros {
+	return Filtros{Rubro: rubro, Sucursal: sucursal, SoloFacturadas: roles.EsContador(ses.RolStaff)}
+}
+
 func (a *API) ReporteDeVentas(ctx context.Context, r reportesapi.ReporteDeVentasRequestObject) (reportesapi.ReporteDeVentasResponseObject, error) {
-	if _, err := pantalla(ctx, "/admin/reportes"); err != nil {
+	ses, err := pantalla(ctx, "/admin/reportes")
+	if err != nil {
 		return nil, err
 	}
-	v, err := a.s.ReporteDeVentas(ctx, texto(r.Params.Corte), a.periodo(r.Params.Periodo), Filtros{texto(r.Params.Rubro), texto(r.Params.Sucursal)})
+	v, err := a.s.ReporteDeVentas(ctx, texto(r.Params.Corte), a.periodo(r.Params.Periodo), filtrosDe(ses, texto(r.Params.Rubro), texto(r.Params.Sucursal)))
 	return ok(v), err
 }
 
 func (a *API) VentasPorMes(ctx context.Context, r reportesapi.VentasPorMesRequestObject) (reportesapi.VentasPorMesResponseObject, error) {
-	if _, err := pantalla(ctx, "/admin/reportes"); err != nil {
+	ses, err := pantalla(ctx, "/admin/reportes")
+	if err != nil {
 		return nil, err
 	}
 	meses := 6
 	if r.Params.Meses != nil {
 		meses = *r.Params.Meses
 	}
-	v, err := a.s.VentasPorMes(ctx, a.periodo(r.Params.Periodo), Filtros{texto(r.Params.Rubro), texto(r.Params.Sucursal)}, meses)
+	v, err := a.s.VentasPorMes(ctx, a.periodo(r.Params.Periodo), filtrosDe(ses, texto(r.Params.Rubro), texto(r.Params.Sucursal)), meses)
 	return ok(v), err
 }
 
 // ReporteDeVentasArchivo es app/admin/reportes/exportar: el CSV para
 // trabajar o el PDF para mandar, de la misma consulta y el mismo filtro.
 func (a *API) ReporteDeVentasArchivo(ctx context.Context, r reportesapi.ReporteDeVentasArchivoRequestObject) (reportesapi.ReporteDeVentasArchivoResponseObject, error) {
-	if _, err := pantalla(ctx, "/admin/reportes"); err != nil {
+	ses, err := pantalla(ctx, "/admin/reportes")
+	if err != nil {
 		return nil, err
 	}
 	corte := LeerCorte(texto(r.Params.Corte))
 	p := a.periodo(r.Params.Periodo)
 	rubro, sucursal := texto(r.Params.Rubro), texto(r.Params.Sucursal)
-	rep, err := a.s.ReporteDeVentas(ctx, corte, p, Filtros{rubro, sucursal})
+	rep, err := a.s.ReporteDeVentas(ctx, corte, p, filtrosDe(ses, rubro, sucursal))
 	if err != nil {
 		return nil, err
 	}
@@ -219,8 +228,10 @@ func opcionesDeReposicion(dias *reportesapi.Dias, objetivo *reportesapi.Objetivo
 		Categoria: texto(cat), Rubro: texto(rubro), Sucursal: texto(sucursal)}
 }
 
+// La reposición es para comprar y mezcla lo vendido de los dos circuitos:
+// tiene su clave en roles.Acceso, sin el contador.
 func (a *API) ReporteDeReposicion(ctx context.Context, r reportesapi.ReporteDeReposicionRequestObject) (reportesapi.ReporteDeReposicionResponseObject, error) {
-	if _, err := pantalla(ctx, "/admin/reportes"); err != nil {
+	if _, err := pantalla(ctx, "/admin/reportes/reposicion"); err != nil {
 		return nil, err
 	}
 	q := r.Params
@@ -232,7 +243,7 @@ func (a *API) ReporteDeReposicion(ctx context.Context, r reportesapi.ReporteDeRe
 // nombre del archivo lleva los días que se usaron de verdad (el TS ponía los
 // de la URL aunque no fueran 30, 60 o 90).
 func (a *API) ReporteDeReposicionArchivo(ctx context.Context, r reportesapi.ReporteDeReposicionArchivoRequestObject) (reportesapi.ReporteDeReposicionArchivoResponseObject, error) {
-	if _, err := pantalla(ctx, "/admin/reportes"); err != nil {
+	if _, err := pantalla(ctx, "/admin/reportes/reposicion"); err != nil {
 		return nil, err
 	}
 	q := r.Params

@@ -10,6 +10,12 @@ import { distintivoDeLista, saludoDelCliente } from "@/lib/cuenta/portal";
 import { NavegacionCuenta } from "./navegacion";
 import { BotonSalir } from "./salir";
 import { AyudanteSinConexion } from "@/components/cuenta/ayudante-sin-conexion";
+import { ConfirmarCorreo, CorreoConfirmado } from "@/components/cuenta/confirmar-correo";
+import { api } from "@/lib/api/servidor";
+import { degradar } from "@/lib/degradar";
+import { textos } from "@/lib/sitio/textos";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { CONFIRMAR_CORREO } from "@/lib/sitio/editables/compra";
 
 export const metadata: Metadata = {
   title: { default: "Mi cuenta", template: "%s · Mi cuenta" },
@@ -57,10 +63,18 @@ async function CuentaConSesion({
   // `verifySession()` está memoizada: las páginas la vuelven a pedir a través
   // del DAL sin que eso cueste otra consulta.
   const sesion = await verifySession();
-  const [cliente, resumen] = await Promise.all([
+  const [cliente, resumen, correo, tx] = await Promise.all([
     clienteDeLaSesion(),
     resumenCuenta(),
+    // Si no se puede saber, no se pide nada: mejor callar que pedir de más.
+    degradar(
+      "si la cuenta confirmó su correo",
+      async () => (await (await api()).GET("/api/v1/sesion/correo")).data?.verificado ?? true,
+      true,
+    ),
+    textos(),
   ]);
+  const textosCorreo = resolver(tx.t, CONFIRMAR_CORREO);
 
   const operaACuenta = resumen.limiteCredito > 0 || resumen.saldo !== 0;
   const nombreDePila = saludoDelCliente(cliente?.nombre ?? sesion.name, cliente?.cuit);
@@ -99,6 +113,16 @@ async function CuentaConSesion({
               Ir al panel
             </Link>
           </p>
+        )}
+
+        {/* Hasta confirmar el correo, lo que compró sin cuenta con él no
+            pasa a esta (backend/internal/auth/verificar.go). */}
+        {correo ? (
+          <CorreoConfirmado texto={textosCorreo.confirmado} />
+        ) : (
+          <ConfirmarCorreo
+            textos={{ ...textosCorreo, texto: textosCorreo.texto.replace("{correo}", sesion.email) }}
+          />
         )}
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[236px_minmax(0,1fr)] lg:gap-[26px]">

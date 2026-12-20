@@ -5100,26 +5100,30 @@ type Category struct {
 }
 
 type Cheque struct {
-	ID              string        `json:"id"`
-	Sentido         SentidoCheque `json:"sentido"`
-	Tipo            TipoCheque    `json:"tipo"`
-	Numero          string        `json:"numero"`
-	Banco           *string       `json:"banco"`
-	Librador        *string       `json:"librador"`
-	Emision         *time.Time    `json:"emision"`
-	FechaPago       time.Time     `json:"fechaPago"`
-	Importe         jsmath.Num    `json:"importe"`
-	Estado          EstadoCheque  `json:"estado"`
-	CustomerID      *string       `json:"customerId"`
-	OrderPaymentID  *string       `json:"orderPaymentId"`
-	Notas           *string       `json:"notas"`
-	CreatedByUserID *string       `json:"createdByUserId"`
-	CreatedAt       time.Time     `json:"createdAt"`
-	UpdatedAt       time.Time     `json:"updatedAt"`
-	Circuito        Circuito      `json:"circuito"`
-	ReceiptID       *string       `json:"receiptId"`
-	MotivoRechazo   *string       `json:"motivoRechazo"`
-	CircuitoReparto *string       `json:"circuitoReparto"`
+	ID                 string             `json:"id"`
+	Sentido            SentidoCheque      `json:"sentido"`
+	Tipo               TipoCheque         `json:"tipo"`
+	Numero             string             `json:"numero"`
+	Banco              *string            `json:"banco"`
+	Librador           *string            `json:"librador"`
+	Emision            *time.Time         `json:"emision"`
+	FechaPago          time.Time          `json:"fechaPago"`
+	Importe            jsmath.Num         `json:"importe"`
+	Estado             EstadoCheque       `json:"estado"`
+	CustomerID         *string            `json:"customerId"`
+	OrderPaymentID     *string            `json:"orderPaymentId"`
+	Notas              *string            `json:"notas"`
+	CreatedByUserID    *string            `json:"createdByUserId"`
+	CreatedAt          time.Time          `json:"createdAt"`
+	UpdatedAt          time.Time          `json:"updatedAt"`
+	Circuito           Circuito           `json:"circuito"`
+	ReceiptID          *string            `json:"receiptId"`
+	MotivoRechazo      *string            `json:"motivoRechazo"`
+	CircuitoReparto    *string            `json:"circuitoReparto"`
+	Reclamo            *string            `json:"reclamo"`
+	ReclamoMotivo      *string            `json:"reclamoMotivo"`
+	ReclamoResueltoAt  pgtype.Timestamptz `json:"reclamoResueltoAt"`
+	ReclamoResueltoPor *string            `json:"reclamoResueltoPor"`
 }
 
 type ChequeEstado struct {
@@ -6149,19 +6153,21 @@ type ProfessionalApplication struct {
 }
 
 type Profile struct {
-	ID           string       `json:"id"`
-	UserID       string       `json:"userId"`
-	Role         UserRole     `json:"role"`
-	StaffRole    *StaffRole   `json:"staffRole"`
-	PriceListID  *string      `json:"priceListId"`
-	RazonSocial  *string      `json:"razonSocial"`
-	Cuit         *string      `json:"cuit"`
-	CondicionIva CondicionIva `json:"condicionIva"`
-	Telefono     *string      `json:"telefono"`
-	Rubro        *string      `json:"rubro"`
-	Notas        *string      `json:"notas"`
-	CreatedAt    time.Time    `json:"createdAt"`
-	UpdatedAt    time.Time    `json:"updatedAt"`
+	ID                  string             `json:"id"`
+	UserID              string             `json:"userId"`
+	Role                UserRole           `json:"role"`
+	StaffRole           *StaffRole         `json:"staffRole"`
+	PriceListID         *string            `json:"priceListId"`
+	RazonSocial         *string            `json:"razonSocial"`
+	Cuit                *string            `json:"cuit"`
+	CondicionIva        CondicionIva       `json:"condicionIva"`
+	Telefono            *string            `json:"telefono"`
+	Rubro               *string            `json:"rubro"`
+	Notas               *string            `json:"notas"`
+	CreatedAt           time.Time          `json:"createdAt"`
+	UpdatedAt           time.Time          `json:"updatedAt"`
+	PersonalBajaAt      pgtype.Timestamptz `json:"personalBajaAt"`
+	PersonalRolAnterior *StaffRole         `json:"personalRolAnterior"`
 }
 
 type PuntosVentum struct {

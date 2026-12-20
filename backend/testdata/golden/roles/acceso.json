@@ -84,9 +84,17 @@
    "admin"
   ],
   "/admin/facturacion": [
+   "admin",
+   "contador"
+  ],
+  "/admin/facturacion/nueva": [
    "admin"
   ],
   "/admin/arca": [
+   "admin",
+   "contador"
+  ],
+  "/admin/arca/configuracion": [
    "admin"
   ],
   "/admin/arca/libro-iva": [
@@ -132,13 +140,18 @@
    "admin"
   ],
   "/admin/cheques": [
-   "admin"
+   "admin",
+   "contador"
   ],
   "/admin/cierre": [
    "admin",
    "contador"
   ],
   "/admin/reportes": [
+   "admin",
+   "contador"
+  ],
+  "/admin/reportes/reposicion": [
    "admin"
   ],
   "/admin/sucursales": [
@@ -214,9 +227,15 @@
   ],
   "/admin/algo": null,
   "/admin/arca": [
-   "admin"
+   "admin",
+   "contador"
   ],
   "/admin/arca/algo": null,
+  "/admin/arca/configuracion": [
+   "admin"
+  ],
+  "/admin/arca/configuracion/algo": null,
+  "/admin/arca/configuracion/nuevo/123": null,
   "/admin/arca/libro-iva": [
    "admin",
    "contador"
@@ -266,7 +285,8 @@
   "/admin/catalogo-moldava/algo": null,
   "/admin/catalogo-moldava/nuevo/123": null,
   "/admin/cheques": [
-   "admin"
+   "admin",
+   "contador"
   ],
   "/admin/cheques/algo": null,
   "/admin/cheques/nuevo/123": null,
@@ -357,9 +377,15 @@
   "/admin/eventos/algo": null,
   "/admin/eventos/nuevo/123": null,
   "/admin/facturacion": [
-   "admin"
+   "admin",
+   "contador"
   ],
   "/admin/facturacion/algo": null,
+  "/admin/facturacion/nueva": [
+   "admin"
+  ],
+  "/admin/facturacion/nueva/algo": null,
+  "/admin/facturacion/nueva/nuevo/123": null,
   "/admin/facturacion/nuevo/123": null,
   "/admin/mi-contrasena": [
    "admin",
@@ -457,10 +483,16 @@
   "/admin/reparto/algo": null,
   "/admin/reparto/nuevo/123": null,
   "/admin/reportes": [
-   "admin"
+   "admin",
+   "contador"
   ],
   "/admin/reportes/algo": null,
   "/admin/reportes/nuevo/123": null,
+  "/admin/reportes/reposicion": [
+   "admin"
+  ],
+  "/admin/reportes/reposicion/algo": null,
+  "/admin/reportes/reposicion/nuevo/123": null,
   "/admin/sistema": [
    "admin"
   ],
@@ -636,7 +668,7 @@
   {
    "ruta": "/admin/arca",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/arca",
@@ -666,7 +698,7 @@
   {
    "ruta": "/admin/arca/algo",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/arca/algo",
@@ -674,6 +706,96 @@
    "puede": false
   },
   {
+   "ruta": "/admin/arca/configuracion",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/configuracion",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/configuracion/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/arca/configuracion/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/arca/configuracion/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
    "ruta": "/admin/arca/libro-iva",
    "rol": "admin",
    "puede": true
@@ -876,7 +998,7 @@
   {
    "ruta": "/admin/arca/nuevo/123",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/arca/nuevo/123",
@@ -1446,7 +1568,7 @@
   {
    "ruta": "/admin/cheques",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/cheques",
@@ -1476,7 +1598,7 @@
   {
    "ruta": "/admin/cheques/algo",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/cheques/algo",
@@ -1506,7 +1628,7 @@
   {
    "ruta": "/admin/cheques/nuevo/123",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/cheques/nuevo/123",
@@ -2946,7 +3068,7 @@
   {
    "ruta": "/admin/facturacion",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/facturacion",
@@ -2976,10 +3098,100 @@
   {
    "ruta": "/admin/facturacion/algo",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/facturacion/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/facturacion/nueva",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/facturacion/nueva/nuevo/123",
    "rol": null,
    "puede": false
   },
@@ -3006,7 +3218,7 @@
   {
    "ruta": "/admin/facturacion/nuevo/123",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/facturacion/nuevo/123",
@@ -4536,7 +4748,7 @@
   {
    "ruta": "/admin/reportes",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/reportes",
@@ -4566,7 +4778,7 @@
   {
    "ruta": "/admin/reportes/algo",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/reportes/algo",
@@ -4596,10 +4808,100 @@
   {
    "ruta": "/admin/reportes/nuevo/123",
    "rol": "contador",
-   "puede": false
+   "puede": true
   },
   {
    "ruta": "/admin/reportes/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/reposicion",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/reposicion/nuevo/123",
    "rol": null,
    "puede": false
   },

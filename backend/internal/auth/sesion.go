@@ -70,6 +70,8 @@ type Servicio struct {
 	secreto string
 	segura  bool
 	ahora   func() time.Time
+	// alVerificar: ver verificar.go.
+	alVerificar AlVerificar
 }
 
 // Nuevo arma el servicio.
@@ -268,15 +270,17 @@ type Alta struct {
 // Registrar crea el usuario, su cuenta con clave, su perfil de cliente y su
 // ficha comercial, todo en una transacción, y abre la sesión: lo que hacían
 // signUpEmail (con autoSignIn) y la acción de registro de Next juntos.
-func (s *Servicio) Registrar(ctx context.Context, w http.ResponseWriter, a Alta, ip, agente string) (*Sesion, error) {
+// Devuelve además el link de «Confirmá tu correo» (verificar.go): el correo
+// recién escrito no prueba nada hasta que alguien lo abre desde esa casilla.
+func (s *Servicio) Registrar(ctx context.Context, w http.ResponseWriter, a Alta, ip, agente string) (*Sesion, string, error) {
 	correo := normalizarCorreo(a.Correo)
 	nombre := strings.TrimSpace(a.Nombre)
 	telefono := strings.TrimSpace(a.Telefono)
 	hash, err := hashearClave(a.Clave)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	var token string
+	var token, verificar string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		existe, err := q.ExisteCorreo(ctx, correo)
@@ -309,6 +313,9 @@ func (s *Servicio) Registrar(ctx context.Context, w http.ResponseWriter, a Alta,
 				return err
 			}
 		}
+		if verificar, err = NuevoEnlace(ctx, tx, id, EnlaceVerificar, VenceVerificar, ahora); err != nil {
+			return err
+		}
 		token, err = s.crearSesion(ctx, q, id, ip, agente, true)
 		return err
 	})
@@ -316,12 +323,13 @@ func (s *Servicio) Registrar(ctx context.Context, w http.ResponseWriter, a Alta,
 		// Dos registros simultáneos con el mismo correo: el índice único
 		// frena al segundo.
 		if strings.Contains(err.Error(), "user_email_idx") {
-			return nil, ErrCorreoUsado
+			return nil, "", ErrCorreoUsado
 		}
-		return nil, err
+		return nil, "", err
 	}
 	s.escribirCookie(w, token, true)
-	return s.sesionDe(ctx, token)
+	ses, err := s.sesionDe(ctx, token)
+	return ses, verificar, err
 }
 
 // Salir borra la sesión y las cookies.

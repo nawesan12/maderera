@@ -197,6 +197,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/interno/escalas-de-volumen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Los tramos del descuento por cantidad de cada medida para una lista («−5 % llevando 10 o más»), con la regla del carrito: la ficha se los muestra al profesional. Solo las medidas que tienen alguno. Solo el servidor de Next (secreto interno). */
+        get: operations["EscalasPorVariante"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/interno/carrito/adoptar": {
         parameters: {
             query?: never;
@@ -568,6 +585,36 @@ export interface operations {
             };
             422: components["responses"]["Problema"];
             429: components["responses"]["Problema"];
+        };
+    };
+    EscalasPorVariante: {
+        parameters: {
+            query: {
+                lista: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Medida → tramos, de menor a mayor cantidad */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            /** Format: double */
+                            desde: number;
+                            /** Format: double */
+                            porcentaje: number;
+                        }[];
+                    };
+                };
+            };
+            403: components["responses"]["Problema"];
         };
     };
     AdoptarCarrito: {

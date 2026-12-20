@@ -40,7 +40,7 @@ export const QUE_VE_EL_ROL: Record<RolStaff, string> = {
   vendedor: "Mostrador, pedidos, clientes, WhatsApp, productos y stock. Sin caja, precios ni reportes.",
   deposito: "Pedidos para preparar, stock, recepciones, reparto y cortes. Sin precios ni plata.",
   aserradero: "Solo el taller: los cortes que tiene que hacer.",
-  contador: "Solo el cierre del mes y los libros IVA.",
+  contador: "Mira sin cambiar nada: facturación, ARCA, libros IVA, cheques, reportes de ventas facturadas y el cierre del mes.",
 };
 
 /** El nombre de un rol, tolerando los que vengan sueltos de la base. */
@@ -128,13 +128,18 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/admin/contenido": ["admin"],
   "/admin/eventos": ["admin", "vendedor"],
   "/admin/pagos": ["admin"],
-  "/admin/facturacion": ["admin"],
-  "/admin/arca": ["admin"],
   /*
-   * El contador (repasada contable, 25/11) entra solo a lo que lo nombra: el
-   * cierre del mes y los dos libros IVA. De eso ve el circuito blanco, y el
-   * filtro está en Go, no en la pantalla.
+   * El contador (repasada contable, 25/11) entra solo a lo que lo nombra, y
+   * desde el 17/12/2026 también **mira** Facturación, ARCA, Cheques y
+   * Reportes: no emite, no anula ni cambia nada (`SOLO_LECTURA`). De todo
+   * ve el circuito blanco, y el filtro está en Go, no en la pantalla.
    */
+  "/admin/facturacion": ["admin", "contador"],
+  // Emitir una factura a mano y configurar ARCA (certificado, puntos de
+  // venta, padrón) no son de mirar: solo el admin.
+  "/admin/facturacion/nueva": ["admin"],
+  "/admin/arca": ["admin", "contador"],
+  "/admin/arca/configuracion": ["admin"],
   "/admin/arca/libro-iva": ["admin", "contador"],
   "/admin/arca/libro-iva-compras": ["admin", "contador"],
   "/admin/avisos": ["admin"],
@@ -169,12 +174,16 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/admin/compras/facturas": ["admin"],
   "/admin/compras/pagos": ["admin"],
   "/admin/compras/gastos": ["admin"],
-  // La cartera de cheques es plata en juego: mismo criterio que Pagos.
-  "/admin/cheques": ["admin"],
+  // La cartera de cheques es plata en juego: mismo criterio que Pagos. El
+  // contador la mira (solo los del circuito blanco).
+  "/admin/cheques": ["admin", "contador"],
   "/admin/cierre": ["admin", "contador"],
   // Los reportes son los números del negocio: quién compra, cuánto se vende y
-  // a qué margen. Es la misma sensibilidad que precios y cobros.
-  "/admin/reportes": ["admin"],
+  // a qué margen. Es la misma sensibilidad que precios y cobros. El contador
+  // ve las ventas que salieron facturadas enteras; la reposición, que mezcla
+  // lo vendido de los dos circuitos y es para comprar, no.
+  "/admin/reportes": ["admin", "contador"],
+  "/admin/reportes/reposicion": ["admin"],
   "/admin/sucursales": ["admin"],
   // Una tarifa de envío es un precio: no la cambia quien atiende el mostrador.
   "/admin/envios": ["admin"],
@@ -211,6 +220,20 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   // La contraseña de cada uno, desde el menú de su nombre.
   "/admin/mi-contrasena": ["admin", "vendedor", "deposito", "aserradero", "contador"],
 };
+
+/**
+ * Los roles que miran sin cambiar nada (17/12/2026): el contador entra a
+ * Facturación, ARCA, Cheques y Reportes para ver, y ningún botón que emite,
+ * anula, cobra, carga o guarda es para él. Go lo exige ruta por ruta
+ * (`roles.QuienModifica`); la pantalla esconde los botones con
+ * `puedeModificar`.
+ */
+export const SOLO_LECTURA: readonly RolStaff[] = ["contador"];
+
+/** Si un rol, además de entrar a una ruta, puede cambiar algo en ella. */
+export function puedeModificar(ruta: string, rol: RolStaff | null): boolean {
+  return puedeEntrar(ruta, rol) && !SOLO_LECTURA.includes(rol as RolStaff);
+}
 
 /**
  * Quién mueve plata desde la ficha de un pedido: cobrarlo, emitirle el recibo,

@@ -52,6 +52,11 @@ type ChequeListado struct {
 	// SRL» del cliente Roberto Fernández (razón social RF Construcciones)
 	// salía «De tercero» (mes 23, M3S3-043).
 	ClienteRazonSocial *string `json:"clienteRazonSocial"`
+	// Reclamo: el de un recibido sin cliente que rebotó (reclamo.go):
+	// «pendiente» hasta que alguien dice si se cobró por otra vía o se
+	// perdió; nil si no hizo falta. ReclamoMotivo es lo que se escribió.
+	Reclamo       *string `json:"reclamo"`
+	ReclamoMotivo *string `json:"reclamoMotivo"`
 }
 
 // EstadosVivos son los cheques que todavía mueven plata; el resto terminó.
@@ -70,7 +75,8 @@ var columnasDeCheque = `
 		    (SELECT coalesce(sum(m.monto), 0)::float8 FROM account_movements m WHERE m.customer_id = ch.customer_id) END,
 		  ch.estado = 'rechazado' AND EXISTS (SELECT 1 FROM cheque_estados ce WHERE ce.cheque_id = ch.id AND ce.desde = 'informado' AND ce.hacia = 'rechazado'),
 		  ch.estado = 'rechazado' AND EXISTS (SELECT 1 FROM cheque_estados ce WHERE ce.cheque_id = ch.id AND ce.desde = 'cartera' AND ce.hacia = 'rechazado'),
-		  ch.order_payment_id IS NOT NULL AND ` + fragmentos.ChequeEsperaCAE("ch") + `, nullif(cu.razon_social, '')
+		  ch.order_payment_id IS NOT NULL AND ` + fragmentos.ChequeEsperaCAE("ch") + `, nullif(cu.razon_social, ''),
+		  ch.reclamo, ch.reclamo_motivo
 		FROM cheques ch
 		LEFT JOIN customers cu ON cu.id = ch.customer_id
 		LEFT JOIN LATERAL (
@@ -85,14 +91,19 @@ func leerCheques(filas pgx.Rows) ([]ChequeListado, error) {
 		var c ChequeListado
 		return c, r.Scan(&c.ID, &c.Sentido, &c.Tipo, &c.Numero, &c.Banco, &c.Librador, &c.FechaPago, &c.Importe, &c.Estado,
 			&c.Cliente, &c.CustomerID, &c.Circuito, &c.Proveedor, &c.ProveedorID, &c.Notas, &c.ReceiptID, &c.Recibo, &c.MotivoRechazo, &c.SaldoCliente,
-			&c.NoAceptado, &c.Devuelto, &c.EsperaCae, &c.ClienteRazonSocial)
+			&c.NoAceptado, &c.Devuelto, &c.EsperaCae, &c.ClienteRazonSocial, &c.Reclamo, &c.ReclamoMotivo)
 	})
 }
 
 // Cheques es listarCheques: los vivos primero (por fecha de pago), después
 // el resto. `estado` «vivos» trae solo los que todavía mueven plata (la
-// pantalla pide los terminados aparte, de a páginas: ChequesTerminados).
-func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string) ([]ChequeListado, error) {
+// pantalla pide los terminados aparte, de a páginas: ChequesTerminados), y
+// los rechazados sin cliente que esperan el reclamo: terminaron para el
+// banco, no para la plata.
+//
+// Con soloBlanco (el contador, 17/12/2026) trae solo los del circuito
+// blanco: el contador nunca ve el B (decisión de Nahuel, 25/11).
+func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string, soloBlanco ...bool) ([]ChequeListado, error) {
 	if estado == "todos" {
 		estado = ""
 	}
@@ -100,10 +111,11 @@ func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string) ([
 		sentido = ""
 	}
 	filas, err := pool.Query(ctx, columnasDeCheque+`
-		WHERE ($1 = '' OR ch.estado::text = $1 OR ($1 = 'vivos' AND ch.estado IN `+EstadosVivos+`))
+		WHERE ($1 = '' OR ch.estado::text = $1 OR ($1 = 'vivos' AND (ch.estado IN `+EstadosVivos+` OR ch.reclamo = 'pendiente')))
 		  AND ($2 = '' OR ch.sentido::text = $2)
+		  AND (NOT $3 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')
 		ORDER BY CASE WHEN ch.estado IN `+EstadosVivos+` THEN 0 ELSE 1 END,
-		  ch.fecha_pago, ch.created_at DESC`, estado, sentido)
+		  ch.fecha_pago, ch.created_at DESC`, estado, sentido, len(soloBlanco) > 0 && soloBlanco[0])
 	if err != nil {
 		return nil, err
 	}
@@ -112,16 +124,21 @@ func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string) ([
 
 // ChequesTerminados son los acreditados, rechazados y anulados, lo último
 // que cambió primero, de a `limite`, con cuántos hay. Antes salían todos,
-// sin tope, debajo de la cartera: con los años, la pantalla eran miles.
-func ChequesTerminados(ctx context.Context, pool *pgxpool.Pool, limite, desplazamiento int) ([]ChequeListado, int, error) {
+// sin tope, debajo de la cartera: con los años, la pantalla eran miles. Un
+// rechazado que espera el reclamo no terminó: va con los vivos.
+// Con soloBlanco, como en Cheques: solo los del circuito blanco.
+func ChequesTerminados(ctx context.Context, pool *pgxpool.Pool, limite, desplazamiento int, soloBlanco ...bool) ([]ChequeListado, int, error) {
+	blanco := len(soloBlanco) > 0 && soloBlanco[0]
 	var total int
-	if err := pool.QueryRow(ctx, `SELECT count(*)::int FROM cheques WHERE estado NOT IN `+EstadosVivos).Scan(&total); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*)::int FROM cheques ch WHERE ch.estado NOT IN `+EstadosVivos+
+		` AND ch.reclamo IS DISTINCT FROM 'pendiente' AND (NOT $1 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')`, blanco).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	filas, err := pool.Query(ctx, columnasDeCheque+`
-		WHERE ch.estado NOT IN `+EstadosVivos+`
+		WHERE ch.estado NOT IN `+EstadosVivos+` AND ch.reclamo IS DISTINCT FROM 'pendiente'
+		  AND (NOT $3 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')
 		ORDER BY ch.updated_at DESC, ch.id
-		LIMIT $1 OFFSET $2`, limite, desplazamiento)
+		LIMIT $1 OFFSET $2`, limite, desplazamiento, blanco)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -148,7 +148,7 @@ func TestEntrarRegistrarSalir(t *testing.T) {
 
 	// Registrar: usuario, cuenta, perfil de cliente y sesión, como signUpEmail.
 	w = httptest.NewRecorder()
-	nuevo, err := s.Registrar(ctx, w, Alta{Nombre: " Ana Gómez ", Correo: "Ana@Prueba.Test", Telefono: "223 590-3118", Clave: "una clave larga"}, "", "")
+	nuevo, _, err := s.Registrar(ctx, w, Alta{Nombre: " Ana Gómez ", Correo: "Ana@Prueba.Test", Telefono: "223 590-3118", Clave: "una clave larga"}, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,14 +172,14 @@ func TestEntrarRegistrarSalir(t *testing.T) {
 	if !deBaja {
 		t.Error("el registro sin tildar las novedades lo suscribió a las campañas")
 	}
-	if _, err := s.Registrar(ctx, httptest.NewRecorder(), Alta{Nombre: "Bea", Correo: "bea@prueba.test", Clave: "una clave larga", Novedades: true}, "", ""); err != nil {
+	if _, _, err := s.Registrar(ctx, httptest.NewRecorder(), Alta{Nombre: "Bea", Correo: "bea@prueba.test", Clave: "una clave larga", Novedades: true}, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	_ = pool.QueryRow(ctx, `select exists(select 1 from bajas_de_correo where email = 'bea@prueba.test')`).Scan(&deBaja)
 	if deBaja {
 		t.Error("tildó las novedades y quedó de baja")
 	}
-	if _, err := s.Registrar(ctx, httptest.NewRecorder(), Alta{Nombre: "Otra", Correo: "ANA@prueba.test", Clave: "otra clave larga"}, "", ""); !errors.Is(err, ErrCorreoUsado) {
+	if _, _, err := s.Registrar(ctx, httptest.NewRecorder(), Alta{Nombre: "Otra", Correo: "ANA@prueba.test", Clave: "otra clave larga"}, "", ""); !errors.Is(err, ErrCorreoUsado) {
 		t.Errorf("registró dos veces el mismo correo: %v", err)
 	}
 	pedido := pedidoConCookies(setCookies(w))

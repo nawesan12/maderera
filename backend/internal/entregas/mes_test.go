@@ -95,18 +95,18 @@ func TestElCorteSaleConElPedido(t *testing.T) {
 	corte := e.uno(t, `insert into cutting_orders (numero, order_id, contacto_nombre, material_descripcion, estado)
 		values ('CRT-3', $1, 'Marta', 'Melamina 18', 'en-cola') returning id::text`, pedido)
 	u := e.srv.URL + "/api/v1/admin/remitos"
-	c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222",
+	c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222",
 		"cantidades": cantidades(r1, "10", r2, "4")})
 	if c != 422 || !strings.Contains(b, "El corte CRT-3 todavía no salió de la máquina") {
 		t.Fatalf("con el corte en cola: %d %s", c, b)
 	}
 	// Lo que no completa el pedido sale igual.
-	if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222",
+	if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222",
 		"cantidades": cantidades(r2, "4")}); c != 200 {
 		t.Fatalf("parcial: %d %s", c, b)
 	}
 	e.exec(t, `update cutting_orders set estado = 'terminado' where id = $1`, corte)
-	if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222",
+	if c, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222",
 		"cantidades": cantidades(r1, "10")}); c != 200 {
 		t.Fatalf("con el corte terminado: %d %s", c, b)
 	}
@@ -129,7 +129,7 @@ func TestElRemitoDeUnaVentaQueYaDescontoNoSacaOtraVez(t *testing.T) {
 	e.exec(t, `insert into inventory_movements (variant_id, branch_id, type, qty, note) values ($1, $2, 'venta', -10, 'Mostrador PED-2004')`, e.variante, e.sucursal)
 	antes := e.uno(t, `select qty::text from inventory where variant_id = $1`, e.variante)
 	if c, b := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": pedido, "tipo": "retiro",
-		"receptorDocumento": "20111222", "cantidades": cantidades(r1, "10", r2, "4")}); c != 200 {
+		"receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(r1, "10", r2, "4")}); c != 200 {
 		t.Fatalf("%d %s", c, b)
 	}
 	if despues := e.uno(t, `select qty::text from inventory where variant_id = $1`, e.variante); despues != antes {
@@ -147,7 +147,7 @@ func TestAnularUnRemitoFirmadoPideMotivoYPin(t *testing.T) {
 	pedido, r1, _ := e.pedido(t, "PED-2005", "listo", nil)
 	e.exec(t, `update orders set estado_pago = 'pagado' where id = $1`, pedido)
 	if c, b := pedir(t, dep, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": pedido, "tipo": "retiro",
-		"receptorDocumento": "20111222", "cantidades": cantidades(r1, "10")}); c != 200 {
+		"receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(r1, "10")}); c != 200 {
 		t.Fatalf("%d %s", c, b)
 	}
 	e.firmar(t, "REM-0001")
@@ -182,7 +182,7 @@ func TestElRemitoDiceSiFueParcialYQueSeCorto(t *testing.T) {
 		values ('CRT-13', $1, 'Marta', 'Tirante', 'terminado', $2, 8)`, pedido, e.variante)
 	u := e.srv.URL + "/api/v1/admin/remitos"
 	for _, c := range [][]map[string]string{cantidades(r2, "4"), cantidades(r1, "10")} {
-		if st, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222", "cantidades": c}); st != 200 {
+		if st, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": c}); st != 200 {
 			t.Fatalf("%d %s", st, b)
 		}
 	}
@@ -315,7 +315,7 @@ func TestElRemitoAnuladoSigueDiciendoLoQueFue(t *testing.T) {
 	ven, ses := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
 	pedido, r1, r2 := e.pedido(t, "PED-2010", "listo", nil)
 	if c, b := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": pedido, "tipo": "retiro",
-		"receptorDocumento": "20111222", "cantidades": cantidades(r1, "10", r2, "4")}); c != 200 {
+		"receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(r1, "10", r2, "4")}); c != 200 {
 		t.Fatalf("%d %s", c, b)
 	}
 	if err := e.s.AnularEntrega(context.Background(), ses, e.uno(t, `select id::text from deliveries where numero = 'REM-0001'`)); err != nil {
@@ -327,7 +327,7 @@ func TestElRemitoAnuladoSigueDiciendoLoQueFue(t *testing.T) {
 	}
 	// El siguiente, que se lleva una parte, sí es parcial.
 	if c, b := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": pedido, "tipo": "retiro",
-		"receptorDocumento": "20111222", "cantidades": cantidades(r1, "3")}); c != 200 {
+		"receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(r1, "3")}); c != 200 {
 		t.Fatalf("%d %s", c, b)
 	}
 	remitos, _ = e.s.RemitosDelPedido(context.Background(), pedido)
@@ -341,7 +341,7 @@ func TestElAcopioRetiradoEnParteQuedaListo(t *testing.T) {
 	ven, _ := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
 	pedido, r1, _ := e.pedido(t, "PED-2011", "pendiente", nil)
 	if c, b := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": pedido, "tipo": "retiro",
-		"receptorDocumento": "20111222", "cantidades": cantidades(r1, "3")}); c != 200 {
+		"receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(r1, "3")}); c != 200 {
 		t.Fatalf("%d %s", c, b)
 	}
 	if estado, nota := e.estadoYNota(t, pedido); estado != "listo" || nota != "Remito REM-0001: se retiró una parte" {
@@ -352,7 +352,7 @@ func TestElAcopioRetiradoEnParteQuedaListo(t *testing.T) {
 	e.exec(t, `insert into cutting_orders (numero, order_id, contacto_nombre, material_descripcion, estado)
 		values ('CRT-21', $1, 'Marta', 'Melamina 18', 'en-cola')`, otro)
 	if c, b := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/remitos", map[string]any{"orderId": otro, "tipo": "retiro",
-		"receptorDocumento": "20111222", "cantidades": cantidades(o1, "1")}); c != 200 {
+		"receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": cantidades(o1, "1")}); c != 200 {
 		t.Fatalf("%d %s", c, b)
 	}
 	// Pero tampoco «Sin preparar»: ya salió una parte (PED-1153).
@@ -400,7 +400,7 @@ func TestElRemitoSinFirmarDiceLoQueFaltaHoy(t *testing.T) {
 	pedido, r1, r2 := e.pedido(t, "PED-2012", "listo", nil)
 	u := e.srv.URL + "/api/v1/admin/remitos"
 	for _, c := range [][]map[string]string{cantidades(r1, "4"), cantidades(r1, "6", r2, "4")} {
-		if st, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorDocumento": "20111222", "cantidades": c}); st != 200 {
+		if st, b := pedir(t, ven, "POST", u, map[string]any{"orderId": pedido, "tipo": "retiro", "receptorNombre": "Juan Pérez", "receptorDocumento": "20111222", "cantidades": c}); st != 200 {
 			t.Fatalf("%d %s", st, b)
 		}
 	}

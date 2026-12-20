@@ -35,8 +35,10 @@ describe("el menú de cada rol", () => {
     expect(hrefs("vendedor")).toContain("/admin/clientes/seguimiento");
   });
 
-  it("el contador ve el cierre y los dos libros IVA, y nada más", () => {
-    expect(hrefs("contador")).toEqual(["/admin/cierre", "/admin/arca/libro-iva", "/admin/arca/libro-iva-compras"]);
+  // Desde el 17/12/2026 mira también Facturación, Cheques, Reportes y ARCA
+  // (sin cambiar nada); los libros IVA los abre desde ARCA, como el admin.
+  it("el contador ve lo fiscal y el cierre, y nada más", () => {
+    expect(hrefs("contador")).toEqual(["/admin/facturacion", "/admin/cheques", "/admin/reportes", "/admin/cierre", "/admin/arca"]);
     expect(hrefs("admin")).not.toContain("/admin/arca/libro-iva");
   });
 
@@ -70,7 +72,7 @@ describe("el menú corto", () => {
       "Cortes",
       "Stock y productos",
     ]);
-    expect(menuPara("contador").map((g) => g.label)).toEqual(["Números del negocio"]);
+    expect(menuPara("contador").map((g) => g.label)).toEqual(["Cobrar y facturar", "Números del negocio"]);
   });
 
   it("las pestañas: solo en la pantalla de lista y con hermanas", () => {

@@ -17,10 +17,11 @@ import (
 type API struct {
 	s   *Servicio
 	lim *limites.Limitador
-	// enviarEnlace manda el link de ingreso por correo. Lo pone quien arma la
+	// enviarEnlace manda un link por correo: el de ingreso (EnlaceIngreso)
+	// o el de confirmar el correo (EnlaceVerificar). Lo pone quien arma la
 	// API (avisos importa auth, así que auth no puede llamarlo directo); sin
 	// él, pedir un link no manda nada.
-	enviarEnlace func(ctx context.Context, correo, nombre, url string)
+	enviarEnlace func(ctx context.Context, tipo, correo, nombre, url string)
 	sitio        string
 	// avisarPIN le avisa a los admins que alguien cargó o cambió su PIN
 	// (push, como el tercer error): un PIN puesto por otro salta en el
@@ -37,9 +38,9 @@ func (a *API) ConAvisoDePIN(f func(ctx context.Context, titulo, cuerpo string)) 
 // NuevaAPI arma los handlers.
 func NuevaAPI(s *Servicio, lim *limites.Limitador) *API { return &API{s: s, lim: lim} }
 
-// ConEnlaces le da a la API cómo mandar el link de ingreso y el sitio con
+// ConEnlaces le da a la API cómo mandar los links por correo y el sitio con
 // que se arma la dirección.
-func (a *API) ConEnlaces(sitio string, enviar func(ctx context.Context, correo, nombre, url string)) *API {
+func (a *API) ConEnlaces(sitio string, enviar func(ctx context.Context, tipo, correo, nombre, url string)) *API {
 	a.sitio, a.enviarEnlace = strings.TrimSuffix(sitio, "/"), enviar
 	return a
 }
@@ -103,9 +104,48 @@ func (a *API) PedirEnlace(ctx context.Context, req sesionapi.PedirEnlaceRequestO
 		return nil, err
 	}
 	if token != "" && a.enviarEnlace != nil {
-		a.enviarEnlace(ctx, correo, nombre, a.sitio+"/entrar/"+token)
+		a.enviarEnlace(ctx, EnlaceIngreso, correo, nombre, a.sitio+"/entrar/"+token)
 	}
 	return sesionapi.PedirEnlace204Response{}, nil
+}
+
+// EstadoDeMiCorreo dice si la cuenta confirmó su correo: Mi cuenta pide
+// confirmarlo mientras no.
+func (a *API) EstadoDeMiCorreo(ctx context.Context, _ sesionapi.EstadoDeMiCorreoRequestObject) (sesionapi.EstadoDeMiCorreoResponseObject, error) {
+	ses, err := ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// El personal no lo necesita: entra solo con clave y no compra con su
+	// cuenta del panel.
+	v := ses.EsStaff()
+	if !v {
+		if v, err = a.s.CorreoVerificado(ctx, ses.UserID); err != nil {
+			return nil, err
+		}
+	}
+	return sesionapi.EstadoDeMiCorreo200JSONResponse{Verificado: v}, nil
+}
+
+// ReenviarVerificacion vuelve a mandar «Confirmá tu correo», con el freno
+// del ingreso por cuenta: cada uno sale a la casilla de la cuenta y nada
+// más, pero sin tope cualquiera con sesión mandaba correos sin fin.
+func (a *API) ReenviarVerificacion(ctx context.Context, _ sesionapi.ReenviarVerificacionRequestObject) (sesionapi.ReenviarVerificacionResponseObject, error) {
+	ses, err := ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if v := a.lim.Permitido(ctx, limites.Ingresar, "verificar:"+ses.UserID); !v.Permitido {
+		return nil, espera(v)
+	}
+	token, err := a.s.EnlaceDeVerificacion(ctx, ses)
+	if err != nil {
+		return nil, err
+	}
+	if token != "" && a.enviarEnlace != nil {
+		a.enviarEnlace(ctx, EnlaceVerificar, ses.Correo, ses.Nombre, a.sitio+"/entrar/"+token)
+	}
+	return sesionapi.ReenviarVerificacion204Response{}, nil
 }
 
 var _ sesionapi.StrictServerInterface = (*API)(nil)
@@ -220,7 +260,7 @@ func (a *API) Registrarse(ctx context.Context, req sesionapi.RegistrarseRequestO
 	if v := a.lim.Permitido(ctx, limites.Registrarse, "ip:"+ip); !v.Permitido {
 		return nil, espera(v)
 	}
-	ses, err := a.s.Registrar(ctx, plataforma.EscritorDe(ctx), Alta{Nombre: nombre, Correo: b.Correo, Telefono: tel, Clave: b.Clave, Novedades: b.Novedades != nil && *b.Novedades}, ip, agente)
+	ses, verificar, err := a.s.Registrar(ctx, plataforma.EscritorDe(ctx), Alta{Nombre: nombre, Correo: b.Correo, Telefono: tel, Clave: b.Clave, Novedades: b.Novedades != nil && *b.Novedades}, ip, agente)
 	if errors.Is(err, ErrCorreoUsado) {
 		// Acá sí se dice: quien se registra necesita saber que tiene que
 		// ingresar, y el dato no revela nada que un intento de alta no revele.
@@ -228,6 +268,11 @@ func (a *API) Registrarse(ctx context.Context, req sesionapi.RegistrarseRequestO
 	}
 	if err != nil {
 		return nil, err
+	}
+	// «Confirmá tu correo»: hasta abrirlo, lo que se compró sin cuenta con
+	// ese correo no pasa a la cuenta (verificar.go).
+	if verificar != "" && a.enviarEnlace != nil {
+		a.enviarEnlace(ctx, EnlaceVerificar, ses.Correo, ses.Nombre, a.sitio+"/entrar/"+verificar)
 	}
 	return sesionapi.Registrarse201JSONResponse(dto(ses)), nil
 }

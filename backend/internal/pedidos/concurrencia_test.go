@@ -371,10 +371,10 @@ func TestCancelarConTransferenciaEnRevision(t *testing.T) {
 }
 
 // retira es quien retira en los avances a «entregado» de las pruebas: en un
-// retiro el remito pide el documento.
+// retiro el remito pide quién retira y su documento.
 var retira = func() entregas.Receptor {
-	d := "30111222"
-	return entregas.Receptor{Documento: &d}
+	n, d := "Juan Pérez", "30111222"
+	return entregas.Receptor{Nombre: &n, Documento: &d}
 }()
 
 // M2S1-098: «Por correo» de un presupuesto que ya salió (por WhatsApp) manda

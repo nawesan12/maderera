@@ -240,6 +240,10 @@ func (f FormRemito) otrosComoFormularios() []FormRemito {
 // MsjFaltaDocumento es la regla del retiro: la firma sola no identifica.
 const MsjFaltaDocumento = "Falta el documento de quien retira. En un retiro es obligatorio: la firma sola no identifica a nadie."
 
+// MsjFaltaQuienRetira: el DNI es de una persona, y sin su nombre el remito
+// salía con la razón social que el presupuesto pone de contacto (17/12/2026).
+const MsjFaltaQuienRetira = "Escribí quién retira: el nombre de la persona que se lleva la mercadería."
+
 // Receptor es quien retira, para el remito que emite «Avanzar» a
 // entregado en un retiro (pedidos.Avanzar): los mismos campos y las mismas
 // reglas que el remito a mano.
@@ -265,9 +269,13 @@ func NuevoReceptor(nombre, documento *string) Receptor {
 	return Receptor{Nombre: limpio(nombre), Documento: limpio(documento)}
 }
 
-// Revisar devuelve el campo y el mensaje del primer problema: el documento
-// es obligatorio, y los largos son los del formulario del remito.
+// Revisar devuelve el campo y el mensaje del primer problema: quién retira
+// y su documento son obligatorios, y los largos son los del formulario del
+// remito.
 func (r Receptor) Revisar() (string, string) {
+	if r.Nombre == nil || *r.Nombre == "" {
+		return "receptorNombre", MsjFaltaQuienRetira
+	}
 	if r.Documento == nil || *r.Documento == "" {
 		return "receptorDocumento", MsjFaltaDocumento
 	}
@@ -340,6 +348,9 @@ func LeerRemito(m map[string]any) (FormRemito, string, string) {
 	f.Transportista = l.Cadena("transportista", zodjs.Texto{Opcional: true, Recortar: true, Max: 80})
 	f.NumeroSeguimiento = l.Cadena("numeroSeguimiento", zodjs.Texto{Opcional: true, Recortar: true, Max: 60})
 	f.Notas = l.Cadena("notas", zodjs.Texto{Opcional: true, Recortar: true, Max: 400})
+	if l.Ok() && f.Tipo == "retiro" && (f.ReceptorNombre == nil || *f.ReceptorNombre == "") {
+		return f, "receptorNombre", MsjFaltaQuienRetira
+	}
 	if l.Ok() && f.Tipo == "retiro" && (f.ReceptorDocumento == nil || *f.ReceptorDocumento == "") {
 		return f, "receptorDocumento", MsjFaltaDocumento
 	}

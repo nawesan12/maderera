@@ -199,6 +199,9 @@ export function SelectorVariante({
    */
   const propios = precios?.porVariante ?? {};
   const vistaVigente = precios?.vista ?? vista;
+  // El descuento por cantidad de su lista (17/12/2026): antes lo veía recién
+  // en el carrito. Lo que se cobra lo vuelve a calcular el carrito.
+  const tramos = medida ? (precios?.volumen?.[medida.id] ?? []) : [];
 
   const conPrecioPropio = (v: VarianteDetalle): VarianteDetalle =>
     // La oferta tachada es de la lista de público: con precio propio no va.
@@ -424,6 +427,28 @@ export function SelectorVariante({
               vista={vistaVigente}
               className="mt-1"
             />
+            {tramos.length > 0 && !sinPrecio && (
+              <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Descuento por cantidad">
+                {tramos.map((tr, i) => {
+                  // El que corre con la cantidad elegida, marcado.
+                  const corre = cantidad >= tr.desde && (tramos[i + 1] === undefined || cantidad < tramos[i + 1].desde);
+                  return (
+                    <li
+                      key={tr.desde}
+                      className={`inline-flex items-center gap-1 rounded-full tabular-nums px-2.5 py-1 text-[13.5px] font-semibold ${
+                        corre ? "bg-naranja-claro text-acento-sobre-claro" : "bg-chip text-texto-2"
+                      }`}
+                    >
+                      {corre && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                      {rellenar(tx.volumen, {
+                        porcentaje: tr.porcentaje.toLocaleString("es-AR", { maximumFractionDigits: 2 }),
+                        desde: formatearCantidad(tr.desde),
+                      })}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
 
             {tienda.stockVisible && (
               <div className="mt-3.5 border-t border-linea-tenue pt-3.5">

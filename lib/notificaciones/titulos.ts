@@ -86,6 +86,15 @@ export const TITULOS_EVENTO: Record<
     titulo: "Cuando un cliente pide entrar con un link",
     cuando: "El link para entrar a su cuenta sin contraseña. Vence en 15 minutos.",
   },
+  /*
+   * Sale al registrarse (17/12/2026): abrirlo prueba que el correo es de
+   * quien creó la cuenta, y recién ahí lo que se compró sin cuenta con ese
+   * correo pasa a la suya. Apagarlo deja esas compras para unir a mano.
+   */
+  verificar_correo: {
+    titulo: "Cuando alguien se crea una cuenta",
+    cuando: "El link para confirmar su correo. Al abrirlo, los pedidos que hizo sin cuenta con ese correo pasan a la suya.",
+  },
   cheque_rechazado: {
     titulo: "Cuando el banco rechaza un cheque",
     cuando: "Le avisa al cliente que el importe volvió a su cuenta corriente.",
@@ -122,6 +131,7 @@ export const ORDEN_EVENTOS = [
   "inscripcion_evento",
   "recordatorio_evento",
   "enlace_ingreso",
+  "verificar_correo",
 ];
 
 export function posicionDelEvento(evento: string): number {

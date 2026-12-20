@@ -483,6 +483,10 @@ func TestListasVacias(t *testing.T) {
 	if _, err := e.pool.Exec(context.Background(), `DELETE FROM site_settings WHERE clave = $1`, ClaveMailsDelReporte); err != nil {
 		t.Fatal(err)
 	}
+	// Y la 00720, las tres zonas de envío del brief.
+	if _, err := e.pool.Exec(context.Background(), `DELETE FROM shipping_zones`); err != nil {
+		t.Fatal(err)
+	}
 	adm := e.cliente(t, "admin@prueba.test", "admin")
 	for _, ruta := range []string{
 		"contenido/promos", "contenido/banners?ubicacion=portada", "contenido/negocio/resenas",

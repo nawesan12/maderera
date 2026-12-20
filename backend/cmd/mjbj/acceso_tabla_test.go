@@ -20,6 +20,11 @@ package main
 //   - "cola": lo que se decide en la cola de corte (urgente, anular, pasadas,
 //     acomodo, disco y el alta):
 //     roles.DecidenEnLaCola, todo /admin/cortes menos el aserradero.
+//   - "modifica:/pantalla": los de la pantalla que además cambian algo en
+//     ella (roles.QuienModifica): el contador mira Facturación, ARCA,
+//     Cheques y Reportes y no emite, anula, cobra ni guarda nada.
+//   - "todo-el-personal": también el contador (los datos del emisor, que
+//     se imprimen en todo y ARCA muestra).
 //   - "personal": todo el personal de la operación (roles.Operativos: el
 //     contador no), a propósito. Hoy: el push (cada uno
 //     activa el suyo), el buscador del encabezado (filtra adentro según el
@@ -81,11 +86,12 @@ var pantallaDeCadaRuta = map[string]string{
 	"ListarCampanas":                  "/admin/campanas",               // GET /api/v1/admin/campanas
 	"GuardarCampana":                  "/admin/campanas",               // POST /api/v1/admin/campanas
 	"CategoriasAdmin":                 "/admin/stock",                  // GET /api/v1/admin/categorias
-	"ChequesEnCartera":                "/admin/cheques",                // GET /api/v1/admin/cheques/cartera
-	"CambiarEstadoDeCheque":           "/admin/cheques",                // PUT /api/v1/admin/cheques/{id}/estado
+	"ChequesEnCartera":                "/admin/compras/pagos",          // GET /api/v1/admin/cheques/cartera
+	"CambiarEstadoDeCheque":           "modifica:/admin/cheques",       // PUT /api/v1/admin/cheques/{id}/estado
+	"ResolverReclamoDeCheque":         "modifica:/admin/cheques",       // PUT /api/v1/admin/cheques/{id}/reclamo
 	"RechazarChequeDelCliente":        "plata",                         // POST /api/v1/admin/cheques/{id}/rechazo
 	"ListarCheques":                   "/admin/cheques",                // GET /api/v1/admin/cheques
-	"CargarCheque":                    "/admin/cheques",                // POST /api/v1/admin/cheques
+	"CargarCheque":                    "modifica:/admin/cheques",       // POST /api/v1/admin/cheques
 	"AsientosCsv":                     "/admin/cierre",                 // GET /api/v1/admin/cierre/asientos-csv
 	"CerrarElMes":                     "/admin/cierre",                 // POST /api/v1/admin/cierre/cerrado
 	"CargarLiquidacion":               "admin",                         // POST /api/v1/admin/cierre/liquidaciones
@@ -139,9 +145,9 @@ var pantallaDeCadaRuta = map[string]string{
 	"LoQueEstaPorLlegar":              "/admin/stock",                  // GET /api/v1/admin/compras/por-llegar
 	"ProveedoresParaElegir":           "/admin/compras",                // GET /api/v1/admin/compras/proveedores-activos
 	"RegimenesDeRetencion":            "/admin/compras",                // GET /api/v1/admin/compras/regimenes
-	"GuardarRegimen":                  "/admin/compras",                // POST /api/v1/admin/compras/regimenes
-	"CreditoPorRetenciones":           "/admin/compras",                // GET /api/v1/admin/compras/retenciones-sufridas/credito
-	"RetencionesSufridas":             "/admin/compras",                // GET /api/v1/admin/compras/retenciones-sufridas
+	"GuardarRegimen":                  "modifica:/admin/arca",          // POST /api/v1/admin/compras/regimenes
+	"CreditoPorRetenciones":           "/admin/arca",                   // GET /api/v1/admin/compras/retenciones-sufridas/credito
+	"RetencionesSufridas":             "/admin/arca",                   // GET /api/v1/admin/compras/retenciones-sufridas
 	"GuardarAjuste":                   "/admin/contenido",              // PUT /api/v1/admin/contenido/ajustes/{clave}
 	"AdminAjustes":                    "/admin/contenido",              // GET /api/v1/admin/contenido/ajustes
 	"BorrarBanner":                    "/admin/contenido",              // DELETE /api/v1/admin/contenido/banners/{id}
@@ -225,23 +231,23 @@ var pantallaDeCadaRuta = map[string]string{
 	"CronicaDeEvento":                 "/admin/eventos",                // GET /api/v1/admin/eventos/{id}/cronica
 	"GuardarCronicaDeEvento":          "/admin/eventos",                // PUT /api/v1/admin/eventos/{id}/cronica
 	"EstadoDeArca":                    "/admin/facturacion",            // GET /api/v1/admin/facturacion/arca
-	"AnularComprobante":               "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/anular
-	"AutorizarComprobante":            "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/autorizar
-	"CobrarComprobante":               "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/cobros
-	"CorregirReceptorYReintentar":     "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/corregir-receptor
-	"DarDeBajaComprobante":            "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/baja
+	"AnularComprobante":               "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/anular
+	"AutorizarComprobante":            "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/autorizar
+	"CobrarComprobante":               "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/cobros
+	"CorregirReceptorYReintentar":     "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/corregir-receptor
+	"DarDeBajaComprobante":            "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/baja
 	"SerieDelComprobante":             "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes/{id}/serie
 	"ListarDadosDeBaja":               "/admin/facturacion",            // GET /api/v1/admin/facturacion/dados-de-baja
-	"NotaDeCreditoParcial":            "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/nota-de-credito
-	"NotaDeDebito":                    "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/nota-de-debito
-	"PadronIibb":                      "admin",                         // GET /api/v1/admin/facturacion/padron-iibb
+	"NotaDeCreditoParcial":            "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/nota-de-credito
+	"NotaDeDebito":                    "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/nota-de-debito
+	"PadronIibb":                      "/admin/arca",                   // GET /api/v1/admin/facturacion/padron-iibb
 	"ImportarPadronIibb":              "admin",                         // POST /api/v1/admin/facturacion/padron-iibb
-	"DatosDeDevolucion":               "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes/{id}/devolucion
-	"DevolucionParcial":               "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/devolucion
-	"CalcularDevolucion":              "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes/{id}/devolucion/calculo
+	"DatosDeDevolucion":               "modifica:/admin/facturacion",   // GET /api/v1/admin/facturacion/comprobantes/{id}/devolucion
+	"DevolucionParcial":               "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/devolucion
+	"CalcularDevolucion":              "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/devolucion/calculo
 	"ListarComprobantes":              "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes
-	"EmitirComprobanteManual":         "/admin/facturacion",            // POST /api/v1/admin/facturacion/comprobantes
-	"GuardarEmisorFiscal":             "/admin/facturacion",            // PUT /api/v1/admin/facturacion/emisor
+	"EmitirComprobanteManual":         "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes
+	"GuardarEmisorFiscal":             "modifica:/admin/facturacion",   // PUT /api/v1/admin/facturacion/emisor
 	"LibroIvaVentasCsv":               "/admin/arca/libro-iva",         // GET /api/v1/admin/facturacion/libro-iva/csv
 	"LibroIvaVentas":                  "/admin/arca/libro-iva",         // GET /api/v1/admin/facturacion/libro-iva
 	"LibroIvaDigital":                 "/admin/arca/libro-iva",         // GET /api/v1/admin/facturacion/libro-iva/digital
@@ -251,7 +257,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"DevolverDesdeElPedido":           "plata",                         // POST /api/v1/admin/facturacion/pedidos/{id}/devolucion
 	"CalcularDevolucionDelPedido":     "plata",                         // POST /api/v1/admin/facturacion/pedidos/{id}/devolucion/calculo
 	"ListarPuntosDeVenta":             "/admin/facturacion",            // GET /api/v1/admin/facturacion/puntos-de-venta
-	"GuardarPuntoDeVenta":             "/admin/facturacion",            // POST /api/v1/admin/facturacion/puntos-de-venta
+	"GuardarPuntoDeVenta":             "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/puntos-de-venta
 	"ResumenDeFacturacion":            "/admin/facturacion",            // GET /api/v1/admin/facturacion/resumen
 	"HacerPrincipal":                  "/admin/productos",              // POST /api/v1/admin/imagenes/{id}/principal
 	"FotoDeVariante":                  "/admin/productos",              // POST /api/v1/admin/imagenes/{id}/variante
@@ -259,13 +265,13 @@ var pantallaDeCadaRuta = map[string]string{
 	"BorrarFotoPendiente":             "/admin/productos",              // DELETE /api/v1/admin/fotos-pendientes/{id}
 	"BorrarImagen":                    "/admin/productos",              // DELETE /api/v1/admin/imagenes/{id}
 	"CambiarFotoDeCategoria":          "/admin/productos",              // PUT /api/v1/admin/categorias/{id}/imagen
-	"ActividadReciente":               "/admin/reportes",               // GET /api/v1/admin/inicio/actividad
-	"MetricasDelResumen":              "/admin/reportes",               // GET /api/v1/admin/inicio/metricas
+	"ActividadReciente":               "admin",                         // GET /api/v1/admin/inicio/actividad
+	"MetricasDelResumen":              "admin",                         // GET /api/v1/admin/inicio/metricas
 	"DeudoresCsv":                     "/admin/cierre",                 // GET /api/v1/admin/contador/deudores-csv
 	"CuentasAPagarCsv":                "/admin/cierre",                 // GET /api/v1/admin/contador/cuentas-a-pagar-csv
 	"PendientesDelRol":                "personal",                      // GET /api/v1/admin/inicio/pendientes
-	"StockParaReponer":                "/admin/reportes",               // GET /api/v1/admin/inicio/reponer
-	"InicioVentasPorSucursal":         "/admin/reportes",               // GET /api/v1/admin/inicio/ventas-por-sucursal
+	"StockParaReponer":                "admin",                         // GET /api/v1/admin/inicio/reponer
+	"InicioVentasPorSucursal":         "admin",                         // GET /api/v1/admin/inicio/ventas-por-sucursal
 	"AnalizarArchivo":                 "/admin/migracion",              // POST /api/v1/admin/migracion/analizar
 	"CerrarCorrida":                   "/admin/migracion",              // POST /api/v1/admin/migracion/corridas/{id}/cerrar
 	"EjecutarLote":                    "/admin/migracion",              // POST /api/v1/admin/migracion/corridas/{id}/lote
@@ -297,7 +303,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ChequesTerminados":               "/admin/cheques",                // GET /api/v1/admin/cheques/terminados
 	"CobranzasDelPeriodo":             "/admin/pagos",                  // GET /api/v1/admin/cobranzas
 	"ListarComprobantesPagina":        "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes/pagina
-	"NumerosDelDueno":                 "/admin/reportes",               // GET /api/v1/admin/inicio/dueno
+	"NumerosDelDueno":                 "admin",                         // GET /api/v1/admin/inicio/dueno
 	"AjustarPrecios":                  "/admin/precios",                // POST /api/v1/admin/precios/ajuste
 	"BlanquearClaveDePersonal":        "/admin/personal",               // POST /api/v1/admin/personal/{id}/clave
 	"BorrarPinDePersonal":             "/admin/personal",               // DELETE /api/v1/admin/personal/{id}/pin
@@ -381,12 +387,12 @@ var pantallaDeCadaRuta = map[string]string{
 	"AnularRemito":                    "/admin/pedidos",                // POST /api/v1/admin/remitos/{id}/anular
 	"PrepararRemito":                  "/admin/pedidos",                // POST /api/v1/admin/remitos
 	"OtrosAcopios":                    "/admin/pedidos",                // GET /api/v1/admin/pedidos/{id}/otros-acopios
-	"ReporteDeReposicionArchivo":      "/admin/reportes",               // GET /api/v1/admin/reportes/reposicion/archivo
-	"ReporteDeReposicion":             "/admin/reportes",               // GET /api/v1/admin/reportes/reposicion
+	"ReporteDeReposicionArchivo":      "/admin/reportes/reposicion",    // GET /api/v1/admin/reportes/reposicion/archivo
+	"ReporteDeReposicion":             "/admin/reportes/reposicion",    // GET /api/v1/admin/reportes/reposicion
 	"ReporteDeVentasArchivo":          "/admin/reportes",               // GET /api/v1/admin/reportes/ventas/archivo
 	"VentasPorMes":                    "/admin/reportes",               // GET /api/v1/admin/reportes/ventas/meses
 	"ReporteDeVentas":                 "/admin/reportes",               // GET /api/v1/admin/reportes/ventas
-	"CargarRetencionSufrida":          "/admin/arca",                   // POST /api/v1/admin/retenciones-sufridas
+	"CargarRetencionSufrida":          "modifica:/admin/arca",          // POST /api/v1/admin/retenciones-sufridas
 	"RubrosPorCategoria":              "/admin/productos",              // GET /api/v1/admin/rubros/por-categoria
 	"ActivarRubro":                    "/admin/productos",              // POST /api/v1/admin/rubros/{id}/activo
 	"EngancharRubro":                  "/admin/productos",              // POST /api/v1/admin/rubros/{id}/enganchar
@@ -536,8 +542,9 @@ var pantallaDeCadaRuta = map[string]string{
 	"AnotarseAEvento":                 "publico",                       // POST /api/v1/eventos/inscripcion
 	"RemitoPorToken":                  "publico",                       // GET /api/v1/firmar/{token}
 	"FirmarRemito":                    "publico",                       // POST /api/v1/firmar
-	"EmisorFiscal":                    "personal",                      // GET /api/v1/fiscal/emisor
+	"EmisorFiscal":                    "todo-el-personal",              // GET /api/v1/fiscal/emisor
 	"AdoptarCarrito":                  "interno",                       // POST /api/v1/interno/carrito/adoptar
+	"EscalasPorVariante":              "interno",                       // GET /api/v1/interno/escalas-de-volumen
 	"Existe":                          "interno",                       // GET /api/v1/interno/existe
 	"AutorizarComprobanteInterno":     "interno",                       // POST /api/v1/interno/facturacion/comprobantes/{id}/autorizar
 	"EmitirComprobanteInterno":        "interno",                       // POST /api/v1/interno/facturacion/comprobantes
@@ -595,6 +602,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"CargarPin":                       "admin",                         // PUT /api/v1/sesion/pin
 	"DestrabarPin":                    "admin",                         // POST /api/v1/sesion/pin/destrabar
 	"CambiarClave":                    "sesion",                        // PUT /api/v1/sesion/clave
+	"EstadoDeMiCorreo":                "sesion",                        // GET /api/v1/sesion/correo
+	"ReenviarVerificacion":            "sesion",                        // POST /api/v1/sesion/correo
 	"EstadoDeClave":                   "sesion",                        // GET /api/v1/sesion/clave
 	"Salir":                           "publico",                       // DELETE /api/v1/sesion
 	"VerSesion":                       "sesion",                        // GET /api/v1/sesion

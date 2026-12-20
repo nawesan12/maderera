@@ -31,6 +31,8 @@ import {
 import { NotasSobreElComprobante } from "./notas";
 import { DarDeBaja } from "./baja";
 import { AnularRecibo } from "@/components/cobros/anular-recibo";
+import { requireStaff } from "@/lib/dal/session";
+import { puedeEntrar, puedeModificar } from "@/lib/roles";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -117,12 +119,22 @@ export default async function FichaComprobantePage({
   // pueda poner cualquier cosa en la pantalla.
   const sinArqueo = (await searchParams).aviso === "caja";
   if (!esUuid(id)) notFound();
-  const comprobante = await obtenerComprobante(id);
+  const [comprobante, usuario] = await Promise.all([obtenerComprobante(id), requireStaff()]);
 
   if (!comprobante) notFound();
 
+  /*
+   * El contador mira el comprobante y no lo toca (17/12/2026): sin autorizar,
+   * corregir, dar de baja, cobrar, notas, anular ni mandarlo. Go lo frena
+   * igual (roles.QuienModifica); esto es para no ofrecerle botones que
+   * rebotan. Tampoco se le enlaza el cliente ni el pedido: no entra ahí.
+   */
+  const editable = puedeModificar("/admin/facturacion", usuario.staffRole);
+  const veCliente = puedeEntrar("/admin/clientes", usuario.staffRole);
+  const vePedido = puedeEntrar("/admin/pedidos", usuario.staffRole);
+
   // Solo lo que ya tiene número de verdad se le manda al cliente.
-  const aviso = comprobante.estado !== "borrador" ? await avisoManual("documento", { tipo: "invoice", id }) : null;
+  const aviso = editable && comprobante.estado !== "borrador" ? await avisoManual("documento", { tipo: "invoice", id }) : null;
 
   const discrimina = discriminaIva(comprobante.tipo);
   const decimalesDelUnitario = decimalesDeLaColumna(
@@ -144,7 +156,7 @@ export default async function FichaComprobantePage({
   // Sin CAE también: el faltante o lo que volvió se devuelve igual, con la
   // nota esperando el CAE detrás de la factura (H294).
   const deLaVenta =
-    comprobante.orderId && comprobante.tipo.startsWith("factura") && comprobante.estado !== "anulada" && comprobante.estado !== "borrador"
+    editable && comprobante.orderId && comprobante.tipo.startsWith("factura") && comprobante.estado !== "anulada" && comprobante.estado !== "borrador"
       ? await datosDeDevolucion(id)
       : null;
   const devolucion = deLaVenta && !deLaVenta.ventaAnulada ? deLaVenta : null;
@@ -199,7 +211,7 @@ export default async function FichaComprobantePage({
             <Download className="h-5 w-5" />
             PDF
           </a>
-          <MandarPorWhatsapp tipo="comprobante" id={comprobante.id} />
+          {editable && <MandarPorWhatsapp tipo="comprobante" id={comprobante.id} />}
         </div>
       </div>
 
@@ -265,7 +277,7 @@ export default async function FichaComprobantePage({
           ))}
           {/* Sin certificado no hay a quién pedirle el CAE: el botón solo
               devolvía un error. Queda el camino a cargarlo (mes 23). */}
-          {autorizable && !comprobante.cae && comprobante.conArca === false && (
+          {editable && autorizable && !comprobante.cae && comprobante.conArca === false && (
             <div className="mt-3">
               <Link
                 href="/admin/arca/configuracion"
@@ -275,7 +287,7 @@ export default async function FichaComprobantePage({
               </Link>
             </div>
           )}
-          {autorizable && comprobante.conArca !== false && serie?.tramo && (
+          {editable && autorizable && comprobante.conArca !== false && serie?.tramo && (
             // Con más de 15 sin CAE atrás (facturacion.maxAnteriores), ARCA no
             // se pide desde acá: la serie se autoriza de a 15, desde el que
             // tiene justo 15 atrás. El botón autoriza ese tramo desde acá
@@ -291,7 +303,7 @@ export default async function FichaComprobantePage({
               />
             </div>
           )}
-          {autorizable && comprobante.conArca !== false && !serie?.tramo && (
+          {editable && autorizable && comprobante.conArca !== false && !serie?.tramo && (
             <div className="mt-3">
               <BotonAutorizar
                 id={comprobante.id}
@@ -303,7 +315,7 @@ export default async function FichaComprobantePage({
               />
             </div>
           )}
-          {autorizable && (comprobante.estado === "rechazada" || comprobante.estado === "emitida") && (
+          {editable && autorizable && (comprobante.estado === "rechazada" || comprobante.estado === "emitida") && (
             <div className="mt-3">
               <CorregirReceptor
                 rechazado={comprobante.estado === "rechazada"}
@@ -317,7 +329,7 @@ export default async function FichaComprobantePage({
           )}
           {/* La salida de una serie trabada: irreversible, así que va última
               y plegada. Un borrador no tiene número que liberar. */}
-          {serie && comprobante.estado !== "borrador" && (
+          {editable && serie && comprobante.estado !== "borrador" && (
             <div className="mt-3">
               <DarDeBaja
                 id={comprobante.id}
@@ -588,7 +600,7 @@ export default async function FichaComprobantePage({
                       {/* El recibo se anula desde acá: el de alguien sin
                           ficha no tenía desde dónde, y la baja quedaba
                           trabada (M4-097). */}
-                      {cobro.receiptId && !anulada && (
+                      {editable && cobro.receiptId && !anulada && (
                         <AnularRecibo
                           id={cobro.receiptId}
                           numero={cobro.recibo ?? ""}
@@ -603,7 +615,7 @@ export default async function FichaComprobantePage({
               </ul>
             )}
 
-            {!anulada && !comprobante.ventaAnulada && comprobante.saldo > 0 && (
+            {editable && !anulada && !comprobante.ventaAnulada && comprobante.saldo > 0 && (
               <div className="p-5">
                 {/* La clave cambia con cada cobro: el formulario vuelve a
                     nacer vacío, con el saldo nuevo propuesto. Quedaba con el
@@ -646,7 +658,7 @@ export default async function FichaComprobantePage({
               )}
             </dl>
 
-            {comprobante.customerId && (
+            {veCliente && comprobante.customerId && (
               <Link
                 href={`/admin/clientes/${comprobante.customerId}`}
                 className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-lg border text-base font-medium transition-colors hover:bg-muted"
@@ -656,7 +668,7 @@ export default async function FichaComprobantePage({
             )}
           </section>
 
-          {comprobante.orderId && (
+          {vePedido && comprobante.orderId && (
             <Link
               href={`/admin/pedidos/${comprobante.orderId}`}
               className="tarjeta flex items-center gap-3 p-5 transition-colors hover:bg-muted/50"
@@ -703,7 +715,7 @@ export default async function FichaComprobantePage({
           {/* Sin CAE no hay nada que anular ni que corregir con una nota:
               ARCA rechazaría la nota, y anularlo dejaba el número trabando la
               serie. Lo que no tiene CAE se da de baja, arriba. */}
-          {!anulada && comprobante.estado !== "borrador" && comprobante.cae && (
+          {editable && !anulada && comprobante.estado !== "borrador" && comprobante.cae && (
             <>
               {/* Las notas van antes que anular a propósito: acreditar dos
                   placas falladas es lo frecuente y anular la factura entera es

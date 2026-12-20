@@ -103,6 +103,9 @@ func (o respuesta) VisitRechazarChequeDelClienteResponse(w http.ResponseWriter) 
 func (o respuesta) VisitCambiarEstadoDeChequeResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
+func (o respuesta) VisitResolverReclamoDeChequeResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitListarClientesResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitGuardarClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitFichaDeClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
@@ -410,16 +413,19 @@ func (o respuesta) VisitCargarRetencionSufridaResponse(w http.ResponseWriter) er
 /* ----------------------------- cheques ---------------------------- */
 
 func (a *API) ListarCheques(ctx context.Context, r cuentasapi.ListarChequesRequestObject) (cuentasapi.ListarChequesResponseObject, error) {
-	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...); err != nil {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...)
+	if err != nil {
 		return nil, err
 	}
-	v, err := cobros.Cheques(ctx, a.pool, texto(r.Params.Estado), texto(r.Params.Sentido))
+	// El contador mira la cartera, solo la del circuito blanco.
+	v, err := cobros.Cheques(ctx, a.pool, texto(r.Params.Estado), texto(r.Params.Sentido), roles.EsContador(ses.RolStaff))
 	return ok(v), err
 }
 
 // ChequesTerminados: los que ya no mueven plata, de a páginas.
 func (a *API) ChequesTerminados(ctx context.Context, r cuentasapi.ChequesTerminadosRequestObject) (cuentasapi.ChequesTerminadosResponseObject, error) {
-	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...); err != nil {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...)
+	if err != nil {
 		return nil, err
 	}
 	limite, desplazamiento := 30, 0
@@ -429,7 +435,7 @@ func (a *API) ChequesTerminados(ctx context.Context, r cuentasapi.ChequesTermina
 	if r.Params.Desplazamiento != nil {
 		desplazamiento = *r.Params.Desplazamiento
 	}
-	v, total, err := cobros.ChequesTerminados(ctx, a.pool, limite, desplazamiento)
+	v, total, err := cobros.ChequesTerminados(ctx, a.pool, limite, desplazamiento, roles.EsContador(ses.RolStaff))
 	if err != nil {
 		return nil, err
 	}
@@ -465,6 +471,20 @@ func (a *API) CambiarEstadoDeCheque(ctx context.Context, r cuentasapi.CambiarEst
 	}
 	v, err := a.cobros.CambiarEstado(ctx, ses, r.Id, r.Body.Estado, texto(r.Body.Motivo))
 	return ok(v), err
+}
+
+// ResolverReclamoDeCheque cierra el reclamo de un cheque sin cliente que
+// rebotó: lo mismo que moverlo de estado, del admin (Cheques).
+func (a *API) ResolverReclamoDeCheque(ctx context.Context, r cuentasapi.ResolverReclamoDeChequeRequestObject) (cuentasapi.ResolverReclamoDeChequeResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.cobros.ResolverReclamo(ctx, ses, r.Id.String(), string(r.Body.Resultado), r.Body.Motivo)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
 }
 
 // RechazarChequeDelCliente: quien mueve plata, desde la ficha del cliente

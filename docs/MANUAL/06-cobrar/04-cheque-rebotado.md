@@ -19,6 +19,8 @@ para: admin
 
    ![](/manual/cheque-rebotado-4.jpg)
 
+5. Si el cheque no era de un cliente, queda arriba en **Para reclamar**. Cuando se resuelve, tocá **Lo cobramos** o **Se perdió** y escribí qué pasó.
+
 > Ojo: **Rebotó** aparece solo en los cheques que ya se marcaron con **Depositar**.
 
 Ver también: [¿Cómo veo los cheques que vencen?](cheques-que-vencen) · [¿Cómo le bloqueo la cuenta corriente?](bloquear-cuenta-corriente) · [¿Cómo anoto que lo tengo que llamar?](seguimiento)

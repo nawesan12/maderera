@@ -21,7 +21,9 @@ import {
   listarCheques,
   type ChequeListado,
 } from "@/lib/dal/admin/cheques";
-import { AccionesDeCheque, AltaDeCheque } from "./vista";
+import { AccionesDeCheque, AccionesDeReclamo, AltaDeCheque } from "./vista";
+import { requireStaff } from "@/lib/dal/session";
+import { puedeEntrar, puedeModificar } from "@/lib/roles";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -66,6 +68,17 @@ export default async function ChequesPage({
   searchParams: Promise<{ pagina?: string }>;
 }) {
   const pagina = leerPagina((await searchParams).pagina);
+  /*
+   * El contador mira la cartera del circuito blanco (Go la filtra) y no
+   * mueve nada: sin cargar, depositar, rechazar ni reclamar, y sin enlaces a
+   * fichas de clientes o proveedores, que no abre (17/12/2026).
+   */
+  const rol = (await requireStaff()).staffRole;
+  const vista: Vista = {
+    editable: puedeModificar("/admin/cheques", rol),
+    clientes: puedeEntrar("/admin/clientes", rol),
+    proveedores: puedeEntrar("/admin/proveedores", rol),
+  };
   const [vivos, terminados] = await Promise.all([
     listarCheques({ estado: "vivos" }),
     chequesTerminados(pagina, POR_PAGINA),
@@ -81,6 +94,13 @@ export default async function ChequesPage({
    * pago «en revisión» y la deuda no le baja.
    */
   const porRecibir = vivos.filter((c) => c.estado === "informado");
+  /*
+   * Los recibidos sin cliente que rebotaron (17/12/2026): no hay cuenta a la
+   * que devolverles la deuda, así que pasaban a Terminados y la plata se
+   * perdía sin que nadie lo viera. Van primero, hasta que alguien diga si se
+   * cobraron por otra vía o se perdieron.
+   */
+  const paraReclamar = vivos.filter((c) => c.reclamo === "pendiente");
   // Lo depositado ya no está «para depositar»: va aparte, en el banco,
   // esperando que se acredite (M2S2-097, M3S2-041).
   const paraDepositar = vivos.filter(
@@ -98,7 +118,7 @@ export default async function ChequesPage({
 
   // Un cheque del cliente que rebotó: hay que avisarle, y desde el teléfono es
   // gratis. Solo los recibidos de un cliente cargado de esta página.
-  const avisos = await avisosManuales(
+  const avisos = !vista.editable ? {} : await avisosManuales(
     "cheque_rechazado",
     "cheque",
     terminados.filas
@@ -116,7 +136,7 @@ export default async function ChequesPage({
   return (
     <div className="space-y-6">
       <EncabezadoPanel titulo="Cheques">
-        <AltaDeCheque />
+        {vista.editable && <AltaDeCheque />}
       </EncabezadoPanel>
 
       {vacio ? (
@@ -126,6 +146,22 @@ export default async function ChequesPage({
         </div>
       ) : (
         <>
+          {paraReclamar.length > 0 && (
+            <div id="para-reclamar" className="scroll-mt-24">
+              <GrupoListado
+                titulo={`Para reclamar · ${formatearMonto(total(paraReclamar))}`}
+                cantidad={paraReclamar.length}
+                destacado
+              >
+                <Grilla>
+                  {paraReclamar.map((c) => (
+                    <Tarjeta key={c.id} vista={vista} cheque={c} dias={null} />
+                  ))}
+                </Grilla>
+              </GrupoListado>
+            </div>
+          )}
+
           {porRecibir.length > 0 && (
             <GrupoListado
               titulo="Por recibir"
@@ -134,7 +170,7 @@ export default async function ChequesPage({
             >
               <Grilla>
                 {porRecibir.map((c) => (
-                  <Tarjeta key={c.id} cheque={c} dias={enDias(c.fechaPago)} />
+                  <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
                 ))}
               </Grilla>
             </GrupoListado>
@@ -154,6 +190,7 @@ export default async function ChequesPage({
           </div>
 
           <Lado
+            vista={vista}
             titulo="Para depositar"
             cheques={paraDepositar}
             enDias={enDias}
@@ -165,12 +202,12 @@ export default async function ChequesPage({
             >
               <Grilla>
                 {enElBanco.map((c) => (
-                  <Tarjeta key={c.id} cheque={c} dias={enDias(c.fechaPago)} />
+                  <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
                 ))}
               </Grilla>
             </GrupoListado>
           )}
-          <Lado titulo="Para cubrir" cheques={paraCubrir} enDias={enDias} />
+          <Lado vista={vista} titulo="Para cubrir" cheques={paraCubrir} enDias={enDias} />
 
           {endosados.length > 0 && (
             <GrupoListado
@@ -179,7 +216,7 @@ export default async function ChequesPage({
             >
               <Grilla>
                 {endosados.map((c) => (
-                  <Tarjeta key={c.id} cheque={c} dias={enDias(c.fechaPago)} />
+                  <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
                 ))}
               </Grilla>
             </GrupoListado>
@@ -202,6 +239,7 @@ export default async function ChequesPage({
                   {terminados.filas.map((c) => (
                     <Tarjeta
                       key={c.id}
+                      vista={vista}
                       cheque={c}
                       dias={null}
                       apagado={!avisos[c.id]}
@@ -252,10 +290,12 @@ function Total({
 
 /** Un lado de la cartera, por tramo de vencimiento. */
 function Lado({
+  vista,
   titulo,
   cheques,
   enDias,
 }: {
+  vista: Vista;
   titulo: string;
   cheques: ChequeListado[];
   enDias: (fecha: Date) => number;
@@ -282,7 +322,7 @@ function Lado({
         >
           <Grilla>
             {t.lista.map((c) => (
-              <Tarjeta key={c.id} cheque={c} dias={enDias(c.fechaPago)} />
+              <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
             ))}
           </Grilla>
         </GrupoListado>
@@ -356,12 +396,21 @@ function estadoDelCheque(c: ChequeListado): string {
   return ESTADOS[c.estado] ?? c.estado;
 }
 
+/** Qué puede hacer y abrir quien mira (el contador, solo mirar). */
+interface Vista {
+  editable: boolean;
+  clientes: boolean;
+  proveedores: boolean;
+}
+
 function Tarjeta({
+  vista,
   cheque: c,
   dias,
   apagado = false,
   aviso = null,
 }: {
+  vista: Vista;
   cheque: ChequeListado;
   dias: number | null;
   apagado?: boolean;
@@ -464,7 +513,7 @@ function Tarjeta({
           {c.cliente && (
             <>
               {c.librador ? " · de " : "De "}
-              {c.customerId ? (
+              {c.customerId && vista.clientes ? (
                 <Link
                   href={`/admin/clientes/${c.customerId}`}
                   className="hover:text-brand-orange hover:underline"
@@ -479,7 +528,7 @@ function Tarjeta({
           {c.proveedor && (
             <>
               {c.librador || c.cliente || c.sentido === "recibido" ? " · entregado a " : "Entregado a "}
-              {c.proveedorId ? (
+              {c.proveedorId && vista.proveedores ? (
                 <Link
                   href={`/admin/proveedores/${c.proveedorId}`}
                   className="hover:text-brand-orange hover:underline"
@@ -492,7 +541,7 @@ function Tarjeta({
             </>
           )}
           {c.notas && c.notas !== `Pago a ${c.proveedor}` && ` · ${c.notas}`}
-          {c.receiptId && c.recibo && (
+          {vista.editable && c.receiptId && c.recibo && (
             <>
               {" · "}
               <a
@@ -511,6 +560,15 @@ function Tarjeta({
             {estadoDelCheque(c)}: {c.motivoRechazo}
           </p>
         )}
+        {c.reclamo === "pendiente" && (
+          <p className="mt-1 text-sm text-texto-2">Sin cliente: nadie lo debe en una cuenta. Hay que reclamarlo.</p>
+        )}
+        {(c.reclamo === "cobrado" || c.reclamo === "perdido") && (
+          <p className="mt-1 text-sm text-texto-2">
+            {c.reclamo === "cobrado" ? "Se cobró por otra vía" : "Se dio por perdido"}
+            {c.reclamoMotivo && `: ${c.reclamoMotivo}`}
+          </p>
+        )}
         {aviso && (
           <div className="mt-2.5">
             <AvisarPorWhatsapp aviso={aviso} compacto />
@@ -518,7 +576,10 @@ function Tarjeta({
         )}
       </div>
 
-      {!apagado && (
+      {vista.editable && !apagado && c.reclamo === "pendiente" && (
+        <AccionesDeReclamo id={c.id} numero={c.numero} importe={c.importe} />
+      )}
+      {vista.editable && !apagado && c.reclamo !== "pendiente" && (
         <AccionesDeCheque
           id={c.id}
           estado={c.estado}

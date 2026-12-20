@@ -9,6 +9,30 @@ import { verifySession } from "@/lib/dal/session";
 import { miPedido } from "@/lib/dal/cuenta";
 import { agregarVarios, vaciarCarrito } from "@/app/(public)/carrito-actions";
 
+/* -------------------------------------------------------------------------- */
+/* Confirmar el correo                                                         */
+/* -------------------------------------------------------------------------- */
+
+export interface EstadoReenvio {
+  error?: string;
+  ok?: boolean;
+}
+
+/**
+ * Vuelve a mandar «Confirmá tu correo» (backend/internal/auth/verificar.go).
+ * Sale solo a la casilla de la cuenta, con el freno del ingreso.
+ */
+export async function reenviarVerificacion(_previo: EstadoReenvio, _formData: FormData): Promise<EstadoReenvio> {
+  let r;
+  try {
+    r = await (await api()).POST("/api/v1/sesion/correo");
+  } catch {
+    return { error: "No pudimos mandarlo. Probá en un rato." };
+  }
+  if (!r.response.ok) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos mandarlo. Probá en un rato.") };
+  return { ok: true };
+}
+
 export interface EstadoAccion {
   error?: string;
   ok?: string;

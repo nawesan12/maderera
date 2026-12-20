@@ -591,6 +591,8 @@ func TestZonasDeEnvio(t *testing.T) {
 	adm, _ := e.staff(t, "admin@prueba.test", sqlc.StaffRoleAdmin)
 	ven, _ := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
 	u := e.srv.URL + "/api/v1/admin/envios"
+	// La base nace con las tres del brief (00720): la prueba arranca sin.
+	e.exec(t, `delete from shipping_zones`)
 	if c, _ := pedir(t, ven, "GET", u, nil); c != 403 {
 		t.Errorf("el vendedor leyó las zonas: %d", c)
 	}

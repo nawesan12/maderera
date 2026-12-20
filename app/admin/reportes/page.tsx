@@ -12,6 +12,7 @@ import {
 } from "@/lib/dal/admin/reportes";
 import { leerPeriodo, resolverPeriodo } from "@/lib/periodos";
 import { requireStaff } from "@/lib/dal/session";
+import { puedeEntrar } from "@/lib/roles";
 import { ElegirCorte } from "./elegir-corte";
 import { margenDelRenglon } from "@/lib/reportes-cortes";
 import { FiltrosDelReporte } from "./filtros";
@@ -43,7 +44,11 @@ export default async function ReportesPage({
     sucursal?: string;
   }>;
 }) {
-  await requireStaff();
+  // El contador ve solo lo facturado entero (Go lo filtra) y no abre la
+  // reposición, que mezcla lo vendido de los dos circuitos (17/12/2026).
+  const rol = (await requireStaff()).staffRole;
+  const veReposicion = puedeEntrar("/admin/reportes/reposicion", rol);
+  const soloFacturado = rol === "contador";
 
   const params = await searchParams;
   const clave = leerPeriodo(params.periodo);
@@ -138,14 +143,16 @@ export default async function ReportesPage({
             : "Sin ventas en el período elegido"
         }
       >
-        <Link
-          href="/admin/reportes/reposicion"
-          title="Reposición"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
-        >
-          <ShoppingCart className="h-5 w-5" aria-hidden />
-          <span>Reposición</span>
-        </Link>
+        {veReposicion && (
+          <Link
+            href="/admin/reportes/reposicion"
+            title="Reposición"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
+          >
+            <ShoppingCart className="h-5 w-5" aria-hidden />
+            <span>Reposición</span>
+          </Link>
+        )}
         <a
           href={`/admin/reportes/exportar?${parametros}&formato=xlsx`}
           title="Bajar en planilla de Excel"
@@ -167,6 +174,12 @@ export default async function ReportesPage({
           <span>PDF</span>
         </a>
       </EncabezadoPanel>
+
+      {soloFacturado && (
+        <p className="text-base text-texto-2">
+          Solo las ventas que salieron facturadas enteras. Lo facturado en parte está en el Libro IVA ventas.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <Suspense fallback={null}>

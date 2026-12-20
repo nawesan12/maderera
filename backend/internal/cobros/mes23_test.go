@@ -123,7 +123,7 @@ func TestRechazoDeUnChequeSinCliente(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Ok != "Rechazado." {
+	if r.Ok != "Rechazado. Queda en «Para reclamar» hasta que se cobre por otra vía o se dé por perdido." {
 		t.Errorf("mensaje: %q", r.Ok)
 	}
 }

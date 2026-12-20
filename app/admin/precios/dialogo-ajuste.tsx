@@ -144,8 +144,8 @@ export function DialogoAjuste({
           <input type="hidden" name="listaSlug" value={lista} />
           <input type="hidden" name="redondeo" value={redondeo} />
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="porcentaje">
                 {base === "precio" ? "Porcentaje" : "Margen"}
               </Label>
@@ -166,7 +166,7 @@ export function DialogoAjuste({
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="ajuste-base">Sobre qué se calcula</Label>
               <Select
                 value={base}
@@ -191,8 +191,8 @@ export function DialogoAjuste({
             <p className="text-sm text-muted-foreground">Sin costo cargado, el producto queda igual.</p>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="ajuste-categoria">Qué productos</Label>
               <Select
                 value={categoria}
@@ -218,7 +218,7 @@ export function DialogoAjuste({
 
             {/* El corte por rubro que pidió la clienta: dentro de Ferretería,
                 tocar solo Tornillos. Aparece con la categoría elegida. */}
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="ajuste-rubro">Qué subcategoría</Label>
               <Select
                 value={rubroValido}
@@ -248,8 +248,8 @@ export function DialogoAjuste({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="ajuste-proveedor">De qué proveedor</Label>
               <Select
                 value={proveedor}
@@ -269,7 +269,7 @@ export function DialogoAjuste({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="ajuste-marca">Qué marca</Label>
               <Input
                 id="ajuste-marca"
@@ -287,8 +287,8 @@ export function DialogoAjuste({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="ajuste-lista">Qué lista</Label>
               <Select
                 value={lista}
@@ -308,7 +308,7 @@ export function DialogoAjuste({
               </Select>
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="ajuste-redondeo">Redondeo</Label>
               <Select
                 value={redondeo}
@@ -329,7 +329,7 @@ export function DialogoAjuste({
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="motivo">Motivo (opcional)</Label>
             <Input
               id="motivo"

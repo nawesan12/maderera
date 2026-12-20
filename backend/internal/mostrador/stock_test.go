@@ -148,7 +148,7 @@ func TestAvanzarAEntregadoSacaConRemito(t *testing.T) {
 	ctx := context.Background()
 	pedido := e.ventaEnAcopio(t, ses.UserID, 5) // queda «listo», de retiro
 	ps := pedidos.Nuevo(e.pool, silencio)
-	res, err := ps.Avanzar(ctx, ses, pedido, "", entregas.Receptor{Documento: &documentoDePrueba})
+	res, err := ps.Avanzar(ctx, ses, pedido, "", entregas.Receptor{Nombre: &quienRetiraDePrueba, Documento: &documentoDePrueba})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,3 +397,6 @@ func TestElRemitoDeUnaVentaYaEntregadaNoDescuentaDosVeces(t *testing.T) {
 }
 
 var documentoDePrueba = "30111222"
+
+// quienRetiraDePrueba: un retiro pide también quién retira (17/12/2026).
+var quienRetiraDePrueba = "Juan Pérez"

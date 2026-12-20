@@ -165,6 +165,8 @@ func sembrarCatalogoDelBanco(t *testing.T, ctx context.Context, pool *pgxpool.Po
 			}
 		}
 	}
+	// La base nace con las tres zonas del brief (00720): el banco trae las suyas.
+	ex(`delete from shipping_zones`)
 	for i, z := range cat.Zonas {
 		ex(`insert into shipping_zones (nombre, demora_estimada, orden) values ($1, $2, $3)`, z.Nombre, z.Demora, i)
 	}

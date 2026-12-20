@@ -86,15 +86,17 @@ export async function EncabezadoPublico({
       <div className="contenedor relative">
         <nav
           aria-label="Dónde estás"
-          className="flex flex-wrap items-center gap-2 text-[13.5px] text-white/60"
+          className="-my-3 flex flex-wrap items-center gap-x-2 text-[13.5px] text-white/70"
         >
-          <Link href="/" className="transition-colors hover:text-white">
+          {/* Renglones de 44 px con margen negativo: se tocan con el dedo y
+              el encabezado no crece. */}
+          <Link href="/" className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-white hover:underline">
             {inicio}
           </Link>
           {migas.map((m) => (
             <span key={m.ruta} className="flex items-center gap-2">
               <span aria-hidden="true">&rsaquo;</span>
-              <Link href={m.ruta} className="transition-colors hover:text-white">
+              <Link href={m.ruta} className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-white hover:underline">
                 {m.nombre}
               </Link>
             </span>

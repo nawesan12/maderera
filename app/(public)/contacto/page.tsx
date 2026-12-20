@@ -178,7 +178,7 @@ export default async function ContactoPage() {
                     <dd>
                       <a
                         href={`tel:${telefonoParaMarcar(sucursal.telefono)}`}
-                        className="hover:text-brand-orange"
+                        className="inline-flex min-h-11 items-center font-medium text-acento-texto underline decoration-current/30 underline-offset-4 transition-colors hover:decoration-current"
                       >
                         {sucursal.telefono}
                       </a>
@@ -192,7 +192,7 @@ export default async function ContactoPage() {
                     <dd>
                       <a
                         href={`mailto:${sucursal.email}`}
-                        className="hover:text-brand-orange"
+                        className="inline-flex min-h-11 items-center font-medium text-acento-texto underline decoration-current/30 underline-offset-4 transition-colors hover:decoration-current"
                       >
                         {sucursal.email}
                       </a>
@@ -215,7 +215,7 @@ export default async function ContactoPage() {
                         href={`https://wa.me/${sucursal.whatsapp.replace(/\D/g, "")}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hover:text-brand-orange"
+                        className="inline-flex min-h-11 items-center font-medium text-acento-texto underline decoration-current/30 underline-offset-4 transition-colors hover:decoration-current"
                       >
                         {tx.t("contacto.sucursal.whatsapp")}
                       </a>

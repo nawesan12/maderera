@@ -29,7 +29,7 @@ export function PestanasAcceso({
           key={p.id}
           href={p.href}
           aria-current={activa === p.id ? "page" : undefined}
-          className={`flex h-10 flex-1 items-center justify-center rounded-full text-[14.5px] transition-colors ${
+          className={`flex h-11 flex-1 items-center justify-center rounded-full text-[14.5px] transition-colors ${
             activa === p.id
               ? "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(60_50_40_/_0.12)]"
               : "text-texto-2 hover:text-foreground"

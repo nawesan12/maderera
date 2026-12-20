@@ -44,7 +44,7 @@ export function LetraChica({ texto }: { texto: string }) {
           type="button"
           aria-expanded={abierta}
           onClick={() => setAbierta((a) => !a)}
-          className="mt-1 font-semibold text-acento-texto hover:underline"
+          className="mt-1 inline-flex min-h-11 items-center font-semibold text-acento-texto underline-offset-4 hover:underline"
         >
           {abierta ? "Ver menos" : "Ver más"}
         </button>

@@ -928,7 +928,7 @@ function EditorDeGrupo({
                     onChange={(e) => actualizar(i, "nombre", e.target.value)}
                     placeholder={tx.nombrePieza}
                     maxLength={40}
-                    className="h-10 w-full rounded-lg border border-linea bg-background px-3 text-base"
+                    className="h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
                   />
                 </label>
                 <div className="order-2 grid w-full grid-cols-[1fr_1fr_72px] gap-2 @2xl:contents">
@@ -953,7 +953,7 @@ function EditorDeGrupo({
                   type="button"
                   onClick={() => alCambiar({ filas: filas.length === 1 ? [filaVacia()] : filas.filter((_, j) => j !== i) })}
                   aria-label={`Sacar la medida ${i + 1}`}
-                  className="order-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-texto-3 transition-colors hover:bg-sitio-alt hover:text-destructive @2xl:order-none"
+                  className="order-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-texto-2 transition-colors hover:bg-sitio-alt hover:text-destructive @2xl:order-none"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -1120,7 +1120,7 @@ function Numero({
         onChange={(e) => alCambiar(e.target.value)}
         placeholder={placeholder}
         data-largo={marca === "largo" ? "" : undefined}
-        className="tabular h-10 w-full rounded-lg border border-linea bg-background px-3 text-base"
+        className="tabular h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
       />
     </label>
   );
@@ -1170,7 +1170,7 @@ function BotonDeCanto({
       onClick={alTocar}
       aria-expanded={abierto}
       aria-label={`${tx.canto}: ${cantoCorto(lados, tx)}. ${abierto ? "Cerrar" : "Elegir los lados"}`}
-      className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg border px-2.5 text-[14px] font-medium transition-colors ${
+      className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg border px-2.5 text-[14px] font-medium transition-colors ${
         abierto ? "border-accion bg-accion/10 text-foreground" : "border-linea text-texto-2 hover:border-accion"
       }`}
     >
@@ -1240,7 +1240,7 @@ function EditorDeCanto({
         <button
           type="button"
           onClick={alCerrar}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-foreground px-4 text-[14.5px] font-semibold text-background transition-opacity hover:opacity-90"
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-foreground px-4 text-[14.5px] font-semibold text-background transition-opacity hover:opacity-90"
         >
           <Check className="h-4 w-4" />
           {tx.listo}
@@ -1259,7 +1259,7 @@ function BotonDeVeta({ activo, alCambiar }: { activo: boolean; alCambiar: () => 
       onClick={alCambiar}
       aria-pressed={activo}
       title={activo ? tx.aLaVetaAyuda : tx.libreAyuda}
-      className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg px-2.5 text-[14px] font-medium transition-colors ${
+      className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg px-2.5 text-[14px] font-medium transition-colors ${
         activo ? "bg-accion text-white" : "border border-linea text-texto-2 hover:bg-sitio-alt"
       }`}
     >
@@ -1280,9 +1280,9 @@ function BotonQueEsVeta({ abierto, alCambiar }: { abierto: boolean; alCambiar: (
       onClick={() => alCambiar(!abierto)}
       aria-expanded={abierto}
       aria-label="Qué es la veta"
-      className="flex h-8 w-8 items-center justify-center rounded-full text-texto-3 transition-colors hover:bg-sitio-alt hover:text-foreground"
+      className="-my-1.5 flex h-11 w-11 items-center justify-center rounded-full text-texto-2 transition-colors hover:bg-sitio-alt hover:text-foreground"
     >
-      <Info className="h-4 w-4" />
+      <Info className="h-5 w-5" />
     </button>
   );
 }

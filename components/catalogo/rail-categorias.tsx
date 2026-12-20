@@ -65,7 +65,7 @@ export function RailDeCategorias({
                   (categoria.slug === "todos" ? "/catalogo" : `/catalogo?cat=${categoria.slug}`)
                 }
                 aria-current={esActiva ? "page" : undefined}
-                className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[14.5px] font-medium transition-colors ${
+                className={`inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[14.5px] font-medium transition-colors ${
                   esActiva
                     ? "border-accion bg-accion text-white"
                     : "border-linea bg-card text-texto-2 hover:bg-muted"

@@ -64,7 +64,7 @@ async function Ingreso({
       <div className="w-full max-w-[460px]">
         <Link
           href="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-brand-orange"
+          className="mb-6 inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-texto-2 transition-colors hover:text-acento-texto"
         >
           <ArrowLeft className="h-4 w-4" />
           Volver al sitio

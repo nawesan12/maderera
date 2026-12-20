@@ -36,7 +36,7 @@ export function SelectorDeVista({ calendario }: { calendario: boolean }) {
           scroll={false}
           replace
           aria-current={activa ? "page" : undefined}
-          className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-base font-medium transition-colors ${
+          className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-base font-medium transition-colors ${
             activa ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
           }`}
         >

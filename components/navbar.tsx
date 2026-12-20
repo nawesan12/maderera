@@ -294,8 +294,9 @@ export function Navbar({
                   href={whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium uppercase tracking-[0.07em] text-white/80 transition-colors hover:text-white"
+                  className="flex items-center gap-[7px] font-medium uppercase tracking-[0.07em] text-white/80 transition-colors hover:text-white"
                 >
+                  <MessageCircle className="h-[13px] w-[13px] text-brand-orange" aria-hidden="true" />
                   {t("menu.arriba.whatsapp")}
                 </a>
               </>
@@ -309,7 +310,7 @@ export function Navbar({
         <div className="contenedor flex h-[72px] items-center gap-5 xl:gap-6">
           {/* El logo, más grande y con el nombre siempre a la vista: la
               clienta pidió que tenga más presencia y que nunca se pierda. */}
-          <Link href="/" className="shrink-0">
+          <Link href="/" aria-label="Maderera Juan B. Justo, inicio" className="shrink-0">
             <Marca />
           </Link>
 
@@ -562,21 +563,36 @@ export function Navbar({
             >
               {/* También abre y cierra con un clic: con un trackpad o una
                   pantalla táctil grande no siempre hay «pasar por encima». */}
-              <button
-                type="button"
-                onClick={() => setMasOpen((v) => !v)}
-                className={`flex h-10 items-center gap-1.5 rounded-[9px] px-[9px] text-[13.5px] font-bold uppercase tracking-[0.04em] transition-colors ${
-                  masOpen ? "bg-sitio-alt text-acento-texto" : "text-texto-2"
-                }`}
-                aria-expanded={masOpen}
-              >
-                {t("menu.mas")}
-                <ChevronDown
-                  className={`h-[15px] w-[15px] text-texto-3 transition-transform duration-200 ${
-                    masOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
+              {/* Del mismo color que las demás entradas (en gris parecía
+                  apagada) y marcada como ellas cuando la página que se ve
+                  es una de las suyas: en Sucursales, nada del menú decía
+                  dónde se estaba. */}
+              <ConRuta>
+                {(ruta) => {
+                  const activa = ruta !== null && losDeMas.some((l) => l.href.startsWith("/") && ruta.startsWith(l.href));
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setMasOpen((v) => !v)}
+                      className={`relative flex h-10 items-center gap-1.5 rounded-[9px] px-[9px] text-[13.5px] font-bold uppercase tracking-[0.04em] transition-colors hover:bg-sitio-alt hover:text-acento-texto ${
+                        masOpen ? "bg-sitio-alt text-acento-texto" : activa ? "text-acento-texto" : "text-foreground"
+                      } ${
+                        activa
+                          ? "after:absolute after:inset-x-[9px] after:-bottom-[1px] after:h-[2px] after:rounded-full after:bg-accion"
+                          : ""
+                      }`}
+                      aria-expanded={masOpen}
+                    >
+                      {t("menu.mas")}
+                      <ChevronDown
+                        className={`h-[15px] w-[15px] text-texto-3 transition-transform duration-200 ${
+                          masOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  );
+                }}
+              </ConRuta>
               {/* El mismo puente invisible que en Productos (`pt-2`), y
                   opciones más altas y anchas: costaba acertarles. */}
               {masOpen && (
@@ -665,9 +681,9 @@ export function Navbar({
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger
                 aria-label="Abrir el menú"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-[11px] transition-colors hover:bg-sitio-alt lg:hidden"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[11px] transition-colors hover:bg-sitio-alt lg:hidden"
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="h-6 w-6" />
               </SheetTrigger>
               <SheetContent side="right" className="w-80">
                 {/* El panel es `h-full` y no crece: sin un hijo que pueda
@@ -1061,6 +1077,18 @@ function EnlaceDeSeccion({
  * efecto que dispare un segundo render a mano.
  */
 const sinSuscripcion = () => () => {};
+
+/** La ruta actual, con el mismo resguardo que `EnlaceDeSeccion`: `null` en el servidor y al hidratar. */
+function ConRuta({ children }: { children: (ruta: string | null) => React.ReactNode }) {
+  const enElNavegador = useSyncExternalStore(sinSuscripcion, siempre, nunca);
+  if (!enElNavegador) return <>{children(null)}</>;
+  return <ConRutaVigente>{children}</ConRutaVigente>;
+}
+
+function ConRutaVigente({ children }: { children: (ruta: string | null) => React.ReactNode }) {
+  const ruta = usePathname();
+  return <>{children(ruta)}</>;
+}
 const siempre = () => true;
 const nunca = () => false;
 

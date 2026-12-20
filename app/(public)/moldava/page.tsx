@@ -279,7 +279,7 @@ export default async function MoldavaPage() {
             </div>
             <Link
               href={enlaceDeMolduras()}
-              className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-acento-texto"
+              className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-acento-texto underline-offset-4 hover:underline"
             >
               {tx.t("moldava.linea.todas")}
               <ArrowRight className="h-4 w-4" />

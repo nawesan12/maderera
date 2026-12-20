@@ -28,6 +28,7 @@ import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import { stocksDeFicha } from "../stocks";
 import { ProductosSugeridos } from "../sugeridos";
+import { EnElSitioDeLaFicha } from "./en-el-sitio";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -174,6 +175,12 @@ export default async function EditarProductoPage({
             alerta={producto.galeria.length === 0}
           />
         </dl>
+
+        <EnElSitioDeLaFicha
+          id={producto.id}
+          nombre={producto.name}
+          inicial={!producto.active ? "oculto" : producto.soloConsulta ? "consulta" : "vende"}
+        />
 
         <div className="flex flex-wrap gap-2">
           {producto.active && (

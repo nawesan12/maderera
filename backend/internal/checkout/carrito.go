@@ -341,16 +341,22 @@ func (s *Servicio) Agregar(ctx context.Context, q Quien, m map[string]any) (Resu
 	if item.VariantID != nil {
 		var p ventas.ProductoQueSeVende
 		var pct jsmath.Num
+		var consulta bool
 		err := s.pool.QueryRow(ctx, `
-			SELECT p.unit::text, p.forma_de_venta::text, p.precio_media_pct, p.fracciones
+			SELECT p.unit::text, p.forma_de_venta::text, p.precio_media_pct, p.fracciones, p.solo_consulta
 			FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id = $1 LIMIT 1`, *item.VariantID).
-			Scan(&p.Unit, &p.FormaDeVenta, &pct, &p.Fracciones)
+			Scan(&p.Unit, &p.FormaDeVenta, &pct, &p.Fracciones, &consulta)
 		if errors.Is(err, pgx.ErrNoRows) {
 			r.Error = "Ese producto ya no está disponible."
 			return r, nil
 		}
 		if err != nil {
 			return r, err
+		}
+		// «Solo consulta» (00750): se ve en el sitio pero no se compra.
+		if consulta {
+			r.Error = "Ese producto se consulta por WhatsApp: escribinos y te pasamos precio y disponibilidad."
+			return r, nil
 		}
 		p.PrecioMediaPct = float64(pct)
 		if !ventas.AdmiteMedia(p) {

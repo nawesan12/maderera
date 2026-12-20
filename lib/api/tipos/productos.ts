@@ -54,6 +54,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/productos/{id}/en-el-sitio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Se vende, solo consulta (sin precio ni compra) u oculto */
+        post: operations["CambiarEnElSitio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/productos/{id}/sugeridos": {
         parameters: {
             query?: never;
@@ -568,6 +585,8 @@ export interface components {
             }[];
         };
         Ficha: {
+            /** @description A la vista en el sitio, sin precio ni compra (00750) */
+            soloConsulta: boolean;
             id: string;
             slug: string;
             name: string;
@@ -842,6 +861,35 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    CambiarEnElSitio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    modo: "vende" | "consulta" | "oculto";
+                };
+            };
+        };
+        responses: {
+            /** @description Hecho */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
     SugeridosDelProducto: {

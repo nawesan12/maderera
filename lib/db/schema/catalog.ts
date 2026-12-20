@@ -219,6 +219,8 @@ export const products = pgTable(
     /* Columnas que goose sumó después y el espejo no tenía (ver scripts/espejo-drizzle.ts). */
     cuidados: text(),
     usos: text(),
+    /** A la vista en el sitio, sin precio ni compra: «Consultar» (00750). */
+    soloConsulta: boolean().notNull().default(false),
   },
   (t) => [
     uniqueIndex("products_slug_idx").on(t.slug),

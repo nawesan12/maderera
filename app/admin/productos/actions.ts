@@ -99,3 +99,19 @@ export async function alternarActivo(id: string, activo: boolean) {
   revalidatePath("/admin/productos");
   revalidatePath("/admin/productos/rubros");
 }
+
+/** Cómo sale el producto en el sitio: se vende, se consulta u oculto. */
+export type EnElSitio = "vende" | "consulta" | "oculto";
+
+export async function cambiarEnElSitio(id: string, modo: EnElSitio): Promise<{ error?: string }> {
+  const r = await (await api()).POST("/api/v1/admin/productos/{id}/en-el-sitio", {
+    params: { path: { id } },
+    body: { modo },
+  });
+  if (r.error) return { error: mensajeDe(r.error as Problema, "No se pudo cambiar.") };
+  updateTag(ETIQUETAS.catalogo);
+  revalidatePath("/catalogo");
+  revalidatePath("/admin/productos");
+  revalidatePath(`/admin/productos/${id}`);
+  return {};
+}

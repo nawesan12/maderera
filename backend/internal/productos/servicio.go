@@ -184,16 +184,18 @@ func (s *Servicio) Marcas(ctx context.Context) ([]string, error) {
 // galería y sus medidas con los precios de las dos listas y el stock de las
 // dos sucursales.
 type Ficha struct {
-	ID                    string    `json:"id"`
-	Slug                  string    `json:"slug"`
-	Name                  string    `json:"name"`
-	CategoryID            string    `json:"categoryId"`
-	Subcategory           *string   `json:"subcategory"`
-	Description           string    `json:"description"`
-	Brand                 *string   `json:"brand"`
-	Unit                  string    `json:"unit"`
-	Featured              bool      `json:"featured"`
-	Active                bool      `json:"active"`
+	ID          string  `json:"id"`
+	Slug        string  `json:"slug"`
+	Name        string  `json:"name"`
+	CategoryID  string  `json:"categoryId"`
+	Subcategory *string `json:"subcategory"`
+	Description string  `json:"description"`
+	Brand       *string `json:"brand"`
+	Unit        string  `json:"unit"`
+	Featured    bool    `json:"featured"`
+	Active      bool    `json:"active"`
+	// SoloConsulta: a la vista en el sitio, sin precio ni compra (00750).
+	SoloConsulta          bool      `json:"soloConsulta"`
 	CreatedAt             time.Time `json:"createdAt"`
 	UpdatedAt             time.Time `json:"updatedAt"`
 	AlicuotaIva           string    `json:"alicuotaIva"`
@@ -354,7 +356,7 @@ func (s *Servicio) Ficha(ctx context.Context, id string) (*Ficha, error) {
 		t := strconv.FormatFloat(float64(*p.RecargoElaboracionPct), 'f', 2, 64)
 		f.RecargoElaboracionPct = &t
 	}
-	if err := s.pool.QueryRow(ctx, `SELECT usos, cuidados, fracciones, atributos, atributo_libre FROM products WHERE id = $1`, id).Scan(&f.Usos, &f.Cuidados, &f.Fracciones, &f.Atributos, &f.AtributoLibre); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT usos, cuidados, fracciones, atributos, atributo_libre, solo_consulta FROM products WHERE id = $1`, id).Scan(&f.Usos, &f.Cuidados, &f.Fracciones, &f.Atributos, &f.AtributoLibre, &f.SoloConsulta); err != nil {
 		return nil, err
 	}
 	imgs, err := s.q.ImagenesDelProducto(ctx, id)
@@ -805,6 +807,46 @@ func (s *Servicio) Activar(ctx context.Context, ses *auth.Sesion, id string, act
 		accion, verbo = sqlc.AccionAuditoriaEditar, "Publicó"
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, accion, "producto", id, verbo+" "+nombre, nil)
+	return nil
+}
+
+// Cómo aparece un producto en el sitio (casos de la dueña, 2): se vende, se
+// ve pero se consulta (sin precio ni compra) u oculto (fuera del sitio y del
+// mostrador, como el «Activo» apagado de siempre).
+const (
+	EnElSitioVende    = "vende"
+	EnElSitioConsulta = "consulta"
+	EnElSitioOculto   = "oculto"
+)
+
+// CambiarEnElSitio pone el producto en uno de los tres modos y lo anota.
+func (s *Servicio) CambiarEnElSitio(ctx context.Context, ses *auth.Sesion, id, modo string) error {
+	var activo, consulta bool
+	var verbo string
+	switch modo {
+	case EnElSitioVende:
+		activo, verbo = true, "Puso a la venta en el sitio"
+	case EnElSitioConsulta:
+		activo, consulta, verbo = true, true, "Dejó para consultar (sin precio ni compra en el sitio)"
+	case EnElSitioOculto:
+		verbo = "Ocultó del sitio y del mostrador"
+	default:
+		return plataforma.Invalido(map[string]string{"modo": "Elegí cómo sale en el sitio."})
+	}
+	var nombre string
+	err := s.pool.QueryRow(ctx, `UPDATE products SET active = $2, solo_consulta = $3, updated_at = now()
+		WHERE id = $1 RETURNING name`, id, activo, consulta).Scan(&nombre)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNoExiste
+	}
+	if err != nil {
+		return err
+	}
+	accion := sqlc.AccionAuditoriaEditar
+	if !activo {
+		accion = sqlc.AccionAuditoriaEliminar
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, accion, "producto", id, verbo+": "+nombre, map[string]any{"enElSitio": modo})
 	return nil
 }
 

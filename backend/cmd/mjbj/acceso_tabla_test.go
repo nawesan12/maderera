@@ -339,6 +339,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ImputacionesUsadas":              "/admin/productos",              // GET /api/v1/admin/productos-imputaciones
 	"AtributosUsados":                 "/admin/productos",              // GET /api/v1/admin/productos-atributos
 	"ActivarProducto":                 "/admin/productos",              // POST /api/v1/admin/productos/{id}/activo
+	"CambiarEnElSitio":                "/admin/productos",              // POST /api/v1/admin/productos/{id}/en-el-sitio
 	"SubirImagen":                     "/admin/productos",              // POST /api/v1/admin/productos/{id}/imagenes
 	"CandidatosParaSugerir":           "/admin/productos",              // GET /api/v1/admin/productos/{id}/para-sugerir
 	"QuitarSugerido":                  "/admin/productos",              // DELETE /api/v1/admin/productos/{id}/sugeridos/{relacion}

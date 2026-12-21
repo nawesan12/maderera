@@ -230,6 +230,10 @@ func (s *Servicio) buscar(ctx context.Context, texto, sucursal string, cliente *
 	empieza := a.poner(primera + "%")
 	palabra := a.poner("% " + primera + "%")
 	porNombre := "CASE WHEN " + nombre + " ILIKE f_unaccent(" + empieza + ") THEN 0 WHEN ' ' || " + nombre + " ILIKE f_unaccent(" + palabra + ") THEN 1 ELSE 2 END"
+	// Lo que no tiene precio no se puede vender: a igual relevancia va
+	// después (objeciones del sábado, S-01: «pino» traía doce listones sin
+	// precio y el tirante que sí se vende quedaba afuera del tope).
+	vendible := "CASE WHEN coalesce(" + pr + ", 0) > 0 THEN 0 ELSE 1 END"
 	sql := `
 		SELECT v.id, v.sku, p.name, v.label, v.largo_mm, v.ancho_mm, v.color, c.name, p.unit::text,
 		       p.forma_de_venta::text, p.precio_media_pct, ` + pr + `, ` + ant + `,
@@ -245,7 +249,7 @@ func (s *Servicio) buscar(ctx context.Context, texto, sucursal string, cliente *
 		` + joins + `
 		LEFT JOIN inventory i ON i.variant_id = v.id AND i.branch_id = ` + suc + `::uuid
 		WHERE v.active = true AND p.active = true AND ` + cond + `
-		ORDER BY CASE WHEN v.codigo_barras = ` + exacto + ` THEN 0 WHEN v.sku ILIKE ` + prefijo + ` THEN 1 ELSE 2 END, ` + sueltos + `, ` + porNombre + `, p.name, v.sort_order
+		ORDER BY CASE WHEN v.codigo_barras = ` + exacto + ` THEN 0 WHEN v.sku ILIKE ` + prefijo + ` THEN 1 ELSE 2 END, ` + sueltos + `, ` + porNombre + `, ` + vendible + `, p.name, v.sort_order
 		LIMIT ` + fmt.Sprint(tope)
 	// Plan a medida en cada búsqueda (QueryExecModeExec): con el plan genérico
 	// que Postgres arma después de cinco ejecuciones de la misma sentencia,

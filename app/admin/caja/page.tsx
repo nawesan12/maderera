@@ -160,7 +160,7 @@ export default async function CajaPage({
                   el arqueo de esas semanas no lo hizo nadie. */}
               {s.turnoId && s.abiertaAt && hoyEnArgentina(new Date(s.abiertaAt)) !== hoyEnArgentina() ? (
                 <p className="estado-problema text-sm font-medium">
-                  Sin cerrar desde el {diaCorto.format(new Date(s.abiertaAt))}: contá y cerrala
+                  Sin cerrar desde el {diaCorto.format(new Date(s.abiertaAt))}: hay que contarla y cerrarla en el mostrador
                 </p>
               ) : (
                 <p className="text-sm text-muted-foreground">
@@ -172,7 +172,9 @@ export default async function CajaPage({
             </div>
             <Link
               href="/mostrador"
-              className="order-last inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-linea px-3.5 text-sm font-medium transition-colors hover:bg-hundida sm:order-none sm:w-auto"
+              // El mostrador se usa en la computadora o la tablet: en el
+              // teléfono el botón no llevaba a nada que se pudiera usar.
+              className="hidden h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-linea px-3.5 text-sm font-medium transition-colors hover:bg-hundida md:inline-flex"
             >
               <Store className="h-4 w-4" />
               Ir al mostrador

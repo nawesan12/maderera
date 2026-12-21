@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -51,6 +52,11 @@ type ProductoBot struct {
 	// etiqueta). ConStock es del producto entero: el Fenólico de 15 mm con
 	// stock hacía decir «hay en las dos sucursales» del de 18, que no tenía.
 	StockPorMedida map[string][]string
+	// Aproximado: no vino por todo lo que se buscó sino por una parte o por
+	// el rubro entero («placas osb» sin OSB cargado trae las placas). Si
+	// ninguno nombra lo buscado, no es lo que pidió: se dice que no está y
+	// van como otras opciones (noLoTenemos).
+	Aproximado bool
 }
 
 // Buscador busca en el catálogo. Lo pone cmd/mjbj: el paquete no conoce el
@@ -128,6 +134,12 @@ type Presupuestar struct {
 	// Hecho: es el último presupuesto que se armó, guardado para lo que
 	// sigue («perdón, era 18», «mejor 3», «y en 15?»): no espera nada.
 	Hecho bool `json:"hecho,omitempty"`
+	// Repregunta: a «¿en qué medida?» contestó solo la cantidad o el precio
+	// («y si llevo 40 metros?», «cuánto sale»): se anota y se pregunta la
+	// medida otra vez, con esto adelante («Anotado: 40 m.»). Repreguntado:
+	// ya se hizo una vez; la próxima que no alcance, sigue una persona.
+	Repregunta   string `json:"repregunta,omitempty"`
+	Repreguntado bool   `json:"repreguntado,omitempty"`
 }
 
 // EstadoBot es lo que el bot recuerda de una conversación.
@@ -164,7 +176,10 @@ type DatosBot struct {
 	NumeroHumano string // 549223…, sin el +
 	StockVisible bool
 	Envios       []string
-	Productos    []ProductoBot // lo que trajo la búsqueda, si se buscó
+	// Zonas son las zonas de envío con su flete (Envios son sus renglones).
+	// Vacío: no se sabe el flete y se dice que se cotiza.
+	Zonas     []ZonaBot
+	Productos []ProductoBot // lo que trajo la búsqueda, si se buscó
 	// Ahorro: se pasó el 80 % de los mensajes del mes (uso.go). No saluda y
 	// deriva a la primera que no entiende: cada mensaje cuenta.
 	Ahorro bool
@@ -183,6 +198,61 @@ type DatosBot struct {
 	// Promos son las promociones bancarias vigentes y las de la semana que
 	// viene. nil: no se sabe (no se leyeron) y no se dice que no hay.
 	Promos []PromoBot
+}
+
+// ZonaBot es una zona de envío como la carga el panel (shipping_zones): el
+// flete fijo, o «a cotizar» (se arregla con el presupuesto).
+type ZonaBot struct {
+	Nombre, Demora string
+	Costo          float64
+	GratisDesde    float64
+	ACotizar       bool
+}
+
+// conFlete: la zona tiene un flete fijo que se puede decir (la misma regla
+// que el carrito, pedidos.acciones: ni a cotizar ni en cero).
+func (z ZonaBot) conFlete() bool { return !z.ACotizar && z.Costo > 0 }
+
+// renglonesDeZonas son las zonas como se listan: «• Tandil — 3 a 5 días».
+func renglonesDeZonas(zs []ZonaBot) []string {
+	var out []string
+	for _, z := range zs {
+		linea := "• " + z.Nombre
+		if z.Demora != "" {
+			linea += " — " + z.Demora
+		}
+		out = append(out, linea)
+	}
+	return out
+}
+
+// zonaPorRenglon es la zona de un renglón de Envios, si se conoce.
+func zonaPorRenglon(zs []ZonaBot, renglon string) *ZonaBot {
+	for i := range zs {
+		r := "• " + zs[i].Nombre
+		if renglon == r || strings.HasPrefix(renglon, r+" — ") {
+			return &zs[i]
+		}
+	}
+	return nil
+}
+
+// reCostoDelEnvio: pregunta cuánto sale el envío («¿y cuánto sale más o
+// menos?», «el flete cuánto cobra», «¿es gratis?»).
+var reCostoDelEnvio = regexp.MustCompile(`\b(cuanto (?:sale|salen|cuesta|cuestan|vale|valen|cobra|cobran|cobras|es|seria|me sale|me cobran)|costo|costos|precio|precios|tarifa|tarifas|gratis|sin cargo|se cobra|cobran el)\b`)
+
+// textoDelFlete es lo que sale el envío a una zona: el flete fijo si lo
+// tiene; si es a cotizar (o no se sabe), que depende de lo que lleve. Nunca
+// se calla: «¿cuánto sale?» sin respuesta es lo que pasaba con Tandil.
+func textoDelFlete(z *ZonaBot) string {
+	if z != nil && z.conFlete() {
+		t := "El envío sale " + pesos(z.Costo) + "."
+		if z.GratisDesde > 0 {
+			t += " Comprando desde " + pesos(z.GratisDesde) + ", es sin cargo."
+		}
+		return t
+	}
+	return "El costo del envío depende de lo que lleves: te lo pasa una persona con el presupuesto."
 }
 
 // sucursales son las publicadas, o las de siempre.
@@ -235,6 +305,10 @@ type RespuestaBot struct {
 	// se pregunta y se contesta a la vez: CompletaPendiente la saca.
 	Pregunta          bool
 	CompletaPendiente bool
+	// Lista: es la lista «Esto tenemos» de lo que preguntó. Si en la misma
+	// ráfaga se le pregunta la medida de ese mismo producto («¿tenés
+	// fenólico?» / «cuánto sale»), la pregunta ya los nombra y la lista sobra.
+	Lista bool
 }
 
 // TopeBotPorHora es cuántas respuestas da el bot en una conversación en una
@@ -249,7 +323,10 @@ const TopeBotDiezMinutos = 5
 // textoPagos son los medios de pago (lib/medios-de-pago.ts).
 const textoPagos = "Se puede pagar con:\n• Efectivo\n• Transferencia\n• Mercado Pago\n• Débito y crédito\n• Cuenta corriente, si sos cliente profesional aprobado"
 
-const pieDerivar = "Escribile acá y seguís con una persona del mostrador:"
+// pieDerivar es el pase al número humano (el enlace abre otro chat de
+// WhatsApp). Antes decía «Te paso con una persona. Escribile acá y seguís con
+// una persona del mostrador:», dos veces lo mismo y al revés (21/12/2026).
+const pieDerivar = "Para seguir con una persona del mostrador, escribile acá:"
 
 // Responder decide la respuesta a un texto. Si hace falta el catálogo,
 // devuelve Buscar y hay que llamarla de nuevo con DatosBot.Productos lleno.
@@ -322,6 +399,21 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	if tok := tokenDeCorteEnTexto(texto); tok != "" {
 		return RespuestaBot{Entendio: asistente.ArmarCorte, CorteArmado: tok, Estado: EstadoBot{Consulta: est.Consulta},
 			Texto: "Recibimos tu corte. Lo revisa una persona y te confirma precio y entrega por acá."}
+	}
+	// Esperaba la medida y contestó solo cuánto lleva o cuánto sale («y si
+	// llevo 40 metros?», «cuánto sale?»): es el mismo pedido. Se anota la
+	// cantidad y se pregunta la medida otra vez; antes caía al «No lo
+	// encontré» (Pedro, la prueba en vivo del 21/12/2026).
+	if p := est.Pendiente; p != nil && !p.Repreguntado && soloCantidadOPrecio(texto) {
+		q := *p
+		c, u := cantidadPedida(texto, asistente.Entender(texto))
+		q.Repregunta = "Para pasarte el precio me falta la medida."
+		if u != "" {
+			q.Cantidad, q.Unidad = c, u
+			q.Repregunta = "Anotado: " + cantidadDicha(c, u) + "."
+		}
+		q.Preguntado, q.Repreguntado, q.Eleccion, q.Texto = false, true, "", strings.TrimSpace(p.Texto+" / "+texto)
+		return RespuestaBot{Entendio: asistente.Precio, Presupuestar: &q, Estado: EstadoBot{Consulta: est.Consulta}, CompletaPendiente: true}
 	}
 	// Si estaba esperando la medida de un presupuesto y la contestó, se
 	// completa; si escribió otra cosa, el pendiente se olvida. La medida puede
@@ -430,10 +522,16 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			}
 		}
 	case asistente.Envios:
+		costo := reCostoDelEnvio.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
 		if lugar := lugarDeEnvio(texto); lugar != "" {
 			if z := zonaDeEnvio(lugar, d.Envios); z != "" {
 				r.Texto = "Sí, entregamos en " + strings.Replace(strings.TrimPrefix(z, "• "), " — ", ". ", 1) + "."
 				r.Texto = strings.Replace(r.Texto, "..", ".", 1)
+				if costo {
+					// Preguntó cuánto sale: se contesta, con el flete o con
+					// que se cotiza. No se omite (Laura, 21/12/2026).
+					r.Texto += " " + textoDelFlete(zonaPorRenglon(d.Zonas, z))
+				}
 				return r
 			}
 			if len(d.Envios) > 0 {
@@ -446,7 +544,26 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		}
 		r.Texto = "Entregamos en Mar del Plata y la zona."
 		if len(d.Envios) > 0 {
-			r.Texto += "\n\n" + strings.Join(d.Envios, "\n")
+			renglones := append([]string(nil), d.Envios...)
+			hayFijo, hayACotizar := false, len(d.Zonas) == 0
+			for i, x := range renglones {
+				z := zonaPorRenglon(d.Zonas, x)
+				switch {
+				case z != nil && z.conFlete() && costo:
+					renglones[i] += " — " + pesos(z.Costo)
+					hayFijo = true
+				case z == nil || !z.conFlete():
+					hayACotizar = true
+				}
+			}
+			r.Texto += "\n\n" + strings.Join(renglones, "\n")
+			if costo && hayACotizar {
+				que := "El costo del envío depende de lo que lleves: te lo pasa una persona con el presupuesto."
+				if hayFijo {
+					que = "En las otras zonas, el costo depende de lo que lleves: te lo pasa una persona con el presupuesto."
+				}
+				r.Texto += "\n\n" + que
+			}
 		}
 	case asistente.Pagos:
 		r.Texto = textoPagos
@@ -547,6 +664,15 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		if len(ps) == 0 {
 			return noEntendio(r, est, d, texto)
 		}
+		if falta := loQueFalta(d.Productos, buscar); falta != "" && todosAproximados(ps) {
+			// Lo que nombró no está («tenés OSB de 15?» sin OSB cargado): se
+			// dice, y lo del rubro va como otras opciones. Antes salían el
+			// Fenólico y la Melamina bajo «Esto tenemos:», como si fueran lo
+			// pedido (Fer, la prueba en vivo del 21/12/2026).
+			r.Estado = EstadoBot{Consulta: e.Consulta}
+			r.Texto = noLoTenemos(falta, e.Rubro, e.Medida.EspesorMm, ps, sitio, d.StockVisible, quierePrecio)
+			return r
+		}
 		r.Estado = EstadoBot{Consulta: e.Consulta, PidioPrecio: est.PidioPrecio}
 		if quierePrecio {
 			r.Estado.PidioPrecio = true
@@ -574,6 +700,7 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		// Lo que más se parece a lo que escribió, primero y solo.
 		ps = rankearProductos(ps, buscar)
 		r.Texto = listarProductos(ps, sitio, d.StockVisible)
+		r.Lista = true
 		if pideCortado(texto) {
 			r.Texto += "\n\nPara cortarla, armá el corte acá y lo revisamos:\n" + sitio + "/corte"
 		}
@@ -594,6 +721,50 @@ var rePrecio = regexp.MustCompile(`\b(precio|precios|cuanto sale|cuanto salen|cu
 // medida. El prefijo evita empezar en medio de un número: con «\b», en
 // «1.000 placas» se leía el «000».
 var reCantidad = regexp.MustCompile(`(?:^|[^\d.,/])(\d{1,3}(?:\.\d{3})+|\d{1,4})\s*(?:u|un|unid|unidades|placas?|tirantes?|tablas?|piezas?|rollos?|bolsas?|chapas?|barras?|listones?|varillas?|cajas?|latas?|tiras?)\b`)
+
+// reRellenoDeCantidad son las palabras de «y si llevo 40 metros?», «cuánto
+// me sale todo?», «son unos 4 más o menos»: lo que queda sacando la
+// cantidad, la unidad y la pregunta del precio.
+var reRellenoDeCantidad = regexp.MustCompile(`\b(y|si|no|llevo|llevaria|llevamos|quiero|queria|quisiera|necesito|necesitaria|serian|seria|son|sean|como|unos|unas|un|una|uno|mas|menos|o|aprox|aproximadamente|entonces|el|la|los|las|lo|de|del|en|a|por|x|me|te|que|cuanto|cuantos|cuantas|sale|salen|saldria|saldrian|cuesta|cuestan|vale|valen|es|esta|estan|precio|precios|total|todo|cada|ese|esa|eso|esos|esas|bueno|dale|ok|pasame|decime|mm|m2|m|mts|metros?|cuadrados?|lineales?|u|unidades|placas?|tiras?|piezas?|tirantes?|tablas?)\b`)
+
+// soloCantidadOPrecio: el texto dice cuánto lleva o pregunta cuánto sale, y
+// nada más («y si llevo 40 metros?», «cuánto sale?», «son 4»). Sin producto
+// ni medida: con un «¿en qué medida?» esperando, es el mismo pedido.
+func soloCantidadOPrecio(texto string) bool {
+	t := asistente.Corregir(asistente.Normalizar(texto))
+	e := asistente.Entender(t)
+	if e.Rubro != "" || e.Medida.LargoMm != 0 {
+		return false
+	}
+	c, u := cantidadPedida(texto, e)
+	if u == "" && !preguntaPrecio(texto) {
+		return false
+	}
+	// «y si llevo 4?»: el motor lee el 4 como espesor; es la cantidad.
+	if e.Medida.EspesorMm != 0 && (u == "" || float64(e.Medida.EspesorMm) != c) {
+		return false
+	}
+	resto := reRellenoDeCantidad.ReplaceAllString(t, " ")
+	resto = strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' || r == '.' || r == ',' || r == '?' || r == '!' || r == '¿' || r == '¡' {
+			return ' '
+		}
+		return r
+	}, resto)
+	return strings.TrimSpace(resto) == ""
+}
+
+// cantidadDicha es la cantidad como la dijo: «40 m», «6 m²», «4».
+func cantidadDicha(c float64, u string) string {
+	n := formato.Decimal(c, 2)
+	switch u {
+	case "m":
+		return n + " m"
+	case "m2":
+		return n + " m²"
+	}
+	return n
+}
 
 // nombraAlgo: el texto trae un producto o un rubro, no solo una medida. Con
 // un presupuesto esperando la medida, «de 18» la completa y «mejor pasame
@@ -828,7 +999,31 @@ func noEntendio(r RespuestaBot, est EstadoBot, d DatosBot, texto string) Respues
 	r.NoEntendio = true
 	r.Estado = EstadoBot{Fallos: est.Fallos + 1, Consulta: est.Consulta}
 	r.Texto = "No lo encontré. Probá con el nombre del producto y la medida —«fenólico de 18», «machimbre de pino»— o escribí *persona* y te paso con el mostrador."
+	if fuera := fueraDelRubro(texto); fuera != "" {
+		// «¿Venden cemento?»: no es que no lo encontró, es que no es de una
+		// maderera (Lucho, la prueba en vivo del 21/12/2026). Cuenta como el
+		// «no lo encontré»: la segunda vez, una persona.
+		r.Texto = "Somos una maderera: no vendemos " + fuera + ". Lo nuestro son placas, maderas, molduras, herrajes y cortes a medida. Si buscás otra cosa, escribí *persona* y te paso con el mostrador."
+	}
 	return r
+}
+
+// reFueraDelRubro es lo que una maderera no vende: el corralón (cemento,
+// arena, hierro, ladrillos), la pinturería, la sanitaria y las herramientas
+// eléctricas. Se mira solo cuando el catálogo no trajo nada: si la clienta
+// carga algo de esto, gana el catálogo.
+var reFueraDelRubro = regexp.MustCompile(`\b(cemento|cementos|arena|cal|piedra|piedras|canto rodado|ladrillos?|bloques? de cemento|hierros?|malla sima|mallas? de hierro|ceramicos?|ceramicas?|porcelanatos?|azulejos?|sanitarios?|inodoros?|griferias?|cables?|pinturas?|latex|amoladoras?|taladros?|herramientas electricas)\b`)
+
+// fueraDelRubro son las cosas que nombró y una maderera no vende («cemento
+// ni arena»), o vacío.
+func fueraDelRubro(texto string) string {
+	var cosas []string
+	for _, c := range reFueraDelRubro.FindAllString(asistente.Corregir(asistente.Normalizar(texto)), -1) {
+		if !slices.Contains(cosas, c) {
+			cosas = append(cosas, c)
+		}
+	}
+	return strings.Join(cosas, " ni ")
 }
 
 func derivar(r RespuestaBot, d DatosBot, texto string) RespuestaBot {
@@ -850,11 +1045,14 @@ func derivar(r RespuestaBot, d DatosBot, texto string) RespuestaBot {
 	if enlace == "" {
 		enlace = enlaceHumano(d.NumeroHumano, texto)
 	}
-	inicio := "Te paso con una persona."
 	if r.AlDerivar != "" {
-		inicio = r.AlDerivar
+		// «Te paso con una persona, que te aplica el descuento…»: ya dijo con
+		// quién sigue; falta dónde.
+		r.Texto = r.AlDerivar + cuando + " Escribile acá:\n" + enlace
+		return r
 	}
-	r.Texto = inicio + cuando + " " + pieDerivar + "\n" + enlace
+	// El enlace siempre al final: es lo que se toca.
+	r.Texto = strings.TrimSpace(cuando+" "+pieDerivar) + "\n" + enlace
 	return r
 }
 
@@ -909,6 +1107,95 @@ func filtrarPorEspesor(ps []ProductoBot, mm int) []ProductoBot {
 		}
 	}
 	return quedan
+}
+
+// todosAproximados: ninguno vino por todo lo que se buscó.
+func todosAproximados(ps []ProductoBot) bool {
+	for _, p := range ps {
+		if !p.Aproximado {
+			return false
+		}
+	}
+	return len(ps) > 0
+}
+
+// loQueFalta es lo que nombró y no está en ninguno de los productos que
+// vinieron: «osb» de «placas osb» sin OSB cargado. Cuenta solo una palabra
+// de producto (asistente.EsPalabraDeProducto): «mueble» de «placas para un
+// mueble» no es algo que falte. Devuelve lo buscado desde esa palabra
+// («chapa sinusoidal»), o vacío.
+//
+// Si alguna palabra de producto sí está («melamina blanca y 6 bisagras»
+// trae la melamina), no falta nada: es un pedido de varias cosas, que sigue
+// su camino.
+func loQueFalta(ps []ProductoBot, consulta string) string {
+	palabras := strings.Fields(asistente.Normalizar(consulta))
+	desde := -1
+	for i, w := range palabras {
+		if !asistente.EsPalabraDeProducto(w) {
+			continue
+		}
+		esta := false
+		for _, p := range ps {
+			for _, x := range strings.Fields(asistente.Normalizar(p.Nombre)) {
+				if mismaPalabra(x, w) {
+					esta = true
+				}
+			}
+		}
+		if esta {
+			return ""
+		}
+		if desde < 0 {
+			desde = i
+		}
+	}
+	if desde < 0 {
+		return ""
+	}
+	return strings.Join(palabras[desde:], " ")
+}
+
+// nombreBuscado es lo que se nombró, como se escribe: «OSB», «Chapa
+// sinusoidal».
+func nombreBuscado(buscar string) string {
+	f := strings.Fields(reGenerico.ReplaceAllString(buscar, " "))
+	if len(f) == 0 {
+		return ""
+	}
+	if len(f) == 1 && len([]rune(f[0])) <= 4 {
+		return strings.ToUpper(f[0])
+	}
+	n := strings.Join(f, " ")
+	return strings.ToUpper(n[:1]) + n[1:]
+}
+
+// noLoTenemos es la respuesta a un producto que no está en el catálogo: que
+// no está, que lo puede consultar una persona, y lo del mismo rubro como
+// otras opciones (no a un pedido de precio: lo pidió de lo que no hay). El
+// primer párrafo es siempre el mismo, así «tenés OSB de 15?» / «cuánto
+// sale» en la misma ráfaga dan una sola respuesta.
+func noLoTenemos(buscar, rubro string, espesor int, ps []ProductoBot, sitio string, stock, quierePrecio bool) string {
+	nombre := nombreBuscado(buscar)
+	t := "*" + nombre + "* no lo tenemos cargado ahora. Si lo necesitás, escribí *persona* y lo consulta alguien del mostrador."
+	if nombre == "" {
+		t = "Eso no lo tenemos cargado ahora. Si lo necesitás, escribí *persona* y lo consulta alguien del mostrador."
+	}
+	if quierePrecio {
+		return t
+	}
+	otras := "Otras opciones"
+	if rubro == "placas" {
+		otras = "Otras placas"
+	}
+	if espesor > 0 && len(filtrarPorEspesor(ps, espesor)) > 0 {
+		otras += fmt.Sprintf(" de %d mm", espesor)
+	}
+	if len(ps) > 3 {
+		ps = ps[:3]
+	}
+	lista := strings.TrimPrefix(listarProductos(ps, sitio, stock), "Esto tenemos:")
+	return t + "\n\n" + otras + " que sí tenemos:" + lista
 }
 
 func listarProductos(ps []ProductoBot, sitio string, stock bool) string {
@@ -1028,6 +1315,7 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 	alDerivar := ""
 	var utiles []string
 	pregunta := -1
+	var listas []int
 	for _, r := range rs {
 		t.Estado = r.Estado
 		saludoAlEmpezar = saludoAlEmpezar || r.Saludo
@@ -1050,7 +1338,17 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 			noEntendio = r.Texto
 		default:
 			if r.Pregunta {
+				// La lista de recién era de lo mismo que ahora se pregunta: va
+				// solo la pregunta, que también nombra las medidas.
+				for k := len(listas) - 1; k >= 0; k-- {
+					if i := listas[k]; utiles[i] != "" && productosNombrados(utiles[i], r.Texto) {
+						utiles[i] = ""
+					}
+				}
 				pregunta = len(utiles)
+			}
+			if r.Lista {
+				listas = append(listas, len(utiles))
 			}
 			utiles = append(utiles, r.Texto)
 		}
@@ -1068,6 +1366,7 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 			t.Partes = append(t.Partes, u)
 		}
 	}
+	t.Partes = sinPartesRepetidas(t.Partes)
 	// El «no lo encontré» ya se le dijo: la segunda vez pasa a una persona.
 	if len(t.Partes) == 0 && !t.Derivar && noEntendio != "" && yaDicho(noEntendio, dichos) {
 		t.Derivar = true
@@ -1097,6 +1396,70 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 		t.Partes[0] = "¡Hola! " + t.Partes[0]
 	}
 	return t
+}
+
+// reNombreEnNegrita es el nombre de un producto en una lista o una pregunta:
+// «*Fenólico*».
+var reNombreEnNegrita = regexp.MustCompile(`\*([^*\n]+)\*`)
+
+// productosNombrados: todos los productos de la lista están en el otro texto.
+func productosNombrados(lista, otro string) bool {
+	ns := reNombreEnNegrita.FindAllStringSubmatch(lista, -1)
+	for _, n := range ns {
+		if !strings.Contains(otro, "*"+n[1]+"*") {
+			return false
+		}
+	}
+	return len(ns) > 0
+}
+
+// sinPartesRepetidas: una ráfaga es una respuesta. «¿A qué hora abren el
+// sábado?» / «¿y dónde están?» daban el sábado con las dos sucursales y otra
+// vez las dos sucursales: la parte que ya está dentro de otra se va (queda la
+// más completa, donde estaba la primera), y de las demás se sacan los
+// párrafos que ya se dijeron más arriba.
+func sinPartesRepetidas(partes []string) []string {
+	if len(partes) < 2 {
+		return partes
+	}
+	quedan := append([]string(nil), partes...)
+	for i := 0; i < len(quedan); i++ {
+		for j := 0; j < len(quedan); j++ {
+			if i == j || quedan[i] == "" || quedan[j] == "" {
+				continue
+			}
+			if len(quedan[j]) > len(quedan[i]) && strings.Contains(quedan[j], quedan[i]) {
+				// La más completa ocupa el lugar de la primera.
+				if j > i {
+					quedan[i], quedan[j] = quedan[j], ""
+				} else {
+					quedan[i] = ""
+				}
+			}
+		}
+	}
+	dichos := map[string]bool{}
+	var out []string
+	for _, p := range quedan {
+		if p == "" {
+			continue
+		}
+		var nuevos []string
+		for _, par := range strings.Split(p, "\n\n") {
+			clave := strings.TrimSpace(par)
+			if clave != "" && dichos[clave] {
+				continue
+			}
+			nuevos = append(nuevos, par)
+		}
+		for _, par := range nuevos {
+			dichos[strings.TrimSpace(par)] = true
+		}
+		if q := strings.TrimSpace(strings.Join(nuevos, "\n\n")); q != "" && !strings.HasSuffix(q, ":") {
+			out = append(out, q)
+		}
+	}
+	return out
 }
 
 // yaSaludo: el bot ya saludó en esta conversación en las últimas horas.
@@ -1189,24 +1552,20 @@ var reNoDigito = regexp.MustCompile(`\D`)
 
 func soloDigitos(s string) string { return reNoDigito.ReplaceAllString(s, "") }
 
-func (s *Servicio) enviosParaBot(ctx context.Context) []string {
-	filas, err := s.pool.Query(ctx, `select nombre, demora_estimada from shipping_zones where activa order by orden, nombre`)
+func (s *Servicio) zonasParaBot(ctx context.Context) []ZonaBot {
+	filas, err := s.pool.Query(ctx, `select nombre, coalesce(demora_estimada, ''), costo::float8, envio_gratis_desde::float8, a_cotizar
+		from shipping_zones where activa order by orden, nombre`)
 	if err != nil {
 		return nil
 	}
 	defer filas.Close()
-	var out []string
+	var out []ZonaBot
 	for filas.Next() {
-		var nombre string
-		var demora *string
-		if filas.Scan(&nombre, &demora) != nil {
+		var z ZonaBot
+		if filas.Scan(&z.Nombre, &z.Demora, &z.Costo, &z.GratisDesde, &z.ACotizar) != nil {
 			return nil
 		}
-		linea := "• " + nombre
-		if demora != nil && *demora != "" {
-			linea += " — " + *demora
-		}
-		out = append(out, linea)
+		out = append(out, z)
 	}
 	return out
 }
@@ -1330,7 +1689,8 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 	var p parteDelTurno
 	r := Responder(texto, est, d, false)
 	if r.Entendio == asistente.Envios {
-		d.Envios = s.enviosParaBot(ctx)
+		d.Zonas = s.zonasParaBot(ctx)
+		d.Envios = renglonesDeZonas(d.Zonas)
 		r = Responder(texto, est, d, false)
 	}
 	if r.Buscar != "" || r.Rubro != "" {
@@ -1670,13 +2030,21 @@ func decidirPresupuesto(f FichaBot, p Presupuestar) decisionPresupuesto {
 			ms = append(ms, "• "+v.Label)
 		}
 		q := p
-		q.Preguntado, q.Eleccion = true, ""
-		que := "En qué medida querés"
+		q.Preguntado, q.Eleccion, q.Repregunta = true, "", ""
+		el := articuloDelProducto(f.Nombre)
+		que := "En qué medida querés " + el
 		if !hayMedidaDistinta(vs) {
-			que = "Cuál querés de"
+			// «¿Cuál querés del Machimbre?»: no «de el».
+			que = "Cuál querés de " + el
+			if el == "el" {
+				que = "Cuál querés del"
+			}
 		}
-		return decisionPresupuesto{Pregunta: fmt.Sprintf("¿%s el *%s*?\n%s", que, f.Nombre, strings.Join(ms, "\n")),
-			Consulta: asistente.ConsultaLimpia(f.Nombre), Pendiente: &q}
+		pregunta := fmt.Sprintf("¿%s *%s*?\n%s", que, f.Nombre, strings.Join(ms, "\n"))
+		if p.Repregunta != "" {
+			pregunta = p.Repregunta + " " + pregunta
+		}
+		return decisionPresupuesto{Pregunta: pregunta, Consulta: asistente.ConsultaLimpia(f.Nombre), Pendiente: &q}
 	}
 	if len(vs) == 0 {
 		return decisionPresupuesto{}
@@ -1758,6 +2126,15 @@ func nombreDeFraccion(f string) string {
 		return "tres cuartos de placa"
 	}
 	return "una parte de la placa"
+}
+
+// articuloDelProducto: «la Melamina Blanca», «la Bisagra», «el Fenólico».
+// Por la primera palabra: las que terminan en «a» son femeninas.
+func articuloDelProducto(nombre string) string {
+	if f := strings.Fields(asistente.Normalizar(nombre)); len(f) > 0 && strings.HasSuffix(f[0], "a") {
+		return "la"
+	}
+	return "el"
 }
 
 // hayMedidaDistinta: las variantes difieren en medidas (no solo en color o

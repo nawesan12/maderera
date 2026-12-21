@@ -138,7 +138,10 @@ func (s *Servicio) pedirTurno(ctx context.Context, convID, waJid string) error {
 	if err != nil || !aj.encendido {
 		return err
 	}
-	_, err = cola.Encolar(ctx, s.q, TrabajoTurno, cargaTurno{convID, waJid}, s.ahora().Add(s.rafaga))
+	// La cola corre con la hora de la base, no con la del negocio (s.ahora,
+	// que las pruebas fijan): con una hora fija del pasado, el turno salía
+	// antes de que llegara el resto de la ráfaga.
+	_, err = cola.Encolar(ctx, s.q, TrabajoTurno, cargaTurno{convID, waJid}, time.Now().Add(s.rafaga))
 	return err
 }
 
@@ -207,12 +210,12 @@ func (s *Servicio) atenderTurno(ctx context.Context, convID, waJid string) error
 		}
 		if faltaAudio > 0 {
 			_, err := cola.Encolar(ctx, s.q, TrabajoTurno, cargaTurno{convID, waJid},
-				s.ahora().Add(time.Duration(faltaAudio*float64(time.Second))+time.Second))
+				time.Now().Add(time.Duration(faltaAudio*float64(time.Second))+time.Second))
 			return err
 		}
 		if falta > 0 {
 			_, err := cola.Encolar(ctx, s.q, TrabajoTurno, cargaTurno{convID, waJid},
-				s.ahora().Add(time.Duration(falta*float64(time.Second))+500*time.Millisecond))
+				time.Now().Add(time.Duration(falta*float64(time.Second))+500*time.Millisecond))
 			return err
 		}
 	}

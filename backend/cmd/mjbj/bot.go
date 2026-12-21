@@ -54,20 +54,41 @@ func buscadorDelBot(pool *pgxpool.Pool) whatsapp.Buscador {
 		// «melamina blanca placas cortadas» no tiene todas las palabras en
 		// ningún producto: se prueba sacando las del final antes de caer al
 		// rubro entero.
+		// Aproximado: lo que vino no tiene todo lo que se buscó (sin las
+		// últimas palabras o el rubro entero). Si no nombra nada de lo
+		// buscado, el bot dice que no está (whatsapp.noLoTenemos).
+		aproximado := false
 		for palabras := strings.Fields(enSingular(consulta)); len(ps) == 0 && len(palabras) > 1; {
 			palabras = palabras[:len(palabras)-1]
+			aproximado = true
 			if ps, err = cat.Claves(ctx, catalogo.Filtros{Busqueda: strings.Join(palabras, " "), Limite: 20}, general); err != nil {
 				return nil, err
+			}
+		}
+		// «un tercio de fenólico»: sin «fenólico», «tercio» trajo el Terciado.
+		// Una palabra de producto que no está en lo que vino se busca sola, y
+		// lo que aparezca se suma: si no, el bot diría que el Fenólico no está.
+		if aproximado && len(ps) > 0 {
+			for _, w := range strings.Fields(asistente.Normalizar(consulta)) {
+				if !asistente.EsPalabraDeProducto(w) || nombraPalabra(ps, w) {
+					continue
+				}
+				mas, err := cat.Claves(ctx, catalogo.Filtros{Busqueda: enSingular(w), Limite: 20}, general)
+				if err != nil {
+					return nil, err
+				}
+				ps = append(ps, mas...)
 			}
 		}
 		if len(ps) == 0 && consulta != "" && rubro != "" {
 			if ps, err = cat.Claves(ctx, catalogo.Filtros{Categoria: rubro, Limite: 20}, general); err != nil {
 				return nil, err
 			}
+			aproximado = true
 		}
 		out := make([]whatsapp.ProductoBot, 0, len(ps))
 		for _, p := range ps {
-			b := whatsapp.ProductoBot{Nombre: p.Name, Slug: p.Slug, Medidas: p.Labels, Sucursales: len(p.Stock), StockPorMedida: p.StockPorMedida}
+			b := whatsapp.ProductoBot{Nombre: p.Name, Slug: p.Slug, Medidas: p.Labels, Sucursales: len(p.Stock), StockPorMedida: p.StockPorMedida, Aproximado: aproximado}
 			for _, x := range p.Stock {
 				if x.Nivel != catalogo.SinStock {
 					b.ConStock = append(b.ConStock, x.Nombre)
@@ -77,6 +98,17 @@ func buscadorDelBot(pool *pgxpool.Pool) whatsapp.Buscador {
 		}
 		return out, nil
 	}
+}
+
+// nombraPalabra: algún producto tiene la palabra (o su singular) en el nombre.
+func nombraPalabra(ps []catalogo.ProductoListado, w string) bool {
+	for _, p := range ps {
+		n := asistente.Normalizar(p.Name)
+		if strings.Contains(n, w) || strings.Contains(n, enSingular(w)) {
+			return true
+		}
+	}
+	return false
 }
 
 // enSingular pasa cada palabra al singular de la forma más simple: «tirantes»

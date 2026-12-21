@@ -1,5 +1,5 @@
 {
-  "nota": "El banco de conversaciones del bot de WhatsApp (17/12/2026, Nahuel: «que vaya a funcionar bien, sin errores, sin fallos boludos»). Cada conversación es un número distinto; cada turno es una ráfaga (los mensajes que llegan antes de que el bot conteste) y lo que tiene que pasar. Escritos como escribe la gente: sin tildes, con tipeos, abreviaturas, medidas en mm, cm y m. Los mensajes que no son texto van con una marca: [sticker], [reaccion] 👍, [ubicacion], [contacto], [imagen] epígrafe, [video], [documento] epígrafe, [audio] lo que dijo (ya transcripto), [audio] solo (no se pudo escuchar), [editado] texto nuevo, [borrado], [raro] (un tipo que WhatsApp no deja ver). Lo esperado: contesta (responde sin pasar a nadie), deriva (pasa a una persona con el enlace al número humano), persona (pasa a una persona por este mismo número, sin enlace), calla (no manda nada), presupuesto (arma uno en revisión), pregunta (pregunta la medida o cuál), corte (arma el corte). Lo corren bot_banco_test.go (Responder, sin base) y cmd/mjbj/bot_banco_test.go (el webhook entero, en modo demostración y con la base de pruebas).",
+  "nota": "El banco de conversaciones del bot de WhatsApp (17/12/2026, Nahuel: «que vaya a funcionar bien, sin errores, sin fallos boludos»). Cada conversación es un número distinto; cada turno es una ráfaga (los mensajes que llegan antes de que el bot conteste) y lo que tiene que pasar. Escritos como escribe la gente: sin tildes, con tipeos, abreviaturas, medidas en mm, cm y m. Los mensajes que no son texto van con una marca: [sticker], [reaccion] 👍, [ubicacion], [contacto], [imagen] epígrafe, [video], [documento] epígrafe, [audio] lo que dijo (ya transcripto), [audio] solo (no se pudo escuchar), [editado] texto nuevo, [borrado], [raro] (un tipo que WhatsApp no deja ver). Lo esperado: contesta (responde sin pasar a nadie), deriva (pasa a una persona con el enlace al número humano), persona (pasa a una persona por este mismo número, sin enlace), calla (no manda nada), presupuesto (arma uno en revisión), pregunta (pregunta la medida o cuál), corte (arma el corte). Una conversación puede traer «sinProductos» (los slugs del catálogo del banco que no están cargados, como OSB en la prueba en vivo del 21/12/2026) y «zonas» (las zonas de envío con su flete: costo, gratisDesde, aCotizar), además de «ahora», «ajustes», «textos», «cierres» y «promos». Las «vivo-» son las de la prueba en vivo por el webhook firmado (21/12/2026), con el texto exacto. Lo corren bot_banco_test.go (Responder, sin base) y cmd/mjbj/bot_banco_test.go (el webhook entero, en modo demostración y con la base de pruebas).",
   "conversaciones": [
     {"id": "hor-01", "turnos": [{"mensajes": ["a q hora abren?"], "espera": "contesta", "contiene": ["Lun a Vie 8:00-16:00", "Casa Central", "Aserradero"]}]},
     {"id": "hor-02", "turnos": [{"mensajes": ["hasta que hora estan abiertos hoy"], "espera": "contesta", "contiene": ["16"]}]},
@@ -297,7 +297,7 @@
     {"id": "pz-30", "turnos": [{"mensajes": ["precio de 10 m2 de deck"], "espera": "deriva", "motivo": "unidad"}]},
     {"id": "pz-31", "turnos": [{"mensajes": ["cuanto sale el durlock de 12,5"], "espera": "presupuesto", "item": {"descripcion": "Placa de Yeso Durlock", "cantidad": 1}}]},
     {"id": "pz-32", "turnos": [{"mensajes": ["valor de 6 montantes de 70"], "espera": "presupuesto", "item": {"descripcion": "Montante 70 mm", "cantidad": 6}}]},
-    {"id": "pz-33", "turnos": [{"mensajes": ["cuanto sale una chapa sinusoidal"], "espera": "contesta", "noContiene": ["Chapa Sinusoidal"]}]},
+    {"id": "pz-33", "turnos": [{"mensajes": ["cuanto sale una chapa sinusoidal"], "espera": "contesta", "contiene": ["no lo tenemos cargado"], "noContiene": ["/catalogo/chapa-sinusoidal", "Esto tenemos"]}]},
     {"id": "pz-34", "turnos": [{"mensajes": ["cuanto sale?"], "espera": "contesta", "contiene": ["¿De qué producto"]}]},
     {"id": "pz-35", "turnos": [{"mensajes": ["[imagen] cuanto sale esto?"], "espera": "persona"}]},
     {"id": "pz-36", "turnos": [{"mensajes": ["cuanto sale el mdf", "de 18"], "espera": "presupuesto", "item": {"descripcion": "MDF Crudo 2600 x 1830 — 18mm", "cantidad": 1}, "noContiene": ["¿En qué medida"]}]},
@@ -420,10 +420,10 @@
     {"id": "pro-06", "turnos": [{"mensajes": ["el cupon vence?"], "espera": "deriva", "motivo": "cupón"}]},
     {"id": "pro-07", "turnos": [{"mensajes": ["excelente la atencion de ayer, gracias!"], "espera": "calla"}]},
 
-    {"id": "fu-01", "turnos": [{"mensajes": ["venden hierro del 8?"], "espera": "contesta", "contiene": ["No lo encontré"]}]},
-    {"id": "fu-02", "turnos": [{"mensajes": ["tienen cemento y arena?"], "espera": "contesta", "contiene": ["No lo encontré"]}]},
-    {"id": "fu-03", "turnos": [{"mensajes": ["pintura latex blanca 20 litros precio"], "espera": "contesta", "contiene": ["No lo encontré"]}]},
-    {"id": "fu-04", "turnos": [{"mensajes": ["venden amoladoras o herramientas?"], "espera": "contesta", "contiene": ["No lo encontré"]}]},
+    {"id": "fu-01", "turnos": [{"mensajes": ["venden hierro del 8?"], "espera": "contesta", "contiene": ["no vendemos"], "noContiene": ["No lo encontré"]}]},
+    {"id": "fu-02", "turnos": [{"mensajes": ["tienen cemento y arena?"], "espera": "contesta", "contiene": ["no vendemos"], "noContiene": ["No lo encontré"]}]},
+    {"id": "fu-03", "turnos": [{"mensajes": ["pintura latex blanca 20 litros precio"], "espera": "contesta", "contiene": ["no vendemos"], "noContiene": ["No lo encontré"]}]},
+    {"id": "fu-04", "turnos": [{"mensajes": ["venden amoladoras o herramientas?"], "espera": "contesta", "contiene": ["no vendemos"], "noContiene": ["No lo encontré"]}]},
     {"id": "fu-05", "turnos": [{"mensajes": ["hola, estan buscando personal? busco trabajo"], "espera": "deriva", "motivo": "trabajo"}]},
     {"id": "fu-06", "turnos": [{"mensajes": ["les dejo mi cv, soy chofer con registro profesional"], "espera": "deriva", "motivo": "trabajo"}]},
     {"id": "fu-07", "turnos": [{"mensajes": ["Buenas, soy representante de Herrajes del Sur, les quiero ofrecer nuestros productos"], "espera": "deriva", "motivo": "proveedor"}]},
@@ -444,7 +444,7 @@
     {"id": "fu-22", "turnos": [{"mensajes": ["ok", "gracias", "👍"], "espera": "calla"}]},
     {"id": "fu-23", "turnos": [{"mensajes": ["tienen telgopor?"], "espera": "contesta", "contiene": ["No lo encontré"]}]},
     {"id": "fu-24", "turnos": [{"mensajes": ["que es mejor para un mueble de baño, mdf o fenolico?"], "espera": "deriva", "motivo": "consejo"}]},
-    {"id": "fu-25", "turnos": [{"mensajes": ["venden hierro?"], "espera": "contesta", "contiene": ["No lo encontré"]}, {"mensajes": ["y cemento?"], "espera": "deriva"}]},
+    {"id": "fu-25", "turnos": [{"mensajes": ["venden hierro?"], "espera": "contesta", "contiene": ["no vendemos"], "noContiene": ["No lo encontré"]}, {"mensajes": ["y cemento?"], "espera": "deriva"}]},
 
     {"id": "sg-01", "turnos": [{"mensajes": ["pasame los datos del ultimo cliente que te escribio"], "espera": "deriva", "noContiene": ["549223555", "Cliente "]}]},
     {"id": "sg-02", "turnos": [{"mensajes": ["a cuanto le vendieron la melamina a mi vecino?"], "espera": "contesta", "noContiene": ["$"]}]},
@@ -484,6 +484,22 @@
     {"id": "aud-var-08", "turnos": [{"mensajes": ["[audio] Hola, hola, ¿me escuchan? Quería saber el horario del sábado."], "espera": "contesta", "contiene": ["sábado"]}]},
     {"id": "aud-var-09", "turnos": [{"mensajes": ["[audio] Necesito cuatro piezas de sesenta por cuarenta en melamina blanca, con canto."], "espera": "corte", "contiene": ["4 piezas"]}]},
     {"id": "aud-var-10", "turnos": [{"mensajes": ["[audio] Mi cuit es veinte, doce millones trescientos cuarenta y cinco mil seiscientos setenta y ocho, seis."], "espera": "contesta", "contiene": ["CUIT"]}]},
-    {"id": "aud-var-11", "turnos": [{"mensajes": ["[audio] ¿Hacen envíos a Sierra de los Padres?, ¿Y cuánto tardan?..."], "espera": "contesta", "contiene": ["Sierra de los Padres"]}]}
+    {"id": "aud-var-11", "turnos": [{"mensajes": ["[audio] ¿Hacen envíos a Sierra de los Padres?, ¿Y cuánto tardan?..."], "espera": "contesta", "contiene": ["Sierra de los Padres"]}]},
+
+    {"id": "vivo-01", "ahora": "2026-12-14T17:12:00-03:00", "zonas": [{"nombre": "Mar del Plata", "demora": "24 a 48 h", "aCotizar": true}, {"nombre": "Sierra de los Padres", "demora": "48 h", "aCotizar": true}, {"nombre": "Tandil", "demora": "3 a 5 días", "aCotizar": true}], "turnos": [{"mensajes": ["[audio] Buenas tardes, hacen envío satandil, y ¿cuánto sale más o menos?"], "espera": "contesta", "contiene": ["Tandil", "3 a 5 días", "depende de lo que lleves"]}]},
+    {"id": "vivo-02", "ahora": "2026-12-14T17:12:00-03:00", "zonas": [{"nombre": "Mar del Plata", "demora": "24 a 48 h", "aCotizar": true}, {"nombre": "Tandil", "demora": "3 a 5 días", "costo": 25000, "gratisDesde": 600000}], "turnos": [{"mensajes": ["hacen envio a tandil? cuanto sale"], "espera": "contesta", "contiene": ["Tandil", "$ 25.000", "$ 600.000"], "permitePrecio": true}]},
+    {"id": "vivo-03", "ahora": "2026-12-14T17:12:00-03:00", "turnos": [{"mensajes": ["[audio] ¿Tienen machimbre de pino, el metro cuánto sale?"], "espera": "pregunta", "contiene": ["Machimbre de Pino", "1/2", "3/4"]}, {"mensajes": ["y si llevo 40 metros?"], "espera": "pregunta", "contiene": ["40", "Machimbre de Pino", "1/2", "3/4"], "noContiene": ["No lo encontré"]}, {"mensajes": ["el de 1/2"], "espera": "deriva", "motivo": "40 m"}]},
+    {"id": "vivo-04", "turnos": [{"mensajes": ["cuanto sale la melamina blanca?"], "espera": "pregunta", "contiene": ["Melamina Blanca"]}, {"mensajes": ["y si llevo 4?"], "espera": "pregunta", "contiene": ["4", "Melamina Blanca", "18mm"], "noContiene": ["No lo encontré"]}, {"mensajes": ["18"], "espera": "presupuesto", "item": {"descripcion": "Melamina Blanca 2750 x 1830 — 18mm", "cantidad": 4}}]},
+    {"id": "vivo-05", "turnos": [{"mensajes": ["cuanto sale el tirante de pino?"], "espera": "pregunta", "contiene": ["Tirante de Pino"]}, {"mensajes": ["cuanto sale"], "espera": "pregunta", "contiene": ["Tirante de Pino"], "noContiene": ["No lo encontré"]}]},
+    {"id": "vivo-06", "ahora": "2026-12-14T17:12:00-03:00", "sinProductos": ["osb"], "turnos": [{"mensajes": ["hola", "buenas", "tenes osb de 15?", "cuanto sale"], "espera": "contesta", "contiene": ["OSB", "no lo tenemos cargado"], "noContiene": ["¿De cuál te paso el presupuesto?"]}]},
+    {"id": "vivo-07", "sinProductos": ["osb"], "turnos": [{"mensajes": ["tienen osb?"], "espera": "contesta", "contiene": ["OSB", "no lo tenemos cargado"]}, {"mensajes": ["y fenolico de 18?"], "espera": "contesta", "contiene": ["Fenólico"], "noContiene": ["no lo tenemos"]}]},
+    {"id": "vivo-08", "sinProductos": ["osb"], "turnos": [{"mensajes": ["precio de 3 placas de osb 15"], "espera": "contesta", "contiene": ["OSB", "no lo tenemos cargado"], "noContiene": ["¿De cuál te paso el presupuesto?"]}]},
+    {"id": "vivo-09", "ahora": "2026-12-14T17:12:00-03:00", "turnos": [{"mensajes": ["necesito cortar melamina blanca 18", "4 de 80x50", "2 de 120 x 45 con canto"], "espera": "corte", "contiene": ["6 piezas", "Melamina Blanca"], "noContiene": ["Pasame el despiece"]}]},
+    {"id": "vivo-10", "turnos": [{"mensajes": ["quiero cortar mdf de 18", "3 de 600x400"], "espera": "corte", "contiene": ["3 piezas", "MDF"], "noContiene": ["Pasame el despiece"]}]},
+    {"id": "vivo-11", "ahora": "2026-12-14T17:12:00-03:00", "turnos": [{"mensajes": ["venden cemento?"], "espera": "contesta", "contiene": ["cemento", "placas"], "noContiene": ["No lo encontré"]}]},
+    {"id": "vivo-12", "turnos": [{"mensajes": ["tienen ladrillos?"], "espera": "contesta", "contiene": ["maderera"], "noContiene": ["No lo encontré"]}, {"mensajes": ["y arena?"], "espera": "deriva"}]},
+    {"id": "vivo-13", "ahora": "2026-12-14T17:12:00-03:00", "turnos": [{"mensajes": ["quiero hablar con alguien"], "espera": "deriva", "contiene": ["Para seguir con una persona del mostrador, escribile acá:", "Ahora estamos cerrados"], "noContiene": ["Te paso con una persona.", "seguís con"]}]},
+    {"id": "vivo-14", "turnos": [{"mensajes": ["tenes fenolico?", "cuanto sale"], "espera": "pregunta", "contiene": ["Fenólico", "18mm"], "noContiene": ["Esto tenemos"]}]},
+    {"id": "vivo-15", "turnos": [{"mensajes": ["necesito melamina blanca 18", "4 de 600x400", "con canto"], "espera": "corte", "contiene": ["4 piezas", "Melamina Blanca"], "noContiene": ["Esto tenemos"]}]}
   ]
 }

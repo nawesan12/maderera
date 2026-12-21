@@ -44,6 +44,9 @@ import {
   Truck,
   Settings,
   House,
+  Globe,
+  Inbox,
+  Share2,
   IdCard,
   UserCog,
   UserX,
@@ -126,6 +129,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       { href: "/mostrador", icon: Store, label: "Mostrador" },
       { href: "/admin/pedidos", icon: ShoppingBag, label: "Pedidos" },
       { href: "/admin/presupuestos", icon: ClipboardList, label: "Presupuestos" },
+      // Lo que escriben desde el sitio, para contestar (casos, 65).
+      { href: "/admin/consultas", icon: Inbox, label: "Consultas del sitio" },
       { href: "/admin/cortes", icon: Scissors, label: "Cortes" },
       {
         href: "/admin/whatsapp",
@@ -193,6 +198,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       // Los números para crecer (casos de la dueña, 46 y 50).
       { href: "/admin/reportes/productos", icon: PackageSearch, label: "Lo que se vende y lo quieto" },
       { href: "/admin/reportes/sucursales", icon: Columns2, label: "Sucursales lado a lado" },
+      // Cuánta gente entra, qué busca y de qué link vino (casos, 63 y 64).
+      { href: "/admin/sitio", icon: Globe, label: "Visitas del sitio" },
       { href: "/admin/cierre", icon: CalendarCheck, label: "Cierre del mes" },
       { href: "/admin/arca", icon: Landmark, label: "ARCA e impuestos" },
       { href: "/admin/arca/libro-iva", icon: BookOpen, label: "Libro IVA ventas", atajoDe: "/admin/arca" },
@@ -211,6 +218,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       // Todo lo que dice y muestra el sitio (17/12/2026: «editar absolutamente
       // toda la plataforma»).
       { href: "/admin/contenido/textos", icon: Type, label: "Textos y fotos del sitio" },
+      // Cómo se ve cada página en Google y al compartirla (casos, 61).
+      { href: "/admin/contenido/compartir", icon: Share2, label: "Cómo se ve al compartir" },
       // Casos de la dueña (A): el teléfono, el horario y los cierres, cada
       // uno en un solo lugar.
       { href: "/admin/contenido/contacto", icon: PhoneCall, label: "Teléfonos y horarios" },
@@ -295,7 +304,7 @@ export const RUTA_CONFIGURACION = "/admin/configuracion";
 export const menu: GrupoMenu[] = [
   { label: "Inicio", icon: House, hrefs: ["/admin"] },
   { label: "Mostrador", icon: Store, hrefs: ["/mostrador"] },
-  { label: "Pedidos y presupuestos", icon: ShoppingBag, hrefs: ["/admin/pedidos", "/admin/presupuestos"] },
+  { label: "Pedidos y presupuestos", icon: ShoppingBag, hrefs: ["/admin/pedidos", "/admin/presupuestos", "/admin/consultas"] },
   {
     label: "Clientes",
     icon: Users,
@@ -343,6 +352,7 @@ export const menu: GrupoMenu[] = [
       "/admin/reportes",
       "/admin/reportes/productos",
       "/admin/reportes/sucursales",
+      "/admin/sitio",
       "/admin/cierre",
       "/admin/arca",
       "/admin/arca/libro-iva",
@@ -359,6 +369,7 @@ export const menu: GrupoMenu[] = [
       "/admin/contenido",
       "/admin/contenido/nosotros",
       "/admin/contenido/textos",
+      "/admin/contenido/compartir",
       "/admin/contenido/contacto",
       "/admin/contenido/cierres",
       "/admin/envios",

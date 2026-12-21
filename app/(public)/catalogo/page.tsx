@@ -1,3 +1,5 @@
+import { ContarBusqueda } from "@/components/sitio/contar-visita";
+import { PedirQueLoConsigamos } from "@/components/catalogo/pedir-que-lo-consigamos";
 import type { Metadata } from "next";
 import { CargandoSitio } from "@/components/sitio/cargando";
 import { AvisoGremio } from "@/components/catalogo/aviso-gremio";
@@ -174,6 +176,7 @@ export async function generateMetadata({
       titulo: seo.titulo,
       descripcion: rellenar(seo.descripcion, { aldia }),
       ruta: "/catalogo",
+      foto: seo.foto,
     }),
     keywords: [
       "madera mar del plata",
@@ -639,6 +642,27 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
             {grilla.vacioBoton}
           </Link>
         </div>
+        {/* «¿Me consiguen tal cosa?» (casos, 65): llega al panel como consulta. */}
+        {params.buscar?.trim() && (
+          <div className="mt-3">
+            <PedirQueLoConsigamos
+              busqueda={recortar(params.buscar.trim(), 120)}
+              textos={{
+                boton: grilla.conseguirBoton,
+                titulo: grilla.conseguirTitulo,
+                nombre: grilla.conseguirNombre,
+                whatsapp: grilla.conseguirWhatsapp,
+                correo: grilla.conseguirCorreo,
+                que: grilla.conseguirQue,
+                detalle: grilla.conseguirDetalle,
+                enviar: grilla.conseguirEnviar,
+                listo: grilla.conseguirListo,
+                listoTexto: grilla.conseguirListoTexto,
+              }}
+            />
+          </div>
+        )}
+        {params.buscar?.trim() && <ContarBusqueda busqueda={params.buscar.trim()} resultados={0} />}
       </div>
     );
   }
@@ -655,6 +679,8 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
 
   return (
     <div>
+      {/* Lo que se buscó y cuánto dio, para «lo que buscan y no hay» (casos, 64). */}
+      {params.buscar?.trim() && <ContarBusqueda busqueda={params.buscar.trim()} resultados={total} />}
       {esPaginaIndexable && (
         <DatosEstructurados
           datos={listaDeProductosJsonLd(

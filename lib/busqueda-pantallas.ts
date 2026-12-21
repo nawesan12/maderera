@@ -37,6 +37,7 @@ const ALIAS_DEL_SITIO: Record<string, string> = {
   "/admin/contenido/banners": "banner aviso cartel catálogo",
   "/admin/contenido/cierres": "vacaciones feriado cerrado cerramos cierre aviso horario especial navidad",
   "/admin/contenido/contacto": "whatsapp teléfono celular número horario horarios dirección contacto sucursales datos",
+  "/admin/contenido/compartir": "google whatsapp compartir vista previa foto título descripción seo link",
 };
 
 /** Otras palabras con que se busca una pantalla. */
@@ -55,6 +56,8 @@ const ALIAS: Record<string, string> = {
   "/admin/envios": "flete reparto zonas",
   "/admin/avisos": "correos mails automáticos",
   "/admin/campanas": "mails correos newsletter",
+  "/admin/sitio": "visitas web estadísticas búsquedas buscan instagram facebook volante link origen qr",
+  "/admin/consultas": "contacto formulario mensajes web conseguir piden buscan",
   "/admin/reportes": "ventas números estadísticas vendimos vendido hoy semana mes pasado vendedor vendedores sucursal",
   "/admin/pagos": "mercado pago transferencias aviso avisó tarde repetido dos veces devolver",
   "/admin/caja": "efectivo cajas descuentos descuento vendedor vendedores dejó de cobrar",

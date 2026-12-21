@@ -94,7 +94,7 @@ export default async function TallerPage({
       <header className="textura flex h-[60px] min-w-0 shrink-0 items-center gap-2 border-b border-linea bg-background px-4 sm:gap-3 lg:px-7">
         <span className="flex shrink-0 items-center gap-2 sm:hidden">
           <Isotipo className="h-8 text-marca-naranja" />
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.28em] text-texto-3">Taller</span>
+          <span className="hidden text-[10.5px] font-semibold uppercase tracking-[0.28em] text-texto-3 min-[420px]:inline">Taller</span>
         </span>
         <span className="hidden sm:block">
           <Marca tamano="panel" etiqueta="Taller" />

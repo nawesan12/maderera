@@ -251,7 +251,7 @@ export function EditorDeBanner({
                       setTitulo(v);
                       if (errores.titulo && v.trim().length >= 2) setErrores((x) => ({ ...x, titulo: undefined }));
                     }}
-                    placeholder="Construcción en seco con 15% de descuento"
+                    placeholder="15 % en construcción en seco"
                     largo={120}
                     error={errores.titulo}
                   />

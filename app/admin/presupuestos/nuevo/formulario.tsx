@@ -800,7 +800,7 @@ function BuscadorDeCliente({
           aria-expanded={resultados.length > 0}
           aria-controls="clientesEncontrados"
           aria-autocomplete="list"
-          placeholder="Buscar por nombre, razón social o CUIT"
+          placeholder="Nombre o CUIT del cliente"
           className="pl-9"
         />
       </div>
@@ -946,7 +946,7 @@ export function BuscadorDeProductos({
             }
           }}
           aria-label="Buscar por nombre, medida o código"
-          placeholder="Buscar por nombre, medida o código"
+          placeholder="Nombre, medida o código"
           className="pl-9"
         />
         {buscando && (

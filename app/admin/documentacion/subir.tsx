@@ -53,7 +53,7 @@ export function SubirDocumento({ categorias }: { categorias: string[] }) {
                 id="titulo"
                 name="titulo"
                 required
-                placeholder="Tabla de cargas admisibles — Pino elliottii"
+                placeholder="Tabla de cargas del pino"
                 className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-base"
               />
             </div>

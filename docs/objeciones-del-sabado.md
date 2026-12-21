@@ -110,6 +110,15 @@ Go compilado), así que en producción son iguales o menores.
   apenas se cierra.
 - **Comprobado:** cierre con faltante solo con teclado, 169 ms.
 
+### S-11. «Abrí la caja y me quedó el cartel abierto»
+
+- **Por qué:** abierta desde la barra (lo primero del día), el panel de la
+  caja quedaba abierto y sin foco: el primer cliente esperaba un Esc. Solo
+  se cerraba si se había abierto desde «Cobrar».
+- **Cambio:** abierta la caja, el panel se cierra, dice «Caja abierta.» al
+  lado del total y el cursor vuelve al buscador.
+- **Comprobado:** Alt+K, Enter: sin diálogo y con el foco en el buscador.
+
 ## Taller
 
 ### T-01. «Toqué Empezar en el que no era y no le acierto al Deshacer»
@@ -155,7 +164,8 @@ Go compilado), así que en producción son iguales o menores.
 | Abrir el corte a medida / agregarlo a la venta | 74 ms / 66 ms |
 | Recibir el camión / confirmar | 466 ms / 569 ms |
 | Cerrar la caja | 169 ms |
-| Empezar un corte en el taller | ver abajo |
+| Empezar un corte en el taller | 138 ms (1,26 s en modo dev) |
+| Abrir el mostrador / el taller (build de producción) | 1,07 s / 1,14 s |
 
 ## Lo que se miró y está bien
 

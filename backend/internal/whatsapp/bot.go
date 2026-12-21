@@ -305,6 +305,10 @@ type RespuestaBot struct {
 	// se pregunta y se contesta a la vez: CompletaPendiente la saca.
 	Pregunta          bool
 	CompletaPendiente bool
+	// Lista: es la lista «Esto tenemos» de lo que preguntó. Si en la misma
+	// ráfaga se le pregunta la medida de ese mismo producto («¿tenés
+	// fenólico?» / «cuánto sale»), la pregunta ya los nombra y la lista sobra.
+	Lista bool
 }
 
 // TopeBotPorHora es cuántas respuestas da el bot en una conversación en una
@@ -696,6 +700,7 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		// Lo que más se parece a lo que escribió, primero y solo.
 		ps = rankearProductos(ps, buscar)
 		r.Texto = listarProductos(ps, sitio, d.StockVisible)
+		r.Lista = true
 		if pideCortado(texto) {
 			r.Texto += "\n\nPara cortarla, armá el corte acá y lo revisamos:\n" + sitio + "/corte"
 		}
@@ -1310,6 +1315,7 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 	alDerivar := ""
 	var utiles []string
 	pregunta := -1
+	var listas []int
 	for _, r := range rs {
 		t.Estado = r.Estado
 		saludoAlEmpezar = saludoAlEmpezar || r.Saludo
@@ -1332,7 +1338,17 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 			noEntendio = r.Texto
 		default:
 			if r.Pregunta {
+				// La lista de recién era de lo mismo que ahora se pregunta: va
+				// solo la pregunta, que también nombra las medidas.
+				for k := len(listas) - 1; k >= 0; k-- {
+					if i := listas[k]; utiles[i] != "" && productosNombrados(utiles[i], r.Texto) {
+						utiles[i] = ""
+					}
+				}
 				pregunta = len(utiles)
+			}
+			if r.Lista {
+				listas = append(listas, len(utiles))
 			}
 			utiles = append(utiles, r.Texto)
 		}
@@ -1350,6 +1366,7 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 			t.Partes = append(t.Partes, u)
 		}
 	}
+	t.Partes = sinPartesRepetidas(t.Partes)
 	// El «no lo encontré» ya se le dijo: la segunda vez pasa a una persona.
 	if len(t.Partes) == 0 && !t.Derivar && noEntendio != "" && yaDicho(noEntendio, dichos) {
 		t.Derivar = true
@@ -1379,6 +1396,70 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 		t.Partes[0] = "¡Hola! " + t.Partes[0]
 	}
 	return t
+}
+
+// reNombreEnNegrita es el nombre de un producto en una lista o una pregunta:
+// «*Fenólico*».
+var reNombreEnNegrita = regexp.MustCompile(`\*([^*\n]+)\*`)
+
+// productosNombrados: todos los productos de la lista están en el otro texto.
+func productosNombrados(lista, otro string) bool {
+	ns := reNombreEnNegrita.FindAllStringSubmatch(lista, -1)
+	for _, n := range ns {
+		if !strings.Contains(otro, "*"+n[1]+"*") {
+			return false
+		}
+	}
+	return len(ns) > 0
+}
+
+// sinPartesRepetidas: una ráfaga es una respuesta. «¿A qué hora abren el
+// sábado?» / «¿y dónde están?» daban el sábado con las dos sucursales y otra
+// vez las dos sucursales: la parte que ya está dentro de otra se va (queda la
+// más completa, donde estaba la primera), y de las demás se sacan los
+// párrafos que ya se dijeron más arriba.
+func sinPartesRepetidas(partes []string) []string {
+	if len(partes) < 2 {
+		return partes
+	}
+	quedan := append([]string(nil), partes...)
+	for i := 0; i < len(quedan); i++ {
+		for j := 0; j < len(quedan); j++ {
+			if i == j || quedan[i] == "" || quedan[j] == "" {
+				continue
+			}
+			if len(quedan[j]) > len(quedan[i]) && strings.Contains(quedan[j], quedan[i]) {
+				// La más completa ocupa el lugar de la primera.
+				if j > i {
+					quedan[i], quedan[j] = quedan[j], ""
+				} else {
+					quedan[i] = ""
+				}
+			}
+		}
+	}
+	dichos := map[string]bool{}
+	var out []string
+	for _, p := range quedan {
+		if p == "" {
+			continue
+		}
+		var nuevos []string
+		for _, par := range strings.Split(p, "\n\n") {
+			clave := strings.TrimSpace(par)
+			if clave != "" && dichos[clave] {
+				continue
+			}
+			nuevos = append(nuevos, par)
+		}
+		for _, par := range nuevos {
+			dichos[strings.TrimSpace(par)] = true
+		}
+		if q := strings.TrimSpace(strings.Join(nuevos, "\n\n")); q != "" && !strings.HasSuffix(q, ":") {
+			out = append(out, q)
+		}
+	}
+	return out
 }
 
 // yaSaludo: el bot ya saludó en esta conversación en las últimas horas.

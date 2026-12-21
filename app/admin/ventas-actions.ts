@@ -249,7 +249,7 @@ export async function devolverPedido(
   renglones: { orderItemId: string; cantidad: number }[],
   motivo: string,
   clave: string,
-  destino?: "caja" | "afuera",
+  destino?: "caja" | "afuera" | "favor",
 ): Promise<EstadoVenta> {
   const r = await (await api()).POST("/api/v1/admin/pedidos/{id}/devolucion", {
     params: { path: { id } },
@@ -259,7 +259,7 @@ export async function devolverPedido(
   refrescar();
   revalidatePath(`/admin/pedidos/${id}`);
   revalidatePath("/admin/stock");
-  if (destino === "caja") revalidatePath("/admin/caja");
+  if (destino === "caja" || destino === "favor") revalidatePath("/admin/caja");
   return { ok: r.data.ok };
 }
 
@@ -286,7 +286,7 @@ export async function devolverPedidoFacturado(
   motivo: string,
   clave: string,
   importe: number | null,
-  destino?: "caja" | "afuera",
+  destino?: "caja" | "afuera" | "favor",
 ): Promise<EstadoVenta & { notaId?: string }> {
   const r = await (await api()).POST("/api/v1/admin/facturacion/pedidos/{id}/devolucion", {
     params: { path: { id } },
@@ -297,8 +297,11 @@ export async function devolverPedidoFacturado(
   revalidatePath(`/admin/pedidos/${id}`);
   revalidatePath("/admin/stock");
   revalidatePath("/admin/facturacion");
-  if (destino === "caja") revalidatePath("/admin/caja");
-  return { ok: "Devolución registrada.", notaId: r.data.notaId || undefined };
+  if (destino === "caja" || destino === "favor") revalidatePath("/admin/caja");
+  return {
+    ok: destino === "favor" ? "Devolución registrada: queda a favor en su cuenta." : "Devolución registrada.",
+    notaId: r.data.notaId || undefined,
+  };
 }
 
 /**

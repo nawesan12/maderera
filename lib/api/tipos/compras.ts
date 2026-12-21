@@ -248,6 +248,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/compras/lista-proveedor/ultima": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description La última lista aplicada del proveedor que se puede deshacer (casos, 58); null si no hay. */
+        get: operations["UltimaListaDeProveedor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/compras/lista-proveedor/deshacer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DeshacerListaDeProveedor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/compras/ordenes": {
         parameters: {
             query?: never;
@@ -1960,6 +1993,65 @@ export interface operations {
         requestBody: components["requestBodies"]["CamposDeFormulario"];
         responses: {
             200: components["responses"]["Hecho"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    UltimaListaDeProveedor: {
+        parameters: {
+            query: {
+                supplierId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La última, o null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        loteId: string;
+                        /** Format: date-time */
+                        cuando: string;
+                        quien: string | null;
+                        precios: number;
+                        costos: number;
+                        deshacibles: number;
+                    } | null;
+                };
+            };
+        };
+    };
+    DeshacerListaDeProveedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    supplierId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Deshecha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: string;
+                    };
+                };
+            };
             422: components["responses"]["Problema"];
         };
     };

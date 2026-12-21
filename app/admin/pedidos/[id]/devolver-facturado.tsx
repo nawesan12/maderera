@@ -40,6 +40,7 @@ export function DevolverFacturado({
   caja,
   afuera,
   cajaAbierta,
+  conCliente = false,
   renglones,
 }: {
   id: string;
@@ -49,6 +50,8 @@ export function DevolverFacturado({
   caja: number;
   afuera: number;
   cajaAbierta: boolean;
+  /** Tiene cliente: lo cobrado en efectivo puede quedar a favor (casos, 60). */
+  conCliente?: boolean;
   renglones: RenglonFacturado[];
 }) {
   const router = useRouter();
@@ -56,7 +59,7 @@ export function DevolverFacturado({
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
   const [motivo, setMotivo] = useState("");
   const [clave, setClave] = useState("");
-  const [plata, setPlata] = useState<"caja" | "afuera" | null>(null);
+  const [plata, setPlata] = useState<"caja" | "afuera" | "favor" | null>(null);
   // Lo que contestó Go para estas cantidades (clave: las cantidades).
   const [calculo, setCalculo] = useState<{ clave: string; importe: number | null; error: string | null } | null>(null);
   const [pendiente, startTransition] = useTransition();
@@ -106,6 +109,19 @@ export function DevolverFacturado({
       entro: caja,
     },
     { valor: "afuera" as const, texto: "Por el banco", deshabilitada: importe === null || afuera + 0.005 < importe, entro: afuera },
+    // Le sobró material y deja la plata para la próxima (casos, 60): la
+    // nota, la salida de la caja y el pago a cuenta.
+    ...(conCliente
+      ? [
+          {
+            valor: "favor" as const,
+            texto: "A favor en su cuenta",
+            deshabilitada: !cajaAbierta || importe === null || caja + 0.005 < importe,
+            motivo: cajaAbierta ? undefined : "No hay caja abierta",
+            entro: caja,
+          },
+        ]
+      : []),
   ].filter((o) => o.entro > 0.005);
   const habilitadas = opciones.filter((o) => !o.deshabilitada);
   const elegido = cobrado

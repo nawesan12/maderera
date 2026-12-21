@@ -393,12 +393,33 @@ components:
         notas: { type: string, nullable: true }
         predeterminada: { type: boolean }
         createdAt: { type: string, format: date-time }
+    ColaDelCorte:
+      type: object
+      nullable: true
+      description: Cuántos trabajos tiene adelante y qué día sale más o menos (casos, 55); null si no está en la cola
+      required: [antes, saleAprox]
+      properties:
+        antes: { type: integer }
+        saleAprox: { type: string, nullable: true, description: AAAA-MM-DD }
+    CorteSeguido:
+      type: object
+      required: [numero, estado, material, retiraEl, cola]
+      properties:
+        numero: { type: string }
+        estado: { type: string }
+        material: { type: string, nullable: true }
+        retiraEl: { type: string, format: date-time, nullable: true }
+        cola: { $ref: "#/components/schemas/ColaDelCorte" }
     PedidoSeguido:
       type: object
       required: [id, numero, publicToken, cliente, telefono, tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, total,
         medioPago, estadoPago, estado, sucursal, sucursalSlug, createdAt, items, descuento, descuentoMotivo, sinCobrar, entregadoAt, conCuenta, deLaSesion,
-        solicitudes, sePuedeCambiar, paraOpinar]
+        solicitudes, sePuedeCambiar, paraOpinar, cortes]
       properties:
+        cortes:
+          type: array
+          description: Los cortes del taller del pedido, con el día estimado de la cola (casos, 55)
+          items: { $ref: "#/components/schemas/CorteSeguido" }
         paraOpinar:
           type: array
           description: Los productos del pedido entregado, para dejar la reseña (casos, 34)
@@ -471,6 +492,7 @@ components:
               material: { type: string, nullable: true }
               placas: { type: integer }
               retiraEl: { type: string, format: date-time, nullable: true }
+              cola: { $ref: "#/components/schemas/ColaDelCorte" }
               piezas:
                 type: array
                 items:

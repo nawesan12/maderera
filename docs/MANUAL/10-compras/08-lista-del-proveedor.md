@@ -1,0 +1,18 @@
+---
+pregunta: ¿Cómo actualizo los costos con la lista del proveedor en Excel?
+para: admin
+---
+
+1. En **Proveedores**, abrí el proveedor y bajá a **Lista de precios del proveedor**.
+
+2. Tocá **Elegir archivo** y elegí el Excel que mandó.
+
+3. Elegí qué columna es el código y cuál el precio, y tocá **Ver qué va a pasar**.
+
+4. Revisá los cambios. Lo que no está en el catálogo aparece aparte, en **No están en el catálogo**.
+
+5. Tocá **Aplicar N precios** y confirmá.
+
+> Ojo: si algo quedó mal, **Deshacer la lista** vuelve los precios y los costos a como estaban.
+
+Ver también: [¿Cómo aumento muchos precios a la vez?](aumentar-precios)

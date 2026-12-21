@@ -149,6 +149,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/stock/inventarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Los inventarios abiertos y los últimos cerrados (casos, 57). */
+        get: operations["Inventarios"];
+        put?: never;
+        post: operations["AbrirInventario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/inventarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VerInventario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/inventarios/{id}/sectores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SumarSectorDeInventario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/inventarios/{id}/sectores/{sector}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConteosDelSector"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/inventarios/{id}/sectores/{sector}/conteos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ContarEnInventario"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/inventarios/{id}/sectores/{sector}/terminado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TerminarSectorDeInventario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/inventarios/{id}/diferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DiferenciasDeInventario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/inventarios/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ajusta el stock de una sola vez con lo contado. */
+        post: operations["CerrarInventario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/inventarios/{id}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AnularInventario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sucursales": {
         parameters: {
             query?: never;
@@ -211,6 +357,62 @@ export interface components {
         };
         /** @enum {string} */
         Nivel: "alto" | "medio" | "bajo" | "sin-stock";
+        MensajeDeInventario: {
+            ok: string;
+        };
+        SectorDelInventario: {
+            id: string;
+            nombre: string;
+            medidas: number;
+            /** Format: date-time */
+            terminadoAt: string | null;
+            terminadoPor: string | null;
+            quienes: string[];
+        };
+        Inventario: {
+            id: string;
+            numero: string;
+            sucursalId: string;
+            sucursal: string;
+            /** @enum {string} */
+            estado: "abierto" | "cerrado" | "anulado";
+            quien: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            cerradoAt: string | null;
+            cerradoPor: string | null;
+            ajustes: number | null;
+            medidas: number;
+            sectores: components["schemas"]["SectorDelInventario"][] | null;
+        };
+        ConteoDelSector: {
+            variantId: string;
+            producto: string;
+            medida: string;
+            sku: string;
+            unidad: string;
+            cantidad: number;
+            quien: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        DiferenciasDeInventario: {
+            contadas: number;
+            coinciden: number;
+            sinContar: number;
+            filas: {
+                variantId: string;
+                producto: string;
+                medida: string;
+                sku: string;
+                unidad: string;
+                sistema: number;
+                contado: number;
+                diferencia: number;
+                sectores: string;
+            }[];
+        };
         Sucursal: {
             id: string;
             slug: string;
@@ -681,6 +883,262 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    Inventarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La lista */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inventario"][];
+                };
+            };
+        };
+    };
+    AbrirInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sucursalId: string;
+                    sectores: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Abierto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inventario"];
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    VerInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Con sus sectores */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inventario"];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    SumarSectorDeInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sumado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    ConteosDelSector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sector: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lo contado en el sector, lo último primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConteoDelSector"][];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    ContarEnInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sector: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    variantId: string;
+                    /** @description Lo que hay en el sector; null lo saca */
+                    cantidad?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Anotado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensajeDeInventario"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    TerminarSectorDeInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sector: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    terminado: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Marcado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    DiferenciasDeInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lo contado contra el galpón */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiferenciasDeInventario"];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    CerrarInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cerrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensajeDeInventario"];
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    AnularInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anulado sin tocar el stock */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensajeDeInventario"];
+                };
             };
             404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];

@@ -14,10 +14,12 @@ import {
   PRECIOS_POR_PAGINA,
   rubrosParaAjuste,
   ultimoAjuste,
+  ajustesProgramados,
   type FilaPrecio,
 } from "@/lib/dal/admin/precios";
 import { DialogoAjuste } from "./dialogo-ajuste";
 import { DeshacerAjuste } from "./deshacer-ajuste";
+import { AjustesProgramados } from "./programados";
 import { VolverCambio } from "./volver-cambio";
 import { proveedoresParaElegir } from "@/lib/dal/admin/proveedores";
 import { DialogoImportar } from "./dialogo-importar";
@@ -71,7 +73,7 @@ export default async function PreciosPage({
 
   // Precios es solo del admin, que también entra a Compras: el filtro por
   // proveedor va siempre.
-  const [grilla, categorias, marcas, listas, historial, rubros, proveedores, ultimo] = await Promise.all([
+  const [grilla, categorias, marcas, listas, historial, rubros, proveedores, ultimo, programados] = await Promise.all([
     listarPrecios({
       busqueda: params.buscar,
       categoria: params.cat,
@@ -87,6 +89,7 @@ export default async function PreciosPage({
     rubrosParaAjuste(),
     proveedoresParaElegir(),
     ultimoAjuste(),
+    ajustesProgramados(),
   ]);
   const { filas, total, conteos } = grilla;
   const estado = estadoDePrecio(params.estado) ?? "todos";
@@ -170,6 +173,16 @@ export default async function PreciosPage({
           />
         </div>
       </EncabezadoPanel>
+
+      <AjustesProgramados
+        filas={programados.map((p) => ({
+          id: p.id,
+          texto: p.texto,
+          cuando: fechaHora.format(p.estado === "programado" || !p.aplicadoAt ? p.para : p.aplicadoAt),
+          estado: p.estado,
+          resultado: p.resultado,
+        }))}
+      />
 
       {/* «Para revisar» son los que no se tocan hace más de DIAS_PARA_REVISAR
           días: lo decide Go, porque depende de la hora y Next no la lee

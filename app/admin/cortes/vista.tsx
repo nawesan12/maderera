@@ -11,6 +11,7 @@ import { formatearDecimal } from "@/lib/unidades";
 import type { CorteListado } from "@/lib/dal/admin/cortes";
 import { AccionesCorte } from "./acciones";
 import { resumenDeFracciones } from "@/lib/cortes/de-quien";
+import { cuandoSale } from "@/lib/cortes/cola";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import type { AvisoManualListo } from "@/lib/whatsapp/aviso-manual-datos";
 
@@ -335,6 +336,14 @@ function TarjetaCorte({
       <p className={`mt-2 text-sm ${demorado ? "estado-problema font-medium" : "text-muted-foreground"}`}>
         {haceCuanto(desde)}
       </p>
+
+      {/* El día que sale, el mismo que ve el cliente (casos, 55): marcar
+          otro urgente lo corre acá también. */}
+      {pendiente && corte.cola && cuandoSale(corte.cola) && (
+        <p className="mt-1 text-base font-medium" data-cola-del-corte>
+          {cuandoSale(corte.cola)}
+        </p>
+      )}
 
       {aviso && (
         <div className="mt-3">

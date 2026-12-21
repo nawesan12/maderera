@@ -43,6 +43,20 @@ const BASES = {
   costo_elaborado: "El costo con elaboración",
 };
 
+/** El 1.º del mes que viene a las 00:00, como lo pide un input datetime-local. */
+function primeroDelMesQueViene(): string {
+  const hoy = new Date();
+  const d = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01T00:00`;
+}
+
+/** «el 1/1 a las 00:00». */
+function textoDelMomento(valor: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(valor);
+  if (!m) return "la fecha elegida";
+  return `el ${Number(m[3])}/${Number(m[2])} a las ${m[4]}:${m[5]}`;
+}
+
 export function DialogoAjuste({
   categorias,
   categoriaActual,
@@ -74,6 +88,9 @@ export function DialogoAjuste({
   const [redondeo, setRedondeo] = useState("centena");
   const [proveedor, setProveedor] = useState("todos");
   const [marca, setMarca] = useState("");
+  // Ahora o con fecha (casos, 56): el aumento del 1.º se carga con tiempo.
+  const [cuando, setCuando] = useState<"ahora" | "programar">("ahora");
+  const [para, setPara] = useState(primeroDelMesQueViene);
   const formulario = useRef<HTMLFormElement>(null);
 
   /*
@@ -143,6 +160,7 @@ export function DialogoAjuste({
           <input type="hidden" name="base" value={base} />
           <input type="hidden" name="listaSlug" value={lista} />
           <input type="hidden" name="redondeo" value={redondeo} />
+          <input type="hidden" name="cuando" value={cuando} />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-2">
@@ -329,6 +347,41 @@ export function DialogoAjuste({
             </div>
           </div>
 
+          <fieldset className="min-w-0 space-y-2">
+            <legend className="text-sm font-medium">Cuándo entra</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["ahora", "Ahora"],
+                  ["programar", "Programar"],
+                ] as const
+              ).map(([valor, etiqueta]) => (
+                <button
+                  key={valor}
+                  type="button"
+                  aria-pressed={cuando === valor}
+                  onClick={() => setCuando(valor)}
+                  className={`h-11 rounded-lg border text-base font-medium transition-colors ${
+                    cuando === valor ? "border-foreground bg-foreground text-background" : "hover:bg-muted"
+                  }`}
+                >
+                  {etiqueta}
+                </button>
+              ))}
+            </div>
+            {cuando === "programar" && (
+              <Input
+                type="datetime-local"
+                name="para"
+                aria-label="Día y hora en que entra"
+                value={para}
+                onChange={(e) => setPara(e.target.value)}
+                className="h-11 text-base"
+                required
+              />
+            )}
+          </fieldset>
+
           <div className="min-w-0 space-y-2">
             <Label htmlFor="motivo">Motivo (opcional)</Label>
             <Input
@@ -383,6 +436,8 @@ export function DialogoAjuste({
                   <Loader2 className="h-5 w-5 animate-spin" />
                   Aplicando…
                 </>
+              ) : cuando === "programar" ? (
+                `Programar para ${textoDelMomento(para)}`
               ) : base !== "precio" ? (
                 `Recalcular ${vistaVigente.tocados} ${vistaVigente.tocados === 1 ? "precio" : "precios"}`
               ) : (

@@ -251,6 +251,171 @@ paths:
         "204": { description: Anulado; todo vuelve al origen }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios:
+    get:
+      operationId: Inventarios
+      description: Los inventarios abiertos y los últimos cerrados (casos, 57).
+      responses:
+        "200":
+          description: La lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Inventario" }
+    post:
+      operationId: AbrirInventario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sucursalId, sectores]
+              additionalProperties: false
+              properties:
+                sucursalId: { type: string }
+                sectores:
+                  type: array
+                  maxItems: 60
+                  items: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: Abierto
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Inventario" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios/{id}:
+    get:
+      operationId: VerInventario
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Con sus sectores
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Inventario" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios/{id}/sectores:
+    post:
+      operationId: SumarSectorDeInventario
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              additionalProperties: false
+              properties:
+                nombre: { type: string, maxLength: 200 }
+      responses:
+        "204": { description: Sumado }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios/{id}/sectores/{sector}:
+    get:
+      operationId: ConteosDelSector
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: sector, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Lo contado en el sector, lo último primero
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ConteoDelSector" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios/{id}/sectores/{sector}/conteos:
+    put:
+      operationId: ContarEnInventario
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: sector, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variantId]
+              additionalProperties: false
+              properties:
+                variantId: { type: string }
+                cantidad: { type: string, maxLength: 20, nullable: true, description: Lo que hay en el sector; null lo saca }
+      responses:
+        "200":
+          description: Anotado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MensajeDeInventario" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios/{id}/sectores/{sector}/terminado:
+    post:
+      operationId: TerminarSectorDeInventario
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: sector, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [terminado]
+              additionalProperties: false
+              properties:
+                terminado: { type: boolean }
+      responses:
+        "204": { description: Marcado }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios/{id}/diferencias:
+    get:
+      operationId: DiferenciasDeInventario
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Lo contado contra el galpón
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DiferenciasDeInventario" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios/{id}/cerrar:
+    post:
+      operationId: CerrarInventario
+      description: Ajusta el stock de una sola vez con lo contado.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Cerrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MensajeDeInventario" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/inventarios/{id}/anular:
+    post:
+      operationId: AnularInventario
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Anulado sin tocar el stock
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MensajeDeInventario" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/sucursales:
     get:
       operationId: SucursalesDelPanel
@@ -330,6 +495,71 @@ components:
         detail: { type: string }
         errores: { type: object, additionalProperties: { type: string } }
     Nivel: { type: string, enum: [alto, medio, bajo, sin-stock] }
+    MensajeDeInventario:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: string }
+    SectorDelInventario:
+      type: object
+      required: [id, nombre, medidas, terminadoAt, terminadoPor, quienes]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        medidas: { type: integer }
+        terminadoAt: { type: string, format: date-time, nullable: true }
+        terminadoPor: { type: string, nullable: true }
+        quienes: { type: array, items: { type: string } }
+    Inventario:
+      type: object
+      required: [id, numero, sucursalId, sucursal, estado, quien, createdAt, cerradoAt, cerradoPor, ajustes, medidas, sectores]
+      properties:
+        id: { type: string }
+        numero: { type: string }
+        sucursalId: { type: string }
+        sucursal: { type: string }
+        estado: { type: string, enum: [abierto, cerrado, anulado] }
+        quien: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        cerradoAt: { type: string, format: date-time, nullable: true }
+        cerradoPor: { type: string, nullable: true }
+        ajustes: { type: integer, nullable: true }
+        medidas: { type: integer }
+        sectores: { type: array, nullable: true, items: { $ref: "#/components/schemas/SectorDelInventario" } }
+    ConteoDelSector:
+      type: object
+      required: [variantId, producto, medida, sku, unidad, cantidad, quien, updatedAt]
+      properties:
+        variantId: { type: string }
+        producto: { type: string }
+        medida: { type: string }
+        sku: { type: string }
+        unidad: { type: string }
+        cantidad: { type: number }
+        quien: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+    DiferenciasDeInventario:
+      type: object
+      required: [filas, contadas, coinciden, sinContar]
+      properties:
+        contadas: { type: integer }
+        coinciden: { type: integer }
+        sinContar: { type: integer }
+        filas:
+          type: array
+          items:
+            type: object
+            required: [variantId, producto, medida, sku, unidad, sistema, contado, diferencia, sectores]
+            properties:
+              variantId: { type: string }
+              producto: { type: string }
+              medida: { type: string }
+              sku: { type: string }
+              unidad: { type: string }
+              sistema: { type: number }
+              contado: { type: number }
+              diferencia: { type: number }
+              sectores: { type: string }
     Sucursal:
       type: object
       required: [id, slug, nombre]

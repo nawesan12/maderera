@@ -48,10 +48,12 @@ type DevolucionDesdeElPedido struct {
 	// Caja y Afuera: lo ya cobrado que puede volver por la caja de la
 	// sucursal del pedido (con la caja abierta) o por afuera (mes simulado
 	// 2: el pedido cobrado no tenía por dónde devolverse desde el pedido).
-	Caja        float64             `json:"caja"`
-	Afuera      float64             `json:"afuera"`
-	CajaAbierta bool                `json:"cajaAbierta"`
-	Renglones   []RenglonDevolvible `json:"renglones"`
+	Caja        float64 `json:"caja"`
+	Afuera      float64 `json:"afuera"`
+	CajaAbierta bool    `json:"cajaAbierta"`
+	// ConCliente: se le puede dejar saldo a favor (casos, 60).
+	ConCliente bool                `json:"conCliente"`
+	Renglones  []RenglonDevolvible `json:"renglones"`
 }
 
 // facturaVivaDelPedido es la factura (no nota, no borrador, no anulada) del
@@ -98,7 +100,7 @@ func (s *Servicio) ParaDevolverDesdeElPedido(ctx context.Context, pedido string)
 	}
 	out := &DevolucionDesdeElPedido{FacturaID: factura, Factura: etiqueta(o.tipo, o.puntoVenta, o.numero), Renglones: d.Renglones}
 	out.Destino, out.Tope = destinoDesdeElPedido(d)
-	out.Caja, out.Afuera = d.Caja, d.Afuera
+	out.Caja, out.Afuera, out.ConCliente = d.Caja, d.Afuera, d.ConCliente
 	for _, x := range d.Sucursales {
 		if d.Sucursal != nil && x.ID == *d.Sucursal {
 			out.CajaAbierta = x.CajaAbierta
@@ -178,8 +180,14 @@ func (s *Servicio) DevolverDesdeElPedido(ctx context.Context, userID, pedido, cl
 // Los topes los controla DevolucionParcial, como desde la factura.
 func (s *Servicio) DevolverDesdeElPedidoPor(ctx context.Context, userID, pedido, clave, motivo string,
 	renglones []RenglonDelPedidoADevolver, importe *float64, plata string) (Devolucion, error) {
-	if plata != "" && plata != DevolverPorCaja && plata != DevolverPorAfuera {
+	if plata != "" && plata != DevolverPorCaja && plata != DevolverPorAfuera && plata != DevolverAFavor {
 		return Devolucion{}, errEmision("Elegí por dónde vuelve la plata.")
+	}
+	// A favor (casos, 60): la nota y la salida por la caja, como siempre, y
+	// después el pago a cuenta por lo mismo (DejarAFavor). Con la misma
+	// clave, el reintento completa lo que falte sin repetir nada.
+	if plata == DevolverAFavor {
+		return s.devolverAFavor(ctx, userID, pedido, clave, motivo, renglones, importe)
 	}
 	if d, err := porClave(ctx, s.pool, clave); err != nil || d != nil {
 		if d != nil {
@@ -256,4 +264,43 @@ func derefTexto(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// devolverAFavor es la devolución por la caja seguida del pago a cuenta.
+func (s *Servicio) devolverAFavor(ctx context.Context, userID, pedido, clave, motivo string,
+	renglones []RenglonDelPedidoADevolver, importe *float64) (Devolucion, error) {
+	var cliente, sucursal *string
+	var numero string
+	err := s.pool.QueryRow(ctx, `SELECT customer_id::text, branch_id::text, numero FROM orders WHERE id = $1`, pedido).Scan(&cliente, &sucursal, &numero)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Devolucion{}, ErrNoEsta
+	}
+	if err != nil {
+		return Devolucion{}, err
+	}
+	if cliente == nil {
+		return Devolucion{}, errEmision("El pedido no tiene cliente: no hay cuenta donde dejarle el saldo a favor.")
+	}
+	if sucursal == nil {
+		return Devolucion{}, errEmision("El pedido no tiene sucursal: no se sabe de qué caja sale.")
+	}
+	out, err := s.DevolverDesdeElPedidoPor(ctx, userID, pedido, clave, motivo, renglones, importe, DevolverPorCaja)
+	if err != nil {
+		return Devolucion{}, err
+	}
+	var aviso string
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		r, err := DejarAFavor(ctx, tx, *cliente, *sucursal, numero, clave, userID, out.Importe)
+		if err != nil || r.Repetido {
+			return err
+		}
+		aviso = "Saldo a favor · recibo " + r.Numero
+		_, err = tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id)
+			SELECT id, estado, $2, $3 FROM orders WHERE id = $1`, pedido, aviso+" · "+formato.Importe(out.Importe), userID)
+		return err
+	})
+	if err != nil {
+		return Devolucion{}, err
+	}
+	return out, nil
 }

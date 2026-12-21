@@ -61,18 +61,21 @@ const ALIAS: Record<string, string> = {
   // Casos de la dueña, B (8 a 14): con las palabras con que lo pregunta.
   "/admin": "vendimos vendido hoy ventas del día mes pasado semana",
   "/admin/clientes": "deudores deuda deben debe morosos plata saldo cobrar avisar precio especial descuento lista constructora borrar datos personales anonimizar ley 25326 privacidad",
-  "/admin/pedidos": "venta ventas anular anulá devolver devolución cobramos cobro nota crédito equivoqué seña señar reserva reservar acopio guardar retira después resto",
+  "/admin/pedidos": "venta ventas anular anulá devolver devolución cobramos cobro nota crédito equivoqué seña señar reserva reservar acopio guardar retira después resto sobró sobrante saldo favor",
   "/admin/cheques": "vencen vencimiento vence semana depositar cobrar rechazados echeq",
   // Casos de la dueña, A (precios, catálogo y sitio): con sus palabras.
-  "/admin/precios": "aumento aumentar subir bajar porcentaje ajuste lista proveedor cero ceros equivocado mal cargado volver atrás deshacer",
-  "/admin/productos": "ocultar consultar sacar sitio publicar catálogo borré borrar borrado sin querer recuperar foto fotos medida medidas volver poner",
+  "/admin/precios": "aumento aumentar subir bajar porcentaje ajuste lista proveedor cero ceros equivocado mal cargado volver atrás deshacer programar programado primero mes",
+  "/admin/productos": "ocultar consultar sacar sitio publicar catálogo borré borrar borrado sin querer recuperar foto fotos medida medidas volver poner variante nueva espesor",
   // Segunda tanda, F (cuando algo sale mal): con las palabras con que lo dice.
   "/admin/stock": "contar conteo contamos galpón no coincide inventario sobra sobran faltan diferencia",
+  // Tercera tanda, J (la temporada y el volumen): con sus palabras.
+  "/admin/stock/inventario": "inventario anual fin de año contar todo galpón sectores varios a la vez celular teléfono",
+  "/admin/proveedores": "lista excel planilla costos importar actualizar",
   "/admin/facturacion": "arca no responde caído cayó pendiente pendientes autorizar factura facturas",
   "/admin/presupuestos": "rechacé rechazado volver abrir reabrir deshacer",
   // Casos de la dueña (C): con las palabras con que lo pide.
   "/admin/whatsapp": "bot apagar prender atiendo yo mensajes chat",
-  "/admin/cortes": "taller cuando sale",
+  "/admin/cortes": "taller cuando sale urgente apurar prioridad",
   "/admin/mi-contrasena": "cambiar clave olvidé",
   // Casos del equipo (D, 21 a 27): con las palabras del mostrador y el depósito.
   "/admin/retazos": "retazo retal retales sobrante sobrantes recorte recortes pedazo pedazos",

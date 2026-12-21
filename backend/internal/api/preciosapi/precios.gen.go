@@ -25,6 +25,30 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AjusteProgramadoEstado.
+const (
+	Aplicado   AjusteProgramadoEstado = "aplicado"
+	Cancelado  AjusteProgramadoEstado = "cancelado"
+	Fallido    AjusteProgramadoEstado = "fallido"
+	Programado AjusteProgramadoEstado = "programado"
+)
+
+// Valid indicates whether the value is a known member of the AjusteProgramadoEstado enum.
+func (e AjusteProgramadoEstado) Valid() bool {
+	switch e {
+	case Aplicado:
+		return true
+	case Cancelado:
+		return true
+	case Fallido:
+		return true
+	case Programado:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CambioDePrecioOrigen.
 const (
 	AjusteMasivo CambioDePrecioOrigen = "ajuste_masivo"
@@ -105,6 +129,22 @@ func (e GrillaDePreciosParamsEstado) Valid() bool {
 		return false
 	}
 }
+
+// AjusteProgramado defines model for AjusteProgramado.
+type AjusteProgramado struct {
+	AplicadoAt *time.Time             `json:"aplicadoAt"`
+	CreatedAt  time.Time              `json:"createdAt"`
+	Estado     AjusteProgramadoEstado `json:"estado"`
+	Id         string                 `json:"id"`
+	Para       time.Time              `json:"para"`
+	Quien      *string                `json:"quien"`
+	Resultado  *string                `json:"resultado"`
+	Texto      string                 `json:"texto"`
+	Tocados    *int                   `json:"tocados"`
+}
+
+// AjusteProgramadoEstado defines model for AjusteProgramado.Estado.
+type AjusteProgramadoEstado string
 
 // CambioDePrecio defines model for CambioDePrecio.
 type CambioDePrecio struct {
@@ -271,6 +311,22 @@ type PrevisualizarAjusteJSONBody struct {
 	Rubro      *string `json:"rubro,omitempty"`
 }
 
+// ProgramarAjusteJSONBody defines parameters for ProgramarAjuste.
+type ProgramarAjusteJSONBody struct {
+	Base      *string `json:"base,omitempty"`
+	Categoria *string `json:"categoria,omitempty"`
+	ListaSlug *string `json:"listaSlug,omitempty"`
+	Marca     *string `json:"marca,omitempty"`
+	Motivo    *string `json:"motivo,omitempty"`
+
+	// Para AAAA-MM-DDTHH:MM en hora argentina
+	Para       string  `json:"para"`
+	Porcentaje string  `json:"porcentaje"`
+	Proveedor  *string `json:"proveedor,omitempty"`
+	Redondeo   *string `json:"redondeo,omitempty"`
+	Rubro      *string `json:"rubro,omitempty"`
+}
+
 // GuardarDescuentoDePagoJSONBody defines parameters for GuardarDescuentoDePago.
 type GuardarDescuentoDePagoJSONBody struct {
 	Activo     bool    `json:"activo"`
@@ -347,6 +403,9 @@ type AjustarPreciosJSONRequestBody AjustarPreciosJSONBody
 // PrevisualizarAjusteJSONRequestBody defines body for PrevisualizarAjuste for application/json ContentType.
 type PrevisualizarAjusteJSONRequestBody PrevisualizarAjusteJSONBody
 
+// ProgramarAjusteJSONRequestBody defines body for ProgramarAjuste for application/json ContentType.
+type ProgramarAjusteJSONRequestBody ProgramarAjusteJSONBody
+
 // GuardarDescuentoDePagoJSONRequestBody defines body for GuardarDescuentoDePago for application/json ContentType.
 type GuardarDescuentoDePagoJSONRequestBody GuardarDescuentoDePagoJSONBody
 
@@ -382,6 +441,15 @@ type ServerInterface interface {
 
 	// (POST /api/v1/admin/precios/ajuste/previa)
 	PrevisualizarAjuste(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/v1/admin/precios/ajuste/programados)
+	AjustesProgramados(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/v1/admin/precios/ajuste/programados)
+	ProgramarAjuste(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/v1/admin/precios/ajuste/programados/{id}/cancelar)
+	CancelarAjusteProgramado(w http.ResponseWriter, r *http.Request, id string)
 
 	// (DELETE /api/v1/admin/precios/ajuste/ultimo)
 	DeshacerUltimoAjuste(w http.ResponseWriter, r *http.Request)
@@ -574,6 +642,60 @@ func (siw *ServerInterfaceWrapper) PrevisualizarAjuste(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PrevisualizarAjuste(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AjustesProgramados operation middleware
+func (siw *ServerInterfaceWrapper) AjustesProgramados(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AjustesProgramados(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProgramarAjuste operation middleware
+func (siw *ServerInterfaceWrapper) ProgramarAjuste(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProgramarAjuste(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelarAjusteProgramado operation middleware
+func (siw *ServerInterfaceWrapper) CancelarAjusteProgramado(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelarAjusteProgramado(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1012,6 +1134,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/precios/ajuste/previa", wrapper.PrevisualizarAjuste)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/precios/ajuste/ultimo", wrapper.DeshacerUltimoAjuste)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/precios/ajuste/ultimo", wrapper.UltimoAjuste)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/precios/ajuste/programados", wrapper.AjustesProgramados)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/precios/ajuste/programados", wrapper.ProgramarAjuste)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/precios/ajuste/programados/{id}/cancelar", wrapper.CancelarAjusteProgramado)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/precios/importar/previa", wrapper.PrevisualizarImportacion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/precios/importar", wrapper.ConfirmarImportacion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/precios/descuentos", wrapper.DescuentosDePago)
@@ -1124,6 +1249,103 @@ type PrevisualizarAjuste422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PrevisualizarAjuste422ApplicationProblemPlusJSONResponse) VisitPrevisualizarAjusteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AjustesProgramadosRequestObject struct {
+}
+
+type AjustesProgramadosResponseObject interface {
+	VisitAjustesProgramadosResponse(w http.ResponseWriter) error
+}
+
+type AjustesProgramados200JSONResponse []AjusteProgramado
+
+func (response AjustesProgramados200JSONResponse) VisitAjustesProgramadosResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProgramarAjusteRequestObject struct {
+	Body *ProgramarAjusteJSONRequestBody
+}
+
+type ProgramarAjusteResponseObject interface {
+	VisitProgramarAjusteResponse(w http.ResponseWriter) error
+}
+
+type ProgramarAjuste200JSONResponse Mensaje
+
+func (response ProgramarAjuste200JSONResponse) VisitProgramarAjusteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProgramarAjuste422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response ProgramarAjuste422ApplicationProblemPlusJSONResponse) VisitProgramarAjusteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelarAjusteProgramadoRequestObject struct {
+	Id string `json:"id"`
+}
+
+type CancelarAjusteProgramadoResponseObject interface {
+	VisitCancelarAjusteProgramadoResponse(w http.ResponseWriter) error
+}
+
+type CancelarAjusteProgramado200JSONResponse Mensaje
+
+func (response CancelarAjusteProgramado200JSONResponse) VisitCancelarAjusteProgramadoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelarAjusteProgramado422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response CancelarAjusteProgramado422ApplicationProblemPlusJSONResponse) VisitCancelarAjusteProgramadoResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -1700,6 +1922,15 @@ type StrictServerInterface interface {
 	// (POST /api/v1/admin/precios/ajuste/previa)
 	PrevisualizarAjuste(ctx context.Context, request PrevisualizarAjusteRequestObject) (PrevisualizarAjusteResponseObject, error)
 
+	// (GET /api/v1/admin/precios/ajuste/programados)
+	AjustesProgramados(ctx context.Context, request AjustesProgramadosRequestObject) (AjustesProgramadosResponseObject, error)
+
+	// (POST /api/v1/admin/precios/ajuste/programados)
+	ProgramarAjuste(ctx context.Context, request ProgramarAjusteRequestObject) (ProgramarAjusteResponseObject, error)
+
+	// (POST /api/v1/admin/precios/ajuste/programados/{id}/cancelar)
+	CancelarAjusteProgramado(ctx context.Context, request CancelarAjusteProgramadoRequestObject) (CancelarAjusteProgramadoResponseObject, error)
+
 	// (DELETE /api/v1/admin/precios/ajuste/ultimo)
 	DeshacerUltimoAjuste(ctx context.Context, request DeshacerUltimoAjusteRequestObject) (DeshacerUltimoAjusteResponseObject, error)
 
@@ -1872,6 +2103,87 @@ func (sh *strictHandler) PrevisualizarAjuste(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PrevisualizarAjusteResponseObject); ok {
 		if err := validResponse.VisitPrevisualizarAjusteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AjustesProgramados operation middleware
+func (sh *strictHandler) AjustesProgramados(w http.ResponseWriter, r *http.Request) {
+	var request AjustesProgramadosRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AjustesProgramados(ctx, request.(AjustesProgramadosRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AjustesProgramados")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AjustesProgramadosResponseObject); ok {
+		if err := validResponse.VisitAjustesProgramadosResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProgramarAjuste operation middleware
+func (sh *strictHandler) ProgramarAjuste(w http.ResponseWriter, r *http.Request) {
+	var request ProgramarAjusteRequestObject
+
+	var body ProgramarAjusteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProgramarAjuste(ctx, request.(ProgramarAjusteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProgramarAjuste")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProgramarAjusteResponseObject); ok {
+		if err := validResponse.VisitProgramarAjusteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelarAjusteProgramado operation middleware
+func (sh *strictHandler) CancelarAjusteProgramado(w http.ResponseWriter, r *http.Request, id string) {
+	var request CancelarAjusteProgramadoRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelarAjusteProgramado(ctx, request.(CancelarAjusteProgramadoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelarAjusteProgramado")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelarAjusteProgramadoResponseObject); ok {
+		if err := validResponse.VisitCancelarAjusteProgramadoResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2356,60 +2668,64 @@ func (sh *strictHandler) RubrosParaAjuste(w http.ResponseWriter, r *http.Request
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"OFD1LI/j/dXVfwcA",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

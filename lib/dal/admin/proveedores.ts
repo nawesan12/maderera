@@ -67,6 +67,14 @@ export async function proveedoresParaElegir() {
 }
 
 /** El perfil que dice cómo viene la planilla de este proveedor, o null. */
+/** La última lista aplicada del proveedor que se puede deshacer (casos, 58). */
+export async function ultimaListaDelProveedor(supplierId: string) {
+  const u = datos(
+    await (await api()).GET("/api/v1/admin/compras/lista-proveedor/ultima", { params: { query: { supplierId } } }),
+  );
+  return u ? { ...u, cuando: new Date(u.cuando) } : null;
+}
+
 export async function perfilDelProveedor(supplierId: string) {
   const p = datos(
     await (await api()).GET("/api/v1/admin/proveedores/{id}/perfil-lista", { params: { path: { id: supplierId } } }),

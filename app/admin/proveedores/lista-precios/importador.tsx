@@ -1,11 +1,14 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
-import { AlertCircle, ArrowDown, ArrowUp, Check, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { AlertCircle, ArrowDown, ArrowUp, Check, FileSpreadsheet, Loader2, Undo2, Upload } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
 import { formatearMonto } from "@/lib/formato";
 import {
   aplicarLista,
+  deshacerLista,
   previsualizarLista,
   type EstadoLista,
   type VistaPreviaProveedor,
@@ -51,8 +54,11 @@ type FilaPrevia = VistaPreviaProveedor["filas"][number];
 export function ImportadorDeLista({
   supplierId,
   perfil,
+  ultima = null,
 }: {
   supplierId: string;
+  /** La última lista aplicada, para deshacerla (casos, 58). */
+  ultima?: { cuando: string; precios: number; costos: number; deshacibles: number } | null;
   perfil: {
     columnaCodigo: string;
     columnaPrecio: string;
@@ -79,14 +85,19 @@ export function ImportadorDeLista({
   // Después de aplicar, la vista previa ya no se ofrece de nuevo: el botón
   // seguía activo y se podía volver a tocar (M2S3-056).
   const [aplicada, setAplicada] = useState(false);
+  const router = useRouter();
   const [estado, aplicar, aplicando] = useActionState(async (previo: EstadoLista, datos: FormData) => {
     const r = await aplicarLista(previo, datos);
     if (r.ok) {
       setAplicada(true);
       setConfirmando(false);
+      // Trae «Última lista · Deshacer» de la ficha.
+      router.refresh();
     }
     return r;
   }, inicial);
+  const [deshaciendo, setDeshaciendo] = useState(false);
+  const [pendienteDeshacer, deshacer] = useTransition();
 
   /*
    * Las columnas que ofrece el select salen del archivo apenas se elige: la
@@ -140,6 +151,51 @@ export function ImportadorDeLista({
           {perfil ? "Con el mapeo ya guardado" : "Primera vez: hay que mapearla"}
         </p>
       </div>
+
+      {ultima && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-muted/40 px-5 py-3">
+          <p className="min-w-0 flex-[1_1_14rem] text-base">
+            Última lista: {ultima.cuando}
+            <span className="text-muted-foreground">
+              {" · "}
+              {[
+                ultima.precios > 0 ? `${ultima.precios} ${ultima.precios === 1 ? "precio" : "precios"}` : "",
+                ultima.costos > 0 ? `${ultima.costos} ${ultima.costos === 1 ? "costo" : "costos"}` : "",
+              ]
+                .filter(Boolean)
+                .join(" y ") || "sin cambios"}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={() => setDeshaciendo(true)}
+            className="inline-flex h-11 items-center gap-2 rounded-lg border bg-card px-4 text-base font-medium transition-colors hover:bg-muted"
+          >
+            <Undo2 className="h-4 w-4" aria-hidden />
+            Deshacer la lista
+          </button>
+          <Confirmar
+            abierto={deshaciendo}
+            alCerrar={() => setDeshaciendo(false)}
+            titulo={`Deshacer la lista del ${ultima.cuando}`}
+            detalle={`${
+              ultima.deshacibles === 1 ? "1 precio vuelve" : `${ultima.deshacibles} precios vuelven`
+            } al de antes y los costos quedan como estaban. Lo que se corrigió a mano después no se toca.`}
+            confirmar="Deshacer"
+            cancelar="Volver"
+            pendiente={pendienteDeshacer}
+            alConfirmar={() =>
+              deshacer(async () => {
+                const r = await deshacerLista(supplierId);
+                if (r.error) toast.error(r.error);
+                else toast.success(r.ok ?? "Listo.");
+                setDeshaciendo(false);
+                router.refresh();
+              })
+            }
+          />
+        </div>
+      )}
 
       {/* Con onSubmit y no con `action`: React vacía el formulario después de
           una acción, y el archivo elegido se perdía (M4-005). */}
@@ -243,7 +299,7 @@ export function ImportadorDeLista({
                 key={usado?.margenPorcentaje ?? ""}
                 defaultValue={usado?.margenPorcentaje ?? ""}
                 placeholder="El de cada producto"
-                className="tabular h-10 w-full rounded-lg border bg-background px-3 text-base"
+                className="tabular h-11 w-full rounded-lg border bg-background px-3 text-base"
               />
               <span className="text-base text-muted-foreground">%</span>
             </div>
@@ -256,7 +312,7 @@ export function ImportadorDeLista({
           <button
             type="submit"
             disabled={mirando}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
           >
             {mirando ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -265,7 +321,7 @@ export function ImportadorDeLista({
             )}
             Ver qué va a pasar
           </button>
-          <label className="flex min-h-10 items-center gap-2 text-base">
+          <label className="flex min-h-11 items-center gap-2 text-base">
             <input
               type="checkbox"
               name="precioEsNeto"
@@ -327,7 +383,7 @@ export function ImportadorDeLista({
               el precio de venta abajo, grande, con flecha y color si sube o
               baja. Lo que baja arranca destildado. */}
           <ul className="max-h-[32rem] divide-y overflow-y-auto border-t">
-            {[...conCambios, ...noApareadas].slice(0, 100).map((f) => {
+            {conCambios.slice(0, 200).map((f) => {
               const baja = f.cambio === "baja";
               const sube = f.cambio === "sube" || f.cambio === "nuevo";
               return (
@@ -399,6 +455,25 @@ export function ImportadorDeLista({
               );
             })}
           </ul>
+
+          {/* Lo que no coincide, entero y aparte: se lo busca en el catálogo
+              o se le pide al proveedor (casos, 58). */}
+          {noApareadas.length > 0 && (
+            <details className="border-t">
+              <summary className="flex min-h-11 cursor-pointer items-center px-5 py-2 text-base font-medium text-brand-orange">
+                {noApareadas.length === 1 ? "1 no está en el catálogo" : `${noApareadas.length} no están en el catálogo`}
+              </summary>
+              <ul className="max-h-[24rem] divide-y overflow-y-auto border-t bg-muted/40">
+                {noApareadas.map((f) => (
+                  <li key={f.codigo} className="flex flex-wrap items-baseline justify-between gap-x-3 px-5 py-2">
+                    <span className="min-w-0 flex-[1_1_12rem] text-base">{f.descripcion || "—"}</span>
+                    <span className="codigo text-sm text-muted-foreground">{f.codigo}</span>
+                    <span className="tabular text-sm text-muted-foreground">{formatearMonto(f.costoNeto)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
 
           {vista.problemas.length > 0 && (
             <ul className="divide-y border-t bg-muted/40">
@@ -507,7 +582,7 @@ function Columna({
           name={nombre}
           key={`select-${defecto ?? ""}`}
           defaultValue={defecto}
-          className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-base"
+          className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
         >
           {opcional && <option value="">Ninguna</option>}
           {columnas.map((c) => (
@@ -524,7 +599,7 @@ function Columna({
           name={nombre}
           defaultValue={defecto}
           placeholder={ejemplo || (opcional ? "Opcional" : "")}
-          className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-base"
+          className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
         />
       )}
     </div>

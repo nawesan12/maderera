@@ -976,6 +976,8 @@ export interface operations {
                         /** Format: double */
                         afuera: number;
                         cajaAbierta: boolean;
+                        /** @description tiene cliente: lo cobrado en efectivo puede quedar a favor en su cuenta */
+                        conCliente: boolean;
                     };
                 };
             };
@@ -1005,10 +1007,10 @@ export interface operations {
                     /** @description la del intento: un reintento devuelve la misma devolución */
                     clave: string;
                     /**
-                     * @description lo ya cobrado vuelve por la caja o por afuera; sin él, baja lo que falta cobrar o va a la cuenta
+                     * @description lo ya cobrado vuelve por la caja o por afuera, o queda a favor en la cuenta del cliente (sale de la caja y entra como pago a cuenta); sin él, baja lo que falta cobrar o va a la cuenta
                      * @enum {string}
                      */
-                    destino?: "caja" | "afuera";
+                    destino?: "caja" | "afuera" | "favor";
                 };
             };
         };

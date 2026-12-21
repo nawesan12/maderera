@@ -626,6 +626,7 @@ export interface components {
         /** Format: double */
         Metros: number;
         CorteListado: {
+            cola?: components["schemas"]["EnLaCola"];
             /** @description El pedido del corte no debe nada */
             cobrado: boolean;
             /** @description Qué se vendió de cada placa del plano («entera», «1/2-largo», «1/4-cruz»…); nulo en la placa del cliente y lo de antes */

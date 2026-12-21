@@ -10,6 +10,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarX2,
+  ClipboardCheck,
   Columns2,
   ClipboardList,
   CreditCard,
@@ -163,6 +164,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
     titulo: "Depósito",
     items: [
       { href: "/admin/stock", icon: Package, label: "Stock" },
+      // El inventario anual por sectores, entre varios (casos, 57).
+      { href: "/admin/stock/inventario", icon: ClipboardCheck, label: "Inventario" },
       // Lo que sobra de los cortes, buscado por medida (casos del equipo, 25).
       { href: "/admin/retazos", icon: Layers, label: "Retazos" },
       { href: "/admin/recepciones", icon: PackagePlus, label: "Recepciones" },
@@ -323,6 +326,7 @@ export const menu: GrupoMenu[] = [
     icon: Package,
     hrefs: [
       "/admin/stock",
+      "/admin/stock/inventario",
       "/admin/retazos",
       "/admin/recepciones",
       "/admin/reparto",

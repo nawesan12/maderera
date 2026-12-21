@@ -89,6 +89,12 @@ export async function descuentosDePago() {
   return filas.map((f) => ({ ...f, createdAt: new Date(f.createdAt) }));
 }
 
+/** Los ajustes que esperan su día y los de los últimos 30 días (casos, 56). */
+export async function ajustesProgramados() {
+  const filas = datos(await (await api()).GET("/api/v1/admin/precios/ajuste/programados"));
+  return filas.map((f) => ({ ...f, para: new Date(f.para), aplicadoAt: f.aplicadoAt ? new Date(f.aplicadoAt) : null }));
+}
+
 /** El último ajuste masivo, para ofrecer deshacerlo. Null si no hay. */
 export async function ultimoAjuste() {
   const u = datos(await (await api()).GET("/api/v1/admin/precios/ajuste/ultimo"));

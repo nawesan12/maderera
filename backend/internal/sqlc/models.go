@@ -4839,6 +4839,22 @@ type Address struct {
 	CreatedAt      time.Time `json:"createdAt"`
 }
 
+type AjustesProgramado struct {
+	ID              string             `json:"id"`
+	Pedido          json.RawMessage    `json:"pedido"`
+	Texto           string             `json:"texto"`
+	Para            pgtype.Timestamptz `json:"para"`
+	Estado          string             `json:"estado"`
+	Resultado       *string            `json:"resultado"`
+	LoteID          *string            `json:"loteId"`
+	Tocados         *int32             `json:"tocados"`
+	CreatedByUserID *string            `json:"createdByUserId"`
+	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
+	AplicadoAt      pgtype.Timestamptz `json:"aplicadoAt"`
+	CanceladoPor    *string            `json:"canceladoPor"`
+	CanceladoAt     pgtype.Timestamptz `json:"canceladoAt"`
+}
+
 type ArcaLog struct {
 	ID        string    `json:"id"`
 	InvoiceID *string   `json:"invoiceId"`
@@ -5013,6 +5029,7 @@ type CampanaEnvio struct {
 	Estado     EstadoEnvioCampana `json:"estado"`
 	Error      *string            `json:"error"`
 	EnviadoAt  *time.Time         `json:"enviadoAt"`
+	AbiertoAt  *time.Time         `json:"abiertoAt"`
 }
 
 type Cart struct {
@@ -5635,6 +5652,37 @@ type HistoricalSale struct {
 	CreatedAt           time.Time  `json:"createdAt"`
 }
 
+type Inventario struct {
+	ID              string             `json:"id"`
+	Numero          string             `json:"numero"`
+	BranchID        string             `json:"branchId"`
+	Estado          string             `json:"estado"`
+	CreatedByUserID *string            `json:"createdByUserId"`
+	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
+	CerradoPor      *string            `json:"cerradoPor"`
+	CerradoAt       pgtype.Timestamptz `json:"cerradoAt"`
+	Ajustes         *int32             `json:"ajustes"`
+}
+
+type InventarioConteo struct {
+	ID           string             `json:"id"`
+	InventarioID string             `json:"inventarioId"`
+	SectorID     string             `json:"sectorId"`
+	VariantID    string             `json:"variantId"`
+	Cantidad     jsmath.Num         `json:"cantidad"`
+	ContadoPor   *string            `json:"contadoPor"`
+	UpdatedAt    pgtype.Timestamptz `json:"updatedAt"`
+}
+
+type InventarioSectore struct {
+	ID           string             `json:"id"`
+	InventarioID string             `json:"inventarioId"`
+	Nombre       string             `json:"nombre"`
+	Orden        int32              `json:"orden"`
+	TerminadoPor *string            `json:"terminadoPor"`
+	TerminadoAt  pgtype.Timestamptz `json:"terminadoAt"`
+}
+
 type Inventory struct {
 	ID        string     `json:"id"`
 	VariantID string     `json:"variantId"`
@@ -5763,6 +5811,18 @@ type LiquidacionesTarjetum struct {
 	CreatedByUserID *string            `json:"createdByUserId"`
 	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
 	AnuladaAt       pgtype.Timestamptz `json:"anuladaAt"`
+}
+
+type ListasProveedorAplicada struct {
+	LoteID          string             `json:"loteId"`
+	SupplierID      string             `json:"supplierId"`
+	Antes           json.RawMessage    `json:"antes"`
+	Precios         int32              `json:"precios"`
+	Costos          int32              `json:"costos"`
+	CreatedByUserID *string            `json:"createdByUserId"`
+	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
+	DeshechaPor     *string            `json:"deshechaPor"`
+	DeshechaAt      pgtype.Timestamptz `json:"deshechaAt"`
 }
 
 type MarcasPartner struct {

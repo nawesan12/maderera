@@ -1,0 +1,40 @@
+package compras
+
+import (
+	"context"
+	"net/http"
+
+	"mjbj/internal/api/comprasapi"
+)
+
+func (o respuesta) VisitUltimaListaDeProveedorResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitDeshacerListaDeProveedorResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+
+// UltimaListaDeProveedor es la última lista que se puede deshacer (casos, 58).
+func (a *API) UltimaListaDeProveedor(ctx context.Context, r comprasapi.UltimaListaDeProveedorRequestObject) (comprasapi.UltimaListaDeProveedorResponseObject, error) {
+	if _, err := proveedores(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.s.UltimaListaDe(ctx, r.Params.SupplierId)
+	if err != nil {
+		return nil, err
+	}
+	return ok(v), nil
+}
+
+// DeshacerListaDeProveedor vuelve atrás la última lista del proveedor.
+func (a *API) DeshacerListaDeProveedor(ctx context.Context, r comprasapi.DeshacerListaDeProveedorRequestObject) (comprasapi.DeshacerListaDeProveedorResponseObject, error) {
+	ses, err := proveedores(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.DeshacerLista(ctx, ses, r.Body.SupplierId)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"ok": m}), nil
+}

@@ -24,6 +24,27 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for InventarioEstado.
+const (
+	InventarioEstadoAbierto InventarioEstado = "abierto"
+	InventarioEstadoAnulado InventarioEstado = "anulado"
+	InventarioEstadoCerrado InventarioEstado = "cerrado"
+)
+
+// Valid indicates whether the value is a known member of the InventarioEstado enum.
+func (e InventarioEstado) Valid() bool {
+	switch e {
+	case InventarioEstadoAbierto:
+		return true
+	case InventarioEstadoAnulado:
+		return true
+	case InventarioEstadoCerrado:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Nivel.
 const (
 	NivelAlto     Nivel = "alto"
@@ -50,19 +71,19 @@ func (e Nivel) Valid() bool {
 
 // Defines values for TrasladoEstado.
 const (
-	Anulado  TrasladoEstado = "anulado"
-	EnCamino TrasladoEstado = "en-camino"
-	Recibido TrasladoEstado = "recibido"
+	TrasladoEstadoAnulado  TrasladoEstado = "anulado"
+	TrasladoEstadoEnCamino TrasladoEstado = "en-camino"
+	TrasladoEstadoRecibido TrasladoEstado = "recibido"
 )
 
 // Valid indicates whether the value is a known member of the TrasladoEstado enum.
 func (e TrasladoEstado) Valid() bool {
 	switch e {
-	case Anulado:
+	case TrasladoEstadoAnulado:
 		return true
-	case EnCamino:
+	case TrasladoEstadoEnCamino:
 		return true
-	case Recibido:
+	case TrasladoEstadoRecibido:
 		return true
 	default:
 		return false
@@ -207,6 +228,36 @@ func (e RecibirTrasladoJSONBodyRenglonesFaltante) Valid() bool {
 	}
 }
 
+// ConteoDelSector defines model for ConteoDelSector.
+type ConteoDelSector struct {
+	Cantidad  float32   `json:"cantidad"`
+	Medida    string    `json:"medida"`
+	Producto  string    `json:"producto"`
+	Quien     *string   `json:"quien"`
+	Sku       string    `json:"sku"`
+	Unidad    string    `json:"unidad"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	VariantId string    `json:"variantId"`
+}
+
+// DiferenciasDeInventario defines model for DiferenciasDeInventario.
+type DiferenciasDeInventario struct {
+	Coinciden int `json:"coinciden"`
+	Contadas  int `json:"contadas"`
+	Filas     []struct {
+		Contado    float32 `json:"contado"`
+		Diferencia float32 `json:"diferencia"`
+		Medida     string  `json:"medida"`
+		Producto   string  `json:"producto"`
+		Sectores   string  `json:"sectores"`
+		Sistema    float32 `json:"sistema"`
+		Sku        string  `json:"sku"`
+		Unidad     string  `json:"unidad"`
+		VariantId  string  `json:"variantId"`
+	} `json:"filas"`
+	SinContar int `json:"sinContar"`
+}
+
 // FilaStock defines model for FilaStock.
 type FilaStock struct {
 	CategoryName string  `json:"categoryName"`
@@ -233,6 +284,30 @@ type FilaStock struct {
 	VariantId string  `json:"variantId"`
 }
 
+// Inventario defines model for Inventario.
+type Inventario struct {
+	Ajustes    *int                   `json:"ajustes"`
+	CerradoAt  *time.Time             `json:"cerradoAt"`
+	CerradoPor *string                `json:"cerradoPor"`
+	CreatedAt  time.Time              `json:"createdAt"`
+	Estado     InventarioEstado       `json:"estado"`
+	Id         string                 `json:"id"`
+	Medidas    int                    `json:"medidas"`
+	Numero     string                 `json:"numero"`
+	Quien      *string                `json:"quien"`
+	Sectores   *[]SectorDelInventario `json:"sectores"`
+	Sucursal   string                 `json:"sucursal"`
+	SucursalId string                 `json:"sucursalId"`
+}
+
+// InventarioEstado defines model for Inventario.Estado.
+type InventarioEstado string
+
+// MensajeDeInventario defines model for MensajeDeInventario.
+type MensajeDeInventario struct {
+	Ok string `json:"ok"`
+}
+
 // Nivel defines model for Nivel.
 type Nivel string
 
@@ -242,6 +317,16 @@ type Problema struct {
 	Errores *map[string]string `json:"errores,omitempty"`
 	Status  int                `json:"status"`
 	Title   string             `json:"title"`
+}
+
+// SectorDelInventario defines model for SectorDelInventario.
+type SectorDelInventario struct {
+	Id           string     `json:"id"`
+	Medidas      int        `json:"medidas"`
+	Nombre       string     `json:"nombre"`
+	Quienes      []string   `json:"quienes"`
+	TerminadoAt  *time.Time `json:"terminadoAt"`
+	TerminadoPor *string    `json:"terminadoPor"`
 }
 
 // StockEnSucursal defines model for StockEnSucursal.
@@ -358,6 +443,29 @@ type AlertasDeStockParams struct {
 	Limite *int `form:"limite,omitempty" json:"limite,omitempty"`
 }
 
+// AbrirInventarioJSONBody defines parameters for AbrirInventario.
+type AbrirInventarioJSONBody struct {
+	Sectores   []string `json:"sectores"`
+	SucursalId string   `json:"sucursalId"`
+}
+
+// SumarSectorDeInventarioJSONBody defines parameters for SumarSectorDeInventario.
+type SumarSectorDeInventarioJSONBody struct {
+	Nombre string `json:"nombre"`
+}
+
+// ContarEnInventarioJSONBody defines parameters for ContarEnInventario.
+type ContarEnInventarioJSONBody struct {
+	// Cantidad Lo que hay en el sector; null lo saca
+	Cantidad  *string `json:"cantidad,omitempty"`
+	VariantId string  `json:"variantId"`
+}
+
+// TerminarSectorDeInventarioJSONBody defines parameters for TerminarSectorDeInventario.
+type TerminarSectorDeInventarioJSONBody struct {
+	Terminado bool `json:"terminado"`
+}
+
 // UltimosMovimientosParams defines parameters for UltimosMovimientos.
 type UltimosMovimientosParams struct {
 	Limite    *int    `form:"limite,omitempty" json:"limite,omitempty"`
@@ -411,6 +519,18 @@ type RecibirTrasladoJSONBodyRenglonesFaltante string
 // AjustarStockJSONRequestBody defines body for AjustarStock for application/json ContentType.
 type AjustarStockJSONRequestBody AjustarStockJSONBody
 
+// AbrirInventarioJSONRequestBody defines body for AbrirInventario for application/json ContentType.
+type AbrirInventarioJSONRequestBody AbrirInventarioJSONBody
+
+// SumarSectorDeInventarioJSONRequestBody defines body for SumarSectorDeInventario for application/json ContentType.
+type SumarSectorDeInventarioJSONRequestBody SumarSectorDeInventarioJSONBody
+
+// ContarEnInventarioJSONRequestBody defines body for ContarEnInventario for application/json ContentType.
+type ContarEnInventarioJSONRequestBody ContarEnInventarioJSONBody
+
+// TerminarSectorDeInventarioJSONRequestBody defines body for TerminarSectorDeInventario for application/json ContentType.
+type TerminarSectorDeInventarioJSONRequestBody TerminarSectorDeInventarioJSONBody
+
 // TransferirStockJSONRequestBody defines body for TransferirStock for application/json ContentType.
 type TransferirStockJSONRequestBody TransferirStockJSONBody
 
@@ -431,6 +551,36 @@ type ServerInterface interface {
 
 	// (GET /api/v1/admin/stock/alertas)
 	AlertasDeStock(w http.ResponseWriter, r *http.Request, params AlertasDeStockParams)
+
+	// (GET /api/v1/admin/stock/inventarios)
+	Inventarios(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/v1/admin/stock/inventarios)
+	AbrirInventario(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/v1/admin/stock/inventarios/{id})
+	VerInventario(w http.ResponseWriter, r *http.Request, id string)
+
+	// (POST /api/v1/admin/stock/inventarios/{id}/anular)
+	AnularInventario(w http.ResponseWriter, r *http.Request, id string)
+
+	// (POST /api/v1/admin/stock/inventarios/{id}/cerrar)
+	CerrarInventario(w http.ResponseWriter, r *http.Request, id string)
+
+	// (GET /api/v1/admin/stock/inventarios/{id}/diferencias)
+	DiferenciasDeInventario(w http.ResponseWriter, r *http.Request, id string)
+
+	// (POST /api/v1/admin/stock/inventarios/{id}/sectores)
+	SumarSectorDeInventario(w http.ResponseWriter, r *http.Request, id string)
+
+	// (GET /api/v1/admin/stock/inventarios/{id}/sectores/{sector})
+	ConteosDelSector(w http.ResponseWriter, r *http.Request, id string, sector string)
+
+	// (PUT /api/v1/admin/stock/inventarios/{id}/sectores/{sector}/conteos)
+	ContarEnInventario(w http.ResponseWriter, r *http.Request, id string, sector string)
+
+	// (POST /api/v1/admin/stock/inventarios/{id}/sectores/{sector}/terminado)
+	TerminarSectorDeInventario(w http.ResponseWriter, r *http.Request, id string, sector string)
 
 	// (GET /api/v1/admin/stock/movimientos)
 	UltimosMovimientos(w http.ResponseWriter, r *http.Request, params UltimosMovimientosParams)
@@ -634,6 +784,269 @@ func (siw *ServerInterfaceWrapper) AlertasDeStock(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AlertasDeStock(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Inventarios operation middleware
+func (siw *ServerInterfaceWrapper) Inventarios(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Inventarios(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AbrirInventario operation middleware
+func (siw *ServerInterfaceWrapper) AbrirInventario(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AbrirInventario(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerInventario operation middleware
+func (siw *ServerInterfaceWrapper) VerInventario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerInventario(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AnularInventario operation middleware
+func (siw *ServerInterfaceWrapper) AnularInventario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AnularInventario(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CerrarInventario operation middleware
+func (siw *ServerInterfaceWrapper) CerrarInventario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CerrarInventario(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiferenciasDeInventario operation middleware
+func (siw *ServerInterfaceWrapper) DiferenciasDeInventario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiferenciasDeInventario(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SumarSectorDeInventario operation middleware
+func (siw *ServerInterfaceWrapper) SumarSectorDeInventario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SumarSectorDeInventario(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConteosDelSector operation middleware
+func (siw *ServerInterfaceWrapper) ConteosDelSector(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "sector" -------------
+	var sector string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sector", r.PathValue("sector"), &sector, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sector", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConteosDelSector(w, r, id, sector)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ContarEnInventario operation middleware
+func (siw *ServerInterfaceWrapper) ContarEnInventario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "sector" -------------
+	var sector string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sector", r.PathValue("sector"), &sector, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sector", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ContarEnInventario(w, r, id, sector)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TerminarSectorDeInventario operation middleware
+func (siw *ServerInterfaceWrapper) TerminarSectorDeInventario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "sector" -------------
+	var sector string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sector", r.PathValue("sector"), &sector, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sector", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TerminarSectorDeInventario(w, r, id, sector)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1020,6 +1433,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/stock/traslados/{id}", wrapper.VerTraslado)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/stock/traslados/{id}/recibir", wrapper.RecibirTraslado)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/stock/traslados/{id}/anular", wrapper.AnularTraslado)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/stock/inventarios", wrapper.Inventarios)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/stock/inventarios", wrapper.AbrirInventario)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/stock/inventarios/{id}", wrapper.VerInventario)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/stock/inventarios/{id}/sectores", wrapper.SumarSectorDeInventario)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/stock/inventarios/{id}/sectores/{sector}", wrapper.ConteosDelSector)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/admin/stock/inventarios/{id}/sectores/{sector}/conteos", wrapper.ContarEnInventario)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/stock/inventarios/{id}/sectores/{sector}/terminado", wrapper.TerminarSectorDeInventario)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/stock/inventarios/{id}/diferencias", wrapper.DiferenciasDeInventario)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/stock/inventarios/{id}/cerrar", wrapper.CerrarInventario)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/stock/inventarios/{id}/anular", wrapper.AnularInventario)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/sucursales", wrapper.SucursalesDelPanel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/sucursales/metricas", wrapper.MetricasDeSucursales)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/sucursales/sin-asignar", wrapper.SinSucursalAsignada)
@@ -1130,6 +1553,433 @@ func (response AlertasDeStock200JSONResponse) VisitAlertasDeStockResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InventariosRequestObject struct {
+}
+
+type InventariosResponseObject interface {
+	VisitInventariosResponse(w http.ResponseWriter) error
+}
+
+type Inventarios200JSONResponse []Inventario
+
+func (response Inventarios200JSONResponse) VisitInventariosResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AbrirInventarioRequestObject struct {
+	Body *AbrirInventarioJSONRequestBody
+}
+
+type AbrirInventarioResponseObject interface {
+	VisitAbrirInventarioResponse(w http.ResponseWriter) error
+}
+
+type AbrirInventario200JSONResponse Inventario
+
+func (response AbrirInventario200JSONResponse) VisitAbrirInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AbrirInventario422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response AbrirInventario422ApplicationProblemPlusJSONResponse) VisitAbrirInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerInventarioRequestObject struct {
+	Id string `json:"id"`
+}
+
+type VerInventarioResponseObject interface {
+	VisitVerInventarioResponse(w http.ResponseWriter) error
+}
+
+type VerInventario200JSONResponse Inventario
+
+func (response VerInventario200JSONResponse) VisitVerInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerInventario404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response VerInventario404ApplicationProblemPlusJSONResponse) VisitVerInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnularInventarioRequestObject struct {
+	Id string `json:"id"`
+}
+
+type AnularInventarioResponseObject interface {
+	VisitAnularInventarioResponse(w http.ResponseWriter) error
+}
+
+type AnularInventario200JSONResponse MensajeDeInventario
+
+func (response AnularInventario200JSONResponse) VisitAnularInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnularInventario404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response AnularInventario404ApplicationProblemPlusJSONResponse) VisitAnularInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AnularInventario422ApplicationProblemPlusJSONResponse Problema
+
+func (response AnularInventario422ApplicationProblemPlusJSONResponse) VisitAnularInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CerrarInventarioRequestObject struct {
+	Id string `json:"id"`
+}
+
+type CerrarInventarioResponseObject interface {
+	VisitCerrarInventarioResponse(w http.ResponseWriter) error
+}
+
+type CerrarInventario200JSONResponse MensajeDeInventario
+
+func (response CerrarInventario200JSONResponse) VisitCerrarInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CerrarInventario404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response CerrarInventario404ApplicationProblemPlusJSONResponse) VisitCerrarInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CerrarInventario422ApplicationProblemPlusJSONResponse Problema
+
+func (response CerrarInventario422ApplicationProblemPlusJSONResponse) VisitCerrarInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiferenciasDeInventarioRequestObject struct {
+	Id string `json:"id"`
+}
+
+type DiferenciasDeInventarioResponseObject interface {
+	VisitDiferenciasDeInventarioResponse(w http.ResponseWriter) error
+}
+
+type DiferenciasDeInventario200JSONResponse DiferenciasDeInventario
+
+func (response DiferenciasDeInventario200JSONResponse) VisitDiferenciasDeInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiferenciasDeInventario404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response DiferenciasDeInventario404ApplicationProblemPlusJSONResponse) VisitDiferenciasDeInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SumarSectorDeInventarioRequestObject struct {
+	Id   string `json:"id"`
+	Body *SumarSectorDeInventarioJSONRequestBody
+}
+
+type SumarSectorDeInventarioResponseObject interface {
+	VisitSumarSectorDeInventarioResponse(w http.ResponseWriter) error
+}
+
+type SumarSectorDeInventario204Response struct {
+}
+
+func (response SumarSectorDeInventario204Response) VisitSumarSectorDeInventarioResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SumarSectorDeInventario404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response SumarSectorDeInventario404ApplicationProblemPlusJSONResponse) VisitSumarSectorDeInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SumarSectorDeInventario422ApplicationProblemPlusJSONResponse Problema
+
+func (response SumarSectorDeInventario422ApplicationProblemPlusJSONResponse) VisitSumarSectorDeInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConteosDelSectorRequestObject struct {
+	Id     string `json:"id"`
+	Sector string `json:"sector"`
+}
+
+type ConteosDelSectorResponseObject interface {
+	VisitConteosDelSectorResponse(w http.ResponseWriter) error
+}
+
+type ConteosDelSector200JSONResponse []ConteoDelSector
+
+func (response ConteosDelSector200JSONResponse) VisitConteosDelSectorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConteosDelSector404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response ConteosDelSector404ApplicationProblemPlusJSONResponse) VisitConteosDelSectorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContarEnInventarioRequestObject struct {
+	Id     string `json:"id"`
+	Sector string `json:"sector"`
+	Body   *ContarEnInventarioJSONRequestBody
+}
+
+type ContarEnInventarioResponseObject interface {
+	VisitContarEnInventarioResponse(w http.ResponseWriter) error
+}
+
+type ContarEnInventario200JSONResponse MensajeDeInventario
+
+func (response ContarEnInventario200JSONResponse) VisitContarEnInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContarEnInventario404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response ContarEnInventario404ApplicationProblemPlusJSONResponse) VisitContarEnInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContarEnInventario422ApplicationProblemPlusJSONResponse Problema
+
+func (response ContarEnInventario422ApplicationProblemPlusJSONResponse) VisitContarEnInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TerminarSectorDeInventarioRequestObject struct {
+	Id     string `json:"id"`
+	Sector string `json:"sector"`
+	Body   *TerminarSectorDeInventarioJSONRequestBody
+}
+
+type TerminarSectorDeInventarioResponseObject interface {
+	VisitTerminarSectorDeInventarioResponse(w http.ResponseWriter) error
+}
+
+type TerminarSectorDeInventario204Response struct {
+}
+
+func (response TerminarSectorDeInventario204Response) VisitTerminarSectorDeInventarioResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type TerminarSectorDeInventario404ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response TerminarSectorDeInventario404ApplicationProblemPlusJSONResponse) VisitTerminarSectorDeInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TerminarSectorDeInventario422ApplicationProblemPlusJSONResponse Problema
+
+func (response TerminarSectorDeInventario422ApplicationProblemPlusJSONResponse) VisitTerminarSectorDeInventarioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1505,6 +2355,36 @@ type StrictServerInterface interface {
 	// (GET /api/v1/admin/stock/alertas)
 	AlertasDeStock(ctx context.Context, request AlertasDeStockRequestObject) (AlertasDeStockResponseObject, error)
 
+	// (GET /api/v1/admin/stock/inventarios)
+	Inventarios(ctx context.Context, request InventariosRequestObject) (InventariosResponseObject, error)
+
+	// (POST /api/v1/admin/stock/inventarios)
+	AbrirInventario(ctx context.Context, request AbrirInventarioRequestObject) (AbrirInventarioResponseObject, error)
+
+	// (GET /api/v1/admin/stock/inventarios/{id})
+	VerInventario(ctx context.Context, request VerInventarioRequestObject) (VerInventarioResponseObject, error)
+
+	// (POST /api/v1/admin/stock/inventarios/{id}/anular)
+	AnularInventario(ctx context.Context, request AnularInventarioRequestObject) (AnularInventarioResponseObject, error)
+
+	// (POST /api/v1/admin/stock/inventarios/{id}/cerrar)
+	CerrarInventario(ctx context.Context, request CerrarInventarioRequestObject) (CerrarInventarioResponseObject, error)
+
+	// (GET /api/v1/admin/stock/inventarios/{id}/diferencias)
+	DiferenciasDeInventario(ctx context.Context, request DiferenciasDeInventarioRequestObject) (DiferenciasDeInventarioResponseObject, error)
+
+	// (POST /api/v1/admin/stock/inventarios/{id}/sectores)
+	SumarSectorDeInventario(ctx context.Context, request SumarSectorDeInventarioRequestObject) (SumarSectorDeInventarioResponseObject, error)
+
+	// (GET /api/v1/admin/stock/inventarios/{id}/sectores/{sector})
+	ConteosDelSector(ctx context.Context, request ConteosDelSectorRequestObject) (ConteosDelSectorResponseObject, error)
+
+	// (PUT /api/v1/admin/stock/inventarios/{id}/sectores/{sector}/conteos)
+	ContarEnInventario(ctx context.Context, request ContarEnInventarioRequestObject) (ContarEnInventarioResponseObject, error)
+
+	// (POST /api/v1/admin/stock/inventarios/{id}/sectores/{sector}/terminado)
+	TerminarSectorDeInventario(ctx context.Context, request TerminarSectorDeInventarioRequestObject) (TerminarSectorDeInventarioResponseObject, error)
+
 	// (GET /api/v1/admin/stock/movimientos)
 	UltimosMovimientos(ctx context.Context, request UltimosMovimientosRequestObject) (UltimosMovimientosResponseObject, error)
 
@@ -1651,6 +2531,293 @@ func (sh *strictHandler) AlertasDeStock(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AlertasDeStockResponseObject); ok {
 		if err := validResponse.VisitAlertasDeStockResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Inventarios operation middleware
+func (sh *strictHandler) Inventarios(w http.ResponseWriter, r *http.Request) {
+	var request InventariosRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.Inventarios(ctx, request.(InventariosRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "Inventarios")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(InventariosResponseObject); ok {
+		if err := validResponse.VisitInventariosResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AbrirInventario operation middleware
+func (sh *strictHandler) AbrirInventario(w http.ResponseWriter, r *http.Request) {
+	var request AbrirInventarioRequestObject
+
+	var body AbrirInventarioJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AbrirInventario(ctx, request.(AbrirInventarioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AbrirInventario")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AbrirInventarioResponseObject); ok {
+		if err := validResponse.VisitAbrirInventarioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VerInventario operation middleware
+func (sh *strictHandler) VerInventario(w http.ResponseWriter, r *http.Request, id string) {
+	var request VerInventarioRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.VerInventario(ctx, request.(VerInventarioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VerInventario")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(VerInventarioResponseObject); ok {
+		if err := validResponse.VisitVerInventarioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AnularInventario operation middleware
+func (sh *strictHandler) AnularInventario(w http.ResponseWriter, r *http.Request, id string) {
+	var request AnularInventarioRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AnularInventario(ctx, request.(AnularInventarioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AnularInventario")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AnularInventarioResponseObject); ok {
+		if err := validResponse.VisitAnularInventarioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CerrarInventario operation middleware
+func (sh *strictHandler) CerrarInventario(w http.ResponseWriter, r *http.Request, id string) {
+	var request CerrarInventarioRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CerrarInventario(ctx, request.(CerrarInventarioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CerrarInventario")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CerrarInventarioResponseObject); ok {
+		if err := validResponse.VisitCerrarInventarioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiferenciasDeInventario operation middleware
+func (sh *strictHandler) DiferenciasDeInventario(w http.ResponseWriter, r *http.Request, id string) {
+	var request DiferenciasDeInventarioRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DiferenciasDeInventario(ctx, request.(DiferenciasDeInventarioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiferenciasDeInventario")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiferenciasDeInventarioResponseObject); ok {
+		if err := validResponse.VisitDiferenciasDeInventarioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SumarSectorDeInventario operation middleware
+func (sh *strictHandler) SumarSectorDeInventario(w http.ResponseWriter, r *http.Request, id string) {
+	var request SumarSectorDeInventarioRequestObject
+
+	request.Id = id
+
+	var body SumarSectorDeInventarioJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SumarSectorDeInventario(ctx, request.(SumarSectorDeInventarioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SumarSectorDeInventario")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SumarSectorDeInventarioResponseObject); ok {
+		if err := validResponse.VisitSumarSectorDeInventarioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConteosDelSector operation middleware
+func (sh *strictHandler) ConteosDelSector(w http.ResponseWriter, r *http.Request, id string, sector string) {
+	var request ConteosDelSectorRequestObject
+
+	request.Id = id
+	request.Sector = sector
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConteosDelSector(ctx, request.(ConteosDelSectorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConteosDelSector")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConteosDelSectorResponseObject); ok {
+		if err := validResponse.VisitConteosDelSectorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ContarEnInventario operation middleware
+func (sh *strictHandler) ContarEnInventario(w http.ResponseWriter, r *http.Request, id string, sector string) {
+	var request ContarEnInventarioRequestObject
+
+	request.Id = id
+	request.Sector = sector
+
+	var body ContarEnInventarioJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ContarEnInventario(ctx, request.(ContarEnInventarioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ContarEnInventario")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ContarEnInventarioResponseObject); ok {
+		if err := validResponse.VisitContarEnInventarioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TerminarSectorDeInventario operation middleware
+func (sh *strictHandler) TerminarSectorDeInventario(w http.ResponseWriter, r *http.Request, id string, sector string) {
+	var request TerminarSectorDeInventarioRequestObject
+
+	request.Id = id
+	request.Sector = sector
+
+	var body TerminarSectorDeInventarioJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.TerminarSectorDeInventario(ctx, request.(TerminarSectorDeInventarioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TerminarSectorDeInventario")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TerminarSectorDeInventarioResponseObject); ok {
+		if err := validResponse.VisitTerminarSectorDeInventarioResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -1935,58 +3102,70 @@ func (sh *strictHandler) SinSucursalAsignada(w http.ResponseWriter, r *http.Requ
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

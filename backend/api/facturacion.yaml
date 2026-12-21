@@ -493,7 +493,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [facturaId, factura, destino, tope, caja, afuera, cajaAbierta, renglones]
+                required: [facturaId, factura, destino, tope, caja, afuera, cajaAbierta, conCliente, renglones]
                 properties:
                   facturaId: { type: string }
                   factura: { type: string }
@@ -502,6 +502,7 @@ paths:
                   caja: { type: number, format: double, description: "lo cobrado en efectivo que todavía no volvió" }
                   afuera: { type: number, format: double, description: "lo cobrado por los demás medios que todavía no volvió" }
                   cajaAbierta: { type: boolean, description: "la sucursal del pedido tiene la caja abierta" }
+                  conCliente: { type: boolean, description: "tiene cliente: lo cobrado en efectivo puede quedar a favor en su cuenta" }
                   renglones: { $ref: "#/components/schemas/RenglonesDevolvibles" }
         "404": { $ref: "#/components/responses/Problema" }
     post:
@@ -521,8 +522,8 @@ paths:
                 importe: { type: number, format: double, nullable: true }
                 destino:
                   type: string
-                  enum: [caja, afuera]
-                  description: "lo ya cobrado vuelve por la caja de la sucursal del pedido o por afuera; sin él, a la cuenta o a la deuda"
+                  enum: [caja, afuera, favor]
+                  description: "lo ya cobrado vuelve por la caja de la sucursal del pedido o por afuera, o queda a favor en la cuenta del cliente; sin él, a la cuenta o a la deuda"
                 renglones: { $ref: "#/components/schemas/RenglonesDelPedidoADevolver" }
       responses:
         "200":

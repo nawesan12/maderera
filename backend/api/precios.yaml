@@ -310,6 +310,59 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Mensaje" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/precios/ajuste/programados:
+    get:
+      operationId: AjustesProgramados
+      description: Los ajustes que esperan su día y los de los últimos 30 días (casos, 56).
+      responses:
+        "200":
+          description: La lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AjusteProgramado" }
+    post:
+      operationId: ProgramarAjuste
+      description: El mismo ajuste, para que entre solo el día y la hora elegidos (hora argentina).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [porcentaje, para]
+              additionalProperties: false
+              properties:
+                porcentaje: { type: string }
+                categoria: { type: string }
+                rubro: { type: string }
+                listaSlug: { type: string }
+                base: { type: string }
+                redondeo: { type: string }
+                motivo: { type: string }
+                proveedor: { type: string }
+                marca: { type: string }
+                para: { type: string, description: "AAAA-MM-DDTHH:MM en hora argentina" }
+      responses:
+        "200":
+          description: Para cuándo quedó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mensaje" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/precios/ajuste/programados/{id}/cancelar:
+    post:
+      operationId: CancelarAjusteProgramado
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Cancelado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mensaje" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/precios/importar/previa:
     post:
       operationId: PrevisualizarImportacion
@@ -440,6 +493,19 @@ components:
         status: { type: integer }
         detail: { type: string }
         errores: { type: object, additionalProperties: { type: string } }
+    AjusteProgramado:
+      type: object
+      required: [id, texto, para, estado, resultado, tocados, quien, createdAt, aplicadoAt]
+      properties:
+        id: { type: string }
+        texto: { type: string }
+        para: { type: string, format: date-time }
+        estado: { type: string, enum: [programado, aplicado, cancelado, fallido] }
+        resultado: { type: string, nullable: true }
+        tocados: { type: integer, nullable: true }
+        quien: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        aplicadoAt: { type: string, format: date-time, nullable: true }
     Mensaje:
       type: object
       required: [ok]

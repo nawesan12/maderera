@@ -24,6 +24,7 @@ import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
 import { cobroDelPedido, datosParaTransferir } from "@/lib/dal/pagos";
 import { BloquePago } from "@/components/pagos/bloque-pago";
 import { fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
+import { estadoDelCorte } from "@/lib/sitio/corte-seguido";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
@@ -246,6 +247,29 @@ async function Seguimiento({
             </div>
           </CardContent>
         </Card>
+
+        {/* Los cortes del taller, con el día que sale (casos, 55): si el
+            local sube otro urgente, el día se corre y se ve acá. */}
+        {pedido.cortes.length > 0 && (
+          <section className="mt-4 rounded-xl bg-card p-5 shadow-sm" aria-labelledby="cortes-del-pedido">
+            <h2 id="cortes-del-pedido" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              {txSeguimiento.cortes}
+            </h2>
+            <ul className="divide-y">
+              {pedido.cortes.map((c) => (
+                <li key={c.numero} className="py-3 first:pt-0 last:pb-0">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="min-w-0 text-base">{c.material ?? c.numero}</span>
+                    <span className="codigo text-sm text-muted-foreground">{c.numero}</span>
+                  </p>
+                  <p className="mt-0.5 text-lg font-semibold" data-cola-del-corte>
+                    {estadoDelCorte(c, txSeguimiento)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="mt-4 rounded-xl bg-card p-5 shadow-sm">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">

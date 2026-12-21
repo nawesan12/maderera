@@ -225,6 +225,52 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Hecho" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/compras/lista-proveedor/ultima:
+    get:
+      operationId: UltimaListaDeProveedor
+      description: La última lista aplicada del proveedor que se puede deshacer (casos, 58); null si no hay.
+      parameters:
+        - { name: supplierId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: La última, o null
+          content:
+            application/json:
+              schema:
+                nullable: true
+                type: object
+                required: [loteId, cuando, quien, precios, costos, deshacibles]
+                properties:
+                  loteId: { type: string }
+                  cuando: { type: string, format: date-time }
+                  quien: { type: string, nullable: true }
+                  precios: { type: integer }
+                  costos: { type: integer }
+                  deshacibles: { type: integer }
+  /api/v1/admin/compras/lista-proveedor/deshacer:
+    post:
+      operationId: DeshacerListaDeProveedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [supplierId]
+              additionalProperties: false
+              properties:
+                supplierId: { type: string }
+      responses:
+        "200":
+          description: Deshecha
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: string }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/compras/ordenes:
     get:
       operationId: ListarOrdenesDeCompra

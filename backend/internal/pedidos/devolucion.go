@@ -83,8 +83,14 @@ func (s *Servicio) DevolverSinFacturaPor(ctx context.Context, ses *auth.Sesion, 
 // puesto y no la que hizo otra persona desde el panel a la cuenta.
 func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion, pedido string, renglones []RenglonDevuelto, motivo, clave, plata string, delMostrador bool) (*DevolucionDelPedido, error) {
 	motivo = zodjs.TrimJS(motivo)
-	if plata != "" && plata != facturacion.DevolverPorCaja && plata != facturacion.DevolverPorAfuera {
+	if plata != "" && plata != facturacion.DevolverPorCaja && plata != facturacion.DevolverPorAfuera && plata != facturacion.DevolverAFavor {
 		return nil, plataforma.Invalido(map[string]string{"destino": "Elegí por dónde vuelve la plata."})
+	}
+	// A favor (casos, 60): sale de la caja y vuelve a entrar como pago a
+	// cuenta (facturacion.DejarAFavor).
+	aFavor := plata == facturacion.DevolverAFavor
+	if aFavor {
+		plata = facturacion.DevolverPorCaja
 	}
 	if motivo == "" {
 		return nil, plataforma.Invalido(map[string]string{"motivo": "Escribí por qué devuelve."})
@@ -117,6 +123,9 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 		numero = p.numero
 		if p.estado == "cancelado" {
 			return fallo("El pedido está cancelado.")
+		}
+		if aFavor && p.customerID == nil {
+			return fallo("El pedido no tiene cliente: no hay cuenta donde dejarle el saldo a favor.")
 		}
 		var facturado, aCuenta bool
 		var sucursal *string
@@ -325,6 +334,14 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 				}
 				return err
 			}
+			if aFavor {
+				if _, err := facturacion.DejarAFavor(ctx, tx, *p.customerID, *sucursal, p.numero, clave, ses.UserID, total); err != nil {
+					if m := facturacion.Mensaje(err); m != "" {
+						return fallo(m)
+					}
+					return err
+				}
+			}
 		} else if destino == "cuenta" {
 			var mov string
 			if err := tx.QueryRow(ctx, `INSERT INTO account_movements (customer_id, tipo, monto, detalle, referencia, created_by_user_id)
@@ -351,6 +368,10 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 		case facturacion.DevolverPorCaja:
 			renglon += " · Sale de la caja"
 			comoVolvio = "en efectivo de la caja"
+			if aFavor {
+				renglon = strings.Replace(renglon, " · Sale de la caja", " · Queda a favor en su cuenta", 1)
+				comoVolvio = "como saldo a favor en su cuenta"
+			}
 		case facturacion.DevolverPorAfuera:
 			renglon += " · Vuelve por el banco"
 			// El medio por el que volvió, el mismo que dice el cierre Z.
@@ -371,6 +392,9 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 		}
 		out.Importe = total
 		out.Ok = "Devolución registrada: " + formato.Importe(total) + "."
+		if aFavor {
+			out.Ok = "Devolución registrada: " + formato.Importe(total) + " quedan a favor en su cuenta."
+		}
 		return nil
 	})
 	if err != nil {
@@ -411,6 +435,8 @@ type ParaDevolverSinFactura struct {
 	Caja        float64 `json:"caja"`
 	Afuera      float64 `json:"afuera"`
 	CajaAbierta bool    `json:"cajaAbierta"`
+	// ConCliente: se le puede dejar saldo a favor (casos, 60).
+	ConCliente bool `json:"conCliente"`
 }
 
 // RenglonQueQueda es lo que todavía se puede devolver de un renglón, y la
@@ -444,8 +470,9 @@ func (s *Servicio) DatosDeDevolucion(ctx context.Context, pedido string) (*ParaD
 		SELECT o.customer_id IS NOT NULL AND (coalesce(o.medio_pago = 'cuenta_corriente', false) OR EXISTS (SELECT 1 FROM account_movements am
 		         WHERE am.customer_id = o.customer_id AND am.referencia = o.numero AND am.tipo = 'compra')),
 		       greatest(`+fragmentos.ACobrarDelPedido+` - `+fragmentos.CobradoDelPedido+`, 0)::float8,
-		       EXISTS (SELECT 1 FROM cash_sessions cs WHERE cs.branch_id = o.branch_id AND cs.estado = 'abierta')
-		FROM orders o WHERE o.id = $1`, pedido).Scan(&out.ACuenta, &out.Deuda, &out.CajaAbierta)
+		       EXISTS (SELECT 1 FROM cash_sessions cs WHERE cs.branch_id = o.branch_id AND cs.estado = 'abierta'),
+		       o.customer_id IS NOT NULL
+		FROM orders o WHERE o.id = $1`, pedido).Scan(&out.ACuenta, &out.Deuda, &out.CajaAbierta, &out.ConCliente)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, noEsta("No se encontró el pedido.")
 	}

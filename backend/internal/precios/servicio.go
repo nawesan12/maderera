@@ -681,21 +681,35 @@ func (s *Servicio) Ajustar(ctx context.Context, ses *auth.Sesion, p PedidoDeAjus
 	lote := uuid()
 	var plan *planDeAjuste
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
 		var err error
-		if plan, err = s.planear(ctx, q, p); err != nil {
-			return err
-		}
-		for k, c := range plan.cambios {
-			if err := c.aplicar(ctx, tx, plan.listas[k].ID, ses.UserID, plan.texto, lote); err != nil {
-				return err
-			}
-		}
-		return nil
+		plan, err = s.ajustarEn(ctx, tx, ses.UserID, p, lote)
+		return err
 	})
 	if err != nil {
 		return "", err
 	}
+	s.anotarAjuste(ctx, ses, p, plan, lote, "")
+	return mensajeDelAjuste(p, plan)
+}
+
+// ajustarEn planea y escribe el ajuste dentro de `tx`: lo usan el ajuste en
+// el acto y el programado (casos, 56), que marca el suyo como aplicado en la
+// misma transacción.
+func (s *Servicio) ajustarEn(ctx context.Context, tx pgx.Tx, usuario string, p PedidoDeAjuste, lote string) (*planDeAjuste, error) {
+	plan, err := s.planear(ctx, s.q.WithTx(tx), p)
+	if err != nil {
+		return nil, err
+	}
+	for k, c := range plan.cambios {
+		if err := c.aplicar(ctx, tx, plan.listas[k].ID, usuario, plan.texto, lote); err != nil {
+			return nil, err
+		}
+	}
+	return plan, nil
+}
+
+// anotarAjuste deja el ajuste en la bitácora; `cuando` dice si entró solo.
+func (s *Servicio) anotarAjuste(ctx context.Context, ses *auth.Sesion, p PedidoDeAjuste, plan *planDeAjuste, lote, cuando string) {
 	r, porcentaje, motivo := plan.r, plan.porcentaje, plan.motivo
 	signo, desdeCostoTexto := "", ""
 	if porcentaje > 0 {
@@ -705,10 +719,16 @@ func (s *Servicio) Ajustar(ctx context.Context, ses *auth.Sesion, p PedidoDeAjus
 		desdeCostoTexto = " (desde costo)"
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "precio", "",
-		"Ajuste masivo del "+signo+jsmath.Texto(porcentaje)+"% sobre "+strconv.Itoa(r.Tocados)+" precio"+plural(r.Tocados)+desdeCostoTexto,
+		"Ajuste masivo del "+signo+jsmath.Texto(porcentaje)+"% sobre "+strconv.Itoa(r.Tocados)+" precio"+plural(r.Tocados)+desdeCostoTexto+cuando,
 		sinVacios(map[string]any{"porcentaje": porcentaje, "categoria": p.Categoria, "rubro": p.Rubro, "listaSlug": p.ListaSlug,
 			"base": p.Base, "redondeo": p.Redondeo, "motivo": motivo, "proveedor": p.Proveedor, "marca": p.Marca, "loteId": lote,
 			"tocados": r.Tocados, "sinCosto": r.SinCosto}))
+}
+
+// mensajeDelAjuste es lo que contesta el ajuste: cuántos cambiaron, o el 422
+// de un filtro que no tocó nada.
+func mensajeDelAjuste(p PedidoDeAjuste, plan *planDeAjuste) (string, error) {
+	r := plan.r
 	if r.Tocados == 0 {
 		if p.Base == "" || p.Base == "precio" {
 			return "", plataforma.Invalido(map[string]string{"porcentaje": "No se encontraron precios para ajustar con ese filtro."})
@@ -995,7 +1015,7 @@ const (
 		WHERE p.price_list_id = $1 AND p.variant_id = x.variante`
 	anotarPreciosEnLote = `
 		INSERT INTO price_history (variant_id, price_list_id, precio_anterior, precio_nuevo, origen, motivo, lote_id, created_by_user_id)
-		SELECT x.variante, $1, x.anterior::numeric, x.nuevo::numeric, 'ajuste_masivo', $5, $6, $7
+		SELECT x.variante, $1, x.anterior::numeric, x.nuevo::numeric, 'ajuste_masivo', $5, $6, nullif($7::text, '')
 		FROM unnest($2::uuid[], $3::text[], $4::text[]) AS x(variante, anterior, nuevo)`
 )
 

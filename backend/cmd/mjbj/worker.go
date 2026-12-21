@@ -325,6 +325,30 @@ func correrWorker() error {
 		}
 	}()
 
+	// Los ajustes de precios programados (casos, 56): el aumento del 1.º entra
+	// solo, en el minuto pedido. Una vez: el estado cambia en la misma
+	// transacción que los precios.
+	go func() {
+		prec := precios.Nuevo(pool, log)
+		minuto := time.NewTicker(time.Minute)
+		defer minuto.Stop()
+		for {
+			if n, err := prec.AplicarProgramados(ctx, time.Now()); err != nil {
+				log.Error("ajustes programados", "error", err)
+			} else if n > 0 {
+				log.Info("ajustes programados", "aplicados", n)
+				if err := revalidar.Encolar(ctx, q, revalidar.Aviso{Etiquetas: []string{"catalogo"}}); err != nil {
+					log.Error("ajustes programados: revalidar", "error", err)
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-minuto.C:
+			}
+		}
+	}()
+
 	// Las facturas que ARCA no autorizó porque no contestaba: se vuelven a
 	// pedir solas (casos, 36). La primera vuelta, al arrancar: un worker
 	// reiniciado no espera diez minutos.

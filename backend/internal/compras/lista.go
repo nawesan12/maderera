@@ -447,6 +447,8 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 		Despues string  `json:"despues"`
 	}
 	var cambios []cambio
+	var lote string
+	antes := []codigoPrevio{}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var existe string
 		err := tx.QueryRow(ctx, `SELECT id FROM supplier_price_profiles WHERE supplier_id = $1 LIMIT 1`, perfil.SupplierID).Scan(&existe)
@@ -471,8 +473,20 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 			return err
 		}
 		motivo := "Lista de " + nombre
-		lote := uuidNuevo()
+		lote = uuidNuevo()
 		for _, f := range filas {
+			// Cómo estaba el código antes, para poder deshacer (casos, 58).
+			var previo codigoPrevio
+			errPrevio := tx.QueryRow(ctx, `SELECT variant_id::text, costo_neto::text, costo_at FROM supplier_variant_codes
+				WHERE supplier_id = $1 AND codigo = $2 FOR UPDATE`, perfil.SupplierID, f.Codigo).Scan(&previo.VariantID, &previo.CostoNeto, &previo.CostoAt)
+			switch {
+			case errPrevio == nil:
+				previo.Existia = true
+			case !errors.Is(errPrevio, pgx.ErrNoRows):
+				return errPrevio
+			}
+			previo.Codigo = f.Codigo
+			antes = append(antes, previo)
 			// El costo neto de la planilla queda como costo de reposición con
 			// este proveedor: la orden siguiente lo sugiere (M3S2-029).
 			if _, err := tx.Exec(ctx, `
@@ -517,7 +531,9 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 			cambios = append(cambios, cambio{Sku: sku, Antes: anterior, Despues: precio})
 			precios++
 		}
-		return nil
+		_, err = tx.Exec(ctx, `INSERT INTO listas_proveedor_aplicadas (lote_id, supplier_id, antes, precios, costos, created_by_user_id)
+			VALUES ($1::uuid, $2, $3, $4, $5, $6)`, lote, perfil.SupplierID, antes, precios, costos, ses.UserID)
+		return err
 	})
 	if err != nil {
 		return "", "", err

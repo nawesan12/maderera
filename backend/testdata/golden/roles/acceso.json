@@ -54,6 +54,11 @@
    "vendedor",
    "deposito"
   ],
+  "/admin/stock/inventario": [
+   "admin",
+   "vendedor",
+   "deposito"
+  ],
   "/admin/retazos": [
    "admin",
    "vendedor",
@@ -544,6 +549,13 @@
    "deposito"
   ],
   "/admin/stock/algo": null,
+  "/admin/stock/inventario": [
+   "admin",
+   "vendedor",
+   "deposito"
+  ],
+  "/admin/stock/inventario/algo": null,
+  "/admin/stock/inventario/nuevo/123": null,
   "/admin/stock/nuevo/123": null,
   "/admin/sucursales": [
    "admin"
@@ -5452,6 +5464,96 @@
   },
   {
    "ruta": "/admin/stock/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario/algo",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario/algo",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario/nuevo/123",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario/nuevo/123",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/inventario/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/inventario/nuevo/123",
    "rol": null,
    "puede": false
   },

@@ -224,7 +224,7 @@ export function EditorDeVariantes({
   const claveDe = (v: VarianteForm, i: number) => v.id ?? v.clave ?? `pos-${i}`;
   const error = (i: number, campo: string) => campoConError === `variantes.${i}.${campo}`;
   const celda = (i: number, campo: string, extra = "") =>
-    `h-10 w-full min-w-0 rounded-lg bg-hundida px-2.5 text-base outline-none focus:ring-2 focus:ring-brand-orange aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-destructive ${extra} ${
+    `h-11 w-full sm:h-10 min-w-0 rounded-lg bg-hundida px-2.5 text-base outline-none focus:ring-2 focus:ring-brand-orange aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-destructive ${extra} ${
       error(i, campo) ? "ring-2 ring-destructive" : ""
     }`;
 
@@ -600,7 +600,7 @@ export function EditorDeVariantes({
                     type="button"
                     aria-expanded={abierta}
                     onClick={() => alternarFila(clave)}
-                    className="flex h-10 items-center gap-1.5 text-sm font-medium text-muted-foreground"
+                    className="flex min-h-11 items-center sm:min-h-10 gap-1.5 text-sm font-medium text-muted-foreground"
                   >
                     <ChevronDown className={`h-4 w-4 transition-transform ${abierta ? "rotate-180" : ""}`} />
                     Más datos
@@ -788,7 +788,7 @@ function AccionesDeFila({
         aria-label={`Copiar la variante ${i + 1}`}
         title="Copiar esta variante"
         onClick={() => agregar(i)}
-        className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <Copy className="h-4 w-4" />
       </button>
@@ -797,7 +797,7 @@ function AccionesDeFila({
         aria-label={`Quitar la variante ${i + 1}`}
         title={v.id ? "Quitar esta variante" : "Sacar: esta no existe"}
         onClick={pedirQuitar}
-        className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive"
+        className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive"
       >
         <Trash2 className="h-4 w-4" />
       </button>

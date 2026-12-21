@@ -1908,6 +1908,8 @@ export interface operations {
                         afuera: number;
                         /** @description la sucursal del pedido tiene la caja abierta */
                         cajaAbierta: boolean;
+                        /** @description tiene cliente: lo cobrado en efectivo puede quedar a favor en su cuenta */
+                        conCliente: boolean;
                         renglones: components["schemas"]["RenglonesDevolvibles"];
                     };
                 };
@@ -1932,10 +1934,10 @@ export interface operations {
                     /** Format: double */
                     importe?: number | null;
                     /**
-                     * @description lo ya cobrado vuelve por la caja de la sucursal del pedido o por afuera; sin él, a la cuenta o a la deuda
+                     * @description lo ya cobrado vuelve por la caja de la sucursal del pedido o por afuera, o queda a favor en la cuenta del cliente; sin él, a la cuenta o a la deuda
                      * @enum {string}
                      */
-                    destino?: "caja" | "afuera";
+                    destino?: "caja" | "afuera" | "favor";
                     renglones: components["schemas"]["RenglonesDelPedidoADevolver"];
                 };
             };

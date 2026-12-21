@@ -86,6 +86,7 @@ export async function generateMetadata(): Promise<Metadata> {
     tituloAbsoluto: true,
     descripcion: tx.t("portada.seo.descripcion.parrafo"),
     ruta: "/",
+    foto: tx.t("portada.compartir.imagen"),
   });
 }
 

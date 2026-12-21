@@ -62,8 +62,20 @@ describe("metadata de página", () => {
     // La de Twitter (y WhatsApp, que lee las dos) dice lo mismo, no lo de la
     // portada: era el error que tenían las fichas.
     expect(m.twitter?.title).toBe(m.openGraph?.title);
-    // Sin imagen propia, la del sitio: si no, al compartir no había ninguna.
-    expect(JSON.stringify(m.openGraph?.images)).toContain("/opengraph-image");
+    // Sin imagen propia, la del sitio (la foto elegida en el panel o la
+    // tarjeta de marca, app/og/sitio): si no, al compartir no había ninguna.
+    expect(JSON.stringify(m.openGraph?.images)).toContain("/og/sitio");
+  });
+
+  it("la «Foto al compartir» del panel manda, recortada por /og/foto (casos, 61)", () => {
+    const con = metadatosDePagina({ titulo: "Moldava", descripcion: "x", ruta: "/moldava", foto: "/subidas/sitio-abc.webp" });
+    expect(JSON.stringify(con.openGraph?.images)).toContain("/og/foto?src=%2Fsubidas%2Fsitio-abc.webp");
+    expect(JSON.stringify(con.twitter?.images)).toContain("/og/foto?src=");
+    // La de siempre («/og/sitio») o algo de afuera no es una foto elegida.
+    for (const foto of ["/og/sitio", "https://otro.com/x.jpg", "/subidas/../secreto"]) {
+      const sin = metadatosDePagina({ titulo: "Moldava", descripcion: "x", ruta: "/moldava", foto });
+      expect(JSON.stringify(sin.openGraph?.images)).toContain('"/og/sitio"');
+    }
   });
 
   it("lo que no se indexa lleva noindex pero se sigue", () => {

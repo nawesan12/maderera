@@ -52,6 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
         ? tx.con("sucursales.seo.descripcion.parrafo", { detalle })
         : tx.t("sucursales.seo.descripcion.parrafo").replace(/:?\s*\{detalle\}\.?/, "."),
       ruta: "/sucursales",
+      foto: tx.t("sucursales.compartir.imagen"),
     }),
     keywords: [
       "maderera mar del plata",

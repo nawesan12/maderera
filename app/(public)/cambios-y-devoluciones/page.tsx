@@ -38,6 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
     titulo: tx.t("cambios.metadata.titulo"),
     descripcion: tx.t("cambios.metadata.descripcion.parrafo"),
     ruta: "/cambios-y-devoluciones",
+    foto: tx.t("cambios.compartir.imagen"),
   });
 }
 

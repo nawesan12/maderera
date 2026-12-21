@@ -21,6 +21,7 @@ import {
   UserCog,
   Users,
   Wallet,
+  Share2,
   type LucideIcon,
 } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
@@ -50,6 +51,7 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
       // pestañas, así que solo se llegaba buscándolas (panel sin objeciones,
       // 17/12/2026).
       { href: "/admin/contenido/textos", icon: Type, label: "Textos y fotos del sitio", texto: "Todo lo que dice y muestra el sitio" },
+      { href: "/admin/contenido/compartir", icon: Share2, label: "Cómo se ve al compartir", texto: "En Google y en WhatsApp" },
       { href: "/admin/contenido/nosotros", icon: Users, label: "Nosotros y marcas", texto: "La historia y las marcas que trabajan" },
       { href: "/admin/envios", icon: MapPin, label: "Zonas de envío", texto: "A dónde y cuánto cuesta" },
       { href: "/admin/avisos", icon: Mail, label: "Avisos por correo", texto: "Pedido recibido, listo y pagado" },

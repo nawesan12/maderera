@@ -337,6 +337,12 @@ export const NEGOCIO: PaginaEditable = {
           ayuda: "{anios} son los años desde 1981.",
         },
         {
+          clave: "negocio.compartir.imagen",
+          etiqueta: "Foto al compartir (de todo el sitio)",
+          porDefecto: "/opengraph-image",
+          ayuda: "La que sale al mandar un link por WhatsApp o Facebook. Sin cambiar, la tarjeta con la marca.",
+        },
+        {
           clave: "negocio.compartir-x.parrafo",
           etiqueta: "Descripción al compartir en X (Twitter)",
           porDefecto: "Más de {anios} años proveyendo madera de calidad en Mar del Plata. Presupuestos sin cargo.",

@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
       titulo: tx.t(CORTE_PAGINA.seoTitulo.clave),
       descripcion: tx.con(CORTE_PAGINA.seoDescripcion.clave, { donde: DONDE_SE_CORTA.frase }),
       ruta: "/corte",
+      foto: tx.t(CORTE_PAGINA.foto.clave),
     }),
     keywords: [
       "corte a medida",

@@ -26,6 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     titulo: tx.t("documentacion.metadata.titulo"),
     descripcion: tx.t("documentacion.metadata.descripcion.parrafo"),
     ruta: "/documentacion",
+    foto: tx.t("documentacion.compartir.imagen"),
   });
 }
 

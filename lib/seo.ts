@@ -103,8 +103,21 @@ export function sitioIndexable(): boolean {
 
 export const NOMBRE = "Maderera Juan B. Justo";
 
-/** La imagen para compartir de todo el sitio (`app/opengraph-image.tsx`). */
-const IMAGEN_DEL_SITIO = "/opengraph-image";
+/**
+ * La imagen para compartir de todo el sitio: la foto elegida en el panel o la
+ * tarjeta de marca (`app/og/sitio/route.ts`, casos de la cuarta tanda, 61).
+ */
+export const IMAGEN_DEL_SITIO = "/og/sitio";
+
+/**
+ * La foto para compartir de una página, tal como la guarda el panel
+ * («Foto al compartir»): una subida (`/subidas/…`) va recortada a 1200 × 630
+ * por `app/og/foto`; lo demás es «la de todo el sitio».
+ */
+export function fotoAlCompartir(valor: string | null | undefined): { url: string; ancho: number; alto: number } | undefined {
+  if (!valor || !/^\/subidas\/[A-Za-z0-9._-]+$/.test(valor)) return undefined;
+  return { url: `/og/foto?src=${encodeURIComponent(valor)}`, ancho: 1200, alto: 630 };
+}
 
 /**
  * Título, descripción, canónica y tarjetas para compartir, de una vez.
@@ -128,6 +141,8 @@ export function metadatosDePagina(opciones: {
   ruta: string;
   /** Imagen para compartir; si falta, la del sitio. */
   imagen?: string | { url: string; ancho?: number; alto?: number; alt?: string } | null;
+  /** La «Foto al compartir» editable de la página (manda sobre `imagen`). */
+  foto?: string | null;
   tipo?: "website" | "article";
   /** `false` para lo que no tiene que aparecer en Google (búsquedas, filtros). */
   indexar?: boolean;
@@ -135,8 +150,10 @@ export function metadatosDePagina(opciones: {
   tituloAbsoluto?: boolean;
 }): Metadata {
   const descripcion = recortar(opciones.descripcion, 160);
-  const imagen =
-    typeof opciones.imagen === "string"
+  const elegida = fotoAlCompartir(opciones.foto);
+  const imagen: { url: string; ancho?: number; alto?: number; alt?: string } = elegida
+    ? elegida
+    : typeof opciones.imagen === "string"
       ? { url: opciones.imagen }
       : (opciones.imagen ?? { url: IMAGEN_DEL_SITIO, ancho: 1200, alto: 630 });
 

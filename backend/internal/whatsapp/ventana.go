@@ -131,7 +131,7 @@ func EsPedidoDeBaja(texto string) bool {
 // mensaje solo; el WhatsApp también toma estas (M3S4-010).
 var (
 	reBajaMayuscula = regexp.MustCompile(`(^|[^\p{L}])(BAJA|STOP)([^\p{L}]|$)`)
-	reBajaEnFrase   = regexp.MustCompile(`\b(no (quiero|deseo) (recibir|que me (manden|envien|escriban)) mas (mensajes|avisos|nada)|no (me )?(manden|envien|escriban) mas (mensajes|avisos)|(darme|dame|denme) de baja de (los |sus )?(mensajes|avisos|whatsapp))\b`)
+	reBajaEnFrase   = regexp.MustCompile(`\b(no (quiero|deseo) (recibir|que me (manden|envien|escriban)) mas (mensajes|avisos|nada)|no (me )?(manden|envien|escriban) mas (mensajes|avisos)|(darme|dame|denme) de baja de (los |sus )?(mensajes|avisos|whatsapp)|no (quiero|deseo) que me (manden|envien|escriban|contacten|molesten) (mas|nunca mas)$)\b`)
 )
 
 // PideLaBaja es EsPedidoDeBaja más la baja dentro de una frase: la palabra

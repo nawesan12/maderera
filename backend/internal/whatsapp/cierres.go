@@ -47,8 +47,11 @@ func horarioDelDia(s Sucursal, dia time.Time) (int, int, bool) {
 
 // cargarCierres suma a cada sucursal los cierres que no terminaron.
 func (s *Servicio) cargarCierres(ctx context.Context, out []Sucursal) {
+	// El día de hoy es el del reloj del servicio, no el de la base: con la
+	// hora cambiada (las pruebas, el banco de conversaciones) los cierres que
+	// cuentan son los de ese día.
 	filas, err := s.pool.Query(ctx, `select desde, hasta, sucursal, motivo from cierres_del_local
-		where hasta >= (now() at time zone 'America/Argentina/Buenos_Aires')::date order by desde`)
+		where hasta >= $1::date order by desde`, diaAca(s.ahora()).Format("2006-01-02"))
 	if err != nil {
 		s.log.Warn("whatsapp: no se pudieron leer los cierres del local", "error", err)
 		return
@@ -128,4 +131,30 @@ func avisoDeCierre(ahora time.Time, ss []Sucursal) string {
 		}
 	}
 	return strings.Join(partes, "\n")
+}
+
+// avisoDeCierreHoy es el aviso de un cierre de todas las sucursales que
+// corre hoy, o vacío: va al final de cualquier respuesta.
+func avisoDeCierreHoy(ahora time.Time, ss []Sucursal) string {
+	if len(ss) == 0 {
+		return ""
+	}
+	hoy := diaAca(ahora)
+	for _, o := range ss {
+		if _, ok := cerradaEl(o, hoy); !ok {
+			return ""
+		}
+	}
+	var hoyCierres []Sucursal
+	for _, s := range ss {
+		var cs []CierreDelLocal
+		for _, c := range s.Cierres {
+			if !hoy.Before(c.Desde) && !hoy.After(c.Hasta) {
+				cs = append(cs, c)
+			}
+		}
+		s.Cierres = cs
+		hoyCierres = append(hoyCierres, s)
+	}
+	return avisoDeCierre(ahora, hoyCierres)
 }

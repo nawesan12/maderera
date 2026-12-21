@@ -341,6 +341,12 @@ var (
 func juntarPiezas(textos []string) []string {
 	out := append([]string(nil), textos...)
 	base := -1
+	// cabecera: el mensaje de recién dice el material del corte y todavía no
+	// trae piezas («necesito cortar melamina blanca 18» / «4 de 80x50»). Las
+	// piezas que siguen van con él: sin esto salían dos respuestas, «pasame
+	// el despiece» y un corte sin material (Mari, la prueba en vivo del
+	// 21/12/2026).
+	cabecera := -1
 	for i, t := range out {
 		if strings.TrimSpace(t) == "" {
 			continue
@@ -353,13 +359,31 @@ func juntarPiezas(textos []string) []string {
 		case base >= 0 && (despiece || agregado):
 			out[base] = strings.TrimRight(out[base], " ,.") + ", " + t
 			out[i] = ""
+		case despiece && cabecera >= 0:
+			out[cabecera] = strings.TrimRight(out[cabecera], " ,.") + ", " + t
+			out[i] = ""
+			base = cabecera
 		case despiece:
 			base = i
 		default:
 			base = -1
 		}
+		cabecera = -1
+		if !despiece && esCabeceraDeCorte(t, n) {
+			cabecera = i
+		}
 	}
 	return out
+}
+
+// esCabeceraDeCorte: dice qué placa quiere, sin las piezas y sin preguntar
+// nada: «necesito cortar melamina blanca 18», «quiero cortar mdf de 18»,
+// «melamina blanca 18». Si lo que sigue son piezas, es el material del corte.
+func esCabeceraDeCorte(t, n string) bool {
+	if strings.Contains(t, "?") || len(strings.Fields(n)) > 10 || reHayNumeroSinMedida(n) || preguntaPrecio(t) {
+		return false
+	}
+	return asistente.Entender(n).Rubro == "placas"
 }
 
 // reHayNumeroSinMedida: «3 placas de mdf» es un pedido, no el material del

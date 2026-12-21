@@ -654,6 +654,17 @@ func LeerDespiece(texto string) *Despiece {
 	}
 	d.Material = strings.TrimSpace(strings.Join(mat, " "))
 	d.EspesorMm = leerMedida(t).EspesorMm
+	if d.EspesorMm == 0 && len(mat) > 0 {
+		// «melamina blanca 18, 4 de 80x50»: el número pegado al material es
+		// el espesor, aunque no diga «de» ni «mm». Sin él se elegía cualquier
+		// espesor de la placa.
+		re := regexp.MustCompile(`\b` + regexp.QuoteMeta(mat[len(mat)-1]) + `\s+(\d{1,2})(?:\s*mm)?(?:\s*[,.;]|\s+(?:con|y|en|sin)\b|\s*$)`)
+		if g := re.FindStringSubmatch(t); g != nil {
+			if v, _ := strconv.Atoi(g[1]); v >= 3 && v <= 50 {
+				d.EspesorMm = v
+			}
+		}
+	}
 	return d
 }
 

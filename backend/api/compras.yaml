@@ -1229,6 +1229,11 @@ components:
               unidad: { type: string, nullable: true }
               pedido: { type: string, nullable: true, description: lo pedido en el renglón de la orden }
               yaRecibido: { type: string, nullable: true, description: lo que ya llegó de ese renglón de la orden }
+              margenJusto:
+                type: string
+                nullable: true
+                enum: [bajo-costo, poco-margen]
+                description: confirmada y con el costo en subida, si el precio de lista quedó bajo el costo o con poco margen (sin costos, nulo)
         purchaseOrderId: { type: string, nullable: true }
         ordenNumero: { type: string, nullable: true }
     RenglonLibro:
@@ -1392,6 +1397,11 @@ components:
               cantidad: { type: number, format: double }
               costoUnitario: { type: number, format: double }
               alicuotaIva: { type: number, format: double }
+              margenJusto:
+                type: string
+                nullable: true
+                enum: [bajo-costo, poco-margen]
+                description: el costo subió con esta compra y el precio de lista quedó bajo el costo o con poco margen
         flete: { type: number, format: double, description: el de las recepciones que cubre }
         devolucion: { type: boolean, description: los renglones son lo que devolvió la nota de crédito }
     FichaDePago:

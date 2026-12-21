@@ -470,6 +470,25 @@ func TestGrillaPorEstadoYPaginas(t *testing.T) {
 	if r := leer("?estado=bajo-costo"); r.Total != 1 || len(r.Filas) != 1 || r.Filas[0].SKU != "FEN18" || r.Conteos.BajoCosto != 1 || r.Conteos.AlDia != 1 {
 		t.Errorf("bajo el costo: %+v", r)
 	}
+	if r := leer("?estado=poco-margen"); r.Total != 0 || r.Conteos.PocoMargen != 0 {
+		t.Errorf("bajo el costo no es «poco margen»: %+v", r.Conteos)
+	}
+	// Con un costo que deja el 10 % de la venta sin IVA, «poco margen»
+	// (casos de la dueña, 47); con el 20 %, no.
+	for _, x := range []struct {
+		factor float64
+		cuenta int
+	}{{0.9, 1}, {0.8, 0}} {
+		if _, err := e.pool.Exec(ctx, `update variant_costs set costo_promedio = (select pli.price / (1 + p.alicuota_iva / 100) * $3
+			from price_list_items pli join product_variants v on v.id = pli.variant_id join products p on p.id = v.product_id
+			where pli.variant_id = $1 and pli.price_list_id = $2) where variant_id = $1`, e.fen18, e.general, x.factor); err != nil {
+			t.Fatal(err)
+		}
+		r := leer("?estado=poco-margen")
+		if r.Total != x.cuenta || r.Conteos.PocoMargen != x.cuenta || r.Conteos.BajoCosto != 0 || (x.cuenta == 1 && r.Filas[0].SKU != "FEN18") {
+			t.Errorf("poco margen con el costo al %v: %+v", x.factor, r)
+		}
+	}
 	_, _ = e.pool.Exec(ctx, `delete from variant_costs where variant_id = $1`, e.fen18)
 	// El profesional por encima del de lista se cuenta y se filtra (mes
 	// simulado, TEC-TIR-PIN): al profesional se le cobra su lista.

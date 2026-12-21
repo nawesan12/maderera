@@ -1192,6 +1192,11 @@ export interface components {
                 pedido?: string | null;
                 /** @description lo que ya llegó de ese renglón de la orden */
                 yaRecibido?: string | null;
+                /**
+                 * @description confirmada y con el costo en subida, si el precio de lista quedó bajo el costo o con poco margen (sin costos, nulo)
+                 * @enum {string|null}
+                 */
+                margenJusto?: "bajo-costo" | "poco-margen" | null;
             }[];
             purchaseOrderId?: string | null;
             ordenNumero?: string | null;
@@ -1371,6 +1376,11 @@ export interface components {
                 costoUnitario: number;
                 /** Format: double */
                 alicuotaIva: number;
+                /**
+                 * @description el costo subió con esta compra y el precio de lista quedó bajo el costo o con poco margen
+                 * @enum {string|null}
+                 */
+                margenJusto?: "bajo-costo" | "poco-margen" | null;
             }[];
             /**
              * Format: double

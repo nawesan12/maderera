@@ -420,7 +420,7 @@ export interface operations {
             query?: {
                 busqueda?: string;
                 categoria?: string;
-                estado?: "todas" | "sin-precio" | "para-revisar" | "al-dia" | "bajo-costo" | "profesional-caro" | "inactivos";
+                estado?: "todas" | "sin-precio" | "para-revisar" | "al-dia" | "bajo-costo" | "poco-margen" | "profesional-caro" | "inactivos";
                 marca?: string;
                 proveedor?: string;
                 limite?: number;
@@ -446,6 +446,8 @@ export interface operations {
                             inactivos: number;
                             sinPrecio: number;
                             bajoCosto: number;
+                            /** @description cubre el costo pero deja menos del 15 % de la venta sin IVA */
+                            pocoMargen: number;
                             profesionalCaro: number;
                             paraRevisar: number;
                             alDia: number;

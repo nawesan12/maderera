@@ -14,6 +14,7 @@ import (
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/precios"
 	"mjbj/internal/sqlc"
 )
 
@@ -146,6 +147,10 @@ type LineaDeRecepcion struct {
 	Unidad     *string `json:"unidad"`
 	Pedido     *string `json:"pedido"`
 	YaRecibido *string `json:"yaRecibido"`
+	// MargenJusto: confirmada y con el costo en subida, «bajo-costo» o
+	// «poco-margen» si el precio de lista quedó así con el costo de hoy
+	// (casos de la dueña, 47: «al recibir una factura más cara, se avisa»).
+	MargenJusto *string `json:"margenJusto"`
 }
 
 // Recepcion es una recepción con sus líneas.
@@ -166,6 +171,10 @@ type Recepcion struct {
 	PurchaseOrderID *string `json:"purchaseOrderId"`
 	OrdenNumero     *string `json:"ordenNumero"`
 }
+
+// precioGeneral es, sobre la fila `v`, el precio de la lista general (0 sin precio).
+const precioGeneral = `coalesce((SELECT pli.price FROM price_list_items pli JOIN price_lists pl ON pl.id = pli.price_list_id
+	WHERE pli.variant_id = v.id AND pl.slug = 'general' LIMIT 1), 0)`
 
 // ObtenerRecepcion es obtenerRecepcion.
 func (s *Servicio) ObtenerRecepcion(ctx context.Context, id string) (*Recepcion, error) {
@@ -196,7 +205,10 @@ func (s *Servicio) ObtenerRecepcion(ctx context.Context, id string) (*Recepcion,
 		    SELECT sum(gi.cantidad) FROM goods_receipt_items gi JOIN goods_receipts g ON g.id = gi.receipt_id
 		    WHERE g.purchase_order_id = r.purchase_order_id AND gi.variant_id = i.variant_id AND gi.purchase_order_item_id IS NOT NULL AND g.estado = 'confirmada'
 		      AND g.confirmada_at >= r.confirmada_at), 0)
-		  ELSE oi.cantidad_recibida END)::text
+		  ELSE oi.cantidad_recibida END)::text,
+		  CASE WHEN r.estado = 'confirmada' AND coalesce(i.costo_anterior, 0) > 0 AND i.costo_resultante > i.costo_anterior * 1.001 THEN
+		    CASE WHEN `+precios.BajoCostoDe(precioGeneral)+` THEN 'bajo-costo' WHEN `+precios.PocoMargenDe(precioGeneral)+` THEN 'poco-margen' END
+		  END
 		FROM goods_receipt_items i
 		JOIN goods_receipts r ON r.id = i.receipt_id
 		LEFT JOIN product_variants v ON v.id = i.variant_id

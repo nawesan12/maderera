@@ -460,6 +460,67 @@ func TestCostoPromedioContraElStock(t *testing.T) {
 	}
 }
 
+// Casos de la dueña, 47: al recibir mercadería más cara, la recepción y la
+// factura que la cubre marcan lo que quedó con poco margen o bajo el costo
+// con el precio de lista de hoy.
+func TestCompraMasCaraAvisaElMargen(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	dep := e.staff(t, "deposito@prueba.test", "deposito")
+	ctx := context.Background()
+	var lista string
+	_ = e.pool.QueryRow(ctx, `insert into price_lists (slug, name, is_default) values ('general', 'General', true) returning id`).Scan(&lista)
+	// $ 12.100 con IVA: $ 10.000 netos.
+	_, _ = e.pool.Exec(ctx, `insert into price_list_items (price_list_id, variant_id, price) values ($1, $2, 12100)`, lista, e.placa)
+	recibir := func(costo float64) Recepcion {
+		t.Helper()
+		_, b := pedir(t, adm, "POST", e.u+"recepciones", map[string]any{"supplierId": e.proveedor, "branchId": e.central,
+			"lineas": []any{map[string]any{"variantId": e.placa, "cantidad": 10, "costoUnitario": costo, "alicuotaIva": 21}}})
+		id := idDe(t, b)
+		if c, b := pedir(t, adm, "POST", e.u+"recepciones/"+id+"/confirmar", nil); c != 200 {
+			t.Fatalf("confirmar: %d %s", c, b)
+		}
+		_, b = pedir(t, adm, "GET", e.u+"recepciones/"+id, nil)
+		var r Recepcion
+		_ = json.Unmarshal([]byte(b), &r)
+		return r
+	}
+	justo := func(r Recepcion) string {
+		if r.Items[0].MargenJusto == nil {
+			return ""
+		}
+		return *r.Items[0].MargenJusto
+	}
+	if r := recibir(7000); justo(r) != "" {
+		t.Errorf("la primera (sin costo de antes) no avisa: %q", justo(r))
+	}
+	// Sin stock que promediar, el costo pasa a 9.000: queda el 10 %.
+	_, _ = e.pool.Exec(ctx, `update inventory set qty = 0 where variant_id = $1`, e.placa)
+	r := recibir(9000)
+	if justo(r) != "poco-margen" {
+		t.Errorf("a 9.000: %q", justo(r))
+	}
+	// La factura que la cubre lo dice también.
+	f := e.facturaDeCompra(t, adm, 501, map[string]any{"tipo": "factura_a", "neto": 90000, "iva21": 18900, "receiptId": r.ID})
+	if _, b := pedir(t, adm, "GET", e.u+"compras/facturas/"+f, nil); !strings.Contains(b, `"margenJusto":"poco-margen"`) {
+		t.Errorf("la factura no avisa: %s", b)
+	}
+	_, _ = e.pool.Exec(ctx, `update inventory set qty = 0 where variant_id = $1`, e.placa)
+	if r := recibir(10500); justo(r) != "bajo-costo" {
+		t.Errorf("a 10.500: %q", justo(r))
+	}
+	// Más barato no avisa.
+	_, _ = e.pool.Exec(ctx, `update inventory set qty = 0 where variant_id = $1`, e.placa)
+	if r := recibir(6000); justo(r) != "" {
+		t.Errorf("más barato: %q", justo(r))
+	}
+	// El depósito no ve costos ni márgenes.
+	_, b := pedir(t, dep, "GET", e.u+"recepciones/"+r.ID, nil)
+	if strings.Contains(b, "poco-margen") {
+		t.Errorf("el depósito ve el margen: %s", b)
+	}
+}
+
 // M3S2-016: la nota de crédito devuelve mercadería: sale del stock, corrige
 // el costo y, anulada, vuelve al stock.
 func TestNotaDeCreditoConDevolucion(t *testing.T) {

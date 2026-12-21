@@ -28,6 +28,7 @@ const TRABAJOS: Record<string, string> = {
   "whatsapp.payload": "Mensaje entrante de WhatsApp",
   "whatsapp.reenvio": "Reenvío por WhatsApp",
   "whatsapp.turno": "Respuesta del bot de WhatsApp",
+  "exportacion.completa": "Exportación completa de los datos",
 };
 
 const TAREAS: Record<string, string> = {
@@ -41,6 +42,10 @@ const TAREAS: Record<string, string> = {
   "correo-certificado": "Certificado del correo",
   "vencer-presupuestos": "Vencer presupuestos",
   "recordatorios-eventos": "Recordatorios de eventos",
+  "arca-certificado": "Vencimiento del certificado de ARCA",
+  "correo-rebotes": "Correos que rebotaron",
+  "whatsapp-conexion": "Conexión de WhatsApp",
+  "limpiar-correos-y-exportaciones": "Limpieza de correos y exportaciones",
 };
 
 export function nombreDelTrabajo(tipo: string): string {

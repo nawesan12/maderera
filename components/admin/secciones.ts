@@ -50,6 +50,9 @@ import {
   Type,
   Users,
   Wallet,
+  Download,
+  MailSearch,
+  PlugZap,
 } from "lucide-react";
 
 /**
@@ -221,6 +224,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
        * quien los llama, y el vendedor no entra a Configuración.
        */
       { href: "/admin/catalogo-moldava", icon: BookOpenText, label: "Catálogo Moldava" },
+      // Moldava al por mayor (casos de la cuarta tanda, 66 y 68).
+      { href: "/admin/mayoristas", icon: Truck, label: "Mayoristas de Moldava" },
       { href: "/admin/eventos", icon: CalendarDays, label: "Eventos y capacitaciones" },
       { href: "/admin/avisos", icon: Mail, label: "Avisos por correo" },
       { href: "/admin/campanas", icon: Megaphone, label: "Campañas" },
@@ -231,6 +236,10 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       { href: "/admin/migracion", icon: DatabaseZap, label: "Importar planillas" },
       { href: "/admin/bitacora", icon: History, label: "Bitácora" },
       { href: "/admin/sistema", icon: ServerCog, label: "Sistema" },
+      // Casos de la cuarta tanda, N: lo que vence o se corta.
+      { href: "/admin/correos", icon: MailSearch, label: "Correos enviados" },
+      { href: "/admin/conexiones", icon: PlugZap, label: "Conexiones" },
+      { href: "/admin/exportar", icon: Download, label: "Llevarse los datos" },
     ],
   },
 ];
@@ -305,6 +314,7 @@ export const menu: GrupoMenu[] = [
       "/admin/profesionales",
       "/admin/clientes/sin-comprar",
       "/admin/catalogo-moldava",
+      "/admin/mayoristas",
       "/admin/eventos",
       "/admin/clientes/vendedores",
     ],
@@ -370,6 +380,9 @@ export const menu: GrupoMenu[] = [
       "/admin/migracion",
       "/admin/bitacora",
       "/admin/sistema",
+      "/admin/correos",
+      "/admin/conexiones",
+      "/admin/exportar",
     ],
   },
 ];

@@ -341,7 +341,17 @@ export default async function FichaClientePage({
                 etiqueta="Condición IVA"
                 valor={CONDICIONES[cliente.condicionIva] ?? cliente.condicionIva}
               />
-              <Dato etiqueta="Correo" valor={cliente.email ?? "—"} />
+              {/* Si rebotó (casos de la cuarta tanda, 72), en rojo y a sus correos. */}
+              <Dato
+                etiqueta="Correo"
+                valor={cliente.email ?? "—"}
+                problema={cliente.correoRebotado ? "rebotó" : undefined}
+                href={
+                  cliente.correoRebotado && cliente.email && puedeEntrar("/admin/correos", usuario.staffRole)
+                    ? `/admin/correos?para=${encodeURIComponent(cliente.email)}`
+                    : undefined
+                }
+              />
               <Dato etiqueta="Teléfono" valor={cliente.telefono ? telefonoLegible(cliente.telefono) : "—"} tabular />
               <Dato etiqueta="Domicilio" valor={cliente.direccion ?? "—"} />
               <PrecioDelCliente

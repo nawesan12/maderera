@@ -4,6 +4,7 @@ import { BotonEscanear } from "@/components/escanear-codigo";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 import { Check, Loader2, Search, X } from "lucide-react";
 import { buscarMedidas, type MedidaEncontrada } from "@/app/admin/stock/actions";
 import { unidadConcordada } from "@/lib/formato";
@@ -84,7 +85,9 @@ export function ContarSector({
   function anotar(valor: string | null) {
     if (!elegida) return;
     empezar(async () => {
-      const r = await contar(id, sector, elegida.id, valor);
+      // En el fondo del galpón se corta el wifi: lo contado queda escrito
+      // para volver a tocar (E-19).
+      const r = await conSenal(() => contar(id, sector, elegida.id, valor));
       if (r.error) {
         toast.error(r.error);
         return;
@@ -101,10 +104,10 @@ export function ContarSector({
 
   function marcar(valor: boolean) {
     empezar(async () => {
-      const r = await terminarSector(id, sector, valor);
+      const r = await conSenal(() => terminarSector(id, sector, valor));
       if (r.error) toast.error(r.error);
       else toast.success(r.ok ?? "Listo.");
-      router.refresh();
+      if (r.error !== SIN_SENAL) router.refresh();
     });
   }
 

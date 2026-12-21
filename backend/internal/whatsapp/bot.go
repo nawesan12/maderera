@@ -266,6 +266,13 @@ func (d DatosBot) sucursales() []Sucursal {
 // RespuestaBot es lo que decidió.
 type RespuestaBot struct {
 	Texto string
+	// SinArchivo: el texto pide que mande algo (el despiece, el
+	// comprobante); si en la misma ráfaga llegó un archivo, ya lo mandó y no
+	// se dice (banco, dur-30).
+	SinArchivo bool
+	// Ademas: lo demás que pidió junto con lo de Presupuestar («y 2 de
+	// melamina blanca»). Lo suma al presupuesto la persona que lo revisa.
+	Ademas []string
 	// Derivar: se pasa a una persona y el bot se calla.
 	Derivar bool
 	// Buscar: hace falta el catálogo con esta consulta antes de contestar.
@@ -343,6 +350,11 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// «Gracias. Y hacen envíos a Batán?»: se contesta la pregunta. El
 	// «gracias» del principio callaba el turno entero.
 	texto = sinAgradecimiento(texto)
+	// «Perdón, me equivoqué de número»: no era para la maderera. Antes que
+	// la persona: «era para otra persona» no pide una.
+	if numeroEquivocado(texto) {
+		return RespuestaBot{Entendio: asistente.Gracias, Estado: est}
+	}
 	// Trae el código del aviso «No te vayas»: el descuento lo aplica una
 	// persona, que tiene que ver el código en el resumen.
 	if c := cuponDicho(texto, d.Cupon); c != "" {
@@ -506,9 +518,15 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		}
 		r.Texto = strings.TrimSpace(b.String())
 		// «¿Abren el domingo?»: primero el sí o el no.
-		if dia := respuestaDelDiaEn(texto, ss); dia != "" {
+		manana := diaAca(d.Ahora).AddDate(0, 0, 1)
+		if fechas := respuestaDeFechas(texto, d.Ahora, ss); fechas != "" && preguntaPorFecha(texto) {
+			// «¿Trabajan el 24 y el 31?»: cada día, con los cierres.
+			r.Texto = fechas + "\n\n" + r.Texto
+		} else if dia := respuestaDelDiaEn(texto, ss); dia != "" {
 			r.Texto = dia + "\n\n" + r.Texto
-		} else if dia := respuestaDeManana(texto, d.Ahora, ss); dia != "" {
+		} else if dia := respuestaDeManana(texto, d.Ahora, ss); dia != "" && !cierranTodasEl(manana, ss) {
+			// Mañana cerramos por un cierre cargado: lo dice el aviso del
+			// cierre, no «de lunes a viernes abrimos de 8 a 16».
 			r.Texto = dia + "\n\n" + r.Texto
 		}
 		// «¿Están abiertos?»: si ahora sí, hasta cuándo; si no, cuándo abre.
@@ -524,7 +542,12 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	case asistente.Envios:
 		costo := reCostoDelEnvio.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
 		if lugar := lugarDeEnvio(texto); lugar != "" {
-			if z := zonaDeEnvio(lugar, d.Envios); z != "" {
+			z := zonaDeEnvio(lugar, d.Envios)
+			if z == "" && esBarrioDeMarDelPlata(lugar) {
+				// «¿Cuánto el flete a Punta Mogotes?»: es Mar del Plata.
+				z = zonaDeEnvio("mar del plata", d.Envios)
+			}
+			if z != "" {
 				r.Texto = "Sí, entregamos en " + strings.Replace(strings.TrimPrefix(z, "• "), " — ", ". ", 1) + "."
 				r.Texto = strings.Replace(r.Texto, "..", ".", 1)
 				if costo {
@@ -580,11 +603,27 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			return r
 		}
 		r.Texto = "Sí, cortamos placas a medida en el aserradero. Pasame el despiece acá —por ejemplo «4 de 600x400 en melamina blanca con canto»— o armalo vos en " + sitio + "/corte"
+		r.SinArchivo = true
 	case asistente.ArmarCorte:
 		dp := e.Despiece
 		n := 0
 		for _, p := range dp.Piezas {
 			n += p.Cantidad
+		}
+		// Una pieza más grande que la placa (banco, dur-44): el enlace
+		// armaba un plano imposible. Se dice, y se ofrece una persona.
+		if l, a, pl := piezaQueNoEntra(*dp); l > 0 {
+			r.Texto = fmt.Sprintf("Una pieza de %d x %d mm no entra en la placa%s, que es de %d x %d. ¿La querés partida en dos, o de otra medida? Si preferís, escribí *persona* y lo ve alguien del aserradero.",
+				l, a, enMaterial(dp.Material), pl.largo, pl.ancho)
+			return r
+		}
+		// Un corte de cientos de piezas lo arma una persona, como un pedido
+		// de cientos de placas: puede ser un tipeo, y el plano no es para el
+		// cortador del sitio.
+		if n > topeUnidadesBot {
+			r = derivar(r, d, texto)
+			r.Motivo = fmt.Sprintf("Pidió un corte de %d piezas: pasa el tope del bot.", n)
+			return r
 		}
 		material := ""
 		if dp.Material != "" {
@@ -595,7 +634,7 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		r.Cortar = dp
 	case asistente.Cuenta:
 		r.Texto = "Si trabajás del rubro —carpintería, construcción, arquitectura— pedí la cuenta profesional: lista propia, cuenta corriente y descuentos por cantidad.\n" + sitio + "/profesionales"
-		if esMayorista(texto) {
+		if esMayorista(texto) && !reOficio.MatchString(asistente.Normalizar(texto)) {
 			// Quien compra para revender (otra maderera, un corralón): la
 			// cuenta mayorista es la misma puerta (moldava.mayorista.enlace).
 			r.Texto = "Para comprar por mayor y revender, pedí la cuenta mayorista: lista propia y cuenta corriente. Moldava la enviamos a todo el país.\n" + sitio + "/profesionales"
@@ -608,10 +647,15 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		r.Texto = "Las capacitaciones y charlas están en la agenda:\n" + sitio + "/eventos"
 	case asistente.Factura:
 		r.Texto = "Facturamos A o B según tu condición frente al IVA. Para la A, pasame acá tu CUIT y si sos responsable inscripto o monotributista, y lo dejo anotado para tu factura."
+		if reConsumidorFinal.MatchString(asistente.Normalizar(texto)) {
+			// «Consumidor final nomás»: no se le pide el CUIT que no tiene.
+			r.Texto = "Facturamos A o B según tu condición frente al IVA. Como consumidor final te corresponde la B y no hace falta CUIT."
+		}
 	case asistente.Devoluciones:
 		r.Texto = "Los cambios y devoluciones se hacen en la sucursal donde compraste, con el comprobante. Las condiciones:\n" + sitio + "/cambios-y-devoluciones"
 	case asistente.Calcular:
 		r.Texto = "Te hago la cuenta: si son placas, pasame las piezas («4 de 600x400 en melamina») y te armo el corte. Para techos, pisos o decks, contame los metros y lo que querés usar."
+		r.SinArchivo = true
 	case asistente.Persona, asistente.Acopio:
 		return derivar(r, d, texto)
 	default: // buscar, stock, sin_idea
@@ -640,6 +684,26 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		// Se le preguntó de cuál: lo que contesta («la blanca de 18») se busca
 		// junto con lo de antes («melamina»), lo nuevo primero: si no hay
 		// nada con las dos, el catálogo suelta lo de antes y queda lo nuevo.
+		// Pidió precio de varias cosas («3 fenólicos de 18 y 2 de melamina
+		// blanca»): el presupuesto se arma con la primera, y lo demás lo suma
+		// la persona que lo revisa (Ademas). Si la primera no sale sola (falta
+		// la medida, no está), el pedido entero pasa a una persona, en vez de
+		// preguntarle «¿de cuál?» y perder la mitad.
+		var renglones []string
+		if quierePrecio && !est.Eligiendo && est.Pendiente == nil {
+			if rs := renglonesDelPedido(texto); rs != nil {
+				if e1 := asistente.Entender(rs[0]); e1.Consulta != "" {
+					renglones = rs
+					texto = rs[0]
+					e.Consulta, e.Medida, e.Cantidad, e.Rubro = e1.Consulta, e1.Medida, e1.Cantidad, e1.Rubro
+				}
+			}
+		}
+		todoAUnaPersona := func() RespuestaBot {
+			r = derivar(r, d, strings.Join(renglones, ", "))
+			r.Motivo = "Pidió presupuesto de: " + strings.Join(renglones, " · ") + "."
+			return r
+		}
 		buscar := sinSucursales(e.Consulta)
 		if est.Eligiendo && est.Consulta != "" && !strings.Contains(e.Consulta, est.Consulta) {
 			buscar = strings.TrimSpace(e.Consulta + " " + est.Consulta)
@@ -662,6 +726,9 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			ps = d.Productos
 		}
 		if len(ps) == 0 {
+			if renglones != nil {
+				return todoAUnaPersona()
+			}
 			return noEntendio(r, est, d, texto)
 		}
 		if falta := loQueFalta(d.Productos, buscar); falta != "" && todosAproximados(ps) {
@@ -669,6 +736,9 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			// dice, y lo del rubro va como otras opciones. Antes salían el
 			// Fenólico y la Melamina bajo «Esto tenemos:», como si fueran lo
 			// pedido (Fer, la prueba en vivo del 21/12/2026).
+			if renglones != nil {
+				return todoAUnaPersona()
+			}
 			r.Estado = EstadoBot{Consulta: e.Consulta}
 			r.Texto = noLoTenemos(falta, e.Rubro, e.Medida.EspesorMm, ps, sitio, d.StockVisible, quierePrecio)
 			return r
@@ -676,21 +746,19 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		r.Estado = EstadoBot{Consulta: e.Consulta, PidioPrecio: est.PidioPrecio}
 		if quierePrecio {
 			r.Estado.PidioPrecio = true
-			// Pidió precio de varias cosas («melamina blanca 18 y 6
-			// bisagras»): lo arma una persona con el pedido completo, en vez
-			// de preguntarle «¿de cuál?» y perder la mitad.
-			if rs := renglonesDelPedido(texto); rs != nil {
-				r = derivar(r, d, texto)
-				r.Motivo = "Pidió presupuesto de: " + strings.Join(rs, " · ") + "."
-				return r
-			}
 			if p := productoElegido(ps, buscar); p != nil {
 				// Un producto: se arma el presupuesto y lo revisa una persona.
 				cant, unidad := cantidadPedida(texto, e)
 				r.Presupuestar = &Presupuestar{Slug: p.Slug, Medida: e.Medida, Cantidad: cant, Unidad: unidad, Texto: texto,
 					Eleccion: texto, Fraccion: fraccionPedida(texto)}
 				r.ConCorte = pideCortado(texto)
+				if len(renglones) > 1 {
+					r.Ademas = renglones[1:]
+				}
 				return r
+			}
+			if renglones != nil {
+				return todoAUnaPersona()
 			}
 			ps = rankearProductos(ps, buscar)
 			r.Texto = listarProductos(ps, sitio, d.StockVisible) + "\n\n¿De cuál te paso el presupuesto? Decime el nombre y la medida."
@@ -707,6 +775,73 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		return r
 	}
 	return r
+}
+
+// conLoDemas completa la respuesta de un presupuesto armado con lo demás
+// que pidió en el mismo mensaje: lo suma la persona que lo revisa.
+func conLoDemas(r RespuestaBot) RespuestaBot {
+	if len(r.Ademas) == 0 {
+		return r
+	}
+	lo := strings.Join(r.Ademas, ", ")
+	r.Texto += "\n\nLo otro que pediste (" + lo + ") lo suma al presupuesto la persona que lo revisa."
+	r.Motivo = "También pidió: «" + lo + "»."
+	return r
+}
+
+// todoElPedido es el pase a una persona del pedido de varias cosas cuando la
+// primera no se pudo armar sola (le falta la medida, no tiene precio).
+func todoElPedido(r RespuestaBot, d DatosBot) RespuestaBot {
+	partes := append([]string{r.Presupuestar.Texto}, r.Ademas...)
+	r = derivar(r, d, strings.Join(partes, ", "))
+	r.Motivo = "Pidió presupuesto de: " + strings.Join(partes, " · ") + "."
+	r.Presupuestar = nil
+	return r
+}
+
+// medidaDePlaca es una placa de plaza (lib/cortes/tipos.ts, MEDIDAS_DE_PLACA).
+type medidaDePlaca struct{ largo, ancho int }
+
+var (
+	placasGrandes = []medidaDePlaca{{2750, 1830}, {2600, 1830}}
+	placasChicas  = []medidaDePlaca{{2440, 1220}}
+	// Los tableros de madera también vienen de 3050 x 1220.
+	placasDePlaza   = []medidaDePlaca{{2750, 1830}, {2600, 1830}, {2440, 1220}, {3050, 1220}}
+	reDePlacaGrande = regexp.MustCompile(`\b(melamina|melaminas|mdf|enchapado|enchapados|aglomerado|aglomerados|fibrofacil)\b`)
+	reDePlacaChica  = regexp.MustCompile(`\b(fenolico|fenolicos|osb|terciado|terciados|multilaminado)\b`)
+)
+
+// piezaQueNoEntra es la primera pieza que no entra en ninguna placa del
+// material (en ninguna de plaza, si no lo dijo), y la placa más grande de
+// las que podía ser. Si todas entran, largo 0.
+func piezaQueNoEntra(dp asistente.Despiece) (int, int, medidaDePlaca) {
+	placas := placasDePlaza
+	switch m := asistente.Normalizar(dp.Material); {
+	case reDePlacaGrande.MatchString(m):
+		placas = placasGrandes
+	case reDePlacaChica.MatchString(m):
+		placas = placasChicas
+	}
+	for _, p := range dp.Piezas {
+		entra := false
+		for _, pl := range placas {
+			if p.LargoMm <= pl.largo && p.AnchoMm <= pl.ancho {
+				entra = true
+			}
+		}
+		if !entra {
+			return p.LargoMm, p.AnchoMm, placas[0]
+		}
+	}
+	return 0, 0, medidaDePlaca{}
+}
+
+// enMaterial: « de melamina blanca», o nada.
+func enMaterial(m string) string {
+	if m == "" {
+		return ""
+	}
+	return " de " + m
 }
 
 var reCuantoCobran = regexp.MustCompile(`\b(cuanto cobran|cuanto cobras|cuanto cuesta|cuanto sale|cuanto vale|que cuesta|tarifa|tarifas)\b`)
@@ -1153,7 +1288,16 @@ func loQueFalta(ps []ProductoBot, consulta string) string {
 	if desde < 0 {
 		return ""
 	}
-	return strings.Join(palabras[desde:], " ")
+	// Hasta la palabra de otro rubro: «barniz deck» es el barniz (para el
+	// deck), «tornillos melamina» son los tornillos.
+	hasta := len(palabras)
+	for k := desde + 1; k < len(palabras); k++ {
+		if asistente.EsPalabraDeRubro(palabras[k]) {
+			hasta = k
+			break
+		}
+	}
+	return strings.Join(palabras[desde:hasta], " ")
 }
 
 // nombreBuscado es lo que se nombró, como se escribe: «OSB», «Chapa
@@ -1309,6 +1453,7 @@ type Turno struct {
 // en las últimas horas, que no se repite.
 func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, d DatosBot, dichos []string) Turno {
 	t := Turno{Estado: est}
+	conArchivo := slices.Contains(extra, textoArchivo)
 	saludo := ""
 	noEntendio := ""
 	saludoAlEmpezar := false
@@ -1331,7 +1476,7 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 		switch {
 		case r.Derivar:
 			t.Derivar = true
-		case r.Texto == "":
+		case r.Texto == "", r.SinArchivo && conArchivo:
 		case r.Entendio == asistente.Saludo:
 			saludo = r.Texto
 		case r.NoEntendio:
@@ -1759,6 +1904,13 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 			if r.ConCorte {
 				r.Texto += "\n\nPara cortarlas, armá el corte acá y lo sumamos:\n" + strings.TrimRight(d.Sitio, "/") + "/corte"
 			}
+			if len(r.Ademas) > 0 {
+				r = conLoDemas(r)
+				p.pasaAPersona = true
+			}
+		case len(r.Ademas) > 0:
+			// La primera no salió sola: el pedido entero, a una persona.
+			r = todoElPedido(r, d)
 		case pr.Texto != "":
 			// Falta la medida: queda pendiente hasta la respuesta.
 			r.Texto, r.Estado.Consulta, r.Estado.Pendiente = pr.Texto, pr.Consulta, pr.Pendiente

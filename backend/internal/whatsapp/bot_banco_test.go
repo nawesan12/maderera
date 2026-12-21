@@ -398,6 +398,8 @@ func (cp *conversacionPura) resolver(texto string, yaPresupuesto bool) (Respuest
 		}
 		dec := decidirPresupuesto(*f, *r.Presupuestar)
 		switch {
+		case dec.Variante == nil && len(r.Ademas) > 0:
+			return todoElPedido(r, d), nil
 		case dec.Pregunta != "":
 			r.Texto, r.Estado.Consulta, r.Estado.Pendiente = dec.Pregunta, dec.Consulta, r.Presupuestar
 			if dec.Pendiente != nil {
@@ -410,6 +412,10 @@ func (cp *conversacionPura) resolver(texto string, yaPresupuesto bool) (Respuest
 			r.Texto = dec.Texto
 			hecho := *r.Presupuestar
 			r.Estado.Ultimo = &hecho
+			if len(r.Ademas) > 0 {
+				r = conLoDemas(r)
+				cp.pasaAPersona = true
+			}
 		default:
 			motivo := dec.Motivo
 			r = derivar(r, d, r.Presupuestar.Texto)

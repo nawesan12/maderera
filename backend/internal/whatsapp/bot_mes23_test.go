@@ -181,9 +181,13 @@ func TestBotVariosProductosConPrecioPasaAPersona(t *testing.T) {
 		"Tienen MDF de 18? necesito 3 placas y 10 bisagras, me pasan precio?", // M3S2-019
 		"Necesito 2 placas de melamina blanca 18 y 6 bisagras, me pasan presupuesto?",
 	} {
+		// Desde el banco (dur-01, 21/12/2026): el presupuesto sale con lo
+		// primero y las bisagras las suma la persona que lo revisa; si lo
+		// primero no sale solo, el pedido entero pasa a una persona.
 		r := Responder(texto, EstadoBot{}, d, true)
-		if !r.Derivar || !strings.Contains(r.Motivo, "bisagras") {
-			t.Errorf("«%s»: derivar=%v motivo=%q", texto, r.Derivar, r.Motivo)
+		conBisagras := r.Presupuestar != nil && strings.Contains(strings.Join(r.Ademas, " "), "bisagras")
+		if !conBisagras && (!r.Derivar || !strings.Contains(r.Motivo, "bisagras")) {
+			t.Errorf("«%s»: derivar=%v motivo=%q además=%q", texto, r.Derivar, r.Motivo, r.Ademas)
 		}
 	}
 }

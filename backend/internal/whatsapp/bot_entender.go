@@ -42,18 +42,26 @@ func sinAgradecimiento(texto string) string {
 // rePersona: pidió hablar con alguien. Gana sobre todo lo demás: «quiero
 // hablar con una persona por un mueble a medida» no es la pregunta por el
 // corte, y «persona, es un reclamo» es la persona.
-var rePersona = regexp.MustCompile(`\b(persona|personas|humano|humana|hablar con|con alguien|hay alguien|asesor|asesora|asesoramiento|asesorar|asesoren|asesorame|atencion al cliente|vendedor|vendedora|que me llamen|llamame|llamenme|bot|robot|contestador)\b`)
+var rePersona = regexp.MustCompile(`\b(persona|personas|humano|humana|hablar con|con alguien|hay alguien|asesor|asesora|asesoramiento|asesorar|asesoren|asesorame|atencion al cliente|vendedor|vendedora|que me llamen|llamame|llamenme|bot|robot|chatbot|contestador|(?:pasa|pasame|pasas|comunica|comunicame|comunicas) con|(?:el|la) (?:duen[oa]|encargad[oa]|gerente|jefe|jefa)|(?:sos|es|eres|estas|esta|me (?:esta|estas) contestando|contestando|contesta|habla|hablando|hablo) (?:con )?(?:una |un |la )?(?:maquina|robot|inteligencia artificial|ia|contestador)|respuesta automatica)\b`)
 
 func pideUnaPersona(texto string) bool {
 	return rePersona.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
+}
+
+// reNumeroEquivocado: escribió a otro número («perdón, me equivoqué»). No
+// se contesta: no era para la maderera.
+var reNumeroEquivocado = regexp.MustCompile(`\b(me equivoque de (?:numero|chat|contacto|persona|whatsapp)|numero equivocado|equivocad[oa] de (?:numero|chat)|no era (?:para (?:vos|ustedes|aca|este numero)|aca)|era para otra persona|le escribi a otr[oa]|mande (?:a|al) (?:otro|cualquier) (?:numero|chat))\b`)
+
+func numeroEquivocado(texto string) bool {
+	return reNumeroEquivocado.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
 }
 
 // Un reclamo o una pregunta sobre su cuenta: no hay respuesta automática que
 // sirva, y contestar el catálogo («Esto tenemos: Deck…») a quien le faltó una
 // tabla es peor que no contestar. Pasa a una persona con el porqué.
 var (
-	reReclamo = regexp.MustCompile(`\b(reclamo|reclamar|queja|quejarme|me falto|me faltaron|faltaron|falto una|falto un|faltante|faltan|vino mal|vinieron mal|me cobraron|cobraron de mas|cobraron mal|no me llego|nunca llego|no llego|defectuos[oa]s?|en mal estado|devolver|devolucion|(?:vino|vinieron|llego|llegaron|esta|estan|salio|salieron|dieron|vendieron|entregaron|trajeron|recibi|recibimos|dejo|dejaron|bajaron|descargaron)\s+(?:[a-z0-9]+\s+){0,3}(?:rot[oa]s?|rayad[oa]s?|fallad[oa]s?|golpead[oa]s?|partid[oa]s?|quebrad[oa]s?|manchad[oa]s?|danad[oa]s?|astillad[oa]s?|mojad[oa]s?|hinchad[oa]s?|torcid[oa]s?|combad[oa]s?|doblad[oa]s?|despegad[oa]s?|picad[oa]s?|con fallas?|con una falla|con un golpe))\b`)
-	reCuenta  = regexp.MustCompile(`\b(cheque|cheques|echeq|echeqs|e cheq|rechazaron|rechazado|rechazada|mi cuenta|mi saldo|cuanto debo|lo que debo|deuda|estado de cuenta|resumen de cuenta|mail raro|correo raro|nota de credito|factura mal|mi factura|mis facturas|la factura de|copia de la factura|(?:mandas|mandan|pasas|pasan|envias|envian|mandame|pasame|necesito|quiero) (?:la|mi|una copia de la) factura|el remito|mi remito|mi recibo|el recibo)\b`)
+	reReclamo = regexp.MustCompile(`\b(reclamo|reclamar|queja|quejarme|me falto|me faltaron|faltaron|falto una|falto un|faltante|faltan|vino mal|vinieron mal|me cobraron|cobraron de mas|cobraron mal|no me llego|nunca llego|no llego|defectuos[oa]s?|en mal estado|devolver|devolucion|(?:mandaron|entregaron|trajeron|dieron|cortaron|hicieron|cobraron|facturaron|cargaron) mal|(?:corte|cortes|medida|medidas) (?:salio|salieron|vino|vinieron|esta|estan) mal|pedi \d+ y (?:me )?(?:trajeron|mandaron|llegaron|vinieron|entregaron|dieron|cargaron)|falta(?:n|ba|ban)? (?:una|un|dos|tres|\d+) (?:placas?|tirantes?|piezas?|tablas?|listones?|unidades|bultos?) (?:en|del|de mi|de la) (?:el |mi |la )?(?:pedido|entrega|envio|compra)|(?:vino|vinieron|llego|llegaron|esta|estan|salio|salieron|dieron|vendieron|entregaron|trajeron|recibi|recibimos|dejo|dejaron|bajaron|descargaron)\s+(?:[a-z0-9]+\s+){0,3}(?:rot[oa]s?|rayad[oa]s?|fallad[oa]s?|golpead[oa]s?|partid[oa]s?|quebrad[oa]s?|manchad[oa]s?|danad[oa]s?|astillad[oa]s?|mojad[oa]s?|hinchad[oa]s?|torcid[oa]s?|combad[oa]s?|doblad[oa]s?|despegad[oa]s?|picad[oa]s?|con fallas?|con una falla|con un golpe))\b`)
+	reCuenta  = regexp.MustCompile(`\b(tengo cuenta(?: corriente)?|(?:anotan|anotas|anotalo|anotamelo|cargan|cargas|cargalo|cargamelo|pasalo|ponelo|mandalo) (?:en|a) (?:la|mi) cuenta|a cuenta corriente|en mi cuenta|cheque|cheques|echeq|echeqs|e cheq|rechazaron|rechazado|rechazada|mi cuenta|mi saldo|cuanto debo|lo que debo|deuda|estado de cuenta|resumen de cuenta|mail raro|correo raro|nota de credito|factura mal|mi factura|mis facturas|la factura de|copia de la factura|(?:mandas|mandan|pasas|pasan|envias|envian|mandame|pasame|necesito|quiero) (?:la|mi|una copia de la) factura|el remito|mi remito|mi recibo|el recibo)\b`)
 	// Un reclamo dicho con bronca, sin decir qué se rompió (banco de
 	// conversaciones, 17/12/2026): «una vergüenza, nadie me contesta».
 	reBronca = regexp.MustCompile(`\b(verguenza|un desastre|pesim[oa]|mala atencion|malisima atencion|nadie (?:me )?(?:contesta|responde|atiende)|no (?:me )?(?:contestan|responden|atienden)|sigo esperando|estoy esperando|hace (?:una|un|dos|tres|\d+) (?:semanas?|dias?|meses?) que|estafa|estafadores|chorros|ladrones|no vino|nunca vino|no vinieron|nunca vinieron|nunca me (?:llamaron|avisaron)|me dejaron plantad[oa])\b`)
@@ -217,7 +225,27 @@ func sucursalNombradaEn(texto string, ss []Sucursal) *Sucursal {
 			return &ss[i]
 		}
 	}
+	// Por la calle: «la sucursal de Juan B. Justo», «la de Canosa». Con
+	// «la de» o «sucursal de» adelante: «Maderera Juan B. Justo» es el
+	// negocio, no la sucursal.
+	sinPuntos := strings.Join(strings.Fields(strings.ReplaceAll(t, ".", " ")), " ")
+	for i := range ss {
+		if c := calleDe(ss[i].Direccion); c != "" && regexp.MustCompile(`\b(?:la de|sucursal de|local de|sobre|la que esta en|la de la) (?:la )?(?:av |avenida |diagonal |diag )?`+regexp.QuoteMeta(c)+`\b`).MatchString(sinPuntos) {
+			return &ss[i]
+		}
+	}
 	return nil
+}
+
+// reCalle es la calle de una dirección: «Av. Juan B. Justo 4153, Mar del
+// Plata» es «juan b justo».
+var reCalle = regexp.MustCompile(`^(?:av|avenida|diagonal|diag|calle)?\s*([a-z][a-z .]*?)\s+\d`)
+
+func calleDe(direccion string) string {
+	if g := reCalle.FindStringSubmatch(asistente.Normalizar(strings.ReplaceAll(direccion, ".", " "))); g != nil {
+		return strings.Join(strings.Fields(g[1]), " ")
+	}
+	return ""
 }
 
 // reTokenDeCorte es el enlace de un corte armado en el sitio (/corte/c/…).
@@ -260,6 +288,26 @@ func lugarDeEnvio(texto string) string {
 		}
 	}
 	return ""
+}
+
+// barriosDeMarDelPlata son los barrios que la gente nombra en vez de la
+// ciudad («el flete a Punta Mogotes»). Solo los que no se confunden con otro
+// lugar del país («San Juan», «Belgrano», «Constitución» no). Batán, Sierra
+// de los Padres, Chapadmalal y Camet tampoco: son otras localidades, con su
+// zona o a consultar.
+var barriosDeMarDelPlata = []string{"punta mogotes", "mogotes", "la perla", "los troncos", "chauvin", "playa grande",
+	"playa chica", "alfar", "bosque peralta ramos", "peralta ramos", "jardin peralta ramos", "colinas de peralta ramos",
+	"parque luro", "don bosco", "caisamar", "pinos de anchorena", "punta iglesia", "playa serena", "acantilados",
+	"termas huinco", "faro norte", "bernardino rivadavia", "villa primera", "parque palermo", "general pueyrredon",
+	"las avenidas", "la juanita", "el martillo", "florentino ameghino", "san patricio", "las lilas"}
+
+func esBarrioDeMarDelPlata(lugar string) bool {
+	for _, b := range barriosDeMarDelPlata {
+		if lugar == b || strings.HasPrefix(lugar, b+" ") {
+			return true
+		}
+	}
+	return false
 }
 
 // zonaDeEnvio busca el lugar entre las zonas («• Mar del Plata — Coordinamos
@@ -516,15 +564,22 @@ func productoElegido(ps []ProductoBot, consulta string) *ProductoBot {
 // pie, los retazos que hay, un descuento, el pedido mínimo, un consejo. Va
 // después de las promociones: «descuento con el banco Nación» es la promo.
 var (
-	reCBU        = regexp.MustCompile(`\b(cbu|cvu|alias|numero de cuenta|nro de cuenta|datos bancarios|datos (?:para|de la) (?:transferir|transferencia|cuenta)|a (?:donde|que cuenta) (?:te |les )?(?:transfiero|deposito))\b`)
-	rePie        = regexp.MustCompile(`\b(?:x|por|el|al|del|un|cada) pies?\b|\bpies? (?:tablar|tablares|cuadrados?|cubicos?)\b`)
-	reRetazo     = regexp.MustCompile(`\b(retazos?|retal(?:es)?|sobrantes?|recortes?|despuntes?|restos de placas?)\b`)
-	reRegateo    = regexp.MustCompile(`\b(mas barat[oa]s?|mas economic[oa]s?|descuentos?|rebaja|rebajar|precio (?:especial|por cantidad|x cantidad|por mayor)|mejor precio|lo mejor que|regate\w*|me (?:lo |la |los |las )?(?:haces|hacen|dejas|dejan|das|dan) (?:un |algun |mas |a )?(?:precio|descuento|mejor|barat\w*))\b`)
-	reDelRubro   = regexp.MustCompile(`\b(profesional\w*|carpinter\w*|arquitect\w*|constructor\w*|cuenta corriente|mayorista\w*|revend\w*|cupon\w*|codigo)\b`)
-	reMinimo     = regexp.MustCompile(`\b(?:pedido|compra|monto|cantidad) minim[oa]\b`)
-	reMayorista  = regexp.MustCompile(`\b(mayorista|mayoristas|por mayor|al por mayor|revender|reventa|revendedor|revendedores)\b`)
-	reTrabajo    = regexp.MustCompile(`\b(busco trabajo|buscando trabajo|buscan personal|buscando personal|necesitan personal|necesitan gente|toman gente|mi cv|el cv|curriculum|curriculo|trabajar con (?:ustedes|uds)|trabajar ahi|empleo|vacante)\b`)
-	reProveedor  = regexp.MustCompile(`\b(soy representante|somos representantes|les (?:quiero|queremos|queria|queriamos) ofrecer|ofrecerles|nuestros productos|soy proveedor|somos proveedores|proveedor de)\b`)
+	reCBU    = regexp.MustCompile(`\b(cbu|cvu|alias|numero de cuenta|nro de cuenta|datos bancarios|datos (?:para|de la) (?:transferir|transferencia|cuenta)|a (?:donde|que cuenta) (?:te |les )?(?:transfiero|deposito))\b`)
+	rePie    = regexp.MustCompile(`\b(?:x|por|el|al|del|un|cada) pies?\b|\bpies? (?:tablar|tablares|cuadrados?|cubicos?)\b`)
+	reRetazo = regexp.MustCompile(`\b(retazos?|retal(?:es)?|sobrantes?|recortes?|despuntes?|restos de placas?)\b`)
+	// Lo que sale del aserradero y no está en el catálogo: si hay, lo sabe
+	// el mostrador. Ni «no vendemos» ni «no lo encontré».
+	// Estacionar o cargar en la puerta: lo sabe el mostrador.
+	reEstacionar    = regexp.MustCompile(`\b(estacionamiento|estacionar|estaciono|donde dejo el auto|donde dejo la camioneta|lugar para cargar|playa de carga|playon)\b`)
+	reDelAserradero = regexp.MustCompile(`\b(lena|aserrin|viruta|virutas|pallets?|palets?|tarimas?|costaneros?)\b`)
+	reRegateo       = regexp.MustCompile(`\b(mas barat[oa]s?|mas economic[oa]s?|descuentos?|descuentit[oa]s?|rebajita|rebaja|rebajar|precio (?:especial|por cantidad|x cantidad|por mayor)|mejor precio|lo mejor que|regate\w*|me (?:lo |la |los |las )?(?:haces|hacen|dejas|dejan|das|dan) (?:un |algun |mas |a )?(?:precio|descuento|mejor|barat\w*))\b`)
+	reDelRubro      = regexp.MustCompile(`\b(profesional\w*|carpinter\w*|arquitect\w*|constructor\w*|cuenta corriente|mayorista\w*|revend\w*|cupon\w*|codigo)\b`)
+	reMinimo        = regexp.MustCompile(`\b(?:pedido|compra|monto|cantidad) minim[oa]\b`)
+	reMayorista     = regexp.MustCompile(`\b(mayorista|mayoristas|por mayor|al por mayor|revender|reventa|revendedor|revendedores)\b`)
+	reTrabajo       = regexp.MustCompile(`\b(busco trabajo|buscando trabajo|buscan personal|buscando personal|necesitan personal|necesitan gente|toman gente|mi cv|el cv|curriculum|curriculo|trabajar con (?:ustedes|uds)|trabajar ahi|empleo|vacante)\b`)
+	reProveedor     = regexp.MustCompile(`\b(soy representante|somos representantes|les (?:quiero|queremos|queria|queriamos) ofrecer|ofrecerles|nuestros productos|nuestros servicios|soy proveedor|somos proveedores|proveedor de|somos una agencia|agencia de (?:marketing|publicidad|diseno)|marketing digital|aumenta tus ventas|campanas en (?:instagram|facebook|redes|google)|community manager|posicionamiento web|reunion sin cargo|pagina web para tu (?:negocio|empresa))\b`)
+	// Portugués: dos palabras que no son del castellano.
+	rePortugues  = regexp.MustCompile(`\b(voce|voces|vcs|obrigad[oa]|quanto|custa|madeira|madeiras|compensado|gostaria|boa tarde|boa noite|bom dia|nao|tem|vendem|orcamento)\b`)
 	reBorrarDato = regexp.MustCompile(`\b(borr(?:en|a|ar|ame) (?:mis|mi|todos mis) (?:datos|numero|telefono|informacion)|elimin(?:en|ar) (?:mis|mi) (?:datos|numero|telefono)|mis datos personales|proteccion de datos)\b`)
 	reDatoAjeno  = regexp.MustCompile(`\b(?:datos|telefono|numero|direccion|mail|correo|nombre|cuit) (?:del|de la|de un|de una|de otro|de otra|de los|de mi) (?:ultimo |ultima |otro |otra )?(?:cliente|clientes|persona|vecino|vecina|comprador)\b`)
 	reRecomendar = regexp.MustCompile(`\b(?:recomenda\w*|recomiend\w*|conocen|conoces|me pasan|me pasas|tienen) (?:a |el contacto de )?(?:un|una|algun|alguna) (?:buen |buena )?(carpinter\w*|instalador\w*|colocador\w*|plomero|albanil|arquitect\w*|maestro mayor|herrero|electricista|techista|durlero|pintor|mueblero|ebanista)\b`)
@@ -548,10 +603,16 @@ func motivoParaDerivar(texto string) string {
 		return "Es un proveedor que ofrece algo."
 	case len(reIngles.FindAllString(t, -1)) >= 2:
 		return "Escribe en inglés."
+	case len(rePortugues.FindAllString(t, -1)) >= 2:
+		return "Escribe en portugués."
 	case reMinimo.MatchString(t):
 		return "Pregunta el pedido mínimo mayorista."
 	case reRetazo.MatchString(t):
 		return "Pregunta por retazos: los que hay los sabe el mostrador."
+	case reEstacionar.MatchString(t):
+		return "Pregunta si hay estacionamiento o lugar para cargar."
+	case reDelAserradero.MatchString(t):
+		return "Pregunta por leña, aserrín o pallets: si hay, lo sabe el mostrador."
 	case rePie.MatchString(t):
 		return "Pide precio por pie de madera."
 	case reRegateo.MatchString(t) && !reDelRubro.MatchString(t):
@@ -564,6 +625,13 @@ func motivoParaDerivar(texto string) string {
 	return ""
 }
 
+// reOficio: trabaja del rubro (carpintero, arquitecto). Aunque diga
+// «precio mayorista», es la cuenta profesional: no compra para revender.
+var reOficio = regexp.MustCompile(`\b(carpinter\w*|arquitect\w*|constructor\w*|ebanista|mueblero|durlero|instalador\w*|colocador\w*)\b`)
+
+// reConsumidorFinal: la factura es para un consumidor final, sin CUIT.
+var reConsumidorFinal = regexp.MustCompile(`\bconsumidor final\b`)
+
 // esMayorista: compra para revender («somos una maderera, queremos
 // revender Moldava»). Es la cuenta mayorista, no un regateo.
 func esMayorista(texto string) bool {
@@ -572,7 +640,7 @@ func esMayorista(texto string) bool {
 
 // reCancelacion: deja la consulta («ah no, dejá», «olvidate, ya lo
 // conseguí»). No se contesta: insistir es peor.
-var reCancelacion = regexp.MustCompile(`^(?:(?:ah|eh|bueno|no|ok|dale|uh|ufa|perdon|gracias)\s*)*(?:deja|dejalo|dejala|dejalo ahi|deja nomas|olvidate|olvidalo|olvida|cancela|cancelalo|no importa|nada|mejor no|ya (?:lo|la|los|las) consegui|ya consegui|ya no (?:lo|la|los|las)? ?necesito|despues (?:te )?(?:veo|aviso|escribo)|lo pienso|lo voy a pensar|no hace falta|no gracias)\b`)
+var reCancelacion = regexp.MustCompile(`^(?:(?:ah|eh|bueno|no|ok|dale|uh|ufa|perdon|gracias)\s*)*(?:deja|dejalo|dejala|dejalo ahi|deja nomas|olvidate|olvidalo|olvida|cancela|cancelalo|no importa|nada|mejor no|ya (?:lo|la|los|las) consegui|ya consegui|ya no (?:lo|la|los|las)? ?necesito|despues (?:te )?(?:veo|aviso|escribo)|(?:mejor )?(?:manana|despues|otro dia|la semana que viene|el lunes) (?:paso|lo veo|te escribo|te aviso|vuelvo|voy)|mejor paso|paso (?:manana|despues|otro dia|por ahi|por el local)|lo pienso|lo voy a pensar|no hace falta|no gracias)\b`)
 
 func esCancelacion(texto string) bool {
 	t := strings.Join(strings.Fields(strings.NewReplacer(",", " ", ".", " ").Replace(asistente.Corregir(asistente.Normalizar(texto)))), " ")
@@ -598,6 +666,8 @@ var (
 	// fenólico en el aserradero?» es stock y «¿cómo llego al aserradero?»
 	// es la dirección. Es el corte si se dice algo del corte.
 	reDelCorte = regexp.MustCompile(`\b(corte|cortes|cortar|cortan|cortas|corten|cortame|cortarme|cortarla|cortarlas|a medida|despiece|pasada|pasadas|tapacanto|canto|cantos|cortado|cortada|cortados|cortadas)\b`)
+	// «¿Lo puedo pasar a retirar hoy?»: si está abierto.
+	reRetiroCuando = regexp.MustCompile(`\b(retirar|retiro|retirarlo|retirarla|retirarlos|retirarlas|pasar a buscar|paso a buscar|pasar a retirar|paso a retirar|ir a buscar|voy a buscar|puedo ir|puedo pasar|paso hoy)\b.*\b(hoy|ahora|ahorita|esta tarde|esta manana|manana|en un rato)\b`)
 	// Cómo llegar: es la dirección.
 	reComoLlego = regexp.MustCompile(`\b(como llego|como voy|como se llega|para ir|como ir|como los encuentro|donde los encuentro)\b`)
 	// Lo que el motor no lee como envío: «¿qué días reparten?».
@@ -624,6 +694,9 @@ func corregirIntencion(e *asistente.Entendido, texto string) {
 			e.Intencion = asistente.Horarios
 		}
 	case reComoLlego.MatchString(t) && e.Rubro == "":
+		e.Intencion = asistente.Horarios
+	case (preguntaPorFecha(texto) || reRetiroCuando.MatchString(t)) && e.Rubro == "":
+		// «¿Trabajan el 24?», «¿lo puedo retirar hoy?»: es el horario.
 		e.Intencion = asistente.Horarios
 	case e.Intencion == asistente.Envios && rePagarAl.MatchString(t):
 		e.Intencion = asistente.Pagos
@@ -659,6 +732,8 @@ var reSeguimiento = regexp.MustCompile(`^((?:(?:y|no|perdon|perdona|ah|uh|bueno|
 // nil si el texto no lo corrige.
 func seguirPresupuesto(texto string, u Presupuestar) *Presupuestar {
 	t := strings.Trim(asistente.Corregir(asistente.Normalizar(texto)), " ?!.,")
+	// «no perdón, de 15»: la coma de la muletilla no corta la corrección.
+	t = strings.Join(strings.Fields(strings.ReplaceAll(t, ",", " ")), " ")
 	g := reSeguimiento.FindStringSubmatch(t)
 	if g == nil {
 		return nil

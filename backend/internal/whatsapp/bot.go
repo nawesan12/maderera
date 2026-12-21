@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -993,7 +994,31 @@ func noEntendio(r RespuestaBot, est EstadoBot, d DatosBot, texto string) Respues
 	r.NoEntendio = true
 	r.Estado = EstadoBot{Fallos: est.Fallos + 1, Consulta: est.Consulta}
 	r.Texto = "No lo encontré. Probá con el nombre del producto y la medida —«fenólico de 18», «machimbre de pino»— o escribí *persona* y te paso con el mostrador."
+	if fuera := fueraDelRubro(texto); fuera != "" {
+		// «¿Venden cemento?»: no es que no lo encontró, es que no es de una
+		// maderera (Lucho, la prueba en vivo del 21/12/2026). Cuenta como el
+		// «no lo encontré»: la segunda vez, una persona.
+		r.Texto = "Somos una maderera: no vendemos " + fuera + ". Lo nuestro son placas, maderas, molduras, herrajes y cortes a medida. Si buscás otra cosa, escribí *persona* y te paso con el mostrador."
+	}
 	return r
+}
+
+// reFueraDelRubro es lo que una maderera no vende: el corralón (cemento,
+// arena, hierro, ladrillos), la pinturería, la sanitaria y las herramientas
+// eléctricas. Se mira solo cuando el catálogo no trajo nada: si la clienta
+// carga algo de esto, gana el catálogo.
+var reFueraDelRubro = regexp.MustCompile(`\b(cemento|cementos|arena|cal|piedra|piedras|canto rodado|ladrillos?|bloques? de cemento|hierros?|malla sima|mallas? de hierro|ceramicos?|ceramicas?|porcelanatos?|azulejos?|sanitarios?|inodoros?|griferias?|cables?|pinturas?|latex|amoladoras?|taladros?|herramientas electricas)\b`)
+
+// fueraDelRubro son las cosas que nombró y una maderera no vende («cemento
+// ni arena»), o vacío.
+func fueraDelRubro(texto string) string {
+	var cosas []string
+	for _, c := range reFueraDelRubro.FindAllString(asistente.Corregir(asistente.Normalizar(texto)), -1) {
+		if !slices.Contains(cosas, c) {
+			cosas = append(cosas, c)
+		}
+	}
+	return strings.Join(cosas, " ni ")
 }
 
 func derivar(r RespuestaBot, d DatosBot, texto string) RespuestaBot {

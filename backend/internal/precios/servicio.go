@@ -375,6 +375,76 @@ func (s *Servicio) Historial(ctx context.Context, limite int) ([]CambioDePrecio,
 	return out, nil
 }
 
+// VentaConElPrecio es un renglón vendido mientras regía un precio.
+type VentaConElPrecio struct {
+	PedidoID       string    `json:"pedidoId"`
+	Numero         string    `json:"numero"`
+	Cliente        string    `json:"cliente"`
+	ClienteID      *string   `json:"clienteId"`
+	Fecha          time.Time `json:"fecha"`
+	Cantidad       float64   `json:"cantidad"`
+	PrecioUnitario float64   `json:"precioUnitario"`
+	Subtotal       float64   `json:"subtotal"`
+}
+
+// VentasDeUnPrecio es el cambio, hasta cuándo rigió y lo vendido.
+type VentasDeUnPrecio struct {
+	Cambio CambioDePrecio     `json:"cambio"`
+	Hasta  *time.Time         `json:"hasta"`
+	Ventas []VentaConElPrecio `json:"ventas"`
+}
+
+// VentasConElPrecio es «el precio estaba mal y ya se vendió: ¿a quién?»
+// (casos, quinta tanda, 93): los pedidos no anulados con esa medida desde el
+// cambio hasta el cambio siguiente de esa lista (o hasta hoy). Van todos los
+// de la medida, cada uno con el precio al que salió: el que tenía otra lista
+// o un descuento se ve por su precio.
+func (s *Servicio) VentasConElPrecio(ctx context.Context, id string) (VentasDeUnPrecio, error) {
+	out := VentasDeUnPrecio{Ventas: []VentaConElPrecio{}}
+	var variante string
+	var anterior *jsmath.Num
+	var nuevo jsmath.Num
+	c := &out.Cambio
+	err := s.pool.QueryRow(ctx, `
+		SELECT h.id, v.sku, p.name, v.label, l.name, h.precio_anterior, h.precio_nuevo, h.origen::text, h.motivo, h.created_at,
+		       h.variant_id,
+		       (SELECT min(d.created_at) FROM price_history d WHERE d.variant_id = h.variant_id AND d.price_list_id = h.price_list_id
+		          AND d.created_at > h.created_at)
+		FROM price_history h
+		JOIN product_variants v ON v.id = h.variant_id
+		JOIN products p ON p.id = v.product_id
+		JOIN price_lists l ON l.id = h.price_list_id
+		WHERE h.id = $1`, id).Scan(&c.ID, &c.SKU, &c.Producto, &c.Medida, &c.Lista, &anterior, &nuevo, &c.Origen, &c.Motivo, &c.CreatedAt,
+		&variante, &out.Hasta)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, plataforma.NuevoProblema(404, "Ese cambio de precio ya no está.")
+	}
+	if err != nil {
+		return out, err
+	}
+	c.PrecioAnterior, c.PrecioNuevo = texto2(anterior), *texto2(&nuevo)
+	filas, err := s.pool.Query(ctx, `
+		SELECT o.id, o.numero, coalesce(cu.nombre, o.contacto_nombre, 'Sin cliente'), o.customer_id::text, o.created_at,
+		       oi.cantidad::float8, oi.precio_unitario::float8, oi.subtotal::float8
+		FROM order_items oi
+		JOIN orders o ON o.id = oi.order_id
+		LEFT JOIN customers cu ON cu.id = o.customer_id
+		WHERE oi.variant_id = $1 AND o.estado <> 'cancelado' AND o.created_at >= $2 AND ($3::timestamptz IS NULL OR o.created_at < $3)
+		ORDER BY o.created_at DESC LIMIT 100`, variante, c.CreatedAt, out.Hasta)
+	if err != nil {
+		return out, err
+	}
+	defer filas.Close()
+	for filas.Next() {
+		var v VentaConElPrecio
+		if err := filas.Scan(&v.PedidoID, &v.Numero, &v.Cliente, &v.ClienteID, &v.Fecha, &v.Cantidad, &v.PrecioUnitario, &v.Subtotal); err != nil {
+			return out, err
+		}
+		out.Ventas = append(out.Ventas, v)
+	}
+	return out, filas.Err()
+}
+
 // ListaDelPanel es una lista de precios con las formas de drizzle.
 type ListaDelPanel struct {
 	ID                     string    `json:"id"`

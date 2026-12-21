@@ -63,6 +63,21 @@ export async function historialDePrecios(limite = 40) {
 }
 
 /**
+ * Lo que se vendió mientras rigió un precio del historial (casos, quinta
+ * tanda, 93: «el precio estaba mal y ya se vendió»).
+ */
+export async function ventasConElPrecio(id: string) {
+  const r = await (await api()).GET("/api/v1/admin/precios/historial/{id}/ventas", { params: { path: { id } } });
+  if (!r.data) return null;
+  return {
+    ...r.data,
+    cambio: { ...r.data.cambio, createdAt: new Date(r.data.cambio.createdAt) },
+    hasta: r.data.hasta ? new Date(r.data.hasta) : null,
+    ventas: r.data.ventas.map((v) => ({ ...v, fecha: new Date(v.fecha) })),
+  };
+}
+
+/**
  * Las listas de un solo cliente: su «X % menos que la general» desde la
  * ficha (casos de la dueña, 12). No se ofrecen ni se editan como listas.
  */

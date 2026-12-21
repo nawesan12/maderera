@@ -297,16 +297,23 @@ export default async function PreciosPage({
                         {origenDelCambio(cambio.origen, cambio.motivo)} ·{" "}
                         {fechaHora.format(cambio.createdAt)}
                       </p>
-                      {cambio.sePuedeVolver && cambio.precioAnterior && (
-                        <div className="-ml-3 mt-1">
+                      <div className="-ml-3 mt-1 flex flex-wrap">
+                        {cambio.sePuedeVolver && cambio.precioAnterior && (
                           <VolverCambio
                             id={cambio.id}
                             producto={`${cambio.producto} ${cambio.medida}`.trim()}
                             antes={formatearMonto(anterior)}
                             ahora={formatearMonto(nuevo)}
                           />
-                        </div>
-                      )}
+                        )}
+                        {/* El precio estaba mal y ya se vendió (quinta tanda, 93). */}
+                        <Link
+                          href={`/admin/precios/cambio/${cambio.id}`}
+                          className="inline-flex h-11 items-center rounded-lg px-3 text-base font-medium text-texto-2 transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          A quién se vendió
+                        </Link>
+                      </div>
                     </li>
                   );
                 })}

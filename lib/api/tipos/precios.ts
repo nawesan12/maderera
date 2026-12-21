@@ -53,6 +53,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/precios/historial/{id}/ventas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lo que se vendió de esa medida mientras rigió ese precio, para un precio mal cargado que ya se vendió (casos, quinta tanda, 93) */
+        get: operations["VentasConElPrecio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/precios/listas": {
         parameters: {
             query?: never;
@@ -549,6 +566,50 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problema"];
+        };
+    };
+    VentasConElPrecio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El cambio y las ventas, la más nueva primero (hasta 100) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambio: components["schemas"]["CambioDePrecio"];
+                        /**
+                         * Format: date-time
+                         * @description Cuándo dejó de regir; nulo si sigue
+                         */
+                        hasta: string | null;
+                        ventas: {
+                            pedidoId: string;
+                            numero: string;
+                            cliente: string;
+                            clienteId: string | null;
+                            /** Format: date-time */
+                            fecha: string;
+                            /** Format: double */
+                            cantidad: number;
+                            /** Format: double */
+                            precioUnitario: number;
+                            /** Format: double */
+                            subtotal: number;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["Problema"];
         };
     };
     ListasDePrecios: {

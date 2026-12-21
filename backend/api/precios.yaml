@@ -69,6 +69,38 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Mensaje" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/precios/historial/{id}/ventas:
+    get:
+      operationId: VentasConElPrecio
+      description: Lo que se vendió de esa medida mientras rigió ese precio, para un precio mal cargado que ya se vendió (casos, quinta tanda, 93)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: El cambio y las ventas, la más nueva primero (hasta 100)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cambio, hasta, ventas]
+                properties:
+                  cambio: { $ref: "#/components/schemas/CambioDePrecio" }
+                  hasta: { type: string, format: date-time, nullable: true, description: Cuándo dejó de regir; nulo si sigue }
+                  ventas:
+                    type: array
+                    items:
+                      type: object
+                      required: [pedidoId, numero, cliente, clienteId, fecha, cantidad, precioUnitario, subtotal]
+                      properties:
+                        pedidoId: { type: string }
+                        numero: { type: string }
+                        cliente: { type: string }
+                        clienteId: { type: string, nullable: true }
+                        fecha: { type: string, format: date-time }
+                        cantidad: { type: number, format: double }
+                        precioUnitario: { type: number, format: double }
+                        subtotal: { type: number, format: double }
+        "404": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/precios/listas:
     get:
       operationId: ListasDePrecios

@@ -79,6 +79,9 @@ func (o respuesta) VisitConfirmarImportacionResponse(w http.ResponseWriter) erro
 func (o respuesta) VisitVolverCambioDePrecioResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
+func (o respuesta) VisitVentasConElPrecioResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitDescuentosDePagoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitGuardarDescuentoDePagoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
@@ -281,6 +284,19 @@ func (a *API) VolverCambioDePrecio(ctx context.Context, r preciosapi.VolverCambi
 		return nil, err
 	}
 	return mensaje(m), nil
+}
+
+// VentasConElPrecio: a quién se le vendió mientras rigió un precio (casos,
+// quinta tanda, 93).
+func (a *API) VentasConElPrecio(ctx context.Context, r preciosapi.VentasConElPrecioRequestObject) (preciosapi.VentasConElPrecioResponseObject, error) {
+	if _, err := gestion(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.s.VentasConElPrecio(ctx, r.Id.String())
+	if err != nil {
+		return nil, err
+	}
+	return ok(v), nil
 }
 
 // topeDePlanilla: lo que aceptaba el TS.

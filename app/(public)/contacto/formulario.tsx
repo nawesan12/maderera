@@ -53,13 +53,10 @@ export interface TextosDelContacto {
 export function FormularioContacto({
   textos,
   whatsapp,
-  correo,
   quien,
 }: {
   textos: TextosDelContacto;
   whatsapp: string;
-  /** Si hay correo conectado. Sin él, lo principal es WhatsApp (H211). */
-  correo: boolean;
   /** Con sesión, quién escribe: sus datos no se vuelven a pedir (H392). */
   quien: QuienEscribe | null;
 }) {
@@ -119,13 +116,6 @@ export function FormularioContacto({
       key={JSON.stringify(estado.valores ?? {})}
       action={accion}
       onInput={anotar}
-      onSubmit={(e) => {
-        // Sin correo no hay a dónde mandarlo: Enter abre WhatsApp con lo escrito.
-        if (!correo) {
-          e.preventDefault();
-          window.open(enlaceWhatsapp, "_blank", "noopener");
-        }
-      }}
       className="space-y-5 rounded-2xl border bg-card p-6 sm:p-8"
     >
       {/* Con sesión, los datos salen de la ficha y no se vuelven a tipear. */}
@@ -183,9 +173,9 @@ export function FormularioContacto({
       {/* WhatsApp primero (hallazgo 47): es por donde contesta la gente de
           acá. Ninguno de los dos es obligatorio solo; alguno sí, y eso lo
           controla Go. */}
-      {/* Sin correo, la consulta va por WhatsApp: el número ya viaja con
-          el mensaje. */}
-      {correo && !conContacto && (
+      {/* Siempre: la consulta queda en el panel aunque no haya correo
+          conectado, y sin un número o un correo no hay cómo contestarla. */}
+      {!conContacto && (
         <fieldset className="space-y-2">
           <legend className="sr-only">Cómo te contestamos</legend>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -264,29 +254,27 @@ export function FormularioContacto({
           perdía y el botón de enviar quedaba en 22px de alto en el celular. En
           columna el ancho ya lo da el estirado del eje cruzado. */}
       <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-        {correo && (
-          <Button
-            type="submit"
-            disabled={enviando}
-            className="h-11 rounded-[10px] bg-accion text-[15px] font-semibold text-white hover:bg-accion-hover sm:flex-1"
-          >
-            {enviando ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="mr-2 h-4 w-4" />
-            )}
-            {enviando ? textos.enviando : textos.enviar}
-          </Button>
-        )}
+        <Button
+          type="submit"
+          disabled={enviando}
+          className="h-11 rounded-[10px] bg-accion text-[15px] font-semibold text-white hover:bg-accion-hover sm:flex-1"
+        >
+          {enviando ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Send className="mr-2 h-4 w-4" />
+          )}
+          {enviando ? textos.enviando : textos.enviar}
+        </Button>
 
-        {/* WhatsApp se abre con lo que ya se escribió. Sin correo (o si el
-            correo no salió) es la acción principal. */}
+        {/* WhatsApp se abre con lo que ya se escribió. Si la consulta no
+            llegó a ningún lado, es la acción principal. */}
         <BotonWhatsapp
           enlace={enlaceWhatsapp}
-          variante={!correo || estado.usarWhatsapp ? "lleno" : "secundario"}
+          variante={estado.usarWhatsapp ? "lleno" : "secundario"}
           className="sm:flex-1"
         >
-          {correo ? textos.prefieroWhatsapp : textos.porWhatsapp}
+          {textos.prefieroWhatsapp}
         </BotonWhatsapp>
       </div>
     </form>

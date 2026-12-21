@@ -8,10 +8,11 @@ import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
  * Antes esto no existía: el botón ponía "Mensaje enviado correctamente" y no
  * mandaba nada a ningún lado. Los campos ni siquiera tenían `name`.
  *
- * La regla que gobierna todo el archivo: **solo se confirma lo que salió**. Si
- * el correo no está conectado la acción lo dice y ofrece WhatsApp, que sí
- * funciona. Decirle a alguien que su consulta llegó cuando se perdió es peor
- * que no tener formulario.
+ * La regla que gobierna todo el archivo: **solo se confirma lo que llegó**. La
+ * consulta llega si salió el correo o si quedó en el panel (Consultas del
+ * sitio, con aviso al teléfono); si no llegó a ningún lado, la acción lo dice
+ * y ofrece WhatsApp. Decirle a alguien que su consulta llegó cuando se perdió
+ * es peor que no tener formulario.
  *
  * La valida, la frena (3 por hora por IP y por correo o teléfono) y la manda la API de
  * Go (backend/internal/contenido/sitio.go), con el texto escapado: lo escribe
@@ -57,15 +58,9 @@ export async function enviarConsulta(_previo: EstadoConsulta, datos: FormData): 
     };
   }
 
-  if (r.data.resultado === "simulada") {
-    return {
-      usarWhatsapp: true,
-      valores,
-      error:
-        "Todavía no tenemos conectado el envío de correo, así que este mensaje no llegaría. Escribinos por WhatsApp y te contestamos ahora.",
-    };
-  }
-  if (r.data.resultado === "fallida") {
+  // «guardada»: sin correo conectado, pero la consulta quedó en el panel
+  // (Consultas del sitio) con aviso al teléfono del personal: llegó.
+  if (r.data.resultado === "fallida" || r.data.resultado === "simulada") {
     return {
       usarWhatsapp: true,
       valores,

@@ -262,7 +262,7 @@ func correrAPI() error {
 		catalogoapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido},
 	)
 
-	apiContenido := contenido.NuevaAPI(contenido.Nuevo(pool, subidas.Nuevo(cfg.Subidas), log), cfg.Google, cfg.Contacto, email.Elegir(cfg.Email, log), lim)
+	apiContenido := contenido.NuevaAPI(contenido.Nuevo(pool, subidas.Nuevo(cfg.Subidas), log).ConPanel(push.Nuevo(cfg.Push, q, log)), cfg.Google, cfg.Contacto, email.Elegir(cfg.Email, log), lim)
 	apiContenido.Rutas(m)
 	contenidoapi.HandlerWithOptions(
 		contenidoapi.NewStrictHandlerWithOptions(apiContenido,

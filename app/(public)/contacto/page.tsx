@@ -12,7 +12,7 @@ import {
   Scissors,
 } from "lucide-react";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
-import { ajuste, correoDelContacto, tienda } from "@/lib/dal/contenido";
+import { ajuste, tienda } from "@/lib/dal/contenido";
 import { Suspense } from "react";
 import { getSession } from "@/lib/dal/session";
 import { clienteDeLaSesion } from "@/lib/dal/cuenta";
@@ -106,11 +106,10 @@ function textosDelFormulario(tx: Textos): TextosDelContacto {
 }
 
 export default async function ContactoPage() {
-  const [sucursales, whatsapp, laTienda, correo, tx] = await Promise.all([
+  const [sucursales, whatsapp, laTienda, tx] = await Promise.all([
     listarSucursalesPublicas(),
     ajuste("whatsapp_principal", "5492235903118"),
     tienda(),
-    correoDelContacto(),
     textos(),
   ]);
   const numero = whatsapp.replace(/\D/g, "");
@@ -138,8 +137,8 @@ export default async function ContactoPage() {
         {/* La sesión se lee aparte, detrás de un Suspense: la página sigue
             saliendo del caché y, con sesión, el formulario ya trae quién
             escribe (H211, H392). */}
-        <Suspense fallback={<FormularioContacto textos={textosDelForm} whatsapp={numero} correo={correo} quien={null} />}>
-          <FormularioConSesion textos={textosDelForm} whatsapp={numero} correo={correo} />
+        <Suspense fallback={<FormularioContacto textos={textosDelForm} whatsapp={numero} quien={null} />}>
+          <FormularioConSesion textos={textosDelForm} whatsapp={numero} />
         </Suspense>
 
         <aside className="space-y-6">
@@ -236,16 +235,14 @@ export default async function ContactoPage() {
 async function FormularioConSesion({
   textos,
   whatsapp,
-  correo,
 }: {
   textos: TextosDelContacto;
   whatsapp: string;
-  correo: boolean;
 }) {
   const sesion = await getSession();
   const cliente = sesion && sesion.role !== "staff" ? await clienteDeLaSesion() : null;
   const quien = cliente
     ? { nombre: cliente.nombre, telefono: cliente.telefono ?? "", email: cliente.email ?? sesion?.email ?? "" }
     : null;
-  return <FormularioContacto textos={textos} whatsapp={whatsapp} correo={correo} quien={quien} />;
+  return <FormularioContacto textos={textos} whatsapp={whatsapp} quien={quien} />;
 }

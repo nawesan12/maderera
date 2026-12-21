@@ -598,14 +598,14 @@ paths:
                 mensaje: { type: string }
       responses:
         "200":
-          description: Qué pasó con el correo. «simulada» es que no hay correo conectado y conviene WhatsApp.
+          description: Qué pasó con la consulta. «guardada» es que no hay correo conectado pero quedó en el panel (Consultas del sitio); «fallida», que no llegó a ningún lado.
           content:
             application/json:
               schema:
                 type: object
                 required: [resultado]
                 properties:
-                  resultado: { type: string, enum: [enviada, simulada, fallida] }
+                  resultado: { type: string, enum: [enviada, guardada, simulada, fallida] }
         "422": { $ref: "#/components/responses/Problema" }
         "429": { $ref: "#/components/responses/Problema" }
   /api/v1/contenido/catalogo-moldava:

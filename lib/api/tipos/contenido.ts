@@ -2602,7 +2602,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Qué pasó con el correo. «simulada» es que no hay correo conectado y conviene WhatsApp. */
+            /** @description Qué pasó con la consulta. «guardada» es que no hay correo conectado pero quedó en el panel (Consultas del sitio); «fallida», que no llegó a ningún lado. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2610,7 +2610,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        resultado: "enviada" | "simulada" | "fallida";
+                        resultado: "enviada" | "guardada" | "simulada" | "fallida";
                     };
                 };
             };

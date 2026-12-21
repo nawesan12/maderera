@@ -37,6 +37,8 @@ type Servicio struct {
 	q     *sqlc.Queries
 	disco *subidas.Disco
 	log   *slog.Logger
+	// panel avisa al teléfono del personal (una consulta de Contacto).
+	panel Avisador
 }
 
 // Nuevo arma el servicio.

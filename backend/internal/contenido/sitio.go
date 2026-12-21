@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -14,6 +15,7 @@ import (
 	"mjbj/internal/bloques"
 	"mjbj/internal/email"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/push"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/vinode"
 	"mjbj/internal/whatsapp"
@@ -428,15 +430,38 @@ func (s *Servicio) EnviarConsulta(ctx context.Context, envio email.Proveedor, cf
 		s.log.Error("no se pudo anotar la consulta", "error", err)
 	}
 	// Y en la bandeja del panel (casos, 65), con de dónde vino quien
-	// escribió (63): el correo ya salió, así que si esto falla no se frena.
-	if _, err := s.pool.Exec(ctx, `
+	// escribió (63). Con la consulta guardada, llegó aunque el correo no
+	// esté conectado (20/12/2026: sin correo se perdía, y el sitio mandaba
+	// todo a WhatsApp). Si no se guardó y el correo tampoco salió, se perdió.
+	var numero int
+	if err := s.pool.QueryRow(ctx, `
 		INSERT INTO consultas_web (tipo, nombre, email, telefono, motivo, mensaje, vino_de)
-		VALUES ('contacto', $1, $2, $3, $4, $5, $6)`,
-		c.Nombre, nuloSiVacio(c.Email), nuloSiVacio(c.Telefono), motivo, c.Mensaje, vinode.DelPedido(ctx)); err != nil {
+		VALUES ('contacto', $1, $2, $3, $4, $5, $6) RETURNING numero`,
+		c.Nombre, nuloSiVacio(c.Email), nuloSiVacio(c.Telefono), motivo, c.Mensaje, vinode.DelPedido(ctx)).Scan(&numero); err != nil {
 		s.log.Error("no se pudo guardar la consulta en la bandeja", "error", err)
+		if estado != "enviada" {
+			return "fallida", nil
+		}
+		return estado, nil
+	}
+	if s.panel != nil {
+		s.panel.Avisar(ctx, push.Aviso{
+			Titulo:   "Consulta desde el sitio",
+			Cuerpo:   c.Nombre + ": " + recortar(c.Mensaje, 90),
+			URL:      "/admin/consultas",
+			Etiqueta: "consulta-web-" + strconv.Itoa(numero),
+			Pantalla: "/admin/consultas",
+		})
+	}
+	if estado == "simulada" {
+		// Sin correo conectado, la consulta igual está en el panel.
+		estado = "guardada"
 	}
 	return estado, nil
 }
+
+// ConPanel le da al servicio con qué avisar al teléfono del personal.
+func (s *Servicio) ConPanel(a Avisador) *Servicio { s.panel = a; return s }
 
 func nuloSiVacio(v string) *string {
 	if v == "" {

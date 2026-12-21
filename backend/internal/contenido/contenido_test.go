@@ -649,9 +649,16 @@ func TestContacto(t *testing.T) {
 	if estado != "enviada" {
 		t.Errorf("notifications_log: %q", estado)
 	}
+	// Sin correo conectado la consulta igual llega: queda en el panel
+	// (Consultas del sitio) y no se le dice al cliente que use WhatsApp.
 	e.correo.Simular = true
-	if _, b := pedir(t, anon, "POST", u, consulta); !strings.Contains(string(b), `"resultado":"simulada"`) {
+	if _, b := pedir(t, anon, "POST", u, consulta); !strings.Contains(string(b), `"resultado":"guardada"`) {
 		t.Errorf("sin correo conectado: %s", b)
+	}
+	var enLaBandeja int
+	_ = e.pool.QueryRow(context.Background(), `select count(*) from consultas_web where tipo = 'contacto' and email = 'ana@cliente.com'`).Scan(&enLaBandeja)
+	if enLaBandeja != 2 {
+		t.Errorf("en la bandeja del panel: %d, quería 2 (la enviada y la guardada)", enLaBandeja)
 	}
 	// Tres por hora por correo; la cuarta espera.
 	_, _ = pedir(t, anon, "POST", u, consulta)

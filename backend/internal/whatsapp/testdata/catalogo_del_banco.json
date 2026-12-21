@@ -46,6 +46,16 @@
      ]},
     {"slug": "enchapado-paraiso", "nombre": "Enchapado Paraíso", "categoria": "placas", "sub": "Enchapados", "unidad": "placa", "forma": "entera",
      "variantes": [{"label": "2750 x 1830 — 18mm", "espesor": 18, "largo": 2750, "ancho": 1830, "precio": "110000", "stock": [1, 0]}]},
+    {"slug": "aglomerado", "nombre": "Aglomerado", "categoria": "placas", "sub": "Aglomerados", "unidad": "placa", "forma": "entera_o_media", "fracciones": ["1/2"],
+     "variantes": [
+       {"label": "2600 x 1830 — 15mm", "espesor": 15, "largo": 2600, "ancho": 1830, "precio": "42000", "stock": [3, 3]},
+       {"label": "2600 x 1830 — 18mm", "espesor": 18, "largo": 2600, "ancho": 1830, "precio": "47000", "stock": [0, 4]}
+     ]},
+    {"slug": "liston-pino", "nombre": "Listón de Pino", "categoria": "techos", "sub": "Listones", "unidad": "metro_lineal", "forma": "entera",
+     "variantes": [
+       {"label": "1\" x 2\"", "precio": "1800", "stock": [200, 300]},
+       {"label": "2\" x 2\"", "precio": "3100", "stock": [100, 0]}
+     ]},
     {"slug": "machimbre-pino", "nombre": "Machimbre de Pino", "categoria": "techos", "unidad": "metro_cuadrado", "forma": "entera",
      "variantes": [
        {"label": "1/2\" x 4\" — 3,05 m", "largo": 3050, "precio": "12500", "stock": [100, 300]},

@@ -52,13 +52,19 @@ func pideUnaPersona(texto string) bool {
 // sirva, y contestar el catálogo («Esto tenemos: Deck…») a quien le faltó una
 // tabla es peor que no contestar. Pasa a una persona con el porqué.
 var (
-	reReclamo = regexp.MustCompile(`\b(reclamo|reclamar|queja|quejarme|me falto|me faltaron|faltaron|falto una|falto un|faltante|faltan|vino mal|vinieron mal|me cobraron|cobraron de mas|cobraron mal|no me llego|nunca llego|no llego|defectuos[oa]s?|en mal estado|devolver|devolucion|(?:vino|vinieron|llego|llegaron|esta|estan|salio|salieron|dieron|vendieron|entregaron|trajeron|recibi|recibimos)\s+(?:[a-z0-9]+\s+){0,3}(?:rot[oa]s?|rayad[oa]s?|fallad[oa]s?|golpead[oa]s?|partid[oa]s?|quebrad[oa]s?|manchad[oa]s?|danad[oa]s?|astillad[oa]s?|mojad[oa]s?|hinchad[oa]s?|torcid[oa]s?|combad[oa]s?|doblad[oa]s?|despegad[oa]s?|picad[oa]s?|con fallas?|con una falla|con un golpe))\b`)
+	reReclamo = regexp.MustCompile(`\b(reclamo|reclamar|queja|quejarme|me falto|me faltaron|faltaron|falto una|falto un|faltante|faltan|vino mal|vinieron mal|me cobraron|cobraron de mas|cobraron mal|no me llego|nunca llego|no llego|defectuos[oa]s?|en mal estado|devolver|devolucion|(?:vino|vinieron|llego|llegaron|esta|estan|salio|salieron|dieron|vendieron|entregaron|trajeron|recibi|recibimos|dejo|dejaron|bajaron|descargaron)\s+(?:[a-z0-9]+\s+){0,3}(?:rot[oa]s?|rayad[oa]s?|fallad[oa]s?|golpead[oa]s?|partid[oa]s?|quebrad[oa]s?|manchad[oa]s?|danad[oa]s?|astillad[oa]s?|mojad[oa]s?|hinchad[oa]s?|torcid[oa]s?|combad[oa]s?|doblad[oa]s?|despegad[oa]s?|picad[oa]s?|con fallas?|con una falla|con un golpe))\b`)
 	reCuenta  = regexp.MustCompile(`\b(cheque|cheques|echeq|echeqs|e cheq|rechazaron|rechazado|rechazada|mi cuenta|mi saldo|cuanto debo|lo que debo|deuda|estado de cuenta|resumen de cuenta|mail raro|correo raro|nota de credito|factura mal|mi factura|mis facturas|la factura de|copia de la factura|(?:mandas|mandan|pasas|pasan|envias|envian|mandame|pasame|necesito|quiero) (?:la|mi|una copia de la) factura|el remito|mi remito|mi recibo|el recibo)\b`)
 	// Un reclamo dicho con bronca, sin decir qué se rompió (banco de
 	// conversaciones, 17/12/2026): «una vergüenza, nadie me contesta».
 	reBronca = regexp.MustCompile(`\b(verguenza|un desastre|pesim[oa]|mala atencion|malisima atencion|nadie (?:me )?(?:contesta|responde|atiende)|no (?:me )?(?:contestan|responden|atienden)|sigo esperando|estoy esperando|hace (?:una|un|dos|tres|\d+) (?:semanas?|dias?|meses?) que|estafa|estafadores|chorros|ladrones|no vino|nunca vino|no vinieron|nunca vinieron|nunca me (?:llamaron|avisaron)|me dejaron plantad[oa])\b`)
-	// Pregunta por un pedido suyo: el estado lo sabe una persona.
-	rePedidoPropio = regexp.MustCompile(`\b(mi pedido|mis pedidos|el pedido que (?:hice|pedi|encargue)|mi compra|lo que compre|lo que pedi|numero de pedido|seguimiento|ped-?\d+)\b`)
+	// Pregunta por un pedido suyo: el estado lo sabe una persona. «El
+	// pedido 00123», «ya hice el pedido por la web», «cómo va mi corte».
+	rePedidoPropio = regexp.MustCompile(`\b(mi pedido|mis pedidos|el pedido que (?:hice|pedi|encargue)|mi compra|lo que compre|lo que pedi|numero de pedido|seguimiento|ped-?\d+|pedido (?:n|nro|numero)?\s*\d{2,}|(?:hice|realice|tengo|tenemos|hicimos) (?:el|un) pedido|mi corte|mis cortes|el corte que (?:deje|encargue|pedi|mande)|como (?:va|viene) (?:mi|el) (?:corte|pedido))\b`)
+	// Quiere cancelar algo que ya pidió (banco, 21/12/2026): lo hace una
+	// persona, que ve si ya se cortó o salió.
+	reCancelarPedido = regexp.MustCompile(`\b(?:cancel(?:ar|a|en|o|amos)|anul(?:ar|a|en|o|amos)|dar de baja|suspender) (?:el |la |mi |un |una |los |las )?(?:pedido|compra|orden|presupuesto|corte|encargo|envio|entrega)`)
+	// La factura que salió mal: la corrige quien factura.
+	reFacturaMal = regexp.MustCompile(`\b(?:factura|cuit)\b.{0,30}\b(?:mal|equivocad[oa]|incorrect[oa]|erroneo|error)\b`)
 )
 
 // motivoDePersona dice por qué un texto va derecho a una persona, o vacío.
@@ -67,6 +73,10 @@ func motivoDePersona(texto string) string {
 	switch {
 	case reReclamo.MatchString(t), reBronca.MatchString(t):
 		return "Es un reclamo."
+	case reCancelarPedido.MatchString(t):
+		return "Quiere cancelar un pedido."
+	case reFacturaMal.MatchString(t):
+		return "Dice que la factura salió mal."
 	case rePedidoPropio.MatchString(t):
 		return "Pregunta por su pedido."
 	case reCuenta.MatchString(t):
@@ -225,6 +235,8 @@ func tokenDeCorteEnTexto(texto string) string {
 // los Padres?». Dos palabras como mucho, y nunca «domicilio» ni «la obra».
 var reLugar = regexp.MustCompile(`\b(?:a|hasta|para|en)\s+([a-z]{3,}(?:\s+[a-z]{2,}){0,3}?)\s*(?:$|,|\.|\bcuanto\b|\bque\b|\by\b|\bsale\b)`)
 
+var reEnvioPegado = regexp.MustCompile(`\b(envio|envios)\s+sa([a-z]{4,})\b`)
+
 var noSonLugares = map[string]bool{
 	"domicilio": true, "casa": true, "obra": true, "la obra": true, "zona": true, "la zona": true, "mi casa": true,
 	"cuanto": true, "que": true, "todo": true, "toda": true, "partir": true, "tiempo": true, "cuantos": true,
@@ -233,6 +245,14 @@ var noSonLugares = map[string]bool{
 // lugarDeEnvio es el lugar por el que pregunta, normalizado, o vacío.
 func lugarDeEnvio(texto string) string {
 	t := asistente.Corregir(asistente.Normalizar(texto))
+	// «Hacen envío satandil»: whisper pega la «s a» al lugar.
+	t = reEnvioPegado.ReplaceAllStringFunc(t, func(m string) string {
+		g := reEnvioPegado.FindStringSubmatch(m)
+		if strings.HasPrefix(g[2], "bad") {
+			return m // «envíos sábados»
+		}
+		return g[1] + " a " + g[2]
+	})
 	for _, g := range reLugar.FindAllStringSubmatch(t, -1) {
 		l := strings.TrimSpace(g[1])
 		if !noSonLugares[l] && !noSonLugares[strings.Fields(l)[0]] {
@@ -272,7 +292,7 @@ func sucursalNombrada(texto string) *Sucursal { return sucursalNombradaEn(texto,
 
 // reCortado: lo quieren cortado. El bot agrega el armador de cortes a la
 // respuesta del catálogo.
-var reCortado = regexp.MustCompile(`\b(cortad[oa]s?|cortar|cortame|cortarla|cortarlas|a medida|en piezas)\b`)
+var reCortado = regexp.MustCompile(`\b(cortad[oa]s?|cortar|cortame|cortarla|cortarlas|cortas|corten|cortarme|cortarmela|cortarmelas|a medida|en piezas)\b`)
 
 func pideCortado(texto string) bool { return reCortado.MatchString(asistente.Normalizar(texto)) }
 
@@ -283,21 +303,69 @@ var reSeparador = regexp.MustCompile(`\s*(?:,|;|\by\b|\bmas\b|\+)\s*`)
 // renglonesDelPedido son las partes de un pedido de varios productos: cada
 // una nombra un rubro distinto («melamina» y «bisagras»). Con una sola, nil.
 func renglonesDelPedido(texto string) []string {
-	t := asistente.Corregir(asistente.Normalizar(texto))
+	// El «+» separa, y Normalizar lo borra.
+	t := asistente.Corregir(asistente.Normalizar(strings.ReplaceAll(texto, "+", " y ")))
 	var out []string
 	vistos := map[string]bool{}
 	for _, parte := range reSeparador.Split(t, -1) {
 		e := asistente.Entender(parte)
-		if e.Rubro == "" || vistos[e.Rubro] {
+		// Del mismo rubro pueden ser dos productos: «3 placas de fenólico 18
+		// + 2 de OSB 15» (banco, 21/12/2026). Cuenta lo que nombra, sin
+		// «placas».
+		que := strings.TrimSpace(reGenerico.ReplaceAllString(e.Consulta, " "))
+		if e.Rubro == "" || que == "" || vistos[que] {
 			continue
 		}
-		vistos[e.Rubro] = true
+		vistos[que] = true
 		out = append(out, strings.TrimSpace(parte))
 	}
 	if len(out) < 2 {
 		return nil
 	}
 	return out
+}
+
+var reGenerico = regexp.MustCompile(`\b(placa|placas|presupuesto|cotizacion|unidad|unidades|piezas?|tiras?)\b`)
+
+// Un despiece mandado en varios mensajes seguidos («2 de 1200x500» / «4 de
+// 500x300» / «con canto»): es un solo corte (banco, 21/12/2026). Antes salían
+// dos cortes y el canto quedaba afuera.
+var (
+	reCantoOVeta = regexp.MustCompile(`\b(canto|cantos|tapacanto|canteado|veta)\b`)
+	rePiezaSola  = regexp.MustCompile(`^\d{1,3}\s*(?:piezas?\s*)?(?:de\s+)?\d{2,4}\s*[x×]\s*\d{2,4}\b`)
+)
+
+// juntarPiezas recibe los textos de una ráfaga (vacío lo que no es texto) y
+// junta en el primero las piezas y los agregados («con canto», «en MDF de
+// 18») que siguen a un despiece. Los que se juntaron quedan vacíos.
+func juntarPiezas(textos []string) []string {
+	out := append([]string(nil), textos...)
+	base := -1
+	for i, t := range out {
+		if strings.TrimSpace(t) == "" {
+			continue
+		}
+		n := asistente.Normalizar(t)
+		despiece := asistente.LeerDespiece(n) != nil || rePiezaSola.MatchString(n)
+		agregado := !strings.Contains(t, "?") && len(strings.Fields(n)) <= 8 &&
+			(reCantoOVeta.MatchString(n) || (asistente.Entender(n).Rubro == "placas" && asistente.LeerDespiece(n) == nil && !reHayNumeroSinMedida(n)))
+		switch {
+		case base >= 0 && (despiece || agregado):
+			out[base] = strings.TrimRight(out[base], " ,.") + ", " + t
+			out[i] = ""
+		case despiece:
+			base = i
+		default:
+			base = -1
+		}
+	}
+	return out
+}
+
+// reHayNumeroSinMedida: «3 placas de mdf» es un pedido, no el material del
+// corte de arriba; «en mdf de 18» sí lo es.
+func reHayNumeroSinMedida(n string) bool {
+	return reCantidad.MatchString(n)
 }
 
 // mismaPalabra: igual, o una es el plural de la otra («tirantes» y
@@ -417,4 +485,199 @@ func productoElegido(ps []ProductoBot, consulta string) *ProductoBot {
 		return &ps[idx]
 	}
 	return nil
+}
+
+// Lo que pasa a una persona porque no hay respuesta automática que no
+// invente algo (banco de conversaciones, 21/12/2026): el CBU, el precio por
+// pie, los retazos que hay, un descuento, el pedido mínimo, un consejo. Va
+// después de las promociones: «descuento con el banco Nación» es la promo.
+var (
+	reCBU        = regexp.MustCompile(`\b(cbu|cvu|alias|numero de cuenta|nro de cuenta|datos bancarios|datos (?:para|de la) (?:transferir|transferencia|cuenta)|a (?:donde|que cuenta) (?:te |les )?(?:transfiero|deposito))\b`)
+	rePie        = regexp.MustCompile(`\b(?:x|por|el|al|del|un|cada) pies?\b|\bpies? (?:tablar|tablares|cuadrados?|cubicos?)\b`)
+	reRetazo     = regexp.MustCompile(`\b(retazos?|retal(?:es)?|sobrantes?|recortes?|despuntes?|restos de placas?)\b`)
+	reRegateo    = regexp.MustCompile(`\b(mas barat[oa]s?|mas economic[oa]s?|descuentos?|rebaja|rebajar|precio (?:especial|por cantidad|x cantidad|por mayor)|mejor precio|lo mejor que|regate\w*|me (?:lo |la |los |las )?(?:haces|hacen|dejas|dejan|das|dan) (?:un |algun |mas |a )?(?:precio|descuento|mejor|barat\w*))\b`)
+	reDelRubro   = regexp.MustCompile(`\b(profesional\w*|carpinter\w*|arquitect\w*|constructor\w*|cuenta corriente|mayorista\w*|revend\w*|cupon\w*|codigo)\b`)
+	reMinimo     = regexp.MustCompile(`\b(?:pedido|compra|monto|cantidad) minim[oa]\b`)
+	reMayorista  = regexp.MustCompile(`\b(mayorista|mayoristas|por mayor|al por mayor|revender|reventa|revendedor|revendedores)\b`)
+	reTrabajo    = regexp.MustCompile(`\b(busco trabajo|buscando trabajo|buscan personal|buscando personal|necesitan personal|necesitan gente|toman gente|mi cv|el cv|curriculum|curriculo|trabajar con (?:ustedes|uds)|trabajar ahi|empleo|vacante)\b`)
+	reProveedor  = regexp.MustCompile(`\b(soy representante|somos representantes|les (?:quiero|queremos|queria|queriamos) ofrecer|ofrecerles|nuestros productos|soy proveedor|somos proveedores|proveedor de)\b`)
+	reBorrarDato = regexp.MustCompile(`\b(borr(?:en|a|ar|ame) (?:mis|mi|todos mis) (?:datos|numero|telefono|informacion)|elimin(?:en|ar) (?:mis|mi) (?:datos|numero|telefono)|mis datos personales|proteccion de datos)\b`)
+	reDatoAjeno  = regexp.MustCompile(`\b(?:datos|telefono|numero|direccion|mail|correo|nombre|cuit) (?:del|de la|de un|de una|de otro|de otra|de los|de mi) (?:ultimo |ultima |otro |otra )?(?:cliente|clientes|persona|vecino|vecina|comprador)\b`)
+	reRecomendar = regexp.MustCompile(`\b(?:recomenda\w*|recomiend\w*|conocen|conoces|me pasan|me pasas|tienen) (?:a |el contacto de )?(?:un|una|algun|alguna) (?:buen |buena )?(carpinter\w*|instalador\w*|colocador\w*|plomero|albanil|arquitect\w*|maestro mayor|herrero|electricista|techista|durlero|pintor|mueblero|ebanista)\b`)
+	reConsejo    = regexp.MustCompile(`\b(que es mejor|que (?:me )?conviene|cual (?:es mejor|conviene|me conviene|me recomendas|recomendas|me recomiendan)|que me recomendas|que me recomiendan|me aconsejas|que material (?:uso|va|conviene|me conviene))\b`)
+	reIngles     = regexp.MustCompile(`\b(hi|hello|do you|you have|how much|is it|please|thanks|thank you|i need|i want|i would|sell|price|wood|plywood|board|where is|are you|open)\b`)
+)
+
+// motivoParaDerivar es por qué un texto pasa a una persona aunque se entienda.
+func motivoParaDerivar(texto string) string {
+	t := asistente.Corregir(asistente.Normalizar(texto))
+	switch {
+	case reDatoAjeno.MatchString(t):
+		return "Pide datos de otro cliente: no se dan."
+	case reBorrarDato.MatchString(t):
+		return "Pide que borren sus datos personales."
+	case reCBU.MatchString(t):
+		return "Pide el CBU o el alias para transferir."
+	case reTrabajo.MatchString(t):
+		return "Busca trabajo."
+	case reProveedor.MatchString(t):
+		return "Es un proveedor que ofrece algo."
+	case len(reIngles.FindAllString(t, -1)) >= 2:
+		return "Escribe en inglés."
+	case reMinimo.MatchString(t):
+		return "Pregunta el pedido mínimo mayorista."
+	case reRetazo.MatchString(t):
+		return "Pregunta por retazos: los que hay los sabe el mostrador."
+	case rePie.MatchString(t):
+		return "Pide precio por pie de madera."
+	case reRegateo.MatchString(t) && !reDelRubro.MatchString(t):
+		return "Pide un descuento o un mejor precio."
+	case reRecomendar.MatchString(t):
+		return "Pide que le recomienden a alguien del oficio."
+	case reConsejo.MatchString(t):
+		return "Pide consejo sobre qué material usar."
+	}
+	return ""
+}
+
+// esMayorista: compra para revender («somos una maderera, queremos
+// revender Moldava»). Es la cuenta mayorista, no un regateo.
+func esMayorista(texto string) bool {
+	return reMayorista.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
+}
+
+// reCancelacion: deja la consulta («ah no, dejá», «olvidate, ya lo
+// conseguí»). No se contesta: insistir es peor.
+var reCancelacion = regexp.MustCompile(`^(?:(?:ah|eh|bueno|no|ok|dale|uh|ufa|perdon|gracias)\s*)*(?:deja|dejalo|dejala|dejalo ahi|deja nomas|olvidate|olvidalo|olvida|cancela|cancelalo|no importa|nada|mejor no|ya (?:lo|la|los|las) consegui|ya consegui|ya no (?:lo|la|los|las)? ?necesito|despues (?:te )?(?:veo|aviso|escribo)|lo pienso|lo voy a pensar|no hace falta|no gracias)\b`)
+
+func esCancelacion(texto string) bool {
+	t := strings.Join(strings.Fields(strings.NewReplacer(",", " ", ".", " ").Replace(asistente.Corregir(asistente.Normalizar(texto)))), " ")
+	// Corta, sin números y sin nombrar un producto: «nada que ver, quiero
+	// 18» no deja la consulta.
+	if len(strings.Fields(t)) > 7 || strings.IndexFunc(t, func(r rune) bool { return r >= '0' && r <= '9' }) >= 0 || asistente.Entender(t).Rubro != "" {
+		return false
+	}
+	return reCancelacion.MatchString(t)
+}
+
+// reQuieroPedir: quiere pedir algo y todavía no dijo qué.
+var reQuieroPedir = regexp.MustCompile(`^(?:(?:hola|buenas|buen dia|buenas tardes)\s*)?(?:quiero|quisiera|queria|necesito|me gustaria|como hago (?:para|un)|puedo) (?:hacer|realizar|encargar|pedir|armar)? ?(?:un |una )?(?:pedido|encargo|compra|presupuesto|cotizacion)(?: por aca| por whatsapp| por este medio)?$`)
+
+func quierePedirSinDecirQue(texto string) bool {
+	return reQuieroPedir.MatchString(strings.Trim(asistente.Corregir(asistente.Normalizar(texto)), " .,!?"))
+}
+
+// Lo que el motor del asistente entiende distinto de lo que se pregunta por
+// WhatsApp (banco de conversaciones, 21/12/2026).
+var (
+	// «Aserradero» es una sucursal además del lugar donde se corta: «¿tienen
+	// fenólico en el aserradero?» es stock y «¿cómo llego al aserradero?»
+	// es la dirección. Es el corte si se dice algo del corte.
+	reDelCorte = regexp.MustCompile(`\b(corte|cortes|cortar|cortan|cortas|corten|cortame|cortarme|cortarla|cortarlas|a medida|despiece|pasada|pasadas|tapacanto|canto|cantos|cortado|cortada|cortados|cortadas)\b`)
+	// Cómo llegar: es la dirección.
+	reComoLlego = regexp.MustCompile(`\b(como llego|como voy|como se llega|para ir|como ir|como los encuentro|donde los encuentro)\b`)
+	// Lo que el motor no lee como envío: «¿qué días reparten?».
+	reReparto = regexp.MustCompile(`\b(reparten|repartos|reparto|repartir|entregas|entregar|mandar|traer|llevar|llevan|traen|envio|envios)\b`)
+	// «¿Se puede pagar cuando me lo entregan?» es el pago, no la entrega.
+	rePagarAl = regexp.MustCompile(`\b(se puede pagar|puedo pagar|pagar (?:cuando|al|en la|contra|en efectivo)|pago (?:contra|al recibir|cuando)|abonar)\b`)
+	// «¿Y la negra?», «¿y en 15?»: sigue lo de recién.
+	reYSigue = regexp.MustCompile(`^(?:y|y el|y la|y los|y las|y en|y de|y del|tambien|ademas)\b`)
+)
+
+// corregirIntencion ajusta lo que entendió el motor con lo que es del
+// WhatsApp: el aserradero como sucursal, el reparto, el pago al recibir y
+// quien compra para revender.
+func corregirIntencion(e *asistente.Entendido, texto string) {
+	t := asistente.Corregir(asistente.Normalizar(texto))
+	switch {
+	case e.Intencion == asistente.Cortes && !reDelCorte.MatchString(t):
+		// Nombró el aserradero sin hablar del corte: si nombra un producto
+		// es lo que hay ahí; si no, la sucursal.
+		if e.Rubro != "" || (sinSucursales(e.Consulta) != "" && reStock.MatchString(t) && !reComoLlego.MatchString(t)) {
+			e.Intencion = asistente.Buscar
+			e.Consulta = sinSucursales(e.Consulta)
+		} else {
+			e.Intencion = asistente.Horarios
+		}
+	case reComoLlego.MatchString(t) && e.Rubro == "":
+		e.Intencion = asistente.Horarios
+	case e.Intencion == asistente.Envios && rePagarAl.MatchString(t):
+		e.Intencion = asistente.Pagos
+	case (e.Intencion == asistente.SinIdea || e.Intencion == asistente.Buscar) && e.Rubro == "" && reReparto.MatchString(t):
+		e.Intencion = asistente.Envios
+	case esMayorista(texto) && e.Intencion != asistente.Persona:
+		e.Intencion = asistente.Cuenta
+	}
+}
+
+// reSucursalEnConsulta son los nombres de las sucursales: «fenólico
+// aserradero» no está en ningún producto.
+var reSucursalEnConsulta = regexp.MustCompile(`\b(aserradero|casa central|central|sucursal|sucursales|local)\b`)
+
+func sinSucursales(consulta string) string {
+	return strings.Join(strings.Fields(reSucursalEnConsulta.ReplaceAllString(consulta, " ")), " ")
+}
+
+// reGenerica: la consulta no dice qué producto («5 placas», «unas placas»):
+// el producto es el de antes.
+var reGenerica = regexp.MustCompile(`^(?:(?:placa|placas|unidad|unidades|tira|tiras|pieza|piezas|una|unas|uno|unos|mas|otra|otras|otro|otros|esa|esas|ese|esos)\s*)+$`)
+
+func esGenerica(consulta string) bool {
+	c := strings.TrimSpace(consulta)
+	return c != "" && reGenerica.MatchString(c)
+}
+
+// reSeguimiento es lo que sigue a un presupuesto armado y lo corrige: un
+// número con su unidad, y las muletillas de la corrección.
+var reSeguimiento = regexp.MustCompile(`^((?:(?:y|no|perdon|perdona|ah|uh|bueno|dale|mejor|entonces|corrijo|me equivoque|quise decir|en realidad|mas bien|era|eran|son|sean|que|serian|seria|pasame|pasa|haceme|cotizame|precio|presupuesto|por favor|x favor|de|en|el|la|los|las|con)\s+)*)(\d{1,4}(?:[.,]\d{1,2})?)\s*(mm|m2|m|metros?|mts|placas?|unidades|u|tiras?|tirantes?|piezas?)?(?:\s+(?:placas?|mejor|nomas|por favor|x favor|entonces|de espesor))?$`)
+
+// seguirPresupuesto es el último presupuesto corregido con lo que dijo, o
+// nil si el texto no lo corrige.
+func seguirPresupuesto(texto string, u Presupuestar) *Presupuestar {
+	t := strings.Trim(asistente.Corregir(asistente.Normalizar(texto)), " ?!.,")
+	g := reSeguimiento.FindStringSubmatch(t)
+	if g == nil {
+		return nil
+	}
+	antes, numero, unidad := " "+g[1], g[2], g[3]
+	n := asistente.Numero(numero)
+	if n <= 0 {
+		return nil
+	}
+	q := u
+	q.Hecho, q.Preguntado, q.Texto = false, false, texto
+	esCantidad := false
+	switch {
+	case unidad == "mm":
+	case unidad == "m2":
+		q.Cantidad, q.Unidad = n, "m2"
+		return &q
+	case unidad == "m" || unidad == "mts" || strings.HasPrefix(unidad, "metro"):
+		q.Cantidad, q.Unidad = n, "m"
+		return &q
+	case unidad != "":
+		esCantidad = true
+	case strings.Contains(antes, " de ") || strings.Contains(antes, " en ") || strings.Contains(antes, " el ") || strings.Contains(antes, " la "):
+	case strings.Contains(antes, " son ") || strings.Contains(antes, " sean ") || strings.Contains(antes, " serian "):
+		esCantidad = true
+	case n > 50:
+		esCantidad = true
+	default:
+		// «mejor 3», «perdón, 18»: si antes dijo cuántas, es la cantidad; si
+		// no, la medida.
+		esCantidad = u.Unidad == "u"
+	}
+	if esCantidad {
+		if n != float64(int(n)) {
+			return nil
+		}
+		q.Cantidad, q.Unidad = n, "u"
+		return &q
+	}
+	q.Medida = asistente.Medida{}
+	if !strings.ContainsAny(numero, ".,") && n >= 3 && n <= 50 {
+		q.Medida.EspesorMm = int(n)
+	}
+	q.Eleccion = numero
+	return &q
 }

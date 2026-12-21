@@ -36,7 +36,13 @@ type bancoDelBot struct {
 		Ajustes map[string]string `json:"ajustes"`
 		Textos  map[string]string `json:"textos"`
 		Ahorro  bool              `json:"ahorro"`
-		Turnos  []turnoDelBanco   `json:"turnos"`
+		Cierres []struct {
+			Desde, Hasta, Sucursal, Motivo string
+		} `json:"cierres"`
+		Promos []struct {
+			Medio, Titulo, Dias, Desde, Hasta string
+		} `json:"promos"`
+		Turnos []turnoDelBanco `json:"turnos"`
 	} `json:"conversaciones"`
 }
 
@@ -167,6 +173,9 @@ func sembrarCatalogoDelBanco(t *testing.T, ctx context.Context, pool *pgxpool.Po
 	}
 	// La base nace con las tres zonas del brief (00720): el banco trae las suyas.
 	ex(`delete from shipping_zones`)
+	// Sin promociones ni cierres: los traen las conversaciones que los usan.
+	ex(`delete from bank_promotions`)
+	ex(`delete from cierres_del_local`)
 	for i, z := range cat.Zonas {
 		ex(`insert into shipping_zones (nombre, demora_estimada, orden) values ($1, $2, $3)`, z.Nombre, z.Demora, i)
 	}
@@ -282,6 +291,34 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 		}
 		mu.Unlock()
 		deshacer := prepararCaso(t, ctx, pool, conv.Ajustes, conv.Textos, conv.Ahorro)
+		// Los cierres y las promociones bancarias, como los carga el panel:
+		// fechas de acá, la promo hasta el final del día.
+		for _, x := range conv.Cierres {
+			if _, err := pool.Exec(ctx, `insert into cierres_del_local (desde, hasta, sucursal, motivo) values ($1::date, $2::date, nullif($3, ''), $4)`,
+				x.Desde, x.Hasta, x.Sucursal, x.Motivo); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for i, x := range conv.Promos {
+			if _, err := pool.Exec(ctx, `insert into bank_promotions (medio, titulo, dias, orden, vigencia_desde, vigencia_hasta)
+				values ($1, $2, $3, $4, ($5::date)::timestamp at time zone 'America/Argentina/Buenos_Aires',
+				        ($6::date + interval '1 day' - interval '1 second') at time zone 'America/Argentina/Buenos_Aires')`,
+				x.Medio, x.Titulo, x.Dias, i, x.Desde, x.Hasta); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if len(conv.Cierres)+len(conv.Promos) > 0 {
+			deshacerAntes := deshacer
+			deshacer = func() {
+				deshacerAntes()
+				if _, err := pool.Exec(ctx, `delete from cierres_del_local`); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := pool.Exec(ctx, `delete from bank_promotions`); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
 
 		var problemas []string
 		ultimoDelCliente, anterior := "", ""

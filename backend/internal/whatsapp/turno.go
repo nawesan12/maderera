@@ -265,7 +265,7 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		s.log.Warn("whatsapp: no se pudo contar el uso del mes", "error", err)
 	}
 	d := DatosBot{Ahora: s.ahora(), Sitio: s.cfg.URLBase, NumeroHumano: est.ajustes.numeroHumano, StockVisible: est.ajustes.stockVisible, Ahorro: uso.Ahorro,
-		Sucursales: s.sucursalesDelBot(ctx), Cupon: est.ajustes.cupon, TarifaCorte: s.tarifaDelBot(ctx, est.ajustes)}
+		Sucursales: s.sucursalesDelBot(ctx), Cupon: est.ajustes.cupon, TarifaCorte: s.tarifaDelBot(ctx, est.ajustes), Promos: s.promosDelBot(ctx)}
 	// El enlace corto de la derivación: se guarda solo si se deriva.
 	tokenDerivacion := ""
 	if d.Sitio != "" && d.NumeroHumano != "" {
@@ -282,9 +282,23 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	var textos []string
 	var avisos []push.Aviso
 	pasaAPersona, archivos, sinAudio, noVisible, yaPresupuesto := false, false, false, false, false
-	for _, m := range entrantes {
-		clase, texto, conArchivo := clasificarEntrante(m.tipo, m.cuerpo, m.transcripcion, m.audioFallido)
+	// Las piezas de un corte mandadas en varios mensajes van juntas.
+	clases := make([]claseEntrante, len(entrantes))
+	deTexto := make([]string, len(entrantes))
+	conArchivos := make([]bool, len(entrantes))
+	for i, m := range entrantes {
+		clases[i], deTexto[i], conArchivos[i] = clasificarEntrante(m.tipo, m.cuerpo, m.transcripcion, m.audioFallido)
+		if clases[i] != entranteTexto {
+			deTexto[i] = ""
+		}
+	}
+	juntos := juntarPiezas(deTexto)
+	for i, m := range entrantes {
+		clase, texto, conArchivo := clases[i], juntos[i], conArchivos[i]
 		archivos = archivos || conArchivo
+		if clase == entranteTexto && texto == "" {
+			continue
+		}
 		switch clase {
 		case entranteArchivo:
 			archivos = true
@@ -402,6 +416,12 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		if pendiente == nil && t.Estado.Eligiendo {
 			// Se le preguntó de cuál: lo que conteste es un pedido de precio.
 			pendiente = &Presupuestar{Elegir: true}
+		}
+		if pendiente == nil && t.Estado.Ultimo != nil {
+			// El presupuesto recién armado, para que lo corrija.
+			u := *t.Estado.Ultimo
+			u.Hecho = true
+			pendiente = &u
 		}
 		if pendiente != nil {
 			b, _ := json.Marshal(pendiente)

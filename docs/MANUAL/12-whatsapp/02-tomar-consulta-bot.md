@@ -21,4 +21,6 @@ para: admin, vendedor
 
 > Ojo: mientras no la devuelvas, el bot no contesta más en esa conversación. Para que vuelva a atender, tocá **Devolver al bot**.
 
+> Si dice **Pide el CBU o el alias**, pasale vos los datos de la cuenta: el bot nunca los da.
+
 Ver también: [¿Cómo contesto un mensaje de WhatsApp?](contestar-whatsapp)

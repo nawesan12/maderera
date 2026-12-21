@@ -184,6 +184,52 @@ func respuestaDelDiaEn(texto string, ss []Sucursal) string {
 	dia := map[string]time.Weekday{"domingo": time.Sunday, "lune": time.Monday, "lunes": time.Monday, "marte": time.Tuesday,
 		"martes": time.Tuesday, "miercole": time.Wednesday, "miercoles": time.Wednesday, "jueve": time.Thursday, "jueves": time.Thursday,
 		"vierne": time.Friday, "viernes": time.Friday, "sabado": time.Saturday}[dicho]
+	return respuestaParaDia(dia, ss)
+}
+
+var (
+	// reAhoraHoy: pregunta si está abierto ahora o qué horario tiene hoy.
+	reAhoraHoy = regexp.MustCompile(`\b(ahora|hoy|en este momento|ahorita|abiertos|abierto|abierta)\b`)
+	// reManana: «¿abren mañana?»; «a la mañana» es la hora, no el día.
+	reManana   = regexp.MustCompile(`\bmanana\b`)
+	reDeManana = regexp.MustCompile(`\b(?:a la|por la|de la|las|la|de) manana\b`)
+)
+
+// respuestaDeAhora es la primera línea a «¿están abiertos?», «¿hasta qué
+// hora abren hoy?»: si está abierto, hasta cuándo; si no, cuándo abre. Con
+// otro día nombrado («¿abren los sábados?») no va.
+func respuestaDeAhora(texto string, ahora time.Time, ss []Sucursal) string {
+	t := asistente.Normalizar(texto)
+	if ahora.IsZero() || !reAhoraHoy.MatchString(t) {
+		return ""
+	}
+	if reDia.MatchString(t) && !strings.Contains(t, "hoy") {
+		return ""
+	}
+	a := ahora.In(argentina)
+	if !abiertoEn(a, ss) {
+		return "Ahora estamos cerrados: abrimos " + proximaAperturaEn(a, ss) + "."
+	}
+	minuto, hasta := a.Hour()*60+a.Minute(), 0
+	for _, s := range ss {
+		if desde, h, ok := horarioDelDia(s, a); ok && minuto >= desde && minuto < h && h > hasta {
+			hasta = h
+		}
+	}
+	return "Sí, ahora estamos abiertos hasta las " + horaDicha(hasta) + "."
+}
+
+// respuestaDeManana es la del día de mañana: «¿a qué hora abren mañana?».
+func respuestaDeManana(texto string, ahora time.Time, ss []Sucursal) string {
+	t := asistente.Normalizar(texto)
+	if ahora.IsZero() || !reManana.MatchString(t) || reDeManana.MatchString(t) || reDia.MatchString(t) {
+		return ""
+	}
+	return respuestaParaDia(ahora.In(argentina).AddDate(0, 0, 1).Weekday(), ss)
+}
+
+// respuestaParaDia es el horario de un día de la semana.
+func respuestaParaDia(dia time.Weekday, ss []Sucursal) string {
 	type deUna struct {
 		nombre       string
 		desde, hasta int

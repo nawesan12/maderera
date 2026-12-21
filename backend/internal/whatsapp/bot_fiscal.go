@@ -32,6 +32,17 @@ var reCuitEnTexto = regexp.MustCompile(`(?:^|[^\d])(\d{2})[-. ]?(\d{8})[-. ]?(\d
 // texto no trae nada con forma de CUIT. Un teléfono no tiene la forma (el
 // prefijo de un CUIT es 20, 23, 24, 27, 30, 33 o 34).
 func cuitEnTexto(texto string) (string, bool) {
+	// Dictado en un audio sale partido: «mi cuit es 30, 71, 2, 3, 4, 5, 6,
+	// 7, 1». Si después de «cuit» hay once dígitos, son el CUIT.
+	if loc := reDiceCuit.FindStringIndex(asistente.Corregir(asistente.Normalizar(texto))); loc != nil {
+		t := asistente.Corregir(asistente.Normalizar(texto))[loc[1]:]
+		if d := soloDigitos(t); len(d) == 11 && !reCuitEnTexto.MatchString(t) {
+			switch d[:2] {
+			case "20", "23", "24", "25", "26", "27", "30", "33", "34":
+				return d, cuit.Valido(d)
+			}
+		}
+	}
 	for _, m := range reCuitEnTexto.FindAllStringSubmatch(texto, -1) {
 		d := m[1] + m[2] + m[3]
 		switch d[:2] {
@@ -41,6 +52,8 @@ func cuitEnTexto(texto string) (string, bool) {
 	}
 	return "", false
 }
+
+var reDiceCuit = regexp.MustCompile(`\b(?:cuit|cuil)\b`)
 
 // condicionDicha es la condición frente al IVA que nombra el texto.
 func condicionDicha(texto string) string {

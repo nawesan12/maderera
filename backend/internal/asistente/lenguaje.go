@@ -136,6 +136,9 @@ var tipeos = map[string]string{
 	"xq": "porque", "pq": "porque", "q": "que", "k": "que", "dnd": "donde", "tmb": "tambien", "tb": "tambien",
 	"xfa": "por favor", "porfa": "por favor", "porfis": "por favor",
 	"presu": "presupuesto", "precion": "precio", "presio": "precio",
+	// Lo que whisper escribe mal de un audio (audios reales, 21/12/2026):
+	// «empiezas de 60x40» es «en piezas», «mi cuite es» es el CUIT.
+	"empiezas": "en piezas", "cuite": "cuit", "cuitt": "cuit",
 	// Los saludos de WhatsApp (banco de conversaciones del bot, 17/12/2026).
 	"holis": "hola", "hla": "hola", "ola": "hola", "wenas": "buenas", "buenaas": "buenas",
 }
@@ -220,7 +223,8 @@ func init() {
 		buen buenos buenas onda pasas pasa pasame pasan esta estan info informacion consulta consultaba
 		queria saber favor jaja jeje porque tambien hacen venden manejan trabajan
 		tal como andan andas anda estas bien todo va
-		metro metros mts m2 unidad unidades kilo kilos pulgada pulgadas`) {
+		metro metros mts m2 unidad unidades kilo kilos pulgada pulgadas
+		salen cuestan valen seria serian dale tira tiras`) {
 		vacias[p] = true
 	}
 }
@@ -232,7 +236,7 @@ var (
 	reEspesorMm    = regexp.MustCompile(`(\d{1,3})\s*mm\b`)
 	// La segunda parte atrapa la unidad de largo que sigue: «machimbre de 3
 	// metros» es el largo de la pieza, no un espesor de 3 mm.
-	reEspesorDe = regexp.MustCompile(`\bde\s+(\d{1,2})\b(\s*(?:m|mts?|metros?|cm|centimetros?)\b)?`)
+	reEspesorDe = regexp.MustCompile(`\bde\s+(\d{1,2})\b(\s*(?:m2|m|mts?|metros?|cm|centimetros?)\b)?`)
 	// «¿y en 18?»: con «en», solo si el número cierra la frase; «lo
 	// necesito en 15 días» no es un espesor.
 	reEspesorEn = regexp.MustCompile(`\ben\s+(\d{1,2})\s*(?:mm)?\s*[?!.]*$`)
@@ -246,6 +250,8 @@ var (
 	reM2     = regexp.MustCompile(`(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros? cuadrados?)`)
 	reMetros = regexp.MustCompile(`(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:m|metros?|ml)\b`)
 	reMiles  = regexp.MustCompile(`^\d{1,3}(?:\.\d{3})+(?:,\d+)?$`)
+	// reContable es lo que se cuenta, justo atrás de un número.
+	reContable = regexp.MustCompile(`^\s+(?:placas?|unidades|tirantes?|tiras?|piezas?|listones?|tablas?|montantes?|soleras?|bisagras?|contramarcos?|zocalos?|rollos?|bolsas?|chapas?|barras?|varillas?|cajas?|latas?|machimbres?|tablones?|postes?|vigas?)\b`)
 )
 
 func leerMedida(texto string) Medida {
@@ -262,6 +268,11 @@ func leerMedida(texto string) Medida {
 	}
 	g := reEspesorDe.FindStringSubmatch(texto)
 	if g != nil && g[2] != "" {
+		g = nil
+	}
+	// «valor de 6 montantes»: el número delante de lo que se cuenta es la
+	// cantidad, no un espesor de 6 mm.
+	if i := reEspesorDe.FindStringSubmatchIndex(texto); g != nil && i != nil && reContable.MatchString(texto[i[1]:]) {
 		g = nil
 	}
 	if g == nil {
@@ -480,7 +491,7 @@ var (
 	reConCanto   = regexp.MustCompile(`\b(con canto|con tapacanto|tapacanto|canteado)\b`)
 	reSinCanto   = regexp.MustCompile(`\bsin (tapa)?canto\b`)
 	reConVeta    = regexp.MustCompile(`\b(con|respetando|siguiendo|a) (la )?veta\b`)
-	reNoMaterial = regexp.MustCompile(`^(piezas?|corte|cortes|cortar|cortame|cortan|despiece|canto|tapacanto|todo|todos|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
+	reNoMaterial = regexp.MustCompile(`^(piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|tapacanto|todo|todos|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
 	// Las medidas en metros, «1,20 x 0,45»: se pasan a milímetros.
 	reDespieceEnMetros = regexp.MustCompile(`\b(\d)[.,](\d{1,3})\s*[x×]\s*(\d)[.,](\d{1,3})\b(?:\s*(?:m|mts|metros?)\b)?`)
 	// Las medidas en centímetros dichas, «60 x 40 cm».
@@ -488,6 +499,8 @@ var (
 	reDiceMm       = regexp.MustCompile(`\d\s*(?:mm|milimetros?)\b`)
 	// «6 piezas» suelto, cuando la medida va aparte: «60 x 40 cm, 6 piezas».
 	rePiezasSueltas = regexp.MustCompile(`\b(\d{1,3})\s+(?:piezas?|unidades|u)\b`)
+	// «De 60x40, me harían 8»: la cantidad dicha después, por audio.
+	rePiezasDespues = regexp.MustCompile(`\b(?:harian|harias|hacen|haces|serian|son|cantidad|total|necesito|quiero)\s+(\d{1,3})\s*(?:piezas?|unidades)?\s*[.!?]*$`)
 )
 
 // metrosAMilimetros: «1,20» son 1200 mm.
@@ -568,6 +581,8 @@ func LeerDespiece(texto string) *Despiece {
 	// Una sola medida y la cantidad dicha aparte: «60 x 40, 6 piezas».
 	if len(enc) == 1 && enc[0].cantidad == 0 {
 		if g := rePiezasSueltas.FindStringSubmatch(t); g != nil {
+			enc[0].cantidad, _ = strconv.Atoi(g[1])
+		} else if g := rePiezasDespues.FindStringSubmatch(t); g != nil {
 			enc[0].cantidad, _ = strconv.Atoi(g[1])
 		}
 	}

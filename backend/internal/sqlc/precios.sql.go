@@ -269,7 +269,7 @@ func (q *Queries) ListaPorIDDelPanel(ctx context.Context, id string) (ListaPorID
 
 const listasDelPanel = `-- name: ListasDelPanel :many
 
-SELECT id, slug, name, is_default, active, created_at, porcentaje_sobre_general
+SELECT id, slug, name, is_default, active, created_at, porcentaje_sobre_general, mayorista, pedido_minimo
 FROM price_lists ORDER BY is_default DESC
 `
 
@@ -291,6 +291,8 @@ func (q *Queries) ListasDelPanel(ctx context.Context) ([]PriceList, error) {
 			&i.Active,
 			&i.CreatedAt,
 			&i.PorcentajeSobreGeneral,
+			&i.Mayorista,
+			&i.PedidoMinimo,
 		); err != nil {
 			return nil, err
 		}

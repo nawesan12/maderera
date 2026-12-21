@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info:
+  title: MJBJ · Mayoristas
+  version: "1"
+  description: |
+    Moldava al por mayor (casos de la cuarta tanda, 66 y 68): las listas
+    mayoristas con su pedido mínimo, el catálogo y el pedido del revendedor,
+    y la lista de precios de Moldava en PDF para bajarla o mandarla.
+paths:
+  /api/v1/admin/mayoristas:
+    get:
+      operationId: PanelDeMayoristas
+      summary: Las listas mayoristas, sus revendedores y los últimos pedidos
+      responses:
+        "200":
+          description: El panel
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PanelDeMayoristas" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/mayoristas/listas:
+    post:
+      operationId: CrearListaMayorista
+      summary: Da de alta una lista mayorista
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FormularioDeListaMayorista" }
+      responses:
+        "201":
+          description: Creada
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string } } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/mayoristas/listas/{id}:
+    put:
+      operationId: GuardarListaMayorista
+      summary: Cambia el nombre, el porcentaje o el pedido mínimo
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FormularioDeListaMayorista" }
+      responses:
+        "204": { description: Guardada }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/mayoristas/listas/{id}/pdf:
+    get:
+      operationId: PdfDeListaMoldava
+      summary: La lista de Moldava con los precios de esa lista y la fecha de hoy
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: El PDF
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/mayoristas/clientes/{id}/pdf:
+    get:
+      operationId: PdfDeMoldavaDelCliente
+      summary: La lista de Moldava con la lista de precios de la ficha del cliente
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: El PDF
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/mayoristas/clientes/{id}/correo:
+    post:
+      operationId: MandarMoldavaPorCorreo
+      summary: Le manda al cliente la lista de Moldava con sus precios, adjunta
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Mandada
+          content:
+            application/json:
+              schema: { type: object, required: [para], properties: { para: { type: string } } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/mayorista/catalogo:
+    get:
+      operationId: CatalogoMayorista
+      summary: El catálogo de Moldava con los precios del revendedor que pide
+      description: |
+        Solo para quien tiene una lista mayorista en su ficha. Los precios son
+        los de esa lista: nunca de un parámetro. No pasa por la caché.
+      responses:
+        "200":
+          description: El catálogo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogoMayorista" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/mayorista/pedido:
+    post:
+      operationId: PedidoMayorista
+      summary: El pedido del revendedor, con los precios de su lista
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FormularioDePedidoMayorista" }
+      responses:
+        "201":
+          description: El pedido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, numero, total]
+                properties:
+                  id: { type: string }
+                  numero: { type: string }
+                  total: { type: number, format: double }
+        "401": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+        "429": { $ref: "#/components/responses/Problema" }
+components:
+  responses:
+    Problema:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problema" }
+  schemas:
+    Problema:
+      type: object
+      required: [title, status]
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errores: { type: object, additionalProperties: { type: string } }
+    FormularioDeListaMayorista:
+      type: object
+      required: [nombre, pedidoMinimo]
+      properties:
+        nombre: { type: string, maxLength: 200 }
+        porcentaje: { type: number, format: double, nullable: true }
+        pedidoMinimo: { type: number, format: double }
+    PanelDeMayoristas:
+      type: object
+      required: [listas, pedidos]
+      properties:
+        listas:
+          type: array
+          items:
+            type: object
+            required: [id, nombre, pedidoMinimo, revendedores]
+            properties:
+              id: { type: string }
+              nombre: { type: string }
+              porcentaje: { type: number, format: double, nullable: true }
+              pedidoMinimo: { type: number, format: double }
+              revendedores:
+                type: array
+                items:
+                  type: object
+                  required: [id, nombre, conCuenta]
+                  properties:
+                    id: { type: string }
+                    nombre: { type: string }
+                    telefono: { type: string, nullable: true }
+                    email: { type: string, nullable: true }
+                    direccion: { type: string, nullable: true }
+                    conCuenta: { type: boolean }
+        pedidos:
+          type: array
+          items:
+            type: object
+            required: [id, numero, cliente, total, estado, fecha]
+            properties:
+              id: { type: string }
+              numero: { type: string }
+              cliente: { type: string }
+              total: { type: number, format: double }
+              estado: { type: string }
+              fecha: { type: string }
+    CatalogoMayorista:
+      type: object
+      required: [lista, pedidoMinimo, cliente, productos]
+      properties:
+        lista: { type: string }
+        pedidoMinimo: { type: number, format: double }
+        cliente: { type: string }
+        direccion: { type: string, nullable: true }
+        productos:
+          type: array
+          items:
+            type: object
+            required: [varianteId, sku, producto, medida, rubro, unidad]
+            properties:
+              varianteId: { type: string }
+              sku: { type: string }
+              producto: { type: string }
+              medida: { type: string }
+              rubro: { type: string }
+              unidad: { type: string }
+              imagen: { type: string, nullable: true }
+              precio: { type: number, format: double, nullable: true }
+    FormularioDePedidoMayorista:
+      type: object
+      required: [renglones, entrega]
+      properties:
+        renglones:
+          type: array
+          maxItems: 300
+          items:
+            type: object
+            required: [varianteId, cantidad]
+            properties:
+              varianteId: { type: string, format: uuid }
+              cantidad: { type: number, format: double }
+        entrega: { type: string, enum: [envio, retiro] }
+        direccion: { type: string, maxLength: 300 }
+        notas: { type: string, maxLength: 1000 }

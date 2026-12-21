@@ -89,12 +89,15 @@ func (s *Servicio) Programar(ctx context.Context, ses *auth.Sesion, p PedidoDeAj
 	return "«" + plan.texto + "» queda programado para " + cuando + ".", nil
 }
 
-// Programados son los que esperan y los de los últimos 30 días.
+// Programados son los que esperan, los que entraron (o no) en los últimos
+// 30 días y los cancelados de hoy.
 func (s *Servicio) Programados(ctx context.Context) ([]AjusteProgramado, error) {
 	filas, err := s.pool.Query(ctx, `
 		SELECT a.id::text, a.texto, a.para, a.estado, a.resultado, a.tocados, u.name, a.created_at, a.aplicado_at
 		FROM ajustes_programados a LEFT JOIN "user" u ON u.id = a.created_by_user_id
-		WHERE a.estado = 'programado' OR coalesce(a.aplicado_at, a.cancelado_at, a.para) > now() - interval '30 days'
+		WHERE a.estado = 'programado'
+		   OR (a.estado IN ('aplicado', 'fallido') AND a.aplicado_at > now() - interval '30 days')
+		   OR (a.estado = 'cancelado' AND a.cancelado_at > now() - interval '1 day')
 		ORDER BY (a.estado = 'programado') DESC, a.para DESC
 		LIMIT 20`)
 	if err != nil {

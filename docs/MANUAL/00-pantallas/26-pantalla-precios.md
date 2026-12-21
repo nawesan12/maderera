@@ -11,7 +11,7 @@ El precio de cada medida, para el público y para los profesionales.
 - **Ajustar precios**: sube o baja muchos precios a la vez; **Deshacer el último ajuste** lo vuelve atrás.
 - **Lista en PDF** y **Exportar**: la lista para imprimir o mandar.
 - **Formas de pago**: el descuento o recargo de cada forma de pago.
-- **Para revisar**: los precios que conviene mirar, por ejemplo cuando el de profesional quedó más caro.
+- **Para revisar**, **Bajo el costo** y **Poco margen**: los precios que conviene mirar; debajo de cada uno dice **Bajo costo** o el margen que le queda.
 - **Lista** y **Profesional**: los dos precios de cada medida; se cambian tocando el precio.
 - **Últimos cambios**: lo que se cambió y cuándo; **Volver a** deja el precio de antes. Un precio que pasa a más del triple o a menos de un tercio pide confirmar.
 

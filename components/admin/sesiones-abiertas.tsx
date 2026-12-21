@@ -66,9 +66,10 @@ export function SesionesAbiertas({
                   </span>
                 )}
               </p>
-              <p className="tabular text-sm text-texto-2">
+              {/* La IP («::1», «181.4.…») no le dice nada a la dueña: queda al
+                  pasar el mouse, para quien la necesite (objeciones, 21/12). */}
+              <p className="tabular text-sm text-texto-2" title={s.ip ? `IP ${s.ip}` : undefined}>
                 Usada el {fechaHora.format(new Date(s.usada))}
-                {s.ip ? ` · ${s.ip}` : ""}
               </p>
             </div>
             {!s.actual && (
@@ -90,7 +91,7 @@ export function SesionesAbiertas({
           type="button"
           disabled={cerrando}
           onClick={() => hacer(null, cerrarTodas)}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 text-base font-medium text-destructive transition-colors hover:bg-muted disabled:opacity-60 sm:w-auto"
         >
           {cerrando && cual === "todas" ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogOut className="h-5 w-5" />}
           {todas}

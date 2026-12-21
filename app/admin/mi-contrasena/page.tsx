@@ -32,11 +32,13 @@ export default async function MiContrasenaPage() {
   return (
     <div className="mx-auto max-w-xl space-y-8">
       <h1 className="text-[28px] font-bold tracking-tight">Mi cuenta</h1>
-      <section aria-labelledby="titulo-sesiones" className="space-y-3">
-        <h2 id="titulo-sesiones" className="text-[19px] font-bold tracking-tight">
-          Dónde está abierta
+      {/* Lo primero que se hace el primer día es cambiar la contraseña:
+          quedaba abajo de todo (objeciones de la dueña, 21/12). */}
+      <section aria-labelledby="titulo-clave" className="space-y-3">
+        <h2 id="titulo-clave" className="text-[19px] font-bold tracking-tight">
+          Cambiar la contraseña
         </h2>
-        <SesionesAbiertas sesiones={sesiones} cerrar={cerrarMiSesion} cerrarTodas={cerrarMisOtrasSesiones} />
+        <CambiarContrasena pideLaActual={clave.tieneClave && !clave.sinLaActual} />
       </section>
       <section aria-labelledby="titulo-letra" id="letra" className="scroll-mt-24 space-y-3">
         <h2 id="titulo-letra" className="text-[19px] font-bold tracking-tight">
@@ -44,11 +46,11 @@ export default async function MiContrasenaPage() {
         </h2>
         <ElegirLetra actual={letra} />
       </section>
-      <section aria-labelledby="titulo-clave" className="space-y-3">
-        <h2 id="titulo-clave" className="text-[19px] font-bold tracking-tight">
-          Cambiar la contraseña
+      <section aria-labelledby="titulo-sesiones" className="space-y-3">
+        <h2 id="titulo-sesiones" className="text-[19px] font-bold tracking-tight">
+          Dónde está abierta
         </h2>
-        <CambiarContrasena pideLaActual={clave.tieneClave && !clave.sinLaActual} />
+        <SesionesAbiertas sesiones={sesiones} cerrar={cerrarMiSesion} cerrarTodas={cerrarMisOtrasSesiones} />
       </section>
     </div>
   );

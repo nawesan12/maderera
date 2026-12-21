@@ -30,6 +30,14 @@ export function renglonesDelDetalle(detalle: string | null, entidad?: string): s
       .filter((c): c is Record<string, unknown> => !!c && typeof c === "object")
       .map((c) => `${c.sku ? `${String(c.sku)}: ` : ""}${valor(c.antes)} → ${valor(c.despues)}`);
   }
+  // Una foto del sitio guardaba «/subidas/sitio-c3f5…jpg → —»: la ruta del
+  // archivo no le dice nada a nadie (objeciones de la dueña, 21/12).
+  const foto = (v: unknown) => typeof v === "string" && /^(\/|https?:\/\/).*\.(jpe?g|png|webp|gif|avif|svg)(\?.*)?$/i.test(v);
+  if ("antes" in o && "despues" in o && (foto(o.antes) || foto(o.despues))) {
+    if (!foto(o.antes)) return ["Puso una foto nueva"];
+    if (!foto(o.despues)) return ["Sacó la foto (vuelve la original)"];
+    return ["Cambió la foto"];
+  }
   if ("antes" in o && ("despues" in o || "oferta" in o)) {
     return [`${valor(o.antes)} → ${valor(o.despues ?? o.oferta)}`];
   }

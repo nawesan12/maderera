@@ -1,4 +1,5 @@
 import { PAGINAS_EDITABLES } from "./index";
+import { tipoDe } from "./tipos";
 
 /**
  * Dónde está un texto del sitio, como lo dice la pantalla de Textos y fotos:
@@ -21,5 +22,8 @@ export function textoDelSitioLegible(descripcion: string): string {
   if (!m) return descripcion;
   const donde = DONDE.get(m[2]);
   if (!donde) return descripcion;
-  return m[1] ? `Cambió una foto del sitio: ${donde}` : `Cambió un texto del sitio: ${donde}`;
+  // Sacar una foto se guarda como texto vacío: sin «foto de» en la clave,
+  // pero la clave dice que es una foto (objeciones de la dueña, 21/12).
+  const esFoto = m[1] || tipoDe(m[2]) === "imagen";
+  return esFoto ? `Cambió una foto del sitio: ${donde}` : `Cambió un texto del sitio: ${donde}`;
 }

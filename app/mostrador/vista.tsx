@@ -1498,13 +1498,19 @@ export function VistaMostrador({
   /** Abierto el turno desde el panel. */
   function alAbrirLaCaja(mensaje: string) {
     setTurnoLocal("abierto");
-    if (!cajaParaCobrar) return;
+    /*
+     * Abierta la caja, el panel se cierra y el cursor vuelve a vender, también
+     * cuando se abrió desde la barra: quedaba abierto, sin foco, y el primer
+     * cliente del sábado esperaba un Esc (objeciones del sábado, S-11). Los
+     * ingresos y retiros siguen a un Alt+K.
+     */
+    const desde = cajaParaCobrar ? "caja-para-cobrar" : "caja";
     setCajaParaCobrar(false);
     setCaja(false);
     setAviso({ tipo: "ok", texto: mensaje });
     setEnPausa(true);
     setTimeout(() => setEnPausa(false), 400);
-    volverDe("caja-para-cobrar");
+    volverDe(desde);
   }
 
   /*

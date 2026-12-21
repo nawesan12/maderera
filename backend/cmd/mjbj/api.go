@@ -8,6 +8,7 @@ import (
 	"mjbj/internal/api/migracionapi"
 	"mjbj/internal/api/mostradorapi"
 	"mjbj/internal/api/pagosapi"
+	"mjbj/internal/api/presenciaapi"
 	"mjbj/internal/api/reportesapi"
 	"mjbj/internal/api/ventasapi"
 	"mjbj/internal/caja"
@@ -16,6 +17,7 @@ import (
 	"mjbj/internal/migracion"
 	"mjbj/internal/mostrador"
 	"mjbj/internal/pagos"
+	"mjbj/internal/presencia"
 	"mjbj/internal/pedidos"
 	"mjbj/internal/reportes"
 	"net/http"
@@ -568,6 +570,18 @@ func correrAPI() error {
 		reportesapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido},
 	)
 
+	// El sitio y la presencia (casos, 63 a 65 y 70): las visitas contadas
+	// por día, las consultas del sitio, de dónde vienen y la letra del panel.
+	presenciaapi.HandlerWithOptions(
+		presenciaapi.NewStrictHandlerWithOptions(presencia.NuevaAPI(presencia.Nuevo(pool, log), lim, push.Nuevo(cfg.Push, q, log), email.Elegir(cfg.Email, log), cfg.Contacto),
+			[]presenciaapi.StrictMiddlewareFunc{plataforma.ConPedido[presenciaapi.StrictHandlerFunc]},
+			presenciaapi.StrictHTTPServerOptions{
+				RequestErrorHandlerFunc:  plataforma.ErrorDePedido,
+				ResponseErrorHandlerFunc: plataforma.ErrorDeRespuesta(log),
+			}),
+		presenciaapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido},
+	)
+
 	// El carrito, la compra y los cobros (tanda 6), con el webhook de
 	// Mercado Pago en su dirección de siempre (POST /api/pagos/webhook).
 	tiendaSrv := checkout.Nuevo(pool, log)
@@ -747,6 +761,15 @@ func correrAPI() error {
 		if err != nil {
 			return err
 		}
+		h = validar(h)
+	}
+
+	// El contrato del sitio y la presencia (casos, 63 a 65 y 70), en su propia línea.
+	if s, err := presenciaapi.GetSwagger(); err != nil {
+		return err
+	} else if validar, err := plataforma.ValidarContra(s); err != nil {
+		return err
+	} else {
 		h = validar(h)
 	}
 

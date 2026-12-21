@@ -438,6 +438,14 @@ var pantallaDeCadaRuta = map[string]string{
 	"CompararSucursales":              "/admin/reportes/sucursales",    // GET /api/v1/admin/reportes/sucursales
 	"CompararSucursalesArchivo":       "/admin/reportes/sucursales",    // GET /api/v1/admin/reportes/sucursales/archivo
 	"ClientesSinComprar":              "/admin/clientes/sin-comprar",   // GET /api/v1/admin/reportes/clientes-sin-comprar
+	"AnotarVisita":                    "publico",                       // POST /api/v1/sitio/visita
+	"PedirQueLoConsigamos":            "publico",                       // POST /api/v1/sitio/conseguir
+	"VisitasDelSitio":                 "/admin/sitio",                  // GET /api/v1/admin/sitio/visitas
+	"VentasPorOrigen":                 "admin",                         // GET /api/v1/admin/sitio/origenes
+	"ListarConsultasWeb":              "/admin/consultas",              // GET /api/v1/admin/consultas
+	"MarcarConsultaWeb":               "/admin/consultas",              // POST /api/v1/admin/consultas/{id}/estado
+	"MiLetra":                         "todo-el-personal",              // GET /api/v1/admin/mi-letra
+	"CambiarMiLetra":                  "todo-el-personal",              // PUT /api/v1/admin/mi-letra
 	"ReporteDeVentasArchivo":          "/admin/reportes",               // GET /api/v1/admin/reportes/ventas/archivo
 	"VentasPorMes":                    "/admin/reportes",               // GET /api/v1/admin/reportes/ventas/meses
 	"ReporteDeVentas":                 "/admin/reportes",               // GET /api/v1/admin/reportes/ventas

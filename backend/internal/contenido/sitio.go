@@ -15,6 +15,7 @@ import (
 	"mjbj/internal/email"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/sqlc"
+	"mjbj/internal/vinode"
 	"mjbj/internal/whatsapp"
 )
 
@@ -426,5 +427,20 @@ func (s *Servicio) EnviarConsulta(ctx context.Context, envio email.Proveedor, cf
 	}); err != nil {
 		s.log.Error("no se pudo anotar la consulta", "error", err)
 	}
+	// Y en la bandeja del panel (casos, 65), con de dónde vino quien
+	// escribió (63): el correo ya salió, así que si esto falla no se frena.
+	if _, err := s.pool.Exec(ctx, `
+		INSERT INTO consultas_web (tipo, nombre, email, telefono, motivo, mensaje, vino_de)
+		VALUES ('contacto', $1, $2, $3, $4, $5, $6)`,
+		c.Nombre, nuloSiVacio(c.Email), nuloSiVacio(c.Telefono), motivo, c.Mensaje, vinode.DelPedido(ctx)); err != nil {
+		s.log.Error("no se pudo guardar la consulta en la bandeja", "error", err)
+	}
 	return estado, nil
+}
+
+func nuloSiVacio(v string) *string {
+	if v == "" {
+		return nil
+	}
+	return &v
 }

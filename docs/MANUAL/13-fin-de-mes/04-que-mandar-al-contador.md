@@ -5,7 +5,7 @@ para: admin
 
 1. En **Cierre del mes**, elegí el mes arriba.
 
-2. Tocá **Todo el mes para el contador**. Se baja un solo archivo con las planillas de Excel del mes: ventas, libros de IVA, compras, cheques, cajas, asientos, deudores, cuentas a pagar, retenciones y las existencias al cierre del mes valorizadas al costo (lo que vale el galpón para el balance).
+2. Tocá **Todo el mes para el contador**. Se baja un archivo con el Excel del mes: ventas, IVA, compras, cheques, cajas, asientos, deudores, cuentas a pagar, retenciones y existencias al costo.
 
    ![](/manual/que-mandar-al-contador-1.jpg)
 

@@ -179,6 +179,9 @@
   "/admin/clientes/sin-comprar": [
    "admin"
   ],
+  "/admin/stock/perdidas": [
+   "admin"
+  ],
   "/admin/sitio": [
    "admin"
   ],
@@ -629,6 +632,11 @@
   "/admin/stock/inventario/algo": null,
   "/admin/stock/inventario/nuevo/123": null,
   "/admin/stock/nuevo/123": null,
+  "/admin/stock/perdidas": [
+   "admin"
+  ],
+  "/admin/stock/perdidas/algo": null,
+  "/admin/stock/perdidas/nuevo/123": null,
   "/admin/sucursales": [
    "admin"
   ],
@@ -6376,6 +6384,96 @@
   },
   {
    "ruta": "/admin/stock/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/perdidas",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/perdidas/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/stock/perdidas/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/stock/perdidas/nuevo/123",
    "rol": null,
    "puede": false
   },

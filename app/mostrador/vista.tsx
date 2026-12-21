@@ -1585,6 +1585,7 @@ export function VistaMostrador({
     medio2: () => elegirMedioOLista(MEDIOS_DE_CONTADO[1].valor),
     medio3: () => elegirMedioOLista(MEDIOS_DE_CONTADO[2].valor),
     medio4: () => elegirMedioOLista(MEDIOS_DE_CONTADO[3].valor),
+    medio5: () => elegirMedioOLista(MEDIOS_DE_CONTADO[4].valor),
     papel: () =>
       setComprobante((c) => (c === "interno" ? "fiscal" : "interno")),
     partir: partes === null ? partirElPago : () => setPartes(null),

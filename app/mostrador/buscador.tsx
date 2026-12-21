@@ -334,6 +334,9 @@ export function Buscador({
                 onNoEntra(sinPrecio(r));
               } else if (accion.que === "agregar" && r) {
                 elegir(r, accion.media, accion.yCobrar);
+              } else if (accion.que === "codigoDesconocido") {
+                onNoEntra(`El código ${consulta} no está cargado en ningún producto.`);
+                setTexto("");
               } else if (accion.que === "aMano") {
                 /*
                  * Enter sobre algo que no está en el catálogo abre la carga a

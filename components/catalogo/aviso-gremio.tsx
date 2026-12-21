@@ -2,6 +2,7 @@
 
 import { Fragment, Suspense } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Tag } from "lucide-react";
 import { useEstado } from "@/lib/estado-context";
 import { useTienda } from "@/lib/tienda-context";
@@ -51,10 +52,15 @@ function CartelParaQuienMira({ className, textos }: { className: string; textos:
 }
 
 function Cartel({ className, textos }: { className: string; textos: TextosDelAviso }) {
+  // Al entrar vuelve a la ficha donde estaba, ya con su precio (casos del
+  // cliente web, 7): antes caía en Mi cuenta y tenía que buscar el producto
+  // de nuevo.
+  const ruta = usePathname();
+  const entrar = ruta && ruta !== "/" ? `/ingresar?volver=${encodeURIComponent(ruta)}` : "/ingresar";
   // Los dos enlaces van donde la clienta dejó {entrar} y {pedir}.
   const enlaces: Record<string, React.ReactNode> = {
     entrar: (
-      <Link href="/ingresar" className="font-semibold text-acento-texto underline underline-offset-2">
+      <Link href={entrar} className="font-semibold text-acento-texto underline underline-offset-2">
         {textos.entrar}
       </Link>
     ),

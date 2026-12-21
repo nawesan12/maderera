@@ -1340,7 +1340,7 @@ function ExplicacionDeVeta({ alCerrar }: { alCerrar: () => void }) {
       <button
         type="button"
         onClick={alCerrar}
-        className="h-9 rounded-lg px-3 text-[14px] font-medium text-texto-2 transition-colors hover:bg-card"
+        className="h-11 rounded-lg px-3 text-[14px] font-medium text-texto-2 transition-colors hover:bg-card"
       >
         {tx.entendido}
       </button>

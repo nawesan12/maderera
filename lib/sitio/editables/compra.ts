@@ -102,6 +102,7 @@ export const SEGUIMIENTO = {
   total: c("pedido.total", "Total", "Total"),
   entrega: c("pedido.entrega", "Título de la entrega", "Entrega"),
   retiras: c("pedido.retiras", "Retira en", "Retirás en"),
+  reparto: c("pedido.reparto", "Con envío: el día del reparto", "Sale en el reparto del {dia}", "{dia} es el día del viaje, por ejemplo «mar 22/12»."),
   retiraste: c("pedido.retiraste", "Ya retiró en", "Retiraste en"),
   desdeTuCuenta: c("pedido.desde-tu-cuenta", "Con sesión", "Seguí este pedido desde tu cuenta"),
   entraATuCuenta: c("pedido.entra-a-tu-cuenta", "Con cuenta, sin sesión", "Entrá a tu cuenta para seguirlo"),

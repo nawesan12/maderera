@@ -75,7 +75,11 @@ type Seguimiento struct {
 	ParaOpinar []ProductoParaOpinar `json:"paraOpinar"`
 	// Cortes: los del taller, con el día que sale (casos, 55). Al marcar uno
 	// urgente, el de los demás se corre y el cliente lo ve acá.
-	Cortes     []CorteSeguido `json:"cortes"`
+	Cortes []CorteSeguido `json:"cortes"`
+	// RepartoEl: el día del viaje de reparto en el que va, si es con envío,
+	// ya tiene viaje y todavía no se entregó (casos del cliente web, 11:
+	// «¿cuándo me llega?»).
+	RepartoEl  *string `json:"repartoEl"`
 	customerID *string
 }
 
@@ -126,11 +130,13 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 		  coalesce(o.descuento, 0)::float8, `+fragmentos.MotivoDelDescuento+`, coalesce(`+fragmentos.SinCobrarDelPedido+`, 0)::float8,
 		  CASE WHEN `+fragmentos.EstadoParaElCliente+` = 'entregado' THEN (SELECT max(`+entregadoConLaFirma+`) FROM order_status_history h
 		    WHERE h.order_id = o.id AND h.estado = 'entregado') END,
-		  EXISTS (SELECT 1 FROM customers c WHERE c.id = o.customer_id AND c.user_id IS NOT NULL)
+		  EXISTS (SELECT 1 FROM customers c WHERE c.id = o.customer_id AND c.user_id IS NOT NULL),
+		  CASE WHEN o.tipo_entrega = 'envio' AND `+fragmentos.EstadoParaElCliente+` NOT IN ('entregado', 'por-firmar', 'cancelado') THEN
+		    (SELECT v.fecha::text FROM paradas_de_reparto pr JOIN viajes_de_reparto v ON v.id = pr.viaje_id WHERE pr.order_id = o.id) END
 		FROM orders o LEFT JOIN branches b ON b.id = o.branch_id
 		WHERE o.numero = $1`, numero).Scan(&p.ID, &p.Numero, &p.PublicToken, &p.customerID, &p.Cliente, &p.Telefono, &p.TipoEntrega,
 		&p.DireccionEntrega, &p.ZonaEnvio, &p.CostoEnvio, &p.Subtotal, &p.Total, &p.MedioPago, &p.EstadoPago, &p.Estado,
-		&p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.DescuentoMotivo, &p.SinCobrar, &p.EntregadoAt, &p.ConCuenta)
+		&p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.DescuentoMotivo, &p.SinCobrar, &p.EntregadoAt, &p.ConCuenta, &p.RepartoEl)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}

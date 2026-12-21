@@ -23,7 +23,7 @@ import { getSession } from "@/lib/dal/session";
 import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
 import { cobroDelPedido, datosParaTransferir } from "@/lib/dal/pagos";
 import { BloquePago } from "@/components/pagos/bloque-pago";
-import { fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
+import { diaConSemana, fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
 import { estadoDelCorte } from "@/lib/sitio/corte-seguido";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
@@ -289,6 +289,12 @@ async function Seguimiento({
             <p className="flex items-start gap-2 text-sm">
               <Truck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               <span>
+                {/* El día del viaje, si ya lo tiene (casos del cliente web, 11). */}
+                {pedido.repartoEl && (
+                  <span className="mb-1 block text-base font-semibold">
+                    {rellenar(txSeguimiento.reparto, { dia: diaConSemana.format(new Date(`${pedido.repartoEl}T00:00:00Z`)) })}
+                  </span>
+                )}
                 {pedido.direccionEntrega}
                 <span className="block text-muted-foreground">
                   {pedido.zonaEnvio}

@@ -76,6 +76,10 @@ const ALIAS: Record<string, string> = {
   "/admin/mi-contrasena": "cambiar clave olvidé",
   // Casos del equipo (D, 21 a 27): con las palabras del mostrador y el depósito.
   "/admin/retazos": "retazo retal retales sobrante sobrantes recorte recortes pedazo pedazos",
+  // Tercera tanda, H (los números para crecer): con las palabras con que lo pregunta.
+  "/admin/reportes/productos": "más vendido vendidos ranking quieto quietos parado parada inmovilizado no se mueve no se vende sin ventas oferta liquidar",
+  "/admin/reportes/sucursales": "comparar comparación sucursales ticket promedio lado a lado aserradero casa central",
+  "/admin/clientes/sin-comprar": "dejaron de comprar no compran no vienen hace mucho perdidos inactivos llamar recuperar volver",
   ...ALIAS_DEL_SITIO,
 };
 

@@ -26,7 +26,10 @@ export function OfertaDelPrecio({
   precio,
   precioAnterior,
   ofertaHasta,
+  grande = false,
 }: {
+  /** Un botón de 44 px con el texto entero, para las listas del teléfono (lo quieto). */
+  grande?: boolean;
   variantId: string;
   priceListId: string;
   producto: string;
@@ -79,10 +82,14 @@ export function OfertaDelPrecio({
         type="button"
         onClick={() => setAbierto(true)}
         aria-label={`Poner en oferta ${producto}`}
-        className="ml-auto mt-0.5 flex items-center gap-1 rounded-md px-2 py-0.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+        className={
+          grande
+            ? "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-muted"
+            : "ml-auto mt-0.5 flex items-center gap-1 rounded-md px-2 py-0.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+        }
       >
-        <BadgePercent className="h-3.5 w-3.5" aria-hidden="true" />
-        Oferta
+        <BadgePercent className={grande ? "h-5 w-5" : "h-3.5 w-3.5"} aria-hidden="true" />
+        {grande ? "Poner en oferta" : "Oferta"}
       </button>
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="sm:max-w-sm">

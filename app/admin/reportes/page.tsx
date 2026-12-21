@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Download, FileText, ShoppingCart } from "lucide-react";
+import { ArrowRight, Download, FileText, ShoppingCart } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { FiltroPeriodo } from "@/components/admin/filtro-periodo";
 import { formatearMonto, formatearPorcentaje, plural } from "@/components/admin/formato";
@@ -48,6 +48,7 @@ export default async function ReportesPage({
   // reposición, que mezcla lo vendido de los dos circuitos (17/12/2026).
   const rol = (await requireStaff()).staffRole;
   const veReposicion = puedeEntrar("/admin/reportes/reposicion", rol);
+  const veQuieto = puedeEntrar("/admin/reportes/productos", rol);
   const soloFacturado = rol === "contador";
 
   const params = await searchParams;
@@ -196,6 +197,21 @@ export default async function ReportesPage({
           />
         </Suspense>
       </div>
+
+      {/* Desde el corte, la pregunta que sigue (casos de la dueña, 46 y 50). */}
+      {(corte === "sucursal" || (corte === "producto" && veQuieto)) && (
+        <Link
+          href={
+            corte === "sucursal"
+              ? `/admin/reportes/sucursales${params.periodo ? `?periodo=${params.periodo}` : ""}`
+              : `/admin/reportes/productos${params.sucursal ? `?sucursal=${params.sucursal}` : ""}`
+          }
+          className="tarjeta flex min-h-11 items-center justify-between gap-3 px-5 py-3 text-base font-medium transition-colors hover:bg-hundida/60"
+        >
+          {corte === "sucursal" ? "Ver las sucursales lado a lado, con el ticket promedio" : "Ver lo que no se vende hace 90 días"}
+          <ArrowRight className="h-5 w-5 shrink-0 text-texto-3" aria-hidden="true" />
+        </Link>
+      )}
 
       {/* Cómo viene el mes contra los anteriores. Es lo único que la tabla de
           abajo no puede contestar. */}

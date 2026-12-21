@@ -10,7 +10,7 @@ El precio de cada medida, para el público y para los profesionales.
 
 - **Ajustar precios**: sube o baja muchos precios a la vez, ahora o con **Programar** para un día y una hora; **Deshacer el último ajuste** lo vuelve atrás.
 - **Ajustes con fecha**: los programados, con **Cancelar** mientras no entraron, y los que ya entraron.
-- **Lista en PDF** y **Exportar**: la lista para imprimir o mandar.
+- **Lista en PDF** y **Exportar** (en el celular, **PDF** y **Planilla**): la lista para imprimir o mandar.
 - **Formas de pago**: el descuento o recargo de cada forma de pago.
 - **Para revisar**, **Bajo el costo** y **Poco margen**: los precios que conviene mirar; debajo de cada uno dice **Bajo costo** o el margen que le queda.
 - **Lista** y **Profesional**: los dos precios de cada medida; se cambian tocando el precio.

@@ -15,6 +15,8 @@ import { TableroDeCortes } from "@/app/admin/cortes/vista";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
 import { Isotipo, Marca } from "@/components/marca";
 import { AvisoSinAcceso } from "@/components/admin/aviso-sin-acceso";
+import { PantallaPrendida } from "@/components/pantalla-prendida";
+import { miTamanoDeLetra } from "@/lib/dal/admin/letra";
 
 export const metadata: Metadata = {
   title: "Taller · Cola de corte",
@@ -48,12 +50,15 @@ export default async function TallerPage({
   const params = await searchParams;
   const busqueda = params.buscar?.trim() ?? "";
   const sucursal = params.sucursal && esUuid(params.sucursal) ? params.sucursal : "";
-  const [cortes, todos, sucursales] = await Promise.all([
+  const [cortes, todos, sucursales, letra] = await Promise.all([
     listarCortes({ busqueda, sucursal }),
     // El número del encabezado es el trabajo del taller, se busque lo que se
     // busque (H119: con una búsqueda vacía desaparecía).
     busqueda ? listarCortes({ sucursal }) : Promise.resolve(null),
     listarSucursalesPublicas(),
+    // La letra que eligió en Mi cuenta (casos, 70): el taller no tiene el
+    // layout del panel y la ignoraba (E-10). Si falla, la de siempre.
+    miTamanoDeLetra().catch(() => "normal" as const),
   ]);
   // Cambiar la sierra a tiempo (78): lo que está cerca del límite o pasado.
   const veMantenimiento = puedeEntrar("/admin/cortes/mantenimiento", usuario.staffRole);
@@ -71,7 +76,9 @@ export default async function TallerPage({
   const soloMaquina = !usuario.staffRole || !DECIDEN_EN_LA_COLA.includes(usuario.staffRole);
 
   return (
-    <div className="panel panel-fondo flex min-h-screen flex-col text-[17px] text-foreground">
+    <div className="panel panel-fondo flex min-h-screen flex-col text-[17px] text-foreground" data-letra={letra}>
+      {/* La tablet frente a la seccionadora no se apaga sola (E-09). */}
+      <PantallaPrendida />
       <Suspense fallback={null}>
         <AvisoSinAcceso />
       </Suspense>

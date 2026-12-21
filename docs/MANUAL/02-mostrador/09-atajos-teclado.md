@@ -19,7 +19,7 @@ para: admin, vendedor
 
    ![](/manual/atajos-teclado-4.jpg)
 
-5. **Alt + C** elige el cliente y **Ctrl + Enter** cobra.
+5. **Alt + 1** a **Alt + 5** eligen cómo paga (el 5 es cheque). **Alt + C** elige el cliente y **Ctrl + Enter** cobra.
 
    ![](/manual/atajos-teclado-5.jpg)
 

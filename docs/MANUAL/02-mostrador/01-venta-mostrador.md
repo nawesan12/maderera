@@ -19,7 +19,7 @@ para: admin, vendedor
 
    ![](/manual/venta-mostrador-4.jpg)
 
-5. Listo: arriba de **Total** aparece el número de la venta y el vuelto.
+5. Listo: arriba de **Total** dice **cobrada** (o **anotada a la cuenta**), con el total, cómo pagó y el vuelto.
 
    ![](/manual/venta-mostrador-5.jpg)
 

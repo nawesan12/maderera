@@ -16,6 +16,7 @@ import (
 	"mjbj/internal/autorizacion"
 	"mjbj/internal/caja"
 	"mjbj/internal/facturacion"
+	"mjbj/internal/fiscal"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
@@ -693,6 +694,9 @@ type Pantalla struct {
 	// DescuentoLibrePct: la pantalla avisa apenas una venta lo pasa, antes
 	// de cobrar, para llamar al admin mientras se termina de cargar.
 	DescuentoLibrePct float64 `json:"descuentoLibrePct"`
+	// MontoIdentificar: desde cuánto la B pide el DNI o CUIT (casos, 45).
+	// Es el de ARCA e impuestos, el mismo que frena la emisión.
+	MontoIdentificar float64 `json:"montoIdentificar"`
 	// UltimoContado: lo que quedó contado al cerrar el último turno. La
 	// apertura lo propone (caja.UltimoContado).
 	UltimoContado *float64 `json:"ultimoContado"`
@@ -725,6 +729,9 @@ func (s *Servicio) Pantalla(ctx context.Context, sucursal, quien string) (Pantal
 		return p, err
 	}
 	if p.DescuentoLibrePct, err = PorcentajeLibre(ctx, s.pool); err != nil {
+		return p, err
+	}
+	if p.MontoIdentificar, err = fiscal.UmbralVigente(ctx, s.pool, s.ahora()); err != nil {
 		return p, err
 	}
 	if p.Turno == nil {

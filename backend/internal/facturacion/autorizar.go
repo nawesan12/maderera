@@ -360,7 +360,11 @@ func (s *Servicio) CorregirReceptor(ctx context.Context, id string, c map[string
 				return errEmision(m)
 			}
 		}
-		if m := fiscal.FaltaIdentificarComprador(tipo, total, cuit, s.ahora()); m != "" {
+		umbral, err := fiscal.UmbralVigente(ctx, tx, s.ahora())
+		if err != nil {
+			return err
+		}
+		if m := fiscal.FaltaIdentificarDesde(tipo, total, cuit, umbral); m != "" {
 			return errEmision(m)
 		}
 		// El recibo del que no tiene ficha lleva el nombre del receptor: se

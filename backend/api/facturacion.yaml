@@ -35,6 +35,24 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/facturacion/umbral-consumidor-final:
+    get:
+      operationId: UmbralConsumidorFinal
+      description: El monto desde el que una B pide el DNI o CUIT del comprador (casos, 45). Quien entra a ARCA.
+      responses:
+        "200":
+          description: El monto vigente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UmbralConsumidorFinal" }
+        "403": { $ref: "#/components/responses/Problema" }
+    put:
+      operationId: GuardarUmbralConsumidorFinal
+      description: Solo el admin. Rige desde ese momento.
+      requestBody: { $ref: "#/components/requestBodies/CamposDeFormulario" }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/facturacion/puntos-de-venta:
     get:
       operationId: ListarPuntosDeVenta
@@ -832,6 +850,13 @@ components:
     CondicionIva: { type: string, enum: [responsable_inscripto, monotributista, exento, consumidor_final, no_categorizado] }
     TipoComprobante: { type: string, enum: [factura_a, factura_b, factura_c, nota_credito_a, nota_credito_b, nota_credito_c, nota_debito_a, nota_debito_b, nota_debito_c] }
     EstadoComprobante: { type: string, enum: [borrador, emitida, autorizada, anulada, rechazada] }
+    UmbralConsumidorFinal:
+      type: object
+      required: [monto, arranque, cambiado]
+      properties:
+        monto: { type: number, format: double }
+        arranque: { type: number, format: double, description: "el de RG 5700/2025, que el contador confirma" }
+        cambiado: { type: boolean }
     PuntoDeVenta:
       type: object
       required: [id, numero, nombre, modalidad, activo, numeroInicial, branchId, sucursal]

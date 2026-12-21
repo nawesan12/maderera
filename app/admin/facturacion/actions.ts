@@ -223,6 +223,15 @@ export async function guardarPuntoVenta(
   return { ok: r.data.ok };
 }
 
+/** El monto desde el que la B pide el DNI o CUIT del comprador (casos, 45). */
+export async function guardarUmbralConsumidorFinal(monto: string): Promise<EstadoFactura> {
+  const r = await (await api()).PUT("/api/v1/admin/facturacion/umbral-consumidor-final", { body: { monto } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá el monto.") };
+  revalidatePath("/admin/arca/configuracion");
+  revalidatePath("/mostrador");
+  return { ok: r.data.ok };
+}
+
 /* -------------------------------------------------------------------------- */
 /* Notas parciales y notas de débito                                           */
 /* -------------------------------------------------------------------------- */

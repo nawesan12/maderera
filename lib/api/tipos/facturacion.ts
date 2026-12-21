@@ -38,6 +38,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/facturacion/umbral-consumidor-final": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description El monto desde el que una B pide el DNI o CUIT del comprador (casos, 45). Quien entra a ARCA. */
+        get: operations["UmbralConsumidorFinal"];
+        /** @description Solo el admin. Rige desde ese momento. */
+        put: operations["GuardarUmbralConsumidorFinal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/facturacion/puntos-de-venta": {
         parameters: {
             query?: never;
@@ -757,6 +775,16 @@ export interface components {
         TipoComprobante: "factura_a" | "factura_b" | "factura_c" | "nota_credito_a" | "nota_credito_b" | "nota_credito_c" | "nota_debito_a" | "nota_debito_b" | "nota_debito_c";
         /** @enum {string} */
         EstadoComprobante: "borrador" | "emitida" | "autorizada" | "anulada" | "rechazada";
+        UmbralConsumidorFinal: {
+            /** Format: double */
+            monto: number;
+            /**
+             * Format: double
+             * @description el de RG 5700/2025, que el contador confirma
+             */
+            arranque: number;
+            cambiado: boolean;
+        };
         PuntoDeVenta: {
             id: string;
             numero: number;
@@ -1178,6 +1206,40 @@ export interface operations {
         };
     };
     GuardarEmisorFiscal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CamposDeFormulario"];
+        responses: {
+            200: components["responses"]["Ok"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    UmbralConsumidorFinal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El monto vigente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UmbralConsumidorFinal"];
+                };
+            };
+            403: components["responses"]["Problema"];
+        };
+    };
+    GuardarUmbralConsumidorFinal: {
         parameters: {
             query?: never;
             header?: never;

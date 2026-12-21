@@ -56,6 +56,9 @@ type DatosEmision struct {
 	CreatedByUserID      *string          `json:"createdByUserId"`
 	ComprobanteOrigenID  *string          `json:"comprobanteOrigenId"`
 	TributosDados        []fiscal.Tributo `json:"tributosDados"`
+	// SucursalID: con qué punto de venta sale si no viene PuntoVentaID ni
+	// pedido (la factura manual de contado, con su caja).
+	SucursalID *string `json:"-"`
 }
 
 type punto struct {
@@ -63,8 +66,12 @@ type punto struct {
 	numero int64
 }
 
-// resolverPuntoVenta: el pedido, o el primero activo por número.
-func resolverPuntoVenta(ctx context.Context, c consultor, id *string) (*punto, error) {
+// resolverPuntoVenta: el pedido; si no, el de la sucursal (casos, 44: el
+// Aserradero factura con el suyo); si no, el primero activo «para toda la
+// empresa»; y si todos son de alguna sucursal, el primero activo por número.
+// Cada punto de venta numera por su lado (ClaveDeLock y el máximo son por
+// número de punto de venta y tipo).
+func resolverPuntoVenta(ctx context.Context, c consultor, id, sucursal *string) (*punto, error) {
 	var p punto
 	if id != nil && plataforma.UUIDValido(*id) {
 		err := c.QueryRow(ctx, `SELECT id, numero FROM puntos_venta WHERE id = $1`, *id).Scan(&p.id, &p.numero)
@@ -75,7 +82,17 @@ func resolverPuntoVenta(ctx context.Context, c consultor, id *string) (*punto, e
 			return nil, err
 		}
 	}
-	err := c.QueryRow(ctx, `SELECT id, numero FROM puntos_venta WHERE activo ORDER BY numero LIMIT 1`).Scan(&p.id, &p.numero)
+	if sucursal != nil && plataforma.UUIDValido(*sucursal) {
+		err := c.QueryRow(ctx, `SELECT id, numero FROM puntos_venta WHERE activo AND branch_id = $1 ORDER BY numero LIMIT 1`,
+			*sucursal).Scan(&p.id, &p.numero)
+		if err == nil {
+			return &p, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+	}
+	err := c.QueryRow(ctx, `SELECT id, numero FROM puntos_venta WHERE activo ORDER BY branch_id IS NOT NULL, numero LIMIT 1`).Scan(&p.id, &p.numero)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -118,7 +135,14 @@ func (s *Servicio) EmitirEnTransaccion(ctx context.Context, tx pgx.Tx, d DatosEm
 	if config.Cuit == nil || *config.Cuit == "" {
 		return "", errEmision("Falta cargar el CUIT de la empresa antes de poder facturar. Se configura en ARCA › Datos del emisor.")
 	}
-	p, err := resolverPuntoVenta(ctx, tx, d.PuntoVentaID)
+	sucursal := d.SucursalID
+	if sucursal == nil && d.OrderID != nil {
+		if err := tx.QueryRow(ctx, `SELECT branch_id::text FROM orders WHERE id = $1`, *d.OrderID).Scan(&sucursal); err != nil &&
+			!errors.Is(err, pgx.ErrNoRows) {
+			return "", err
+		}
+	}
+	p, err := resolverPuntoVenta(ctx, tx, d.PuntoVentaID, sucursal)
 	if err != nil {
 		return "", err
 	}
@@ -198,7 +222,11 @@ func (s *Servicio) EmitirEnTransaccion(ctx context.Context, tx pgx.Tx, d DatosEm
 	im := fiscal.Importes(entradas, d.TributosDados, percibe, alicuota)
 	// Una B sin documento desde el umbral: ARCA la rechaza y el número
 	// quemado traba a los que vienen detrás. Se frena antes de tomarlo.
-	if m := fiscal.FaltaIdentificarComprador(tipo, im.Total, d.ReceptorCuit, s.ahora()); m != "" {
+	umbral, err := fiscal.UmbralVigente(ctx, tx, s.ahora())
+	if err != nil {
+		return "", err
+	}
+	if m := fiscal.FaltaIdentificarDesde(tipo, im.Total, d.ReceptorCuit, umbral); m != "" {
 		return "", errEmision(m)
 	}
 

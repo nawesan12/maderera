@@ -3,12 +3,14 @@ package facturacion
 import (
 	"context"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/fiscal"
+	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
@@ -247,6 +249,49 @@ func (s *Servicio) GuardarPuntoDeVenta(ctx context.Context, ses *auth.Sesion, c 
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "configuracion", "", "Cambió un punto de venta", nil)
 	return "Punto de venta guardado.", nil
+}
+
+// UmbralConsumidorFinal es el monto desde el que la B pide el documento del
+// comprador (casos, 45): el vigente, el de arranque y si alguien lo cambió.
+type UmbralConsumidorFinal struct {
+	Monto    float64 `json:"monto"`
+	Arranque float64 `json:"arranque"`
+	Cambiado bool    `json:"cambiado"`
+}
+
+// Umbral lee el monto vigente.
+func (s *Servicio) Umbral(ctx context.Context) (UmbralConsumidorFinal, error) {
+	ahora := s.ahora()
+	u := UmbralConsumidorFinal{Arranque: fiscal.MontoIdentificarConsumidorFinal(ahora)}
+	var err error
+	if u.Monto, err = fiscal.UmbralVigente(ctx, s.pool, ahora); err != nil {
+		return u, err
+	}
+	u.Cambiado = u.Monto != u.Arranque
+	return u, nil
+}
+
+// GuardarUmbral cambia el monto (solo el admin, desde ARCA e impuestos). Rige
+// desde ese momento: lo ya emitido no se toca.
+func (s *Servicio) GuardarUmbral(ctx context.Context, ses *auth.Sesion, texto string) (string, error) {
+	monto, ok := fiscal.ParsearUmbral(texto)
+	if !ok {
+		return "", plataforma.Invalido(map[string]string{"monto": "Escribí el monto en pesos, entre " +
+			formato.MonedaEntera(fiscal.UmbralMinimo) + " y " + formato.MonedaEntera(fiscal.UmbralMaximo) + "."})
+	}
+	antes, err := s.Umbral(ctx)
+	if err != nil {
+		return "", err
+	}
+	if _, err := s.pool.Exec(ctx, `INSERT INTO site_settings (clave, valor) VALUES ($1, $2)
+		ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, updated_at = now()`,
+		fiscal.ClaveUmbral, strconv.FormatInt(int64(monto), 10)); err != nil {
+		return "", err
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "configuracion", "",
+		"Cambió el monto desde el que se identifica al consumidor final: de "+formato.MonedaEntera(antes.Monto)+" a "+
+			formato.MonedaEntera(monto), map[string]any{"antes": antes.Monto, "despues": monto})
+	return "Desde " + formato.MonedaEntera(monto) + " se pide el DNI o CUIT.", nil
 }
 
 // EstadoArca es EstadoProveedorFiscal más lo que la pantalla de ARCA

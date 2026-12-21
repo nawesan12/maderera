@@ -318,7 +318,7 @@ func (s *Servicio) EmitirManual(ctx context.Context, ses *auth.Sesion, c map[str
 		var err error
 		id, err = s.EmitirEnTransaccion(ctx, tx, DatosEmision{CustomerID: customerID, ReceptorNombre: nombre, ReceptorCuit: receptorCuit,
 			ReceptorCondicionIva: condicion, ReceptorDomicilio: domicilio, Observaciones: obs,
-			CreatedByUserID: &ses.UserID, Lineas: lineas}, "")
+			CreatedByUserID: &ses.UserID, Lineas: lineas, SucursalID: sucursal}, "")
 		if err != nil {
 			return err
 		}

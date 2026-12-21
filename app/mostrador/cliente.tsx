@@ -331,6 +331,7 @@ export function CuitSuelto({
   enLinea,
   onCliente,
   obligatorio = false,
+  desde = MONTO_IDENTIFICAR_CONSUMIDOR_FINAL,
 }: {
   cuit: string;
   onCuit: (v: string) => void;
@@ -341,6 +342,8 @@ export function CuitSuelto({
    * (lib/fiscal/umbral.ts): el campo pasa a pedirse, y un DNI también sirve.
    */
   obligatorio?: boolean;
+  /** El monto vigente (ARCA e impuestos). */
+  desde?: number;
 }) {
   const [alta, setAlta] = useState(false);
   const leido = leerDocumento(cuit);
@@ -359,7 +362,7 @@ export function CuitSuelto({
       <label className="block">
         <span className={obligatorio ? "text-base font-medium" : "text-base text-muted-foreground"}>
           {obligatorio
-            ? `Desde ${moneda.format(MONTO_IDENTIFICAR_CONSUMIDOR_FINAL)}, DNI o CUIT del comprador`
+            ? `Desde ${moneda.format(desde)}, DNI o CUIT del comprador`
             : "CUIT, si lo quiere a nombre de una empresa"}
         </span>
         <input

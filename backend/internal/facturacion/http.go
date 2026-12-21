@@ -68,7 +68,13 @@ func mensaje(m string) respuesta { return ok(map[string]string{"ok": m}) }
 
 func emitido(id string) respuesta { return ok(map[string]string{"invoiceId": id}) }
 
-func (o respuesta) VisitEstadoDeArcaResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitEstadoDeArcaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitUmbralConsumidorFinalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitGuardarUmbralConsumidorFinalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitListarComprobantesResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitListarComprobantesPaginaResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
@@ -220,6 +226,27 @@ func (a *API) GuardarPuntoDeVenta(ctx context.Context, r facturacionapi.GuardarP
 		return nil, err
 	}
 	m, err := a.s.GuardarPuntoDeVenta(ctx, ses, *r.Body)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+// UmbralConsumidorFinal: quien entra a ARCA lo ve (el contador también).
+func (a *API) UmbralConsumidorFinal(ctx context.Context, _ facturacionapi.UmbralConsumidorFinalRequestObject) (facturacionapi.UmbralConsumidorFinalResponseObject, error) {
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/arca")...); err != nil {
+		return nil, err
+	}
+	u, err := a.s.Umbral(ctx)
+	return ok(u), err
+}
+
+func (a *API) GuardarUmbralConsumidorFinal(ctx context.Context, r facturacionapi.GuardarUmbralConsumidorFinalRequestObject) (facturacionapi.GuardarUmbralConsumidorFinalResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.GuardarUmbral(ctx, ses, (*r.Body)["monto"])
 	if err != nil {
 		return nil, err
 	}

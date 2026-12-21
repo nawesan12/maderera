@@ -29,6 +29,8 @@ import type { paths as Reportes, components as ComponentesReportes } from "./rep
 import type { paths as Migracion, components as ComponentesMigracion } from "./migracion";
 import type { paths as Checkout, components as ComponentesCheckout } from "./checkout";
 import type { paths as Pagos, components as ComponentesPagos } from "./pagos";
+import type { paths as Mayoristas, components as ComponentesMayoristas } from "./mayoristas";
+import type { paths as Conexiones, components as ComponentesConexiones } from "./conexiones";
 
 export type paths = Sesion &
   Catalogo &
@@ -55,7 +57,9 @@ export type paths = Sesion &
   Reportes &
   Migracion &
   Checkout &
-  Pagos;
+  Pagos &
+  Mayoristas &
+  Conexiones;
 export type Esquemas = ComponentesSesion["schemas"] &
   ComponentesCatalogo["schemas"] &
   ComponentesContenido["schemas"] &
@@ -81,4 +85,6 @@ export type Esquemas = ComponentesSesion["schemas"] &
   ComponentesReportes["schemas"] &
   ComponentesMigracion["schemas"] &
   ComponentesCheckout["schemas"] &
-  ComponentesPagos["schemas"];
+  ComponentesPagos["schemas"] &
+  ComponentesMayoristas["schemas"] &
+  ComponentesConexiones["schemas"];

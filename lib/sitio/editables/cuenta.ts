@@ -23,6 +23,8 @@ export const MENU_CUENTA = {
   resenas: c("cuenta.menu.resenas", "Reseñas", "Reseñas"),
   direcciones: c("cuenta.menu.direcciones", "Direcciones", "Direcciones"),
   datos: c("cuenta.menu.datos", "Mis datos", "Mis datos"),
+  mayorista: c("cuenta.menu.mayorista", "Pedido mayorista (solo revendedores con lista mayorista)", "Pedido mayorista"),
+  mayoristaCorto: c("cuenta.menu.mayorista-corto", "Pedido mayorista, en el teléfono", "Mayorista"),
   mas: c("cuenta.menu.mas", "Botón «Más» del teléfono", "Más"),
 } satisfies Record<string, CampoEditable>;
 
@@ -158,6 +160,28 @@ export const PANTALLAS_CUENTA = {
 
 const P = PANTALLAS_CUENTA;
 
+/**
+ * El pedido mayorista de Moldava (casos de la cuarta tanda, 66): lo ve solo
+ * el revendedor con una lista mayorista en su ficha.
+ */
+export const PEDIDO_MAYORISTA = {
+  titulo: c("cuenta.mayorista.titulo", "Título", "Pedido mayorista de Moldava"),
+  minimo: c("cuenta.mayorista.minimo", "Antes del monto del pedido mínimo", "Pedido mínimo"),
+  buscar: c("cuenta.mayorista.buscar", "Buscador", "Buscar moldura o código"),
+  consultar: c("cuenta.mayorista.consultar", "Producto sin precio", "A consultar"),
+  faltan: c("cuenta.mayorista.faltan", "Lo que falta para el mínimo (antes del monto)", "Faltan"),
+  seguir: c("cuenta.mayorista.seguir", "Botón para pasar a la entrega", "Seguir con la entrega"),
+  envio: c("cuenta.mayorista.envio", "Opción de entrega en la gira", "Que lo lleve el camión"),
+  retiro: c("cuenta.mayorista.retiro", "Opción de retiro", "Lo retiro en el aserradero"),
+  direccion: c("cuenta.mayorista.direccion", "Campo de la dirección", "Dirección de entrega"),
+  notas: c("cuenta.mayorista.notas", "Campo de notas", "Algo más que tengamos que saber"),
+  mandar: c("cuenta.mayorista.mandar", "Botón para mandar el pedido", "Mandar el pedido"),
+  volver: c("cuenta.mayorista.volver", "Botón para volver a la lista", "Volver a la lista"),
+  listo: c("cuenta.mayorista.listo", "Pedido recibido: título", "Recibimos tu pedido"),
+  listoTexto: c("cuenta.mayorista.listo.parrafo", "Pedido recibido: texto", "Te avisamos cuando lo confirmemos y en qué gira sale."),
+  verPedidos: c("cuenta.mayorista.ver-pedidos", "Pedido recibido: botón", "Ver mis pedidos"),
+} satisfies Record<string, CampoEditable>;
+
 /** Las secciones de «Mi cuenta» (van después de «Confirmar el correo»). */
 export const SECCIONES_DE_LA_CUENTA: SeccionEditable[] = [
   { id: "menu", titulo: "Menú de la cuenta", campos: Object.values(MENU_CUENTA) },
@@ -185,5 +209,6 @@ export const SECCIONES_DE_LA_CUENTA: SeccionEditable[] = [
   { id: "movimientos", titulo: "Movimientos", ruta: "/mi-cuenta/movimientos", campos: [P.movimientos, P.movimientosVacio, P.movimientosVacioTexto] },
   { id: "corriente", titulo: "Cuenta corriente", ruta: "/mi-cuenta/cuenta-corriente", campos: [P.cuentaCorriente, P.sinCuenta, P.sinCuentaTexto, P.sinCuentaBoton] },
   { id: "resenas", titulo: "Reseñas", ruta: "/mi-cuenta/resenas", campos: [P.resenas, P.resenasBajada, P.resenasVacio, P.resenasVacioTexto] },
+  { id: "mayorista", titulo: "Pedido mayorista", ruta: "/mi-cuenta/moldava", campos: Object.values(PEDIDO_MAYORISTA) },
   { id: "otras", titulo: "Direcciones, datos y botones comunes", ruta: "/mi-cuenta/datos", campos: [P.direcciones, P.datos, P.verCatalogo, P.consultarWhatsapp] },
 ];

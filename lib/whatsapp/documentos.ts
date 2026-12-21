@@ -18,7 +18,7 @@ import { fechaCorta } from "@/lib/formato";
  * hasta la tanda 12 y viajan a Go en el pedido que los manda.
  */
 
-export const TIPOS_DE_DOCUMENTO = ["presupuesto", "comprobante", "remito", "recibo", "cuenta", "corte"] as const;
+export const TIPOS_DE_DOCUMENTO = ["presupuesto", "comprobante", "remito", "recibo", "cuenta", "corte", "moldava"] as const;
 export type TipoDeDocumento = (typeof TIPOS_DE_DOCUMENTO)[number];
 
 export const NOMBRE_DEL_DOCUMENTO: Record<TipoDeDocumento, string> = {
@@ -28,6 +28,7 @@ export const NOMBRE_DEL_DOCUMENTO: Record<TipoDeDocumento, string> = {
   recibo: "Recibo",
   cuenta: "Resumen de cuenta",
   corte: "Plano de corte",
+  moldava: "Lista de Moldava",
 };
 
 export interface DocumentoGenerado {
@@ -139,6 +140,26 @@ export async function documentoPdf(doc: { tipo: TipoDeDocumento; id: string }): 
         contenido: new Uint8Array(pdf),
         nombre: `cuenta-${fechaCorta.format(new Date()).replace(/\//g, "-")}.pdf`,
         descripcion: "el resumen de tu cuenta corriente",
+        customerId: doc.id,
+        telefono: null,
+        contacto: null,
+      };
+    }
+
+    case "moldava": {
+      // La lista de Moldava con los precios de la ficha del cliente (casos
+      // de la cuarta tanda, 68): la arma Go, solo para el panel.
+      const { api } = await import("@/lib/api/servidor");
+      const r = await (await api()).GET("/api/v1/admin/mayoristas/clientes/{id}/pdf", {
+        params: { path: { id: doc.id } },
+        parseAs: "arrayBuffer",
+      });
+      if (!r.data) return null;
+      const disposicion = r.response.headers.get("Content-Disposition") ?? "";
+      return {
+        contenido: new Uint8Array(r.data as ArrayBuffer),
+        nombre: /filename="([^"]+)"/.exec(disposicion)?.[1] ?? "moldava.pdf",
+        descripcion: `la lista de precios de Moldava al ${fechaCorta.format(new Date())}`,
         customerId: doc.id,
         telefono: null,
         contacto: null,

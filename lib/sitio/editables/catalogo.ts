@@ -432,7 +432,7 @@ export const CORTE = {
   totalCuenta: c("corte.cuenta.total", "Cuenta: total", "Total"),
   placaDe: c("corte.planilla.placa-de", "La medida de la placa", "Placa de {medida}", "{medida} se completa sola."),
   nombre: c("corte.planilla.nombre", "Columna: nombre", "Nombre (opcional)"),
-  nombrePieza: c("corte.planilla.nombre-pieza", "Campo del nombre", "Nombre de la pieza (opcional)"),
+  nombrePieza: c("corte.planilla.nombre-pieza", "Campo del nombre", "Nombre (opcional)"),
   largo: c("corte.planilla.largo", "Columna: largo", "Largo (m)"),
   ancho: c("corte.planilla.ancho", "Columna: ancho", "Ancho (m)"),
   cantidad: c("corte.planilla.cantidad", "Columna: cantidad", "Cant."),

@@ -127,6 +127,9 @@ export default function RootLayout({
     <html
       lang="es-AR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // El scroll suave es para los «#ancla»: al pasar de pantalla, Next lo
+      // apaga y la página nueva no se desliza sola desde abajo.
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>

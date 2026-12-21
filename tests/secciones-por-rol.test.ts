@@ -37,8 +37,16 @@ describe("el menú de cada rol", () => {
 
   // Desde el 17/12/2026 mira también Facturación, Cheques, Reportes y ARCA
   // (sin cambiar nada); los libros IVA los abre desde ARCA, como el admin.
+  // Las sucursales lado a lado, con lo facturado entero (casos, 50).
   it("el contador ve lo fiscal y el cierre, y nada más", () => {
-    expect(hrefs("contador")).toEqual(["/admin/facturacion", "/admin/cheques", "/admin/reportes", "/admin/cierre", "/admin/arca"]);
+    expect(hrefs("contador")).toEqual([
+      "/admin/facturacion",
+      "/admin/cheques",
+      "/admin/reportes",
+      "/admin/reportes/sucursales",
+      "/admin/cierre",
+      "/admin/arca",
+    ]);
     expect(hrefs("admin")).not.toContain("/admin/arca/libro-iva");
   });
 

@@ -10,6 +10,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarX2,
+  Columns2,
   ClipboardList,
   CreditCard,
   DatabaseZap,
@@ -30,6 +31,7 @@ import {
   Newspaper,
   Package,
   PackagePlus,
+  PackageSearch,
   PhoneCall,
   Receipt,
   ReceiptText,
@@ -43,6 +45,7 @@ import {
   House,
   IdCard,
   UserCog,
+  UserX,
   Type,
   Users,
   Wallet,
@@ -131,6 +134,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       },
       { href: "/admin/clientes", icon: Users, label: "Clientes" },
       { href: "/admin/profesionales", icon: HardHat, label: "Profesionales" },
+      // Los que compraban seguido y no vuelven, para llamarlos (casos, 49).
+      { href: "/admin/clientes/sin-comprar", icon: UserX, label: "Dejaron de comprar" },
     ],
   },
   {
@@ -182,6 +187,9 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
     titulo: "Números",
     items: [
       { href: "/admin/reportes", icon: BarChart3, label: "Reportes" },
+      // Los números para crecer (casos de la dueña, 46 y 50).
+      { href: "/admin/reportes/productos", icon: PackageSearch, label: "Lo que se vende y lo quieto" },
+      { href: "/admin/reportes/sucursales", icon: Columns2, label: "Sucursales lado a lado" },
       { href: "/admin/cierre", icon: CalendarCheck, label: "Cierre del mes" },
       { href: "/admin/arca", icon: Landmark, label: "ARCA e impuestos" },
       { href: "/admin/arca/libro-iva", icon: BookOpen, label: "Libro IVA ventas", atajoDe: "/admin/arca" },
@@ -292,6 +300,7 @@ export const menu: GrupoMenu[] = [
       "/admin/clientes",
       "/admin/clientes/seguimiento",
       "/admin/profesionales",
+      "/admin/clientes/sin-comprar",
       "/admin/catalogo-moldava",
       "/admin/eventos",
       "/admin/clientes/vendedores",
@@ -326,7 +335,15 @@ export const menu: GrupoMenu[] = [
   {
     label: "Números del negocio",
     icon: BarChart3,
-    hrefs: ["/admin/reportes", "/admin/cierre", "/admin/arca", "/admin/arca/libro-iva", "/admin/arca/libro-iva-compras"],
+    hrefs: [
+      "/admin/reportes",
+      "/admin/reportes/productos",
+      "/admin/reportes/sucursales",
+      "/admin/cierre",
+      "/admin/arca",
+      "/admin/arca/libro-iva",
+      "/admin/arca/libro-iva-compras",
+    ],
   },
   {
     label: "Configuración",

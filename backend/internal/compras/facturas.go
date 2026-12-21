@@ -16,6 +16,7 @@ import (
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/precios"
 	"mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
 )
@@ -202,6 +203,10 @@ type RenglonDeLaFactura struct {
 	Cantidad      float64 `json:"cantidad"`
 	CostoUnitario float64 `json:"costoUnitario"`
 	AlicuotaIva   float64 `json:"alicuotaIva"`
+	// MargenJusto: el costo subió con esta compra (la recepción o la
+	// diferencia que la factura pasó al costo) y el precio de lista quedó
+	// «bajo-costo» o con «poco-margen» (casos de la dueña, 47).
+	MargenJusto *string `json:"margenJusto"`
 }
 
 // FichaDeFactura es la factura con sus importes, la mercadería y sus pagos.
@@ -314,7 +319,12 @@ func (s *Servicio) ObtenerFactura(ctx context.Context, id string) (*FichaDeFactu
 	f.Renglones = []RenglonDeLaFactura{}
 	if f.ReceiptID != nil {
 		filas, err := s.pool.Query(ctx, `
-			SELECT p.name, v.label, i.cantidad, i.costo_unitario, i.alicuota_iva
+			SELECT p.name, v.label, i.cantidad, i.costo_unitario, i.alicuota_iva,
+			  CASE WHEN (coalesce(i.costo_anterior, 0) > 0 AND i.costo_resultante > i.costo_anterior * 1.001)
+			         OR EXISTS (SELECT 1 FROM cost_history ch WHERE ch.documento_tipo = 'factura_compra' AND ch.documento_id = $1
+			                    AND ch.variant_id = i.variant_id AND ch.costo_nuevo > ch.costo_anterior) THEN
+			    CASE WHEN `+precios.BajoCostoDe(precioGeneral)+` THEN 'bajo-costo' WHEN `+precios.PocoMargenDe(precioGeneral)+` THEN 'poco-margen' END
+			  END
 			FROM goods_receipt_items i JOIN goods_receipts g ON g.id = i.receipt_id
 			LEFT JOIN product_variants v ON v.id = i.variant_id LEFT JOIN products p ON p.id = v.product_id
 			WHERE i.receipt_id IN (SELECT goods_receipt_id FROM purchase_invoice_receipts WHERE purchase_invoice_id = $1)
@@ -325,7 +335,7 @@ func (s *Servicio) ObtenerFactura(ctx context.Context, id string) (*FichaDeFactu
 		f.Renglones, err = pgx.CollectRows(filas, func(r pgx.CollectableRow) (RenglonDeLaFactura, error) {
 			var x RenglonDeLaFactura
 			var cantidad, costo, alicuota jsmath.Num
-			err := r.Scan(&x.Producto, &x.Variante, &cantidad, &costo, &alicuota)
+			err := r.Scan(&x.Producto, &x.Variante, &cantidad, &costo, &alicuota, &x.MargenJusto)
 			x.Cantidad, x.CostoUnitario, x.AlicuotaIva = float64(cantidad), float64(costo), float64(alicuota)
 			return x, err
 		})

@@ -189,6 +189,12 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   // lo vendido de los dos circuitos y es para comprar, no.
   "/admin/reportes": ["admin", "contador"],
   "/admin/reportes/reposicion": ["admin"],
+  // Lo más vendido y lo quieto mezcla los dos circuitos, como la reposición.
+  // Las sucursales lado a lado sí: al contador, solo lo facturado entero.
+  "/admin/reportes/productos": ["admin"],
+  "/admin/reportes/sucursales": ["admin", "contador"],
+  // Lo que gastaba cada cliente: números del negocio, no del mostrador.
+  "/admin/clientes/sin-comprar": ["admin"],
   "/admin/sucursales": ["admin"],
   // Una tarifa de envío es un precio: no la cambia quien atiende el mostrador.
   "/admin/envios": ["admin"],

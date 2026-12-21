@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CreditCard, Download, FileText, ImageOff, Tags } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { leerPagina, Paginador } from "@/components/admin/paginador";
-import { fechaHora, formatearMonto, haceCuanto, plural } from "@/components/admin/formato";
+import { fechaHora, formatearMonto, formatearPorcentaje, haceCuanto, plural } from "@/components/admin/formato";
 import { BuscadorProductos } from "@/app/admin/productos/buscador";
 import { listarCategoriasAdmin, marcasDeProductos } from "@/lib/dal/admin/products";
 import {
@@ -190,6 +190,10 @@ export default async function PreciosPage({
           { valor: "al-dia", texto: "Actualizados", cantidad: conteos.alDia },
           ...(conteos.bajoCosto > 0 || estado === "bajo-costo"
             ? [{ valor: "bajo-costo", texto: "Bajo el costo", cantidad: conteos.bajoCosto, atencion: true }]
+            : []),
+          // Después de un aumento del proveedor (casos de la dueña, 47).
+          ...(conteos.pocoMargen > 0 || estado === "poco-margen"
+            ? [{ valor: "poco-margen", texto: "Poco margen", cantidad: conteos.pocoMargen, atencion: true }]
             : []),
           ...(conteos.profesionalCaro > 0 || estado === "profesional-caro"
             ? [{ valor: "profesional-caro", texto: "Profesional más caro", cantidad: conteos.profesionalCaro, atencion: true }]
@@ -384,9 +388,26 @@ function Brecha({ brecha }: { brecha: number | null }) {
  * (mes simulado: el Fenólico 18 mm a $100 con un costo de $75.000 neto, y
  * nada lo decía). El piso lo calcula Go (precios.PisoDeCosto).
  */
+/** El de precios.MargenMinimo en Go: menos, es «Poco margen». */
+const MARGEN_MINIMO = 15;
+
 function BajoCosto({ precio, piso }: { precio: string; piso?: number | null }) {
   const n = Number(precio);
-  if (!piso || !(n > 0) || n >= piso - 0.005) return null;
+  if (!piso || !(n > 0)) return null;
+  if (n >= piso - 0.005) {
+    // Cubre el costo pero deja poco (casos de la dueña, 47): el margen sobre
+    // la venta sin IVA, con la misma vara que «Poco margen» en Go.
+    const margen = ((n - piso) / n) * 100;
+    if (margen >= MARGEN_MINIMO) return null;
+    return (
+      <span
+        className="estado-espera block whitespace-nowrap text-right text-sm font-semibold text-[var(--estado-tinta)]"
+        title={`Cubre el costo desde ${formatearMonto(piso)}`}
+      >
+        Margen {formatearPorcentaje(margen)}
+      </span>
+    );
+  }
   return (
     <span
       className="estado-problema block whitespace-nowrap text-right text-sm font-semibold text-[var(--estado-tinta)]"

@@ -91,6 +91,8 @@ export const campanaEnvios = pgTable(
     estado: estadoEnvioCampana().notNull().default("pendiente"),
     error: text(),
     enviadoAt: timestamp({ withTimezone: true }),
+    /** La primera vez que se pidió el píxel del correo (goose 00880). */
+    abiertoAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     // La misma dirección no recibe dos veces la misma campaña, aunque la

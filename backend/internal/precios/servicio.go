@@ -103,6 +103,10 @@ type ConteosDePrecios struct {
 	// BajoCosto: el precio de lista, sin IVA, no llega al costo. Es un grupo
 	// que cruza los otros (un precio al día puede estar bajo el costo).
 	BajoCosto int `json:"bajoCosto"`
+	// PocoMargen: el precio cubre el costo, pero le deja menos de
+	// MargenMinimo % de la venta sin IVA (casos de la dueña, 47: después de un
+	// aumento del proveedor). Tampoco suma a Todas.
+	PocoMargen int `json:"pocoMargen"`
 	// ProfesionalCaro: el precio profesional cargado es más alto que el de
 	// lista. Al profesional se le cobra lo de su lista, así que es plata de
 	// más que nadie veía hasta que el cliente se quejaba (mes simulado: los
@@ -120,6 +124,20 @@ type ConteosDePrecios struct {
 func BajoCostoDe(precio string) string {
 	return `(` + precio + ` > 0 AND ` + precio + ` / (1 + p.alicuota_iva / 100) <
 		coalesce((SELECT vc.costo_promedio FROM variant_costs vc WHERE vc.variant_id = v.id), 0))`
+}
+
+// MargenMinimo es el margen, en % de la venta sin IVA, por debajo del cual un
+// precio queda «con poco margen».
+const MargenMinimo = 15
+
+// PocoMargenDe es, sobre las filas `v` y `p`, que el precio dado (con IVA)
+// cubre el costo promedio pero le deja menos de MargenMinimo % de lo vendido
+// sin IVA. Lo que está bajo el costo va en BajoCostoDe, no acá.
+func PocoMargenDe(precio string) string {
+	costo := `coalesce((SELECT vc.costo_promedio FROM variant_costs vc WHERE vc.variant_id = v.id), 0)`
+	neto := `(` + precio + ` / (1 + p.alicuota_iva / 100))`
+	return `(` + precio + ` > 0 AND ` + costo + ` > 0 AND ` + neto + ` >= ` + costo + ` AND ` +
+		neto + ` - ` + costo + ` < ` + neto + ` * ` + strconv.Itoa(MargenMinimo) + ` / 100.0)`
 }
 
 // GrillaDePrecios es una página de la grilla, con el total del filtro.
@@ -168,6 +186,7 @@ func (s *Servicio) grilla(ctx context.Context, f listado.Filtros, ahora time.Tim
 		"para-revisar":     viejo,
 		"al-dia":           precio + ` > 0 AND NOT (` + viejo + `)`,
 		"bajo-costo":       BajoCostoDe(precio),
+		"poco-margen":      PocoMargenDe(precio),
 		"profesional-caro": precio + ` > 0 AND ` + precioProfesional + ` > ` + precio,
 	}
 	desde := ` FROM product_variants v
@@ -177,12 +196,13 @@ func (s *Servicio) grilla(ctx context.Context, f listado.Filtros, ahora time.Tim
 	activo := func(cond string) string { return `count(*) FILTER (WHERE p.active AND ` + cond + `)` }
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE p.active), `+activo(estados["sin-precio"])+`,
 		`+activo(estados["para-revisar"])+`, `+activo(estados["al-dia"])+`,
-		`+activo(estados["bajo-costo"])+`, `+activo(estados["profesional-caro"])+`, count(*) FILTER (WHERE NOT p.active)`+desde+c.Donde(),
-		c.Args()...).Scan(&k.Todas, &k.SinPrecio, &k.ParaRevisar, &k.AlDia, &k.BajoCosto, &k.ProfesionalCaro, &k.Inactivos); err != nil {
+		`+activo(estados["bajo-costo"])+`, `+activo(estados["profesional-caro"])+`, count(*) FILTER (WHERE NOT p.active),
+		`+activo(estados["poco-margen"])+desde+c.Donde(),
+		c.Args()...).Scan(&k.Todas, &k.SinPrecio, &k.ParaRevisar, &k.AlDia, &k.BajoCosto, &k.ProfesionalCaro, &k.Inactivos, &k.PocoMargen); err != nil {
 		return out, err
 	}
 	out.Total = map[string]int{"sin-precio": k.SinPrecio, "para-revisar": k.ParaRevisar, "al-dia": k.AlDia, "bajo-costo": k.BajoCosto,
-		"profesional-caro": k.ProfesionalCaro, "inactivos": k.Inactivos}[f.Estado]
+		"poco-margen": k.PocoMargen, "profesional-caro": k.ProfesionalCaro, "inactivos": k.Inactivos}[f.Estado]
 	if f.Estado == "inactivos" {
 		c.Y("NOT p.active")
 	} else {

@@ -84,6 +84,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reportes/productos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProductosQueSeMueven"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reportes/clientes-sin-comprar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClientesSinComprar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reportes/sucursales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CompararSucursales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reportes/sucursales/archivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CompararSucursalesArchivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cierre/asientos": {
         parameters: {
             query?: never;
@@ -552,6 +616,90 @@ export interface components {
             diasDelPeriodo: number;
             /** Format: double */
             coberturaObjetivo: number;
+        };
+        ProductoVendido: {
+            variantId: string;
+            productId: string | null;
+            producto: string;
+            medida: string | null;
+            /** Format: double */
+            unidades: number;
+            /** Format: double */
+            total: number;
+        };
+        ProductosQueSeMueven: {
+            masVendidos: components["schemas"]["ProductoVendido"][];
+            /** @description hasta 60, de la plata más grande a la más chica */
+            quietos: {
+                variantId: string;
+                productId: string;
+                producto: string;
+                medida: string;
+                sku: string;
+                /** Format: double */
+                stock: number;
+                /**
+                 * Format: double
+                 * @description el stock al costo promedio
+                 */
+                valor: number;
+                sinCosto: boolean;
+                /** Format: date-time */
+                ultimaVenta: string | null;
+                /** @description el de la lista general */
+                precio: string;
+                /** @description con una oferta vigente */
+                precioAnterior: string | null;
+                /** Format: date-time */
+                ofertaHasta: string | null;
+            }[];
+            listaGeneral: string | null;
+            cantidadQuietos: number;
+            /** Format: double */
+            valorQuieto: number;
+            quietosSinCosto: number;
+        };
+        ClienteSinComprar: {
+            id: string;
+            nombre: string;
+            telefono: string | null;
+            email: string | null;
+            tipo: string;
+            rubro: string | null;
+            /** Format: date-time */
+            ultima: string;
+            diasSinComprar: number;
+            /** @description las del año anterior a la última */
+            compras: number;
+            /**
+             * Format: double
+             * @description lo que gastaba por mes
+             */
+            porMes: number;
+            /** Format: double */
+            ultimoTotal: number;
+        };
+        ComparacionDeSucursales: {
+            periodo: string;
+            sucursales: {
+                id: string;
+                nombre: string;
+                /** Format: double */
+                total: number;
+                /** Format: double */
+                operaciones: number;
+                /** Format: double */
+                ticket: number;
+                /** Format: double */
+                netoVenta: number;
+                /** Format: double */
+                margen: number | null;
+                /** Format: double */
+                netoCosteado: number;
+                /** Format: double */
+                participa: number;
+                fuertes: components["schemas"]["ProductoVendido"][];
+            }[];
         };
         CierreAsiento: {
             /** Format: date-time */
@@ -1191,6 +1339,99 @@ export interface operations {
                 content: {
                     "application/octet-stream": string;
                     "application/pdf": string;
+                };
+            };
+        };
+    };
+    ProductosQueSeMueven: {
+        parameters: {
+            query?: {
+                /** @description El id de la sucursal */
+                sucursal?: components["parameters"]["Sucursal"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lo más vendido de los últimos 90 días (el «Por producto» de Reportes con ese período) y lo que tiene stock y no se vendió, con la plata que representa */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductosQueSeMueven"];
+                };
+            };
+        };
+    };
+    ClientesSinComprar: {
+        parameters: {
+            query?: {
+                /** @description 60, 90 o 180 (lo demás, 90) */
+                dias?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los clientes que compraban seguido y hace más de esos días que no compran, de lo que más gastaban a lo que menos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteSinComprar"][];
+                };
+            };
+        };
+    };
+    CompararSucursales: {
+        parameters: {
+            query?: {
+                /** @description mes */
+                periodo?: components["parameters"]["Periodo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las sucursales lado a lado en el mismo período (al contador, solo lo facturado entero) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparacionDeSucursales"];
+                };
+            };
+        };
+    };
+    CompararSucursalesArchivo: {
+        parameters: {
+            query?: {
+                /** @description mes */
+                periodo?: components["parameters"]["Periodo"];
+                formato?: components["parameters"]["Formato"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La comparación en CSV o en planilla de Excel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };

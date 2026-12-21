@@ -81,6 +81,10 @@ func (o respuesta) VisitListarCampanasResponse(w http.ResponseWriter) error    {
 func (o respuesta) VisitObtenerCampanaResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitProbarPushResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitProgramarCampanaResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitResultadosDeCampanaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (p Pixel) VisitCampanaAbiertaResponse(w http.ResponseWriter) error { return p.escribir(w) }
 func (o respuesta) VisitVistaPreviaDeCampanaResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -143,6 +147,24 @@ func (a *API) ObtenerCampana(ctx context.Context, r campanasapi.ObtenerCampanaRe
 	m["muestra"] = ArmarCorreo(a.s.cfg.URLDelSitio(), a.s.cfg.Secreto, ParaArmar{Asunto: c.Asunto, Adelanto: c.Adelanto, Cuerpo: c.Cuerpo,
 		ImagenURL: c.ImagenURL, BotonTexto: c.BotonTexto, BotonURL: c.BotonURL}, "cliente@ejemplo.com", "Cliente").HTML
 	return ok(m), nil
+}
+
+// ResultadosDeCampana: quién la abrió, qué se vendió después y las bajas.
+func (a *API) ResultadosDeCampana(ctx context.Context, r campanasapi.ResultadosDeCampanaRequestObject) (campanasapi.ResultadosDeCampanaResponseObject, error) {
+	if _, err := admin(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.s.Resultados(ctx, r.Id.String())
+	return ok(v), err
+}
+
+// CampanaAbierta es el píxel del correo: público, anota la primera apertura
+// y siempre contesta el GIF (un id que no existe no dice nada distinto).
+func (a *API) CampanaAbierta(ctx context.Context, r campanasapi.CampanaAbiertaRequestObject) (campanasapi.CampanaAbiertaResponseObject, error) {
+	if err := a.s.MarcarAbierto(ctx, r.Id.String()); err != nil {
+		a.s.log.Error("campanas: no se anotó una apertura", "error", err)
+	}
+	return Pixel{}, nil
 }
 
 func (a *API) FallidosDeCampana(ctx context.Context, r campanasapi.FallidosDeCampanaRequestObject) (campanasapi.FallidosDeCampanaResponseObject, error) {

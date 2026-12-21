@@ -222,6 +222,6 @@ func sinCostos(r *Recepcion) {
 	for i := range r.Items {
 		it := &r.Items[i]
 		it.CostoUnitario = ""
-		it.CostoConGastos, it.CostoAnterior, it.CostoResultante = nil, nil, nil
+		it.CostoConGastos, it.CostoAnterior, it.CostoResultante, it.MargenJusto = nil, nil, nil, nil
 	}
 }

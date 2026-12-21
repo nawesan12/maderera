@@ -5,7 +5,8 @@ import { esUuid } from "@/lib/uuid";
 import { ArrowLeft } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
-import { estadoDeCampanas, fallidosDeCampana, obtenerCampana } from "@/lib/dal/admin/campanas";
+import { estadoDeCampanas, fallidosDeCampana, obtenerCampana, resultadosDeCampana } from "@/lib/dal/admin/campanas";
+import { formatearMonto, plural } from "@/lib/formato";
 import { RUBROS_CLIENTE } from "@/lib/rubros-cliente";
 import { EditorDeCampana } from "../editor";
 import { AccionesDeCampana, RefrescarMientrasEnvia } from "./acciones";
@@ -66,7 +67,11 @@ export default async function CampanaPage({ params }: { params: Promise<{ id: st
   }
 
   // Ya salió (o está saliendo): el resultado y el correo tal cual se mandó.
-  const fallidos = campana.fallidos > 0 ? await fallidosDeCampana(id) : [];
+  const [fallidos, resultados] = await Promise.all([
+    campana.fallidos > 0 ? fallidosDeCampana(id) : Promise.resolve([]),
+    resultadosDeCampana(id),
+  ]);
+  const abrieronPct = resultados.enviados > 0 ? Math.round((resultados.abrieron / resultados.enviados) * 100) : 0;
   const salieron = campana.enviados + campana.fallidos + campana.omitidos;
   const avance = campana.total > 0 ? Math.round((salieron / campana.total) * 100) : 0;
 
@@ -107,6 +112,80 @@ export default async function CampanaPage({ params }: { params: Promise<{ id: st
               {/* Omitidos: se dieron de baja antes de su turno, o se canceló el envío. */}
             </p>
           </section>
+
+          {/* Lo que pasó después (casos de la dueña, 48). La apertura es
+              aproximada: hay programas de correo que no muestran imágenes y
+              otros que las bajan solos. */}
+          {resultados.enviados > 0 && (
+            <section className="tarjeta p-5" aria-labelledby="resultados">
+              <h2 id="resultados" className="text-lg font-semibold">
+                Qué pasó
+              </h2>
+              <dl className="mt-3 grid grid-cols-1 gap-4 min-[420px]:grid-cols-3">
+                <div>
+                  <dt className="text-sm text-muted-foreground">La abrieron</dt>
+                  <dd className="tabular text-2xl font-semibold">
+                    {resultados.abrieron}
+                    <span className="ml-1.5 text-base font-normal text-muted-foreground">{abrieronPct} %</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Compraron en {resultados.dias} días</dt>
+                  <dd className="tabular text-2xl font-semibold">{resultados.compraron}</dd>
+                  {resultados.vendido > 0 && (
+                    <dd className="tabular text-base font-medium text-saldo-favor">{formatearMonto(resultados.vendido)}</dd>
+                  )}
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Se dieron de baja</dt>
+                  <dd className="tabular text-2xl font-semibold">{resultados.bajas}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
+
+          {resultados.ventas.length > 0 && (
+            <section className="tarjeta">
+              <h2 className="border-b px-5 py-3 text-base font-medium">Las ventas que vinieron de la campaña</h2>
+              <ul className="divide-y">
+                {resultados.ventas.map((v) => (
+                  <li key={v.pedidoId}>
+                    <Link
+                      href={`/admin/pedidos/${v.pedidoId}`}
+                      className="flex min-h-11 items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-hundida/60"
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-base font-medium [overflow-wrap:anywhere]">{v.cliente}</span>
+                        <span className="block text-sm text-muted-foreground">
+                          <span className="codigo">{v.numero}</span> ·{" "}
+                          <span className="whitespace-nowrap">{hora(new Date(v.fecha))}</span>
+                          {v.abrio ? " · la abrió" : ""}
+                        </span>
+                      </span>
+                      <span className="tabular shrink-0 text-base font-semibold">{formatearMonto(v.total)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {resultados.aperturas.length > 0 && (
+            <details className="tarjeta group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-5 py-3 text-base font-medium [&::-webkit-details-marker]:hidden">
+                Quiénes la abrieron
+                <span className="tabular text-muted-foreground">{plural(resultados.aperturas.length, "persona", "personas")}</span>
+              </summary>
+              <ul className="divide-y border-t">
+                {resultados.aperturas.map((a) => (
+                  <li key={a.email} className="px-5 py-3">
+                    <p className="text-base [overflow-wrap:anywhere]">{a.nombre ? `${a.nombre} · ` : ""}{a.email}</p>
+                    <p className="text-sm text-muted-foreground">{hora(new Date(a.abiertoAt))}</p>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
 
           {fallidos.length > 0 && (
             <section className="tarjeta">

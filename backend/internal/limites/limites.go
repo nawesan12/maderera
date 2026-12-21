@@ -29,11 +29,11 @@ type Limite struct {
 type Accion string
 
 const (
-	Ingresar       Accion = "ingresar"
+	Ingresar Accion = "ingresar"
 	// IngresarHora es el segundo freno de las claves (casos, 53): por correo
 	// y por hora, solo de Go. Con diez cada cinco minutos, alguien probando
 	// sin apuro llegaba a ciento veinte por hora contra la misma cuenta.
-	IngresarHora Accion = "ingresar-hora"
+	IngresarHora   Accion = "ingresar-hora"
 	Registrarse    Accion = "registrarse"
 	Comprar        Accion = "comprar"
 	Corte          Accion = "corte"

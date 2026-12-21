@@ -148,6 +148,7 @@ func (o respuesta) VisitRetencionesPracticadasCsvResponse(w http.ResponseWriter)
 	return o.escribir(w)
 }
 func (o respuesta) VisitLoQueEstaPorLlegarResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitParaReponerResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitProveedoresParaElegirResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -1020,5 +1021,15 @@ func (a *API) SucursalesParaGasto(ctx context.Context, _ comprasapi.SucursalesPa
 		return nil, err
 	}
 	v, err := a.s.SucursalesParaGasto(ctx, ses.UserID)
+	return ok(v), err
+}
+
+// ParaReponer arma las órdenes posibles de lo que está por debajo del mínimo
+// (79): con costos y proveedores, solo quien arma órdenes de compra.
+func (a *API) ParaReponer(ctx context.Context, _ comprasapi.ParaReponerRequestObject) (comprasapi.ParaReponerResponseObject, error) {
+	if _, err := admin(ctx, "/admin/compras/reponer"); err != nil {
+		return nil, err
+	}
+	v, err := a.s.ParaReponer(ctx)
 	return ok(v), err
 }

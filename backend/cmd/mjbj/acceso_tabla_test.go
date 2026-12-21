@@ -404,6 +404,21 @@ var pantallaDeCadaRuta = map[string]string{
 	"PedidosDelCatalogo":              "/admin/profesionales",          // GET /api/v1/admin/contenido/catalogo-moldava
 	"AtenderPedidoDelCatalogo":        "/admin/profesionales",          // PUT /api/v1/admin/contenido/catalogo-moldava/{id}
 	"ListadoDelCatalogo":              "/admin/catalogo-moldava",       // GET /api/v1/admin/catalogo-moldava
+	"PanelDeMayoristas":               "/admin/mayoristas",             // GET /api/v1/admin/mayoristas
+	"CrearListaMayorista":             "admin",                         // POST /api/v1/admin/mayoristas/listas
+	"GuardarListaMayorista":           "admin",                         // PUT /api/v1/admin/mayoristas/listas/{id}
+	"PdfDeListaMoldava":               "/admin/mayoristas",             // GET /api/v1/admin/mayoristas/listas/{id}/pdf
+	"PdfDeMoldavaDelCliente":          "/admin/mayoristas",             // GET /api/v1/admin/mayoristas/clientes/{id}/pdf
+	"MandarMoldavaPorCorreo":          "/admin/mayoristas",             // POST /api/v1/admin/mayoristas/clientes/{id}/correo
+	"CatalogoMayorista":               "sesion",                        // GET /api/v1/mayorista/catalogo
+	"PedidoMayorista":                 "sesion",                        // POST /api/v1/mayorista/pedido
+	"EstadoDeLasConexiones":           "/admin/conexiones",             // GET /api/v1/admin/conexiones
+	"AvisosDeConexion":                "admin",                         // GET /api/v1/admin/conexiones/avisos
+	"CorreosEnviados":                 "/admin/correos",                // GET /api/v1/admin/correos
+	"ReenviarCorreo":                  "/admin/correos",                // POST /api/v1/admin/correos/{id}/reenviar
+	"ListarExportaciones":             "/admin/exportar",               // GET /api/v1/admin/exportaciones
+	"PedirExportacion":                "/admin/exportar",               // POST /api/v1/admin/exportaciones
+	"BajarExportacion":                "/admin/exportar",               // GET /api/v1/admin/exportaciones/{id}/archivo
 	"CatalogoCsv":                     "/admin/catalogo-moldava",       // GET /api/v1/admin/catalogo-moldava/csv
 	"AcumuladoDelMes":                 "/admin/proveedores",            // GET /api/v1/admin/proveedores/{id}/acumulado-del-mes
 	"DarDeBajaProveedor":              "/admin/proveedores",            // POST /api/v1/admin/proveedores/{id}/baja

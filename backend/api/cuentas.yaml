@@ -980,6 +980,7 @@ components:
         motivoBloqueo, vendedor, cuentaWebSinVincular, saldo, pedidos, presupuestos, cortes, facturas, anterior, anonimizadoAt]
       properties:
         anonimizadoAt: { type: string, format: date-time, nullable: true, description: Cuándo se borraron sus datos personales (Ley 25.326) }
+        correoRebotado: { type: string, description: "Por qué rebotó su correo, si rebotó" }
         id: { type: string }
         userId: { type: string, nullable: true }
         nombre: { type: string }

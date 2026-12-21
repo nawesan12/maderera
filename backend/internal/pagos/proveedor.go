@@ -220,6 +220,11 @@ func (m *mercadoPago) pedir(ctx context.Context, metodo, ruta string, cuerpo any
 		return nil, err
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
+		// Con la cuenta conectada, un 401 es el permiso vencido o revocado:
+		// queda anotado para el inicio (casos de la cuarta tanda, 74).
+		if m.c.AccessToken == "" && esRechazoDePermiso(res.StatusCode, "") {
+			m.c.conexion.anotarRechazo(ctx, "Mercado Pago rechazó el permiso de la cuenta conectada.")
+		}
 		corto := []rune(string(texto))
 		if len(corto) > 400 {
 			corto = corto[:400]

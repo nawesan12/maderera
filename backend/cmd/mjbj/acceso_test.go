@@ -29,6 +29,7 @@ import (
 	"mjbj/internal/clientes"
 	"mjbj/internal/cobros"
 	"mjbj/internal/compras"
+	"mjbj/internal/conexiones"
 	"mjbj/internal/contenido"
 	"mjbj/internal/cortes"
 	"mjbj/internal/cuentas"
@@ -38,6 +39,7 @@ import (
 	"mjbj/internal/existencia"
 	"mjbj/internal/facturacion"
 	"mjbj/internal/limites"
+	"mjbj/internal/mayorista"
 	"mjbj/internal/migracion"
 	"mjbj/internal/mostrador"
 	"mjbj/internal/pagos"
@@ -118,6 +120,9 @@ func apisDePrueba(t *testing.T) []any {
 		checkout.NuevaAPI(checkout.Nuevo(pool, log), interna, false),
 		pagos.NuevaAPI(pagos.Nuevo(pool, pagos.Config{}, log), pagos.Extras{Lim: lim, Disco: disco, Push: avisador}, interna),
 		migracion.NuevaAPI(migracion.Nuevo(pool, log)),
+		mayorista.NuevaAPI(mayorista.Nuevo(pool, log).ConCorreo(avisos.Nuevo(pool, correo, "", log), "http://localhost"), lim),
+		conexiones.NuevaAPI(conexiones.Nuevo(conexiones.Opciones{Pool: pool, Log: log, Correo: correo,
+			Avisos: avisos.Nuevo(pool, correo, "", log), Privada: t.TempDir()}), lim),
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"mjbj/internal/bitacora"
 	"mjbj/internal/campanas"
 	"mjbj/internal/cola"
+	"mjbj/internal/conexiones"
 	"mjbj/internal/contenido"
 	"mjbj/internal/email"
 	"mjbj/internal/facturacion"
@@ -52,6 +53,9 @@ type configWorker struct {
 	// La carpeta de las fotos: la limpieza de las fotos pendientes borra
 	// los archivos que nadie reclamó.
 	Subidas subidas.Config
+	// La casilla que manda los avisos: sus rebotes (casos de la cuarta
+	// tanda, 72).
+	Rebotes conexiones.ConfigRebotes
 }
 
 // El worker: la cola (todos los tipos: la de Next ya no existe) y las tareas
@@ -265,10 +269,24 @@ func correrWorker() error {
 			// cuando faltan 60 (pagos.RenovarAntes).
 			Nombre: "mercadopago-renovar", Frecuencia: tareas.Dia, DesdeHora: 4,
 			Ejecutar: func(ctx context.Context) (map[string]any, error) {
-				return conexionMP.Renovar(ctx, cfg.Pagos, &http.Client{Timeout: 30 * time.Second})
+				cli := &http.Client{Timeout: 30 * time.Second}
+				r, err := conexionMP.Renovar(ctx, cfg.Pagos, cli)
+				if err != nil {
+					return r, err
+				}
+				// Y si el permiso sigue andando: revocado desde Mercado Pago,
+				// se ve en el inicio (casos de la cuarta tanda, 74).
+				v, err := conexionMP.Verificar(ctx, cfg.Pagos, cli)
+				if r == nil {
+					r = map[string]any{}
+				}
+				r["verificacion"] = v
+				return r, err
 			},
 		})
 	}
+	// Lo que vence o se corta (casos de la cuarta tanda, 72 a 75).
+	lista = append(lista, tareasCasosLN(c, pool, cfg, conexionMP, avisos, wa, log)...)
 	lista = append(lista, tareas.Tarea{
 		// La reseña después de comprar (casos, 34): a los dos días de
 		// entregado, un correo por pedido, una sola vez.

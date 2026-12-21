@@ -203,7 +203,8 @@ func (c *Conexion) guardarAlta(ctx context.Context, t tokenOAuth, cuenta, porUsu
 		       refresh_token_cifrado = EXCLUDED.refresh_token_cifrado,
 		       public_key = EXCLUDED.public_key, de_prueba = EXCLUDED.de_prueba,
 		       vence_at = EXCLUDED.vence_at, renovado_at = NULL,
-		       conectado_por = EXCLUDED.conectado_por, created_at = now(), updated_at = now()`,
+		       conectado_por = EXCLUDED.conectado_por, created_at = now(), updated_at = now(),
+		       error = NULL, error_at = NULL`,
 		textoDeID(t.UserID), cuenta, acceso, refresco, t.PublicKey, dePrueba,
 		c.ahora().Add(vigencia(t)), por)
 	c.olvidar()
@@ -272,6 +273,11 @@ func (c *Conexion) Renovar(ctx context.Context, cfg Config, cli *http.Client) (m
 		"refresh_token": {cu.RefreshToken},
 	})
 	if err != nil {
+		// El refresh token rechazado no se arregla solo: hay que volver a
+		// conectar (casos de la cuarta tanda, 74).
+		if t := err.Error(); strings.Contains(t, "invalid_grant") || strings.Contains(t, "respondió 401") || strings.Contains(t, "respondió 403") {
+			c.anotarRechazo(ctx, "Mercado Pago no renovó el permiso de la cuenta conectada.")
+		}
 		return nil, fmt.Errorf("renovar el token de Mercado Pago: %w", err)
 	}
 	acceso, err := c.cifrar("access_token", t.AccessToken)
@@ -298,6 +304,7 @@ func (c *Conexion) Renovar(ctx context.Context, cfg Config, cli *http.Client) (m
 		return nil, err
 	}
 	c.olvidar()
+	c.limpiarRechazo(ctx)
 	return map[string]any{"renovado": true, "vence": vence}, nil
 }
 

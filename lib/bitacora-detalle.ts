@@ -38,6 +38,11 @@ export function renglonesDelDetalle(detalle: string | null, entidad?: string): s
     if (!foto(o.despues)) return ["Sacó la foto (vuelve la original)"];
     return ["Cambió la foto"];
   }
+  // Un texto del sitio que se borra vuelve al de siempre: «… → —» parecía
+  // que había quedado vacío.
+  if (entidad === "texto_del_sitio" && "antes" in o && "despues" in o && (o.despues === "" || o.despues == null)) {
+    return [`${valor(o.antes)} → el texto original`];
+  }
   if ("antes" in o && ("despues" in o || "oferta" in o)) {
     return [`${valor(o.antes)} → ${valor(o.despues ?? o.oferta)}`];
   }

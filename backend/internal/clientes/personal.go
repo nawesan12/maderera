@@ -70,7 +70,7 @@ func (s *Servicio) AltaDePersonal(ctx context.Context, ses *auth.Sesion, nombre,
 			}
 			mensaje = "Falta que " + quien + " elija su contraseña con el link."
 		}
-		desc := "Dio de alta a " + quien + " en el personal (" + string(rol) + ")"
+		desc := "Dio de alta a " + quien + " en el personal (" + nombreDelPuesto(rol) + ")"
 		if dia != nil {
 			desc += " hasta el " + diaDeTemporada(*dia)
 			mensaje += " Hasta el " + diaDeTemporada(*dia) + "."
@@ -96,7 +96,7 @@ func (s *Servicio) CambiarPuesto(ctx context.Context, ses *auth.Sesion, id strin
 		}
 		mensaje = "Puesto de " + quien + " cambiado."
 		bitacora.Anotar(ctx, s.q.WithTx(tx), s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id,
-			"Cambió el puesto de "+quien+" a "+string(rol), nil)
+			"Cambió el puesto de "+quien+" a "+nombreDelPuesto(rol), nil)
 		return nil
 	})
 	return mensaje, err
@@ -157,7 +157,7 @@ func (s *Servicio) Reactivar(ctx context.Context, ses *auth.Sesion, id string) (
 			mensaje = quien + " vuelve al personal. Falta que elija su contraseña con el link."
 		}
 		bitacora.Anotar(ctx, s.q.WithTx(tx), s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id,
-			"Volvió a dar de alta a "+quien+" en el personal ("+string(rol)+")", nil)
+			"Volvió a dar de alta a "+quien+" en el personal ("+nombreDelPuesto(rol)+")", nil)
 		return nil
 	})
 	return mensaje, quien, token, correo, err
@@ -306,4 +306,23 @@ func (s *Servicio) FijarHasta(ctx context.Context, ses *auth.Sesion, id, hasta s
 		return nil
 	})
 	return mensaje, err
+}
+
+// nombreDelPuesto es el puesto como lo dice la pantalla de Personal (los
+// rótulos de lib/roles.ts): la bitácora decía «(deposito)» y «a vendedor»
+// (objeciones de la dueña, 21/12).
+func nombreDelPuesto(rol sqlc.StaffRole) string {
+	switch rol {
+	case sqlc.StaffRoleAdmin:
+		return "Administración"
+	case sqlc.StaffRoleVendedor:
+		return "Ventas"
+	case sqlc.StaffRoleDeposito:
+		return "Depósito"
+	case sqlc.StaffRoleAserradero:
+		return "Aserradero"
+	case sqlc.StaffRoleContador:
+		return "Contador"
+	}
+	return string(rol)
 }

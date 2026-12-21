@@ -50,6 +50,27 @@ func TestPaqueteDelMes(t *testing.T) {
 		VALUES ($1, 'IIBB-000777', 'iibb', '9', 80000, 2.5, 2000, '2026-11-12 15:00:00+00', $2)`, cliente, reciboB); err != nil {
 		t.Fatal(err)
 	}
+	// Quinta tanda, 85: hoy hay 10 placas; el 3/12 se vendieron 3, así que al
+	// cierre de noviembre había 13, a $ 100 de costo.
+	var variante, sucursal string
+	if err := pool.QueryRow(ctx, `WITH c AS (INSERT INTO categories (slug, name, description) VALUES ('placas', 'Placas', '') RETURNING id),
+		p AS (INSERT INTO products (slug, name, category_id, description, unit) SELECT 'fenolico', 'Fenólico', id, '', 'placa' FROM c RETURNING id)
+		INSERT INTO product_variants (product_id, sku, label) SELECT id, 'FEN18', '18 mm' FROM p RETURNING id`).Scan(&variante); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO branches (slug, name, sort_order) VALUES ('casa-central', 'Casa Central', 1) RETURNING id`).Scan(&sucursal); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO inventory (variant_id, branch_id, qty) VALUES ($1, $2, 10)`, variante, sucursal); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO variant_costs (variant_id, costo_promedio) VALUES ($1, 100)`, variante); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_at)
+		VALUES ($1, $2, 'venta', -3, 'Mostrador', '2026-12-03 15:00:00+00')`, variante, sucursal); err != nil {
+		t.Fatal(err)
+	}
 	b, err := s.PaqueteDelMes(ctx, LeerPeriodoMensual("2026-11", s.ahora(), Argentina))
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +80,7 @@ func TestPaqueteDelMes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var nombres []string
-	var cheques, retenciones string
+	var cheques, retenciones, existencias string
 	for _, f := range z.File {
 		nombres = append(nombres, f.Name)
 		if strings.HasPrefix(f.Name, "4-cheques") {
@@ -67,6 +88,9 @@ func TestPaqueteDelMes(t *testing.T) {
 		}
 		if strings.HasPrefix(f.Name, "9-retenciones") {
 			retenciones = textoDelXlsx(t, f)
+		}
+		if strings.HasPrefix(f.Name, "10-existencias") {
+			existencias = textoDelXlsx(t, f)
 		}
 	}
 	if !strings.Contains(retenciones, "IIBB-000310") || !strings.Contains(retenciones, "Constructora Sur SA") ||
@@ -76,9 +100,12 @@ func TestPaqueteDelMes(t *testing.T) {
 	}
 	quiere := []string{"1-ventas-por-producto-2026-11.xlsx", "2-libro-iva-ventas-2026-11.xlsx", "3-libro-iva-compras-2026-11.xlsx",
 		"4-cheques-2026-11.xlsx", "5-cajas-2026-11.xlsx", "6-asientos-2026-11.xlsx", "7-deudores-2026-11.xlsx", "8-cuentas-a-pagar-2026-11.xlsx",
-		"9-retenciones-sufridas-2026-11.xlsx"}
+		"9-retenciones-sufridas-2026-11.xlsx", "10-existencias-2026-11.xlsx"}
 	if strings.Join(nombres, ",") != strings.Join(quiere, ",") {
 		t.Errorf("archivos: %v", nombres)
+	}
+	if !strings.Contains(existencias, "Fenólico") || !strings.Contains(existencias, "<v>13</v>") || !strings.Contains(existencias, "<v>1300</v>") {
+		t.Errorf("existencias: %s", existencias)
 	}
 	if !strings.Contains(cheques, "00011111") || !strings.Contains(cheques, "Pérez SRL") {
 		t.Errorf("falta el cheque del mes: %s", cheques)

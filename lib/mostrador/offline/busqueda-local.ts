@@ -115,6 +115,23 @@ export function buscarVariantes(
    * (objeciones del sábado, S-01).
    */
   sinPrecio?: (v: VarianteLocal) => boolean,
+  /**
+   * Lo escrito con los nombres del galpón ya cambiados por los del catálogo
+   * (E-02): se busca así solo si lo escrito no trajo nada.
+   */
+  otroNombre?: (texto: string) => string | null,
+): VarianteLocal[] {
+  const hallados = buscarTal(indice, texto, tope, sinPrecio);
+  if (hallados.length > 0 || !otroNombre) return hallados;
+  const otro = otroNombre(texto);
+  return otro ? buscarTal(indice, otro, tope, sinPrecio) : hallados;
+}
+
+function buscarTal(
+  indice: VarianteLocal[],
+  texto: string,
+  tope: number,
+  sinPrecio?: (v: VarianteLocal) => boolean,
 ): VarianteLocal[] {
   const terminos = terminosDe(texto);
   if (terminos.length === 0) return [];

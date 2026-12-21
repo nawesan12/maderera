@@ -14,6 +14,7 @@ import { formatearMonto } from "@/components/admin/formato";
 import type { MedioDeCobro } from "@/lib/cobros/partes";
 import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin";
 import { revisarDocumentoDeRetiro } from "@/lib/entregas/documento";
+import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 
 type ResultadoDeAvance = { ok?: string; error?: string; autorizacion?: Autorizacion; firmaToken?: string; campo?: string };
 
@@ -144,7 +145,13 @@ export function AccionesPedido({
 
   function accion(fn: () => Promise<ResultadoDeAvance>) {
     startTransition(async () => {
-      const resultado = await fn();
+      // En la ruta la señal va y viene: sin ella, el aviso lo dice y el
+      // diálogo queda como estaba para volver a tocar (E-14).
+      const resultado = await conSenal(fn);
+      if (resultado.error === SIN_SENAL) {
+        toast.error(SIN_SENAL);
+        return;
+      }
       if (resultado.autorizacion) {
         setPidePin(resultado.autorizacion);
         setConfirmando(true);
@@ -495,7 +502,7 @@ export function CancelarPedido({ id, numero, cobrado }: { id: string; numero: st
 
   function cancelar() {
     startTransition(async () => {
-      const r = await cancelarPedido(id, motivo.trim() || undefined);
+      const r = await conSenal(() => cancelarPedido(id, motivo.trim() || undefined));
       if (r.error) toast.error(r.error);
       else {
         toast.success(r.ok ?? "Pedido cancelado.");

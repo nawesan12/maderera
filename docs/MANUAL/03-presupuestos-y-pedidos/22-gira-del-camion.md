@@ -11,7 +11,9 @@ para: admin, vendedor, deposito
 
 3. Arriba, **Para cargar** suma todo lo que lleva el camión. Para tenerla en papel, tocá **Imprimir la planilla de carga**.
 
-4. En cada parada, el chofer toca **Cobrar** y **Marcar entregado** desde el teléfono.
+4. En cada parada, el chofer toca **Cómo llegar** o **Llamar** si hace falta, y después **Cobrar** y **Marcar entregado** desde el teléfono. Mientras la gira está abierta, el teléfono no se apaga solo.
+
+   > Sin señal, el aviso dice «No hay señal y no se guardó». Volvé a tocar cuando vuelva.
 
 5. Listo: la parada queda tildada y el pedido, entregado y cobrado.
 

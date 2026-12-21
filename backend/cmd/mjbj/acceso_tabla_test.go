@@ -334,6 +334,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"PedidoParaElTaller":              "personal",                      // GET /api/v1/admin/pedidos/{id}/taller
 	"ListarPedidos":                   "/admin/pedidos",                // GET /api/v1/admin/pedidos
 	"ChequesTerminados":               "/admin/cheques",                // GET /api/v1/admin/cheques/terminados
+	"PlanillaDeCheques":               "/admin/cheques",                // GET /api/v1/admin/cheques/planilla
 	"CobranzasDelPeriodo":             "/admin/pagos",                  // GET /api/v1/admin/cobranzas
 	"ListarComprobantesPagina":        "/admin/facturacion",            // GET /api/v1/admin/facturacion/comprobantes/pagina
 	"NumerosDelDueno":                 "admin",                         // GET /api/v1/admin/inicio/dueno

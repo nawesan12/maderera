@@ -11,6 +11,7 @@ import { cantidadConUnidad, formatearMonto, plural, telefonoLegible } from "@/li
 import { comoLlegar, recorridoEnMaps } from "@/lib/recorrido";
 import { AccionesPedido } from "../../../pedidos/acciones";
 import { cobroDelPedido } from "../../../pedidos/cobro";
+import { PantallaPrendida } from "@/components/pantalla-prendida";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -58,6 +59,8 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="space-y-6">
+      {/* Entre parada y parada el teléfono no se apaga (E-09). */}
+      <PantallaPrendida />
       <Link
         href="/admin/reparto"
         className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -150,8 +153,14 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                     >
                       {p ? p.cliente : h!.cliente}
                     </Link>
+                    {/* La dirección en el color del texto y más grande: en gris,
+                        al sol y en la camioneta no se leía (E-17). El número
+                        del pedido, que se mira menos, queda en gris. */}
+                    <p className={`text-lg leading-snug ${entregada ? "text-muted-foreground" : "font-medium"}`}>
+                      {direccion ?? "Sin dirección"}
+                    </p>
                     <p className="text-base text-muted-foreground">
-                      {direccion ?? "Sin dirección"} · <span className="tabular">{p ? p.numero : h!.numero}</span>
+                      <span className="tabular">{p ? p.numero : h!.numero}</span>
                       {p?.mayorista && " · Mayorista"}
                     </p>
                   </div>
@@ -170,8 +179,8 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {sinCobrar != null && sinCobrar > 0 ? (
-                    <p className="mr-auto text-base font-semibold">
-                      Cobrar {formatearMonto(sinCobrar)}
+                    <p className="mr-auto text-lg font-bold">
+                      Cobrar <span className="tabular">{formatearMonto(sinCobrar)}</span>
                       {p?.medioPago && MEDIO[p.medioPago] ? ` en ${MEDIO[p.medioPago]}` : ""}
                     </p>
                   ) : (
@@ -191,12 +200,15 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                     </a>
                   )}
                   {telefono && !entregada && (
+                    // Con la palabra: el teléfono solo era un dibujito al lado
+                    // de «Cómo llegar» (E-18).
                     <a
                       href={`tel:${telefono.replace(/[^\d+]/g, "")}`}
                       aria-label={`Llamar al ${telefonoLegible(telefono)}`}
-                      className="inline-flex h-11 min-w-11 items-center justify-center rounded-[10px] border border-linea px-3 hover:bg-muted"
+                      className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-linea px-3.5 text-base font-medium hover:bg-muted"
                     >
-                      <Phone className="h-5 w-5" aria-hidden="true" />
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                      Llamar
                     </a>
                   )}
                 </div>

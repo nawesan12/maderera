@@ -367,6 +367,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cheques/planilla": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description La cartera entera (vivos y terminados) en CSV o Excel, para el contador (objeciones de los empleados, E-21). El contador, solo la del circuito blanco. */
+        get: operations["PlanillaDeCheques"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cheques/terminados": {
         parameters: {
             query?: never;
@@ -1741,6 +1758,29 @@ export interface operations {
         responses: {
             200: components["responses"]["Ok"];
             422: components["responses"]["Problema"];
+        };
+    };
+    PlanillaDeCheques: {
+        parameters: {
+            query?: {
+                /** @description csv (por omisión) o xlsx */
+                formato?: "csv" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La cartera, un cheque por fila */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
         };
     };
     ChequesTerminados: {

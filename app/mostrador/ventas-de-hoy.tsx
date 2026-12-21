@@ -181,9 +181,12 @@ export function VentasDeHoy({
                   href={`/ticket/${v.id}`}
                   target="_blank"
                   aria-label={`Imprimir ${v.numero}`}
-                  className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-hundida hover:text-foreground"
+                  // De 44 px y con su globo: cuando la impresora se trabó, el
+                  // papel se vuelve a sacar de acá y era un blanco de 32 (E-05).
+                  title={`Imprimir ${v.numero} de nuevo`}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hundida hover:text-foreground"
                 >
-                  <Printer className="h-4 w-4" />
+                  <Printer className="h-5 w-5" />
                 </Link>
 
                 {!anulada && !sinNada ? (

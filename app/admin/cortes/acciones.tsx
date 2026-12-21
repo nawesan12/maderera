@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowRight, Check, Flame, Loader2, Minus, Plus, Undo2, X } from "lucide-react";
 import { alternarUrgente, avanzarCorte, remitoDeLaReposicion, volverCorte } from "./actions";
+import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 
 const SIGUIENTE: Record<string, string> = {
   "en-cola": "Empezar",
@@ -73,7 +74,13 @@ export function AccionesCorte({
 
   function accion(fn: () => Promise<{ ok?: string; error?: string }>, deshacer?: () => Promise<{ ok?: string; error?: string }>) {
     startTransition(async () => {
-      const resultado = await fn();
+      // El wifi no llega a toda la nave: sin señal lo dice y no cambia nada
+      // en pantalla, en vez de la página de error (E-08).
+      const resultado = await conSenal(fn);
+      if (resultado.error === SIN_SENAL) {
+        toast.error(SIN_SENAL);
+        return;
+      }
       if (resultado.error?.includes("no está cobrado")) {
         // Los dos botones que aparecen ya lo dicen: sin aviso encima
         // (mes simulado, M3S3-015).
@@ -92,7 +99,7 @@ export function AccionesCorte({
                   label: "Deshacer",
                   onClick: () =>
                     startTransition(async () => {
-                      const r = await deshacer();
+                      const r = await conSenal(deshacer);
                       if (r.error) toast.error(r.error);
                       else toast.success(r.ok ?? "Listo.");
                       router.refresh();
@@ -235,10 +242,10 @@ export function AccionesCorte({
         disabled={pendiente}
         onClick={() =>
           startTransition(async () => {
-            const r = await avanzarCorte(id, estado);
+            const r = await conSenal(() => avanzarCorte(id, estado));
             if (r.error) {
               toast.error(r.error);
-              router.refresh();
+              if (r.error !== SIN_SENAL) router.refresh();
               return;
             }
             const remito = await remitoDeLaReposicion(id);
@@ -320,10 +327,10 @@ export function VolverUnPaso({ id, estado }: { id: string; estado: string }) {
       disabled={pendiente}
       onClick={() =>
         startTransition(async () => {
-          const r = await volverCorte(id, estado);
+          const r = await conSenal(() => volverCorte(id, estado));
           if (r.error) toast.error(r.error);
           else toast.success(r.ok ?? "Listo.");
-          router.refresh();
+          if (r.error !== SIN_SENAL) router.refresh();
         })
       }
       // Un botón secundario de verdad, con borde y el alto de «Hoja de

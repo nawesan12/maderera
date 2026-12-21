@@ -6,8 +6,20 @@ import { VolverAlPedido } from "./volver";
 import { Check, Eraser, Loader2, TriangleAlert } from "lucide-react";
 import { firmarRemito, type EstadoFirma } from "./actions";
 import { revisarDocumentoDeRetiro } from "@/lib/entregas/documento";
+import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 
 const inicial: EstadoFirma = {};
+
+/**
+ * Firmar sin señal (objeciones de los empleados, E-15): en la vereda de la
+ * obra el pedido no salía, la pantalla pasaba a la de error y la firma que
+ * el cliente acababa de hacer se perdía. Ahora lo dice, y el trazo, el
+ * nombre y el DNI quedan en pantalla para volver a tocar «Confirmar».
+ */
+async function firmarConSenal(previo: EstadoFirma, datos: FormData): Promise<EstadoFirma> {
+  const r = await conSenal(() => firmarRemito(previo, datos));
+  return r.error === SIN_SENAL ? { error: "No hay señal y la firma no se guardó. Quedó dibujada: tocá «Confirmar la entrega» cuando vuelva." } : r;
+}
 
 /**
  * Firma con el dedo.
@@ -43,12 +55,15 @@ export function Pizarra({
   const [cambiarDni, setCambiarDni] = useState(!documentoSugerido);
   const dibujando = useRef(false);
   const [hayTrazo, setHayTrazo] = useState(false);
-  const [estado, firmar, enviando] = useActionState(firmarRemito, inicial);
+  const [estado, firmar, enviando] = useActionState(firmarConSenal, inicial);
   const router = useRouter();
   // El nombre de quien firma: si no es el del mostrador, el DNI enmascarado
   // es de otra persona y se pide de nuevo (mes simulado 2: la constancia
   // quedaba a nombre de Hugo con el DNI de Martín).
   const [nombre, setNombre] = useState(nombreSugerido ?? "");
+  // Controlado, como el nombre: el formulario se vacía después de cada envío
+  // y, sin señal, el DNI tipeado se borraba con la firma a medio guardar.
+  const [dni, setDni] = useState("");
   // «Juan» del mostrador y «Juan Pérez» al firmar son la misma persona.
   const antes = (nombreSugerido ?? "").trim().toLowerCase();
   const ahora = nombre.trim().toLowerCase();
@@ -231,7 +246,11 @@ export function Pizarra({
             inputMode="numeric"
             required={dniObligatorio}
             aria-invalid={aviso?.campo === "receptorDocumento" || undefined}
-            onChange={() => aviso?.campo === "receptorDocumento" && setAviso(null)}
+            value={dni}
+            onChange={(e) => {
+              setDni(e.target.value);
+              if (aviso?.campo === "receptorDocumento") setAviso(null);
+            }}
             autoFocus={cambiarDni && Boolean(documentoSugerido)}
             className="tabular mt-1 h-12 w-full rounded-lg border bg-background px-3 text-base"
           />

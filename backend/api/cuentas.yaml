@@ -399,6 +399,21 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/cheques/planilla:
+    get:
+      operationId: PlanillaDeCheques
+      description: >-
+        La cartera entera (vivos y terminados) en CSV o Excel, para el
+        contador (objeciones de los empleados, E-21). El contador, solo la del
+        circuito blanco.
+      parameters:
+        - { name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }
+      responses:
+        "200":
+          description: La cartera, un cheque por fila
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
   /api/v1/admin/cheques/terminados:
     get:
       operationId: ChequesTerminados

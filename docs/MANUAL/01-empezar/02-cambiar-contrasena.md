@@ -7,7 +7,7 @@ para: admin, vendedor, deposito, aserradero, contador
 
    ![](/manual/cambiar-contrasena-1.jpg)
 
-2. Tocá **Cambiar la contraseña**.
+2. Tocá **Mi cuenta y sesiones**; la contraseña está abajo.
 
    ![](/manual/cambiar-contrasena-2.jpg)
 

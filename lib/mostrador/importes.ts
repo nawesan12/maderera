@@ -460,3 +460,14 @@ export function leerTipeo(texto: string): TipeoDelBuscador {
 
   return { cantidad, consulta: m[2].trim(), explicita: true };
 }
+
+/**
+ * «Mitad efectivo, mitad tarjeta» (objeciones de los empleados, E-03): la
+ * primera mitad en pesos redondos, que es la que se cuenta en billetes, y la
+ * segunda lo que queda hasta el total, con los centavos.
+ */
+export function mitadYMitad(total: number): [number, number] {
+  if (!(total > 0)) return [0, 0];
+  const primera = Math.round(total / 2);
+  return [primera, Math.round((total - primera) * 100) / 100];
+}

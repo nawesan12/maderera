@@ -1,7 +1,7 @@
 "use client";
 
 import { formatearMonto, importeDelCampo, importeIlegible, importeParaElCampo } from "@/lib/formato";
-import { revisarChequeDePago, type MedioDeMostrador } from "@/lib/mostrador/importes";
+import { mitadYMitad, revisarChequeDePago, type MedioDeMostrador } from "@/lib/mostrador/importes";
 import {
   MEDIOS,
   type ParteDePago,
@@ -222,6 +222,8 @@ export function PagoPartido({
   /** Lo que falta repartir. Cero es "cierra". */
   restante: number;
 }) {
+  // El total de la venta: lo repartido más lo que falta.
+  const total = Math.round((partes.reduce((s, p) => s + importeDelCampo(p.importe), 0) + restante) * 100) / 100;
   return (
     <div className="mt-4 space-y-2 rounded-xl border border-linea p-3">
       {/* El lote y el cupón se marcan en rojo cuando ese renglón ya tiene
@@ -430,6 +432,20 @@ export function PagoPartido({
               className="inline-flex h-11 items-center rounded-lg border border-linea px-3.5 text-base font-medium text-muted-foreground hover:bg-hundida hover:text-foreground"
             >
               + Otro pago
+            </button>
+          )}
+          {/* «Mitad y mitad» es lo que dice el cliente: sin hacer la cuenta
+              de cabeza con él delante (E-03). Solo con dos pagos. */}
+          {partes.length === 2 && total > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const [a, b] = mitadYMitad(total);
+                onPartes(partes.map((p, j) => ({ ...p, importe: importeParaElCampo(j === 0 ? a : b) })));
+              }}
+              className="inline-flex h-11 items-center rounded-lg border border-linea px-3.5 text-base font-medium text-muted-foreground hover:bg-hundida hover:text-foreground"
+            >
+              Mitad y mitad
             </button>
           )}
           <button

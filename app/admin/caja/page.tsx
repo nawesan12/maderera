@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/dal/session";
 import { sucursalesConCaja, turnosCerrados } from "@/lib/dal/admin/caja";
 import {
   anulacionesPorPersona,
+  descuentosPorPersona,
   cajasFuertes,
   efectivoFueraDeCaja,
   emitidoPorCaja,
@@ -86,7 +87,7 @@ export default async function CajaPage({
   // Las cuenta Go por la fecha de la anulación: sumarlas acá sobre lo
   // emitido, que llega cortado en 200 y por la fecha de la venta, perdía las
   // de la primera quincena.
-  const [sucursales, turnosDelMes, cajas, sueltas, emitidoDelMes, anulaciones, fueraDeCaja, fuertes] = await Promise.all([
+  const [sucursales, turnosDelMes, cajas, sueltas, emitidoDelMes, anulaciones, fueraDeCaja, fuertes, descuentos] = await Promise.all([
     sucursalesConCaja(),
     turnosCerrados(periodo.clave, pagina, POR_PAGINA, persona),
     listarCajasFisicas(),
@@ -95,6 +96,7 @@ export default async function CajaPage({
     anulacionesPorPersona(periodo.clave),
     efectivoFueraDeCaja(periodo.clave),
     cajasFuertes(),
+    descuentosPorPersona(periodo.clave),
   ]);
   const emitido = emitidoDelMes.filas;
   const resumenEmitido = emitidoDelMes.resumen;
@@ -513,6 +515,33 @@ export default async function CajaPage({
           página en el teléfono (H242). Las anulaciones por persona se ven
           sin desplegar. Desde la segunda página llega abierto: «Siguiente»
           lo volvía a plegar y parecía que no había pasado nada (M3S2-040). */}
+      {/* Casos, 52: lo que cada vendedor dejó de cobrar en el mes (precio
+          bajo la lista y descuentos tipeados) y cuánto firmó un admin con su
+          PIN. El Inicio muestra los últimos siete días; acá, el mes. */}
+      {descuentos.length > 0 && (
+        <section aria-labelledby="titulo-descuentos" className="tarjeta overflow-hidden">
+          <h2 id="titulo-descuentos" className="border-b border-linea px-5 py-4 text-base font-semibold">
+            Descuentos por vendedor
+          </h2>
+          <ul className="divide-y divide-linea">
+            {descuentos.map((d) => (
+              <li key={d.quien} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+                <span className="text-base font-medium">
+                  {d.quien}
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">{plural(d.ventas, "venta")}</span>
+                </span>
+                <span className="tabular text-base font-semibold">{formatearMonto(d.dejadoDeCobrar)}</span>
+                {d.autorizado > 0 && (
+                  <span className="basis-full text-sm text-muted-foreground">
+                    {formatearMonto(d.autorizado)} con PIN de {d.autorizaron.join(" y ")}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <details open={paginaEmitidos > 1} className="tarjeta group @container overflow-hidden">
         <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-3 border-b border-linea px-5 py-4 [&::-webkit-details-marker]:hidden">
           <h2 className="inline-flex items-center gap-2 text-base font-semibold">

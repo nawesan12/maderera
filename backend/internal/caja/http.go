@@ -50,6 +50,9 @@ func (o respuestaPanel) VisitDarDeBajaCajaFisicaResponse(w http.ResponseWriter) 
 func (o respuestaPanel) VisitEmitidoPorCajaResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
+func (o respuestaPanel) VisitDescuentosPorPersonaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuestaPanel) VisitAnulacionesPorPersonaResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -279,6 +282,20 @@ func (a *PanelAPI) AnulacionesPorPersona(ctx context.Context, r cajaapi.Anulacio
 	}
 	desde, hasta := MesArgentino(periodo, a.ahora())
 	v, err := a.p.AnulacionesPorPersona(ctx, desde, hasta)
+	return okPanel(v), err
+}
+
+// DescuentosPorPersona: lo dejado de cobrar del mes, por vendedor (casos, 52).
+func (a *PanelAPI) DescuentosPorPersona(ctx context.Context, r cajaapi.DescuentosPorPersonaRequestObject) (cajaapi.DescuentosPorPersonaResponseObject, error) {
+	if _, err := pantallaDeCaja(ctx); err != nil {
+		return nil, err
+	}
+	periodo := ""
+	if r.Params.Periodo != nil {
+		periodo = *r.Params.Periodo
+	}
+	desde, hasta := MesArgentino(periodo, a.ahora())
+	v, err := a.p.DescuentosPorPersona(ctx, desde, hasta)
 	return okPanel(v), err
 }
 

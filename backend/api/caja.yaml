@@ -225,6 +225,17 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/CajaAnulaciones" } }
+  /api/v1/admin/caja/descuentos:
+    get:
+      operationId: DescuentosPorPersona
+      parameters:
+        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso; hora argentina), schema: { type: string } }
+      responses:
+        "200":
+          description: Lo dejado de cobrar en el mes por quien vendió, y cuánto firmó un admin (casos, 52)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/CajaDescuentos" } }
 components:
   responses:
     CajaHecho:
@@ -244,6 +255,15 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problema" }
   schemas:
+    CajaDescuentos:
+      type: object
+      required: [quien, ventas, dejadoDeCobrar, autorizado, autorizaron]
+      properties:
+        quien: { type: string }
+        ventas: { type: integer }
+        dejadoDeCobrar: { type: number, format: double }
+        autorizado: { type: number, format: double, description: La parte que firmó un admin }
+        autorizaron: { type: array, items: { type: string } }
     CajaAnulaciones:
       type: object
       required: [quien, cantidad, total, devuelto]

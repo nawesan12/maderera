@@ -57,7 +57,7 @@ const ALIAS: Record<string, string> = {
   "/admin/campanas": "mails correos newsletter",
   "/admin/reportes": "ventas números estadísticas vendimos vendido hoy semana mes pasado vendedor vendedores sucursal",
   "/admin/pagos": "mercado pago transferencias aviso avisó tarde repetido dos veces devolver",
-  "/admin/caja": "efectivo cajas",
+  "/admin/caja": "efectivo cajas descuentos descuento vendedor vendedores dejó de cobrar",
   // Casos de la dueña, B (8 a 14): con las palabras con que lo pregunta.
   "/admin": "vendimos vendido hoy ventas del día mes pasado semana",
   "/admin/clientes": "deudores deuda deben debe morosos plata saldo cobrar avisar precio especial descuento lista constructora borrar datos personales anonimizar ley 25326 privacidad",

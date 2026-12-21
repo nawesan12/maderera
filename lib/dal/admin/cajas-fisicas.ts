@@ -72,6 +72,11 @@ export async function turnosParaAsignar(branchId: string) {
  * Las anulaciones del mostrador del mes por quien las hizo, contadas en Go
  * por la fecha de la anulación y sin el tope de lo emitido.
  */
+/** Lo dejado de cobrar en el mes por vendedor, y cuánto firmó un admin (casos, 52). */
+export async function descuentosPorPersona(periodo: string) {
+  return datos(await (await api()).GET("/api/v1/admin/caja/descuentos", { params: { query: { periodo } } }));
+}
+
 export async function anulacionesPorPersona(periodo: string) {
   return datos(await (await api()).GET("/api/v1/admin/caja/anulaciones", { params: { query: { periodo } } }));
 }

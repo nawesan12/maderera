@@ -9,6 +9,7 @@ import { Banknote, ChevronDown } from "lucide-react";
 import { RotuloDelCircuito } from "@/components/admin/circuito";
 import { diasHasta, formatearMonto } from "@/lib/formato";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
+import { Descarga } from "@/components/admin/descarga";
 import { GrupoListado } from "@/components/admin/grupo";
 import {
   leerPagina,
@@ -136,7 +137,12 @@ export default async function ChequesPage({
   return (
     <div className="space-y-6">
       <EncabezadoPanel titulo="Cheques">
-        {vista.editable && <AltaDeCheque />}
+        {/* La cartera en la planilla del contador (E-21): era la única
+            pantalla suya sin descarga. Al lado del alta, para el admin. */}
+        <div className="flex flex-wrap items-center gap-2">
+          {!vacio && <Descarga href="/admin/cheques/exportar" texto="CSV" clase="border border-linea hover:bg-muted" />}
+          {vista.editable && <AltaDeCheque />}
+        </div>
       </EncabezadoPanel>
 
       {vacio ? (

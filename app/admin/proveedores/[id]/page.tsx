@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { esUuid } from "@/lib/uuid";
 import { ArrowLeft } from "lucide-react";
 import { facturasConSaldo } from "@/lib/dal/admin/pagos-proveedor";
-import { diasHasta, fechaCorta } from "@/lib/formato";
+import { diasHasta, fechaCorta, fechaHora } from "@/lib/formato";
 import { requireStaffRole } from "@/lib/dal/session";
 import {
   condicionesDelProveedor,
   obtenerProveedor,
   perfilDelProveedor,
+  ultimaListaDelProveedor,
 } from "@/lib/dal/admin/proveedores";
 import { CondicionesDelProveedor } from "./condiciones";
 import { ImportadorDeLista } from "../lista-precios/importador";
@@ -54,11 +55,12 @@ export default async function ProveedorPage({
   const { id } = await params;
 
   if (!esUuid(id)) notFound();
-  const [proveedor, perfil, condiciones, pendientes] = await Promise.all([
+  const [proveedor, perfil, condiciones, pendientes, ultimaLista] = await Promise.all([
     obtenerProveedor(id),
     perfilDelProveedor(id),
     condicionesDelProveedor(id),
     facturasConSaldo(id),
+    ultimaListaDelProveedor(id),
   ]);
 
   if (!proveedor) notFound();
@@ -277,6 +279,16 @@ export default async function ProveedorPage({
 
       <ImportadorDeLista
         supplierId={id}
+        ultima={
+          ultimaLista
+            ? {
+                cuando: fechaHora.format(ultimaLista.cuando),
+                precios: ultimaLista.precios,
+                costos: ultimaLista.costos,
+                deshacibles: ultimaLista.deshacibles,
+              }
+            : null
+        }
         perfil={
           perfil
             ? {

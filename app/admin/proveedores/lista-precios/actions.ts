@@ -75,3 +75,13 @@ export async function aplicarLista(_previo: EstadoLista, formData: FormData): Pr
   revalidatePath(`/admin/proveedores/${r.data.supplierId}`);
   return { ok: r.data.ok };
 }
+
+/** Deshace la última lista aplicada del proveedor (casos, 58). */
+export async function deshacerLista(supplierId: string): Promise<EstadoLista> {
+  const r = await (await api()).POST("/api/v1/admin/compras/lista-proveedor/deshacer", { body: { supplierId } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo deshacer.") };
+  updateTag(ETIQUETAS.catalogo);
+  revalidatePath("/admin/precios");
+  revalidatePath(`/admin/proveedores/${supplierId}`);
+  return { ok: r.data.ok };
+}

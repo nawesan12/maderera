@@ -26,6 +26,8 @@ export interface DatosGasto {
   notas?: string;
   /** La factura del gasto: entra al libro IVA compras con su crédito fiscal. */
   factura?: { tipo: string; puntoVenta: number; numero: number; cae?: string; iva21: number; iva105: number; iva27: number };
+  /** El viaje del reparto cuyo flete de afuera se paga (80): queda anotado en él. */
+  viajeId?: string;
 }
 
 export async function cargarGasto(datos: DatosGasto): Promise<EstadoGasto> {
@@ -35,6 +37,7 @@ export async function cargarGasto(datos: DatosGasto): Promise<EstadoGasto> {
   revalidatePath("/admin/caja");
   revalidatePath("/admin/arca/libro-iva-compras");
   if (datos.supplierId) revalidatePath(`/admin/proveedores/${datos.supplierId}`);
+  if (datos.viajeId) revalidatePath("/admin/reparto");
   return { ok: r.data.ok, aviso: r.data.aviso };
 }
 

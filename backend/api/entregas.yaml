@@ -475,13 +475,17 @@ components:
         activa: { type: boolean }
     ViajeDeReparto:
       type: object
-      required: [id, fecha, chofer, vehiculo, pedidos]
+      required: [id, fecha, chofer, vehiculo, pedidos, flete, fletero, costoFlete, gastoId]
       properties:
         id: { type: string }
         fecha: { type: string, format: date }
         chofer: { type: string }
         vehiculo: { type: string }
         pedidos: { type: array, items: { type: string }, description: Los ids de los pedidos, en el orden de las paradas }
+        flete: { type: string, enum: [propio, tercerizado], description: Camión propio o un fletero de afuera (00961) }
+        fletero: { type: string }
+        costoFlete: { type: number, format: double, nullable: true, description: Lo que se le paga al fletero }
+        gastoId: { type: string, nullable: true, description: El gasto que lo anotó, si no se anuló }
     FormularioDeViaje:
       type: object
       required: [fecha, pedidos]
@@ -491,3 +495,6 @@ components:
         chofer: { type: string, maxLength: 80 }
         vehiculo: { type: string, maxLength: 80 }
         pedidos: { type: array, maxItems: 60, items: { type: string, format: uuid } }
+        flete: { type: string, enum: [propio, tercerizado] }
+        fletero: { type: string, maxLength: 120 }
+        costoFlete: { type: number, format: double, nullable: true, minimum: 0, maximum: 100000000 }

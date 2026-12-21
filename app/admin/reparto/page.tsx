@@ -5,11 +5,11 @@ import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { moneda, plural } from "@/components/admin/formato";
 import { cantidadConUnidad, diaConSemana } from "@/lib/formato";
 import { listarPedidos, type PedidoListado } from "@/lib/dal/admin/ventas";
-import { listarZonasDeEnvio } from "@/lib/dal/envios";
+import { listarSucursalesPublicas, listarZonasDeEnvio } from "@/lib/dal/envios";
 import { requireStaff } from "@/lib/dal/session";
 import { AccionesPedido } from "../pedidos/acciones";
 import { cobroDelPedido } from "../pedidos/cobro";
-import { MANEJAN_PLATA } from "@/lib/roles";
+import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
 import { api, datos } from "@/lib/api/servidor";
 import { hoyEnArgentina } from "@/lib/formato";
 import { Viajes } from "./viajes";
@@ -46,10 +46,11 @@ export default async function RepartoPage() {
   const { staffRole } = await requireStaff();
   // El depósito reparte pero no cobra (MANEJAN_PLATA).
   const cobra = staffRole != null && MANEJAN_PLATA.includes(staffRole);
-  const [todos, zonasDeEnvio, viajes] = await Promise.all([
+  const [todos, zonasDeEnvio, viajes, sucursales] = await Promise.all([
     listarPedidos({ vista: "tablero" }),
     listarZonasDeEnvio(),
     (await api()).GET("/api/v1/admin/reparto/viajes").then(datos),
+    listarSucursalesPublicas(),
   ]);
   const pedidos = todos.filter((p) => p.tipoEntrega === "envio" && !["entregado", "cancelado"].includes(p.estado));
 
@@ -104,7 +105,20 @@ export default async function RepartoPage() {
 
       <Viajes
         hoy={hoyEnArgentina()}
-        viajes={viajes.map((v) => ({ id: v.id, fecha: v.fecha, chofer: v.chofer, vehiculo: v.vehiculo, pedidos: v.pedidos }))}
+        viajes={viajes.map((v) => ({
+          id: v.id,
+          fecha: v.fecha,
+          chofer: v.chofer,
+          vehiculo: v.vehiculo,
+          pedidos: v.pedidos,
+          flete: v.flete,
+          fletero: v.fletero,
+          costoFlete: v.costoFlete,
+          gastoId: v.gastoId,
+        }))}
+        // El flete de afuera va a Gastos: lo anota quien entra ahí (80).
+        anotaGastos={puedeEntrar("/admin/compras/gastos", staffRole)}
+        sucursales={sucursales.map((s) => ({ id: s.id, nombre: s.nombre }))}
         // También lo entregado en la semana: la parada se ve tildada en su
         // viaje en vez de desaparecer (casos del equipo, 27).
         pedidos={todos

@@ -342,6 +342,9 @@ type FormGasto struct {
 	Notas       *string `json:"notas"`
 	// Factura es la del mes simulado, fuera del golden de zod.
 	Factura *FacturaDelGasto `json:"-"`
+	// ViajeID es el viaje del reparto cuyo flete de afuera se anota (casos
+	// de la cuarta tanda, 80): el gasto queda en el viaje, una sola vez.
+	ViajeID *string `json:"-"`
 }
 
 func leerGasto(m map[string]any) (FormGasto, error) {
@@ -363,6 +366,9 @@ func leerGasto(m map[string]any) (FormGasto, error) {
 	g.BranchID = vacio("branchId")
 	g.SupplierID = vacio("supplierId")
 	g.Notas = l.opcionalONulo("notas", 500)
+	if v, ok := m["viajeId"].(string); ok && plataforma.UUIDValido(v) {
+		g.ViajeID = &v
+	}
 	// La factura del gasto (mes simulado, H200: la luz entraba entera, sin
 	// su IVA, y no iba al libro IVA compras). Si viene, el gasto la crea.
 	if c, ok := l.objeto("factura"); ok {

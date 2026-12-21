@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CreditCard, Download, FileText, ImageOff, Tags } from "lucide-react";
+import { CreditCard, Download, FileText, ImageOff, Printer, Tags } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { leerPagina, Paginador } from "@/components/admin/paginador";
 import { fechaHora, formatearMonto, formatearPorcentaje, haceCuanto, plural } from "@/components/admin/formato";
@@ -138,6 +138,17 @@ export default async function PreciosPage({
         >
           <FileText className="h-5 w-5" aria-hidden="true" />
           <span className="sm:hidden">PDF</span><span className="hidden sm:inline">Lista en PDF</span>
+        </a>
+        {/* Para colgar en el mostrador: letra grande, sin códigos, con lo
+            filtrado (una categoría, una marca). Quinta tanda, 98. */}
+        <a
+          href={`${urlExportar}${urlExportar.includes("?") ? "&" : "?"}formato=cartel`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+        >
+          <Printer className="h-5 w-5" aria-hidden="true" />
+          <span className="sm:hidden">Cartel</span><span className="hidden sm:inline">Cartel para el mostrador</span>
         </a>
         <DialogoImportar />
         {/* Formas de pago y Listas son ajustes, no acciones de todos los

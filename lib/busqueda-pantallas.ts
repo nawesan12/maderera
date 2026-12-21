@@ -72,7 +72,7 @@ const ALIAS: Record<string, string> = {
   "/admin/pedidos": "venta ventas anular anulá devolver devolución cobramos cobro nota crédito equivoqué seña señar reserva reservar acopio guardar retira después resto sobró sobrante saldo favor",
   "/admin/cheques": "vencen vencimiento vence semana depositar cobrar rechazados echeq",
   // Casos de la dueña, A (precios, catálogo y sitio): con sus palabras.
-  "/admin/precios": "aumento aumentar subir bajar porcentaje ajuste lista proveedor cero ceros equivocado mal cargado volver atrás deshacer programar programado primero mes",
+  "/admin/precios": "aumento aumentar subir bajar porcentaje ajuste lista proveedor cero ceros equivocado mal cargado volver atrás deshacer programar programado primero mes enero cartel colgar imprimir pared mostrador pdf vendido quién",
   "/admin/productos": "ocultar consultar sacar sitio publicar catálogo borré borrar borrado sin querer recuperar foto fotos medida medidas volver poner variante nueva espesor",
   // Segunda tanda, F (cuando algo sale mal): con las palabras con que lo dice.
   "/admin/stock": "contar conteo contamos galpón no coincide inventario sobra sobran faltan diferencia",

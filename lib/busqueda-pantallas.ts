@@ -43,7 +43,7 @@ const ALIAS_DEL_SITIO: Record<string, string> = {
 
 /** Otras palabras con que se busca una pantalla. */
 const ALIAS: Record<string, string> = {
-  "/admin/personal": "usuarios empleados equipo contraseñas pin puestos cuentas dar baja alta nuevo nueva fue renuncia blanquear clave rol",
+  "/admin/personal": "usuario usuarios empleado empleados equipo contraseñas pin puestos cuentas dar baja alta nuevo nueva fue renuncia blanquear clave rol agregar sumar crear invitar acceso contador vendedor vendedora depósito aserradero",
   "/admin/reglas": "ajustes opciones",
   "/admin/configuracion": "ajustes opciones",
   "/admin/contenido": "tienda sitio web portada",

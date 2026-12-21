@@ -84,6 +84,25 @@ func TestUnCeroDeMasSePreguntaYSeVuelveAtras(t *testing.T) {
 	if !ultimo.SePuedeVolver || anterior.SePuedeVolver || ultimo.PrecioNuevo != "920000.00" {
 		t.Fatalf("qué se puede volver: %+v / %+v", ultimo, anterior)
 	}
+	// Quinta tanda, 93: con el precio mal se vendió una placa. ¿A quién?
+	var pedido string
+	if err := e.pool.QueryRow(t.Context(), `insert into orders (numero, contacto_nombre, estado, total) values ('PED-0777', 'Marta Giménez', 'entregado', 920000) returning id`).Scan(&pedido); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(t.Context(), `insert into order_items (order_id, variant_id, descripcion, cantidad, precio_unitario, subtotal) values ($1, $2, 'Fenólico', 1, 920000, 920000)`, pedido, e.fen18); err != nil {
+		t.Fatal(err)
+	}
+	c, b = pedir(t, admin, "GET", e.srv.URL+"/api/v1/admin/precios/historial/"+ultimo.ID+"/ventas", nil)
+	var ventas VentasDeUnPrecio
+	if c != 200 || json.Unmarshal([]byte(b), &ventas) != nil || len(ventas.Ventas) != 1 || ventas.Ventas[0].Numero != "PED-0777" ||
+		ventas.Ventas[0].Cliente != "Marta Giménez" || ventas.Ventas[0].PrecioUnitario != 920000 || ventas.Hasta != nil {
+		t.Fatalf("ventas con el precio: %d %s", c, b)
+	}
+	// Con el precio de antes, que rigió hasta el cambio, no se vendió nada.
+	c, b = pedir(t, admin, "GET", e.srv.URL+"/api/v1/admin/precios/historial/"+anterior.ID+"/ventas", nil)
+	if c != 200 || !strings.Contains(b, `"ventas":[]`) || !strings.Contains(b, `"hasta":"`) {
+		t.Fatalf("el precio de antes: %d %s", c, b)
+	}
 	if c, b := pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/precios/historial/"+anterior.ID+"/volver", nil); c != 422 || !strings.Contains(b, "se cambió después") {
 		t.Fatalf("volver uno viejo: %d %s", c, b)
 	}

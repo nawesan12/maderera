@@ -9,6 +9,7 @@ import type { VendedorConCartera } from "@/lib/dal/admin/vendedores";
 import {
   alternarVendedor,
   guardarVendedor,
+  pasarClientes,
   type EstadoVendedor,
 } from "./actions";
 
@@ -16,8 +17,17 @@ const inicial: EstadoVendedor = {};
 
 const TIPOS = { salon: "De salón", calle: "De calle" } as const;
 
-export function FilaDeVendedor({ vendedor }: { vendedor: VendedorConCartera }) {
+export function FilaDeVendedor({
+  vendedor,
+  otros = [],
+}: {
+  vendedor: VendedorConCartera;
+  /** Los activos a los que se le pueden pasar sus clientes. */
+  otros?: { id: string; nombre: string }[];
+}) {
   const [editando, setEditando] = useState(false);
+  const [pasando, setPasando] = useState(false);
+  const [a, setA] = useState("");
   const [cambiando, empezar] = useTransition();
   const [aviso, setAviso] = useState<{ texto: string; mal: boolean } | null>(
     null,
@@ -88,6 +98,19 @@ export function FilaDeVendedor({ vendedor }: { vendedor: VendedorConCartera }) {
       >
         Editar
       </button>
+      {/* Se va el vendedor: sus clientes a otro (quinta tanda, 87). */}
+      {vendedor.clientes > 0 && otros.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setA(otros[0]?.id ?? "");
+            setPasando(true);
+          }}
+          className="h-11 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+        >
+          Pasar sus clientes
+        </button>
+      )}
       <button
         type="button"
         disabled={cambiando}
@@ -105,6 +128,50 @@ export function FilaDeVendedor({ vendedor }: { vendedor: VendedorConCartera }) {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{aviso.texto}</span>
         </p>
+      )}
+
+      {pasando && (
+        <form
+          className="flex w-full flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            empezar(async () => {
+              const r = await pasarClientes(vendedor.id, a);
+              if (r.error) {
+                setAviso({ texto: r.error, mal: true });
+                return;
+              }
+              setPasando(false);
+              toast.success(r.ok ?? "Listo.");
+            });
+          }}
+        >
+          <label className="block min-w-0 flex-1 text-base font-medium">
+            Sus {vendedor.clientes} {vendedor.clientes === 1 ? "cliente pasa" : "clientes pasan"} a
+            <select
+              value={a}
+              onChange={(e) => setA(e.target.value)}
+              className="mt-1 block h-11 w-full rounded-lg border bg-background px-3 text-base"
+            >
+              {otros.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="submit"
+            disabled={cambiando || !a}
+            className="boton-accion inline-flex h-11 items-center gap-1.5 rounded-lg px-4 text-base font-semibold disabled:opacity-60"
+          >
+            {cambiando && <Loader2 className="h-4 w-4 animate-spin" />}
+            Pasarlos
+          </button>
+          <button type="button" onClick={() => setPasando(false)} className="h-11 rounded-lg px-3.5 text-base font-medium hover:bg-muted">
+            Cancelar
+          </button>
+        </form>
       )}
 
       <Confirmar

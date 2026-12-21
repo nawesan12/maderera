@@ -7,9 +7,11 @@ import (
 	"time"
 
 	"mjbj/internal/caja"
+	"mjbj/internal/catalogo"
 	"mjbj/internal/compras"
 	"mjbj/internal/csvexcel"
 	"mjbj/internal/facturacion"
+	"mjbj/internal/jsmath"
 	"mjbj/internal/planilla"
 	"mjbj/internal/ventas/fragmentos"
 )
@@ -93,6 +95,13 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"9-retenciones-sufridas", "Retenciones " + p.Clave, retenciones})
+	// Casos, quinta tanda, 85: lo que vale el galpón al cierre del mes, al
+	// costo, para el balance del 31/12 (y el de cualquier mes).
+	existencias, err := s.existenciasAlCierre(ctx, hasta)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"10-existencias", "Existencias " + p.Clave, existencias})
 
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
@@ -205,6 +214,55 @@ func (s *Servicio) retencionesDelMes(ctx context.Context, desde, hasta time.Time
 	}
 	return csvexcel.ArmarCsv([]string{"Fecha", "Cliente", "CUIT", "Impuesto", "Régimen", "Certificado", "Base", "Alícuota", "Importe", "Recibo"},
 		out, []string{csvexcel.Texto("Total"), "", "", "", "", "", "", "", csvexcel.NumeroCsv(total, 2), ""}), nil
+}
+
+// existenciasAlCierre es el stock de cada medida en cada sucursal al cierre
+// del mes (`hasta`, exclusivo), valorizado al costo. El stock de ese día se
+// reconstruye del libro de movimientos: lo de hoy menos lo que se movió
+// desde entonces. El costo es el de CostoDeAjuste (el promedio, o el último
+// de la lista del proveedor), el mismo que asienta las bajas.
+func (s *Servicio) existenciasAlCierre(ctx context.Context, hasta time.Time) (string, error) {
+	filas, err := s.lectura.Query(ctx, `
+		SELECT b.name, p.name, v.label, v.sku, x.cantidad::float8, `+catalogo.CostoDeAjuste("v.id")+`::float8
+		FROM (
+		  SELECT i.variant_id, i.branch_id,
+		         i.qty - coalesce((SELECT sum(m.qty) FROM inventory_movements m
+		                           WHERE m.variant_id = i.variant_id AND m.branch_id = i.branch_id AND m.created_at >= $1), 0) AS cantidad
+		  FROM inventory i
+		) x
+		JOIN product_variants v ON v.id = x.variant_id
+		JOIN products p ON p.id = v.product_id
+		JOIN branches b ON b.id = x.branch_id
+		WHERE x.cantidad <> 0
+		ORDER BY b.sort_order, b.name, p.name, v.label`, hasta)
+	if err != nil {
+		return "", err
+	}
+	defer filas.Close()
+	var out [][]string
+	total := 0.0
+	for filas.Next() {
+		var sucursal, producto, medida string
+		var sku *string
+		var cantidad float64
+		var costo *float64
+		if err := filas.Scan(&sucursal, &producto, &medida, &sku, &cantidad, &costo); err != nil {
+			return "", err
+		}
+		c, valor := "", ""
+		if costo != nil {
+			v := jsmath.Redondear2(cantidad * *costo)
+			total += v
+			c, valor = csvexcel.NumeroCsv(*costo, 2), csvexcel.NumeroCsv(v, 2)
+		}
+		out = append(out, []string{csvexcel.Texto(sucursal), csvexcel.Texto(producto), csvexcel.Texto(medida), csvexcel.TextoCsv(sku),
+			csvexcel.NumeroCsv(cantidad, 2), c, valor})
+	}
+	if err := filas.Err(); err != nil {
+		return "", err
+	}
+	return csvexcel.ArmarCsv([]string{"Sucursal", "Producto", "Medida", "Código", "Cantidad", "Costo unitario", "Valor al costo"},
+		out, []string{csvexcel.Texto("Total"), "", "", "", "", "", csvexcel.NumeroCsv(total, 2)}), nil
 }
 
 // cajasDelMes son los turnos cerrados del mes con su diferencia: lo que

@@ -5175,6 +5175,7 @@ type CierresDelLocal struct {
 	Motivo    string      `json:"motivo"`
 	CreadoPor *string     `json:"creadoPor"`
 	CreatedAt time.Time   `json:"createdAt"`
+	CierraA   pgtype.Time `json:"cierraA"`
 }
 
 type ConfiguracionFiscal struct {
@@ -5352,6 +5353,8 @@ type Customer struct {
 	CuentaUltimoAt  *time.Time         `json:"cuentaUltimoAt"`
 	CuentaUltimoID  *string            `json:"cuentaUltimoId"`
 	AnonimizadoAt   pgtype.Timestamptz `json:"anonimizadoAt"`
+	BajaAt          *time.Time         `json:"bajaAt"`
+	BajaMotivo      *string            `json:"bajaMotivo"`
 }
 
 type CustomerFollowUp struct {

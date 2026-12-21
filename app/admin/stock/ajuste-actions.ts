@@ -25,7 +25,8 @@ export type MotivoDeAjuste =
   | "correccion"
   | "otro"
   | "taller"
-  | "reposicion";
+  | "reposicion"
+  | "robo";
 
 /**
  * Suma o resta `cantidad`. Con `contado`, deja el galpón en ese número: la
@@ -36,7 +37,7 @@ export async function ajustarStock(
   variantId: string,
   branchSlug: string,
   cantidad: number,
-  extra: { contado?: number; motivo?: MotivoDeAjuste; pedido?: string } = {},
+  extra: { contado?: number; motivo?: MotivoDeAjuste; pedido?: string; denuncia?: string } = {},
 ): Promise<EstadoAjuste> {
   const n = leerCantidad(cantidad);
   if (!Number.isFinite(n)) return { error: "La cantidad tiene que ser un número, sin letras." };

@@ -73,11 +73,13 @@ func (s *Servicio) Reposicion(ctx context.Context, o OpcionesDeReposicion) (Repo
 		       -- (la última recepción confirmada) o, si nunca se recibió, el
 		       -- último con el que se cargó un código (mes simulado, M2S1-034).
 		       coalesce((SELECT gr.supplier_id::text FROM goods_receipt_items gi JOIN goods_receipts gr ON gr.id = gi.receipt_id
+		                 JOIN suppliers sa ON sa.id = gr.supplier_id AND sa.estado = 'activo'
 		                 WHERE gi.variant_id = v.id AND gr.estado = 'confirmada' ORDER BY gr.fecha DESC, gr.created_at DESC LIMIT 1),
-		                (SELECT sc.supplier_id::text FROM supplier_variant_codes sc WHERE sc.variant_id = v.id ORDER BY sc.created_at DESC LIMIT 1)),
-		       coalesce((SELECT su.nombre FROM goods_receipt_items gi JOIN goods_receipts gr ON gr.id = gi.receipt_id JOIN suppliers su ON su.id = gr.supplier_id
+		                (SELECT sc.supplier_id::text FROM supplier_variant_codes sc JOIN suppliers sa ON sa.id = sc.supplier_id AND sa.estado = 'activo'
+		                 WHERE sc.variant_id = v.id ORDER BY sc.created_at DESC LIMIT 1)),
+		       coalesce((SELECT su.nombre FROM goods_receipt_items gi JOIN goods_receipts gr ON gr.id = gi.receipt_id JOIN suppliers su ON su.id = gr.supplier_id AND su.estado = 'activo'
 		                 WHERE gi.variant_id = v.id AND gr.estado = 'confirmada' ORDER BY gr.fecha DESC, gr.created_at DESC LIMIT 1),
-		                (SELECT su.nombre FROM supplier_variant_codes sc JOIN suppliers su ON su.id = sc.supplier_id
+		                (SELECT su.nombre FROM supplier_variant_codes sc JOIN suppliers su ON su.id = sc.supplier_id AND su.estado = 'activo'
 		                 WHERE sc.variant_id = v.id ORDER BY sc.created_at DESC LIMIT 1))
 		FROM product_variants v
 		JOIN products p ON p.id = v.product_id

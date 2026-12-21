@@ -104,6 +104,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"PaqueteDelMes":                   "/admin/cierre",                 // GET /api/v1/admin/cierre/paquete
 	"ResumenDelMes":                   "/admin/cierre",                 // GET /api/v1/admin/cierre/resumen
 	"BloquearCuenta":                  "admin",                         // PUT /api/v1/admin/clientes/{id}/bloqueo
+	"DarDeBajaAlCliente":              "admin",                         // PUT /api/v1/admin/clientes/{id}/baja
 	"AnonimizarCliente":               "admin",                         // POST /api/v1/admin/clientes/{id}/anonimizar
 	"CobrarACliente":                  "plata",                         // POST /api/v1/admin/clientes/{id}/cobros
 	"CreditoDeCliente":                "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/credito
@@ -371,6 +372,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"TerminarOferta":                  "/admin/precios",                // POST /api/v1/admin/precios/oferta/fin
 	"HistorialDePrecios":              "/admin/precios",                // GET /api/v1/admin/precios/historial
 	"VolverCambioDePrecio":            "/admin/precios",                // POST /api/v1/admin/precios/historial/{id}/volver
+	"VentasConElPrecio":               "/admin/precios",                // GET /api/v1/admin/precios/historial/{id}/ventas
 	"PrevisualizarImportacion":        "/admin/precios",                // POST /api/v1/admin/precios/importar/previa
 	"ConfirmarImportacion":            "/admin/precios",                // POST /api/v1/admin/precios/importar
 	"FijarPorcentajeDeLista":          "/admin/precios",                // PUT /api/v1/admin/precios/listas/{id}/porcentaje
@@ -490,6 +492,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"AjustarStock":                    "/admin/stock",                  // POST /api/v1/admin/stock/ajuste
 	"AlertasDeStock":                  "/admin/stock",                  // GET /api/v1/admin/stock/alertas
 	"UltimosMovimientos":              "/admin/stock",                  // GET /api/v1/admin/stock/movimientos
+	"PerdidasDeStock":                 "/admin/stock/perdidas",         // GET /api/v1/admin/stock/perdidas
 	"TransferirStock":                 "/admin/stock",                  // POST /api/v1/admin/stock/transferencia
 	"TrasladosEnCamino":               "/admin/stock",                  // GET /api/v1/admin/stock/traslados
 	"CrearTraslado":                   "/admin/stock",                  // POST /api/v1/admin/stock/traslados
@@ -501,6 +504,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"SinSucursalAsignada":             "/admin/sucursales",             // GET /api/v1/admin/sucursales/sin-asignar
 	"SucursalesDelPanel":              "/admin/stock",                  // GET /api/v1/admin/sucursales
 	"AlternarVendedor":                "/admin/clientes",               // POST /api/v1/admin/vendedores/{id}/alternar
+	"PasarClientesDeVendedor":         "/admin/clientes",               // POST /api/v1/admin/vendedores/{id}/pasar-clientes
 	"ListarVendedores":                "/admin/clientes",               // GET /api/v1/admin/vendedores
 	"GuardarVendedor":                 "/admin/clientes",               // POST /api/v1/admin/vendedores
 	"ListarPersonal":                  "/admin/personal",               // GET /api/v1/admin/personal

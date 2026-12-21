@@ -115,10 +115,11 @@ func (o respuesta) VisitCambiarEstadoDeChequeResponse(w http.ResponseWriter) err
 func (o respuesta) VisitResolverReclamoDeChequeResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
-func (o respuesta) VisitListarClientesResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitGuardarClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitFichaDeClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitBloquearCuentaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitListarClientesResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitGuardarClienteResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitFichaDeClienteResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitBloquearCuentaResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitDarDeBajaAlClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitAnonimizarClienteResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -146,6 +147,9 @@ func (o respuesta) VisitMoverGestionResponse(w http.ResponseWriter) error      {
 func (o respuesta) VisitListarVendedoresResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitGuardarVendedorResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitAlternarVendedorResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitPasarClientesDeVendedorResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitMiCreditoResponse(w http.ResponseWriter) error         { return o.escribir(w) }
 func (o respuesta) VisitMiCuentaCorrienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitMisMovimientosResponse(w http.ResponseWriter) error    { return o.escribir(w) }
@@ -304,6 +308,23 @@ func (a *API) BloquearCuenta(ctx context.Context, r cuentasapi.BloquearCuentaReq
 		return nil, err
 	}
 	m, err := a.clientes.Bloquear(ctx, ses, r.Id, r.Body.Bloquear, texto(r.Body.Motivo))
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+// DarDeBajaAlCliente: cerró o falleció (casos, quinta tanda, 89). Solo el admin.
+func (a *API) DarDeBajaAlCliente(ctx context.Context, r cuentasapi.DarDeBajaAlClienteRequestObject) (cuentasapi.DarDeBajaAlClienteResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	motivo := ""
+	if r.Body.Motivo != nil {
+		motivo = string(*r.Body.Motivo)
+	}
+	m, err := a.clientes.DarDeBaja(ctx, ses, r.Id, r.Body.Baja, motivo)
 	if err != nil {
 		return nil, err
 	}
@@ -574,6 +595,20 @@ func (a *API) AlternarVendedor(ctx context.Context, r cuentasapi.AlternarVendedo
 		return nil, err
 	}
 	m, err := a.clientes.AlternarVendedor(ctx, ses, r.Id.String())
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+// PasarClientesDeVendedor: el vendedor que se va le deja sus clientes a
+// otro (casos, quinta tanda, 87).
+func (a *API) PasarClientesDeVendedor(ctx context.Context, r cuentasapi.PasarClientesDeVendedorRequestObject) (cuentasapi.PasarClientesDeVendedorResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/clientes")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.PasarClientes(ctx, ses, r.Id.String(), r.Body.A.String())
 	if err != nil {
 		return nil, err
 	}

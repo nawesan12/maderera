@@ -37,7 +37,7 @@ paths:
         membrete y vigencia, con los precios de la lista pedida. Cualquier
         persona del panel.
       parameters:
-        - { name: formato, in: query, schema: { type: string, enum: [csv, pdf], default: csv } }
+        - { name: formato, in: query, description: cartel es la lista en letra grande para colgar en el mostrador, schema: { type: string, enum: [csv, pdf, cartel], default: csv } }
         - { name: buscar, in: query, schema: { type: string } }
         - { name: cat, in: query, schema: { type: string } }
         - { name: estado, in: query, schema: { type: string } }

@@ -193,6 +193,28 @@ paths:
         "200": { $ref: "#/components/responses/Ok" }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/clientes/{id}/baja:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: DarDeBajaAlCliente
+      description: Un cliente que cerró o falleció se da de baja (o se vuelve a activar). No borra nada; no se le vende a cuenta y deja de ofrecerse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [baja]
+              additionalProperties: false
+              properties:
+                baja: { type: boolean }
+                motivo: { type: string, enum: [cerro, fallecio, no-compra] }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/clientes/{id}/plazo:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -566,6 +588,26 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/vendedores/{id}/pasar-clientes:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: PasarClientesDeVendedor
+      description: Un vendedor que se va le deja sus clientes a otro activo. Lo vendido sigue a su nombre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [a]
+              additionalProperties: false
+              properties:
+                a: { type: string, format: uuid, description: El vendedor que se queda con los clientes }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/personal:
     get:
       operationId: ListarPersonal
@@ -992,9 +1034,11 @@ components:
       type: object
       required: [id, userId, nombre, razonSocial, cuit, condicionIva, email, telefono, direccion, rubro, tipo, estado, priceListId,
         limiteCredito, asesor, notas, active, createdAt, updatedAt, codigoLegacy, sellerId, diasCredito, cuentaBloqueada,
-        motivoBloqueo, vendedor, cuentaWebSinVincular, saldo, pedidos, presupuestos, cortes, facturas, anterior, anonimizadoAt]
+        motivoBloqueo, vendedor, cuentaWebSinVincular, saldo, pedidos, presupuestos, cortes, facturas, anterior, anonimizadoAt, bajaAt, bajaMotivo]
       properties:
         anonimizadoAt: { type: string, format: date-time, nullable: true, description: Cuándo se borraron sus datos personales (Ley 25.326) }
+        bajaAt: { type: string, format: date-time, nullable: true, description: Cuándo se dio de baja porque cerró o falleció }
+        bajaMotivo: { type: string, nullable: true, description: Cerró, Falleció o No compra más }
         correoRebotado: { type: string, description: "Por qué rebotó su correo, si rebotó" }
         id: { type: string }
         userId: { type: string, nullable: true }

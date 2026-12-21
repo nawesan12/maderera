@@ -356,6 +356,7 @@ paths:
                 hasta: { type: string, description: AAAA-MM-DD }
                 sucursal: { type: string, nullable: true, description: El slug; vacío o nulo son las dos }
                 motivo: { type: string }
+                cierraA: { type: string, maxLength: 5, description: Horario reducido, «13» o «13:30»; vacío es cerrado el día entero }
       responses:
         "200":
           description: Creado
@@ -1114,8 +1115,9 @@ components:
   schemas:
     Cierre:
       type: object
-      required: [id, desde, hasta, vuelta, sucursal, sucursalNombre, motivo, fase]
+      required: [id, desde, hasta, vuelta, sucursal, sucursalNombre, motivo, fase, cierraA]
       properties:
+        cierraA: { type: string, nullable: true, description: Horario reducido («13:00»); nulo es cerrado el día entero }
         id: { type: string }
         desde: { type: string, description: AAAA-MM-DD }
         hasta: { type: string, description: AAAA-MM-DD }

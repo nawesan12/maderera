@@ -3,6 +3,9 @@ package contenido
 import (
 	"context"
 	"errors"
+	"fmt"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -40,6 +43,9 @@ type Cierre struct {
 	Motivo         string  `json:"motivo"`
 	// Fase: «antes» (se avisa), «durante» (cerrado hoy) o «pasado».
 	Fase string `json:"fase"`
+	// CierraA es el horario reducido, «13:00»: esos días se abre pero se
+	// cierra a esa hora (casos, quinta tanda, 83). Nil es cerrado entero.
+	CierraA *string `json:"cierraA"`
 }
 
 // FormCierre es lo que se carga desde el panel.
@@ -47,6 +53,27 @@ type FormCierre struct {
 	Desde, Hasta string
 	Sucursal     *string
 	Motivo       string
+	// CierraA, «13» o «13:30»; vacío es cerrado el día entero.
+	CierraA string
+}
+
+var reHora = regexp.MustCompile(`^(\d{1,2})(?::(\d{2}))?$`)
+
+// leerHora: «13» o «13:30» → «13:00», «13:30». Solo de 8 a 22.
+func leerHora(t string) (string, bool) {
+	g := reHora.FindStringSubmatch(strings.TrimSpace(strings.Replace(t, ".", ":", 1)))
+	if g == nil {
+		return "", false
+	}
+	h, _ := strconv.Atoi(g[1])
+	m := 0
+	if g[2] != "" {
+		m, _ = strconv.Atoi(g[2])
+	}
+	if h < 8 || h > 22 || m > 59 {
+		return "", false
+	}
+	return fmt.Sprintf("%02d:%02d", h, m), true
 }
 
 const diaISO = "2006-01-02"
@@ -82,7 +109,7 @@ func nombreDeSucursal(slug *string) *string {
 
 // cierres lee los que terminan desde `desdeHasta` en adelante.
 func (s *Servicio) cierres(ctx context.Context, ahora time.Time, terminanDesde time.Time) ([]Cierre, error) {
-	filas, err := s.pool.Query(ctx, `SELECT id, desde, hasta, sucursal, motivo FROM cierres_del_local
+	filas, err := s.pool.Query(ctx, `SELECT id, desde, hasta, sucursal, motivo, to_char(cierra_a, 'HH24:MI') FROM cierres_del_local
 		WHERE hasta >= $1::date ORDER BY desde, created_at`, terminanDesde.Format(diaISO))
 	if err != nil {
 		return nil, err
@@ -93,7 +120,7 @@ func (s *Servicio) cierres(ctx context.Context, ahora time.Time, terminanDesde t
 	for filas.Next() {
 		var c Cierre
 		var desde, hasta time.Time
-		if err := filas.Scan(&c.ID, &desde, &hasta, &c.Sucursal, &c.Motivo); err != nil {
+		if err := filas.Scan(&c.ID, &desde, &hasta, &c.Sucursal, &c.Motivo, &c.CierraA); err != nil {
 			return nil, err
 		}
 		d := time.Date(desde.Year(), desde.Month(), desde.Day(), 0, 0, 0, 0, argentina)
@@ -156,14 +183,26 @@ func (s *Servicio) CrearCierre(ctx context.Context, ses *auth.Sesion, f FormCier
 	if utf8.RuneCountInString(f.Motivo) > 80 {
 		return "", plataforma.Invalido(map[string]string{"motivo": "El motivo va en pocas palabras."})
 	}
+	var cierraA *string
+	if strings.TrimSpace(f.CierraA) != "" {
+		h, ok := leerHora(f.CierraA)
+		if !ok {
+			return "", plataforma.Invalido(map[string]string{"cierraA": "La hora va así: 13 o 13:30, entre las 8 y las 22."})
+		}
+		cierraA = &h
+	}
 	var id string
-	if err := s.pool.QueryRow(ctx, `INSERT INTO cierres_del_local (desde, hasta, sucursal, motivo, creado_por)
-		VALUES ($1::date, $2::date, $3, $4, $5) RETURNING id`,
-		desde.Format(diaISO), hasta.Format(diaISO), f.Sucursal, f.Motivo, quien(ses)).Scan(&id); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO cierres_del_local (desde, hasta, sucursal, motivo, creado_por, cierra_a)
+		VALUES ($1::date, $2::date, $3, $4, $5, $6::time) RETURNING id`,
+		desde.Format(diaISO), hasta.Format(diaISO), f.Sucursal, f.Motivo, quien(ses), cierraA).Scan(&id); err != nil {
 		return "", err
 	}
+	que := "Cierre "
+	if cierraA != nil {
+		que = "Horario hasta las " + *cierraA + " "
+	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "cierre_local", id,
-		"Cierre "+describirCierre(desde, hasta, f.Sucursal, f.Motivo), map[string]any{"desde": f.Desde, "hasta": f.Hasta, "sucursal": f.Sucursal, "motivo": f.Motivo})
+		que+describirCierre(desde, hasta, f.Sucursal, f.Motivo), map[string]any{"desde": f.Desde, "hasta": f.Hasta, "sucursal": f.Sucursal, "motivo": f.Motivo, "cierraA": cierraA})
 	return id, nil
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Vacio } from "@/components/admin/vacio";
 import { hayFiltro } from "@/lib/formato";
-import { ArrowRight, Barcode, ClipboardList, FileSpreadsheet, Package, Truck } from "lucide-react";
+import { ArrowRight, Barcode, ClipboardList, FileSpreadsheet, Package, ShieldAlert, Truck } from "lucide-react";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
@@ -144,6 +144,14 @@ export default async function AdminStockPage({
                 decían qué hacían (objeciones de la dueña, 21/12). */}
             <span className="sm:hidden">Reponer</span>
             <span className="hidden sm:inline">Qué reponer</span>
+          </Link>
+        )}
+        {/* Cuánto se perdió en el año, al costo (casos, quinta tanda, 95). */}
+        {puedeEntrar("/admin/stock/perdidas", usuario.staffRole) && (
+          <Link href="/admin/stock/perdidas" className={BOTON_SECUNDARIO} aria-label="Roturas y robos">
+            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+            <span className="sm:hidden">Roturas</span>
+            <span className="hidden sm:inline">Roturas y robos</span>
           </Link>
         )}
         <Link href="/admin/stock/etiquetas" className={BOTON_SECUNDARIO} aria-label="Etiquetas">

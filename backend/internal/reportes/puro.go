@@ -489,6 +489,9 @@ func ClaveDelArchivo(p Periodo) string {
 	if (p.Clave == "mes" || p.Clave == "mes-pasado") && p.Desde != nil {
 		return p.Desde.In(Argentina).Format("2006-01")
 	}
+	if p.Clave == "anio-pasado" && p.Desde != nil {
+		return p.Desde.In(Argentina).Format("2006")
+	}
 	return p.Clave
 }
 
@@ -496,7 +499,10 @@ var periodos = [][2]string{{"mes", "Este mes"}, {"mes-pasado", "Mes pasado"}, {"
 	// «¿Cuánto vendimos hoy?» (casos de la dueña, 8): Reportes cortaba por
 	// sucursal y vendedor solo de a meses. Los dos van en hora argentina y
 	// el anterior es el mismo lapso, hasta el mismo momento (VentasDelDueno).
-	{"hoy", "Hoy"}, {"semana", "Esta semana"}}
+	{"hoy", "Hoy"}, {"semana", "Esta semana"},
+	// «El año pasado» entero, para mirarlo en enero (casos, quinta tanda,
+	// 82): «Este año» el 2 de enero tenía dos días.
+	{"anio-pasado", "El año pasado"}}
 
 // LeerPeriodo es leerPeriodo: lo raro es «mes».
 func LeerPeriodo(v string) string {
@@ -537,6 +543,11 @@ func ResolverPeriodo(clave string, ahora time.Time) Periodo {
 		d = time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, Argentina)
 		ad := d.AddDate(0, 0, -90)
 		p.Desde, p.AnteriorDesde, p.AnteriorHasta = &d, &ad, &d
+	case "anio-pasado":
+		d := time.Date(a.Year()-1, 1, 1, 0, 0, 0, 0, Argentina)
+		h := time.Date(a.Year(), 1, 1, 0, 0, 0, 0, Argentina)
+		ad := time.Date(a.Year()-2, 1, 1, 0, 0, 0, 0, Argentina)
+		p.Desde, p.Hasta, p.AnteriorDesde, p.AnteriorHasta = &d, &h, &ad, &d
 	case "anio":
 		d := time.Date(a.Year(), 1, 1, 0, 0, 0, 0, Argentina)
 		ad := time.Date(a.Year()-1, 1, 1, 0, 0, 0, 0, Argentina)

@@ -20,7 +20,12 @@ import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const query = {
-    formato: searchParams.get("formato") === "pdf" ? ("pdf" as const) : ("csv" as const),
+    formato:
+      searchParams.get("formato") === "pdf"
+        ? ("pdf" as const)
+        : searchParams.get("formato") === "cartel"
+          ? ("cartel" as const)
+          : ("csv" as const),
     ...(searchParams.get("buscar") ? { buscar: searchParams.get("buscar")! } : {}),
     ...(searchParams.get("cat") ? { cat: searchParams.get("cat")! } : {}),
     ...(searchParams.get("estado") ? { estado: searchParams.get("estado")! } : {}),

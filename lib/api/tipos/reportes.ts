@@ -836,6 +836,15 @@ export interface components {
             variacion: number | null;
             porSucursal: components["schemas"]["VentaPorQuien"][];
             porVendedor: components["schemas"]["VentaPorQuien"][];
+            /**
+             * Format: double
+             * @description Solo el mes
+             */
+            anioPasado?: number;
+            /** Format: date-time */
+            anioPasadoDesde?: string;
+            /** Format: double */
+            variacionAnual?: number | null;
         };
         InicioMetricas: {
             /** Format: double */

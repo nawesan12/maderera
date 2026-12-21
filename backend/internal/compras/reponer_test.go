@@ -64,6 +64,15 @@ func TestParaReponer(t *testing.T) {
 	if strings.Index(b, "Casa Central") > strings.Index(b, "Aserradero") {
 		t.Errorf("los dos grupos, el de Casa Central primero: %s", b)
 	}
+	// Quinta tanda, 97: cambiamos de proveedor. Con la lista del nuevo
+	// cargada y el viejo dado de baja, la orden se arma al nuevo.
+	ex(`insert into suppliers (nombre) values ('Placas Nuevas SA')`)
+	ex(`insert into supplier_variant_codes (supplier_id, variant_id, codigo, created_at)
+		select id, $1, 'PN-18', now() - interval '1 day' from suppliers where nombre = 'Placas Nuevas SA'`, e.placa)
+	ex(`update suppliers set estado = 'inactivo' where id = $1`, e.proveedor)
+	if _, b := pedir(t, adm, "GET", e.u+"compras/para-reponer", nil); !strings.Contains(b, `"proveedor":"Placas Nuevas SA"`) || strings.Contains(b, "Maderas del Sur") {
+		t.Fatalf("con el proveedor viejo dado de baja: %s", b)
+	}
 }
 
 // Casos de la cuarta tanda, 80: el flete de afuera del viaje se anota en

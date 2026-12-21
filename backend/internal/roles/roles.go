@@ -70,6 +70,7 @@ var Acceso = map[string][]sqlc.StaffRole{
 	"/admin/reportes/productos":     {sqlc.StaffRoleAdmin},
 	"/admin/reportes/sucursales":    {sqlc.StaffRoleAdmin, sqlc.StaffRoleContador},
 	"/admin/clientes/sin-comprar":   {sqlc.StaffRoleAdmin},
+	"/admin/stock/perdidas":         {sqlc.StaffRoleAdmin},
 	"/admin/sitio":                  {sqlc.StaffRoleAdmin},
 	"/admin/consultas":              {sqlc.StaffRoleAdmin, sqlc.StaffRoleVendedor},
 	"/admin/sucursales":             {sqlc.StaffRoleAdmin},

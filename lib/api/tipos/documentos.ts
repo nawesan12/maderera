@@ -106,7 +106,8 @@ export interface operations {
     ExportarPrecios: {
         parameters: {
             query?: {
-                formato?: "csv" | "pdf";
+                /** @description cartel es la lista en letra grande para colgar en el mostrador */
+                formato?: "csv" | "pdf" | "cartel";
                 buscar?: string;
                 cat?: string;
                 estado?: string;

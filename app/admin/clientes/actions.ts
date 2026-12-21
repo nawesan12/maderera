@@ -97,6 +97,26 @@ export async function bloquearCuentaCorriente(customerId: string, bloquear: bool
   return resultado(r, "No se pudo actualizar la cuenta.");
 }
 
+/**
+ * Un cliente que cerró o falleció (casos, quinta tanda, 89): baja sin borrar
+ * nada, o volver a activarlo. Lo hace Go (clientes.DarDeBaja).
+ */
+export async function darDeBajaAlCliente(
+  customerId: string,
+  baja: boolean,
+  motivo?: "cerro" | "fallecio" | "no-compra",
+): Promise<EstadoCliente> {
+  const r = await (await api()).PUT("/api/v1/admin/clientes/{id}/baja", {
+    params: { path: { id: customerId } },
+    body: { baja, ...(motivo ? { motivo } : {}) },
+  });
+  if (r.data) {
+    revalidatePath("/admin/clientes");
+    revalidatePath(`/admin/clientes/${customerId}`);
+  }
+  return resultado(r, "No se pudo dar de baja.");
+}
+
 export async function cambiarPlazoDePago(customerId: string, dias: number): Promise<EstadoCliente> {
   if (!Number.isFinite(dias)) return { error: "El plazo va en días, de 0 a 365." };
   const r = await (await api()).PUT("/api/v1/admin/clientes/{id}/plazo", {

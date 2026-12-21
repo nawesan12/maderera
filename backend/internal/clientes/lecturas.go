@@ -118,7 +118,7 @@ func carteraFiltrada(f FiltrosDeClientes) (string, []any) {
 	}
 	return `WITH base AS (
 		  SELECT c.id, c.nombre, c.razon_social, c.cuit, c.rubro, c.tipo::text AS tipo, c.estado::text AS estado, c.asesor,
-		         c.telefono, c.email, c.limite_credito, c.dias_credito, c.cuenta_bloqueada, c.motivo_bloqueo
+		         c.telefono, c.email, c.limite_credito, c.dias_credito, c.cuenta_bloqueada, c.motivo_bloqueo, c.baja_at
 		  FROM customers c WHERE ` + strings.Join(cond, " AND ") + `
 		), saldos AS (
 		  SELECT m.customer_id, sum(m.monto) AS saldo FROM account_movements m
@@ -199,11 +199,17 @@ func (s *Servicio) Listar(ctx context.Context, f FiltrosDeClientes, hoy time.Tim
 	// y Postgres lo corría para cada cliente al día antes de cortar.
 	pagina := max(f.Pagina, 1)
 	n := len(args)
+	// El que cerró o falleció (quinta tanda, 89) no ocupa lugar en Al día;
+	// buscándolo por su nombre, sí aparece. Si debe, sigue en Por cobrar.
+	sinBajas := " AND b.baja_at IS NULL"
+	if strings.TrimSpace(f.Busqueda) != "" {
+		sinBajas = ""
+	}
 	filas, err = s.pool.Query(ctx, cte+`
 		SELECT b.id, b.nombre, b.razon_social, b.cuit, b.rubro, b.tipo, b.estado, b.asesor, b.telefono, b.email,
 		  0::float8, b.limite_credito::float8, b.dias_credito, b.cuenta_bloqueada, b.motivo_bloqueo, count(*) OVER ()
 		FROM base b
-		WHERE NOT EXISTS (SELECT 1 FROM unnest($`+fmt.Sprint(n+1)+`::uuid[]) d(id) WHERE d.id = b.id)
+		WHERE NOT EXISTS (SELECT 1 FROM unnest($`+fmt.Sprint(n+1)+`::uuid[]) d(id) WHERE d.id = b.id)`+sinBajas+`
 		ORDER BY b.nombre, b.id
 		LIMIT $`+fmt.Sprint(n+2)+` OFFSET $`+fmt.Sprint(n+3), append(args, idsDeudores, AlDiaPorPagina, (pagina-1)*AlDiaPorPagina)...)
 	if err != nil {
@@ -219,7 +225,7 @@ func (s *Servicio) Listar(ctx context.Context, f FiltrosDeClientes, hoy time.Tim
 	// paginador necesita saber a dónde volver.
 	if len(cartera.AlDia) == 0 && pagina > 1 {
 		err = s.pool.QueryRow(ctx, cte+`SELECT count(*)::int FROM base b
-			WHERE NOT EXISTS (SELECT 1 FROM unnest($`+fmt.Sprint(n+1)+`::uuid[]) d(id) WHERE d.id = b.id)`,
+			WHERE NOT EXISTS (SELECT 1 FROM unnest($`+fmt.Sprint(n+1)+`::uuid[]) d(id) WHERE d.id = b.id)`+sinBajas,
 			append(args, idsDeudores)...).Scan(&cartera.TotalAlDia)
 		return cartera, err
 	}
@@ -403,6 +409,10 @@ type Ficha struct {
 	// CorreoRebotado: por qué rebotó su correo, si rebotó (casos de la
 	// cuarta tanda, 72).
 	CorreoRebotado *string `json:"correoRebotado,omitempty"`
+	// BajaAt y BajaMotivo: el cliente cerró o falleció y se dio de baja
+	// (casos, quinta tanda, 89).
+	BajaAt     *time.Time `json:"bajaAt"`
+	BajaMotivo *string    `json:"bajaMotivo"`
 }
 
 // Anterior es lo que la migración trajo del sistema anterior (ISIS): antes
@@ -501,11 +511,11 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Ficha, error) {
 		  c.tipo::text, c.estado::text, c.price_list_id, c.limite_credito::text, c.asesor, c.notas, c.active, c.created_at, c.updated_at,
 		  c.codigo_legacy, c.seller_id, c.dias_credito, c.cuenta_bloqueada, c.motivo_bloqueo, s.nombre,
 		  (SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = c.id), c.anonimizado_at,
-		  (SELECT r.motivo FROM correos_rebotados r WHERE r.email = lower(trim(c.email)))
+		  (SELECT r.motivo FROM correos_rebotados r WHERE r.email = lower(trim(c.email))), c.baja_at, c.baja_motivo
 		FROM customers c LEFT JOIN sellers s ON s.id = c.seller_id
 		WHERE c.id = $1`, id).Scan(&c.ID, &c.UserID, &c.Nombre, &c.RazonSocial, &c.Cuit, &c.CondicionIva, &c.Email, &c.Telefono,
 		&c.Direccion, &c.Rubro, &c.Tipo, &c.Estado, &c.PriceListID, &c.LimiteCredito, &c.Asesor, &c.Notas, &c.Active, &c.CreatedAt,
-		&c.UpdatedAt, &c.CodigoLegacy, &c.SellerID, &c.DiasCredito, &c.CuentaBloqueada, &c.MotivoBloqueo, &c.Vendedor, &c.Saldo, &c.AnonimizadoAt, &c.CorreoRebotado)
+		&c.UpdatedAt, &c.CodigoLegacy, &c.SellerID, &c.DiasCredito, &c.CuentaBloqueada, &c.MotivoBloqueo, &c.Vendedor, &c.Saldo, &c.AnonimizadoAt, &c.CorreoRebotado, &c.BajaAt, &c.BajaMotivo)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}

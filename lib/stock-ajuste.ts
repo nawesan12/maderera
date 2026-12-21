@@ -27,6 +27,8 @@ export const MOTIVOS_QUE_SUMAN: { valor: MotivoDeAjuste; texto: string }[] = [
 export const MOTIVOS_QUE_RESTAN: { valor: MotivoDeAjuste; texto: string }[] = [
   { valor: "rotura", texto: "Rotura" },
   { valor: "faltante", texto: "Faltante" },
+  // Lo que se llevaron, con la denuncia si la hay (casos, quinta tanda, 96).
+  { valor: "robo", texto: "Robo" },
   { valor: "taller", texto: "Taller" },
   // «Al proveedor» no va: la devolución se anota con la nota de crédito del
   // proveedor («Devuelve mercadería»), que resta y corrige el costo; con las

@@ -98,7 +98,7 @@ describe("el ajuste rápido (comité de T4)", () => {
 
   it("un conteo que no coincide ofrece los motivos de su lado (H398)", async () => {
     const { motivosDelConteo } = await import("@/lib/stock-ajuste");
-    expect(motivosDelConteo(-18).map((m) => m.valor)).toEqual(["conteo", "rotura", "faltante", "taller"]);
+    expect(motivosDelConteo(-18).map((m) => m.valor)).toEqual(["conteo", "rotura", "faltante", "robo", "taller"]);
     expect(motivosDelConteo(5).map((m) => m.valor)).toEqual(["conteo", "ingreso", "devolucion"]);
     expect(motivosDelConteo(0).map((m) => m.valor)).toEqual(["conteo"]);
   });

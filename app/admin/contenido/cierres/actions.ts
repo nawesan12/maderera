@@ -22,6 +22,8 @@ export async function crearCierre(datos: {
   hasta: string;
   sucursal: string | null;
   motivo: string;
+  /** Horario reducido, «13»; vacío es cerrado el día entero. */
+  cierraA?: string;
 }): Promise<{ error?: string; campo?: string }> {
   const r = await (await api()).POST("/api/v1/admin/contenido/cierres", { body: datos });
   if (r.error) {

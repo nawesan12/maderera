@@ -265,6 +265,7 @@ export function BuscadorDeCliente({
                   <span className="block text-sm text-muted-foreground">
                     {c.cuit ? documentoConTipo(c.cuit) : "sin documento"}
                     {c.estado === "moroso" && " · moroso"}
+                    {c.estado === "inactivo" && " · dado de baja"}
                   </span>
                 </span>
                 {i === elegido && (

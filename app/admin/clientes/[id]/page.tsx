@@ -26,6 +26,7 @@ import { DialogoCobro } from "@/components/cobros/dialogo-cobro";
 import { AnularRecibo } from "@/components/cobros/anular-recibo";
 import { InvitarAlPortal } from "./invitar-portal";
 import { BorrarDatosPersonales } from "./borrar-datos";
+import { AvisoDeBaja, DarDeBaja } from "./baja";
 import { RechazarCheque } from "@/components/cobros/rechazar-cheque";
 import { LineaDeTiempo } from "@/components/cuenta/linea-de-tiempo";
 import { FiltrosDeMovimientos, esFiltro } from "@/components/cuenta/filtros-de-movimientos";
@@ -147,7 +148,13 @@ export default async function FichaClientePage({
             </h1>
             {/* La ficha que quedó apagada al unir su cuenta web a otra
                 dice «Inactivo»: decía «Activo» (mes 23). */}
-            <EtiquetaEstado estado={cliente.active ? cliente.estado : "inactivo"} />
+            {cliente.bajaAt ? (
+              <span className="estado-cerrado rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium text-[var(--estado-tinta)]">
+                {cliente.bajaMotivo ?? "Dado de baja"}
+              </span>
+            ) : (
+              <EtiquetaEstado estado={cliente.active ? cliente.estado : "inactivo"} />
+            )}
           </div>
           <p className="mt-0.5 text-base text-muted-foreground">
             {subtitulo.join(" · ") || "Particular"}
@@ -216,6 +223,11 @@ export default async function FichaClientePage({
           <ShieldCheck className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           Sus datos personales se borraron el {new Date(cliente.anonimizadoAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}, a su pedido. Los comprobantes quedan.
         </p>
+      )}
+
+      {/* Cerró o falleció (quinta tanda, 89). */}
+      {cliente.bajaAt && (
+        <AvisoDeBaja customerId={cliente.id} fecha={cliente.bajaAt} motivo={cliente.bajaMotivo} puedeActivar={esAdmin} />
       )}
 
       {cliente.cuentaWebSinVincular && (
@@ -578,7 +590,8 @@ export default async function FichaClientePage({
       {/* Al pie, lejos de lo de todos los días: se hace una vez y no tiene
           vuelta. */}
       {esAdmin && !cliente.anonimizadoAt && (
-        <div className="flex justify-end border-t border-linea pt-6">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-linea pt-6">
+          {!cliente.bajaAt && <DarDeBaja customerId={cliente.id} nombre={cliente.nombre} />}
           <BorrarDatosPersonales customerId={cliente.id} nombre={cliente.nombre} />
         </div>
       )}

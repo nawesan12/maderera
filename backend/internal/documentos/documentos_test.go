@@ -277,6 +277,18 @@ func TestExportarPrecios(t *testing.T) {
 	if txt, ok := textoDelPDF(t, r.cuerpo); ok {
 		contiene(t, "pdf general", txt, "Lista de precios", "$ 84.500", "$ 50.001")
 	}
+	// El cartel para el mostrador (quinta tanda, 98): letra grande, sin
+	// códigos ni lo que no tiene precio.
+	r = pedir(t, adm, u+"?formato=cartel&cat=placas")
+	if r.estado != 200 || r.tipo != "application/pdf" || r.disp != `inline; filename="cartel-precios-mjbj-2026-03-05.pdf"` {
+		t.Fatalf("cartel: %d %q %q", r.estado, r.tipo, r.disp)
+	}
+	if txt, ok := textoDelPDF(t, r.cuerpo); ok {
+		contiene(t, "cartel", txt, "Precios", "Vigente al 5/3/2026", "$ 84.500")
+		if strings.Contains(txt, "FEN18") || strings.Contains(txt, "a consultar") {
+			t.Errorf("el cartel lleva códigos o lo que no tiene precio: %s", txt)
+		}
+	}
 }
 
 // Sin datos fiscales cargados, el membrete sale con la razón social de

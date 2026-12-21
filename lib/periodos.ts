@@ -20,7 +20,8 @@ export type ClavePeriodo =
   | "anio"
   | "todo"
   | "hoy"
-  | "semana";
+  | "semana"
+  | "anio-pasado";
 
 export interface Periodo {
   clave: ClavePeriodo;
@@ -51,6 +52,14 @@ export const PERIODOS_CORTOS: { clave: ClavePeriodo; etiqueta: string }[] = [
   { clave: "semana", etiqueta: "Esta semana" },
 ];
 
+/**
+ * «El año pasado» entero (casos, quinta tanda, 82): en enero, «Este año»
+ * tiene dos días. Solo lo ofrece Reportes, como Hoy y Esta semana.
+ */
+export const PERIODOS_LARGOS: { clave: ClavePeriodo; etiqueta: string }[] = [
+  { clave: "anio-pasado", etiqueta: "El año pasado" },
+];
+
 export const PERIODO_POR_OMISION: ClavePeriodo = "mes";
 
 function inicioDeMes(fecha: Date, desplazamiento = 0): Date {
@@ -67,7 +76,7 @@ function inicioDeMes(fecha: Date, desplazamiento = 0): Date {
 
 /** Lee la clave que vino en la URL. Cualquier cosa rara cae en la de siempre. */
 export function leerPeriodo(valor?: string): ClavePeriodo {
-  return [...PERIODOS, ...PERIODOS_CORTOS].some((p) => p.clave === valor)
+  return [...PERIODOS, ...PERIODOS_CORTOS, ...PERIODOS_LARGOS].some((p) => p.clave === valor)
     ? (valor as ClavePeriodo)
     : PERIODO_POR_OMISION;
 }
@@ -77,7 +86,7 @@ export function resolverPeriodo(
   ahora: Date = new Date(),
 ): Periodo {
   const etiqueta =
-    [...PERIODOS, ...PERIODOS_CORTOS].find((p) => p.clave === clave)?.etiqueta ?? "Este mes";
+    [...PERIODOS, ...PERIODOS_CORTOS, ...PERIODOS_LARGOS].find((p) => p.clave === clave)?.etiqueta ?? "Este mes";
 
   if (clave === "hoy" || clave === "semana") {
     // Medianoche argentina (UTC−3, sin horario de verano): Next corre en UTC.
@@ -118,6 +127,18 @@ export function resolverPeriodo(
       desde,
       hasta: null,
       anterior: { desde: anteriorDesde, hasta: desde },
+    };
+  }
+
+  if (clave === "anio-pasado") {
+    const desde = new Date(ahora.getFullYear() - 1, 0, 1, 0, 0, 0, 0);
+    const hasta = new Date(ahora.getFullYear(), 0, 1, 0, 0, 0, 0);
+    return {
+      clave,
+      etiqueta,
+      desde,
+      hasta,
+      anterior: { desde: new Date(ahora.getFullYear() - 2, 0, 1, 0, 0, 0, 0), hasta: desde },
     };
   }
 

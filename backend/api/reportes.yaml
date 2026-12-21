@@ -390,7 +390,7 @@ paths:
 components:
   parameters:
     Corte: { name: corte, in: query, schema: { type: string } }
-    Periodo: { name: periodo, in: query, description: mes, mes-pasado, trimestre, anio, todo, hoy o semana, schema: { type: string } }
+    Periodo: { name: periodo, in: query, description: mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana, schema: { type: string } }
     Rubro: { name: rubro, in: query, description: El rubro del cliente, schema: { type: string } }
     Sucursal: { name: sucursal, in: query, description: El id de la sucursal, schema: { type: string } }
     Formato: { name: formato, in: query, schema: { type: string, enum: [csv, pdf, xlsx] } }
@@ -691,6 +691,9 @@ components:
         variacion: { type: number, format: double, nullable: true }
         porSucursal: { type: array, items: { $ref: "#/components/schemas/VentaPorQuien" } }
         porVendedor: { type: array, items: { $ref: "#/components/schemas/VentaPorQuien" } }
+        anioPasado: { type: number, format: double, description: Solo el mes, el mismo mes del año pasado hasta el mismo día y hora }
+        anioPasadoDesde: { type: string, format: date-time }
+        variacionAnual: { type: number, format: double, nullable: true }
     InicioMetricas:
       type: object
       required: [ventasMes, variacionVentas, presupuestosPendientes, presupuestosRevision, clientesActivos, reponer, reponerPorSucursal, reponerCentral, reponerAserradero, pedidosSinEntregar, clientesConPedido]

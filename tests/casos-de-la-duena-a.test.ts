@@ -37,6 +37,8 @@ describe("cómo se dice un cierre del local", () => {
     durante: deSiempre("avisos.cierre.durante"),
     antes: deSiempre("avisos.cierre.antes"),
     unDia: deSiempre("avisos.cierre.un-dia"),
+    reducido: deSiempre("avisos.cierre.reducido"),
+    reducidoVarios: deSiempre("avisos.cierre.reducido-varios"),
   };
   it("con el día de la semana, sin depender de la hora de nadie", () => {
     expect(diaDicho("2026-12-24")).toBe("jueves 24/12");
@@ -53,5 +55,14 @@ describe("cómo se dice un cierre del local", () => {
     expect(
       textoDelCierre({ ...base, hasta: "2026-12-24", motivo: "", sucursalNombre: "Aserradero", fase: "antes" }, plantillas),
     ).toBe("Aserradero: el jueves 24/12 cerramos.");
+  });
+  it("el horario reducido de las fiestas (quinta tanda, 83)", () => {
+    const base = { desde: "2026-12-24", hasta: "2026-12-24", vuelta: "2026-12-25", sucursalNombre: null, fase: "antes" as const };
+    expect(textoDelCierre({ ...base, motivo: "por Nochebuena", cierraA: "13:00" }, plantillas)).toBe(
+      "El jueves 24/12 abrimos hasta las 13 por Nochebuena.",
+    );
+    expect(textoDelCierre({ ...base, hasta: "2026-12-31", motivo: "", cierraA: "13:30" }, plantillas)).toBe(
+      "Del jueves 24/12 al jueves 31/12 abrimos hasta las 13:30.",
+    );
   });
 });

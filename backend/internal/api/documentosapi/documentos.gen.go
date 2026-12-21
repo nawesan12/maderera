@@ -25,13 +25,16 @@ import (
 
 // Defines values for ExportarPreciosParamsFormato.
 const (
-	Csv ExportarPreciosParamsFormato = "csv"
-	Pdf ExportarPreciosParamsFormato = "pdf"
+	Cartel ExportarPreciosParamsFormato = "cartel"
+	Csv    ExportarPreciosParamsFormato = "csv"
+	Pdf    ExportarPreciosParamsFormato = "pdf"
 )
 
 // Valid indicates whether the value is a known member of the ExportarPreciosParamsFormato enum.
 func (e ExportarPreciosParamsFormato) Valid() bool {
 	switch e {
+	case Cartel:
+		return true
 	case Csv:
 		return true
 	case Pdf:
@@ -51,6 +54,7 @@ type Problema struct {
 
 // ExportarPreciosParams defines parameters for ExportarPrecios.
 type ExportarPreciosParams struct {
+	// Formato cartel es la lista en letra grande para colgar en el mostrador
 	Formato *ExportarPreciosParamsFormato `form:"formato,omitempty" json:"formato,omitempty"`
 	Buscar  *string                       `form:"buscar,omitempty" json:"buscar,omitempty"`
 	Cat     *string                       `form:"cat,omitempty" json:"cat,omitempty"`
@@ -596,23 +600,24 @@ func (sh *strictHandler) ExportarPrecios(w http.ResponseWriter, r *http.Request,
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"xFbNbhs3EH6VAduDja4lO0lRRLnFdtoGDmo0RS9RgIzIkcyA5NBDrhAh0MPk3GMOPfQWv1gxuxtZjpWk",
+	"TVv0InB355vfbz7qtbEcMydKtZjJayNUMqdC3cO58CxQRD1bTpVS1SPmHLzF6jmNc2/yzcvCSb8VezEA",
+	"vhaam4n5anwdYNx/LeON4/V63RhHxYrP6s9MzKkIC+z9/OgY7t/79rt9oyYD8MOksnAmqb5P11FFH/RU",
+	"V5nMxJQqPi3MujGkTnsrdM5rKAznN9C3MMMLnr0kW/VFqVjbbVufKi1IOmNfA+1ws26M0GXrhZyZPBvM",
+	"Nq6e34qiAJ/m3Nez3ZczLnB+8ghWELBADph80NNlS0ABii+VIgJKRMgoCApHWaDAXsXkEI7u7I+m6Qde",
+	"NRC4B1ZPiRKUtoDDygUowfc8gYAQfKnqBLKQ9VzAUQAbPKVKsJqmgECvMktF66/epg8tMyYKIzjrHuPV",
+	"mwKObRspaZQVApV69SYBpWnSNkrCMM5uDiso1DnWvGyLyTGUFuLVW9cG1o+xdQR7S5JpcmzLeMHKwoVQ",
+	"4VF0Dbz77Zeh3Hd/aMFmMx3z5PHDx/DudzjZpGIasyQpfYuPdJKcKWH2ZmLujg5Hd01jMtaLbuxjzH68",
+	"PBpfVzKO/qBr1IGjg6F8tVxQvT3B01d+QVCoaL8aWMFcKCEgHB1CZoELFuwObWlRPMMeBYi+RO4sWSem",
+	"fS8w9/rrCN5nZLFi4AVv8tnvW/9+IoVTN3NHEHCaNrMN+D6fCaQ22e5lm5RAV28iVeG+gboo3cL/6LSN",
+	"/kwdnNB57/7czU1zUzruHB5+SjXc/KZYzFkiVjMxM59QVqa5tUe3dSLoOpjGXBA6ki7qcR/u4MSXzMX3",
+	"lttxbnldN+be4dHH9GpT0pZiNebenft/B6DK0caoZU3M2c7FgsvWU4LsHTW6glqY4nYQ7nMkOx4m3fGm",
+	"Y0qVYdmDCkOqGAKO4DTA8dNfYc9ygoc/PWngxYMXsALLEafJkfURwz5Q6bWkCs7wJUpgWMGSw5IEEEo7",
+	"8xL4geqPSlMItMRpihRnQqoSsPQLStZjA3bIa6vojchkct7hCI5bDNoJmaZMUjjhlpTs4OFprz8y0LBb",
+	"VcFItaPDsw9bY1EqBa1pE5kSBKqCsBBMjvpiLQdVTUpaV+RSBR2LUWE2E3PZUkfQhJHMZGAum2aLZY7m",
+	"2Aalsy1L0xhKbVT1759yty19Mls3wPWN8XpnoFmrcn4jzl9EWqxfAqNS0fGXICOKxc8Bb87mKQcG21Kq",
+	"w+3VbwQlHQ7CMccsWD4ygyy8/JI8Ow58Evj8v5a1xlR6VcfKjH9BEFHshV/y/yKKh3f/iSguRP/N7PwT",
+	"0SmiahVfS+N6/ecA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -170,7 +170,8 @@ func (a *API) ExportarPrecios(ctx context.Context, r documentosapi.ExportarPreci
 	// después de las 21 decía mañana).
 	fecha := ahora.In(pdf.Argentina).Format("2006-01-02")
 
-	if r.Params.Formato != nil && *r.Params.Formato == documentosapi.Pdf {
+	if r.Params.Formato != nil && (*r.Params.Formato == documentosapi.Pdf || *r.Params.Formato == documentosapi.Cartel) {
+		cartel := *r.Params.Formato == documentosapi.Cartel
 		profesional := texto(r.Params.Lista) == "profesional"
 		titulo := "Lista de precios"
 		if profesional {
@@ -188,13 +189,25 @@ func (a *API) ExportarPrecios(ctx context.Context, r documentosapi.ExportarPreci
 			}
 			datos.Filas[i] = pdf.FilaDeLista{Sku: f.SKU, Producto: f.Producto, Medida: f.Medida, Categoria: f.Categoria, Precio: &precio}
 		}
-		b, err := pdf.ListaDePrecios(datos, ahora)
+		armar, nombre := pdf.ListaDePrecios, "precios-mjbj-"
+		if cartel {
+			// Sin los que no tienen precio: en la pared, «a consultar» no
+			// le sirve a nadie.
+			conPrecio := datos.Filas[:0]
+			for _, f := range datos.Filas {
+				if f.Precio != nil && jsmath.Numero(*f.Precio) > 0 {
+					conPrecio = append(conPrecio, f)
+				}
+			}
+			datos.Filas, datos.Titulo, armar, nombre = conPrecio, "Precios", pdf.CartelDePrecios, "cartel-precios-mjbj-"
+		}
+		b, err := armar(datos, ahora)
 		if err != nil {
 			return nil, err
 		}
 		return archivo{
 			tipo:        "application/pdf",
-			disposicion: `inline; filename="precios-mjbj-` + fecha + `.pdf"`,
+			disposicion: `inline; filename="` + nombre + fecha + `.pdf"`,
 			cache:       "no-store",
 			datos:       b,
 		}, nil

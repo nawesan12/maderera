@@ -1,5 +1,5 @@
 import { cierresParaAvisar, tienda } from "@/lib/dal/contenido";
-import { diaDicho } from "@/lib/sitio/cierres";
+import { diaDicho, horaDicha } from "@/lib/sitio/cierres";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -159,7 +159,12 @@ export default async function SucursalesPage() {
                     .map((c) => (
                       <p key={c.id} className="flex items-start gap-2 text-[15px] font-semibold text-[var(--estado-tinta)] estado-espera">
                         <CalendarX2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                        {rellenar(tx.t("avisos.cierre.sucursales"), { desde: diaDicho(c.desde), hasta: diaDicho(c.hasta) })}
+                        {c.cierraA
+                          ? rellenar(tx.t("avisos.cierre.sucursales-reducido"), {
+                              dias: (c.desde === c.hasta ? diaDicho(c.desde) : `${diaDicho(c.desde)} al ${diaDicho(c.hasta)}`).replace(/^./, (l) => l.toUpperCase()),
+                              hora: horaDicha(c.cierraA),
+                            })
+                          : rellenar(tx.t("avisos.cierre.sucursales"), { desde: diaDicho(c.desde), hasta: diaDicho(c.hasta) })}
                         {c.motivo ? ` (${c.motivo.replace(/^por (el |la )?/, "")})` : ""}
                       </p>
                     ))}

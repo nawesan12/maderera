@@ -9,7 +9,7 @@ El resumen del mes para cerrarlo: lo ganado, el IVA y lo que se le pasa al conta
 ![](/manual/pantalla-cierre-del-mes-1.jpg)
 
 - **El mes**: se elige arriba; las flechas pasan al anterior o al siguiente.
-- **Todo el mes para el contador**: un solo archivo con las planillas del mes: ventas, IVA, compras, cheques, cajas, asientos, deudores y cuentas a pagar.
+- **Todo el mes para el contador**: un solo archivo con las planillas del mes: ventas, IVA, compras, cheques, cajas, asientos, deudores, cuentas a pagar, retenciones y existencias al costo.
 - **Asientos en CSV**, **Deudores** y **Cuentas a pagar**: cada archivo por separado; **Excel**, al lado, baja cada uno en planilla.
 - **Resultado del mes**: lo vendido, el costo, los gastos y lo que quedó; avisa **Faltan costos** si hay ventas sin costo cargado.
 - **IVA**: el débito, el crédito y el saldo que queda.

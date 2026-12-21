@@ -1068,6 +1068,8 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Cierre: {
+            /** @description Horario reducido («13:00»); nulo es cerrado el día entero */
+            cierraA: string | null;
             id: string;
             /** @description AAAA-MM-DD */
             desde: string;
@@ -2147,6 +2149,8 @@ export interface operations {
                     /** @description El slug; vacío o nulo son las dos */
                     sucursal?: string | null;
                     motivo?: string;
+                    /** @description Horario reducido */
+                    cierraA?: string;
                 };
             };
         };

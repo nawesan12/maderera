@@ -29,3 +29,16 @@ export async function alternarVendedor(id: string): Promise<EstadoVendedor> {
   revalidatePath("/admin/clientes/vendedores");
   return { ok: r.data.ok };
 }
+
+/** El que se va le deja sus clientes a otro (casos, quinta tanda, 87). */
+export async function pasarClientes(de: string, a: string): Promise<EstadoVendedor> {
+  const r = await (await api()).POST("/api/v1/admin/vendedores/{id}/pasar-clientes", {
+    params: { path: { id: de } },
+    body: { a },
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Elegí un vendedor activo.") };
+  revalidatePath("/admin/clientes/vendedores");
+  revalidatePath("/admin/clientes");
+  return { ok: r.data.ok };
+}
+

@@ -566,7 +566,7 @@ func InicioDelTramo(tramo string, ahora time.Time) time.Time {
 }
 
 // TramoAnterior es el mismo lapso antes, cortado en el mismo momento: hoy
-// a las 11 contra el mismo día del mes pasado hasta las 11; la semana
+// a las 11 contra el mismo día de la semana pasada hasta las 11; la semana
 // contra la anterior hasta el mismo día y hora; el mes contra el pasado
 // hasta el mismo día (el 31 de marzo contra el 28 de febrero entero). Contra
 // el día o el mes anterior completo, a la mañana siempre daba en baja.
@@ -577,10 +577,11 @@ func TramoAnterior(tramo string, desde, ahora time.Time) (time.Time, time.Time) 
 	case "semana":
 		antes = desde.AddDate(0, 0, -7)
 	case "hoy":
-		a := desde
-		antes = time.Date(a.Year(), a.Month()-1, 1, 0, 0, 0, 0, Argentina)
-		ultimo := antes.AddDate(0, 1, -1).Day()
-		antes = time.Date(antes.Year(), antes.Month(), min(a.Day(), ultimo), 0, 0, 0, 0, Argentina)
+		// El mismo día de la semana pasada: un lunes contra un lunes. Contra
+		// el mismo número del mes pasado, un lunes tranquilo se comparaba con
+		// un sábado de mostrador lleno («¿qué es el 21/11?», objeciones de la
+		// dueña, 21/12).
+		antes = desde.AddDate(0, 0, -7)
 	default:
 		antes = time.Date(desde.Year(), desde.Month()-1, 1, 0, 0, 0, 0, Argentina)
 	}

@@ -36,6 +36,10 @@ import {
   InicioDelDeposito,
   InicioDelDepositoCargando,
 } from "@/components/admin/inicio-deposito";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Inicio" };
 
 /**
  * La primera pantalla del panel.
@@ -179,7 +183,7 @@ export default async function ResumenPage() {
     <header className="flex flex-col gap-1">
       <span className="text-base text-texto-2 first-letter:uppercase">{fechaDeHoy()}</span>
       <h1 className="text-[30px] font-bold leading-tight tracking-tight sm:text-[36px]">
-        {saludoDeLaHora()}, {name.split(" ")[0]}
+        {saludoDeLaHora()}, <span className="inline-block first-letter:uppercase">{name.split(" ")[0]}</span>
       </h1>
     </header>
   );
@@ -189,6 +193,11 @@ export default async function ResumenPage() {
    * mostrador primero, en el teléfono pasa a la segunda.
    */
   const conMostrador = principales[0]?.soloPantallaGrande === true;
+  // En el teléfono el mostrador no está: con tres botones, el último quedaba
+  // solo en su renglón con un hueco al lado («¿falta algo?», objeciones de
+  // la dueña, 21/12). Si quedan impares, el último ocupa el renglón entero.
+  const enElTelefono = principales.filter((a) => !a.soloPantallaGrande).length;
+  const ultimoAncho = enElTelefono % 2 === 1;
   const seccionHacer = principales.length > 0 && (
     <section>
       <Encabezado titulo="¿Qué querés hacer?" />
@@ -202,7 +211,7 @@ export default async function ResumenPage() {
               href={a.href}
               className={`flex min-h-[124px] flex-col justify-between gap-4 rounded-2xl p-4 sm:min-h-[148px] sm:p-6 ${
                 a.soloPantallaGrande ? "hidden md:flex" : ""
-              } ${
+              } ${ultimoAncho && n === principales.length - 1 ? "max-md:col-span-2 max-md:min-h-[104px]" : ""} ${
                 naranja
                   ? "bg-accion text-white hover:bg-[var(--accion-hover)]"
                   : naranjaEnElTelefono

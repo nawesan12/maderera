@@ -16,16 +16,17 @@ func TestTramosYSuAnterior(t *testing.T) {
 		desde, antesD, antesH time.Time
 	}{
 		// Jueves 15/10 a las 12.
-		{"hoy", art(2026, 10, 15, 12), art(2026, 10, 15, 0), art(2026, 9, 15, 0), art(2026, 9, 15, 12)},
+		{"hoy", art(2026, 10, 15, 12), art(2026, 10, 15, 0), art(2026, 10, 8, 0), art(2026, 10, 8, 12)},
 		{"semana", art(2026, 10, 15, 12), art(2026, 10, 12, 0), art(2026, 10, 5, 0), art(2026, 10, 8, 12)},
 		{"mes", art(2026, 10, 15, 12), art(2026, 10, 1, 0), art(2026, 9, 1, 0), art(2026, 9, 15, 12)},
 		// El domingo es el último día de la semana, no el primero.
 		{"semana", art(2026, 12, 20, 9), art(2026, 12, 14, 0), art(2026, 12, 7, 0), art(2026, 12, 13, 9)},
 		// El 31 de marzo contra febrero entero, sin pasarse a marzo.
 		{"mes", art(2027, 3, 31, 18), art(2027, 3, 1, 0), art(2027, 2, 1, 0), art(2027, 3, 1, 0)},
-		{"hoy", art(2027, 3, 31, 18), art(2027, 3, 31, 0), art(2027, 2, 28, 0), art(2027, 2, 28, 18)},
+		// Hoy, contra el mismo día de la semana pasada (un miércoles con otro).
+		{"hoy", art(2027, 3, 31, 18), art(2027, 3, 31, 0), art(2027, 3, 24, 0), art(2027, 3, 24, 18)},
 		// A medianoche UTC todavía es el día anterior en la Argentina.
-		{"hoy", time.Date(2026, 10, 16, 1, 0, 0, 0, time.UTC), art(2026, 10, 15, 0), art(2026, 9, 15, 0), art(2026, 9, 15, 22)},
+		{"hoy", time.Date(2026, 10, 16, 1, 0, 0, 0, time.UTC), art(2026, 10, 15, 0), art(2026, 10, 8, 0), art(2026, 10, 8, 22)},
 	}
 	for _, c := range casos {
 		d := InicioDelTramo(c.tramo, c.ahora)

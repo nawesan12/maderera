@@ -38,10 +38,16 @@ const diaMes = new Intl.DateTimeFormat("es-AR", {
   month: "numeric",
 });
 
+const diaDeLaSemana = new Intl.DateTimeFormat("es-AR", {
+  timeZone: "America/Argentina/Buenos_Aires",
+  weekday: "long",
+});
+
 /** Contra qué se compara, dicho corto. */
 function contraQue(t: Tramo): string {
   const hasta = new Date(t.anteriorHasta);
-  if (t.tramo === "hoy") return `el ${diaMes.format(new Date(t.anteriorDesde))} a esta hora`;
+  // Hoy va contra el mismo día de la semana pasada («el lunes pasado»).
+  if (t.tramo === "hoy") return `el ${diaDeLaSemana.format(new Date(t.anteriorDesde))} pasado a esta hora`;
   if (t.tramo === "semana") return "la semana pasada a esta altura";
   // El hasta es exclusivo: «hasta el 19/11» es el último día que entra.
   return `el mes pasado hasta el ${diaMes.format(new Date(hasta.getTime() - 1))}`;

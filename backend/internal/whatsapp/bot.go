@@ -128,6 +128,12 @@ type Presupuestar struct {
 	// Hecho: es el último presupuesto que se armó, guardado para lo que
 	// sigue («perdón, era 18», «mejor 3», «y en 15?»): no espera nada.
 	Hecho bool `json:"hecho,omitempty"`
+	// Repregunta: a «¿en qué medida?» contestó solo la cantidad o el precio
+	// («y si llevo 40 metros?», «cuánto sale»): se anota y se pregunta la
+	// medida otra vez, con esto adelante («Anotado: 40 m.»). Repreguntado:
+	// ya se hizo una vez; la próxima que no alcance, sigue una persona.
+	Repregunta   string `json:"repregunta,omitempty"`
+	Repreguntado bool   `json:"repreguntado,omitempty"`
 }
 
 // EstadoBot es lo que el bot recuerda de una conversación.
@@ -383,6 +389,21 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	if tok := tokenDeCorteEnTexto(texto); tok != "" {
 		return RespuestaBot{Entendio: asistente.ArmarCorte, CorteArmado: tok, Estado: EstadoBot{Consulta: est.Consulta},
 			Texto: "Recibimos tu corte. Lo revisa una persona y te confirma precio y entrega por acá."}
+	}
+	// Esperaba la medida y contestó solo cuánto lleva o cuánto sale («y si
+	// llevo 40 metros?», «cuánto sale?»): es el mismo pedido. Se anota la
+	// cantidad y se pregunta la medida otra vez; antes caía al «No lo
+	// encontré» (Pedro, la prueba en vivo del 21/12/2026).
+	if p := est.Pendiente; p != nil && !p.Repreguntado && soloCantidadOPrecio(texto) {
+		q := *p
+		c, u := cantidadPedida(texto, asistente.Entender(texto))
+		q.Repregunta = "Para pasarte el precio me falta la medida."
+		if u != "" {
+			q.Cantidad, q.Unidad = c, u
+			q.Repregunta = "Anotado: " + cantidadDicha(c, u) + "."
+		}
+		q.Preguntado, q.Repreguntado, q.Eleccion, q.Texto = false, true, "", strings.TrimSpace(p.Texto+" / "+texto)
+		return RespuestaBot{Entendio: asistente.Precio, Presupuestar: &q, Estado: EstadoBot{Consulta: est.Consulta}, CompletaPendiente: true}
 	}
 	// Si estaba esperando la medida de un presupuesto y la contestó, se
 	// completa; si escribió otra cosa, el pendiente se olvida. La medida puede
@@ -680,6 +701,50 @@ var rePrecio = regexp.MustCompile(`\b(precio|precios|cuanto sale|cuanto salen|cu
 // medida. El prefijo evita empezar en medio de un número: con «\b», en
 // «1.000 placas» se leía el «000».
 var reCantidad = regexp.MustCompile(`(?:^|[^\d.,/])(\d{1,3}(?:\.\d{3})+|\d{1,4})\s*(?:u|un|unid|unidades|placas?|tirantes?|tablas?|piezas?|rollos?|bolsas?|chapas?|barras?|listones?|varillas?|cajas?|latas?|tiras?)\b`)
+
+// reRellenoDeCantidad son las palabras de «y si llevo 40 metros?», «cuánto
+// me sale todo?», «son unos 4 más o menos»: lo que queda sacando la
+// cantidad, la unidad y la pregunta del precio.
+var reRellenoDeCantidad = regexp.MustCompile(`\b(y|si|no|llevo|llevaria|llevamos|quiero|queria|quisiera|necesito|necesitaria|serian|seria|son|sean|como|unos|unas|un|una|uno|mas|menos|o|aprox|aproximadamente|entonces|el|la|los|las|lo|de|del|en|a|por|x|me|te|que|cuanto|cuantos|cuantas|sale|salen|saldria|saldrian|cuesta|cuestan|vale|valen|es|esta|estan|precio|precios|total|todo|cada|ese|esa|eso|esos|esas|bueno|dale|ok|pasame|decime|mm|m2|m|mts|metros?|cuadrados?|lineales?|u|unidades|placas?|tiras?|piezas?|tirantes?|tablas?)\b`)
+
+// soloCantidadOPrecio: el texto dice cuánto lleva o pregunta cuánto sale, y
+// nada más («y si llevo 40 metros?», «cuánto sale?», «son 4»). Sin producto
+// ni medida: con un «¿en qué medida?» esperando, es el mismo pedido.
+func soloCantidadOPrecio(texto string) bool {
+	t := asistente.Corregir(asistente.Normalizar(texto))
+	e := asistente.Entender(t)
+	if e.Rubro != "" || e.Medida.LargoMm != 0 {
+		return false
+	}
+	c, u := cantidadPedida(texto, e)
+	if u == "" && !preguntaPrecio(texto) {
+		return false
+	}
+	// «y si llevo 4?»: el motor lee el 4 como espesor; es la cantidad.
+	if e.Medida.EspesorMm != 0 && (u == "" || float64(e.Medida.EspesorMm) != c) {
+		return false
+	}
+	resto := reRellenoDeCantidad.ReplaceAllString(t, " ")
+	resto = strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' || r == '.' || r == ',' || r == '?' || r == '!' || r == '¿' || r == '¡' {
+			return ' '
+		}
+		return r
+	}, resto)
+	return strings.TrimSpace(resto) == ""
+}
+
+// cantidadDicha es la cantidad como la dijo: «40 m», «6 m²», «4».
+func cantidadDicha(c float64, u string) string {
+	n := formato.Decimal(c, 2)
+	switch u {
+	case "m":
+		return n + " m"
+	case "m2":
+		return n + " m²"
+	}
+	return n
+}
 
 // nombraAlgo: el texto trae un producto o un rubro, no solo una medida. Con
 // un presupuesto esperando la medida, «de 18» la completa y «mejor pasame
@@ -1756,13 +1821,21 @@ func decidirPresupuesto(f FichaBot, p Presupuestar) decisionPresupuesto {
 			ms = append(ms, "• "+v.Label)
 		}
 		q := p
-		q.Preguntado, q.Eleccion = true, ""
-		que := "En qué medida querés"
+		q.Preguntado, q.Eleccion, q.Repregunta = true, "", ""
+		el := articuloDelProducto(f.Nombre)
+		que := "En qué medida querés " + el
 		if !hayMedidaDistinta(vs) {
-			que = "Cuál querés de"
+			// «¿Cuál querés del Machimbre?»: no «de el».
+			que = "Cuál querés de " + el
+			if el == "el" {
+				que = "Cuál querés del"
+			}
 		}
-		return decisionPresupuesto{Pregunta: fmt.Sprintf("¿%s el *%s*?\n%s", que, f.Nombre, strings.Join(ms, "\n")),
-			Consulta: asistente.ConsultaLimpia(f.Nombre), Pendiente: &q}
+		pregunta := fmt.Sprintf("¿%s *%s*?\n%s", que, f.Nombre, strings.Join(ms, "\n"))
+		if p.Repregunta != "" {
+			pregunta = p.Repregunta + " " + pregunta
+		}
+		return decisionPresupuesto{Pregunta: pregunta, Consulta: asistente.ConsultaLimpia(f.Nombre), Pendiente: &q}
 	}
 	if len(vs) == 0 {
 		return decisionPresupuesto{}
@@ -1844,6 +1917,15 @@ func nombreDeFraccion(f string) string {
 		return "tres cuartos de placa"
 	}
 	return "una parte de la placa"
+}
+
+// articuloDelProducto: «la Melamina Blanca», «la Bisagra», «el Fenólico».
+// Por la primera palabra: las que terminan en «a» son femeninas.
+func articuloDelProducto(nombre string) string {
+	if f := strings.Fields(asistente.Normalizar(nombre)); len(f) > 0 && strings.HasSuffix(f[0], "a") {
+		return "la"
+	}
+	return "el"
 }
 
 // hayMedidaDistinta: las variantes difieren en medidas (no solo en color o

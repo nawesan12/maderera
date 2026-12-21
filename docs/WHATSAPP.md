@@ -139,11 +139,12 @@ una conversación nueva que falle se suma ahí. Lo que cambió:
 
 ### La segunda vuelta del banco (21/12/2026)
 
-El banco pasó a 387 conversaciones (186 nuevas, con los prefijos `pz` precios,
+El banco pasó a 408 conversaciones (207 nuevas, con los prefijos `pz` precios,
 `ct` cortes, `sk` stock, `hc` horarios y cierres, `ent` entregas, `pgo` pagos,
 `fx` facturas, `pd` pedidos, `md` Moldava, `pro` profesionales, `fu` lo que no
 es de la maderera, `sg` lo que no puede pasar nunca y `mz` charlas de varios
-turnos). Un caso puede traer `cierres` y `promos` además de `ahora`, `ajustes`
+turnos, y `aud-real`/`aud-var`: diez audios reales con la transcripción
+textual del whisper de producción y variantes con sus errores). Un caso puede traer `cierres` y `promos` además de `ahora`, `ajustes`
 y `textos`. Lo que cambió:
 
 - **Horario de hoy**: a «¿están abiertos?» contesta si ahora sí (hasta qué
@@ -160,6 +161,11 @@ y `textos`. Lo que cambió:
   pregunta; «ah no, dejá» no se contesta.
 - **Cortes**: las piezas mandadas en varios mensajes («2 de 1200x500» / «4 de
   500x300» / «con canto») son un solo corte; «me cortás…» suma el cortador.
+- **Audios**: lo que whisper escribe distinto se pasa a como se tipea antes
+  de entenderlo: números en palabras («diez placas de dieciocho»), «50 por
+  30», «milímetros», «eme de efe» y «o ese be», «empiezas» por «en piezas»,
+  «envío satandil», y el CUIT dictado en pedazos («30, 71, 2, 3…»), que se
+  valida con el dígito verificador.
 - **El aserradero** es también una sucursal: «¿tienen fenólico en el
   aserradero?» es stock y «¿cómo llego al aserradero?» la dirección.
 - **Pasa a una persona**, con el porqué en la bandeja: el CBU o el alias

@@ -70,8 +70,10 @@ func (s *Servicio) ParaReponer(ctx context.Context) ([]GrupoParaReponer, error) 
 		                   AND oi.cantidad_recibida < oi.cantidad), 0)::float8,
 		       b.id, b.name,
 		       coalesce((SELECT gr.supplier_id::text FROM goods_receipt_items gi JOIN goods_receipts gr ON gr.id = gi.receipt_id
+		                 JOIN suppliers sa ON sa.id = gr.supplier_id AND sa.estado = 'activo'
 		                 WHERE gi.variant_id = v.id AND gr.estado = 'confirmada' ORDER BY gr.fecha DESC, gr.created_at DESC LIMIT 1),
-		                (SELECT sc.supplier_id::text FROM supplier_variant_codes sc WHERE sc.variant_id = v.id ORDER BY sc.created_at DESC LIMIT 1))
+		                (SELECT sc.supplier_id::text FROM supplier_variant_codes sc JOIN suppliers sa ON sa.id = sc.supplier_id AND sa.estado = 'activo'
+		                 WHERE sc.variant_id = v.id ORDER BY sc.created_at DESC LIMIT 1))
 		FROM inventory i
 		JOIN branches b ON b.id = i.branch_id AND b.active
 		JOIN product_variants v ON v.id = i.variant_id AND v.active

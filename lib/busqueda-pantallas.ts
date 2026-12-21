@@ -78,7 +78,7 @@ const ALIAS: Record<string, string> = {
   "/admin/stock": "contar conteo contamos galpón no coincide inventario sobra sobran faltan diferencia",
   // Tercera tanda, J (la temporada y el volumen): con sus palabras.
   "/admin/stock/inventario": "inventario anual fin de año contar todo galpón sectores varios a la vez celular teléfono",
-  "/admin/proveedores": "lista excel planilla costos importar actualizar",
+  "/admin/proveedores": "lista excel planilla costos importar actualizar cambiar cambiamos nuevo otro proveedor baja dejar comprar",
   "/admin/facturacion": "arca no responde caído cayó pendiente pendientes autorizar factura facturas",
   "/admin/presupuestos": "rechacé rechazado volver abrir reabrir deshacer",
   // Casos de la dueña (C): con las palabras con que lo pide.

@@ -129,6 +129,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"LibroIvaCompras":                 "/admin/arca/libro-iva-compras", // GET /api/v1/admin/compras/libro-iva
 	"AplicarLista":                    "/admin/compras",                // POST /api/v1/admin/compras/lista-proveedor/aplicar
 	"VistaPreviaDeLista":              "/admin/compras",                // POST /api/v1/admin/compras/lista-proveedor/vista-previa
+	"UltimaListaDeProveedor":          "/admin/proveedores",            // GET /api/v1/admin/compras/lista-proveedor/ultima
+	"DeshacerListaDeProveedor":        "/admin/proveedores",            // POST /api/v1/admin/compras/lista-proveedor/deshacer
 	"ListarRetazos":                   "/admin/retazos",                // GET /api/v1/admin/retazos
 	"GuardarRetazo":                   "/admin/retazos",                // POST /api/v1/admin/retazos
 	"CambiarRetazo":                   "/admin/retazos",                // POST /api/v1/admin/retazos/{id}/estado
@@ -330,6 +332,19 @@ var pantallaDeCadaRuta = map[string]string{
 	"PrevisualizarAjuste":             "/admin/precios",                // POST /api/v1/admin/precios/ajuste/previa
 	"UltimoAjuste":                    "/admin/precios",                // GET /api/v1/admin/precios/ajuste/ultimo
 	"DeshacerUltimoAjuste":            "/admin/precios",                // DELETE /api/v1/admin/precios/ajuste/ultimo
+	"Inventarios":                     "/admin/stock/inventario",       // GET /api/v1/admin/stock/inventarios
+	"AbrirInventario":                 "/admin/stock/inventario",       // POST /api/v1/admin/stock/inventarios
+	"VerInventario":                   "/admin/stock/inventario",       // GET /api/v1/admin/stock/inventarios/{id}
+	"SumarSectorDeInventario":         "/admin/stock/inventario",       // POST /api/v1/admin/stock/inventarios/{id}/sectores
+	"ConteosDelSector":                "/admin/stock/inventario",       // GET /api/v1/admin/stock/inventarios/{id}/sectores/{sector}
+	"ContarEnInventario":              "/admin/stock/inventario",       // PUT /api/v1/admin/stock/inventarios/{id}/sectores/{sector}/conteos
+	"TerminarSectorDeInventario":      "/admin/stock/inventario",       // POST /api/v1/admin/stock/inventarios/{id}/sectores/{sector}/terminado
+	"DiferenciasDeInventario":         "/admin/stock/inventario",       // GET /api/v1/admin/stock/inventarios/{id}/diferencias
+	"CerrarInventario":                "/admin/stock/inventario",       // POST /api/v1/admin/stock/inventarios/{id}/cerrar
+	"AnularInventario":                "/admin/stock/inventario",       // POST /api/v1/admin/stock/inventarios/{id}/anular
+	"AjustesProgramados":              "/admin/precios",                // GET /api/v1/admin/precios/ajuste/programados
+	"ProgramarAjuste":                 "/admin/precios",                // POST /api/v1/admin/precios/ajuste/programados
+	"CancelarAjusteProgramado":        "/admin/precios",                // POST /api/v1/admin/precios/ajuste/programados/{id}/cancelar
 	"DescuentosDePago":                "/admin/precios",                // GET /api/v1/admin/precios/descuentos
 	"GuardarDescuentoDePago":          "/admin/precios",                // POST /api/v1/admin/precios/descuentos
 	"EditarPrecio":                    "/admin/precios",                // POST /api/v1/admin/precios/editar

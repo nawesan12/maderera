@@ -14,5 +14,6 @@ La pantalla del aserradero: los cortes que hay que hacer, con letra grande y bot
 - **Empezar** y **Marcar terminado**: avisan al mostrador cómo va cada trabajo.
 - **Hoja de corte** y **Archivo**: el plano de las piezas y el archivo para cargar en la máquina.
 - **Cómo se usa**: arriba a la derecha, una ayuda corta del taller.
+- **La pantalla no se apaga** mientras el taller está abierto, y usa la letra que cada uno eligió en Mi cuenta. Sin señal, el aviso dice «No hay señal y no se guardó» y el corte queda como estaba: se vuelve a tocar.
 
 Ver también: [¿Cómo ve el aserradero lo que tiene que cortar?](taller-ver) · [¿Cómo marca el aserradero que empezó y que terminó un corte?](taller-empezar)

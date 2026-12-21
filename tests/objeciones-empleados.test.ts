@@ -68,6 +68,6 @@ describe("E-08, E-14, E-15, E-19: sin señal", () => {
 
   it("un error de verdad sigue su camino y lo que contesta el servidor pasa tal cual", async () => {
     await expect(conSenal(() => Promise.reject(new Error("se rompió")))).rejects.toThrow("se rompió");
-    expect(await conSenal(() => Promise.resolve({ ok: "Listo." }))).toEqual({ ok: "Listo." });
+    expect(await conSenal<{ ok?: string; error?: string }>(() => Promise.resolve({ ok: "Listo." }))).toEqual({ ok: "Listo." });
   });
 });

@@ -586,6 +586,15 @@ func (o respuesta) VisitListarPersonalResponse(w http.ResponseWriter) error { re
 func (o respuesta) VisitAltaDePersonalResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitCambiarPuestoResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitBajaDePersonalResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitSesionesDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitCerrarSesionesDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitCerrarSesionDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitListarBajasDePersonalResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -649,6 +658,39 @@ func (a *API) BajaDePersonal(ctx context.Context, r cuentasapi.BajaDePersonalReq
 		return nil, err
 	}
 	m, err := a.clientes.BajaDePersonal(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+func (a *API) SesionesDePersonal(ctx context.Context, r cuentasapi.SesionesDePersonalRequestObject) (cuentasapi.SesionesDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	v, err := a.clientes.SesionesDePersonal(ctx, ses, r.Id)
+	return ok(v), err
+}
+
+func (a *API) CerrarSesionesDePersonal(ctx context.Context, r cuentasapi.CerrarSesionesDePersonalRequestObject) (cuentasapi.CerrarSesionesDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.CerrarSesionesDePersonal(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+func (a *API) CerrarSesionDePersonal(ctx context.Context, r cuentasapi.CerrarSesionDePersonalRequestObject) (cuentasapi.CerrarSesionDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.CerrarSesionDePersonal(ctx, ses, r.Id, r.Sesion)
 	if err != nil {
 		return nil, err
 	}

@@ -73,7 +73,7 @@ const ALIAS: Record<string, string> = {
   // Casos de la dueña (C): con las palabras con que lo pide.
   "/admin/whatsapp": "bot apagar prender atiendo yo mensajes chat",
   "/admin/cortes": "taller cuando sale",
-  "/admin/mi-contrasena": "cambiar clave olvidé",
+  "/admin/mi-contrasena": "cambiar clave olvidé contraseña sesiones sesión abierta perdí celular teléfono robaron cerrar",
   // Casos del equipo (D, 21 a 27): con las palabras del mostrador y el depósito.
   "/admin/retazos": "retazo retal retales sobrante sobrantes recorte recortes pedazo pedazos",
   ...ALIAS_DEL_SITIO,

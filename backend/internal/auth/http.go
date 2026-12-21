@@ -315,6 +315,52 @@ func (a *API) CambiarClave(ctx context.Context, req sesionapi.CambiarClaveReques
 	return sesionapi.CambiarClave204Response{}, nil
 }
 
+// MisSesiones: dónde está abierta la cuenta (casos, 51).
+func (a *API) MisSesiones(ctx context.Context, _ sesionapi.MisSesionesRequestObject) (sesionapi.MisSesionesResponseObject, error) {
+	ses, err := ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v, err := a.s.Sesiones(ctx, ses.UserID, ses.Token())
+	if err != nil {
+		return nil, err
+	}
+	out := make(sesionapi.MisSesiones200JSONResponse, len(v))
+	for i, x := range v {
+		out[i] = sesionapi.SesionAbierta{Id: x.ID, Dispositivo: x.Dispositivo, Ip: x.IP, Desde: x.Desde, Usada: x.Usada, Actual: x.Actual}
+	}
+	return out, nil
+}
+
+// CerrarMisOtrasSesiones: todas menos esta («perdí el celular»).
+func (a *API) CerrarMisOtrasSesiones(ctx context.Context, _ sesionapi.CerrarMisOtrasSesionesRequestObject) (sesionapi.CerrarMisOtrasSesionesResponseObject, error) {
+	ses, err := ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	n, err := a.s.CerrarSesiones(ctx, ses.UserID, ses.Token())
+	if err != nil {
+		return nil, err
+	}
+	return sesionapi.CerrarMisOtrasSesiones200JSONResponse{Cerradas: int(n)}, nil
+}
+
+// CerrarMiSesion: una sola, por su id (solo de la propia cuenta).
+func (a *API) CerrarMiSesion(ctx context.Context, req sesionapi.CerrarMiSesionRequestObject) (sesionapi.CerrarMiSesionResponseObject, error) {
+	ses, err := ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cerro, err := a.s.CerrarSesion(ctx, ses.UserID, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	if !cerro {
+		return nil, plataforma.NuevoProblema(http.StatusNotFound, "Esa sesión ya estaba cerrada.")
+	}
+	return sesionapi.CerrarMiSesion204Response{}, nil
+}
+
 // CargarPin guarda el PIN de autorización de un administrador. Cuenta los
 // intentos como un ingreso: pide la clave de la cuenta, y sin tope sería una
 // puerta para probar claves con la sesión de otro abierta.

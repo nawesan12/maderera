@@ -2,12 +2,16 @@ package clientes
 
 import (
 	"context"
+	"errors"
+	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/plataforma"
 	"mjbj/internal/sqlc"
 )
 
@@ -187,4 +191,72 @@ func vendedorDe(ctx context.Context, tx pgx.Tx, nombre string) error {
 	_, err := tx.Exec(ctx, `INSERT INTO sellers (nombre, tipo) VALUES ($1, 'salon')
 		ON CONFLICT (nombre) DO UPDATE SET activo = true`, nombre)
 	return err
+}
+
+// nombreDelPersonal es el nombre de alguien del personal (404 si no es).
+func (s *Servicio) nombreDelPersonal(ctx context.Context, id string) (string, error) {
+	var nombre string
+	err := s.pool.QueryRow(ctx, `SELECT u.name FROM "user" u JOIN profiles p ON p.user_id = u.id
+		WHERE u.id = $1 AND p.role = 'staff'`, id).Scan(&nombre)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", plataforma.NuevoProblema(http.StatusNotFound, "No es del personal.")
+	}
+	return nombre, err
+}
+
+// SesionesDePersonal: dónde tiene el panel abierto (casos, 51). La sesión de
+// quien mira, si es la suya, va marcada.
+func (s *Servicio) SesionesDePersonal(ctx context.Context, ses *auth.Sesion, id string) ([]auth.SesionAbierta, error) {
+	if _, err := s.nombreDelPersonal(ctx, id); err != nil {
+		return nil, err
+	}
+	token := ""
+	if id == ses.UserID {
+		token = ses.Token()
+	}
+	return auth.SesionesDe(ctx, s.pool, id, token, time.Now())
+}
+
+// CerrarSesionesDePersonal cierra todas sus sesiones: el teléfono perdido o
+// robado deja de abrir el panel en el próximo toque. A uno mismo le deja la
+// de esta pantalla.
+func (s *Servicio) CerrarSesionesDePersonal(ctx context.Context, ses *auth.Sesion, id string) (string, error) {
+	nombre, err := s.nombreDelPersonal(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	token := ""
+	if id == ses.UserID {
+		token = ses.Token()
+	}
+	n, err := auth.CerrarSesionesDe(ctx, s.pool, id, token)
+	if err != nil {
+		return "", err
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id,
+		"Cerró las sesiones de "+nombre+" ("+strconv.FormatInt(n, 10)+")", nil)
+	if n == 0 {
+		return nombre + " no tenía otras sesiones abiertas.", nil
+	}
+	if n == 1 {
+		return "Se cerró 1 sesión de " + nombre + ".", nil
+	}
+	return "Se cerraron " + strconv.FormatInt(n, 10) + " sesiones de " + nombre + ".", nil
+}
+
+// CerrarSesionDePersonal cierra una sola.
+func (s *Servicio) CerrarSesionDePersonal(ctx context.Context, ses *auth.Sesion, id, sesion string) (string, error) {
+	nombre, err := s.nombreDelPersonal(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	cerro, err := auth.CerrarSesionDe(ctx, s.pool, id, sesion)
+	if err != nil {
+		return "", err
+	}
+	if !cerro {
+		return "", plataforma.NuevoProblema(http.StatusNotFound, "Esa sesión ya estaba cerrada.")
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id, "Cerró una sesión de "+nombre, nil)
+	return "Sesión cerrada.", nil
 }

@@ -3,7 +3,15 @@
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Check, Copy, History, KeyRound, Loader2, MessageCircle, MoreHorizontal, UserMinus, UserPlus, X } from "lucide-react";
+import { Check, Copy, History, KeyRound, Loader2, MessageCircle, MonitorSmartphone, MoreHorizontal, UserMinus, UserPlus, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SesionesAbiertas } from "@/components/admin/sesiones-abiertas";
+import {
+  cerrarSesionDePersonal,
+  cerrarSesionesDePersonal,
+  sesionesDePersonal,
+  type SesionAbierta,
+} from "../sesiones-actions";
 import { Confirmar } from "@/components/admin/confirmar";
 import {
   DropdownMenu,
@@ -35,7 +43,7 @@ interface Persona {
   conPin: boolean;
 }
 
-type Accion = "baja" | "clave" | "pin" | null;
+type Accion = "baja" | "clave" | "pin" | "sesiones" | null;
 
 /**
  * Lo que hizo alguien, en la bitácora: los últimos 30 días de esa persona
@@ -104,7 +112,7 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
             <span className="font-medium text-texto-2">{ETIQUETA_ROL[persona.rol]}</span>
             <Link href="/admin/mi-contrasena" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
-              Mi contraseña
+              Mi cuenta
             </Link>
           </div>
         ) : (
@@ -142,6 +150,10 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
                 <DropdownMenuItem className="h-11 gap-2 text-base" render={<Link href={enlaceALoQueHizo(persona.id)} />}>
                   <History className="h-4 w-4" />
                   Ver lo que hizo
+                </DropdownMenuItem>
+                <DropdownMenuItem className="h-11 gap-2 text-base" onClick={() => setAccion("sesiones")}>
+                  <MonitorSmartphone className="h-4 w-4" />
+                  Dónde está abierta
                 </DropdownMenuItem>
                 <DropdownMenuItem className="h-11 gap-2 text-base" onClick={() => setAccion("clave")}>
                   <KeyRound className="h-4 w-4" />
@@ -189,6 +201,9 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
           if (rol) hacer(() => cambiarPuesto(persona.id, rol));
         }}
       />
+      {accion === "sesiones" && (
+        <SesionesDePersona alCerrar={() => setAccion(null)} id={persona.id} nombre={persona.nombre} />
+      )}
       <Confirmar
         abierto={accion === "clave"}
         alCerrar={() => setAccion(null)}
@@ -218,6 +233,65 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
         alConfirmar={() => hacer(() => darDeBaja(persona.id))}
       />
     </li>
+  );
+}
+
+/**
+ * Dónde tiene el panel abierto alguien del personal (casos, 51): el teléfono
+ * que perdió o que se llevó, y cerrarlo ya. Se pide al abrir.
+ */
+function SesionesDePersona({
+  alCerrar,
+  id,
+  nombre,
+}: {
+  alCerrar: () => void;
+  id: string;
+  nombre: string;
+}) {
+  const [sesiones, setSesiones] = useState<SesionAbierta[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [, empezar] = useTransition();
+
+  const cargar = () =>
+    empezar(async () => {
+      const r = await sesionesDePersonal(id);
+      if (Array.isArray(r)) {
+        setSesiones(r);
+        setError(null);
+      } else setError(r.error ?? "No se pudieron leer.");
+    });
+
+  useEffect(() => {
+    cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <Dialog open onOpenChange={(a) => !a && alCerrar()}>
+      <DialogContent className="sm:max-w-lg" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Dónde tiene abierto el panel {nombre}</DialogTitle>
+        </DialogHeader>
+        {error ? (
+          <p role="alert" className="text-base text-saldo-debe">
+            {error}
+          </p>
+        ) : sesiones === null ? (
+          <p className="flex items-center gap-2 text-base text-texto-2">
+            <Loader2 className="h-5 w-5 animate-spin" /> Buscando…
+          </p>
+        ) : (
+          <SesionesAbiertas
+            sesiones={sesiones}
+            cerrar={(sesion) => cerrarSesionDePersonal(id, sesion)}
+            cerrarTodas={() => cerrarSesionesDePersonal(id)}
+            todas="Cerrar todas"
+            alCambiar={cargar}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

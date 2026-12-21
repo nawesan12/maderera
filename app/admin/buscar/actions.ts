@@ -41,7 +41,7 @@ export async function buscarEnPanel(
     // admin): el filtro es `puedeEntrar`, el mismo de las páginas.
     ...secciones.flatMap((s) => s.items.map((i) => ({ href: i.href, label: i.label }))),
     { href: RUTA_CONFIGURACION, label: "Configuración" },
-    { href: "/admin/mi-contrasena", label: "Mi contraseña" },
+    { href: "/admin/mi-contrasena", label: "Mi cuenta" },
     ...PANTALLAS_ADENTRO,
   ].filter((p) => puedeEntrar(p.href.split("?")[0], rol)));
   const [datos, encontradas] = await Promise.all([buscarEnElPanel(texto), buscarEnElManual(texto, rol)]);

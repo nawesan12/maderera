@@ -96,6 +96,51 @@ paths:
               schema: { type: string, format: binary }
             application/pdf:
               schema: { type: string, format: binary }
+  /api/v1/admin/reportes/productos:
+    get:
+      operationId: ProductosQueSeMueven
+      parameters:
+        - $ref: "#/components/parameters/Sucursal"
+      responses:
+        "200":
+          description: Lo más vendido de los últimos 90 días (el «Por producto» de Reportes con ese período) y lo que tiene stock y no se vendió, con la plata que representa
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductosQueSeMueven" }
+  /api/v1/admin/reportes/clientes-sin-comprar:
+    get:
+      operationId: ClientesSinComprar
+      parameters:
+        - { name: dias, in: query, description: "60, 90 o 180 (lo demás, 90)", schema: { type: integer } }
+      responses:
+        "200":
+          description: Los clientes que compraban seguido y hace más de esos días que no compran, de lo que más gastaban a lo que menos
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ClienteSinComprar" } }
+  /api/v1/admin/reportes/sucursales:
+    get:
+      operationId: CompararSucursales
+      parameters:
+        - $ref: "#/components/parameters/Periodo"
+      responses:
+        "200":
+          description: Las sucursales lado a lado en el mismo período (al contador, solo lo facturado entero)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ComparacionDeSucursales" }
+  /api/v1/admin/reportes/sucursales/archivo:
+    get:
+      operationId: CompararSucursalesArchivo
+      parameters:
+        - $ref: "#/components/parameters/Periodo"
+        - $ref: "#/components/parameters/Formato"
+      responses:
+        "200":
+          description: La comparación en CSV o en planilla de Excel
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
   /api/v1/admin/cierre/asientos:
     get:
       operationId: AsientosDelPeriodo
@@ -446,6 +491,80 @@ components:
               vendido: { type: number, format: double }
         diasDelPeriodo: { type: number, format: double }
         coberturaObjetivo: { type: number, format: double }
+    ProductoVendido:
+      type: object
+      required: [variantId, productId, producto, medida, unidades, total]
+      properties:
+        variantId: { type: string }
+        productId: { type: string, nullable: true }
+        producto: { type: string }
+        medida: { type: string, nullable: true }
+        unidades: { type: number, format: double }
+        total: { type: number, format: double }
+    ProductosQueSeMueven:
+      type: object
+      required: [masVendidos, quietos, listaGeneral, cantidadQuietos, valorQuieto, quietosSinCosto]
+      properties:
+        masVendidos: { type: array, items: { $ref: "#/components/schemas/ProductoVendido" } }
+        quietos:
+          type: array
+          description: hasta 60, de la plata más grande a la más chica
+          items:
+            type: object
+            required: [variantId, productId, producto, medida, sku, stock, valor, sinCosto, ultimaVenta, precio, precioAnterior, ofertaHasta]
+            properties:
+              variantId: { type: string }
+              productId: { type: string }
+              producto: { type: string }
+              medida: { type: string }
+              sku: { type: string }
+              stock: { type: number, format: double }
+              valor: { type: number, format: double, description: el stock al costo promedio, sin IVA }
+              sinCosto: { type: boolean }
+              ultimaVenta: { type: string, format: date-time, nullable: true }
+              precio: { type: string, description: el de la lista general }
+              precioAnterior: { type: string, nullable: true, description: con una oferta vigente, el de antes }
+              ofertaHasta: { type: string, format: date-time, nullable: true }
+        listaGeneral: { type: string, nullable: true }
+        cantidadQuietos: { type: integer }
+        valorQuieto: { type: number, format: double }
+        quietosSinCosto: { type: integer }
+    ClienteSinComprar:
+      type: object
+      required: [id, nombre, telefono, email, tipo, rubro, ultima, diasSinComprar, compras, porMes, ultimoTotal]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        telefono: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        tipo: { type: string }
+        rubro: { type: string, nullable: true }
+        ultima: { type: string, format: date-time }
+        diasSinComprar: { type: integer }
+        compras: { type: integer, description: las del año anterior a la última }
+        porMes: { type: number, format: double, description: lo que gastaba por mes, con IVA }
+        ultimoTotal: { type: number, format: double }
+    ComparacionDeSucursales:
+      type: object
+      required: [periodo, sucursales]
+      properties:
+        periodo: { type: string }
+        sucursales:
+          type: array
+          items:
+            type: object
+            required: [id, nombre, total, operaciones, ticket, netoVenta, margen, netoCosteado, participa, fuertes]
+            properties:
+              id: { type: string }
+              nombre: { type: string }
+              total: { type: number, format: double }
+              operaciones: { type: number, format: double }
+              ticket: { type: number, format: double }
+              netoVenta: { type: number, format: double }
+              margen: { type: number, format: double, nullable: true }
+              netoCosteado: { type: number, format: double }
+              participa: { type: number, format: double }
+              fuertes: { type: array, items: { $ref: "#/components/schemas/ProductoVendido" } }
     CierreAsiento:
       type: object
       required: [fecha, concepto, renglones, balancea]

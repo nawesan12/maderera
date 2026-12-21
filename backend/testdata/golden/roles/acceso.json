@@ -160,6 +160,16 @@
   "/admin/reportes/reposicion": [
    "admin"
   ],
+  "/admin/reportes/productos": [
+   "admin"
+  ],
+  "/admin/reportes/sucursales": [
+   "admin",
+   "contador"
+  ],
+  "/admin/clientes/sin-comprar": [
+   "admin"
+  ],
   "/admin/sucursales": [
    "admin"
   ],
@@ -308,6 +318,11 @@
   ],
   "/admin/clientes/algo": null,
   "/admin/clientes/nuevo/123": null,
+  "/admin/clientes/sin-comprar": [
+   "admin"
+  ],
+  "/admin/clientes/sin-comprar/algo": null,
+  "/admin/clientes/sin-comprar/nuevo/123": null,
   "/admin/compras": [
    "admin"
   ],
@@ -494,11 +509,22 @@
   ],
   "/admin/reportes/algo": null,
   "/admin/reportes/nuevo/123": null,
+  "/admin/reportes/productos": [
+   "admin"
+  ],
+  "/admin/reportes/productos/algo": null,
+  "/admin/reportes/productos/nuevo/123": null,
   "/admin/reportes/reposicion": [
    "admin"
   ],
   "/admin/reportes/reposicion/algo": null,
   "/admin/reportes/reposicion/nuevo/123": null,
+  "/admin/reportes/sucursales": [
+   "admin",
+   "contador"
+  ],
+  "/admin/reportes/sucursales/algo": null,
+  "/admin/reportes/sucursales/nuevo/123": null,
   "/admin/retazos": [
    "admin",
    "vendedor",
@@ -1830,6 +1856,96 @@
    "puede": false
   },
   {
+   "ruta": "/admin/clientes/sin-comprar",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/clientes/sin-comprar/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
    "ruta": "/admin/compras",
    "rol": "admin",
    "puede": true
@@ -4830,6 +4946,96 @@
    "puede": false
   },
   {
+   "ruta": "/admin/reportes/productos",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/productos",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/productos/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/productos/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/productos/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
    "ruta": "/admin/reportes/reposicion",
    "rol": "admin",
    "puede": true
@@ -4916,6 +5122,96 @@
   },
   {
    "ruta": "/admin/reportes/reposicion/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/sucursales",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/sucursales",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/algo",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/nuevo/123",
+   "rol": "contador",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/sucursales/nuevo/123",
    "rol": null,
    "puede": false
   },

@@ -81,6 +81,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"CancelarEnvioDeCampana":          "/admin/campanas",               // DELETE /api/v1/admin/campanas/{id}/envio
 	"EnviarCampana":                   "/admin/campanas",               // POST /api/v1/admin/campanas/{id}/envio
 	"FallidosDeCampana":               "/admin/campanas",               // GET /api/v1/admin/campanas/{id}/fallidos
+	"ResultadosDeCampana":             "/admin/campanas",               // GET /api/v1/admin/campanas/{id}/resultados
 	"DesprogramarCampana":             "/admin/campanas",               // DELETE /api/v1/admin/campanas/{id}/programacion
 	"ProgramarCampana":                "/admin/campanas",               // PUT /api/v1/admin/campanas/{id}/programacion
 	"EliminarBorradorDeCampana":       "/admin/campanas",               // DELETE /api/v1/admin/campanas/{id}
@@ -407,6 +408,10 @@ var pantallaDeCadaRuta = map[string]string{
 	"OtrosAcopios":                    "/admin/pedidos",                // GET /api/v1/admin/pedidos/{id}/otros-acopios
 	"ReporteDeReposicionArchivo":      "/admin/reportes/reposicion",    // GET /api/v1/admin/reportes/reposicion/archivo
 	"ReporteDeReposicion":             "/admin/reportes/reposicion",    // GET /api/v1/admin/reportes/reposicion
+	"ProductosQueSeMueven":            "/admin/reportes/productos",     // GET /api/v1/admin/reportes/productos
+	"CompararSucursales":              "/admin/reportes/sucursales",    // GET /api/v1/admin/reportes/sucursales
+	"CompararSucursalesArchivo":       "/admin/reportes/sucursales",    // GET /api/v1/admin/reportes/sucursales/archivo
+	"ClientesSinComprar":              "/admin/clientes/sin-comprar",   // GET /api/v1/admin/reportes/clientes-sin-comprar
 	"ReporteDeVentasArchivo":          "/admin/reportes",               // GET /api/v1/admin/reportes/ventas/archivo
 	"VentasPorMes":                    "/admin/reportes",               // GET /api/v1/admin/reportes/ventas/meses
 	"ReporteDeVentas":                 "/admin/reportes",               // GET /api/v1/admin/reportes/ventas
@@ -477,6 +482,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ConversacionesSinLeer":           "/admin/whatsapp",               // GET /api/v1/admin/whatsapp/sin-leer
 	"GuardarTope":                     "/admin/whatsapp/configuracion", // POST /api/v1/admin/whatsapp/tope
 	"LeerBaja":                        "publico",                       // GET /api/v1/bajas
+	"CampanaAbierta":                  "publico",                       // GET /api/v1/campanas/{id}/abierto
 	"ConfirmarBaja":                   "publico",                       // POST /api/v1/bajas
 	"ParametrosDeCalculo":             "publico",                       // GET /api/v1/calculadora/parametros
 	"ConfirmarCompra":                 "publico",                       // POST /api/v1/carrito/confirmar

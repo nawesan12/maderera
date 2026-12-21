@@ -13,8 +13,24 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Nueva campaña" };
 
-export default async function NuevaCampanaPage() {
+/**
+ * `?sinComprar=3` arranca con «los que no compran hace más de 3 meses» (desde
+ * Dejaron de comprar) y `?tipo=profesional`, con los profesionales: la oferta
+ * a los carpinteros y constructoras sale con el segmento ya elegido.
+ */
+export default async function NuevaCampanaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tipo?: string; sinComprar?: string }>;
+}) {
   await requireStaffRole("admin");
+  const q = await searchParams;
+  const meses = Math.round(Number(q.sinComprar));
+  const segmento: typeof SEGMENTO_TODOS = {
+    ...SEGMENTO_TODOS,
+    ...(q.tipo === "profesional" || q.tipo === "particular" ? { tipo: q.tipo as "profesional" | "particular" } : {}),
+    ...(meses >= 1 && meses <= 60 ? { actividad: { tipo: "sinComprar" as const, meses } } : {}),
+  };
   const { motivo } = await estadoDeCampanas();
   return (
     <div>
@@ -23,7 +39,7 @@ export default async function NuevaCampanaPage() {
       </Link>
       <EncabezadoPanel titulo="Nueva campaña" />
       <EditorDeCampana
-        inicial={{ asunto: "", adelanto: "", cuerpo: "", imagenUrl: "", botonTexto: "", botonUrl: "", segmento: SEGMENTO_TODOS }}
+        inicial={{ asunto: "", adelanto: "", cuerpo: "", imagenUrl: "", botonTexto: "", botonUrl: "", segmento }}
         rubros={RUBROS_CLIENTE.map((r) => ({ valor: r.valor, etiqueta: r.etiqueta }))}
         impedimento={motivo}
       />

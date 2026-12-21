@@ -47,24 +47,33 @@ func TestBusquedasDelCliente(t *testing.T) {
 	q(`insert into product_variants (product_id, sku, label) values ($1, 'M3', '2600 x 1830 mm · 3 mm') returning id`, mdf)
 	q(`insert into product_variants (product_id, sku, label) values ($1, 'Y12', '1200 x 2400 mm · 12,5 mm') returning id`, yeso)
 	q(`insert into product_variants (product_id, sku, label) values ($1, 'MB18', 'Blanco · 18 mm') returning id`, mel)
+	// Casos del cliente web (1 y 15): lo que dice «Usos» y la forma
+	// («plancha») al lado del material.
+	q(`update products set usos = 'Muebles de baño y cocina' where id = $1 returning id`, mel)
+	tab := q(`insert into categories (slug, name, description) values ('tableros', 'Tableros', '') returning id`)
+	chp := q(`insert into products (slug, name, category_id, description) values ('chapadur', 'Chapadur', $1, '') returning id`, tab)
+	q(`insert into product_variants (product_id, sku, label) values ($1, 'CH3', '3 mm') returning id`, chp)
 	q(`insert into price_lists (slug, name, is_default) values ('general', 'General', true) returning id`)
 	general, err := Nuevo(e.pool).General(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 	casos := map[string][]string{
-		"fenolico 18mm":   {"fenolico"},
-		"fenolico 18 mm":  {"fenolico"},
-		"Fenólicos":       {"fenolico"},
-		"multilaminado":   {"fenolico"},
-		"terciado 18":     {"fenolico"},
-		"fenolco":         {"fenolico"},
-		"fibrofacil":      {"mdf"},
-		"durlock":         {"yeso"},
-		"melamina blanca": {"melamina"},
-		"melaminas":       {"melamina"},
-		"fenolico 15 mm":  {},
-		"osb":             {},
+		"fenolico 18mm":       {"fenolico"},
+		"fenolico 18 mm":      {"fenolico"},
+		"Fenólicos":           {"fenolico"},
+		"multilaminado":       {"fenolico"},
+		"terciado 18":         {"fenolico"},
+		"fenolco":             {"fenolico"},
+		"fibrofacil":          {"mdf"},
+		"durlock":             {"yeso"},
+		"melamina blanca":     {"melamina"},
+		"melaminas":           {"melamina"},
+		"fenolico 15 mm":      {},
+		"osb":                 {},
+		"melamina baño":       {"melamina"},
+		"Plancha de chapadur": {"chapadur"},
+		"placa de yeso":       {"yeso"},
 	}
 	for b, quiero := range casos {
 		ps, err := Nuevo(e.pool).Claves(ctx, Filtros{Busqueda: b, Aproximada: true}, general)

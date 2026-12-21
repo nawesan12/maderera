@@ -27,6 +27,10 @@ var vacias = map[string]bool{"de": true, "del": true, "la": true, "el": true, "l
 	// el MDF («media» daba «Medida a consultar»).
 	"media": true, "medio": true, "mitad": true, "entera": true}
 
+// genericas nombran la forma y no el material: en la segunda vuelta no
+// cuentan si hay otra palabra.
+var genericas = map[string]bool{"placa": true, "placas": true, "tablero": true, "tableros": true, "plancha": true, "planchas": true}
+
 // sinonimos son las otras formas de nombrar lo mismo en el rubro, ya sin
 // tildes ni terminación (se comparan con la raíz). De lo general a lo que
 // se vende: quien pide «multilaminado» ve el fenólico; quien pide
@@ -119,6 +123,12 @@ func formasDelTermino(t string) []string {
 func condicionDeBusqueda(terminos []string, arg func(any) string, aproximada bool) string {
 	var porTermino []string
 	for _, t := range terminos {
+		// En la segunda vuelta, «placa» o «tablero» al lado de otra palabra
+		// no frenan: «placa de fibrofácil» es el MDF aunque el MDF no diga
+		// «placa» en ningún lado (casos del cliente web, 1).
+		if aproximada && len(terminos) > 1 && genericas[t] {
+			continue
+		}
 		// «2x4» es una medida: está en el nombre o en una medida como
 		// «2" x 4"» (el bot buscaba «pino 2x4», no encontraba nada y
 		// caía a todo el pino, con el machimbre primero).
@@ -132,7 +142,15 @@ func condicionDeBusqueda(terminos []string, arg func(any) string, aproximada boo
 			// f_unaccent y no unaccent: es el envoltorio IMMUTABLE sobre el
 			// que están los índices de trigramas (migración 0019).
 			patron := arg("%" + forma + "%")
-			for _, c := range []string{"p.name", "p.description", "p.subcategory", "p.brand", "c.name"} {
+			columnas := []string{"p.name", "p.description", "p.subcategory", "p.brand", "c.name"}
+			// En la segunda vuelta también lo que la ficha dice en «Usos»:
+			// «melamina baño» o «fenólico exterior» encuentran lo que la
+			// maderera cargó para eso, sin inventar nada (casos del cliente
+			// web, 15).
+			if aproximada {
+				columnas = append(columnas, "p.usos")
+			}
+			for _, c := range columnas {
 				col = append(col, "f_unaccent("+c+") ILIKE f_unaccent("+patron+")")
 			}
 			// El nombre de la variante («Blanco · 18 mm»), solo con palabras:
@@ -145,6 +163,9 @@ func condicionDeBusqueda(terminos []string, arg func(any) string, aproximada boo
 			col = append(col, "word_similarity(f_unaccent("+arg(t)+"), f_unaccent(p.name || ' ' || coalesce(p.subcategory, '') || ' ' || c.name)) >= 0.5")
 		}
 		porTermino = append(porTermino, "("+strings.Join(col, " OR ")+")")
+	}
+	if len(porTermino) == 0 {
+		return "false"
 	}
 	return "(" + strings.Join(porTermino, " AND ") + ")"
 }

@@ -126,7 +126,7 @@ export default async function PreciosPage({
           className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
         >
           <Download className="h-5 w-5" aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">Exportar</span>
+          <span className="sm:hidden">Planilla</span><span className="hidden sm:inline">Exportar</span>
         </a>
         {/* El PDF es el que se le manda a un cliente: lleva membrete y fecha
             de vigencia. El CSV es para trabajarlo y volver a subirlo. */}
@@ -137,7 +137,7 @@ export default async function PreciosPage({
           className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
         >
           <FileText className="h-5 w-5" aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">Lista en PDF</span>
+          <span className="sm:hidden">PDF</span><span className="hidden sm:inline">Lista en PDF</span>
         </a>
         <DialogoImportar />
         {/* Formas de pago y Listas son ajustes, no acciones de todos los
@@ -167,7 +167,8 @@ export default async function PreciosPage({
           />
         )}
         {/* En el teléfono, «Ajustar precios» va primero y a lo ancho, y
-            exportar, el PDF e importar quedan en íconos (M4-061). */}
+            exportar, el PDF e importar quedan con una palabra: solos, los
+            íconos no decían qué hacían (objeciones de la dueña, 21/12). */}
         <div className="order-first w-full sm:order-none sm:w-auto [&>button]:w-full sm:[&>button]:w-auto">
           <DialogoAjuste
             categorias={categorias.map((c) => ({ slug: c.slug, name: c.name }))}

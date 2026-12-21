@@ -6,6 +6,10 @@ import { tienda } from "@/lib/dal/contenido";
 import { leerPedidoDeEtiquetas } from "@/lib/etiquetas-de-medidas";
 import { esUuid } from "@/lib/uuid";
 import { ArmadorDeEtiquetas, type MedidaElegida } from "./armador";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Etiquetas" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

@@ -1,0 +1,242 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, CheckCircle2, ClipboardList, Map as Mapa, Navigation, Phone, Printer } from "lucide-react";
+import { EncabezadoPanel } from "@/components/admin/encabezado";
+import { Vacio } from "@/components/admin/vacio";
+import { requireStaff } from "@/lib/dal/session";
+import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
+import { giraDelViaje } from "@/lib/dal/admin/gira";
+import { cantidadConUnidad, formatearMonto, plural, telefonoLegible } from "@/lib/formato";
+import { comoLlegar, recorridoEnMaps } from "@/lib/recorrido";
+import { AccionesPedido } from "../../../pedidos/acciones";
+import { cobroDelPedido } from "../../../pedidos/cobro";
+
+/* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
+export const instant = false;
+
+export const metadata: Metadata = { title: "Gira del camión" };
+
+const MEDIO: Record<string, string> = {
+  efectivo: "efectivo",
+  transferencia: "transferencia",
+  debito: "débito",
+  credito: "crédito",
+  mercado_pago: "Mercado Pago",
+  cheque: "cheque",
+};
+
+const diaLargo = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+/**
+ * La gira del camión en el teléfono (casos de la cuarta tanda, 67).
+ *
+ * Arriba, lo que hay que cargar sumado entre todas las paradas; abajo, cada
+ * parada en orden con lo que lleva, lo que hay que cobrar y los botones de
+ * siempre del pedido: «Cobrar y entregar», «Marcar entregado» y «Cobrar».
+ * Lo entregado queda tildado en su lugar.
+ */
+export default async function GiraPage({ params }: { params: Promise<{ id: string }> }) {
+  const usuario = await requireStaff();
+  if (!puedeEntrar("/admin/reparto", usuario.staffRole)) notFound();
+  const { id } = await params;
+  const gira = await giraDelViaje(id);
+  if (!gira) notFound();
+  const cobra = Boolean(usuario.staffRole && MANEJAN_PLATA.includes(usuario.staffRole));
+  const direcciones = gira.paradas.map((p) => (p.activa ? p.activa.direccionEntrega : p.hecha.direccionEntrega) ?? "");
+  const mapa = recorridoEnMaps(direcciones);
+  const hechas = gira.paradas.filter((p) => p.hecha || p.activa?.estado === "entregado").length;
+  const dia = diaLargo.format(new Date(`${gira.fecha}T00:00:00Z`));
+  const resumen = [
+    gira.chofer || null,
+    gira.vehiculo || null,
+    `${hechas} de ${plural(gira.paradas.length, "parada", "paradas")}`,
+    gira.aCobrar > 0 ? `${formatearMonto(gira.aCobrar)} a cobrar` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <div className="space-y-6">
+      <Link
+        href="/admin/reparto"
+        className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+        Volver a reparto
+      </Link>
+
+      <EncabezadoPanel titulo={`Gira del ${dia}`} resumen={resumen}>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={`/hoja-de-carga/${gira.id}`}
+            target="_blank"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-medium transition-colors hover:bg-muted"
+          >
+            <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            Imprimir la planilla de carga
+          </a>
+          <a
+            href={`/hoja-de-ruta/${gira.id}`}
+            target="_blank"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-medium transition-colors hover:bg-muted"
+          >
+            <Printer className="h-5 w-5" aria-hidden="true" />
+            Imprimir la hoja de ruta
+          </a>
+          {mapa && (
+            <a
+              href={mapa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-medium transition-colors hover:bg-muted"
+            >
+              <Mapa className="h-5 w-5" aria-hidden="true" />
+              Ver el recorrido
+            </a>
+          )}
+        </div>
+      </EncabezadoPanel>
+
+      <section className="tarjeta" aria-labelledby="para-cargar">
+        <h2 id="para-cargar" className="tarjeta-cabecera px-5 py-4 text-lg font-bold">
+          Para cargar
+        </h2>
+        {gira.carga.length === 0 ? (
+          <Vacio icono={CheckCircle2} titulo="No queda nada para cargar" />
+        ) : (
+          <ul className="divide-y">
+            {gira.carga.map((r) => (
+              <li key={`${r.descripcion}-${r.unidad}`} className="flex items-baseline justify-between gap-4 px-5 py-3">
+                <span className="min-w-0 text-base">
+                  {r.descripcion}
+                  {r.paradas > 1 && <span className="text-muted-foreground"> · {r.paradas} paradas</span>}
+                </span>
+                <span className="tabular shrink-0 text-lg font-bold">{cantidadConUnidad(r.cantidad, r.unidad, r.descripcion)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="paradas">
+        <h2 id="paradas" className="mb-3 text-lg font-bold">
+          Paradas
+        </h2>
+        <ol className="space-y-3">
+          {gira.paradas.map((parada, i) => {
+            const p = parada.activa;
+            const h = parada.hecha;
+            const entregada = Boolean(h) || p?.estado === "entregado";
+            const direccion = (p ? p.direccionEntrega : h!.direccionEntrega) ?? null;
+            const sinCobrar = p ? p.sinCobrar : h!.sinCobrar;
+            const telefono = p?.telefono ?? null;
+            const pedidoId = p ? p.id : h!.id;
+            return (
+              <li key={pedidoId} className={`tarjeta p-4 ${entregada ? "opacity-80" : ""}`}>
+                <div className="flex items-start gap-3">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
+                      entregada ? "estado-ok bg-[var(--estado-fondo)] text-[var(--estado-tinta)]" : "bg-foreground text-background"
+                    }`}
+                    aria-label={entregada ? `Parada ${i + 1}, entregada` : `Parada ${i + 1}`}
+                  >
+                    {entregada ? <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> : i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/admin/pedidos/${pedidoId}`}
+                      className="-my-1 inline-flex min-h-11 items-center text-lg font-semibold leading-tight hover:text-brand-orange"
+                    >
+                      {p ? p.cliente : h!.cliente}
+                    </Link>
+                    <p className="text-base text-muted-foreground">
+                      {direccion ?? "Sin dirección"} · <span className="tabular">{p ? p.numero : h!.numero}</span>
+                      {p?.mayorista && " · Mayorista"}
+                    </p>
+                  </div>
+                </div>
+
+                {p && !entregada && (p.aLlevar?.length ?? 0) > 0 && (
+                  <ul className="mt-3 space-y-1 rounded-[10px] bg-hundida px-3 py-2 text-base">
+                    {p.aLlevar!.map((r, k) => (
+                      <li key={k} className="flex justify-between gap-3">
+                        <span className="min-w-0">{r.descripcion}</span>
+                        <span className="tabular shrink-0 font-semibold">{cantidadConUnidad(r.pendiente, r.unidad, r.descripcion)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {sinCobrar != null && sinCobrar > 0 ? (
+                    <p className="mr-auto text-base font-semibold">
+                      Cobrar {formatearMonto(sinCobrar)}
+                      {p?.medioPago && MEDIO[p.medioPago] ? ` en ${MEDIO[p.medioPago]}` : ""}
+                    </p>
+                  ) : (
+                    <p className="mr-auto text-base text-muted-foreground">
+                      {entregada ? "Entregado y cobrado" : p?.medioPago === "cuenta_corriente" ? "A cuenta" : "Pagado"}
+                    </p>
+                  )}
+                  {direccion && !entregada && (
+                    <a
+                      href={comoLlegar(direccion)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-linea px-3.5 text-base font-medium hover:bg-muted"
+                    >
+                      <Navigation className="h-4 w-4" aria-hidden="true" />
+                      Cómo llegar
+                    </a>
+                  )}
+                  {telefono && !entregada && (
+                    <a
+                      href={`tel:${telefono.replace(/[^\d+]/g, "")}`}
+                      aria-label={`Llamar al ${telefonoLegible(telefono)}`}
+                      className="inline-flex h-11 min-w-11 items-center justify-center rounded-[10px] border border-linea px-3 hover:bg-muted"
+                    >
+                      <Phone className="h-5 w-5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+
+                {p && p.estado !== "entregado" && (
+                  <div className="mt-3 border-t pt-3">
+                    <AccionesPedido
+                      id={p.id}
+                      estado={p.estado}
+                      estadoPago={p.estadoPago}
+                      tipoEntrega={p.tipoEntrega}
+                      pedido={{ numero: p.numero, nombre: p.receptorSugerido }}
+                      cobro={cobra && p.sinCobrar != null ? cobroDelPedido(p) : null}
+                      sinCobrar={p.sinCobrar != null ? { numero: p.numero, monto: p.sinCobrar } : null}
+                      cortesSinTerminar={p.cortesSinTerminar}
+                      porLlevar={p.porEntregar.length > 0}
+                      fleteSinCotizar={p.fleteACotizar}
+                      firmar={
+                        p.enElCamion?.[0]?.firmaToken
+                          ? `/firmar/${p.enElCamion[0].firmaToken}?volver=${encodeURIComponent(`/admin/reparto/viaje/${gira.id}`)}`
+                          : null
+                      }
+                    />
+                  </div>
+                )}
+                {entregada && sinCobrar != null && sinCobrar > 0 && cobra && (
+                  <div className="mt-3 border-t pt-3">
+                    <Link
+                      href={`/admin/pedidos/${pedidoId}`}
+                      className="boton-accion inline-flex h-11 items-center rounded-[10px] px-4 text-base font-semibold"
+                    >
+                      Cobrar en el pedido
+                    </Link>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
+  );
+}

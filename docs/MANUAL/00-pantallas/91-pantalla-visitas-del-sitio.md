@@ -13,6 +13,6 @@ Cuánta gente entra al sitio, qué mira, qué busca y no encuentra, y de qué li
 - **Lo que buscan y no hay**: lo que escribieron en el buscador del catálogo y no dio nada; conviene conseguirlo o cargarlo con ese nombre.
 - **Lo más visto** y **Lo más buscado**: las páginas y las búsquedas de siempre.
 - **De qué link llegaron**: las visitas que entraron por un link de Instagram, Facebook, un volante…
-- **Armar un link con origen**: arma el link (y el QR) para pegar en una publicación o imprimir en un volante.
+- **Armar un link para Instagram o una campaña**: arma el link (y el QR) para pegar en una publicación o imprimir en un volante.
 
 Ver también: [¿Cuánta gente entra al sitio y qué busca?](visitas-del-sitio) · [¿Cuánto vendemos por Instagram?](cuanto-vendemos-por-instagram)

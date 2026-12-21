@@ -3,7 +3,7 @@ pregunta: ¿Cuánto vendemos por Instagram?
 para: admin
 ---
 
-1. Entrá a **Números del negocio**, tocá **Visitas del sitio** y bajá a **Armar un link con origen**.
+1. Entrá a **Números del negocio**, tocá **Visitas del sitio** y bajá a **Armar un link para Instagram o una campaña**.
 
    ![](/manual/cuanto-vendemos-por-instagram-1.jpg)
 

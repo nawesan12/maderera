@@ -232,7 +232,7 @@ export default async function ReportesPage({
             <p className="tabular mt-0.5 text-2xl font-bold">{formatearMonto(vendido)}</p>
             {sinCosto > 0 && vendidoSinCosto >= 0.5 && (
               <a href="#ventas" className="estado-problema mt-1 block text-base font-semibold [font-variant-numeric:tabular-nums]">
-                {formatearMonto(vendidoSinCosto)} sin costo
+                {formatearMonto(vendidoSinCosto)} sin costo cargado
               </a>
             )}
           </article>

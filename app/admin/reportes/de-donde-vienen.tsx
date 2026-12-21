@@ -23,13 +23,13 @@ export async function DeDondeVienen({ periodo }: { periodo: Periodo }) {
           De dónde vienen
         </h2>
         <Link href="/admin/sitio#links" className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-acento-texto hover:underline">
-          Armar un link con origen
+          Armar un link para Instagram o una campaña
           <ArrowRight className="h-5 w-5" aria-hidden />
         </Link>
       </div>
       {conLink.length === 0 ? (
         <p className="px-5 pb-5 pt-2 text-base text-muted-foreground">
-          En este período nadie llegó por un link con origen.
+          En este período nadie entró desde un link de Instagram o de una campaña.
         </p>
       ) : (
         <div className="mt-3 overflow-x-auto">

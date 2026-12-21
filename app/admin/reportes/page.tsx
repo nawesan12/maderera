@@ -60,11 +60,16 @@ export default async function ReportesPage({
   // Cortar agrupa; filtrar se queda con una parte. Ver `FiltrosDelReporte`.
   const filtros = { rubro: params.rubro, sucursal: params.sucursal };
 
-  const [reporte, meses, sucursales] = await Promise.all([
+  const [reporte, meses, sucursales, catorce] = await Promise.all([
     reporteDeVentas(corte, periodo, filtros),
     ventasPorMes(periodo, filtros),
     listarSucursalesPublicas(),
+    // «Este diciembre contra el anterior» (casos, quinta tanda, 81): con el
+    // mes pasado, el mismo mes un año antes, con los mismos filtros.
+    clave === "mes-pasado" ? ventasPorMes(resolverPeriodo("todo"), filtros, 14) : Promise.resolve(null),
   ]);
+  const contraElAnio =
+    catorce && catorce.length === 14 ? { este: catorce[12], antes: catorce[0] } : null;
   const { filas, totales } = reporte;
 
   // Del período entero, no de las filas: por producto llegan las 50 que más
@@ -198,6 +203,29 @@ export default async function ReportesPage({
           />
         </Suspense>
       </div>
+
+      {contraElAnio && (
+        <section className="tarjeta flex flex-wrap items-baseline gap-x-6 gap-y-1 p-5" aria-label="Contra el mismo mes del año pasado">
+          <p className="text-base">
+            <span className="font-medium">{nombreDelMes(contraElAnio.este.clave)}</span>{" "}
+            <span className="tabular text-xl font-bold">{formatearMonto(contraElAnio.este.total)}</span>
+          </p>
+          <p className="text-base text-muted-foreground">
+            contra {nombreDelMes(contraElAnio.antes.clave)}{" "}
+            <span className="tabular">{formatearMonto(contraElAnio.antes.total)}</span>
+            {contraElAnio.antes.total > 0 && (
+              <span
+                className={`tabular ml-2 font-semibold ${
+                  contraElAnio.este.total >= contraElAnio.antes.total ? "text-saldo-favor" : "text-saldo-debe"
+                }`}
+              >
+                {contraElAnio.este.total >= contraElAnio.antes.total ? "+" : ""}
+                {formatearPorcentaje(((contraElAnio.este.total - contraElAnio.antes.total) / contraElAnio.antes.total) * 100)}
+              </span>
+            )}
+          </p>
+        </section>
+      )}
 
       {/* Desde el corte, la pregunta que sigue (casos de la dueña, 46 y 50). */}
       {(corte === "sucursal" || (corte === "producto" && veQuieto)) && (
@@ -497,4 +525,13 @@ export default async function ReportesPage({
       )}
     </div>
   );
+}
+
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** «2026-12» → «Diciembre 2026». */
+function nombreDelMes(clave: string): string {
+  const [a, m] = clave.split("-").map(Number);
+  const nombre = MESES_LARGOS[(m || 1) - 1];
+  return `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} ${a}`;
 }

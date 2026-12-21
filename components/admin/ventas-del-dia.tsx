@@ -93,6 +93,7 @@ function TarjetaDeTramo({ tramo: t }: { tramo: Tramo }) {
           )}
         </span>
       </p>
+      {t.anioPasado != null && t.anioPasadoDesde && <ContraElAnioPasado tramo={t} />}
       {sucursales.length > 0 && (
         <ul className="space-y-1 border-t border-linea-suave pt-3 text-base [font-variant-numeric:tabular-nums]">
           {sucursales.map((s) => (
@@ -120,6 +121,32 @@ function TarjetaDeTramo({ tramo: t }: { tramo: Tramo }) {
         </Link>
       </div>
     </section>
+  );
+}
+
+const mesYAnio = new Intl.DateTimeFormat("es-AR", {
+  timeZone: "America/Argentina/Buenos_Aires",
+  month: "long",
+  year: "numeric",
+});
+
+/**
+ * «Este diciembre contra el anterior» (casos, quinta tanda, 81): el mismo mes
+ * del año pasado hasta el mismo día y hora, como la comparación de arriba.
+ */
+function ContraElAnioPasado({ tramo: t }: { tramo: Tramo }) {
+  const v = t.variacionAnual;
+  return (
+    <p className="text-base text-texto-2">
+      {mesYAnio.format(new Date(t.anioPasadoDesde!)).replace(/^./, (l) => l.toUpperCase())} a esta altura:{" "}
+      <span className="tabular">{formatearImporte(t.anioPasado ?? 0)}</span>
+      {v != null && (
+        <span className={`tabular ml-1.5 font-semibold ${v > 0 ? "text-saldo-favor" : v < 0 ? "text-saldo-debe" : ""}`}>
+          {v > 0 ? "+" : ""}
+          {v.toLocaleString("es-AR")}%
+        </span>
+      )}
+    </p>
   );
 }
 

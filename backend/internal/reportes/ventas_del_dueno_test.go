@@ -39,6 +39,12 @@ func TestTramosYSuAnterior(t *testing.T) {
 			t.Errorf("%s: el período de Reportes no es el mismo tramo: %+v", c.tramo, p)
 		}
 	}
+	// El año pasado entero, contra el anterior (casos, quinta tanda, 82).
+	ap := ResolverPeriodo("anio-pasado", art(2027, 1, 2, 10))
+	if ap.Etiqueta != "El año pasado" || !ap.Desde.Equal(art(2026, 1, 1, 0)) || !ap.Hasta.Equal(art(2027, 1, 1, 0)) ||
+		!ap.AnteriorDesde.Equal(art(2025, 1, 1, 0)) || ClaveDelArchivo(ap) != "2026" {
+		t.Errorf("el año pasado: %+v", ap)
+	}
 	if LeerPeriodo("hoy") != "hoy" || LeerPeriodo("semana") != "semana" || LeerPeriodo("ayer") != "mes" {
 		t.Error("LeerPeriodo no acepta hoy y semana")
 	}
@@ -66,6 +72,10 @@ func TestVentasDelDueno(t *testing.T) {
 	venta("A-3", e.central, art(9, 15, 9), 750)   // el mes pasado antes de las 12
 	venta("A-4", e.central, art(9, 15, 14), 9999) // el 15/9 a la tarde: fuera
 	venta("A-5", e.central, art(9, 10, 9), 100)
+	// Octubre del año pasado: hasta el 15 a las 12 entra; después, no
+	// (casos, quinta tanda, 81).
+	venta("Y-1", e.central, time.Date(2025, 10, 3, 9, 0, 0, 0, Argentina), 3422)
+	venta("Y-2", e.central, time.Date(2025, 10, 20, 9, 0, 0, 0, Argentina), 8888)
 
 	if c, _, _ := pedir(t, ven, e.u+"inicio/ventas"); c != 403 {
 		t.Fatalf("el vendedor ve las ventas del inicio: %d", c)
@@ -92,6 +102,14 @@ func TestVentasDelDueno(t *testing.T) {
 		if r.Totales.Total+r.Totales.ManualesConIva != g.Total {
 			t.Errorf("%s: el inicio dice %v y Reportes %v", q.tramo, g.Total, r.Totales.Total)
 		}
+	}
+	mes := v.Tramos[2]
+	if mes.AnioPasado == nil || *mes.AnioPasado != 3422 || mes.VariacionAnual == nil || *mes.VariacionAnual != 100 ||
+		mes.AnioPasadoDesde == nil || !mes.AnioPasadoDesde.Equal(time.Date(2025, 10, 1, 0, 0, 0, 0, Argentina)) {
+		t.Errorf("el mes contra el del año pasado: %+v %v", mes.AnioPasado, mes.VariacionAnual)
+	}
+	if v.Tramos[0].AnioPasado != nil {
+		t.Error("hoy no lleva el año pasado")
 	}
 	hoy := v.Tramos[0]
 	if len(hoy.PorSucursal) != 2 || hoy.PorSucursal[0].Nombre != "Casa Central" || hoy.PorSucursal[0].Total != 1000 ||

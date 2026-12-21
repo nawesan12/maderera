@@ -41,6 +41,12 @@ type TramoDeVentas struct {
 	Variacion     *float64        `json:"variacion"`
 	PorSucursal   []VentaPorQuien `json:"porSucursal"`
 	PorVendedor   []VentaPorQuien `json:"porVendedor"`
+	// AnioPasado es, solo en el mes, el mismo mes del año pasado hasta el
+	// mismo día y hora («este diciembre contra el anterior», casos, quinta
+	// tanda, 81); VariacionAnual, en por ciento (nil sin ventas entonces).
+	AnioPasado      *float64   `json:"anioPasado,omitempty"`
+	AnioPasadoDesde *time.Time `json:"anioPasadoDesde,omitempty"`
+	VariacionAnual  *float64   `json:"variacionAnual,omitempty"`
 }
 
 // VentasDelDueno son los tres tramos, en ese orden.
@@ -91,6 +97,16 @@ func (s *Servicio) VentasDelDueno(ctx context.Context, ahora time.Time) (VentasD
 			PorVendedor:   porQuien(ven.Filas),
 		}
 		t.Variacion = Variacion(t.Total, t.Anterior)
+		if tramo == "mes" {
+			apDesde, apHasta := desde.AddDate(-1, 0, 0), ahora.AddDate(-1, 0, 0)
+			ap, err := s.ReporteDeVentas(ctx, "sucursal", Periodo{Clave: tramo, Desde: &apDesde, Hasta: &apHasta}, Filtros{})
+			if err != nil {
+				return out, err
+			}
+			total := totalComoReportes(ap)
+			t.AnioPasado, t.AnioPasadoDesde = &total, &apDesde
+			t.VariacionAnual = Variacion(t.Total, total)
+		}
 		out.Tramos = append(out.Tramos, t)
 	}
 	return out, nil

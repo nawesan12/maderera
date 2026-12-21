@@ -164,7 +164,10 @@ type DatosBot struct {
 	NumeroHumano string // 549223…, sin el +
 	StockVisible bool
 	Envios       []string
-	Productos    []ProductoBot // lo que trajo la búsqueda, si se buscó
+	// Zonas son las zonas de envío con su flete (Envios son sus renglones).
+	// Vacío: no se sabe el flete y se dice que se cotiza.
+	Zonas     []ZonaBot
+	Productos []ProductoBot // lo que trajo la búsqueda, si se buscó
 	// Ahorro: se pasó el 80 % de los mensajes del mes (uso.go). No saluda y
 	// deriva a la primera que no entiende: cada mensaje cuenta.
 	Ahorro bool
@@ -183,6 +186,61 @@ type DatosBot struct {
 	// Promos son las promociones bancarias vigentes y las de la semana que
 	// viene. nil: no se sabe (no se leyeron) y no se dice que no hay.
 	Promos []PromoBot
+}
+
+// ZonaBot es una zona de envío como la carga el panel (shipping_zones): el
+// flete fijo, o «a cotizar» (se arregla con el presupuesto).
+type ZonaBot struct {
+	Nombre, Demora string
+	Costo          float64
+	GratisDesde    float64
+	ACotizar       bool
+}
+
+// conFlete: la zona tiene un flete fijo que se puede decir (la misma regla
+// que el carrito, pedidos.acciones: ni a cotizar ni en cero).
+func (z ZonaBot) conFlete() bool { return !z.ACotizar && z.Costo > 0 }
+
+// renglonesDeZonas son las zonas como se listan: «• Tandil — 3 a 5 días».
+func renglonesDeZonas(zs []ZonaBot) []string {
+	var out []string
+	for _, z := range zs {
+		linea := "• " + z.Nombre
+		if z.Demora != "" {
+			linea += " — " + z.Demora
+		}
+		out = append(out, linea)
+	}
+	return out
+}
+
+// zonaPorRenglon es la zona de un renglón de Envios, si se conoce.
+func zonaPorRenglon(zs []ZonaBot, renglon string) *ZonaBot {
+	for i := range zs {
+		r := "• " + zs[i].Nombre
+		if renglon == r || strings.HasPrefix(renglon, r+" — ") {
+			return &zs[i]
+		}
+	}
+	return nil
+}
+
+// reCostoDelEnvio: pregunta cuánto sale el envío («¿y cuánto sale más o
+// menos?», «el flete cuánto cobra», «¿es gratis?»).
+var reCostoDelEnvio = regexp.MustCompile(`\b(cuanto (?:sale|salen|cuesta|cuestan|vale|valen|cobra|cobran|cobras|es|seria|me sale|me cobran)|costo|costos|precio|precios|tarifa|tarifas|gratis|sin cargo|se cobra|cobran el)\b`)
+
+// textoDelFlete es lo que sale el envío a una zona: el flete fijo si lo
+// tiene; si es a cotizar (o no se sabe), que depende de lo que lleve. Nunca
+// se calla: «¿cuánto sale?» sin respuesta es lo que pasaba con Tandil.
+func textoDelFlete(z *ZonaBot) string {
+	if z != nil && z.conFlete() {
+		t := "El envío sale " + pesos(z.Costo) + "."
+		if z.GratisDesde > 0 {
+			t += " Comprando desde " + pesos(z.GratisDesde) + ", es sin cargo."
+		}
+		return t
+	}
+	return "El costo del envío depende de lo que lleves: te lo pasa una persona con el presupuesto."
 }
 
 // sucursales son las publicadas, o las de siempre.
@@ -433,10 +491,16 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			}
 		}
 	case asistente.Envios:
+		costo := reCostoDelEnvio.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
 		if lugar := lugarDeEnvio(texto); lugar != "" {
 			if z := zonaDeEnvio(lugar, d.Envios); z != "" {
 				r.Texto = "Sí, entregamos en " + strings.Replace(strings.TrimPrefix(z, "• "), " — ", ". ", 1) + "."
 				r.Texto = strings.Replace(r.Texto, "..", ".", 1)
+				if costo {
+					// Preguntó cuánto sale: se contesta, con el flete o con
+					// que se cotiza. No se omite (Laura, 21/12/2026).
+					r.Texto += " " + textoDelFlete(zonaPorRenglon(d.Zonas, z))
+				}
 				return r
 			}
 			if len(d.Envios) > 0 {
@@ -449,7 +513,26 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		}
 		r.Texto = "Entregamos en Mar del Plata y la zona."
 		if len(d.Envios) > 0 {
-			r.Texto += "\n\n" + strings.Join(d.Envios, "\n")
+			renglones := append([]string(nil), d.Envios...)
+			hayFijo, hayACotizar := false, len(d.Zonas) == 0
+			for i, x := range renglones {
+				z := zonaPorRenglon(d.Zonas, x)
+				switch {
+				case z != nil && z.conFlete() && costo:
+					renglones[i] += " — " + pesos(z.Costo)
+					hayFijo = true
+				case z == nil || !z.conFlete():
+					hayACotizar = true
+				}
+			}
+			r.Texto += "\n\n" + strings.Join(renglones, "\n")
+			if costo && hayACotizar {
+				que := "El costo del envío depende de lo que lleves: te lo pasa una persona con el presupuesto."
+				if hayFijo {
+					que = "En las otras zonas, el costo depende de lo que lleves: te lo pasa una persona con el presupuesto."
+				}
+				r.Texto += "\n\n" + que
+			}
 		}
 	case asistente.Pagos:
 		r.Texto = textoPagos
@@ -1195,24 +1278,20 @@ var reNoDigito = regexp.MustCompile(`\D`)
 
 func soloDigitos(s string) string { return reNoDigito.ReplaceAllString(s, "") }
 
-func (s *Servicio) enviosParaBot(ctx context.Context) []string {
-	filas, err := s.pool.Query(ctx, `select nombre, demora_estimada from shipping_zones where activa order by orden, nombre`)
+func (s *Servicio) zonasParaBot(ctx context.Context) []ZonaBot {
+	filas, err := s.pool.Query(ctx, `select nombre, coalesce(demora_estimada, ''), costo::float8, envio_gratis_desde::float8, a_cotizar
+		from shipping_zones where activa order by orden, nombre`)
 	if err != nil {
 		return nil
 	}
 	defer filas.Close()
-	var out []string
+	var out []ZonaBot
 	for filas.Next() {
-		var nombre string
-		var demora *string
-		if filas.Scan(&nombre, &demora) != nil {
+		var z ZonaBot
+		if filas.Scan(&z.Nombre, &z.Demora, &z.Costo, &z.GratisDesde, &z.ACotizar) != nil {
 			return nil
 		}
-		linea := "• " + nombre
-		if demora != nil && *demora != "" {
-			linea += " — " + *demora
-		}
-		out = append(out, linea)
+		out = append(out, z)
 	}
 	return out
 }
@@ -1336,7 +1415,8 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 	var p parteDelTurno
 	r := Responder(texto, est, d, false)
 	if r.Entendio == asistente.Envios {
-		d.Envios = s.enviosParaBot(ctx)
+		d.Zonas = s.zonasParaBot(ctx)
+		d.Envios = renglonesDeZonas(d.Zonas)
 		r = Responder(texto, est, d, false)
 	}
 	if r.Buscar != "" || r.Rubro != "" {

@@ -630,11 +630,14 @@ func (s *Servicio) Ajustar(ctx context.Context, ses *auth.Sesion, variante, sucu
 var MotivosDeAjuste = map[string]string{
 	"ingreso": "Ingreso", "rotura": "Rotura", "conteo": "Conteo", "devolucion": "Devolución",
 	"faltante": "Faltante", "correccion": "Corrección", "otro": "Ajuste", "taller": "Consumo del taller",
-	"reposicion": "Reposición a cliente",
+	"reposicion": "Reposición a cliente", "robo": "Robo",
 }
 
 // Los motivos que solo restan.
-var motivosQueRestan = map[string]bool{"rotura": true, "faltante": true, "taller": true, "reposicion": true}
+// «robo» (casos, quinta tanda, 96): lo que se llevaron, con el número de la
+// denuncia si la hay. Va aparte de «faltante», que es lo que no aparece sin
+// saber por qué: la dueña quiere ver cuánto le robaron en el año.
+var motivosQueRestan = map[string]bool{"rotura": true, "faltante": true, "taller": true, "reposicion": true, "robo": true}
 
 // revisarDireccion: el motivo dice para qué lado va el stock. Un ingreso que
 // resta o una rotura que suma dejan el libro diciendo lo contrario de lo que
@@ -661,6 +664,8 @@ type Ajuste struct {
 	Delta              float64
 	Contado            *float64
 	Motivo, Pedido     string
+	// Denuncia es el número de la denuncia de un robo, si la hay.
+	Denuncia string
 }
 
 // pedidoDeLaReposicion es el pedido al que va atada una reposición.
@@ -816,6 +821,9 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 			}
 		}
 		nota := que + " (" + formato.Cantidad(previo) + " → " + formato.Cantidad(nuevo) + ")"
+		if d := strings.TrimSpace(a.Denuncia); motivo == "robo" && d != "" {
+			nota += " · Denuncia " + d
+		}
 		var docTipo, docID *string
 		if pedido != nil {
 			nota += " · " + pedido.numero

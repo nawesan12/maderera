@@ -489,6 +489,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"AjustarStock":                    "/admin/stock",                  // POST /api/v1/admin/stock/ajuste
 	"AlertasDeStock":                  "/admin/stock",                  // GET /api/v1/admin/stock/alertas
 	"UltimosMovimientos":              "/admin/stock",                  // GET /api/v1/admin/stock/movimientos
+	"PerdidasDeStock":                 "/admin/stock/perdidas",         // GET /api/v1/admin/stock/perdidas
 	"TransferirStock":                 "/admin/stock",                  // POST /api/v1/admin/stock/transferencia
 	"TrasladosEnCamino":               "/admin/stock",                  // GET /api/v1/admin/stock/traslados
 	"CrearTraslado":                   "/admin/stock",                  // POST /api/v1/admin/stock/traslados

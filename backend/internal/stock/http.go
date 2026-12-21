@@ -45,6 +45,7 @@ func (o respuesta) VisitUltimosMovimientosResponse(w http.ResponseWriter) error 
 func (o respuesta) VisitAjustarStockResponse(w http.ResponseWriter) error       { return o.escribir(w) }
 func (o respuesta) VisitTransferirStockResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitSucursalesDelPanelResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitPerdidasDeStockResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 
 func gestion(ctx context.Context) (*auth.Sesion, error) {
 	return auth.Exigir(ctx, roles.QuienEntra("/admin/stock")...)
@@ -107,7 +108,7 @@ func (a *API) AjustarStock(ctx context.Context, r stockapi.AjustarStockRequestOb
 		motivo = string(*r.Body.Motivo)
 	}
 	m, err := a.s.AjustarCon(ctx, ses, Ajuste{Variante: r.Body.VariantId, Sucursal: r.Body.BranchSlug, Delta: float64(r.Body.Cantidad),
-		Contado: r.Body.Contado, Motivo: motivo, Pedido: texto(r.Body.Pedido)})
+		Contado: r.Body.Contado, Motivo: motivo, Pedido: texto(r.Body.Pedido), Denuncia: texto(r.Body.Denuncia)})
 	if err != nil {
 		return nil, err
 	}
@@ -115,6 +116,18 @@ func (a *API) AjustarStock(ctx context.Context, r stockapi.AjustarStockRequestOb
 		return ok(map[string]string{}), nil
 	}
 	return ok(map[string]string{"ok": m}), nil
+}
+
+// PerdidasDeStock es /admin/stock/perdidas: roturas, robos y faltantes del
+// año, al costo. Solo quien ve costos (el admin).
+func (a *API) PerdidasDeStock(ctx context.Context, r stockapi.PerdidasDeStockRequestObject) (stockapi.PerdidasDeStockResponseObject, error) {
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/stock/perdidas")...); err != nil {
+		return nil, err
+	}
+	ar, _ := time.LoadLocation("America/Argentina/Buenos_Aires")
+	anio := entero(r.Params.Anio, time.Now().In(ar).Year())
+	v, err := a.s.Perdidas(ctx, anio, texto(r.Params.Sucursal))
+	return ok(v), err
 }
 
 func (a *API) TransferirStock(ctx context.Context, r stockapi.TransferirStockRequestObject) (stockapi.TransferirStockResponseObject, error) {

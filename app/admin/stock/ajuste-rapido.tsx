@@ -25,7 +25,7 @@ import {
 } from "@/lib/stock-ajuste";
 import { ajustarStock, type MotivoDeAjuste } from "./ajuste-actions";
 
-type Extra = { contado?: number; motivo?: MotivoDeAjuste; pedido?: string };
+type Extra = { contado?: number; motivo?: MotivoDeAjuste; pedido?: string; denuncia?: string };
 
 /**
  * Suma o resta stock sin salir del listado.
@@ -198,6 +198,9 @@ function CargaPorMedida({
   // «A cliente» pide el número del pedido antes de restar.
   const [pedido, setPedido] = useState<string | null>(null);
   const campoPedido = useRef<HTMLInputElement>(null);
+  // «Robo» ofrece anotar la denuncia; se puede anotar sin ella.
+  const [denuncia, setDenuncia] = useState<string | null>(null);
+  const campoDenuncia = useRef<HTMLInputElement>(null);
   const enteros = !admiteDecimales(unidad);
 
   const valor = leerCantidad(texto);
@@ -211,6 +214,7 @@ function CargaPorMedida({
   const listo = () => {
     setTexto("");
     setPedido(null);
+    setDenuncia(null);
     setAbierto(false);
   };
 
@@ -227,6 +231,16 @@ function CargaPorMedida({
         return;
       }
       onCargar(signo * cantidad, listo, { motivo, pedido: pedido.trim() });
+      return;
+    }
+    if (motivo === "robo") {
+      if (denuncia === null) {
+        setPedido(null);
+        setDenuncia("");
+        requestAnimationFrame(() => campoDenuncia.current?.focus());
+        return;
+      }
+      onCargar(signo * cantidad, listo, { motivo, ...(denuncia.trim() ? { denuncia: denuncia.trim() } : {}) });
       return;
     }
     onCargar(signo * cantidad, listo, { motivo });
@@ -370,7 +384,39 @@ function CargaPorMedida({
           {modo === "restar" && (
             <>
               <FilaDeMotivos motivos={MOTIVOS_QUE_RESTAN} habilitado={sePuedeMover} pendiente={pendiente}
-                elegido={pedido !== null ? "reposicion" : undefined} onElegir={(m) => cargar(-1, m)} />
+                elegido={pedido !== null ? "reposicion" : denuncia !== null ? "robo" : undefined}
+                onElegir={(m) => {
+                  if (m !== "robo") setDenuncia(null);
+                  cargar(-1, m);
+                }} />
+              {denuncia !== null && (
+                <form
+                  className="flex items-end gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    cargar(-1, "robo");
+                  }}
+                >
+                  <label className="block flex-1 text-sm text-muted-foreground">
+                    N.º de denuncia (si hay)
+                    <input
+                      ref={campoDenuncia}
+                      value={denuncia}
+                      onChange={(e) => setDenuncia(e.target.value)}
+                      autoComplete="off"
+                      maxLength={60}
+                      className="tabular mt-1 block h-11 w-full rounded-md bg-hundida px-3 text-lg text-foreground"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={!sePuedeMover}
+                    className="h-11 shrink-0 rounded-md bg-accion px-4 text-base font-medium text-white hover:bg-brand-orange-dark disabled:opacity-40"
+                  >
+                    {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : "Anotar el robo"}
+                  </button>
+                </form>
+              )}
               {pedido !== null && (
                 <form
                   className="flex items-end gap-2"

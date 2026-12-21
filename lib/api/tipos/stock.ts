@@ -69,6 +69,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/stock/perdidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lo que se perdió en el año (roturas, robos, faltantes, diferencias al contar), al costo del día de cada baja. Lo ve quien entra a /admin/stock/perdidas */
+        get: operations["PerdidasDeStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/stock/transferencia": {
         parameters: {
             query?: never;
@@ -699,9 +716,11 @@ export interface operations {
                      */
                     contado?: number;
                     /** @enum {string} */
-                    motivo?: "ingreso" | "rotura" | "conteo" | "devolucion" | "faltante" | "correccion" | "otro" | "taller" | "reposicion";
+                    motivo?: "ingreso" | "rotura" | "conteo" | "devolucion" | "faltante" | "correccion" | "otro" | "taller" | "reposicion" | "robo";
                     /** @description El pedido (PED-…) de una reposición a un cliente */
                     pedido?: string;
+                    /** @description El número de la denuncia de un robo */
+                    denuncia?: string;
                 };
             };
         };
@@ -718,6 +737,63 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problema"];
+        };
+    };
+    PerdidasDeStock: {
+        parameters: {
+            query?: {
+                anio?: number;
+                /** @description El slug de una sucursal */
+                sucursal?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El año, por motivo, por mes y renglón por renglón (los últimos 300) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anio: number;
+                        /** Format: double */
+                        total: number;
+                        /** @description Las bajas sin costo cargado */
+                        sinCosto: number;
+                        porMotivo: {
+                            motivo: string;
+                            /** Format: double */
+                            valor: number;
+                            renglones: number;
+                        }[];
+                        porMes: {
+                            mes: string;
+                            /** Format: double */
+                            valor: number;
+                        }[];
+                        renglones: {
+                            id: string;
+                            /** Format: date-time */
+                            fecha: string;
+                            producto: string;
+                            medida: string;
+                            sucursal: string;
+                            motivo: string;
+                            /** Format: double */
+                            cantidad: number;
+                            /** Format: double */
+                            valor: number | null;
+                            quien: string | null;
+                            /** @description La denuncia */
+                            detalle: string | null;
+                        }[];
+                    };
+                };
+            };
         };
     };
     TransferirStock: {

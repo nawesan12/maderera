@@ -57,6 +57,7 @@ import {
   Download,
   MailSearch,
   PlugZap,
+  ShieldAlert,
 } from "lucide-react";
 
 /**
@@ -177,6 +178,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       { href: "/admin/stock", icon: Package, label: "Stock" },
       // El inventario anual por sectores, entre varios (casos, 57).
       { href: "/admin/stock/inventario", icon: ClipboardCheck, label: "Inventario" },
+      // Roturas, robos y faltantes del año, al costo (casos, quinta tanda, 95).
+      { href: "/admin/stock/perdidas", icon: ShieldAlert, label: "Roturas y robos" },
       // Lo que sobra de los cortes, buscado por medida (casos del equipo, 25).
       { href: "/admin/retazos", icon: Layers, label: "Retazos" },
       // Cambiar la sierra a tiempo, por metros cortados (casos, 78).
@@ -351,6 +354,7 @@ export const menu: GrupoMenu[] = [
     hrefs: [
       "/admin/stock",
       "/admin/stock/inventario",
+      "/admin/stock/perdidas",
       "/admin/retazos",
       "/admin/cortes/mantenimiento",
       "/admin/recepciones",

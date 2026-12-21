@@ -123,8 +123,9 @@ paths:
                   format: double
                   minimum: 0
                   description: Lo que se contó en el galpón. Lo que salió en el camión de un pedido en camino se suma solo
-                motivo: { type: string, enum: [ingreso, rotura, conteo, devolucion, faltante, correccion, otro, taller, reposicion] }
+                motivo: { type: string, enum: [ingreso, rotura, conteo, devolucion, faltante, correccion, otro, taller, reposicion, robo] }
                 pedido: { type: string, maxLength: 40, description: El pedido (PED-…) de una reposición a un cliente }
+                denuncia: { type: string, maxLength: 60, description: El número de la denuncia de un robo, si la hay }
       responses:
         "200":
           description: El cambio («Casa Central 3 → 5»), o vacío si la cantidad era cero
@@ -135,6 +136,58 @@ paths:
                 properties:
                   ok: { type: string }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/stock/perdidas:
+    get:
+      operationId: PerdidasDeStock
+      description: Lo que se perdió en el año (roturas, robos, faltantes, diferencias al contar), al costo del día de cada baja. Lo ve quien entra a /admin/stock/perdidas
+      parameters:
+        - { name: anio, in: query, schema: { type: integer, minimum: 2000, maximum: 2100 } }
+        - { name: sucursal, in: query, schema: { type: string, maxLength: 80 }, description: El slug de una sucursal }
+      responses:
+        "200":
+          description: El año, por motivo, por mes y renglón por renglón (los últimos 300)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [anio, total, sinCosto, porMotivo, porMes, renglones]
+                properties:
+                  anio: { type: integer }
+                  total: { type: number, format: double }
+                  sinCosto: { type: integer, description: Las bajas sin costo cargado, que no suman }
+                  porMotivo:
+                    type: array
+                    items:
+                      type: object
+                      required: [motivo, valor, renglones]
+                      properties:
+                        motivo: { type: string }
+                        valor: { type: number, format: double }
+                        renglones: { type: integer }
+                  porMes:
+                    type: array
+                    items:
+                      type: object
+                      required: [mes, valor]
+                      properties:
+                        mes: { type: string }
+                        valor: { type: number, format: double }
+                  renglones:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, fecha, producto, medida, sucursal, motivo, cantidad, valor, quien, detalle]
+                      properties:
+                        id: { type: string }
+                        fecha: { type: string, format: date-time }
+                        producto: { type: string }
+                        medida: { type: string }
+                        sucursal: { type: string }
+                        motivo: { type: string }
+                        cantidad: { type: number, format: double }
+                        valor: { type: number, format: double, nullable: true }
+                        quien: { type: string, nullable: true }
+                        detalle: { type: string, nullable: true, description: La denuncia, el traslado o el inventario }
   /api/v1/admin/stock/transferencia:
     post:
       operationId: TransferirStock

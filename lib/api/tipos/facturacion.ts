@@ -289,6 +289,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/facturacion/comprobantes/{id}/rehacer-como-a": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description «Me hiciste B y necesitaba A» (casos, 41): la nota de crédito de la B por el total y la A nueva, enlazadas, en una transacción; después pide los dos CAE. Solo el admin. */
+        post: operations["RehacerComoA"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/facturacion/comprobantes/{id}/nota-de-credito": {
         parameters: {
             query?: never;
@@ -775,6 +794,10 @@ export interface components {
         TipoComprobante: "factura_a" | "factura_b" | "factura_c" | "nota_credito_a" | "nota_credito_b" | "nota_credito_c" | "nota_debito_a" | "nota_debito_b" | "nota_debito_c";
         /** @enum {string} */
         EstadoComprobante: "borrador" | "emitida" | "autorizada" | "anulada" | "rechazada";
+        EnlaceAComprobante: {
+            id: string;
+            etiqueta: string;
+        };
         UmbralConsumidorFinal: {
             /** Format: double */
             monto: number;
@@ -951,6 +974,10 @@ export interface components {
                 /** @description Las cuotas del pago con tarjeta de la caja (1 si no) */
                 cuotas: number;
             }[];
+            /** @description La A que reemplaza a esta B (casos, 41) */
+            reemplazadaPor?: components["schemas"]["EnlaceAComprobante"] | null;
+            /** @description La B que esta A reemplaza */
+            reemplaza?: components["schemas"]["EnlaceAComprobante"] | null;
             /** @description Las notas de crédito que acreditaron la factura (en Cobros, al lado del recibo) */
             notasDeCredito: {
                 id: string;
@@ -1596,6 +1623,33 @@ export interface operations {
         requestBody: components["requestBodies"]["CamposDeFormulario"];
         responses: {
             200: components["responses"]["Emitido"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    RehacerComoA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CamposDeFormulario"];
+        responses: {
+            /** @description La A nueva y la nota (aviso, si ARCA no las autorizó en el momento) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        invoiceId: string;
+                        notaId: string;
+                        aviso?: string;
+                    };
+                };
+            };
             422: components["responses"]["Problema"];
         };
     };

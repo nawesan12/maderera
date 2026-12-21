@@ -5694,6 +5694,7 @@ type Invoice struct {
 	Debitado             jsmath.Num        `json:"debitado"`
 	FechaEmisionOriginal *time.Time        `json:"fechaEmisionOriginal"`
 	CaeAmbiente          *string           `json:"caeAmbiente"`
+	ReemplazadaPorID     *string           `json:"reemplazadaPorId"`
 }
 
 type InvoiceItem struct {

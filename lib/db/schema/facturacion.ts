@@ -227,6 +227,9 @@ export const invoices = pgTable(
     /** Comprobante que corrige, en notas de crédito y débito. */
     comprobanteOrigenId: uuid(),
 
+    /** La A que reemplaza a esta B rehecha (casos, 41; 00860). */
+    reemplazadaPorId: uuid(),
+
     /**
      * Cuánto de este comprobante ya se acreditó con notas de crédito.
      *

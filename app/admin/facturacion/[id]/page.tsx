@@ -10,11 +10,13 @@ import {
   ArrowLeft,
   Download,
   Printer,
+  RefreshCcw,
   ShieldCheck,
   ShieldAlert,
   Truck,
 } from "lucide-react";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
+import { RehacerComoA } from "./rehacer";
 import { cantidadConUnidad, fechaCorta, fechaLarga, formatearCuit, formatearMonto, formatearMontoContable, hoyEnArgentina, plural, decimalesDeLaColumna, unitarioConDecimales, ZONA } from "@/lib/formato";
 import { datosDeDevolucion, obtenerComprobante, serieDelComprobante } from "@/lib/dal/admin/facturacion";
 import {
@@ -666,7 +668,41 @@ export default async function FichaComprobantePage({
                 Ver ficha del cliente
               </Link>
             )}
+            {/* Casos, 41: la B que el cliente necesitaba A. Entera y con CAE:
+                con una nota parcial encima va por Facturación › Nueva. */}
+            {editable &&
+              comprobante.tipo === "factura_b" &&
+              comprobante.cae &&
+              !anulada &&
+              Number(comprobante.acreditado) === 0 && (
+                <RehacerComoA id={comprobante.id} nombre={comprobante.receptorNombre} cuit={comprobante.receptorCuit} />
+              )}
           </section>
+
+          {comprobante.reemplazadaPor && (
+            <Link
+              href={`/admin/facturacion/${comprobante.reemplazadaPor.id}`}
+              className="tarjeta flex items-center gap-3 p-5 transition-colors hover:bg-muted/50"
+            >
+              <RefreshCcw className="h-5 w-5 shrink-0 text-muted-foreground" />
+              <span className="text-base">
+                <span className="block font-medium">Rehecha como</span>
+                <span className="tabular text-muted-foreground">{comprobante.reemplazadaPor.etiqueta}</span>
+              </span>
+            </Link>
+          )}
+          {comprobante.reemplaza && (
+            <Link
+              href={`/admin/facturacion/${comprobante.reemplaza.id}`}
+              className="tarjeta flex items-center gap-3 p-5 transition-colors hover:bg-muted/50"
+            >
+              <RefreshCcw className="h-5 w-5 shrink-0 text-muted-foreground" />
+              <span className="text-base">
+                <span className="block font-medium">Reemplaza a la</span>
+                <span className="tabular text-muted-foreground">{comprobante.reemplaza.etiqueta}</span>
+              </span>
+            </Link>
+          )}
 
           {vePedido && comprobante.orderId && (
             <Link

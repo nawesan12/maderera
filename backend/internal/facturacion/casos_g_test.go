@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mjbj/internal/fiscal"
+	"mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
 )
 
@@ -115,5 +116,149 @@ func TestCadaSucursalConSuPuntoDeVenta(t *testing.T) {
 	e.uno(t, `SELECT numero FROM invoices WHERE id = '`+id+`'`, &n)
 	if pv != 5 || n != 43 {
 		t.Fatalf("pedido del aserradero: %d-%d", pv, n)
+	}
+}
+
+// Casos, 41: «me hiciste B y necesitaba A». Desde la B autorizada sale la
+// nota de crédito por el total y la A por lo mismo, enlazadas, las dos con
+// CAE; la venta queda con la A, la ficha sin CUIT toma el que trajo, lo
+// cobrado pasa a la A, y todo queda en la bitácora. La numeración de cada
+// serie sigue sin saltos.
+func TestRehacerComoA(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	admin := e.staff(t, "admin@mjbj.test", sqlc.StaffRoleAdmin)
+	vendedor := e.staff(t, "vendedor@mjbj.test", sqlc.StaffRoleVendedor)
+	var cliente, pedido, renglon string
+	e.uno(t, `INSERT INTO customers (nombre, condicion_iva) VALUES ('Constructora Sur', 'consumidor_final') RETURNING id`, &cliente)
+	e.uno(t, `INSERT INTO orders (numero, contacto_nombre, origen, subtotal, total, medio_pago, customer_id)
+		VALUES ('PED-41', 'Constructora Sur', 'mostrador', 36300, 36300, 'efectivo', $1) RETURNING id`, &pedido, cliente)
+	e.uno(t, `INSERT INTO order_items (order_id, descripcion, unidad, cantidad, precio_unitario, subtotal)
+		VALUES ($1, 'Fenólico 18 mm', 'placa', 3, 12100, 36300) RETURNING id`, &renglon, pedido)
+	st, b := pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/pedidos/"+pedido+"/facturar", nil)
+	if st != 200 {
+		t.Fatalf("facturar: %d %s", st, b)
+	}
+	idB := leerJSON[map[string]string](t, b)["invoiceId"]
+	url := e.srv.URL + "/api/v1/admin/facturacion/comprobantes/" + idB + "/rehacer-como-a"
+	datos := map[string]string{"cuit": "30-71234567-1", "condicionIva": "responsable_inscripto", "nombre": "Constructora Sur SA"}
+
+	// Sin CAE todavía: se corrige el receptor, no se rehace.
+	if st, b := pedir(t, admin, "POST", url, datos); st != 422 || !strings.Contains(string(b), "Todavía no tiene CAE") {
+		t.Fatalf("sin CAE: %d %s", st, b)
+	}
+	pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/"+idB+"/autorizar", nil)
+	e.exec(t, `INSERT INTO invoice_payments (invoice_id, medio, monto) VALUES ($1, 'efectivo', 36300)`, idB)
+
+	if st, _ := pedir(t, vendedor, "POST", url, datos); st != 403 {
+		t.Fatalf("el vendedor no rehace: %d", st)
+	}
+	for campo, mal := range map[string]map[string]string{
+		"cuit":         {"cuit": "30-71234567-2", "condicionIva": "responsable_inscripto", "nombre": "X SA"},
+		"condicionIva": {"cuit": "30-71234567-1", "condicionIva": "consumidor_final", "nombre": "X SA"},
+		"nombre":       {"cuit": "30-71234567-1", "condicionIva": "responsable_inscripto", "nombre": " "},
+	} {
+		st, b := pedir(t, admin, "POST", url, mal)
+		if st != 422 || !strings.Contains(string(b), `"`+campo+`"`) {
+			t.Fatalf("%s: %d %s", campo, st, b)
+		}
+	}
+	var antes int
+	e.uno(t, `SELECT count(*) FROM invoices`, &antes)
+
+	st, b = pedir(t, admin, "POST", url, datos)
+	if st != 200 {
+		t.Fatalf("rehacer: %d %s", st, b)
+	}
+	r := leerJSON[map[string]string](t, b)
+	if r["aviso"] != "" {
+		t.Fatalf("con ARCA arriba no hay aviso: %s", b)
+	}
+	b2, _ := e.s.Obtener(ctx, idB)
+	nc, _ := e.s.Obtener(ctx, r["notaId"])
+	a, _ := e.s.Obtener(ctx, r["invoiceId"])
+	if b2.Estado != "anulada" || b2.ReemplazadaPor == nil || b2.ReemplazadaPor.ID != a.ID {
+		t.Fatalf("la B: %s %+v", b2.Estado, b2.ReemplazadaPor)
+	}
+	if nc.Tipo != "nota_credito_b" || nc.Estado != "autorizada" || nc.ComprobanteOrigenID == nil || *nc.ComprobanteOrigenID != idB || nc.Total != "36300.00" {
+		t.Fatalf("la nota: %s %s %v %s", nc.Tipo, nc.Estado, nc.ComprobanteOrigenID, nc.Total)
+	}
+	if a.Tipo != "factura_a" || a.Estado != "autorizada" || a.Total != "36300.00" || a.Neto != b2.Neto || a.Iva21 != b2.Iva21 ||
+		a.ReceptorCuit == nil || *a.ReceptorCuit != "30712345671" || a.ReceptorNombre != "Constructora Sur SA" ||
+		a.OrderID == nil || *a.OrderID != pedido || a.Reemplaza == nil || a.Reemplaza.ID != idB || len(a.Items) != 1 || a.Items[0].Cantidad != "3.00" {
+		t.Fatalf("la A: %+v", a)
+	}
+	var deLaA *string
+	e.uno(t, `SELECT order_item_id::text FROM invoice_items WHERE invoice_id = $1`, &deLaA, a.ID)
+	if deLaA == nil || *deLaA != renglon {
+		t.Fatalf("el renglón de la A no apunta al del pedido: %v", deLaA)
+	}
+	if a.Saldo != 0 {
+		t.Fatalf("lo cobrado de la B pasó a la A: saldo %v", a.Saldo)
+	}
+	// La venta queda con la A.
+	var viva string
+	e.uno(t, `SELECT id::text FROM invoices WHERE order_id = $1 AND tipo::text LIKE 'factura%' AND estado <> 'anulada'`, &viva, pedido)
+	if viva != a.ID {
+		t.Fatalf("la factura viva del pedido: %s", viva)
+	}
+	var cuit, condicion string
+	e.uno(t, `SELECT cuit FROM customers WHERE id = $1`, &cuit, cliente)
+	e.uno(t, `SELECT condicion_iva::text FROM customers WHERE id = $1`, &condicion, cliente)
+	if cuit != "30712345671" || condicion != "responsable_inscripto" {
+		t.Fatalf("la ficha: %s %s", cuit, condicion)
+	}
+	var bit int
+	e.uno(t, `SELECT count(*) FROM audit_log WHERE descripcion LIKE 'Rehízo la Factura B%como Factura A%'`, &bit)
+	if bit != 1 {
+		t.Fatalf("bitácora: %d", bit)
+	}
+	var numeros []int64
+	filas, _ := e.pool.Query(ctx, `SELECT numero FROM invoices WHERE punto_venta = 3 ORDER BY tipo, numero`)
+	for filas.Next() {
+		var n int64
+		_ = filas.Scan(&n)
+		numeros = append(numeros, n)
+	}
+	filas.Close()
+	if len(numeros) != antes+2 || numeros[0] != 1 || numeros[1] != 1 || numeros[2] != 1 {
+		t.Fatalf("numeración: %v", numeros)
+	}
+	// Otra vez: ya está anulada.
+	if st, b := pedir(t, admin, "POST", url, datos); st != 422 || !strings.Contains(string(b), "ya está anulada") {
+		t.Fatalf("dos veces: %d %s", st, b)
+	}
+	// La A no se rehace.
+	if st, b := pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/"+a.ID+"/rehacer-como-a", datos); st != 422 ||
+		!strings.Contains(string(b), "Solo una factura B") {
+		t.Fatalf("la A: %d %s", st, b)
+	}
+}
+
+// Si la A no se puede numerar, la nota tampoco sale: la B sigue viva.
+func TestRehacerComoASinEmisorNoDejaMedioHecho(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	admin := e.staff(t, "admin@mjbj.test", sqlc.StaffRoleAdmin)
+	st, b := pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes", manual(consumidor(), [4]string{"Tirante", "2", "5000", "21"}))
+	if st != 200 {
+		t.Fatalf("%d %s", st, b)
+	}
+	idB := leerJSON[map[string]string](t, b)["invoiceId"]
+	pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/"+idB+"/autorizar", nil)
+	// Con la regla en «b», al monotributista le corresponde B: no se rehace.
+	if err := reglas.Fijar(ctx, e.pool, reglas.FacturaAlMonotributista, "b"); err != nil {
+		t.Fatal(err)
+	}
+	st, b = pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/"+idB+"/rehacer-como-a",
+		map[string]string{"cuit": "20-12345678-6", "condicionIva": "monotributista", "nombre": "Paredes"})
+	if st != 422 || !strings.Contains(string(b), "no hace falta rehacerla") {
+		t.Fatalf("monotributista con B: %d %s", st, b)
+	}
+	var notas int
+	e.uno(t, `SELECT count(*) FROM invoices WHERE comprobante_origen_id = $1`, &notas, idB)
+	c, _ := e.s.Obtener(ctx, idB)
+	if notas != 0 || c.Estado != "autorizada" {
+		t.Fatalf("quedó a medias: %d notas, %s", notas, c.Estado)
 	}
 }

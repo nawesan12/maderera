@@ -244,6 +244,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"GuardarCronicaDeEvento":          "/admin/eventos",                // PUT /api/v1/admin/eventos/{id}/cronica
 	"EstadoDeArca":                    "/admin/facturacion",            // GET /api/v1/admin/facturacion/arca
 	"AnularComprobante":               "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/anular
+	"RehacerComoA":                    "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/rehacer-como-a
 	"AutorizarComprobante":            "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/autorizar
 	"CobrarComprobante":               "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/cobros
 	"CorregirReceptorYReintentar":     "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/corregir-receptor

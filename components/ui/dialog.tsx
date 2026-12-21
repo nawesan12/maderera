@@ -92,7 +92,9 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("-mx-5 -mt-5 flex flex-col gap-1 border-b border-linea-suave px-5 pt-[18px] pb-[18px]", className)}
+      // pr-14: la cruz de cerrar (44 px, arriba a la derecha) pisaba el final
+      // de un título largo, como «Anular PED-1119 · $ 26.010» en el teléfono.
+      className={cn("-mx-5 -mt-5 flex flex-col gap-1 border-b border-linea-suave pl-5 pr-14 pt-[18px] pb-[18px]", className)}
       {...props}
     />
   )

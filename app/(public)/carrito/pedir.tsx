@@ -150,7 +150,7 @@ export function PedirPresupuesto({
                 value={motivo.valor}
                 className="mt-0.5 h-4 w-4 accent-brand-orange"
               />
-              {motivo.etiqueta}
+              {tx[motivo.texto]}
             </label>
           ))}
         </div>

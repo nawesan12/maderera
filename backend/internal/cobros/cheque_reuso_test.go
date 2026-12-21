@@ -15,7 +15,10 @@ func TestChequeDeLaCarteraNoSeReusa(t *testing.T) {
 	if err := b.pool.QueryRow(ctx, `insert into customers (nombre) values ('Otro') returning id`).Scan(&otro); err != nil {
 		t.Fatal(err)
 	}
-	fecha := time.Date(2026, 11, 20, 12, 0, 0, 0, argentina)
+	// Relativa a hoy: la fecha de pago se acepta hasta 30 días hacia atrás, y
+	// una fija (20/11/2026) dejó de valer el 21/12.
+	hoy := time.Now().In(argentina)
+	fecha := time.Date(hoy.Year(), hoy.Month(), hoy.Day(), 12, 0, 0, 0, argentina).AddDate(0, 0, 10)
 	r1, err := emitir(t, b, Cobro{CustomerID: &b.cliente, Origen: "panel", Partes: []Parte{{Medio: "cheque", Importe: 100000, Cheque: &ChequeNuevo{Numero: "12345678", Banco: "Nación", FechaPago: fecha}}}})
 	if err != nil {
 		t.Fatal(err)

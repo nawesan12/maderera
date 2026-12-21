@@ -144,8 +144,14 @@ export default async function FichaPedidoPage({
   // Solo para quien atiende el WhatsApp de la maderera (no depósito).
   // Un envío listo no se avisa: no se va a retirar, el aviso es el de «en
   // camino» (mes simulado 2: decía «listo para retirar»).
+  // Una venta de mostrador que se llevó en el momento tampoco: el cliente
+  // estuvo ahí, y la ficha decía «Avisarle: pedido entregado» o «no tiene
+  // teléfono» a un consumidor final (objeciones de la dueña, 21/12).
+  const seLoLlevoEnElMomento = pedido.origen === "mostrador" && pedido.estado === "entregado";
   const eventoAviso =
-    puedeEntrar("/admin/whatsapp", usuario.staffRole) && !(pedido.estado === "listo" && pedido.tipoEntrega === "envio")
+    puedeEntrar("/admin/whatsapp", usuario.staffRole) &&
+    !(pedido.estado === "listo" && pedido.tipoEntrega === "envio") &&
+    !seLoLlevoEnElMomento
       ? (EVENTO_DEL_ESTADO[pedido.estado] ?? null)
       : null;
 

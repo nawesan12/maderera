@@ -61,9 +61,9 @@ func TestVentasDelDueno(t *testing.T) {
 	venta("H-2", e.aserradero, art(10, 15, 11), 500)
 	venta("S-1", e.central, art(10, 13, 9), 200)  // martes: esta semana
 	venta("M-1", e.central, art(10, 1, 9), 300)   // el 1.º: este mes
-	venta("A-1", e.central, art(10, 6, 9), 400)   // la semana pasada, antes del jueves a las 12
+	venta("A-1", e.central, art(10, 8, 9), 400)   // el jueves pasado antes de las 12: hoy y la semana pasada
 	venta("A-2", e.central, art(10, 9, 9), 4444)  // viernes pasado: fuera
-	venta("A-3", e.central, art(9, 15, 9), 750)   // el 15/9 antes de las 12
+	venta("A-3", e.central, art(9, 15, 9), 750)   // el mes pasado antes de las 12
 	venta("A-4", e.central, art(9, 15, 14), 9999) // el 15/9 a la tarde: fuera
 	venta("A-5", e.central, art(9, 10, 9), 100)
 
@@ -79,7 +79,7 @@ func TestVentasDelDueno(t *testing.T) {
 		tramo           string
 		total, anterior float64
 		variacion       float64
-	}{{"hoy", 1500, 750, 100}, {"semana", 1700, 400, 325}, {"mes", 6844, 850, 705.2}}
+	}{{"hoy", 1500, 400, 275}, {"semana", 1700, 400, 325}, {"mes", 6844, 850, 705.2}}
 	for i, q := range quiero {
 		g := v.Tramos[i]
 		if g.Tramo != q.tramo || g.Total != q.total || g.Anterior != q.anterior || g.Variacion == nil || *g.Variacion != q.variacion {

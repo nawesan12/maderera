@@ -1,5 +1,6 @@
 "use client";
 
+import { BotonEscanear } from "@/components/escanear-codigo";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -190,11 +191,13 @@ export function ContarSector({
                   placeholder="Buscar o escanear"
                   autoComplete="off"
                   enterKeyHint="search"
-                  className="h-14 w-full rounded-xl border bg-background pl-11 pr-4 text-lg"
+                  className="h-14 w-full rounded-xl border bg-background pl-11 pr-24 text-lg"
                 />
                 {buscando && (
-                  <Loader2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden="true" />
+                  <Loader2 className="absolute right-14 top-1/2 h-5 w-5 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden="true" />
                 )}
+                {/* La cámara del teléfono como lector (casos de la cuarta tanda, 76). */}
+                <BotonEscanear className="absolute right-1.5 top-1/2 -translate-y-1/2" alLeer={(codigo) => setBusqueda(codigo)} />
               </div>
               {encontradas.length > 0 && (
                 <ul className="tarjeta mt-2 divide-y overflow-hidden rounded-xl">

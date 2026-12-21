@@ -71,6 +71,18 @@ func (s *Servicio) CargarGasto(ctx context.Context, ses *auth.Sesion, m map[stri
 			fecha, d.Categoria, descripcion, jsmath.Fijo2(d.Importe), d.Medio, d.Circuito, d.BranchID, d.SupplierID, d.Notas, ses.UserID, factura).Scan(&gasto); err != nil {
 			return err
 		}
+		// El flete de afuera de un viaje del reparto (80): el gasto queda en
+		// el viaje, y uno que ya tiene su gasto vivo no se anota otra vez.
+		if d.ViajeID != nil {
+			t, err := tx.Exec(ctx, `UPDATE viajes_de_reparto v SET gasto_id = $1 WHERE v.id = $2 AND v.flete = 'tercerizado'
+				AND NOT EXISTS (SELECT 1 FROM expenses e WHERE e.id = v.gasto_id AND e.anulado_at IS NULL)`, gasto, *d.ViajeID)
+			if err != nil {
+				return err
+			}
+			if t.RowsAffected() == 0 {
+				return fallo("El gasto de ese flete ya está anotado.")
+			}
+		}
 		// Solo el efectivo toca la caja.
 		if d.Medio != "efectivo" {
 			return nil

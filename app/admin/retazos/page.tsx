@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Search } from "lucide-react";
+import { Barcode, Search } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { requireStaff } from "@/lib/dal/session";
 import { api, datos } from "@/lib/api/servidor";
@@ -54,6 +54,16 @@ export default async function RetazosPage({
   return (
     <div className="space-y-6">
       <EncabezadoPanel titulo="Retazos" resumen={consulta ? undefined : `${retazos.length} guardados`}>
+        {retazos.length > 0 && (
+          <a
+            href={`/etiquetas-de-retazos?r=${retazos.map((r) => r.id).join(",")}`}
+            target="_blank"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          >
+            <Barcode className="h-5 w-5" aria-hidden="true" />
+            {retazos.length === 1 ? "Imprimir la etiqueta" : `Imprimir las ${retazos.length} etiquetas`}
+          </a>
+        )}
         <GuardarRetazo sucursales={sucursales.map((s) => ({ id: s.id, nombre: s.nombre }))} />
       </EncabezadoPanel>
 

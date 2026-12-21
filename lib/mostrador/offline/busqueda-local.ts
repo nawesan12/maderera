@@ -93,6 +93,8 @@ export interface VarianteLocal {
    */
   formaDeVenta?: "entera" | "entera_o_media" | "metro_cuadrado";
   precioMediaPct?: number;
+  /** El código de barras de la caja: el lector lo escribe entero (76). */
+  codigoBarras?: string | null;
 }
 
 /**
@@ -109,6 +111,14 @@ export function buscarVariantes(
 ): VarianteLocal[] {
   const terminos = terminosDe(texto);
   if (terminos.length === 0) return [];
+
+  // El lector de código de barras: el número entero de la caja es esa
+  // medida y ninguna otra (casos de la cuarta tanda, 76).
+  const codigo = texto.trim();
+  if (codigo.length >= 4) {
+    const exactas = indice.filter((v) => v.codigoBarras === codigo);
+    if (exactas.length > 0) return exactas.slice(0, tope);
+  }
 
   const consulta = terminos.join(" ");
 

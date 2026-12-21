@@ -408,6 +408,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/compras/para-reponer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Lo que está «Para reponer» (la regla de Stock), agrupado por proveedor
+         *     habitual y sucursal, con la cantidad propuesta: llevar lo disponible
+         *     al doble del mínimo, menos lo que ya está por llegar (casos de la
+         *     cuarta tanda, 79).
+         */
+        get: operations["ParaReponer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/compras/por-llegar": {
         parameters: {
             query?: never;
@@ -2214,6 +2236,45 @@ export interface operations {
         responses: {
             200: components["responses"]["Hecho"];
             422: components["responses"]["Problema"];
+        };
+    };
+    ParaReponer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las órdenes posibles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        proveedorId: string | null;
+                        proveedor: string | null;
+                        branchId: string;
+                        sucursal: string;
+                        renglones: {
+                            variantId: string;
+                            descripcion: string;
+                            sku: string | null;
+                            unidad: string;
+                            /** Format: double */
+                            disponible: number;
+                            /** Format: double */
+                            minimo: number;
+                            /** Format: double */
+                            porLlegar: number;
+                            /** Format: double */
+                            propuesta: number;
+                        }[];
+                    }[];
+                };
+            };
         };
     };
     LoQueEstaPorLlegar: {

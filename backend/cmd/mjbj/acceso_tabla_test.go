@@ -136,6 +136,11 @@ var pantallaDeCadaRuta = map[string]string{
 	"ListarRetazos":                   "/admin/retazos",                // GET /api/v1/admin/retazos
 	"GuardarRetazo":                   "/admin/retazos",                // POST /api/v1/admin/retazos
 	"CambiarRetazo":                   "/admin/retazos",                // POST /api/v1/admin/retazos/{id}/estado
+	"EtiquetasDeRetazos":              "/admin/retazos",                // GET /api/v1/admin/retazos/etiquetas
+	"ListarMantenimientos":            "/admin/cortes/mantenimiento",   // GET /api/v1/admin/cortes/mantenimiento
+	"GuardarMantenimiento":            "/admin/cortes/mantenimiento",   // POST /api/v1/admin/cortes/mantenimiento
+	"BorrarMantenimiento":             "/admin/cortes/mantenimiento",   // DELETE /api/v1/admin/cortes/mantenimiento/{id}
+	"HacerMantenimiento":              "/admin/cortes/mantenimiento",   // POST /api/v1/admin/cortes/mantenimiento/{id}/hecho
 	"BuscarMercaderia":                "/admin/recepciones",            // GET /api/v1/admin/compras/mercaderia
 	"AnularOrdenDeCompra":             "/admin/compras",                // POST /api/v1/admin/compras/ordenes/{id}/anular
 	"MarcarOrdenEnviada":              "/admin/compras",                // POST /api/v1/admin/compras/ordenes/{id}/enviada
@@ -155,6 +160,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ListarPagosAProveedores":         "/admin/compras",                // GET /api/v1/admin/compras/pagos
 	"PagarAProveedor":                 "/admin/compras",                // POST /api/v1/admin/compras/pagos
 	"LoQueEstaPorLlegar":              "/admin/stock",                  // GET /api/v1/admin/compras/por-llegar
+	"ParaReponer":                     "/admin/compras/reponer",        // GET /api/v1/admin/compras/para-reponer
 	"ProveedoresParaElegir":           "/admin/compras",                // GET /api/v1/admin/compras/proveedores-activos
 	"RegimenesDeRetencion":            "/admin/compras",                // GET /api/v1/admin/compras/regimenes
 	"GuardarRegimen":                  "modifica:/admin/arca",          // POST /api/v1/admin/compras/regimenes

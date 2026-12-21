@@ -27,10 +27,12 @@ describe("el encabezado del taller", () => {
   });
   // El formato del archivo salió del encabezado (mes simulado, H231 y H120):
   // la ayuda y la vuelta al panel quedan como íconos hasta que hay lugar.
+  // El mantenimiento de la sierra (cuarta tanda, 78) también.
   it("sin el formato del archivo, y ayuda y panel como íconos en el teléfono", () => {
     expect(pagina).not.toContain("/admin/cortes/formato");
-    expect(pagina.match(/<span className="hidden whitespace-nowrap xl:inline">/g)).toHaveLength(2);
+    expect(pagina.match(/<span className="hidden whitespace-nowrap xl:inline">/g)).toHaveLength(3);
     expect(pagina).toContain('aria-label="Cómo se usa"');
+    expect(pagina).toContain('aria-label="Mantenimiento"');
   });
   it("las acciones van a la derecha también en el teléfono", () => {
     // El que lleva ml-auto tiene que verse siempre: nada de hidden.

@@ -59,6 +59,9 @@ type VarianteDeLaCopia struct {
 	FormaDeVenta   string  `json:"formaDeVenta"`
 	PrecioMediaPct float64 `json:"precioMediaPct"`
 	Busqueda       string  `json:"busqueda"`
+	// CodigoBarras: el lector escribe el número entero y la copia local
+	// lo encuentra sin servidor (casos de la cuarta tanda, 76).
+	CodigoBarras *string `json:"codigoBarras,omitempty"`
 }
 
 // PrecioDeLaCopia es un precio de una lista.
@@ -129,7 +132,8 @@ func (s *Servicio) Copia(ctx context.Context, desde *time.Time) (CopiaDelMostrad
 	filas, err := s.pool.Query(ctx, `
 		SELECT v.id, v.sku, p.name, v.label, p.unit::text, p.brand, c.name, v.sort_order, v.largo_mm, v.ancho_mm,
 		       p.forma_de_venta::text, p.precio_media_pct,
-		       coalesce(v.espesor_exacto_mm, v.espesor_mm)::float8, v.material, v.color, v.terminacion, v.calidad, v.valor_libre
+		       coalesce(v.espesor_exacto_mm, v.espesor_mm)::float8, v.material, v.color, v.terminacion, v.calidad, v.valor_libre,
+		       nullif(btrim(v.codigo_barras), '')
 		FROM product_variants v JOIN products p ON p.id = v.product_id JOIN categories c ON c.id = p.category_id
 		WHERE v.active = true AND p.active = true AND `+cambiadas+`
 		ORDER BY v.sort_order`, args...)
@@ -142,7 +146,7 @@ func (s *Servicio) Copia(ctx context.Context, desde *time.Time) (CopiaDelMostrad
 		var at atributos.Valores
 		var material, color, terminacion, calidad, libre *string
 		if err := filas.Scan(&v.VariantID, &v.Sku, &v.Producto, &v.Medida, &v.Unidad, &v.Marca, &v.Categoria, &v.SortOrder,
-			&v.LargoMm, &v.AnchoMm, &v.FormaDeVenta, &pct, &at.EspesorMm, &material, &color, &terminacion, &calidad, &libre); err != nil {
+			&v.LargoMm, &v.AnchoMm, &v.FormaDeVenta, &pct, &at.EspesorMm, &material, &color, &terminacion, &calidad, &libre, &v.CodigoBarras); err != nil {
 			filas.Close()
 			return c, err
 		}

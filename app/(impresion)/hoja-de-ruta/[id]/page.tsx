@@ -86,6 +86,9 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
             <dd className="min-w-40 border-b border-[#bbb] font-semibold">{viaje.chofer || " "}</dd>
             <dt className="text-[#6b6660]">Camión</dt>
             <dd className="border-b border-[#bbb] font-semibold">{viaje.vehiculo || " "}</dd>
+            {/* El flete de afuera (80): quién lo lleva, para el que lo recibe. */}
+            <dt className="text-[#6b6660]">Flete</dt>
+            <dd className="font-semibold">{viaje.flete === "tercerizado" ? `De afuera${viaje.fletero ? `: ${viaje.fletero}` : ""}` : "Propio"}</dd>
             <dt className="text-[#6b6660]">Paradas</dt>
             <dd className="font-semibold">{paradas.length}</dd>
             {aCobrar > 0 && (

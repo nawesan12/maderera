@@ -313,6 +313,15 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
+      /*
+       * La cámara, solo en el mostrador y el inventario, y para el propio sitio: escanear el
+       * código de barras con el teléfono (casos de la cuarta tanda, 76). Con
+       * la misma clave, la regla de después pisa la de arriba.
+       */
+      ...["/mostrador", "/mostrador/:path*", "/admin/stock/inventario/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }],
+      })),
 
       /*
        * **Fuera de producción, nada se indexa: tampoco las imágenes ni el

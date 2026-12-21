@@ -59,7 +59,7 @@ function Fila({
   corte: string;
   largo: number;
   ancho: number;
-  guardado: { codigo: string } | null;
+  guardado: { id: string; codigo: string } | null;
 }) {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
@@ -70,6 +70,14 @@ function Fila({
         <span className="estado-ok inline-flex h-11 items-center gap-1.5 text-base font-medium text-[var(--estado-tinta)]">
           <Check className="h-5 w-5" aria-hidden="true" />
           Guardado <span className="codigo font-semibold">{guardado.codigo}</span>
+          {/* La etiqueta para pegar en el pedazo (76). */}
+          <a
+            href={`/etiquetas-de-retazos?r=${guardado.id}&formato=rollo`}
+            target="_blank"
+            className="ml-1 inline-flex h-11 items-center rounded-lg px-2 text-base font-medium text-acento-texto hover:underline"
+          >
+            Etiqueta
+          </a>
         </span>
       ) : (
         <button

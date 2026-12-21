@@ -53,6 +53,7 @@ import {
   Type,
   Users,
   Wallet,
+  Wrench,
 } from "lucide-react";
 
 /**
@@ -160,6 +161,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
     items: [
       { href: "/admin/proveedores", icon: Factory, label: "Proveedores" },
       { href: "/admin/compras/ordenes", icon: ClipboardList, label: "Órdenes de compra" },
+      // Lo que está por debajo del mínimo, en órdenes por proveedor (casos, 79).
+      { href: "/admin/compras/reponer", icon: PackageSearch, label: "Armar órdenes" },
       { href: "/admin/compras/facturas", icon: ReceiptText, label: "Facturas de compra" },
       { href: "/admin/compras/pagos", icon: Wallet, label: "Pagos a proveedores" },
       { href: "/admin/compras/gastos", icon: Receipt, label: "Gastos" },
@@ -173,6 +176,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       { href: "/admin/stock/inventario", icon: ClipboardCheck, label: "Inventario" },
       // Lo que sobra de los cortes, buscado por medida (casos del equipo, 25).
       { href: "/admin/retazos", icon: Layers, label: "Retazos" },
+      // Cambiar la sierra a tiempo, por metros cortados (casos, 78).
+      { href: "/admin/cortes/mantenimiento", icon: Wrench, label: "Mantenimiento" },
       { href: "/admin/recepciones", icon: PackagePlus, label: "Recepciones" },
       { href: "/admin/reparto", icon: Truck, label: "Reparto" },
     ],
@@ -328,7 +333,7 @@ export const menu: GrupoMenu[] = [
   {
     label: "Compras y proveedores",
     icon: Wallet,
-    hrefs: ["/admin/proveedores", "/admin/compras/ordenes", "/admin/compras/facturas", "/admin/compras/pagos", "/admin/compras/gastos"],
+    hrefs: ["/admin/proveedores", "/admin/compras/ordenes", "/admin/compras/reponer", "/admin/compras/facturas", "/admin/compras/pagos", "/admin/compras/gastos"],
   },
   {
     label: "Stock y productos",
@@ -337,6 +342,7 @@ export const menu: GrupoMenu[] = [
       "/admin/stock",
       "/admin/stock/inventario",
       "/admin/retazos",
+      "/admin/cortes/mantenimiento",
       "/admin/recepciones",
       "/admin/reparto",
       "/admin/productos",

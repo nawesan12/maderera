@@ -417,6 +417,12 @@ func (a *API) GuardarViajeDeReparto(ctx context.Context, r entregasapi.GuardarVi
 	for _, p := range r.Body.Pedidos {
 		f.Pedidos = append(f.Pedidos, p.String())
 	}
+	if r.Body.Flete != nil {
+		t := string(*r.Body.Flete)
+		f.Flete = &t
+	}
+	f.Fletero = r.Body.Fletero
+	f.CostoFlete = r.Body.CostoFlete
 	id, err := a.s.GuardarViaje(ctx, ses, f)
 	if err != nil {
 		return nil, err

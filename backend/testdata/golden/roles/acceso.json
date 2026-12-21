@@ -204,6 +204,14 @@
    "vendedor",
    "deposito"
   ],
+  "/admin/cortes/mantenimiento": [
+   "admin",
+   "deposito",
+   "aserradero"
+  ],
+  "/admin/compras/reponer": [
+   "admin"
+  ],
   "/admin/precios/formas-de-pago": [
    "admin"
   ],
@@ -361,6 +369,11 @@
   "/admin/compras/pagos/algo": null,
   "/admin/compras/pagos/certificado/12": null,
   "/admin/compras/pagos/nuevo/123": null,
+  "/admin/compras/reponer": [
+   "admin"
+  ],
+  "/admin/compras/reponer/algo": null,
+  "/admin/compras/reponer/nuevo/123": null,
   "/admin/configuracion": [
    "admin"
   ],
@@ -384,6 +397,13 @@
    "aserradero"
   ],
   "/admin/cortes/algo": null,
+  "/admin/cortes/mantenimiento": [
+   "admin",
+   "deposito",
+   "aserradero"
+  ],
+  "/admin/cortes/mantenimiento/algo": null,
+  "/admin/cortes/mantenimiento/nuevo/123": null,
   "/admin/cortes/nuevo": [
    "admin",
    "vendedor",
@@ -2456,6 +2476,96 @@
    "puede": false
   },
   {
+   "ruta": "/admin/compras/reponer",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/compras/reponer",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/compras/reponer/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/compras/reponer/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/compras/reponer/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
    "ruta": "/admin/configuracion",
    "rol": "admin",
    "puede": true
@@ -2782,6 +2892,96 @@
   },
   {
    "ruta": "/admin/cortes/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/algo",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/algo",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/nuevo/123",
+   "rol": "deposito",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/nuevo/123",
+   "rol": "aserradero",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/cortes/mantenimiento/nuevo/123",
    "rol": null,
    "puede": false
   },

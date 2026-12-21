@@ -213,6 +213,10 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   // el aserradero abría el alta escribiendo la dirección, sin buscador de
   // clientes ni de placas, y recién Go lo frenaba al mandar (mes simulado).
   "/admin/cortes/nuevo": ["admin", "vendedor", "deposito"],
+  // El mantenimiento de las máquinas (78): lo anota quien está al lado.
+  "/admin/cortes/mantenimiento": ["admin", "deposito", "aserradero"],
+  // Armar las órdenes de compra de lo que está por debajo del mínimo (79).
+  "/admin/compras/reponer": ["admin"],
   "/admin/precios/formas-de-pago": ["admin"],
   "/admin/migracion": ["admin"],
   "/admin/bitacora": ["admin"],

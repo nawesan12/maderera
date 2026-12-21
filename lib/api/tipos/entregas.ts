@@ -502,6 +502,19 @@ export interface components {
             vehiculo: string;
             /** @description Los ids de los pedidos */
             pedidos: string[];
+            /**
+             * @description Camión propio o un fletero de afuera (00961)
+             * @enum {string}
+             */
+            flete: "propio" | "tercerizado";
+            fletero: string;
+            /**
+             * Format: double
+             * @description Lo que se le paga al fletero
+             */
+            costoFlete: number | null;
+            /** @description El gasto que lo anotó */
+            gastoId: string | null;
         };
         FormularioDeViaje: {
             /** Format: uuid */
@@ -511,6 +524,11 @@ export interface components {
             chofer?: string;
             vehiculo?: string;
             pedidos: string[];
+            /** @enum {string} */
+            flete?: "propio" | "tercerizado";
+            fletero?: string;
+            /** Format: double */
+            costoFlete?: number | null;
         };
     };
     responses: {

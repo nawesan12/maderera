@@ -4973,6 +4973,13 @@ type BusinessReview struct {
 	Sucursal  *string      `json:"sucursal"`
 }
 
+type BusquedasPorDium struct {
+	Dia          pgtype.Date `json:"dia"`
+	Termino      string      `json:"termino"`
+	Veces        int32       `json:"veces"`
+	SinResultado int32       `json:"sinResultado"`
+}
+
 type CajaFuerteMovimiento struct {
 	ID              string             `json:"id"`
 	BranchID        string             `json:"branchId"`
@@ -5224,6 +5231,23 @@ type ConsultasCorteGrupo struct {
 	CuttingOrderID   *string         `json:"cuttingOrderId"`
 }
 
+type ConsultasWeb struct {
+	ID          string     `json:"id"`
+	Numero      int32      `json:"numero"`
+	Tipo        string     `json:"tipo"`
+	Nombre      string     `json:"nombre"`
+	Email       *string    `json:"email"`
+	Telefono    *string    `json:"telefono"`
+	Motivo      *string    `json:"motivo"`
+	Busqueda    *string    `json:"busqueda"`
+	Mensaje     string     `json:"mensaje"`
+	VinoDe      *string    `json:"vinoDe"`
+	Estado      string     `json:"estado"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	AtendidaAt  *time.Time `json:"atendidaAt"`
+	AtendidaPor *string    `json:"atendidaPor"`
+}
+
 type CorreoHilo struct {
 	Casilla       string     `json:"casilla"`
 	Hilo          string     `json:"hilo"`
@@ -5397,6 +5421,7 @@ type CuttingOrder struct {
 	RehacerDe           *string     `json:"rehacerDe"`
 	PasadasPrevias      *int32      `json:"pasadasPrevias"`
 	Fracciones          []string    `json:"fracciones"`
+	MetrosCorte         *jsmath.Num `json:"metrosCorte"`
 }
 
 type CuttingRate struct {
@@ -5826,6 +5851,27 @@ type ListasProveedorAplicada struct {
 	DeshechaAt      pgtype.Timestamptz `json:"deshechaAt"`
 }
 
+type Mantenimiento struct {
+	ID         string             `json:"id"`
+	Maquina    string             `json:"maquina"`
+	Tarea      string             `json:"tarea"`
+	BranchID   *string            `json:"branchId"`
+	CadaMetros int32              `json:"cadaMetros"`
+	Desde      pgtype.Timestamptz `json:"desde"`
+	Activo     bool               `json:"activo"`
+	CreadoPor  *string            `json:"creadoPor"`
+	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
+}
+
+type MantenimientosHecho struct {
+	ID              string             `json:"id"`
+	MantenimientoID string             `json:"mantenimientoId"`
+	Metros          jsmath.Num         `json:"metros"`
+	Nota            *string            `json:"nota"`
+	HechoPor        *string            `json:"hechoPor"`
+	HechoAt         pgtype.Timestamptz `json:"hechoAt"`
+}
+
 type MarcasPartner struct {
 	ID        string    `json:"id"`
 	Nombre    string    `json:"nombre"`
@@ -5944,6 +5990,7 @@ type Order struct {
 	SalidaSinCobrar        *jsmath.Num        `json:"salidaSinCobrar"`
 	SalidaAutorizadaAt     pgtype.Timestamptz `json:"salidaAutorizadaAt"`
 	ResenaPedidaAt         *time.Time         `json:"resenaPedidaAt"`
+	VinoDe                 *string            `json:"vinoDe"`
 }
 
 type OrderItem struct {
@@ -5986,6 +6033,12 @@ type OrderStatusHistory struct {
 	CreatedAt       time.Time    `json:"createdAt"`
 }
 
+type OrigenesPorDium struct {
+	Dia     pgtype.Date `json:"dia"`
+	Origen  string      `json:"origen"`
+	Visitas int32       `json:"visitas"`
+}
+
 type PadronIibb struct {
 	Cuit          string      `json:"cuit"`
 	Alicuota      jsmath.Num  `json:"alicuota"`
@@ -6011,6 +6064,12 @@ type PaginasDelSitio struct {
 	Borrador    json.RawMessage `json:"borrador"`
 	PublicadaAt *time.Time      `json:"publicadaAt"`
 	UpdatedAt   time.Time       `json:"updatedAt"`
+}
+
+type PaginasPorDium struct {
+	Dia    pgtype.Date `json:"dia"`
+	Ruta   string      `json:"ruta"`
+	Vistas int32       `json:"vistas"`
 }
 
 type ParadasDeReparto struct {
@@ -6393,6 +6452,7 @@ type Quote struct {
 	MotivoRechazo    *string           `json:"motivoRechazo"`
 	ClaveMostrador   *string           `json:"claveMostrador"`
 	PublicToken      string            `json:"publicToken"`
+	VinoDe           *string           `json:"vinoDe"`
 }
 
 type QuoteItem struct {
@@ -6847,6 +6907,7 @@ type User struct {
 	CreatedAt       time.Time `json:"createdAt"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 	PinAutorizacion *string   `json:"pinAutorizacion"`
+	TamanoLetra     string    `json:"tamanoLetra"`
 }
 
 type VariantCost struct {
@@ -6867,13 +6928,23 @@ type Verification struct {
 }
 
 type ViajesDeReparto struct {
-	ID        string             `json:"id"`
-	Fecha     pgtype.Date        `json:"fecha"`
-	Chofer    string             `json:"chofer"`
-	Vehiculo  string             `json:"vehiculo"`
-	CreadoPor *string            `json:"creadoPor"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
+	ID         string             `json:"id"`
+	Fecha      pgtype.Date        `json:"fecha"`
+	Chofer     string             `json:"chofer"`
+	Vehiculo   string             `json:"vehiculo"`
+	CreadoPor  *string            `json:"creadoPor"`
+	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt  pgtype.Timestamptz `json:"updatedAt"`
+	Flete      string             `json:"flete"`
+	Fletero    string             `json:"fletero"`
+	CostoFlete *jsmath.Num        `json:"costoFlete"`
+	GastoID    *string            `json:"gastoId"`
+}
+
+type VisitasPorDium struct {
+	Dia     pgtype.Date `json:"dia"`
+	Visitas int32       `json:"visitas"`
+	Paginas int32       `json:"paginas"`
 }
 
 type VolumeDiscount struct {

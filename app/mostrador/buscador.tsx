@@ -19,10 +19,17 @@ import {
   type Presentacion,
   type ProductoQueSeVende,
 } from "@/lib/ventas/forma-de-venta";
-import { buscarEnMostrador, presupuestoParaLaVenta } from "./actions";
+import { BotonEscanear } from "@/components/escanear-codigo";
+import { buscarEnMostrador, presupuestoParaLaVenta, retazoParaLaVenta } from "./actions";
 
 /** «P-2026-0020», «p-2026-20» o «P2026-20»: el número de un presupuesto. */
 const ES_PRESUPUESTO = /^\s*p-?\d{4}-\d{1,6}\s*$/i;
+
+/**
+ * «R-12», «R12» o «R'12» (el lector con el teclado en español): la etiqueta
+ * de un retazo (casos de la cuarta tanda, 76).
+ */
+const ES_RETAZO = /^\s*r[-'´]?\d{1,9}\s*$/i;
 
 export function Buscador({
   copia,
@@ -178,6 +185,41 @@ export function Buscador({
   const elegido = Math.min(marcado, Math.max(visibles.length - 1, 0));
 
   /**
+   * El retazo de la etiqueta: abre la carga a mano con su código, medida y
+   * material, y el precio lo pone quien vende. Vendida, Go lo saca de la
+   * lista de retazos.
+   */
+  async function traerRetazo(t: string) {
+    setTexto("");
+    const r = await retazoParaLaVenta(t).catch(() => null);
+    if (!r) onNoEntra(`No hay ningún retazo ${t.trim().toUpperCase()}.`);
+    else if (!r.disponible) onNoEntra(`${r.codigo} ya no está: se vendió o se tiró.`);
+    else onSuelta(`Retazo ${r.codigo} · ${r.largo} × ${r.ancho} mm · ${r.material}`);
+    campo.current?.focus();
+  }
+
+  /*
+   * Lo que leyó la cámara entra como si lo hubiera escrito el lector y
+   * apretado Enter: apenas se sabe qué es, se agrega.
+   */
+  const [escaneado, setEscaneado] = useState<string | null>(null);
+  useEffect(() => {
+    if (escaneado === null || texto !== escaneado) return;
+    if (!ES_RETAZO.test(escaneado) && !resuelto) return;
+    const t = setTimeout(() => {
+      setEscaneado(null);
+      if (ES_RETAZO.test(escaneado)) {
+        void traerRetazo(escaneado);
+        return;
+      }
+      const r = visibles[0];
+      if (r && r.precio > 0) elegir(r);
+      else if (r) onNoEntra(sinPrecio(r));
+    }, 0);
+    return () => clearTimeout(t);
+  });
+
+  /**
    * Agrega el resultado, entero o como media placa.
    *
    * La media solo existe si el producto la admite: sobre un fenólico que se
@@ -241,6 +283,13 @@ export function Buscador({
                   ? Math.min(i + 1, tope)
                   : Math.max(i - 1, 0);
               });
+              return;
+            }
+
+            // La etiqueta de un retazo (76).
+            if (e.key === "Enter" && !sinConexion && ES_RETAZO.test(texto)) {
+              e.preventDefault();
+              void traerRetazo(texto);
               return;
             }
 
@@ -311,6 +360,14 @@ export function Buscador({
           </span>
         )}
         {buscando && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        <BotonEscanear
+          className="-mr-2"
+          alLeer={(codigo) => {
+            setTexto(codigo);
+            setMarcado(0);
+            setEscaneado(codigo);
+          }}
+        />
       </div>
 
       {esPresupuesto && (

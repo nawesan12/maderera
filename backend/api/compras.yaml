@@ -364,6 +364,43 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Hecho" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/compras/para-reponer:
+    get:
+      operationId: ParaReponer
+      description: |
+        Lo que está «Para reponer» (la regla de Stock), agrupado por proveedor
+        habitual y sucursal, con la cantidad propuesta: llevar lo disponible
+        al doble del mínimo, menos lo que ya está por llegar (casos de la
+        cuarta tanda, 79).
+      responses:
+        "200":
+          description: Las órdenes posibles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [proveedorId, proveedor, branchId, sucursal, renglones]
+                  properties:
+                    proveedorId: { type: string, nullable: true }
+                    proveedor: { type: string, nullable: true }
+                    branchId: { type: string }
+                    sucursal: { type: string }
+                    renglones:
+                      type: array
+                      items:
+                        type: object
+                        required: [variantId, descripcion, sku, unidad, disponible, minimo, porLlegar, propuesta]
+                        properties:
+                          variantId: { type: string }
+                          descripcion: { type: string }
+                          sku: { type: string, nullable: true }
+                          unidad: { type: string }
+                          disponible: { type: number, format: double }
+                          minimo: { type: number, format: double }
+                          porLlegar: { type: number, format: double }
+                          propuesta: { type: number, format: double }
   /api/v1/admin/compras/por-llegar:
     get:
       operationId: LoQueEstaPorLlegar

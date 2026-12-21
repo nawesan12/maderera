@@ -12,6 +12,7 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/jsmath"
 	"mjbj/internal/sqlc"
 )
 
@@ -27,6 +28,13 @@ type Viaje struct {
 	Chofer   string   `json:"chofer"`
 	Vehiculo string   `json:"vehiculo"`
 	Pedidos  []string `json:"pedidos"`
+	// El flete (casos de la cuarta tanda, 80, migración 00961): «propio» o
+	// «tercerizado», con el fletero y lo que se le paga. GastoID es el gasto
+	// que lo anotó (compras.CargarGasto), si no se anuló.
+	Flete      string   `json:"flete"`
+	Fletero    string   `json:"fletero"`
+	CostoFlete *float64 `json:"costoFlete"`
+	GastoID    *string  `json:"gastoId"`
 }
 
 // FormViaje es lo que guarda la pantalla.
@@ -36,13 +44,19 @@ type FormViaje struct {
 	Chofer   string
 	Vehiculo string
 	Pedidos  []string
+	// Nulos: quedan como estaban.
+	Flete      *string
+	Fletero    *string
+	CostoFlete *float64
 }
 
 // Viajes son los de una semana para atrás en adelante.
 func (s *Servicio) Viajes(ctx context.Context) ([]Viaje, error) {
 	filas, err := s.pool.Query(ctx, `
 		SELECT v.id, to_char(v.fecha, 'YYYY-MM-DD'), v.chofer, v.vehiculo,
-		  coalesce(array_agg(p.order_id::text ORDER BY p.orden) FILTER (WHERE p.order_id IS NOT NULL), '{}')
+		  coalesce(array_agg(p.order_id::text ORDER BY p.orden) FILTER (WHERE p.order_id IS NOT NULL), '{}'),
+		  v.flete, v.fletero, v.costo_flete::float8,
+		  (SELECT e.id::text FROM expenses e WHERE e.id = v.gasto_id AND e.anulado_at IS NULL)
 		FROM viajes_de_reparto v LEFT JOIN paradas_de_reparto p ON p.viaje_id = v.id
 		WHERE v.fecha >= current_date - 7
 		GROUP BY v.id ORDER BY v.fecha, v.created_at`)
@@ -51,7 +65,7 @@ func (s *Servicio) Viajes(ctx context.Context) ([]Viaje, error) {
 	}
 	return pgx.CollectRows(filas, func(r pgx.CollectableRow) (Viaje, error) {
 		var v Viaje
-		err := r.Scan(&v.ID, &v.Fecha, &v.Chofer, &v.Vehiculo, &v.Pedidos)
+		err := r.Scan(&v.ID, &v.Fecha, &v.Chofer, &v.Vehiculo, &v.Pedidos, &v.Flete, &v.Fletero, &v.CostoFlete, &v.GastoID)
 		return v, err
 	})
 }
@@ -59,6 +73,24 @@ func (s *Servicio) Viajes(ctx context.Context) ([]Viaje, error) {
 // GuardarViaje da de alta o cambia un viaje y reemplaza sus paradas.
 func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormViaje) (string, error) {
 	f.Chofer, f.Vehiculo = strings.TrimSpace(f.Chofer), strings.TrimSpace(f.Vehiculo)
+	if f.Flete != nil && *f.Flete != "propio" && *f.Flete != "tercerizado" {
+		return "", invalido("flete", "Elegí si el flete es propio o de afuera.")
+	}
+	if f.Fletero != nil {
+		t := strings.TrimSpace(*f.Fletero)
+		if len([]rune(t)) > 120 {
+			return "", invalido("fletero", "El nombre del fletero es muy largo.")
+		}
+		f.Fletero = &t
+	}
+	if f.CostoFlete != nil && (*f.CostoFlete < 0 || *f.CostoFlete > 100_000_000) {
+		return "", invalido("costoFlete", "Revisá lo que se le paga al fletero.")
+	}
+	var costoTxt *string
+	if f.CostoFlete != nil {
+		t := jsmath.Fijo2(*f.CostoFlete)
+		costoTxt = &t
+	}
 	vistos := map[string]bool{}
 	for _, p := range f.Pedidos {
 		if vistos[p] {
@@ -69,13 +101,35 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 	id := f.ID
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if id == "" {
-			if err := tx.QueryRow(ctx, `INSERT INTO viajes_de_reparto (fecha, chofer, vehiculo, creado_por) VALUES ($1, $2, $3, $4) RETURNING id`,
-				f.Fecha, f.Chofer, f.Vehiculo, ses.UserID).Scan(&id); err != nil {
+			if err := tx.QueryRow(ctx, `INSERT INTO viajes_de_reparto (fecha, chofer, vehiculo, creado_por, flete, fletero, costo_flete)
+				VALUES ($1, $2, $3, $4, coalesce($5, 'propio'), coalesce($6, ''), $7::numeric) RETURNING id`,
+				f.Fecha, f.Chofer, f.Vehiculo, ses.UserID, f.Flete, f.Fletero, costoTxt).Scan(&id); err != nil {
 				return err
 			}
 		} else {
-			t, err := tx.Exec(ctx, `UPDATE viajes_de_reparto SET fecha = $2, chofer = $3, vehiculo = $4, updated_at = now() WHERE id = $1`,
-				id, f.Fecha, f.Chofer, f.Vehiculo)
+			// Con el gasto del flete anotado, el flete no cambia a escondidas
+			// de Gastos: se anula el gasto primero.
+			var anotado bool
+			var flete string
+			var costo *float64
+			err := tx.QueryRow(ctx, `SELECT v.flete, v.costo_flete::float8, EXISTS (SELECT 1 FROM expenses e WHERE e.id = v.gasto_id AND e.anulado_at IS NULL)
+				FROM viajes_de_reparto v WHERE v.id = $1 FOR UPDATE`, id).Scan(&flete, &costo, &anotado)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return noEsta("Ese viaje ya no existe.")
+			}
+			if err != nil {
+				return err
+			}
+			cambiaFlete := (f.Flete != nil && *f.Flete != flete) ||
+				(f.CostoFlete != nil && (costo == nil || *costo != *f.CostoFlete))
+			if anotado && cambiaFlete {
+				return invalido("costoFlete", "El gasto de este flete ya está anotado: para cambiarlo, anulalo en Gastos.")
+			}
+			t, err := tx.Exec(ctx, `UPDATE viajes_de_reparto SET fecha = $2, chofer = $3, vehiculo = $4, updated_at = now(),
+				flete = coalesce($5, flete), fletero = coalesce($6, fletero),
+				costo_flete = CASE WHEN $8 THEN $7::numeric ELSE costo_flete END
+				WHERE id = $1`,
+				id, f.Fecha, f.Chofer, f.Vehiculo, f.Flete, f.Fletero, costoTxt, f.CostoFlete != nil || (f.Flete != nil && *f.Flete == "propio"))
 			if err != nil {
 				return err
 			}

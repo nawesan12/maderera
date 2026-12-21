@@ -8,8 +8,9 @@ import { ArrowDown, ArrowUp, Check, Loader2, Map as Mapa, MapPin, Plus, Printer,
 import { toast } from "sonner";
 import { borrarViaje, guardarViaje, type ViajeParaGuardar } from "./actions";
 import { comoLlegar, recorridoEnMaps } from "@/lib/recorrido";
+import { FleteDelViaje, type FleteDelViaje as Flete } from "./flete";
 
-export interface ViajeDeLaPantalla {
+export interface ViajeDeLaPantalla extends Flete {
   id: string;
   /** «2026-12-01». */
   fecha: string;
@@ -48,7 +49,19 @@ const dia = (f: string) => diaCorto.format(new Date(`${f}T00:00:00Z`));
  * camión, y sus paradas en orden; cada cambio se guarda al momento. Se
  * imprime para el chofer y se abre en el mapa.
  */
-export function Viajes({ viajes, pedidos, hoy }: { viajes: ViajeDeLaPantalla[]; pedidos: ParadaPosible[]; hoy: string }) {
+export function Viajes({
+  viajes,
+  pedidos,
+  hoy,
+  anotaGastos,
+  sucursales,
+}: {
+  viajes: ViajeDeLaPantalla[];
+  pedidos: ParadaPosible[];
+  hoy: string;
+  anotaGastos: boolean;
+  sucursales: { id: string; nombre: string }[];
+}) {
   const router = useRouter();
   const [creando, empezar] = useTransition();
   const enAlgunViaje = new Set(viajes.flatMap((v) => v.pedidos));
@@ -88,7 +101,7 @@ export function Viajes({ viajes, pedidos, hoy }: { viajes: ViajeDeLaPantalla[]; 
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {viajes.map((v) => (
-            <Viaje key={v.id} viaje={v} pedidos={pedidos} sueltos={sueltos} />
+            <Viaje key={v.id} viaje={v} pedidos={pedidos} sueltos={sueltos} anotaGastos={anotaGastos} sucursales={sucursales} />
           ))}
         </div>
       )}
@@ -96,7 +109,19 @@ export function Viajes({ viajes, pedidos, hoy }: { viajes: ViajeDeLaPantalla[]; 
   );
 }
 
-function Viaje({ viaje, pedidos, sueltos }: { viaje: ViajeDeLaPantalla; pedidos: ParadaPosible[]; sueltos: ParadaPosible[] }) {
+function Viaje({
+  viaje,
+  pedidos,
+  sueltos,
+  anotaGastos,
+  sucursales,
+}: {
+  viaje: ViajeDeLaPantalla;
+  pedidos: ParadaPosible[];
+  sueltos: ParadaPosible[];
+  anotaGastos: boolean;
+  sucursales: { id: string; nombre: string }[];
+}) {
   const router = useRouter();
   const [actual, setActual] = useState(viaje);
   const [guardando, empezar] = useTransition();
@@ -175,6 +200,16 @@ function Viaje({ viaje, pedidos, sueltos }: { viaje: ViajeDeLaPantalla; pedidos:
           />
         </label>
       </div>
+
+      <FleteDelViaje
+        viajeId={actual.id}
+        fecha={actual.fecha}
+        valor={actual}
+        guardando={guardando}
+        alCambiar={guardar}
+        anotaGastos={anotaGastos}
+        sucursales={sucursales}
+      />
 
       {paradas.length === 0 ? (
         <p className="text-base text-muted-foreground">Sin paradas todavía.</p>

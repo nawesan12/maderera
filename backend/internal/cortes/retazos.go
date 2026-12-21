@@ -12,6 +12,7 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/codigobarras"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/sqlc"
 )
@@ -52,6 +53,28 @@ type FiltroDeRetazos struct {
 	Sucursal     string
 	Estado       string
 	Corte        string
+	// Codigo: «R-12», «R12», «r'12» o «12», lo que escribe el lector.
+	Codigo string
+}
+
+// NumeroDeRetazo lee el código de un retazo como lo escribe a mano alguien o
+// el lector de la etiqueta («R-12», «R12», «r'12» con el teclado en español,
+// «12»). Cero si no es un código.
+func NumeroDeRetazo(codigo string) int32 {
+	t := strings.TrimSpace(strings.ToUpper(codigo))
+	t = strings.TrimPrefix(t, "R")
+	t = strings.TrimLeft(t, "-'´ ")
+	if t == "" || len(t) > 9 {
+		return 0
+	}
+	n := int32(0)
+	for _, c := range t {
+		if c < '0' || c > '9' {
+			return 0
+		}
+		n = n*10 + int32(c-'0')
+	}
+	return n
 }
 
 // CodigoDeRetazo es el número que se escribe con fibrón en el pedazo.
@@ -122,6 +145,9 @@ func (s *Servicio) ListarRetazos(ctx context.Context, f FiltroDeRetazos) ([]Reta
 	}
 	if plataforma.UUIDValido(f.Corte) {
 		cond = append(cond, "r.cutting_order_id = "+poner(f.Corte))
+	}
+	if f.Codigo != "" {
+		cond = append(cond, "r.numero = "+poner(NumeroDeRetazo(f.Codigo)))
 	}
 	where := ""
 	if len(cond) > 0 {
@@ -330,4 +356,55 @@ func (s *Servicio) CambiarRetazo(ctx context.Context, ses *auth.Sesion, id, esta
 			fmt.Sprintf("%s el retazo %s: %s, %d × %d mm", que, r.Codigo, r.Material, r.Largo, r.Ancho), nil)
 	}
 	return r, nil
+}
+
+// EtiquetaDeRetazo es lo que va impreso en el pedazo: el código grande, la
+// medida y el material, y las barras de «R12» (sin guion: el lector escribe
+// igual con el teclado en inglés o en español).
+type EtiquetaDeRetazo struct {
+	ID       string               `json:"id"`
+	Codigo   string               `json:"codigo"`
+	Material string               `json:"material"`
+	Largo    int32                `json:"largo"`
+	Ancho    int32                `json:"ancho"`
+	Sucursal string               `json:"sucursal"`
+	Estado   string               `json:"estado"`
+	Barras   *codigobarras.Barras `json:"barras"`
+}
+
+// TopeDeEtiquetasDeRetazos: ids por pedido.
+const TopeDeEtiquetasDeRetazos = 300
+
+// EtiquetasDeRetazos son las etiquetas de los retazos pedidos, en ese orden.
+func (s *Servicio) EtiquetasDeRetazos(ctx context.Context, ids string) ([]EtiquetaDeRetazo, error) {
+	var lista []string
+	vistos := map[string]bool{}
+	for _, x := range strings.Split(ids, ",") {
+		x = strings.TrimSpace(x)
+		if plataforma.UUIDValido(x) && !vistos[x] && len(lista) < TopeDeEtiquetasDeRetazos {
+			vistos[x] = true
+			lista = append(lista, x)
+		}
+	}
+	out := []EtiquetaDeRetazo{}
+	if len(lista) == 0 {
+		return out, nil
+	}
+	filas, err := s.pool.Query(ctx, `SELECT `+columnasDeRetazo+desdeRetazos+` WHERE r.id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], r.id)`, lista)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	for filas.Next() {
+		r, err := leerRetazo(filas)
+		if err != nil {
+			return nil, err
+		}
+		e := EtiquetaDeRetazo{ID: r.ID, Codigo: r.Codigo, Material: r.Material, Largo: r.Largo, Ancho: r.Ancho, Sucursal: r.Sucursal, Estado: r.Estado}
+		if b, err := codigobarras.Armar(strings.ReplaceAll(r.Codigo, "-", "")); err == nil {
+			e.Barras = &b
+		}
+		out = append(out, e)
+	}
+	return out, filas.Err()
 }

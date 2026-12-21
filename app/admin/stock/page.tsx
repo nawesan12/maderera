@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Vacio } from "@/components/admin/vacio";
 import { hayFiltro } from "@/lib/formato";
-import { Barcode, ClipboardList, FileSpreadsheet, Package, Truck } from "lucide-react";
+import { ArrowRight, Barcode, ClipboardList, FileSpreadsheet, Package, Truck } from "lucide-react";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
@@ -181,6 +181,23 @@ export default async function AdminStockPage({
             : []),
         ]}
       />
+
+      {/* La orden de compra que se arma sola (79), y las etiquetas de lo que
+          se está viendo (76). */}
+      {filas.length > 0 && (estado === "reponer" || hayFiltro(params)) && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {estado === "reponer" && puedeEntrar("/admin/compras/reponer", usuario.staffRole) && (
+            <Link href="/admin/compras/reponer" className="boton-accion inline-flex h-12 items-center gap-2 rounded-xl px-4 text-base font-semibold">
+              Armar orden de compra
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          )}
+          <Link href={`/admin/stock/etiquetas?m=${filas.map((f) => f.variantId).join(",")}`} className={BOTON_SECUNDARIO}>
+            <Barcode className="h-5 w-5" aria-hidden="true" />
+            {filas.length === 1 ? "Etiqueta de esta medida" : `Etiquetas de estas ${filas.length}`}
+          </Link>
+        </div>
+      )}
 
       {filas.length === 0 && hayFiltro(params) ? (
         <div className="mt-6">

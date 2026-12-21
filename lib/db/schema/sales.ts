@@ -540,6 +540,8 @@ export const cuttingOrders = pgTable(
     pasadas: integer().notNull().default(0),
     /** Las de antes de que el taller las corrigiera al terminar: «Deshacer» las devuelve (00466). */
     pasadasPrevias: integer(),
+    /** Los metros de sierra del plano, anotados al terminar (00960): el mantenimiento de la máquina. */
+    metrosCorte: numeric({ precision: 10, scale: 2 }),
     /**
      * Qué tapacanto lleva el trabajo: color y espesor ("blanco 0,45 mm").
      *

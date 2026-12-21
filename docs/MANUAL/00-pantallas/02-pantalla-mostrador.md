@@ -8,7 +8,7 @@ Donde se vende y se cobra en el momento, a quien viene al local. Ocupa toda la p
 
 ![](/manual/pantalla-mostrador-1.jpg)
 
-- **Buscá por nombre, medida o código**: suma productos a la venta; a la izquierda queda la lista con cantidad y precio.
+- **Buscá por nombre, medida o código**: suma productos a la venta; a la izquierda queda la lista con cantidad y precio. El lector de códigos o la cámara suman el producto solos.
 - **Consumidor final**: arriba a la derecha, para elegir el cliente si lo hay.
 - **Tipo de operación** y **Cómo paga**: contado o cuenta corriente, y con qué paga (efectivo, tarjeta, transferencia o cheque).
 - **Caja**: la franja verde de arriba muestra cuánto efectivo hay en la caja abierta.

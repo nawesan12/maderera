@@ -196,7 +196,11 @@ func (s *Servicio) ObtenerRecepcion(ctx context.Context, id string) (*Recepcion,
 		return nil, err
 	}
 	filas, err := s.pool.Query(ctx, `
-		SELECT i.id, i.variant_id, p.name, v.label, v.sku, i.cantidad::text, i.costo_unitario::text, i.alicuota_iva::text,
+		SELECT i.id, i.variant_id,
+		  -- El producto que ya no está en el catálogo se lee como lo pidió la
+		  -- orden: decía «Vino 40 de 40» sin decir de qué (objeciones del
+		  -- sábado, D-01). Sin código, la pantalla avisa que no existe más.
+		  coalesce(p.name, oi.descripcion), v.label, v.sku, i.cantidad::text, i.costo_unitario::text, i.alicuota_iva::text,
 		  i.costo_con_gastos::text, i.cantidad_anterior::text, i.costo_anterior::text, i.costo_resultante::text, i.orden,
 		  p.unit::text, oi.cantidad::text,
 		  -- Lo recibido antes de esta recepción: confirmada, sin ella ni las
@@ -213,7 +217,7 @@ func (s *Servicio) ObtenerRecepcion(ctx context.Context, id string) (*Recepcion,
 		JOIN goods_receipts r ON r.id = i.receipt_id
 		LEFT JOIN product_variants v ON v.id = i.variant_id
 		LEFT JOIN products p ON p.id = v.product_id
-		LEFT JOIN LATERAL (SELECT x.cantidad, x.cantidad_recibida FROM purchase_order_items x
+		LEFT JOIN LATERAL (SELECT x.cantidad, x.cantidad_recibida, x.descripcion FROM purchase_order_items x
 		  WHERE x.purchase_order_id = r.purchase_order_id AND x.variant_id = i.variant_id ORDER BY x.orden LIMIT 1) oi ON true
 		WHERE i.receipt_id = $1 ORDER BY i.orden`, id)
 	if err != nil {

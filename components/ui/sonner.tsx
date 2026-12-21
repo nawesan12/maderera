@@ -31,6 +31,17 @@ const Toaster = ({ ...props }: ToasterProps) => {
       position={angosta ? "bottom-center" : "top-center"}
       duration={6000}
       richColors
+      /*
+       * «Deshacer» medía 24 px de alto: en el taller, con guantes, el toque
+       * equivocado no se podía revertir desde el aviso, que es justo para lo
+       * que está (objeciones del sábado, T-01). 44 px como todo lo que se toca.
+       */
+      toastOptions={{
+        classNames: {
+          actionButton: "!h-11 !min-w-11 !rounded-lg !px-4 !text-base !font-semibold",
+          cancelButton: "!h-11 !min-w-11 !rounded-lg !px-4 !text-base",
+        },
+      }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

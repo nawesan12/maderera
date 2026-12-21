@@ -271,7 +271,9 @@ export function useCopiaLocal(branchId: string): CopiaLista {
         apartado.set(a.variantId, (apartado.get(a.variantId) ?? 0) + a.cantidad);
       }
 
-      return buscarVariantes(variantes, texto).map((v) => ({
+      const sinPrecio = (v: { variantId: string }) =>
+        !((precioLocal(precios, v.variantId, listaDelCliente, listaGeneralId) ?? 0) > 0);
+      return buscarVariantes(variantes, texto, 12, sinPrecio).map((v) => ({
         variantId: v.variantId,
         sku: v.sku,
         producto: v.producto,

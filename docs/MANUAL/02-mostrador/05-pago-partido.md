@@ -11,7 +11,7 @@ para: admin, vendedor
 
    ![](/manual/pago-partido-2.jpg)
 
-3. Tocá el segundo renglón: ya trae el resto. Si es tarjeta, completá **Tarjeta**, **Lote** y **Cupón**.
+3. Apretá **Enter** o tocá el segundo renglón: ya trae el resto. Si es tarjeta, completá **Tarjeta**, **Lote** y **Cupón**.
 
    ![](/manual/pago-partido-3.jpg)
 

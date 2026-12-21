@@ -21,6 +21,7 @@ export type Accion =
   | "medio2"
   | "medio3"
   | "medio4"
+  | "medio5"
   | "descuento"
   | "papel"
   | "partir"
@@ -86,10 +87,12 @@ export const ATAJOS: Definicion[] = [
     texto: "Contado, cuenta corriente o acopio",
     coincide: alt("KeyO"),
   },
-  { accion: "medio1", teclas: "Alt + 1", texto: "Los medios de pago, por su lugar en pantalla", coincide: alt("Digit1") },
+  { accion: "medio1", teclas: "Alt + 1 a 5", texto: "Los medios de pago, por su lugar en pantalla", coincide: alt("Digit1") },
   { accion: "medio2", teclas: "Alt + 2", texto: "", coincide: alt("Digit2") },
   { accion: "medio3", teclas: "Alt + 3", texto: "", coincide: alt("Digit3") },
   { accion: "medio4", teclas: "Alt + 4", texto: "", coincide: alt("Digit4") },
+  // El cheque es el quinto botón y era el único sin tecla (objeciones, S-05).
+  { accion: "medio5", teclas: "Alt + 5", texto: "", coincide: alt("Digit5") },
   { accion: "descuento", teclas: "Alt + D", texto: "Hacer un descuento", coincide: alt("KeyD") },
   { accion: "papel", teclas: "Alt + F", texto: "Comprobante o factura", coincide: alt("KeyF") },
   { accion: "partir", teclas: "Alt + P", texto: "Partir el pago en más de un medio", coincide: alt("KeyP") },
@@ -149,6 +152,7 @@ export type EnterDelBuscador =
   | { que: "cortar" }
   | { que: "sinPrecio" }
   | { que: "aMano" }
+  | { que: "codigoDesconocido" }
   | { que: "esperar" }
   | { que: "soltar" };
 
@@ -182,6 +186,10 @@ export type EnterDelBuscador =
  * - Sin conexión, Ctrl+Enter sobre una placa la agrega y no cobra: sin
  *   catálogo no se puede cortar, y la placa entera salía cobrada en el acto
  *   cuando lo que se pedía era un corte (comité final, M14).
+ * - Un código de barras que no está (solo dígitos, de 8 a 14) no abre la
+ *   carga a mano: el lector sigue tirando códigos y los siguientes se
+ *   pegaban en «Qué es» del diálogo. Se avisa y se limpia el campo
+ *   (objeciones del sábado, S-06).
  */
 export function enterDelBuscador(t: {
   ctrl: boolean;
@@ -214,5 +222,6 @@ export function enterDelBuscador(t: {
     const placaSinConexion = Boolean(t.esPlaca && t.sinConexion);
     return { que: "agregar", media, yCobrar: t.ctrl && !t.shift && !t.alt && !placaSinConexion };
   }
+  if (/^\d{8,14}$/.test(t.texto.trim())) return { que: "codigoDesconocido" };
   return { que: "aMano" };
 }

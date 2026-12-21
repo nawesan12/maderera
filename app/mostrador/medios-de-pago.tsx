@@ -280,6 +280,21 @@ export function PagoPartido({
                 );
                 requestAnimationFrame(() => campo.select());
               }}
+              /*
+               * Enter pasa al importe del renglón siguiente, que se completa
+               * solo con lo que falta (el onFocus de arriba). Se quedaba en
+               * el mismo campo y había que ir con el mouse (objeciones del
+               * sábado, S-03). En el último no hace nada: cobra Ctrl+Enter.
+               */
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+                const otro = document.querySelector<HTMLInputElement>(
+                  `input[aria-label="Importe del medio ${i + 2}"]`,
+                );
+                if (!otro) return;
+                e.preventDefault();
+                otro.focus();
+              }}
               data-foco={i === 0 ? "parte" : undefined}
               placeholder="0"
               className="tabular h-11 w-28 rounded-lg border border-linea bg-background px-2.5 text-right text-base"

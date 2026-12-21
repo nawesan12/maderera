@@ -304,7 +304,7 @@ export function VincularCaja({
 
   return (
     <span className="inline-flex items-center gap-2">
-      <label className="estado-espera inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--estado-acento)] pl-2.5 text-sm font-medium">
+      <label className="estado-espera inline-flex h-11 items-center gap-1.5 rounded-lg border border-[var(--estado-acento)] pl-2.5 text-sm font-medium">
         {enCurso ? <Loader2 className="h-4 w-4 animate-spin" /> : <Monitor className="h-4 w-4" />}
         <span className="sr-only">Qué terminal es esta PC</span>
         {/* Controlado y siempre en blanco: si falla, elegir la misma otra vez
@@ -318,7 +318,9 @@ export function VincularCaja({
             const caja = cajas.find((c) => c.id === e.target.value);
             if (caja) setElegida(caja);
           }}
-          className="h-full rounded-r-lg bg-transparent pr-2 text-sm font-medium outline-none"
+          // Con ancho fijo: el desplegable medía lo que la opción más larga y
+          // a 1024 px empujaba el nombre de quien vende afuera (objeciones, S-08).
+          className="h-full w-32 rounded-r-lg bg-transparent pr-2 text-sm font-medium outline-none"
         >
           <option value="">Esta PC…</option>
           {cajas.map((c) => (

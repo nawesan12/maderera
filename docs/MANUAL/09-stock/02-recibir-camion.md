@@ -11,7 +11,7 @@ para: admin, deposito
 
    ![](/manual/recibir-camion-2.jpg)
 
-3. Contá lo que bajó y corregí **Vino** en lo que llegó de menos.
+3. Contá lo que bajó y corregí **Vino** en lo que llegó de menos: al lado dice cuántos faltan.
 
    ![](/manual/recibir-camion-3.jpg)
 

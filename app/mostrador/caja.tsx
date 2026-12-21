@@ -298,8 +298,10 @@ export function PanelDeCaja({
             Caja · {sucursal.nombre}
           </DialogTitle>
           {/* Quién la abrió y cuándo: un turno que quedó abierto de otro día
-              no se notaba, y el arqueo de esos días no lo hacía nadie. */}
-          {turno && (
+              no se notaba, y el arqueo de esos días no lo hacía nadie.
+              Recién cerrada no: mientras llega la pantalla nueva decía
+              «contá la plata y cerrala» al lado de «Caja cerrada». */}
+          {turno && cerrado?.turno.abiertaAt !== turno.abiertaAt && (
             <p
               className={`text-sm ${
                 hoyEnArgentina(turno.abiertaAt) !== hoyEnArgentina()
@@ -604,6 +606,17 @@ export function PanelDeCaja({
                     value={contado}
                     aria-invalid={importeIlegible(contado) || undefined}
                     onChange={(e) => setContado(e.target.value)}
+                    /*
+                     * Enter pasa a las notas y de ahí al botón (sin
+                     * apretarlo: cerrar el turno se hace a propósito). Se
+                     * quedaba quieto y había que ir con el mouse (objeciones
+                     * del sábado, S-09).
+                     */
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter") return;
+                      e.preventDefault();
+                      document.querySelector<HTMLInputElement>('[data-cierre="notas"]')?.focus();
+                    }}
                     className="tabular mt-1.5 h-14 w-full rounded-xl border border-linea bg-background px-3.5 text-right text-2xl font-semibold"
                   />
                 </label>
@@ -660,6 +673,12 @@ export function PanelDeCaja({
                       : "Notas del cierre (opcional)"
                   }
                   aria-label="Notas del cierre"
+                  data-cierre="notas"
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    document.querySelector<HTMLButtonElement>('[data-cierre="cerrar"]')?.focus();
+                  }}
                   aria-invalid={
                     (diferencia !== null && Math.abs(diferencia) > TOLERANCIA_ARQUEO && !notas.trim()) || undefined
                   }
@@ -671,6 +690,7 @@ export function PanelDeCaja({
                 />
 
                 <button
+                  data-cierre="cerrar"
                   disabled={
                     trabajando ||
                     efectivoContado === null ||

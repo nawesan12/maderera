@@ -19,7 +19,7 @@ para: admin, vendedor
 
    ![](/manual/abrir-caja-4.jpg)
 
-5. Listo: arriba queda el botón verde **Caja** con lo que tiene que haber en el cajón.
+5. Listo: el panel se cierra y ya podés vender; arriba queda el botón verde **Caja** con lo que tiene que haber en el cajón.
 
    ![](/manual/abrir-caja-5.jpg)
 

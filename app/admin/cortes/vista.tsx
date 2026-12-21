@@ -270,7 +270,7 @@ function TarjetaCorte({
               un enlace de 24 px. */}
           <Link
             href={`/admin/cortes/${corte.id}`}
-            className="-my-2 line-clamp-2 break-words py-2 text-base font-medium hover:text-brand-orange"
+            className="-my-2.5 line-clamp-2 min-h-11 break-words py-2.5 text-base font-medium hover:text-brand-orange"
           >
             {corte.cliente}
           </Link>

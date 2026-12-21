@@ -140,7 +140,7 @@ export function BotonesDeFiltro({
             type="button"
             onClick={() => alElegir(o.valor)}
             aria-pressed={activa}
-            className={`h-10 rounded-lg px-3 text-base font-medium transition-colors ${
+            className={`h-11 rounded-lg px-3 text-base font-medium transition-colors ${
               activa
                 ? "boton-accion"
                 : "border border-linea text-muted-foreground hover:bg-hundida hover:text-foreground"

@@ -77,6 +77,13 @@ export function BorradorDeRecepcion({
     (veCostos && (items.some((r) => importeIlegible(costos[r.id] ?? "")) || importeIlegible(flete)));
   const vienen = [...items.filter((r) => cant(r) > 0), ...nuevas];
   const enCero = veCostos ? items.filter((r) => cant(r) > 0 && costo(r) === 0).length : 0;
+  /*
+   * La diferencia con la orden, a la vista antes de confirmar: el camión
+   * trajo 100 de 120 y la pantalla seguía diciendo «de 120» sin más; quien
+   * recibe no sabía si lo que faltaba quedaba pedido (objeciones, D-02).
+   */
+  const diferencia = (r: Renglon) => (r.pendiente != null && cant(r) >= 0 ? cant(r) - r.pendiente : 0);
+  const conDiferencia = items.filter((r) => Math.abs(diferencia(r)) > 1e-9);
   const mercaderia = items.reduce((t, r) => t + (cant(r) > 0 ? cant(r) * costo(r) : 0), 0);
 
   const datos = () => ({
@@ -103,7 +110,13 @@ export function BorradorDeRecepcion({
               <li key={r.id} className={`grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ${sale ? "opacity-60" : ""}`}>
                 <div className="min-w-0">
                   <p className="text-base font-medium">{r.descripcion}</p>
-                  {r.sku && <p className="codigo text-sm text-muted-foreground">{r.sku}</p>}
+                  {r.sku ? (
+                    <p className="codigo text-sm text-muted-foreground">{r.sku}</p>
+                  ) : (
+                    // Se borró del catálogo: Go no la deja confirmar, y se
+                    // dice antes de contar el camión (objeciones, D-01).
+                    <p className="text-sm font-medium text-saldo-debe">Ya no está en el catálogo</p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
                   {/* «Vino» arriba del campo y lo que se pidió al lado: se
@@ -126,6 +139,12 @@ export function BorradorDeRecepcion({
                         // diga «de 10 placas» y el otro «de 5 placas».
                         <span className="tabular min-w-[8.5rem] whitespace-nowrap text-base text-muted-foreground">
                           de {texto(r.pendiente)} {unidadConcordada(r.pendiente, r.unidad ?? null, r.descripcion)}
+                          {diferencia(r) < 0 && (
+                            <span className="estado-espera block text-sm font-semibold">faltan {texto(-diferencia(r))}</span>
+                          )}
+                          {diferencia(r) > 0 && (
+                            <span className="estado-info block text-sm font-semibold">{texto(diferencia(r))} de más</span>
+                          )}
                         </span>
                       )}
                     </span>
@@ -221,6 +240,16 @@ export function BorradorDeRecepcion({
                 <>
                   Entra al stock. <strong>No se puede deshacer.</strong>
                 </>
+              )}
+              {conDiferencia.some((r) => diferencia(r) < 0) && (
+                <span className="mt-1 block">
+                  Lo que falta queda pendiente en la orden:{" "}
+                  {conDiferencia
+                    .filter((r) => diferencia(r) < 0)
+                    .map((r) => `${texto(-diferencia(r))} de ${r.descripcion}`)
+                    .join(", ")}
+                  .
+                </span>
               )}
               {enCero > 0 && (
                 <strong className="estado-problema mt-1 block">

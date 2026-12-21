@@ -9,6 +9,7 @@ import { avisarPedidoNuevo } from "@/lib/dal/existencia";
 import { emitirParaLaVenta, letraQueSaldria } from "@/lib/mostrador/comprobante";
 import type { CorteDeMostrador, ResultadoDeMostrador } from "@/lib/mostrador/tipos";
 import { hayVentaja } from "@/lib/mostrador/ventaja";
+import { avisoDeVentaHecha } from "@/lib/mostrador/aviso-de-venta";
 import type { LineaDeVenta, MedioDeMostrador, PagoDeVenta } from "@/lib/mostrador/importes";
 import type { Autorizacion } from "@/components/autorizacion/campo-pin";
 
@@ -214,9 +215,13 @@ export async function cobrarVenta(venta: VentaDelMostrador): Promise<EstadoMostr
 
   refrescar();
   return {
-    ok: resultado.nueva
-      ? `Venta ${resultado.numero} registrada.`
-      : `Esa venta ya estaba registrada como ${resultado.numero}.`,
+    ok: avisoDeVentaHecha({
+      numero: resultado.numero!,
+      total: resultado.total,
+      nueva: resultado.nueva,
+      pagos: venta.pagos ?? [{ medio: venta.medioPago, importe: resultado.total }],
+      cliente: venta.contactoNombre ?? "el cliente",
+    }),
     numero: resultado.numero,
     orderId: resultado.orderId,
     invoiceId,

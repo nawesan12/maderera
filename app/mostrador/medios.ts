@@ -17,7 +17,7 @@ export const MEDIOS: { valor: MedioDeMostrador; texto: string; Icono: typeof Ban
  *
  * La cuenta corriente no está acá: no es una forma de pagar sino **un tipo de
  * operación**, y tenerla en los dos lados obligaba a elegir lo mismo dos veces.
- * El orden es el que se ve en pantalla, que es el de `Alt + 1` a `Alt + 4`.
+ * El orden es el que se ve en pantalla, que es el de `Alt + 1` a `Alt + 5`.
  */
 export const MEDIOS_DE_CONTADO = MEDIOS.filter((m) => m.valor !== "cuenta_corriente");
 

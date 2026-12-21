@@ -95,6 +95,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "anular-venta": ["admin","vendedor"],
   "atajos-teclado": ["admin","vendedor"],
   "vincular-terminal": ["admin","vendedor"],
+  "corte-en-el-mostrador": ["admin","vendedor"],
   "hacer-presupuesto": ["admin","vendedor"],
   "mandar-presupuesto": ["admin","vendedor"],
   "pasar-a-pedido": ["admin","vendedor"],

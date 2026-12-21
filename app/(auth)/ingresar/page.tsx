@@ -65,6 +65,13 @@ async function Ingreso({
   const sesion = await getSession();
   if (sesion) redirect(sesion.role === "staff" ? "/admin" : "/mi-cuenta");
 
+  /*
+   * Volver a una pantalla del personal es que la sesión se cerró en medio del
+   * trabajo (el mostrador cobrando, el taller): se dice eso, y no «Creá tu
+   * cuenta», que es para clientes (objeciones del sábado, S-07).
+   */
+  const delPersonal = Boolean(volver && /^\/(mostrador|taller|admin|atencion)(\/|\?|$)/.test(volver));
+
   return (
     <main className="min-h-screen bg-sitio-alt flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-[460px]">
@@ -97,8 +104,15 @@ async function Ingreso({
             </div>
           </div>
 
+          {delPersonal && (
+            <p role="status" className="tarjeta-atencion mb-4 px-4 py-3 text-base">
+              Se cerró la sesión. Entrá de nuevo y seguís donde estabas.
+            </p>
+          )}
+
           <FormularioIngreso volver={volver} linkAbierto={link === "1"} textos={txIngreso} />
 
+          {!delPersonal && (
           <p className="mt-6 border-t pt-5 text-center text-sm text-muted-foreground">
             {txIngreso.sinCuenta}{" "}
             <Link
@@ -112,6 +126,7 @@ async function Ingreso({
               {txIngreso.crearla}
             </Link>
           </p>
+          )}
         </div>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">

@@ -53,7 +53,7 @@ test("una venta en línea desde la pantalla, y su anulación", async ({ page }) 
   await page.getByRole("button", { name: "Transferencia", exact: true }).click();
   await page.getByRole("button", { name: /^Cobrar\s*Ctrl/ }).click();
 
-  const aviso = page.getByText(/^Venta PED-\d+ registrada\.$/);
+  const aviso = page.getByText(/^PED-\d+ cobrada: .* en transferencia\.$/);
   await expect(aviso).toBeVisible();
   const numero = (await aviso.textContent())!.match(/PED-\d+/)![0];
 

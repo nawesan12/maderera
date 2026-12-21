@@ -60,7 +60,7 @@ export function BarraSuperior({
           flecha, y el nombre de la pantalla queda como título. */}
       <Link
         href="/admin"
-        className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-base font-medium text-texto-2 transition-colors hover:bg-hundida hover:text-foreground"
+        className="-ml-2 inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-base font-medium text-texto-2 transition-colors hover:bg-hundida hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         Panel
@@ -73,7 +73,7 @@ export function BarraSuperior({
             key={s.id}
             href={`/mostrador?sucursal=${s.slug}`}
             aria-current={s.id === sucursal.id ? "page" : undefined}
-            className={`inline-flex h-10 items-center rounded-lg px-3.5 text-[15px] font-medium transition-colors ${
+            className={`inline-flex h-11 items-center rounded-lg px-3.5 text-[15px] font-medium transition-colors ${
               s.id === sucursal.id
                 ? "bg-accion text-white"
                 : "bg-hundida text-foreground hover:bg-muted"
@@ -126,7 +126,7 @@ export function BarraSuperior({
           queda para lo que salió mal (comité de T4). */}
       <button
         onClick={onCaja}
-        className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition-colors ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-1 text-sm font-semibold transition-colors ${
           cajaAbierta
             ? `${deOtroDia ? "estado-espera" : "estado-ok"} bg-[var(--estado-fondo)] text-[var(--estado-tinta)]`
             : "border border-linea bg-card text-foreground hover:bg-hundida"
@@ -161,7 +161,7 @@ export function BarraSuperior({
         )}
       </button>
 
-      <span className="text-sm text-muted-foreground">{usuario.nombre}</span>
+      <span className="whitespace-nowrap text-sm text-muted-foreground">{usuario.nombre}</span>
     </header>
   );
 }

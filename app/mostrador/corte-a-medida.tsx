@@ -405,7 +405,7 @@ export function CorteAMedida({
   }
 
   // Según el ancho de la columna (`@container`), no el de la pantalla.
-  const columnas = "@2xl:grid @2xl:grid-cols-[minmax(110px,1fr)_84px_84px_64px_92px_64px_36px] @2xl:items-center @2xl:gap-2";
+  const columnas = "@2xl:grid @2xl:grid-cols-[minmax(110px,1fr)_84px_84px_64px_92px_64px_44px] @2xl:items-center @2xl:gap-2";
 
   return (
     /* Un clic afuera no cierra: es una mesa de trabajo y el mouse pasa cerca
@@ -464,6 +464,34 @@ export function CorteAMedida({
                 if (sePuede) aceptar();
                 return;
               }
+              /*
+               * Enter avanza como en el resto del mostrador: largo → ancho →
+               * cantidad, y recién desde la cantidad (o con la pieza ya
+               * completa) va otra medida. «600 Enter 400 Enter 4 Enter»
+               * dejaba nueve renglones con el largo solo (objeciones del
+               * sábado, S-02).
+               */
+              const campo = e.target as HTMLInputElement;
+              const paso = campo.dataset.pieza;
+              const fila = Number(campo.dataset.fila);
+              const pieza = Number.isInteger(fila) ? piezas[fila] : undefined;
+              const ir = (a: string) =>
+                document.querySelector<HTMLInputElement>(`[data-pieza="${a}"][data-fila="${fila}"]`)?.select();
+              const siguiente = paso === "nombre" ? "largo" : paso === "largo" ? "ancho" : paso === "ancho" ? "cantidad" : null;
+              if (pieza && siguiente) {
+                ir(siguiente);
+                return;
+              }
+              // Desde la cantidad, con la pieza a medias: al dato que falta.
+              if (pieza && !(Number(pieza.largo) > 0)) return void ir("largo");
+              if (pieza && !(Number(pieza.ancho) > 0)) return void ir("ancho");
+              // El último renglón vacío no se duplica: se vuelve a él.
+              const ultima = piezas[piezas.length - 1];
+              if (ultima && !ultima.largo && !ultima.ancho) {
+                const largos = document.querySelectorAll<HTMLInputElement>('[data-pieza="largo"]');
+                largos[largos.length - 1]?.focus();
+                return;
+              }
               sumarPieza();
             }}
           >
@@ -498,12 +526,20 @@ export function CorteAMedida({
               </div>
 
               <div className="divide-y divide-linea">
-                {piezas.map((p, i) => (
+                {piezas.map((p, i) => {
+                  // La pieza que no entra se marca en su renglón: el aviso
+                  // del plano está en la otra columna (objeciones, S-10).
+                  const noEntra =
+                    Number(p.largo) > 0 &&
+                    plano.noEntran.some((x) => x.largoMm === Number(p.largo) && x.anchoMm === Number(p.ancho));
+                  return (
                   <div key={i} className={`flex flex-wrap items-center gap-2 py-2 ${columnas}`}>
                     <input
                       value={p.etiqueta}
                       onChange={(e) => cambiar(i, "etiqueta", e.target.value)}
                       aria-label={`Nombre de la pieza ${i + 1}`}
+                      data-pieza="nombre"
+                      data-fila={i}
                       placeholder="Puerta, estante…"
                       className="h-11 w-full rounded-lg border border-linea bg-background px-2.5 text-base @2xl:w-auto"
                     />
@@ -515,10 +551,12 @@ export function CorteAMedida({
                       <input
                         autoFocus={i === 0}
                         data-pieza="largo"
+                        data-fila={i}
                         inputMode="numeric"
                         value={p.largo}
                         onChange={(e) => cambiar(i, "largo", e.target.value)}
                         aria-label={`Largo de la pieza ${i + 1}, en mm`}
+                        aria-invalid={noEntra || undefined}
                         placeholder="Largo"
                         className="tabular h-11 w-full rounded-lg border border-linea bg-background px-2.5 text-base @2xl:w-auto"
                       />
@@ -526,10 +564,13 @@ export function CorteAMedida({
                     <label className="w-[calc(33%-6px)] @2xl:contents">
                       <span className="block text-xs font-semibold text-muted-foreground @2xl:hidden">Ancho</span>
                       <input
+                        data-pieza="ancho"
+                        data-fila={i}
                         inputMode="numeric"
                         value={p.ancho}
                         onChange={(e) => cambiar(i, "ancho", e.target.value)}
                         aria-label={`Ancho de la pieza ${i + 1}, en mm`}
+                        aria-invalid={noEntra || undefined}
                         placeholder="Ancho"
                         className="tabular h-11 w-full rounded-lg border border-linea bg-background px-2.5 text-base @2xl:w-auto"
                       />
@@ -537,6 +578,8 @@ export function CorteAMedida({
                     <label className="w-[calc(33%-6px)] @2xl:contents">
                       <span className="block text-xs font-semibold text-muted-foreground @2xl:hidden">Cant.</span>
                       <input
+                        data-pieza="cantidad"
+                        data-fila={i}
                         inputMode="numeric"
                         value={p.cantidad}
                         onChange={(e) => cambiar(i, "cantidad", e.target.value)}
@@ -572,7 +615,7 @@ export function CorteAMedida({
                         onClick={() => cambiar(i, "veta", !p.veta)}
                         aria-pressed={p.veta}
                         aria-label={`Respeta la veta, pieza ${i + 1}`}
-                        className={`h-10 rounded-lg px-3 text-[14.5px] font-medium ${
+                        className={`h-11 rounded-lg px-3 text-[14.5px] font-medium ${
                           p.veta ? "boton-accion" : "border border-linea text-muted-foreground hover:bg-hundida"
                         }`}
                       >
@@ -585,12 +628,13 @@ export function CorteAMedida({
                         setPiezas((previas) => (previas.length === 1 ? [vacia()] : previas.filter((_, j) => j !== i)))
                       }
                       aria-label={`Quitar la pieza ${i + 1}`}
-                      className="ml-auto flex h-10 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive @2xl:ml-0"
+                      className="ml-auto flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive @2xl:ml-0"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">

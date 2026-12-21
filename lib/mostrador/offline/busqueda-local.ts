@@ -108,6 +108,13 @@ export function buscarVariantes(
   indice: VarianteLocal[],
   texto: string,
   tope = 12,
+  /**
+   * Si la variante no se puede vender (sin precio para esta lista). Va
+   * después de las que sí, a igual relevancia: «pino» mostraba doce
+   * listones sin precio ni stock y el tirante con precio quedaba afuera
+   * (objeciones del sábado, S-01).
+   */
+  sinPrecio?: (v: VarianteLocal) => boolean,
 ): VarianteLocal[] {
   const terminos = terminosDe(texto);
   if (terminos.length === 0) return [];
@@ -127,14 +134,22 @@ export function buscarVariantes(
   // 2600mm»): con el orden por nombre quedaba marcado el MDF de 3 mm (mes
   // simulado, H017). Es `numerosSueltos` de buscar.go.
   const numeros = terminos.filter((t) => /^\d+$/.test(t)).map((t) => new RegExp(`(^|[^0-9])${t}([^0-9]|$)`));
-  const puntaje = (v: VarianteLocal): number => {
+  const primera = raiz(terminos[0]);
+  /*
+   * El mismo orden que el ORDER BY de buscar.go: el código, los números
+   * sueltos, el nombre (empieza con lo tipeado, tiene una palabra que empieza
+   * así, o el resto: lo que coincide solo por la categoría o la descripción),
+   * lo vendible antes, y el nombre. Acá faltaba el escalón del medio, y
+   * «pino» ponía los listones (pino en la descripción) antes que «Tirante
+   * Pino Tratado».
+   */
+  const orden = (v: VarianteLocal): number[] => {
     const sku = normalizar(v.sku);
-    if (sku === consulta) return 0;
-    if (sku.startsWith(consulta)) return 1;
+    const codigoTramo = sku === consulta ? 0 : sku.startsWith(consulta) ? 1 : 2;
     const nombre = normalizar(`${v.producto} ${v.medida}`);
     const sueltos = numeros.filter((n) => !n.test(nombre)).length;
-    if (normalizar(v.producto).startsWith(consulta)) return 2 + sueltos;
-    return 3 + sueltos;
+    const porNombre = nombre.startsWith(primera) ? 0 : ` ${nombre}`.includes(` ${primera}`) ? 1 : 2;
+    return [codigoTramo, sueltos, porNombre, sinPrecio?.(v) ? 1 : 0];
   };
 
   // Primero lo que tiene una palabra que empieza con cada término; si no hay
@@ -143,9 +158,11 @@ export function buscarVariantes(
   const contienen = indice.filter((v) => coincideLocal(raices, v.busqueda));
   const porPalabra = contienen.filter((v) => coincidePorPalabra(raices, v.busqueda));
   return (porPalabra.length > 0 ? porPalabra : contienen)
-    .map((v) => ({ v, p: puntaje(v) }))
-
-    .sort((a, b) => a.p - b.p || a.v.sortOrder - b.v.sortOrder)
+    .map((v) => ({ v, o: orden(v) }))
+    .sort((a, b) => {
+      for (let i = 0; i < a.o.length; i++) if (a.o[i] !== b.o[i]) return a.o[i] - b.o[i];
+      return a.v.sortOrder - b.v.sortOrder;
+    })
     .slice(0, tope)
     .map((x) => x.v);
 }

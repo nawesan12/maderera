@@ -132,7 +132,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ puesto?: st
                   </div>
                   {paso.imagen && (
                     // eslint-disable-next-line @next/next/no-img-element -- captura fija para imprimir
-                    <img src={paso.imagen} alt="" className="ml-12 rounded-lg border border-[#d9d4cc]" />
+                    <img src={paso.imagen} alt="" className="ml-12 h-auto rounded-lg border border-[#d9d4cc]" style={{ maxWidth: "calc(100% - 3rem)" }} />
                   )}
                 </li>
               ))}

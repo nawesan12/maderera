@@ -60,7 +60,7 @@ export function BarraSuperior({
           flecha, y el nombre de la pantalla queda como título. */}
       <Link
         href="/admin"
-        className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-base font-medium text-texto-2 transition-colors hover:bg-hundida hover:text-foreground"
+        className="-ml-2 inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-base font-medium text-texto-2 transition-colors hover:bg-hundida hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         Panel
@@ -73,7 +73,7 @@ export function BarraSuperior({
             key={s.id}
             href={`/mostrador?sucursal=${s.slug}`}
             aria-current={s.id === sucursal.id ? "page" : undefined}
-            className={`inline-flex h-10 items-center rounded-lg px-3.5 text-[15px] font-medium transition-colors ${
+            className={`inline-flex h-11 items-center rounded-lg px-3.5 text-[15px] font-medium transition-colors ${
               s.id === sucursal.id
                 ? "bg-accion text-white"
                 : "bg-hundida text-foreground hover:bg-muted"

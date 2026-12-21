@@ -5560,6 +5560,18 @@ type FotosPendiente struct {
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
+type FotosSacada struct {
+	ID               string             `json:"id"`
+	ProductID        string             `json:"productId"`
+	Url              string             `json:"url"`
+	Alt              *string            `json:"alt"`
+	SortOrder        int32              `json:"sortOrder"`
+	OrigenBiblioteca *string            `json:"origenBiblioteca"`
+	VariantID        *string            `json:"variantId"`
+	SacadaPor        *string            `json:"sacadaPor"`
+	SacadaAt         pgtype.Timestamptz `json:"sacadaAt"`
+}
+
 type GoodsReceipt struct {
 	ID              string          `json:"id"`
 	SupplierID      string          `json:"supplierId"`
@@ -6317,6 +6329,7 @@ type Quote struct {
 	SellerID         *string           `json:"sellerId"`
 	MotivoRechazo    *string           `json:"motivoRechazo"`
 	ClaveMostrador   *string           `json:"claveMostrador"`
+	PublicToken      string            `json:"publicToken"`
 }
 
 type QuoteItem struct {
@@ -6414,6 +6427,23 @@ type ReportesDelCatalogo struct {
 	Semana    pgtype.Date        `json:"semana"`
 	Personas  int32              `json:"personas"`
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+}
+
+type Retazo struct {
+	ID             string             `json:"id"`
+	Numero         int32              `json:"numero"`
+	VariantID      *string            `json:"variantId"`
+	Material       string             `json:"material"`
+	LargoMm        int32              `json:"largoMm"`
+	AnchoMm        int32              `json:"anchoMm"`
+	BranchID       string             `json:"branchId"`
+	CuttingOrderID *string            `json:"cuttingOrderId"`
+	Estado         string             `json:"estado"`
+	Notas          *string            `json:"notas"`
+	CreadoPor      *string            `json:"creadoPor"`
+	CreatedAt      pgtype.Timestamptz `json:"createdAt"`
+	CerradoPor     *string            `json:"cerradoPor"`
+	CerradoAt      pgtype.Timestamptz `json:"cerradoAt"`
 }
 
 type RetencionesPracticada struct {

@@ -319,7 +319,7 @@
     {"id": "ct-14", "turnos": [{"mensajes": ["cuanto sale cortar"], "espera": "contesta", "contiene": ["/corte"], "permitePrecio": true}]},
     {"id": "ct-15", "turnos": [{"mensajes": ["cuanto sale el tapacanto x metro"], "espera": "contesta", "contiene": ["$ 1.320"], "permitePrecio": true}]},
     {"id": "ct-16", "turnos": [{"mensajes": ["necesito cortar unas placas"], "espera": "contesta", "contiene": ["/corte"]}, {"mensajes": ["son 5 de 800x600 en melamina negra"], "espera": "corte", "contiene": ["5 piezas"]}]},
-    {"id": "ct-17", "turnos": [{"mensajes": ["[audio] necesito que me corten cuatro piezas de sesenta por cuarenta en mdf"], "espera": "contesta", "contiene": ["/corte"]}]},
+    {"id": "ct-17", "turnos": [{"mensajes": ["[audio] necesito que me corten cuatro piezas de sesenta por cuarenta en mdf"], "espera": "corte", "contiene": ["4 piezas"]}]},
     {"id": "ct-18", "turnos": [{"mensajes": ["60x40 x 4 en melamina blanca 18mm, cuanto sale?"], "espera": "corte", "contiene": ["4 piezas"]}]},
     {"id": "ct-19", "ajustes": {"tienda_activa": "no", "precios_de_corte_sin_tienda": "no"}, "turnos": [{"mensajes": ["cuanto sale el tapacanto"], "espera": "contesta", "contiene": ["/corte"]}]},
 
@@ -462,6 +462,28 @@
     {"id": "mz-07", "turnos": [{"mensajes": ["tienen machimbre?"], "espera": "contesta", "contiene": ["Machimbre de Pino"]}, {"mensajes": ["y tirantes?"], "espera": "contesta", "contiene": ["Tirante de Pino"]}]},
     {"id": "mz-08", "turnos": [{"mensajes": ["q tal, tienen fenolico de 18?"], "espera": "contesta", "contiene": ["Fenólico"]}, {"mensajes": ["dale, pasame precio de 5 placas"], "espera": "pregunta", "contiene": ["18mm", "15mm"]}, {"mensajes": ["18"], "espera": "presupuesto", "item": {"descripcion": "Fenólico 2440 x 1220 — 18mm", "cantidad": 5}}]},
     {"id": "mz-09", "turnos": [{"mensajes": ["cuanto sale el contramarco"], "espera": "pregunta"}, {"mensajes": ["el largo"], "espera": "presupuesto", "item": {"descripcion": "Contramarco Moldava Largo 3,05 m", "cantidad": 1}}]},
-    {"id": "mz-10", "turnos": [{"mensajes": ["precio de melamina blanca 18"], "espera": "presupuesto", "item": {"descripcion": "Melamina Blanca 2750 x 1830 — 18mm", "cantidad": 1}}, {"mensajes": ["son 4 placas"], "espera": "presupuesto", "item": {"descripcion": "Melamina Blanca 2750 x 1830 — 18mm", "cantidad": 4}}]}
+    {"id": "mz-10", "turnos": [{"mensajes": ["precio de melamina blanca 18"], "espera": "presupuesto", "item": {"descripcion": "Melamina Blanca 2750 x 1830 — 18mm", "cantidad": 1}}, {"mensajes": ["son 4 placas"], "espera": "presupuesto", "item": {"descripcion": "Melamina Blanca 2750 x 1830 — 18mm", "cantidad": 4}}]},
+
+    {"id": "aud-real-01", "turnos": [{"mensajes": ["[audio] Hola buenas, quería saber cuánto me sale la placa de fenólico de 18, necesito como 10."], "espera": "presupuesto", "item": {"descripcion": "Fenólico 2440 x 1220 — 18mm", "cantidad": 10}}]},
+    {"id": "aud-real-02", "ahora": "2026-12-15T10:00:00-03:00", "turnos": [{"mensajes": ["[audio] \"Che, ¿a qué hora cierran hoy?\n Estoy saliendo para allá.\""], "espera": "contesta", "contiene": ["Sí, ahora estamos abiertos hasta las 16"]}]},
+    {"id": "aud-real-03", "turnos": [{"mensajes": ["[audio] Hola, necesito que me corten una melamina blanca de 18, empiezas de 60x40, me harían 8."], "espera": "corte", "contiene": ["8 piezas", "Melamina Blanca"]}]},
+    {"id": "aud-real-04", "turnos": [{"mensajes": ["[audio] Buenas tardes, hacen envío satandil, y ¿cuánto sale más o menos?"], "espera": "deriva", "motivo": "tandil"}]},
+    {"id": "aud-real-05", "turnos": [{"mensajes": ["[audio] Hola, soy de una carpintería. Me pueden hacer factura A, mi cuite es 30, 71, 2, 3, 4, 5, 6, 7, 1."], "espera": "persona", "contiene": ["30-71234567-1"], "motivo": "30-71234567-1"}]},
+    {"id": "aud-real-06", "turnos": [{"mensajes": ["[audio] Me llegó la placa rota, partida en una esquina.\n Quiero hablar con alguien, por favor."], "espera": "deriva", "motivo": "reclamo"}]},
+    {"id": "aud-real-07", "turnos": [{"mensajes": ["[audio] ¿Tienen machimbre de pino, el metro cuánto sale?"], "espera": "pregunta", "contiene": ["Machimbre de Pino", "1/2", "3/4"]}]},
+    {"id": "aud-real-08", "turnos": [{"mensajes": ["[audio] Hola, ¿Dónde queda el aserradero? ¿Es en la diagonal?"], "espera": "contesta", "contiene": ["Diagonal Canosa 61"], "noContiene": ["/corte"]}]},
+    {"id": "aud-real-09", "turnos": [{"mensajes": ["[audio] ¿Aceptan mercado pago? ¿Puedo pagar en cuotas?"], "espera": "contesta", "contiene": ["Mercado Pago", "crédito"]}]},
+    {"id": "aud-real-10", "turnos": [{"mensajes": ["[audio] Buenas, el pedido 1120, ¿ya está para retirar?"], "espera": "deriva", "motivo": "pedido"}]},
+    {"id": "aud-var-01", "turnos": [{"mensajes": ["[audio] Hola, quería saber cuánto salen diez placas de fenólico de dieciocho."], "espera": "presupuesto", "item": {"descripcion": "Fenólico 2440 x 1220 — 18mm", "cantidad": 10}}]},
+    {"id": "aud-var-02", "turnos": [{"mensajes": ["[audio] Necesito cortar 6 piezas de 50 por 30 en MDF de 18 milímetros."], "espera": "corte", "contiene": ["6 piezas"]}]},
+    {"id": "aud-var-03", "turnos": [{"mensajes": ["[audio] ¿Cuánto sale la placa de eme de efe de quince milímetros?"], "espera": "presupuesto", "item": {"descripcion": "MDF Crudo 2600 x 1830 — 15mm", "cantidad": 1}}]},
+    {"id": "aud-var-04", "turnos": [{"mensajes": ["[audio] Hola. Buenas. Quería. Saber si tienen. Melamina blanca. De 18."], "espera": "contesta", "contiene": ["Melamina Blanca"]}]},
+    {"id": "aud-var-05", "turnos": [{"mensajes": ["[audio] ¿Me pasás el precio de 3 tirantes de 2 x 4?"], "espera": "presupuesto", "item": {"descripcion": "Tirante de Pino 2\" x 4\"", "cantidad": 3}}]},
+    {"id": "aud-var-06", "turnos": [{"mensajes": ["[audio] Necesito veinte metros de zócalo moldava, ¿cuánto sale?"], "espera": "presupuesto", "item": {"descripcion": "Zócalo Moldava", "cantidad": 7}, "contiene": ["7 tiras enteras cubren 21,35 m"]}]},
+    {"id": "aud-var-07", "turnos": [{"mensajes": ["[audio] Quiero cuatro placas de o ese be de quince."], "espera": "presupuesto", "item": {"descripcion": "OSB 2440 x 1220 — 15mm", "cantidad": 4}}]},
+    {"id": "aud-var-08", "turnos": [{"mensajes": ["[audio] Hola, hola, ¿me escuchan? Quería saber el horario del sábado."], "espera": "contesta", "contiene": ["sábado"]}]},
+    {"id": "aud-var-09", "turnos": [{"mensajes": ["[audio] Necesito cuatro piezas de sesenta por cuarenta en melamina blanca, con canto."], "espera": "corte", "contiene": ["4 piezas"]}]},
+    {"id": "aud-var-10", "turnos": [{"mensajes": ["[audio] Mi cuit es veinte, doce millones trescientos cuarenta y cinco mil seiscientos setenta y ocho, seis."], "espera": "contesta", "contiene": ["CUIT"]}]},
+    {"id": "aud-var-11", "turnos": [{"mensajes": ["[audio] ¿Hacen envíos a Sierra de los Padres?, ¿Y cuánto tardan?..."], "espera": "contesta", "contiene": ["Sierra de los Padres"]}]}
   ]
 }

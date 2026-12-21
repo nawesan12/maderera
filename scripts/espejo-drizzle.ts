@@ -69,6 +69,13 @@ const SOLO_EN_GO = new Set([
   // Quien bajó el catálogo de Moldava (00472) y las semanas ya reportadas
   // (00480): los escribe solo Go.
   "pedidos_del_catalogo",
+  // Las visitas y búsquedas del sitio, contadas por día, y las consultas
+  // que llegan desde el sitio (00920): solo Go.
+  "visitas_por_dia",
+  "paginas_por_dia",
+  "origenes_por_dia",
+  "busquedas_por_dia",
+  "consultas_web",
   "reportes_del_catalogo",
   "padron_iibb_importaciones",
   "payment_refunds",

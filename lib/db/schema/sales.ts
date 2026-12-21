@@ -95,6 +95,8 @@ export const quotes = pgTable(
     claveMostrador: text(),
     /** El token del enlace al PDF que se le manda al cliente (00800). */
     publicToken: uuid().notNull().defaultRandom(),
+    /** De dónde vino quien lo pidió en el sitio: el link con origen (00920). */
+    vinoDe: text(),
   },
   (t) => [
     uniqueIndex("quotes_numero_idx").on(t.numero),
@@ -307,6 +309,8 @@ export const orders = pgTable(
     salidaAutorizadaAt: timestamp({ withTimezone: true }),
     /** Cuándo se le pidió la reseña al cliente: una sola vez por pedido (00822). */
     resenaPedidaAt: timestamp({ withTimezone: true }),
+    /** De dónde vino quien compró en el sitio: el link con origen (00920). */
+    vinoDe: text(),
   },
 
   (t) => [

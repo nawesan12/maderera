@@ -106,7 +106,7 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
               maxLength={180}
               rows={2}
               onChange={(e) => poner("texto", e.target.value)}
-              className={`${campo} resize-y py-2 leading-snug`}
+              className={`${campo} field-sizing-content h-auto min-h-[4.5rem] resize-y py-2 leading-snug`}
               {...invalido("texto")}
             />
             {error("texto")}
@@ -187,7 +187,7 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
               onChange={(e) => poner("mensaje", e.target.value)}
               aria-describedby={errores.mensaje ? "cupon-mensaje-error" : "cupon-marcas"}
               aria-invalid={errores.mensaje ? true : undefined}
-              className={`${campo} resize-y py-2 leading-snug`}
+              className={`${campo} field-sizing-content h-auto min-h-[4.5rem] resize-y py-2 leading-snug`}
             />
             {errores.mensaje ? (
               error("mensaje")

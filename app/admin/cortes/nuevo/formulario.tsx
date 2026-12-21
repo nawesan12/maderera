@@ -1054,7 +1054,7 @@ function BuscadorDeCliente({
           id="buscarCliente"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar por nombre, razón social o CUIT"
+          placeholder="Nombre o CUIT del cliente"
           className="pl-9"
         />
       </div>

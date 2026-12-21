@@ -7,7 +7,7 @@ para: admin
 
 2. En **Ventas** están **Hoy**, **Esta semana** y **Este mes**, con lo de cada sucursal.
 
-3. Debajo de cada número, la flecha dice cuánto más o menos que lo mismo de antes, hasta esta hora.
+3. Debajo, la flecha compara hasta esta hora: hoy con el mismo día de la semana pasada, la semana y el mes con los anteriores.
 
 4. Tocá **Por sucursal** o **Por vendedor** para ver el detalle.
 

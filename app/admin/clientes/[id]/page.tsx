@@ -37,6 +37,10 @@ import { listasDePreciosConLasDeClientes, PREFIJO_LISTA_DE_CLIENTE } from "@/lib
 import { PrecioDelCliente } from "./precio-del-cliente";
 import { vendedoresActivos } from "@/lib/dal/admin/vendedores";
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Cliente" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

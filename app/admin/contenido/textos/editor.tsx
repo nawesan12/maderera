@@ -124,7 +124,7 @@ export function EditorDeTextos({
         <Input
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar un texto: «tapacantos», «WhatsApp», «Ver el catálogo»…"
+          placeholder="Buscar un texto del sitio"
           className="h-12 pl-10 text-base"
           aria-label="Buscar un texto en todo el sitio"
         />
@@ -186,7 +186,12 @@ export function EditorDeTextos({
                 <h2 className="text-xl font-bold">{actual.titulo}</h2>
                 <VerEnElSitio ruta={actual.ruta} />
               </div>
-              {actual.secciones.map((s) => (
+              {/* Lo que se ve primero, lo de Google al final: al abrir «Portada»
+                  lo primero eran el título y la descripción para Google
+                  («¿y esto qué es?», objeciones de la dueña, 21/12). */}
+              {[...actual.secciones]
+                .sort((a, b) => Number(a.id === "buscadores") - Number(b.id === "buscadores"))
+                .map((s) => (
                 <section
                   key={s.id}
                   className="tarjeta scroll-mt-24 space-y-4 p-5"
@@ -303,7 +308,7 @@ function Campo({
         <label htmlFor={id} className="text-sm font-semibold">
           {campo.etiqueta}
         </label>
-        <span className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
+        <span className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
           {estado === "guardando" && (
             <>
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Guardando…
@@ -321,7 +326,7 @@ function Campo({
             <button
               type="button"
               onClick={() => guardar("")}
-              className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:text-foreground hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm font-medium underline-offset-2 hover:bg-muted hover:text-foreground"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               Volver al original
@@ -391,7 +396,7 @@ function Campo({
           className="h-11 text-base"
         />
       )}
-      {campo.ayuda && !error && <p className="text-xs text-muted-foreground">{campo.ayuda}</p>}
+      {campo.ayuda && !error && <p className="text-sm text-muted-foreground">{campo.ayuda}</p>}
       {error && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {error}

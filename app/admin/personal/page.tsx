@@ -33,6 +33,11 @@ export default async function PersonalPage() {
     cliente.GET("/api/v1/admin/personal/bajas").then(datos),
   ]);
   const sinClave = personal.filter((p) => !p.conClave).length;
+  // Primero vos y los que todavía no entraron: recién dada de alta, la
+  // persona quedaba perdida en el medio de la lista por orden alfabético
+  // («¿dónde quedó Graciela?», objeciones de la dueña, 21/12).
+  const orden = (p: (typeof personal)[number]) => (p.id === sesion.userId ? 0 : p.conClave ? 2 : 1);
+  const equipo = [...personal].sort((a, b) => orden(a) - orden(b));
 
   return (
     <div className="space-y-8">
@@ -58,7 +63,7 @@ export default async function PersonalPage() {
           El equipo
         </h2>
         <ul className="tarjeta divide-y divide-linea-suave overflow-hidden">
-          {personal.map((p) => (
+          {equipo.map((p) => (
             <FilaDePersona key={p.id} persona={p} esVos={p.id === sesion.userId} />
           ))}
         </ul>

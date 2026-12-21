@@ -206,17 +206,16 @@ export async function NumerosDelNegocio() {
 
       {controles.personas.length > 0 && <ElPersonal personas={controles.personas} />}
 
-      <section className="tarjeta p-5">
-        <h2 className="mb-4 text-lg font-semibold">Ventas por sucursal</h2>
-        {/* Con menos de tres meses vendidos el gráfico son barras vacías:
-            se muestra el mes en curso de cada sucursal, que es la cifra que
-            se mira. */}
-        {mesesConVentas(ventas) >= MESES_PARA_EL_GRAFICO ? (
+      {/* Con menos de tres meses vendidos el gráfico son barras vacías, y el
+          mes de cada sucursal ya está en Ventas › Este mes: repetido acá, la
+          primera semana eran dos «$ 0» más («¿por qué está dos veces?»,
+          objeciones de la dueña, 21/12). */}
+      {mesesConVentas(ventas) >= MESES_PARA_EL_GRAFICO && (
+        <section className="tarjeta p-5">
+          <h2 className="mb-4 text-lg font-semibold">Ventas por sucursal</h2>
           <GraficoVentas datos={ventas} />
-        ) : (
-          <MesPorSucursal mes={ventas[ventas.length - 1]} />
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }
@@ -426,33 +425,5 @@ function Tarjeta({
         </ul>
       )}
     </div>
-  );
-}
-
-/** El mes en curso de cada sucursal activa, una cifra por sucursal. */
-function MesPorSucursal({
-  mes,
-}: {
-  mes?: { mes: string; sucursales: { sucursal: string; nombre: string; total: number }[] };
-}) {
-  const filas = (mes?.sucursales ?? []).map((s) => ({ nombre: s.nombre, valor: s.total }));
-  return (
-    <dl className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
-      {filas.map((f) => (
-        <div key={f.nombre} className="flex flex-col gap-1.5">
-          <dt className="text-base font-semibold text-texto-2">
-            {f.nombre}
-            {mes && <span className="font-normal"> · {mes.mes}</span>}
-          </dt>
-          <dd
-            className={`tabular font-bold leading-none tracking-[-0.03em] ${
-              f.valor === 0 ? "text-[24px] text-texto-3" : "text-[34px]"
-            }`}
-          >
-            {formatearImporte(f.valor)}
-          </dd>
-        </div>
-      ))}
-    </dl>
   );
 }

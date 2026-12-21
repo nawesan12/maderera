@@ -19,6 +19,10 @@ import {
 } from "@/lib/dal/admin/products";
 import { proveedoresParaElegir } from "@/lib/dal/admin/proveedores";
 import { BuscadorProductos } from "./buscador";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Productos" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

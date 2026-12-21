@@ -191,8 +191,12 @@ function Encabezado({ titulo, bajada, fotoUrl }: { titulo: string; bajada: strin
             // eslint-disable-next-line @next/next/no-img-element
             <img src={vista} alt="" className="absolute inset-0 h-full w-full object-cover" />
           ) : (
-            <span className="px-6 text-center text-sm text-muted-foreground">
-              Sin foto: va la del galpón. Arrastrá una acá o tocá Cambiar.
+            // Decía «tocá Cambiar» con un botón que dice «Elegir foto», y
+            // «arrastrá» en el teléfono; el botón le pisaba el texto
+            // (objeciones de la dueña, 21/12).
+            <span className="-mt-10 px-6 text-center text-sm text-muted-foreground">
+              Sin foto: va la del galpón.
+              <span className="pointer-coarse:hidden"> Arrastrá una acá.</span>
             </span>
           )}
           <span className="absolute inset-x-0 bottom-0 flex flex-wrap gap-2 bg-gradient-to-t from-black/60 to-transparent p-3">
@@ -479,7 +483,10 @@ function Marcas({ inicial }: { inicial: Marca[] }) {
           <h2 id="marcas-titulo" className="text-base font-semibold">
             Marcas con las que trabajamos
           </h2>
-          <p className="text-sm text-muted-foreground">Van en la portada y en Nosotros. Arrastrá para ordenarlas.</p>
+          <p className="text-sm text-muted-foreground">
+            Van en la portada y en Nosotros.
+            <span className="pointer-coarse:hidden"> Arrastrá para ordenarlas.</span>
+          </p>
         </div>
         <Button type="button" onClick={() => setEditando("nueva")} disabled={editando === "nueva"}>
           <Plus className="h-4 w-4" aria-hidden />

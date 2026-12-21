@@ -29,6 +29,10 @@ import { puedeEntrar } from "@/lib/roles";
 import { stocksDeFicha } from "../stocks";
 import { ProductosSugeridos } from "../sugeridos";
 import { EnElSitioDeLaFicha } from "./en-el-sitio";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Producto" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

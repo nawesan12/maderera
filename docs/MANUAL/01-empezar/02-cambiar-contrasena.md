@@ -7,7 +7,7 @@ para: admin, vendedor, deposito, aserradero, contador
 
    ![](/manual/cambiar-contrasena-1.jpg)
 
-2. Tocá **Mi cuenta y sesiones**; la contraseña está abajo.
+2. Tocá **Mi cuenta y sesiones**; la contraseña está arriba de todo.
 
    ![](/manual/cambiar-contrasena-2.jpg)
 
@@ -23,6 +23,6 @@ para: admin, vendedor, deposito, aserradero, contador
 
    ![](/manual/cambiar-contrasena-5.jpg)
 
-> Ojo: la contraseña nueva tiene que tener 8 letras o números como mínimo.
+> Ojo: la contraseña nueva tiene que tener 8 letras o números como mínimo. Con el ojito ves lo que escribiste.
 
 Ver también: [¿Cómo entro al panel?](ingresar)

@@ -16,16 +16,17 @@ func TestTramosYSuAnterior(t *testing.T) {
 		desde, antesD, antesH time.Time
 	}{
 		// Jueves 15/10 a las 12.
-		{"hoy", art(2026, 10, 15, 12), art(2026, 10, 15, 0), art(2026, 9, 15, 0), art(2026, 9, 15, 12)},
+		{"hoy", art(2026, 10, 15, 12), art(2026, 10, 15, 0), art(2026, 10, 8, 0), art(2026, 10, 8, 12)},
 		{"semana", art(2026, 10, 15, 12), art(2026, 10, 12, 0), art(2026, 10, 5, 0), art(2026, 10, 8, 12)},
 		{"mes", art(2026, 10, 15, 12), art(2026, 10, 1, 0), art(2026, 9, 1, 0), art(2026, 9, 15, 12)},
 		// El domingo es el último día de la semana, no el primero.
 		{"semana", art(2026, 12, 20, 9), art(2026, 12, 14, 0), art(2026, 12, 7, 0), art(2026, 12, 13, 9)},
 		// El 31 de marzo contra febrero entero, sin pasarse a marzo.
 		{"mes", art(2027, 3, 31, 18), art(2027, 3, 1, 0), art(2027, 2, 1, 0), art(2027, 3, 1, 0)},
-		{"hoy", art(2027, 3, 31, 18), art(2027, 3, 31, 0), art(2027, 2, 28, 0), art(2027, 2, 28, 18)},
+		// Hoy, contra el mismo día de la semana pasada (un miércoles con otro).
+		{"hoy", art(2027, 3, 31, 18), art(2027, 3, 31, 0), art(2027, 3, 24, 0), art(2027, 3, 24, 18)},
 		// A medianoche UTC todavía es el día anterior en la Argentina.
-		{"hoy", time.Date(2026, 10, 16, 1, 0, 0, 0, time.UTC), art(2026, 10, 15, 0), art(2026, 9, 15, 0), art(2026, 9, 15, 22)},
+		{"hoy", time.Date(2026, 10, 16, 1, 0, 0, 0, time.UTC), art(2026, 10, 15, 0), art(2026, 10, 8, 0), art(2026, 10, 8, 22)},
 	}
 	for _, c := range casos {
 		d := InicioDelTramo(c.tramo, c.ahora)
@@ -60,9 +61,9 @@ func TestVentasDelDueno(t *testing.T) {
 	venta("H-2", e.aserradero, art(10, 15, 11), 500)
 	venta("S-1", e.central, art(10, 13, 9), 200)  // martes: esta semana
 	venta("M-1", e.central, art(10, 1, 9), 300)   // el 1.º: este mes
-	venta("A-1", e.central, art(10, 6, 9), 400)   // la semana pasada, antes del jueves a las 12
+	venta("A-1", e.central, art(10, 8, 9), 400)   // el jueves pasado antes de las 12: hoy y la semana pasada
 	venta("A-2", e.central, art(10, 9, 9), 4444)  // viernes pasado: fuera
-	venta("A-3", e.central, art(9, 15, 9), 750)   // el 15/9 antes de las 12
+	venta("A-3", e.central, art(9, 15, 9), 750)   // el mes pasado antes de las 12
 	venta("A-4", e.central, art(9, 15, 14), 9999) // el 15/9 a la tarde: fuera
 	venta("A-5", e.central, art(9, 10, 9), 100)
 
@@ -78,7 +79,7 @@ func TestVentasDelDueno(t *testing.T) {
 		tramo           string
 		total, anterior float64
 		variacion       float64
-	}{{"hoy", 1500, 750, 100}, {"semana", 1700, 400, 325}, {"mes", 6844, 850, 705.2}}
+	}{{"hoy", 1500, 400, 275}, {"semana", 1700, 400, 325}, {"mes", 6844, 850, 705.2}}
 	for i, q := range quiero {
 		g := v.Tramos[i]
 		if g.Tramo != q.tramo || g.Total != q.total || g.Anterior != q.anterior || g.Variacion == nil || *g.Variacion != q.variacion {

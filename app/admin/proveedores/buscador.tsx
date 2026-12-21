@@ -41,7 +41,7 @@ export function BuscadorDeProveedores() {
       <CampoDeBusqueda
         valor={texto}
         alEscribir={setTexto}
-        placeholder="Nombre, CUIT, rubro o con quién se habla…"
+        placeholder="Nombre, CUIT o rubro"
         etiqueta="Buscar proveedores"
       />
       <Select

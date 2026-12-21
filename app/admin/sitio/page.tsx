@@ -96,7 +96,7 @@ export default async function VisitasDelSitioPage({ searchParams }: { searchPara
           </p>
         </article>
         <article className="tarjeta p-4">
-          <p className="text-base text-muted-foreground">Llegaron por un link con origen</p>
+          <p className="text-base text-muted-foreground">Llegaron por un link de Instagram o de una campaña</p>
           <p className="tabular text-3xl font-bold">{conLink.toLocaleString("es-AR")}</p>
           <p className="text-base text-muted-foreground">
             {t.origenes[0] ? `más de ${etiquetaDeOrigen(t.origenes[0].origen)}` : "todavía ninguno"}
@@ -213,7 +213,7 @@ export default async function VisitasDelSitioPage({ searchParams }: { searchPara
             De qué link llegaron
           </h2>
           {t.origenes.length === 0 ? (
-            <p className="mt-3 text-base text-muted-foreground">Nadie entró por un link con origen en este período.</p>
+            <p className="mt-3 text-base text-muted-foreground">Nadie entró por un link de Instagram o de una campaña en este período.</p>
           ) : (
             <ul className="mt-3 divide-y divide-linea">
               {t.origenes.map((o) => (
@@ -233,7 +233,7 @@ export default async function VisitasDelSitioPage({ searchParams }: { searchPara
 
       <section className="tarjeta scroll-mt-24 p-5" id="links" aria-labelledby="armar-link">
         <h2 id="armar-link" className="mb-4 text-lg font-semibold">
-          Armar un link con origen
+          Armar un link para Instagram o una campaña
         </h2>
         <ArmarLink sitio={urlSitio()} />
       </section>

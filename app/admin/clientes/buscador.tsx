@@ -49,7 +49,7 @@ export function BuscadorClientes({
       <CampoDeBusqueda
         valor={texto}
         alEscribir={setTexto}
-        placeholder="Buscar por nombre, empresa, CUIT o rubro…"
+        placeholder="Nombre, empresa o CUIT"
         etiqueta="Buscar clientes"
       />
       <Select

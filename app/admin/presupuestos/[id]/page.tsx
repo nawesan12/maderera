@@ -19,6 +19,10 @@ import { zonasParaPedido } from "../zonas";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
 import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Presupuesto" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

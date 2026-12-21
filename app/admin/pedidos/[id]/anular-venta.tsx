@@ -193,27 +193,32 @@ export function AnularVenta({ id, numero }: { id: string; numero: string }) {
               </label>
 
               {p.renglones > 0 && (
-                <div role="radiogroup" aria-label="La mercadería" className="grid grid-cols-2 gap-2">
-                  {[
-                    { valor: true, texto: "Volvió" },
-                    { valor: false, texto: "Se la llevó" },
-                  ].map((o) => (
-                    <button
-                      key={o.texto}
-                      type="button"
-                      role="radio"
-                      aria-checked={volvio === o.valor}
-                      onClick={() => {
-                        setVolvio(o.valor);
-                        setPin(null);
-                      }}
-                      className={`h-12 rounded-xl border text-base font-semibold transition-colors ${
-                        volvio === o.valor ? "border-accion bg-accion text-white" : "border-linea hover:bg-hundida"
-                      }`}
-                    >
-                      {o.texto}
-                    </button>
-                  ))}
+                <div>
+                  {/* Sin el rótulo, «Se la llevó» no decía qué: ¿la plata, la
+                      mercadería, el cliente? (objeciones de la dueña, 21/12). */}
+                  <p id="anular-mercaderia" className="mb-1.5 text-base font-medium">¿Y la mercadería?</p>
+                  <div role="radiogroup" aria-labelledby="anular-mercaderia" className="grid grid-cols-2 gap-2">
+                    {[
+                      { valor: true, texto: "Volvió" },
+                      { valor: false, texto: "Se la llevó" },
+                    ].map((o) => (
+                      <button
+                        key={o.texto}
+                        type="button"
+                        role="radio"
+                        aria-checked={volvio === o.valor}
+                        onClick={() => {
+                          setVolvio(o.valor);
+                          setPin(null);
+                        }}
+                        className={`h-12 rounded-xl border text-base font-semibold transition-colors ${
+                          volvio === o.valor ? "border-accion bg-accion text-white" : "border-linea hover:bg-hundida"
+                        }`}
+                      >
+                        {o.texto}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 

@@ -27,6 +27,10 @@ import { MontoVivo, PasadasVivas, PlanoVivo, RetalMayorVivo, RotuloDePasadas, So
 import { fraccionesDelPlano, nombreDeFraccion, resumenDeFracciones, sobraDelCliente } from "@/lib/cortes/de-quien";
 import { api, datos } from "@/lib/api/servidor";
 import { RetazosDelCorte } from "./retazos";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Corte" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

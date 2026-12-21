@@ -76,7 +76,12 @@ export function AdminSidebar({
               href={g.href}
               onClick={() => setAbierto(false)}
               aria-current={esActivo ? "page" : undefined}
+              // El mostrador no se usa en el teléfono (app/mostrador/vista.tsx):
+              // en el menú del teléfono era una entrada que solo decía «usalo
+              // en la computadora» (objeciones de la dueña, 21/12).
               className={`flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[17px] leading-tight transition-colors ${
+                g.href === "/mostrador" ? "max-sm:hidden" : ""
+              } ${
                 esActivo
                   ? "nav-activa bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
                   : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"

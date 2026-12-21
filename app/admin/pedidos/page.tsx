@@ -24,6 +24,10 @@ import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
 import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { etiquetasDelCircuito } from "@/lib/circuito";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Pedidos" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

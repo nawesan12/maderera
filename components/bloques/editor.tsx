@@ -680,6 +680,7 @@ function AreaQueCrece({
   maxLength,
   areaRef,
   onKeyDown,
+  marcas = false,
 }: {
   valor: string;
   alCambiar: (v: string) => void;
@@ -689,6 +690,8 @@ function AreaQueCrece({
   maxLength?: number;
   areaRef?: React.RefObject<HTMLTextAreaElement | null>;
   onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
+  /** Las marcas de formato apenas visibles y la negrita en negrita. */
+  marcas?: boolean;
 }) {
   const propia = useRef<HTMLTextAreaElement>(null);
   const ref = areaRef ?? propia;
@@ -698,7 +701,7 @@ function AreaQueCrece({
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [valor, ref]);
-  return (
+  const area = (
     <textarea
       ref={ref}
       value={valor}
@@ -708,9 +711,74 @@ function AreaQueCrece({
       maxLength={maxLength}
       placeholder={placeholder}
       aria-label={etiqueta}
-      className={`${className} resize-none overflow-hidden leading-relaxed`}
+      className={`${className} resize-none overflow-hidden leading-relaxed ${
+        marcas ? "relative !bg-transparent text-transparent caret-foreground selection:bg-brand-orange/25 selection:text-transparent" : ""
+      }`}
     />
   );
+  if (!marcas) return area;
+  /*
+   * «¿Qué son esos asteriscos?» (objeciones de la dueña, 21/12): el párrafo
+   * guarda «**negrita**», y en el campo se veían los asteriscos como texto.
+   * Debajo del campo, que queda transparente, va una copia con las marcas
+   * apenas visibles y lo marcado en negrita. La negrita es una sombra del
+   * mismo color y no `font-bold`: el ancho de cada letra no cambia y la
+   * copia queda letra por letra debajo de lo que se escribe.
+   */
+  return (
+    <div className="relative">
+      <div
+        aria-hidden
+        className={`${className} pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words leading-relaxed`}
+      >
+        {conMarcasSuaves(valor)}
+        {"\u200b"}
+      </div>
+      {area}
+    </div>
+  );
+}
+
+/** «**hola** y [esto](/catalogo)» con las marcas tenues: lo que ve quien escribe. */
+function conMarcasSuaves(texto: string): React.ReactNode[] {
+  const marca = "text-muted-foreground/45";
+  const negrita = { textShadow: "0.35px 0 0 currentColor, -0.35px 0 0 currentColor" };
+  const partes: React.ReactNode[] = [];
+  const patron = /\*\*([^*\n]+)\*\*|_([^_\n]+)_|\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+  let desde = 0;
+  let m: RegExpExecArray | null;
+  while ((m = patron.exec(texto))) {
+    if (m.index > desde) partes.push(texto.slice(desde, m.index));
+    const k = m.index;
+    if (m[1] !== undefined) {
+      partes.push(
+        <span key={k}>
+          <span className={marca}>**</span>
+          <span style={negrita}>{m[1]}</span>
+          <span className={marca}>**</span>
+        </span>,
+      );
+    } else if (m[2] !== undefined) {
+      partes.push(
+        <span key={k}>
+          <span className={marca}>_</span>
+          {m[2]}
+          <span className={marca}>_</span>
+        </span>,
+      );
+    } else {
+      partes.push(
+        <span key={k}>
+          <span className={marca}>[</span>
+          <span className="text-acento-texto underline underline-offset-2">{m[3]}</span>
+          <span className={marca}>]({m[4]})</span>
+        </span>,
+      );
+    }
+    desde = patron.lastIndex;
+  }
+  if (desde < texto.length) partes.push(texto.slice(desde));
+  return partes;
 }
 
 /**
@@ -778,6 +846,7 @@ function CampoParrafo({ valor, alCambiar }: { valor: string; alCambiar: (v: stri
         maxLength={4000}
         placeholder="Escribí acá. **negrita**, _cursiva_ y [enlaces](/catalogo)."
         etiqueta="Párrafo"
+        marcas
         className={`${campo} text-[1.0625rem]`}
         onKeyDown={(e) => {
           if (!(e.ctrlKey || e.metaKey)) return;

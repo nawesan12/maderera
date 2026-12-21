@@ -32,7 +32,7 @@ export function BuscadorPedidos({
       <CampoDeBusqueda
         valor={texto}
         alEscribir={setTexto}
-        placeholder="Buscar por número, cliente o dirección…"
+        placeholder="Número, cliente o dirección"
         etiqueta="Buscar pedidos"
       />
       <BotonesDeFiltro

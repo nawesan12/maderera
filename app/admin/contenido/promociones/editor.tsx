@@ -86,7 +86,7 @@ export function EditorDePromo({ promo }: { promo: PromoEditable | null }) {
               rows={2}
               defaultValue={promo?.detalle ?? ""}
               placeholder="Sólo pagando con MODO BNA. Tope de reintegro $15.000."
-              className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-base"
+              className="mt-1 field-sizing-content min-h-[4.5rem] w-full rounded-lg border bg-background px-3 py-2 text-base"
             />
           </div>
         </Seccion>

@@ -573,6 +573,26 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/vendedores/{id}/pasar-clientes:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: PasarClientesDeVendedor
+      description: Un vendedor que se va le deja sus clientes a otro activo. Lo vendido sigue a su nombre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [a]
+              additionalProperties: false
+              properties:
+                a: { type: string, format: uuid, description: El vendedor que se queda con los clientes }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/personal:
     get:
       operationId: ListarPersonal

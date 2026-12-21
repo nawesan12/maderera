@@ -147,6 +147,9 @@ func (o respuesta) VisitMoverGestionResponse(w http.ResponseWriter) error      {
 func (o respuesta) VisitListarVendedoresResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitGuardarVendedorResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitAlternarVendedorResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitPasarClientesDeVendedorResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitMiCreditoResponse(w http.ResponseWriter) error         { return o.escribir(w) }
 func (o respuesta) VisitMiCuentaCorrienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitMisMovimientosResponse(w http.ResponseWriter) error    { return o.escribir(w) }
@@ -592,6 +595,20 @@ func (a *API) AlternarVendedor(ctx context.Context, r cuentasapi.AlternarVendedo
 		return nil, err
 	}
 	m, err := a.clientes.AlternarVendedor(ctx, ses, r.Id.String())
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+// PasarClientesDeVendedor: el vendedor que se va le deja sus clientes a
+// otro (casos, quinta tanda, 87).
+func (a *API) PasarClientesDeVendedor(ctx context.Context, r cuentasapi.PasarClientesDeVendedorRequestObject) (cuentasapi.PasarClientesDeVendedorResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/clientes")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.PasarClientes(ctx, ses, r.Id.String(), r.Body.A.String())
 	if err != nil {
 		return nil, err
 	}

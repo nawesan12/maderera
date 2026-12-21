@@ -100,4 +100,3 @@ func TestElBotConHorarioReducido(t *testing.T) {
 		t.Errorf("una sola: %q", a)
 	}
 }
-

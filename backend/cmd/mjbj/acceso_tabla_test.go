@@ -502,6 +502,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"SinSucursalAsignada":             "/admin/sucursales",             // GET /api/v1/admin/sucursales/sin-asignar
 	"SucursalesDelPanel":              "/admin/stock",                  // GET /api/v1/admin/sucursales
 	"AlternarVendedor":                "/admin/clientes",               // POST /api/v1/admin/vendedores/{id}/alternar
+	"PasarClientesDeVendedor":         "/admin/clientes",               // POST /api/v1/admin/vendedores/{id}/pasar-clientes
 	"ListarVendedores":                "/admin/clientes",               // GET /api/v1/admin/vendedores
 	"GuardarVendedor":                 "/admin/clientes",               // POST /api/v1/admin/vendedores
 	"ListarPersonal":                  "/admin/personal",               // GET /api/v1/admin/personal

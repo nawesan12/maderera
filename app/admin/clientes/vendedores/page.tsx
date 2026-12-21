@@ -59,7 +59,7 @@ export default async function VendedoresPage() {
         ) : (
           <ul className="mt-3 divide-y divide-linea-tenue">
             {activos.map((v) => (
-              <FilaDeVendedor key={v.id} vendedor={v} />
+              <FilaDeVendedor key={v.id} vendedor={v} otros={activos.filter((o) => o.id !== v.id)} />
             ))}
           </ul>
         )}
@@ -73,7 +73,7 @@ export default async function VendedoresPage() {
           </h2>
           <ul className="mt-3 divide-y divide-linea-tenue">
             {inactivos.map((v) => (
-              <FilaDeVendedor key={v.id} vendedor={v} />
+              <FilaDeVendedor key={v.id} vendedor={v} otros={activos} />
             ))}
           </ul>
         </section>

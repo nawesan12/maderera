@@ -577,6 +577,48 @@ func (s *Servicio) AlternarVendedor(ctx context.Context, ses *auth.Sesion, id st
 	return ok, nil
 }
 
+// PasarClientes le pasa los clientes de un vendedor a otro activo (casos,
+// quinta tanda, 87: «se va el vendedor de calle»). Solo cambia a quién están
+// asignados: los presupuestos, pedidos y lo vendido siguen a nombre del que
+// los hizo, así Reportes por vendedor no cambia hacia atrás.
+func (s *Servicio) PasarClientes(ctx context.Context, ses *auth.Sesion, de, a string) (string, error) {
+	if de == a {
+		return "", mal("a", "Elegí otro vendedor.")
+	}
+	origen, err := s.q.VendedorPorID(ctx, de)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", plataforma.NuevoProblema(404, "Ese vendedor ya no está.")
+	}
+	if err != nil {
+		return "", err
+	}
+	destino, err := s.q.VendedorPorID(ctx, a)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !destino.Activo {
+		return "", mal("a", "Elegí un vendedor activo.")
+	}
+	if err != nil {
+		return "", err
+	}
+	tag, err := s.pool.Exec(ctx, `UPDATE customers SET seller_id = $2, updated_at = now() WHERE seller_id = $1`, de, a)
+	if err != nil {
+		return "", err
+	}
+	n := tag.RowsAffected()
+	if n == 0 {
+		return origen.Nombre + " no tenía clientes asignados.", nil
+	}
+	cuantos := fmt.Sprintf("Los %d clientes", n)
+	if n == 1 {
+		cuantos = "El cliente"
+	}
+	m := cuantos + " de " + origen.Nombre + " pasaron a " + destino.Nombre + "."
+	if n == 1 {
+		m = cuantos + " de " + origen.Nombre + " pasó a " + destino.Nombre + "."
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "vendedor", de, m, map[string]any{"a": a, "clientes": n})
+	return m, nil
+}
+
 // mediodia es new Date(`${v}T12:00:00`): el mediodía de ese día, acá.
 func mediodia(v string) (*time.Time, error) {
 	v = strings.TrimSpace(v)

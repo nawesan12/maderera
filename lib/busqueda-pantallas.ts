@@ -95,6 +95,7 @@ const ALIAS: Record<string, string> = {
   "/admin/reportes/productos": "más vendido vendidos ranking quieto quietos parado parada inmovilizado no se mueve no se vende sin ventas oferta liquidar",
   "/admin/reportes/sucursales": "comparar comparación sucursales ticket promedio lado a lado aserradero casa central",
   // Quinta tanda: con las palabras de fin de año y de lo que sale mal.
+  "/admin/clientes/vendedores": "vendedor vendedores calle salón se fue renunció pasar clientes cartera asignados reasignar",
   "/admin/stock/perdidas": "rotura roturas roto rota robo robos robaron robó merma mermas dañado dañada dañados perdimos perdido pérdida pérdidas faltante faltantes denuncia",
   "/admin/clientes/sin-comprar": "dejaron de comprar no compran no vienen hace mucho perdidos inactivos llamar recuperar volver",
   ...ALIAS_DEL_SITIO,

@@ -508,6 +508,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/vendedores/{id}/pasar-clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Un vendedor que se va le deja sus clientes a otro activo. Lo vendido sigue a su nombre */
+        post: operations["PasarClientesDeVendedor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/personal": {
         parameters: {
             query?: never;
@@ -1987,6 +2006,32 @@ export interface operations {
         responses: {
             200: components["responses"]["Ok"];
             404: components["responses"]["Problema"];
+        };
+    };
+    PasarClientesDeVendedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description El vendedor que se queda con los clientes
+                     */
+                    a: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
     ListarPersonal: {

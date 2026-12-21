@@ -107,7 +107,9 @@ const enRepartoSinRemito = `coalesce((SELECT sum(r.cantidad) FROM stock_reservat
 	WHERE r.estado = 'activa' AND o.estado = 'en-camino' AND r.variant_id = %s AND r.branch_id = %s
 	  AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.tipo = 'envio' AND d.estado <> 'anulada')), 0)`
 
-func inventarioInvalido(campo, m string) error { return plataforma.Invalido(map[string]string{campo: m}) }
+func inventarioInvalido(campo, m string) error {
+	return plataforma.Invalido(map[string]string{campo: m})
+}
 
 // AbrirInventario abre uno en la sucursal (por id) con esos sectores.
 func (s *Servicio) AbrirInventario(ctx context.Context, ses *auth.Sesion, sucursal string, sectores []string) (Inventario, error) {

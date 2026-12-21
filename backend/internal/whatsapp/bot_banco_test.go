@@ -497,7 +497,7 @@ func (cp *conversacionPura) turno(mensajes []string) resultadoDelTurno {
 			if item != nil {
 				res.presupuesto = item
 			}
-			if r.Texto == "" && !r.Derivar {
+			if r.Texto == "" && !r.Derivar && !r.Agradece {
 				continue
 			}
 			textos = append(textos, texto)

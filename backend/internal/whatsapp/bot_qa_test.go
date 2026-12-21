@@ -132,13 +132,12 @@ func TestBotNoContestaInsultosNiPublicidad(t *testing.T) {
 func TestBotDerivaLaBroncaYElPedidoPropio(t *testing.T) {
 	casos := map[string]string{
 		"una verguenza, hace una semana que espero el pedido y nadie me contesta": "Es un reclamo.",
-		"el flete no vino nunca":                     "Es un reclamo.",
-		"pesima atencion, nadie atiende el telefono": "Es un reclamo.",
-		"cuando llega mi pedido?":                    "Pregunta por su pedido.",
-		"donde esta mi pedido PED-1207":              "Pregunta por su pedido.",
-		"me mandas la factura de la compra de ayer?": "Pregunta por su cuenta, un cheque o un comprobante.",
-		"necesito asesoramiento para hacer un deck":  "",
-		"sos un bot?": "",
+		"el flete no vino nunca":                       "Es un reclamo.",
+		"pesima atencion, nadie atiende el telefono":   "Es un reclamo.",
+		"cuando llega mi pedido?":                      "Pregunta por su pedido.",
+		"donde esta mi pedido PED-1207":                "Pregunta por su pedido.",
+		"me mandas la factura de la compra de ayer?":   "Pregunta por su cuenta, un cheque o un comprobante.",
+		"necesito asesoramiento para hacer un deck":    "",
 		"no quiero hablar con un contestador, persona": "",
 	}
 	for txt, motivo := range casos {

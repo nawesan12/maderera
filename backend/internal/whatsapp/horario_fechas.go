@@ -101,11 +101,24 @@ func respuestaDeFechas(texto string, ahora time.Time, ss []Sucursal) string {
 		if len(cada) == 0 {
 			continue
 		}
+		cerrada := cierranTodasEl(f, ss)
+		if !cerrada && esFeriadoFijo(f) {
+			// Sin un cierre cargado, un feriado nacional de fecha fija: los
+			// feriados cerramos (lo mismo que «¿atienden los feriados?»).
+			lineas = append(lineas, cuando+" es feriado: los feriados cerramos.")
+			continue
+		}
+		vispera := ""
+		if !cerrada && f.Month() == time.December && (f.Day() == 24 || f.Day() == 31) {
+			// La víspera de las fiestas el horario puede cambiar y no está
+			// cargado: no se promete el de siempre.
+			vispera = " En las fiestas el horario puede cambiar: si querés confirmarlo, escribí *persona*."
+		}
 		if iguales {
 			if !cada[0].abre {
 				lineas = append(lineas, cuando+" cerramos"+motivo+".")
 			} else {
-				lineas = append(lineas, fmt.Sprintf("%s abrimos de %s a %s.", cuando, horaDicha(cada[0].desde), horaDicha(cada[0].hasta)))
+				lineas = append(lineas, fmt.Sprintf("%s abrimos de %s a %s.%s", cuando, horaDicha(cada[0].desde), horaDicha(cada[0].hasta), vispera))
 			}
 			continue
 		}
@@ -117,7 +130,7 @@ func respuestaDeFechas(texto string, ahora time.Time, ss []Sucursal) string {
 				partes = append(partes, conArticulo(c.nombre)+" cierra")
 			}
 		}
-		lineas = append(lineas, cuando+" "+strings.Join(partes, " y ")+".")
+		lineas = append(lineas, cuando+" "+strings.Join(partes, " y ")+"."+vispera)
 	}
 	return strings.Join(lineas, "\n")
 }
@@ -134,4 +147,18 @@ func cierranTodasEl(dia time.Time, ss []Sucursal) bool {
 		}
 	}
 	return true
+}
+
+// feriadosFijos son los feriados nacionales de fecha fija (mes, día). Los
+// trasladables no van: su fecha cambia cada año y la carga la clienta en
+// «Cierres y feriados».
+var feriadosFijos = [][2]int{{1, 1}, {3, 24}, {4, 2}, {5, 1}, {5, 25}, {6, 20}, {7, 9}, {12, 8}, {12, 25}}
+
+func esFeriadoFijo(f time.Time) bool {
+	for _, x := range feriadosFijos {
+		if int(f.Month()) == x[0] && f.Day() == x[1] {
+			return true
+		}
+	}
+	return false
 }

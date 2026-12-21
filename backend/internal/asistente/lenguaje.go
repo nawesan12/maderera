@@ -84,6 +84,9 @@ type Despiece struct {
 	// EspesorMm, si lo dijeron («en melamina blanca de 18mm»): ConsultaLimpia
 	// lo saca del material, y sin él se elegiría cualquier espesor.
 	EspesorMm int
+	// Dudosa: las medidas vienen encadenadas («80 x 52 x 120 x 45», un
+	// audio mal escuchado) y no se sabe cuál es cuál: hay que preguntar.
+	Dudosa bool
 }
 
 // Entendido es lo que se sacó del texto.
@@ -140,6 +143,7 @@ var tipeos = map[string]string{
 	// «empiezas de 60x40» es «en piezas», «mi cuite es» es el CUIT.
 	"empiezas": "en piezas", "cuite": "cuit", "cuitt": "cuit",
 	// Los saludos de WhatsApp (banco de conversaciones del bot, 17/12/2026).
+	"compensado": "multilaminado", "compensados": "multilaminado", "contrachapado": "multilaminado",
 	"holis": "hola", "hla": "hola", "ola": "hola", "wenas": "buenas", "buenaas": "buenas",
 }
 
@@ -202,7 +206,7 @@ var rubros = []struct {
 	slug     string
 	palabras []string
 }{
-	{"placas", []string{"placa", "placas", "melamina", "melaminico", "mdf", "fenolico", "aglomerado", "terciado", "terciados", "chapadur", "enchapado", "enchapados", "ranurado", "ranurados", "osb", "fibrofacil", "tablero", "tableros"}},
+	{"placas", []string{"placa", "placas", "melamina", "melaminico", "mdf", "fenolico", "multilaminado", "aglomerado", "terciado", "terciados", "chapadur", "enchapado", "enchapados", "ranurado", "ranurados", "osb", "fibrofacil", "tablero", "tableros"}},
 	{"techos", []string{"techo", "techos", "tirante", "tirantes", "machimbre", "cabreada"}},
 	{"pisos", []string{"piso", "pisos", "flotante", "zocalo", "zocalos", "parquet"}},
 	{"molduras", []string{"moldura", "molduras", "marco", "cornisa", "varilla"}},
@@ -262,6 +266,7 @@ func init() {
 		queria saber favor jaja jeje porque tambien hacen venden manejan trabajan
 		tal como andan andas anda estas bien todo va
 		metro metros mts m2 unidad unidades kilo kilos pulgada pulgadas
+		naval voce voces vcs vendem tem quanto custa obrigado obrigada gostaria
 		salen cuestan valen seria serian dale tira tiras`) {
 		vacias[p] = true
 	}
@@ -536,9 +541,10 @@ var (
 	reCantidadPegada = regexp.MustCompile(`\b(\d{1,3})(?:u|un|unid|pz|pza|pzas|pzs|pc|pcs)\b`)
 	// «600 x 400 - 2»: la cantidad después de un guion (el «=» y los dos
 	// puntos ya los borró Normalizar).
-	reCantidadConGuion = regexp.MustCompile(`\b(\d{2,4})\s*x\s*(\d{2,4})\s+-\s*(\d{1,3})\b`)
-	reConVeta          = regexp.MustCompile(`\b(con|respetando|siguiendo|a) (la )?veta\b`)
-	reNoMaterial       = regexp.MustCompile(`^(x\d{1,3}|\d{1,3}x|piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|tapacanto|todo|todos|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
+	reMedidasEncadenadas = regexp.MustCompile(`\b\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\b`)
+	reCantidadConGuion   = regexp.MustCompile(`\b(\d{2,4})\s*x\s*(\d{2,4})\s+-\s*(\d{1,3})\b`)
+	reConVeta            = regexp.MustCompile(`\b(con|respetando|siguiendo|a) (la )?veta\b`)
+	reNoMaterial         = regexp.MustCompile(`^(x\d{1,3}|\d{1,3}x|piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|tapacanto|todo|todos|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
 	// Las medidas en metros, «1,20 x 0,45»: se pasan a milímetros.
 	reDespieceEnMetros = regexp.MustCompile(`\b(\d)[.,](\d{1,3})\s*[x×]\s*(\d)[.,](\d{1,3})\b(?:\s*(?:m|mts|metros?)\b)?`)
 	// Las medidas en centímetros dichas, «60 x 40 cm».
@@ -692,13 +698,22 @@ func LeerDespiece(texto string) *Despiece {
 			mat = append(mat, p)
 		}
 	}
+	// El material empieza en la palabra del producto: «pies» (un audio
+	// mal escuchado) o «x4» de antes no son del material.
+	for i, w := range mat {
+		if EsPalabraDeProducto(w) || EsPalabraDeRubro(w) {
+			mat = mat[i:]
+			break
+		}
+	}
 	d.Material = strings.TrimSpace(strings.Join(mat, " "))
+	d.Dudosa = reMedidasEncadenadas.MatchString(t)
 	d.EspesorMm = leerMedida(t).EspesorMm
 	if d.EspesorMm == 0 && len(mat) > 0 {
 		// «melamina blanca 18, 4 de 80x50»: el número pegado al material es
 		// el espesor, aunque no diga «de» ni «mm». Sin él se elegía cualquier
 		// espesor de la placa.
-		re := regexp.MustCompile(`\b` + regexp.QuoteMeta(mat[len(mat)-1]) + `\s+(\d{1,2})(?:\s*mm)?(?:\s*[,.;]|\s+(?:con|y|en|sin)\b|\s*$)`)
+		re := regexp.MustCompile(`\b` + regexp.QuoteMeta(mat[len(mat)-1]) + `\s+(\d{1,2})(?:\s*mm)?(?:\s*[,.;]|\s+(?:con|y|en|sin|canto|cantos|tapacanto)\b|\s*$)`)
 		if g := re.FindStringSubmatch(t); g != nil {
 			if v, _ := strconv.Atoi(g[1]); v >= 3 && v <= 50 {
 				d.EspesorMm = v

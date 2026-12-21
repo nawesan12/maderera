@@ -29,7 +29,6 @@ func TestBotDerivaReclamosYCuenta(t *testing.T) {
 	for _, texto := range []string{
 		"Hola, ayer retiré un pedido y me faltó una tabla de deck, me cobraron 20 y vinieron 19", // M2S3-021
 		"Me rechazaron un cheque que les di? me llegó un mail raro",
-		"Aceptan cheques a 30 días?",            // M3S4-011
 		"la placa que me vendieron vino rayada", // mes 23: contestaba el catálogo de placa de yeso
 		"Me llegaron dos melaminas golpeadas",
 		"el fenólico está todo hinchado",
@@ -39,6 +38,12 @@ func TestBotDerivaReclamosYCuenta(t *testing.T) {
 		if !r.Derivar || r.Motivo == "" {
 			t.Errorf("«%s»: derivar=%v motivo=%q texto=%q", texto, r.Derivar, r.Motivo, r.Texto)
 		}
+	}
+	// «¿Aceptan cheques a 30 días?» (M3S4-011) ya no deriva callado (charla
+	// en vivo, 21/12/2026): las formas de pago, y que el cheque lo confirma
+	// una persona.
+	if r := Responder("Aceptan cheques a 30 días?", EstadoBot{}, datosDePrueba, false); r.Derivar || !strings.Contains(r.Texto, "cheque") || !strings.Contains(r.Texto, "*persona*") {
+		t.Errorf("cheques: derivar=%v %q", r.Derivar, r.Texto)
 	}
 }
 

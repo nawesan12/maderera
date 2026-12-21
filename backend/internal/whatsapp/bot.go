@@ -51,6 +51,11 @@ type ProductoBot struct {
 	// etiqueta). ConStock es del producto entero: el Fenólico de 15 mm con
 	// stock hacía decir «hay en las dos sucursales» del de 18, que no tenía.
 	StockPorMedida map[string][]string
+	// Aproximado: no vino por todo lo que se buscó sino por una parte o por
+	// el rubro entero («placas osb» sin OSB cargado trae las placas). Si
+	// ninguno nombra lo buscado, no es lo que pidió: se dice que no está y
+	// van como otras opciones (noLoTenemos).
+	Aproximado bool
 }
 
 // Buscador busca en el catálogo. Lo pone cmd/mjbj: el paquete no conoce el
@@ -654,6 +659,15 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		if len(ps) == 0 {
 			return noEntendio(r, est, d, texto)
 		}
+		if falta := loQueFalta(d.Productos, buscar); falta != "" && todosAproximados(ps) {
+			// Lo que nombró no está («tenés OSB de 15?» sin OSB cargado): se
+			// dice, y lo del rubro va como otras opciones. Antes salían el
+			// Fenólico y la Melamina bajo «Esto tenemos:», como si fueran lo
+			// pedido (Fer, la prueba en vivo del 21/12/2026).
+			r.Estado = EstadoBot{Consulta: e.Consulta}
+			r.Texto = noLoTenemos(falta, e.Rubro, e.Medida.EspesorMm, ps, sitio, d.StockVisible, quierePrecio)
+			return r
+		}
 		r.Estado = EstadoBot{Consulta: e.Consulta, PidioPrecio: est.PidioPrecio}
 		if quierePrecio {
 			r.Estado.PidioPrecio = true
@@ -1063,6 +1077,95 @@ func filtrarPorEspesor(ps []ProductoBot, mm int) []ProductoBot {
 		}
 	}
 	return quedan
+}
+
+// todosAproximados: ninguno vino por todo lo que se buscó.
+func todosAproximados(ps []ProductoBot) bool {
+	for _, p := range ps {
+		if !p.Aproximado {
+			return false
+		}
+	}
+	return len(ps) > 0
+}
+
+// loQueFalta es lo que nombró y no está en ninguno de los productos que
+// vinieron: «osb» de «placas osb» sin OSB cargado. Cuenta solo una palabra
+// de producto (asistente.EsPalabraDeProducto): «mueble» de «placas para un
+// mueble» no es algo que falte. Devuelve lo buscado desde esa palabra
+// («chapa sinusoidal»), o vacío.
+//
+// Si alguna palabra de producto sí está («melamina blanca y 6 bisagras»
+// trae la melamina), no falta nada: es un pedido de varias cosas, que sigue
+// su camino.
+func loQueFalta(ps []ProductoBot, consulta string) string {
+	palabras := strings.Fields(asistente.Normalizar(consulta))
+	desde := -1
+	for i, w := range palabras {
+		if !asistente.EsPalabraDeProducto(w) {
+			continue
+		}
+		esta := false
+		for _, p := range ps {
+			for _, x := range strings.Fields(asistente.Normalizar(p.Nombre)) {
+				if mismaPalabra(x, w) {
+					esta = true
+				}
+			}
+		}
+		if esta {
+			return ""
+		}
+		if desde < 0 {
+			desde = i
+		}
+	}
+	if desde < 0 {
+		return ""
+	}
+	return strings.Join(palabras[desde:], " ")
+}
+
+// nombreBuscado es lo que se nombró, como se escribe: «OSB», «Chapa
+// sinusoidal».
+func nombreBuscado(buscar string) string {
+	f := strings.Fields(reGenerico.ReplaceAllString(buscar, " "))
+	if len(f) == 0 {
+		return ""
+	}
+	if len(f) == 1 && len([]rune(f[0])) <= 4 {
+		return strings.ToUpper(f[0])
+	}
+	n := strings.Join(f, " ")
+	return strings.ToUpper(n[:1]) + n[1:]
+}
+
+// noLoTenemos es la respuesta a un producto que no está en el catálogo: que
+// no está, que lo puede consultar una persona, y lo del mismo rubro como
+// otras opciones (no a un pedido de precio: lo pidió de lo que no hay). El
+// primer párrafo es siempre el mismo, así «tenés OSB de 15?» / «cuánto
+// sale» en la misma ráfaga dan una sola respuesta.
+func noLoTenemos(buscar, rubro string, espesor int, ps []ProductoBot, sitio string, stock, quierePrecio bool) string {
+	nombre := nombreBuscado(buscar)
+	t := "*" + nombre + "* no lo tenemos cargado ahora. Si lo necesitás, escribí *persona* y lo consulta alguien del mostrador."
+	if nombre == "" {
+		t = "Eso no lo tenemos cargado ahora. Si lo necesitás, escribí *persona* y lo consulta alguien del mostrador."
+	}
+	if quierePrecio {
+		return t
+	}
+	otras := "Otras opciones"
+	if rubro == "placas" {
+		otras = "Otras placas"
+	}
+	if espesor > 0 && len(filtrarPorEspesor(ps, espesor)) > 0 {
+		otras += fmt.Sprintf(" de %d mm", espesor)
+	}
+	if len(ps) > 3 {
+		ps = ps[:3]
+	}
+	lista := strings.TrimPrefix(listarProductos(ps, sitio, stock), "Esto tenemos:")
+	return t + "\n\n" + otras + " que sí tenemos:" + lista
 }
 
 func listarProductos(ps []ProductoBot, sitio string, stock bool) string {

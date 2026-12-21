@@ -212,6 +212,30 @@ var rubros = []struct {
 	{"cubiertas", []string{"chapa", "chapas", "cubierta", "cubiertas", "curvin", "teja", "tejas"}},
 }
 
+// rubrosEnteros son las palabras de rubros que nombran el rubro, no un
+// producto: «placas», «techos», «molduras».
+var rubrosEnteros = map[string]bool{"placa": true, "placas": true, "tablero": true, "tableros": true, "techo": true, "techos": true,
+	"piso": true, "pisos": true, "moldura": true, "molduras": true, "cubierta": true, "cubiertas": true, "deck": true, "decks": true,
+	"escalera": true, "escaleras": true, "herraje": true, "construccion en seco": true}
+
+// EsPalabraDeProducto: la palabra (normalizada) nombra un producto que se
+// vende en una maderera («osb», «machimbre», «bisagra»), no un rubro entero
+// ni otra cosa («mueble»). El bot la usa para decir que algo no está
+// cargado en vez de mostrar otro producto como si fuera ese.
+func EsPalabraDeProducto(w string) bool {
+	if rubrosEnteros[w] {
+		return false
+	}
+	for _, r := range rubros {
+		for _, p := range r.palabras {
+			if p == w {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Palabras que no aportan nada a la búsqueda del catálogo.
 var vacias = map[string]bool{}
 

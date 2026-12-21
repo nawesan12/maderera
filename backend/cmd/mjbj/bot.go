@@ -54,8 +54,13 @@ func buscadorDelBot(pool *pgxpool.Pool) whatsapp.Buscador {
 		// «melamina blanca placas cortadas» no tiene todas las palabras en
 		// ningún producto: se prueba sacando las del final antes de caer al
 		// rubro entero.
+		// Aproximado: lo que vino no tiene todo lo que se buscó (sin las
+		// últimas palabras o el rubro entero). Si no nombra nada de lo
+		// buscado, el bot dice que no está (whatsapp.noLoTenemos).
+		aproximado := false
 		for palabras := strings.Fields(enSingular(consulta)); len(ps) == 0 && len(palabras) > 1; {
 			palabras = palabras[:len(palabras)-1]
+			aproximado = true
 			if ps, err = cat.Claves(ctx, catalogo.Filtros{Busqueda: strings.Join(palabras, " "), Limite: 20}, general); err != nil {
 				return nil, err
 			}
@@ -64,10 +69,11 @@ func buscadorDelBot(pool *pgxpool.Pool) whatsapp.Buscador {
 			if ps, err = cat.Claves(ctx, catalogo.Filtros{Categoria: rubro, Limite: 20}, general); err != nil {
 				return nil, err
 			}
+			aproximado = true
 		}
 		out := make([]whatsapp.ProductoBot, 0, len(ps))
 		for _, p := range ps {
-			b := whatsapp.ProductoBot{Nombre: p.Name, Slug: p.Slug, Medidas: p.Labels, Sucursales: len(p.Stock), StockPorMedida: p.StockPorMedida}
+			b := whatsapp.ProductoBot{Nombre: p.Name, Slug: p.Slug, Medidas: p.Labels, Sucursales: len(p.Stock), StockPorMedida: p.StockPorMedida, Aproximado: aproximado}
 			for _, x := range p.Stock {
 				if x.Nivel != catalogo.SinStock {
 					b.ConStock = append(b.ConStock, x.Nombre)

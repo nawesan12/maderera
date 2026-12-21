@@ -220,7 +220,8 @@ func init() {
 		buen buenos buenas onda pasas pasa pasame pasan esta estan info informacion consulta consultaba
 		queria saber favor jaja jeje porque tambien hacen venden manejan trabajan
 		tal como andan andas anda estas bien todo va
-		metro metros mts m2 unidad unidades kilo kilos pulgada pulgadas`) {
+		metro metros mts m2 unidad unidades kilo kilos pulgada pulgadas
+		salen cuestan valen seria serian dale tira tiras`) {
 		vacias[p] = true
 	}
 }
@@ -232,7 +233,7 @@ var (
 	reEspesorMm    = regexp.MustCompile(`(\d{1,3})\s*mm\b`)
 	// La segunda parte atrapa la unidad de largo que sigue: «machimbre de 3
 	// metros» es el largo de la pieza, no un espesor de 3 mm.
-	reEspesorDe = regexp.MustCompile(`\bde\s+(\d{1,2})\b(\s*(?:m|mts?|metros?|cm|centimetros?)\b)?`)
+	reEspesorDe = regexp.MustCompile(`\bde\s+(\d{1,2})\b(\s*(?:m2|m|mts?|metros?|cm|centimetros?)\b)?`)
 	// «¿y en 18?»: con «en», solo si el número cierra la frase; «lo
 	// necesito en 15 días» no es un espesor.
 	reEspesorEn = regexp.MustCompile(`\ben\s+(\d{1,2})\s*(?:mm)?\s*[?!.]*$`)
@@ -246,6 +247,8 @@ var (
 	reM2     = regexp.MustCompile(`(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros? cuadrados?)`)
 	reMetros = regexp.MustCompile(`(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:m|metros?|ml)\b`)
 	reMiles  = regexp.MustCompile(`^\d{1,3}(?:\.\d{3})+(?:,\d+)?$`)
+	// reContable es lo que se cuenta, justo atrás de un número.
+	reContable = regexp.MustCompile(`^\s+(?:placas?|unidades|tirantes?|tiras?|piezas?|listones?|tablas?|montantes?|soleras?|bisagras?|contramarcos?|zocalos?|rollos?|bolsas?|chapas?|barras?|varillas?|cajas?|latas?|machimbres?|tablones?|postes?|vigas?)\b`)
 )
 
 func leerMedida(texto string) Medida {
@@ -262,6 +265,11 @@ func leerMedida(texto string) Medida {
 	}
 	g := reEspesorDe.FindStringSubmatch(texto)
 	if g != nil && g[2] != "" {
+		g = nil
+	}
+	// «valor de 6 montantes»: el número delante de lo que se cuenta es la
+	// cantidad, no un espesor de 6 mm.
+	if i := reEspesorDe.FindStringSubmatchIndex(texto); g != nil && i != nil && reContable.MatchString(texto[i[1]:]) {
 		g = nil
 	}
 	if g == nil {

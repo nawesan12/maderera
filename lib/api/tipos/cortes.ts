@@ -586,6 +586,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/retazos/etiquetas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Lo que va en la etiqueta de cada retazo pedido (casos de la cuarta
+         *     tanda, 76), en el orden pedido, con el código de barras armado: Code
+         *     128 de «R12», sin guion, que el lector escribe igual con cualquier
+         *     distribución de teclado.
+         */
+        get: operations["EtiquetasDeRetazos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cortes/mantenimiento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Las tareas de mantenimiento de las máquinas (78, migración 00960) con
+         *     los metros cortados desde la última vez, la más urgente primero.
+         */
+        get: operations["ListarMantenimientos"];
+        put?: never;
+        /** @description Da de alta una tarea o la cambia (con id). Cambiar el límite no toca el contador. */
+        post: operations["GuardarMantenimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cortes/mantenimiento/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["BorrarMantenimiento"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cortes/mantenimiento/{id}/hecho": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Anota que se hizo, con los metros que llevaba, y pone el contador en cero. */
+        post: operations["HacerMantenimiento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -614,6 +690,52 @@ export interface components {
             cerradoPor: string | null;
             /** Format: date-time */
             cerradoAt: string | null;
+        };
+        EtiquetaDeRetazo: {
+            id: string;
+            /** @description R-12 */
+            codigo: string;
+            material: string;
+            largo: number;
+            ancho: number;
+            sucursal: string;
+            /** @enum {string} */
+            estado: "disponible" | "vendido" | "descartado";
+            barras: {
+                /** @enum {string} */
+                tipo: "ean13" | "code128";
+                /** @description Un carácter por módulo */
+                modulos: string;
+            } | null;
+        };
+        Mantenimiento: {
+            id: string;
+            maquina: string;
+            tarea: string;
+            branchId: string | null;
+            sucursal: string | null;
+            cadaMetros: number;
+            /**
+             * Format: double
+             * @description Cortados desde la última vez
+             */
+            metros: number;
+            /** Format: date-time */
+            desde: string;
+            /** @enum {string} */
+            estado: "bien" | "cerca" | "vencido";
+            /** Format: date-time */
+            ultimoAt: string | null;
+            ultimoPor: string | null;
+            hechos: {
+                id: string;
+                /** Format: double */
+                metros: number;
+                nota: string | null;
+                por: string | null;
+                /** Format: date-time */
+                at: string;
+            }[];
         };
         Problema: {
             title: string;
@@ -2284,6 +2406,8 @@ export interface operations {
                 estado?: "disponible" | "vendido" | "descartado" | "todos";
                 /** @description El id del corte del que salieron */
                 corte?: string;
+                /** @description El código del retazo, «R-12», «R12» o «12» (el lector de la etiqueta) */
+                codigo?: string;
             };
             header?: never;
             path?: never;
@@ -2364,6 +2488,127 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    EtiquetasDeRetazos: {
+        parameters: {
+            query: {
+                /** @description Los ids separados por coma (hasta 300) */
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las etiquetas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EtiquetaDeRetazo"][];
+                };
+            };
+        };
+    };
+    ListarMantenimientos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las tareas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mantenimiento"][];
+                };
+            };
+        };
+    };
+    GuardarMantenimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id?: string;
+                    maquina: string;
+                    tarea: string;
+                    sucursal?: string;
+                    cadaMetros: number;
+                };
+            };
+        };
+        responses: {
+            /** @description La tarea guardada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    BorrarMantenimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sacada de la lista */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    HacerMantenimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+            409: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
         };
     };

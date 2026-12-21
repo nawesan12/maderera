@@ -688,6 +688,8 @@ func (s *Servicio) Avanzar(ctx context.Context, ses *auth.Sesion, id, desde stri
 		if err := s.StockDeLaPlacaChica(ctx, ses, id); err != nil {
 			return "", err
 		}
+		// Los metros que cortó, para el mantenimiento de la máquina (78).
+		s.anotarMetros(ctx, id)
 	}
 	// La reposición entregada queda escrita en el pedido que la originó: el
 	// reclamo se cierra con constancia (H321).
@@ -879,6 +881,7 @@ func (s *Servicio) Volver(ctx context.Context, ses *auth.Sesion, id, desde strin
 	tag, err := s.pool.Exec(ctx, `
 		UPDATE cutting_orders SET estado = $2::estado_corte, updated_at = now(),
 			terminado_at = CASE WHEN $3 = 'terminado' THEN NULL ELSE terminado_at END,
+			metros_corte = CASE WHEN $3 = 'terminado' THEN NULL ELSE metros_corte END,
 			-- Las pasadas que corrigió el taller al terminar vuelven con él
 			-- (M4-089).
 			pasadas = CASE WHEN $3 = 'terminado' THEN coalesce(pasadas_previas, pasadas) ELSE pasadas END,

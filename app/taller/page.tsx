@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CircleHelp, LayoutDashboard } from "lucide-react";
+import { CircleHelp, LayoutDashboard, TriangleAlert, Wrench } from "lucide-react";
 import { requireStaff } from "@/lib/dal/session";
 import { listarCortes } from "@/lib/dal/admin/cortes";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { plural } from "@/components/admin/formato";
 import { esUuid } from "@/lib/uuid";
-import { DECIDEN_EN_LA_COLA } from "@/lib/roles";
+import { DECIDEN_EN_LA_COLA, puedeEntrar } from "@/lib/roles";
+import { api, datos } from "@/lib/api/servidor";
+import { cuantoFalta } from "@/lib/mantenimiento";
 import { BuscadorCortes } from "@/app/admin/cortes/buscador";
 import { TableroDeCortes } from "@/app/admin/cortes/vista";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
@@ -53,6 +55,11 @@ export default async function TallerPage({
     busqueda ? listarCortes({ sucursal }) : Promise.resolve(null),
     listarSucursalesPublicas(),
   ]);
+  // Cambiar la sierra a tiempo (78): lo que está cerca del límite o pasado.
+  const veMantenimiento = puedeEntrar("/admin/cortes/mantenimiento", usuario.staffRole);
+  const avisos = veMantenimiento
+    ? (await (await api()).GET("/api/v1/admin/cortes/mantenimiento").then(datos).catch(() => [])).filter((t) => t.estado !== "bien")
+    : [];
 
   const pendientes = (todos ?? cortes).filter((c) =>
     ["en-cola", "en-proceso"].includes(c.estado),
@@ -109,6 +116,17 @@ export default async function TallerPage({
             <span className="hidden whitespace-nowrap xl:inline">Cómo se usa</span>
           </Link>
 
+          {veMantenimiento && (
+            <Link
+              href="/admin/cortes/mantenimiento"
+              aria-label="Mantenimiento"
+              className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
+            >
+              <Wrench className="h-5 w-5" />
+              <span className="hidden whitespace-nowrap xl:inline">Mantenimiento</span>
+            </Link>
+          )}
+
           {puedeVolverAlPanel && (
             <Link
               href="/admin/cortes"
@@ -127,6 +145,20 @@ export default async function TallerPage({
           valor sobresale y empuja el documento. */}
       <main className="flex-1 px-4 pb-8 pt-4 lg:px-7">
         <h1 className="sr-only">Cola de corte</h1>
+
+        {avisos.map((t) => (
+          <Link
+            key={t.id}
+            href="/admin/cortes/mantenimiento"
+            className={`${t.estado === "vencido" ? "estado-problema" : "estado-espera"} mb-3 flex min-h-12 items-center gap-3 rounded-xl bg-[var(--estado-fondo)] px-4 py-2.5 text-lg font-semibold`}
+          >
+            <TriangleAlert className="h-6 w-6 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1">
+              {t.tarea} ({t.maquina}): {cuantoFalta(t)}
+            </span>
+            <span className="shrink-0 text-base underline underline-offset-2">Anotar</span>
+          </Link>
+        ))}
 
         {/* Cuántos hay lo dice la insignia del encabezado; el vacío, la
             columna de la cola (mes simulado, M2S4-040). */}

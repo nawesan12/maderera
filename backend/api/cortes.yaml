@@ -632,6 +632,7 @@ paths:
         - { name: sucursal, in: query, schema: { type: string, maxLength: 40 } }
         - { name: estado, in: query, schema: { type: string, enum: [disponible, vendido, descartado, todos] } }
         - { name: corte, in: query, description: El id del corte del que salieron, schema: { type: string, maxLength: 40 } }
+        - { name: codigo, in: query, description: "El código del retazo, «R-12», «R12» o «12» (el lector de la etiqueta)", schema: { type: string, maxLength: 20 } }
       responses:
         "200":
           description: Los retazos
@@ -689,6 +690,85 @@ paths:
               schema: { $ref: "#/components/schemas/Retazo" }
         "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/retazos/etiquetas:
+    get:
+      operationId: EtiquetasDeRetazos
+      description: |
+        Lo que va en la etiqueta de cada retazo pedido (casos de la cuarta
+        tanda, 76), en el orden pedido, con el código de barras armado: Code
+        128 de «R12», sin guion, que el lector escribe igual con cualquier
+        distribución de teclado.
+      parameters:
+        - { name: ids, in: query, required: true, description: Los ids separados por coma (hasta 300), schema: { type: string, maxLength: 12000 } }
+      responses:
+        "200":
+          description: Las etiquetas
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/EtiquetaDeRetazo" } }
+  /api/v1/admin/cortes/mantenimiento:
+    get:
+      operationId: ListarMantenimientos
+      description: |
+        Las tareas de mantenimiento de las máquinas (78, migración 00960) con
+        los metros cortados desde la última vez, la más urgente primero.
+      responses:
+        "200":
+          description: Las tareas
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Mantenimiento" } }
+    post:
+      operationId: GuardarMantenimiento
+      description: Da de alta una tarea o la cambia (con id). Cambiar el límite no toca el contador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [maquina, tarea, cadaMetros]
+              additionalProperties: false
+              properties:
+                id: { type: string, maxLength: 40 }
+                maquina: { type: string, maxLength: 200 }
+                tarea: { type: string, maxLength: 300 }
+                sucursal: { type: string, maxLength: 40 }
+                cadaMetros: { type: integer, minimum: 0, maximum: 10000000 }
+      responses:
+        "200":
+          description: La tarea guardada
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string } } }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/cortes/mantenimiento/{id}:
+    delete:
+      operationId: BorrarMantenimiento
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Sacada de la lista }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/cortes/mantenimiento/{id}/hecho:
+    post:
+      operationId: HacerMantenimiento
+      description: Anota que se hizo, con los metros que llevaba, y pone el contador en cero.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                nota: { type: string, maxLength: 1000 }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
 components:
   parameters:
     Id:
@@ -728,6 +808,50 @@ components:
         createdAt: { type: string, format: date-time }
         cerradoPor: { type: string, nullable: true }
         cerradoAt: { type: string, format: date-time, nullable: true }
+    EtiquetaDeRetazo:
+      type: object
+      required: [id, codigo, material, largo, ancho, sucursal, estado, barras]
+      properties:
+        id: { type: string }
+        codigo: { type: string, description: "R-12" }
+        material: { type: string }
+        largo: { type: integer }
+        ancho: { type: integer }
+        sucursal: { type: string }
+        estado: { type: string, enum: [disponible, vendido, descartado] }
+        barras:
+          type: object
+          nullable: true
+          required: [tipo, modulos]
+          properties:
+            tipo: { type: string, enum: [ean13, code128] }
+            modulos: { type: string, description: Un carácter por módulo, 1 barra y 0 espacio, sin zona de silencio }
+    Mantenimiento:
+      type: object
+      required: [id, maquina, tarea, branchId, sucursal, cadaMetros, metros, desde, estado, ultimoAt, ultimoPor, hechos]
+      properties:
+        id: { type: string }
+        maquina: { type: string }
+        tarea: { type: string }
+        branchId: { type: string, nullable: true }
+        sucursal: { type: string, nullable: true }
+        cadaMetros: { type: integer }
+        metros: { type: number, format: double, description: Cortados desde la última vez }
+        desde: { type: string, format: date-time }
+        estado: { type: string, enum: [bien, cerca, vencido] }
+        ultimoAt: { type: string, format: date-time, nullable: true }
+        ultimoPor: { type: string, nullable: true }
+        hechos:
+          type: array
+          items:
+            type: object
+            required: [id, metros, nota, por, at]
+            properties:
+              id: { type: string }
+              metros: { type: number, format: double }
+              nota: { type: string, nullable: true }
+              por: { type: string, nullable: true }
+              at: { type: string, format: date-time }
     Problema:
       type: object
       required: [title, status]

@@ -102,13 +102,26 @@ export function EditorDeContacto({ whatsapp, sucursales }: { whatsapp: string; s
                     <c.icono className="h-4 w-4 text-muted-foreground" aria-hidden />
                     {c.etiqueta}
                   </span>
-                  <input
-                    value={valores[clave] ?? ""}
-                    onChange={(e) => setValores((v) => ({ ...v, [clave]: e.target.value }))}
-                    inputMode={c.teclado}
-                    aria-invalid={error?.campo === clave || undefined}
-                    className={caja(error?.campo === clave)}
-                  />
+                  {c.campo === "horario" ? (
+                    // El horario no entraba en el ancho del teléfono («Sáb
+                    // 8:00-12:0…»): en dos renglones se lee entero. Sigue
+                    // siendo una sola línea (objeciones de la dueña, 21/12).
+                    <textarea
+                      value={valores[clave] ?? ""}
+                      onChange={(e) => setValores((v) => ({ ...v, [clave]: e.target.value.replace(/\s*\n\s*/g, " ") }))}
+                      rows={2}
+                      aria-invalid={error?.campo === clave || undefined}
+                      className={`${caja(error?.campo === clave).replace("h-12", "min-h-12")} resize-none py-2.5 leading-snug`}
+                    />
+                  ) : (
+                    <input
+                      value={valores[clave] ?? ""}
+                      onChange={(e) => setValores((v) => ({ ...v, [clave]: e.target.value }))}
+                      inputMode={c.teclado}
+                      aria-invalid={error?.campo === clave || undefined}
+                      className={caja(error?.campo === clave)}
+                    />
+                  )}
                 </label>
               );
             })}

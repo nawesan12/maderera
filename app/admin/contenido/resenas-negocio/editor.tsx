@@ -334,7 +334,7 @@ function CamposDeResena({ titulo, resena }: { titulo: string; resena?: ResenaEdi
           required
           rows={3}
           defaultValue={resena?.texto}
-          className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-base"
+          className="mt-1 field-sizing-content min-h-24 w-full rounded-lg border bg-background px-3 py-2 text-base"
         />
       </label>
       <div className="md:col-span-2">

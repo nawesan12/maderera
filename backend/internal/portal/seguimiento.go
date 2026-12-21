@@ -73,7 +73,24 @@ type Seguimiento struct {
 	// ParaOpinar: los productos del pedido entregado, para dejar la reseña
 	// desde el enlace (casos, 34). Vacío si no se entregó.
 	ParaOpinar []ProductoParaOpinar `json:"paraOpinar"`
+	// Cortes: los del taller, con el día que sale (casos, 55). Al marcar uno
+	// urgente, el de los demás se corre y el cliente lo ve acá.
+	Cortes     []CorteSeguido `json:"cortes"`
 	customerID *string
+}
+
+// CorteSeguido es un corte del pedido, como lo ve el cliente con el enlace.
+type CorteSeguido struct {
+	Numero   string           `json:"numero"`
+	Estado   string           `json:"estado"`
+	Material *string          `json:"material"`
+	RetiraEl *time.Time       `json:"retiraEl"`
+	Cola     *cortes.EnLaCola `json:"cola" db:"-"`
+}
+
+// colaDe completa el lugar en la cola de cada corte que espera.
+func (s *Servicio) colaDe(ctx context.Context, ids []string) (map[string]cortes.EnLaCola, error) {
+	return cortes.Nuevo(s.pool, nil).LugarEnLaCola(ctx, ids, time.Now())
 }
 
 // RenglonDelPedido es lo que la página muestra de cada renglón: ni el costo
@@ -162,9 +179,45 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 	}
 	p.ParaOpinar = []ProductoParaOpinar{}
 	if p.Estado == "entregado" {
-		p.ParaOpinar, err = s.paraOpinar(ctx, p.ID)
+		if p.ParaOpinar, err = s.paraOpinar(ctx, p.ID); err != nil {
+			return nil, err
+		}
 	}
-	return &p, err
+	filas, err = s.pool.Query(ctx, `SELECT id::text, numero, estado::text, material_descripcion, retira_el::timestamptz
+		FROM cutting_orders WHERE order_id = $1 AND estado <> 'cancelado' ORDER BY created_at`, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	p.Cortes = []CorteSeguido{}
+	for filas.Next() {
+		var id string
+		var c CorteSeguido
+		if err := filas.Scan(&id, &c.Numero, &c.Estado, &c.Material, &c.RetiraEl); err != nil {
+			filas.Close()
+			return nil, err
+		}
+		if c.Material != nil {
+			o := cortes.MaterialEnOrden(*c.Material, nil, nil)
+			c.Material = &o
+		}
+		ids = append(ids, id)
+		p.Cortes = append(p.Cortes, c)
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return nil, err
+	}
+	cola, err := s.colaDe(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i, id := range ids {
+		if l, ok := cola[id]; ok {
+			p.Cortes[i].Cola = &l
+		}
+	}
+	return &p, nil
 }
 
 // PedidoPropio es miPedido: un pedido del cliente de la sesión, con sus
@@ -231,6 +284,8 @@ type CorteDelPedido struct {
 	Material *string    `json:"material"`
 	Placas   int32      `json:"placas"`
 	RetiraEl *time.Time `json:"retiraEl"`
+	// Cola: cuántos tiene adelante y qué día sale (casos, 55).
+	Cola *cortes.EnLaCola `json:"cola" db:"-"`
 	// Piezas es el despiece: lo que el cliente viene a buscar.
 	Piezas []PiezaDelCorte `json:"piezas" db:"-"`
 }
@@ -333,7 +388,18 @@ func (s *Servicio) MiPedido(ctx context.Context, c *Cliente, numero string) (*Pe
 	if p.Cortes, err = pgx.CollectRows(filas, pgx.RowToStructByPos[CorteDelPedido]); err != nil {
 		return nil, err
 	}
+	idsCola := make([]string, len(p.Cortes))
 	for i := range p.Cortes {
+		idsCola[i] = p.Cortes[i].ID
+	}
+	colaPropia, err := s.colaDe(ctx, idsCola)
+	if err != nil {
+		return nil, err
+	}
+	for i := range p.Cortes {
+		if l, ok := colaPropia[p.Cortes[i].ID]; ok {
+			p.Cortes[i].Cola = &l
+		}
 		if m := p.Cortes[i].Material; m != nil {
 			o := cortes.MaterialEnOrden(*m, nil, nil)
 			p.Cortes[i].Material = &o

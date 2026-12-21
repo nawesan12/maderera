@@ -356,7 +356,23 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @description Cuántos trabajos tiene adelante y qué día sale más o menos (casos, 55); null si no está en la cola */
+        ColaDelCorte: {
+            antes: number;
+            /** @description AAAA-MM-DD */
+            saleAprox: string | null;
+        } | null;
+        CorteSeguido: {
+            numero: string;
+            estado: string;
+            material: string | null;
+            /** Format: date-time */
+            retiraEl: string | null;
+            cola: components["schemas"]["ColaDelCorte"];
+        };
         PedidoSeguido: {
+            /** @description Los cortes del taller del pedido, con el día estimado de la cola (casos, 55) */
+            cortes: components["schemas"]["CorteSeguido"][];
             /** @description Los productos del pedido entregado, para dejar la reseña (casos, 34) */
             paraOpinar: {
                 productId: string;
@@ -441,6 +457,7 @@ export interface components {
                 placas: number;
                 /** Format: date-time */
                 retiraEl: string | null;
+                cola?: components["schemas"]["ColaDelCorte"];
                 piezas: {
                     largoMm: number;
                     anchoMm: number;

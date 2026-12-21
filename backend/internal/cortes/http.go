@@ -334,10 +334,11 @@ func (o respuesta) VisitRemitoDeLaReposicionResponse(w http.ResponseWriter) erro
 }
 
 func (a *API) AlternarUrgente(ctx context.Context, r cortesapi.AlternarUrgenteRequestObject) (cortesapi.AlternarUrgenteResponseObject, error) {
-	if _, err := mostrador(ctx); err != nil {
+	ses, err := mostrador(ctx)
+	if err != nil {
 		return nil, err
 	}
-	m, err := a.s.AlternarUrgente(ctx, r.Id.String())
+	m, err := a.s.AlternarUrgente(ctx, ses, r.Id.String())
 	if err != nil {
 		return nil, err
 	}

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
-import { CAMBIOS, CUENTA_DEL_PEDIDO } from "@/lib/sitio/editables/compra";
+import { CAMBIOS, CUENTA_DEL_PEDIDO, SEGUIMIENTO } from "@/lib/sitio/editables/compra";
+import { estadoDelCorte } from "@/lib/sitio/corte-seguido";
 import { CambiarPedido } from "@/components/pedidos/cambiar-pedido";
 import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
@@ -176,6 +177,7 @@ export default async function DetallePedidoPage({
   });
   const tx = await textos();
   const txCuenta = resolver(tx.t, CUENTA_DEL_PEDIDO);
+  const txSeguimiento = resolver(tx.t, SEGUIMIENTO);
 
   const reclamos = await Promise.all(
     pedido.entregas.map((e) =>
@@ -311,6 +313,13 @@ export default async function DetallePedidoPage({
                           c.estado !== "retirado" &&
                           ` · retirás el ${fechaCorta.format(new Date(c.retiraEl))}`}
                       </span>
+                      {/* El día que sale, recalculado si se sube otro
+                          urgente (casos, 55). */}
+                      {(c.estado === "en-cola" || c.estado === "en-proceso") && estadoDelCorte(c, txSeguimiento) && (
+                        <span className="mt-0.5 block text-base font-medium" data-cola-del-corte>
+                          {estadoDelCorte(c, txSeguimiento)}
+                        </span>
+                      )}
                     </span>
                     <span
                       className={`${claseDeFamilia(c.estado)} rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium text-[var(--estado-tinta)]`}

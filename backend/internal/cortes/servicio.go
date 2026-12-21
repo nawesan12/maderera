@@ -91,6 +91,9 @@ type CorteListado struct {
 	// Fracciones: qué se vendió de cada placa (Corte.Fracciones): la
 	// tarjeta del taller dice qué bajar del depósito.
 	Fracciones []string `json:"fracciones"`
+	// Cola: cuántos tiene adelante y qué día sale (casos, 55). Marcar uno
+	// urgente corre el día de los demás, y la tarjeta lo dice.
+	Cola *EnLaCola `json:"cola,omitempty"`
 }
 
 // condicionBusqueda es coincideBusqueda: cada palabra (hasta 6) en alguna
@@ -226,6 +229,21 @@ func (s *Servicio) Listar(ctx context.Context, busqueda, estado string, sucursal
 		// Las que el taller confirma al terminar (H403): las guardadas o,
 		// en uno de antes que no las tenía, las del plano.
 		out[i].Pasadas = int32(PasadasACobrar(c, plano))
+	}
+	var enCola []string
+	for _, c := range out {
+		if c.Estado == "en-cola" || c.Estado == "en-proceso" {
+			enCola = append(enCola, c.ID)
+		}
+	}
+	cola, err := s.LugarEnLaCola(ctx, enCola, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if l, ok := cola[out[i].ID]; ok {
+			out[i].Cola = &l
+		}
 	}
 	return out, nil
 }
@@ -972,7 +990,11 @@ func yaCambio(numero, estado string) error {
 
 // AlternarUrgente marca o desmarca el corte como urgente. Lo decide el
 // mostrador, no el taller (mes simulado, H115).
-func (s *Servicio) AlternarUrgente(ctx context.Context, id string) (string, error) {
+//
+// La urgencia mueve la cola: la ficha, la pizarra y el seguimiento del
+// cliente recalculan el día de cada uno solos (casos, 55). Queda en la
+// bitácora quién lo subió.
+func (s *Servicio) AlternarUrgente(ctx context.Context, ses *auth.Sesion, id string) (string, error) {
 	var numero string
 	var urgente int32
 	err := s.pool.QueryRow(ctx, `
@@ -984,10 +1006,24 @@ func (s *Servicio) AlternarUrgente(ctx context.Context, id string) (string, erro
 	if err != nil {
 		return "", err
 	}
+	texto := numero + " volvió al orden normal"
 	if urgente == 1 {
-		return numero + " pasó al principio de la cola.", nil
+		texto = numero + " pasó al principio de la cola"
 	}
-	return numero + " volvió al orden normal.", nil
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "corte", id, texto, nil)
+	if l, err := s.LugarEnLaCola(ctx, []string{id}, time.Now()); err == nil {
+		if c, ok := l[id]; ok && urgente == 1 {
+			switch c.Antes {
+			case 0:
+				texto += ": es el próximo"
+			case 1:
+				texto += ": hay 1 antes"
+			default:
+				texto += ": hay " + strconv.Itoa(c.Antes) + " antes"
+			}
+		}
+	}
+	return texto + ".", nil
 }
 
 // CargarPasadas anota las pasadas que dio la máquina.

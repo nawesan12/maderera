@@ -559,6 +559,32 @@ input::placeholder, textarea::placeholder {
   --muted-foreground: oklch(0.62 0.01 60);
 }
 
+/* Letra más grande (casos de la cuarta tanda, 70): cada persona la elige en
+   Mi cuenta y queda en su usuario (`data-letra` del panel, lib/letra.ts).
+   Se agranda la letra base del documento: todo lo que se mide en rem
+   —textos, botones, campos, espacios, también los diálogos, que cuelgan del
+   body— crece junto. Los cortes de pantalla son en rem del navegador y no
+   cambian: el teléfono sigue con el diseño del teléfono. Además el gris
+   secundario se oscurece: quien pide letra grande suele pedir contraste. */
+html:has(.panel[data-letra="grande"]) {
+  font-size: 112.5%;
+}
+html:has(.panel[data-letra="muy-grande"]) {
+  font-size: 125%;
+}
+.panel[data-letra="grande"] {
+  font-size: 18px;
+}
+.panel[data-letra="muy-grande"] {
+  font-size: 20px;
+}
+:root:not(.dark) .panel:is([data-letra="grande"], [data-letra="muy-grande"]) {
+  --muted-foreground: oklch(0.33 0.012 60);
+}
+.dark .panel:is([data-letra="grande"], [data-letra="muy-grande"]) {
+  --muted-foreground: oklch(0.72 0.01 60);
+}
+
 /* Fondo del panel: con grano.
 
    Llevó grano, veta y dos degradados radiales; la banda de diseño lo dejó

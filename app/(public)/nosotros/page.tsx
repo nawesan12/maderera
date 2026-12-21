@@ -39,6 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
       titulo: tx.t("nosotros.metadata.titulo"),
       descripcion: tx.t("nosotros.metadata.descripcion.parrafo"),
       ruta: "/nosotros",
+      foto: tx.t("nosotros.compartir.imagen"),
     }),
     keywords: ["maderera juan b justo historia", "moldava molduras", "empresa madera mar del plata", "maderera familiar mar del plata"],
   };

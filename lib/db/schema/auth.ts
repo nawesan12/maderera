@@ -26,6 +26,8 @@ export const user = pgTable(
     updatedAt: timestamp().notNull().defaultNow(),
     /* Columnas que goose sumó después y el espejo no tenía (ver scripts/espejo-drizzle.ts). */
     pinAutorizacion: text(),
+    /** El tamaño de letra del panel de cada persona (00920). */
+    tamanoLetra: text().notNull().default("normal"),
   },
   (t) => [uniqueIndex("user_email_idx").on(t.email)],
 );

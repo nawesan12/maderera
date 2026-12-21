@@ -14,6 +14,7 @@ import { leerPeriodo, resolverPeriodo } from "@/lib/periodos";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import { ElegirCorte } from "./elegir-corte";
+import { DeDondeVienen } from "./de-donde-vienen";
 import { margenDelRenglon } from "@/lib/reportes-cortes";
 import { FiltrosDelReporte } from "./filtros";
 import { GraficoDeEvolucion } from "@/components/admin/grafico-evolucion";
@@ -486,6 +487,13 @@ export default async function ReportesPage({
             </tfoot>
           </table>
         </div>
+      )}
+
+      {/* De qué link vino la gente y qué hizo (casos, 63). */}
+      {rol === "admin" && (
+        <Suspense fallback={null}>
+          <DeDondeVienen periodo={periodo} />
+        </Suspense>
       )}
     </div>
   );

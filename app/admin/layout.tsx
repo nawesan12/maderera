@@ -1,3 +1,5 @@
+import { BotonAyuda } from "@/components/admin/boton-ayuda";
+import { miTamanoDeLetra } from "@/lib/dal/admin/letra";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { degradar } from "@/lib/degradar";
@@ -172,7 +174,7 @@ async function PanelConSesion({
 
   // El contador de conversaciones sin leer es un adorno del menú: si falla, el
   // panel tiene que abrirse igual y sin la pelotita.
-  const [sinLeer, circuito] = await Promise.all([
+  const [sinLeer, circuito, letra] = await Promise.all([
     // Solo para quien ve la bandeja: para el resto la API contesta 403 en cada
     // navegación, y un intento real de entrar sin permiso quedaba perdido
     // entre cientos iguales en el registro (mes simulado, M3S3-033).
@@ -181,10 +183,12 @@ async function PanelConSesion({
       : 0,
     // La palabra del circuito sin factura (H167); si falla, la de arranque.
     degradar("el nombre del circuito", nombreDelCircuito, "b" as const),
+    // El tamaño de letra de esta persona (casos, 70): si falla, el de siempre.
+    degradar("el tamaño de letra", miTamanoDeLetra, "normal" as const),
   ]);
 
   return (
-    <div className="panel flex min-h-screen bg-background text-foreground">
+    <div className="panel flex min-h-screen bg-background text-foreground" data-letra={letra}>
       <SaltarAlContenido />
       {/* Enter pasa al campo siguiente en todas las pantallas de carga. Va
           una vez acá y no formulario por formulario: la regla es la misma en
@@ -223,6 +227,8 @@ async function PanelConSesion({
             <div className="hidden sm:block">
               <ThemeToggle />
             </div>
+            {/* La página del manual de esta pantalla (casos, 69). */}
+            <BotonAyuda rol={usuario.staffRole} />
             {/* La actividad sale de la bitácora, que es del admin: para los
                 otros roles la API da 403, y como el encabezado está en todas
                 las pantallas, ese 403 tiraba abajo el panel entero. */}

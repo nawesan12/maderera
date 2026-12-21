@@ -1,3 +1,4 @@
+import { ContarVisita } from "@/components/sitio/contar-visita";
 import { SaltarAlContenido } from "@/components/saltar-al-contenido";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { Navbar } from "@/components/navbar";
@@ -152,6 +153,9 @@ export default async function PublicLayout({
       </main>
       <Footer />
       <ScrollToTop />
+      {/* Las visitas, contadas sin rastrear a nadie (casos, 64), y de qué
+          link vino quien entra (63). Sale después de cargar. */}
+      <ContarVisita />
       {/* Sin `<Suspense>`: ninguno de los dos espera nada. Lo tenían, y un
           límite que se resuelve en el build y pesa más de 500 bytes le roba
           a React el número de segmento que después reusa lo que se arma por

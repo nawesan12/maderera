@@ -1,3 +1,4 @@
+import { CompartirProducto } from "@/components/catalogo/compartir-producto";
 import type { Metadata } from "next";
 import { enlaceWhatsapp, numeroWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
@@ -318,6 +319,20 @@ export default async function ProductoPage({
             <p className="mt-3.5 max-w-[520px] text-base leading-relaxed text-texto-2">
               {producto.description}
             </p>
+            {/* «Compartir» (casos, 62): el link llega con la foto, el nombre y el precio. */}
+            <div className="mt-4">
+              <CompartirProducto
+                url={urlAbsoluta(`/catalogo/${producto.slug}`)}
+                titulo={producto.name}
+                textos={{
+                  compartir: ficha.compartir,
+                  whatsapp: ficha.compartirWhatsapp,
+                  copiar: ficha.compartirCopiar,
+                  copiado: ficha.compartirCopiado,
+                  mensaje: rellenar(ficha.compartirMensaje, { producto: producto.name }),
+                }}
+              />
+            </div>
 
             <div className="mt-6">
               <SelectorVarianteDeQuienMira

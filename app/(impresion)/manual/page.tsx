@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { getSession } from "@/lib/dal/session";
 import { manualPara } from "@/lib/manual";
-import { ETIQUETA_ROL } from "@/lib/roles";
+import { NOMBRE_DEL_PUESTO } from "@/lib/manual-puestos";
 import { Logotipo } from "@/components/marca";
 import { ICONO_DE_SECCION, TextoDelPaso } from "@/components/manual/piezas";
 import { BotonImprimir } from "@/components/impresion/boton-imprimir";
@@ -63,7 +63,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ puesto?: st
         <div>
           <h1 className="text-[44pt] font-bold leading-none tracking-tight">Manual de uso</h1>
           <p className="mt-4 text-[18pt] text-[#5c564f]">
-            {puesto ? `Para ${ETIQUETA_ROL[puesto]}` : "Cómo hacer cada cosa en el panel, paso a paso."}
+            {puesto ? NOMBRE_DEL_PUESTO[puesto] : "Cómo hacer cada cosa en el panel, paso a paso."}
           </p>
         </div>
         <p className="text-[12pt] text-[#5c564f]">

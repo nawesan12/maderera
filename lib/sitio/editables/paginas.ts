@@ -27,12 +27,17 @@ import { SUCURSALES } from "@/lib/sucursales";
 const ALCANCE = "{alcance} es a dónde envía Moldava (hoy, «todo el país»).";
 const DONDE = "{donde} es dónde se corta (hoy, «en el Aserradero»).";
 const PARRAFO = "Una línea en blanco abre otro párrafo; **así** va en negrita.";
+/** «La de todo el sitio» (app/og/sitio): la foto al compartir sin cambiar. */
+export const FOTO_DEL_SITIO = "/og/sitio";
+export const FOTO_AYUDA = "Sin cambiar, va la de todo el sitio (Datos del negocio). Mejor apaisada.";
 
 /** Título y descripción para Google y al compartir el enlace. */
 function buscadores(pagina: string, titulo: string, descripcion: string, ayuda?: string): CampoEditable[] {
   return [
     { clave: `${pagina}.metadata.titulo`, etiqueta: "Título en Google", porDefecto: titulo },
     { clave: `${pagina}.metadata.descripcion.parrafo`, etiqueta: "Descripción en Google", porDefecto: descripcion, ayuda },
+    // La foto que sale al compartir el link (casos, 61).
+    { clave: `${pagina}.compartir.imagen`, etiqueta: "Foto al compartir", porDefecto: FOTO_DEL_SITIO, ayuda: FOTO_AYUDA },
   ];
 }
 
@@ -862,7 +867,7 @@ export const SUCURSALES_PAGINA: PaginaEditable = {
         { clave: "sucursales.stock.enlace", etiqueta: "Enlace", porDefecto: "Consultá la disponibilidad por sucursal" },
       ],
     },
-    { id: "listado", titulo: "El listado", campos: [SUCURSAL.comoLlegar, SUCURSAL.seoTitulo, SUCURSAL.seoDescripcion] },
+    { id: "listado", titulo: "El listado", campos: [SUCURSAL.comoLlegar, SUCURSAL.seoTitulo, SUCURSAL.seoDescripcion, SUCURSAL.foto] },
     {
       id: "ficha",
       titulo: "La ficha de cada sucursal",

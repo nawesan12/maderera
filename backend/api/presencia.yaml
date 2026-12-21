@@ -1,0 +1,262 @@
+openapi: 3.0.3
+info:
+  title: MJBJ · El sitio y la presencia
+  version: "1"
+  description: |
+    Las visitas del sitio contadas por día (sin IP ni identificador de nadie),
+    lo que se busca y no se encuentra, las consultas que llegan desde el
+    sitio, de dónde vienen (los links con origen) y la letra del panel de
+    cada persona (casos de la cuarta tanda, 63 a 65 y 70).
+paths:
+  /api/v1/sitio/visita:
+    post:
+      operationId: AnotarVisita
+      summary: Suma una página vista (la manda el sitio después de cargar)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Visita" }
+      responses:
+        "204": { description: Anotada (o descartada sin decir por qué) }
+  /api/v1/sitio/conseguir:
+    post:
+      operationId: PedirQueLoConsigamos
+      summary: «Pedinos que lo consigamos», desde una búsqueda sin resultados
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PedidoDeConseguir" }
+      responses:
+        "200":
+          description: La consulta quedó anotada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [numero]
+                properties:
+                  numero: { type: integer }
+        "422": { $ref: "#/components/responses/Problema" }
+        "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/sitio/visitas:
+    get:
+      operationId: VisitasDelSitio
+      summary: Visitas por día, lo más visto, lo que se busca y no hay, y los orígenes
+      parameters:
+        - { name: dias, in: query, schema: { type: integer, minimum: 1, maximum: 365 } }
+      responses:
+        "200":
+          description: El tablero
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TableroDeVisitas" }
+        "403": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/sitio/origenes:
+    get:
+      operationId: VentasPorOrigen
+      summary: Visitas, consultas, presupuestos, pedidos y ventas por origen del link
+      parameters:
+        - { name: desde, in: query, schema: { type: string, format: date } }
+        - { name: hasta, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Una fila por origen
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FilaDeOrigen" }
+        "403": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/consultas:
+    get:
+      operationId: ListarConsultasWeb
+      summary: Las consultas que llegaron desde el sitio
+      parameters:
+        - { name: estado, in: query, schema: { type: string, enum: [nueva, contestada, descartada, todas] } }
+      responses:
+        "200":
+          description: Las consultas, la más nueva primero
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [consultas, nuevas]
+                properties:
+                  consultas:
+                    type: array
+                    items: { $ref: "#/components/schemas/ConsultaWeb" }
+                  nuevas: { type: integer }
+        "403": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/consultas/{id}/estado:
+    post:
+      operationId: MarcarConsultaWeb
+      summary: Contestada, descartada o de vuelta a nueva
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              additionalProperties: false
+              properties:
+                estado: { type: string, enum: [nueva, contestada, descartada] }
+      responses:
+        "200":
+          description: Cómo quedó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsultaWeb" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/mi-letra:
+    get:
+      operationId: MiLetra
+      summary: El tamaño de letra del panel de quien pide
+      responses:
+        "200":
+          description: El tamaño
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Letra" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+    put:
+      operationId: CambiarMiLetra
+      summary: Guarda el tamaño de letra del panel de quien pide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Letra" }
+      responses:
+        "200":
+          description: Guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Letra" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+components:
+  responses:
+    Problema:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problema" }
+  schemas:
+    Problema:
+      type: object
+      required: [title, status]
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errores: { type: object, additionalProperties: { type: string } }
+    Visita:
+      type: object
+      required: [ruta]
+      properties:
+        ruta: { type: string, maxLength: 300 }
+        nueva: { type: boolean, description: la primera página de la pestaña }
+        origen: { type: string, maxLength: 40, description: "el ?o= del link, si llegó con uno" }
+        busqueda: { type: string, maxLength: 120 }
+        resultados: { type: integer, minimum: 0 }
+    PedidoDeConseguir:
+      type: object
+      required: [nombre, busqueda]
+      additionalProperties: false
+      properties:
+        nombre: { type: string, maxLength: 120 }
+        telefono: { type: string, maxLength: 40 }
+        email: { type: string, maxLength: 200 }
+        busqueda: { type: string, maxLength: 120 }
+        mensaje: { type: string, maxLength: 2000 }
+    Letra:
+      type: object
+      required: [tamano]
+      additionalProperties: false
+      properties:
+        tamano: { type: string, enum: [normal, grande, muy-grande] }
+    DiaDeVisitas:
+      type: object
+      required: [dia, visitas, paginas]
+      properties:
+        dia: { type: string, format: date }
+        visitas: { type: integer }
+        paginas: { type: integer }
+    PaginaVista:
+      type: object
+      required: [ruta, vistas]
+      properties:
+        ruta: { type: string }
+        vistas: { type: integer }
+    Busqueda:
+      type: object
+      required: [termino, veces, sinResultado, ultima]
+      properties:
+        termino: { type: string }
+        veces: { type: integer }
+        sinResultado: { type: integer }
+        ultima: { type: string, format: date }
+    OrigenDeVisitas:
+      type: object
+      required: [origen, visitas]
+      properties:
+        origen: { type: string }
+        visitas: { type: integer }
+    TableroDeVisitas:
+      type: object
+      required: [dias, visitas, paginas, porDia, masVistas, sinResultado, buscadas, origenes]
+      properties:
+        dias: { type: integer }
+        visitas: { type: integer }
+        paginas: { type: integer }
+        porDia:
+          type: array
+          items: { $ref: "#/components/schemas/DiaDeVisitas" }
+        masVistas:
+          type: array
+          items: { $ref: "#/components/schemas/PaginaVista" }
+        sinResultado:
+          type: array
+          items: { $ref: "#/components/schemas/Busqueda" }
+        buscadas:
+          type: array
+          items: { $ref: "#/components/schemas/Busqueda" }
+        origenes:
+          type: array
+          items: { $ref: "#/components/schemas/OrigenDeVisitas" }
+    FilaDeOrigen:
+      type: object
+      required: [origen, visitas, consultas, presupuestos, pedidos, vendido]
+      properties:
+        origen: { type: string, description: "«directo» es lo que llegó sin link con origen" }
+        visitas: { type: integer }
+        consultas: { type: integer }
+        presupuestos: { type: integer }
+        pedidos: { type: integer }
+        vendido: { type: number, format: double }
+    ConsultaWeb:
+      type: object
+      required: [id, numero, tipo, nombre, email, telefono, motivo, busqueda, mensaje, vinoDe, estado, createdAt, atendidaAt, atendidaPor, whatsapp]
+      properties:
+        id: { type: string }
+        numero: { type: integer }
+        tipo: { type: string, enum: [contacto, conseguir] }
+        nombre: { type: string }
+        email: { type: string, nullable: true }
+        telefono: { type: string, nullable: true }
+        motivo: { type: string, nullable: true }
+        busqueda: { type: string, nullable: true }
+        mensaje: { type: string }
+        vinoDe: { type: string, nullable: true }
+        estado: { type: string, enum: [nueva, contestada, descartada] }
+        createdAt: { type: string, format: date-time }
+        atendidaAt: { type: string, format: date-time, nullable: true }
+        atendidaPor: { type: string, nullable: true }
+        whatsapp: { type: string, nullable: true, description: "el wa.me para contestar, con el saludo" }

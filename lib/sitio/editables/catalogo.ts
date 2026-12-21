@@ -71,6 +71,23 @@ export const GRILLA = {
     "Hola! Busco {busqueda} y no lo encontré en el sitio. ¿Lo tienen?",
     "{busqueda} es lo que escribió el cliente.",
   ),
+  // «¿Me consiguen tal cosa?» (casos, 65): lo que no apareció se pide y
+  // llega al panel como consulta.
+  conseguirBoton: c("catalogo.conseguir.boton", "Sin resultados: botón para pedirlo", "Pedinos que lo consigamos"),
+  conseguirTitulo: c("catalogo.conseguir.titulo", "Pedirlo: título", "¿Te lo conseguimos?"),
+  conseguirNombre: c("catalogo.conseguir.nombre", "Pedirlo: tu nombre", "Tu nombre"),
+  conseguirWhatsapp: c("catalogo.conseguir.whatsapp", "Pedirlo: WhatsApp", "WhatsApp"),
+  conseguirCorreo: c("catalogo.conseguir.correo", "Pedirlo: correo", "O tu correo"),
+  conseguirQue: c("catalogo.conseguir.que", "Pedirlo: qué busca", "Qué buscás"),
+  conseguirDetalle: c("catalogo.conseguir.detalle", "Pedirlo: detalle", "Medida, cantidad o marca (si sabés)"),
+  conseguirEnviar: c("catalogo.conseguir.enviar", "Pedirlo: botón", "Pedir que lo consigamos"),
+  conseguirListo: c("catalogo.conseguir.listo", "Pedirlo: enviado (título)", "¡Listo! Lo buscamos"),
+  conseguirListoTexto: c(
+    "catalogo.conseguir.listo-texto.parrafo",
+    "Pedirlo: enviado (texto)",
+    "Te escribimos por {por} cuando sepamos si lo conseguimos.",
+    "{por} es «WhatsApp» o «correo», según lo que dejó.",
+  ),
   viste: c("catalogo.grilla.viste", "Cuántos se vieron", "Viste {vistos} de {total} productos", "{vistos} y {total} son cantidades."),
   verMas: c("catalogo.grilla.ver-mas", "Botón para ver más", "Ver más productos"),
   tope: c(
@@ -157,6 +174,7 @@ export const SEO_CATALOGO = {
   alDiaConTienda: c("catalogo.seo.al-dia-con-tienda", "Frase: con la tienda prendida", "con precio final y stock al día"),
   alDiaSinTienda: c("catalogo.seo.al-dia-sin-tienda", "Frase: con la tienda apagada", "con medidas, fichas y asesoramiento"),
   titulo: c("catalogo.seo.titulo", "Título del catálogo", "Catálogo de maderas, placas y materiales"),
+  foto: c("catalogo.compartir.imagen", "Foto al compartir el catálogo", "/og/sitio", "Sin cambiar, va la de todo el sitio. Una categoría y un producto llevan la suya."),
   descripcion: c(
     "catalogo.seo.descripcion.parrafo",
     "Descripción del catálogo",
@@ -254,6 +272,17 @@ export const FICHA = {
     "Mensaje de WhatsApp precargado",
     "Hola! Me interesa: {producto}. ¿Podrían darme más información?",
     "{producto} se completa solo; abajo va el enlace a la ficha.",
+  ),
+  // «Compartir» (casos, 62): el menú del teléfono, o WhatsApp y copiar el link.
+  compartir: c("ficha.compartir", "Botón para compartir", "Compartir"),
+  compartirWhatsapp: c("ficha.compartir.whatsapp", "Compartir: por WhatsApp", "Mandar por WhatsApp"),
+  compartirCopiar: c("ficha.compartir.copiar", "Compartir: copiar el link", "Copiar el link"),
+  compartirCopiado: c("ficha.compartir.copiado", "Compartir: link copiado", "Link copiado"),
+  compartirMensaje: c(
+    "ficha.compartir.mensaje",
+    "Compartir: mensaje",
+    "Mirá {producto} en la Maderera Juan B. Justo:",
+    "{producto} se completa solo; después va el link a la ficha.",
   ),
   complementarios: c("ficha.complementarios", "Complementarios: título", "También vas a necesitar"),
   complementariosBajada: c("ficha.complementarios-bajada", "Complementarios: bajada", "Lo que se lleva junto con {producto}.", "{producto} se completa solo."),
@@ -369,6 +398,7 @@ export const CORTE_PAGINA = {
   ),
   escribinos: c("corte.escribinos", "Enlace a Contacto", "Escribinos"),
   seoTitulo: c("corte.seo.titulo", "Título para los buscadores", "Corte de placas a medida en Mar del Plata"),
+  foto: c("corte.compartir.imagen", "Foto al compartir", "/og/sitio", "Sin cambiar, va la de todo el sitio (Datos del negocio). Mejor apaisada."),
   seoDescripcion: c(
     "corte.seo.descripcion.parrafo",
     "Descripción para los buscadores",

@@ -45,6 +45,7 @@ import (
 	"mjbj/internal/plataforma"
 	"mjbj/internal/portal"
 	"mjbj/internal/precios"
+	"mjbj/internal/presencia"
 	"mjbj/internal/productos"
 	"mjbj/internal/profesionales"
 	"mjbj/internal/pruebas"
@@ -118,6 +119,7 @@ func apisDePrueba(t *testing.T) []any {
 		checkout.NuevaAPI(checkout.Nuevo(pool, log), interna, false),
 		pagos.NuevaAPI(pagos.Nuevo(pool, pagos.Config{}, log), pagos.Extras{Lim: lim, Disco: disco, Push: avisador}, interna),
 		migracion.NuevaAPI(migracion.Nuevo(pool, log)),
+		presencia.NuevaAPI(presencia.Nuevo(pool, log), lim, avisador, correo, contenido.ConfigContacto{}),
 	}
 }
 

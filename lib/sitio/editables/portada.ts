@@ -69,6 +69,12 @@ export const PORTADA: PaginaEditable = {
           ayuda: "Google muestra hasta unas 160 letras.",
         },
         {
+          clave: "portada.compartir.imagen",
+          etiqueta: "Foto al compartir",
+          porDefecto: "/og/sitio",
+          ayuda: "Sin cambiar, va la de todo el sitio (Datos del negocio). Mejor apaisada.",
+        },
+        {
           clave: "portada.seo.encabezado",
           etiqueta: "Encabezado para buscadores",
           porDefecto: "Maderera Juan B. Justo: maderera en Mar del Plata desde 1981",

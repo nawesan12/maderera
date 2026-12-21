@@ -4,6 +4,8 @@ import { requireStaff } from "@/lib/dal/session";
 import { SesionesAbiertas } from "@/components/admin/sesiones-abiertas";
 import { cerrarMiSesion, cerrarMisOtrasSesiones } from "../sesiones-actions";
 import { CambiarContrasena } from "./formulario";
+import { ElegirLetra } from "./letra";
+import { miTamanoDeLetra } from "@/lib/dal/admin/letra";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -22,9 +24,10 @@ export const metadata: Metadata = { title: "Mi cuenta" };
 export default async function MiContrasenaPage() {
   await requireStaff();
   const cliente = await api();
-  const [clave, sesiones] = await Promise.all([
+  const [clave, sesiones, letra] = await Promise.all([
     cliente.GET("/api/v1/sesion/clave").then(datos),
     cliente.GET("/api/v1/sesion/sesiones").then(datos),
+    miTamanoDeLetra(),
   ]);
   return (
     <div className="mx-auto max-w-xl space-y-8">
@@ -34,6 +37,12 @@ export default async function MiContrasenaPage() {
           Dónde está abierta
         </h2>
         <SesionesAbiertas sesiones={sesiones} cerrar={cerrarMiSesion} cerrarTodas={cerrarMisOtrasSesiones} />
+      </section>
+      <section aria-labelledby="titulo-letra" id="letra" className="scroll-mt-24 space-y-3">
+        <h2 id="titulo-letra" className="text-[19px] font-bold tracking-tight">
+          Tamaño de letra
+        </h2>
+        <ElegirLetra actual={letra} />
       </section>
       <section aria-labelledby="titulo-clave" className="space-y-3">
         <h2 id="titulo-clave" className="text-[19px] font-bold tracking-tight">

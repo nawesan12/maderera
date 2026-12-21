@@ -196,6 +196,10 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/admin/reportes/sucursales": ["admin", "contador"],
   // Lo que gastaba cada cliente: números del negocio, no del mostrador.
   "/admin/clientes/sin-comprar": ["admin"],
+  // Las visitas del sitio y de dónde vienen (casos, 63 y 64): números del negocio.
+  "/admin/sitio": ["admin"],
+  // Lo que escriben desde el sitio, para contestar (casos, 65): como Presupuestos.
+  "/admin/consultas": ["admin", "vendedor"],
   "/admin/sucursales": ["admin"],
   // Una tarifa de envío es un precio: no la cambia quien atiende el mostrador.
   "/admin/envios": ["admin"],

@@ -199,6 +199,7 @@ func (a *API) PedirPresupuesto(ctx context.Context, r checkoutapi.PedirPresupues
 	if err != nil {
 		return nil, err
 	}
+	a.s.AnotarDeDondeVino(ctx, "quotes", p.QuoteID)
 	return respuesta{codigo: http.StatusOK, v: p}, nil
 }
 
@@ -210,6 +211,7 @@ func (a *API) ConfirmarCompra(ctx context.Context, r checkoutapi.ConfirmarCompra
 	if err != nil {
 		return nil, err
 	}
+	a.s.AnotarDeDondeVino(ctx, "orders", c.PedidoID)
 	return respuesta{codigo: http.StatusOK, v: c}, nil
 }
 

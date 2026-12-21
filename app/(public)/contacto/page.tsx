@@ -44,6 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
       titulo: tx.t("contacto.metadata.titulo"),
       descripcion: tx.t("contacto.metadata.descripcion.parrafo"),
       ruta: "/contacto",
+      foto: tx.t("contacto.compartir.imagen"),
     }),
     keywords: [
       "maderera mar del plata contacto",

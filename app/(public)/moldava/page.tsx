@@ -45,6 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
       titulo: tx.t("moldava.metadata.titulo"),
       descripcion: tx.con("moldava.metadata.descripcion.parrafo", { alcance: ALCANCE_MOLDAVA }),
       ruta: "/moldava",
+      foto: tx.t("moldava.compartir.imagen"),
     }),
     keywords: PALABRAS_CLAVE,
   };

@@ -47,6 +47,7 @@ export const SUCURSAL = {
     "{detalle} es «Casa Central en … y Aserradero en …».",
   ),
   comoLlegar: c("sucursales.como-llegar", "Botón «Cómo llegar»", "Cómo llegar"),
+  foto: c("sucursales.compartir.imagen", "Foto al compartir", "/og/sitio", "Sin cambiar, va la de todo el sitio (Datos del negocio). Mejor apaisada."),
   fichaTitulo: c("sucursales.ficha.titulo", "Ficha: título", "Sucursal {nombre}", "{nombre} es el de la sucursal."),
   comoEncontrarnos: c("sucursales.ficha.encontrarnos", "Ficha: título de los datos", "Cómo encontrarnos"),
   llamar: c("sucursales.ficha.llamar", "Ficha: botón para llamar", "Llamar"),

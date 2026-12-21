@@ -898,6 +898,16 @@ func (s *Servicio) ventaEnTransaccion(ctx context.Context, tx pgx.Tx, v VentaPed
 			return ResultadoVenta{}, err
 		}
 	}
+	// El retazo escaneado (casos de la cuarta tanda, 76) va como renglón a
+	// mano «Retazo R-12 …»: vendido, sale de la lista de retazos.
+	for _, l := range c.lineas {
+		if n := NumeroDeRetazoEnLinea(l.VariantID, l.Descripcion); n > 0 {
+			if _, err := tx.Exec(ctx, `UPDATE retazos SET estado = 'vendido', cerrado_por = $2, cerrado_at = now()
+				WHERE numero = $1 AND estado = 'disponible'`, n, usuario); err != nil {
+				return ResultadoVenta{}, err
+			}
+		}
+	}
 
 	if v.Acopio {
 		// En acopio la mercadería no sale: se reserva.

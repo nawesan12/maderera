@@ -43,7 +43,8 @@ interface EstadoCatalogo {
  *
  * Subir este número obliga a bajar todo de nuevo una sola vez.
  */
-const FORMA_DE_LA_COPIA = 4;
+// 5: el código de barras de cada variante (casos de la cuarta tanda, 76).
+const FORMA_DE_LA_COPIA = 5;
 
 /** Cada cuánto se pregunta si cambió algo, con conexión. */
 export const CADA_CUANTO_MS = 10 * 60 * 1000;

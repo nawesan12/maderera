@@ -288,6 +288,22 @@ export async function presupuestoParaLaVenta(
   return r.data;
 }
 
+/**
+ * El retazo escaneado o tipeado en el buscador («R-12», «R12»): lo que va en
+ * el renglón a mano (casos de la cuarta tanda, 76). Vendida la venta, Go lo
+ * saca de la lista de retazos.
+ */
+export async function retazoParaLaVenta(
+  codigo: string,
+): Promise<{ codigo: string; material: string; largo: number; ancho: number; disponible: boolean } | null> {
+  const r = await (await api()).GET("/api/v1/admin/retazos", {
+    params: { query: { codigo: codigo.trim().slice(0, 20), estado: "todos" } },
+  });
+  const x = r.data?.[0];
+  if (!x) return null;
+  return { codigo: x.codigo, material: x.material, largo: x.largo, ancho: x.ancho, disponible: x.estado === "disponible" };
+}
+
 /** Un cliente por id, con lo que necesita la venta. Lo usa «usar el existente». */
 export async function clientePorId(id: string) {
   return datos(await (await api()).GET("/api/v1/mostrador/clientes/{id}", { params: { path: { id } } })) ?? null;

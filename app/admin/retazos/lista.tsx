@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, Loader2, Plus, Trash2 } from "lucide-react";
+import { Barcode, Check, Loader2, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Opciones } from "@/components/admin/opciones";
 import { medidaDeRetazo } from "@/lib/retazos";
@@ -102,6 +102,15 @@ function TarjetaDeRetazo({ r }: { r: Retazo }) {
             <Trash2 className="h-5 w-5" aria-hidden="true" />
             Se tiró
           </button>
+          {/* La etiqueta con código de barras para pegar en el pedazo (76). */}
+          <a
+            href={`/etiquetas-de-retazos?r=${r.id}`}
+            target="_blank"
+            aria-label={`Etiqueta de ${r.codigo}`}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-hundida hover:text-foreground"
+          >
+            <Barcode className="h-5 w-5" aria-hidden="true" />
+          </a>
         </div>
       )}
     </li>

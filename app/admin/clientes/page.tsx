@@ -39,6 +39,10 @@ import {
 import { BuscadorClientes } from "./buscador";
 import { DialogoCliente } from "./dialogo-cliente";
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Clientes" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

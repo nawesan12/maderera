@@ -25,6 +25,10 @@ import {
   type PresupuestoListado,
 } from "@/lib/dal/admin/ventas";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Presupuestos" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

@@ -44,6 +44,10 @@ import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import { avisoManual, avisosManuales } from "@/lib/whatsapp/aviso-manual-datos";
 import type { EventoManual } from "@/lib/whatsapp/aviso-manual";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Pedido" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

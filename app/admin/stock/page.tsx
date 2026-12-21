@@ -21,6 +21,10 @@ import { proveedoresParaElegir } from "@/lib/dal/admin/proveedores";
 import { formatearCantidad } from "@/lib/unidades";
 import { DialogoTraslado } from "./dialogo-traslado";
 import { TarjetaStock } from "./tarjeta";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Stock" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

@@ -8,6 +8,10 @@ import { unidadConcordada } from "@/lib/formato";
 import { formatearCantidad } from "@/lib/unidades";
 import { esUuid } from "@/lib/uuid";
 import { AccionesDelTraslado } from "./acciones";
+import type { Metadata } from "next";
+
+// El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
+export const metadata: Metadata = { title: "Traslado" };
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;

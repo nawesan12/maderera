@@ -51,6 +51,14 @@ export async function fallidosDeCampana(id: string) {
 }
 
 /**
+ * Lo que pasó después de mandarla: quiénes la abrieron, qué compraron en los
+ * días siguientes los que la recibieron y cuántos se dieron de baja.
+ */
+export async function resultadosDeCampana(id: string) {
+  return datos(await (await api()).GET("/api/v1/admin/campanas/{id}/resultados", { params: { path: { id } } }));
+}
+
+/**
  * Si las campañas pueden salir (`motivo`, o null), si el envío de correos
  * está conectado, a cuántas por minuto y cuántas bajas hay.
  */

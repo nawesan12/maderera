@@ -220,6 +220,8 @@ func (s *Servicio) ProcesarTanda(ctx context.Context, id string) error {
 				n = *nombre
 			}
 			correo := ArmarCorreo(s.cfg.URLDelSitio(), s.cfg.Secreto, c, correoDe, n)
+			// El píxel de la apertura, solo en lo que sale a los clientes.
+			correo.HTML = ConPixel(correo.HTML, RutaDelPixel(s.cfg.URLDelSitio(), id2))
 			r := s.envio.Enviar(ctx, email.Mensaje{Para: correoDe, Asunto: correo.Asunto, HTML: correo.HTML, Texto: correo.Texto, Cabeceras: correo.Cabeceras})
 			// Rechazo temporal (el tope de Hostinger, un corte): queda
 			// pendiente y la tanda termina acá.

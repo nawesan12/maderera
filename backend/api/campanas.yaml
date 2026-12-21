@@ -111,6 +111,33 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/EnvioFallido" } }
+  /api/v1/admin/campanas/{id}/resultados:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: ResultadosDeCampana
+      responses:
+        "200":
+          description: Quiénes la abrieron, qué compraron en los días siguientes y quiénes se dieron de baja
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResultadosDeCampana" }
+  /api/v1/campanas/{id}/abierto:
+    parameters:
+      - { name: id, in: path, required: true, description: el id del envío (uno por destinatario), schema: { type: string, format: uuid } }
+    get:
+      operationId: CampanaAbierta
+      description: |
+        El píxel del correo de una campaña: anota la primera vez que se
+        abrió ese envío (sin IP ni navegador) y devuelve un GIF transparente
+        de 1×1. Público: lo pide el programa de correo. A quien se dio de
+        baja no se le anota nada.
+      responses:
+        "200":
+          description: Un GIF transparente de 1×1
+          content:
+            image/gif:
+              schema: { type: string, format: binary }
   /api/v1/admin/campanas/{id}/envio:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -402,6 +429,37 @@ components:
         porMinuto: { type: integer }
         bajas: { type: integer }
         motivo: { type: string, nullable: true, description: "Por qué no podría salir ahora, o null" }
+    ResultadosDeCampana:
+      type: object
+      required: [enviados, abrieron, compraron, vendido, bajas, dias, ventas, aperturas]
+      properties:
+        enviados: { type: integer }
+        abrieron: { type: integer, description: aproximado (hay programas que no muestran imágenes y otros que las bajan solos) }
+        compraron: { type: integer, description: clientes que recibieron la campaña e hicieron un pedido en los días siguientes }
+        vendido: { type: number, format: double, description: el total con IVA de esos pedidos }
+        bajas: { type: integer, description: los que se dieron de baja después de recibirla }
+        dias: { type: integer, description: los días después del envío que cuentan para atribuir una venta }
+        ventas:
+          type: array
+          items:
+            type: object
+            required: [pedidoId, numero, cliente, fecha, total, abrio]
+            properties:
+              pedidoId: { type: string }
+              numero: { type: string }
+              cliente: { type: string }
+              fecha: { type: string, format: date-time }
+              total: { type: number, format: double }
+              abrio: { type: boolean }
+        aperturas:
+          type: array
+          items:
+            type: object
+            required: [nombre, email, abiertoAt]
+            properties:
+              nombre: { type: string, nullable: true }
+              email: { type: string }
+              abiertoAt: { type: string, format: date-time }
     AlcanceDeCampana:
       type: object
       required: [cantidad, descripcion, porMinuto]

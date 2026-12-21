@@ -120,6 +120,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/campanas/{id}/resultados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["ResultadosDeCampana"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campanas/{id}/abierto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description el id del envío (uno por destinatario) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * @description El píxel del correo de una campaña: anota la primera vez que se
+         *     abrió ese envío (sin IP ni navegador) y devuelve un GIF transparente
+         *     de 1×1. Público: lo pide el programa de correo. A quien se dio de
+         *     baja no se le anota nada.
+         */
+        get: operations["CampanaAbierta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/campanas/{id}/envio": {
         parameters: {
             query?: never;
@@ -389,6 +432,38 @@ export interface components {
             /** @description Por qué no podría salir ahora, o null */
             motivo: string | null;
         };
+        ResultadosDeCampana: {
+            enviados: number;
+            /** @description aproximado (hay programas que no muestran imágenes y otros que las bajan solos) */
+            abrieron: number;
+            /** @description clientes que recibieron la campaña e hicieron un pedido en los días siguientes */
+            compraron: number;
+            /**
+             * Format: double
+             * @description el total con IVA de esos pedidos
+             */
+            vendido: number;
+            /** @description los que se dieron de baja después de recibirla */
+            bajas: number;
+            /** @description los días después del envío que cuentan para atribuir una venta */
+            dias: number;
+            ventas: {
+                pedidoId: string;
+                numero: string;
+                cliente: string;
+                /** Format: date-time */
+                fecha: string;
+                /** Format: double */
+                total: number;
+                abrio: boolean;
+            }[];
+            aperturas: {
+                nombre: string | null;
+                email: string;
+                /** Format: date-time */
+                abiertoAt: string;
+            }[];
+        };
         AlcanceDeCampana: {
             cantidad: number;
             descripcion: string;
@@ -638,6 +713,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvioFallido"][];
+                };
+            };
+        };
+    };
+    ResultadosDeCampana: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quiénes la abrieron, qué compraron en los días siguientes y quiénes se dieron de baja */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadosDeCampana"];
+                };
+            };
+        };
+    };
+    CampanaAbierta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description el id del envío (uno por destinatario) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Un GIF transparente de 1×1 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/gif": string;
                 };
             };
         };

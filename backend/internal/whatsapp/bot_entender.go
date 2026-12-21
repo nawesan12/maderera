@@ -235,6 +235,8 @@ func tokenDeCorteEnTexto(texto string) string {
 // los Padres?». Dos palabras como mucho, y nunca «domicilio» ni «la obra».
 var reLugar = regexp.MustCompile(`\b(?:a|hasta|para|en)\s+([a-z]{3,}(?:\s+[a-z]{2,}){0,3}?)\s*(?:$|,|\.|\bcuanto\b|\bque\b|\by\b|\bsale\b)`)
 
+var reEnvioPegado = regexp.MustCompile(`\b(envio|envios)\s+sa([a-z]{4,})\b`)
+
 var noSonLugares = map[string]bool{
 	"domicilio": true, "casa": true, "obra": true, "la obra": true, "zona": true, "la zona": true, "mi casa": true,
 	"cuanto": true, "que": true, "todo": true, "toda": true, "partir": true, "tiempo": true, "cuantos": true,
@@ -243,6 +245,14 @@ var noSonLugares = map[string]bool{
 // lugarDeEnvio es el lugar por el que pregunta, normalizado, o vacío.
 func lugarDeEnvio(texto string) string {
 	t := asistente.Corregir(asistente.Normalizar(texto))
+	// «Hacen envío satandil»: whisper pega la «s a» al lugar.
+	t = reEnvioPegado.ReplaceAllStringFunc(t, func(m string) string {
+		g := reEnvioPegado.FindStringSubmatch(m)
+		if strings.HasPrefix(g[2], "bad") {
+			return m // «envíos sábados»
+		}
+		return g[1] + " a " + g[2]
+	})
 	for _, g := range reLugar.FindAllStringSubmatch(t, -1) {
 		l := strings.TrimSpace(g[1])
 		if !noSonLugares[l] && !noSonLugares[strings.Fields(l)[0]] {

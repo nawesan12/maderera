@@ -254,6 +254,8 @@ const pieDerivar = "Escribile acá y seguís con una persona del mostrador:"
 // Responder decide la respuesta a un texto. Si hace falta el catálogo,
 // devuelve Buscar y hay que llamarla de nuevo con DatosBot.Productos lleno.
 func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) RespuestaBot {
+	// Lo dicho en un audio, como se escribe: «diez placas de dieciocho».
+	texto = comoSeEscribe(texto)
 	// La respuesta automática de otro negocio («Gracias por comunicarte, te
 	// responderemos a la brevedad»): contestarla es empezar un ida y vuelta
 	// entre dos bots que Meta cobra de un solo lado. La publicidad y las
@@ -280,7 +282,10 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// Pidió una persona, o es un reclamo o algo de su cuenta: no hay
 	// respuesta automática que sirva, y gana sobre todo lo demás.
 	if pideUnaPersona(texto) {
-		return derivar(RespuestaBot{Entendio: asistente.Persona, Estado: EstadoBot{Consulta: est.Consulta}}, d, texto)
+		r := derivar(RespuestaBot{Entendio: asistente.Persona, Estado: EstadoBot{Consulta: est.Consulta}}, d, texto)
+		// «Me llegó rota. Quiero hablar con alguien»: el porqué va igual.
+		r.Motivo = motivoDePersona(texto)
+		return r
 	}
 	// Mandó su CUIT para la factura (casos, 31): se valida y se anota, y
 	// sigue una persona por este número. Antes que el motivo de persona:
@@ -657,6 +662,12 @@ func cantidadPedida(texto string, e asistente.Entendido) (float64, string) {
 			return n, "u"
 		}
 	}
+	// «Necesito como 10», al final: la cantidad sin decir de qué.
+	if g := reCantidadAlFinal.FindStringSubmatch(t); g != nil {
+		if n := asistente.Numero(g[1]); n > 0 {
+			return n, "u"
+		}
+	}
 	// «20 contramarcos», «6 bisagras»: el número delante del producto que
 	// nombró es la cantidad, aunque no sea una unidad de la lista.
 	for _, g := range reNumeroYPalabra.FindAllStringSubmatch(t, -1) {
@@ -673,6 +684,9 @@ func cantidadPedida(texto string, e asistente.Entendido) (float64, string) {
 	}
 	return 1, ""
 }
+
+// reCantidadAlFinal: «necesito como 10», «serían 5», «llevo unas 20».
+var reCantidadAlFinal = regexp.MustCompile(`\b(?:necesito|quiero|llevo|llevaria|serian|son|como|unas|unos)\s+(?:como\s+|unas\s+|unos\s+)?(\d{1,4})\s*[.!?]*$`)
 
 // reNumeroYPalabra: un número y la palabra que sigue.
 var reNumeroYPalabra = regexp.MustCompile(`(?:^|[^\d.,/])(\d{1,4})\s+([a-z]{4,})`)

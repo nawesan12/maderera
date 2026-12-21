@@ -8,6 +8,7 @@ import fenolicoBanda from "@/lib/sitio/fenolico-banda.webp";
 import galponBanda from "@/lib/sitio/galpon-banda.webp";
 import type { CampoEditable, PaginaEditable } from "./tipos";
 import { PAGINA_ERROR } from "./error";
+import { MOTIVOS } from "@/lib/contacto/consulta";
 import { CALENDARIO, SUCURSAL } from "./varios";
 import { SUCURSALES } from "@/lib/sucursales";
 
@@ -615,6 +616,11 @@ export const CONTACTO: PaginaEditable = {
       campos: [
         { clave: "contacto.formulario.titulo", etiqueta: "Título", porDefecto: "Escribinos" },
         { clave: "contacto.formulario.motivo", etiqueta: "Pregunta del motivo", porDefecto: "¿Sobre qué nos consultás?" },
+        ...MOTIVOS.map((m) => ({
+          clave: `contacto.formulario.motivo.${m.valor}`,
+          etiqueta: `Motivo: ${m.etiqueta.toLowerCase()}`,
+          porDefecto: m.etiqueta,
+        })),
         { clave: "contacto.formulario.nombre", etiqueta: "Etiqueta del nombre", porDefecto: "Nombre completo" },
         { clave: "contacto.formulario.nombre-ejemplo", etiqueta: "Ejemplo del nombre", porDefecto: "Tu nombre" },
         { clave: "contacto.formulario.telefono", etiqueta: "Etiqueta del WhatsApp", porDefecto: "WhatsApp" },

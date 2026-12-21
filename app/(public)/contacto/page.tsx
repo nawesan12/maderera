@@ -1,3 +1,4 @@
+import { MOTIVOS } from "@/lib/contacto/consulta";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
@@ -102,6 +103,7 @@ function textosDelFormulario(tx: Textos): TextosDelContacto {
     prefieroWhatsapp: tx.t("contacto.formulario.prefiero-whatsapp"),
     porWhatsapp: tx.t("contacto.formulario.por-whatsapp"),
     enviada: tx.t("contacto.formulario.enviada"),
+    motivos: Object.fromEntries(MOTIVOS.map((m) => [m.valor, tx.t(`contacto.formulario.motivo.${m.valor}`)])),
   };
 }
 

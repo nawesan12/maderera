@@ -48,6 +48,8 @@ export interface TextosDelContacto {
   prefieroWhatsapp: string;
   porWhatsapp: string;
   enviada: string;
+  /** Lo que dice cada motivo, por su valor. */
+  motivos: Record<string, string>;
 }
 
 export function FormularioContacto({
@@ -143,7 +145,7 @@ export function FormularioContacto({
         >
           {MOTIVOS.map((motivo) => (
             <option key={motivo.valor} value={motivo.valor}>
-              {motivo.etiqueta}
+              {textos.motivos[motivo.valor] ?? motivo.etiqueta}
             </option>
           ))}
         </select>

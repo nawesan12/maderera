@@ -15,6 +15,9 @@ export const MOTIVOS = [
   { valor: "envio", etiqueta: "Envíos y entregas" },
   { valor: "corte", etiqueta: "Servicio de corte" },
   { valor: "profesional", etiqueta: "Cuenta de profesional" },
+  // A las 23 h no hay a quién llamar (casos del cliente web, 19): deja el
+  // número y a qué hora le queda bien, y lo llaman al abrir.
+  { valor: "llamar", etiqueta: "Que me llamen" },
   { valor: "otro", etiqueta: "Otra consulta" },
 ] as const;
 

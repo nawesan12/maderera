@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ChevronRight, MonitorSmartphone, Printer, Search } from "lucide-react";
 import { buscarEnElManual, manualPara } from "@/lib/manual";
 import { requireStaff } from "@/lib/dal/session";
-import { ETIQUETA_ROL, type RolStaff } from "@/lib/roles";
+import { type RolStaff } from "@/lib/roles";
+import { NOMBRE_DEL_PUESTO } from "@/lib/manual-puestos";
 import { ICONO_DE_SECCION } from "@/components/manual/piezas";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
@@ -43,34 +44,43 @@ export default async function ManualPage({
     <div className="mx-auto max-w-5xl space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-[30px] font-bold tracking-tight">Manual</h1>
-        <nav
-          aria-label="Imprimir el manual"
-          className="flex flex-wrap items-center gap-2"
-        >
-          <a
-            href={rol && rol !== "admin" ? `/manual?puesto=${rol}` : "/manual"}
-            target="_blank"
-            className="tarjeta-hundida inline-flex h-11 items-center gap-2 rounded-xl px-4 text-base font-medium"
-          >
-            <Printer className="h-5 w-5" aria-hidden />
-            {rol && rol !== "admin"
-              ? "Imprimir mi manual"
-              : "Imprimir el manual"}
-          </a>
-          {/* El admin imprime el de cada puesto, para dárselo a cada uno. */}
-          {rol === "admin" &&
-            (
-              ["vendedor", "deposito", "aserradero", "contador"] as RolStaff[]
-            ).map((r) => (
+        {/* Imprimir el de un puesto (casos, 71): en A4, con las capturas y sin
+            menús. Cada uno imprime el suyo; el admin, el de cualquiera. */}
+        <nav aria-label="Imprimir el manual" className="flex flex-wrap items-center gap-2">
+          {rol && rol !== "admin" ? (
+            <a
+              href={`/manual?puesto=${rol}`}
+              target="_blank"
+              className="tarjeta-hundida inline-flex h-11 items-center gap-2 rounded-xl px-4 text-base font-medium"
+            >
+              <Printer className="h-5 w-5" aria-hidden />
+              Imprimir el de mi puesto
+            </a>
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-2 text-base font-medium text-muted-foreground">
+                <Printer className="h-5 w-5" aria-hidden />
+                Imprimir el de este puesto:
+              </span>
+              {(["vendedor", "deposito", "aserradero", "contador"] as RolStaff[]).map((r) => (
+                <a
+                  key={r}
+                  href={`/manual?puesto=${r}`}
+                  target="_blank"
+                  className="tarjeta-hundida inline-flex h-11 items-center rounded-xl px-4 text-base font-medium"
+                >
+                  {NOMBRE_DEL_PUESTO[r]}
+                </a>
+              ))}
               <a
-                key={r}
-                href={`/manual?puesto=${r}`}
+                href="/manual"
                 target="_blank"
                 className="inline-flex h-11 items-center rounded-xl px-3 text-base font-medium text-muted-foreground hover:bg-hundida hover:text-foreground"
               >
-                {ETIQUETA_ROL[r]}
+                Entero
               </a>
-            ))}
+            </>
+          )}
         </nav>
       </header>
 

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Printer } from "lucide-react";
+import { NOMBRE_DEL_PUESTO, puestoParaImprimir } from "@/lib/manual-puestos";
 import { puedeEntrar } from "@/lib/roles";
 import { paginaDelManual, SECCIONES } from "@/lib/manual";
 import { requireStaff } from "@/lib/dal/session";
@@ -34,6 +35,7 @@ export default async function PreguntaPage({
   const encontrada = await paginaDelManual(slug, usuario.staffRole ?? null);
   if (!encontrada) notFound();
   const { pagina, anterior, siguiente } = encontrada;
+  const puesto = puestoParaImprimir(usuario.staffRole ?? null, pagina.para);
 
   return (
     <article className="mx-auto max-w-4xl space-y-8">
@@ -46,6 +48,18 @@ export default async function PreguntaPage({
       </Link>
 
       <h1 className="text-[30px] font-bold leading-tight tracking-tight sm:text-[34px]">{pagina.pregunta}</h1>
+      {/* El manual del puesto que usa esta página, para dejarlo impreso al
+          lado de la caja (casos, 71). */}
+      {puesto && (
+        <a
+          href={`/manual?puesto=${puesto}`}
+          target="_blank"
+          className="tarjeta-hundida inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-base font-medium"
+        >
+          <Printer className="h-5 w-5" aria-hidden />
+          {usuario.staffRole === "admin" ? `Imprimir el manual de ${NOMBRE_DEL_PUESTO[puesto]}` : "Imprimir el de mi puesto"}
+        </a>
+      )}
 
       {/* Una pantalla: para qué sirve, cómo se ve y qué tiene. */}
       {pagina.tipo === "pantalla" && (

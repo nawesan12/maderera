@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { KeyRound, LockOpen, LogOut } from "lucide-react";
+import { ALargeSmall, KeyRound, LockOpen, LogOut } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,6 +73,10 @@ export function MenuUsuario({
           <DropdownMenuItem onClick={() => router.push("/admin/mi-contrasena")}>
             <KeyRound className="h-5 w-5" />
             Mi cuenta y sesiones
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => router.push("/admin/mi-contrasena#letra")}>
+            <ALargeSmall className="h-5 w-5" />
+            Tamaño de letra
           </DropdownMenuItem>
           <DropdownMenuItem onClick={cerrarSesion} disabled={saliendo}>
             <LogOut className="h-5 w-5" />

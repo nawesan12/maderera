@@ -5397,6 +5397,7 @@ type CuttingOrder struct {
 	RehacerDe           *string     `json:"rehacerDe"`
 	PasadasPrevias      *int32      `json:"pasadasPrevias"`
 	Fracciones          []string    `json:"fracciones"`
+	MetrosCorte         *jsmath.Num `json:"metrosCorte"`
 }
 
 type CuttingRate struct {
@@ -5824,6 +5825,27 @@ type ListasProveedorAplicada struct {
 	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
 	DeshechaPor     *string            `json:"deshechaPor"`
 	DeshechaAt      pgtype.Timestamptz `json:"deshechaAt"`
+}
+
+type Mantenimiento struct {
+	ID         string             `json:"id"`
+	Maquina    string             `json:"maquina"`
+	Tarea      string             `json:"tarea"`
+	BranchID   *string            `json:"branchId"`
+	CadaMetros int32              `json:"cadaMetros"`
+	Desde      pgtype.Timestamptz `json:"desde"`
+	Activo     bool               `json:"activo"`
+	CreadoPor  *string            `json:"creadoPor"`
+	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
+}
+
+type MantenimientosHecho struct {
+	ID              string             `json:"id"`
+	MantenimientoID string             `json:"mantenimientoId"`
+	Metros          jsmath.Num         `json:"metros"`
+	Nota            *string            `json:"nota"`
+	HechoPor        *string            `json:"hechoPor"`
+	HechoAt         pgtype.Timestamptz `json:"hechoAt"`
 }
 
 type MarcasPartner struct {
@@ -6867,13 +6889,17 @@ type Verification struct {
 }
 
 type ViajesDeReparto struct {
-	ID        string             `json:"id"`
-	Fecha     pgtype.Date        `json:"fecha"`
-	Chofer    string             `json:"chofer"`
-	Vehiculo  string             `json:"vehiculo"`
-	CreadoPor *string            `json:"creadoPor"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
+	ID         string             `json:"id"`
+	Fecha      pgtype.Date        `json:"fecha"`
+	Chofer     string             `json:"chofer"`
+	Vehiculo   string             `json:"vehiculo"`
+	CreadoPor  *string            `json:"creadoPor"`
+	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt  pgtype.Timestamptz `json:"updatedAt"`
+	Flete      string             `json:"flete"`
+	Fletero    string             `json:"fletero"`
+	CostoFlete *jsmath.Num        `json:"costoFlete"`
+	GastoID    *string            `json:"gastoId"`
 }
 
 type VolumeDiscount struct {

@@ -32,6 +32,16 @@ const SOLO_EN_GO = new Set([
   "cierres_del_local",
   // Los retazos que sobran de los cortes (00801): los escribe el panel por Go.
   "retazos",
+  // El mantenimiento de las máquinas por metros cortados (00960): por Go.
+  "mantenimientos",
+  "mantenimientos_hechos",
+  // La tercera tanda (00900–00902): ajustes con fecha, inventario por
+  // sectores y listas de proveedor aplicadas, todo por Go.
+  "ajustes_programados",
+  "inventarios",
+  "inventario_sectores",
+  "inventario_conteos",
+  "listas_proveedor_aplicadas",
   // Lo que el cliente pide cambiar o cancelar de un pedido (00820): solo Go.
   "pedido_solicitudes",
   // Las fotos subidas en un alta que todavía no se guardó (00491).

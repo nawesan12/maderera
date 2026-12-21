@@ -24,6 +24,7 @@ export interface PantallaBuscable {
 export const PANTALLAS_ADENTRO: PantallaBuscable[] = [
   { href: "/admin/productos/nuevo", label: "Producto nuevo" },
   { href: "/admin/stock?estado=reponer", label: "Para reponer" },
+  { href: "/admin/stock/etiquetas", label: "Etiquetas con código de barras" },
   { href: "/admin/contenido/promociones", label: "Promociones bancarias" },
   { href: "/admin/contenido/carrusel", label: "Carrusel de la portada" },
   { href: "/admin/contenido/banners", label: "Avisos y banners" },
@@ -79,6 +80,10 @@ const ALIAS: Record<string, string> = {
   "/admin/mi-contrasena": "cambiar clave olvidé contraseña sesiones sesión abierta perdí celular teléfono robaron cerrar",
   // Casos del equipo (D, 21 a 27): con las palabras del mostrador y el depósito.
   "/admin/retazos": "retazo retal retales sobrante sobrantes recorte recortes pedazo pedazos",
+  // Cuarta tanda, O (el galpón y las máquinas): con sus palabras.
+  "/admin/stock/etiquetas": "etiqueta etiquetas código de barras imprimir lector escanear rollo",
+  "/admin/cortes/mantenimiento": "sierra afilar cambiar disco seccionadora máquina metros service",
+  "/admin/compras/reponer": "orden de compra pedido proveedor mínimo reponer faltante armar",
   // Tercera tanda, H (los números para crecer): con las palabras con que lo pregunta.
   "/admin/reportes/productos": "más vendido vendidos ranking quieto quietos parado parada inmovilizado no se mueve no se vende sin ventas oferta liquidar",
   "/admin/reportes/sucursales": "comparar comparación sucursales ticket promedio lado a lado aserradero casa central",

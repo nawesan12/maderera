@@ -144,6 +144,8 @@ export interface DatosDeDevolucion {
   caja: number;
   afuera: number;
   cajaAbierta: boolean;
+  /** Tiene cliente: lo cobrado en efectivo puede quedar a favor (casos, 60). */
+  conCliente: boolean;
 }
 
 /**

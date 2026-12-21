@@ -60,7 +60,7 @@ export function DevolverPedido({
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
   const [motivo, setMotivo] = useState("");
   const [clave, setClave] = useState("");
-  const [destino, setDestino] = useState<"caja" | "afuera" | null>(null);
+  const [destino, setDestino] = useState<"caja" | "afuera" | "favor" | null>(null);
   const [pendiente, startTransition] = useTransition();
 
   // Lo que queda de cada renglón: con dos ya devueltas decía «de 8 u.».
@@ -102,6 +102,19 @@ export function DevolverPedido({
           entro: datos.caja,
         },
         { valor: "afuera" as const, texto: "Por el banco", deshabilitada: datos.afuera + 0.005 < total, entro: datos.afuera },
+        // Le sobró material y deja la plata para la próxima (casos, 60):
+        // sale de la caja y entra como pago a cuenta.
+        ...(datos.conCliente
+          ? [
+              {
+                valor: "favor" as const,
+                texto: "A favor en su cuenta",
+                deshabilitada: !datos.cajaAbierta || datos.caja + 0.005 < total,
+                motivo: datos.cajaAbierta ? undefined : "No hay caja abierta",
+                entro: datos.caja,
+              },
+            ]
+          : []),
       ].filter((o) => o.entro > 0.005)
     : [];
   const habilitadas = opciones.filter((o) => !o.deshabilitada);

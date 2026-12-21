@@ -176,7 +176,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [renglones, deuda, aCuenta, caja, afuera, cajaAbierta]
+                required: [renglones, deuda, aCuenta, caja, afuera, cajaAbierta, conCliente]
                 properties:
                   renglones:
                     type: array
@@ -192,6 +192,7 @@ paths:
                   caja: { type: number, format: double }
                   afuera: { type: number, format: double }
                   cajaAbierta: { type: boolean }
+                  conCliente: { type: boolean, description: "tiene cliente: lo cobrado en efectivo puede quedar a favor en su cuenta" }
         "401": { $ref: "#/components/responses/Problema" }
         "403": { $ref: "#/components/responses/Problema" }
         "404": { $ref: "#/components/responses/Problema" }
@@ -223,8 +224,8 @@ paths:
                 clave: { type: string, maxLength: 80, description: "la del intento: un reintento devuelve la misma devolución" }
                 destino:
                   type: string
-                  enum: [caja, afuera]
-                  description: "lo ya cobrado vuelve por la caja o por afuera; sin él, baja lo que falta cobrar o va a la cuenta"
+                  enum: [caja, afuera, favor]
+                  description: "lo ya cobrado vuelve por la caja o por afuera, o queda a favor en la cuenta del cliente (sale de la caja y entra como pago a cuenta); sin él, baja lo que falta cobrar o va a la cuenta"
       responses:
         "200":
           description: La devolución

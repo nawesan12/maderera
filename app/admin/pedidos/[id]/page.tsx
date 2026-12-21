@@ -465,6 +465,7 @@ export default async function FichaPedidoPage({
                 caja={devolucionFacturada.caja}
                 afuera={devolucionFacturada.afuera}
                 cajaAbierta={devolucionFacturada.cajaAbierta}
+                conCliente={devolucionFacturada.conCliente}
                 renglones={devolucionFacturada.renglones}
               />
             )}

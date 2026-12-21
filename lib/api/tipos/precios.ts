@@ -233,6 +233,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/precios/ajuste/programados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Los ajustes que esperan su día y los de los últimos 30 días (casos, 56). */
+        get: operations["AjustesProgramados"];
+        put?: never;
+        /** @description El mismo ajuste, para que entre solo el día y la hora elegidos (hora argentina). */
+        post: operations["ProgramarAjuste"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/precios/ajuste/programados/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancelarAjusteProgramado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/precios/importar/previa": {
         parameters: {
             query?: never;
@@ -312,6 +346,21 @@ export interface components {
             errores?: {
                 [key: string]: string;
             };
+        };
+        AjusteProgramado: {
+            id: string;
+            texto: string;
+            /** Format: date-time */
+            para: string;
+            /** @enum {string} */
+            estado: "programado" | "aplicado" | "cancelado" | "fallido";
+            resultado: string | null;
+            tocados: number | null;
+            quien: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            aplicadoAt: string | null;
         };
         Mensaje: {
             ok: string;
@@ -845,6 +894,86 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Cuántos volvieron */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensaje"];
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    AjustesProgramados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La lista */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjusteProgramado"][];
+                };
+            };
+        };
+    };
+    ProgramarAjuste: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    porcentaje: string;
+                    categoria?: string;
+                    rubro?: string;
+                    listaSlug?: string;
+                    base?: string;
+                    redondeo?: string;
+                    motivo?: string;
+                    proveedor?: string;
+                    marca?: string;
+                    /** @description AAAA-MM-DDTHH:MM en hora argentina */
+                    para: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Para cuándo quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensaje"];
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    CancelarAjusteProgramado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelado */
             200: {
                 headers: {
                     [name: string]: unknown;

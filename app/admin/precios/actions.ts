@@ -102,6 +102,14 @@ export async function previsualizarAjuste(formData: FormData): Promise<VistaDeAj
   return r.data;
 }
 
+/** Cancela un ajuste programado mientras no entró. */
+export async function cancelarAjusteProgramado(id: string): Promise<EstadoPrecios> {
+  const r = await (await api()).POST("/api/v1/admin/precios/ajuste/programados/{id}/cancelar", { params: { path: { id } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo cancelar.") };
+  revalidatePath("/admin/precios");
+  return { ok: r.data.ok };
+}
+
 export async function deshacerUltimoAjuste(): Promise<EstadoPrecios> {
   const r = await (await api()).DELETE("/api/v1/admin/precios/ajuste/ultimo");
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo deshacer.") };
@@ -110,6 +118,15 @@ export async function deshacerUltimoAjuste(): Promise<EstadoPrecios> {
 }
 
 export async function ajustarPrecios(_previo: EstadoPrecios, formData: FormData): Promise<EstadoPrecios> {
+  // Programado (casos, 56): queda guardado y lo aplica el worker a la hora.
+  if (texto(formData, "cuando") === "programar") {
+    const p = await (await api()).POST("/api/v1/admin/precios/ajuste/programados", {
+      body: { ...pedidoDeAjuste(formData), para: texto(formData, "para") },
+    });
+    if (!p.data) return { error: mensajeDe(p.error as Problema | undefined, "Revisá los datos.") };
+    revalidatePath("/admin/precios");
+    return { ok: p.data.ok };
+  }
   const r = await (await api()).POST("/api/v1/admin/precios/ajuste", { body: pedidoDeAjuste(formData) });
   // «No se encontraron precios» llega como 422, pero el ajuste ya corrió:
   // se revalida igual.

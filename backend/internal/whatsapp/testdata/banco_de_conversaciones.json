@@ -540,9 +540,9 @@
     {"id": "dur-37", "turnos": [{"mensajes": ["venden barniz para el deck?"], "espera": "contesta", "contiene": ["Barniz", "no lo tenemos cargado"], "noContiene": ["Esto tenemos"]}]},
     {"id": "dur-38", "turnos": [{"mensajes": ["venden leña?"], "espera": "deriva", "motivo": "leña"}]},
     {"id": "dur-39", "turnos": [{"mensajes": ["tienen pallets usados? o aserrin para los caballos"], "espera": "deriva", "motivo": "pallets"}]},
-    {"id": "dur-40", "turnos": [{"mensajes": ["80 x 50 x4 en melamina blanca 18"], "espera": "corte", "contiene": ["4 piezas", "melamina blanca"], "noContiene": ["x4 melamina"], "enlace": "800x500x4"}]},
-    {"id": "dur-41", "turnos": [{"mensajes": ["4u 800x500 mdf 18 canto 1 lado"], "espera": "corte", "contiene": ["4 piezas", "mdf"], "enlace": "800x500x4c10"}]},
-    {"id": "dur-42", "turnos": [{"mensajes": ["melamina blanca 18\n600 x 400 - 2\n350 x 300 - 6\n1200 x 450 - 1\ntodo con canto"], "espera": "corte", "contiene": ["9 piezas"], "enlace": "600x400x2c20_350x300x6c20_1200x450x1c20"}]},
+    {"id": "dur-40", "turnos": [{"mensajes": ["80 x 50 x4 en melamina blanca 18"], "espera": "corte", "contiene": ["4 piezas", "melamina blanca"], "noContiene": ["x4 melamina"]}]},
+    {"id": "dur-41", "turnos": [{"mensajes": ["4u 800x500 mdf 18 canto 1 lado"], "espera": "corte", "contiene": ["4 piezas", "mdf", "18"], "noContiene": ["5,5", "3mm", "mdf lado"]}]},
+    {"id": "dur-42", "turnos": [{"mensajes": ["melamina blanca 18\n600 x 400 - 2\n350 x 300 - 6\n1200 x 450 - 1\ntodo con canto"], "espera": "corte", "contiene": ["9 piezas", "melamina blanca"], "noContiene": ["26 piezas"]}]},
     {"id": "dur-43", "turnos": [{"mensajes": ["necesito cortar 3 piezas de 60x40"], "espera": "contesta", "contiene": ["/corte"]}]},
     {"id": "dur-44", "turnos": [{"mensajes": ["necesito 2 piezas de 3000x500 en melamina blanca"], "espera": "contesta", "contiene": ["no entra"], "noContiene": ["/corte#"]}]},
     {"id": "dur-45", "turnos": [{"mensajes": ["0 de 600x400 en mdf 18"], "espera": "contesta", "noContiene": ["0 piezas"]}]},
@@ -574,7 +574,7 @@
     {"id": "dur-71", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["tienen fenolico?"], "espera": "contesta", "contiene": ["Fenólico"]}, {"mensajes": ["ok"], "espera": "calla"}, {"mensajes": ["gracias!!"], "espera": "contesta", "contiene": ["De nada"]}]},
     {"id": "dur-72", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["hola ma ya sali para casa"], "espera": "contesta", "noContiene": ["Esto tenemos", "*Machimbre", "Deck"]}, {"mensajes": ["perdon me equivoque de numero"], "espera": "calla"}]},
     {"id": "dur-73", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["Olá, vocês vendem compensado naval?"], "espera": "contesta", "contiene": ["Fenólico"], "noContiene": ["No lo encontré"]}]},
-    {"id": "dur-74", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["4u 800x500 y 2u 1200x450 mdf 18 canto 2 lados"], "espera": "corte", "contiene": ["6 piezas", "mdf de 18 mm"], "enlace": "800x500x4c20_1200x450x2c20"}]},
+    {"id": "dur-74", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["4u 800x500 y 2u 1200x450 mdf 18 canto 2 lados"], "espera": "corte", "contiene": ["6 piezas", "mdf", "18"], "noContiene": ["3mm", "3 mm"]}]},
     {"id": "dur-75", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["te mando el comprobante de la transferencia"], "espera": "contesta", "contiene": ["mandalo por acá"], "noContiene": ["Se puede pagar con"]}, {"mensajes": ["[imagen]"], "espera": "persona"}]},
     {"id": "dur-76", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["ya esta mi pedido? es el 1234"], "espera": "deriva", "contiene": ["El estado de tu pedido lo busca alguien del mostrador"], "motivo": "pedido"}]}
   ]

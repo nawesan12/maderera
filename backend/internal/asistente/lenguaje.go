@@ -544,7 +544,7 @@ var (
 	reMedidasEncadenadas = regexp.MustCompile(`\b\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\b`)
 	reCantidadConGuion   = regexp.MustCompile(`\b(\d{2,4})\s*x\s*(\d{2,4})\s+-\s*(\d{1,3})\b`)
 	reConVeta            = regexp.MustCompile(`\b(con|respetando|siguiendo|a) (la )?veta\b`)
-	reNoMaterial         = regexp.MustCompile(`^(x\d{1,3}|\d{1,3}x|piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|tapacanto|todo|todos|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
+	reNoMaterial         = regexp.MustCompile(`^(x\d{1,3}|\d{1,3}x|piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|tapacanto|todo|todos|lado|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
 	// Las medidas en metros, «1,20 x 0,45»: se pasan a milímetros.
 	reDespieceEnMetros = regexp.MustCompile(`\b(\d)[.,](\d{1,3})\s*[x×]\s*(\d)[.,](\d{1,3})\b(?:\s*(?:m|mts|metros?)\b)?`)
 	// Las medidas en centímetros dichas, «60 x 40 cm».
@@ -713,7 +713,7 @@ func LeerDespiece(texto string) *Despiece {
 		// «melamina blanca 18, 4 de 80x50»: el número pegado al material es
 		// el espesor, aunque no diga «de» ni «mm». Sin él se elegía cualquier
 		// espesor de la placa.
-		re := regexp.MustCompile(`\b` + regexp.QuoteMeta(mat[len(mat)-1]) + `\s+(\d{1,2})(?:\s*mm)?(?:\s*[,.;]|\s+(?:con|y|en|sin|canto|cantos|tapacanto)\b|\s*$)`)
+		re := regexp.MustCompile(`\b` + regexp.QuoteMeta(mat[len(mat)-1]) + `\s+(?:de\s+)?(\d{1,2})(?:\s*mm)?(?:\s*[,.;]|\s+(?:con|y|en|sin|canto|cantos|tapacanto)\b|\s*$)`)
 		if g := re.FindStringSubmatch(t); g != nil {
 			if v, _ := strconv.Atoi(g[1]); v >= 3 && v <= 50 {
 				d.EspesorMm = v

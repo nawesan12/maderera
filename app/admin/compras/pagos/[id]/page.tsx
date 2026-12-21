@@ -207,7 +207,7 @@ export default async function PagoPage({
         </section>
       )}
 
-      {p.notas && <p className="tarjeta-hundida rounded-xl px-5 py-4 text-base">{p.notas}</p>}
+      {p.notas && <p className="whitespace-pre-line tarjeta-hundida rounded-xl px-5 py-4 text-base">{p.notas}</p>}
     </div>
   );
 }

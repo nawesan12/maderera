@@ -957,7 +957,7 @@ export default async function FichaPedidoPage({
                     <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-border" aria-hidden="true" />
                     <div className="min-w-0">
                       {h.titulo}
-                      {h.nota && <p className="mt-1 text-base text-muted-foreground">{h.nota}</p>}
+                      {h.nota && <p className="whitespace-pre-line mt-1 text-base text-muted-foreground">{h.nota}</p>}
                       <p className="text-sm text-muted-foreground">
                         {fechaHora.format(h.cuando)}
                         {h.quien && ` · ${h.quien}`}

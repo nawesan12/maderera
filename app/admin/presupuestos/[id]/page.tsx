@@ -278,7 +278,7 @@ export default async function FichaPresupuestoPage({
               <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                 Notas
               </h2>
-              <p className="text-base text-muted-foreground">{p.notas}</p>
+              <p className="whitespace-pre-line text-base text-muted-foreground">{p.notas}</p>
             </section>
           )}
         </aside>

@@ -407,7 +407,7 @@ export default async function CajaPage({
                             <dd className="tabular">{formatearImporte(Number(t.contadoCorregido))}</dd>
                           </div>
                         )}
-                        {t.notas && <p className="pt-1 text-sm text-muted-foreground">{t.notas}</p>}
+                        {t.notas && <p className="whitespace-pre-line pt-1 text-sm text-muted-foreground">{t.notas}</p>}
                         {/* Las ventas del turno, para ir desde la diferencia a
                             lo que se cobró (casos de la dueña, 14). */}
                         {t.ventasDelTurno.length > 0 && (

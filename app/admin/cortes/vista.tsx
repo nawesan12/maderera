@@ -329,7 +329,7 @@ function TarjetaCorte({
       </dl>
 
       {corte.notas && (
-        <p className="mt-2 text-sm text-muted-foreground">{corte.notas}</p>
+        <p className="whitespace-pre-line mt-2 text-sm text-muted-foreground">{corte.notas}</p>
       )}
 
       <p className={`mt-2 text-sm ${demorado ? "estado-problema font-medium" : "text-muted-foreground"}`}>

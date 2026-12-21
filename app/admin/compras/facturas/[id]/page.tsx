@@ -178,7 +178,7 @@ export default async function FacturaDeCompraPage({
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {f.observaciones && <p className="mt-2 text-base">{f.observaciones}</p>}
+          {f.observaciones && <p className="whitespace-pre-line mt-2 text-base">{f.observaciones}</p>}
         </section>
 
         {/* Una nota de crédito no se paga: resta. En vez de «Pagos: Ninguno»,

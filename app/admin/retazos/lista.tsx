@@ -80,7 +80,7 @@ function TarjetaDeRetazo({ r }: { r: Retazo }) {
             Del corte <span className="codigo">{r.corte}</span>
           </Link>
         )}
-        {r.notas && <p className="mt-1 text-sm text-muted-foreground">{r.notas}</p>}
+        {r.notas && <p className="whitespace-pre-line mt-1 text-sm text-muted-foreground">{r.notas}</p>}
       </div>
       {r.estado === "disponible" && (
         <div className="mt-auto flex gap-2">

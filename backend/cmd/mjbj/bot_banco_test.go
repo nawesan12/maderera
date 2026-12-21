@@ -42,8 +42,21 @@ type bancoDelBot struct {
 		Promos []struct {
 			Medio, Titulo, Dias, Desde, Hasta string
 		} `json:"promos"`
-		Turnos []turnoDelBanco `json:"turnos"`
+		// SinProductos: los productos del catálogo que en esta conversación
+		// no están (se apagan); Zonas, las zonas de envío que reemplazan a
+		// las del catálogo.
+		SinProductos []string        `json:"sinProductos"`
+		Zonas        []zonaDelBanco  `json:"zonas"`
+		Turnos       []turnoDelBanco `json:"turnos"`
 	} `json:"conversaciones"`
+}
+
+type zonaDelBanco struct {
+	Nombre      string  `json:"nombre"`
+	Demora      string  `json:"demora"`
+	Costo       float64 `json:"costo"`
+	GratisDesde float64 `json:"gratisDesde"`
+	ACotizar    bool    `json:"aCotizar"`
 }
 
 type turnoDelBanco struct {
@@ -81,7 +94,7 @@ type catalogoDelBanco struct {
 			Stock   []int
 		}
 	} `json:"productos"`
-	Zonas []struct{ Nombre, Demora string } `json:"zonas"`
+	Zonas []zonaDelBanco `json:"zonas"`
 }
 
 func leerDelBanco[T any](t *testing.T, archivo string) T {
@@ -176,12 +189,24 @@ func sembrarCatalogoDelBanco(t *testing.T, ctx context.Context, pool *pgxpool.Po
 	// Sin promociones ni cierres: los traen las conversaciones que los usan.
 	ex(`delete from bank_promotions`)
 	ex(`delete from cierres_del_local`)
-	for i, z := range cat.Zonas {
-		ex(`insert into shipping_zones (nombre, demora_estimada, orden) values ($1, $2, $3)`, z.Nombre, z.Demora, i)
-	}
+	cargarZonas(t, ctx, pool, cat.Zonas)
 	for clave, valor := range map[string]string{"whatsapp_bot": "si", "whatsapp_numero_humano": "+54 9 223 590-3118",
 		"stock_visible": "no", "tienda_activa": "no", "precios_de_corte_sin_tienda": "si", "cupon_salida_codigo": "MADERERA2026"} {
 		ex(`insert into site_settings (clave, valor) values ($1, $2) on conflict (clave) do update set valor = excluded.valor`, clave, valor)
+	}
+}
+
+// cargarZonas deja las zonas de envío del banco, con su flete.
+func cargarZonas(t *testing.T, ctx context.Context, pool *pgxpool.Pool, zonas []zonaDelBanco) {
+	t.Helper()
+	if _, err := pool.Exec(ctx, `delete from shipping_zones`); err != nil {
+		t.Fatal(err)
+	}
+	for i, z := range zonas {
+		if _, err := pool.Exec(ctx, `insert into shipping_zones (nombre, demora_estimada, orden, costo, envio_gratis_desde, a_cotizar) values ($1, $2, $3, $4, $5, $6)`,
+			z.Nombre, z.Demora, i, z.Costo, z.GratisDesde, z.ACotizar); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
@@ -307,6 +332,27 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+		// Lo que esta conversación no tiene cargado, y sus zonas de envío.
+		if len(conv.SinProductos) > 0 {
+			if _, err := pool.Exec(ctx, `update products set active = false where slug = any($1)`, conv.SinProductos); err != nil {
+				t.Fatal(err)
+			}
+			sin, deshacerAntes := conv.SinProductos, deshacer
+			deshacer = func() {
+				deshacerAntes()
+				if _, err := pool.Exec(ctx, `update products set active = true where slug = any($1)`, sin); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if conv.Zonas != nil {
+			cargarZonas(t, ctx, pool, conv.Zonas)
+			deshacerAntes := deshacer
+			deshacer = func() {
+				deshacerAntes()
+				cargarZonas(t, ctx, pool, leerDelBanco[catalogoDelBanco](t, "catalogo_del_banco.json").Zonas)
+			}
+		}
 		if len(conv.Cierres)+len(conv.Promos) > 0 {
 			deshacerAntes := deshacer
 			deshacer = func() {
@@ -384,6 +430,9 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 					Scan(&item.descripcion, &item.presentacion, &item.cantidad)
 			}
 			texto := strings.Join(salientes, "\n\n")
+			if os.Getenv("BANCO_VER") != "" {
+				t.Logf("%s %d %q\n→ %s\n(estado %s, motivo %q)", conv.ID, i+1, tu.Mensajes, texto, estado, motivo)
+			}
 			mal := revisarDelBanco(tu, texto, len(salientes), estado == "derivada", motivo, nuevas-antesQuotes, item.descripcion, item.presentacion, item.cantidad, sistema, anterior)
 			for _, p := range mal {
 				problemas = append(problemas, fmt.Sprintf("turno %d %q: %s\n      → %q (estado %s, motivo %q)", i+1, tu.Mensajes, p, texto, estado, motivo))
@@ -582,6 +631,20 @@ func revisarDelBanco(e turnoDelBanco, texto string, cuantos int, derivada bool, 
 		}
 		if texto == anterior {
 			mal = append(mal, "repitió la respuesta anterior")
+		}
+		// Una ráfaga es una respuesta: nunca dos listas, dos saludos ni el
+		// mismo párrafo dos veces (Fer, la prueba en vivo del 21/12/2026).
+		for _, x := range []string{"Esto tenemos:", "¡Hola!", "¿De cuál te paso el presupuesto?", "escribile acá:", "Escribile acá:"} {
+			if strings.Count(texto, x) > 1 {
+				mal = append(mal, "dijo dos veces «"+x+"»")
+			}
+		}
+		vistos := map[string]bool{}
+		for _, p := range strings.Split(texto, "\n\n") {
+			if p = strings.TrimSpace(p); p != "" && vistos[p] {
+				mal = append(mal, "repitió un párrafo: «"+p+"»")
+			}
+			vistos[p] = true
 		}
 	}
 	return mal

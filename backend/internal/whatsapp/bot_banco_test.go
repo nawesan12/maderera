@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -36,7 +37,23 @@ type ConversacionDelBanco struct {
 	// Promos son las promociones bancarias cargadas (fechas de acá: desde
 	// el principio del día, hasta el final).
 	Promos []PromoDelBanco `json:"promos"`
+	// SinProductos son los productos del catálogo del banco que en esta
+	// conversación no están (los slugs): «tenés OSB?» con un catálogo que no
+	// lo tiene, como la base de la prueba en vivo del 21/12/2026.
+	SinProductos []string `json:"sinProductos"`
+	// Zonas, si vienen, reemplazan las zonas de envío del catálogo.
+	Zonas  []ZonaDelBanco  `json:"zonas"`
 	Turnos []TurnoDelBanco `json:"turnos"`
+}
+
+// ZonaDelBanco es una zona de envío: la demora y el flete (fijo, o a
+// cotizar), como la carga el panel.
+type ZonaDelBanco struct {
+	Nombre      string  `json:"nombre"`
+	Demora      string  `json:"demora"`
+	Costo       float64 `json:"costo"`
+	GratisDesde float64 `json:"gratisDesde"`
+	ACotizar    bool    `json:"aCotizar"`
 }
 
 // CierreDelBanco es un cierre del local en el banco.
@@ -94,9 +111,7 @@ type CatalogoDelBanco struct {
 		Apagada      bool
 	} `json:"categorias"`
 	Productos []ProductoDelBanco `json:"productos"`
-	Zonas     []struct {
-		Nombre, Demora string
-	} `json:"zonas"`
+	Zonas     []ZonaDelBanco     `json:"zonas"`
 }
 
 // ProductoDelBanco es un producto del catálogo de prueba.
@@ -177,7 +192,7 @@ type catalogoDePrueba struct {
 	productos []ProductoDelBanco
 	cats      map[string]string
 	apagadas  map[string]bool
-	zonas     []string
+	zonas     []ZonaBot
 }
 
 func nuevoCatalogoDePrueba(t *testing.T) *catalogoDePrueba {
@@ -186,10 +201,35 @@ func nuevoCatalogoDePrueba(t *testing.T) *catalogoDePrueba {
 	for _, k := range c.Categorias {
 		cp.cats[k.Slug], cp.apagadas[k.Slug] = k.Nombre, k.Apagada
 	}
-	for _, z := range c.Zonas {
-		cp.zonas = append(cp.zonas, "• "+z.Nombre+" — "+z.Demora)
-	}
+	cp.zonas = zonasDelBanco(c.Zonas)
 	return cp
+}
+
+func zonasDelBanco(zs []ZonaDelBanco) []ZonaBot {
+	var out []ZonaBot
+	for _, z := range zs {
+		out = append(out, ZonaBot{Nombre: z.Nombre, Demora: z.Demora, Costo: z.Costo, GratisDesde: z.GratisDesde, ACotizar: z.ACotizar})
+	}
+	return out
+}
+
+// paraLaConversacion es el catálogo de una conversación: sin los productos
+// que no tiene y con sus zonas, si trae.
+func (c *catalogoDePrueba) paraLaConversacion(conv ConversacionDelBanco) *catalogoDePrueba {
+	if len(conv.SinProductos) == 0 && conv.Zonas == nil {
+		return c
+	}
+	otro := *c
+	if conv.Zonas != nil {
+		otro.zonas = zonasDelBanco(conv.Zonas)
+	}
+	otro.productos = nil
+	for _, p := range c.productos {
+		if !slices.Contains(conv.SinProductos, p.Slug) {
+			otro.productos = append(otro.productos, p)
+		}
+	}
+	return &otro
 }
 
 func (c *catalogoDePrueba) activos() []ProductoDelBanco {
@@ -230,12 +270,18 @@ func (c *catalogoDePrueba) buscar(consulta, rubro string) []ProductoBot {
 		return filtrar(nil, rubro)
 	}
 	ps := filtrar(palabras, "")
+	aproximado := false
 	for len(ps) == 0 && len(palabras) > 1 {
 		palabras = palabras[:len(palabras)-1]
 		ps = filtrar(palabras, "")
+		aproximado = true
 	}
 	if len(ps) == 0 && rubro != "" {
 		ps = filtrar(nil, rubro)
+		aproximado = true
+	}
+	for i := range ps {
+		ps[i].Aproximado = aproximado
 	}
 	return ps
 }
@@ -323,7 +369,7 @@ func (cp *conversacionPura) resolver(texto string, yaPresupuesto bool) (Respuest
 	d := cp.d
 	r := Responder(texto, cp.estado, d, false)
 	if r.Entendio == asistente.Envios {
-		d.Envios = cp.cat.zonas
+		d.Zonas, d.Envios = cp.cat.zonas, renglonesDeZonas(cp.cat.zonas)
 		r = Responder(texto, cp.estado, d, false)
 	}
 	if r.Buscar != "" || r.Rubro != "" {
@@ -574,6 +620,7 @@ func invariantes(texto, anterior string, permitePrecio bool) []string {
 	if texto == anterior {
 		mal = append(mal, "repitió la respuesta anterior")
 	}
+	mal = append(mal, dosRespuestas(texto)...)
 	return mal
 }
 
@@ -644,12 +691,18 @@ func TestBancoDeConversacionesPorResponder(t *testing.T) {
 	cat := nuevoCatalogoDePrueba(t)
 	fallan, mensajes := 0, 0
 	for _, c := range banco.Conversaciones {
+		if solo := os.Getenv("BANCO_SOLO"); solo != "" && !strings.Contains(","+solo+",", ","+c.ID+",") {
+			continue
+		}
 		d := datosDelCaso(c)
-		cp := &conversacionPura{cat: cat, d: d}
+		cp := &conversacionPura{cat: cat.paraLaConversacion(c), d: d}
 		var problemas []string
 		for i, tu := range c.Turnos {
 			mensajes += len(tu.Mensajes)
 			r := cp.turno(tu.Mensajes)
+			if os.Getenv("BANCO_VER") != "" {
+				t.Logf("%s %d %q\n→ %s\n", c.ID, i+1, tu.Mensajes, strings.Join(r.textos, " | "))
+			}
 			for _, p := range revisarTurno(tu, r, cp.ultimo) {
 				problemas = append(problemas, fmt.Sprintf("turno %d %q: %s\n      → %q", i+1, tu.Mensajes, p, strings.Join(r.textos, " | ")))
 			}
@@ -663,4 +716,24 @@ func TestBancoDeConversacionesPorResponder(t *testing.T) {
 		}
 	}
 	t.Logf("banco por Responder: %d conversaciones, %d mensajes, %d fallan", len(banco.Conversaciones), mensajes, fallan)
+}
+
+// dosRespuestas: una ráfaga es una respuesta. Dos listas «Esto tenemos», dos
+// saludos o el mismo párrafo dos veces son dos respuestas pegadas (Fer, la
+// prueba en vivo del 21/12/2026).
+func dosRespuestas(texto string) []string {
+	var mal []string
+	for _, x := range []string{"Esto tenemos:", "¡Hola!", "¿De cuál te paso el presupuesto?", "escribile acá:", "Escribile acá:"} {
+		if strings.Count(texto, x) > 1 {
+			mal = append(mal, "dijo dos veces «"+x+"»")
+		}
+	}
+	vistos := map[string]bool{}
+	for _, p := range strings.Split(texto, "\n\n") {
+		if p = strings.TrimSpace(p); p != "" && vistos[p] {
+			mal = append(mal, "repitió un párrafo: «"+p+"»")
+		}
+		vistos[p] = true
+	}
+	return mal
 }

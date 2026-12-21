@@ -175,6 +175,21 @@ func soloDigitos(t string) bool {
 // Buscar es buscarParaMostrador. Primero lo que tiene una palabra que empieza
 // con cada término; si no hay nada, lo que lo contiene en cualquier lado.
 func (s *Servicio) Buscar(ctx context.Context, texto, sucursal string, cliente *string) ([]ResultadoDeMostrador, error) {
+	out, err := s.buscarTal(ctx, texto, sucursal, cliente)
+	if err != nil || len(out) > 0 {
+		return out, err
+	}
+	// Con el nombre que le dicen los carpinteros (E-02), si lo escrito no
+	// trajo nada.
+	if otro := ConNombresDelCatalogo(texto); otro != "" {
+		return s.buscarTal(ctx, otro, sucursal, cliente)
+	}
+	return out, nil
+}
+
+// buscarTal es lo escrito tal cual: primero por palabra entera y, si no hay
+// nada, en cualquier lado.
+func (s *Servicio) buscarTal(ctx context.Context, texto, sucursal string, cliente *string) ([]ResultadoDeMostrador, error) {
 	out, err := s.buscar(ctx, texto, sucursal, cliente, true)
 	if err != nil || len(out) > 0 {
 		return out, err

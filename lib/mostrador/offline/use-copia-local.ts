@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buscarVariantes, buscarClientesLocal } from "./busqueda-local";
+import { conNombresDelCatalogo } from "../nombres-del-galpon";
 import type { ClienteLocal, VarianteLocal } from "./busqueda-local";
 import { anteriorLocal, precioLocal, type OfertasLocales, type PreciosLocales } from "./precio-local";
 import {
@@ -273,7 +274,7 @@ export function useCopiaLocal(branchId: string): CopiaLista {
 
       const sinPrecio = (v: { variantId: string }) =>
         !((precioLocal(precios, v.variantId, listaDelCliente, listaGeneralId) ?? 0) > 0);
-      return buscarVariantes(variantes, texto, 12, sinPrecio).map((v) => ({
+      return buscarVariantes(variantes, texto, 12, sinPrecio, conNombresDelCatalogo).map((v) => ({
         variantId: v.variantId,
         sku: v.sku,
         producto: v.producto,

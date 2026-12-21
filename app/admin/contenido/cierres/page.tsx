@@ -29,8 +29,8 @@ export default async function CierresPage() {
   const resumen =
     proximos.length === 0
       ? "Abierto como siempre"
-      : proximos.some((c) => c.fase === "durante")
-        ? `${proximos.find((c) => c.fase === "durante")?.sucursalNombre ?? "Todo"} cerrado hoy`
+      : proximos.some((c) => c.fase === "durante" && !c.cierraA)
+        ? `${proximos.find((c) => c.fase === "durante" && !c.cierraA)?.sucursalNombre ?? "Todo"} cerrado hoy`
         : `${proximos.length} ${proximos.length === 1 ? "cierre cargado" : "cierres cargados"}`;
 
   return (
@@ -61,6 +61,8 @@ export default async function CierresPage() {
           durante: tx.t("avisos.cierre.durante"),
           antes: tx.t("avisos.cierre.antes"),
           unDia: tx.t("avisos.cierre.un-dia"),
+          reducido: tx.t("avisos.cierre.reducido"),
+          reducidoVarios: tx.t("avisos.cierre.reducido-varios"),
         }}
       />
 

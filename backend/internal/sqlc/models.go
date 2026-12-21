@@ -5175,6 +5175,7 @@ type CierresDelLocal struct {
 	Motivo    string      `json:"motivo"`
 	CreadoPor *string     `json:"creadoPor"`
 	CreatedAt time.Time   `json:"createdAt"`
+	CierraA   pgtype.Time `json:"cierraA"`
 }
 
 type ConfiguracionFiscal struct {

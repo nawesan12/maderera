@@ -36,7 +36,7 @@ const ALIAS_DEL_SITIO: Record<string, string> = {
   "/admin/contenido/promociones": "promo promos banco bancos descuento tarjeta reintegro cuotas modo provincia nación",
   "/admin/contenido/carrusel": "banner banners portada imagen foto inicio canva slider día padre madre",
   "/admin/contenido/banners": "banner aviso cartel catálogo",
-  "/admin/contenido/cierres": "vacaciones feriado cerrado cerramos cierre aviso horario especial navidad",
+  "/admin/contenido/cierres": "vacaciones feriado cerrado cerramos cierre aviso horario especial navidad nochebuena fiestas año nuevo reducido temprano mediodía 24 31",
   "/admin/contenido/contacto": "whatsapp teléfono celular número horario horarios dirección contacto sucursales datos",
   "/admin/contenido/compartir": "google whatsapp compartir vista previa foto título descripción seo link",
 };

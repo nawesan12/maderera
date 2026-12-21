@@ -354,6 +354,9 @@ func (a *API) CrearCierre(ctx context.Context, r contenidoapi.CrearCierreRequest
 	if r.Body.Motivo != nil {
 		f.Motivo = *r.Body.Motivo
 	}
+	if r.Body.CierraA != nil {
+		f.CierraA = *r.Body.CierraA
+	}
 	id, err := a.s.CrearCierre(ctx, ses, f, time.Now())
 	if err != nil {
 		return nil, err

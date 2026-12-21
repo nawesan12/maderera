@@ -120,6 +120,8 @@ export interface CierreDelLocal {
   sucursalNombre: string | null;
   motivo: string;
   fase: "antes" | "durante" | "pasado";
+  /** Horario reducido («13:00»); nulo es cerrado el día entero. */
+  cierraA: string | null;
 }
 
 /**

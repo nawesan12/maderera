@@ -86,6 +86,25 @@ export const AVISOS: PaginaEditable = {
           ayuda: "{motivo} y {desde} se completan solos.",
         },
         { clave: "avisos.cierre.sucursales", etiqueta: "En Sucursales", porDefecto: "Cerrado del {desde} al {hasta}" },
+        // El horario reducido de las fiestas (casos, quinta tanda, 83).
+        {
+          clave: "avisos.cierre.reducido",
+          etiqueta: "Horario reducido, un día",
+          porDefecto: "El {desde} abrimos hasta las {hora} {motivo}.",
+          ayuda: "{desde}, {hora} y {motivo} se completan solos.",
+        },
+        {
+          clave: "avisos.cierre.reducido-varios",
+          etiqueta: "Horario reducido, varios días",
+          porDefecto: "Del {desde} al {hasta} abrimos hasta las {hora} {motivo}.",
+          ayuda: "{desde}, {hasta}, {hora} y {motivo} se completan solos.",
+        },
+        {
+          clave: "avisos.cierre.sucursales-reducido",
+          etiqueta: "Horario reducido en Sucursales",
+          porDefecto: "{dias}: hasta las {hora}",
+          ayuda: "{dias} y {hora} se completan solos.",
+        },
       ],
     },
     {

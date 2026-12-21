@@ -63,3 +63,41 @@ func TestElBotConUnCierre(t *testing.T) {
 		t.Errorf("después de un cierre largo: %q", p)
 	}
 }
+
+// Casos, quinta tanda, 83: el 24 y el 31 se abre hasta las 13. El bot lo
+// dice, a las 14 está cerrado y la próxima apertura es el día siguiente.
+func TestElBotConHorarioReducido(t *testing.T) {
+	dia := func(m time.Month, d int) time.Time { return time.Date(2026, m, d, 0, 0, 0, 0, argentina) }
+	horario := "Lun a Vie 8:00-16:00 · Sáb 8:00-12:00"
+	noche := CierreDelLocal{Desde: dia(12, 24), Hasta: dia(12, 24), Motivo: "por Nochebuena", CierraA: 13 * 60}
+	ss := []Sucursal{
+		{Slug: "casa-central", Nombre: "Casa Central", Horario: horario, Cierres: []CierreDelLocal{noche}},
+		{Slug: "aserradero", Nombre: "Aserradero", Horario: horario, Cierres: []CierreDelLocal{noche}},
+	}
+	if !abiertoEn(time.Date(2026, 12, 24, 12, 0, 0, 0, argentina), ss) {
+		t.Error("a las 12 del 24 está abierto")
+	}
+	tarde := time.Date(2026, 12, 24, 14, 0, 0, 0, argentina)
+	if abiertoEn(tarde, ss) {
+		t.Error("a las 14 del 24 está cerrado")
+	}
+	if p := proximaAperturaEn(tarde, ss); p != "mañana a las 8" && p != "el viernes a las 8" {
+		t.Errorf("próxima apertura: %q", p)
+	}
+	if a := avisoDeCierre(time.Date(2026, 12, 21, 9, 0, 0, 0, argentina), ss); a != "El jueves 24/12 abrimos hasta las 13 por Nochebuena." {
+		t.Errorf("aviso: %q", a)
+	}
+	// No es un cierre del día entero: no va al final de cada respuesta.
+	if a := avisoDeCierreHoy(time.Date(2026, 12, 24, 9, 0, 0, 0, argentina), ss); a != "" {
+		t.Errorf("el aviso de hoy: %q", a)
+	}
+	// Solo el aserradero.
+	solo := []Sucursal{
+		{Slug: "casa-central", Nombre: "Casa Central", Horario: horario},
+		{Slug: "aserradero", Nombre: "Aserradero", Horario: horario, Cierres: []CierreDelLocal{{Desde: dia(12, 31), Hasta: dia(12, 31), CierraA: 12*60 + 30}}},
+	}
+	if a := avisoDeCierre(time.Date(2026, 12, 28, 9, 0, 0, 0, argentina), solo); a != "El jueves 31/12 el Aserradero abre hasta las 12:30." {
+		t.Errorf("una sola: %q", a)
+	}
+}
+

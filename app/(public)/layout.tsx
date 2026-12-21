@@ -131,6 +131,8 @@ export default async function PublicLayout({
           durante: tx.t("avisos.cierre.durante"),
           antes: tx.t("avisos.cierre.antes"),
           unDia: tx.t("avisos.cierre.un-dia"),
+          reducido: tx.t("avisos.cierre.reducido"),
+          reducidoVarios: tx.t("avisos.cierre.reducido-varios"),
         }}
       />
       <Navbar

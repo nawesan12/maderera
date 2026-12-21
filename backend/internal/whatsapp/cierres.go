@@ -18,6 +18,10 @@ import (
 type CierreDelLocal struct {
 	Desde, Hasta time.Time // a medianoche, en argentina
 	Motivo       string
+	// CierraA es el horario reducido (casos, quinta tanda, 83): esos días se
+	// abre como siempre pero se cierra a esa hora, en minutos desde la
+	// medianoche. Cero es cerrado el día entero.
+	CierraA int
 }
 
 // diaAca es la fecha de t en Buenos Aires, a medianoche.
@@ -30,19 +34,49 @@ func diaAca(t time.Time) time.Time {
 func cerradaEl(s Sucursal, dia time.Time) (CierreDelLocal, bool) {
 	d := diaAca(dia)
 	for _, c := range s.Cierres {
-		if !d.Before(c.Desde) && !d.After(c.Hasta) {
+		if c.CierraA == 0 && !d.Before(c.Desde) && !d.After(c.Hasta) {
 			return c, true
 		}
 	}
 	return CierreDelLocal{}, false
 }
 
-// horarioDelDia es delDia con los cierres: un día cerrado no abre.
+// reducidoEl es el horario reducido de ese día, si lo hay.
+func reducidoEl(s Sucursal, dia time.Time) (CierreDelLocal, bool) {
+	d := diaAca(dia)
+	for _, c := range s.Cierres {
+		if c.CierraA > 0 && !d.Before(c.Desde) && !d.After(c.Hasta) {
+			return c, true
+		}
+	}
+	return CierreDelLocal{}, false
+}
+
+// horarioDelDia es delDia con los cierres: un día cerrado no abre, y uno con
+// horario reducido cierra a esa hora (si abría después, no abre).
 func horarioDelDia(s Sucursal, dia time.Time) (int, int, bool) {
 	if _, cerrada := cerradaEl(s, dia); cerrada {
 		return 0, 0, false
 	}
-	return delDia(horarioDe(s), dia.In(argentina).Weekday())
+	desde, hasta, ok := delDia(horarioDe(s), dia.In(argentina).Weekday())
+	if r, reducido := reducidoEl(s, dia); ok && reducido && r.CierraA < hasta {
+		hasta = r.CierraA
+		if hasta <= desde {
+			return 0, 0, false
+		}
+	}
+	return desde, hasta, ok
+}
+
+// mismoCierre: dos sucursales con el mismo período (el «los dos» cargado una
+// vez llega repetido a cada una).
+func mismoCierre(s Sucursal, c CierreDelLocal) bool {
+	for _, o := range s.Cierres {
+		if o.Desde.Equal(c.Desde) && o.Hasta.Equal(c.Hasta) && o.CierraA == c.CierraA {
+			return true
+		}
+	}
+	return false
 }
 
 // cargarCierres suma a cada sucursal los cierres que no terminaron.
@@ -50,7 +84,8 @@ func (s *Servicio) cargarCierres(ctx context.Context, out []Sucursal) {
 	// El día de hoy es el del reloj del servicio, no el de la base: con la
 	// hora cambiada (las pruebas, el banco de conversaciones) los cierres que
 	// cuentan son los de ese día.
-	filas, err := s.pool.Query(ctx, `select desde, hasta, sucursal, motivo from cierres_del_local
+	filas, err := s.pool.Query(ctx, `select desde, hasta, sucursal, motivo,
+		coalesce(extract(hour from cierra_a)::int * 60 + extract(minute from cierra_a)::int, 0) from cierres_del_local
 		where hasta >= $1::date order by desde`, diaAca(s.ahora()).Format("2006-01-02"))
 	if err != nil {
 		s.log.Warn("whatsapp: no se pudieron leer los cierres del local", "error", err)
@@ -61,13 +96,15 @@ func (s *Servicio) cargarCierres(ctx context.Context, out []Sucursal) {
 		var desde, hasta time.Time
 		var suc *string
 		var motivo string
-		if filas.Scan(&desde, &hasta, &suc, &motivo) != nil {
+		var cierraA int
+		if filas.Scan(&desde, &hasta, &suc, &motivo, &cierraA) != nil {
 			continue
 		}
 		c := CierreDelLocal{
-			Desde:  time.Date(desde.Year(), desde.Month(), desde.Day(), 0, 0, 0, 0, argentina),
-			Hasta:  time.Date(hasta.Year(), hasta.Month(), hasta.Day(), 0, 0, 0, 0, argentina),
-			Motivo: strings.TrimSpace(motivo),
+			Desde:   time.Date(desde.Year(), desde.Month(), desde.Day(), 0, 0, 0, 0, argentina),
+			Hasta:   time.Date(hasta.Year(), hasta.Month(), hasta.Day(), 0, 0, 0, 0, argentina),
+			Motivo:  strings.TrimSpace(motivo),
+			CierraA: cierraA,
 		}
 		for i := range out {
 			if suc == nil || *suc == out[i].Slug {
@@ -97,11 +134,11 @@ func avisoDeCierre(ahora time.Time, ss []Sucursal) string {
 			}
 			todas := true
 			for _, o := range ss {
-				if _, ok := cerradaEl(o, c.Desde); !ok {
+				if !mismoCierre(o, c) {
 					todas = false
 				}
 			}
-			clave := c.Desde.String() + c.Hasta.String()
+			clave := c.Desde.String() + c.Hasta.String() + horaDicha(c.CierraA)
 			if !todas {
 				clave += s.Slug
 			}
@@ -118,6 +155,20 @@ func avisoDeCierre(ahora time.Time, ss []Sucursal) string {
 			motivo := ""
 			if c.Motivo != "" {
 				motivo = " " + c.Motivo
+			}
+			if c.CierraA > 0 {
+				// «El jueves 24/12 abrimos hasta las 13 por Nochebuena.»
+				abre := "abrimos"
+				if !todas {
+					abre = conArticulo(s.Nombre) + " abre"
+				}
+				dias := fechaDicha(c.Desde)
+				if !c.Desde.Equal(c.Hasta) {
+					dias = "del " + nombreDelDia(c.Desde.Weekday()) + " " + c.Desde.Format("2/1") + " al " + nombreDelDia(c.Hasta.Weekday()) + " " + c.Hasta.Format("2/1")
+				}
+				frase := dias + " " + abre + " hasta las " + horaDicha(c.CierraA) + motivo + "."
+				partes = append(partes, strings.ToUpper(frase[:1])+frase[1:])
+				continue
 			}
 			vuelta := fechaDicha(c.Hasta.AddDate(0, 0, 1))
 			switch {
@@ -149,7 +200,7 @@ func avisoDeCierreHoy(ahora time.Time, ss []Sucursal) string {
 	for _, s := range ss {
 		var cs []CierreDelLocal
 		for _, c := range s.Cierres {
-			if !hoy.Before(c.Desde) && !hoy.After(c.Hasta) {
+			if c.CierraA == 0 && !hoy.Before(c.Desde) && !hoy.After(c.Hasta) {
 				cs = append(cs, c)
 			}
 		}

@@ -126,6 +126,10 @@ func TestCierresDelLocal(t *testing.T) {
 	if s, b := crear(adm, map[string]any{"desde": dia(1), "hasta": dia(1), "sucursal": "no-existe"}); s != 422 {
 		t.Errorf("sucursal que no existe: %d %s", s, b)
 	}
+	// El horario reducido (quinta tanda, 83): la hora se valida.
+	if s, b := crear(adm, map[string]any{"desde": dia(30), "hasta": dia(30), "cierraA": "25"}); s != 422 || !strings.Contains(b, "entre las 8 y las 22") {
+		t.Errorf("hora mala: %d %s", s, b)
+	}
 
 	_, crudo := pedir(t, anon, "GET", u+"contenido/cierres", nil)
 	var avisar []Cierre
@@ -171,3 +175,22 @@ func TestCierresDelLocal(t *testing.T) {
 		t.Errorf("en la bitácora: %d líneas, se esperaban 3 altas y 1 baja", anotados)
 	}
 }
+
+// Casos, quinta tanda, 83: «el 24 abrimos hasta las 13» se guarda con su
+// hora y el sitio la recibe.
+func TestHorarioReducido(t *testing.T) {
+	e := armar(t)
+	adm := e.cliente(t, "admin-reducido@prueba.test", "admin")
+	u := e.srv.URL + "/api/v1/"
+	manana := time.Now().In(argentina).AddDate(0, 0, 1).Format("2006-01-02")
+	if s, b := pedir(t, adm, "POST", u+"admin/contenido/cierres", map[string]any{"desde": manana, "hasta": manana, "motivo": "por Nochebuena", "cierraA": "13"}); s != 200 {
+		t.Fatalf("crear: %d %s", s, b)
+	}
+	_, crudo := pedir(t, &http.Client{}, "GET", u+"contenido/cierres", nil)
+	var avisar []Cierre
+	_ = json.Unmarshal(crudo, &avisar)
+	if len(avisar) != 1 || avisar[0].CierraA == nil || *avisar[0].CierraA != "13:00" || avisar[0].Motivo != "por Nochebuena" {
+		t.Fatalf("el sitio: %s", crudo)
+	}
+}
+

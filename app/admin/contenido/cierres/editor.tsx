@@ -5,11 +5,22 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CalendarX2, Loader2, Trash2 } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
-import { textoDelCierre, diaDicho, type PlantillasDeCierre } from "@/lib/sitio/cierres";
+import { textoDelCierre, diaDicho, horaDicha, type PlantillasDeCierre } from "@/lib/sitio/cierres";
 import type { CierreDelLocal } from "@/lib/dal/contenido";
 import { borrarCierre, crearCierre } from "./actions";
 
 const MOTIVOS = ["por vacaciones", "por el feriado", "por inventario", "por fin de año"];
+const MOTIVOS_REDUCIDO = ["por Nochebuena", "por fin de año", "por el feriado"];
+
+/** «13» o «13:30», como lo acepta Go (entre las 8 y las 22). */
+function horaValida(t: string): string | null {
+  const g = /^(\d{1,2})(?:[:.](\d{2}))?$/.exec(t.trim());
+  if (!g) return null;
+  const h = Number(g[1]);
+  const m = Number(g[2] ?? 0);
+  if (h < 8 || h > 22 || m > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
 
 /** «2026-12-24» de hoy más n días, en el día de acá. */
 function diaMas(n: number): string {
@@ -40,11 +51,15 @@ export function CargarCierre({
   const [hasta, setHasta] = useState("");
   const [sucursal, setSucursal] = useState<string | null>(null);
   const [motivo, setMotivo] = useState("");
+  // Cerrado todo el día o un horario reducido (casos, quinta tanda, 83).
+  const [reducido, setReducido] = useState(false);
+  const [hora, setHora] = useState("13");
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
   const [pendiente, empezar] = useTransition();
 
   const hastaEfectivo = hasta || desde;
-  const listo = desde !== "" && hastaEfectivo >= desde;
+  const cierraA = reducido ? horaValida(hora) : null;
+  const listo = desde !== "" && hastaEfectivo >= desde && (!reducido || cierraA !== null);
   const hoy = diaMas(0);
   const vuelta = (() => {
     if (!hastaEfectivo) return "";
@@ -60,6 +75,7 @@ export function CargarCierre({
           motivo,
           sucursalNombre: sucursales.find((s) => s.slug === sucursal)?.nombre ?? null,
           fase: desde <= hoy ? "durante" : "antes",
+          cierraA,
         },
         plantillas,
       )
@@ -68,12 +84,12 @@ export function CargarCierre({
   function guardar() {
     setError(null);
     empezar(async () => {
-      const r = await crearCierre({ desde, hasta: hastaEfectivo, sucursal, motivo });
+      const r = await crearCierre({ desde, hasta: hastaEfectivo, sucursal, motivo, ...(cierraA ? { cierraA } : {}) });
       if (r.error) {
         setError({ texto: r.error, campo: r.campo });
         return;
       }
-      toast.success("Cierre cargado. El sitio y el bot ya lo dicen.");
+      toast.success(reducido ? "Horario cargado. El sitio y el bot ya lo dicen." : "Cierre cargado. El sitio y el bot ya lo dicen.");
       setDesde("");
       setHasta("");
       setMotivo("");
@@ -88,10 +104,19 @@ export function CargarCierre({
         Cargar un cierre
       </h2>
 
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Qué pasa esos días">
+        <button type="button" role="radio" aria-checked={!reducido} onClick={() => setReducido(false)} className={opcion(!reducido)}>
+          Cerrado todo el día
+        </button>
+        <button type="button" role="radio" aria-checked={reducido} onClick={() => setReducido(true)} className={opcion(reducido)}>
+          Abre hasta más temprano
+        </button>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <div className="min-w-0">
           <label htmlFor={`${id}-desde`} className="block text-base font-medium">
-            Cerramos desde
+            {reducido ? "Desde el día" : "Cerramos desde"}
           </label>
           <input
             id={`${id}-desde`}
@@ -120,6 +145,25 @@ export function CargarCierre({
         </div>
       </div>
 
+      {reducido && (
+        <div className="sm:max-w-md">
+          <label htmlFor={`${id}-hora`} className="block text-base font-medium">
+            Cierra a las
+          </label>
+          <input
+            id={`${id}-hora`}
+            value={hora}
+            onChange={(e) => setHora(e.target.value)}
+            inputMode="decimal"
+            placeholder="13"
+            maxLength={5}
+            aria-invalid={(hora !== "" && cierraA === null) || error?.campo === "cierraA" || undefined}
+            className="mt-1 h-11 w-28 rounded-lg border bg-background px-3 text-lg tabular"
+          />
+          {hora !== "" && cierraA === null && <p className="mt-1 text-base text-destructive">Así: 13 o 13:30, entre las 8 y las 22.</p>}
+        </div>
+      )}
+
       <div className="space-y-2">
         <p className="text-base font-medium">Qué local</p>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Qué local cierra">
@@ -146,7 +190,7 @@ export function CargarCierre({
           Por qué
         </label>
         <div className="flex flex-wrap gap-2">
-          {MOTIVOS.map((m) => (
+          {(reducido ? MOTIVOS_REDUCIDO : MOTIVOS).map((m) => (
             <button key={m} type="button" aria-pressed={motivo === m} onClick={() => setMotivo(motivo === m ? "" : m)} className={opcion(motivo === m)}>
               {m.replace(/^por (el |la )?/, "").replace(/^./, (c) => c.toUpperCase())}
             </button>
@@ -182,7 +226,7 @@ export function CargarCierre({
         className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accion px-5 text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-50 sm:w-auto"
       >
         {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
-        {listo ? "Guardar el cierre" : "Elegí las fechas"}
+        {!listo ? (desde === "" ? "Elegí las fechas" : "Revisá la hora") : reducido ? "Guardar el horario" : "Guardar el cierre"}
       </button>
     </section>
   );
@@ -205,7 +249,9 @@ export function ListaDeCierres({ cierres }: { cierres: CierreDelLocal[] }) {
               {c.desde === c.hasta ? diaDicho(c.desde) : `${diaDicho(c.desde)} al ${diaDicho(c.hasta)}`}
             </p>
             <p className="text-base text-muted-foreground">
-              {[c.sucursalNombre ?? "Los dos locales", c.motivo].filter(Boolean).join(" · ")}
+              {[c.cierraA ? `Hasta las ${horaDicha(c.cierraA)}` : null, c.sucursalNombre ?? "Los dos locales", c.motivo]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </div>
           <span
@@ -213,7 +259,7 @@ export function ListaDeCierres({ cierres }: { cierres: CierreDelLocal[] }) {
               c.fase === "durante" ? "estado-espera" : c.fase === "antes" ? "estado-info" : "estado-cerrado"
             }`}
           >
-            {c.fase === "durante" ? "Cerrado hoy" : c.fase === "antes" ? "Programado" : "Pasó"}
+            {c.fase === "durante" ? (c.cierraA ? "Hoy" : "Cerrado hoy") : c.fase === "antes" ? "Programado" : "Pasó"}
           </span>
           {c.fase !== "pasado" && (
             <button

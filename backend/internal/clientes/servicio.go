@@ -441,6 +441,63 @@ func (s *Servicio) Bloquear(ctx context.Context, ses *auth.Sesion, cliente strin
 	return "Cuenta corriente habilitada de nuevo.", nil
 }
 
+// MotivosDeBaja son por qué se da de baja a un cliente (casos, quinta tanda,
+// 89), como los dice la ficha.
+var MotivosDeBaja = map[string]string{"cerro": "Cerró", "fallecio": "Falleció", "no-compra": "No compra más"}
+
+// prefijoDeLaBaja va en el motivo del bloqueo que pone la baja: al volver a
+// activarlo se levanta solo ese, no uno que la dueña había puesto antes.
+const prefijoDeLaBaja = "Dado de baja: "
+
+// DarDeBaja da de baja (o vuelve a activar) a un cliente que cerró o
+// falleció. No borra nada: sus compras, facturas y su cuenta quedan, y si
+// debe sigue en Por cobrar. Deja de ofrecerse en Al día, en las campañas y
+// en «Dejaron de comprar» (estado inactivo), y no se le vende a cuenta.
+func (s *Servicio) DarDeBaja(ctx context.Context, ses *auth.Sesion, cliente string, baja bool, motivo string) (string, error) {
+	if !plataforma.UUIDValido(cliente) {
+		return "", plataforma.NuevoProblema(404, "Esa ficha ya no está.")
+	}
+	texto, ok := MotivosDeBaja[motivo]
+	if baja && !ok {
+		return "", mal("motivo", "Elegí por qué se da de baja.")
+	}
+	var nombre string
+	var saldo float64
+	var err error
+	if baja {
+		err = s.pool.QueryRow(ctx, `UPDATE customers SET estado = 'inactivo', baja_at = now(), baja_motivo = $2,
+			  motivo_bloqueo = CASE WHEN cuenta_bloqueada THEN motivo_bloqueo ELSE $3 END, cuenta_bloqueada = true, updated_at = now()
+			WHERE id = $1 AND baja_at IS NULL
+			RETURNING nombre, (SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1)`,
+			cliente, texto, prefijoDeLaBaja+texto).Scan(&nombre, &saldo)
+	} else {
+		err = s.pool.QueryRow(ctx, `UPDATE customers SET estado = 'activo', baja_at = NULL, baja_motivo = NULL,
+			  cuenta_bloqueada = CASE WHEN motivo_bloqueo LIKE $2 || '%' THEN false ELSE cuenta_bloqueada END,
+			  motivo_bloqueo = CASE WHEN motivo_bloqueo LIKE $2 || '%' THEN NULL ELSE motivo_bloqueo END, updated_at = now()
+			WHERE id = $1 AND baja_at IS NOT NULL
+			RETURNING nombre, 0::float8`, cliente, prefijoDeLaBaja).Scan(&nombre, &saldo)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		if baja {
+			return "", plataforma.NuevoProblema(409, "Ese cliente ya estaba dado de baja.")
+		}
+		return "", plataforma.NuevoProblema(409, "Ese cliente no estaba dado de baja.")
+	}
+	if err != nil {
+		return "", err
+	}
+	if !baja {
+		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCambiarEstado, "cliente", cliente, "Volvió a activar a "+nombre, nil)
+		return nombre + " está activo de nuevo.", nil
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCambiarEstado, "cliente", cliente, "Dio de baja a "+nombre+": "+texto, nil)
+	m := nombre + " quedó dado de baja. Sus compras y facturas siguen en el historial."
+	if saldo > 0.005 {
+		m += " Debe " + formato.Moneda(saldo) + ": sigue en Por cobrar."
+	}
+	return m, nil
+}
+
 // Plazo es cambiarPlazoDePago: días de 0 a 365.
 func (s *Servicio) Plazo(ctx context.Context, ses *auth.Sesion, cliente string, dias float64) (string, error) {
 	if !plataforma.UUIDValido(cliente) || dias != math.Trunc(dias) || dias < 0 || dias > 365 {

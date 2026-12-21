@@ -104,6 +104,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"PaqueteDelMes":                   "/admin/cierre",                 // GET /api/v1/admin/cierre/paquete
 	"ResumenDelMes":                   "/admin/cierre",                 // GET /api/v1/admin/cierre/resumen
 	"BloquearCuenta":                  "admin",                         // PUT /api/v1/admin/clientes/{id}/bloqueo
+	"DarDeBajaAlCliente":              "admin",                         // PUT /api/v1/admin/clientes/{id}/baja
 	"AnonimizarCliente":               "admin",                         // POST /api/v1/admin/clientes/{id}/anonimizar
 	"CobrarACliente":                  "plata",                         // POST /api/v1/admin/clientes/{id}/cobros
 	"CreditoDeCliente":                "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/credito

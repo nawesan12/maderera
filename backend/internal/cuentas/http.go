@@ -115,10 +115,11 @@ func (o respuesta) VisitCambiarEstadoDeChequeResponse(w http.ResponseWriter) err
 func (o respuesta) VisitResolverReclamoDeChequeResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
-func (o respuesta) VisitListarClientesResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitGuardarClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitFichaDeClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitBloquearCuentaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitListarClientesResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitGuardarClienteResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitFichaDeClienteResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitBloquearCuentaResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitDarDeBajaAlClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitAnonimizarClienteResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -304,6 +305,23 @@ func (a *API) BloquearCuenta(ctx context.Context, r cuentasapi.BloquearCuentaReq
 		return nil, err
 	}
 	m, err := a.clientes.Bloquear(ctx, ses, r.Id, r.Body.Bloquear, texto(r.Body.Motivo))
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+// DarDeBajaAlCliente: cerró o falleció (casos, quinta tanda, 89). Solo el admin.
+func (a *API) DarDeBajaAlCliente(ctx context.Context, r cuentasapi.DarDeBajaAlClienteRequestObject) (cuentasapi.DarDeBajaAlClienteResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	motivo := ""
+	if r.Body.Motivo != nil {
+		motivo = string(*r.Body.Motivo)
+	}
+	m, err := a.clientes.DarDeBaja(ctx, ses, r.Id, r.Body.Baja, motivo)
 	if err != nil {
 		return nil, err
 	}

@@ -187,6 +187,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/clientes/{id}/baja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Un cliente que cerró o falleció se da de baja (o se vuelve a activar). No borra nada; no se le vende a cuenta y deja de ofrecerse */
+        put: operations["DarDeBajaAlCliente"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/clientes/{id}/plazo": {
         parameters: {
             query?: never;
@@ -874,6 +893,13 @@ export interface components {
              * @description Cuándo se borraron sus datos personales (Ley 25.326)
              */
             anonimizadoAt: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo se dio de baja porque cerró o falleció
+             */
+            bajaAt: string | null;
+            /** @description Cerró */
+            bajaMotivo: string | null;
             /** @description Por qué rebotó su correo, si rebotó */
             correoRebotado?: string;
             id: string;
@@ -1455,6 +1481,31 @@ export interface operations {
         responses: {
             200: components["responses"]["Ok"];
             404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    DarDeBajaAlCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    baja: boolean;
+                    /** @enum {string} */
+                    motivo?: "cerro" | "fallecio" | "no-compra";
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+            409: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
         };
     };

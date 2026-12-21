@@ -138,6 +138,9 @@ export const customers = pgTable(
      * pidió (Ley 25.326). Lo escribe solo Go.
      */
     anonimizadoAt: timestamp({ withTimezone: true }),
+    /** Cerró o falleció y se dio de baja (00971, casos, quinta tanda, 89). */
+    bajaAt: timestamp({ withTimezone: true }),
+    bajaMotivo: text(),
   },
   (t) => [
     index("customers_nombre_idx").on(t.nombre),

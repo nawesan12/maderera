@@ -30,7 +30,39 @@ type ConversacionDelBanco struct {
 	Ajustes map[string]string `json:"ajustes"`
 	Textos  map[string]string `json:"textos"`
 	Ahorro  bool              `json:"ahorro"`
-	Turnos  []TurnoDelBanco   `json:"turnos"`
+	// Cierres son los de «Cierres y feriados» (vacaciones, un feriado):
+	// fechas de acá, los dos días incluidos; sin sucursal, las dos.
+	Cierres []CierreDelBanco `json:"cierres"`
+	// Promos son las promociones bancarias cargadas (fechas de acá: desde
+	// el principio del día, hasta el final).
+	Promos []PromoDelBanco `json:"promos"`
+	Turnos []TurnoDelBanco `json:"turnos"`
+}
+
+// CierreDelBanco es un cierre del local en el banco.
+type CierreDelBanco struct {
+	Desde    string `json:"desde"`
+	Hasta    string `json:"hasta"`
+	Sucursal string `json:"sucursal"`
+	Motivo   string `json:"motivo"`
+}
+
+// PromoDelBanco es una promoción bancaria en el banco.
+type PromoDelBanco struct {
+	Medio  string `json:"medio"`
+	Titulo string `json:"titulo"`
+	Dias   string `json:"dias"`
+	Desde  string `json:"desde"`
+	Hasta  string `json:"hasta"`
+}
+
+// fechaDelBanco es una fecha «2026-12-24» a medianoche de acá.
+func fechaDelBanco(f string) time.Time {
+	t, err := time.ParseInLocation("2006-01-02", f, argentina)
+	if err != nil {
+		return time.Time{}
+	}
+	return t
 }
 
 // TurnoDelBanco es una ráfaga y lo que tiene que pasar.
@@ -183,7 +215,7 @@ func (c *catalogoDePrueba) buscar(consulta, rubro string) []ProductoBot {
 			donde := asistente.Normalizar(p.Nombre + " " + p.Sub + " " + c.cats[p.Categoria])
 			todas := true
 			for _, w := range palabras {
-				if !strings.Contains(donde, w) {
+				if !palabraEn(donde, w) {
 					todas = false
 				}
 			}
@@ -206,6 +238,28 @@ func (c *catalogoDePrueba) buscar(consulta, rubro string) []ProductoBot {
 		ps = filtrar(nil, rubro)
 	}
 	return ps
+}
+
+// sinonimosDelBanco son los de la búsqueda del catálogo
+// (catalogo.sinonimos) que usa el banco.
+var sinonimosDelBanco = map[string][]string{
+	"multilaminado": {"fenolico", "terciado"},
+	"fibrofacil":    {"mdf"},
+}
+
+// palabraEn: la palabra, su singular («listones», «tirantes») o un sinónimo
+// está en el producto, como en la búsqueda del catálogo.
+func palabraEn(donde, w string) bool {
+	formas := append([]string{w, strings.TrimSuffix(w, "s")}, sinonimosDelBanco[w]...)
+	if len(w) > 5 && strings.HasSuffix(w, "es") {
+		formas = append(formas, strings.TrimSuffix(w, "es"))
+	}
+	for _, f := range formas {
+		if f != "" && strings.Contains(donde, f) {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *catalogoDePrueba) productoBot(p ProductoDelBanco) ProductoBot {
@@ -277,7 +331,11 @@ func (cp *conversacionPura) resolver(texto string, yaPresupuesto bool) (Respuest
 		r = Responder(texto, cp.estado, d, true)
 	}
 	var item *ItemDelBanco
-	// El CUIT para la factura: como resolverTexto, sigue una persona.
+	// El corte que mandó armado y el CUIT para la factura: como
+	// resolverTexto, sigue una persona.
+	if r.CorteArmado != "" {
+		cp.pasaAPersona = true
+	}
 	if r.DatosFiscales != nil {
 		cp.pasaAPersona = true
 	}
@@ -300,9 +358,12 @@ func (cp *conversacionPura) resolver(texto string, yaPresupuesto bool) (Respuest
 				r.Estado.Pendiente = dec.Pendiente
 			}
 			r.Estado.Eligiendo = false
+			r.Pregunta = true
 		case dec.Variante != nil:
 			item = &ItemDelBanco{Descripcion: dec.Descripcion, Cantidad: dec.Cantidad.Cantidad, Fraccion: dec.Fraccion}
 			r.Texto = dec.Texto
+			hecho := *r.Presupuestar
+			r.Estado.Ultimo = &hecho
 		default:
 			motivo := dec.Motivo
 			r = derivar(r, d, r.Presupuestar.Texto)
@@ -338,7 +399,10 @@ func (cp *conversacionPura) turno(mensajes []string) resultadoDelTurno {
 		quedan = append(quedan, crudo)
 	}
 	mensajes = quedan
-	for _, crudo := range mensajes {
+	clases := make([]claseEntrante, len(mensajes))
+	deTexto := make([]string, len(mensajes))
+	conArchivos := make([]bool, len(mensajes))
+	for i, crudo := range mensajes {
 		m := LeerMensajeDelBanco(crudo)
 		var trans *string
 		fallido := false
@@ -353,8 +417,18 @@ func (cp *conversacionPura) turno(mensajes []string) resultadoDelTurno {
 		if m.Tipo == "audio" {
 			cuerpo = ""
 		}
-		clase, texto, conArchivo := clasificarEntrante(m.Tipo, cuerpo, trans, fallido)
+		clases[i], deTexto[i], conArchivos[i] = clasificarEntrante(m.Tipo, cuerpo, trans, fallido)
+		if clases[i] != entranteTexto {
+			deTexto[i] = ""
+		}
+	}
+	juntos := juntarPiezas(deTexto)
+	for i := range mensajes {
+		clase, texto, conArchivo := clases[i], juntos[i], conArchivos[i]
 		archivos = archivos || conArchivo
+		if clase == entranteTexto && texto == "" {
+			continue
+		}
 		switch clase {
 		case entranteArchivo:
 			archivos = true
@@ -525,6 +599,26 @@ func datosDelCaso(c ConversacionDelBanco) DatosBot {
 	}
 	d.Sucursales = make([]Sucursal, len(Sucursales))
 	copy(d.Sucursales, Sucursales)
+	for _, x := range c.Cierres {
+		ci := CierreDelLocal{Desde: fechaDelBanco(x.Desde), Hasta: fechaDelBanco(x.Hasta), Motivo: x.Motivo}
+		for i := range d.Sucursales {
+			if x.Sucursal == "" || x.Sucursal == d.Sucursales[i].Slug {
+				d.Sucursales[i].Cierres = append(append([]CierreDelLocal(nil), d.Sucursales[i].Cierres...), ci)
+			}
+		}
+	}
+	d.Promos = []PromoBot{}
+	for _, x := range c.Promos {
+		p := PromoBot{Medio: x.Medio, Titulo: x.Titulo, Dias: x.Dias, Desde: fechaDelBanco(x.Desde)}
+		if h := fechaDelBanco(x.Hasta); !h.IsZero() {
+			p.Hasta = h.Add(24*time.Hour - time.Second)
+		}
+		// Como las lee la base: las que no vencieron y las que empiezan en la
+		// semana.
+		if (p.Hasta.IsZero() || !p.Hasta.Before(d.Ahora)) && (p.Desde.IsZero() || !p.Desde.After(d.Ahora.AddDate(0, 0, 7))) {
+			d.Promos = append(d.Promos, p)
+		}
+	}
 	for clave, valor := range c.Textos {
 		partes := strings.SplitN(clave, ".", 3)
 		for i := range d.Sucursales {

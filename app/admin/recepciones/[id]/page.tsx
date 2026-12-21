@@ -10,6 +10,7 @@ import { cantidadConUnidad, fechaCorta, formatearMonto } from "@/lib/formato";
 import { Tags } from "lucide-react";
 import { escribirPedidoDeEtiquetas } from "@/lib/etiquetas-de-medidas";
 import { AnularRecepcion, BorradorDeRecepcion } from "./acciones";
+import { AvisoDeMargen } from "@/components/admin/aviso-margen";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -99,6 +100,15 @@ export default async function RecepcionPage({ params }: { params: Promise<{ id: 
           </span>
         </header>
       </div>
+
+      {veCostos && recepcion.estado === "confirmada" && (
+        <AvisoDeMargen
+          renglones={recepcion.items.map((i) => ({
+            nombre: [i.producto, i.variante].filter(Boolean).join(" "),
+            margen: i.margenJusto,
+          }))}
+        />
+      )}
 
       {recepcion.estado === "borrador" ? (
         <BorradorDeRecepcion

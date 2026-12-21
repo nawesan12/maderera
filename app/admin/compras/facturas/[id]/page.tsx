@@ -16,6 +16,7 @@ import {
 import { EncabezadoFicha } from "@/components/admin/encabezado-ficha";
 import { NOMBRE_DEL_MEDIO } from "../../pagos/medios";
 import { AccionesDeFactura, AplicarNota } from "./acciones";
+import { AvisoDeMargen } from "@/components/admin/aviso-margen";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -243,6 +244,16 @@ export default async function FacturaDeCompraPage({
         </section>
         )}
       </div>
+
+      {/* Lo que entró más caro y dejó el precio justo (casos de la dueña, 47). */}
+      {!f.devolucion && !f.anuladaAt && (
+        <AvisoDeMargen
+          renglones={f.renglones.map((r) => ({
+            nombre: [r.producto, r.variante].filter(Boolean).join(" "),
+            margen: r.margenJusto,
+          }))}
+        />
+      )}
 
       {f.renglones.length > 0 && (
         <section className="tarjeta overflow-hidden">

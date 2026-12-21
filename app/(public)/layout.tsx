@@ -155,7 +155,11 @@ export default async function PublicLayout({
       <ScrollToTop />
       {/* Las visitas, contadas sin rastrear a nadie (casos, 64), y de qué
           link vino quien entra (63). Sale después de cargar. */}
-      <ContarVisita />
+      {/* Lee la ruta (usePathname): sin su `<Suspense>`, las páginas que se
+          arman al pedirlas (/corte/c/[token]) no se podían prerenderizar. */}
+      <Suspense fallback={null}>
+        <ContarVisita />
+      </Suspense>
       {/* Sin `<Suspense>`: ninguno de los dos espera nada. Lo tenían, y un
           límite que se resuelve en el build y pesa más de 500 bytes le roba
           a React el número de segmento que después reusa lo que se arma por

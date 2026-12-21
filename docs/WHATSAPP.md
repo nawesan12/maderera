@@ -96,7 +96,7 @@ y el `WHATSAPP_APP_SECRET` de otra app (todo lo que llega da 401).
 
 Desde el 10/11/2026 la plataforma puede contestar sola, sin IA, con el mismo motor que el asistente del sitio (`backend/internal/asistente`). Se prende en **WhatsApp → Configuración → Respuestas automáticas**, y ahí mismo se carga el número de la persona a la que se derivan las consultas.
 
-- **Contesta solo:** horarios y sucursales, envíos, formas de pago, qué hay en el catálogo y en qué medidas, Moldava, documentación, factura A o B, capacitaciones, y el corte armado desde un despiece («4 de 600x400 en melamina con canto» devuelve el link al cortador).
+- **Contesta solo:** horarios y sucursales (y si ahora está abierto, y los cierres de **Cierres y feriados**), envíos, formas de pago y las promociones bancarias cargadas, qué hay en el catálogo y en qué medidas, Moldava, documentación, factura A o B, capacitaciones, y el corte armado desde un despiece («4 de 600x400 en melamina con canto» devuelve el link al cortador).
 - **Presupuestos:** si preguntan el precio de un producto, arma el presupuesto con la lista general, en estado *En revisión* y con origen *Por WhatsApp*. Al cliente no le pasa ningún precio. Al panel le llega el aviso y el presupuesto se manda con el botón de siempre. Si el producto tiene varias medidas, pregunta cuál.
 - **Audios:** los transcribe whisper.cpp en el mismo servidor (servicio `whisper`). La transcripción se lee en la bandeja debajo del audio y el bot la contesta.
 - **Deriva a una persona:** si se lo piden, en temas de acopio, si no entiende dos veces o si el producto no tiene precio cargado. Le manda al cliente un `wa.me` al número de la persona con la consulta ya escrita. A partir de ahí no contesta más en esa conversación, hasta que alguien toque **Devolver al bot** en la bandeja. Si en las últimas 12 horas contestó una persona, tampoco se mete.
@@ -136,6 +136,52 @@ una conversación nueva que falle se suma ahí. Lo que cambió:
 - **Deriva** también los reclamos dichos con bronca («nadie me contesta»), la
   pregunta por un pedido suyo, el pedido de una factura o un remito, el
   asesoramiento y «¿sos un bot?».
+
+### La segunda vuelta del banco (21/12/2026)
+
+El banco pasó a 387 conversaciones (186 nuevas, con los prefijos `pz` precios,
+`ct` cortes, `sk` stock, `hc` horarios y cierres, `ent` entregas, `pgo` pagos,
+`fx` facturas, `pd` pedidos, `md` Moldava, `pro` profesionales, `fu` lo que no
+es de la maderera, `sg` lo que no puede pasar nunca y `mz` charlas de varios
+turnos). Un caso puede traer `cierres` y `promos` además de `ahora`, `ajustes`
+y `textos`. Lo que cambió:
+
+- **Horario de hoy**: a «¿están abiertos?» contesta si ahora sí (hasta qué
+  hora) o cuándo abre; entiende «¿abren mañana?». Con un cierre de las dos
+  sucursales corriendo, lo dice al final de cualquier respuesta. Los cierres
+  se leen con el reloj del servicio, no el de la base.
+- **Promociones**: las de **Promociones bancarias** que están al aire y las
+  que empiezan en la semana, con sus fechas; si no hay, lo dice y pasa los
+  medios de pago (que ahora nombran Mercado Pago).
+- **Charlas de varios turnos**: después de un presupuesto entiende «perdón,
+  era 18», «mejor 3», «son 4 placas», «y en 15?» y «y la negra?» (arma el
+  presupuesto corregido); «¿cuánto sale?» después de hablar de un producto es
+  ese producto; si en la misma ráfaga pregunta y contesta la medida, no le
+  pregunta; «ah no, dejá» no se contesta.
+- **Cortes**: las piezas mandadas en varios mensajes («2 de 1200x500» / «4 de
+  500x300» / «con canto») son un solo corte; «me cortás…» suma el cortador.
+- **El aserradero** es también una sucursal: «¿tienen fenólico en el
+  aserradero?» es stock y «¿cómo llego al aserradero?» la dirección.
+- **Pasa a una persona**, con el porqué en la bandeja: el CBU o el alias
+  (nunca los inventa), los retazos, el precio por pie, un descuento o mejor
+  precio, el pedido mínimo mayorista, un consejo de qué material usar, que le
+  recomienden un carpintero, cancelar un pedido, la factura que salió mal,
+  quien busca trabajo, un proveedor, quien escribe en inglés, borrar sus
+  datos y pedir datos de otro cliente. Quien compra para revender recibe la
+  cuenta mayorista.
+
+Para correrlo:
+
+```bash
+cd backend
+go test ./internal/whatsapp/ -run BancoDeConversacionesPorResponder -v
+MJBJ_PRUEBA_BASE=postgres://… go test ./cmd/mjbj/ -run BancoDeConversacionesPorElWebhook -v
+BANCO_SOLO=pz-19,ct-06 MJBJ_PRUEBA_BASE=postgres://… go test ./cmd/mjbj/ -run BancoDeConversacionesPorElWebhook -v
+```
+
+Sin `MJBJ_PRUEBA_BASE` el del webhook se saltea: tiene que aparecer la línea
+«banco por el webhook: N conversaciones». Tarda unos 2 segundos por
+conversación.
 
 ### Cómo ahorra mensajes (18/11/2026)
 

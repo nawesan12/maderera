@@ -21,4 +21,6 @@ para: admin, vendedor, deposito, aserradero, contador
 
    ![](/manual/panel-en-el-celular-3.jpg)
 
+7. Arriba de cada pantalla, tocá su nombre (por ejemplo **Precios · 9 más**) para pasar a las otras de ese grupo.
+
 Ver también: [¿Cómo activo los avisos de venta en el teléfono?](avisos-en-el-telefono)

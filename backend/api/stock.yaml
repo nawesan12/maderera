@@ -535,7 +535,7 @@ components:
         medida: { type: string }
         sku: { type: string }
         unidad: { type: string }
-        cantidad: { type: number }
+        cantidad: { type: number, format: double }
         quien: { type: string, nullable: true }
         updatedAt: { type: string, format: date-time }
     DiferenciasDeInventario:
@@ -556,9 +556,9 @@ components:
               medida: { type: string }
               sku: { type: string }
               unidad: { type: string }
-              sistema: { type: number }
-              contado: { type: number }
-              diferencia: { type: number }
+              sistema: { type: number, format: double }
+              contado: { type: number, format: double }
+              diferencia: { type: number, format: double }
               sectores: { type: string }
     Sucursal:
       type: object

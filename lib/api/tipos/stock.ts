@@ -392,6 +392,7 @@ export interface components {
             medida: string;
             sku: string;
             unidad: string;
+            /** Format: double */
             cantidad: number;
             quien: string | null;
             /** Format: date-time */
@@ -407,8 +408,11 @@ export interface components {
                 medida: string;
                 sku: string;
                 unidad: string;
+                /** Format: double */
                 sistema: number;
+                /** Format: double */
                 contado: number;
+                /** Format: double */
                 diferencia: number;
                 sectores: string;
             }[];

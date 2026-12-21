@@ -14,4 +14,4 @@ Cuánto hay de cada producto en cada sucursal, y lo que hay que reponer.
 - **−**, **+** y **Cargar**: corrigen lo que hay cuando el conteo no coincide.
 - **Trasladar**: pasa mercadería de una sucursal a otra; lo que todavía no llegó aparece arriba, en **Traslados en camino**. **Etiquetas** imprime los códigos de barras.
 
-Ver también: [¿Cómo veo cuánto hay de algo?](ver-cuanto-hay) · [¿Cómo corrijo lo que hay?](corregir-stock) · [¿Cómo paso mercadería de una sucursal a otra?](trasladar) · [¿Cómo sé qué tengo que reponer?](que-reponer)
+Ver también: [¿Cómo veo cuánto hay de algo?](ver-cuanto-hay) · [¿Cómo corrijo lo que hay?](corregir-stock) · [¿Cómo paso mercadería de una sucursal a otra?](trasladar) · [¿Cómo sé qué tengo que reponer?](que-reponer) · [¿Cómo hago el inventario de fin de año entre varios?](inventario-anual)

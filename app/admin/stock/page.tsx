@@ -140,16 +140,20 @@ export default async function AdminStockPage({
         {puedeEntrar("/admin/reportes/reposicion", usuario.staffRole) && (
           <Link href="/admin/reportes/reposicion" className={BOTON_SECUNDARIO} aria-label="Qué reponer">
             <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            {/* Con su palabra también en el teléfono: solos, los íconos no
+                decían qué hacían (objeciones de la dueña, 21/12). */}
+            <span className="sm:hidden">Reponer</span>
             <span className="hidden sm:inline">Qué reponer</span>
           </Link>
         )}
         <Link href="/admin/stock/etiquetas" className={BOTON_SECUNDARIO} aria-label="Etiquetas">
           <Barcode className="h-5 w-5" aria-hidden="true" />
-          <span className="hidden sm:inline">Etiquetas</span>
+          <span>Etiquetas</span>
         </Link>
         {puedeEntrar("/admin/migracion", usuario.staffRole) && (
           <Link href="/admin/migracion?que=stock" className={BOTON_SECUNDARIO} aria-label="Cargar desde Excel">
             <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+            <span className="sm:hidden">Excel</span>
             <span className="hidden sm:inline">Cargar desde Excel</span>
           </Link>
         )}

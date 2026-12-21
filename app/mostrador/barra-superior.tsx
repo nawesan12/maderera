@@ -126,7 +126,7 @@ export function BarraSuperior({
           queda para lo que salió mal (comité de T4). */}
       <button
         onClick={onCaja}
-        className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition-colors ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-1 text-sm font-semibold transition-colors ${
           cajaAbierta
             ? `${deOtroDia ? "estado-espera" : "estado-ok"} bg-[var(--estado-fondo)] text-[var(--estado-tinta)]`
             : "border border-linea bg-card text-foreground hover:bg-hundida"
@@ -161,7 +161,7 @@ export function BarraSuperior({
         )}
       </button>
 
-      <span className="text-sm text-muted-foreground">{usuario.nombre}</span>
+      <span className="whitespace-nowrap text-sm text-muted-foreground">{usuario.nombre}</span>
     </header>
   );
 }

@@ -457,6 +457,8 @@ export interface components {
         PedidoListado: {
             /** @description a quién propone «Quién retira»: una persona, nunca la empresa (vacío si no hay) */
             receptorSugerido: string;
+            /** @description Lo pidió un revendedor con su lista mayorista */
+            mayorista?: boolean;
             /**
              * Format: double
              * @description lo que un pedido partido cargó a la cuenta corriente (H047)
@@ -639,6 +641,8 @@ export interface components {
             }[];
         };
         FichaDePedido: {
+            /** @description Lo pidió un revendedor con su lista mayorista */
+            mayorista?: boolean;
             /** @description Los pagos en línea que no quedaron acreditados (en revisión, devueltos o rechazados), con su estado real (casos, 37) */
             cobrosEnLinea?: {
                 proveedor: string;

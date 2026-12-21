@@ -31,3 +31,5 @@ package api
 //go:generate go tool oapi-codegen -config checkout.gen.yaml checkout.yaml
 //go:generate go tool oapi-codegen -config pagos.gen.yaml pagos.yaml
 //go:generate go tool oapi-codegen -config presencia.gen.yaml presencia.yaml
+//go:generate go tool oapi-codegen -config mayoristas.gen.yaml mayoristas.yaml
+//go:generate go tool oapi-codegen -config conexiones.gen.yaml conexiones.yaml

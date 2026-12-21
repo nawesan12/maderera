@@ -624,6 +624,10 @@ func correrAPI() error {
 		migracionapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido},
 	)
 
+	// Moldava al por mayor, los correos, las conexiones y la exportación
+	// (casos de la cuarta tanda, L y N).
+	montarCasosLN(m, pool, cfg, conexionMP, lim, log)
+
 	// Cada pedido se valida contra el contrato de su dominio antes de llegar
 	// al handler.
 	var h http.Handler = m
@@ -752,7 +756,7 @@ func correrAPI() error {
 	}
 
 	// Los contratos del carrito y de los cobros (tanda 6), en su propia línea.
-	for _, spec := range []func() (*openapi3.T, error){checkoutapi.GetSwagger, pagosapi.GetSwagger} {
+	for _, spec := range append([]func() (*openapi3.T, error){checkoutapi.GetSwagger, pagosapi.GetSwagger}, contratosDeLosCasosLN...) {
 		s, err := spec()
 		if err != nil {
 			return err

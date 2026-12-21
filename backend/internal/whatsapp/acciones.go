@@ -165,7 +165,7 @@ func (s *Servicio) EnviarPlantilla(ctx context.Context, ses *auth.Sesion, convID
 }
 
 // TiposDeDocumento son los papeles que se pueden mandar.
-var TiposDeDocumento = []string{"presupuesto", "comprobante", "remito", "recibo", "cuenta", "corte"}
+var TiposDeDocumento = []string{"presupuesto", "comprobante", "remito", "recibo", "cuenta", "corte", "moldava"}
 
 // EsTipoDeDocumento dice si es uno de esos.
 func EsTipoDeDocumento(t string) bool { return contiene(TiposDeDocumento, t) }

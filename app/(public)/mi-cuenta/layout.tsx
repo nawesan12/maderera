@@ -13,6 +13,7 @@ import { AyudanteSinConexion } from "@/components/cuenta/ayudante-sin-conexion";
 import { ConfirmarCorreo, CorreoConfirmado } from "@/components/cuenta/confirmar-correo";
 import { api } from "@/lib/api/servidor";
 import { degradar } from "@/lib/degradar";
+import { catalogoMayorista } from "@/lib/dal/mayorista";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
 import { CONFIRMAR_CORREO } from "@/lib/sitio/editables/compra";
@@ -64,7 +65,7 @@ async function CuentaConSesion({
   // `verifySession()` está memoizada: las páginas la vuelven a pedir a través
   // del DAL sin que eso cueste otra consulta.
   const sesion = await verifySession();
-  const [cliente, resumen, correo, tx] = await Promise.all([
+  const [cliente, resumen, correo, tx, mayorista] = await Promise.all([
     clienteDeLaSesion(),
     resumenCuenta(),
     // Si no se puede saber, no se pide nada: mejor callar que pedir de más.
@@ -74,6 +75,8 @@ async function CuentaConSesion({
       true,
     ),
     textos(),
+    // El revendedor con lista mayorista ve «Pedido mayorista» (casos, 66).
+    degradar("si la cuenta es mayorista", async () => (await catalogoMayorista()) !== null, false),
   ]);
   const textosCorreo = resolver(tx.t, CONFIRMAR_CORREO);
   const te = resolver(tx.t, ENCABEZADO_CUENTA);
@@ -133,6 +136,7 @@ async function CuentaConSesion({
               pedidosEnCurso={resumen.pedidosEnCurso}
               presupuestosAResponder={resumen.presupuestosAResponder}
               operaACuenta={operaACuenta}
+              mayorista={mayorista}
               textos={resolver(tx.t, MENU_CUENTA)}
               saldo={
                 operaACuenta && (

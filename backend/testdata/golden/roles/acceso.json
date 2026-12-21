@@ -80,6 +80,10 @@
    "admin",
    "vendedor"
   ],
+  "/admin/mayoristas": [
+   "admin",
+   "vendedor"
+  ],
   "/admin/documentacion": [
    "admin",
    "vendedor"
@@ -225,6 +229,15 @@
    "admin"
   ],
   "/admin/configuracion": [
+   "admin"
+  ],
+  "/admin/correos": [
+   "admin"
+  ],
+  "/admin/conexiones": [
+   "admin"
+  ],
+  "/admin/exportar": [
    "admin"
   ],
   "/admin/personal": [
@@ -374,6 +387,11 @@
   ],
   "/admin/compras/reponer/algo": null,
   "/admin/compras/reponer/nuevo/123": null,
+  "/admin/conexiones": [
+   "admin"
+  ],
+  "/admin/conexiones/algo": null,
+  "/admin/conexiones/nuevo/123": null,
   "/admin/configuracion": [
    "admin"
   ],
@@ -390,6 +408,11 @@
   ],
   "/admin/contenido/algo": null,
   "/admin/contenido/nuevo/123": null,
+  "/admin/correos": [
+   "admin"
+  ],
+  "/admin/correos/algo": null,
+  "/admin/correos/nuevo/123": null,
   "/admin/cortes": [
    "admin",
    "vendedor",
@@ -435,6 +458,11 @@
   ],
   "/admin/eventos/algo": null,
   "/admin/eventos/nuevo/123": null,
+  "/admin/exportar": [
+   "admin"
+  ],
+  "/admin/exportar/algo": null,
+  "/admin/exportar/nuevo/123": null,
   "/admin/facturacion": [
    "admin",
    "contador"
@@ -446,6 +474,12 @@
   "/admin/facturacion/nueva/algo": null,
   "/admin/facturacion/nueva/nuevo/123": null,
   "/admin/facturacion/nuevo/123": null,
+  "/admin/mayoristas": [
+   "admin",
+   "vendedor"
+  ],
+  "/admin/mayoristas/algo": null,
+  "/admin/mayoristas/nuevo/123": null,
   "/admin/mi-contrasena": [
    "admin",
    "vendedor",
@@ -2566,6 +2600,96 @@
    "puede": false
   },
   {
+   "ruta": "/admin/conexiones",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/conexiones",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/conexiones/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/conexiones/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/conexiones/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
    "ruta": "/admin/configuracion",
    "rol": "admin",
    "puede": true
@@ -2832,6 +2956,96 @@
   },
   {
    "ruta": "/admin/contenido/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/correos",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/correos/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/correos/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/correos/nuevo/123",
    "rol": null,
    "puede": false
   },
@@ -3496,6 +3710,96 @@
    "puede": false
   },
   {
+   "ruta": "/admin/exportar",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/exportar",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/exportar/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/exportar/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/exportar/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
    "ruta": "/admin/facturacion",
    "rol": "admin",
    "puede": true
@@ -3672,6 +3976,96 @@
   },
   {
    "ruta": "/admin/facturacion/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mayoristas",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mayoristas",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mayoristas/algo",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mayoristas/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mayoristas/nuevo/123",
+   "rol": "vendedor",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/mayoristas/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/mayoristas/nuevo/123",
    "rol": null,
    "puede": false
   },

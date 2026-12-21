@@ -1,0 +1,222 @@
+openapi: 3.0.3
+info:
+  title: MJBJ · Conexiones
+  version: "1"
+  description: |
+    Lo que vence o se corta (casos de la cuarta tanda, 72 a 75): el estado de
+    cada conexión con afuera y los avisos del inicio, los correos enviados a
+    una dirección con su reenvío, y la exportación completa de los datos.
+paths:
+  /api/v1/admin/conexiones:
+    get:
+      operationId: EstadoDeLasConexiones
+      summary: Mercado Pago, WhatsApp, el correo y el certificado de ARCA, cada uno con su estado
+      responses:
+        "200":
+          description: Las conexiones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conexiones]
+                properties:
+                  conexiones: { type: array, items: { $ref: "#/components/schemas/Conexion" } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/conexiones/avisos:
+    get:
+      operationId: AvisosDeConexion
+      summary: Las conexiones que piden algo, para el inicio
+      responses:
+        "200":
+          description: Los avisos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [avisos]
+                properties:
+                  avisos: { type: array, items: { $ref: "#/components/schemas/Conexion" } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/correos:
+    get:
+      operationId: CorreosEnviados
+      summary: Los últimos correos a una dirección (o de todos), con su estado
+      parameters:
+        - { name: para, in: query, required: false, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: Los correos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorreosEnviados" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/correos/{id}/reenviar:
+    post:
+      operationId: ReenviarCorreo
+      summary: Vuelve a mandar el mismo correo, a la misma dirección o a otra
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                para: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: Cómo quedó
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado, para]
+                properties:
+                  estado: { type: string, enum: [enviado, de_prueba, no_salio, apagado] }
+                  para: { type: string }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/exportaciones:
+    get:
+      operationId: ListarExportaciones
+      summary: Las últimas exportaciones completas
+      responses:
+        "200":
+          description: Las exportaciones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exportaciones]
+                properties:
+                  exportaciones: { type: array, items: { $ref: "#/components/schemas/Exportacion" } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+    post:
+      operationId: PedirExportacion
+      summary: Pide la exportación completa de los datos; la arma el worker
+      description: Solo el admin, tres por día por usuario, y queda en la bitácora.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [formato]
+              properties:
+                formato: { type: string, enum: [xlsx, csv] }
+      responses:
+        "202":
+          description: Pedida
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string } } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+        "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/exportaciones/{id}/archivo:
+    get:
+      operationId: BajarExportacion
+      summary: El .zip de la exportación; queda en la bitácora quién lo bajó
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: El .zip
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+components:
+  responses:
+    Problema:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problema" }
+  schemas:
+    Problema:
+      type: object
+      required: [title, status]
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errores: { type: object, additionalProperties: { type: string } }
+    Conexion:
+      type: object
+      required: [clave, nombre, estado, detalle, aviso]
+      properties:
+        clave: { type: string, enum: [mercadopago, whatsapp, correo, arca] }
+        nombre: { type: string }
+        estado: { type: string, enum: [conectada, desconectada, por_vencer, sin_conectar, de_prueba] }
+        detalle: { type: string }
+        aviso: { type: string, description: La línea del inicio; vacía si no hay que hacer nada }
+        accion:
+          type: object
+          nullable: true
+          required: [texto, href]
+          properties:
+            texto: { type: string }
+            href: { type: string }
+    CorreosEnviados:
+      type: object
+      required: [direccion, clientes, correos]
+      properties:
+        direccion: { type: string }
+        rebote:
+          type: object
+          nullable: true
+          required: [motivo, desde]
+          properties:
+            motivo: { type: string }
+            desde: { type: string, format: date-time }
+        clientes:
+          type: array
+          items:
+            type: object
+            required: [id, nombre]
+            properties:
+              id: { type: string }
+              nombre: { type: string }
+        correos:
+          type: array
+          items:
+            type: object
+            required: [id, para, que, fecha, estado, reenviable, campana, conLink]
+            properties:
+              id: { type: string }
+              para: { type: string }
+              que: { type: string }
+              asunto: { type: string, nullable: true }
+              fecha: { type: string, format: date-time }
+              estado: { type: string, enum: [enviado, de_prueba, no_salio, reboto, apagado] }
+              detalle: { type: string, nullable: true }
+              reenviable: { type: boolean }
+              campana: { type: boolean }
+              conLink: { type: boolean }
+    Exportacion:
+      type: object
+      required: [id, formato, estado, createdAt]
+      properties:
+        id: { type: string }
+        formato: { type: string, enum: [xlsx, csv] }
+        estado: { type: string, enum: [pendiente, lista, fallida, vencida] }
+        tamano: { type: number, format: double, nullable: true }
+        error: { type: string, nullable: true }
+        pedidaPor: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        listaAt: { type: string, format: date-time, nullable: true }
+        venceAt: { type: string, format: date-time, nullable: true }

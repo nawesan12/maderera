@@ -130,6 +130,7 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
    * atienden Profesionales, donde aparecen los pendientes.
    */
   "/admin/catalogo-moldava": ["admin", "vendedor"],
+  "/admin/mayoristas": ["admin", "vendedor"],
   "/admin/documentacion": ["admin", "vendedor"],
   "/admin/contenido": ["admin"],
   "/admin/eventos": ["admin", "vendedor"],
@@ -225,6 +226,9 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/admin/sistema": ["admin"],
   // La página de tarjetas con lo que se toca poco (menú corto, 30/11).
   "/admin/configuracion": ["admin"],
+  "/admin/correos": ["admin"],
+  "/admin/conexiones": ["admin"],
+  "/admin/exportar": ["admin"],
   // Dar usuario al personal y cambiarle el puesto es repartir permisos.
   "/admin/personal": ["admin"],
   /*

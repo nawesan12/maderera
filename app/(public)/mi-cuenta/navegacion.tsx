@@ -13,6 +13,7 @@ import {
   Receipt,
   ScrollText,
   Star,
+  Truck,
   UserRound,
 } from "lucide-react";
 import type { TextosDe } from "@/lib/sitio/editables/catalogo";
@@ -35,6 +36,8 @@ type TextosDelMenu = TextosDe<typeof MENU_CUENTA>;
 /** Las pantallas de la cuenta, con sus nombres de Textos y fotos del sitio. */
 const seccionesDe = (tx: TextosDelMenu) => [
   { href: "/mi-cuenta", titulo: tx.resumen, icono: LayoutGrid, exacto: true },
+  // Solo el revendedor con lista mayorista (casos, 66): se filtra abajo.
+  { href: "/mi-cuenta/moldava", titulo: tx.mayorista, icono: Truck },
   { href: "/mi-cuenta/pedidos", titulo: tx.pedidos, icono: Package },
   { href: "/mi-cuenta/presupuestos", titulo: tx.presupuestos, icono: ScrollText },
   { href: "/mi-cuenta/comprobantes", titulo: tx.facturas, icono: FileText },
@@ -54,10 +57,13 @@ export function NavegacionCuenta({
   pedidosEnCurso,
   presupuestosAResponder,
   operaACuenta,
+  mayorista = false,
   saldo,
   textos: tx,
 }: {
   textos: TextosDelMenu;
+  /** Tiene una lista mayorista: ve «Pedido mayorista». */
+  mayorista?: boolean;
   pedidosEnCurso: number;
   presupuestosAResponder: number;
   operaACuenta: boolean;
@@ -71,14 +77,22 @@ export function NavegacionCuenta({
   };
 
   const visibles = seccionesDe(tx).filter(
-    (s) => operaACuenta || s.href !== "/mi-cuenta/cuenta-corriente",
+    (s) =>
+      (operaACuenta || s.href !== "/mi-cuenta/cuenta-corriente") && (mayorista || s.href !== "/mi-cuenta/moldava"),
   );
   const esActiva = (s: Seccion) =>
     "exacto" in s && s.exacto ? pathname === s.href : pathname.startsWith(s.href);
 
   return (
     <nav aria-label="Secciones de mi cuenta">
-      <EnElTelefono visibles={visibles} contadores={contadores} operaACuenta={operaACuenta} esActiva={esActiva} tx={tx} />
+      <EnElTelefono
+        visibles={visibles}
+        contadores={contadores}
+        operaACuenta={operaACuenta}
+        mayorista={mayorista}
+        esActiva={esActiva}
+        tx={tx}
+      />
       <ul className="hidden lg:flex lg:flex-col lg:gap-1.5">
         {visibles.map((seccion) => {
           const activa =
@@ -144,6 +158,7 @@ function EnElTelefono({
   visibles,
   contadores,
   operaACuenta,
+  mayorista,
   esActiva,
   tx,
 }: {
@@ -151,13 +166,18 @@ function EnElTelefono({
   visibles: readonly Seccion[];
   contadores: Record<string, number>;
   operaACuenta: boolean;
+  mayorista: boolean;
   esActiva: (s: Seccion) => boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
   const fijas = [
     "/mi-cuenta",
     "/mi-cuenta/pedidos",
-    operaACuenta ? "/mi-cuenta/cuenta-corriente" : "/mi-cuenta/presupuestos",
+    mayorista
+      ? "/mi-cuenta/moldava"
+      : operaACuenta
+        ? "/mi-cuenta/cuenta-corriente"
+        : "/mi-cuenta/presupuestos",
   ];
   const principales = visibles.filter((s) => fijas.includes(s.href));
   const resto = visibles.filter((s) => !fijas.includes(s.href));
@@ -181,7 +201,11 @@ function EnElTelefono({
               <Link href={s.href} aria-current={activa ? "page" : undefined} className={celda(activa)}>
                 <s.icono className={`h-[18px] w-[18px] shrink-0 ${activa ? "text-acento-texto" : "text-texto-3"}`} />
                 <span className="max-w-full truncate">
-                  {s.href === "/mi-cuenta/cuenta-corriente" ? tx.cuentaCorta : s.titulo}
+                  {s.href === "/mi-cuenta/cuenta-corriente"
+                    ? tx.cuentaCorta
+                    : s.href === "/mi-cuenta/moldava"
+                      ? tx.mayoristaCorto
+                      : s.titulo}
                 </span>
                 {n > 0 && <Contador n={n} className="absolute right-1 top-1" />}
               </Link>

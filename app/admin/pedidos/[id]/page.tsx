@@ -370,6 +370,10 @@ export default async function FichaPedidoPage({
             {interno && (
               <span className="estado-cerrado rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium">{circuito}</span>
             )}
+            {/* Lo pidió un revendedor con su lista mayorista (casos, 66). */}
+            {pedido.mayorista && (
+              <span className="rounded-full bg-naranja-claro px-2.5 py-1 text-sm font-semibold text-acento-sobre-claro">Mayorista</span>
+            )}
           </>
         }
         detalle={

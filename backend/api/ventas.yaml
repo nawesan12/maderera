@@ -684,6 +684,7 @@ components:
         comprobante, facturado, acopio, receptorSugerido]
       properties:
         receptorSugerido: { type: string, description: "a quién propone «Quién retira»: una persona, nunca la empresa (vacío si no hay)" }
+        mayorista: { type: boolean, description: Lo pidió un revendedor con su lista mayorista }
         aCuenta: { type: number, format: double, nullable: true, description: "lo que un pedido partido cargó a la cuenta corriente (H047)" }
         acopio: { type: boolean, description: Se retira de a partes (ya salió algo, o es la venta del mostrador en acopio) }
         entregarEl: { type: string, nullable: true, description: AAAA-MM-DD }
@@ -863,6 +864,7 @@ components:
         notas, createdAt, items, historial, pagos, margen, quoteId, numeroPresupuesto, saldoCliente, entregarEl, sinCobrar,
         cobrado, aCobrar, recibos, comprobante, acopio, facturado, devoluciones, comprobantes, receptorSugerido]
       properties:
+        mayorista: { type: boolean, description: Lo pidió un revendedor con su lista mayorista }
         cobrosEnLinea:
           type: array
           description: Los pagos en línea que no quedaron acreditados (en revisión, devueltos o rechazados), con su estado real (casos, 37)

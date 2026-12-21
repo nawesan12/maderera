@@ -93,6 +93,8 @@ func condicion(seg Segmento, desde int) (string, []any) {
 		`c.active`, `c.estado <> 'inactivo'`,
 		`c.email ~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'`,
 		`not exists (select 1 from bajas_de_correo b where b.email = lower(c.email))`,
+		// La dirección que rebotó no se elige (casos de la cuarta tanda, 72).
+		`not exists (select 1 from correos_rebotados r where r.email = lower(trim(c.email)))`,
 	}
 	var args []any
 	arg := func(v any) string {
@@ -200,6 +202,7 @@ func (s *Servicio) ProcesarTanda(ctx context.Context, id string) error {
 			var baja bool
 			err := tx.QueryRow(ctx, `select e.id, e.email, e.nombre,
 				exists (select 1 from bajas_de_correo b where b.email = lower(e.email))
+				  or exists (select 1 from correos_rebotados r where r.email = lower(trim(e.email)))
 				from campana_envios e
 				where e.campana_id = $1 and e.estado = 'pendiente'
 				order by e.email limit 1

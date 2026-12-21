@@ -1,5 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { degradar } from "@/lib/degradar";
+import { AvisosDeConexion } from "@/components/admin/aviso-de-conexion";
+import { avisosDeConexion } from "@/lib/dal/admin/conexiones";
 import {
   BarChart3,
   ChevronRight,
@@ -143,6 +146,10 @@ export default async function ResumenPage() {
     requireStaff(),
     trabajoPendiente(),
   ]);
+  // Lo que se cortó o vence (casos de la cuarta tanda, 73 y 74): solo el
+  // admin, que es quien vuelve a conectar. Si no se puede leer, no se avisa.
+  const conexiones =
+    staffRole === "admin" ? await degradar("los avisos de conexión", avisosDeConexion, []) : [];
 
   const principales = (PRINCIPALES[staffRole ?? ""] ?? []).filter((a) =>
     puedeEntrar(a.href.split("?")[0], staffRole),
@@ -312,6 +319,8 @@ export default async function ResumenPage() {
   return (
     <div className="space-y-9">
       {saludo}
+
+      <AvisosDeConexion avisos={conexiones} />
 
       {/* La búsqueda, a la vista y grande: la del encabezado pasaba como un
           campo más y nadie la usaba (Nahuel, 20/12/2026). El contador no la

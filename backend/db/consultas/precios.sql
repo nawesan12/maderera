@@ -1,7 +1,7 @@
 -- La gestión de precios del panel (internal/precios).
 
 -- name: ListasDelPanel :many
-SELECT id, slug, name, is_default, active, created_at, porcentaje_sobre_general
+SELECT id, slug, name, is_default, active, created_at, porcentaje_sobre_general, mayorista, pedido_minimo
 FROM price_lists ORDER BY is_default DESC;
 
 -- name: PreciosDeLasVariantes :many

@@ -4896,6 +4896,12 @@ type AuditLog struct {
 	CreatedAt     time.Time       `json:"createdAt"`
 }
 
+type AvisosDeVencimiento struct {
+	Clave     string             `json:"clave"`
+	Umbral    int32              `json:"umbral"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+}
+
 type BajasDeCorreo struct {
 	Email     string    `json:"email"`
 	Origen    string    `json:"origen"`
@@ -5295,6 +5301,12 @@ type CorreoSeguimiento struct {
 	CreatedAt  time.Time  `json:"createdAt"`
 }
 
+type CorreosRebotado struct {
+	Email     string             `json:"email"`
+	Motivo    string             `json:"motivo"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+}
+
 type CostHistory struct {
 	ID               string     `json:"id"`
 	VariantID        string     `json:"variantId"`
@@ -5579,6 +5591,19 @@ type Expense struct {
 	AnuladoAt         pgtype.Timestamptz `json:"anuladoAt"`
 	MotivoAnulacion   *string            `json:"motivoAnulacion"`
 	AnuladoPorUserID  *string            `json:"anuladoPorUserId"`
+}
+
+type Exportacione struct {
+	ID        string             `json:"id"`
+	Formato   string             `json:"formato"`
+	Estado    string             `json:"estado"`
+	Archivo   *string            `json:"archivo"`
+	Tamano    *int64             `json:"tamano"`
+	Error     *string            `json:"error"`
+	PedidaPor *string            `json:"pedidaPor"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+	ListaAt   pgtype.Timestamptz `json:"listaAt"`
+	VenceAt   pgtype.Timestamptz `json:"venceAt"`
 }
 
 type FotosBibliotecaDescartada struct {
@@ -5896,6 +5921,8 @@ type MercadopagoConexion struct {
 	ConectadoPor        *string            `json:"conectadoPor"`
 	CreatedAt           pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt           pgtype.Timestamptz `json:"updatedAt"`
+	Error               *string            `json:"error"`
+	ErrorAt             pgtype.Timestamptz `json:"errorAt"`
 }
 
 type MesesCerrado struct {
@@ -5936,6 +5963,9 @@ type NotificationsLog struct {
 	Error              *string            `json:"error"`
 	CreatedAt          time.Time          `json:"createdAt"`
 	UsuarioID          *string            `json:"usuarioId"`
+	Reenvio            json.RawMessage    `json:"reenvio"`
+	RebotadoAt         pgtype.Timestamptz `json:"rebotadoAt"`
+	ReboteMotivo       *string            `json:"reboteMotivo"`
 }
 
 type Order struct {
@@ -5991,6 +6021,7 @@ type Order struct {
 	SalidaAutorizadaAt     pgtype.Timestamptz `json:"salidaAutorizadaAt"`
 	ResenaPedidaAt         *time.Time         `json:"resenaPedidaAt"`
 	VinoDe                 *string            `json:"vinoDe"`
+	Mayorista              bool               `json:"mayorista"`
 }
 
 type OrderItem struct {
@@ -6190,6 +6221,8 @@ type PriceList struct {
 	Active                 bool        `json:"active"`
 	CreatedAt              time.Time   `json:"createdAt"`
 	PorcentajeSobreGeneral *jsmath.Num `json:"porcentajeSobreGeneral"`
+	Mayorista              bool        `json:"mayorista"`
+	PedidoMinimo           *jsmath.Num `json:"pedidoMinimo"`
 }
 
 type PriceListItem struct {

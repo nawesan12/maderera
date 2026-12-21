@@ -874,6 +874,8 @@ export interface components {
              * @description Cuándo se borraron sus datos personales (Ley 25.326)
              */
             anonimizadoAt: string | null;
+            /** @description Por qué rebotó su correo, si rebotó */
+            correoRebotado?: string;
             id: string;
             userId: string | null;
             nombre: string;

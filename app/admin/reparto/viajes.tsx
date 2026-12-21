@@ -310,6 +310,16 @@ function Viaje({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
+        {/* La gira en el teléfono: la carga sumada y cada parada con
+            entregado y cobrado (casos de la cuarta tanda, 67). */}
+        <Link
+          href={`/admin/reparto/viaje/${actual.id}`}
+          aria-disabled={paradas.length === 0 || undefined}
+          className="boton-accion inline-flex h-11 items-center gap-2 rounded-xl px-4 text-base font-semibold aria-disabled:pointer-events-none aria-disabled:opacity-40"
+        >
+          <Truck className="h-5 w-5" aria-hidden />
+          Abrir la gira
+        </Link>
         <a
           href={`/hoja-de-ruta/${actual.id}`}
           target="_blank"

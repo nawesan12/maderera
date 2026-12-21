@@ -491,6 +491,13 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
         <p className="text-sm text-muted-foreground">{pedido.empresa}</p>
       )}
 
+      {/* Lo pidió un revendedor con su lista mayorista (casos, 66). */}
+      {pedido.mayorista && (
+        <p className="mt-1.5 inline-flex self-start rounded-full bg-naranja-claro px-2.5 py-0.5 text-sm font-semibold text-acento-sobre-claro">
+          Mayorista
+        </p>
+      )}
+
       <p className="tabular mt-2 text-lg font-semibold">
         {formatearMonto(pedido.total)}
       </p>

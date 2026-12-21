@@ -27,13 +27,13 @@ export function MandarPorWhatsapp({
   id,
   compacto = false,
 }: {
-  tipo: "presupuesto" | "comprobante" | "remito" | "recibo" | "cuenta" | "corte";
+  tipo: "presupuesto" | "comprobante" | "remito" | "recibo" | "cuenta" | "corte" | "moldava";
   id: string;
   compacto?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [estado, accion, pendiente] = useActionState(enviarDocumentoAlCliente, inicial);
-  const alto = compacto ? "h-9" : "h-10";
+  const alto = compacto ? "h-9" : "h-11";
   const router = useRouter();
   // Mandado, el formulario se cierra: la constancia queda en el aviso y en
   // el papel (M4-034: seguían el campo, «Mandar» y la cruz, y la constancia

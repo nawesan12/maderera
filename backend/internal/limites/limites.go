@@ -70,6 +70,9 @@ const (
 	// Catalogo: los pedidos del catálogo de Moldava (solo de Go), por IP y
 	// por WhatsApp.
 	Catalogo Accion = "catalogo"
+	// Exportacion: la exportación completa de los datos (casos de la
+	// cuarta tanda, 75), por usuario: es todo el negocio en un archivo.
+	Exportacion Accion = "exportacion"
 )
 
 // Los valores de LIMITES en lib/limites/index.ts.
@@ -94,6 +97,7 @@ var limites = map[Accion]Limite{
 	ProfesionalPorIP: {20, 24 * time.Hour},
 	EventoPorIP:      {30, time.Hour},
 	Catalogo:         {5, time.Hour},
+	Exportacion:      {3, 24 * time.Hour},
 }
 
 // porIP es el tope de los intentos que se cuentan por IP cuando no es el de

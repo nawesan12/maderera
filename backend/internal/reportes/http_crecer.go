@@ -9,9 +9,11 @@ import (
 
 // Los números para crecer (casos de la dueña, 46, 49 y 50).
 
-func (o respuesta) VisitProductosQueSeMuevenResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitClientesSinComprarResponse(w http.ResponseWriter) error   { return o.escribir(w) }
-func (o respuesta) VisitCompararSucursalesResponse(w http.ResponseWriter) error   { return o.escribir(w) }
+func (o respuesta) VisitProductosQueSeMuevenResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitClientesSinComprarResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitCompararSucursalesResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitCompararSucursalesArchivoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }

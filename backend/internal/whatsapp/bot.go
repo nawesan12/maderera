@@ -249,7 +249,10 @@ const TopeBotDiezMinutos = 5
 // textoPagos son los medios de pago (lib/medios-de-pago.ts).
 const textoPagos = "Se puede pagar con:\n• Efectivo\n• Transferencia\n• Mercado Pago\n• Débito y crédito\n• Cuenta corriente, si sos cliente profesional aprobado"
 
-const pieDerivar = "Escribile acá y seguís con una persona del mostrador:"
+// pieDerivar es el pase al número humano (el enlace abre otro chat de
+// WhatsApp). Antes decía «Te paso con una persona. Escribile acá y seguís con
+// una persona del mostrador:», dos veces lo mismo y al revés (21/12/2026).
+const pieDerivar = "Para seguir con una persona del mostrador, escribile acá:"
 
 // Responder decide la respuesta a un texto. Si hace falta el catálogo,
 // devuelve Buscar y hay que llamarla de nuevo con DatosBot.Productos lleno.
@@ -850,11 +853,14 @@ func derivar(r RespuestaBot, d DatosBot, texto string) RespuestaBot {
 	if enlace == "" {
 		enlace = enlaceHumano(d.NumeroHumano, texto)
 	}
-	inicio := "Te paso con una persona."
 	if r.AlDerivar != "" {
-		inicio = r.AlDerivar
+		// «Te paso con una persona, que te aplica el descuento…»: ya dijo con
+		// quién sigue; falta dónde.
+		r.Texto = r.AlDerivar + cuando + " Escribile acá:\n" + enlace
+		return r
 	}
-	r.Texto = inicio + cuando + " " + pieDerivar + "\n" + enlace
+	// El enlace siempre al final: es lo que se toca.
+	r.Texto = strings.TrimSpace(cuando+" "+pieDerivar) + "\n" + enlace
 	return r
 }
 

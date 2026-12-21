@@ -91,6 +91,13 @@ const minutosParaCorregir = 5 * time.Minute
 //
 // Todo lo que puede rechazar va antes de la primera escritura.
 func (s *Servicio) Anular(ctx context.Context, ses *auth.Sesion, pedido string, a PedidoDeAnulacion) (ResultadoAnulacion, error) {
+	// Casos, 43: la venta de un mes que el contador ya cerró no se anula; va
+	// con una devolución de hoy.
+	if mes, facturada, err := plataforma.MesCerradoDelPedido(ctx, s.pool, pedido); err != nil {
+		return ResultadoAnulacion{}, err
+	} else if mes != "" {
+		return ResultadoAnulacion{Error: plataforma.MensajeVentaDeMesCerrado(mes, facturada)}, nil
+	}
 	motivo := zodjs.TrimJS(a.Motivo)
 	if motivo == "" {
 		return ResultadoAnulacion{Error: "Poné el motivo: una anulación sin explicación no se puede revisar después."}, nil

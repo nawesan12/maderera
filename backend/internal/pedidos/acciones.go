@@ -378,6 +378,11 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 		if p.origen == "mostrador" {
 			return fallo("Es una venta del mostrador: anulala desde el mostrador, que devuelve el stock, el efectivo de la caja y la deuda.")
 		}
+		if mes, facturada, err := plataforma.MesCerradoDelPedido(ctx, tx, id); err != nil {
+			return err
+		} else if mes != "" {
+			return fallo(plataforma.MensajeVentaDeMesCerrado(mes, facturada))
+		}
 		// Si ya salió mercadería, cancelar devolvía la deuda y liberaba
 		// reservas que ya no estaban, pero el físico quedaba afuera. Primero
 		// se anulan los remitos, que la devuelven al depósito.

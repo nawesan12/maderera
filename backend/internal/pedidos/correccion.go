@@ -107,6 +107,11 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 		case p.origen == "mostrador":
 			return fallo("Es una venta del mostrador: anulala desde el mostrador y volvé a cargarla.")
 		}
+		if mes, facturada, err := plataforma.MesCerradoDelPedido(ctx, tx, pedido); err != nil {
+			return err
+		} else if mes != "" {
+			return fallo(plataforma.MensajeVentaDeMesCerrado(mes, facturada))
+		}
 		var facturado, cobrado bool
 		var envio, descuento float64
 		var aCuenta bool

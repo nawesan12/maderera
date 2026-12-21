@@ -663,6 +663,8 @@ export interface components {
             receptorSugerido: string;
             devoluciones: components["schemas"]["DevolucionEnLaFicha"][];
             comprobantes: components["schemas"]["ComprobanteDelPedido"][];
+            /** @description el pedido es de un mes cerrado: por qué no se anula ni se corrige, y el camino (casos, 43) */
+            mesCerrado?: string | null;
             /** @description Se retira de a partes (ya salió algo */
             acopio: boolean;
             /**

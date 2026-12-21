@@ -86,6 +86,32 @@ func MesCerrado(err error) (string, bool) {
 	return "", false
 }
 
+// MesCerradoDelPedido es el mes cerrado («2026-11») en el que se vendió el
+// pedido, o "" si su mes está abierto (casos, 43), y si tiene factura viva.
+// Los triggers de la 00221 cuidan las tablas con fecha; esto cuida la venta:
+// anularla o corregirla cambia lo que el estudio ya tiene de ese mes.
+func MesCerradoDelPedido(ctx context.Context, c interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, pedido string) (string, bool, error) {
+	var mes string
+	var facturada bool
+	err := c.QueryRow(ctx, `SELECT m.mes, EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id AND f.tipo::text LIKE 'factura%'
+		AND f.estado NOT IN ('anulada', 'borrador'))
+		FROM orders o JOIN meses_cerrados m ON m.mes = mes_de_instante(o.created_at) WHERE o.id::text = $1`, pedido).Scan(&mes, &facturada)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return mes, facturada, err
+}
+
+// MensajeVentaDeMesCerrado es el porqué en una línea y el camino correcto.
+func MensajeVentaDeMesCerrado(mes string, facturada bool) string {
+	if facturada {
+		return "Es de " + NombreDelMes(mes) + ", que ya está cerrado: se corrige con una devolución y su nota de crédito de hoy."
+	}
+	return "Es de " + NombreDelMes(mes) + ", que ya está cerrado: se corrige con una devolución con fecha de hoy."
+}
+
 var nombresDeMes = []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
 	"noviembre", "diciembre"}
 

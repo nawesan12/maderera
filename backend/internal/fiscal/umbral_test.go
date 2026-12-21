@@ -35,3 +35,22 @@ func TestUmbralDeLaB(t *testing.T) {
 		t.Errorf("mensaje: %q", m)
 	}
 }
+
+// El monto editable (casos, 45) se escribe como lo escribe una persona, y un
+// cero de más o de menos no se guarda.
+func TestParsearUmbral(t *testing.T) {
+	bien := map[string]float64{"10.000.000": 10_000_000, "$ 12000000": 12_000_000, "15.000.000,00": 15_000_000, " 8000000 ": 8_000_000}
+	for texto, quiere := range bien {
+		if n, ok := ParsearUmbral(texto); !ok || n != quiere {
+			t.Errorf("%q: %v %v", texto, n, ok)
+		}
+	}
+	for _, mal := range []string{"", "diez", "999999", "1.000.000.001", "-10000000", "10.5"} {
+		if _, ok := ParsearUmbral(mal); ok {
+			t.Errorf("%q se aceptó", mal)
+		}
+	}
+	if m := FaltaIdentificarDesde("factura_b", 8_000_000, nil, 8_000_000); m != "Desde $\u00a08.000.000 hay que cargar el DNI o CUIT del comprador." {
+		t.Errorf("con otro umbral: %q", m)
+	}
+}

@@ -451,6 +451,16 @@ type Completo struct {
 	// plata (por la caja, a la cuenta, por afuera con cada medio). La nota
 	// tenía «Cobros» vacío y el egreso no estaba en ningún lado (M2S3-046).
 	Devolucion *DevolucionDeNota `json:"devolucion"`
+	// ReemplazadaPor y Reemplaza: la B rehecha como A y la A que la
+	// reemplaza (casos, 41). Cada una lleva a la otra.
+	ReemplazadaPor *Enlace `json:"reemplazadaPor"`
+	Reemplaza      *Enlace `json:"reemplaza"`
+}
+
+// Enlace es otro comprobante, para ir a él.
+type Enlace struct {
+	ID       string `json:"id"`
+	Etiqueta string `json:"etiqueta"`
 }
 
 // NotaDeLaFactura es una nota de crédito que acreditó la factura.
@@ -665,6 +675,28 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Completo, error) {
 		}); err != nil {
 			return nil, err
 		}
+	}
+	enlace := func(sql string) (*Enlace, error) {
+		var e Enlace
+		var tipo string
+		var pv, numero int64
+		err := s.pool.QueryRow(ctx, sql, id).Scan(&e.ID, &tipo, &pv, &numero)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		e.Etiqueta = etiqueta(tipo, pv, numero)
+		return &e, nil
+	}
+	if c.ReemplazadaPor, err = enlace(`SELECT a.id::text, a.tipo::text, a.punto_venta::bigint, a.numero::bigint
+		FROM invoices b JOIN invoices a ON a.id = b.reemplazada_por_id WHERE b.id = $1`); err != nil {
+		return nil, err
+	}
+	if c.Reemplaza, err = enlace(`SELECT b.id::text, b.tipo::text, b.punto_venta::bigint, b.numero::bigint
+		FROM invoices b WHERE b.reemplazada_por_id = $1 ORDER BY b.created_at LIMIT 1`); err != nil {
+		return nil, err
 	}
 	if strings.HasPrefix(c.Tipo, "nota_credito") {
 		var d DevolucionDeNota

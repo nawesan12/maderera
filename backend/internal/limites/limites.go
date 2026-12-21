@@ -29,7 +29,11 @@ type Limite struct {
 type Accion string
 
 const (
-	Ingresar       Accion = "ingresar"
+	Ingresar Accion = "ingresar"
+	// IngresarHora es el segundo freno de las claves (casos, 53): por correo
+	// y por hora, solo de Go. Con diez cada cinco minutos, alguien probando
+	// sin apuro llegaba a ciento veinte por hora contra la misma cuenta.
+	IngresarHora   Accion = "ingresar-hora"
 	Registrarse    Accion = "registrarse"
 	Comprar        Accion = "comprar"
 	Corte          Accion = "corte"
@@ -71,6 +75,7 @@ const (
 // Los valores de LIMITES en lib/limites/index.ts.
 var limites = map[Accion]Limite{
 	Ingresar:       {10, 5 * time.Minute},
+	IngresarHora:   {20, time.Hour},
 	Registrarse:    {5, time.Hour},
 	Comprar:        {10, time.Hour},
 	Corte:          {30, 10 * time.Minute},
@@ -104,6 +109,9 @@ type Veredicto struct {
 	Permitido      bool
 	Quedan         int32
 	EsperaSegundos int64
+	// RecienFrenado: este intento es el primero que se pasó del tope en la
+	// ventana (para avisar una sola vez, no en cada intento siguiente).
+	RecienFrenado bool
 }
 
 // Limitador cuenta contra la base.
@@ -129,7 +137,7 @@ func evaluar(cuenta int32, l Limite, ahora, inicio time.Time) Veredicto {
 	permitido := cuenta <= l.Maximo
 	fin := inicio.Add(l.Ventana)
 	faltan := int64(math.Max(0, math.Ceil(float64(fin.Sub(ahora).Milliseconds())/1000)))
-	v := Veredicto{Permitido: permitido, Quedan: max(0, l.Maximo-cuenta)}
+	v := Veredicto{Permitido: permitido, Quedan: max(0, l.Maximo-cuenta), RecienFrenado: cuenta == l.Maximo+1}
 	if !permitido {
 		v.EsperaSegundos = faltan
 	}

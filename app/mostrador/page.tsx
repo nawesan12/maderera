@@ -88,7 +88,18 @@ export default async function MostradorPage({
     // Las reglas que cambian la cuenta (/admin/reglas): las mismas que lee Go.
     ajustesDelSitio(),
   ]);
-  const { turno, ventas, listaGeneral, fondoBase, movimientos, cierre, descuentoLibrePct, ultimoContado, ultimoCierre } = pantalla;
+  const {
+    turno,
+    ventas,
+    listaGeneral,
+    fondoBase,
+    movimientos,
+    cierre,
+    descuentoLibrePct,
+    montoIdentificar,
+    ultimoContado,
+    ultimoCierre,
+  } = pantalla;
 
   /*
    * «Cobrar en el mostrador» desde la ficha de un corte sin venta (mes
@@ -162,6 +173,7 @@ export default async function MostradorPage({
       fondoBase={fondoBase}
       ultimoContado={ultimoContado ?? null}
       descuentoLibrePct={descuentoLibrePct}
+      montoIdentificar={montoIdentificar}
       promos={promos}
       escalasDePago={escalas}
       ventas={ventas}

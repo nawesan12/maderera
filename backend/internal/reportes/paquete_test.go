@@ -27,6 +27,29 @@ func TestPaqueteDelMes(t *testing.T) {
 		('recibido', '00033333', 'Galicia', 'De otro mes', '2026-10-21 15:00:00+00', 1000, 'blanco', '2026-10-06 15:00:00+00')`); err != nil {
 		t.Fatal(err)
 	}
+	// Casos, 42: la retención de Ingresos Brutos que trajo la constructora va
+	// al paquete; la anulada y la de otro mes, no.
+	var cliente string
+	if err := pool.QueryRow(ctx, `INSERT INTO customers (nombre, razon_social, cuit) VALUES ('Sur', 'Constructora Sur SA', '30712345671') RETURNING id`).Scan(&cliente); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO retenciones_sufridas (customer_id, numero, impuesto, codigo_regimen, base, alicuota, importe, fecha, anulada_at) VALUES
+		($1, 'IIBB-000310', 'iibb', '9', 500000, 2.5, 12500, '2026-11-10 15:00:00+00', NULL),
+		($1, 'GAN-000999', 'ganancias', '78', 500000, 2, 10000, '2026-11-11 15:00:00+00', now()),
+		($1, 'IIBB-000200', 'iibb', '9', 100000, 2.5, 2500, '2026-10-11 15:00:00+00', NULL)`, cliente); err != nil {
+		t.Fatal(err)
+	}
+	// La de un cobro que el recibo mandó entero al B tampoco: el paquete es
+	// lo del estudio.
+	var reciboB string
+	if err := pool.QueryRow(ctx, `INSERT INTO receipts (numero, customer_id, recibido_de, total, origen, reparto_b, reparto_deudores, reparto_anticipo)
+		VALUES ('REC-0900', $1, 'Sur', 80000, 'panel', 80000, 0, 0) RETURNING id`, cliente).Scan(&reciboB); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO retenciones_sufridas (customer_id, numero, impuesto, codigo_regimen, base, alicuota, importe, fecha, receipt_id)
+		VALUES ($1, 'IIBB-000777', 'iibb', '9', 80000, 2.5, 2000, '2026-11-12 15:00:00+00', $2)`, cliente, reciboB); err != nil {
+		t.Fatal(err)
+	}
 	b, err := s.PaqueteDelMes(ctx, LeerPeriodoMensual("2026-11", s.ahora(), Argentina))
 	if err != nil {
 		t.Fatal(err)
@@ -36,15 +59,24 @@ func TestPaqueteDelMes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var nombres []string
-	var cheques string
+	var cheques, retenciones string
 	for _, f := range z.File {
 		nombres = append(nombres, f.Name)
 		if strings.HasPrefix(f.Name, "4-cheques") {
 			cheques = textoDelXlsx(t, f)
 		}
+		if strings.HasPrefix(f.Name, "9-retenciones") {
+			retenciones = textoDelXlsx(t, f)
+		}
+	}
+	if !strings.Contains(retenciones, "IIBB-000310") || !strings.Contains(retenciones, "Constructora Sur SA") ||
+		strings.Contains(retenciones, "GAN-000999") || strings.Contains(retenciones, "IIBB-000200") ||
+		strings.Contains(retenciones, "IIBB-000777") {
+		t.Errorf("retenciones: %s", retenciones)
 	}
 	quiere := []string{"1-ventas-por-producto-2026-11.xlsx", "2-libro-iva-ventas-2026-11.xlsx", "3-libro-iva-compras-2026-11.xlsx",
-		"4-cheques-2026-11.xlsx", "5-cajas-2026-11.xlsx", "6-asientos-2026-11.xlsx", "7-deudores-2026-11.xlsx", "8-cuentas-a-pagar-2026-11.xlsx"}
+		"4-cheques-2026-11.xlsx", "5-cajas-2026-11.xlsx", "6-asientos-2026-11.xlsx", "7-deudores-2026-11.xlsx", "8-cuentas-a-pagar-2026-11.xlsx",
+		"9-retenciones-sufridas-2026-11.xlsx"}
 	if strings.Join(nombres, ",") != strings.Join(quiere, ",") {
 		t.Errorf("archivos: %v", nombres)
 	}

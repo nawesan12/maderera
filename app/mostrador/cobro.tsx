@@ -47,6 +47,7 @@ export function Cobro({
   cuit,
   onCuit,
   pideDocumento,
+  montoIdentificar,
   cuitMal = false,
   loteObligatorio = true,
   letra,
@@ -127,6 +128,7 @@ export function Cobro({
   onCuit: (v: string) => void;
   /** Una B desde el umbral de ARCA: el documento se pide antes de cobrar. */
   pideDocumento: boolean;
+  montoIdentificar: number;
   /** Con factura, el CUIT de la ficha no pasa el verificador: no se cobra. */
   cuitMal?: boolean;
   /** Regla lote_y_cupon: si la tarjeta se cobra con lote y cupón. */
@@ -509,6 +511,7 @@ export function Cobro({
                 enLinea={enLinea}
                 onCliente={onCliente}
                 obligatorio={pideDocumento}
+                desde={montoIdentificar}
               />
             )}
             </div>

@@ -12,6 +12,7 @@ import (
 
 	"mjbj/internal/auth"
 	avisosT10 "mjbj/internal/avisos"
+	"mjbj/internal/bitacora"
 	"mjbj/internal/campanas"
 	"mjbj/internal/cola"
 	"mjbj/internal/contenido"
@@ -308,6 +309,42 @@ func correrWorker() error {
 			return map[string]any{"semana": r.Semana, "personas": r.Personas, "yaReportada": r.YaReportada}, err
 		},
 	})
+	lista = append(lista, tareas.Tarea{
+		// Los empleados de temporada (casos, 54): al día siguiente de su
+		// último día, la baja sola, como «Dar de baja». Cada hora, para que
+		// no dependa de a qué hora arrancó el worker.
+		Nombre: "vencer-temporadas", Frecuencia: tareas.Hora,
+		Ejecutar: func(ctx context.Context) (map[string]any, error) {
+			vencidos, err := auth.VencerTemporadas(ctx, pool, time.Now())
+			for _, v := range vencidos {
+				desc := "Dio de baja a " + v.Nombre + " del personal: su temporada terminó el " + diaDeTemporada(v.Hasta)
+				if v.SinBaja {
+					desc = v.Nombre + " terminó su temporada el " + diaDeTemporada(v.Hasta) + " pero es el único admin: sigue en el personal"
+				}
+				bitacora.AnotarDelSistema(ctx, q, log, sqlc.AccionAuditoriaEliminar, "usuario", v.ID, desc)
+				if !v.SinBaja {
+					_, _ = pool.Exec(ctx, `UPDATE sellers SET activo = false WHERE nombre = $1`, v.Nombre)
+				}
+			}
+			return map[string]any{"temporadasVencidas": len(vencidos)}, err
+		},
+	}, tareas.Tarea{
+		// El aviso a la dueña, unos días antes (auth.AvisarDiasAntes).
+		Nombre: "avisar-temporadas", Frecuencia: tareas.Dia, DesdeHora: 8,
+		Ejecutar: func(ctx context.Context) (map[string]any, error) {
+			proximos, err := auth.PorVencer(ctx, pool, time.Now())
+			for _, v := range proximos {
+				titulo := v.Nombre + " deja de entrar el " + diaDeTemporada(v.Hasta)
+				if v.Hasta == auth.HoyEnArgentina(time.Now()) {
+					titulo = "Hoy es el último día de " + v.Nombre
+				}
+				bitacora.AnotarDelSistema(ctx, q, log, sqlc.AccionAuditoriaEditar, "usuario", v.ID, titulo)
+				avisos.Avisar(ctx, push.Aviso{Titulo: titulo, Cuerpo: "Es de temporada: al día siguiente se da de baja sola. Para que siga, cambiale la fecha en Personal.",
+					URL: "/admin/personal", Etiqueta: "temporada", Pantalla: "/admin/personal"})
+			}
+			return map[string]any{"temporadasAvisadas": len(proximos)}, err
+		},
+	})
 	go func() {
 		minuto := time.NewTicker(time.Minute)
 		defer minuto.Stop()
@@ -456,4 +493,12 @@ func avisoDelParte(filas []reportes.Pendiente) (push.Aviso, bool) {
 	}
 	return push.Aviso{Titulo: titulo, Cuerpo: strings.Join(partes, " · "), URL: "/admin", Etiqueta: "parte-del-dia",
 		Roles: []sqlc.StaffRole{sqlc.StaffRoleAdmin}}, true
+}
+
+// diaDeTemporada: «2027-03-15» es «15/03/2027».
+func diaDeTemporada(d string) string {
+	if len(d) != 10 {
+		return d
+	}
+	return d[8:10] + "/" + d[5:7] + "/" + d[0:4]
 }

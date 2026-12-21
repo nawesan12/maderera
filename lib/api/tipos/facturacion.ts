@@ -38,6 +38,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/facturacion/umbral-consumidor-final": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description El monto desde el que una B pide el DNI o CUIT del comprador (casos, 45). Quien entra a ARCA. */
+        get: operations["UmbralConsumidorFinal"];
+        /** @description Solo el admin. Rige desde ese momento. */
+        put: operations["GuardarUmbralConsumidorFinal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/facturacion/puntos-de-venta": {
         parameters: {
             query?: never;
@@ -265,6 +283,25 @@ export interface paths {
         put?: never;
         /** @description Nota de crédito por lo que falte acreditar, que anula el original. Solo el admin. */
         post: operations["AnularComprobante"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/facturacion/comprobantes/{id}/rehacer-como-a": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description «Me hiciste B y necesitaba A» (casos, 41): la nota de crédito de la B por el total y la A nueva, enlazadas, en una transacción; después pide los dos CAE. Solo el admin. */
+        post: operations["RehacerComoA"];
         delete?: never;
         options?: never;
         head?: never;
@@ -757,6 +794,20 @@ export interface components {
         TipoComprobante: "factura_a" | "factura_b" | "factura_c" | "nota_credito_a" | "nota_credito_b" | "nota_credito_c" | "nota_debito_a" | "nota_debito_b" | "nota_debito_c";
         /** @enum {string} */
         EstadoComprobante: "borrador" | "emitida" | "autorizada" | "anulada" | "rechazada";
+        EnlaceAComprobante: {
+            id: string;
+            etiqueta: string;
+        };
+        UmbralConsumidorFinal: {
+            /** Format: double */
+            monto: number;
+            /**
+             * Format: double
+             * @description el de RG 5700/2025, que el contador confirma
+             */
+            arranque: number;
+            cambiado: boolean;
+        };
         PuntoDeVenta: {
             id: string;
             numero: number;
@@ -923,6 +974,10 @@ export interface components {
                 /** @description Las cuotas del pago con tarjeta de la caja (1 si no) */
                 cuotas: number;
             }[];
+            /** @description La A que reemplaza a esta B (casos, 41) */
+            reemplazadaPor?: components["schemas"]["EnlaceAComprobante"] | null;
+            /** @description La B que esta A reemplaza */
+            reemplaza?: components["schemas"]["EnlaceAComprobante"] | null;
             /** @description Las notas de crédito que acreditaron la factura (en Cobros, al lado del recibo) */
             notasDeCredito: {
                 id: string;
@@ -1178,6 +1233,40 @@ export interface operations {
         };
     };
     GuardarEmisorFiscal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CamposDeFormulario"];
+        responses: {
+            200: components["responses"]["Ok"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    UmbralConsumidorFinal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El monto vigente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UmbralConsumidorFinal"];
+                };
+            };
+            403: components["responses"]["Problema"];
+        };
+    };
+    GuardarUmbralConsumidorFinal: {
         parameters: {
             query?: never;
             header?: never;
@@ -1534,6 +1623,33 @@ export interface operations {
         requestBody: components["requestBodies"]["CamposDeFormulario"];
         responses: {
             200: components["responses"]["Emitido"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    RehacerComoA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CamposDeFormulario"];
+        responses: {
+            /** @description La A nueva y la nota (aviso, si ARCA no las autorizó en el momento) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        invoiceId: string;
+                        notaId: string;
+                        aviso?: string;
+                    };
+                };
+            };
             422: components["responses"]["Problema"];
         };
     };

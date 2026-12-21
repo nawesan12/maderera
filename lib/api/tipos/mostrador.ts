@@ -646,6 +646,11 @@ export interface components {
             descuentoLibrePct: number;
             /**
              * Format: double
+             * @description desde cuánto una B pide el DNI o CUIT del comprador (ARCA e impuestos)
+             */
+            montoIdentificar: number;
+            /**
+             * Format: double
              * @description lo contado al cerrar el último turno de la sucursal: con eso abre el siguiente
              */
             ultimoContado: number | null;

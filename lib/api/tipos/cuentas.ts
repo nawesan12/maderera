@@ -611,6 +611,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/personal/{id}/hasta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Pone o saca (vacío) el último día de un empleado de temporada (casos, 54) */
+        put: operations["FijarHastaDePersonal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/personal/{id}/sesiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Dónde tiene el panel abierto alguien del personal (casos, 51) */
+        get: operations["SesionesDePersonal"];
+        put?: never;
+        post?: never;
+        /** @description Cierra todas sus sesiones (si es la propia, menos esta) */
+        delete: operations["CerrarSesionesDePersonal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/personal/{id}/sesiones/{sesion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sesion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["CerrarSesionDePersonal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/seguimiento": {
         parameters: {
             query?: never;
@@ -713,6 +771,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SesionDePersonal: {
+            id: string;
+            dispositivo: string;
+            ip: string | null;
+            /** Format: date-time */
+            desde: string;
+            /** Format: date-time */
+            usada: string;
+            actual: boolean;
+        };
         /** @enum {string} */
         Puesto: "admin" | "vendedor" | "deposito" | "aserradero" | "contador";
         Problema: {
@@ -1892,6 +1960,8 @@ export interface operations {
                         conClave: boolean;
                         /** @description Tiene PIN de autorización */
                         conPin: boolean;
+                        /** @description El último día que entra (temporada), aaaa-mm-dd */
+                        hasta: string | null;
                     }[];
                 };
             };
@@ -1912,6 +1982,8 @@ export interface operations {
                     rol: components["schemas"]["Puesto"];
                     /** @description La contraseña inicial; sin ella */
                     clave?: string;
+                    /** @description El último día de un empleado de temporada (aaaa-mm-dd); al siguiente se da de baja solo (casos, 54) */
+                    hasta?: string;
                 };
             };
         };
@@ -2043,6 +2115,82 @@ export interface operations {
             200: components["responses"]["Ok"];
             404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
+        };
+    };
+    FijarHastaDePersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    hasta: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    SesionesDePersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las sesiones sin vencer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SesionDePersonal"][];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    CerrarSesionesDePersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+        };
+    };
+    CerrarSesionDePersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sesion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
         };
     };
     ListarGestiones: {

@@ -882,6 +882,7 @@ components:
         receptorSugerido: { type: string, description: "a quién propone «Quién retira» en el remito: una persona, nunca la empresa (vacío si no hay)" }
         devoluciones: { type: array, items: { $ref: "#/components/schemas/DevolucionEnLaFicha" } }
         comprobantes: { type: array, items: { $ref: "#/components/schemas/ComprobanteDelPedido" } }
+        mesCerrado: { type: string, nullable: true, description: "el pedido es de un mes cerrado: por qué no se anula ni se corrige, y el camino (casos, 43)" }
         acopio: { type: boolean, description: Se retira de a partes (ya salió algo, o es la venta del mostrador en acopio) }
         cobrado: { type: number, format: double, description: Lo cobrado con recibos y en línea }
         aCobrar: { type: number, format: double, description: El total menos lo devuelto contra la deuda }

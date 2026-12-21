@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/oapi-codegen/runtime"
@@ -151,6 +152,20 @@ type SesionRol string
 // SesionRolStaff defines model for Sesion.RolStaff.
 type SesionRolStaff string
 
+// SesionAbierta defines model for SesionAbierta.
+type SesionAbierta struct {
+	Actual bool      `json:"actual"`
+	Desde  time.Time `json:"desde"`
+
+	// Dispositivo «Chrome en un Android»
+	Dispositivo string  `json:"dispositivo"`
+	Id          string  `json:"id"`
+	Ip          *string `json:"ip"`
+
+	// Usada la última renovación (una vez por día como mucho)
+	Usada time.Time `json:"usada"`
+}
+
 // EntrarConEnlaceJSONBody defines parameters for EntrarConEnlace.
 type EntrarConEnlaceJSONBody struct {
 	Token string `json:"token"`
@@ -246,6 +261,15 @@ type ServerInterface interface {
 	// DestrabarPin Borra los topes de errores del PIN de autorización (pide la clave de la cuenta)
 	// (POST /api/v1/sesion/pin/destrabar)
 	DestrabarPin(w http.ResponseWriter, r *http.Request)
+	// CerrarMisOtrasSesiones Cierra todas las sesiones de la cuenta menos esta
+	// (DELETE /api/v1/sesion/sesiones)
+	CerrarMisOtrasSesiones(w http.ResponseWriter, r *http.Request)
+	// MisSesiones Las sesiones abiertas de la cuenta, la actual primero (casos, 51: «perdí el celular»)
+	// (GET /api/v1/sesion/sesiones)
+	MisSesiones(w http.ResponseWriter, r *http.Request)
+	// CerrarMiSesion Cierra una sesión de la cuenta
+	// (DELETE /api/v1/sesion/sesiones/{id})
+	CerrarMiSesion(w http.ResponseWriter, r *http.Request, id string)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -439,6 +463,60 @@ func (siw *ServerInterfaceWrapper) DestrabarPin(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// CerrarMisOtrasSesiones operation middleware
+func (siw *ServerInterfaceWrapper) CerrarMisOtrasSesiones(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CerrarMisOtrasSesiones(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MisSesiones operation middleware
+func (siw *ServerInterfaceWrapper) MisSesiones(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MisSesiones(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CerrarMiSesion operation middleware
+func (siw *ServerInterfaceWrapper) CerrarMiSesion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CerrarMiSesion(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -569,6 +647,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/sesion/correo", wrapper.ReenviarVerificacion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/sesion/clave", wrapper.EstadoDeClave)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/sesion/clave", wrapper.CambiarClave)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/sesion/sesiones", wrapper.CerrarMisOtrasSesiones)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/sesion/sesiones", wrapper.MisSesiones)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/sesion/sesiones/{id}", wrapper.CerrarMiSesion)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/sesion/pin", wrapper.CargarPin)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/sesion/pin/destrabar", wrapper.DestrabarPin)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/registro", wrapper.Registrarse)
@@ -1218,6 +1299,128 @@ func (response DestrabarPin429ApplicationProblemPlusJSONResponse) VisitDestrabar
 	return err
 }
 
+type CerrarMisOtrasSesionesRequestObject struct {
+}
+
+type CerrarMisOtrasSesionesResponseObject interface {
+	VisitCerrarMisOtrasSesionesResponse(w http.ResponseWriter) error
+}
+
+type CerrarMisOtrasSesiones200JSONResponse struct {
+	Cerradas int `json:"cerradas"`
+}
+
+func (response CerrarMisOtrasSesiones200JSONResponse) VisitCerrarMisOtrasSesionesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CerrarMisOtrasSesiones401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response CerrarMisOtrasSesiones401ApplicationProblemPlusJSONResponse) VisitCerrarMisOtrasSesionesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MisSesionesRequestObject struct {
+}
+
+type MisSesionesResponseObject interface {
+	VisitMisSesionesResponse(w http.ResponseWriter) error
+}
+
+type MisSesiones200JSONResponse []SesionAbierta
+
+func (response MisSesiones200JSONResponse) VisitMisSesionesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MisSesiones401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response MisSesiones401ApplicationProblemPlusJSONResponse) VisitMisSesionesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CerrarMiSesionRequestObject struct {
+	Id string `json:"id"`
+}
+
+type CerrarMiSesionResponseObject interface {
+	VisitCerrarMiSesionResponse(w http.ResponseWriter) error
+}
+
+type CerrarMiSesion204Response struct {
+}
+
+func (response CerrarMiSesion204Response) VisitCerrarMiSesionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CerrarMiSesion401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response CerrarMiSesion401ApplicationProblemPlusJSONResponse) VisitCerrarMiSesionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CerrarMiSesion404ApplicationProblemPlusJSONResponse Problema
+
+func (response CerrarMiSesion404ApplicationProblemPlusJSONResponse) VisitCerrarMiSesionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// Registrarse Crear una cuenta de cliente y entrar
@@ -1259,6 +1462,15 @@ type StrictServerInterface interface {
 	// DestrabarPin Borra los topes de errores del PIN de autorización (pide la clave de la cuenta)
 	// (POST /api/v1/sesion/pin/destrabar)
 	DestrabarPin(ctx context.Context, request DestrabarPinRequestObject) (DestrabarPinResponseObject, error)
+	// CerrarMisOtrasSesiones Cierra todas las sesiones de la cuenta menos esta
+	// (DELETE /api/v1/sesion/sesiones)
+	CerrarMisOtrasSesiones(ctx context.Context, request CerrarMisOtrasSesionesRequestObject) (CerrarMisOtrasSesionesResponseObject, error)
+	// MisSesiones Las sesiones abiertas de la cuenta, la actual primero (casos, 51: «perdí el celular»)
+	// (GET /api/v1/sesion/sesiones)
+	MisSesiones(ctx context.Context, request MisSesionesRequestObject) (MisSesionesResponseObject, error)
+	// CerrarMiSesion Cierra una sesión de la cuenta
+	// (DELETE /api/v1/sesion/sesiones/{id})
+	CerrarMiSesion(ctx context.Context, request CerrarMiSesionRequestObject) (CerrarMiSesionResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -1668,41 +1880,121 @@ func (sh *strictHandler) DestrabarPin(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// CerrarMisOtrasSesiones operation middleware
+func (sh *strictHandler) CerrarMisOtrasSesiones(w http.ResponseWriter, r *http.Request) {
+	var request CerrarMisOtrasSesionesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CerrarMisOtrasSesiones(ctx, request.(CerrarMisOtrasSesionesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CerrarMisOtrasSesiones")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CerrarMisOtrasSesionesResponseObject); ok {
+		if err := validResponse.VisitCerrarMisOtrasSesionesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MisSesiones operation middleware
+func (sh *strictHandler) MisSesiones(w http.ResponseWriter, r *http.Request) {
+	var request MisSesionesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MisSesiones(ctx, request.(MisSesionesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MisSesiones")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MisSesionesResponseObject); ok {
+		if err := validResponse.VisitMisSesionesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CerrarMiSesion operation middleware
+func (sh *strictHandler) CerrarMiSesion(w http.ResponseWriter, r *http.Request, id string) {
+	var request CerrarMiSesionRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CerrarMiSesion(ctx, request.(CerrarMiSesionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CerrarMiSesion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CerrarMiSesionResponseObject); ok {
+		if err := validResponse.VisitCerrarMiSesionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"+p+C6WoTAGraQC1PL4EH8LVc/ncA",
+	"3FpLbxvJ8f8qhf7/DxIya0m2N8HSJ5t2gl3YWa0F+LI2sMXpItl2T/e4uocI1+CH8TEwfFjoECC+iV8s",
+	"qJ4ZPsShRD2sGDl5zOlH1a9+9Rx9ULkvSu/IxaB6HxRTKL0LlP5zzH5gqUB5zr2L5KI8Yllak2M03h2U",
+	"9ZI/vQ3eybuQj5sN/880VD31fwfLCw7qt+FgcfBsNsuUppCzKeU81VPPmD3D3su/9uGHh9//ZT+D3Duw",
+	"PkBBLuBbClB6hhyL0gM5+I1kA4XflJzV3CAC9LEYGP+U+hYnlOTW2sglaI/Zl8TRiJpDtIEyVa789EFh",
+	"Hiu08rQu3CvM558RggGLkFfkIoLzEA05glwuAi9vAwG5yPPTJHzlwBr3DsaYk2jhA2h50AZh7BlVpuK0",
+	"JNVTIbJxIzXLlKtoknA892aWKab3lWHSqvdrs+zN4gA/eEt5lAOeucio8YqK5y1YGwLlnpl85yum3LNG",
+	"rvEaYmWj6kWuaCHWwHtL6DbEbw7Nmns79QgR9aoZ1wUOxj3Hx1vMdVyRJhD2cWOdYBxoZDFfY+NNGTOV",
+	"7Nk/B8U2HVYWZ2vidGmz6lLrimiKaGwnvg3Dt5uyY8/GzSFirFbXGhdpRFzrGy1dcMxlLKz3L+7oUvwl",
+	"jUyI7O+Cj84XA6YtryakUTdgMqPLETRqLx45wLe4r3qusvZ8VAoG3leGmMBiSMEH539gE4qSJLAn3IrG",
+	"iiN0koosDb3zmzQtkRFy71kbl7gZUvSgEQaVXQJ9o2u2iyudUDB1mD4H8nYorQkRn9IxU2582BTdaAHO",
+	"IqSF8lzWS0GThZL9MN2Z/ExwxYGlc7FhJ7uxT65BripS3LCGXBS1168IEYfDFd3XDjhJL1dOQV0YpzI1",
+	"IadJezGbptIHEwVHDMSMmtgndJ2EIVZvdtCjCsQ/6svdplmXdRhR9F0ResMQ2837eGCIY0eAWea0TW5q",
+	"CjoBP/RcYFQ9pTHSd9EU1JWctAkJJjPpYPPZp/6YfSEZUDLfY6fZG332pesgozutbUr5eQecmwS3LoBF",
+	"mP/bRlMgMDk/wdzMTx3sVQ5hQr8nn9WSxnNfeCiqfOz3VbaT6ucMaLRaByOJ3sLZCpi10G8aTQ40btiB",
+	"YkrfnAHXcRM5UAYBrWGYQsABsQSk+T8dlEbTPXiOECgkRSmAqJp7/87QazeOsfzZ2SnsSSWG0Qws1TVV",
+	"8tcBxUj8HVZxvN8DZ9xINmsCChEDcBUxvHaaJhXZCQFZiP4duXuvnVokDvXipyc/wdm/4KQWIfkU18FG",
+	"HYmpfEkOS6N66sG9w3sPxHExjhMvD7A0B5OjA17JEKUPqdQU/qZCU9xJvVxioWpDUIhPvJ5eUKBerTBd",
+	"ZKnZuqmFgLNsvTq+f3h0a/c2kbmjHO4zocZHYFuDwgTFs04oftdPPwi8D+/f33bFQuaVqls2/HCVDbNM",
+	"haookKeNSFxTrK6ANUETkGGaMhdy2tJaNizyjiZLkTYteyLEVhsAP9z0C1k5P4W9qdTYA89SYy+w2T8n",
+	"aX3sLFMj6qDTK+IG942LD+/AsiseOzGjlM7EMIdH24681DC/LAOCHNXtRHVg+Ur+0zYdO7nPXYD8LHVh",
+	"35T71AZIEbipHKd1c9LhMweL+reTweu90VcEeP2iLpxtyhfa35TDJ6ut9WpfPW366nKlp5OKe9nJCeWr",
+	"DpTSIAB5CdLt83591rAT+ztiWy2oxmtgeGUOr0f0GqGEfAJ7LzfEjKkV8ZExQM1HCvudLF00EBfS9IXp",
+	"L+rbmzB1va6dEJuhyYV7lzfrK4u7q7G7oPVUgpEbGi7mpxCqRQOJA5bc1o6L3lcElsBaGs1PAcfzz/vb",
+	"w/pLIjcxyK8aBfPOvNZBuhfopP9VmfLgvMyopDQeoo1Yt8LXI+P14+OrutBEKEQyloozwaEJzj71G9w+",
+	"QmxxO/sCew51mspNUew1/9jii9p3EpacxZy2V5p1jO5796xeeP2ocYVZR6qr5aHAfzwnN4pj1Ts6PLys",
+	"Cam3dbP5dlPwurjyv7pXXm2p82gmLfmMGzEFX3cDiZXc2Zsv68Odkvy6+qEt4Zby7OTZuxUGR4f/lcKg",
+	"DQHF/OPI5F56VwjeeqjCRYRelgvdtE7p6Y5ZvRBphdX3O1id3Yz/2+deX9sPtk7Pumfdu5Dzl4p029cI",
+	"KQLN/8BHdWslPy2TxjVJeofl7vM1JVJSI2tGBGhHlSFXDwqJg7ApKbcM+BYkDa2x/5EkKRwwtc3TRe5Q",
+	"kja83R2O5fWd+sKCKpc4w1Woc41CUxTXHvbGOEVIab+uTPbvnB2p+liEO03Q5AxIXBCtM8nrTSNQl097",
+	"yTQhIphRhVbeu+6oWJp62t3dFfAI+di4by0MNkKvrbuUIE1vI3tvjSV/q5D19Wpf2fDgGw5Kzywc//j3",
+	"FG0kIFUO0reANF3UngGr6Nn8nioCslD49sWeDFeWfVLz3DpPJwMPNMnuAV4QiZ62S745PnYS7dYo1ur9",
+	"P0myJz610D5A9CWlb/7Nl9yU2oSAmhZUaz5SXJFf9T8ULhqu9okZ+YUJP0fGcNLuuN0iSO7Q2Pl9+TyF",
+	"2qW7VEL9av7RRQwgu+anN23D+/VYI3qNIQ03WvzWkG7+RoNCxK3D4xfm1pA0kYqwW/fTftxbfuBHZpx2",
+	"j5dXtAvGwYRcTnxTBNeOxVqcdfSy5UgOSjYFsYe9HIMPGXx/1IOzTyWxnn+WwJqTrSzy2ZcLyX3wwejZ",
+	"LgzfNs7vmrXVLLxm2Hl4UwbK15N2+r8KnhxfImNBkTio3q8flKn/RCCOVaYcFsm1tDofbrMVQq2E9D8/",
+	"3Izob2az2X8GAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -56,6 +56,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"CrearCajaFisica":                 "/admin/caja",                   // POST /api/v1/admin/caja/cajas-fisicas
 	"EmitidoPorCaja":                  "/admin/caja",                   // GET /api/v1/admin/caja/emitido
 	"AnulacionesPorPersona":           "/admin/caja",                   // GET /api/v1/admin/caja/anulaciones
+	"DescuentosPorPersona":            "/admin/caja",                   // GET /api/v1/admin/caja/descuentos
 	"GuardarFondoBase":                "/admin/caja",                   // PUT /api/v1/admin/caja/sucursales/{id}/fondo-base
 	"SucursalesConCaja":               "/admin/caja",                   // GET /api/v1/admin/caja/sucursales
 	"TurnosCerrados":                  "/admin/caja",                   // GET /api/v1/admin/caja/turnos-cerrados
@@ -247,6 +248,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"GuardarCronicaDeEvento":          "/admin/eventos",                // PUT /api/v1/admin/eventos/{id}/cronica
 	"EstadoDeArca":                    "/admin/facturacion",            // GET /api/v1/admin/facturacion/arca
 	"AnularComprobante":               "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/anular
+	"RehacerComoA":                    "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/rehacer-como-a
 	"AutorizarComprobante":            "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/autorizar
 	"CobrarComprobante":               "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/cobros
 	"CorregirReceptorYReintentar":     "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/comprobantes/{id}/corregir-receptor
@@ -271,6 +273,15 @@ var pantallaDeCadaRuta = map[string]string{
 	"DevolucionDesdeElPedido":         "plata",                         // GET /api/v1/admin/facturacion/pedidos/{id}/devolucion
 	"DevolverDesdeElPedido":           "plata",                         // POST /api/v1/admin/facturacion/pedidos/{id}/devolucion
 	"CalcularDevolucionDelPedido":     "plata",                         // POST /api/v1/admin/facturacion/pedidos/{id}/devolucion/calculo
+	"UmbralConsumidorFinal":           "/admin/arca",                   // GET /api/v1/admin/facturacion/umbral-consumidor-final
+	"FijarHastaDePersonal":            "/admin/personal",               // PUT /api/v1/admin/personal/{id}/hasta
+	"SesionesDePersonal":              "/admin/personal",               // GET /api/v1/admin/personal/{id}/sesiones
+	"CerrarSesionesDePersonal":        "/admin/personal",               // DELETE /api/v1/admin/personal/{id}/sesiones
+	"CerrarSesionDePersonal":          "/admin/personal",               // DELETE /api/v1/admin/personal/{id}/sesiones/{sesion}
+	"MisSesiones":                     "sesion",                        // GET /api/v1/sesion/sesiones
+	"CerrarMisOtrasSesiones":          "sesion",                        // DELETE /api/v1/sesion/sesiones
+	"CerrarMiSesion":                  "sesion",                        // DELETE /api/v1/sesion/sesiones/{id}
+	"GuardarUmbralConsumidorFinal":    "admin",                         // PUT /api/v1/admin/facturacion/umbral-consumidor-final
 	"ListarPuntosDeVenta":             "/admin/facturacion",            // GET /api/v1/admin/facturacion/puntos-de-venta
 	"GuardarPuntoDeVenta":             "modifica:/admin/facturacion",   // POST /api/v1/admin/facturacion/puntos-de-venta
 	"ResumenDeFacturacion":            "/admin/facturacion",            // GET /api/v1/admin/facturacion/resumen

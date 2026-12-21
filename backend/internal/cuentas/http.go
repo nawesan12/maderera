@@ -586,6 +586,18 @@ func (o respuesta) VisitListarPersonalResponse(w http.ResponseWriter) error { re
 func (o respuesta) VisitAltaDePersonalResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitCambiarPuestoResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitBajaDePersonalResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitFijarHastaDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitSesionesDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitCerrarSesionesDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitCerrarSesionDePersonalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitListarBajasDePersonalResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -614,7 +626,11 @@ func (a *API) AltaDePersonal(ctx context.Context, r cuentasapi.AltaDePersonalReq
 	if r.Body.Clave != nil {
 		clave = *r.Body.Clave
 	}
-	m, quien, token, err := a.clientes.AltaDePersonal(ctx, ses, r.Body.Nombre, r.Body.Correo, clave, sqlc.StaffRole(r.Body.Rol))
+	hasta := ""
+	if r.Body.Hasta != nil {
+		hasta = *r.Body.Hasta
+	}
+	m, quien, token, err := a.clientes.AltaDePersonal(ctx, ses, r.Body.Nombre, r.Body.Correo, clave, sqlc.StaffRole(r.Body.Rol), hasta)
 	if err != nil {
 		return nil, err
 	}
@@ -649,6 +665,51 @@ func (a *API) BajaDePersonal(ctx context.Context, r cuentasapi.BajaDePersonalReq
 		return nil, err
 	}
 	m, err := a.clientes.BajaDePersonal(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+func (a *API) FijarHastaDePersonal(ctx context.Context, r cuentasapi.FijarHastaDePersonalRequestObject) (cuentasapi.FijarHastaDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.FijarHasta(ctx, ses, r.Id, r.Body.Hasta)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+func (a *API) SesionesDePersonal(ctx context.Context, r cuentasapi.SesionesDePersonalRequestObject) (cuentasapi.SesionesDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	v, err := a.clientes.SesionesDePersonal(ctx, ses, r.Id)
+	return ok(v), err
+}
+
+func (a *API) CerrarSesionesDePersonal(ctx context.Context, r cuentasapi.CerrarSesionesDePersonalRequestObject) (cuentasapi.CerrarSesionesDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.CerrarSesionesDePersonal(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+func (a *API) CerrarSesionDePersonal(ctx context.Context, r cuentasapi.CerrarSesionDePersonalRequestObject) (cuentasapi.CerrarSesionDePersonalResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/personal")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.clientes.CerrarSesionDePersonal(ctx, ses, r.Id, r.Sesion)
 	if err != nil {
 		return nil, err
 	}

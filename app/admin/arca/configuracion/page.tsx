@@ -5,6 +5,7 @@ import {
   Building2,
   CheckCircle2,
   CircleAlert,
+  IdCard,
   Landmark,
 } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
@@ -19,6 +20,8 @@ import { listarSucursales } from "@/lib/dal/admin/inventory";
 import { FormularioEmisor } from "../emisor";
 import { PuntosDeVenta } from "../puntos-venta";
 import { PadronIibb } from "../padron";
+import { UmbralConsumidorFinal } from "../umbral";
+import { api, datos } from "@/lib/api/servidor";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -44,12 +47,13 @@ export const metadata: Metadata = { title: "Configuración de ARCA" };
  * El ambiente de homologación se dice «de prueba».
  */
 export default async function ConfiguracionArcaPage() {
-  const [emisor, estado, puntos, sucursales, padron] = await Promise.all([
+  const [emisor, estado, puntos, sucursales, padron, umbral] = await Promise.all([
     configuracionFiscalActual(),
     estadoArca(),
     listarPuntosVenta(),
     listarSucursales(),
     padronIibb(),
+    (async () => datos(await (await api()).GET("/api/v1/admin/facturacion/umbral-consumidor-final")))(),
   ]);
 
   return (
@@ -156,6 +160,16 @@ export default async function ConfiguracionArcaPage() {
         </h2>
         <div className="mt-4">
           <PadronIibb filas={padron} />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="flex items-center gap-2 text-lg font-medium">
+          <IdCard className="h-5 w-5 text-muted-foreground" />
+          Consumidor final
+        </h2>
+        <div className="mt-4">
+          <UmbralConsumidorFinal monto={umbral.monto} arranque={umbral.arranque} />
         </div>
       </section>
 

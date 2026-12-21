@@ -505,6 +505,13 @@ func correrAPI() error {
 	apiDeSesion.ConAvisoDePIN(func(ctx context.Context, titulo, cuerpo string) {
 		go avisosDePIN.Avisar(ctx, push.Aviso{Titulo: titulo, Cuerpo: cuerpo, URL: "/admin/bitacora", Etiqueta: "pin", Pantalla: "/admin/bitacora"})
 	})
+	// Casos, 53: la cuenta del personal frenada por claves equivocadas.
+	// Al teléfono de los admins y a la actividad del panel (la campana), que
+	// se ve aunque el teléfono no tenga los avisos activados.
+	apiDeSesion.ConAvisoDeIntentos(func(ctx context.Context, titulo, cuerpo string) {
+		bitacora.AnotarDelSistema(ctx, q, log, sqlc.AccionAuditoriaEditar, "usuario", "", titulo+": "+cuerpo)
+		go avisosDePIN.Avisar(ctx, push.Aviso{Titulo: titulo, Cuerpo: cuerpo, URL: "/admin/personal", Etiqueta: "intentos", Pantalla: "/admin/personal"})
+	})
 	servicioCobros.ConAutorizacion(aut)
 	servicioMostrador := mostrador.Nuevo(pool, log).ConClaveDeCola(cfg.Auth.Secreto).ConAutorizacion(aut).ConFacturacion(servicioFacturacion)
 	servicioMostrador.Rutas(m)

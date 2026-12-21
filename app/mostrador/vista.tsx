@@ -153,6 +153,7 @@ export function VistaMostrador({
   fondoBase,
   ultimoContado,
   descuentoLibrePct,
+  montoIdentificar,
   promos,
   escalasDePago,
   corteACobrar = null,
@@ -187,6 +188,8 @@ export function VistaMostrador({
   ultimoContado: number | null;
   /** Lo que se puede dejar de cobrar sin el PIN de un admin (/admin/reglas). */
   descuentoLibrePct: number;
+  /** Desde cuánto la B pide el DNI o CUIT (ARCA e impuestos, de Go). */
+  montoIdentificar: number;
   /** Las promociones vigentes. Se cuentan, no se descuentan. */
   promos: PromoVigente[];
   /** El descuento por forma de pago: lo aplica el servidor, acá se muestra. */
@@ -637,8 +640,9 @@ export function VistaMostrador({
   // Una B desde el monto que fija ARCA lleva el documento del comprador: se
   // pide acá, antes de cobrar, y no al emitir con el cliente pagando.
   const pideDocumento =
-    comprobante === "fiscal" && faltaIdentificarComprador(letra, total, []);
-  const faltaDocumento = pideDocumento && faltaIdentificarComprador(letra, total, [cliente?.cuit, cuit]);
+    comprobante === "fiscal" && faltaIdentificarComprador(letra, total, [], montoIdentificar);
+  const faltaDocumento =
+    pideDocumento && faltaIdentificarComprador(letra, total, [cliente?.cuit, cuit], montoIdentificar);
 
   // Con factura, el CUIT de la ficha va a ARCA: uno que no pasa el
   // verificador frena acá y no después de cobrar (Go lo rechaza igual).
@@ -1734,6 +1738,7 @@ export function VistaMostrador({
               cuit={cuit}
               onCuit={setCuit}
               pideDocumento={pideDocumento}
+              montoIdentificar={montoIdentificar}
               cuitMal={cuitDeLaFichaMal}
               letra={letraVisible}
               medio={medio}

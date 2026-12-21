@@ -26,6 +26,7 @@ export async function darDeAlta(_previo: EstadoPersonal, formData: FormData): Pr
       nombre: (formData.get("nombre") as string | null) ?? "",
       correo: (formData.get("correo") as string | null) ?? "",
       rol: ((formData.get("rol") as string | null) ?? "vendedor") as RolStaff,
+      hasta: (formData.get("hasta") as string | null) || undefined,
     },
   });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá los datos.") };
@@ -73,6 +74,14 @@ export async function reactivar(id: string): Promise<EstadoPersonal> {
 export async function darDeBaja(id: string): Promise<EstadoPersonal> {
   const r = await (await api()).POST("/api/v1/admin/personal/{id}/baja", { params: { path: { id } } });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo dar la baja.") };
+  revalidar();
+  return { ok: r.data.ok };
+}
+
+/** El último día de un empleado de temporada; vacío la saca (casos, 54). */
+export async function fijarHasta(id: string, hasta: string): Promise<EstadoPersonal> {
+  const r = await (await api()).PUT("/api/v1/admin/personal/{id}/hasta", { params: { path: { id } }, body: { hasta } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo guardar la fecha.") };
   revalidar();
   return { ok: r.data.ok };
 }

@@ -91,6 +91,13 @@ const minutosParaCorregir = 5 * time.Minute
 //
 // Todo lo que puede rechazar va antes de la primera escritura.
 func (s *Servicio) Anular(ctx context.Context, ses *auth.Sesion, pedido string, a PedidoDeAnulacion) (ResultadoAnulacion, error) {
+	// Casos, 43: la venta de un mes que el contador ya cerró no se anula; va
+	// con una devolución de hoy.
+	if mes, facturada, err := plataforma.MesCerradoDelPedido(ctx, s.pool, pedido); err != nil {
+		return ResultadoAnulacion{}, err
+	} else if mes != "" {
+		return ResultadoAnulacion{Error: plataforma.MensajeVentaDeMesCerrado(mes, facturada)}, nil
+	}
 	motivo := zodjs.TrimJS(a.Motivo)
 	if motivo == "" {
 		return ResultadoAnulacion{Error: "Poné el motivo: una anulación sin explicación no se puede revisar después."}, nil
@@ -453,7 +460,10 @@ func anularEnTransaccion(ctx context.Context, tx pgx.Tx, id, motivo, usuario str
 		estado string
 		sinCAE bool
 	}
-	err = tx.QueryRow(ctx, `SELECT id, estado::text, cae IS NULL FROM invoices WHERE order_id = $1 LIMIT 1`, id).Scan(&factura.id, &factura.estado, &factura.sinCAE)
+	// La factura viva de la venta: una B rehecha como A (casos, 41) deja la B
+	// anulada, su nota y la A, y sin orden salía cualquiera de las tres.
+	err = tx.QueryRow(ctx, `SELECT id, estado::text, cae IS NULL FROM invoices WHERE order_id = $1 AND tipo::text LIKE 'factura%'
+		ORDER BY estado = 'anulada', created_at DESC LIMIT 1`, id).Scan(&factura.id, &factura.estado, &factura.sinCAE)
 	r := ResultadoAnulacion{Ok: true, Numero: p.numero, Total: total, PorAfuera: jsmath.Redondear2(max(0, porAfuera)), Cortes: cortesSueltos}
 	if err == nil && factura.estado != "anulada" {
 		r.FacturaPendiente = &factura.id

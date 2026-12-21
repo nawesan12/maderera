@@ -27,6 +27,16 @@ type API struct {
 	// (push, como el tercer error): un PIN puesto por otro salta en el
 	// momento.
 	avisarPIN func(ctx context.Context, titulo, cuerpo string)
+	// avisarIntentos le avisa a los admins que alguien probó claves contra
+	// una cuenta del personal hasta frenarla (casos, 53).
+	avisarIntentos func(ctx context.Context, titulo, cuerpo string)
+}
+
+// ConAvisoDeIntentos le da a la API cómo avisar a los admins de una cuenta
+// del personal frenada por claves equivocadas.
+func (a *API) ConAvisoDeIntentos(f func(ctx context.Context, titulo, cuerpo string)) *API {
+	a.avisarIntentos = f
+	return a
 }
 
 // ConAvisoDePIN le da a la API cómo avisar a los admins de un PIN nuevo.
@@ -204,8 +214,23 @@ func (a *API) Entrar(ctx context.Context, req sesionapi.EntrarRequestObject) (se
 	}
 	ip, agente := ipYAgente(ctx)
 	correo := normalizarCorreo(b.Correo)
-	if v := a.lim.PorAmbos(ctx, limites.Ingresar, ip, "correo", correo); !v.Permitido {
+	// Por IP y por correo (PorAmbos), y por correo una hora (casos, 53). El
+	// mensaje es el mismo exista o no la cuenta: no dice si el correo está.
+	porIP := a.lim.Permitido(ctx, limites.Ingresar, "ip:"+ip)
+	porCorreo := a.lim.Permitido(ctx, limites.Ingresar, "correo:"+correo)
+	porHora := a.lim.Permitido(ctx, limites.IngresarHora, "correo:"+correo)
+	if !porCorreo.Permitido || !porHora.Permitido {
+		if porCorreo.RecienFrenado || porHora.RecienFrenado {
+			a.avisarSiEsDelPersonal(ctx, correo, ip)
+		}
+		v := porCorreo
+		if !porHora.Permitido && (porCorreo.Permitido || porHora.EsperaSegundos > v.EsperaSegundos) {
+			v = porHora
+		}
 		return nil, espera(v)
+	}
+	if !porIP.Permitido {
+		return nil, espera(porIP)
 	}
 	recordar := b.Recordar == nil || *b.Recordar
 	ses, err := a.s.Entrar(ctx, plataforma.EscritorDe(ctx), correo, b.Clave, ip, agente, recordar)
@@ -218,8 +243,30 @@ func (a *API) Entrar(ctx context.Context, req sesionapi.EntrarRequestObject) (se
 	// Acertó: la cuenta se suelta. Si no, alguien que se equivoca dos veces y
 	// después entra bien arrastraría el límite el resto de la ventana.
 	a.lim.Soltar(ctx, limites.Ingresar, "correo:"+correo)
+	a.lim.Soltar(ctx, limites.IngresarHora, "correo:"+correo)
 	a.lim.Devolver(ctx, limites.Ingresar, "ip:"+ip)
 	return sesionapi.Entrar200JSONResponse(dto(ses)), nil
+}
+
+// avisarSiEsDelPersonal le avisa a los admins que una cuenta del personal se
+// frenó por claves equivocadas: con el panel, quien adivina entra a la caja.
+// El cliente no: sería ruido, y su cuenta no abre el panel.
+func (a *API) avisarSiEsDelPersonal(ctx context.Context, correo, ip string) {
+	if a.avisarIntentos == nil {
+		return
+	}
+	var nombre string
+	err := a.s.pool.QueryRow(ctx, `SELECT u.name FROM "user" u JOIN profiles p ON p.user_id = u.id
+		WHERE lower(u.email) = $1 AND p.role = 'staff'`, correo).Scan(&nombre)
+	if err != nil {
+		return
+	}
+	desde := ""
+	if ip != "" {
+		desde = " desde " + ip
+	}
+	a.avisarIntentos(context.WithoutCancel(ctx), "Intentos de entrar a la cuenta de "+nombre,
+		"Probaron varias contraseñas equivocadas"+desde+" y la cuenta quedó frenada un rato. Si no fue "+nombre+", blanqueale la contraseña en Personal.")
 }
 
 // Salir borra la sesión. Sin sesión también contesta 204: el resultado es el
@@ -313,6 +360,52 @@ func (a *API) CambiarClave(ctx context.Context, req sesionapi.CambiarClaveReques
 		return nil, err
 	}
 	return sesionapi.CambiarClave204Response{}, nil
+}
+
+// MisSesiones: dónde está abierta la cuenta (casos, 51).
+func (a *API) MisSesiones(ctx context.Context, _ sesionapi.MisSesionesRequestObject) (sesionapi.MisSesionesResponseObject, error) {
+	ses, err := ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v, err := a.s.Sesiones(ctx, ses.UserID, ses.Token())
+	if err != nil {
+		return nil, err
+	}
+	out := make(sesionapi.MisSesiones200JSONResponse, len(v))
+	for i, x := range v {
+		out[i] = sesionapi.SesionAbierta{Id: x.ID, Dispositivo: x.Dispositivo, Ip: x.IP, Desde: x.Desde, Usada: x.Usada, Actual: x.Actual}
+	}
+	return out, nil
+}
+
+// CerrarMisOtrasSesiones: todas menos esta («perdí el celular»).
+func (a *API) CerrarMisOtrasSesiones(ctx context.Context, _ sesionapi.CerrarMisOtrasSesionesRequestObject) (sesionapi.CerrarMisOtrasSesionesResponseObject, error) {
+	ses, err := ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	n, err := a.s.CerrarSesiones(ctx, ses.UserID, ses.Token())
+	if err != nil {
+		return nil, err
+	}
+	return sesionapi.CerrarMisOtrasSesiones200JSONResponse{Cerradas: int(n)}, nil
+}
+
+// CerrarMiSesion: una sola, por su id (solo de la propia cuenta).
+func (a *API) CerrarMiSesion(ctx context.Context, req sesionapi.CerrarMiSesionRequestObject) (sesionapi.CerrarMiSesionResponseObject, error) {
+	ses, err := ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cerro, err := a.s.CerrarSesion(ctx, ses.UserID, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	if !cerro {
+		return nil, plataforma.NuevoProblema(http.StatusNotFound, "Esa sesión ya estaba cerrada.")
+	}
+	return sesionapi.CerrarMiSesion204Response{}, nil
 }
 
 // CargarPin guarda el PIN de autorización de un administrador. Cuenta los

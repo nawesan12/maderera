@@ -110,6 +110,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sesion/sesiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las sesiones abiertas de la cuenta, la actual primero (casos, 51: «perdí el celular») */
+        get: operations["MisSesiones"];
+        put?: never;
+        post?: never;
+        /** Cierra todas las sesiones de la cuenta menos esta */
+        delete: operations["CerrarMisOtrasSesiones"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sesion/sesiones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cierra una sesión de la cuenta */
+        delete: operations["CerrarMiSesion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sesion/pin": {
         parameters: {
             query?: never;
@@ -165,6 +202,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SesionAbierta: {
+            id: string;
+            /** @description «Chrome en un Android» */
+            dispositivo: string;
+            ip: string | null;
+            /** Format: date-time */
+            desde: string;
+            /**
+             * Format: date-time
+             * @description la última renovación (una vez por día como mucho)
+             */
+            usada: string;
+            actual: boolean;
+        };
         Problema: {
             type?: string;
             title: string;
@@ -470,6 +521,72 @@ export interface operations {
             };
             401: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
+        };
+    };
+    MisSesiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las sesiones sin vencer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SesionAbierta"][];
+                };
+            };
+            401: components["responses"]["Problema"];
+        };
+    };
+    CerrarMisOtrasSesiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cuántas cerró */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cerradas: number;
+                    };
+                };
+            };
+            401: components["responses"]["Problema"];
+        };
+    };
+    CerrarMiSesion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cerrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
         };
     };
     CargarPin: {

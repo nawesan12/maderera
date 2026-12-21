@@ -72,7 +72,7 @@ export function MenuUsuario({
           )}
           <DropdownMenuItem onClick={() => router.push("/admin/mi-contrasena")}>
             <KeyRound className="h-5 w-5" />
-            Cambiar la contraseña
+            Mi cuenta y sesiones
           </DropdownMenuItem>
           <DropdownMenuItem onClick={cerrarSesion} disabled={saliendo}>
             <LogOut className="h-5 w-5" />

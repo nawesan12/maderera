@@ -16,6 +16,7 @@ import (
 	"mjbj/internal/entregas"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/jsmath"
+	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
 	"mjbj/internal/ventas"
 	"mjbj/internal/ventas/fragmentos"
@@ -1035,6 +1036,10 @@ type FichaDePedido struct {
 	// pedido cancelado, casos 37), devueltos o rechazados. El aprobado ya se
 	// ve en «Pagado».
 	CobrosEnLinea []CobroEnLinea `json:"cobrosEnLinea"`
+	// MesCerrado: el pedido es de un mes que el contador ya cerró (casos,
+	// 43). La ficha no ofrece anular ni corregir: dice por qué y ofrece la
+	// devolución, con nota de crédito de hoy. Nil si el mes está abierto.
+	MesCerrado *string `json:"mesCerrado"`
 }
 
 // CobroEnLinea es un pago en línea del pedido, con su estado real.
@@ -1249,6 +1254,12 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 		WHERE order_id = $1 AND estado <> 'borrador' ORDER BY created_at, id`, id)
 	if err != nil {
 		return nil, err
+	}
+	if mes, facturada, err := plataforma.MesCerradoDelPedido(ctx, s.pool, id); err != nil {
+		return nil, err
+	} else if mes != "" {
+		m := plataforma.MensajeVentaDeMesCerrado(mes, facturada)
+		p.MesCerrado = &m
 	}
 	p.Comprobantes = []ComprobanteDelPedido{}
 	for filas.Next() {

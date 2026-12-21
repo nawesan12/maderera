@@ -36,6 +36,9 @@ type Persona struct {
 	Rol      sqlc.StaffRole `json:"rol"`
 	ConClave bool           `json:"conClave"`
 	ConPIN   bool           `json:"conPin"`
+	// Hasta: el último día que entra un empleado de temporada (casos, 54),
+	// «2027-03-15»; nil si es fijo.
+	Hasta *string `json:"hasta"`
 }
 
 // ListarPersonal es el personal por puesto y nombre. El contador va al final
@@ -46,7 +49,7 @@ func ListarPersonal(ctx context.Context, db interface {
 	rs, err := db.Query(ctx, `
 		SELECT u.id, u.name, u.email, p.staff_role,
 			exists(SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = 'credential' AND a.password IS NOT NULL),
-			u.pin_autorizacion IS NOT NULL
+			u.pin_autorizacion IS NOT NULL, to_char(p.personal_hasta, 'YYYY-MM-DD')
 		FROM "user" u JOIN profiles p ON p.user_id = u.id
 		WHERE p.role = 'staff' AND p.staff_role IS NOT NULL
 		ORDER BY array_position(ARRAY['admin', 'vendedor', 'deposito', 'aserradero', 'contador']::staff_role[], p.staff_role), u.name, u.id`)
@@ -55,7 +58,7 @@ func ListarPersonal(ctx context.Context, db interface {
 	}
 	return pgx.CollectRows(rs, func(r pgx.CollectableRow) (Persona, error) {
 		var x Persona
-		return x, r.Scan(&x.ID, &x.Nombre, &x.Correo, &x.Rol, &x.ConClave, &x.ConPIN)
+		return x, r.Scan(&x.ID, &x.Nombre, &x.Correo, &x.Rol, &x.ConClave, &x.ConPIN, &x.Hasta)
 	})
 }
 
@@ -207,8 +210,10 @@ func AltaDePersonal(ctx context.Context, tx pgx.Tx, correo, nombre, clave string
 	if err := q.HacerStaff(ctx, sqlc.HacerStaffParams{UserID: id, StaffRole: &rol}); err != nil {
 		return "", false, err
 	}
-	// Vuelve al personal: deja de figurar entre los dados de baja.
-	_, err = tx.Exec(ctx, `UPDATE profiles SET personal_baja_at = NULL, personal_rol_anterior = NULL WHERE user_id = $1`, id)
+	// Vuelve al personal: deja de figurar entre los dados de baja, y sin la
+	// fecha de una temporada anterior (se pone de nuevo si hace falta).
+	_, err = tx.Exec(ctx, `UPDATE profiles SET personal_baja_at = NULL, personal_rol_anterior = NULL,
+		personal_hasta = NULL, personal_hasta_avisado = NULL WHERE user_id = $1`, id)
 	return id, conSuClave, err
 }
 
@@ -251,13 +256,19 @@ func BajaDePersonal(ctx context.Context, tx pgx.Tx, quien *Sesion, userID string
 			return "", err
 		}
 	}
+	return nombre, sacarDelPersonal(ctx, tx, userID)
+}
+
+// sacarDelPersonal es la baja en sí: la cuenta queda de cliente, sin PIN, sin
+// la clave del personal y sin sesiones.
+func sacarDelPersonal(ctx context.Context, tx pgx.Tx, userID string) error {
 	if _, err := tx.Exec(ctx, `UPDATE profiles SET role = 'cliente', staff_role = NULL,
-		personal_baja_at = now(), personal_rol_anterior = staff_role, updated_at = now() WHERE user_id = $1`, userID); err != nil {
-		return "", err
+		personal_baja_at = now(), personal_rol_anterior = staff_role, personal_hasta = NULL, updated_at = now() WHERE user_id = $1`, userID); err != nil {
+		return err
 	}
 	// El PIN de un admin dado de baja no autoriza nada más.
 	if _, err := tx.Exec(ctx, `UPDATE "user" SET pin_autorizacion = NULL WHERE id = $1`, userID); err != nil {
-		return "", err
+		return err
 	}
 	// La clave del personal deja de abrir la cuenta: antes la persona dada de
 	// baja seguía entrando con ella y caía en Mi cuenta como cliente
@@ -265,10 +276,10 @@ func BajaDePersonal(ctx context.Context, tx pgx.Tx, quien *Sesion, userID string
 	// correo, que UsarEnlace ya no le rechaza; si vuelve al personal, el alta
 	// le pide una clave nueva.
 	if _, err := tx.Exec(ctx, `DELETE FROM account WHERE user_id = $1 AND provider_id = 'credential'`, userID); err != nil {
-		return "", err
+		return err
 	}
-	_, err = tx.Exec(ctx, `DELETE FROM session WHERE user_id = $1`, userID)
-	return nombre, err
+	_, err := tx.Exec(ctx, `DELETE FROM session WHERE user_id = $1`, userID)
+	return err
 }
 
 func delPersonal(ctx context.Context, tx pgx.Tx, userID string) (string, sqlc.StaffRole, error) {

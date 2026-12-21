@@ -157,6 +157,37 @@ paths:
         "204": { description: Cambiada }
         "401": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/sesion/sesiones:
+    get:
+      operationId: MisSesiones
+      summary: "Las sesiones abiertas de la cuenta, la actual primero (casos, 51: «perdí el celular»)"
+      responses:
+        "200":
+          description: Las sesiones sin vencer
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SesionAbierta" } }
+        "401": { $ref: "#/components/responses/Problema" }
+    delete:
+      operationId: CerrarMisOtrasSesiones
+      summary: Cierra todas las sesiones de la cuenta menos esta
+      responses:
+        "200":
+          description: Cuántas cerró
+          content:
+            application/json:
+              schema: { type: object, required: [cerradas], properties: { cerradas: { type: integer } } }
+        "401": { $ref: "#/components/responses/Problema" }
+  /api/v1/sesion/sesiones/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+    delete:
+      operationId: CerrarMiSesion
+      summary: Cierra una sesión de la cuenta
+      responses:
+        "204": { description: Cerrada }
+        "401": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
   /api/v1/sesion/pin:
     put:
       operationId: CargarPin
@@ -223,6 +254,16 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problema" }
   schemas:
+    SesionAbierta:
+      type: object
+      required: [id, dispositivo, ip, desde, usada, actual]
+      properties:
+        id: { type: string }
+        dispositivo: { type: string, description: "«Chrome en un Android»" }
+        ip: { type: string, nullable: true }
+        desde: { type: string, format: date-time }
+        usada: { type: string, format: date-time, description: la última renovación (una vez por día como mucho) }
+        actual: { type: boolean }
     Problema:
       type: object
       required: [title, status]

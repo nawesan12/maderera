@@ -172,6 +172,29 @@ export async function anular(
 }
 
 /**
+ * «Me hiciste B y necesitaba A» (casos, 41): Go anula la B con su nota de
+ * crédito, emite la A enlazada y pide los dos CAE. Se sigue en la A.
+ */
+export async function rehacerComoA(
+  _previo: EstadoFactura,
+  formData: FormData,
+): Promise<EstadoFactura> {
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) return { error: "No encontramos el comprobante." };
+
+  const r = await (await api()).POST("/api/v1/admin/facturacion/comprobantes/{id}/rehacer-como-a", {
+    params: { path: { id } },
+    body: campos(formData),
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá los datos.") };
+
+  refrescar(id);
+  revalidatePath("/admin/pedidos");
+  revalidatePath("/admin/clientes");
+  redirect(`/admin/facturacion/${r.data.invoiceId}`);
+}
+
+/**
  * Registra un cobro de un comprobante: con recibo (EmitirRecibo, que deja los
  * cheques, baja la deuda y entra el efectivo a la caja) o pasándolo a cuenta
  * corriente, con el control de límite y mora.
@@ -220,6 +243,15 @@ export async function guardarPuntoVenta(
     };
   }
   revalidatePath("/admin/arca/configuracion");
+  return { ok: r.data.ok };
+}
+
+/** El monto desde el que la B pide el DNI o CUIT del comprador (casos, 45). */
+export async function guardarUmbralConsumidorFinal(monto: string): Promise<EstadoFactura> {
+  const r = await (await api()).PUT("/api/v1/admin/facturacion/umbral-consumidor-final", { body: { monto } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Revisá el monto.") };
+  revalidatePath("/admin/arca/configuracion");
+  revalidatePath("/mostrador");
   return { ok: r.data.ok };
 }
 

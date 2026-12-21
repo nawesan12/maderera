@@ -57,7 +57,7 @@ const ALIAS: Record<string, string> = {
   "/admin/campanas": "mails correos newsletter",
   "/admin/reportes": "ventas números estadísticas vendimos vendido hoy semana mes pasado vendedor vendedores sucursal",
   "/admin/pagos": "mercado pago transferencias aviso avisó tarde repetido dos veces devolver",
-  "/admin/caja": "efectivo cajas",
+  "/admin/caja": "efectivo cajas descuentos descuento vendedor vendedores dejó de cobrar",
   // Casos de la dueña, B (8 a 14): con las palabras con que lo pregunta.
   "/admin": "vendimos vendido hoy ventas del día mes pasado semana",
   "/admin/clientes": "deudores deuda deben debe morosos plata saldo cobrar avisar precio especial descuento lista constructora borrar datos personales anonimizar ley 25326 privacidad",
@@ -76,7 +76,7 @@ const ALIAS: Record<string, string> = {
   // Casos de la dueña (C): con las palabras con que lo pide.
   "/admin/whatsapp": "bot apagar prender atiendo yo mensajes chat",
   "/admin/cortes": "taller cuando sale urgente apurar prioridad",
-  "/admin/mi-contrasena": "cambiar clave olvidé",
+  "/admin/mi-contrasena": "cambiar clave olvidé contraseña sesiones sesión abierta perdí celular teléfono robaron cerrar",
   // Casos del equipo (D, 21 a 27): con las palabras del mostrador y el depósito.
   "/admin/retazos": "retazo retal retales sobrante sobrantes recorte recortes pedazo pedazos",
   // Tercera tanda, H (los números para crecer): con las palabras con que lo pregunta.

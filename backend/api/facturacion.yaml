@@ -35,6 +35,24 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/facturacion/umbral-consumidor-final:
+    get:
+      operationId: UmbralConsumidorFinal
+      description: El monto desde el que una B pide el DNI o CUIT del comprador (casos, 45). Quien entra a ARCA.
+      responses:
+        "200":
+          description: El monto vigente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UmbralConsumidorFinal" }
+        "403": { $ref: "#/components/responses/Problema" }
+    put:
+      operationId: GuardarUmbralConsumidorFinal
+      description: Solo el admin. Rige desde ese momento.
+      requestBody: { $ref: "#/components/requestBodies/CamposDeFormulario" }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/facturacion/puntos-de-venta:
     get:
       operationId: ListarPuntosDeVenta
@@ -251,6 +269,26 @@ paths:
       requestBody: { $ref: "#/components/requestBodies/CamposDeFormulario" }
       responses:
         "200": { $ref: "#/components/responses/Emitido" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/facturacion/comprobantes/{id}/rehacer-como-a:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: RehacerComoA
+      description: "«Me hiciste B y necesitaba A» (casos, 41): la nota de crédito de la B por el total y la A nueva, enlazadas, en una transacción; después pide los dos CAE. Solo el admin."
+      requestBody: { $ref: "#/components/requestBodies/CamposDeFormulario" }
+      responses:
+        "200":
+          description: La A nueva y la nota (aviso, si ARCA no las autorizó en el momento)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invoiceId, notaId]
+                properties:
+                  invoiceId: { type: string }
+                  notaId: { type: string }
+                  aviso: { type: string }
         "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/facturacion/comprobantes/{id}/nota-de-credito:
     parameters:
@@ -833,6 +871,19 @@ components:
     CondicionIva: { type: string, enum: [responsable_inscripto, monotributista, exento, consumidor_final, no_categorizado] }
     TipoComprobante: { type: string, enum: [factura_a, factura_b, factura_c, nota_credito_a, nota_credito_b, nota_credito_c, nota_debito_a, nota_debito_b, nota_debito_c] }
     EstadoComprobante: { type: string, enum: [borrador, emitida, autorizada, anulada, rechazada] }
+    EnlaceAComprobante:
+      type: object
+      required: [id, etiqueta]
+      properties:
+        id: { type: string }
+        etiqueta: { type: string }
+    UmbralConsumidorFinal:
+      type: object
+      required: [monto, arranque, cambiado]
+      properties:
+        monto: { type: number, format: double }
+        arranque: { type: number, format: double, description: "el de RG 5700/2025, que el contador confirma" }
+        cambiado: { type: boolean }
     PuntoDeVenta:
       type: object
       required: [id, numero, nombre, modalidad, activo, numeroInicial, branchId, sucursal]
@@ -993,6 +1044,14 @@ components:
               reciboId: { type: string, nullable: true }
               tarjeta: { type: string, nullable: true, description: La marca del pago con tarjeta de la caja }
               cuotas: { type: integer, description: Las cuotas del pago con tarjeta de la caja (1 si no) }
+        reemplazadaPor:
+          nullable: true
+          description: La A que reemplaza a esta B (casos, 41)
+          allOf: [{ $ref: "#/components/schemas/EnlaceAComprobante" }]
+        reemplaza:
+          nullable: true
+          description: La B que esta A reemplaza
+          allOf: [{ $ref: "#/components/schemas/EnlaceAComprobante" }]
         notasDeCredito:
           type: array
           description: Las notas de crédito que acreditaron la factura (en Cobros, al lado del recibo)

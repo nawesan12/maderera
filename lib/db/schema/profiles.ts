@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import {
+  date,
   index,
   pgEnum,
   pgTable,
@@ -68,6 +69,9 @@ export const profiles = pgTable(
     /** Cuándo dejó el personal y con qué puesto, para volver a habilitarlo. */
     personalBajaAt: timestamp({ withTimezone: true }),
     personalRolAnterior: staffRole(),
+    /** El último día de un empleado de temporada y la fecha ya avisada (casos, 54; 00861). */
+    personalHasta: date({ mode: "string" }),
+    personalHastaAvisado: date({ mode: "string" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

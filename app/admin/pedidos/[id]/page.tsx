@@ -8,7 +8,7 @@ import Link from "next/link";
 import { UnirAFicha } from "@/components/admin/unir-a-ficha";
 import { notFound } from "next/navigation";
 import { esUuid } from "@/lib/uuid";
-import { MapPin, Printer, MessageCircle, Phone, Scissors, Store, Truck, Undo2 } from "lucide-react";
+import { Lock, MapPin, Printer, MessageCircle, Phone, Scissors, Store, Truck, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { EncabezadoFicha } from "@/components/admin/encabezado-ficha";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
@@ -127,7 +127,11 @@ export default async function FichaPedidoPage({
         })()
       : null;
   const verCliente = puedeEntrar("/admin/clientes", usuario.staffRole);
+  // Casos, 43: de un mes que el contador cerró no se anula, ni se cancela
+  // ni se corrige; queda la devolución, que sale con nota de crédito de hoy.
+  const mesCerrado = pedido.estado !== "cancelado" ? (pedido.mesCerrado ?? null) : null;
   const cancelable =
+    !mesCerrado &&
     puedeEntrar("/admin/presupuestos", usuario.staffRole) &&
     pedido.origen !== "mostrador" &&
     !["cancelado", "entregado"].includes(pedido.estado);
@@ -189,7 +193,8 @@ export default async function FichaPedidoPage({
   // por la factura y su nota). Corregir, además, sin nada cobrado y fuera
   // del mostrador (la venta del mostrador se anula desde ahí).
   const manejaPlata = Boolean(usuario.staffRole && MANEJAN_PLATA.includes(usuario.staffRole));
-  const anulable = manejaPlata && !cancelado && pedido.origen === "mostrador" && puedeEntrar("/mostrador", usuario.staffRole);
+  const anulable =
+    !mesCerrado && manejaPlata && !cancelado && pedido.origen === "mostrador" && puedeEntrar("/mostrador", usuario.staffRole);
   // Devuelto entero, no queda nada para devolver ni anular: seguía
   // ofreciendo las dos cosas con el pedido en $ 0 (mes 23).
   const quedaAlgo = pedido.items.some((i) => Number(i.cantidad) - (i.devuelto ?? 0) > 0.0001);
@@ -213,7 +218,7 @@ export default async function FichaPedidoPage({
     devolucionFacturada.renglones.some((r) => r.queda > 0);
   // Entregado no se corrige: lo que falta va en otro pedido y lo que vuelve,
   // con una devolución (mes simulado 2).
-  const corregible = tocable && pedido.origen !== "mostrador" && pedido.cobrado < 0.005 && pedido.estado !== "entregado";
+  const corregible = !mesCerrado && tocable && pedido.origen !== "mostrador" && pedido.cobrado < 0.005 && pedido.estado !== "entregado";
   // «Le faltó algo»: la reposición sin cargo es un ajuste del Stock, de quien
   // entra ahí (M3S3-021).
   const reponible = !cancelado && puedeEntrar("/admin/stock", usuario.staffRole);
@@ -499,6 +504,16 @@ export default async function FichaPedidoPage({
           </>
         }
       />
+
+      {mesCerrado && (
+        <p
+          role="status"
+          className="estado-espera flex items-start gap-2 rounded-lg bg-[var(--estado-fondo)] px-4 py-3 text-base font-medium text-[var(--estado-tinta)]"
+        >
+          <Lock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          {mesCerrado}
+        </p>
+      )}
 
       {/* Recorrido */}
       <section className="tarjeta p-5">

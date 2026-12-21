@@ -85,6 +85,14 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"8-cuentas-a-pagar", "Cuentas a pagar", aPagar})
+	// Casos, 42: las retenciones que sufrimos (Ingresos Brutos, Ganancias,
+	// IVA, SUSS) son crédito fiscal del mes: el estudio las computa en la DDJJ
+	// y las cruza con Mis Retenciones de ARCA.
+	retenciones, err := s.retencionesDelMes(ctx, p.Desde, hasta)
+	if err != nil {
+		return nil, err
+	}
+	archivos = append(archivos, archivoDelPaquete{"9-retenciones-sufridas", "Retenciones " + p.Clave, retenciones})
 
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
@@ -148,6 +156,55 @@ func (s *Servicio) chequesDelMes(ctx context.Context, desde, hasta time.Time) (s
 	}
 	return csvexcel.ArmarCsv([]string{"Sentido", "Número", "Banco", "Librador", "Cliente", "Emisión", "Fecha de pago", "Importe", "Estado"},
 		out, []string{csvexcel.Texto("Total"), "", "", "", "", "", "", csvexcel.NumeroCsv(total, 2), ""}), nil
+}
+
+// impuestosRetenidos son los nombres de la pantalla de ARCA.
+var impuestosRetenidos = map[string]string{"ganancias": "Ganancias", "iva": "IVA", "suss": "SUSS", "iibb": "Ingresos Brutos"}
+
+// retencionesDelMes son los certificados de retención que nos entregaron los
+// clientes con fecha del mes (los anulados no, ni los de un cobro del B), con
+// el recibo que saldaron.
+func (s *Servicio) retencionesDelMes(ctx context.Context, desde, hasta time.Time) (string, error) {
+	filas, err := s.lectura.Query(ctx, `
+		SELECT r.fecha, coalesce(nullif(cu.razon_social, ''), cu.nombre), cu.cuit, r.impuesto::text, r.codigo_regimen, r.numero,
+		       r.base::float8, r.alicuota::float8, r.importe::float8, rc.numero
+		FROM retenciones_sufridas r JOIN customers cu ON cu.id = r.customer_id LEFT JOIN receipts rc ON rc.id = r.receipt_id
+		WHERE r.anulada_at IS NULL AND r.fecha >= $1 AND r.fecha < $2
+		  -- El paquete es lo del estudio: la retención de un cobro que el
+		  -- recibo mandó entero al B no va (la misma regla que los cheques,
+		  -- fragmentos.CircuitoDelCheque).
+		  AND NOT EXISTS (SELECT 1 FROM receipts rb WHERE rb.id = r.receipt_id
+		        AND rb.reparto_b > 0.005 AND coalesce(rb.reparto_deudores, 0) + coalesce(rb.reparto_anticipo, 0) < 0.005)
+		ORDER BY r.impuesto, r.fecha, r.numero`, desde, hasta)
+	if err != nil {
+		return "", err
+	}
+	defer filas.Close()
+	var out [][]string
+	total := 0.0
+	for filas.Next() {
+		var fecha time.Time
+		var cliente, impuesto, numero string
+		var cuit, regimen, recibo *string
+		var base, importe float64
+		var alicuota *float64
+		if err := filas.Scan(&fecha, &cliente, &cuit, &impuesto, &regimen, &numero, &base, &alicuota, &importe, &recibo); err != nil {
+			return "", err
+		}
+		total += importe
+		alic := ""
+		if alicuota != nil {
+			alic = csvexcel.NumeroCsv(*alicuota, 2)
+		}
+		out = append(out, []string{csvexcel.FechaCsv(&fecha), csvexcel.Texto(cliente), csvexcel.TextoCsv(cuit),
+			csvexcel.Texto(nombreDe(impuestosRetenidos, impuesto)), csvexcel.TextoCsv(regimen), csvexcel.Texto(numero),
+			csvexcel.NumeroCsv(base, 2), alic, csvexcel.NumeroCsv(importe, 2), csvexcel.TextoCsv(recibo)})
+	}
+	if err := filas.Err(); err != nil {
+		return "", err
+	}
+	return csvexcel.ArmarCsv([]string{"Fecha", "Cliente", "CUIT", "Impuesto", "Régimen", "Certificado", "Base", "Alícuota", "Importe", "Recibo"},
+		out, []string{csvexcel.Texto("Total"), "", "", "", "", "", "", "", csvexcel.NumeroCsv(total, 2), ""}), nil
 }
 
 // cajasDelMes son los turnos cerrados del mes con su diferencia: lo que

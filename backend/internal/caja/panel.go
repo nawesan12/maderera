@@ -937,6 +937,47 @@ func (p *Panel) AnulacionesPorPersona(ctx context.Context, desde, hasta time.Tim
 	return out, filas.Err()
 }
 
+// DescuentosDeUnaPersona es lo que alguien dejó de cobrar en el mes (casos,
+// 52): ventas por debajo de la lista más los descuentos tipeados, cuánto de
+// eso firmó un admin y quiénes.
+type DescuentosDeUnaPersona struct {
+	Quien          string  `json:"quien"`
+	Ventas         int     `json:"ventas"`
+	DejadoDeCobrar float64 `json:"dejadoDeCobrar"`
+	Autorizado     float64 `json:"autorizado"`
+	// Autorizaron: los admins que firmaron (con el PIN o su sesión).
+	Autorizaron []string `json:"autorizaron"`
+}
+
+// DescuentosPorPersona suma, entre `desde` y `hasta` (incluido), lo dejado de
+// cobrar en las ventas vivas por quien vendió, el que más dejó primero. Es lo
+// mismo que el bloque de controles del Inicio (los últimos siete días), por
+// mes: la dueña ve el mes de cada vendedor.
+func (p *Panel) DescuentosPorPersona(ctx context.Context, desde, hasta time.Time) ([]DescuentosDeUnaPersona, error) {
+	filas, err := p.pool.Query(ctx, `
+		SELECT coalesce(u.name, 'Sin nombre'), count(*)::int, coalesce(sum(o.dejado_de_cobrar), 0),
+		       coalesce(sum(o.dejado_de_cobrar) FILTER (WHERE o.autorizado_por IS NOT NULL), 0),
+		       coalesce(array_agg(DISTINCT au.name) FILTER (WHERE au.name IS NOT NULL), '{}')
+		FROM orders o LEFT JOIN "user" u ON u.id = o.created_by_user_id LEFT JOIN "user" au ON au.id = o.autorizado_por
+		WHERE o.created_at >= $1 AND o.created_at <= $2 AND o.estado <> 'cancelado' AND o.dejado_de_cobrar > 0
+		GROUP BY o.created_by_user_id, u.name ORDER BY 3 DESC, 1`, desde, hasta)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	out := []DescuentosDeUnaPersona{}
+	for filas.Next() {
+		var d DescuentosDeUnaPersona
+		var dejado, autorizado jsmath.Num
+		if err := filas.Scan(&d.Quien, &d.Ventas, &dejado, &autorizado, &d.Autorizaron); err != nil {
+			return nil, err
+		}
+		d.DejadoDeCobrar, d.Autorizado = dejado.F(), autorizado.F()
+		out = append(out, d)
+	}
+	return out, filas.Err()
+}
+
 // AsignarVentaAlTurno es asignarVentaAlTurno: mete una venta suelta en un
 // turno de su sucursal, con la hora en que se cobró.
 //

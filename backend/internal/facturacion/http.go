@@ -68,12 +68,19 @@ func mensaje(m string) respuesta { return ok(map[string]string{"ok": m}) }
 
 func emitido(id string) respuesta { return ok(map[string]string{"invoiceId": id}) }
 
-func (o respuesta) VisitEstadoDeArcaResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitEstadoDeArcaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitUmbralConsumidorFinalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitGuardarUmbralConsumidorFinalResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitListarComprobantesResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitListarComprobantesPaginaResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
 func (o respuesta) VisitAnularComprobanteResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitRehacerComoAResponse(w http.ResponseWriter) error      { return o.escribir(w) }
 func (o respuesta) VisitAutorizarComprobanteResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -220,6 +227,27 @@ func (a *API) GuardarPuntoDeVenta(ctx context.Context, r facturacionapi.GuardarP
 		return nil, err
 	}
 	m, err := a.s.GuardarPuntoDeVenta(ctx, ses, *r.Body)
+	if err != nil {
+		return nil, err
+	}
+	return mensaje(m), nil
+}
+
+// UmbralConsumidorFinal: quien entra a ARCA lo ve (el contador también).
+func (a *API) UmbralConsumidorFinal(ctx context.Context, _ facturacionapi.UmbralConsumidorFinalRequestObject) (facturacionapi.UmbralConsumidorFinalResponseObject, error) {
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/arca")...); err != nil {
+		return nil, err
+	}
+	u, err := a.s.Umbral(ctx)
+	return ok(u), err
+}
+
+func (a *API) GuardarUmbralConsumidorFinal(ctx context.Context, r facturacionapi.GuardarUmbralConsumidorFinalRequestObject) (facturacionapi.GuardarUmbralConsumidorFinalResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.GuardarUmbral(ctx, ses, (*r.Body)["monto"])
 	if err != nil {
 		return nil, err
 	}
@@ -636,6 +664,39 @@ func (a *API) AnularComprobante(ctx context.Context, r facturacionapi.AnularComp
 	bitacora.Anotar(ctx, a.s.q, a.s.log, ses, sqlc.AccionAuditoriaAnular, "factura", r.Id.String(),
 		"Anuló un comprobante con nota de crédito: "+motivo, map[string]any{"notaDeCreditoId": id})
 	return emitido(id), nil
+}
+
+// RehacerComoA: la nota de la B y la A en una transacción; después los dos
+// CAE, cada uno con su bitácora. Si ARCA no contesta, quedan pendientes y el
+// worker los autoriza solos (como toda emisión).
+func (a *API) RehacerComoA(ctx context.Context, r facturacionapi.RehacerComoARequestObject) (facturacionapi.RehacerComoAResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c := *r.Body
+	hecho, err := a.s.RehacerComoA(ctx, ses, r.Id.String(), DatosParaLaA{Cuit: c["cuit"], Condicion: c["condicionIva"],
+		Nombre: c["nombre"], Domicilio: c["domicilio"]})
+	if err != nil {
+		return nil, comoProblema(err)
+	}
+	out := map[string]string{"invoiceId": hecho.FacturaID, "notaId": hecho.NotaID}
+	var fallas []string
+	for _, id := range []string{hecho.NotaID, hecho.FacturaID} {
+		res, err := a.autorizarYAnotar(ctx, ses, id)
+		if err != nil {
+			a.s.log.Error("autorizando lo rehecho", "invoiceId", id, "error", err)
+			fallas = append(fallas, "No se pudo pedir el CAE.")
+			continue
+		}
+		if m, ok := res.v.(map[string]string); ok && m["error"] != "" {
+			fallas = append(fallas, m["error"])
+		}
+	}
+	if len(fallas) > 0 {
+		out["aviso"] = "Quedaron sin autorizar en ARCA: " + fallas[0]
+	}
+	return ok(out), nil
 }
 
 func (a *API) NotaDeCreditoParcial(ctx context.Context, r facturacionapi.NotaDeCreditoParcialRequestObject) (facturacionapi.NotaDeCreditoParcialResponseObject, error) {

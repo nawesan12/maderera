@@ -271,6 +271,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"DevolverDesdeElPedido":           "plata",                         // POST /api/v1/admin/facturacion/pedidos/{id}/devolucion
 	"CalcularDevolucionDelPedido":     "plata",                         // POST /api/v1/admin/facturacion/pedidos/{id}/devolucion/calculo
 	"UmbralConsumidorFinal":           "/admin/arca",                   // GET /api/v1/admin/facturacion/umbral-consumidor-final
+	"FijarHastaDePersonal":            "/admin/personal",               // PUT /api/v1/admin/personal/{id}/hasta
 	"SesionesDePersonal":              "/admin/personal",               // GET /api/v1/admin/personal/{id}/sesiones
 	"CerrarSesionesDePersonal":        "/admin/personal",               // DELETE /api/v1/admin/personal/{id}/sesiones
 	"CerrarSesionDePersonal":          "/admin/personal",               // DELETE /api/v1/admin/personal/{id}/sesiones/{sesion}

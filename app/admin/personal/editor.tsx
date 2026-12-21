@@ -3,7 +3,10 @@
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Check, Copy, History, KeyRound, Loader2, MessageCircle, MonitorSmartphone, MoreHorizontal, UserMinus, UserPlus, X } from "lucide-react";
+import { CalendarClock, Check, Copy, History, KeyRound, Loader2, MessageCircle, MonitorSmartphone, MoreHorizontal, UserMinus, UserPlus, X } from "lucide-react";
+import { CampoFecha } from "@/components/ui/campo-fecha";
+import { aPantalla } from "@/lib/fecha-texto";
+import { hoyEnArgentina } from "@/lib/formato";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SesionesAbiertas } from "@/components/admin/sesiones-abiertas";
 import {
@@ -26,6 +29,7 @@ import {
   cambiarPuesto,
   darDeAlta,
   darDeBaja,
+  fijarHasta,
   reactivar,
   type EstadoPersonal,
 } from "./actions";
@@ -41,9 +45,11 @@ interface Persona {
   rol: RolStaff;
   conClave: boolean;
   conPin: boolean;
+  /** El último día de un empleado de temporada (aaaa-mm-dd). */
+  hasta: string | null;
 }
 
-type Accion = "baja" | "clave" | "pin" | "sesiones" | null;
+type Accion = "baja" | "clave" | "pin" | "sesiones" | "hasta" | null;
 
 /**
  * Lo que hizo alguien, en la bitácora: los últimos 30 días de esa persona
@@ -105,6 +111,7 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
             {esVos && <span className="text-sm font-normal text-texto-2">(vos)</span>}
             {!persona.conClave && <Marca familia="espera">Falta que elija su contraseña</Marca>}
             {esAdmin && !persona.conPin && <Marca familia="cerrado">Sin PIN</Marca>}
+            {persona.hasta && <Marca familia="espera">Hasta el {aPantalla(persona.hasta)}</Marca>}
           </p>
           <p className="break-all text-sm text-texto-2">{persona.correo}</p>
         </div>
@@ -150,6 +157,10 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
                 <DropdownMenuItem className="h-11 gap-2 text-base" render={<Link href={enlaceALoQueHizo(persona.id)} />}>
                   <History className="h-4 w-4" />
                   Ver lo que hizo
+                </DropdownMenuItem>
+                <DropdownMenuItem className="h-11 gap-2 text-base" onClick={() => setAccion("hasta")}>
+                  <CalendarClock className="h-4 w-4" />
+                  {persona.hasta ? "Cambiar hasta cuándo entra" : "Hasta cuándo entra"}
                 </DropdownMenuItem>
                 <DropdownMenuItem className="h-11 gap-2 text-base" onClick={() => setAccion("sesiones")}>
                   <MonitorSmartphone className="h-4 w-4" />
@@ -201,6 +212,14 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
           if (rol) hacer(() => cambiarPuesto(persona.id, rol));
         }}
       />
+      {accion === "hasta" && (
+        <HastaCuando
+          alCerrar={() => setAccion(null)}
+          nombre={persona.nombre}
+          hasta={persona.hasta}
+          guardar={(h) => fijarHasta(persona.id, h)}
+        />
+      )}
       {accion === "sesiones" && (
         <SesionesDePersona alCerrar={() => setAccion(null)} id={persona.id} nombre={persona.nombre} />
       )}
@@ -233,6 +252,94 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
         alConfirmar={() => hacer(() => darDeBaja(persona.id))}
       />
     </li>
+  );
+}
+
+/**
+ * El último día de un empleado de temporada (casos, 54): al día siguiente se
+ * da de baja solo, y a la dueña le avisa unos días antes.
+ */
+function HastaCuando({
+  alCerrar,
+  nombre,
+  hasta,
+  guardar,
+}: {
+  alCerrar: () => void;
+  nombre: string;
+  hasta: string | null;
+  guardar: (hasta: string) => Promise<EstadoPersonal>;
+}) {
+  const [fecha, setFecha] = useState(hasta ?? "");
+  const [valida, setValida] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, empezar] = useTransition();
+  const id = useId();
+
+  function hacer(h: string) {
+    empezar(async () => {
+      const r = await guardar(h);
+      if (r.error) setError(r.error);
+      else {
+        toast.success(r.ok ?? "Listo.");
+        alCerrar();
+      }
+    });
+  }
+
+  return (
+    <Dialog open onOpenChange={(a) => !a && alCerrar()}>
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Hasta cuándo entra {nombre}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div>
+            <label htmlFor={`${id}-hasta`} className="block text-base font-medium">
+              Último día
+            </label>
+            <CampoFecha
+              id={`${id}-hasta`}
+              value={fecha}
+              min={hoyEnArgentina()}
+              onChange={(e) => {
+                setFecha(e.target.value);
+                setError(null);
+              }}
+              onValidez={setValida}
+              placeholder="dd/mm/aaaa"
+              className={CAMPO}
+            />
+          </div>
+          {error && (
+            <p role="alert" className="estado-problema text-base font-medium">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={guardando || !valida || !fecha}
+              onClick={() => hacer(fecha)}
+              className="boton-accion inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg px-5 text-base font-medium disabled:opacity-60"
+            >
+              {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
+              Guardar
+            </button>
+            {hasta && (
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => hacer("")}
+                className="inline-flex h-11 items-center rounded-lg border px-4 text-base font-medium hover:bg-muted disabled:opacity-60"
+              >
+                Sacar la fecha
+              </button>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -424,6 +531,12 @@ export function FormularioDeAlta() {
             </option>
           ))}
         </select>
+      </div>
+      <div>
+        <label htmlFor={`${id}-hasta`} className="block text-base font-medium">
+          Hasta el <span className="font-normal text-texto-2">(si es de temporada)</span>
+        </label>
+        <CampoFecha id={`${id}-hasta`} name="hasta" min={hoyEnArgentina()} placeholder="dd/mm/aaaa" className={CAMPO} />
       </div>
       <p id={`${id}-que-ve`} className="text-base text-texto-2 sm:col-span-3">
         <span className="font-medium text-foreground">{ETIQUETA_ROL[puesto]}:</span> {QUE_VE_EL_ROL[puesto]}

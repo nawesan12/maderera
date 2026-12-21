@@ -6197,21 +6197,23 @@ type ProfessionalApplication struct {
 }
 
 type Profile struct {
-	ID                  string             `json:"id"`
-	UserID              string             `json:"userId"`
-	Role                UserRole           `json:"role"`
-	StaffRole           *StaffRole         `json:"staffRole"`
-	PriceListID         *string            `json:"priceListId"`
-	RazonSocial         *string            `json:"razonSocial"`
-	Cuit                *string            `json:"cuit"`
-	CondicionIva        CondicionIva       `json:"condicionIva"`
-	Telefono            *string            `json:"telefono"`
-	Rubro               *string            `json:"rubro"`
-	Notas               *string            `json:"notas"`
-	CreatedAt           time.Time          `json:"createdAt"`
-	UpdatedAt           time.Time          `json:"updatedAt"`
-	PersonalBajaAt      pgtype.Timestamptz `json:"personalBajaAt"`
-	PersonalRolAnterior *StaffRole         `json:"personalRolAnterior"`
+	ID                   string             `json:"id"`
+	UserID               string             `json:"userId"`
+	Role                 UserRole           `json:"role"`
+	StaffRole            *StaffRole         `json:"staffRole"`
+	PriceListID          *string            `json:"priceListId"`
+	RazonSocial          *string            `json:"razonSocial"`
+	Cuit                 *string            `json:"cuit"`
+	CondicionIva         CondicionIva       `json:"condicionIva"`
+	Telefono             *string            `json:"telefono"`
+	Rubro                *string            `json:"rubro"`
+	Notas                *string            `json:"notas"`
+	CreatedAt            time.Time          `json:"createdAt"`
+	UpdatedAt            time.Time          `json:"updatedAt"`
+	PersonalBajaAt       pgtype.Timestamptz `json:"personalBajaAt"`
+	PersonalRolAnterior  *StaffRole         `json:"personalRolAnterior"`
+	PersonalHasta        pgtype.Date        `json:"personalHasta"`
+	PersonalHastaAvisado pgtype.Date        `json:"personalHastaAvisado"`
 }
 
 type PuntosVentum struct {

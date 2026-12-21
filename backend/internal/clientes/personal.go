@@ -34,12 +34,23 @@ func (s *Servicio) Personal(ctx context.Context) ([]auth.Persona, error) {
 // AltaDePersonal da de alta a alguien. Devuelve el mensaje para la pantalla,
 // el nombre y, si entra sin clave, el token del link con que la elige
 // (recorrido, M4-006: la dueña tenía que inventarla y pasarla por WhatsApp).
-func (s *Servicio) AltaDePersonal(ctx context.Context, ses *auth.Sesion, nombre, correo, clave string, rol sqlc.StaffRole) (mensaje, quien, token string, err error) {
+//
+// hasta es el último día de un empleado de temporada (casos, 54), o "".
+func (s *Servicio) AltaDePersonal(ctx context.Context, ses *auth.Sesion, nombre, correo, clave string, rol sqlc.StaffRole, hasta string) (mensaje, quien, token string, err error) {
+	ahora := time.Now()
+	dia, err := auth.LeerHasta(hasta, ahora)
+	if err != nil {
+		return "", "", "", err
+	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		ahora := time.Now()
 		id, conSuClave, err := auth.AltaDePersonal(ctx, tx, correo, nombre, clave, rol, ahora)
 		if err != nil {
 			return err
+		}
+		if dia != nil {
+			if _, err := auth.FijarHasta(ctx, tx, nil, id, dia); err != nil {
+				return err
+			}
 		}
 		if err := tx.QueryRow(ctx, `SELECT name FROM "user" WHERE id = $1`, id).Scan(&quien); err != nil {
 			return err
@@ -59,8 +70,12 @@ func (s *Servicio) AltaDePersonal(ctx context.Context, ses *auth.Sesion, nombre,
 			}
 			mensaje = "Falta que " + quien + " elija su contraseña con el link."
 		}
-		bitacora.Anotar(ctx, s.q.WithTx(tx), s.log, ses, sqlc.AccionAuditoriaCrear, "usuario", id,
-			"Dio de alta a "+quien+" en el personal ("+string(rol)+")", nil)
+		desc := "Dio de alta a " + quien + " en el personal (" + string(rol) + ")"
+		if dia != nil {
+			desc += " hasta el " + diaDeTemporada(*dia)
+			mensaje += " Hasta el " + diaDeTemporada(*dia) + "."
+		}
+		bitacora.Anotar(ctx, s.q.WithTx(tx), s.log, ses, sqlc.AccionAuditoriaCrear, "usuario", id, desc, nil)
 		return nil
 	})
 	return mensaje, quien, token, err
@@ -259,4 +274,36 @@ func (s *Servicio) CerrarSesionDePersonal(ctx context.Context, ses *auth.Sesion,
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id, "Cerró una sesión de "+nombre, nil)
 	return "Sesión cerrada.", nil
+}
+
+// diaDeTemporada: «2027-03-15» es «15/03/2027».
+func diaDeTemporada(d string) string {
+	if len(d) != 10 {
+		return d
+	}
+	return d[8:10] + "/" + d[5:7] + "/" + d[0:4]
+}
+
+// FijarHasta pone o saca el último día de alguien del personal (casos, 54).
+func (s *Servicio) FijarHasta(ctx context.Context, ses *auth.Sesion, id, hasta string) (string, error) {
+	dia, err := auth.LeerHasta(hasta, time.Now())
+	if err != nil {
+		return "", err
+	}
+	var mensaje string
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		quien, err := auth.FijarHasta(ctx, tx, ses, id, dia)
+		if err != nil {
+			return err
+		}
+		desc := "Le sacó la fecha de baja a " + quien
+		mensaje = quien + " queda sin fecha."
+		if dia != nil {
+			desc = "Puso que " + quien + " entra hasta el " + diaDeTemporada(*dia)
+			mensaje = quien + " entra hasta el " + diaDeTemporada(*dia) + "."
+		}
+		bitacora.Anotar(ctx, s.q.WithTx(tx), s.log, ses, sqlc.AccionAuditoriaEditar, "usuario", id, desc, nil)
+		return nil
+	})
+	return mensaje, err
 }

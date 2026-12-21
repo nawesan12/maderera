@@ -563,7 +563,7 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, nombre, correo, rol, conClave, conPin]
+                  required: [id, nombre, correo, rol, conClave, conPin, hasta]
                   properties:
                     id: { type: string }
                     nombre: { type: string }
@@ -571,6 +571,7 @@ paths:
                     rol: { $ref: "#/components/schemas/Puesto" }
                     conClave: { type: boolean, description: Ya eligió su contraseña }
                     conPin: { type: boolean, description: Tiene PIN de autorización }
+                    hasta: { type: string, nullable: true, description: "El último día que entra (temporada), aaaa-mm-dd" }
     post:
       operationId: AltaDePersonal
       requestBody:
@@ -586,6 +587,7 @@ paths:
                 correo: { type: string, maxLength: 200 }
                 rol: { $ref: "#/components/schemas/Puesto" }
                 clave: { type: string, maxLength: 200, description: La contraseña inicial; sin ella, la persona la elige con el link del alta }
+                hasta: { type: string, maxLength: 10, description: "El último día de un empleado de temporada (aaaa-mm-dd); al siguiente se da de baja solo (casos, 54)" }
       responses:
         "200":
           description: Dado de alta; sin clave, con el link para elegirla (también va a su correo)
@@ -669,6 +671,26 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
     delete:
       operationId: BorrarPinDePersonal
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/personal/{id}/hasta:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+    put:
+      operationId: FijarHastaDePersonal
+      description: "Pone o saca (vacío) el último día de un empleado de temporada (casos, 54)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hasta]
+              additionalProperties: false
+              properties:
+                hasta: { type: string, maxLength: 10 }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "404": { $ref: "#/components/responses/Problema" }

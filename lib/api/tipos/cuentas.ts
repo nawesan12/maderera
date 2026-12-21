@@ -611,6 +611,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/personal/{id}/hasta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Pone o saca (vacío) el último día de un empleado de temporada (casos, 54) */
+        put: operations["FijarHastaDePersonal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/personal/{id}/sesiones": {
         parameters: {
             query?: never;
@@ -1941,6 +1960,8 @@ export interface operations {
                         conClave: boolean;
                         /** @description Tiene PIN de autorización */
                         conPin: boolean;
+                        /** @description El último día que entra (temporada), aaaa-mm-dd */
+                        hasta: string | null;
                     }[];
                 };
             };
@@ -1961,6 +1982,8 @@ export interface operations {
                     rol: components["schemas"]["Puesto"];
                     /** @description La contraseña inicial; sin ella */
                     clave?: string;
+                    /** @description El último día de un empleado de temporada (aaaa-mm-dd); al siguiente se da de baja solo (casos, 54) */
+                    hasta?: string;
                 };
             };
         };
@@ -2088,6 +2111,28 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    FijarHastaDePersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    hasta: string;
+                };
+            };
+        };
         responses: {
             200: components["responses"]["Ok"];
             404: components["responses"]["Problema"];

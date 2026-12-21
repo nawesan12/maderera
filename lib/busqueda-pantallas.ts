@@ -53,7 +53,7 @@ const ALIAS: Record<string, string> = {
   "/admin/arca": "impuestos afip iva puntos de venta",
   "/admin/arca/libro-iva": "iva ventas contador",
   "/admin/arca/libro-iva-compras": "iva compras contador",
-  "/admin/cierre": "contador asientos fin de mes excel exportar paquete todo bajar descargar planillas balance existencias valor stock vale galpón valorizado 31 diciembre cierre año ejercicio",
+  "/admin/cierre": "contador asientos fin de mes excel exportar paquete todo bajar descargar planillas balance existencias valor stock vale galpón valorizado 31 diciembre cierre cerrar año ejercicio",
   "/admin/bitacora": "quién hizo qué historial auditoría empleado",
   "/admin/migracion": "importar planillas excel isis",
   "/admin/envios": "flete reparto zonas",

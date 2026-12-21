@@ -22,6 +22,8 @@ describe("el ⌘K con las palabras de fin de año", () => {
     ["sueldos", "/admin/compras/gastos"],
     ["cuánto vale el stock", "/admin/cierre"],
     ["balance", "/admin/cierre"],
+    ["fin de año", "/admin/cierre"],
+    ["cerrar el año", "/admin/cierre"],
     ["vuelve un empleado", "/admin/personal"],
     ["pasar clientes del vendedor", "/admin/clientes/vendedores"],
     ["falleció", "/admin/clientes"],

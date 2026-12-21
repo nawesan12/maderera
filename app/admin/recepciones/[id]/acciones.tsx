@@ -103,7 +103,13 @@ export function BorradorDeRecepcion({
               <li key={r.id} className={`grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ${sale ? "opacity-60" : ""}`}>
                 <div className="min-w-0">
                   <p className="text-base font-medium">{r.descripcion}</p>
-                  {r.sku && <p className="codigo text-sm text-muted-foreground">{r.sku}</p>}
+                  {r.sku ? (
+                    <p className="codigo text-sm text-muted-foreground">{r.sku}</p>
+                  ) : (
+                    // Se borró del catálogo: Go no la deja confirmar, y se
+                    // dice antes de contar el camión (objeciones, D-01).
+                    <p className="text-sm font-medium text-saldo-debe">Ya no está en el catálogo</p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
                   {/* «Vino» arriba del campo y lo que se pidió al lado: se

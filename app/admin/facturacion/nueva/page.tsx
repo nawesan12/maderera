@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { configuracionFiscalActual } from "@/lib/dal/admin/facturacion";
 import { sucursalesConCaja } from "@/lib/dal/admin/caja";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import type { CondicionIva } from "@/lib/fiscal/comprobantes";
 import { FormularioFacturaManual } from "./formulario";
@@ -18,7 +18,7 @@ export default async function NuevaFacturaPage() {
   const [emisor, sucursales, ajustes] = await Promise.all([
     configuracionFiscalActual(),
     sucursalesConCaja(),
-    ajustesDelSitio(),
+    ajustesDelPanel(),
   ]);
   // Las cajas abiertas: con más de una, el efectivo de contado no sabe a cuál
   // entrar y el formulario pide elegirla.

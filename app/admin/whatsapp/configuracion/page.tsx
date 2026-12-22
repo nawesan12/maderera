@@ -12,7 +12,7 @@ import { fechaCorta, fechaHora } from "@/lib/formato";
 import { CATEGORIAS_COBRO, dolares, NOMBRE_CATEGORIA, tarifaLegible } from "@/lib/whatsapp/costos";
 import { FilaAviso } from "./aviso";
 import { ConfiguracionDelBot } from "./bot";
-import { ajuste } from "@/lib/dal/contenido";
+import { ajusteDelPanel } from "@/lib/dal/contenido";
 import { BotonAccion, MensajeDePrueba, TopeDelMes } from "./controles";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
@@ -44,7 +44,7 @@ export default async function ConfiguracionWhatsappPage() {
     webhookSecreto,
     firmaSecreto,
   } = await configuracionWhatsapp();
-  const [botEncendido, numeroHumano] = await Promise.all([ajuste("whatsapp_bot", "no"), ajuste("whatsapp_numero_humano")]);
+  const [botEncendido, numeroHumano] = await Promise.all([ajusteDelPanel("whatsapp_bot", "no"), ajusteDelPanel("whatsapp_numero_humano")]);
 
   const enDemo = estado.proveedor === "demo";
   const diagnostico = diagnosticoGuardado?.diagnostico ?? null;

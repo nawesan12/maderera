@@ -1,6 +1,6 @@
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { obtenerConfiguracionFiscal } from "@/lib/fiscal/emitir";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
 import { conStaff } from "../guardia";
 
@@ -16,7 +16,7 @@ export async function GET() {
     const [sucursales, emisor, ajustes, escalas] = await Promise.all([
       listarSucursalesPublicas(),
       obtenerConfiguracionFiscal(),
-      ajustesDelSitio(),
+      ajustesDelPanel(),
       escalasDePago(),
     ]);
 

@@ -66,6 +66,7 @@ func listo() respuesta       { return respuesta{codigo: http.StatusNoContent} }
 func creado(v any) respuesta { return respuesta{http.StatusCreated, v} }
 
 func (o respuesta) VisitAjustesResponse(w http.ResponseWriter) error            { return o.escribir(w) }
+func (o respuesta) VisitAjustesDelPanelResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitPromosResponse(w http.ResponseWriter) error             { return o.escribir(w) }
 func (o respuesta) VisitBannersResponse(w http.ResponseWriter) error            { return o.escribir(w) }
 func (o respuesta) VisitResenasDelProductoResponse(w http.ResponseWriter) error { return o.escribir(w) }
@@ -161,7 +162,23 @@ func admin(ctx context.Context) (*auth.Sesion, error) {
 
 // --- lo público ---
 
+// Ajustes es lo que ve cualquiera: solo las claves que usa el sitio público.
+// Hasta el 22/12/2026 devolvía todas, y con ellas las reglas internas del
+// negocio (los dos circuitos, el tope de descuento sin autorización), el
+// correo de los reportes y el número de la persona que atiende.
 func (a *API) Ajustes(ctx context.Context, _ contenidoapi.AjustesRequestObject) (contenidoapi.AjustesResponseObject, error) {
+	v, err := a.s.Ajustes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return ok(SoloPublicos(v)), nil
+}
+
+// AjustesDelPanel son todos, para el personal.
+func (a *API) AjustesDelPanel(ctx context.Context, _ contenidoapi.AjustesDelPanelRequestObject) (contenidoapi.AjustesDelPanelResponseObject, error) {
+	if _, err := auth.ExigirStaff(ctx); err != nil {
+		return nil, err
+	}
 	v, err := a.s.Ajustes(ctx)
 	return ok(v), err
 }

@@ -5,7 +5,7 @@ import { esUuid } from "@/lib/uuid";
 import { MandarPorWhatsapp } from "@/app/admin/whatsapp/mandar-por-whatsapp";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import { avisoDelUltimoRecibo, avisoManual } from "@/lib/whatsapp/aviso-manual-datos";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { ArrowLeft, CalendarClock, ClipboardList, Download, MessageCircle, MessageSquareText, Printer, Scissors, ShieldCheck } from "lucide-react";
 import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
@@ -95,7 +95,7 @@ export default async function FichaClientePage({
       : null,
     avisoManual("documento", { tipo: "customer", id }),
     avisoDelUltimoRecibo(id),
-    ajustesDelSitio(),
+    ajustesDelPanel(),
   ]);
 
   const limite = Number(cliente.limiteCredito);

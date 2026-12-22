@@ -17,7 +17,7 @@ import { obtenerCliente } from "@/lib/dal/admin/clientes";
 import { AccionesPresupuesto, EnviarAlCliente } from "../acciones";
 import { zonasParaPedido } from "../zonas";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import type { Metadata } from "next";
 
@@ -53,7 +53,7 @@ export default async function FichaPresupuestoPage({
     avisoManual("presupuesto_listo", { tipo: "quote", id }),
     zonasParaPedido(),
     escalasDePago(),
-    ajustesDelSitio(),
+    ajustesDelPanel(),
   ]);
 
   if (!p) notFound();

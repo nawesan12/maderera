@@ -12,7 +12,7 @@ import { anchoDeSierra } from "@/lib/dal/sierra";
 import { FormularioCorte } from "./formulario";
 import { consultaDeCorte, contactoDeLaConsulta } from "@/lib/dal/consultas-corte";
 import { placasCortablesPublicas } from "@/lib/dal/cortes-publico";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { parteDe } from "@/lib/ventas/forma-de-venta";
 
@@ -78,7 +78,7 @@ export default async function NuevoCortePage({
     token ? consultaDeCorte(token) : Promise.resolve(null),
     token || pedidoId ? placasCortablesPublicas() : Promise.resolve([]),
     clienteId && esUuid(clienteId) ? obtenerCliente(clienteId) : Promise.resolve(null),
-    ajustesDelSitio(),
+    ajustesDelPanel(),
     // La consulta que mandó un cliente por WhatsApp trae su ficha y su
     // teléfono (M2S3-024).
     token && !clienteId && veClientes ? contactoDeLaConsulta(token) : Promise.resolve(null),

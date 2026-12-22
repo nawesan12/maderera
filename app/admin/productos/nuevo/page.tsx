@@ -9,7 +9,7 @@ import {
 } from "@/lib/dal/admin/products";
 import { esUuid } from "@/lib/uuid";
 import { listarSucursales } from "@/lib/dal/admin/inventory";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { FormularioProducto, type ProductoForm } from "../formulario";
 import type { Metadata } from "next";
@@ -33,7 +33,7 @@ export default async function NuevoProductoPage({
     atributosUsados(),
     copiar && esUuid(copiar) ? obtenerProductoAdmin(copiar) : null,
     listarSucursales(),
-    ajustesDelSitio(),
+    ajustesDelPanel(),
   ]);
   // Las columnas de stock: las sucursales activas de la base, en su orden.
   const sucursales = todas

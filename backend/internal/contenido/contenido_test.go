@@ -264,8 +264,21 @@ func TestAjustesYResenas(t *testing.T) {
 	if c, _ := pedir(t, adm, "PUT", u+"admin/contenido/ajustes/telefono", map[string]string{"valor": "223 590-3118"}); c != 204 {
 		t.Fatal("guardar ajuste")
 	}
-	if _, b := pedir(t, anon, "GET", u+"contenido/ajustes", nil); !strings.Contains(string(b), `"telefono":"223 590-3118"`) {
-		t.Errorf("ajustes: %s", b)
+	// El personal ve todos; la consulta pública, solo los que usa el sitio.
+	if _, b := pedir(t, adm, "GET", u+"panel/ajustes", nil); !strings.Contains(string(b), `"telefono":"223 590-3118"`) {
+		t.Errorf("ajustes del panel: %s", b)
+	}
+	if _, b := pedir(t, anon, "GET", u+"contenido/ajustes", nil); strings.Contains(string(b), `"telefono"`) {
+		t.Errorf("la consulta pública muestra un ajuste interno: %s", b)
+	}
+	for _, c := range []struct {
+		quien *http.Client
+		donde string
+		esp   int
+	}{{anon, "sin sesión", 401}, {juan, "un cliente", 403}} {
+		if got, _ := pedir(t, c.quien, "GET", u+"panel/ajustes", nil); got != c.esp {
+			t.Errorf("ajustes del panel para %s: %d, quería %d", c.donde, got, c.esp)
+		}
 	}
 	if c, _ := pedir(t, adm, "PUT", u+"admin/contenido/ajustes/no-existe", map[string]string{"valor": "x"}); c != 404 {
 		t.Errorf("ajuste inexistente: %d", c)

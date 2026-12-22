@@ -1,6 +1,6 @@
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { requireStaffRole } from "@/lib/dal/session";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla, type ReglaPendiente } from "@/lib/reglas";
 import { Regla } from "./regla";
 import type { ClaveDeRegla } from "./actions";
@@ -410,7 +410,7 @@ const ARRANQUE: Record<string, string> = {
 
 export default async function ReglasPage() {
   await requireStaffRole("admin");
-  const ajustes = await ajustesDelSitio();
+  const ajustes = await ajustesDelPanel();
   const valor = (clave: ClaveDeRegla) =>
     clave in ARRANQUE ? ajustes[clave] || ARRANQUE[clave] : valorDeRegla(ajustes, clave as ReglaPendiente);
 

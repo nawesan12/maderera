@@ -9,7 +9,7 @@ import { Ajustes } from "./secciones";
 import { Resenas } from "./resenas";
 import { InterruptoresDeTienda } from "./tienda";
 import { leerTienda } from "@/lib/tienda";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { leerCuponDeSalida } from "@/lib/cupon-de-salida";
 import { TarjetaCuponDeSalida } from "./cupon";
@@ -39,7 +39,7 @@ export default async function ContenidoPage() {
     listarCategoriasAdmin(),
     // El aviso «No te vayas» no viene en `listarAjustes` (tiene su tarjeta,
     // ver `enOtraPantalla` en Go): se lee como lo lee el sitio.
-    ajustesDelSitio(),
+    ajustesDelPanel(),
     enlaceWhatsapp(),
   ]);
   const ahora = new Date();

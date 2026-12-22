@@ -14,7 +14,7 @@ import { fechaCorta, formatearMonto, plural } from "@/lib/formato";
 import { EtiquetaDeCircuito } from "@/components/admin/circuito";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { Vacio } from "@/components/admin/vacio";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { FormularioPago } from "./formulario";
 import { NOMBRE_DEL_MEDIO } from "./medios";
@@ -61,7 +61,7 @@ export default async function PagosPage({
     listarProveedores(),
     regimenesActivos(),
     sucursalesParaGasto(),
-    ajustesDelSitio(),
+    ajustesDelPanel(),
   ]);
   const sicore = valorDeRegla(ajustes, "exportar_sicore") === "si";
 

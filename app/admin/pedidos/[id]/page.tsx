@@ -1,5 +1,5 @@
 import { cantidadConUnidad, telefonoLegible, whatsappDestino } from "@/lib/formato";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
 import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
 import { valorDeRegla } from "@/lib/reglas";
@@ -106,7 +106,7 @@ export default async function FichaPedidoPage({
       ? await (async () => {
           const [emisor, ajustesFiscales, puntos] = await Promise.all([
             configuracionFiscalActual(),
-            ajustesDelSitio(),
+            ajustesDelPanel(),
             (await api()).GET("/api/v1/admin/facturacion/puntos-de-venta").then((r) => r.data ?? []),
           ]);
           const p = datosFactura.pedido;
@@ -198,7 +198,7 @@ export default async function FichaPedidoPage({
   const interno = pedido.comprobante === "interno" && !facturado;
   // El mismo nombre que eligió la dueña en /admin/reglas (decía «Interno»
   // con la regla en «B», mes simulado 2).
-  const circuito = rotuloDelCircuito(valorDeRegla(await ajustesDelSitio(), "etiqueta_del_circuito"));
+  const circuito = rotuloDelCircuito(valorDeRegla(await ajustesDelPanel(), "etiqueta_del_circuito"));
   // Devolver y corregir: de quien mueve plata, y sin factura (con factura,
   // por la factura y su nota). Corregir, además, sin nada cobrado y fuera
   // del mostrador (la venta del mostrador se anula desde ahí).
@@ -1071,7 +1071,7 @@ async function descuentoDelMedio(pedido: {
   if (!medio || pedido.aCuenta != null || !(Number(pedido.descuento) > 0)) return null;
   const escalas = (await escalasDePago()).filter((e) => e.medio === medio);
   if (!escalas.some((e) => e.etiqueta === pedido.descuentoMotivo)) return null;
-  const alFlete = valorDeRegla(await ajustesDelSitio(), "descuento_al_flete") === "si";
+  const alFlete = valorDeRegla(await ajustesDelPanel(), "descuento_al_flete") === "si";
   return { medio, escalas, alFlete };
 }
 

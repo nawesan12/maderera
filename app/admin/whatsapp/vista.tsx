@@ -1,7 +1,7 @@
 import { abrirBandeja, requireBandeja } from "@/lib/dal/admin/whatsapp";
 import { Bandeja } from "./bandeja";
 import { AvisoConexion } from "./aviso-conexion";
-import { ajuste } from "@/lib/dal/contenido";
+import { ajusteDelPanel } from "@/lib/dal/contenido";
 
 /**
  * La bandeja, compartida por las dos formas de usarla.
@@ -32,7 +32,7 @@ export async function VistaWhatsapp({
   // concreta se puede compartir entre el equipo y sobrevive a recargar.
   const [{ conversaciones, estado, plantillas, contadores, personal, gasto, mensajes, detalle, filtro: vista }, bot] = await Promise.all([
     abrirBandeja(filtro, chat, q),
-    ajuste("whatsapp_bot", "no"),
+    ajusteDelPanel("whatsapp_bot", "no"),
   ]);
 
   return (

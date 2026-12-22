@@ -21,7 +21,7 @@ import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { AccionesPedido } from "./acciones";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
-import { ajustesDelSitio } from "@/lib/dal/contenido";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { etiquetasDelCircuito } from "@/lib/circuito";
 import type { Metadata } from "next";
@@ -106,7 +106,7 @@ export default async function PedidosPage({
   const conAcopio = Boolean(soloColumnas?.includes("listo")) && enAcopio.length > 0;
   const columnasVisibles = conAcopio ? columnas.filter((c) => enLaColumna(c.estado).length > 0) : columnas;
   const porCobrar = [...activos, ...entregadosSinCobrar].reduce((s, p) => s + (p.sinCobrar ?? 0), 0);
-  const [ajustes] = await Promise.all([ajustesDelSitio()]);
+  const [ajustes] = await Promise.all([ajustesDelPanel()]);
   const circuito = rotuloCorto(valorDeRegla(ajustes, "etiqueta_del_circuito"));
 
   return (

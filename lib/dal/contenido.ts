@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { cachearPublico, ETIQUETAS } from "@/lib/cache-publico";
-import { apiPublica, datos } from "@/lib/api/servidor";
+import { api, apiPublica, datos } from "@/lib/api/servidor";
 import { leerTienda, type Tienda } from "@/lib/tienda";
 import { fichaTecnicaPublicada } from "@/lib/reglas";
 
@@ -55,6 +55,23 @@ export const correoDelContacto = cache(
   ),
 );
 
+/**
+ * Todos los ajustes, para las pantallas del personal: las reglas del negocio,
+ * el circuito, los topes. La consulta pública (`ajustesDelSitio`) devuelve
+ * solo lo que el sitio usa (backend/internal/contenido/ajustes_publicos.go).
+ * Con la sesión de quien mira y sin caché compartida: memoizado por request.
+ */
+export const ajustesDelPanel = cache(
+  async (): Promise<Record<string, string>> => datos(await (await api()).GET("/api/v1/panel/ajustes")),
+);
+
+/** Un ajuste del panel (con sesión), con su valor por defecto. */
+export async function ajusteDelPanel(clave: string, porDefecto = ""): Promise<string> {
+  const ajustes = await ajustesDelPanel();
+  return ajustes[clave] || porDefecto;
+}
+
+/** Un ajuste del sitio: solo los públicos (ver `ajustesDelPanel`). */
 export async function ajuste(clave: string, porDefecto = ""): Promise<string> {
   const ajustes = await ajustesDelSitio();
   return ajustes[clave] || porDefecto;

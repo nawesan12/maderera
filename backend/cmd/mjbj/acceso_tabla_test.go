@@ -582,6 +582,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ComprobanteEnPdf":                "publico",                          // GET /api/v1/comprobantes/{id}/pdf
 	"ComprobanteCompleto":             "publico",                          // GET /api/v1/comprobantes/{id}
 	"Ajustes":                         "publico",                          // GET /api/v1/contenido/ajustes
+	"AjustesDelPanel":                 "personal",                         // GET /api/v1/panel/ajustes
 	"Banners":                         "publico",                          // GET /api/v1/contenido/banners
 	"Nosotros":                        "publico",                          // GET /api/v1/contenido/nosotros
 	"TextosDelSitio":                  "publico",                          // GET /api/v1/contenido/textos

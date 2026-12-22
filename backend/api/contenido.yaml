@@ -16,6 +16,20 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: { type: string } }
+  /api/v1/panel/ajustes:
+    get:
+      operationId: AjustesDelPanel
+      description: >-
+        Todos los ajustes, para las pantallas del personal. La consulta
+        pública devuelve solo los que el sitio usa.
+      responses:
+        "200":
+          description: clave → valor
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: { type: string } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
   /api/v1/contenido/promos:
     get:
       operationId: Promos

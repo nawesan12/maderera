@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ajustesDelSitio, promosVigentes } from "@/lib/dal/contenido";
+import { ajustesDelPanel, promosVigentes } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { tarifasDeCorte } from "@/lib/dal/cortes-tarifas";
 import { anchoDeSierra } from "@/lib/dal/sierra";
@@ -86,7 +86,7 @@ export default async function MostradorPage({
     // el que va a registrar el servidor.
     escalasDePago(),
     // Las reglas que cambian la cuenta (/admin/reglas): las mismas que lee Go.
-    ajustesDelSitio(),
+    ajustesDelPanel(),
   ]);
   const {
     turno,

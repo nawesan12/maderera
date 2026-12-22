@@ -115,6 +115,8 @@ export default async function RecepcionPage({ params }: { params: Promise<{ id: 
           id={recepcion.id}
           veCostos={veCostos}
           gastos={gastos}
+          remito={recepcion.numeroRemito ?? ""}
+          notas={recepcion.notas ?? ""}
           items={recepcion.items.map((i) => ({
             id: i.id,
             descripcion: [i.producto, i.variante].filter(Boolean).join(" "),
@@ -220,7 +222,8 @@ export default async function RecepcionPage({ params }: { params: Promise<{ id: 
         </section>
       )}
 
-      {recepcion.notas && <p className="text-base text-muted-foreground">{recepcion.notas}</p>}
+      {/* En borrador la nota se escribe arriba, en «Qué pasó». */}
+      {recepcion.notas && recepcion.estado !== "borrador" && <p className="text-base text-muted-foreground">{recepcion.notas}</p>}
 
       {/* Lo que bajó del camión, con sus cantidades, listo para etiquetar
           (M2S3-041): había que buscar cada código en Stock › Etiquetas. */}

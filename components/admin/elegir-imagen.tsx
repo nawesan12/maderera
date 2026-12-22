@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { ImageOff, ImagePlus } from "lucide-react";
-import { prepararImagen } from "@/lib/imagenes/preparar";
+import { prepararImagen, problemaDeLaFoto } from "@/lib/imagenes/preparar";
 
 /**
  * Elegir una imagen para un formulario del panel.
@@ -38,6 +38,7 @@ export function ElegirImagen({
   const id = useId();
   const [elegida, setElegida] = useState<{ url: string; nombre: string } | null>(null);
   const [rota, setRota] = useState(false);
+  const [problema, setProblema] = useState<string | null>(null);
 
   useEffect(() => () => {
     if (elegida) URL.revokeObjectURL(elegida.url);
@@ -87,7 +88,7 @@ export function ElegirImagen({
             name={nombre}
             aria-labelledby={`${id}-etiqueta`}
             aria-invalid={invalido || undefined}
-            accept="image/jpeg,image/png,image/webp,image/avif"
+            accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"
             className="sr-only"
             onChange={async (e) => {
               const entrada = e.currentTarget;
@@ -100,6 +101,17 @@ export function ElegirImagen({
               // Go acepta (lib/imagenes/preparar.ts): una foto del teléfono de
               // más de 8 MB se rechazaba.
               const lista = await prepararImagen(original);
+              // La que no se pudo convertir no viaja: Go la rechazaba al
+              // guardar todo el formulario, con un mensaje que no decía qué
+              // hacer (casos del contenido, 3).
+              const mal = problemaDeLaFoto(lista);
+              setProblema(mal);
+              if (mal) {
+                entrada.value = "";
+                setElegida(null);
+                alElegir?.(null);
+                return;
+              }
               if (lista !== original && typeof DataTransfer !== "undefined") {
                 const dt = new DataTransfer();
                 dt.items.add(lista);
@@ -119,6 +131,11 @@ export function ElegirImagen({
           </span>
         )}
       </div>
+      {problema && (
+        <p role="alert" className="mt-2 text-base font-medium text-destructive">
+          {problema}
+        </p>
+      )}
     </div>
   );
 }

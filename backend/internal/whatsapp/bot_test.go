@@ -220,7 +220,7 @@ func TestBotArmaElPresupuesto(t *testing.T) {
 			}}, nil
 		})
 	jid := "5492235550002"
-	if _, err := e.wa.AtenderEntrante(ctx, MensajeMeta{WaMessageID: "wamid.p1", Tipo: "text", Texto: "cuánto salen 10 placas de melamina blanca?"}, jid); err != nil {
+	if _, err := e.wa.AtenderEntrante(ctx, MensajeMeta{WaMessageID: "wamid.p1", Tipo: "text", Texto: "cuánto sale la placa de melamina blanca?"}, jid); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.wa.AtenderEntrante(ctx, MensajeMeta{WaMessageID: "wamid.p2", Tipo: "text", Texto: "de 18"}, jid); err != nil {
@@ -231,7 +231,7 @@ func TestBotArmaElPresupuesto(t *testing.T) {
 		where q.contacto_telefono = '+5492235550002'`).Scan(&estado, &origen, &total, &descripcion); err != nil {
 		t.Fatal(err)
 	}
-	if estado != "revision" || origen != "whatsapp" || total != "520005.00" || !strings.Contains(descripcion, "18mm") {
+	if estado != "revision" || origen != "whatsapp" || total != "52000.50" || !strings.Contains(descripcion, "18mm") {
 		t.Errorf("presupuesto: %s %s %s %s", estado, origen, total, descripcion)
 	}
 	var salientes string

@@ -72,7 +72,7 @@ func TestBotFallaLaBaseAntesDeContestar(t *testing.T) {
 		t.Fatal(err)
 	}
 	jid := "5492235550201"
-	b.texto(jid, "cuánto salen 10 placas de melamina blanca?")
+	b.texto(jid, "cuánto sale la placa de melamina blanca?")
 	presupuestos := func() int {
 		var n int
 		_ = b.pool.QueryRow(ctx, `select count(*)::int from quotes where contacto_telefono = '+5492235550201'`).Scan(&n)

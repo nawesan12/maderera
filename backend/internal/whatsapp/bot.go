@@ -219,6 +219,9 @@ type DatosBot struct {
 	// Promos son las promociones bancarias vigentes y las de la semana que
 	// viene. nil: no se sabe (no se leyeron) y no se dice que no hay.
 	Promos []PromoBot
+	// NombreCliente es el nombre que ya se sabe (la ficha o el perfil de
+	// WhatsApp): el pedido del carrito no lo pregunta. Vacío, lo pregunta.
+	NombreCliente string
 }
 
 // ZonaBot es una zona de envío como la carga el panel (shipping_zones): el
@@ -341,6 +344,9 @@ type RespuestaBot struct {
 	// ráfaga se le pregunta la medida de ese mismo producto («¿tenés
 	// fenólico?» / «cuánto sale»), la pregunta ya los nombra y la lista sobra.
 	Lista bool
+	// Carrito: es del carrito (carrito_bot.go). Se dice aunque se haya dicho
+	// igual hace un rato: «¿qué llevo?» dos veces se contesta dos veces.
+	Carrito bool
 }
 
 // TopeBotPorHora es cuántas respuestas da el bot en una conversación en una
@@ -351,6 +357,16 @@ const TopeBotPorHora = 15
 // persona no recibe cinco respuestas en diez minutos; otro contestador
 // automático, sí.
 const TopeBotDiezMinutos = 5
+
+// Con el carrito abierto, el freno es otro: cerrar un pedido son seis o
+// siete idas y vueltas en pocos minutos («y 10 tirantes», «mejor 12», «sacá
+// el MDF», «listo», «retiro», «aserradero»), y con el de siempre el bot se
+// frenaba a mitad del pedido. Otro contestador automático no arma un
+// carrito.
+const (
+	TopeBotPorHoraConCarrito     = 30
+	TopeBotDiezMinutosConCarrito = 14
+)
 
 // textoPagos son los medios de pago (lib/medios-de-pago.ts).
 const textoPagos = "Se puede pagar con:\n• Efectivo\n• Transferencia\n• Mercado Pago\n• Débito y crédito\n• Cuenta corriente, si sos cliente profesional aprobado"
@@ -1845,11 +1861,17 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 	}
 	vistas := map[string]bool{}
 	repetidas := 0
+	delCarrito := map[string]bool{}
+	for _, r := range rs {
+		if r.Carrito && !r.Derivar {
+			delCarrito[r.Texto] = true
+		}
+	}
 	for _, u := range utiles {
-		if u != "" && !vistas[u] && yaDicho(u, dichos) {
+		if u != "" && !vistas[u] && yaDicho(u, dichos) && !delCarrito[u] {
 			repetidas++
 		}
-		if u != "" && !vistas[u] && !yaDicho(u, dichos) {
+		if u != "" && !vistas[u] && (delCarrito[u] || !yaDicho(u, dichos)) {
 			vistas[u] = true
 			t.Partes = append(t.Partes, u)
 		}
@@ -2086,6 +2108,10 @@ func (s *Servicio) zonasParaBot(ctx context.Context) []ZonaBot {
 type estadoParaElBot struct {
 	EstadoBot
 	ajustes ajustesBot
+	// carrito es el del bot (nunca nil); nombre, el que ya se sabe del
+	// cliente (la ficha o el perfil de WhatsApp).
+	carrito *CarritoBot
+	nombre  string
 }
 
 // Por qué el bot no habla.
@@ -2113,10 +2139,12 @@ func (s *Servicio) botPuedeHablar(ctx context.Context, convID string) (*estadoPa
 	}
 	var estado string
 	var fallos, deLaHora, deDiezMinutos int
-	var consulta, pendiente, asignado *string
+	var consulta, pendiente, asignado, carrito *string
+	var nombre string
 	var personaReciente bool
 	err = s.pool.QueryRow(ctx, `
 		select c.bot_estado, c.bot_fallos, c.bot_consulta, c.bot_pendiente::text, c.asignado_a_user_id,
+			c.bot_carrito::text, coalesce(nullif(btrim(cu.nombre), ''), nullif(btrim(c.display_name), ''), ''),
 			exists (select 1 from whatsapp_mensajes m where m.conversacion_id = c.id and m.direccion = 'saliente'
 				and coalesce(m.origen, '') in ('panel', 'telefono', 'aviso') and m.ocurrido_at > now() - interval '12 hours'
 				and m.ocurrido_at > coalesce(c.bot_devuelto_at, '-infinity'::timestamptz)),
@@ -2124,7 +2152,8 @@ func (s *Servicio) botPuedeHablar(ctx context.Context, convID string) (*estadoPa
 				and m.ocurrido_at > now() - interval '1 hour'),
 			(select count(*) from whatsapp_mensajes m where m.conversacion_id = c.id and m.origen = 'bot'
 				and m.ocurrido_at > now() - interval '10 minutes')
-		  from whatsapp_conversaciones c where c.id = $1`, convID).Scan(&estado, &fallos, &consulta, &pendiente, &asignado, &personaReciente, &deLaHora, &deDiezMinutos)
+		  from whatsapp_conversaciones c left join customers cu on cu.id = c.customer_id
+		 where c.id = $1`, convID).Scan(&estado, &fallos, &consulta, &pendiente, &asignado, &carrito, &nombre, &personaReciente, &deLaHora, &deDiezMinutos)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, callaApagado, nil
 	}
@@ -2146,20 +2175,27 @@ func (s *Servicio) botPuedeHablar(ctx context.Context, convID string) (*estadoPa
 			URL: "/admin/whatsapp?chat=" + convID, Etiqueta: "whatsapp-" + convID, Pantalla: "/admin/whatsapp"})
 		return nil, callaTope, nil
 	}
-	if deLaHora >= TopeBotPorHora || deDiezMinutos >= TopeBotDiezMinutos {
+	topeHora, topeDiez := TopeBotPorHora, TopeBotDiezMinutos
+	if carrito != nil {
+		topeHora, topeDiez = TopeBotPorHoraConCarrito, TopeBotDiezMinutosConCarrito
+	}
+	if deLaHora >= topeHora || deDiezMinutos >= topeDiez {
 		if _, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_pendiente = null,
 			bot_motivo = 'El bot contestó demasiadas veces seguidas.' where id = $1`, convID); err != nil {
 			return nil, "", err
 		}
 		cuerpo := fmt.Sprintf("Contestó %d veces en una hora en la misma conversación. Sigue una persona.", deLaHora)
-		if deLaHora < TopeBotPorHora {
+		if deLaHora < topeHora {
 			cuerpo = fmt.Sprintf("Contestó %d veces en diez minutos: puede ser otro contestador automático. Sigue una persona.", deDiezMinutos)
 		}
 		s.avisar(ctx, push.Aviso{Titulo: "WhatsApp: el bot se frenó", Cuerpo: cuerpo,
 			URL: "/admin/whatsapp?chat=" + convID, Etiqueta: "whatsapp-" + convID, Pantalla: "/admin/whatsapp"})
 		return nil, callaFrenado, nil
 	}
-	e := &estadoParaElBot{EstadoBot: EstadoBot{Fallos: fallos}, ajustes: aj}
+	e := &estadoParaElBot{EstadoBot: EstadoBot{Fallos: fallos}, ajustes: aj, carrito: &CarritoBot{}, nombre: nombre}
+	if carrito != nil {
+		_ = json.Unmarshal([]byte(*carrito), e.carrito)
+	}
 	if consulta != nil {
 		e.Consulta = *consulta
 	}
@@ -2192,6 +2228,8 @@ type parteDelTurno struct {
 	pasaAPersona bool
 	// presupuesto: armó uno.
 	presupuesto bool
+	// tocado: cambió el carrito y la respuesta lleva el carrito al final.
+	tocado bool
 }
 
 // resolverTexto decide la respuesta a un texto con todo lo que hace falta: el
@@ -2199,8 +2237,26 @@ type parteDelTurno struct {
 // No manda nada. entranteID es el mensaje que lo pidió: lo que se crea (el
 // corte, el presupuesto) queda anotado ahí, y si el turno se reintenta no se
 // crea otra vez.
-func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID, texto string, est EstadoBot, d DatosBot, yaPresupuesto bool) (parteDelTurno, error) {
+func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID, texto string, est EstadoBot, d DatosBot, yaPresupuesto bool, c *CarritoBot) (parteDelTurno, error) {
 	var p parteDelTurno
+	fuente := &fuenteDeProduccion{ctx: ctx, s: s}
+	// Con el carrito abierto: verlo, sacar, cambiar, vaciar o cerrarlo.
+	if rc := responderCarrito(fuente, texto, c, est, d, d.NombreCliente); rc.accion != carritoNada {
+		if rc.accion == carritoPedido {
+			return s.pedidoDelCarrito(ctx, convID, waJid, entranteID, texto, c, est, d)
+		}
+		p.tocado = rc.pie
+		p.r = respuestaDelCarrito(rc, d, texto, est)
+		return p, nil
+	}
+	p, err := s.resolverSinCarrito(ctx, convID, waJid, entranteID, texto, est, d, yaPresupuesto, c)
+	p.r = conElPasoPendiente(fuente, p.r, c, d)
+	return p, err
+}
+
+func (s *Servicio) resolverSinCarrito(ctx context.Context, convID, waJid, entranteID, texto string, est EstadoBot, d DatosBot, yaPresupuesto bool, c *CarritoBot) (parteDelTurno, error) {
+	var p parteDelTurno
+	est = conElCarritoEnContexto(texto, est, c)
 	r := Responder(texto, est, d, false)
 	if r.Entendio == asistente.Envios {
 		d.Zonas = s.zonasParaBot(ctx)
@@ -2262,6 +2318,12 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 		}
 		p.aviso, p.pasaAPersona = aviso, true
 	}
+	// Con la cantidad dicha (o el carrito abierto), al carrito: se paga por
+	// el enlace sin pasar por una persona.
+	if rc, ok := alCarrito(&fuenteDeProduccion{ctx: ctx, s: s}, d, r, c); ok {
+		p.r, p.tocado = rc, true
+		return p, nil
+	}
 	if r.Presupuestar != nil && yaPresupuesto {
 		// Ya armó un presupuesto en esta ráfaga («cuánto sale el fenólico 18»
 		// / «y el mdf 18?»): uno solo, y lo demás lo suma la persona que lo
@@ -2320,8 +2382,9 @@ func (s *Servicio) ReactivarBot(ctx context.Context, convID string) error {
 	// bot_devuelto_at: lo que escribió una persona antes ya no lo calla. La
 	// asignación se suelta: con alguien asignado el bot calla, y «Devolver
 	// al bot» después de «Atiendo yo» no lo prendía (casos de la dueña, 19).
+	// El carrito se suelta: lo que tenía lo resolvió la persona.
 	_, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'activo', bot_fallos = 0, bot_derivada_at = null, bot_pendiente = null,
-		bot_motivo = null, bot_devuelto_at = now(), asignado_a_user_id = null where id = $1`, convID)
+		bot_motivo = null, bot_devuelto_at = now(), asignado_a_user_id = null, bot_carrito = null where id = $1`, convID)
 	return err
 }
 

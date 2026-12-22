@@ -268,7 +268,15 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		s.log.Warn("whatsapp: no se pudo contar el uso del mes", "error", err)
 	}
 	d := DatosBot{Ahora: s.ahora(), Sitio: s.cfg.URLBase, NumeroHumano: est.ajustes.numeroHumano, StockVisible: est.ajustes.stockVisible, Ahorro: uso.Ahorro,
-		Sucursales: s.sucursalesDelBot(ctx), Cupon: est.ajustes.cupon, TarifaCorte: s.tarifaDelBot(ctx, est.ajustes), Promos: s.promosDelBot(ctx)}
+		Sucursales: s.sucursalesDelBot(ctx), Cupon: est.ajustes.cupon, TarifaCorte: s.tarifaDelBot(ctx, est.ajustes), Promos: s.promosDelBot(ctx),
+		NombreCliente: est.nombre}
+	// El carrito del bot (carrito_bot.go): cambia con cada parte del turno y
+	// se guarda al final.
+	carrito := est.carrito
+	if carrito == nil {
+		carrito = &CarritoBot{}
+	}
+	tocado := false
 	// El enlace corto de la derivación: se guarda solo si se deriva.
 	tokenDerivacion := ""
 	if d.Sitio != "" && d.NumeroHumano != "" {
@@ -322,10 +330,11 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 					// lugar: no crea nada que haya que no repetir.
 					id = ""
 				}
-				p, err := s.resolverTexto(ctx, convID, waJid, id, parte, estado, d, yaPresupuesto)
+				p, err := s.resolverTexto(ctx, convID, waJid, id, parte, estado, d, yaPresupuesto, carrito)
 				if err != nil {
 					return false, err
 				}
+				tocado = tocado || p.tocado
 				yaPresupuesto = yaPresupuesto || p.presupuesto
 				if p.aviso != nil {
 					avisos = append(avisos, *p.aviso)
@@ -359,6 +368,10 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	// Lo que ya se le dijo en las últimas horas no se repite: el mismo
 	// horario, la misma lista, el mismo saludo.
 	t := JuntarRespuestas(rs, textos, extra, est.EstadoBot, d, recientes)
+	if tocado && !t.Derivar {
+		// Lo que cambió en el carrito va con el carrito entero y «¿Algo más?».
+		t.Partes = conPieDelCarrito(t.Partes, carrito)
+	}
 	partes := t.Partes
 	cerrado := !d.Ahora.IsZero() && !abiertoEn(d.Ahora, d.sucursales())
 	if cerrado && pasaAPersona && !t.Derivar && len(partes) > 0 {
@@ -406,6 +419,13 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		if r.Motivo != "" {
 			motivos = append(motivos, r.Motivo)
 		}
+	}
+	if derivada && carrito.abierto() {
+		// Quien sigue la charla ve lo que tenía en el carrito.
+		motivos = append(motivos, resumenDelCarrito(carrito))
+	}
+	if err := s.guardarCarrito(ctx, convID, carrito); err != nil {
+		return intentado, err
 	}
 	if derivada {
 		motivo := strings.Join(motivos, " · ")

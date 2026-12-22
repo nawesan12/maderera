@@ -140,9 +140,10 @@ func TestPendienteViejoSinUnidad(t *testing.T) {
 	}
 }
 
-// De punta a punta: «6 m² de fenólico» queda en 2 placas con la nota, y al
-// cliente se le dice qué cubren; «12 metros de melamina» pasa a una persona
-// sin presupuesto.
+// De punta a punta: «6 m² de fenólico» queda en 2 placas en el carrito, y
+// al cliente se le dice qué cubren; «12 metros de melamina» pasa a una
+// persona sin presupuesto. (Con la cantidad dicha va al carrito del bot desde
+// el 22/12/2026; antes era un presupuesto en revisión con la nota.)
 func TestBotPresupuestaMetrosCuadrados(t *testing.T) {
 	e := armar(t, false)
 	ctx := e.ctx
@@ -164,18 +165,13 @@ func TestBotPresupuestaMetrosCuadrados(t *testing.T) {
 	if _, err := e.wa.AtenderEntrante(ctx, MensajeMeta{WaMessageID: "wamid.m2a", Tipo: "text", Texto: "cuánto salen 6 m² de fenólico?"}, "5492235550021"); err != nil {
 		t.Fatal(err)
 	}
-	var cantidad, total, notas string
-	if err := e.pool.QueryRow(ctx, `select i.cantidad::float8::text, q.total::text, q.notas from quotes q join quote_items i on i.quote_id = q.id
-		where q.contacto_telefono = '+5492235550021'`).Scan(&cantidad, &total, &notas); err != nil {
-		t.Fatal(err)
-	}
-	if cantidad != "2" || total != "100000.00" || !strings.Contains(notas, "Pidió 6 m²") || !strings.Contains(notas, "9,52 m²") {
-		t.Errorf("presupuesto: %s %s %q", cantidad, total, notas)
+	if c := carritoDeLaPrueba(t, e, "5492235550021"); len(c.Items) != 1 || c.Items[0].Cantidad != 2 || c.Subtotal() != 100000 {
+		t.Errorf("carrito: %+v", c.Items)
 	}
 	var dicho string
 	_ = e.pool.QueryRow(ctx, `select m.cuerpo from whatsapp_mensajes m join whatsapp_conversaciones c on c.id = m.conversacion_id
 		where c.wa_jid = '5492235550021' and m.origen = 'bot'`).Scan(&dicho)
-	if !strings.Contains(dicho, "*2 × Fenólico") || !strings.Contains(dicho, "cubren 9,52 m²") || strings.Contains(dicho, "$") {
+	if !strings.Contains(dicho, "*2 × Fenólico") || !strings.Contains(dicho, "cubren 9,52 m²") || !strings.Contains(dicho, "$ 100.000") {
 		t.Errorf("al cliente: %q", dicho)
 	}
 
@@ -204,17 +200,28 @@ func TestBotPresupuestaMetrosCuadrados(t *testing.T) {
 	if _, err := e.wa.AtenderEntrante(ctx, MensajeMeta{WaMessageID: "wamid.m2c", Tipo: "text", Texto: "cuánto salen 6 m² de fenólico?"}, "5492235550023"); err != nil {
 		t.Fatal(err)
 	}
-	var unidad string
-	if err := e.pool.QueryRow(ctx, `select i.cantidad::float8::text, i.unidad, q.total::text from quotes q join quote_items i on i.quote_id = q.id
-		where q.contacto_telefono = '+5492235550023'`).Scan(&cantidad, &unidad, &total); err != nil {
-		t.Fatal(err)
-	}
-	if cantidad != "6" || unidad != "metro_cuadrado" || total != "300000.00" {
-		t.Errorf("placa por m²: %s %s %s", cantidad, unidad, total)
+	if c := carritoDeLaPrueba(t, e, "5492235550023"); len(c.Items) != 1 || c.Items[0].Cantidad != 6 || c.Items[0].Unidad != "metro_cuadrado" || c.Subtotal() != 300000 {
+		t.Errorf("placa por m²: %+v", c.Items)
 	}
 	_ = e.pool.QueryRow(ctx, `select m.cuerpo from whatsapp_mensajes m join whatsapp_conversaciones c on c.id = m.conversacion_id
 		where c.wa_jid = '5492235550023' and m.origen = 'bot'`).Scan(&dicho)
 	if !strings.Contains(dicho, "*6 m² × Fenólico") {
 		t.Errorf("al cliente, placa por m²: %q", dicho)
 	}
+}
+
+// carritoDeLaPrueba es el carrito del bot guardado en la conversación.
+func carritoDeLaPrueba(t *testing.T, e *entorno, jid string) CarritoBot {
+	t.Helper()
+	var c CarritoBot
+	var crudo *string
+	if err := e.pool.QueryRow(e.ctx, `select bot_carrito::text from whatsapp_conversaciones where wa_jid = $1`, jid).Scan(&crudo); err != nil {
+		t.Fatal(err)
+	}
+	if crudo != nil {
+		if err := json.Unmarshal([]byte(*crudo), &c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return c
 }

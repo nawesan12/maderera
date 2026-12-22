@@ -98,6 +98,7 @@ Desde el 10/11/2026 la plataforma puede contestar sola, sin IA, con el mismo mot
 
 - **Contesta solo:** horarios y sucursales (y si ahora está abierto, y los cierres de **Cierres y feriados**), envíos, formas de pago y las promociones bancarias cargadas, qué hay en el catálogo y en qué medidas, Moldava, documentación, factura A o B, capacitaciones, y el corte armado desde un despiece («4 de 600x400 en melamina con canto» devuelve el link al cortador).
 - **Presupuestos:** si preguntan el precio de un producto, arma el presupuesto con la lista general, en estado *En revisión* y con origen *Por WhatsApp*. Al cliente no le pasa ningún precio. Al panel le llega el aviso y el presupuesto se manda con el botón de siempre. Si el producto tiene varias medidas, pregunta cuál.
+- **Carrito y pedido (22/12/2026):** si lo pide con cantidad, lo suma a un carrito con el precio y, cuando dice «listo», crea el pedido y le manda el enlace para pagarlo (ver «El carrito del bot» más abajo).
 - **Audios:** los transcribe whisper.cpp en el mismo servidor (servicio `whisper`). La transcripción se lee en la bandeja debajo del audio y el bot la contesta.
 - **Deriva a una persona:** si se lo piden, en temas de acopio, si no entiende dos veces o si el producto no tiene precio cargado. Le manda al cliente un `wa.me` al número de la persona con la consulta ya escrita. A partir de ahí no contesta más en esa conversación, hasta que alguien toque **Devolver al bot** en la bandeja. Si en las últimas 12 horas contestó una persona, tampoco se mete.
 - **Costo:** cada respuesta es un mensaje que Meta cobra y entra en el tope de gasto del mes.
@@ -188,6 +189,60 @@ BANCO_SOLO=pz-19,ct-06 MJBJ_PRUEBA_BASE=postgres://… go test ./cmd/mjbj/ -run 
 Sin `MJBJ_PRUEBA_BASE` el del webhook se saltea: tiene que aparecer la línea
 «banco por el webhook: N conversaciones». Tarda unos 2 segundos por
 conversación.
+
+### El carrito del bot: pedir y pagar sin pasar por una persona (22/12/2026)
+
+Pedido de Nahuel: «que el mismo bot también pueda armar carritos y que la
+persona solo tenga que entrar al link y pagar», y que el link salga apenas
+el cliente dice que no quiere nada más. El código está en
+`backend/internal/whatsapp/carrito_bot.go` (lo que se entiende y se
+contesta, sin base), `pedido_del_bot.go` (crea el pedido) y
+`backend/internal/checkout/bot.go` (el pedido en la base). El carrito vive en
+`whatsapp_conversaciones.bot_carrito` (migración 01000).
+
+- **Qué va al carrito:** lo que se pide **con cantidad** y con la medida
+  clara («quiero 3 placas de melamina blanca de 18», «dame 10», «2 de MDF 18
+  y 10 tirantes de 2x4»), con el precio de la lista general, IVA incluido (el
+  mismo del presupuesto del bot; la media placa y las fracciones, con la regla
+  única). Con el carrito abierto, todo lo que pida con la medida clara también
+  va. La pregunta de precio **sin cantidad** («¿cuánto sale el fenólico de
+  18?») y la de stock («¿tienen 30 placas de OSB?») siguen siendo el
+  presupuesto en revisión de siempre.
+- **Cada respuesta** dice el renglón con su subtotal, el carrito con el
+  total, y «¿Algo más? Si ya está, decime *listo* y te paso el link para
+  pagar». Se corrige («mejor 12», «no perdón, la melamina de 15», «del MDF
+  poné 2»), se saca («sacá el MDF»), se mira («¿qué llevo?») y se vacía
+  («vaciá el carrito»).
+- **El cierre:** con «listo», «nada más», «eso es todo», «no, gracias» o
+  «pasame el link», pregunta lo mínimo: si lo retira (y en qué sucursal) o se
+  lo envían (la localidad o el barrio, y la dirección), y el nombre solo si no
+  lo tiene (la ficha del cliente o el perfil de WhatsApp). Si en el medio
+  pregunta otra cosa («¿a qué hora abren?»), contesta y vuelve a preguntar.
+- **El pedido** se crea solo, como la compra del sitio: precios de la base,
+  costo congelado, la mercadería reservada y, si retira, la sucursal tiene que
+  tener lo que lleva (si no, se lo dice y le pregunta otra sucursal o el
+  envío). Queda en **Pedidos** con origen tienda, sin cobrar, con el medio en
+  Mercado Pago, y la nota «Lo armó el bot de WhatsApp». Al cliente le llega el
+  detalle, el total y el enlace con el token (`/pedido/<número>?t=…`), que
+  anda con la tienda apagada: ahí paga con Mercado Pago si está conectado o,
+  si no, ve los datos para transferir y sube el comprobante. Al panel le llega
+  el aviso **Pedido por WhatsApp · PED-…**.
+- **Pasa a una persona**, con el motivo y lo que tenía en el carrito: un
+  producto sin precio, una fracción que no se vende, un corte, un envío a una
+  zona que se cotiza (o que no está entre las zonas), y todo lo que ya pasaba
+  antes. Al devolverle la charla al bot, el carrito se suelta.
+- **El freno contra otro contestador** es más alto con el carrito abierto (14
+  respuestas en diez minutos y 30 en la hora): cerrar un pedido son seis o
+  siete idas y vueltas.
+- **En el simulador** (`bot.iamnaw.dev`) el carrito se arma igual y con
+  «listo» sale el texto que se mandaría, con un pedido y un enlace de ejemplo
+  (`PED-EJEMPLO`): no se crea nada. El detalle de cada turno muestra el
+  carrito.
+- **En el banco**, las `car-` (`car-01` a `car-10`): armar, corregir, sacar,
+  vaciar, retirar, el envío con flete y el que se cotiza, el ítem sin precio y
+  la sucursal sin stock (`car-10`, solo por el webhook: `soloWebhook`). Las
+  esperas nuevas son `carrito` (el renglón está en el carrito) y `pedido` (se
+  creó y salió el enlace).
 
 ### Cómo ahorra mensajes (18/11/2026)
 

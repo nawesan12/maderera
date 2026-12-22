@@ -140,7 +140,7 @@ function pintarVacio() {
   const v = document.createElement("div");
   v.className = "vacio";
   v.id = "vacio";
-  v.innerHTML = "<h2>Escribile como un cliente</h2><p>Es el bot de verdad, con los precios, el stock y los horarios cargados. No crea presupuestos, no avisa a nadie y no sale nada por WhatsApp.</p>";
+  v.innerHTML = "<h2>Escribile como un cliente</h2><p>Es el bot de verdad, con los precios, el stock y los horarios cargados. Arma el carrito como con un cliente, pero no crea presupuestos ni pedidos, no avisa a nadie y no sale nada por WhatsApp.</p>";
   const e = document.createElement("div");
   e.className = "ejemplos";
   for (const x of EJEMPLOS) {
@@ -240,6 +240,8 @@ async function despachar() {
       const p = d.presupuesto;
       filas.push(["Presupuesto", `${p.cantidad} × ${p.descripcion}${p.fraccion ? " (" + p.fraccion + ")" : ""}`]);
     }
+    if (d.carrito?.length) filas.push(["Carrito", d.carrito.join(" · ")]);
+    if (d.pedido) filas.push(["Pedido", d.pedido]);
     if (d.motivo) filas.push(["Para la persona", d.motivo]);
     if (d.calla) filas.push(["Bot", "callado: la conversación ya la tiene una persona"]);
     else if (!(d.textos || []).length) filas.push(["Bot", "no contesta (no hace falta)"]);

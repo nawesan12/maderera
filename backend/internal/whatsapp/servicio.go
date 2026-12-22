@@ -98,6 +98,9 @@ type Servicio struct {
 	buscar Buscador
 	ficha  Ficheador
 	cortar Corteador
+	// pedir crea el pedido del carrito del bot (carrito_bot.go); nil, el
+	// carrito no se cierra solo y pasa a una persona.
+	pedir Pedidor
 	// rafaga es cuánto espera el bot sin mensajes nuevos para contestar
 	// (turno.go). Cero: contesta en el momento (las pruebas).
 	rafaga time.Duration

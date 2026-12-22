@@ -393,7 +393,7 @@ func correrAPI() error {
 	// y el envío de archivos con sus direcciones de siempre.
 	wa := whatsapp.Nuevo(pool, cfg.WhatsApp, push.Nuevo(cfg.Push, q, log), log)
 	wa.ConBuscador(buscadorDelBot(pool), fichaDelBot(pool))
-	wa.ConCortes(corteadorDelBot(pool, log))
+	wa.ConCortes(corteadorDelBot(pool, log)).ConPedidos(pedidorDelBot(pool, log))
 	wa.Rutas(m)
 	// El simulador del bot: bot.<dominio> (Caddy reescribe a /simulador-bot/).
 	wa.RutasDelSimulador(m)

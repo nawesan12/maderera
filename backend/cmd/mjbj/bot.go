@@ -12,6 +12,7 @@ import (
 
 	"mjbj/internal/asistente"
 	"mjbj/internal/catalogo"
+	"mjbj/internal/checkout"
 	"mjbj/internal/cortes"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/ventas"
@@ -247,4 +248,20 @@ func elegirPlaca(todas []cortes.PlacaCortable, material string, espesorMm int) *
 		}
 	}
 	return nil
+}
+
+// pedidorDelBot crea el pedido del carrito del bot de WhatsApp con la misma
+// regla que la compra del sitio (checkout.PedidoPorWhatsapp).
+func pedidorDelBot(pool *pgxpool.Pool, log *slog.Logger) whatsapp.Pedidor {
+	co := checkout.Nuevo(pool, log)
+	return func(ctx context.Context, p whatsapp.PedidoDelBot) (whatsapp.PedidoArmado, string, error) {
+		d := checkout.PedidoPorWhatsapp{Nombre: p.Nombre, Telefono: p.Telefono, ClienteID: p.ClienteID, Entrega: p.Entrega,
+			SucursalSlug: p.Sucursal, Zona: p.Zona, Direccion: p.Direccion}
+		for _, i := range p.Items {
+			d.Lineas = append(d.Lineas, checkout.LineaPorWhatsapp{VarianteID: i.VarianteID, Presentacion: i.Presentacion,
+				Cantidad: i.Cantidad, Unidad: i.Unidad})
+		}
+		a, motivo, err := co.PedidoPorWhatsapp(ctx, d)
+		return whatsapp.PedidoArmado{ID: a.ID, Numero: a.Numero, Token: a.Token, Total: a.Total, Envio: a.Envio, SinStock: a.SinStock}, motivo, err
+	}
 }

@@ -51,7 +51,7 @@ function Fila({ customerId, titular, persona: p }: { customerId: string; titular
         <p className="mt-0.5 text-sm text-muted-foreground">
           {puede.length ? `Ve ${puede.join(", ")}` : "Solo sigue los pedidos"}
           {" · "}
-          {p.entroAt ? `entró el ${fechaSolaCorta.format(new Date(p.entroAt))}` : "todavía no entró"}
+          {p.entroAt ? `entró el ${fechaSolaCorta.format(new Date(p.entroAt))}` : "todavía no aceptó la invitación"}
         </p>
       </div>
       {confirmando ? (

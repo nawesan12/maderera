@@ -90,6 +90,29 @@ func hashDeEnlace(token string) string {
 // /entrar/<token>. `db` puede ser una transacción: el enlace nace con lo que
 // lo origina (la aprobación) o no nace.
 func NuevoEnlace(ctx context.Context, db ejecutor, userID, proposito string, vence time.Duration, ahora time.Time) (string, error) {
+	return nuevoEnlace(ctx, db, proposito+":"+userID, vence, ahora)
+}
+
+// NuevoEnlaceDeInvitacion es el link de una invitación a una cuenta: lleva
+// la fila de customer_people, y usarlo acepta esa invitación y no otra
+// (revisión de seguridad, 22/12/2026). Cada invitación tiene el suyo: el de
+// otra cuenta no lo anula.
+func NuevoEnlaceDeInvitacion(ctx context.Context, db ejecutor, userID, personaID string, ahora time.Time) (string, error) {
+	return nuevoEnlace(ctx, db, valorDeInvitacion(userID, personaID), VenceActivacion, ahora)
+}
+
+func valorDeInvitacion(userID, personaID string) string {
+	return EnlaceInvitacion + ":" + userID + ":" + personaID
+}
+
+// BorrarInvitacion anula el link de una invitación (al sacarle el acceso
+// antes de que lo use).
+func BorrarInvitacion(ctx context.Context, db ejecutor, userID, personaID string) error {
+	_, err := db.Exec(ctx, `DELETE FROM verification WHERE value = $1`, valorDeInvitacion(userID, personaID))
+	return err
+}
+
+func nuevoEnlace(ctx context.Context, db ejecutor, valor string, vence time.Duration, ahora time.Time) (string, error) {
 	var b [32]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		return "", err
@@ -97,13 +120,13 @@ func NuevoEnlace(ctx context.Context, db ejecutor, userID, proposito string, ven
 	token := base64.RawURLEncoding.EncodeToString(b[:])
 	// Un link nuevo anula los anteriores del mismo tipo: el que se filtró
 	// antes deja de servir.
-	if _, err := db.Exec(ctx, `DELETE FROM verification WHERE value = $1`, proposito+":"+userID); err != nil {
+	if _, err := db.Exec(ctx, `DELETE FROM verification WHERE value = $1`, valor); err != nil {
 		return "", err
 	}
 	// La columna es timestamp sin zona, como la dejó better-auth: va en UTC.
 	_, err := db.Exec(ctx, `INSERT INTO verification (id, identifier, value, expires_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, now(), now())`,
-		nuevoID(), hashDeEnlace(token), proposito+":"+userID, ahora.Add(vence).UTC().Format("2006-01-02 15:04:05.999999"))
+		nuevoID(), hashDeEnlace(token), valor, ahora.Add(vence).UTC().Format("2006-01-02 15:04:05.999999"))
 	return token, err
 }
 
@@ -138,6 +161,11 @@ func (s *Servicio) UsarEnlace(ctx context.Context, w http.ResponseWriter, token,
 	if !ok {
 		return nil, "", ErrEnlaceInvalido
 	}
+	// El de una invitación lleva además la fila que acepta.
+	var persona string
+	if proposito == EnlaceInvitacion {
+		userID, persona, _ = strings.Cut(userID, ":")
+	}
 	// El personal entra solo con clave. Se mira al emitir y otra vez acá: una
 	// cuenta que pasó a ser del personal con un link de activación vigente
 	// (7 días) abría el panel sin clave.
@@ -165,13 +193,16 @@ func (s *Servicio) UsarEnlace(ctx context.Context, w http.ResponseWriter, token,
 		return nil, "", err
 	}
 	if proposito == EnlaceInvitacion {
-		// Entra viendo la cuenta a la que lo invitaron: la última invitación
-		// que todavía no usó (o la última, si ya entró antes).
+		// Usar el link es aceptar la invitación: recién ahí la cuenta le
+		// aparece (cuentasSQL), y entra viéndola. Un link de antes de que
+		// llevara la fila acepta la última invitación pendiente, que es la
+		// única cuyo link seguía vivo (el nuevo anulaba al anterior).
 		if _, err := s.pool.Exec(ctx, `WITH p AS (
-			  UPDATE customer_people SET entro_at = coalesce(entro_at, now())
-			  WHERE id = (SELECT id FROM customer_people WHERE user_id = $1 ORDER BY (entro_at IS NULL) DESC, created_at DESC LIMIT 1)
+			  UPDATE customer_people SET entro_at = coalesce(entro_at, now()), aceptada_at = coalesce(aceptada_at, now())
+			  WHERE user_id = $1 AND id::text = CASE WHEN $3::text <> '' THEN $3::text
+			    ELSE (SELECT id::text FROM customer_people WHERE user_id = $1 ORDER BY (aceptada_at IS NULL) DESC, created_at DESC LIMIT 1) END
 			  RETURNING customer_id)
-			UPDATE session SET cuenta_id = (SELECT customer_id FROM p) WHERE token = $2 AND EXISTS (SELECT 1 FROM p)`, userID, sesion); err != nil {
+			UPDATE session SET cuenta_id = (SELECT customer_id FROM p) WHERE token = $2 AND EXISTS (SELECT 1 FROM p)`, userID, sesion, persona); err != nil {
 			return nil, "", err
 		}
 	}

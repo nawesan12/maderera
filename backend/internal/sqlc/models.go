@@ -5401,6 +5401,7 @@ type CustomerPerson struct {
 	InvitadoPorUserID *string    `json:"invitadoPorUserId"`
 	CreatedAt         time.Time  `json:"createdAt"`
 	EntroAt           *time.Time `json:"entroAt"`
+	AceptadaAt        *time.Time `json:"aceptadaAt"`
 }
 
 type CuttingExportProfile struct {

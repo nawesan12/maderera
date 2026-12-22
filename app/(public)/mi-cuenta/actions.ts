@@ -287,7 +287,7 @@ export async function invitarPersona(_previo: EstadoInvitacion, formData: FormDa
   }
   revalidatePath("/mi-cuenta/personas");
   return {
-    ok: `Listo. Le mandamos un correo a ${r.data.correo} para que entre.`,
+    ok: `Listo. Le mandamos un correo a ${r.data.correo}: queda sumada cuando acepte la invitación.`,
     invitada: { nombre: r.data.nombre, telefono: r.data.telefono ?? null, correo: r.data.correo },
   };
 }

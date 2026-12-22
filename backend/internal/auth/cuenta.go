@@ -94,9 +94,14 @@ type Consultor interface {
 }
 
 // cuentasSQL son las cuentas de un usuario: la suya (titular) y aquellas en
-// las que es persona, solo de fichas activas. La primera es la que ve: la
-// elegida ($2) si todavía puede verla; si no, la suya; si no, la más vieja a
-// la que la invitaron.
+// las que es persona y aceptó la invitación, solo de fichas activas. La
+// primera es la que ve: la elegida ($2) si todavía puede verla; si no, la
+// suya; si no, la más vieja de las que aceptó.
+//
+// Una invitación sin aceptar no cuenta (revisión de seguridad, 22/12/2026):
+// valía desde que se creaba, y a quien no tenía ficha propia la cuenta del
+// que lo invitó le quedaba por defecto sin haberla elegido, así que lo que
+// compraba o presupuestaba quedaba a nombre de esa cuenta.
 const cuentasSQL = `
 	SELECT id, nombre, titular, ver_precios, hacer_pedidos, ver_cuenta, pagar FROM (
 	  SELECT c.id::text, c.nombre, true AS titular, true AS ver_precios, true AS hacer_pedidos, true AS ver_cuenta, true AS pagar,
@@ -105,7 +110,7 @@ const cuentasSQL = `
 	  UNION ALL
 	  SELECT c.id::text, c.nombre, false, p.ver_precios, p.hacer_pedidos, p.ver_cuenta, p.pagar, 1, p.created_at
 	  FROM customer_people p JOIN customers c ON c.id = p.customer_id AND c.active
-	  WHERE p.user_id = $1 AND c.user_id IS DISTINCT FROM $1
+	  WHERE p.user_id = $1 AND c.user_id IS DISTINCT FROM $1 AND p.aceptada_at IS NOT NULL
 	) t
 	ORDER BY (id = $2::text) DESC, orden, created_at, id`
 
@@ -252,6 +257,6 @@ func CerrarSesionesEnLaCuenta(ctx context.Context, db Consultor, userID, cliente
 	if _, err := db.Exec(ctx, `DELETE FROM session WHERE user_id = $1`, userID); err != nil {
 		return err
 	}
-	_, err := db.Exec(ctx, `DELETE FROM verification WHERE value = $1`, EnlaceInvitacion+":"+userID)
+	_, err := db.Exec(ctx, `DELETE FROM verification WHERE value = $1 OR value LIKE $1 || ':%'`, EnlaceInvitacion+":"+userID)
 	return err
 }

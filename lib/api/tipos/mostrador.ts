@@ -656,6 +656,18 @@ export interface components {
             ultimoContado: number | null;
             /** @description el último turno cerrado hoy, para reimprimir su papel */
             ultimoCierre?: components["schemas"]["MostradorTurnoCerrado"] | null;
+            /** @description las tarjetas del turno por tarjeta y lote, para comparar con el cierre del posnet */
+            lotes?: components["schemas"]["MostradorLoteDelTurno"][];
+        };
+        MostradorLoteDelTurno: {
+            /** @enum {string} */
+            medio: "debito" | "credito";
+            tarjeta: string;
+            lote: string;
+            cupones: number;
+            /** Format: double */
+            total: number;
+            pedidos: string;
         };
         MostradorTurnoCerrado: {
             id: string;
@@ -1475,6 +1487,14 @@ export interface operations {
                     /** Format: double */
                     contado: number | null;
                     notas: string;
+                    /**
+                     * Format: double
+                     * @description Lo que la pantalla decía que debería haber mientras se
+                     *     contaba. Si el turno cambió en el medio (otra venta en
+                     *     efectivo, un retiro), no se cierra: se cuenta de nuevo
+                     *     contra la cifra de ahora.
+                     */
+                    esperado?: number;
                 };
             };
         };

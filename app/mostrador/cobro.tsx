@@ -58,6 +58,7 @@ export function Cobro({
   onALista,
   recibido,
   onRecibido,
+  parteEfectivo,
   cambio,
   faltaRecibido,
   escalaSinCorrer,
@@ -144,6 +145,8 @@ export function Cobro({
   onALista?: () => void;
   recibido: string;
   onRecibido: (v: string) => void;
+  /** Lo que se paga en efectivo (con el pago partido, su parte): el vuelto es contra eso. */
+  parteEfectivo: number;
   cambio: number | null;
   /** Con cuánto paga no alcanza: cuánto falta (cero si alcanza). */
   faltaRecibido: number;
@@ -221,7 +224,11 @@ export function Cobro({
 
   /** La columna de «Cómo paga» no tiene nada: el pago partido lo lleva abajo. */
   const izquierdaVacia =
-    partes !== null && medio !== "cuenta_corriente" && !(onALista && (precioProfesional || aLista));
+    partes !== null &&
+    medio !== "cuenta_corriente" &&
+    !(onALista && (precioProfesional || aLista)) &&
+    // Con una parte en efectivo queda «Con cuánto paga» (casos del mostrador, 11).
+    !(parteEfectivo > 0);
 
   /*
    * Lo que mide el pie fijo, para que la página deje ese lugar abajo. Con un
@@ -418,10 +425,10 @@ export function Cobro({
               </>
             )}
 
-            {medio === "efectivo" && !partes && (
+            {parteEfectivo > 0 && (
               <label className="mt-4 block">
                 <span className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  Con cuánto paga
+                  {partes ? `Con cuánto paga los ${formatearMonto(parteEfectivo)} en efectivo` : "Con cuánto paga"}
                 </span>
                 <input
                   type="text"

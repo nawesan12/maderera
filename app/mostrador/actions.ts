@@ -149,8 +149,14 @@ export async function registrarMovimientoDeCaja(
   return { ok: r.data.ok };
 }
 
-export async function cerrarCaja(sessionId: string, contado: number, notas: string): Promise<EstadoMostrador> {
-  const r = await (await api()).POST("/api/v1/mostrador/caja/cerrar", { body: { sessionId, contado, notas } });
+/**
+ * `esperado` es lo que la pantalla decía mientras se contaba: si el turno se
+ * movió en el medio (otra venta en efectivo), Go no cierra y lo dice.
+ */
+export async function cerrarCaja(sessionId: string, contado: number, notas: string, esperado?: number): Promise<EstadoMostrador> {
+  const r = await (await api()).POST("/api/v1/mostrador/caja/cerrar", {
+    body: { sessionId, contado, notas, ...(esperado !== undefined ? { esperado } : {}) },
+  });
   if (!r.data) return error(r);
   refrescar();
   return { ok: r.data.ok };

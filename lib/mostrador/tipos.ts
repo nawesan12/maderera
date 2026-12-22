@@ -58,6 +58,16 @@ export interface ResultadoDeMostrador {
 }
 
 /** Una fila del cierre Z: cuánto entró por cada medio. */
+/** Las tarjetas del turno por tarjeta y lote: lo que dice el cierre del posnet (casos del mostrador, 22). */
+export interface LoteDelTurno {
+  medio: "debito" | "credito";
+  tarjeta: string;
+  lote: string;
+  cupones: number;
+  total: number;
+  pedidos: string;
+}
+
 export interface RenglonDelCierre {
   medioPago: string;
   cantidad: number;

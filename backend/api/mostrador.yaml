@@ -541,6 +541,14 @@ paths:
                 sessionId: { type: string }
                 contado: { type: number, format: double, nullable: true }
                 notas: { type: string }
+                esperado:
+                  type: number
+                  format: double
+                  description: |
+                    Lo que la pantalla decía que debería haber mientras se
+                    contaba. Si el turno cambió en el medio (otra venta en
+                    efectivo, un retiro), no se cierra: se cuenta de nuevo
+                    contra la cifra de ahora.
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "422": { $ref: "#/components/responses/Problema" }
@@ -833,6 +841,20 @@ components:
           nullable: true
           description: "el último turno cerrado hoy, para reimprimir su papel"
           allOf: [{ $ref: "#/components/schemas/MostradorTurnoCerrado" }]
+        lotes:
+          type: array
+          description: "las tarjetas del turno por tarjeta y lote, para comparar con el cierre del posnet"
+          items: { $ref: "#/components/schemas/MostradorLoteDelTurno" }
+    MostradorLoteDelTurno:
+      type: object
+      required: [medio, tarjeta, lote, cupones, total, pedidos]
+      properties:
+        medio: { type: string, enum: [debito, credito] }
+        tarjeta: { type: string }
+        lote: { type: string }
+        cupones: { type: integer }
+        total: { type: number, format: double }
+        pedidos: { type: string }
     MostradorTurnoCerrado:
       type: object
       required: [id, sucursal, abiertaAt, cerradaAt, contado, notas, abiertaPor, esperado, fondo, ventas, otrosIngresos, retiros, devoluciones, gastos, cierre, movimientos]

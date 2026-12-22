@@ -674,7 +674,7 @@ func (a *API) CerrarCaja(ctx context.Context, r mostradorapi.CerrarCajaRequestOb
 	if err != nil {
 		return nil, err
 	}
-	m, err := a.s.CerrarCaja(ctx, ses, r.Body.SessionId, numeroONaN(r.Body.Contado), r.Body.Notas)
+	m, err := a.s.CerrarCaja(ctx, ses, r.Body.SessionId, numeroONaN(r.Body.Contado), r.Body.Notas, r.Body.Esperado)
 	if err != nil {
 		return nil, comoProblema(err)
 	}
@@ -702,6 +702,9 @@ type Pantalla struct {
 	UltimoContado *float64 `json:"ultimoContado"`
 	// UltimoCierre: el último turno cerrado hoy, para reimprimir su papel.
 	UltimoCierre *caja.TurnoCerrado `json:"ultimoCierre"`
+	// Lotes: las tarjetas del turno por lote, para comparar con el cierre
+	// del posnet (casos del mostrador, 22).
+	Lotes []caja.LoteDelTurno `json:"lotes"`
 }
 
 // Pantalla junta el turno, sus movimientos, el cierre Z, las ventas de hoy,
@@ -709,7 +712,7 @@ type Pantalla struct {
 // `quien` es el usuario de la terminal: el chip de la caja avisa lo que
 // cargó otra persona (M2S2-063).
 func (s *Servicio) Pantalla(ctx context.Context, sucursal, quien string) (Pantalla, error) {
-	p := Pantalla{Movimientos: []caja.Movimiento{}, Cierre: []caja.RenglonDelCierre{}, Ventas: []caja.VentaDeHoy{}}
+	p := Pantalla{Movimientos: []caja.Movimiento{}, Cierre: []caja.RenglonDelCierre{}, Ventas: []caja.VentaDeHoy{}, Lotes: []caja.LoteDelTurno{}}
 	if !plataforma.UUIDValido(sucursal) {
 		return p, nil
 	}
@@ -747,6 +750,9 @@ func (s *Servicio) Pantalla(ctx context.Context, sucursal, quien string) (Pantal
 			return p, err
 		}
 		if p.Cierre, err = caja.CierreDelTurno(ctx, s.pool, p.Turno.ID); err != nil {
+			return p, err
+		}
+		if p.Lotes, err = caja.LotesDelTurno(ctx, s.pool, p.Turno.ID); err != nil {
 			return p, err
 		}
 	}

@@ -30,6 +30,7 @@ import { guardarVentaEnCurso, leerVentaEnCurso } from "@/lib/mostrador/venta-en-
 import type {
   ResultadoDeMostrador,
   RenglonDelCierre,
+  LoteDelTurno,
 } from "@/lib/mostrador/tipos";
 import {
   descuentoPorMedioDePago,
@@ -146,6 +147,7 @@ export function VistaMostrador({
   sucursal,
   turno,
   cierre,
+  lotes = [],
   movimientos,
   ventas,
   tarifasDeCorte,
@@ -176,6 +178,8 @@ export function VistaMostrador({
   sucursal: Sucursal;
   turno: Turno | null;
   cierre: RenglonDelCierre[];
+  /** Las tarjetas del turno por lote, para comparar con el cierre del posnet. */
+  lotes?: LoteDelTurno[];
   movimientos: Movimiento[];
   ventas: VentaDeHoy[];
   /** Las tarifas de corte, para poder cotizar un corte sin salir del mostrador. */
@@ -595,12 +599,24 @@ export function VistaMostrador({
   // Sin nada tipeado no hay vuelto que mostrar: vacío es 0, y un vuelto
   // de $0 en pantalla antes de que el cliente saque la plata se lee como si ya
   // hubiera pagado justo.
+  /*
+   * Lo que se paga en efectivo: el total, o con el pago partido la suma de
+   * sus renglones en efectivo. El vuelto es contra eso: con «transferencia +
+   * débito + el resto en efectivo» el billete no tenía dónde anotarse, y un
+   * «Con cuánto paga» tipeado antes de partir daba el vuelto contra el total
+   * (casos del mostrador, 11).
+   */
+  const parteEfectivo = useMemo(() => {
+    if (!partes) return medio === "efectivo" ? total : 0;
+    const s = partes.filter((p) => p.medio === "efectivo").reduce((a, p) => a + importeDelCampo(p.importe), 0);
+    return Math.round(s * 100) / 100;
+  }, [partes, medio, total]);
   const cambio = useMemo(
     () =>
-      medio === "efectivo" && recibido.trim() !== ""
-        ? vuelto(total, importeDelCampo(recibido))
+      parteEfectivo > 0 && recibido.trim() !== ""
+        ? vuelto(parteEfectivo, importeDelCampo(recibido))
         : null,
-    [medio, total, recibido],
+    [parteEfectivo, recibido],
   );
   /*
    * Con cuánto paga, menos que el total: la venta se cobraba igual por el
@@ -608,8 +624,8 @@ export function VistaMostrador({
    * simulado, H175). Se dice cuánto falta y no se cobra hasta corregirlo.
    */
   const faltaRecibido =
-    medio === "efectivo" && !partes && recibido.trim() !== "" && importeDelCampo(recibido) < total - 0.005
-      ? Math.round((total - importeDelCampo(recibido)) * 100) / 100
+    parteEfectivo > 0 && recibido.trim() !== "" && importeDelCampo(recibido) < parteEfectivo - 0.005
+      ? Math.round((parteEfectivo - importeDelCampo(recibido)) * 100) / 100
       : 0;
 
   // Cuánto falta repartir cuando el pago está partido. Cero es "listo".
@@ -1321,7 +1337,7 @@ export function VistaMostrador({
           customerId: cliente?.id ?? null,
           contactoNombre: cliente?.nombre ?? (contactoSinFicha || "Consumidor final"),
           ...(!cliente && telefonoSinFicha ? { contactoTelefono: telefonoSinFicha } : {}),
-          ...(medio === "efectivo" && !partes && recibido.trim() !== "" && !importeIlegible(recibido)
+          ...(parteEfectivo > 0 && recibido.trim() !== "" && !importeIlegible(recibido)
             ? { efectivoRecibido: importeDelCampo(recibido) }
             : {}),
           ...(repetidaOk ? { repetidaOk: true } : {}),
@@ -1752,6 +1768,7 @@ export function VistaMostrador({
               onMedio={elegirMedioOLista}
               recibido={recibido}
               onRecibido={setRecibido}
+              parteEfectivo={parteEfectivo}
               cambio={cambio}
               faltaRecibido={faltaRecibido}
               escalaSinCorrer={escalaSinCorrer?.etiqueta ?? null}
@@ -1952,6 +1969,7 @@ export function VistaMostrador({
             onRehacer={(renglones, conCorte, venta, datos) => void rehacer(renglones, conCorte, venta, datos)}
 
             cierre={cierre}
+            lotes={lotes}
             movimientos={movimientos}
             ventas={ventas}
             enLinea={conexion.enLinea}

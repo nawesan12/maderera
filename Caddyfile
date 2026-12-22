@@ -41,7 +41,7 @@
 # Solo lo ve Caddy (escucha en el 127.0.0.1 del contenedor, que no se publica).
 http://127.0.0.1:5555 {
 	bind 127.0.0.1
-	@correo query domain=correo.{$CORREO_DOMINIO} domain=autoconfig.{$CORREO_DOMINIO} domain={$CORREO_WEB}
+	@correo query domain=correo.{$CORREO_DOMINIO} domain=autoconfig.{$CORREO_DOMINIO} domain={$CORREO_WEB} domain={$BOT_SIMULADOR}
 	respond @correo 200
 	respond 404
 }
@@ -138,6 +138,27 @@ correo.{$CORREO_DOMINIO} {$CORREO_WEB} {
 	}
 	reverse_proxy correo-web:8090 {
 		import ip_del_cliente
+	}
+	encode zstd gzip
+}
+
+# El simulador del bot de WhatsApp (backend/internal/whatsapp/simulador.go):
+# un chat con el bot de verdad, sin efectos (no crea presupuestos, no avisa,
+# no manda nada). Sin login, a pedido de Nahuel: Go pone un tope por IP.
+# Todo se reescribe a /simulador-bot/…, que en el dominio del sitio va a
+# Next y no existe. El certificado, con la primera visita, como el webmail.
+{$BOT_SIMULADOR} {
+	tls {
+		on_demand
+	}
+	request_body {
+		max_size 6MB
+	}
+	rewrite * /simulador-bot{uri}
+	reverse_proxy api:8080 {
+		import ip_del_cliente
+		lb_try_duration 30s
+		lb_try_interval 250ms
 	}
 	encode zstd gzip
 }

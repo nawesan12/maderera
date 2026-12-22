@@ -97,13 +97,6 @@ type TurnoDelBanco struct {
 	Extra         json.RawMessage `json:"extra"`
 }
 
-// ItemDelBanco es el renglón del presupuesto que se espera.
-type ItemDelBanco struct {
-	Descripcion string  `json:"descripcion"`
-	Cantidad    float64 `json:"cantidad"`
-	Fraccion    string  `json:"fraccion"`
-}
-
 // CatalogoDelBanco es el archivo del catálogo de prueba.
 type CatalogoDelBanco struct {
 	Categorias []struct {
@@ -145,46 +138,6 @@ func leerJSON[T any](t *testing.T, ruta string) T {
 		t.Fatalf("%s: %v", ruta, err)
 	}
 	return v
-}
-
-// MensajeDelBanco es un mensaje con su marca leída: el tipo de WhatsApp y el
-// texto (el epígrafe de una foto, lo que dijo un audio).
-type MensajeDelBanco struct {
-	Tipo, Texto string
-	// Cambio: [editado] o [borrado], que tocan el mensaje anterior.
-	Cambio string
-}
-
-// LeerMensajeDelBanco entiende las marcas del banco.
-func LeerMensajeDelBanco(m string) MensajeDelBanco {
-	if !strings.HasPrefix(m, "[") {
-		return MensajeDelBanco{Tipo: "text", Texto: m}
-	}
-	fin := strings.Index(m, "]")
-	marca, resto := m[1:fin], strings.TrimSpace(m[fin+1:])
-	switch marca {
-	case "sticker":
-		return MensajeDelBanco{Tipo: "sticker"}
-	case "reaccion":
-		return MensajeDelBanco{Tipo: "reaction", Texto: resto}
-	case "ubicacion":
-		return MensajeDelBanco{Tipo: "location"}
-	case "contacto":
-		return MensajeDelBanco{Tipo: "contacts"}
-	case "imagen":
-		return MensajeDelBanco{Tipo: "image", Texto: resto}
-	case "video":
-		return MensajeDelBanco{Tipo: "video", Texto: resto}
-	case "documento":
-		return MensajeDelBanco{Tipo: "document", Texto: resto}
-	case "audio":
-		return MensajeDelBanco{Tipo: "audio", Texto: resto}
-	case "editado":
-		return MensajeDelBanco{Tipo: "edit", Texto: resto, Cambio: "editado"}
-	case "borrado":
-		return MensajeDelBanco{Tipo: "revoke", Cambio: "eliminado"}
-	}
-	return MensajeDelBanco{Tipo: "unsupported"}
 }
 
 // catalogoDePrueba arma los productos y las fichas del banco.
@@ -245,7 +198,9 @@ func (c *catalogoDePrueba) activos() []ProductoDelBanco {
 // buscar se porta como el catálogo: cada palabra en el nombre, la
 // subcategoría o el rubro; si no aparece nada, sin las últimas palabras; y si
 // tampoco, el rubro entero (buscadorDelBot).
-func (c *catalogoDePrueba) buscar(consulta, rubro string) []ProductoBot {
+func (c *catalogoDePrueba) Zonas() []ZonaBot { return c.zonas }
+
+func (c *catalogoDePrueba) Buscar(consulta, rubro string) []ProductoBot {
 	filtrar := func(palabras []string, cat string) []ProductoBot {
 		var out []ProductoBot
 		for _, p := range c.activos() {
@@ -329,7 +284,7 @@ func (c *catalogoDePrueba) productoBot(p ProductoDelBanco) ProductoBot {
 	return b
 }
 
-func (c *catalogoDePrueba) ficha(slug string) *FichaBot {
+func (c *catalogoDePrueba) Ficha(slug string) *FichaBot {
 	for _, p := range c.activos() {
 		if p.Slug != slug {
 			continue
@@ -342,202 +297,6 @@ func (c *catalogoDePrueba) ficha(slug string) *FichaBot {
 		return f
 	}
 	return nil
-}
-
-// resultadoDelTurno es lo que el bot hizo con una ráfaga.
-type resultadoDelTurno struct {
-	textos      []string
-	derivo      bool
-	conEnlace   bool
-	motivo      string
-	presupuesto *ItemDelBanco
-	callaDesde  bool
-}
-
-// conversacionPura corre una charla del banco por Responder.
-type conversacionPura struct {
-	cat          *catalogoDePrueba
-	d            DatosBot
-	estado       EstadoBot
-	dichos       []string
-	derivada     bool
-	ultimo       string
-	pasaAPersona bool
-}
-
-func (cp *conversacionPura) resolver(texto string, yaPresupuesto bool) (RespuestaBot, *ItemDelBanco) {
-	d := cp.d
-	r := Responder(texto, cp.estado, d, false)
-	if r.Entendio == asistente.Envios {
-		d.Zonas, d.Envios = cp.cat.zonas, renglonesDeZonas(cp.cat.zonas)
-		r = Responder(texto, cp.estado, d, false)
-	}
-	if r.Buscar != "" || r.Rubro != "" {
-		d.Productos = cp.cat.buscar(r.Buscar, r.Rubro)
-		r = Responder(texto, cp.estado, d, true)
-	}
-	var item *ItemDelBanco
-	// El corte que mandó armado y el CUIT para la factura: como
-	// resolverTexto, sigue una persona.
-	if r.CorteArmado != "" {
-		cp.pasaAPersona = true
-	}
-	if r.DatosFiscales != nil {
-		cp.pasaAPersona = true
-	}
-	if r.Presupuestar != nil && yaPresupuesto {
-		r.Motivo = "También pidió precio de: «" + r.Presupuestar.Texto + "»."
-		r.Texto = "Lo otro que pediste lo suma al presupuesto la persona que lo revisa."
-		r.Presupuestar = nil
-		cp.pasaAPersona = true
-	}
-	if r.Presupuestar != nil {
-		f := cp.cat.ficha(r.Presupuestar.Slug)
-		if f == nil {
-			return derivar(r, d, texto), nil
-		}
-		dec := decidirPresupuesto(*f, *r.Presupuestar)
-		switch {
-		case dec.Variante == nil && len(r.Ademas) > 0:
-			return todoElPedido(r, d), nil
-		case dec.Pregunta != "":
-			r.Texto, r.Estado.Consulta, r.Estado.Pendiente = dec.Pregunta, dec.Consulta, r.Presupuestar
-			if dec.Pendiente != nil {
-				r.Estado.Pendiente = dec.Pendiente
-			}
-			r.Estado.Eligiendo = false
-			r.Pregunta = true
-		case dec.Variante != nil:
-			item = &ItemDelBanco{Descripcion: dec.Descripcion, Cantidad: dec.Cantidad.Cantidad, Fraccion: dec.Fraccion}
-			r.Texto = dec.Texto
-			hecho := *r.Presupuestar
-			r.Estado.Ultimo = &hecho
-			if len(r.Ademas) > 0 {
-				r = conLoDemas(r)
-				cp.pasaAPersona = true
-			}
-		default:
-			motivo := dec.Motivo
-			r = derivar(r, d, r.Presupuestar.Texto)
-			r.Motivo = motivo
-		}
-	}
-	return r, item
-}
-
-func (cp *conversacionPura) turno(mensajes []string) resultadoDelTurno {
-	var res resultadoDelTurno
-	if cp.derivada {
-		res.callaDesde = true
-		return res
-	}
-	var rs []RespuestaBot
-	var textos, extra []string
-	archivos, sinAudio, noVisible := false, false, false
-	cp.pasaAPersona = false
-	estado := cp.estado
-	// Lo que el cliente borra o edita antes de que el bot conteste: el
-	// borrado no se contesta y el editado se contesta como quedó.
-	var quedan []string
-	for _, crudo := range mensajes {
-		m := LeerMensajeDelBanco(crudo)
-		if m.Cambio != "" && len(quedan) > 0 && LeerMensajeDelBanco(quedan[len(quedan)-1]).Tipo == "text" {
-			quedan = quedan[:len(quedan)-1]
-			if m.Cambio == "editado" {
-				quedan = append(quedan, m.Texto)
-			}
-			continue
-		}
-		quedan = append(quedan, crudo)
-	}
-	mensajes = quedan
-	clases := make([]claseEntrante, len(mensajes))
-	deTexto := make([]string, len(mensajes))
-	conArchivos := make([]bool, len(mensajes))
-	for i, crudo := range mensajes {
-		m := LeerMensajeDelBanco(crudo)
-		var trans *string
-		fallido := false
-		if m.Tipo == "audio" {
-			if m.Texto != "" {
-				trans = &m.Texto
-			} else {
-				fallido = true
-			}
-		}
-		cuerpo := m.Texto
-		if m.Tipo == "audio" {
-			cuerpo = ""
-		}
-		clases[i], deTexto[i], conArchivos[i] = clasificarEntrante(m.Tipo, cuerpo, trans, fallido)
-		if clases[i] != entranteTexto {
-			deTexto[i] = ""
-		}
-	}
-	juntos := juntarPiezas(deTexto)
-	for i := range mensajes {
-		clase, texto, conArchivo := clases[i], juntos[i], conArchivos[i]
-		archivos = archivos || conArchivo
-		if clase == entranteTexto && texto == "" {
-			continue
-		}
-		switch clase {
-		case entranteArchivo:
-			archivos = true
-		case entranteAudioSinTexto:
-			sinAudio = true
-		case entranteNoVisible:
-			noVisible = true
-		case entranteTexto:
-			if PideLaBaja(texto) || EsPedidoDeAlta(texto) || esEco(texto, cp.dichos) {
-				continue
-			}
-			for _, parte := range partirConsultas(texto) {
-				cp.estado = estado
-				r, item := cp.resolver(parte, res.presupuesto != nil)
-				if item != nil {
-					res.presupuesto = item
-				}
-				if r.Texto == "" && !r.Derivar && !r.Agradece {
-					continue
-				}
-				textos = append(textos, parte)
-				rs = append(rs, r)
-				estado = r.Estado
-				if r.Motivo != "" {
-					res.motivo += r.Motivo + " "
-				}
-			}
-		}
-	}
-	if archivos && !cp.d.Ahorro {
-		extra = append(extra, textoArchivo)
-	}
-	if !cp.d.Ahorro {
-		if sinAudio {
-			extra = append(extra, textoSinAudio)
-		}
-		if noVisible {
-			extra = append(extra, textoNoVisible)
-		}
-	}
-	t := JuntarRespuestas(rs, textos, extra, cp.estado, cp.d, cp.dichos)
-	cp.estado = t.Estado
-	cp.estado.PidioPrecio = false
-	if t.Estado.Pendiente == nil && t.Estado.Eligiendo {
-		cp.estado = EstadoBot{Fallos: t.Estado.Fallos, Consulta: t.Estado.Consulta, Eligiendo: true}
-	}
-	texto := strings.Join(t.Partes, "\n\n")
-	if texto != "" {
-		res.textos = []string{texto}
-		cp.dichos = append(cp.dichos, texto)
-	}
-	res.derivo = t.Derivar || archivos || cp.pasaAPersona
-	res.conEnlace = t.Derivar
-	if res.derivo {
-		cp.derivada = true
-	}
-	return res
 }
 
 // revisarTurno compara lo que pasó con lo esperado y devuelve los problemas.
@@ -703,7 +462,7 @@ func TestBancoDeConversacionesPorResponder(t *testing.T) {
 			continue
 		}
 		d := datosDelCaso(c)
-		cp := &conversacionPura{cat: cat.paraLaConversacion(c), d: d}
+		cp := &ConversacionSimulada{Fuente: cat.paraLaConversacion(c), D: d}
 		var problemas []string
 		for i, tu := range c.Turnos {
 			mensajes += len(tu.Mensajes)
@@ -711,11 +470,11 @@ func TestBancoDeConversacionesPorResponder(t *testing.T) {
 			if os.Getenv("BANCO_VER") != "" {
 				t.Logf("%s %d %q\n→ %s\n", c.ID, i+1, tu.Mensajes, strings.Join(r.textos, " | "))
 			}
-			for _, p := range revisarTurno(tu, r, cp.ultimo) {
+			for _, p := range revisarTurno(tu, r, cp.Ultimo) {
 				problemas = append(problemas, fmt.Sprintf("turno %d %q: %s\n      → %q", i+1, tu.Mensajes, p, strings.Join(r.textos, " | ")))
 			}
 			if len(r.textos) > 0 {
-				cp.ultimo = r.textos[len(r.textos)-1]
+				cp.Ultimo = r.textos[len(r.textos)-1]
 			}
 		}
 		if len(problemas) > 0 {

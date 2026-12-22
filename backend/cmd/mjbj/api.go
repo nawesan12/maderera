@@ -395,6 +395,8 @@ func correrAPI() error {
 	wa.ConBuscador(buscadorDelBot(pool), fichaDelBot(pool))
 	wa.ConCortes(corteadorDelBot(pool, log))
 	wa.Rutas(m)
+	// El simulador del bot: bot.<dominio> (Caddy reescribe a /simulador-bot/).
+	wa.RutasDelSimulador(m)
 	whatsappapi.HandlerWithOptions(
 		whatsappapi.NewStrictHandlerWithOptions(whatsapp.NuevaAPI(wa, cfg.Interna),
 			[]whatsappapi.StrictMiddlewareFunc{plataforma.ConPedido[whatsappapi.StrictHandlerFunc]},

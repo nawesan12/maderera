@@ -1,0 +1,268 @@
+package whatsapp
+
+import (
+	"strings"
+
+	"mjbj/internal/asistente"
+)
+
+// La conversación simulada: el bot entero —Responder, la búsqueda, la ficha
+// para el presupuesto y JuntarRespuestas— sin base, sin cola y sin Meta. La
+// usan el banco de conversaciones (bot_banco_test.go, con el catálogo de
+// prueba) y el simulador de bot.iamnaw.dev (simulador.go, con el catálogo de
+// verdad). No crea presupuestos ni cortes, no avisa a nadie y no manda nada.
+
+// FuenteDelSimulador es de dónde salen los productos, las fichas y las zonas.
+type FuenteDelSimulador interface {
+	Buscar(consulta, rubro string) []ProductoBot
+	Ficha(slug string) *FichaBot
+	Zonas() []ZonaBot
+}
+
+// ItemDelBanco es el renglón del presupuesto que se espera.
+type ItemDelBanco struct {
+	Descripcion string  `json:"descripcion"`
+	Cantidad    float64 `json:"cantidad"`
+	Fraccion    string  `json:"fraccion"`
+}
+
+// MensajeDelBanco es un mensaje con su marca leída: el tipo de WhatsApp y el
+// texto (el epígrafe de una foto, lo que dijo un audio).
+type MensajeDelBanco struct {
+	Tipo, Texto string
+	// Cambio: [editado] o [borrado], que tocan el mensaje anterior.
+	Cambio string
+}
+
+// LeerMensajeDelBanco entiende las marcas del banco.
+func LeerMensajeDelBanco(m string) MensajeDelBanco {
+	if !strings.HasPrefix(m, "[") {
+		return MensajeDelBanco{Tipo: "text", Texto: m}
+	}
+	fin := strings.Index(m, "]")
+	marca, resto := m[1:fin], strings.TrimSpace(m[fin+1:])
+	switch marca {
+	case "sticker":
+		return MensajeDelBanco{Tipo: "sticker"}
+	case "reaccion":
+		return MensajeDelBanco{Tipo: "reaction", Texto: resto}
+	case "ubicacion":
+		return MensajeDelBanco{Tipo: "location"}
+	case "contacto":
+		return MensajeDelBanco{Tipo: "contacts"}
+	case "imagen":
+		return MensajeDelBanco{Tipo: "image", Texto: resto}
+	case "video":
+		return MensajeDelBanco{Tipo: "video", Texto: resto}
+	case "documento":
+		return MensajeDelBanco{Tipo: "document", Texto: resto}
+	case "audio":
+		return MensajeDelBanco{Tipo: "audio", Texto: resto}
+	case "editado":
+		return MensajeDelBanco{Tipo: "edit", Texto: resto, Cambio: "editado"}
+	case "borrado":
+		return MensajeDelBanco{Tipo: "revoke", Cambio: "eliminado"}
+	}
+	return MensajeDelBanco{Tipo: "unsupported"}
+}
+
+// resultadoDelTurno es lo que el bot hizo con una ráfaga.
+type resultadoDelTurno struct {
+	textos      []string
+	derivo      bool
+	conEnlace   bool
+	motivo      string
+	presupuesto *ItemDelBanco
+	callaDesde  bool
+	// entendio: qué entendió el bot de cada mensaje (para el simulador).
+	entendio []string
+}
+
+// ConversacionSimulada corre una charla del banco por Responder.
+type ConversacionSimulada struct {
+	Fuente FuenteDelSimulador `json:"-"`
+	D      DatosBot           `json:"-"`
+	// Lo que el bot recuerda entre turnos.
+	Estado   EstadoBot `json:"estado"`
+	Dichos   []string  `json:"dichos,omitempty"`
+	Derivada bool      `json:"derivada,omitempty"`
+	Ultimo   string    `json:"-"`
+	// pasaAPersona: en este turno algo quedó para una persona.
+	pasaAPersona bool
+}
+
+func (cp *ConversacionSimulada) resolver(texto string, yaPresupuesto bool) (RespuestaBot, *ItemDelBanco) {
+	d := cp.D
+	r := Responder(texto, cp.Estado, d, false)
+	if r.Entendio == asistente.Envios {
+		d.Zonas, d.Envios = cp.Fuente.Zonas(), renglonesDeZonas(cp.Fuente.Zonas())
+		r = Responder(texto, cp.Estado, d, false)
+	}
+	if r.Buscar != "" || r.Rubro != "" {
+		d.Productos = cp.Fuente.Buscar(r.Buscar, r.Rubro)
+		r = Responder(texto, cp.Estado, d, true)
+	}
+	var item *ItemDelBanco
+	// El corte que mandó armado y el CUIT para la factura: como
+	// resolverTexto, sigue una persona.
+	if r.CorteArmado != "" {
+		cp.pasaAPersona = true
+	}
+	if r.DatosFiscales != nil {
+		cp.pasaAPersona = true
+	}
+	if r.Presupuestar != nil && yaPresupuesto {
+		r.Motivo = "También pidió precio de: «" + r.Presupuestar.Texto + "»."
+		r.Texto = "Lo otro que pediste lo suma al presupuesto la persona que lo revisa."
+		r.Presupuestar = nil
+		cp.pasaAPersona = true
+	}
+	if r.Presupuestar != nil {
+		f := cp.Fuente.Ficha(r.Presupuestar.Slug)
+		if f == nil {
+			return derivar(r, d, texto), nil
+		}
+		dec := decidirPresupuesto(*f, *r.Presupuestar)
+		switch {
+		case dec.Variante == nil && len(r.Ademas) > 0:
+			return todoElPedido(r, d), nil
+		case dec.Pregunta != "":
+			r.Texto, r.Estado.Consulta, r.Estado.Pendiente = dec.Pregunta, dec.Consulta, r.Presupuestar
+			if dec.Pendiente != nil {
+				r.Estado.Pendiente = dec.Pendiente
+			}
+			r.Estado.Eligiendo = false
+			r.Pregunta = true
+		case dec.Variante != nil:
+			item = &ItemDelBanco{Descripcion: dec.Descripcion, Cantidad: dec.Cantidad.Cantidad, Fraccion: dec.Fraccion}
+			r.Texto = dec.Texto
+			hecho := *r.Presupuestar
+			r.Estado.Ultimo = &hecho
+			if len(r.Ademas) > 0 {
+				r = conLoDemas(r)
+				cp.pasaAPersona = true
+			}
+		default:
+			motivo := dec.Motivo
+			r = derivar(r, d, r.Presupuestar.Texto)
+			r.Motivo = motivo
+		}
+	}
+	return r, item
+}
+
+func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
+	var res resultadoDelTurno
+	if cp.Derivada {
+		res.callaDesde = true
+		return res
+	}
+	var rs []RespuestaBot
+	var textos, extra []string
+	archivos, sinAudio, noVisible := false, false, false
+	cp.pasaAPersona = false
+	estado := cp.Estado
+	// Lo que el cliente borra o edita antes de que el bot conteste: el
+	// borrado no se contesta y el editado se contesta como quedó.
+	var quedan []string
+	for _, crudo := range mensajes {
+		m := LeerMensajeDelBanco(crudo)
+		if m.Cambio != "" && len(quedan) > 0 && LeerMensajeDelBanco(quedan[len(quedan)-1]).Tipo == "text" {
+			quedan = quedan[:len(quedan)-1]
+			if m.Cambio == "editado" {
+				quedan = append(quedan, m.Texto)
+			}
+			continue
+		}
+		quedan = append(quedan, crudo)
+	}
+	mensajes = quedan
+	clases := make([]claseEntrante, len(mensajes))
+	deTexto := make([]string, len(mensajes))
+	conArchivos := make([]bool, len(mensajes))
+	for i, crudo := range mensajes {
+		m := LeerMensajeDelBanco(crudo)
+		var trans *string
+		fallido := false
+		if m.Tipo == "audio" {
+			if m.Texto != "" {
+				trans = &m.Texto
+			} else {
+				fallido = true
+			}
+		}
+		cuerpo := m.Texto
+		if m.Tipo == "audio" {
+			cuerpo = ""
+		}
+		clases[i], deTexto[i], conArchivos[i] = clasificarEntrante(m.Tipo, cuerpo, trans, fallido)
+		if clases[i] != entranteTexto {
+			deTexto[i] = ""
+		}
+	}
+	juntos := juntarPiezas(deTexto)
+	for i := range mensajes {
+		clase, texto, conArchivo := clases[i], juntos[i], conArchivos[i]
+		archivos = archivos || conArchivo
+		if clase == entranteTexto && texto == "" {
+			continue
+		}
+		switch clase {
+		case entranteArchivo:
+			archivos = true
+		case entranteAudioSinTexto:
+			sinAudio = true
+		case entranteNoVisible:
+			noVisible = true
+		case entranteTexto:
+			if PideLaBaja(texto) || EsPedidoDeAlta(texto) || esEco(texto, cp.Dichos) {
+				continue
+			}
+			for _, parte := range partirConsultas(texto) {
+				cp.Estado = estado
+				r, item := cp.resolver(parte, res.presupuesto != nil)
+				if item != nil {
+					res.presupuesto = item
+				}
+				if r.Texto == "" && !r.Derivar && !r.Agradece {
+					continue
+				}
+				textos = append(textos, parte)
+				rs = append(rs, r)
+				res.entendio = append(res.entendio, string(r.Entendio))
+				estado = r.Estado
+				if r.Motivo != "" {
+					res.motivo += r.Motivo + " "
+				}
+			}
+		}
+	}
+	if archivos && !cp.D.Ahorro {
+		extra = append(extra, textoArchivo)
+	}
+	if !cp.D.Ahorro {
+		if sinAudio {
+			extra = append(extra, textoSinAudio)
+		}
+		if noVisible {
+			extra = append(extra, textoNoVisible)
+		}
+	}
+	t := JuntarRespuestas(rs, textos, extra, cp.Estado, cp.D, cp.Dichos)
+	cp.Estado = t.Estado
+	cp.Estado.PidioPrecio = false
+	if t.Estado.Pendiente == nil && t.Estado.Eligiendo {
+		cp.Estado = EstadoBot{Fallos: t.Estado.Fallos, Consulta: t.Estado.Consulta, Eligiendo: true}
+	}
+	texto := strings.Join(t.Partes, "\n\n")
+	if texto != "" {
+		res.textos = []string{texto}
+		cp.Dichos = append(cp.Dichos, texto)
+	}
+	res.derivo = t.Derivar || archivos || cp.pasaAPersona
+	res.conEnlace = t.Derivar
+	if res.derivo {
+		cp.Derivada = true
+	}
+	return res
+}

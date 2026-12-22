@@ -507,6 +507,19 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		otro := strings.TrimSpace(strings.ReplaceAll(v.Slug, "-", " ") + " " + v.Eleccion)
 		return RespuestaBot{Entendio: asistente.Precio, Presupuestar: &q, Ademas: []string{otro}, Estado: EstadoBot{Consulta: est.Consulta}}
 	}
+	// Se le mostró un producto en una medida y pregunta el precio sin
+	// nombrar otra cosa: «¿tenés fenólico de 18?» / «¿cuánto sale?» es ese
+	// (el simulador, 21/12/2026: volvía a preguntar la medida).
+	if v := est.Visto; v != nil && est.Pendiente == nil && preguntaPrecio(texto) && !nombraProducto(texto) && cantidadSuelta(texto) == 0 {
+		if m := medidaSuelta(texto); m.EspesorMm == 0 && m.LargoMm == 0 {
+			q := *v
+			q.Visto, q.Texto = false, strings.TrimSpace(v.Texto+" / "+texto)
+			if q.Cantidad == 0 {
+				q.Cantidad, q.Unidad = 1, "u"
+			}
+			return RespuestaBot{Entendio: asistente.Precio, Presupuestar: &q, Estado: EstadoBot{Consulta: est.Consulta}}
+		}
+	}
 	// Se le mostró un producto en una medida y contesta cuántos: «dame 10».
 	if v := est.Visto; v != nil && est.Pendiente == nil {
 		if n := cantidadSuelta(texto); n > 0 {

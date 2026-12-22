@@ -585,6 +585,8 @@
     {"id": "viv3-06", "turnos": [{"mensajes": ["Tienen machimbre de pino de media pulgada, necesito para un techo de 20 metros cuadrados."], "espera": "contesta", "contiene": ["Machimbre"]}]},
     {"id": "viv3-07", "turnos": [{"mensajes": ["amor compro pan?"], "espera": "calla"}]},
     {"id": "viv3-08", "turnos": [{"mensajes": ["buenas", "tenes mdf de 18", "y de 3", "precio de los dos"], "espera": "presupuesto"}]},
-    {"id": "viv3-09", "turnos": [{"mensajes": ["cuanto sale el machimbre de pino?"], "espera": "pregunta"}, {"mensajes": ["el de media"], "espera": "presupuesto"}]}
+    {"id": "viv3-09", "turnos": [{"mensajes": ["cuanto sale el machimbre de pino?"], "espera": "pregunta"}, {"mensajes": ["el de media"], "espera": "presupuesto"}]},
+    {"id": "sim-01", "turnos": [{"mensajes": ["hola", "tenes fenolico de 18?", "cuanto sale"], "espera": "presupuesto"}]},
+    {"id": "sim-02", "turnos": [{"mensajes": ["tenes fenolico de 18?"], "espera": "contesta"}, {"mensajes": ["cuanto sale?"], "espera": "presupuesto"}]}
   ]
 }

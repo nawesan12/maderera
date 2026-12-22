@@ -422,16 +422,20 @@ func correrAPI() error {
 	// cuenta sale por el correo de los avisos, como el link de ingreso.
 	invitar := func(ctx context.Context, inv portal.Invitacion) {
 		url := cfg.Campanas.URLDelSitio() + "/entrar/" + inv.Token
+		// Los párrafos y el cierre van como HTML: el nombre de quien invita y
+		// el de la cuenta los escribió un usuario (revisión de seguridad del
+		// 22/12/2026: se podía colar un enlace en un correo del dominio).
+		quien, cuenta := email.Escapar(inv.InvitadoPor), email.Escapar(inv.Cuenta)
 		html, texto := email.Envolver(cfg.Campanas.URLDelSitio(), email.Opciones{
 			Titulo:   inv.InvitadoPor + " te dio acceso a " + inv.Cuenta,
 			Adelanto: "Seguí los pedidos de " + inv.Cuenta + " desde tu cuenta.",
 			Saludo:   inv.Nombre,
 			Parrafos: []string{
-				inv.InvitadoPor + " te sumó a la cuenta de " + inv.Cuenta + " en la maderera. Vas a ver sus pedidos y lo que te haya dejado hacer.",
+				quien + " te sumó a la cuenta de " + cuenta + " en la maderera. Vas a ver sus pedidos y lo que te haya dejado hacer.",
 				"Tocá el botón para entrar. El link sirve una sola vez y vence en 7 días. Después entrás con «Mandame un link» y este correo.",
 			},
 			CTA:    &email.Enlace{Texto: "Entrar a la cuenta", URL: url},
-			Cierre: "Si no conocés a " + inv.InvitadoPor + ", ignorá este correo: sin abrirlo no pasa nada.",
+			Cierre: "Si no conocés a " + quien + ", ignorá este correo.",
 		})
 		go func() {
 			ctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)

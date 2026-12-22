@@ -411,52 +411,9 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 			return err
 		}
 		// El costo del momento, congelado, y cuánto stock mueve cada línea.
-		var variantes []string
-		conPres := make([]reservas.LineaConPresentacion, len(lineas))
-		for i, l := range lineas {
-			if l.variante != nil {
-				variantes = append(variantes, *l.variante)
-			}
-			conPres[i] = reservas.LineaConPresentacion{VariantID: l.variante, Presentacion: l.presentacion}
-		}
-		costos, err := reservas.CostosParaCongelar(ctx, tx, variantes)
+		variantes, err := guardarRenglones(ctx, tx, compra.PedidoID, lineas)
 		if err != nil {
 			return err
-		}
-		factores, err := reservas.FactoresDeStock(ctx, tx, conPres)
-		if errors.Is(err, ventas.ErrSinMedidas) {
-			return fallo(err.Error())
-		}
-		if err != nil {
-			return err
-		}
-		for i, l := range lineas {
-			var costo, alicuota *string
-			if l.variante != nil {
-				if c, ok := costos[*l.variante]; ok {
-					costo = c.CostoUnitario
-					a := c.AlicuotaIva
-					alicuota = &a
-				}
-			}
-			f := factores[i]
-			desc := l.descripcion
-			if !l.delCorte {
-				desc = ventas.DescripcionConPresentacion(l.descripcion, f.Presentacion)
-			}
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO order_items (order_id, variant_id, descripcion, unidad, cantidad, precio_unitario, subtotal,
-				                         presentacion, stock_por_unidad, costo_unitario, alicuota_iva, orden, del_corte)
-				VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7::numeric, $8, $9::numeric, $10::numeric, $11::numeric, $12, $13)`,
-				compra.PedidoID, l.variante, desc, l.unidad, jsmath.Fijo2(l.cantidad), jsmath.Fijo2(l.precio),
-				jsmath.Fijo2(float64(l.precio*l.cantidad)), f.Presentacion, jsmath.Texto(f.StockPorUnidad),
-				// Los renglones del despiece (placa, pasadas, tapacanto) son del
-				// corte, como en el mostrador: sin la marca, la ficha del corte
-				// cobraba «Fuera del pedido» lo que la compra ya cobró (mes
-				// simulado, CRT-3 de PED-1116).
-				reservas.CostoPorUnidadDeVenta(costo, f.StockPorUnidad), alicuota, i, l.delCorte); err != nil {
-				return err
-			}
 		}
 		// Cada corte abre su orden en la cola del taller, en la misma
 		// transacción.
@@ -516,6 +473,61 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		return nil, err
 	}
 	return compra, nil
+}
+
+// guardarRenglones escribe los renglones de un pedido nuevo con el costo
+// del momento congelado y cuánto stock mueve cada uno, y devuelve las
+// variantes (para los candados del stock). Lo usan la compra del sitio y el
+// pedido del bot de WhatsApp (bot.go).
+func guardarRenglones(ctx context.Context, tx pgx.Tx, pedidoID string, lineas []lineaDePedido) ([]string, error) {
+	var variantes []string
+	conPres := make([]reservas.LineaConPresentacion, len(lineas))
+	for i, l := range lineas {
+		if l.variante != nil {
+			variantes = append(variantes, *l.variante)
+		}
+		conPres[i] = reservas.LineaConPresentacion{VariantID: l.variante, Presentacion: l.presentacion}
+	}
+	costos, err := reservas.CostosParaCongelar(ctx, tx, variantes)
+	if err != nil {
+		return nil, err
+	}
+	factores, err := reservas.FactoresDeStock(ctx, tx, conPres)
+	if errors.Is(err, ventas.ErrSinMedidas) {
+		return nil, fallo(err.Error())
+	}
+	if err != nil {
+		return nil, err
+	}
+	for i, l := range lineas {
+		var costo, alicuota *string
+		if l.variante != nil {
+			if c, ok := costos[*l.variante]; ok {
+				costo = c.CostoUnitario
+				a := c.AlicuotaIva
+				alicuota = &a
+			}
+		}
+		f := factores[i]
+		desc := l.descripcion
+		if !l.delCorte {
+			desc = ventas.DescripcionConPresentacion(l.descripcion, f.Presentacion)
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO order_items (order_id, variant_id, descripcion, unidad, cantidad, precio_unitario, subtotal,
+			                         presentacion, stock_por_unidad, costo_unitario, alicuota_iva, orden, del_corte)
+			VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7::numeric, $8, $9::numeric, $10::numeric, $11::numeric, $12, $13)`,
+			pedidoID, l.variante, desc, l.unidad, jsmath.Fijo2(l.cantidad), jsmath.Fijo2(l.precio),
+			jsmath.Fijo2(float64(l.precio*l.cantidad)), f.Presentacion, jsmath.Texto(f.StockPorUnidad),
+			// Los renglones del despiece (placa, pasadas, tapacanto) son del
+			// corte, como en el mostrador: sin la marca, la ficha del corte
+			// cobraba «Fuera del pedido» lo que la compra ya cobró (mes
+			// simulado, CRT-3 de PED-1116).
+			reservas.CostoPorUnidadDeVenta(costo, f.StockPorUnidad), alicuota, i, l.delCorte); err != nil {
+			return nil, err
+		}
+	}
+	return variantes, nil
 }
 
 func bloquearEnOrden(ctx context.Context, tx pgx.Tx, sucursal *string, variantes []string) error {

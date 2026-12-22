@@ -106,16 +106,18 @@ func TransferenciaRechazada(sitio, nombre string, importe float64, motivo string
 // FacturaEmitida es el correo con el comprobante adjunto.
 func FacturaEmitida(sitio, nombre, comprobante string, total float64, conCae bool) Correo {
 	parrafos := []string{"Te lo adjuntamos en PDF. También queda disponible en tu cuenta, junto con todos los anteriores."}
+	var atencion []email.HTML
 	if !conCae {
-		parrafos = append(parrafos, "<strong>Atención:</strong> este comprobante todavía no tiene autorización de ARCA y no tiene validez fiscal. Te enviamos el definitivo apenas se autorice.")
+		atencion = []email.HTML{"<strong>Atención:</strong> este comprobante todavía no tiene autorización de ARCA y no tiene validez fiscal. Te enviamos el definitivo apenas se autorice."}
 	}
 	return armar(sitio, "Comprobante "+comprobante, email.Opciones{
-		Titulo:   "Tu comprobante " + comprobante,
-		Adelanto: "Adjuntamos el comprobante " + comprobante + ".",
-		Saludo:   nombre,
-		Parrafos: parrafos,
-		Datos:    []email.Bloque{{Etiqueta: "Comprobante", Valor: comprobante}, {Etiqueta: "Total", Valor: formato.Precio(total)}},
-		CTA:      &email.Enlace{Texto: "Ver mis comprobantes", URL: base(sitio) + "/mi-cuenta/comprobantes"},
+		Titulo:       "Tu comprobante " + comprobante,
+		Adelanto:     "Adjuntamos el comprobante " + comprobante + ".",
+		Saludo:       nombre,
+		Parrafos:     parrafos,
+		ParrafosHTML: atencion,
+		Datos:        []email.Bloque{{Etiqueta: "Comprobante", Valor: comprobante}, {Etiqueta: "Total", Valor: formato.Precio(total)}},
+		CTA:          &email.Enlace{Texto: "Ver mis comprobantes", URL: base(sitio) + "/mi-cuenta/comprobantes"},
 	})
 }
 

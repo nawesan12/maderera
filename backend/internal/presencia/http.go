@@ -134,18 +134,18 @@ func (a *API) PedirQueLoConsigamos(ctx context.Context, r presenciaapi.PedirQueL
 		if c.Email != "" {
 			datos = append(datos, email.Bloque{Etiqueta: "Correo", Valor: c.Email})
 		}
-		parrafos := []string{"Buscó en el sitio y no lo encontró. Está en el panel, en Consultas del sitio."}
+		parrafos := []email.HTML{"Buscó en el sitio y no lo encontró. Está en el panel, en Consultas del sitio."}
 		if c.Mensaje != "" {
-			parrafos = append(parrafos, strings.ReplaceAll(email.Escapar(c.Mensaje), "\n", "<br>"))
+			parrafos = append(parrafos, email.HTML(strings.ReplaceAll(email.Escapar(c.Mensaje), "\n", "<br>")))
 		}
 		sitio := a.contacto.URLDelSitio()
 		html, texto := email.Envolver(sitio, email.Opciones{
-			Titulo:   "Te piden que consigas algo",
-			Adelanto: c.Nombre + " busca «" + c.Busqueda + "»",
-			Saludo:   "¿Me consiguen…?",
-			Parrafos: parrafos,
-			Datos:    datos,
-			CTA:      &email.Enlace{Texto: "Ver en el panel", URL: sitio + "/admin/consultas"},
+			Titulo:       "Te piden que consigas algo",
+			Adelanto:     c.Nombre + " busca «" + c.Busqueda + "»",
+			Saludo:       "¿Me consiguen…?",
+			ParrafosHTML: parrafos,
+			Datos:        datos,
+			CTA:          &email.Enlace{Texto: "Ver en el panel", URL: sitio + "/admin/consultas"},
 		})
 		// El correo no frena nada: la consulta ya quedó en la bandeja.
 		go func() {

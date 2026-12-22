@@ -31,10 +31,20 @@ const (
 // goroutines a la vez.
 var escapador = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
 
-// Escapar prepara texto de afuera para meterlo en el HTML. Los párrafos y el
-// cierre van crudos (las plantillas propias mandan <strong>), así que lo que
-// escribe cualquiera —el formulario de contacto— pasa por acá antes.
+// Escapar prepara texto de afuera para meterlo en el HTML. Envolver ya
+// escapa todo lo que es texto (Opciones.Parrafos, Cierre, los datos…): esto
+// es para armar un HTML a mano con algo de afuera adentro.
 func Escapar(t string) string { return escapador.Replace(t) }
+
+// HTML es un fragmento que ya es HTML y va tal cual en el correo: los
+// párrafos con <strong> o <br> de las plantillas propias y el cuerpo de una
+// campaña. Quien lo arma escapa lo que venga de afuera (Escapar).
+//
+// Es un tipo aparte para que el HTML crudo sea una decisión y no lo que
+// pasa por defecto (revisión de seguridad, 22/12/2026): los párrafos y el
+// cierre iban crudos, y el correo de invitación a una cuenta metía ahí el
+// nombre de quien invitaba, que es texto libre del usuario.
+type HTML string
 
 // Bloque es una fila etiqueta/valor.
 type Bloque struct{ Etiqueta, Valor string }
@@ -58,18 +68,26 @@ type Imagen struct{ URL, Alt string }
 type Pie struct{ HTML, Texto string }
 
 // Opciones del correo.
+//
+// Todo lo que es string es texto y se escapa; lo que es HTML va tal cual.
 type Opciones struct {
 	Titulo   string
 	Adelanto string // la primera línea que se ve en la bandeja
 	Saludo   string
+	// Parrafos son texto: se escapan.
 	Parrafos []string
-	Datos    []Bloque
-	Lineas   []LineaCorreo
-	Total    *float64
-	CTA      *Enlace
-	Cierre   string
-	Imagen   *Imagen
-	Pie      *Pie
+	// ParrafosHTML van después de Parrafos, tal cual (ver HTML).
+	ParrafosHTML []HTML
+	Datos        []Bloque
+	Lineas       []LineaCorreo
+	Total        *float64
+	CTA          *Enlace
+	// Cierre es texto: se escapa. CierreHTML, si está, va en su lugar tal
+	// cual (ver HTML).
+	Cierre     string
+	CierreHTML HTML
+	Imagen     *Imagen
+	Pie        *Pie
 	// Tabla es un listado en columnas, debajo de los datos: el reporte de
 	// quienes bajaron el catálogo de Moldava.
 	Tabla *Tabla
@@ -177,9 +195,10 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
 		host = u.Host
 	}
 
-	parrafos := unir(o.Parrafos, func(p string) string {
-		return `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:` + gris + `;">` + p + `</p>`
-	})
+	parrafo := func(p HTML) string {
+		return `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:` + gris + `;">` + string(p) + `</p>`
+	}
+	parrafos := unir(o.Parrafos, func(p string) string { return parrafo(HTML(Escapar(p))) }) + unir(o.ParrafosHTML, parrafo)
 	datos := si(len(o.Datos) > 0, `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;padding:16px;background:`+crema+`;border-radius:10px;">
         `+unir(o.Datos, filaDato)+`
        </table>`)
@@ -213,6 +232,10 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
 	if o.Pie != nil {
 		pie = `<br><br>` + o.Pie.HTML
 	}
+	cierre, cierreTexto := HTML(Escapar(o.Cierre)), o.Cierre
+	if o.CierreHTML != "" {
+		cierre, cierreTexto = o.CierreHTML, sinEtiquetas(string(o.CierreHTML))
+	}
 
 	html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
@@ -235,7 +258,7 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
       ` + datos + `
       ` + lineas + tablaHTML(o.Tabla) + `
       ` + cta + `
-      ` + si(o.Cierre != "", `<p style="margin:18px 0 0;font-size:14px;color:`+grisSuave+`;line-height:1.6;">`+o.Cierre+`</p>`) + `
+      ` + si(cierre != "", `<p style="margin:18px 0 0;font-size:14px;color:`+grisSuave+`;line-height:1.6;">`+string(cierre)+`</p>`) + `
     </td></tr>
     <tr><td style="padding:18px 28px;background:` + crema + `;border-top:1px solid ` + borde + `;font-family:` + fuente + `;font-size:12px;color:` + grisSuave + `;line-height:1.6;">
       ` + pieSucursalesHTML() + `
@@ -250,8 +273,9 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
 	if o.Saludo != "" {
 		t = append(t, "Hola "+o.Saludo+",")
 	}
-	for _, p := range o.Parrafos {
-		t = append(t, sinEtiquetas(p))
+	t = append(t, o.Parrafos...)
+	for _, p := range o.ParrafosHTML {
+		t = append(t, sinEtiquetas(string(p)))
 	}
 	if len(o.Datos) > 0 {
 		filas := make([]string, len(o.Datos))
@@ -294,8 +318,8 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
 	if o.CTA != nil {
 		t = append(t, "\n"+o.CTA.Texto+": "+o.CTA.URL)
 	}
-	if o.Cierre != "" {
-		t = append(t, "\n"+sinEtiquetas(o.Cierre))
+	if cierreTexto != "" {
+		t = append(t, "\n"+cierreTexto)
 	}
 	t = append(t, "\n—\nMaderera Juan B. Justo · Mar del Plata\n"+pieSucursalesTexto())
 	if o.Pie != nil {

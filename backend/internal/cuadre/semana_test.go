@@ -293,6 +293,10 @@ func TestUnaSemanaDeLaMadereraCierra(t *testing.T) {
 	t.Logf("lunes: efectivo %s %v, débito %s %v, transferencia %s %v, partido %s %v, cuenta %s %v",
 		efectivo.numero, efectivo.total, debito.numero, debito.total, transferencia.numero, transferencia.total, partido.numero, partido.total, ctaSur.numero, ctaSur.total)
 
+	// Antes de cerrar, el arqueo del mostrador, el panel de la caja y el
+	// Inicio dicen lo mismo del cajón.
+	s.cajaAbierta(t, turno1, r2(20000+efectivo.total+50000), r2(debito.total+totalPartido-50000))
+
 	// A la caja fuerte, y el cierre con un faltante de $ 500.
 	if _, err := s.mos.MovimientoDeCaja(ctx, s.ana, turno1, "retiro", 80000, "A la caja fuerte", ptr("caja_fuerte"), nil); err != nil {
 		fallo(t, err)

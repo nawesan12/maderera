@@ -209,6 +209,37 @@ func (s *semana) todasLasVistas(t *testing.T, e esperado) {
 	proveedor := arbol(t, prov, err)
 	chs, err := cobros.Cheques(ctx, s.pool, "", "")
 	cheques := arbol(t, chs, err)
+	rdm, err := s.rep.ResumenDelMes(ctx, pm.Desde, pm.Hasta)
+	cierre := arbol(t, rdm, err)
+	lp, err := s.fac.ListarPagina(ctx, facturacion.Filtros{Desde: &pf.Desde, Hasta: &pf.Hasta}, 50, 0)
+	listadoFacturas := arbol(t, lp, err)
+	dv, _, _, err := s.fac.LibroIvaDigital(ctx, pf.Desde, pf.Hasta)
+	if err != nil {
+		fallo(t, err)
+	}
+	digital := 0.0
+	for _, c := range dv {
+		signo := 1.0
+		if c.Codigo == 3 || c.Codigo == 8 || c.Codigo == 13 {
+			signo = -1
+		}
+		digital = r2(digital + signo*c.Total)
+	}
+	historial := func(cliente string) float64 {
+		movs, _, err := cobros.Historial(ctx, sqlc.New(s.pool), cliente, nil, "", 200)
+		if err != nil {
+			fallo(t, err)
+		}
+		total := 0.0
+		for _, m := range movs {
+			if m.Importe != nil {
+				total = r2(total + *m.Importe)
+			}
+		}
+		return total
+	}
+	fc, err := s.com.ListarFacturas(ctx, compras.FiltroDeFacturas{}, ahora)
+	facturasCompra := arbol(t, fc, err)
 	paq, err := s.paquete(t, pm)
 	if err != nil {
 		fallo(t, err)
@@ -351,6 +382,13 @@ func (s *semana) todasLasVistas(t *testing.T, e esperado) {
 		{"Costo de lo vendido", []vista{{"lo que pasó", e.costo},
 			{"Reportes", en(ventasPor["producto"], "totales.costo")}, {"Ganancia del mes", en(ganancia, "actual.costo")},
 			{"Asientos: CMV (los dos circuitos)", cuenta("blanco+negro", "5.2.01")}}},
+		{"Costo repartido en cada corte", []vista{{"Reportes: total", en(ventasPor["producto"], "totales.costo")},
+			{"Σ por producto", suma(ventasPor["producto"], "filas", "costo")}, {"Σ por cliente", suma(ventasPor["cliente"], "filas", "costo")},
+			{"Σ por sucursal", suma(ventasPor["sucursal"], "filas", "costo")}, {"Σ por vendedor", suma(ventasPor["vendedor"], "filas", "costo")},
+			{"Σ por canal", suma(ventasPor["canal"], "filas", "costo")}}},
+		{"Vendido sin IVA repartido en cada corte", []vista{{"Reportes: total", en(ventasPor["producto"], "totales.netoVenta")},
+			{"Σ por producto", suma(ventasPor["producto"], "filas", "netoVenta")}, {"Σ por cliente", suma(ventasPor["cliente"], "filas", "netoVenta")},
+			{"Σ por sucursal", suma(ventasPor["sucursal"], "filas", "netoVenta")}, {"Σ por vendedor", suma(ventasPor["vendedor"], "filas", "netoVenta")}}},
 		{"Margen", []vista{{"Reportes (neto − costo)", r2(en(ventasPor["producto"], "totales.netoCosteado") - en(ventasPor["producto"], "totales.costo"))},
 			{"Ganancia del mes", en(ganancia, "actual.resultado")}, {"Inicio: ganancia", en(numeros, "ganancia.actual.resultado")}}},
 
@@ -359,13 +397,21 @@ func (s *semana) todasLasVistas(t *testing.T, e esperado) {
 			{"Facturación: total del mes", en(resumen, "totalMes")}, {"Libro IVA ventas", en(libro, "totales.total")},
 			{"Reportes: solo facturadas", en(facturadas, "totales.total")},
 			{"Paquete: ventas por producto", totalDe("1-ventas-por-producto", 3)}, {"Paquete: libro IVA", totalDe("2-libro-iva-ventas", 12)}}},
+		{"Facturado (otras pantallas)", []vista{{"lo que pasó", e.facturado},
+			{"Facturación: suma del listado", en(listadoFacturas, "suma")}, {"Cierre del mes: ventas", en(cierre, "ventas.total")},
+			{"Libro IVA digital (ARCA)", digital}}},
+		{"Vendido sin IVA en el cierre", []vista{{"Reportes", en(ventasPor["producto"], "totales.netoVenta")},
+			{"Cierre: vendido", en(cierre, "vendido.total")},
+			{"Cierre: facturado + sin CAE + interno + sin factura", r2(en(cierre, "vendido.facturado.total") + en(cierre, "vendido.sinCae.total") +
+				en(cierre, "vendido.interno.total") + en(cierre, "vendido.sinFactura.total"))}}},
 		{"Facturado sin IVA", []vista{{"Libro IVA ventas", en(libro, "totales.neto")},
 			{"Reportes: solo facturadas", en(facturadas, "totales.netoVenta")}, {"Asientos: Ventas", -cuenta("blanco", "4.1.01")}}},
 		{"IVA débito fiscal", []vista{{"Libro IVA ventas", en(libro, "totales.iva21")}, {"Facturación: IVA del mes", en(resumen, "ivaMes")},
 			{"Posición de IVA", en(posicion, "debito")}, {"Asientos: IVA débito", -cuenta("blanco", "2.1.03")}}},
 		{"Sin autorizar en ARCA", []vista{{"lo que pasó", 0}, {"Facturación", en(resumen, "pendientesDeAutorizar")}, {"Para hoy", pendiente("sin-cae")}}},
 		{"Comprado con factura (con IVA)", []vista{{"lo que pasó", e.comprado},
-			{"Libro IVA compras", en(libroCompras, "total")}, {"Paquete: libro IVA compras", totalDe("3-libro-iva-compras", 11)}}},
+			{"Libro IVA compras", en(libroCompras, "total")}, {"Paquete: libro IVA compras", totalDe("3-libro-iva-compras", 11)},
+			{"Cierre del mes: compras", en(cierre, "compras.total")}}},
 		{"IVA crédito fiscal", []vista{{"Libro IVA compras", en(libroCompras, "iva21")}, {"Posición de IVA", en(posicion, "credito")},
 			{"Asientos: IVA crédito", cuenta("blanco", "1.1.05")}}},
 
@@ -373,12 +419,14 @@ func (s *semana) todasLasVistas(t *testing.T, e esperado) {
 		{"Debe Constructora Sur", []vista{{"lo que pasó", 80800}, {"Ficha", en(sur, "saldo")},
 			{"Clientes: por cobrar", en(cartera, "porCobrar[nombre=Constructora Sur].saldo")},
 			{"Paquete: deudores", filaDe("7-deudores", "Constructora Sur S.A.", 4)}, {"Asientos: Deudores", cuenta("blanco", "1.1.03")}}},
+		{"Cuenta corriente de Constructora Sur", []vista{{"Ficha: saldo", en(sur, "saldo")}, {"Ficha: Σ de los movimientos", historial(s.sur)}}},
+		{"Cuenta corriente de Ana Gómez", []vista{{"Ficha: saldo", en(gomez, "saldo")}, {"Ficha: Σ de los movimientos", historial(s.gomez)}}},
 		{"Debe Ana Gómez (sin factura, el cheque rebotó)", []vista{{"lo que pasó", e.debeGomez}, {"Ficha", en(gomez, "saldo")},
 			{"Clientes: por cobrar", en(cartera, "porCobrar[nombre=Ana Gómez].saldo")}}},
 		{"Me deben", []vista{{"lo que pasó", 80800 + e.debeGomez}, {"Inicio: me deben", en(numeros, "meDeben.total")},
 			{"Clientes: deuda total", en(cartera, "deudaTotal")}, {"Σ por cobrar", suma(cartera, "porCobrar", "saldo")}}},
 		{"Le debemos al proveedor", []vista{{"lo que pasó", e.comprado - 1000000}, {"Inicio: debo", en(numeros, "debo.total")},
-			{"Ficha del proveedor", en(proveedor, "saldo")}, {"Paquete: cuentas a pagar", totalDe("8-cuentas-a-pagar", 7)},
+			{"Ficha del proveedor", en(proveedor, "saldo")}, {"Facturas de compra: impago", en(facturasCompra, "impago")}, {"Paquete: cuentas a pagar", totalDe("8-cuentas-a-pagar", 7)},
 			{"Asientos: Proveedores", -cuenta("blanco", "2.1.01")}}},
 
 		// --- La plata
@@ -387,7 +435,7 @@ func (s *semana) todasLasVistas(t *testing.T, e esperado) {
 		{"Mercado Pago", []vista{{"lo que pasó", e.mercadoPago}, {"Cobranzas", porMedio("mercado_pago")}, {"Inicio", en(plata, "mercadoPago")}}},
 		{"Banco y Mercado Pago en los asientos", []vista{{"lo que pasó", e.transferencias + e.mercadoPago}, {"Asientos: Banco (los dos circuitos)", cuenta("blanco+negro", "1.1.02")}}},
 		{"Tarjeta de débito", []vista{{"lo que pasó", e.debito}, {"Cobranzas", porMedio("tarjeta_debito")}, {"Inicio: tarjetas", en(plata, "tarjetas")},
-			{"Tarjetas sin liquidar", tsl}, {"Asientos: Tarjetas a acreditar", cuenta("blanco", "1.1.13")},
+			{"Tarjetas sin liquidar", tsl}, {"Cierre del mes: tarjetas sin liquidar", en(cierre, "tarjetasSinLiquidar")}, {"Asientos: Tarjetas a acreditar", cuenta("blanco", "1.1.13")},
 			{"Caja: cierre del lunes", cierreDe(turno("Casa Central", "Ana", 1), "debito", false)}}},
 		{"Cheques en cartera", []vista{{"lo que pasó", 200000}, {"Cobranzas", porMedio("cheque")}, {"Inicio: cheques", en(plata, "cheques.total")},
 			{"Cheques: en cartera", sumaCheques("cartera", "recibido")}, {"Asientos: Valores a depositar", cuenta("blanco", "1.1.04")}}},
@@ -459,4 +507,33 @@ type esperado struct {
 	fisicoCentral, reservadoCentral                float64
 	fisicoAserradero, mercaderia                   float64
 	acopioSinRetirar                               float64
+}
+
+// cajaAbierta cruza el turno abierto: el arqueo del mostrador, la caja del
+// panel y Plata hoy del Inicio.
+func (s *semana) cajaAbierta(t *testing.T, turno string, efectivo, debito float64) {
+	t.Helper()
+	ctx := s.ctx
+	p, err := s.mos.Pantalla(ctx, s.central, s.ana.UserID)
+	pantalla := arbol(t, p, err)
+	suc, err := s.pan.SucursalesConCaja(ctx)
+	panel := arbol(t, suc, err)
+	ph, err := s.rep.PlataHoy(ctx, time.Now())
+	plata := arbol(t, ph, err)
+	cierre := func(medio string) float64 {
+		total := 0.0
+		for _, c := range pantalla.(map[string]any)["cierre"].([]any) {
+			m := c.(map[string]any)
+			if m["medioPago"] == medio {
+				total = r2(total + m["total"].(float64))
+			}
+		}
+		return total
+	}
+	s.cruzar(t, []cruce{
+		{"Efectivo en el cajón (turno abierto)", []vista{{"lo que pasó", efectivo}, {"Mostrador: arqueo", en(pantalla, "turno.esperado")},
+			{"Caja: sucursales", en(panel, "[nombre=Casa Central].esperado")}, {"Inicio: plata hoy", en(plata, "cajas[sucursal=Casa Central].esperado")},
+			{"Suma de los movimientos", s.esperadoDelTurno(t, turno)}}},
+		{"Débito del turno abierto", []vista{{"lo que pasó", debito}, {"Mostrador: cierre por medio", cierre("debito")}, {"Inicio: tarjetas", en(plata, "tarjetas")}}},
+	})
 }

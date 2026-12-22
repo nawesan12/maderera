@@ -196,9 +196,9 @@ const nextConfig: NextConfig = {
    * se los da Caddy, pero `next/image` se los pide a la propia aplicación y
    * por adentro, sin pasar por Caddy; ver `app/api/subidas/[archivo]/route.ts`.
    *
-   * Va en `fallback` y no antes: así un archivo que sí está en `public/subidas`
-   * —el caso de desarrollo— lo sigue sirviendo Next como siempre, y la ruta
-   * solo atiende lo que no encontró.
+   * Va en `afterFiles`: un archivo que sí está en `public/subidas` —el caso de
+   * desarrollo— lo sigue sirviendo Next como siempre, y la ruta solo atiende
+   * lo que no encontró.
    */
   async rewrites() {
     return {
@@ -232,10 +232,17 @@ const nextConfig: NextConfig = {
         // El webhook de Mercado Pago (backend/internal/pagos, tanda 6), en su dirección de siempre.
         { source: "/api/pagos/webhook", destination: `${process.env.API_URL ?? "http://127.0.0.1:8080"}/api/pagos/webhook` },
       ],
-      afterFiles: [],
-      fallback: [
+      /*
+       * En `afterFiles` y no en `fallback` (22/12/2026): el comodín
+       * `app/(public)/[...resto]` atrapaba `/subidas/…` antes del fallback, y
+       * toda foto subida desde el panel salía rota en `next/image` (el banner,
+       * la categoría). `afterFiles` corre después de `public/` —en desarrollo
+       * lo sigue sirviendo Next— y antes de las rutas dinámicas.
+       */
+      afterFiles: [
         { source: "/subidas/:archivo", destination: "/api/subidas/:archivo" },
       ],
+      fallback: [],
     };
   },
 

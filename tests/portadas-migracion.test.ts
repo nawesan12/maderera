@@ -66,15 +66,17 @@ describe("las tarjetas de los rubros", () => {
     expect(portada).not.toMatch(/slug === "molduras"\)\??\.image/);
     expect(barra).not.toContain("imagenDe");
   });
-  it("Moldava lleva la estantería y Molduras otra foto (revisión del 19/11)", () => {
+  it("Moldava lleva la estantería y Molduras no va al lado (22/12)", () => {
     // La tarjeta más grande de la grilla era un degradado liso.
     // La foto se edita en el panel: la de siempre es la estantería.
-    const tarjeta = portada.slice(portada.indexOf('tx.t("portada.moldava.enlace")'), portada.indexOf("{categorias.map"));
+    const tarjeta = portada.slice(portada.indexOf('tx.t("portada.moldava.enlace")'), portada.indexOf("{sinMolduras.map"));
     expect(tarjeta).toContain("src={fotoMoldava}");
     expect(tarjeta).not.toContain("<FondoDeRubro");
     const foto = CAMPOS.get("portada.moldava.imagen")?.porDefecto;
     expect(typeof foto === "string" ? foto : foto?.src).toMatch(/moldava-casilleros/);
-    // Y Molduras, al lado, no repite la estantería.
+    // Todas las molduras son Moldava: la grilla no repite el rubro.
+    expect(portada).toContain('categorias.filter((c) => c.slug !== "molduras")');
+    // La foto propia de Molduras sigue para el catálogo, distinta de la estantería.
     expect(PORTADA.molduras).toBeDefined();
     expect(PORTADA.molduras).not.toMatch(/moldava|estanteria|casilleros/);
   });

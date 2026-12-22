@@ -266,6 +266,7 @@ function Categorias({
   tx: Textos;
 }) {
   const fotoMoldava = tx.imagen("portada.moldava.imagen");
+  const sinMolduras = categorias.filter((c) => c.slug !== "molduras");
   return (
     <section className="bg-sitio-alt py-[48px]">
       <div className="contenedor">
@@ -311,11 +312,14 @@ function Categorias({
               <p className="mt-2 text-[15px] text-white/75">{tx.t("portada.moldava.texto")}</p>
             </div>
           </Link>
-          {categorias.map((cat) => (
+          {/* Molduras no va al lado de Moldava (22/12/2026, Nahuel: «todas
+              las molduras son Moldava»). Con un número impar de rubros, el
+              último ocupa dos celdas: así la grilla cierra sin hueco. */}
+          {sinMolduras.map((cat, i) => (
             <Link
               key={cat.slug}
               href={`/catalogo?cat=${cat.slug}`}
-              className="group relative overflow-hidden rounded-[14px]"
+              className={`group relative overflow-hidden rounded-[14px] ${sinMolduras.length % 2 === 1 && i === sinMolduras.length - 1 ? "col-span-2" : ""}`}
             >
               {cat.image ? (
                 <Image

@@ -53,8 +53,10 @@ const productLinks: {
   { name: "Techos", slug: "techos", icon: Home },
   { name: "Placas", slug: "placas", icon: Layers },
   { name: "Pisos", slug: "pisos", icon: Grid3X3 },
-  { name: "Molduras", slug: "molduras", icon: Minus },
   {
+    // «Molduras» salió del menú (22/12/2026, Nahuel: «todas las molduras son
+    // Moldava»): eran el mismo rubro dos veces. Moldava lleva a su página, y
+    // de ahí a cada línea del catálogo.
     // La línea propia, como un rubro más (notas del 9/11/2026). No es una
     // categoría de la base sino una marca: lleva a su página. Con su propia
     // foto, sacada del catálogo Moldava (17/12/2026), y no la de las

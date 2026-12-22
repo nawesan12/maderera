@@ -13,8 +13,8 @@ import { nombreDeSubida, rutaDeSubida } from "@/lib/almacenamiento";
  * `public/` al arrancar. Una foto subida ayer desde el panel no está en esa
  * lista, así que la miniatura del catálogo salía rota.
  *
- * `next.config.ts` manda `/subidas/:archivo` acá **como último recurso**
- * (`fallback`): si el archivo está en `public/subidas` —en desarrollo— lo sirve
+ * `next.config.ts` manda `/subidas/:archivo` acá **después de `public/`**
+ * (`afterFiles`): si el archivo está en `public/subidas` —en desarrollo— lo sirve
  * Next como siempre, y esta ruta solo atiende lo que no encontró.
  */
 

@@ -262,6 +262,17 @@ textarea:focus { outline: 2px solid var(--acento); outline-offset: -1px; }
     <button class="chip" id="horaNoche">Hoy 21 h</button>
     <button class="chip" id="horaSabado">Sábado 11 h</button>
     <button class="chip" id="horaDomingo">Domingo</button>
+    <label>Pedido de ejemplo
+      <select id="pedidoEjemplo">
+        <option value="">Ninguno</option>
+        <option value="sin-pagar">Sin pagar</option>
+        <option value="en-revision">Comprobante en revisión</option>
+        <option value="preparando">Pagado, preparando</option>
+        <option value="listo">Listo para retirar</option>
+        <option value="en-camino">Envío en camino</option>
+        <option value="entregado">Entregado</option>
+      </select>
+    </label>
     <label><input type="checkbox" id="verDetalle" checked> Ver qué entendió</label>
     <label><input type="checkbox" id="esperarRafaga" checked> Juntar mensajes seguidos</label>
     <button class="chip" id="reiniciar">Empezar de nuevo</button>

@@ -220,7 +220,7 @@ async function despachar() {
     const r = await fetch("turno", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensajes, memoria, ahora: horaPedida() }),
+      body: JSON.stringify({ mensajes, memoria, ahora: horaPedida(), pedido: $("pedidoEjemplo").value }),
     });
     const d = await r.json();
     nodoEscribiendo.remove();
@@ -349,7 +349,12 @@ async function alternarGrabacion() {
     return;
   }
   trozos = [];
-  grabador = new MediaRecorder(flujo);
+  // Hasta 30 s y a 32 kbps: el servidor no transcribe más largos.
+  try {
+    grabador = new MediaRecorder(flujo, { audioBitsPerSecond: 32000 });
+  } catch (_) {
+    grabador = new MediaRecorder(flujo);
+  }
   grabador.ondataavailable = (e) => { if (e.data.size) trozos.push(e.data); };
   grabador.onstop = async () => {
     flujo.getTracks().forEach((t) => t.stop());
@@ -387,7 +392,7 @@ async function alternarGrabacion() {
   reloj = setInterval(() => {
     const s = Math.floor((Date.now() - inicioGrabacion) / 1000);
     $("estadoGrabacion").textContent = `Grabando… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · tocá para mandar`;
-    if (s >= 120) grabador.stop();
+    if (s >= 30) grabador.stop();
   }, 250);
 }
 $("microfono").addEventListener("click", alternarGrabacion);

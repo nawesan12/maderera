@@ -1,0 +1,195 @@
+# 20 casos sin señal y a la vez
+
+Lo que pasa cuando la señal se corta en el peor momento, cuando dos personas tocan lo mismo y cuando un botón que mueve plata o stock se toca dos veces. Ya estaban cubiertos el mostrador sin conexión (caso 35 de la tercera tanda, E-07), el taller y la ruta sin señal (E-08, E-14, E-15, E-19), el doble Ctrl+Enter del cobro (S-04, E-13) y la sesión que se cierra en el mostrador (S-07): no se repiten, salvo donde esta pasada encontró algo nuevo.
+
+Cada caso dice qué pasa, qué hacía el sistema (leído en el código y probado con goroutines contra la base de pruebas, o con vitest) y en qué quedó: **bien**, **arreglado** o **depende de un tercero**.
+
+**Lo que se aprendió**, para el que siga:
+
+- **Botón que mueve plata o stock, con clave.** La señal se corta *después* de que Go guardó: la pantalla dice que no salió y el segundo toque lo hace otra vez. Deshabilitar el botón mientras espera no alcanza. La pantalla genera la clave al abrir el formulario, Go toma un candado sobre la clave y devuelve lo que ya hizo. Ya la tenían la venta, el recibo, la devolución y los movimientos de caja; en esta pasada se sumaron el pago a proveedor, el traslado y la factura manual (migraciones 01130 y 01131).
+- **Primero el candado, después la cuenta.** `SELECT …, (SELECT sum(…)) FROM t WHERE id = $1 FOR UPDATE` lee la suma con la foto de *antes* de esperar el candado: la transacción que esperó no ve lo que hizo la que la frenó. Hay que tomar el candado en una consulta y contar en otra. Así se cobraba dos veces un pedido (caso 13).
+- **El formulario que manda todo pisa lo del otro.** La ficha del producto y la corrección del pedido mandan todos los valores, también los que no se tocaron. Con lo que se vio al abrir, Go sabe qué cambió de verdad.
+- **Sin señal, `useActionState` tira la pantalla entera.** La acción que no llega al servidor tira una excepción y la pantalla pasa a «Algo salió mal». Para los formularios largos está `accionConSenal` (`lib/sin-senal.ts`).
+
+---
+
+## A. Sin señal o con la señal que va y viene
+
+### 1. El chofer firma el remito sin datos y vuelve a tocar
+**Quién:** Walter, en una obra de Batán donde la señal entra y sale.
+**Qué pasa:** el cliente firma con el dedo y Walter toca **Confirmar la entrega**. La firma llega al servidor, pero la respuesta no. Cuando vuelve la señal, Walter toca otra vez.
+**Hacía:** desde E-15, la firma no se pierde: el trazo, el nombre y el DNI quedan en pantalla. Pero el segundo toque decía «Este remito ya está firmado o el link venció. Pedile uno nuevo a la maderera», y Walter creía que se había perdido todo.
+**Ahora:** el mismo trazo ya guardado en ese remito se toma como el reintento. Contesta como firmado y no hace nada más (ni otro aviso ni otra constancia). Otra firma sobre un remito ya firmado se sigue rechazando (`entregas.RegistrarFirma`).
+**Pruebas:** `TestFirmasALaVez` (20 a la vez: una sola firma y una sola constancia) y `TestRetiroParcialFirmaYAnulacion` (la misma firma otra vez, 200; otra firma, 409).
+**Estado:** arreglado.
+
+### 2. El vendedor cobra y se corta internet a mitad
+**Quién:** Marina, en el mostrador, un sábado de tormenta.
+**Qué pasa:** toca **Cobrar** y se corta. ¿Quedó la venta? ¿Cobra dos veces si reintenta?
+**Hoy:** con la PC elegida como caja, el cobro queda en la cola con número provisorio y se sube solo (caso 35). Cada venta lleva su clave: la misma clave veinte veces es una venta, también cuando la cola y el reintento llegan juntos.
+**Pruebas:** `TestMismaClaveVeinteVecesEsUnaVenta`, `TestDescargaConcurrenteMismaClave`, `TestDescargaDeLaCola`.
+**Estado:** bien.
+
+### 3. El aserradero marca un paso del corte en la tablet sin wifi
+**Quién:** Lucas, en la punta de la nave.
+**Hoy:** sin señal, el aviso dice «No hay señal y no se guardó» y la cola queda como estaba (E-08). Si en realidad llegó y vuelve a tocar, el paso va con el estado que vio (`?desde=en-cola`): el segundo **Empezar** contesta «ya estaba en la máquina» y no lo da por terminado.
+**Pruebas:** `TestAltaColaYFicha` (el mismo `desde` dos veces: 409 «ya estaba en la máquina»).
+**Estado:** bien.
+
+### 4. El panel abierto toda la noche
+**Quién:** la dueña, que deja abierta la ficha de un producto a medio cargar y sigue a la mañana.
+**Qué pasa:** la sesión dura 30 días y se renueva sola con el uso, así que a la mañana sigue valiendo. Pero si se cerró mientras tanto (cambió la contraseña, o cerró las otras sesiones desde Mi cuenta), **Guardar** llega a Go sin sesión.
+**Hacía:** el aviso decía «Tenés que entrar para hacer esto.», sin decir que la sesión se había cerrado; quien entraba de nuevo en esa pestaña perdía lo cargado.
+**Ahora:** «Se cerró la sesión. Entrá de nuevo en otra pestaña y volvé a tocar acá, sin recargar esta.» La cookie nueva sirve en la pestaña vieja y lo cargado sigue en pantalla (`lib/api/mensajes.ts`: `SESION_CERRADA`). El manual lo dice en «La pantalla no carga».
+**Queda:** si la cookie misma venció en el navegador (30 días sin usar el panel), Next lleva al ingreso antes de llegar a Go y vuelve a la pantalla, pero sin lo cargado.
+**Pruebas:** `tests/sin-senal.test.ts`.
+**Estado:** arreglado.
+
+### 5. El formulario largo que falla al guardar
+**Quién:** quien carga un producto de veinte campos y le marca un precio mal tipeado.
+**Hoy:** `sinReiniciar` (`components/admin/formulario.tsx`) manda el formulario sin vaciarlo, y el error se marca en su campo y su pestaña.
+**Estado:** bien.
+
+### 6. El mismo formulario largo, sin señal al guardar
+**Quién:** la misma persona, con el wifi de la oficina caído.
+**Hacía:** la acción de `useActionState` que no llega al servidor tiraba una excepción y la pantalla entera pasaba a «Algo salió mal»: se perdían el producto, el presupuesto o el corte.
+**Ahora:** `accionConSenal` (`lib/sin-senal.ts`) devuelve el estado anterior con «No hay señal y no se guardó» y el formulario queda como estaba. Va en el producto, el presupuesto (nuevo y corregido), el corte nuevo y la factura manual. Un error de verdad o una redirección de Next siguen su camino.
+**Pruebas:** `tests/sin-senal.test.ts`.
+**Estado:** arreglado.
+
+### 7. El pago a un proveedor con la señal que se corta
+**Quién:** la administración, pagando a Maderas del Sur con retención de Ingresos Brutos.
+**Qué pasa:** toca **Transferir**, se corta, la pantalla dice que no salió, vuelve a tocar.
+**Hacía:** el botón se deshabilitaba mientras esperaba, pero un reintento después de un corte era otro pago, otro certificado de retención y otra baja de la deuda.
+**Ahora:** el formulario lleva su clave (migración 01130, `supplier_payments.clave`). La misma clave devuelve el pago que ya se registró, con sus certificados: «Ese pago ya estaba registrado por $ …: no se pagó dos veces». Sin señal, el aviso dice «No hay señal y no sabemos si llegó. Volvé a tocar cuando vuelva: no se hace dos veces.»
+**Pruebas:** `TestElMismoPagoCincoVecesEsUnPago` (cinco a la vez: un pago, un certificado, un movimiento; sin clave, como antes, dos).
+**Estado:** arreglado.
+
+### 8. El traslado entre sucursales desde el fondo del galpón
+**Quién:** Rubén, mandando placas a Moldava.
+**Hacía:** igual que el pago: el reintento era otro traslado y el origen bajaba dos veces.
+**Ahora:** el diálogo lleva su clave (migración 01130, `stock_traslados.clave`). La misma clave devuelve el traslado que ya salió; con otro origen o destino, se rechaza. Sin señal, el aviso en vez de la pantalla de error.
+**Pruebas:** `TestElMismoTrasladoCincoVecesEsUnTraslado`.
+**Estado:** arreglado.
+
+---
+
+## B. Dos personas a la vez
+
+### 9. Dos vendedores venden la última placa
+**Quién:** Marina y Rubén, en dos cajas, con una sola placa libre (lo demás está apartado para un pedido).
+**Hoy:** el mostrador vende a pedido a propósito (H218), así que las dos ventas pasan. Con el candado de la medida, una ve la placa y la otra sale con «Se vendió más de lo que hay: … faltan 1», para que alguien la pida.
+**Pruebas:** `TestDosVendedoresYLaUltimaPlaca` (diez vueltas, dos a la vez: siempre avisa exactamente una).
+**Estado:** bien.
+
+### 10. Dos personas y el mismo precio
+**Quién:** la dueña con la ficha del fenólico abierta a las diez ($ 84.500); a las diez y cuarto alguien sube la lista desde **Precios** a $ 92.000.
+**Hacía:** a las diez y media la dueña cambia la descripción y guarda: la ficha mandaba el precio que mostraba al abrirse y el aumento volvía atrás sin que nadie se enterara. Al vendedor, que no cambia precios, el mismo guardado le decía «El precio de una medida que ya existe lo cambia administración».
+**Ahora:** la ficha manda el precio que vio (`precioGeneralVisto`, `precioProfesionalVisto`), como ya hacía con el stock. El precio que no se tocó no se escribe; el que se tocó gana, y queda en el historial con el de antes.
+**Pruebas:** `TestLaFichaNoPisaElPrecioQueCambioOtro`.
+**Estado:** arreglado.
+
+### 11. Dos personas y el mismo stock
+**Hoy:** la ficha corrige el stock por diferencia contra lo que vio (auditoría del 30/10): una venta hecha mientras tanto no se pisa.
+**Pruebas:** `TestLaFichaNoPisaElStockConUnValorViejo`.
+**Estado:** bien.
+
+### 12. Dos personas corrigen el mismo pedido
+**Quién:** Marina sube la cantidad de 1 a 3; Rubén, con **Corregir** abierto desde antes, baja el precio.
+**Hacía:** el diálogo manda todos los renglones con su cantidad: lo de Rubén volvía la cantidad a 1. Y una corrección que se volvía a mandar porque se cortó la señal sumaba otra vez los renglones nuevos.
+**Ahora:** el diálogo manda lo que vio (`cantidadVista`, `precioVisto`, `renglonesVistos`). Si el pedido ya no es ese, Go contesta «Mientras corregías, PED-… cambió (o esta corrección ya se guardó). Cerrá, mirá cómo quedó y volvé a corregir», y la ficha se recarga. El manual lo dice en «¿Cómo cambio algo de un pedido?».
+**Pruebas:** `TestDosCorreccionesDelMismoPedido` (en orden, el reintento y cuatro a la vez: pasa una).
+**Estado:** arreglado.
+
+### 13. Mercado Pago aprueba mientras alguien lo cobra a mano
+**Quién:** un cliente paga el pedido en Mercado Pago mientras Marina se lo cobra en el mostrador.
+**Hacía:** pasaban los dos. El aviso de Mercado Pago no miraba lo ya cobrado, y el cobro a mano calculaba el saldo en la misma consulta del `FOR UPDATE`: el que esperaba no veía el pago que acababa de entrar (9 de 10 dobles en la prueba).
+**Ahora:** los dos bloquean el pedido y recién después cuentan. Si el recibo llegó primero, el pago queda en **A verificar** con «Se aprobó con el pedido PED-… ya cobrado de otra forma: devolvé el pago desde Mercado Pago», no sale el «tu pago se acreditó» y no se puede acreditar a mano. Si llegó primero Mercado Pago, el recibo dice «ya está cobrado». El aviso repetido de Mercado Pago ya era un solo cobro.
+**Pruebas:** `TestMercadoPagoYElCobroAManoALaVez`, `TestAcreditarVeinteVecesUnRecibo`, `TestAvisoTardioDeUnPedidoVivo`.
+**Estado:** arreglado.
+
+### 14. Se cierra la caja mientras otra cobra en ella
+**Hoy:** el cierre bloquea el turno y compara con la cifra que vio quien contaba; la venta en efectivo comparte el turno. O la venta entra y el cierre dice «Mientras contabas entraron $ …», o el cierre pasa y la venta no cae en el turno cerrado.
+**Pruebas:** `TestCasoCierreMientrasOtraCobra` (en orden), `TestCierreYVentaEnEfectivoALaVez` (diez veces, a la vez), `TestElReciboNoEntraAUnTurnoQueSeCierra`.
+**Estado:** bien.
+
+### 15. Dos gastos en efectivo a la vez
+**Quién:** dos personas anotan un flete desde el panel con el cajón justo.
+**Hoy:** el gasto no deja el cajón por debajo del cambio fijo. La suma iba en la misma consulta del candado del turno (lo del caso 13); se pasó a candado primero y cuenta después.
+**Pruebas:** `TestGastosALaVezNoBajanDelCambioFijo` (ocho a la vez: sale uno). Ya pasaba por HTTP antes del cambio, así que el cambio es preventivo.
+**Estado:** arreglado (preventivo).
+
+### 16. El cliente paga online un pedido que el vendedor acaba de cambiar
+**Quién:** un cliente abre Mercado Pago con el pedido en $ 204.732; mientras paga, el vendedor lo corrige a $ 224.732.
+**Hacía:** Mercado Pago cobra lo que se le pidió al abrir ($ 204.732) y el pedido quedaba **Pagado** con $ 20.000 sin cobrar. La corrección se frena con un cobro o un pago en revisión, pero no con un pago recién abierto (si lo frenara, un cliente que abrió Mercado Pago y se fue trabaría el pedido para siempre).
+**Ahora:** el pago se acredita por lo que pagó, el pedido queda **Pendiente** y el historial dice «Cobro $ 204.732 · Mercado Pago · falta cobrar $ 20.000: el pedido cambió después de abrir el pago». Era así solo para las transferencias. El manual lo dice en «Mercado Pago avisa un pago tarde o dos veces».
+**Pruebas:** `TestElPagoOnlineConElPrecioDeAntes`.
+**Estado:** arreglado.
+
+### 17. Dos pestañas del mismo usuario en el mostrador
+**Quién:** Marina abre el mostrador en otra pestaña para mirar un precio sin perder la venta que tiene cargada.
+**Hacía:** la venta a medio cargar se guardaba una por sucursal: la segunda pestaña arrancaba con la venta de la primera, con su misma clave, y cada una pisaba lo guardado de la otra.
+**Ahora:** una por pestaña (`lib/mostrador/venta-en-curso.ts`). La pestaña viva late cada 20 segundos; al cerrarse suelta su venta, y la próxima que abre la adopta (como antes, si se cerró el navegador sin querer).
+**Pruebas:** `tests/venta-en-curso.test.ts`.
+**Estado:** arreglado.
+
+### 18. Se anula un pedido mientras el depósito lo prepara
+**Hoy:** avanzar y cancelar bloquean el pedido: gana uno, y la mercadería se libera una sola vez. Un pedido con remito no se cancela.
+**Pruebas:** `TestAvanzarYCancelarALaVez`, `TestCancelarDosVecesLiberaUnaSola`, `TestNoSeCancelaUnPedidoConRemito`.
+**Estado:** bien.
+
+---
+
+## C. Doble clic o doble envío
+
+### 19. Los botones que mueven plata o stock
+| Botón | Cómo se frena el segundo | Prueba | Estado |
+|---|---|---|---|
+| Cobrar en el mostrador | clave de la venta | `TestMismaClaveVeinteVecesEsUnaVenta` | bien |
+| Cobrar la cuenta corriente | clave del diálogo | `TestElMismoCobroDiezVecesEsUnRecibo` | bien (prueba nueva) |
+| Facturar un pedido | una factura por pedido | `TestFacturarPedidoUnaSolaVez` | bien |
+| Factura manual | clave del formulario (01131) | `TestLaMismaFacturaManualCincoVecesEsUna` | **arreglado** |
+| Pago a proveedor | clave del formulario (01130) | `TestElMismoPagoCincoVecesEsUnPago` | **arreglado** (caso 7) |
+| Traslado de stock | clave del diálogo (01130) | `TestElMismoTrasladoCincoVecesEsUnTraslado` | **arreglado** (caso 8) |
+| Devolución | clave | `TestDevolucionConLaMismaClave`, `TestDosDevolucionesALaVez` | bien |
+| Comprar en el sitio | el carrito, una vez | `TestConfirmarDosVecesElMismoCarrito` | bien |
+| Retiro de caja, caja fuerte | clave del movimiento | `TestMovimientoDiferidoRepetible` | bien |
+
+**La factura manual (arreglado):** la señal se cortaba después de que Go numeró la factura de contado; el segundo **Emitir** sacaba la siguiente, con otra deuda en la cuenta u otro recibo y otro ingreso a la caja. Una factura emitida solo se anula con nota de crédito. Ahora el formulario lleva su clave (migración 01131, `invoices.clave`) y la misma clave devuelve la que ya salió.
+
+### 20. Mercado Pago avisa dos veces el mismo pago
+**Hoy:** cada aviso se guarda una vez por evento, y la acreditación toma un candado por pago: veinte a la vez son un recibo. El aviso que llega tarde con el pedido cancelado queda en revisión (casos, 37).
+**Pruebas:** `TestAcreditarVeinteVecesUnRecibo`, `TestAvisoTardioDeUnPedidoVivo`, `TestAvisoTardioDeUnPedidoCancelado`.
+**Queda:** probarlo con Mercado Pago de verdad, que depende de que la clienta conecte su cuenta (**depende de un tercero**).
+**Estado:** bien.
+
+---
+
+## En una línea
+
+| # | Caso | Estado | Qué |
+|---|---|---|---|
+| 1 | La firma sin señal que se vuelve a mandar | arreglado | El mismo trazo es el reintento: queda firmado. |
+| 2 | Cobro con internet cortado a mitad | bien | Cola con clave; una venta. |
+| 3 | El paso del corte sin wifi | bien | Aviso y `desde`. |
+| 4 | El panel abierto toda la noche | arreglado | «Se cerró la sesión. Entrá en otra pestaña…». |
+| 5 | El formulario largo que falla | bien | No se vacía. |
+| 6 | El formulario largo sin señal | arreglado | Aviso y campos intactos. |
+| 7 | Pago a proveedor y la señal | arreglado | Clave: no paga dos veces. |
+| 8 | Traslado y la señal | arreglado | Clave: el origen baja una vez. |
+| 9 | La última placa, dos vendedores | bien | Una avisa «vendido de más». |
+| 10 | El mismo precio, dos personas | arreglado | Lo no tocado no pisa. |
+| 11 | El mismo stock, dos personas | bien | Por diferencia. |
+| 12 | El mismo pedido, dos correcciones | arreglado | «Mientras corregías…». |
+| 13 | Mercado Pago y el cobro a mano | arreglado | Gana uno; el otro a revisión o rechazado. |
+| 14 | Cerrar la caja mientras otra cobra | bien | «Mientras contabas…». |
+| 15 | Dos gastos en efectivo | arreglado (preventivo) | Candado y después la cuenta. |
+| 16 | Paga el precio de antes | arreglado | Pendiente con «falta cobrar». |
+| 17 | Dos pestañas del mostrador | arreglado | Una venta por pestaña. |
+| 18 | Anular mientras se prepara | bien | Gana uno. |
+| 19 | Doble envío en los botones de plata y stock | arreglado (factura manual) / bien | Tabla de arriba. |
+| 20 | Mercado Pago avisa dos veces | bien (falta Mercado Pago real: tercero) | Un cobro. |
+
+## Lo que no se vio en un navegador
+
+Los cambios de pantalla (la clave y el aviso sin señal en el pago a proveedor, el traslado y la factura manual; el aviso sin señal en producto, presupuesto y corte; lo visto en **Corregir**; la venta por pestaña del mostrador) se revisaron con `tsc`, eslint, vitest y las pruebas de Go contra la base. No se abrieron en un teléfono porque en esta pasada no se levantó `next dev`. El corte de señal en el momento justo (después de que Go guardó y antes de que llegue la respuesta) se probó mandando la misma clave varias veces, no cortando el wifi de verdad.

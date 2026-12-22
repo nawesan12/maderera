@@ -2,7 +2,8 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { ETIQUETAS } from "@/lib/cache-publico";
-import { api, comoFormulario, mensajeDe, type Problema } from "@/lib/api/servidor";
+import { api, apiPublica, comoFormulario, mensajeDe, type Problema } from "@/lib/api/servidor";
+import { requireStaff } from "@/lib/dal/session";
 import { CAMPOS } from "@/lib/sitio/editables";
 
 /*
@@ -52,4 +53,41 @@ export async function subirImagenDelSitio(formData: FormData): Promise<Resultado
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo subir la foto.") };
   refrescar();
   return { url: r.data.url };
+}
+
+/*
+ * A dónde puede llevar un botón (22/12/2026): en vez de escribir la
+ * dirección, se elige de una lista. Son datos públicos, pero se piden con la
+ * sesión del panel para que esto no sea un buscador abierto.
+ */
+export interface DestinoBuscado {
+  nombre: string;
+  ruta: string;
+  grupo: string;
+}
+
+/** Las categorías, las sucursales y los eventos, para la lista de destinos. */
+export async function destinosDelSitio(): Promise<DestinoBuscado[]> {
+  await requireStaff();
+  const [categorias, sucursales, eventos] = await Promise.all([
+    apiPublica.GET("/api/v1/catalogo/categorias").then((r) => r.data ?? []).catch(() => []),
+    apiPublica.GET("/api/v1/contenido/sucursales").then((r) => r.data ?? []).catch(() => []),
+    apiPublica.GET("/api/v1/contenido/eventos").then((r) => r.data ?? []).catch(() => []),
+  ]);
+  return [
+    ...categorias.map((c) => ({ nombre: c.name, ruta: `/catalogo?cat=${c.slug}`, grupo: "Categorías" })),
+    ...sucursales.map((s) => ({ nombre: s.nombre, ruta: `/sucursales/${s.slug}`, grupo: "Sucursales" })),
+    ...eventos.map((e) => ({ nombre: e.titulo, ruta: `/eventos/${e.slug}`, grupo: "Eventos" })),
+  ];
+}
+
+/** Productos por nombre, para un botón que lleva a uno. */
+export async function buscarProductosParaEnlace(q: string): Promise<DestinoBuscado[]> {
+  await requireStaff();
+  const busqueda = typeof q === "string" ? q.trim().slice(0, 80) : "";
+  if (busqueda.length < 2) return [];
+  const r = await apiPublica
+    .GET("/api/v1/catalogo/productos", { params: { query: { busqueda, limite: 12, sinFotos: true } } })
+    .catch(() => null);
+  return (r?.data ?? []).map((p) => ({ nombre: p.name, ruta: `/catalogo/${p.slug}`, grupo: "Productos" }));
 }

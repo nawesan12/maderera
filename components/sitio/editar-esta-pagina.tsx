@@ -83,7 +83,7 @@ function Boton() {
           </div>
           <div className="max-h-[60vh] overflow-y-auto p-2">
             <a
-              href={enlaceATextos(seccion)}
+              href={enlaceATextos(seccion, ruta)}
               className="flex items-center justify-between gap-3 rounded-xl bg-accion px-3.5 py-3 text-[15px] font-semibold text-white hover:bg-accion-hover"
             >
               Textos y fotos de esta página

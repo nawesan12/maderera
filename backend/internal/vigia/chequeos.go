@@ -689,7 +689,7 @@ func Whisper(pool *pgxpool.Pool, base string, cliente *http.Client) Chequeo {
 	return Chequeo{Clave: "whisper", Nombre: "Audios de WhatsApp", Cada: 10 * time.Minute, Confirmar: 2,
 		Revisar: func(ctx context.Context) (Resultado, error) {
 			if base == "" {
-				return Resultado{Estado: Apagado, Detalle: "Sin transcripción: el bot pasa los audios a una persona."}, nil
+				return Resultado{Estado: Apagado, Detalle: "Sin transcripción: el bot pide que escriban lo que mandan por audio."}, nil
 			}
 			var perdidos int
 			if err := pool.QueryRow(ctx, `SELECT count(*)::int FROM whatsapp_mensajes WHERE direccion = 'entrante' AND tipo = 'audio'
@@ -710,7 +710,7 @@ func Whisper(pool *pgxpool.Pool, base string, cliente *http.Client) Chequeo {
 					motivo = "contestó " + strconv.Itoa(res.StatusCode)
 				}
 				return Resultado{Estado: Falla, Titulo: "Los audios de WhatsApp no se transcriben",
-					Detalle:  "El servicio que pasa los audios a texto " + motivo + ". El bot pasa cada audio a una persona.",
+					Detalle:  "El servicio que pasa los audios a texto " + motivo + ". El bot les contesta que no pudo escucharlo y que lo escriban.",
 					QueHacer: "Avisale a quien mantiene el sistema: hay que reiniciar whisper (docker compose restart whisper).", Llave: "caido"}, nil
 			}
 			det := "Anda."

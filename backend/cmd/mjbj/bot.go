@@ -136,7 +136,13 @@ func fichaDelBot(pool *pgxpool.Pool) whatsapp.Ficheador {
 		if err != nil {
 			return nil, err
 		}
+		// Solo un producto activo, con la lista general (catalogo.Producto):
+		// lo que viaja en la memoria del simulador no llega a otra cosa, y un
+		// slug que no existe (o inventado) no trae nada.
 		p, err := cat.Producto(ctx, slug, general)
+		if errors.Is(err, catalogo.ErrNoExiste) {
+			return nil, nil
+		}
 		if err != nil || p == nil {
 			return nil, err
 		}
@@ -256,12 +262,13 @@ func pedidorDelBot(pool *pgxpool.Pool, log *slog.Logger) whatsapp.Pedidor {
 	co := checkout.Nuevo(pool, log)
 	return func(ctx context.Context, p whatsapp.PedidoDelBot) (whatsapp.PedidoArmado, string, error) {
 		d := checkout.PedidoPorWhatsapp{Nombre: p.Nombre, Telefono: p.Telefono, ClienteID: p.ClienteID, Entrega: p.Entrega,
-			SucursalSlug: p.Sucursal, Zona: p.Zona, Direccion: p.Direccion}
+			SucursalSlug: p.Sucursal, Zona: p.Zona, Direccion: p.Direccion, ConversacionID: p.ConversacionID, EntranteID: p.EntranteID}
 		for _, i := range p.Items {
 			d.Lineas = append(d.Lineas, checkout.LineaPorWhatsapp{VarianteID: i.VarianteID, Presentacion: i.Presentacion,
 				Cantidad: i.Cantidad, Unidad: i.Unidad})
 		}
 		a, motivo, err := co.PedidoPorWhatsapp(ctx, d)
-		return whatsapp.PedidoArmado{ID: a.ID, Numero: a.Numero, Token: a.Token, Total: a.Total, Envio: a.Envio, SinStock: a.SinStock}, motivo, err
+		return whatsapp.PedidoArmado{ID: a.ID, Numero: a.Numero, Token: a.Token, Total: a.Total, Envio: a.Envio, SinStock: a.SinStock,
+			YaAbierto: a.YaAbierto, Repetido: a.Repetido}, motivo, err
 	}
 }

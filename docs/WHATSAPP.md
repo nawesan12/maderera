@@ -243,6 +243,57 @@ contesta, sin base), `pedido_del_bot.go` (crea el pedido) y
   la sucursal sin stock (`car-10`, solo por el webhook: `soloWebhook`). Las
   esperas nuevas son `carrito` (el renglón está en el carrito) y `pedido` (se
   creó y salió el enlace).
+- **Un pedido del bot por vez, y nunca dos por el mismo mensaje** (revisión
+  de seguridad, 22/12/2026): el pedido queda atado a la conversación y al
+  mensaje que lo cerró (`orders.bot_conversacion_id` y `bot_entrante_id`,
+  migración 01080, este último único). Si el turno se reintenta, vuelve el
+  mismo pedido. Con uno del bot sin pagar de la conversación o del teléfono,
+  no se arma otro (ver «Después de la venta»). `checkout.PedidoPorWhatsapp`
+  lo mira dentro de la transacción, con un candado por conversación, y
+  rechaza cantidades en cero, con decimales donde se vende por unidad, o por
+  encima del tope.
+- **El tope por renglón** es sobre lo sumado en toda la charla: 200 unidades o
+  placas, 2000 m, m² o kilos. Antes era por mensaje, y «150 placas» dos veces
+  sumaba 300. Lo que pasa el tope va a una persona.
+
+### Después de la venta (22/12/2026)
+
+El cliente que pidió por el bot vuelve a escribir sobre su pedido. Los 20
+casos están en [casos-del-bot-despues-de-la-venta.md](casos-del-bot-despues-de-la-venta.md),
+y en el banco como `post-01` a `post-20`. El código está en
+`backend/internal/whatsapp/postventa.go`.
+
+- **De qué pedido habla:** el de la conversación. Es el que armó el bot, o el
+  que vinculó la bandeja (`whatsapp_conversaciones.order_id`), y siempre de
+  ese teléfono o de la ficha. Si nombra un número que no es suyo, no se dice
+  nada de ese pedido.
+- **Lo contesta el bot:** si llegó el pago (acreditado, comprobante en
+  revisión, rechazado o todavía no), en qué está y cuándo lo retira o se lo
+  llevan, el total con los renglones, el enlace de nuevo (no vence), quién
+  puede retirarlo y la factura (le pide el CUIT).
+- **Pasa a una persona por este número,** con el motivo y el pedido en una
+  línea: sumar o sacar algo, la dirección, pagar en efectivo al retirar,
+  cancelarlo y los reclamos. Si está sin pagar, le pide que no lo pague
+  todavía. No se rehace el enlace: cancelar un pedido con la mercadería
+  reservada y el pago quizás en camino lo tiene que ver alguien.
+- **La foto con un pedido sin pagar** pasa a una persona como siempre, con el
+  motivo «puede ser el comprobante del pedido PED-…», y al cliente se le dice
+  que se lo confirman por acá.
+- **Lo que pasa a una persona** por el pedido, una factura o un CUIT lleva el
+  pedido en el motivo.
+- **En el simulador,** en Ajustes → **Pedido de ejemplo** se elige el estado
+  del `PED-EJEMPLO`. El que se arma con «listo» también queda.
+
+### El simulador, protegido (22/12/2026)
+
+Es público y sin login. Tiene tope por IP, y las IPv6 cuentan por su red
+/64. Los audios llegan hasta 30 segundos: el navegador corta ahí, y el
+servidor rechaza los archivos más grandes y los Ogg que dicen durar más.
+Además hay un tope de 120 audios por hora entre todos, porque whisper es el
+mismo de los clientes de verdad. Lo que el bot recuerda viaja en cada pedido,
+así que el servidor lo limpia: solo pasan slugs con forma de slug, la ficha
+trae solo productos activos con la lista general, y el único pedido posible
+es el de ejemplo.
 
 ### Cómo ahorra mensajes (18/11/2026)
 

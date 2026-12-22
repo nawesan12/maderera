@@ -1,11 +1,15 @@
 package whatsapp
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
+	"encoding/binary"
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/netip"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -68,45 +72,160 @@ func (f *fuenteDeProduccion) Zonas() []ZonaBot {
 	return f.zonas
 }
 
-// topeSimulador: cuántos pedidos por minuto acepta de una IP.
+// topeSimulador: cuántos pedidos acepta de una clave (la IP, la red /64 de
+// una IPv6 o «todos») en la ventana (un minuto si no dice otra).
 type topeSimulador struct {
-	mu     sync.Mutex
-	por    map[string][]time.Time
-	limite int
+	mu      sync.Mutex
+	por     map[string][]time.Time
+	limite  int
+	ventana time.Duration
 }
 
-func (t *topeSimulador) permite(ip string, ahora time.Time) bool {
+// maxClavesSimulador: con más claves vivas que esto, una nueva no entra
+// (se cierra antes que crecer sin fin).
+const maxClavesSimulador = 20000
+
+func (t *topeSimulador) permite(clave string, ahora time.Time) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.por == nil {
 		t.por = map[string][]time.Time{}
 	}
-	desde := ahora.Add(-time.Minute)
-	var quedan []time.Time
-	for _, x := range t.por[ip] {
-		if x.After(desde) {
-			quedan = append(quedan, x)
+	ventana := t.ventana
+	if ventana == 0 {
+		ventana = time.Minute
+	}
+	desde := ahora.Add(-ventana)
+	vivos := func(xs []time.Time) []time.Time {
+		var quedan []time.Time
+		for _, x := range xs {
+			if x.After(desde) {
+				quedan = append(quedan, x)
+			}
+		}
+		return quedan
+	}
+	if _, esta := t.por[clave]; !esta && len(t.por) >= 5000 {
+		// Muchas claves: se sacan las vencidas, no todas (vaciar el mapa
+		// era dejar pasar de nuevo a quien estaba en el tope).
+		for k, xs := range t.por {
+			if len(vivos(xs)) == 0 {
+				delete(t.por, k)
+			}
+		}
+		if len(t.por) >= maxClavesSimulador {
+			return false
 		}
 	}
-	if len(t.por) > 5000 {
-		// Muchas IP distintas: se empieza de cero antes que crecer sin fin.
-		t.por = map[string][]time.Time{}
-	}
+	quedan := vivos(t.por[clave])
 	if len(quedan) >= t.limite {
-		t.por[ip] = quedan
+		t.por[clave] = quedan
 		return false
 	}
-	t.por[ip] = append(quedan, ahora)
+	t.por[clave] = append(quedan, ahora)
 	return true
+}
+
+// claveDeIP agrupa una IPv6 por su red /64: quien tiene una /64 tiene
+// trillones de direcciones, y el tope por IP no lo frenaba.
+func claveDeIP(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	a = a.Unmap()
+	if a.Is6() {
+		if p, err := a.Prefix(64); err == nil {
+			return p.String()
+		}
+	}
+	return a.String()
 }
 
 var (
 	topeDeTurnos = &topeSimulador{limite: 40}
 	topeDeAudios = &topeSimulador{limite: 8}
+	// topeDeAudiosTotal: entre todos, por hora. Whisper corre en la VPS, y
+	// muchas IP distintas lo podían tener ocupado sin parar.
+	topeDeAudiosTotal = &topeSimulador{limite: 120, ventana: time.Hour}
 	// Whisper tiene dos núcleos: un audio del simulador por vez, para no
 	// demorar los de los clientes de verdad.
 	unAudioPorVez = make(chan struct{}, 1)
 )
+
+// Lo más largo que se transcribe del simulador: 30 s. El navegador corta
+// ahí y graba a 32 kbps; el servidor no confía y mira el tamaño (30 s a 128
+// kbps, lo más que manda un navegador) y, en Ogg, la duración que dice el
+// archivo.
+const (
+	maxSegundosAudioSimulador = 30
+	maxBytesAudioSimulador    = maxSegundosAudioSimulador * 128000 / 8
+)
+
+// duracionOgg es lo que dura un Ogg/Opus según la posición del último
+// paquete (48 kHz); 0 si no es Ogg o no se puede leer.
+func duracionOgg(b []byte) time.Duration {
+	k := bytes.LastIndex(b, []byte("OggS"))
+	if k < 0 || len(b) < k+14 {
+		return 0
+	}
+	g := int64(binary.LittleEndian.Uint64(b[k+6 : k+14]))
+	if g <= 0 {
+		return 0
+	}
+	return time.Duration(g) * time.Second / 48000
+}
+
+// audioMuyLargo: pasa de los 30 s (por el tamaño o por lo que dice el Ogg).
+func audioMuyLargo(b []byte) bool {
+	return len(b) > maxBytesAudioSimulador || duracionOgg(b) > (maxSegundosAudioSimulador+1)*time.Second
+}
+
+// reSlugValido es la forma de un slug del catálogo.
+var reSlugValido = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,119}$`)
+
+// sanearMemoria: la memoria viaja en el pedido y la escribe el navegador.
+// Lo que va a la base (los slugs que se buscan en el catálogo) tiene que
+// tener forma de slug, y la ficha solo trae productos activos con la lista
+// general (fichaDelBot): un slug inventado no encuentra nada. Los pedidos
+// del simulador son solo el de ejemplo.
+func sanearMemoria(cp *ConversacionSimulada) {
+	limpio := func(p **Presupuestar) {
+		if *p != nil && !reSlugValido.MatchString((*p).Slug) {
+			*p = nil
+		}
+	}
+	limpio(&cp.Estado.Pendiente)
+	limpio(&cp.Estado.Ultimo)
+	limpio(&cp.Estado.Visto)
+	limpio(&cp.Estado.VistoAntes)
+	if len(cp.Estado.Opciones) > 20 {
+		cp.Estado.Opciones = cp.Estado.Opciones[:20]
+	}
+	if cp.Carrito != nil {
+		var items []ItemCarritoBot
+		for _, i := range cp.Carrito.Items {
+			if reSlugValido.MatchString(i.Slug) && len(items) < 30 && i.Cantidad > 0 && i.Cantidad <= TopeDelRenglon(i.Unidad) {
+				items = append(items, i)
+			}
+		}
+		cp.Carrito.Items = items
+		if cp.Carrito.Ultimo >= len(items) {
+			cp.Carrito.Ultimo = 0
+		}
+	}
+	var pedidos []PedidoBot
+	for _, p := range cp.Pedidos {
+		if p.Numero == "PED-EJEMPLO" && len(pedidos) < 2 {
+			p.Token = "ejemplo"
+			if len(p.Renglones) > 20 {
+				p.Renglones = p.Renglones[:20]
+			}
+			pedidos = append(pedidos, p)
+		}
+	}
+	cp.Pedidos = pedidos
+}
 
 // pedidoAlSimulador es un turno: los mensajes de la ráfaga, con las marcas
 // del banco («[imagen] epígrafe», «[audio] lo que dijo», «[sticker]»), lo
@@ -116,6 +235,40 @@ type pedidoAlSimulador struct {
 	Memoria  json.RawMessage `json:"memoria"`
 	// Ahora: «2026-12-24T20:30», hora de acá. Vacío: ahora.
 	Ahora string `json:"ahora"`
+	// Pedido: el pedido de ejemplo que ya tiene la conversación, para
+	// probar lo que pasa después de la venta (pedidoDelSimulador). Vacío:
+	// solo el que se arme con «listo».
+	Pedido string `json:"pedido"`
+}
+
+// pedidoDelSimulador es el pedido de ejemplo en el estado elegido: PED-EJEMPLO,
+// dos renglones de muestra, retiro en la primera sucursal (o envío, si va en
+// camino). En el simulador no hay pedidos de verdad.
+func pedidoDelSimulador(estado string, d DatosBot) (PedidoBot, bool) {
+	p := PedidoBot{Numero: "PED-EJEMPLO", Token: "ejemplo", Estado: "pendiente", Pago: "pendiente", Total: 231000, FaltaPagar: 231000,
+		Entrega: "retiro", DelBot: true,
+		Renglones: []string{"2 × Melamina Blanca 2750 x 1830 — 18mm — " + importe(169000), "1 × MDF 2600 x 1830 — 18mm — " + importe(62000)}}
+	if ss := d.sucursales(); len(ss) > 0 {
+		p.Sucursal = ss[0].Slug
+	}
+	pagado := func() { p.Pago, p.FaltaPagar = "pagado", 0 }
+	switch estado {
+	case "sin-pagar":
+	case "en-revision":
+		p.EnRevision, p.FaltaPagar = true, 0
+	case "preparando", "listo":
+		pagado()
+		p.Estado = estado
+	case "en-camino":
+		pagado()
+		p.Estado, p.Entrega, p.Sucursal, p.Direccion = "en-camino", "envio", "", "Alem 3200, Mar del Plata"
+	case "entregado":
+		pagado()
+		p.Estado = "entregado"
+	default:
+		return p, false
+	}
+	return p, true
 }
 
 type respuestaDelSimulador struct {
@@ -179,7 +332,7 @@ func (s *Servicio) horaDelSimulador(pedida string) time.Time {
 }
 
 func (s *Servicio) turnoDelSimulador(w http.ResponseWriter, r *http.Request) {
-	if !topeDeTurnos.permite(plataforma.IPDelCliente(r), time.Now()) {
+	if !topeDeTurnos.permite(claveDeIP(plataforma.IPDelCliente(r)), time.Now()) {
 		escribirJSON(w, http.StatusTooManyRequests, respuestaDelSimulador{Error: "Muchos mensajes seguidos: esperá un minuto."})
 		return
 	}
@@ -207,6 +360,7 @@ func (s *Servicio) turnoDelSimulador(w http.ResponseWriter, r *http.Request) {
 	if len(cp.Dichos) > 30 {
 		cp.Dichos = cp.Dichos[len(cp.Dichos)-30:]
 	}
+	sanearMemoria(cp)
 	aj, err := s.ajustesBot(ctx)
 	if err != nil {
 		s.log.Warn("simulador: no se pudieron leer los ajustes del bot", "error", err)
@@ -224,6 +378,10 @@ func (s *Servicio) turnoDelSimulador(w http.ResponseWriter, r *http.Request) {
 		// Sin número cargado el bot dice «te contesta por acá»; para probar
 		// el pase con el enlace, uno de ejemplo.
 		cp.D.NumeroHumano = "5492230000000"
+	}
+	if ej, ok := pedidoDelSimulador(p.Pedido, cp.D); ok {
+		// El elegido reemplaza al de ejemplo que hubiera.
+		cp.Pedidos = []PedidoBot{ej}
 	}
 	res := cp.turno(mensajes)
 	memoria, _ := json.Marshal(cp)
@@ -246,7 +404,7 @@ func (s *Servicio) turnoDelSimulador(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Servicio) audioDelSimulador(w http.ResponseWriter, r *http.Request) {
-	if !topeDeAudios.permite(plataforma.IPDelCliente(r), time.Now()) {
+	if !topeDeAudios.permite(claveDeIP(plataforma.IPDelCliente(r)), time.Now()) {
 		escribirJSON(w, http.StatusTooManyRequests, map[string]string{"error": "Muchos audios seguidos: esperá un minuto."})
 		return
 	}
@@ -254,13 +412,18 @@ func (s *Servicio) audioDelSimulador(w http.ResponseWriter, r *http.Request) {
 		escribirJSON(w, http.StatusOK, map[string]string{"error": "sin-whisper"})
 		return
 	}
-	contenido, err := io.ReadAll(io.LimitReader(r.Body, 5<<20+1))
+	contenido, err := io.ReadAll(io.LimitReader(r.Body, maxBytesAudioSimulador+1))
 	if err != nil || len(contenido) == 0 {
 		escribirJSON(w, http.StatusBadRequest, map[string]string{"error": "No llegó el audio."})
 		return
 	}
-	if len(contenido) > 5<<20 {
-		escribirJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "El audio es muy largo: hasta dos minutos."})
+	if audioMuyLargo(contenido) {
+		escribirJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "El audio es muy largo: hasta 30 segundos."})
+		return
+	}
+	// El tope entre todos se cuenta con lo que va a whisper de verdad.
+	if !topeDeAudiosTotal.permite("todos", time.Now()) {
+		escribirJSON(w, http.StatusTooManyRequests, map[string]string{"error": "Muchos audios en la última hora: probá más tarde o escribilo."})
 		return
 	}
 	mime := r.Header.Get("Content-Type")

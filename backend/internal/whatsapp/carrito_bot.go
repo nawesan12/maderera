@@ -91,8 +91,36 @@ func (i ItemCarritoBot) renglon() string {
 	return formato.Decimal(i.Cantidad, 2) + sufijoDeUnidad(i.Unidad) + " × " + i.Descripcion
 }
 
+// TopeDelRenglon es lo más que lleva un renglón del carrito del bot, sumado
+// en todos los mensajes: el tope de 200 era por mensaje, y «200 placas» tres
+// veces dejaba 600 reservadas sin que nadie las viera (revisión de
+// seguridad, 22/12/2026). Lo mismo valida checkout.PedidoPorWhatsapp.
+func TopeDelRenglon(unidad string) float64 {
+	switch unidad {
+	case "metro_cuadrado", "metro_lineal", "kg":
+		return topeMetrosBot
+	}
+	return topeUnidadesBot
+}
+
+// cabe: sumado a lo que ya hay de esa medida, el renglón no pasa el tope.
+func (c *CarritoBot) cabe(it ItemCarritoBot) bool {
+	total := it.Cantidad
+	for _, y := range c.Items {
+		if y.mismo(it) {
+			total += y.Cantidad
+		}
+	}
+	return total > 0 && total <= TopeDelRenglon(it.Unidad)
+}
+
+// motivoDelTope es por qué un renglón no entra solo en el carrito.
+func motivoDelTope(it ItemCarritoBot) string {
+	return "Supera el tope del carrito del bot: " + it.Descripcion + " (más de " + formato.Decimal(TopeDelRenglon(it.Unidad), 0) + sufijoDeUnidad(it.Unidad) + " en el pedido)."
+}
+
 // sumar agrega un renglón (o suma la cantidad, si esa medida ya estaba) y
-// devuelve cómo quedó.
+// devuelve cómo quedó. Quien llama mira antes que quepa (cabe).
 func (c *CarritoBot) sumar(it ItemCarritoBot) ItemCarritoBot {
 	for k := range c.Items {
 		if c.Items[k].mismo(it) {
@@ -228,6 +256,14 @@ func alCarrito(f FuenteDelSimulador, d DatosBot, r RespuestaBot, c *CarritoBot) 
 			return r, false
 		}
 		items = append(items, otro)
+	}
+	for _, i := range items {
+		if !c.cabe(i) {
+			// Un pedido así lo arma una persona: no se reserva solo.
+			r = derivar(RespuestaBot{Entendio: asistente.Persona, Estado: EstadoBot{Consulta: r.Estado.Consulta}}, d, p.Texto)
+			r.Motivo = motivoDelTope(i)
+			return r, true
+		}
 	}
 	var lineas []string
 	for _, i := range items {
@@ -468,6 +504,9 @@ func responderCarrito(f FuenteDelSimulador, texto string, c *CarritoBot, est Est
 				if nuevo, ok := itemDeLaDecision(*q, dec); ok {
 					c.Paso = ""
 					if strings.HasPrefix(t, "y ") {
+						if !c.cabe(nuevo) {
+							return respuestaCarrito{accion: carritoPersona, motivo: motivoDelTope(nuevo)}
+						}
 						quedo := c.sumar(nuevo)
 						return respuestaCarrito{accion: carritoContesta, texto: "Anotado: *" + quedo.renglon() + "* (" + importe(quedo.subtotal()) + ")." + aclaracionDeLaConversion(dec.Cantidad), pie: true}
 					}
@@ -856,7 +895,10 @@ func nombreDicho(texto string) string {
 // PedidoDelBot es lo que el bot manda crear cuando el cliente cierra.
 type PedidoDelBot struct {
 	ConversacionID string
-	Nombre         string
+	// EntranteID: el mensaje que lo cerró; el pedido queda atado a él y un
+	// reintento devuelve el mismo (01080).
+	EntranteID string
+	Nombre     string
 	// Telefono: el del remitente, con +; vacío si vino sin número (BSUID).
 	Telefono  string
 	ClienteID *string
@@ -876,6 +918,10 @@ type PedidoArmado struct {
 	// lleva; es el texto para el cliente («En Casa Central no hay
 	// suficiente de…»), y se le vuelve a preguntar cómo lo recibe.
 	SinStock string
+	// YaAbierto: la conversación ya tenía un pedido del bot sin pagar y no
+	// se armó otro (vuelve ese). Repetido: el mismo mensaje ya lo había
+	// creado.
+	YaAbierto, Repetido bool
 }
 
 // Pedidor crea el pedido del bot (lo pone cmd/mjbj con checkout). Motivo:
@@ -966,6 +1012,17 @@ func conPieDelCarrito(partes []string, c *CarritoBot) []string {
 		return partes
 	}
 	return append(partes, pie)
+}
+
+// pedidoBotDeEjemplo es el pedido de ejemplo como lo recuerda la
+// conversación simulada, para lo que pregunte después.
+func pedidoBotDeEjemplo(c CarritoBot, a PedidoArmado) PedidoBot {
+	p := PedidoBot{Numero: a.Numero, Token: a.Token, Estado: "pendiente", Pago: "pendiente", Total: a.Total, FaltaPagar: a.Total,
+		Entrega: c.Entrega, Sucursal: c.Sucursal, Direccion: c.Direccion, DelBot: true}
+	for _, i := range c.Items {
+		p.Renglones = append(p.Renglones, i.renglon()+" — "+importe(i.subtotal()))
+	}
+	return p
 }
 
 // pedidoDeEjemplo es el pedido del simulador: no se crea nada, el número y

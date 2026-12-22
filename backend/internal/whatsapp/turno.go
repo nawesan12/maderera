@@ -351,10 +351,21 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		}
 	}
 	var extra []string
+	motivoArchivo := ""
 	if archivos {
 		pasaAPersona = true
 		if !d.Ahorro {
 			extra = append(extra, textoArchivo)
+		}
+		// Con el pedido de la conversación sin pagar, puede ser el
+		// comprobante: quien lo mira lo sabe por el motivo.
+		if pedidos, err := s.pedidosDeLaCharla(ctx, convID, waJid); err != nil {
+			s.log.Warn("el bot no pudo leer los pedidos de la conversación", "error", err)
+		} else if nota, m := notaDelArchivo(pedidos, d); nota != "" {
+			motivoArchivo = m
+			if !d.Ahorro {
+				extra = append(extra, nota)
+			}
 		}
 	}
 	if !d.Ahorro {
@@ -419,6 +430,9 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		if r.Motivo != "" {
 			motivos = append(motivos, r.Motivo)
 		}
+	}
+	if motivoArchivo != "" {
+		motivos = append(motivos, motivoArchivo)
 	}
 	if derivada && carrito.abierto() {
 		// Quien sigue la charla ve lo que tenía en el carrito.

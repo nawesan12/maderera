@@ -319,6 +319,9 @@ export const orders = pgTable(
     resenaPedidaAt: timestamp({ withTimezone: true }),
     /** De dónde vino quien compró en el sitio: el link con origen (00920). */
     vinoDe: text(),
+    /** El pedido del bot de WhatsApp: la conversación que lo pidió y el mensaje que lo cerró (01080). */
+    botConversacionId: uuid(),
+    botEntranteId: text(),
   },
 
   (t) => [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { otraPersonaAtendiendo, primerNombre } from "@/app/admin/whatsapp/formato-wa";
+import { conEnlaces, otraPersonaAtendiendo, primerNombre } from "@/app/admin/whatsapp/formato-wa";
 
 // Casos de la bandeja, 7: dos vendedores con la misma conversación. Arriba
 // del campo se dice si otra persona le contestó hace un rato o la tiene.
@@ -46,5 +46,27 @@ describe("otra persona atendiendo", () => {
   it("el nombre de pila", () => {
     expect(primerNombre("  Marina   López ")).toBe("Marina");
     expect(primerNombre("Lole")).toBe("Lole");
+  });
+});
+
+// Casos de la bandeja, 3: el plano que mandó el bot y el enlace que pegó el
+// cliente se abren con un toque.
+describe("enlaces en la burbuja", () => {
+  it("el plano del corte", () => {
+    expect(conEnlaces("El plano:\nhttps://mjbj.iamnaw.dev/corte/c/abc123")).toEqual([
+      { texto: "El plano:\n", url: null },
+      { texto: "https://mjbj.iamnaw.dev/corte/c/abc123", url: "https://mjbj.iamnaw.dev/corte/c/abc123" },
+    ]);
+  });
+
+  it("el punto del final no es del enlace", () => {
+    const p = conEnlaces("Mirá https://articulo.mercadolibre.com.ar/MLA-1. ¿Lo tienen?");
+    expect(p[1]).toEqual({ texto: "https://articulo.mercadolibre.com.ar/MLA-1", url: "https://articulo.mercadolibre.com.ar/MLA-1" });
+    expect(p[2]!.texto).toBe(". ¿Lo tienen?");
+  });
+
+  it("sin enlace, el texto entero; otros esquemas no", () => {
+    expect(conEnlaces("hola")).toEqual([{ texto: "hola", url: null }]);
+    expect(conEnlaces("javascript:alert(1)")).toEqual([{ texto: "javascript:alert(1)", url: null }]);
   });
 });

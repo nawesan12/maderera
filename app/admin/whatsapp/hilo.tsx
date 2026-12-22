@@ -42,7 +42,7 @@ import {
   simularEntrante,
   type EstadoWhatsapp,
 } from "./actions";
-import { etiquetaDia, horaMensaje, jidCorto, otraPersonaAtendiendo, primerNombre, tramosDeWhatsapp } from "./formato-wa";
+import { conEnlaces, etiquetaDia, horaMensaje, jidCorto, otraPersonaAtendiendo, primerNombre, tramosDeWhatsapp } from "./formato-wa";
 import { atiendoYo, devolverAlBot } from "./configuracion/acciones";
 import { CompositorPlantilla } from "./compositor-plantilla";
 import { ElegirDocumento } from "./elegir-documento";
@@ -598,15 +598,30 @@ function Burbuja({
               </a>
             ) : (
               <p className={`whitespace-pre-wrap break-words text-base ${mensaje.tipo === "unsupported" ? "italic text-muted-foreground" : ""}`}>
-                {tramosDeWhatsapp(mensaje.cuerpo).map((t, i) =>
-                  t.negrita ? (
+                {tramosDeWhatsapp(mensaje.cuerpo).map((t, i) => {
+                  const partes = conEnlaces(t.texto).map((p, j) =>
+                    p.url ? (
+                      <a
+                        key={j}
+                        href={p.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all text-brand-orange-dark underline underline-offset-2"
+                      >
+                        {p.texto}
+                      </a>
+                    ) : (
+                      p.texto
+                    ),
+                  );
+                  return t.negrita ? (
                     <strong key={i} className="font-semibold">
-                      {t.texto}
+                      {partes}
                     </strong>
                   ) : (
-                    t.texto
-                  ),
-                )}
+                    <span key={i}>{partes}</span>
+                  );
+                })}
               </p>
             ))}
 

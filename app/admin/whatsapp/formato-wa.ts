@@ -127,6 +127,28 @@ export function tramosDeWhatsapp(texto: string): TramoDeMensaje[] {
   return tramos;
 }
 
+// Una dirección web: http(s) hasta el primer espacio. El punto, la coma o el
+// paréntesis del final son de la oración, no del enlace.
+const ENLACE = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)»]/g;
+
+/**
+ * Un pedazo de texto partido en sus enlaces: el plano de corte que mandó el
+ * bot, la publicación que pegó el cliente. En la bandeja eran texto y había
+ * que copiarlos a mano (casos de la bandeja, 3).
+ */
+export function conEnlaces(texto: string): { texto: string; url: string | null }[] {
+  const partes: { texto: string; url: string | null }[] = [];
+  let desde = 0;
+  for (const m of texto.matchAll(ENLACE)) {
+    const i = m.index ?? 0;
+    if (i > desde) partes.push({ texto: texto.slice(desde, i), url: null });
+    partes.push({ texto: m[0], url: m[0] });
+    desde = i + m[0].length;
+  }
+  if (desde < texto.length) partes.push({ texto: texto.slice(desde), url: null });
+  return partes;
+}
+
 /** El mensaje sin las marcas de negrita, para la vista previa de la lista. */
 export function sinMarcasDeWhatsapp(texto: string): string {
   return texto.replace(NEGRITA, "$1");

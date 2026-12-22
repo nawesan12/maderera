@@ -33,6 +33,66 @@ export interface ClienteDeSesion {
   lista: string | null;
   /** Cuándo pidió que borren sus datos (Ley 25.326), si lo pidió. */
   borrarDatosPedidoAt?: string | null;
+  /**
+   * La sesión es la del dueño de la cuenta. Si no, es una persona que él
+   * invitó (casos del portal y el reparto, 6) y Go le manda solo lo que le
+   * dejó ver: sin datos fiscales, y sin saldo ni comprobantes sin permiso.
+   */
+  titular?: boolean;
+  permisos?: PermisosDeLaCuenta;
+}
+
+/** Lo que el titular le deja hacer a una persona (backend/internal/auth/cuenta.go). */
+export interface PermisosDeLaCuenta {
+  /** Ver los precios de la lista de la cuenta. */
+  precios: boolean;
+  /** Hacer pedidos y presupuestos (implica ver precios). */
+  pedidos: boolean;
+  /** Ver la cuenta corriente y los comprobantes. */
+  cuenta: boolean;
+  /** Pagar (implica ver la cuenta). */
+  pagar: boolean;
+}
+
+export const TODOS_LOS_PERMISOS: PermisosDeLaCuenta = { precios: true, pedidos: true, cuenta: true, pagar: true };
+
+/** Lo que puede la sesión en su cuenta: el titular (o la ficha vieja sin el dato), todo. */
+export function permisosDe(cliente: ClienteDeSesion | null): PermisosDeLaCuenta {
+  if (!cliente || cliente.titular !== false || !cliente.permisos) return TODOS_LOS_PERMISOS;
+  return cliente.permisos;
+}
+
+export interface CuentaDeLaSesion {
+  clienteId: string;
+  nombre: string;
+  titular: boolean;
+  permisos: PermisosDeLaCuenta;
+  /** Es la que está viendo. */
+  elegida: boolean;
+}
+
+/** Las cuentas que puede ver la sesión: la suya y las de quienes la invitaron. */
+export const misCuentas = cache(async (): Promise<CuentaDeLaSesion[]> => {
+  return datos(await (await api()).GET("/api/v1/cuenta/cuentas"));
+});
+
+export interface PersonaConAcceso {
+  id: string;
+  nombre: string;
+  correo: string;
+  telefono: string | null;
+  permisos: PermisosDeLaCuenta;
+  createdAt: string;
+  /** La primera vez que entró (null: todavía no usó la invitación). */
+  entroAt: string | null;
+  invitadoPor: string | null;
+}
+
+/** Las personas con acceso a la cuenta. Solo el titular: a otro, Go le dice 403. */
+export async function personasDeMiCuenta(): Promise<PersonaConAcceso[] | null> {
+  const r = await (await api()).GET("/api/v1/cuenta/personas");
+  if (r.response.status === 403 || r.response.status === 422) return null;
+  return datos(r);
 }
 
 /**
@@ -92,6 +152,8 @@ export interface PedidoPropio {
   createdAt: Date;
   /** A dónde va, con envío (casos del portal y el reparto, 5). */
   direccionEntrega?: string | null;
+  /** La persona que lo pidió, si no fue el titular (casos del portal y el reparto, 6). */
+  hechoPor?: string | null;
 }
 
 export async function misPedidos(): Promise<PedidoPropio[]> {
@@ -153,6 +215,9 @@ export interface PresupuestoPropio {
   aResponder: boolean;
   /** Ya se pasó a un pedido vivo (M3S1-045). */
   conPedido: boolean;
+  /** La persona que lo pidió o lo respondió, si no fue el titular. */
+  hechoPor?: string | null;
+  respondidoPor?: string | null;
 }
 
 export async function misPresupuestos(): Promise<PresupuestoPropio[]> {

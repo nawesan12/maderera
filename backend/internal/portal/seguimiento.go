@@ -155,7 +155,7 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 	}
 	conToken := token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(p.PublicToken)) == 1
 	if ses != nil && !ses.EsStaff() && p.customerID != nil {
-		c, err := s.ClienteDe(ctx, ses.UserID)
+		c, err := s.ClienteDe(ctx, ses)
 		if err != nil {
 			return nil, err
 		}
@@ -169,7 +169,7 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 			return nil, ErrNoEsta
 		}
 		if !ses.EsStaff() {
-			c, err := s.ClienteDe(ctx, ses.UserID)
+			c, err := s.ClienteDe(ctx, ses)
 			if err != nil {
 				return nil, err
 			}
@@ -240,6 +240,8 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 // renglones (sin costo) y su historial de estados. Los retiros y el acopio
 // los da internal/entregas.
 type PedidoPropio struct {
+	// HechoPor: la persona que lo pidió, si no fue el titular.
+	HechoPor         *string            `json:"hechoPor"`
 	ID               string             `json:"id"`
 	Numero           string             `json:"numero"`
 	Estado           string             `json:"estado"`
@@ -356,11 +358,12 @@ func (s *Servicio) MiPedido(ctx context.Context, c *Cliente, numero string) (*Pe
 	err := s.pool.QueryRow(ctx, `
 		SELECT o.id, o.numero, `+fragmentos.EstadoParaElCliente+`, o.estado_pago::text, o.medio_pago::text, o.tipo_entrega::text, o.direccion_entrega,
 		  o.zona_envio, o.costo_envio::text, o.subtotal::text, o.total::text, o.notas, b.name, b.slug, o.created_at,
-		  coalesce(o.descuento, 0)::float8, o.origen::text, `+fragmentos.MotivoDelDescuento+`, o.public_token::text
+		  coalesce(o.descuento, 0)::float8, o.origen::text, `+fragmentos.MotivoDelDescuento+`, o.public_token::text, `+SQLPersona("o")+`
 		FROM orders o LEFT JOIN branches b ON b.id = o.branch_id
 		WHERE o.numero = $1 AND o.customer_id = $2`, numero, c.ID).
 		Scan(&p.ID, &p.Numero, &p.Estado, &p.EstadoPago, &p.MedioPago, &p.TipoEntrega, &p.DireccionEntrega, &p.ZonaEnvio,
-			&p.CostoEnvio, &p.Subtotal, &p.Total, &p.Notas, &p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.origen, &p.DescuentoMotivo, &p.PublicToken)
+			&p.CostoEnvio, &p.Subtotal, &p.Total, &p.Notas, &p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.origen, &p.DescuentoMotivo, &p.PublicToken,
+			&p.HechoPor)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}
@@ -477,7 +480,10 @@ func (s *Servicio) MiPedido(ctx context.Context, c *Cliente, numero string) (*Pe
 	if revision > 0 {
 		p.EnRevision = &revision
 	}
-	if p.MedioPago != nil && *p.MedioPago == "cuenta_corriente" {
+	if !c.Puede(auth.VerCuenta) {
+		// Los comprobantes y la deuda son de la cuenta (personas.go).
+		p.Facturas, p.Recibos, p.Ajustes = []FacturaDelPedido{}, []ReciboDelPedido{}, []AjusteDelPedido{}
+	} else if p.MedioPago != nil && *p.MedioPago == "cuenta_corriente" {
 		debe, neto, err := s.pendientesDeLaCuenta(ctx, c)
 		if err != nil {
 			return nil, err

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { textos } from "@/lib/sitio/textos";
+import { puede, SinPermiso } from "../sin-permiso";
 import { connection } from "next/server";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
@@ -29,6 +30,10 @@ export default async function CuentaCorrientePage({
   searchParams: Promise<{ pago?: string }>;
 }) {
   const tx = await textos();
+  if (!(await puede("cuenta"))) return <SinPermiso titulo={tx.t("cuenta.corriente.titulo")} />;
+  // Ver la cuenta no es pagarla: la persona invitada sin ese permiso no ve
+  // el botón (y Go no la deja igual).
+  const puedePagar = await puede("pagar");
   // Los datos bancarios se leen sin caché y sin la sesión: sin marcar antes
   // que la página es de cada pedido, el modo desarrollo avisaba «uncached
   // data outside of <Suspense>».
@@ -224,12 +229,14 @@ export default async function CuentaCorrientePage({
         </p>
       )}
 
-      <PagarDeuda
-        saldo={cuenta.saldo}
-        propuesto={importeAInformar(cuenta.saldo, enRevision)}
-        enRevision={enRevision}
-        banco={banco}
-      />
+      {puedePagar && (
+        <PagarDeuda
+          saldo={cuenta.saldo}
+          propuesto={importeAInformar(cuenta.saldo, enRevision)}
+          enRevision={enRevision}
+          banco={banco}
+        />
+      )}
 
       {/* El saldo a favor no se «usa» acá: ya descuenta solo de lo que se
           debe. Donde sirve es al comprar, y conviene decirlo, porque si no el

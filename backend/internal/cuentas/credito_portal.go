@@ -33,10 +33,19 @@ func CreditoDeLaSesion(ctx context.Context, pool *pgxpool.Pool, ses *auth.Sesion
 	if ses == nil {
 		return sinCuenta, nil
 	}
+	// La cuenta para la que actúa (auth/cuenta.go): la suya, o la de quien
+	// lo invitó si puede pedir a su nombre o ver su cuenta.
+	cuenta, err := auth.CuentaDe(ctx, pool, ses)
+	if err != nil {
+		return MiCredito{}, err
+	}
+	if cuenta == nil || !(cuenta.Permisos.Pedidos || cuenta.Permisos.Cuenta) {
+		return sinCuenta, nil
+	}
 	var id, estado string
 	var limite float64
-	err := pool.QueryRow(ctx, `SELECT id, limite_credito::float8, estado::text FROM customers WHERE user_id = $1 AND active LIMIT 1`,
-		ses.UserID).Scan(&id, &limite, &estado)
+	err = pool.QueryRow(ctx, `SELECT id, limite_credito::float8, estado::text FROM customers WHERE id = $1 AND active`,
+		cuenta.ClienteID).Scan(&id, &limite, &estado)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sinCuenta, nil
 	}

@@ -145,3 +145,17 @@ export async function anonimizarCliente(customerId: string, confirmacion: string
   }
   return resultado(r, "No se pudieron borrar los datos.");
 }
+
+/**
+ * Le saca el acceso a la cuenta web de un cliente a una persona que el
+ * titular había invitado (casos del portal y el reparto, 6): el empleado que
+ * se fue y el titular no avisó. Go corta sus sesiones al instante y lo deja
+ * en la bitácora del cliente.
+ */
+export async function sacarAccesoDePersona(customerId: string, persona: string): Promise<EstadoCliente> {
+  const r = await (await api()).DELETE("/api/v1/admin/clientes/{id}/personas/{persona}", {
+    params: { path: { id: customerId, persona } },
+  });
+  if (r.data) revalidatePath(`/admin/clientes/${customerId}`);
+  return resultado(r, "No se pudo sacar el acceso. Recargá la pantalla y probá de nuevo.");
+}

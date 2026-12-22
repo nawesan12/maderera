@@ -5,7 +5,7 @@
 -- name: SesionPorToken :one
 -- La sesión con su usuario y su perfil. El perfil puede faltar (un usuario
 -- creado a mano sin perfil): entonces es cliente, como decía getSession().
-SELECT s.id, s.token, s.expires_at, s.created_at,
+SELECT s.id, s.token, s.expires_at, s.created_at, s.cuenta_id,
        u.id AS user_id, u.name, u.email,
        p.role AS rol, p.staff_role AS rol_staff, p.price_list_id
 FROM session s

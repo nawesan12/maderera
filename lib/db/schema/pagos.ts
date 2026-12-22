@@ -95,6 +95,8 @@ export const payments = pgTable(
     detalle: jsonb(),
     motivoRechazo: text(),
     createdByUserId: text(),
+    /** La persona de la cuenta que pagó, si no fue el titular (01040). */
+    personaUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     acreditadoAt: timestamp({ withTimezone: true }),

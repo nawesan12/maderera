@@ -41,8 +41,14 @@ El portal lo usan clientes de afuera. Cada lectura nueva filtra por la ficha de 
 
 ### 6. Su empleado le pide acceso a la cuenta
 **Quién:** el dueño de una carpintería cuyo empleado retira y quiere seguir los pedidos.
-**Hoy:** hay una cuenta web por ficha. Darle la clave al empleado le mostraría la cuenta corriente, los precios y los datos fiscales. Cada pedido tiene **Compartir el seguimiento**: con ese enlace el empleado ve el pedido, cuándo sale, los cortes y lo que falta cobrar, y puede pedir otra dirección, todo sin entrar. Para retirar, el remito pide su nombre y su DNI.
-**Estado:** bien, con un límite: no hay usuarios por empleado. Sumarlos es una función nueva y queda como decisión de producto, no como falla.
+**Antes:** había una cuenta web por ficha. Darle la clave al empleado le mostraba la cuenta corriente, los precios y los datos fiscales; la salida era el enlace de **Compartir el seguimiento** de cada pedido.
+**Hoy:** una cuenta de cliente tiene personas con acceso (migración 01040). En **Mi cuenta → Personas con acceso** el titular invita por correo (el celular queda para avisarle por WhatsApp desde su teléfono) y elige con cuatro interruptores qué puede hacer cada una: **Ver precios** (de la lista de la cuenta; sin esto ve los del público), **Hacer pedidos y presupuestos** (implica ver precios), **Ver la cuenta y las facturas** y **Pagar** (implica ver la cuenta). Por defecto: precios y pedidos, sin la plata. Los pedidos los ven todas. Al empleado le llega un link mágico de 7 días **solo a su correo** (el titular nunca lo ve: con él se entra como esa persona); si no tenía usuario se le crea uno sin clave y sin ficha propia.
+- **Todo en Go** (`backend/internal/auth/cuenta.go`): cada lectura del portal resuelve «la cuenta para la que actúa la sesión» contra la base en cada pedido, con su permiso. Sin el permiso, Go no manda el dato (el saldo, la deuda de un pedido, el límite, las facturas, el pago): no es solo esconder botones. Los datos fiscales, **Mis datos**, el pedido de borrar datos y las personas son solo del titular.
+- **Quien ya es cliente con su propia cuenta** se suma sin mezclar: una persona puede estar en varias cuentas, ve la suya por defecto y elige la otra con **Cambiar de cuenta** (queda en su sesión, `session.cuenta_id`). Lo que pide ahí es de esa cuenta.
+- **Sacar el acceso** (el titular, o la dueña desde la ficha del cliente en el panel) borra la fila y cierra las sesiones que miraban esa cuenta: deja de ver la cuenta en el momento, aunque tuviera la página abierta. Si no le queda otra cuenta, se cierran todas sus sesiones y su link sin usar.
+- **Quién lo hizo:** pedidos, presupuestos y pagos guardan a la persona (`persona_user_id`), y el presupuesto, quién lo respondió. Se lee «Pedido por Juan» en Mi cuenta, en la ficha del pedido y del presupuesto del panel y en la lista de la ficha del cliente. Invitar, cambiar permisos y sacar el acceso quedan en la bitácora del cliente.
+- Topes: 20 personas por cuenta y 10 invitaciones por día (cada una manda un correo).
+**Estado:** arreglado en esta tanda. Pruebas en Go (`backend/internal/portal/personas_test.go`): el empleado sin «ver la cuenta» no recibe la deuda por la API, el dado de baja pierde el acceso y la sesión, no ve otra cuenta, y quien ya era cliente elige sin mezclar.
 
 ### 7. Cambia el CUIT o la razón social
 **Quién:** un monotributista que pasa a responsable inscripto y arma una SRL.
@@ -160,7 +166,7 @@ El portal lo usan clientes de afuera. Cada lectura nueva filtra por la ficha de 
 | 3 | Pagar una parte de la deuda | bien | Importe editable; se imputa a lo más viejo. |
 | 4 | Lista en PDF vieja | bien | «Vigente al …», armada en el momento. |
 | 5 | Dos obras | arreglado | Dirección en cada pedido y filtro por obra. Prueba en Go. |
-| 6 | El empleado pide acceso | bien, con límite | Enlace del pedido; no hay usuarios por empleado (decisión de producto). |
+| 6 | El empleado pide acceso | arreglado | Personas con acceso por cuenta, con permisos en Go, «Pedido por» y baja desde el panel (01040). Prueba en Go. |
 | 7 | Cambia CUIT o razón social | bien | Sin facturar, él; con facturas, la casa por WhatsApp. |
 | 8 | Anotado a un evento y no va | arreglado | **No voy a poder ir**, con candado; lo pagado no. Prueba en Go. |
 | 9 | Borrar sus datos | arreglado | Pedido desde Mis datos, fecha en la ficha (01020). Prueba en Go. |
@@ -184,3 +190,5 @@ El portal lo usan clientes de afuera. Cada lectura nueva filtra por la ficha de 
 ## Lo que no se vio en un navegador
 
 Las pantallas nuevas (la gira con **No se entregó**, **Volver con lo que falta** y los carteles; **No voy a poder ir**; **Pedir que borren mis datos**; los pedidos por dirección y los comprobantes por mes) se revisaron en el código, con `tsc`, eslint y las pruebas de Go y de vitest. Siguen las clases de las pantallas vecinas (botones de 44 px o más, colores por variables para claro y oscuro). No se abrieron en un teléfono porque en esta tanda no se levantó `next dev`.
+
+**Personas con acceso (caso 6), 22/12:** **Personas con acceso**, **Cambiar de cuenta**, el aviso «Estás en la cuenta de…», las pantallas de plata para quien no tiene el permiso y la lista de personas en la ficha del cliente del panel tampoco se abrieron en un navegador: se revisaron con `tsc`, eslint, vitest y las pruebas de Go de punta a punta por la API (invitar, entrar con el link, ver, no ver, elegir cuenta, sacar el acceso). Los textos nuevos de Mi cuenta están en **Textos y fotos del sitio → Personas con acceso**; los de la tarjeta del pedido («por Juan») y los del panel van fijos.

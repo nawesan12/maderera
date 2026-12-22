@@ -47,7 +47,13 @@ func (s *Servicio) esProfesional(ctx context.Context, ses *auth.Sesion) (bool, e
 	if ses == nil {
 		return false, nil
 	}
-	return s.q.EsProfesionalAprobado(ctx, &ses.UserID)
+	// La cuenta para la que actúa (auth/cuenta.go): el empleado del
+	// carpintero ve los documentos de profesionales.
+	cuenta, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.NadaEnEspecial)
+	if err != nil || cuenta == nil {
+		return false, err
+	}
+	return s.q.EsProfesionalAprobado(ctx, *cuenta)
 }
 
 // Documentos son los que esta persona puede ver.

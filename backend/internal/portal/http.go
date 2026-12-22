@@ -49,7 +49,7 @@ func (a *API) cliente(ctx context.Context) (*Cliente, error) {
 	if ses == nil {
 		return nil, nil
 	}
-	return a.s.ClienteDe(ctx, ses.UserID)
+	return a.s.ClienteDe(ctx, ses)
 }
 
 // paraCambiar pide sesión, y la ficha.
@@ -58,12 +58,37 @@ func (a *API) paraCambiar(ctx context.Context) (*auth.Sesion, *Cliente, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	c, err := a.s.ClienteDe(ctx, ses.UserID)
+	c, err := a.s.ClienteDe(ctx, ses)
 	if err != nil {
 		return nil, nil, err
 	}
 	if c == nil {
 		return nil, nil, plataforma.Invalido(map[string]string{"cliente": "No encontramos tu ficha de cliente."})
+	}
+	return ses, c, nil
+}
+
+// delTitular es paraCambiar solo para el titular: sus datos, borrar la
+// cuenta, las personas con acceso.
+func (a *API) delTitular(ctx context.Context) (*auth.Sesion, *Cliente, error) {
+	ses, c, err := a.paraCambiar(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !c.Titular {
+		return nil, nil, plataforma.NuevoProblema(http.StatusForbidden, "Esto lo cambia el titular de la cuenta.")
+	}
+	return ses, c, nil
+}
+
+// paraPedir es paraCambiar con permiso de hacer pedidos.
+func (a *API) paraPedir(ctx context.Context) (*auth.Sesion, *Cliente, error) {
+	ses, c, err := a.paraCambiar(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !c.Puede(auth.HacerPedidos) {
+		return nil, nil, auth.ErrSinPermiso
 	}
 	return ses, c, nil
 }
@@ -132,7 +157,7 @@ func (a *API) ResponderPresupuesto(ctx context.Context, r portalapi.ResponderPre
 }
 
 func (a *API) GuardarMisDatos(ctx context.Context, r portalapi.GuardarMisDatosRequestObject) (portalapi.GuardarMisDatosResponseObject, error) {
-	ses, c, err := a.paraCambiar(ctx)
+	ses, c, err := a.delTitular(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -144,11 +169,13 @@ func (a *API) GuardarMisDatos(ctx context.Context, r portalapi.GuardarMisDatosRe
 	return hecho("Guardamos tus datos."), nil
 }
 
-func (o respuesta) VisitPedirBorrarMisDatosResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitPedirBorrarMisDatosResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 
 // PedirBorrarMisDatos: el cliente pide que borren sus datos (borrar.go).
 func (a *API) PedirBorrarMisDatos(ctx context.Context, _ portalapi.PedirBorrarMisDatosRequestObject) (portalapi.PedirBorrarMisDatosResponseObject, error) {
-	ses, c, err := a.paraCambiar(ctx)
+	ses, c, err := a.delTitular(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +196,7 @@ func (a *API) MisDirecciones(ctx context.Context, _ portalapi.MisDireccionesRequ
 }
 
 func (a *API) GuardarDireccion(ctx context.Context, r portalapi.GuardarDireccionRequestObject) (portalapi.GuardarDireccionResponseObject, error) {
-	_, c, err := a.paraCambiar(ctx)
+	_, c, err := a.paraPedir(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +210,7 @@ func (a *API) GuardarDireccion(ctx context.Context, r portalapi.GuardarDireccion
 }
 
 func (a *API) BorrarDireccion(ctx context.Context, r portalapi.BorrarDireccionRequestObject) (portalapi.BorrarDireccionResponseObject, error) {
-	_, c, err := a.paraCambiar(ctx)
+	_, c, err := a.paraPedir(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -292,4 +319,121 @@ func (a *API) OpinarDelPedido(ctx context.Context, r portalapi.OpinarDelPedidoRe
 		return nil, err
 	}
 	return respuesta{map[string]string{"ok": "Gracias. La publicamos apenas la revisemos.", "slug": slug}}, nil
+}
+
+/* ------------------------- personas con acceso ------------------------- */
+
+func (o respuesta) VisitMisCuentasResponse(w http.ResponseWriter) error         { return o.escribir(w) }
+func (o respuesta) VisitElegirCuentaResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitPersonasDeMiCuentaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitInvitarALaCuentaResponse(w http.ResponseWriter) error   { return o.escribir(w) }
+func (o respuesta) VisitCambiarPermisosDePersonaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitSacarAccesoDePersonaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitPersonasDelClienteResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitSacarAccesoDesdeElPanelResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+
+// MisCuentas: las que puede ver la sesión (vacío sin sesión).
+func (a *API) MisCuentas(ctx context.Context, _ portalapi.MisCuentasRequestObject) (portalapi.MisCuentasResponseObject, error) {
+	l, err := auth.CuentasDe(ctx, a.s.pool, auth.DeContexto(ctx))
+	return respuesta{l}, err
+}
+
+// ElegirCuenta cambia la que ve la sesión.
+func (a *API) ElegirCuenta(ctx context.Context, r portalapi.ElegirCuentaRequestObject) (portalapi.ElegirCuentaResponseObject, error) {
+	ses, err := auth.ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c, err := auth.ElegirCuenta(ctx, a.s.pool, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return respuesta{c}, nil
+}
+
+func (a *API) PersonasDeMiCuenta(ctx context.Context, _ portalapi.PersonasDeMiCuentaRequestObject) (portalapi.PersonasDeMiCuentaResponseObject, error) {
+	_, c, err := a.delTitular(ctx)
+	if err != nil {
+		return nil, err
+	}
+	l, err := a.s.Personas(ctx, c.ID)
+	return respuesta{l}, err
+}
+
+func permisosDe(p *portalapi.Permisos) *auth.Permisos {
+	if p == nil {
+		return nil
+	}
+	return &auth.Permisos{Precios: p.Precios, Pedidos: p.Pedidos, Cuenta: p.Cuenta, Pagar: p.Pagar}
+}
+
+func (a *API) InvitarALaCuenta(ctx context.Context, r portalapi.InvitarALaCuentaRequestObject) (portalapi.InvitarALaCuentaResponseObject, error) {
+	ses, c, err := a.delTitular(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if r.Body == nil {
+		return nil, plataforma.Invalido(map[string]string{"correo": "Escribí su correo."})
+	}
+	p, err := a.s.Invitar(ctx, ses, c, FormInvitacion{Nombre: r.Body.Nombre, Correo: r.Body.Correo, Telefono: texto(r.Body.Telefono),
+		Permisos: permisosDe(r.Body.Permisos)})
+	if err != nil {
+		return nil, err
+	}
+	return respuesta{p}, nil
+}
+
+func (a *API) CambiarPermisosDePersona(ctx context.Context, r portalapi.CambiarPermisosDePersonaRequestObject) (portalapi.CambiarPermisosDePersonaResponseObject, error) {
+	ses, c, err := a.delTitular(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if r.Body == nil {
+		return nil, plataforma.Invalido(map[string]string{"permisos": "No entendimos qué cambiar."})
+	}
+	p, err := a.s.CambiarPermisos(ctx, ses, c, r.Id, *permisosDe((*portalapi.Permisos)(r.Body)))
+	if err != nil {
+		return nil, err
+	}
+	return respuesta{p}, nil
+}
+
+func (a *API) SacarAccesoDePersona(ctx context.Context, r portalapi.SacarAccesoDePersonaRequestObject) (portalapi.SacarAccesoDePersonaResponseObject, error) {
+	ses, c, err := a.delTitular(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.SacarAcceso(ctx, ses, c.ID, r.Id, false)
+	if err != nil {
+		return nil, err
+	}
+	return hecho(m), nil
+}
+
+// PersonasDelCliente: en la ficha del cliente del panel.
+func (a *API) PersonasDelCliente(ctx context.Context, r portalapi.PersonasDelClienteRequestObject) (portalapi.PersonasDelClienteResponseObject, error) {
+	if _, err := auth.Exigir(ctx, roles.QuienEntra("/admin/clientes")...); err != nil {
+		return nil, err
+	}
+	l, err := a.s.Personas(ctx, r.Id.String())
+	return respuesta{l}, err
+}
+
+// SacarAccesoDesdeElPanel: la dueña, ante el empleado que se fue.
+func (a *API) SacarAccesoDesdeElPanel(ctx context.Context, r portalapi.SacarAccesoDesdeElPanelRequestObject) (portalapi.SacarAccesoDesdeElPanelResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/clientes")...)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.SacarAcceso(ctx, ses, r.Id.String(), r.Persona.String(), true)
+	if err != nil {
+		return nil, err
+	}
+	return hecho(m), nil
 }

@@ -97,6 +97,10 @@ export default async function FichaPresupuestoPage({
             {fechaCorta.format(p.createdAt)}
             {p.validoHasta && ` · vale hasta ${fechaCorta.format(p.validoHasta)}`}
             {p.sucursal && ` · ${p.sucursal}`}
+            {/* Quién de la cuenta web lo pidió o lo respondió, si no fue el
+                titular (casos del portal y el reparto, 6). */}
+            {p.hechoPor && ` · pedido por ${p.hechoPor}`}
+            {p.respondidoPor && ` · respondió ${p.respondidoPor}`}
             {/* Los pedidos que salieron de él y se cancelaron (M3S3-031). */}
             {p.pedidosCancelados?.map((c, i) => (
               <span key={c.id}>

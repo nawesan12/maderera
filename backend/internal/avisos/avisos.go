@@ -106,7 +106,9 @@ func nulo(s string) *string {
 // (no se guarda ni se reenvía).
 func LlevaLinkDeAcceso(evento string) bool { return conLinkDeAcceso[evento] }
 
-var conLinkDeAcceso = map[string]bool{"enlace_ingreso": true, "verificar_correo": true, "profesional_aprobado": true, "invitacion_portal": true, "clave_personal": true}
+var conLinkDeAcceso = map[string]bool{"enlace_ingreso": true, "verificar_correo": true, "profesional_aprobado": true, "invitacion_portal": true, "clave_personal": true,
+	// La invitación a una persona de la cuenta de un cliente (portal/personas.go).
+	"invitacion_cuenta": true}
 
 // Despachar manda un correo y lo registra. No falla nunca: un aviso que no
 // sale queda anotado y la operación que lo originó sigue.

@@ -1351,10 +1351,15 @@ func (s *Servicio) DelPortal(ctx context.Context, ses *auth.Sesion, pedido strin
 	if !plataforma.UUIDValido(pedido) {
 		return nil, nil
 	}
+	// El pedido es de la cuenta para la que actúa la sesión (auth/cuenta.go).
+	cuenta, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.NadaEnEspecial)
+	if err != nil || cuenta == nil {
+		return nil, err
+	}
 	var es bool
 	if err := s.pool.QueryRow(ctx, `
 		SELECT exists(SELECT 1 FROM orders o JOIN customers c ON c.id = o.customer_id
-		  WHERE o.id = $1 AND c.user_id = $2 AND c.active)`, pedido, ses.UserID).Scan(&es); err != nil || !es {
+		  WHERE o.id = $1 AND c.id = $2 AND c.active)`, pedido, *cuenta).Scan(&es); err != nil || !es {
 		return nil, err
 	}
 	out := &EntregasDelPortal{Entregas: []RemitoDelPortal{}}

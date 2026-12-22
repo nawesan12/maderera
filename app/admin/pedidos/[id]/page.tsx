@@ -392,6 +392,9 @@ export default async function FichaPedidoPage({
             {/* La empresa, si no es ya el título: «Muebles Don Ernesto» iba dos veces. */}
             {pedido.empresa && pedido.empresa !== pedido.cliente && ` · ${pedido.empresa}`}
             {` · ${fechaHora.format(pedido.createdAt)}`}
+            {/* Lo pidió desde el sitio alguien que el titular sumó a su cuenta
+                (casos del portal y el reparto, 6). */}
+            {pedido.hechoPor && ` · pedido por ${pedido.hechoPor}`}
             {pedido.quoteId && pedido.numeroPresupuesto && puedeEntrar("/admin/presupuestos", usuario.staffRole) && (
               <>
                 {" · del presupuesto "}

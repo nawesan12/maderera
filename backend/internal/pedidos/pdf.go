@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"mjbj/internal/auth"
 	"mjbj/internal/documentos"
 	"mjbj/internal/pdf"
 )
@@ -66,12 +67,9 @@ func (s *Servicio) PresupuestoPdf(ctx context.Context, p *FichaDePresupuesto) ([
 	return pdf.Presupuesto(pdf.DatosPresupuesto{Presupuesto: PresupuestoParaPdf(p), Emisor: emisor, Banco: banco}, s.ahora())
 }
 
-// DuenoDeLaSesion es la ficha de cliente de quien entró (nil si no tiene).
-func (s *Servicio) DuenoDeLaSesion(ctx context.Context, userID string) (*string, error) {
-	var id string
-	err := s.pool.QueryRow(ctx, `SELECT id FROM customers WHERE user_id = $1 AND active LIMIT 1`, userID).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	return &id, err
+// DuenoDeLaSesion es la ficha de la cuenta para la que actúa quien entró
+// (nil si no tiene; auth/cuenta.go). Un presupuesto lo ve cualquier
+// persona de la cuenta.
+func (s *Servicio) DuenoDeLaSesion(ctx context.Context, ses *auth.Sesion) (*string, error) {
+	return auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.NadaEnEspecial)
 }

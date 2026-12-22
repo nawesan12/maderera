@@ -15,6 +15,7 @@ import {
   Star,
   Truck,
   UserRound,
+  Users,
 } from "lucide-react";
 import type { TextosDe } from "@/lib/sitio/editables/catalogo";
 import type { MENU_CUENTA } from "@/lib/sitio/editables/cuenta";
@@ -51,7 +52,17 @@ const seccionesDe = (tx: TextosDelMenu) => [
   { href: "/mi-cuenta/resenas", titulo: tx.resenas, icono: Star },
   { href: "/mi-cuenta/direcciones", titulo: tx.direcciones, icono: MapPin },
   { href: "/mi-cuenta/datos", titulo: tx.datos, icono: UserRound },
+  // Solo el titular invita y saca gente (casos del portal y el reparto, 6).
+  { href: "/mi-cuenta/personas", titulo: tx.personas, icono: Users },
 ];
+
+/**
+ * Lo que no ve una persona invitada sin el permiso: la plata de la cuenta
+ * sin «ver la cuenta», y lo que es del titular. Go no le manda esos datos
+ * igual; esto solo saca del menú lo que le llegaría vacío.
+ */
+const SOLO_CON_CUENTA = ["/mi-cuenta/comprobantes", "/mi-cuenta/movimientos", "/mi-cuenta/cuenta-corriente"];
+const SOLO_TITULAR = ["/mi-cuenta/personas", "/mi-cuenta/resenas"];
 
 export function NavegacionCuenta({
   pedidosEnCurso,
@@ -59,9 +70,15 @@ export function NavegacionCuenta({
   operaACuenta,
   mayorista = false,
   saldo,
+  titular = true,
+  verCuenta = true,
   textos: tx,
 }: {
   textos: TextosDelMenu;
+  /** Es el dueño de la cuenta (y no una persona que él invitó). */
+  titular?: boolean;
+  /** Puede ver la cuenta corriente y las facturas. */
+  verCuenta?: boolean;
   /** Tiene una lista mayorista: ve «Pedido mayorista». */
   mayorista?: boolean;
   pedidosEnCurso: number;
@@ -78,7 +95,10 @@ export function NavegacionCuenta({
 
   const visibles = seccionesDe(tx).filter(
     (s) =>
-      (operaACuenta || s.href !== "/mi-cuenta/cuenta-corriente") && (mayorista || s.href !== "/mi-cuenta/moldava"),
+      (operaACuenta || s.href !== "/mi-cuenta/cuenta-corriente") &&
+      (mayorista || s.href !== "/mi-cuenta/moldava") &&
+      (verCuenta || !SOLO_CON_CUENTA.includes(s.href)) &&
+      (titular || !SOLO_TITULAR.includes(s.href)),
   );
   const esActiva = (s: Seccion) =>
     "exacto" in s && s.exacto ? pathname === s.href : pathname.startsWith(s.href);

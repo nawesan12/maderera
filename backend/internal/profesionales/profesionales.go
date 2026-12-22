@@ -589,10 +589,22 @@ func (s *Servicio) Estado(ctx context.Context, ses *auth.Sesion) (EstadoProfesio
 		lista, nombreLista       *string
 		limite                   jsmath.Num
 	}
-	err := s.pool.QueryRow(ctx, `select c.id, c.nombre, c.tipo::text, c.estado::text, c.price_list_id, pl.name, c.limite_credito
-		from customers c left join price_lists pl on pl.id = c.price_list_id
-		where c.user_id = $1 and c.active limit 1`, ses.UserID).
-		Scan(&cliente.id, &cliente.nombre, &cliente.tipo, &cliente.estado, &cliente.lista, &cliente.nombreLista, &cliente.limite)
+	// La cuenta para la que actúa (auth/cuenta.go). Una persona invitada es
+	// profesional con la lista de la cuenta solo si puede ver sus precios.
+	cuenta, err := auth.CuentaDe(ctx, s.pool, ses)
+	if err != nil {
+		return e, err
+	}
+	err = pgx.ErrNoRows
+	if cuenta != nil && cuenta.Permisos.Precios {
+		err = s.pool.QueryRow(ctx, `select c.id, c.nombre, c.tipo::text, c.estado::text, c.price_list_id, pl.name, c.limite_credito
+			from customers c left join price_lists pl on pl.id = c.price_list_id
+			where c.id = $1 and c.active`, cuenta.ClienteID).
+			Scan(&cliente.id, &cliente.nombre, &cliente.tipo, &cliente.estado, &cliente.lista, &cliente.nombreLista, &cliente.limite)
+		if err == nil && !cuenta.Permisos.Cuenta {
+			cliente.limite = 0
+		}
+	}
 	hayCliente := err == nil
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return e, err

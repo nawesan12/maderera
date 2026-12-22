@@ -168,6 +168,7 @@ function Cabecera({ presupuesto }: { presupuesto: PresupuestoPropio }) {
         <p className="mt-0.5 text-sm text-muted-foreground">
           {plural(presupuesto.items, "producto")} ·{" "}
           {fechaCorta.format(presupuesto.createdAt)}
+          {presupuesto.hechoPor && <> · por {presupuesto.hechoPor}</>}
           {dias !== null && presupuesto.aResponder && (
             <>
               {" · "}
@@ -198,6 +199,9 @@ function Fila({ presupuesto }: { presupuesto: PresupuestoPropio }) {
           <p className="mt-0.5 text-sm text-muted-foreground">
             {plural(presupuesto.items, "producto")} ·{" "}
             {fechaCorta.format(presupuesto.createdAt)}
+            {/* Quién lo pidió o lo respondió, si no fue el titular (casos del portal y el reparto, 6). */}
+            {presupuesto.hechoPor && <> · por {presupuesto.hechoPor}</>}
+            {presupuesto.respondidoPor && <> · respondió {presupuesto.respondidoPor}</>}
           </p>
         </div>
         <div className="flex items-center gap-3">

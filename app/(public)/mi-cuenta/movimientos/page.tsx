@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { textos } from "@/lib/sitio/textos";
+import { puede, SinPermiso } from "../sin-permiso";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { clienteDeLaSesion } from "@/lib/dal/cuenta";
@@ -34,6 +35,7 @@ export default async function MovimientosPage({
   const tx = await textos();
   const cliente = await clienteDeLaSesion();
   if (!cliente) redirect("/ingresar?volver=/mi-cuenta/movimientos");
+  if (!(await puede("cuenta"))) return <SinPermiso titulo={tx.t("cuenta.movimientos.titulo")} />;
 
   const { periodo = "12m", ver } = await searchParams;
   const filtro = esFiltro(ver) ? ver : "todo";

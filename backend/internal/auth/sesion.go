@@ -42,7 +42,10 @@ type Sesion struct {
 	Rol         sqlc.UserRole   `json:"rol"`
 	RolStaff    *sqlc.StaffRole `json:"rolStaff"`
 	ListaPrecio *string         `json:"listaDePrecios"`
-	token       string
+	// CuentaElegida es la cuenta de cliente que eligió ver quien está en
+	// más de una (session.cuenta_id). Nil: la suya. Ver cuenta.go.
+	CuentaElegida *string `json:"-"`
+	token         string
 }
 
 // EsStaff es personal de la maderera con un rol del panel.
@@ -185,7 +188,7 @@ func (s *Servicio) Leer(w http.ResponseWriter, r *http.Request) (*Sesion, error)
 	}
 	ses := &Sesion{
 		UserID: fila.UserID, Nombre: fila.Name, Correo: fila.Email,
-		Rol: sqlc.UserRoleCliente, RolStaff: fila.RolStaff, ListaPrecio: fila.PriceListID, token: token,
+		Rol: sqlc.UserRoleCliente, RolStaff: fila.RolStaff, ListaPrecio: fila.PriceListID, CuentaElegida: fila.CuentaID, token: token,
 	}
 	if fila.Rol != nil {
 		ses.Rol = *fila.Rol
@@ -251,7 +254,7 @@ func (s *Servicio) sesionDe(ctx context.Context, token string) (*Sesion, error) 
 		return nil, err
 	}
 	ses := &Sesion{UserID: fila.UserID, Nombre: fila.Name, Correo: fila.Email, Rol: sqlc.UserRoleCliente,
-		RolStaff: fila.RolStaff, ListaPrecio: fila.PriceListID, token: token}
+		RolStaff: fila.RolStaff, ListaPrecio: fila.PriceListID, CuentaElegida: fila.CuentaID, token: token}
 	if fila.Rol != nil {
 		ses.Rol = *fila.Rol
 	}

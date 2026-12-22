@@ -862,9 +862,15 @@ type clientePortal struct {
 
 // clienteDeLaSesion es la ficha activa del usuario (nil si no tiene).
 func (a *API) clienteDeLaSesion(ctx context.Context, ses *auth.Sesion) (*clientePortal, error) {
+	// La cuenta corriente, los recibos y el resumen: con permiso de ver la
+	// cuenta (auth/cuenta.go). Sin él, es como si no tuviera ficha.
+	id, err := auth.ClienteDeLaSesion(ctx, a.pool, ses, auth.VerCuenta)
+	if err != nil || id == nil {
+		return nil, err
+	}
 	var c clientePortal
-	err := a.pool.QueryRow(ctx, `SELECT id, limite_credito::float8, estado::text FROM customers WHERE user_id = $1 AND active LIMIT 1`,
-		ses.UserID).Scan(&c.id, &c.limite, &c.estado)
+	err = a.pool.QueryRow(ctx, `SELECT id, limite_credito::float8, estado::text FROM customers WHERE id = $1 AND active`,
+		*id).Scan(&c.id, &c.limite, &c.estado)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -933,9 +939,17 @@ func (a *API) MisMovimientos(ctx context.Context, r cuentasapi.MisMovimientosReq
 // MiCredito es creditoDisponible del portal: el saldo a favor si no tiene
 // límite, la morosa, y pasarse del límite.
 func (a *API) MiCredito(ctx context.Context, r cuentasapi.MiCreditoRequestObject) (cuentasapi.MiCreditoResponseObject, error) {
-	v, err := CreditoDeLaSesion(ctx, a.pool, auth.DeContexto(ctx), numero(r.Params.Monto))
+	ses := auth.DeContexto(ctx)
+	v, err := CreditoDeLaSesion(ctx, a.pool, ses, numero(r.Params.Monto))
 	if err != nil {
 		return nil, err
+	}
+	// Quien puede pedir pero no ver la cuenta sabe si le alcanza, no cuánto
+	// debe ni cuánto le queda.
+	if c, err := auth.CuentaDe(ctx, a.pool, ses); err != nil {
+		return nil, err
+	} else if c != nil && !c.Permisos.Cuenta {
+		v.Saldo, v.LimiteCredito, v.Disponible = 0, 0, 0
 	}
 	return ok(v), nil
 }

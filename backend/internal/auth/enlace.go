@@ -38,6 +38,11 @@ const (
 	// persona elige su contraseña y nadie más la conoce. No abre sesión: el
 	// personal entra solo con clave, y con este link solo se pone una.
 	EnlaceClavePersonal = "clave_personal"
+	// EnlaceInvitacion es el que le llega a quien el titular de una cuenta
+	// invitó (cuenta.go). Va solo por correo, nunca se le muestra al
+	// titular: con el link se entra como la persona invitada. Al usarlo, la
+	// sesión queda viendo la cuenta que lo invitó.
+	EnlaceInvitacion = "invitacion"
 
 	VenceActivacion = 7 * 24 * time.Hour
 	VenceIngreso    = 15 * time.Minute
@@ -158,6 +163,17 @@ func (s *Servicio) UsarEnlace(ctx context.Context, w http.ResponseWriter, token,
 		VALUES ($1, $2, $3, $4, now(), now())`, nuevoID(), habilitaClave(sesion), "clave:"+userID,
 		s.ahora().Add(VencePonerClave).UTC().Format("2006-01-02 15:04:05.999999")); err != nil {
 		return nil, "", err
+	}
+	if proposito == EnlaceInvitacion {
+		// Entra viendo la cuenta a la que lo invitaron: la última invitación
+		// que todavía no usó (o la última, si ya entró antes).
+		if _, err := s.pool.Exec(ctx, `WITH p AS (
+			  UPDATE customer_people SET entro_at = coalesce(entro_at, now())
+			  WHERE id = (SELECT id FROM customer_people WHERE user_id = $1 ORDER BY (entro_at IS NULL) DESC, created_at DESC LIMIT 1)
+			  RETURNING customer_id)
+			UPDATE session SET cuenta_id = (SELECT customer_id FROM p) WHERE token = $2 AND EXISTS (SELECT 1 FROM p)`, userID, sesion); err != nil {
+			return nil, "", err
+		}
 	}
 	s.escribirCookie(w, sesion, true)
 	ses, err := s.sesionDe(ctx, sesion)

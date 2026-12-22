@@ -98,6 +98,16 @@ func (s *Servicio) PedirPresupuesto(ctx context.Context, q Quien, ip string, m m
 	if carrito.ID == nil || len(carrito.Items) == 0 {
 		return nil, fallo("Agregá al menos un producto antes de pedir el presupuesto.")
 	}
+	// Quien pide para una cuenta que no es la suya necesita el permiso del
+	// titular (auth/cuenta.go), y el presupuesto dice que lo pidió él.
+	cuenta, err := auth.CuentaDe(ctx, s.pool, q.Ses)
+	if err != nil {
+		return nil, err
+	}
+	if cuenta != nil && !cuenta.Permisos.Pedidos {
+		return nil, auth.ErrSinPermiso
+	}
+	persona := auth.PersonaDe(cuenta, q.Ses)
 	prof, err := profesionales.Nuevo(s.pool, nil, "", s.log).Estado(ctx, q.Ses)
 	if err != nil {
 		return nil, err
@@ -128,11 +138,11 @@ func (s *Servicio) PedirPresupuesto(ctx context.Context, q Quien, ip string, m m
 		subtotal := jsmath.Fijo2(carrito.Subtotal)
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO quotes (numero, customer_id, contacto_nombre, contacto_email, contacto_telefono, branch_id, estado, origen,
-			                    subtotal, total, notas, valido_hasta, necesita_para, responde_hasta, created_by_user_id)
-			VALUES ($1, $2, $3, $4, $5, $6, 'pendiente', $7::origen_presupuesto, $8::numeric, $8::numeric, $9, $10, $11, $12, $13)
+			                    subtotal, total, notas, valido_hasta, necesita_para, responde_hasta, created_by_user_id, persona_user_id)
+			VALUES ($1, $2, $3, $4, $5, $6, 'pendiente', $7::origen_presupuesto, $8::numeric, $8::numeric, $9, $10, $11, $12, $13, $14)
 			RETURNING id`,
 			numero, cliente, d.Nombre, d.Email, d.Telefono, d.SucursalID, origen, subtotal, NotasDelPresupuesto(d.Motivos, d.Notas),
-			ahora.In(argentina).AddDate(0, 0, DiasDeValidez), d.NecesitaPara, responde, usuario).Scan(&p.QuoteID); err != nil {
+			ahora.In(argentina).AddDate(0, 0, DiasDeValidez), d.NecesitaPara, responde, usuario, personaSiEsDeLaCuenta(persona, cliente, cuenta)).Scan(&p.QuoteID); err != nil {
 			return err
 		}
 		for i, it := range carrito.Items {
@@ -306,15 +316,20 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		z.Costo, z.EnvioGratisDesde = float64(costo), float64(gratis)
 		zona = &z
 	}
-	var cliente, usuario *string
+	var cliente, usuario, persona *string
 	if q.Ses != nil {
 		usuario = &q.Ses.UserID
-		var id string
-		err := s.pool.QueryRow(ctx, `SELECT id FROM customers WHERE user_id = $1 LIMIT 1`, q.Ses.UserID).Scan(&id)
-		if err == nil {
-			cliente = &id
-		} else if !errors.Is(err, pgx.ErrNoRows) {
+		// La cuenta para la que compra (auth/cuenta.go): la suya, o la de
+		// quien lo invitó, con permiso de hacer pedidos.
+		cuenta, err := auth.CuentaDe(ctx, s.pool, q.Ses)
+		if err != nil {
 			return nil, err
+		}
+		if cuenta != nil {
+			if !cuenta.Permisos.Pedidos {
+				return nil, auth.ErrSinPermiso
+			}
+			cliente, persona = &cuenta.ClienteID, auth.PersonaDe(cuenta, q.Ses)
 		}
 	}
 	if cliente == nil {
@@ -401,13 +416,13 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO orders (numero, customer_id, contacto_nombre, contacto_email, contacto_telefono, branch_id, estado, origen,
 			                    tipo_entrega, direccion_entrega, zona_envio, costo_envio, subtotal, descuento, total, medio_pago,
-			                    estado_pago, notas, seller_id, created_by_user_id, descuento_motivo)
+			                    estado_pago, notas, seller_id, created_by_user_id, descuento_motivo, persona_user_id)
 			VALUES ($1, $2, $3, $4, $5, $6, 'pendiente', 'tienda', $7::tipo_entrega, $8, $9, $10::numeric, $11::numeric, $12::numeric,
-			        $13::numeric, $14::medio_pago, 'pendiente', $15, $16, $17, $18)
+			        $13::numeric, $14::medio_pago, 'pendiente', $15, $16, $17, $18, $19)
 			RETURNING id, public_token`,
 			numero, cliente, d.Nombre, d.Email, d.Telefono, d.SucursalID, d.Entrega, d.Direccion, cu.NombreZona,
 			jsmath.Fijo2(cu.CostoEnvio), jsmath.Fijo2(cu.Subtotal), jsmath.Fijo2(cu.Descuento), jsmath.Fijo2(cu.Total), d.MedioPago,
-			d.Notas, vendedor, usuario, cu.MotivoDescuento).Scan(&compra.PedidoID, &compra.Token); err != nil {
+			d.Notas, vendedor, usuario, cu.MotivoDescuento, persona).Scan(&compra.PedidoID, &compra.Token); err != nil {
 			return err
 		}
 		// El costo del momento, congelado, y cuánto stock mueve cada línea.
@@ -603,4 +618,13 @@ func (s *Servicio) escalasDePago(ctx context.Context) ([]ventas.EscalaDePago, er
 		var e ventas.EscalaDePago
 		return e, r.Scan(&e.Medio, &e.DesdeMonto, &e.Porcentaje, &e.Etiqueta)
 	})
+}
+
+// personaSiEsDeLaCuenta es persona_user_id del presupuesto: solo si quedó
+// atado a la cuenta del que invitó (y no a una ficha encontrada por correo).
+func personaSiEsDeLaCuenta(persona, cliente *string, cuenta *auth.Cuenta) *string {
+	if persona == nil || cliente == nil || cuenta == nil || *cliente != cuenta.ClienteID {
+		return nil
+	}
+	return persona
 }

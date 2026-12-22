@@ -4,6 +4,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -45,6 +46,11 @@ export const session = pgTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /**
+     * La cuenta de cliente que eligió ver quien está en más de una (01040,
+     * backend/internal/auth/cuenta.go). Nula: la suya.
+     */
+    cuentaId: uuid(),
   },
   (t) => [uniqueIndex("session_token_idx").on(t.token)],
 );

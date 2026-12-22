@@ -6,7 +6,8 @@
 SELECT id, name FROM price_lists WHERE is_default AND active LIMIT 1;
 
 -- name: ListaDeLaFicha :one
-SELECT price_list_id FROM customers WHERE user_id = $1 AND active LIMIT 1;
+-- La ficha es la de la cuenta para la que actúa la sesión (auth.CuentaDe).
+SELECT price_list_id FROM customers WHERE id = $1 AND active;
 
 -- name: ListaPorID :one
 SELECT id, name, porcentaje_sobre_general FROM price_lists WHERE id = $1 AND active LIMIT 1;
@@ -15,7 +16,7 @@ SELECT id, name, porcentaje_sobre_general FROM price_lists WHERE id = $1 AND act
 SELECT condicion_iva FROM profiles WHERE user_id = $1 LIMIT 1;
 
 -- name: CondicionIvaDeLaFicha :one
-SELECT condicion_iva FROM customers WHERE user_id = $1 AND active LIMIT 1;
+SELECT condicion_iva FROM customers WHERE id = $1 AND active;
 
 -- name: Categorias :many
 SELECT c.id, c.slug, c.name, c.description, c.icon, c.image, count(p.id)::int AS product_count

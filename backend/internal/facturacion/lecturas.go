@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"mjbj/internal/auth"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/pdf"
@@ -1078,12 +1079,12 @@ func (s *Servicio) DelCliente(ctx context.Context, cliente string) ([]Propio, er
 	return out, filas.Err()
 }
 
-// ClienteDeLaSesion es la ficha activa del usuario ("" si no tiene).
-func (s *Servicio) ClienteDeLaSesion(ctx context.Context, userID string) (string, error) {
-	var id string
-	err := s.pool.QueryRow(ctx, `SELECT id FROM customers WHERE user_id = $1 AND active LIMIT 1`, userID).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
+// ClienteDeLaSesion es la ficha de la cuenta para la que actúa la sesión,
+// si puede ver sus comprobantes ("" si no; auth/cuenta.go).
+func (s *Servicio) ClienteDeLaSesion(ctx context.Context, ses *auth.Sesion) (string, error) {
+	id, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.VerCuenta)
+	if err != nil || id == nil {
+		return "", err
 	}
-	return id, err
+	return *id, nil
 }

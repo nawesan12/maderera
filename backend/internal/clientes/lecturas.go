@@ -490,6 +490,21 @@ type Comprobante struct {
 	Estado    string    `json:"estado"`
 	Total     string    `json:"total"`
 	CreatedAt time.Time `json:"createdAt"`
+	// HechoPor: la persona de la cuenta web que lo pidió, si no fue el
+	// titular (casos del portal y el reparto, 6). Solo pedidos y presupuestos.
+	HechoPor *string `json:"hechoPor,omitempty"`
+}
+
+// conPersona es comprobantes con la persona que lo hizo (sexta columna).
+func conPersona(ctx context.Context, s *Servicio, sql, id string) ([]Comprobante, error) {
+	filas, err := s.pool.Query(ctx, sql, id)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(filas, func(r pgx.CollectableRow) (Comprobante, error) {
+		var c Comprobante
+		return c, r.Scan(&c.ID, &c.Numero, &c.Estado, &c.Total, &c.CreatedAt, &c.HechoPor)
+	})
 }
 
 // ErrNoEsta es una ficha que no existe.
@@ -540,11 +555,12 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Ficha, error) {
 			return nil, err
 		}
 	}
-	if c.Pedidos, err = comprobantes(ctx, s, `SELECT id, numero, estado::text, total::text, created_at FROM orders
+	persona := `(SELECT nullif(trim(u.name), '') FROM "user" u WHERE u.id = x.persona_user_id)`
+	if c.Pedidos, err = conPersona(ctx, s, `SELECT id, numero, estado::text, total::text, created_at, `+persona+` FROM orders x
 		WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 10`, id); err != nil {
 		return nil, err
 	}
-	if c.Presupuestos, err = comprobantes(ctx, s, `SELECT id, numero, estado::text, total::text, created_at FROM quotes
+	if c.Presupuestos, err = conPersona(ctx, s, `SELECT id, numero, estado::text, total::text, created_at, `+persona+` FROM quotes x
 		WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 10`, id); err != nil {
 		return nil, err
 	}

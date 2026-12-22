@@ -115,11 +115,11 @@ func (q *Queries) ComplementariosDe(ctx context.Context, productos []string) ([]
 }
 
 const condicionIvaDeLaFicha = `-- name: CondicionIvaDeLaFicha :one
-SELECT condicion_iva FROM customers WHERE user_id = $1 AND active LIMIT 1
+SELECT condicion_iva FROM customers WHERE id = $1 AND active
 `
 
-func (q *Queries) CondicionIvaDeLaFicha(ctx context.Context, userID *string) (CondicionIva, error) {
-	row := q.db.QueryRow(ctx, condicionIvaDeLaFicha, userID)
+func (q *Queries) CondicionIvaDeLaFicha(ctx context.Context, id string) (CondicionIva, error) {
+	row := q.db.QueryRow(ctx, condicionIvaDeLaFicha, id)
 	var condicion_iva CondicionIva
 	err := row.Scan(&condicion_iva)
 	return condicion_iva, err
@@ -137,11 +137,12 @@ func (q *Queries) CondicionIvaDelPerfil(ctx context.Context, userID string) (Con
 }
 
 const listaDeLaFicha = `-- name: ListaDeLaFicha :one
-SELECT price_list_id FROM customers WHERE user_id = $1 AND active LIMIT 1
+SELECT price_list_id FROM customers WHERE id = $1 AND active
 `
 
-func (q *Queries) ListaDeLaFicha(ctx context.Context, userID *string) (*string, error) {
-	row := q.db.QueryRow(ctx, listaDeLaFicha, userID)
+// La ficha es la de la cuenta para la que actúa la sesión (auth.CuentaDe).
+func (q *Queries) ListaDeLaFicha(ctx context.Context, id string) (*string, error) {
+	row := q.db.QueryRow(ctx, listaDeLaFicha, id)
 	var price_list_id *string
 	err := row.Scan(&price_list_id)
 	return price_list_id, err

@@ -110,6 +110,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"CreditoDeCliente":                "/admin/clientes",                  // GET /api/v1/admin/clientes/{id}/credito
 	"VincularCuentaWeb":               "/admin/clientes",                  // POST /api/v1/admin/clientes/{id}/cuenta-web
 	"InvitarAlPortal":                 "/admin/clientes",                  // POST /api/v1/admin/clientes/{id}/invitacion
+	"PersonasDelCliente":              "/admin/clientes",                  // GET /api/v1/admin/clientes/{id}/personas
+	"SacarAccesoDesdeElPanel":         "/admin/clientes",                  // DELETE /api/v1/admin/clientes/{id}/personas/{persona}
 	"HistorialDeCliente":              "/admin/clientes",                  // GET /api/v1/admin/clientes/{id}/historial
 	"RegistrarMovimiento":             "admin",                            // POST /api/v1/admin/clientes/{id}/movimientos
 	"CambiarPlazo":                    "admin",                            // PUT /api/v1/admin/clientes/{id}/plazo
@@ -131,9 +133,6 @@ var pantallaDeCadaRuta = map[string]string{
 	"LibroIvaComprasCsv":              "/admin/arca/libro-iva-compras",    // GET /api/v1/admin/compras/libro-iva/csv
 	"LibroIvaCompras":                 "/admin/arca/libro-iva-compras",    // GET /api/v1/admin/compras/libro-iva
 	"AplicarLista":                    "/admin/compras",                   // POST /api/v1/admin/compras/lista-proveedor/aplicar
-	"AparearCodigoDeProveedor":        "/admin/compras",                   // POST /api/v1/admin/compras/lista-proveedor/aparear
-	"ComprasDelProducto":              "/admin/compras",                   // GET /api/v1/admin/compras/producto/{id}
-	"CompradoYVendido":                "/admin/reportes/compras-y-ventas", // GET /api/v1/admin/reportes/compras-y-ventas
 	"VistaPreviaDeLista":              "/admin/compras",                   // POST /api/v1/admin/compras/lista-proveedor/vista-previa
 	"UltimaListaDeProveedor":          "/admin/proveedores",               // GET /api/v1/admin/compras/lista-proveedor/ultima
 	"DeshacerListaDeProveedor":        "/admin/proveedores",               // POST /api/v1/admin/compras/lista-proveedor/deshacer
@@ -436,7 +435,6 @@ var pantallaDeCadaRuta = map[string]string{
 	"CatalogoCsv":                     "/admin/catalogo-moldava",          // GET /api/v1/admin/catalogo-moldava/csv
 	"AcumuladoDelMes":                 "/admin/proveedores",               // GET /api/v1/admin/proveedores/{id}/acumulado-del-mes
 	"DarDeBajaProveedor":              "/admin/proveedores",               // POST /api/v1/admin/proveedores/{id}/baja
-	"ReactivarProveedor":              "/admin/proveedores",               // POST /api/v1/admin/proveedores/{id}/reactivar
 	"BorrarCondicion":                 "/admin/proveedores",               // DELETE /api/v1/admin/proveedores/{id}/condiciones/{condicion}
 	"CondicionesDelProveedor":         "/admin/proveedores",               // GET /api/v1/admin/proveedores/{id}/condiciones
 	"GuardarCondicion":                "/admin/proveedores",               // POST /api/v1/admin/proveedores/{id}/condiciones
@@ -615,12 +613,17 @@ var pantallaDeCadaRuta = map[string]string{
 	"MiCuentaCorriente":               "sesion",                           // GET /api/v1/cuenta/corriente
 	"MiCredito":                       "publico",                          // GET /api/v1/cuenta/credito
 	"GuardarMisDatos":                 "sesion",                           // PUT /api/v1/cuenta/datos
-	"PedirBorrarMisDatos":             "sesion",                           // POST /api/v1/cuenta/borrar-mis-datos
-	"NoVoyAlEvento":                   "sesion",                           // POST /api/v1/eventos/{id}/no-voy
 	"BorrarDireccion":                 "sesion",                           // DELETE /api/v1/cuenta/direcciones/{id}
 	"MisDirecciones":                  "publico",                          // GET /api/v1/cuenta/direcciones
 	"GuardarDireccion":                "sesion",                           // POST /api/v1/cuenta/direcciones
 	"MiFicha":                         "publico",                          // GET /api/v1/cuenta/ficha
+	"PedirBorrarMisDatos":             "sesion",                           // POST /api/v1/cuenta/borrar-mis-datos
+	"MisCuentas":                      "publico",                          // GET /api/v1/cuenta/cuentas
+	"ElegirCuenta":                    "sesion",                           // POST /api/v1/cuenta/cuentas/{id}
+	"PersonasDeMiCuenta":              "sesion",                           // GET /api/v1/cuenta/personas
+	"InvitarALaCuenta":                "sesion",                           // POST /api/v1/cuenta/personas
+	"CambiarPermisosDePersona":        "sesion",                           // PUT /api/v1/cuenta/personas/{id}
+	"SacarAccesoDePersona":            "sesion",                           // DELETE /api/v1/cuenta/personas/{id}
 	"MisMovimientos":                  "sesion",                           // GET /api/v1/cuenta/movimientos
 	"MiPedido":                        "publico",                          // GET /api/v1/cuenta/pedidos/{numero}
 	"MisPedidos":                      "publico",                          // GET /api/v1/cuenta/pedidos
@@ -633,6 +636,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ExportarPrecios":                 "/admin/precios",                   // GET /api/v1/documentos/precios
 	"AvisarInscripcionPorPago":        "interno",                          // POST /api/v1/eventos/aviso-por-pago
 	"AnotarseAEvento":                 "publico",                          // POST /api/v1/eventos/inscripcion
+	"NoVoyAlEvento":                   "sesion",                           // POST /api/v1/eventos/{id}/no-voy
 	"RemitoPorToken":                  "publico",                          // GET /api/v1/firmar/{token}
 	"FirmarRemito":                    "publico",                          // POST /api/v1/firmar
 	"EmisorFiscal":                    "todo-el-personal",                 // GET /api/v1/fiscal/emisor
@@ -653,10 +657,6 @@ var pantallaDeCadaRuta = map[string]string{
 	"AbrirCaja":                       "/mostrador",                       // POST /api/v1/mostrador/caja/abrir
 	"CerrarCaja":                      "/mostrador",                       // POST /api/v1/mostrador/caja/cerrar
 	"DesvincularTerminal":             "admin",                            // POST /api/v1/mostrador/caja/desvincular
-	"PedirAutorizacionADistancia":     "/mostrador",                       // POST /api/v1/mostrador/autorizaciones
-	"EstadoDeAutorizacionADistancia":  "/mostrador",                       // GET /api/v1/mostrador/autorizaciones/{id}
-	"AutorizacionesPedidas":           "admin",                            // GET /api/v1/autorizaciones
-	"ResolverAutorizacion":            "admin",                            // POST /api/v1/autorizaciones/{id}
 	"MovimientoDeCaja":                "/mostrador",                       // POST /api/v1/mostrador/caja/movimiento
 	"ClientesRecientes":               "/mostrador",                       // GET /api/v1/mostrador/clientes/recientes
 	"CobrarCuentaEnMostrador":         "/mostrador",                       // POST /api/v1/mostrador/clientes/{id}/cobro
@@ -713,4 +713,12 @@ var pantallaDeCadaRuta = map[string]string{
 	"EntrarConEnlace":                 "publico",                          // POST /api/v1/sesion/enlace
 	"ClaveConEnlace":                  "publico",                          // POST /api/v1/sesion/enlace/clave
 	"PedirEnlace":                     "publico",                          // POST /api/v1/sesion/enlace/pedir
+	"AparearCodigoDeProveedor":        "/admin/compras",                   // POST /api/v1/admin/compras/lista-proveedor/aparear
+	"ComprasDelProducto":              "/admin/compras",                   // GET /api/v1/admin/compras/producto/{id}
+	"CompradoYVendido":                "/admin/reportes/compras-y-ventas", // GET /api/v1/admin/reportes/compras-y-ventas
+	"ReactivarProveedor":              "/admin/proveedores",               // POST /api/v1/admin/proveedores/{id}/reactivar
+	"PedirAutorizacionADistancia":     "/mostrador",                       // POST /api/v1/mostrador/autorizaciones
+	"EstadoDeAutorizacionADistancia":  "/mostrador",                       // GET /api/v1/mostrador/autorizaciones/{id}
+	"AutorizacionesPedidas":           "admin",                            // GET /api/v1/autorizaciones
+	"ResolverAutorizacion":            "admin",                            // POST /api/v1/autorizaciones/{id}
 }

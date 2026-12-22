@@ -26,7 +26,7 @@ import {
   claseDeFamilia,
 } from "@/components/admin/etiqueta-estado";
 import { ETAPAS_PEDIDO, ETAPAS_RETIRO, Pasos } from "@/components/admin/pasos";
-import { clienteDeLaSesion, miPedido } from "@/lib/dal/cuenta";
+import { clienteDeLaSesion, miPedido, permisosDe } from "@/lib/dal/cuenta";
 import { cobroDelPedido, datosParaTransferir, pagoOnlineDisponible } from "@/lib/dal/pagos";
 import { sucursalDelSitio } from "@/lib/sitio/sucursales";
 import { fechaCorta,
@@ -142,14 +142,18 @@ export default async function DetallePedidoPage({
     cuestaEnCuenta: pedido.cuestaEnCuenta,
     enRevision: pedido.enRevision,
   });
+  // Pagar lo hace quien tiene el permiso (casos del portal y el reparto, 6):
+  // la persona invitada sin él ve cuánto falta, no el botón.
+  const puedePagar = permisosDe(cliente).pagar;
   const informar =
+    puedePagar &&
     !cancelado &&
     pedido.medioPago === "transferencia" &&
     pago?.clave === "pendiente";
   // Con Mercado Pago pendiente solo decía «Falta abonarlo», sin cómo (mes
   // 23, PED-1161): se paga en la página del pedido, que tiene el cobro.
   const pagarEnLinea =
-    !cancelado && enLinea && pedido.medioPago === "mercado_pago" && pago?.clave === "pendiente" && intento !== "pendiente";
+    puedePagar && !cancelado && enLinea && pedido.medioPago === "mercado_pago" && pago?.clave === "pendiente" && intento !== "pendiente";
   const etiquetaDelPago =
     pago?.clave === "pendiente" && intento === "pendiente"
       ? "Pago pendiente en Mercado Pago"
@@ -232,6 +236,8 @@ export default async function DetallePedidoPage({
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Hecho el {fechaLarga.format(pedido.createdAt)}
+            {/* Quién lo pidió, si no fue el titular (casos del portal y el reparto, 6). */}
+            {pedido.hechoPor && <> · por {pedido.hechoPor}</>}
           </p>
         </div>
         <span className="tabular text-3xl font-bold">
@@ -558,7 +564,7 @@ export default async function DetallePedidoPage({
               {pago.sigue && (
                 <p className="mt-2 text-sm text-muted-foreground">{pago.sigue}</p>
               )}
-              {pago.clave === "cuenta" || pago.clave === "parcial" ? (
+              {puedePagar && (pago.clave === "cuenta" || pago.clave === "parcial") ? (
                 <Link
                   href="/mi-cuenta/cuenta-corriente"
                   className={`${BOTON} mt-3`}

@@ -40,8 +40,19 @@ type PedidoAutorizado struct {
 	EstadoPago string
 }
 
-// Autorizado lee el pedido por número y decide.
+// Autorizado lee el pedido por número y decide: para mirar su cobro. Una
+// persona de la cuenta lo ve (auth/cuenta.go); para pagar está paraPagar.
 func (s *Servicio) Autorizado(ctx context.Context, numero, token string, ses *auth.Sesion) (*PedidoAutorizado, error) {
+	return s.autorizado(ctx, numero, token, ses, auth.NadaEnEspecial)
+}
+
+// paraPagar es Autorizado para pagar: con el link del pedido, o con una
+// sesión que tenga permiso de pagar en la cuenta del pedido.
+func (s *Servicio) paraPagar(ctx context.Context, numero, token string, ses *auth.Sesion) (*PedidoAutorizado, error) {
+	return s.autorizado(ctx, numero, token, ses, auth.Pagar)
+}
+
+func (s *Servicio) autorizado(ctx context.Context, numero, token string, ses *auth.Sesion, permiso func(auth.Permisos) bool) (*PedidoAutorizado, error) {
 	var p PedidoAutorizado
 	var publico string
 	var total jsmath.Num
@@ -66,14 +77,11 @@ func (s *Servicio) Autorizado(ctx context.Context, numero, token string, ses *au
 		}
 		return &p, nil
 	}
-	var cliente string
-	err = s.pool.QueryRow(ctx, `SELECT id FROM customers WHERE user_id = $1 AND active LIMIT 1`, ses.UserID).Scan(&cliente)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
+	cuenta, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, permiso)
+	if err != nil || cuenta == nil {
 		return nil, err
 	}
+	cliente := *cuenta
 	if p.CustomerID == nil || *p.CustomerID != cliente {
 		return nil, nil
 	}

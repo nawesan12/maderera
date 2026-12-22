@@ -209,10 +209,14 @@ type ClienteDelPortal struct {
 	LimiteCredito       float64                `json:"limiteCredito"`
 	Lista               *string                `json:"lista"`
 	Nombre              string                 `json:"nombre"`
+	Permisos            *Permisos              `json:"permisos,omitempty"`
 	RazonSocial         *string                `json:"razonSocial"`
 	Telefono            *string                `json:"telefono"`
 	Tipo                ClienteDelPortalTipo   `json:"tipo"`
-	Vinculada           bool                   `json:"vinculada"`
+
+	// Titular La sesión es la del dueño de la cuenta; si no
+	Titular   *bool `json:"titular,omitempty"`
+	Vinculada bool  `json:"vinculada"`
 }
 
 // ClienteDelPortalEstado defines model for ClienteDelPortal.Estado.
@@ -237,6 +241,15 @@ type CorteSeguido struct {
 	Material *string       `json:"material"`
 	Numero   string        `json:"numero"`
 	RetiraEl *time.Time    `json:"retiraEl"`
+}
+
+// CuentaDeLaSesion defines model for CuentaDeLaSesion.
+type CuentaDeLaSesion struct {
+	ClienteId string   `json:"clienteId"`
+	Elegida   bool     `json:"elegida"`
+	Nombre    string   `json:"nombre"`
+	Permisos  Permisos `json:"permisos"`
+	Titular   bool     `json:"titular"`
 }
 
 // DireccionDelPortal defines model for DireccionDelPortal.
@@ -305,6 +318,9 @@ type PedidoPropio struct {
 		Tipo       string  `json:"tipo"`
 		Total      float64 `json:"total"`
 	} `json:"facturas"`
+
+	// HechoPor La persona que lo pidió
+	HechoPor  *string `json:"hechoPor,omitempty"`
 	Historial []struct {
 		CreatedAt time.Time `json:"createdAt"`
 		Estado    string    `json:"estado"`
@@ -395,6 +411,35 @@ type PedidoSeguido struct {
 
 // PedidoSeguidoTipoEntrega defines model for PedidoSeguido.TipoEntrega.
 type PedidoSeguidoTipoEntrega string
+
+// Permisos defines model for Permisos.
+type Permisos struct {
+	// Cuenta Ver la cuenta corriente y los comprobantes
+	Cuenta bool `json:"cuenta"`
+
+	// Pagar Pagar (implica ver la cuenta)
+	Pagar bool `json:"pagar"`
+
+	// Pedidos Hacer pedidos y presupuestos (implica ver precios)
+	Pedidos bool `json:"pedidos"`
+
+	// Precios Ver los precios de la lista de la cuenta
+	Precios bool `json:"precios"`
+}
+
+// PersonaConAcceso defines model for PersonaConAcceso.
+type PersonaConAcceso struct {
+	Correo    string    `json:"correo"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// EntroAt La primera vez que entró
+	EntroAt     *time.Time `json:"entroAt"`
+	Id          string     `json:"id"`
+	InvitadoPor *string    `json:"invitadoPor"`
+	Nombre      string     `json:"nombre"`
+	Permisos    Permisos   `json:"permisos"`
+	Telefono    *string    `json:"telefono"`
+}
 
 // PresupuestoDelPortal defines model for PresupuestoDelPortal.
 type PresupuestoDelPortal struct {
@@ -499,6 +544,14 @@ type GuardarDireccionJSONBody struct {
 // MisPedidos200JSONResponseBodyTipoEntrega defines parameters for MisPedidos.
 type MisPedidos200JSONResponseBodyTipoEntrega string
 
+// InvitarALaCuentaJSONBody defines parameters for InvitarALaCuenta.
+type InvitarALaCuentaJSONBody struct {
+	Correo   string    `json:"correo"`
+	Nombre   string    `json:"nombre"`
+	Permisos *Permisos `json:"permisos,omitempty"`
+	Telefono *string   `json:"telefono,omitempty"`
+}
+
 // ResponderPresupuestoJSONBody defines parameters for ResponderPresupuesto.
 type ResponderPresupuestoJSONBody struct {
 	// Motivo por qué lo rechaza (uno de portal.MotivosDelCliente)
@@ -539,6 +592,12 @@ type GuardarMisDatosJSONRequestBody GuardarMisDatosJSONBody
 // GuardarDireccionJSONRequestBody defines body for GuardarDireccion for application/json ContentType.
 type GuardarDireccionJSONRequestBody GuardarDireccionJSONBody
 
+// InvitarALaCuentaJSONRequestBody defines body for InvitarALaCuenta for application/json ContentType.
+type InvitarALaCuentaJSONRequestBody InvitarALaCuentaJSONBody
+
+// CambiarPermisosDePersonaJSONRequestBody defines body for CambiarPermisosDePersona for application/json ContentType.
+type CambiarPermisosDePersonaJSONRequestBody = Permisos
+
 // ResponderPresupuestoJSONRequestBody defines body for ResponderPresupuesto for application/json ContentType.
 type ResponderPresupuestoJSONRequestBody ResponderPresupuestoJSONBody
 
@@ -551,6 +610,12 @@ type SolicitarCambioDePedidoJSONRequestBody SolicitarCambioDePedidoJSONBody
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
+	// (GET /api/v1/admin/clientes/{id}/personas)
+	PersonasDelCliente(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+
+	// (DELETE /api/v1/admin/clientes/{id}/personas/{persona})
+	SacarAccesoDesdeElPanel(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, persona openapi_types.UUID)
+
 	// (GET /api/v1/admin/pedidos/{id}/solicitudes)
 	SolicitudesDelPedido(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 
@@ -559,6 +624,12 @@ type ServerInterface interface {
 
 	// (POST /api/v1/cuenta/borrar-mis-datos)
 	PedirBorrarMisDatos(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/v1/cuenta/cuentas)
+	MisCuentas(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/v1/cuenta/cuentas/{id})
+	ElegirCuenta(w http.ResponseWriter, r *http.Request, id string)
 
 	// (PUT /api/v1/cuenta/datos)
 	GuardarMisDatos(w http.ResponseWriter, r *http.Request)
@@ -580,6 +651,18 @@ type ServerInterface interface {
 
 	// (GET /api/v1/cuenta/pedidos/{numero})
 	MiPedido(w http.ResponseWriter, r *http.Request, numero string)
+
+	// (GET /api/v1/cuenta/personas)
+	PersonasDeMiCuenta(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/v1/cuenta/personas)
+	InvitarALaCuenta(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /api/v1/cuenta/personas/{id})
+	SacarAccesoDePersona(w http.ResponseWriter, r *http.Request, id string)
+
+	// (PUT /api/v1/cuenta/personas/{id})
+	CambiarPermisosDePersona(w http.ResponseWriter, r *http.Request, id string)
 
 	// (GET /api/v1/cuenta/presupuestos)
 	MisPresupuestos(w http.ResponseWriter, r *http.Request)
@@ -611,6 +694,67 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// PersonasDelCliente operation middleware
+func (siw *ServerInterfaceWrapper) PersonasDelCliente(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PersonasDelCliente(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SacarAccesoDesdeElPanel operation middleware
+func (siw *ServerInterfaceWrapper) SacarAccesoDesdeElPanel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "persona" -------------
+	var persona openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "persona", r.PathValue("persona"), &persona, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "persona", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SacarAccesoDesdeElPanel(w, r, id, persona)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // SolicitudesDelPedido operation middleware
 func (siw *ServerInterfaceWrapper) SolicitudesDelPedido(w http.ResponseWriter, r *http.Request) {
@@ -678,6 +822,46 @@ func (siw *ServerInterfaceWrapper) PedirBorrarMisDatos(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PedirBorrarMisDatos(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MisCuentas operation middleware
+func (siw *ServerInterfaceWrapper) MisCuentas(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MisCuentas(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ElegirCuenta operation middleware
+func (siw *ServerInterfaceWrapper) ElegirCuenta(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ElegirCuenta(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -800,6 +984,86 @@ func (siw *ServerInterfaceWrapper) MiPedido(w http.ResponseWriter, r *http.Reque
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MiPedido(w, r, numero)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PersonasDeMiCuenta operation middleware
+func (siw *ServerInterfaceWrapper) PersonasDeMiCuenta(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PersonasDeMiCuenta(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// InvitarALaCuenta operation middleware
+func (siw *ServerInterfaceWrapper) InvitarALaCuenta(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.InvitarALaCuenta(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SacarAccesoDePersona operation middleware
+func (siw *ServerInterfaceWrapper) SacarAccesoDePersona(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SacarAccesoDePersona(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CambiarPermisosDePersona operation middleware
+func (siw *ServerInterfaceWrapper) CambiarPermisosDePersona(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CambiarPermisosDePersona(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1120,6 +1384,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/pedidos/{numero}/resenas", wrapper.OpinarDelPedido)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/pedidos/{id}/solicitudes", wrapper.SolicitudesDelPedido)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/pedidos/{id}/solicitudes/{solicitud}", wrapper.ResolverSolicitudDelPedido)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cuenta/cuentas", wrapper.MisCuentas)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/cuenta/cuentas/{id}", wrapper.ElegirCuenta)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/cuenta/personas", wrapper.PersonasDeMiCuenta)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/cuenta/personas", wrapper.InvitarALaCuenta)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/cuenta/personas/{id}", wrapper.SacarAccesoDePersona)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/cuenta/personas/{id}", wrapper.CambiarPermisosDePersona)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/clientes/{id}/personas", wrapper.PersonasDelCliente)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/admin/clientes/{id}/personas/{persona}", wrapper.SacarAccesoDesdeElPanel)
 
 	return m
 }
@@ -1129,6 +1401,125 @@ type HechoJSONResponse struct {
 }
 
 type ProblemaApplicationProblemPlusJSONResponse Problema
+
+type PersonasDelClienteRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type PersonasDelClienteResponseObject interface {
+	VisitPersonasDelClienteResponse(w http.ResponseWriter) error
+}
+
+type PersonasDelCliente200JSONResponse []PersonaConAcceso
+
+func (response PersonasDelCliente200JSONResponse) VisitPersonasDelClienteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PersonasDelCliente401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response PersonasDelCliente401ApplicationProblemPlusJSONResponse) VisitPersonasDelClienteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PersonasDelCliente403ApplicationProblemPlusJSONResponse Problema
+
+func (response PersonasDelCliente403ApplicationProblemPlusJSONResponse) VisitPersonasDelClienteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDesdeElPanelRequestObject struct {
+	Id      openapi_types.UUID `json:"id"`
+	Persona openapi_types.UUID `json:"persona"`
+}
+
+type SacarAccesoDesdeElPanelResponseObject interface {
+	VisitSacarAccesoDesdeElPanelResponse(w http.ResponseWriter) error
+}
+
+type SacarAccesoDesdeElPanel200JSONResponse struct{ HechoJSONResponse }
+
+func (response SacarAccesoDesdeElPanel200JSONResponse) VisitSacarAccesoDesdeElPanelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDesdeElPanel401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response SacarAccesoDesdeElPanel401ApplicationProblemPlusJSONResponse) VisitSacarAccesoDesdeElPanelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDesdeElPanel403ApplicationProblemPlusJSONResponse Problema
+
+func (response SacarAccesoDesdeElPanel403ApplicationProblemPlusJSONResponse) VisitSacarAccesoDesdeElPanelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDesdeElPanel404ApplicationProblemPlusJSONResponse Problema
+
+func (response SacarAccesoDesdeElPanel404ApplicationProblemPlusJSONResponse) VisitSacarAccesoDesdeElPanelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type SolicitudesDelPedidoRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
@@ -1297,6 +1688,79 @@ func (response PedirBorrarMisDatos422ApplicationProblemPlusJSONResponse) VisitPe
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MisCuentasRequestObject struct {
+}
+
+type MisCuentasResponseObject interface {
+	VisitMisCuentasResponse(w http.ResponseWriter) error
+}
+
+type MisCuentas200JSONResponse []CuentaDeLaSesion
+
+func (response MisCuentas200JSONResponse) VisitMisCuentasResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ElegirCuentaRequestObject struct {
+	Id string `json:"id"`
+}
+
+type ElegirCuentaResponseObject interface {
+	VisitElegirCuentaResponse(w http.ResponseWriter) error
+}
+
+type ElegirCuenta200JSONResponse CuentaDeLaSesion
+
+func (response ElegirCuenta200JSONResponse) VisitElegirCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ElegirCuenta401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response ElegirCuenta401ApplicationProblemPlusJSONResponse) VisitElegirCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ElegirCuenta404ApplicationProblemPlusJSONResponse Problema
+
+func (response ElegirCuenta404ApplicationProblemPlusJSONResponse) VisitElegirCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1516,18 +1980,21 @@ type MisPedidos200JSONResponse []struct {
 	DebeEnCuenta   *float64 `json:"debeEnCuenta"`
 
 	// DireccionEntrega A dónde va
-	DireccionEntrega *string                                  `json:"direccionEntrega,omitempty"`
-	EnAcopio         bool                                     `json:"enAcopio"`
-	EnRevision       *float64                                 `json:"enRevision"`
-	Estado           string                                   `json:"estado"`
-	EstadoPago       string                                   `json:"estadoPago"`
-	Id               string                                   `json:"id"`
-	Items            int                                      `json:"items"`
-	MedioPago        *string                                  `json:"medioPago"`
-	Numero           string                                   `json:"numero"`
-	Sucursal         *string                                  `json:"sucursal"`
-	TipoEntrega      MisPedidos200JSONResponseBodyTipoEntrega `json:"tipoEntrega"`
-	Total            float64                                  `json:"total"`
+	DireccionEntrega *string  `json:"direccionEntrega,omitempty"`
+	EnAcopio         bool     `json:"enAcopio"`
+	EnRevision       *float64 `json:"enRevision"`
+	Estado           string   `json:"estado"`
+	EstadoPago       string   `json:"estadoPago"`
+
+	// HechoPor La persona que lo pidió
+	HechoPor    *string                                  `json:"hechoPor,omitempty"`
+	Id          string                                   `json:"id"`
+	Items       int                                      `json:"items"`
+	MedioPago   *string                                  `json:"medioPago"`
+	Numero      string                                   `json:"numero"`
+	Sucursal    *string                                  `json:"sucursal"`
+	TipoEntrega MisPedidos200JSONResponseBodyTipoEntrega `json:"tipoEntrega"`
+	Total       float64                                  `json:"total"`
 }
 
 func (response MisPedidos200JSONResponse) VisitMisPedidosResponse(w http.ResponseWriter) error {
@@ -1580,6 +2047,312 @@ func (response MiPedido404ApplicationProblemPlusJSONResponse) VisitMiPedidoRespo
 	return err
 }
 
+type PersonasDeMiCuentaRequestObject struct {
+}
+
+type PersonasDeMiCuentaResponseObject interface {
+	VisitPersonasDeMiCuentaResponse(w http.ResponseWriter) error
+}
+
+type PersonasDeMiCuenta200JSONResponse []PersonaConAcceso
+
+func (response PersonasDeMiCuenta200JSONResponse) VisitPersonasDeMiCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PersonasDeMiCuenta401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response PersonasDeMiCuenta401ApplicationProblemPlusJSONResponse) VisitPersonasDeMiCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PersonasDeMiCuenta403ApplicationProblemPlusJSONResponse Problema
+
+func (response PersonasDeMiCuenta403ApplicationProblemPlusJSONResponse) VisitPersonasDeMiCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PersonasDeMiCuenta422ApplicationProblemPlusJSONResponse Problema
+
+func (response PersonasDeMiCuenta422ApplicationProblemPlusJSONResponse) VisitPersonasDeMiCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InvitarALaCuentaRequestObject struct {
+	Body *InvitarALaCuentaJSONRequestBody
+}
+
+type InvitarALaCuentaResponseObject interface {
+	VisitInvitarALaCuentaResponse(w http.ResponseWriter) error
+}
+
+type InvitarALaCuenta200JSONResponse PersonaConAcceso
+
+func (response InvitarALaCuenta200JSONResponse) VisitInvitarALaCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InvitarALaCuenta401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response InvitarALaCuenta401ApplicationProblemPlusJSONResponse) VisitInvitarALaCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InvitarALaCuenta403ApplicationProblemPlusJSONResponse Problema
+
+func (response InvitarALaCuenta403ApplicationProblemPlusJSONResponse) VisitInvitarALaCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InvitarALaCuenta422ApplicationProblemPlusJSONResponse Problema
+
+func (response InvitarALaCuenta422ApplicationProblemPlusJSONResponse) VisitInvitarALaCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InvitarALaCuenta429ApplicationProblemPlusJSONResponse Problema
+
+func (response InvitarALaCuenta429ApplicationProblemPlusJSONResponse) VisitInvitarALaCuentaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDePersonaRequestObject struct {
+	Id string `json:"id"`
+}
+
+type SacarAccesoDePersonaResponseObject interface {
+	VisitSacarAccesoDePersonaResponse(w http.ResponseWriter) error
+}
+
+type SacarAccesoDePersona200JSONResponse struct{ HechoJSONResponse }
+
+func (response SacarAccesoDePersona200JSONResponse) VisitSacarAccesoDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDePersona401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response SacarAccesoDePersona401ApplicationProblemPlusJSONResponse) VisitSacarAccesoDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDePersona403ApplicationProblemPlusJSONResponse Problema
+
+func (response SacarAccesoDePersona403ApplicationProblemPlusJSONResponse) VisitSacarAccesoDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDePersona404ApplicationProblemPlusJSONResponse Problema
+
+func (response SacarAccesoDePersona404ApplicationProblemPlusJSONResponse) VisitSacarAccesoDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SacarAccesoDePersona422ApplicationProblemPlusJSONResponse Problema
+
+func (response SacarAccesoDePersona422ApplicationProblemPlusJSONResponse) VisitSacarAccesoDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CambiarPermisosDePersonaRequestObject struct {
+	Id   string `json:"id"`
+	Body *CambiarPermisosDePersonaJSONRequestBody
+}
+
+type CambiarPermisosDePersonaResponseObject interface {
+	VisitCambiarPermisosDePersonaResponse(w http.ResponseWriter) error
+}
+
+type CambiarPermisosDePersona200JSONResponse Permisos
+
+func (response CambiarPermisosDePersona200JSONResponse) VisitCambiarPermisosDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CambiarPermisosDePersona401ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response CambiarPermisosDePersona401ApplicationProblemPlusJSONResponse) VisitCambiarPermisosDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CambiarPermisosDePersona403ApplicationProblemPlusJSONResponse Problema
+
+func (response CambiarPermisosDePersona403ApplicationProblemPlusJSONResponse) VisitCambiarPermisosDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CambiarPermisosDePersona404ApplicationProblemPlusJSONResponse Problema
+
+func (response CambiarPermisosDePersona404ApplicationProblemPlusJSONResponse) VisitCambiarPermisosDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CambiarPermisosDePersona422ApplicationProblemPlusJSONResponse Problema
+
+func (response CambiarPermisosDePersona422ApplicationProblemPlusJSONResponse) VisitCambiarPermisosDePersonaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type MisPresupuestosRequestObject struct {
 }
 
@@ -1591,14 +2364,20 @@ type MisPresupuestos200JSONResponse []struct {
 	AResponder bool `json:"aResponder"`
 
 	// ConPedido ya se pasó a un pedido que sigue vivo
-	ConPedido   bool       `json:"conPedido"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	Estado      string     `json:"estado"`
-	Id          string     `json:"id"`
-	Items       int        `json:"items"`
-	Numero      string     `json:"numero"`
-	Total       float64    `json:"total"`
-	ValidoHasta *time.Time `json:"validoHasta"`
+	ConPedido bool      `json:"conPedido"`
+	CreatedAt time.Time `json:"createdAt"`
+	Estado    string    `json:"estado"`
+
+	// HechoPor La persona que lo pidió
+	HechoPor *string `json:"hechoPor,omitempty"`
+	Id       string  `json:"id"`
+	Items    int     `json:"items"`
+	Numero   string  `json:"numero"`
+
+	// RespondidoPor La persona que lo aceptó o rechazó
+	RespondidoPor *string    `json:"respondidoPor,omitempty"`
+	Total         float64    `json:"total"`
+	ValidoHasta   *time.Time `json:"validoHasta"`
 }
 
 func (response MisPresupuestos200JSONResponse) VisitMisPresupuestosResponse(w http.ResponseWriter) error {
@@ -1897,6 +2676,12 @@ func (response SolicitarCambioDePedido422ApplicationProblemPlusJSONResponse) Vis
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
+	// (GET /api/v1/admin/clientes/{id}/personas)
+	PersonasDelCliente(ctx context.Context, request PersonasDelClienteRequestObject) (PersonasDelClienteResponseObject, error)
+
+	// (DELETE /api/v1/admin/clientes/{id}/personas/{persona})
+	SacarAccesoDesdeElPanel(ctx context.Context, request SacarAccesoDesdeElPanelRequestObject) (SacarAccesoDesdeElPanelResponseObject, error)
+
 	// (GET /api/v1/admin/pedidos/{id}/solicitudes)
 	SolicitudesDelPedido(ctx context.Context, request SolicitudesDelPedidoRequestObject) (SolicitudesDelPedidoResponseObject, error)
 
@@ -1905,6 +2690,12 @@ type StrictServerInterface interface {
 
 	// (POST /api/v1/cuenta/borrar-mis-datos)
 	PedirBorrarMisDatos(ctx context.Context, request PedirBorrarMisDatosRequestObject) (PedirBorrarMisDatosResponseObject, error)
+
+	// (GET /api/v1/cuenta/cuentas)
+	MisCuentas(ctx context.Context, request MisCuentasRequestObject) (MisCuentasResponseObject, error)
+
+	// (POST /api/v1/cuenta/cuentas/{id})
+	ElegirCuenta(ctx context.Context, request ElegirCuentaRequestObject) (ElegirCuentaResponseObject, error)
 
 	// (PUT /api/v1/cuenta/datos)
 	GuardarMisDatos(ctx context.Context, request GuardarMisDatosRequestObject) (GuardarMisDatosResponseObject, error)
@@ -1926,6 +2717,18 @@ type StrictServerInterface interface {
 
 	// (GET /api/v1/cuenta/pedidos/{numero})
 	MiPedido(ctx context.Context, request MiPedidoRequestObject) (MiPedidoResponseObject, error)
+
+	// (GET /api/v1/cuenta/personas)
+	PersonasDeMiCuenta(ctx context.Context, request PersonasDeMiCuentaRequestObject) (PersonasDeMiCuentaResponseObject, error)
+
+	// (POST /api/v1/cuenta/personas)
+	InvitarALaCuenta(ctx context.Context, request InvitarALaCuentaRequestObject) (InvitarALaCuentaResponseObject, error)
+
+	// (DELETE /api/v1/cuenta/personas/{id})
+	SacarAccesoDePersona(ctx context.Context, request SacarAccesoDePersonaRequestObject) (SacarAccesoDePersonaResponseObject, error)
+
+	// (PUT /api/v1/cuenta/personas/{id})
+	CambiarPermisosDePersona(ctx context.Context, request CambiarPermisosDePersonaRequestObject) (CambiarPermisosDePersonaResponseObject, error)
 
 	// (GET /api/v1/cuenta/presupuestos)
 	MisPresupuestos(ctx context.Context, request MisPresupuestosRequestObject) (MisPresupuestosResponseObject, error)
@@ -1986,6 +2789,59 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// PersonasDelCliente operation middleware
+func (sh *strictHandler) PersonasDelCliente(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request PersonasDelClienteRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PersonasDelCliente(ctx, request.(PersonasDelClienteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PersonasDelCliente")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PersonasDelClienteResponseObject); ok {
+		if err := validResponse.VisitPersonasDelClienteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SacarAccesoDesdeElPanel operation middleware
+func (sh *strictHandler) SacarAccesoDesdeElPanel(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, persona openapi_types.UUID) {
+	var request SacarAccesoDesdeElPanelRequestObject
+
+	request.Id = id
+	request.Persona = persona
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SacarAccesoDesdeElPanel(ctx, request.(SacarAccesoDesdeElPanelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SacarAccesoDesdeElPanel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SacarAccesoDesdeElPanelResponseObject); ok {
+		if err := validResponse.VisitSacarAccesoDesdeElPanelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // SolicitudesDelPedido operation middleware
@@ -2065,6 +2921,56 @@ func (sh *strictHandler) PedirBorrarMisDatos(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PedirBorrarMisDatosResponseObject); ok {
 		if err := validResponse.VisitPedirBorrarMisDatosResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MisCuentas operation middleware
+func (sh *strictHandler) MisCuentas(w http.ResponseWriter, r *http.Request) {
+	var request MisCuentasRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MisCuentas(ctx, request.(MisCuentasRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MisCuentas")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MisCuentasResponseObject); ok {
+		if err := validResponse.VisitMisCuentasResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ElegirCuenta operation middleware
+func (sh *strictHandler) ElegirCuenta(w http.ResponseWriter, r *http.Request, id string) {
+	var request ElegirCuentaRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ElegirCuenta(ctx, request.(ElegirCuentaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ElegirCuenta")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ElegirCuentaResponseObject); ok {
+		if err := validResponse.VisitElegirCuentaResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2251,6 +3157,120 @@ func (sh *strictHandler) MiPedido(w http.ResponseWriter, r *http.Request, numero
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MiPedidoResponseObject); ok {
 		if err := validResponse.VisitMiPedidoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PersonasDeMiCuenta operation middleware
+func (sh *strictHandler) PersonasDeMiCuenta(w http.ResponseWriter, r *http.Request) {
+	var request PersonasDeMiCuentaRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PersonasDeMiCuenta(ctx, request.(PersonasDeMiCuentaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PersonasDeMiCuenta")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PersonasDeMiCuentaResponseObject); ok {
+		if err := validResponse.VisitPersonasDeMiCuentaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// InvitarALaCuenta operation middleware
+func (sh *strictHandler) InvitarALaCuenta(w http.ResponseWriter, r *http.Request) {
+	var request InvitarALaCuentaRequestObject
+
+	var body InvitarALaCuentaJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.InvitarALaCuenta(ctx, request.(InvitarALaCuentaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "InvitarALaCuenta")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(InvitarALaCuentaResponseObject); ok {
+		if err := validResponse.VisitInvitarALaCuentaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SacarAccesoDePersona operation middleware
+func (sh *strictHandler) SacarAccesoDePersona(w http.ResponseWriter, r *http.Request, id string) {
+	var request SacarAccesoDePersonaRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SacarAccesoDePersona(ctx, request.(SacarAccesoDePersonaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SacarAccesoDePersona")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SacarAccesoDePersonaResponseObject); ok {
+		if err := validResponse.VisitSacarAccesoDePersonaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CambiarPermisosDePersona operation middleware
+func (sh *strictHandler) CambiarPermisosDePersona(w http.ResponseWriter, r *http.Request, id string) {
+	var request CambiarPermisosDePersonaRequestObject
+
+	request.Id = id
+
+	var body CambiarPermisosDePersonaJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CambiarPermisosDePersona(ctx, request.(CambiarPermisosDePersonaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CambiarPermisosDePersona")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CambiarPermisosDePersonaResponseObject); ok {
+		if err := validResponse.VisitCambiarPermisosDePersonaResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2463,72 +3483,87 @@ func (sh *strictHandler) SolicitarCambioDePedido(w http.ResponseWriter, r *http.
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"KjfSFupmeYroZe+xLcj19T8GAA==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

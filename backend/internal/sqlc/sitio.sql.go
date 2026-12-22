@@ -217,7 +217,7 @@ const esProfesionalAprobado = `-- name: EsProfesionalAprobado :one
 
 SELECT EXISTS (
   SELECT 1 FROM customers
-  WHERE user_id = $1 AND active AND tipo = 'profesional' AND estado <> 'inactivo'
+  WHERE id = $1 AND active AND tipo = 'profesional' AND estado <> 'inactivo'
 )
 `
 
@@ -225,8 +225,9 @@ SELECT EXISTS (
 // (internal/contenido/sitio.go).
 // La verdad sobre si es profesional está en la ficha, no en la solicitud: un
 // vendedor puede marcarlo desde el mostrador sin formulario.
-func (q *Queries) EsProfesionalAprobado(ctx context.Context, userID *string) (bool, error) {
-	row := q.db.QueryRow(ctx, esProfesionalAprobado, userID)
+// Es la ficha de la cuenta para la que actúa la sesión (auth.CuentaDe).
+func (q *Queries) EsProfesionalAprobado(ctx context.Context, id string) (bool, error) {
+	row := q.db.QueryRow(ctx, esProfesionalAprobado, id)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

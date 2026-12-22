@@ -72,11 +72,20 @@ func (s *Servicio) Vigente(ctx context.Context, ses *auth.Sesion) (Lista, error)
 	}
 	elegida := ses.ListaPrecio
 	if elegida == nil {
-		ficha, err := s.q.ListaDeLaFicha(ctx, &ses.UserID)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		// La ficha de la cuenta para la que actúa (auth/cuenta.go): la suya,
+		// o la de quien lo invitó si le deja ver sus precios. Sin permiso, la
+		// general, como el público.
+		cuenta, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.VerPrecios)
+		if err != nil {
 			return Lista{}, err
 		}
-		elegida = ficha
+		if cuenta != nil {
+			ficha, err := s.q.ListaDeLaFicha(ctx, *cuenta)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return Lista{}, err
+			}
+			elegida = ficha
+		}
 	}
 	if elegida == nil || (general.ID != nil && *elegida == *general.ID) {
 		return general, nil
@@ -130,7 +139,11 @@ func (s *Servicio) Vista(ctx context.Context, ses *auth.Sesion, lista Lista) (st
 	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
-	c, err := s.q.CondicionIvaDeLaFicha(ctx, &ses.UserID)
+	cuenta, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.VerPrecios)
+	if err != nil || cuenta == nil {
+		return "final", err
+	}
+	c, err := s.q.CondicionIvaDeLaFicha(ctx, *cuenta)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}

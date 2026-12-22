@@ -5389,6 +5389,20 @@ type CustomerFollowUp struct {
 	UpdatedAt         time.Time        `json:"updatedAt"`
 }
 
+type CustomerPerson struct {
+	ID                string     `json:"id"`
+	CustomerID        string     `json:"customerId"`
+	UserID            string     `json:"userId"`
+	VerPrecios        bool       `json:"verPrecios"`
+	HacerPedidos      bool       `json:"hacerPedidos"`
+	VerCuenta         bool       `json:"verCuenta"`
+	Pagar             bool       `json:"pagar"`
+	Telefono          *string    `json:"telefono"`
+	InvitadoPorUserID *string    `json:"invitadoPorUserId"`
+	CreatedAt         time.Time  `json:"createdAt"`
+	EntroAt           *time.Time `json:"entroAt"`
+}
+
 type CuttingExportProfile struct {
 	ID            string    `json:"id"`
 	Nombre        string    `json:"nombre"`
@@ -6044,6 +6058,7 @@ type Order struct {
 	ResenaPedidaAt         *time.Time         `json:"resenaPedidaAt"`
 	VinoDe                 *string            `json:"vinoDe"`
 	Mayorista              bool               `json:"mayorista"`
+	PersonaUserID          *string            `json:"personaUserId"`
 }
 
 type OrderItem struct {
@@ -6154,6 +6169,7 @@ type Payment struct {
 	AcreditadoAt       *time.Time      `json:"acreditadoAt"`
 	Comision           *jsmath.Num     `json:"comision"`
 	NetoAcreditado     *jsmath.Num     `json:"netoAcreditado"`
+	PersonaUserID      *string         `json:"personaUserId"`
 }
 
 type PaymentDiscount struct {
@@ -6484,30 +6500,32 @@ type PushSubscription struct {
 }
 
 type Quote struct {
-	ID               string            `json:"id"`
-	Numero           string            `json:"numero"`
-	CustomerID       *string           `json:"customerId"`
-	ContactoNombre   string            `json:"contactoNombre"`
-	ContactoEmail    *string           `json:"contactoEmail"`
-	ContactoTelefono *string           `json:"contactoTelefono"`
-	BranchID         *string           `json:"branchId"`
-	Estado           EstadoPresupuesto `json:"estado"`
-	Origen           OrigenPresupuesto `json:"origen"`
-	Subtotal         jsmath.Num        `json:"subtotal"`
-	Total            jsmath.Num        `json:"total"`
-	Notas            *string           `json:"notas"`
-	Asesor           *string           `json:"asesor"`
-	ValidoHasta      *time.Time        `json:"validoHasta"`
-	CreatedByUserID  *string           `json:"createdByUserId"`
-	CreatedAt        time.Time         `json:"createdAt"`
-	UpdatedAt        time.Time         `json:"updatedAt"`
-	RespondeHasta    *time.Time        `json:"respondeHasta"`
-	NecesitaPara     *time.Time        `json:"necesitaPara"`
-	SellerID         *string           `json:"sellerId"`
-	MotivoRechazo    *string           `json:"motivoRechazo"`
-	ClaveMostrador   *string           `json:"claveMostrador"`
-	PublicToken      string            `json:"publicToken"`
-	VinoDe           *string           `json:"vinoDe"`
+	ID                  string            `json:"id"`
+	Numero              string            `json:"numero"`
+	CustomerID          *string           `json:"customerId"`
+	ContactoNombre      string            `json:"contactoNombre"`
+	ContactoEmail       *string           `json:"contactoEmail"`
+	ContactoTelefono    *string           `json:"contactoTelefono"`
+	BranchID            *string           `json:"branchId"`
+	Estado              EstadoPresupuesto `json:"estado"`
+	Origen              OrigenPresupuesto `json:"origen"`
+	Subtotal            jsmath.Num        `json:"subtotal"`
+	Total               jsmath.Num        `json:"total"`
+	Notas               *string           `json:"notas"`
+	Asesor              *string           `json:"asesor"`
+	ValidoHasta         *time.Time        `json:"validoHasta"`
+	CreatedByUserID     *string           `json:"createdByUserId"`
+	CreatedAt           time.Time         `json:"createdAt"`
+	UpdatedAt           time.Time         `json:"updatedAt"`
+	RespondeHasta       *time.Time        `json:"respondeHasta"`
+	NecesitaPara        *time.Time        `json:"necesitaPara"`
+	SellerID            *string           `json:"sellerId"`
+	MotivoRechazo       *string           `json:"motivoRechazo"`
+	ClaveMostrador      *string           `json:"claveMostrador"`
+	PublicToken         string            `json:"publicToken"`
+	VinoDe              *string           `json:"vinoDe"`
+	PersonaUserID       *string           `json:"personaUserId"`
+	RespondidoPorUserID *string           `json:"respondidoPorUserId"`
 }
 
 type QuoteItem struct {
@@ -6686,6 +6704,7 @@ type Session struct {
 	IpAddress *string   `json:"ipAddress"`
 	UserAgent *string   `json:"userAgent"`
 	UserID    string    `json:"userId"`
+	CuentaID  *string   `json:"cuentaId"`
 }
 
 type Shipment struct {

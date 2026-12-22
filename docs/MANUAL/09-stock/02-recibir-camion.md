@@ -7,7 +7,7 @@ para: admin, deposito
 
    ![](/manual/recibir-camion-1.jpg)
 
-2. Escribí el número del remito que trae el chofer y tocá **Recibir**.
+2. Escribí el número del remito que trae el chofer y tocá **Recibir**. Si vino sin remito, tocá **Recibir** igual: el número se escribe después en **N.º de remito**.
 
    ![](/manual/recibir-camion-2.jpg)
 
@@ -17,15 +17,17 @@ para: admin, deposito
 
 4. Si vino otra medida, dejá en 0 la que no llegó, tocá **Vino otra cosa**, buscala y escribí cuánto vino.
 
-5. Tocá **Confirmar la recepción**.
+5. Si algo vino roto, poné en **Vino** solo lo sano y escribí en **Qué pasó** lo que se rompió (por ejemplo, «2 placas rotas, volvieron con el chofer»). Lo roto queda esperando en la orden.
+
+6. Tocá **Confirmar la recepción**.
 
    ![](/manual/recibir-camion-4.jpg)
 
-6. Tocá **Sí, confirmar**.
+7. Tocá **Sí, confirmar**.
 
    ![](/manual/recibir-camion-5.jpg)
 
-7. Listo: la mercadería ya se puede vender y lo que faltó queda esperando en la orden.
+8. Listo: la mercadería ya se puede vender y lo que faltó queda esperando en la orden.
 
    ![](/manual/recibir-camion-6.jpg)
 

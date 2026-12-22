@@ -2449,3 +2449,16 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
 .panel main [id] {
   scroll-margin-top: 76px;
 }
+
+/* El taller se usa en la tablet del aserradero, con guantes: todo lo que se
+   toca llega a 56 px, de alto y de ancho (los botones de solo ícono del
+   encabezado medían 46 y los de cada corte 48). También los diálogos que
+   abre, que cuelgan del body. Segunda pasada de accesibilidad (22/12). */
+.panel[data-taller] :is(button, a[href], [role="tab"], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not([data-slot="switch"]),
+html:has(.panel[data-taller]) [data-slot="dialog-content"] :is(button, a[href], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not([data-slot="switch"]) {
+  min-height: 3.5rem;
+}
+.panel[data-taller] :is(button, a[href]):not([data-slot="switch"]),
+html:has(.panel[data-taller]) [data-slot="dialog-content"] :is(button, a[href]):not([data-slot="switch"]) {
+  min-width: 3.5rem;
+}

@@ -76,7 +76,7 @@ export default async function TallerPage({
   const soloMaquina = !usuario.staffRole || !DECIDEN_EN_LA_COLA.includes(usuario.staffRole);
 
   return (
-    <div className="panel panel-fondo flex min-h-screen flex-col text-[17px] text-foreground" data-letra={letra}>
+    <div className="panel panel-fondo flex min-h-screen flex-col text-[17px] text-foreground" data-letra={letra} data-taller>
       {/* La tablet frente a la seccionadora no se apaga sola (E-09). */}
       <PantallaPrendida />
       <Suspense fallback={null}>

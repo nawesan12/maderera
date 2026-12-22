@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -114,6 +115,10 @@ export const notificationsLog = pgTable(
   "notifications_log",
   {
     id: uuid().primaryKey().defaultRandom(),
+    // El reenvío y el rebote de un correo (00941): los escribe Go.
+    reenvio: jsonb(),
+    rebotadoAt: timestamp({ withTimezone: true }),
+    reboteMotivo: text(),
     canal: canalNotificacion().notNull(),
     evento: text().notNull(),
     destinatario: text().notNull(),

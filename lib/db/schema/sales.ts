@@ -192,6 +192,8 @@ export const orders = pgTable(
   "orders",
   {
     id: uuid().primaryKey().defaultRandom(),
+    // Un pedido de la lista mayorista (00940): lo marca Go.
+    mayorista: boolean().notNull().default(false),
     numero: text().notNull(),
     /**
      * Token de la página de seguimiento.

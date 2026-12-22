@@ -30,6 +30,9 @@ export const priceLists = pgTable(
   "price_lists",
   {
     id: uuid().primaryKey().defaultRandom(),
+    // La lista mayorista y su pedido mínimo (00940): las maneja Go.
+    mayorista: boolean().notNull().default(false),
+    pedidoMinimo: numeric({ precision: 12, scale: 2 }),
     slug: text().notNull(),
     name: text().notNull(),
     isDefault: boolean().notNull().default(false),

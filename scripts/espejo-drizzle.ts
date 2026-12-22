@@ -28,6 +28,11 @@ import * as schema from "../lib/db/schema";
  */
 const SOLO_EN_GO = new Set([
   "goose_db_version",
+  // Los avisos de vencimiento, los correos rebotados y las exportaciones:
+  // los escribe y los lee Go.
+  "avisos_de_vencimiento",
+  "correos_rebotados",
+  "exportaciones",
   // Vacaciones y feriados (00752): los escribe el panel por Go.
   "cierres_del_local",
   // Los retazos que sobran de los cortes (00801): los escribe el panel por Go.

@@ -49,9 +49,11 @@ const (
 )
 
 // MotivoADistancia dice si el motivo se puede pedir a distancia: lo de la
-// venta. Anular, devolver, rechazar un cheque piden el PIN ahí mismo.
+// venta y anularla (se cobró por el medio equivocado y la dueña no está;
+// casos del mostrador, 5). Devolver, rechazar un cheque o soltar mercadería
+// sin cobrar piden el PIN ahí mismo.
 func MotivoADistancia(m Motivo) bool {
-	return m == Precio || m == Credito || m == Costo
+	return m == Precio || m == Credito || m == Costo || m == Anular
 }
 
 // PedidoADistancia es una autorización pedida, como la ven el mostrador y la

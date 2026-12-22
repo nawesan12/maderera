@@ -739,7 +739,7 @@ export interface components {
         AutorizacionADistancia: {
             id: string;
             /** @enum {string} */
-            motivo: "precio" | "credito" | "costo";
+            motivo: "precio" | "credito" | "costo" | "anular";
             /** Format: double */
             monto: number;
             /** Format: double */
@@ -1613,7 +1613,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    motivo: "precio" | "credito" | "costo";
+                    motivo: "precio" | "credito" | "costo" | "anular";
                     /** Format: double */
                     monto: number;
                     /** Format: double */

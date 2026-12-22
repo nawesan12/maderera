@@ -784,7 +784,7 @@ export function PanelDeCaja({
           {/* Fuera de la rama del turno a propósito: con débito o transferencia
               se vende sin abrir caja, y si no se pudiera deshacer eso, la mitad
               de las ventas del día quedarían sin arreglo posible. */}
-          <VentasDeHoy ventas={ventas} onRehacer={onRehacer} />
+          <VentasDeHoy ventas={ventas} onRehacer={onRehacer} branchId={sucursal.id} enLinea={enLinea} />
         </div>
       </DialogContent>
     </Dialog>

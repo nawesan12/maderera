@@ -9,7 +9,9 @@
 CREATE TABLE autorizaciones_a_distancia (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   -- Lo que se autoriza, como lo pidió Go al vendedor (autorizacion.Motivo).
-  motivo text NOT NULL CHECK (motivo IN ('precio', 'credito', 'costo')),
+  -- Anular también: se cobró en efectivo lo que se pagó con débito, y la
+  -- dueña no está (casos del mostrador, 5).
+  motivo text NOT NULL CHECK (motivo IN ('precio', 'credito', 'costo', 'anular')),
   monto numeric(14, 2) NOT NULL CHECK (monto >= 0),
   credito numeric(14, 2) NOT NULL DEFAULT 0 CHECK (credito >= 0),
   -- La clave de la venta: la ficha vale solo para ella.

@@ -402,14 +402,14 @@ export async function emitirPresupuestoDeMostrador(presupuesto: {
 export async function anularVenta(
   orderId: string,
   motivo: string,
-  opciones: { volvioLaMercaderia: boolean; pin?: string; rehacer?: boolean },
+  opciones: { volvioLaMercaderia: boolean; pin?: string; rehacer?: boolean; ficha?: string },
 ): Promise<EstadoMostrador> {
   const r = await (await api()).POST("/api/v1/mostrador/ventas/{id}/anular", {
     params: { path: { id: orderId } },
     body: {
       motivo,
       volvioLaMercaderia: opciones.volvioLaMercaderia,
-      ...(opciones.pin ? { pin: opciones.pin } : {}),
+      ...(opciones.pin ? { pin: opciones.pin } : opciones.ficha ? { ficha: opciones.ficha } : {}),
       ...(opciones.rehacer ? { rehacer: true } : {}),
     },
   });
@@ -649,7 +649,7 @@ export async function devolverDeVenta(
  * teléfono. Devuelve el pedido para preguntar por él.
  */
 export async function pedirAutorizacionADistancia(p: {
-  motivo: "precio" | "credito" | "costo";
+  motivo: "precio" | "credito" | "costo" | "anular";
   monto: number;
   credito?: number;
   clave: string;

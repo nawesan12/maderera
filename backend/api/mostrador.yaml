@@ -569,7 +569,7 @@ paths:
               required: [motivo, monto, clave]
               additionalProperties: false
               properties:
-                motivo: { type: string, enum: [precio, credito, costo] }
+                motivo: { type: string, enum: [precio, credito, costo, anular] }
                 monto: { type: number, format: double, minimum: 0 }
                 credito: { type: number, format: double, minimum: 0 }
                 clave: { type: string, minLength: 1, maxLength: 200 }
@@ -932,7 +932,7 @@ components:
       required: [id, motivo, monto, credito, detalle, sucursal, quien, estado, pedidaAt, queSeAutoriza]
       properties:
         id: { type: string }
-        motivo: { type: string, enum: [precio, credito, costo] }
+        motivo: { type: string, enum: [precio, credito, costo, anular] }
         monto: { type: number, format: double }
         credito: { type: number, format: double }
         detalle: { type: string }

@@ -49,9 +49,7 @@ import {
   corteParaCobrar,
   emitirPresupuestoDeMostrador,
   emitirRemitoDeVenta,
-  estadoDeAutorizacionADistancia,
   letraDelComprobante,
-  pedirAutorizacionADistancia,
   preciosDelCliente,
   ventajaDeLaLista,
   presupuestoParaLaVenta,
@@ -61,6 +59,7 @@ import { campoEnPantalla, enfocar, useAtajos, AyudaDeAtajos, type Campo } from "
 import { focoDespuesDe, type DespuesDe } from "@/lib/mostrador/foco";
 import { BarraSuperior } from "./barra-superior";
 import { EnEspera } from "./en-espera";
+import { useADistancia } from "./a-distancia";
 import { Buscador } from "./buscador";
 import { PanelDeCaja } from "./caja";
 import { Cobro } from "./cobro";
@@ -365,10 +364,23 @@ export function VistaMostrador({
   const [pidePin, setPidePin] = useState<Autorizacion | null>(null);
   /*
    * La autorización pedida al celular de un admin (casos del mostrador, 9 y
-   * 10): el pedido, y cómo va. Se pregunta cada dos segundos; autorizada,
-   * la venta se cobra sola con la ficha que devuelve Go.
+   * 10): autorizada, la venta se cobra sola con la ficha que devuelve Go.
    */
-  const [distancia, setDistancia] = useState<{ id: string | null; estado: "esperando" | "rechazada" | "vencida" } | null>(null);
+  const distancia = useADistancia({
+    pidePin,
+    clave,
+    branchId: sucursal.id,
+    enLinea: conexion.enLinea,
+    detalle: () => {
+      const quien = cliente?.nombre ?? (contactoSinFicha || "Consumidor final");
+      return `${quien} · ${lineas.length} ${lineas.length === 1 ? "renglón" : "renglones"} · total ${formatearMonto(total)}`;
+    },
+    onFicha: (f) => {
+      setFicha(f);
+      cobrar(undefined, false, f);
+    },
+    onError: (texto) => setAviso({ tipo: "error", texto }),
+  });
   /** Las ventas apartadas de esta caja (Alt + E). */
   const [enEspera, setEnEspera] = useState<VentaEnEspera<VentaGuardada>[]>([]);
   const [ficha, setFicha] = useState<string | null>(null);
@@ -534,7 +546,7 @@ export function VistaMostrador({
     setCobroVisto(queSeCobra);
     if (pidePin) setPidePin(null);
     if (ficha) setFicha(null);
-    if (distancia) setDistancia(null);
+    if (distancia.activo) distancia.cancelar();
   }
 
   /*
@@ -1357,59 +1369,6 @@ export function VistaMostrador({
     setOtrosPrecios(null);
   }
 
-  /*
-   * Lo último de `cobrar`, para el intervalo que espera la autorización: el
-   * de cuando se pidió vería una venta vieja.
-   */
-  const cobrarConFicha = useRef<(ficha: string) => void>(() => {});
-  useEffect(() => {
-    cobrarConFicha.current = (f) => cobrar(undefined, false, f);
-  });
-  useEffect(() => {
-    if (!distancia?.id || distancia.estado !== "esperando") return;
-    const id = distancia.id;
-    let vivo = true;
-    const t = window.setInterval(async () => {
-      const r = await estadoDeAutorizacionADistancia(id).catch(() => null);
-      if (!vivo || !r || r.error) return;
-      if (r.estado === "autorizada" && r.ficha) {
-        vivo = false;
-        window.clearInterval(t);
-        setDistancia(null);
-        setFicha(r.ficha);
-        cobrarConFicha.current(r.ficha);
-      } else if (r.estado === "rechazada" || r.estado === "vencida") {
-        vivo = false;
-        window.clearInterval(t);
-        setDistancia({ id: null, estado: r.estado });
-      }
-    }, 2000);
-    return () => {
-      vivo = false;
-      window.clearInterval(t);
-    };
-  }, [distancia]);
-
-  async function pedirADistancia() {
-    if (!pidePin || (pidePin.motivo !== "precio" && pidePin.motivo !== "credito" && pidePin.motivo !== "costo")) return;
-    setDistancia({ id: null, estado: "esperando" });
-    const quien = cliente?.nombre ?? (contactoSinFicha || "Consumidor final");
-    const r = await pedirAutorizacionADistancia({
-      motivo: pidePin.motivo,
-      monto: pidePin.monto,
-      ...(pidePin.credito ? { credito: pidePin.credito } : {}),
-      clave,
-      branchId: sucursal.id,
-      detalle: `${quien} · ${lineas.length} ${lineas.length === 1 ? "renglón" : "renglones"} · total ${formatearMonto(total)}`,
-    }).catch(() => ({ error: "No se pudo pedir: probá de nuevo o usá el PIN." }) as { id?: string; error?: string });
-    if (!r.id) {
-      setDistancia(null);
-      setAviso({ tipo: "error", texto: r.error ?? "No se pudo pedir." });
-      return;
-    }
-    setDistancia({ id: r.id, estado: "esperando" });
-  }
-
   function cobrar(pin?: string, repetidaOk = false, fichaNueva?: string) {
     setAviso(null);
     setIntentado(true);
@@ -1914,14 +1873,10 @@ export function VistaMostrador({
               onPin={(pin) => cobrar(pin)}
               onCancelarPin={() => {
                 setPidePin(null);
-                setDistancia(null);
+                distancia.cancelar();
                 enfocar("buscador");
               }}
-              aDistancia={
-                pidePin && ["precio", "credito", "costo"].includes(pidePin.motivo) && conexion.enLinea
-                  ? { estado: distancia?.estado ?? "nada", onPedir: () => void pedirADistancia() }
-                  : undefined
-              }
+              aDistancia={distancia.aDistancia}
               aviso={aviso}
               ultima={ultima}
               ultimaCompacta={ventaEmpezada}

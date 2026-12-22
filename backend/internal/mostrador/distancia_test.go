@@ -34,9 +34,9 @@ func TestCasoAutorizacionADistancia(t *testing.T) {
 	if _, m, _ = pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", pedido); m["id"] != id {
 		t.Errorf("el segundo toque hizo otro pedido: %v", m)
 	}
-	// Anular no se pide a distancia: va con el PIN ahí mismo.
-	if st, _, _ := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", map[string]any{"motivo": "anular", "monto": 1, "clave": "x"}); st != 400 && st != 422 {
-		t.Errorf("anular a distancia: %d", st)
+	// Devolver no se pide a distancia: va con el PIN ahí mismo.
+	if st, _, _ := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", map[string]any{"motivo": "devolver", "monto": 1, "clave": "x"}); st != 400 && st != 422 {
+		t.Errorf("devolver a distancia: %d", st)
 	}
 
 	// Mientras espera: pedida y sin ficha. Otra vendedora no lo ve.
@@ -126,4 +126,42 @@ func pedirLista(t *testing.T, c *http.Client, url string) (int, []map[string]any
 	var l []map[string]any
 	_ = json.Unmarshal([]byte(b), &l)
 	return st, l, b
+}
+
+// Caso 5: se cobró en efectivo lo que el cliente pagó con débito, y anular
+// el efectivo pide el PIN. Con la dueña afuera, la anulación se pide a su
+// celular y entra con la ficha atada al pedido.
+func TestCasoAnularADistancia(t *testing.T) {
+	e := armar(t)
+	ven := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
+	duena := e.conPIN(t)
+	e.abrir(t, ven, e.central, 1000)
+	v := e.venta("efectivo", map[string]any{"variantId": e.tornillo, "descripcion": "Tornillo", "unidad": "unidad", "cantidad": 10, "precioUnitario": 150})
+	_, m, b := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/ventas", v)
+	if m["ok"] != true {
+		t.Fatalf("venta: %s", b)
+	}
+	venta := m["orderId"].(string)
+	cuerpo := map[string]any{"motivo": "Era con débito", "volvioLaMercaderia": true, "rehacer": true}
+	_, m, _ = pedir(t, ven, "POST", e.u+"/api/v1/mostrador/ventas/"+venta+"/anular", cuerpo)
+	a := autorizacionDe(t, m)
+	if a["motivo"] != "anular" {
+		t.Fatalf("pide: %v", a)
+	}
+	_, m, b = pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", map[string]any{"motivo": "anular", "monto": a["monto"], "clave": venta, "branchId": e.central})
+	id, _ := m["id"].(string)
+	if id == "" {
+		t.Fatalf("pedir: %s", b)
+	}
+	if _, m, b = pedir(t, duena, "POST", e.u+"/api/v1/autorizaciones/"+id, map[string]any{"autorizar": true}); m["estado"] != "autorizada" {
+		t.Fatalf("autorizar: %s", b)
+	}
+	_, m, _ = pedir(t, ven, "GET", e.u+"/api/v1/mostrador/autorizaciones/"+id, nil)
+	cuerpo["ficha"] = m["ficha"]
+	if st, m, b := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/ventas/"+venta+"/anular", cuerpo); st != 200 || m["ok"] == nil {
+		t.Fatalf("anular con la ficha: %d %s", st, b)
+	}
+	if s := e.txt(t, `select estado::text from orders where id = $1`, venta); s != "cancelado" {
+		t.Errorf("estado: %s", s)
+	}
 }

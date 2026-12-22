@@ -33,6 +33,9 @@ poner WHATSAPP_ACCESS_TOKEN "$1"
 poner WHATSAPP_APP_SECRET "$2"
 sed -i '/^WHATSAPP_PROVIDER=/d' .env.produccion
 
+# La imagen del último despliegue: sin GIT_SHA, compose usa «mjbj-go:local»
+# y la arma de nuevo con lo que haya en la carpeta.
+export GIT_SHA="${GIT_SHA:-$(docker image ls mjbj-go --format '{{.Tag}}' | grep -v '^local$' | head -1)}"
 dc() { docker compose --env-file .env.produccion -f docker-compose.prod.yml "$@"; }
 
 # Las respuestas automáticas: sin esto el número recibe pero nadie contesta.
@@ -48,7 +51,7 @@ if [ -n "$waba" ]; then
   echo
 fi
 
-dc up -d api worker >/dev/null
+dc up -d --no-build api worker >/dev/null
 sleep 6
 echo "== Prueba de la conexión"
 dc exec -T api /mjbj whatsapp prueba || true

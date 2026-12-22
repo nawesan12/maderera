@@ -667,7 +667,7 @@ function Burbuja({
         {/* Acciones sobre lo que mandó el cliente: citarlo o reaccionar. Se
             ven al pasar el mouse, y siempre con el teclado (focus-within). */}
         {!saliente && ventanaAbierta && mensaje.waMessageId && (
-          <div className="mt-1 flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+          <div className="mt-1 flex flex-wrap items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
             <button
               type="button"
               onClick={onCitar}
@@ -684,7 +684,7 @@ function Burbuja({
                 onClick={() => reaccion(emoji)}
                 aria-pressed={mensaje.reaccionNuestra === emoji}
                 aria-label={`Reaccionar con ${emoji}`}
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-muted disabled:opacity-50 max-sm:w-11 ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base hover:bg-muted disabled:opacity-50 max-sm:w-11 ${
                   mensaje.reaccionNuestra === emoji ? "bg-muted" : ""
                 }`}
               >

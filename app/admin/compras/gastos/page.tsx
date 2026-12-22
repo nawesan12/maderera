@@ -281,7 +281,7 @@ function DeQuien({ g }: { g: Gasto }) {
       {g.proveedor && (
         <>
           {" · "}
-          <Link href={`/admin/proveedores/${g.supplierId}`} className="hover:text-acento-texto hover:underline">
+          <Link href={`/admin/proveedores/${g.supplierId}`} className="inline-flex min-h-11 items-center hover:text-acento-texto hover:underline sm:min-h-0">
             {g.proveedor}
           </Link>
         </>

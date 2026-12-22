@@ -522,7 +522,7 @@ function Tarjeta({
               {c.customerId && vista.clientes ? (
                 <Link
                   href={`/admin/clientes/${c.customerId}`}
-                  className="hover:text-acento-texto hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-acento-texto hover:underline sm:min-h-0"
                 >
                   {c.cliente}
                 </Link>
@@ -537,7 +537,7 @@ function Tarjeta({
               {c.proveedorId && vista.proveedores ? (
                 <Link
                   href={`/admin/proveedores/${c.proveedorId}`}
-                  className="hover:text-acento-texto hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-acento-texto hover:underline sm:min-h-0"
                 >
                   {c.proveedor}
                 </Link>

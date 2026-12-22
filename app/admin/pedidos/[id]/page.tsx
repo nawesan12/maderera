@@ -944,7 +944,7 @@ export default async function FichaPedidoPage({
             {pedido.customerId && verCliente ? (
               <Link
                 href={`/admin/clientes/${pedido.customerId}`}
-                className="text-base font-medium hover:text-acento-texto"
+                className="inline-flex min-h-11 items-center text-base font-medium hover:text-acento-texto sm:min-h-8"
               >
                 {pedido.cliente}
               </Link>

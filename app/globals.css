@@ -899,8 +899,17 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     min-height: 2.75rem;
   }
 
-  :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"]) :is(button, a):is([data-slot="button"][class*="size-"], [class*="h-10 w-10"], [class*="size-10"]) {
+  /* Los de solo ícono de 32 y 36 px de ancho (`w-8`, `w-9`) también: las
+     reacciones de WhatsApp, «Negrita», «Subir el bloque» y «Mover» de los
+     editores de Contenido medían 32–36 (segunda pasada, 22/12). `~=` busca
+     la clase entera: `w-8` no es `max-w-80`. */
+  :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"]) :is(button, a):is([data-slot="button"][class*="size-"], [class*="h-10 w-10"], [class*="size-10"], [class~="w-8"], [class~="w-9"], [class~="size-8"], [class~="size-9"]) {
     min-width: 2.75rem;
+  }
+
+  /* Los renglones de los menús «⋯» (Depositar, Anular un cheque) medían 40. */
+  [data-slot="dropdown-menu-item"] {
+    min-height: 2.75rem;
   }
 }
 

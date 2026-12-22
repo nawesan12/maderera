@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { toast } from "sonner";
 import { AlertCircle, Check, ExternalLink, ImagePlus, Loader2, RotateCcw, Type, Upload } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
-import { prepararImagen } from "@/lib/imagenes/preparar";
+import { prepararImagen, problemaDeLaFoto } from "@/lib/imagenes/preparar";
 import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
 import {
   borrarDiapositiva,
@@ -261,6 +261,11 @@ export function EditorDelCarrusel({
 
   async function elegirImagen(id: string, original: File, cual: Pantalla) {
     const lista2 = await prepararImagen(original);
+    const mal = problemaDeLaFoto(lista2);
+    if (mal) {
+      toast.error(mal);
+      return;
+    }
     const url = URL.createObjectURL(lista2);
     setVistas((v) => {
       const previa = v[id]?.[cual === "computadora" ? "imagen" : "movil"];
@@ -324,7 +329,14 @@ export function EditorDelCarrusel({
     datos.set("posicionTexto", "izquierda-medio");
     if (conImagen) {
       datos.set("modo", "imagen");
-      datos.set("imagen", await prepararImagen(conImagen));
+      const lista = await prepararImagen(conImagen);
+      const mal = problemaDeLaFoto(lista);
+      if (mal) {
+        setCreando(false);
+        toast.error(mal);
+        return;
+      }
+      datos.set("imagen", lista);
     } else {
       datos.set("modo", "texto");
       datos.set("titulo", "Nueva diapositiva");
@@ -466,6 +478,7 @@ export function EditorDelCarrusel({
   const conProblemas = Object.keys(sucias).filter((id) => Object.keys(problemasPorId[id] ?? {}).length > 0);
   const conFalla = Object.keys(fallas).filter((id) => sucias[id] !== undefined);
   const alAire = lista.filter((x) => estadoDe(x, hoy) === "al_aire").length;
+  const vencidas = lista.filter((x) => estadoDe(x, hoy) === "vencida").length;
 
   return (
     <div className="space-y-6">
@@ -478,6 +491,12 @@ export function EditorDelCarrusel({
               : `${lista.length} ${lista.length === 1 ? "diapositiva" : "diapositivas"} · ${
                   alAire === 0 ? "ninguna al aire" : `${alAire} al aire`
                 }`}
+            {vencidas > 0 && (
+              <span className="font-semibold text-destructive">
+                {" · "}
+                {vencidas === 1 ? "1 vencida" : `${vencidas} vencidas`}
+              </span>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

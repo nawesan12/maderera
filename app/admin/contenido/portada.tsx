@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, FolderTree, ImagePlus, Images, LayoutGrid, Loader2, Type, Users } from "lucide-react";
 import { toast } from "sonner";
 import { cambiarFotoDeCategoria } from "./actions";
-import { prepararImagen } from "@/lib/imagenes/preparar";
+import { prepararImagen, problemaDeLaFoto } from "@/lib/imagenes/preparar";
 import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
 
 export interface CategoriaConFoto {
@@ -23,11 +23,14 @@ export interface CategoriaConFoto {
  */
 export function Portada({
   diapositivas,
+  vencidas = 0,
   miniaturas,
   categorias,
 }: {
   /** Cuántos banners del carrusel están al aire. */
   diapositivas: number;
+  /** Prendidas con la fecha de fin pasada: ya no salen. */
+  vencidas?: number;
   miniaturas: string[];
   categorias: CategoriaConFoto[];
 }) {
@@ -51,6 +54,11 @@ export function Portada({
                 ? "1 imagen al aire"
                 : `${diapositivas} imágenes al aire`}
           </span>
+          {vencidas > 0 && (
+            <span className="mt-0.5 block text-sm font-semibold text-destructive">
+              {vencidas === 1 ? "1 vencida: ya no sale" : `${vencidas} vencidas: ya no salen`}
+            </span>
+          )}
         </span>
         <span className="hidden gap-1.5 sm:flex" aria-hidden>
           {miniaturas.slice(0, 4).map((src) => (
@@ -138,8 +146,15 @@ function FotoDeCategoria({ categoria }: { categoria: CategoriaConFoto }) {
     setVista(local);
     empezar(async () => {
       // Achicada y en un formato que Go acepta (lib/imagenes/preparar.ts).
+      const lista = await prepararImagen(original);
+      const mal = problemaDeLaFoto(lista);
+      if (mal) {
+        toast.error(mal);
+        setVista(null);
+        return;
+      }
       const datos = new FormData();
-      datos.append("archivo", await prepararImagen(original));
+      datos.append("archivo", lista);
       let r: Awaited<ReturnType<typeof cambiarFotoDeCategoria>>;
       try {
         r = await cambiarFotoDeCategoria(categoria.id, datos);

@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"math"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -417,7 +418,10 @@ func TestUnaSemanaDeLaMadereraCierra(t *testing.T) {
 	if m, err := s.fac.FacturarPedido(ctx, s.ana, sena.ID); err != nil {
 		fallo(t, err)
 	} else {
-		t.Logf("factura del pedido con seña: %s", m)
+		// Desde la ficha del comprobante, «Autorizar en ARCA».
+		if _, err := s.fac.Autorizar(ctx, m); err != nil {
+			fallo(t, err)
+		}
 	}
 	if _, err := s.ent.CrearEntrega(ctx, s.ana, entregas.FormRemito{OrderID: sena.ID, Tipo: "retiro", ReceptorNombre: ptr("Ana Gómez"), ReceptorDocumento: ptr("27222333"),
 		Lineas: []entregas.LineaAEntregar{{OrderItemID: s.id(t, `select id::text from order_items where order_id = $1`, sena.ID), Cantidad: 8}}}); err != nil {
@@ -436,6 +440,9 @@ func TestUnaSemanaDeLaMadereraCierra(t *testing.T) {
 		}
 	}
 	_, _, _ = aserr, aserrSinFactura, dev
+	if os.Getenv("MJBJ_VOLCAR") != "" {
+		s.volcar(t)
+	}
 }
 
 func (s *semana) compraDelSitio(t *testing.T, nombre, correo, medio string, placas float64) *checkout.Compra {
@@ -458,7 +465,13 @@ func (s *semana) pagarConMercadoPago(t *testing.T, numero, token string) {
 	if err != nil {
 		fallo(t, err)
 	}
-	if _, err := s.pag.Simular(s.ctx, c.PagoID, "aprobar"); err != nil {
+	// El aviso de Mercado Pago, como lo procesa el webhook: el cobro se
+	// abrió con el proveedor de demostración (no hay credenciales en una
+	// prueba) y se acredita como uno de Mercado Pago, que es lo que pasa en
+	// producción. El de demostración no cuenta como plata en ningún lado.
+	s.exec(t, `update payments set proveedor = 'mercado_pago' where id = $1`, c.PagoID)
+	monto := s.num(t, `select monto::float8 from payments where id = $1`, c.PagoID)
+	if _, err := s.pag.Acreditar(s.ctx, c.PagoID, &pagos.PagoRemoto{ID: "mp-" + numero, Estado: pagos.Aprobado, Monto: &monto, Crudo: []byte(`{}`)}); err != nil {
 		fallo(t, err)
 	}
 	if e := s.id(t, `select estado_pago::text from orders where numero = $1`, numero); e != "pagado" {

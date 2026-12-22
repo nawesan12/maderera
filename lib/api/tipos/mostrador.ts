@@ -594,6 +594,8 @@ export interface components {
             /** @description la cuenta corriente está bloqueada: no se le anota */
             cuentaBloqueada?: boolean;
             priceListId: string | null;
+            /** @description las notas de la ficha (quién retira a cuenta, avisos de la dueña) */
+            notas?: string | null;
         };
         MostradorAltaRapida: {
             ok: boolean;

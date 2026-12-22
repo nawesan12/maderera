@@ -1,6 +1,7 @@
 package mostrador
 
 import (
+	"context"
 	"fmt"
 	"testing"
 
@@ -132,5 +133,26 @@ func TestCasoLotesDelPosnet(t *testing.T) {
 	}
 	if fmt.Sprint(got) != "[debito Visa 12 2 750 credito Master 7 1 600]" {
 		t.Errorf("lotes: %v", got)
+	}
+}
+
+// Caso 8: viene alguien «de parte de Pérez Construcciones» a llevar a
+// cuenta. Lo que la dueña anotó en la ficha (quién retira) se ve en el
+// mostrador al elegir al cliente; una ficha sin notas no trae nada.
+func TestCasoNotasDeLaFichaEnElMostrador(t *testing.T) {
+	e := armar(t)
+	ven := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
+	if _, err := e.pool.Exec(context.Background(), `update customers set notas = 'A cuenta retiran Juan Gómez y Carlos Ruiz' where id = $1`, e.cliente); err != nil {
+		t.Fatal(err)
+	}
+	_, m, b := pedir(t, ven, "GET", e.u+"/api/v1/mostrador/clientes/"+e.cliente, nil)
+	if m["notas"] != "A cuenta retiran Juan Gómez y Carlos Ruiz" {
+		t.Fatalf("notas: %s", b)
+	}
+	if _, err := e.pool.Exec(context.Background(), `update customers set notas = '   ' where id = $1`, e.cliente); err != nil {
+		t.Fatal(err)
+	}
+	if _, m, b = pedir(t, ven, "GET", e.u+"/api/v1/mostrador/clientes/"+e.cliente, nil); m["notas"] != nil {
+		t.Errorf("notas en blanco: %s", b)
 	}
 }

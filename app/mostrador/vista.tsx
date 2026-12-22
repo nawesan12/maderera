@@ -58,6 +58,7 @@ import { AltaAMano } from "./alta-a-mano";
 import { campoEnPantalla, enfocar, useAtajos, AyudaDeAtajos, type Campo } from "./atajos";
 import { focoDespuesDe, type DespuesDe } from "@/lib/mostrador/foco";
 import { BarraSuperior } from "./barra-superior";
+import { Hourglass } from "lucide-react";
 import { EnEspera } from "./en-espera";
 import { useADistancia } from "./a-distancia";
 import { Buscador } from "./buscador";
@@ -1801,7 +1802,22 @@ export function VistaMostrador({
               onNoVaciar={() => volverDe("no-vaciar")}
             />
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* A la vista y no solo con Alt + E: en la tablet no hay
+                  teclado (casos del mostrador, 1 y 17). */}
+              {lineas.length > 0 || cortes.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => apartar()}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linea px-3.5 text-base font-medium transition-colors hover:bg-hundida"
+                >
+                  <Hourglass className="h-4 w-4" aria-hidden="true" />
+                  Poner en espera
+                  <kbd className="rounded border border-current/40 px-1 text-xs font-medium opacity-70">Alt + E</kbd>
+                </button>
+              ) : (
+                <span />
+              )}
               <AyudaDeAtajos />
             </div>
           </section>

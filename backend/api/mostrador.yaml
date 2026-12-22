@@ -821,6 +821,7 @@ components:
         limiteCredito: { type: number, format: double }
         cuentaBloqueada: { type: boolean, description: "la cuenta corriente está bloqueada: no se le anota" }
         priceListId: { type: string, nullable: true }
+        notas: { type: string, nullable: true, description: "las notas de la ficha (quién retira a cuenta, avisos de la dueña)" }
     MostradorAltaRapida:
       type: object
       required: [ok]

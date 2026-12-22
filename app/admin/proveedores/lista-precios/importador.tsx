@@ -437,7 +437,7 @@ export function ImportadorDeLista({
         </p>
       )}
       {estado.ok && (
-        <p className="flex items-start gap-2 border-t bg-brand-green/10 px-5 py-3 text-base text-brand-green">
+        <p className="flex items-start gap-2 border-t bg-brand-green/10 px-5 py-3 text-base text-verde-texto">
           <Check className="mt-0.5 h-4 w-4 shrink-0" />
           {estado.ok}
         </p>
@@ -769,7 +769,7 @@ function SinAparear({
         <span className="codigo text-sm text-muted-foreground">{fila.codigo}</span>
         <span className="tabular text-sm text-muted-foreground">{formatearMonto(fila.costoNeto)}</span>
         {listo ? (
-          <span className="flex items-center gap-1 text-base text-brand-green">
+          <span className="flex items-center gap-1 text-base text-verde-texto">
             <Check className="h-4 w-4" aria-hidden />
             {listo}
           </span>

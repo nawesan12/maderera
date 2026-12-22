@@ -40,4 +40,28 @@ describe("los colores de estado salen del tema", () => {
     }
     expect(salida.trim()).toBe("");
   });
+
+  /*
+   * Lo mismo con el verde de marca: como letra da 3,8:1 sobre su propio fondo
+   * claro («Encendido», «Cliente» en WhatsApp) y 3,5:1 en oscuro. Como texto
+   * va `text-verde-texto`. Un ícono suelto (un tilde) sí puede ir en
+   * `text-brand-green`: le alcanza 3:1. Panel, mostrador, taller y el portal
+   * del cliente (segunda pasada, 22/12).
+   */
+  it("el verde de marca no se usa como letra en el panel ni en el portal", () => {
+    let salida = "";
+    try {
+      salida = execSync(
+        `grep -rnE "text-brand-green([^-a-zA-Z0-9/]|$)" app/admin app/mostrador app/taller "app/(public)/mi-cuenta" components/admin components/ui components/whatsapp components/cuenta`,
+        { encoding: "utf8" },
+      );
+    } catch {
+      salida = "";
+    }
+    // Un componente de ícono de lucide (<Check className=… />) no es letra.
+    const conLetra = salida
+      .split("\n")
+      .filter((l) => l.trim() && !/<[A-Z][A-Za-z0-9]* className="[^"]*text-brand-green/.test(l));
+    expect(conLetra).toEqual([]);
+  });
 });

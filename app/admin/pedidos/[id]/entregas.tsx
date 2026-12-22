@@ -716,7 +716,7 @@ function FilaRemito({
         {anulado ? (
           <span className="text-base text-muted-foreground">Anulado</span>
         ) : remito.firmadoAt ? (
-          <span className="inline-flex items-center gap-1.5 text-base font-medium text-brand-green">
+          <span className="inline-flex items-center gap-1.5 text-base font-medium text-verde-texto">
             <PenLine className="h-4 w-4" aria-hidden="true" />
             Firmado
           </span>
@@ -907,7 +907,7 @@ function LinkDeFirma({ ruta, orderId, principal }: { ruta: string; orderId: stri
         onClick={copiar}
         className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium"
       >
-        {copiado ? <Check className="h-4 w-4 text-brand-green" /> : <Copy className="h-4 w-4" />}
+        {copiado ? <Check className="h-4 w-4 text-verde-texto" /> : <Copy className="h-4 w-4" />}
         {copiado ? "Copiado" : "Copiar enlace"}
       </button>
     </>

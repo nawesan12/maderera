@@ -73,7 +73,7 @@ export function InterruptoresDeTienda({ tienda }: { tienda: Tienda }) {
                   {i.titulo}
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${
-                      prendido ? "bg-brand-green/15 text-brand-green" : "bg-hundida text-muted-foreground"
+                      prendido ? "bg-brand-green/15 text-verde-texto" : "bg-hundida text-muted-foreground"
                     }`}
                   >
                     {prendido ? "Encendida" : "Apagada"}

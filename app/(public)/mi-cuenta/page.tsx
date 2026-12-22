@@ -515,7 +515,7 @@ async function Bienvenida({
             href={whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-brand-green hover:underline"
+            className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-verde-texto hover:underline"
           >
             <MessageCircle className="h-4 w-4" />
             {tx.mostradorBoton}

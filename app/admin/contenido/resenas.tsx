@@ -48,7 +48,7 @@ export function Resenas({ resenas }: { resenas: ResenaParaModerar[] }) {
         </p>
       )}
       {estado.ok && !estado.error && (
-        <p className="flex items-start gap-2 border-b bg-brand-green/10 px-5 py-3 text-base text-brand-green">
+        <p className="flex items-start gap-2 border-b bg-brand-green/10 px-5 py-3 text-base text-verde-texto">
           <Check className="mt-0.5 h-4 w-4 shrink-0" />
           {estado.ok}
         </p>
@@ -77,7 +77,7 @@ export function Resenas({ resenas }: { resenas: ResenaParaModerar[] }) {
                         value="publicada"
                         className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
                       >
-                        <Check className="h-4 w-4 text-brand-green" />
+                        <Check className="h-4 w-4 text-verde-texto" />
                         Publicar
                       </button>
                       <button

@@ -18,7 +18,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "Avisos por correo" };
 
 const ESTADOS: Record<string, { texto: string; clase: string }> = {
-  enviada: { texto: "Enviado", clase: "text-brand-green" },
+  enviada: { texto: "Enviado", clase: "text-verde-texto" },
   simulada: { texto: "Simulado", clase: "text-muted-foreground" },
   omitida: { texto: "Apagado", clase: "text-muted-foreground" },
   fallida: { texto: "Falló", clase: "text-destructive" },

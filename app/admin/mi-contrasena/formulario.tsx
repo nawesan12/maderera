@@ -25,7 +25,7 @@ export function CambiarContrasena({ pideLaActual }: { pideLaActual: boolean }) {
         </p>
       )}
       {estado.ok && (
-        <p role="status" className="text-base text-brand-green">
+        <p role="status" className="text-base text-verde-texto">
           {estado.ok}
         </p>
       )}

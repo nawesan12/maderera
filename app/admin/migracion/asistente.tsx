@@ -582,7 +582,7 @@ export function AsistenteMigracion({
       >
         <p className="flex items-center gap-2 text-lg font-semibold">
           {todoBien ? (
-            <CircleCheck className="h-6 w-6 text-brand-green" />
+            <CircleCheck className="h-6 w-6 text-verde-texto" />
           ) : (
             <TriangleAlert className="h-6 w-6 text-acento-texto" />
           )}
@@ -607,7 +607,7 @@ export function AsistenteMigracion({
                   {/* «—» es un dato del archivo sin nada con qué
                       compararlo: no lleva tilde verde (M3S2-034). */}
                   {control.enElSistema === "—" ? null : control.ok ? (
-                    <CircleCheck className="mr-1.5 inline h-5 w-5 text-brand-green" />
+                    <CircleCheck className="mr-1.5 inline h-5 w-5 text-verde-texto" />
                   ) : (
                     <CircleAlert className="mr-1.5 inline h-5 w-5 text-acento-texto" />
                   )}
@@ -680,7 +680,7 @@ function Indicador({
   tono: "bien" | "aviso" | "mal" | "neutro";
 }) {
   const color = {
-    bien: "text-brand-green",
+    bien: "text-verde-texto",
     aviso: "text-brand-orange-dark",
     mal: "text-brand-orange-dark",
     neutro: "text-foreground",

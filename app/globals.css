@@ -96,6 +96,10 @@
   --color-accion: var(--accion);
   --color-accion-hover: var(--accion-hover);
   --color-acento-texto: var(--acento-texto);
+  /* El verde de marca como letra: `text-brand-green` da 3,8:1 sobre su propio
+     fondo claro («Encendido», «Cliente») y 3,5:1 en oscuro. Es el mismo verde
+     legible de los saldos a favor, con nombre de uso (22/12). */
+  --color-verde-texto: var(--saldo-favor);
   --color-acento-sobre-claro: var(--acento-sobre-claro);
 }
 

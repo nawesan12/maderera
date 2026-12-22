@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { RotateCcw, TriangleAlert, WifiOff } from "lucide-react";
 import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva";
@@ -41,13 +41,9 @@ export default function ErrorPublico({
   // Sin señal (casos del cliente web, 16): en una obra o en la ruta la página
   // no se rompió, se cortó la conexión. Se dice eso y, cuando vuelve, se
   // prueba de nuevo sola.
-  const [sinSenal, setSinSenal] = useState(false);
+  const sinSenal = useSyncExternalStore(escucharLaConexion, () => !navigator.onLine, () => false);
   useEffect(() => {
-    if (!navigator.onLine) setSinSenal(true);
-    const volvio = () => {
-      setSinSenal(false);
-      reintentar(error, reset);
-    };
+    const volvio = () => reintentar(error, reset);
     window.addEventListener("online", volvio);
     return () => window.removeEventListener("online", volvio);
   }, [error, reset]);
@@ -84,7 +80,7 @@ export default function ErrorPublico({
       <meta name="robots" content="noindex, nofollow" />
 
       <span className="flex h-16 w-16 items-center justify-center rounded-[18px] bg-naranja-claro text-acento-sobre-claro">
-        <TriangleAlert className="h-8 w-8" />
+        {sinSenal ? <WifiOff className="h-8 w-8" /> : <TriangleAlert className="h-8 w-8" />}
       </span>
 
       <h1 className="mt-6 text-[28px] font-bold tracking-[-0.03em]">
@@ -117,4 +113,13 @@ export default function ErrorPublico({
       )}
     </div>
   );
+}
+
+function escucharLaConexion(avisar: () => void) {
+  window.addEventListener("online", avisar);
+  window.addEventListener("offline", avisar);
+  return () => {
+    window.removeEventListener("online", avisar);
+    window.removeEventListener("offline", avisar);
+  };
 }

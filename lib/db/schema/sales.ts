@@ -89,6 +89,10 @@ export const quotes = pgTable(
     /** Por qué se perdió (al rechazarlo): Precio, Se lo llevó otro… */
     motivoRechazo: text(),
     createdByUserId: text(),
+    /** La persona de la cuenta que lo pidió, si no fue el titular (01040). */
+    personaUserId: text(),
+    /** La persona de la cuenta que lo aceptó o rechazó, si no fue el titular (01040). */
+    respondidoPorUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** La clave por intento del presupuesto del mostrador: el doble toque no emite dos (00350). */
@@ -280,6 +284,8 @@ export const orders = pgTable(
     /** Cuándo llegó al servidor. `null` significa que nació en línea. */
     sincronizadaAt: timestamp({ withTimezone: true }),
     createdByUserId: text(),
+    /** La persona de la cuenta que lo pidió, si no fue el titular (01040). */
+    personaUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /* Columnas que goose sumó después y el espejo no tenía (ver scripts/espejo-drizzle.ts). */

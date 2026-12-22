@@ -49,6 +49,8 @@ const SOLO_EN_GO = new Set([
   "listas_proveedor_aplicadas",
   // Lo que el cliente pide cambiar o cancelar de un pedido (00820): solo Go.
   "pedido_solicitudes",
+  // Las personas con acceso a la cuenta de un cliente (01040): solo Go.
+  "customer_people",
   // Las fotos subidas en un alta que todavía no se guardó (00491).
   "fotos_pendientes",
   // Las fotos sacadas de un producto, que se recuperan treinta días (00840).

@@ -63,7 +63,7 @@ paths:
                 required: [sesion, proposito]
                 properties:
                   sesion: { $ref: "#/components/schemas/Sesion" }
-                  proposito: { type: string, enum: [activacion, ingreso, verificar] }
+                  proposito: { type: string, enum: [activacion, ingreso, verificar, invitacion] }
         "410": { $ref: "#/components/responses/Problema" }
         "429": { $ref: "#/components/responses/Problema" }
   /api/v1/sesion/enlace/clave:

@@ -45,7 +45,7 @@ func (s *Servicio) ConAlVerificar(f AlVerificar) *Servicio {
 
 // verificaElCorreo dice si abrir un link de ese tipo prueba el correo.
 func verificaElCorreo(proposito string) bool {
-	return proposito == EnlaceIngreso || proposito == EnlaceVerificar
+	return proposito == EnlaceIngreso || proposito == EnlaceVerificar || proposito == EnlaceInvitacion
 }
 
 // VerificarCorreo marca el correo de la sesión como verificado y, si es la

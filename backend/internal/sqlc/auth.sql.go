@@ -285,7 +285,7 @@ func (q *Queries) RenovarSesion(ctx context.Context, arg RenovarSesionParams) (t
 
 const sesionPorToken = `-- name: SesionPorToken :one
 
-SELECT s.id, s.token, s.expires_at, s.created_at,
+SELECT s.id, s.token, s.expires_at, s.created_at, s.cuenta_id,
        u.id AS user_id, u.name, u.email,
        p.role AS rol, p.staff_role AS rol_staff, p.price_list_id
 FROM session s
@@ -299,6 +299,7 @@ type SesionPorTokenRow struct {
 	Token       string     `json:"token"`
 	ExpiresAt   time.Time  `json:"expiresAt"`
 	CreatedAt   time.Time  `json:"createdAt"`
+	CuentaID    *string    `json:"cuentaId"`
 	UserID      string     `json:"userId"`
 	Name        string     `json:"name"`
 	Email       string     `json:"email"`
@@ -320,6 +321,7 @@ func (q *Queries) SesionPorToken(ctx context.Context, token string) (SesionPorTo
 		&i.Token,
 		&i.ExpiresAt,
 		&i.CreatedAt,
+		&i.CuentaID,
 		&i.UserID,
 		&i.Name,
 		&i.Email,

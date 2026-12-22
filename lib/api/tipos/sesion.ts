@@ -369,7 +369,7 @@ export interface operations {
                     "application/json": {
                         sesion: components["schemas"]["Sesion"];
                         /** @enum {string} */
-                        proposito: "activacion" | "ingreso" | "verificar";
+                        proposito: "activacion" | "ingreso" | "verificar" | "invitacion";
                     };
                 };
             };

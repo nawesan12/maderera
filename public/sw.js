@@ -115,6 +115,9 @@ self.addEventListener("activate", (evento) => {
   );
 });
 
+// Una dirección local es `next dev` o una prueba: ahí no se guarda el código.
+const EN_DESARROLLO = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(self.location.hostname);
+
 self.addEventListener("fetch", (evento) => {
   const pedido = evento.request;
 
@@ -122,6 +125,13 @@ self.addEventListener("fetch", (evento) => {
 
   const url = new URL(pedido.url);
   if (url.origin !== self.location.origin) return;
+
+  // En desarrollo (`next dev`) los archivos de /_next/static/ **no** llevan
+  // hash y cambian con cada edición: guardarlos servía la pantalla de antes
+  // del último cambio, y el servidor y el navegador no coincidían (22/12/2026:
+  // el filtro nuevo de Facturación no aparecía). En una dirección local van
+  // a la red, como sin ayudante.
+  if (EN_DESARROLLO && url.pathname.startsWith("/_next/")) return;
 
   // Los assets con hash en el nombre: nunca cambian, se sirven de una.
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/mostrador/icono")) {

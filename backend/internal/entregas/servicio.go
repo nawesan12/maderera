@@ -909,6 +909,9 @@ func RemitoDeReposicion(ctx context.Context, tx pgx.Tx, corte string, usuario *s
 type FirmaRegistrada struct {
 	DeliveryID string `json:"deliveryId"`
 	Numero     string `json:"numero"`
+	// Repetida: la misma firma que ya estaba guardada (el reintento de
+	// quien firmó sin señal). No hace nada más.
+	Repetida bool `json:"-"`
 }
 
 // RegistrarFirma guarda la firma de quien retiró, con cuándo y desde dónde.
@@ -951,7 +954,22 @@ func (s *Servicio) RegistrarFirma(ctx context.Context, f FormFirma, ip *string) 
 			RETURNING id, numero, order_id, tipo::text`, f.Token, f.Firma, ip, f.ReceptorNombre, textoONulo(f.ReceptorDocumento)).
 			Scan(&r.DeliveryID, &r.Numero, &pedido, &tipo)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+			// **La misma firma otra vez** (casos sin señal y a la vez, 1): el
+			// chofer tocó «Confirmar la entrega» en la vereda, la firma llegó
+			// pero la respuesta no, y al volver la señal tocó de nuevo. Le
+			// decía «Este remito ya está firmado o el link venció. Pedile uno
+			// nuevo a la maderera», y creía que se había perdido. El mismo
+			// trazo ya guardado es ese reintento: queda como firmado.
+			err := tx.QueryRow(ctx, `SELECT id, numero FROM deliveries WHERE firma_token = $1 AND estado = 'entregada' AND firma_url = $2`,
+				f.Token, f.Firma).Scan(&r.DeliveryID, &r.Numero)
+			if err == nil {
+				r.Repetida = true
+				return nil
+			}
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			return err
 		}
 		if err != nil {
 			return err
@@ -1003,7 +1021,7 @@ func (s *Servicio) RegistrarFirma(ctx context.Context, f FormFirma, ip *string) 
 		_, err = cola.Encolar(ctx, sqlc.New(tx), TrabajoRemitoFirmado, map[string]string{"deliveryId": r.DeliveryID}, time.Time{})
 		return err
 	})
-	if err != nil || !firmo {
+	if err != nil || (!firmo && !r.Repetida) {
 		return nil, err
 	}
 	return &r, nil

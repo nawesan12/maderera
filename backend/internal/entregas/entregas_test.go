@@ -278,7 +278,18 @@ func TestRetiroParcialFirmaYAnulacion(t *testing.T) {
 	if nombre != "Juan Pérez" || doc != "30111222" || ip == "1.2.3.4" || estado != "entregada" {
 		t.Errorf("la firma guardó %q %q %q %q (el documento no se pisa, la ip no se cree)", nombre, doc, ip, estado)
 	}
-	if c, b := pedir(t, http.DefaultClient, "POST", u+"firmar", firma); c != 409 || !strings.Contains(b, MsjYaFirmado) {
+	// La misma firma otra vez es el reintento de quien firmó sin señal
+	// (casos sin señal y a la vez, 1): quedó firmado, no «pedí uno nuevo».
+	if c, b := pedir(t, http.DefaultClient, "POST", u+"firmar", firma); c != 200 || !strings.Contains(b, `"numero":"REM-0001"`) {
+		t.Errorf("la misma firma otra vez: %d %s", c, b)
+	}
+	// Otra firma sobre el remito ya firmado, no.
+	otra := map[string]any{}
+	for k, v := range firma {
+		otra[k] = v
+	}
+	otra["firma"] = "data:image/png;base64,BBBB"
+	if c, b := pedir(t, http.DefaultClient, "POST", u+"firmar", otra); c != 409 || !strings.Contains(b, MsjYaFirmado) {
 		t.Errorf("segunda firma: %d %s", c, b)
 	}
 
@@ -543,7 +554,9 @@ func TestFirmasALaVez(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			if f != nil {
+			// La misma firma, del mismo pedido: las demás son reintentos
+			// (casos sin señal y a la vez, 1) y no hacen nada.
+			if f != nil && !f.Repetida {
 				mu.Lock()
 				pasaron++
 				mu.Unlock()

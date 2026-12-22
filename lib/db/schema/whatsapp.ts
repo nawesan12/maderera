@@ -131,6 +131,8 @@ export const conversaciones = pgTable(
     botDevueltoAt: timestamp({ withTimezone: true }),
     botDerivacionToken: text(),
     botDerivacionTexto: text(),
+    /** El carrito que arma el bot hasta que el cliente dice «listo» (01000). */
+    botCarrito: jsonb(),
   },
   (t) => [
     uniqueIndex("whatsapp_conversaciones_jid_idx").on(t.waJid),

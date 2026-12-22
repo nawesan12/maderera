@@ -7037,6 +7037,7 @@ type WhatsappConversacione struct {
 	BotDerivacionToken   *string            `json:"botDerivacionToken"`
 	BotDerivacionTexto   *string            `json:"botDerivacionTexto"`
 	BotMotivo            *string            `json:"botMotivo"`
+	BotCarrito           json.RawMessage    `json:"botCarrito"`
 }
 
 type WhatsappMensaje struct {

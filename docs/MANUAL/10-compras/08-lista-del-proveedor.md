@@ -9,10 +9,10 @@ para: admin
 
 3. Elegí qué columna es el código y cuál el precio, y tocá **Ver qué va a pasar**.
 
-4. Revisá los cambios. Lo que no está en el catálogo aparece aparte, en **No están en el catálogo**.
+4. Revisá los cambios. Lo que no está en el catálogo aparece aparte: tocá **Es…** para decir cuál es el nuestro.
 
 5. Tocá **Aplicar N precios** y confirmá.
 
 > Ojo: si algo quedó mal, **Deshacer la lista** vuelve los precios y los costos a como estaban.
 
-Ver también: [¿Cómo aumento muchos precios a la vez?](aumentar-precios)
+Ver también: [¿Cómo aumento muchos precios a la vez?](aumentar-precios) · [¿Cómo cargo la lista del proveedor que vino en PDF?](lista-en-pdf) · [¿Cómo cargo la lista de un proveedor que pasa los precios en dólares?](lista-en-dolares)

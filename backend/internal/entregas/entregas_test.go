@@ -272,6 +272,16 @@ func TestRetiroParcialFirmaYAnulacion(t *testing.T) {
 	if c != 200 || !strings.Contains(b, `"numero":"REM-0001"`) {
 		t.Fatalf("firma: %d %s", c, b)
 	}
+	// Firmado hace más de un día, el enlace ya no muestra el remito.
+	if _, err := e.pool.Exec(context.Background(), `update deliveries set firmado_at = now() - interval '2 days' where firma_token = $1`, token); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := pedir(t, http.DefaultClient, "GET", u+"firmar/"+token, nil); c != 404 {
+		t.Errorf("enlace de firma de hace dos días: %d", c)
+	}
+	if _, err := e.pool.Exec(context.Background(), `update deliveries set firmado_at = now() where firma_token = $1`, token); err != nil {
+		t.Fatal(err)
+	}
 	var nombre, doc, ip, estado string
 	_ = e.pool.QueryRow(context.Background(), `select receptor_nombre, receptor_documento, firmado_ip, estado::text from deliveries where id = $1`, remito).
 		Scan(&nombre, &doc, &ip, &estado)

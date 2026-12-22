@@ -2072,8 +2072,10 @@ func (s *Servicio) ajustesBot(ctx context.Context) (ajustesBot, error) {
 }
 
 // tarifaDelBot es lo que sale cortar una placa, si se puede decir: la
-// tarifa general de «Placas» y la más baja de las listas propias (la
-// profesional). nil si la tienda está apagada y la regla dice que no, o si
+// tarifa general de «Placas» y la de la lista profesional. Antes era la más
+// baja de todas las listas propias: una de constructora o mayorista, que es
+// un acuerdo privado, salía publicada como «precio profesional» (22/12/2026).
+// nil si la tienda está apagada y la regla dice que no, o si
 // no hay tarifa cargada.
 func (s *Servicio) tarifaDelBot(ctx context.Context, a ajustesBot) *TarifaBot {
 	if !a.tiendaActiva && !a.preciosDeCorte {
@@ -2084,9 +2086,11 @@ func (s *Servicio) tarifaDelBot(ctx context.Context, a ajustesBot) *TarifaBot {
 	err := s.pool.QueryRow(ctx, `
 		select coalesce(max(precio_por_pasada) filter (where price_list_id is null), 0)::float8,
 		       coalesce(max(precio_por_metro_canto) filter (where price_list_id is null), 0)::float8,
-		       min(precio_por_pasada) filter (where price_list_id is not null)::float8,
-		       min(precio_por_metro_canto) filter (where price_list_id is not null)::float8
-		  from cutting_rates where activo and f_unaccent(lower(material)) = 'placas'`).Scan(&t.Pasada, &t.Canto, &pasadaPro, &cantoPro)
+		       min(precio_por_pasada) filter (where price_list_id = pro.id)::float8,
+		       min(precio_por_metro_canto) filter (where price_list_id = pro.id)::float8
+		  from cutting_rates
+		  left join (select id from price_lists where slug = 'profesional' and active) pro on true
+		 where activo and f_unaccent(lower(material)) = 'placas'`).Scan(&t.Pasada, &t.Canto, &pasadaPro, &cantoPro)
 	if err != nil {
 		s.log.Warn("whatsapp: no se pudo leer la tarifa del corte", "error", err)
 		return nil

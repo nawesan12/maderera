@@ -172,6 +172,14 @@ func TestBotEnLaBandeja(t *testing.T) {
 		!strings.Contains(destino, "abren") || !strings.Contains(destino, "persona") {
 		t.Fatalf("hablar: %d %s", rec.Code, destino)
 	}
+	// Un token inventado no muestra el número humano: va a Contacto.
+	req = httptest.NewRequest("GET", "/api/whatsapp/hablar/cualquiera", nil)
+	req.SetPathValue("token", "cualquiera")
+	rec = httptest.NewRecorder()
+	e.wa.Hablar(rec, req)
+	if l := rec.Header().Get("Location"); rec.Code != 302 || strings.Contains(l, "wa.me") || !strings.HasSuffix(l, "/contacto") {
+		t.Fatalf("token inventado: %d %s", rec.Code, l)
+	}
 	// Devuelta al bot, contesta aunque una persona haya escrito antes
 	// (M2S3-025).
 	if _, err := e.pool.Exec(ctx, `insert into whatsapp_mensajes (conversacion_id, direccion, tipo, cuerpo, estado, origen, ocurrido_at)

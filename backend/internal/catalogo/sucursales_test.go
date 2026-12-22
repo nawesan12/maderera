@@ -69,12 +69,12 @@ func TestUnaSucursalNuevaApareceSola(t *testing.T) {
 	}
 	for _, v := range f.Variantes {
 		quiero := []StockDeSucursal{{"puerto", "Puerto", SinStock}, {"casa-central", "Casa Central", SinStock}, {"aserradero", "Aserradero", SinStock}}
-		disponibles := 0.0
 		if v.Sku == "FEN18" {
-			quiero[0].Nivel, disponibles = Alto, 7
+			quiero[0].Nivel = Alto
 		}
-		// Las 50 de la cerrada no se pueden llevar.
-		if !mismoStock(v.Stock, quiero) || v.Disponibles != disponibles {
+		// Las 50 de la cerrada no se pueden llevar; y la cantidad exacta no
+		// sale por la ruta pública (22/12/2026), solo el nivel.
+		if !mismoStock(v.Stock, quiero) || v.Disponibles != 0 {
 			t.Errorf("ficha, %s: %+v (%v disponibles)", v.Sku, v.Stock, v.Disponibles)
 		}
 	}

@@ -52,8 +52,8 @@ func (s *Servicio) guardarDerivacion(ctx context.Context, convID, token string) 
 }
 
 // Hablar es el enlace de la derivación: lleva al WhatsApp del número humano
-// con el texto escrito. Un token viejo (lo pisó una derivación nueva) lleva
-// igual al número, sin texto; sin número humano, al sitio.
+// con el texto escrito. Un token que no existe (viejo o inventado) lleva a
+// Contacto; sin número humano, al sitio.
 func (s *Servicio) Hablar(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	aj, err := s.ajustesBot(ctx)
@@ -67,15 +67,23 @@ func (s *Servicio) Hablar(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, strings.TrimRight(s.cfg.URLBase, "/")+"/", http.StatusFound)
 		return
 	}
-	destino := "https://wa.me/" + aj.numeroHumano
+	// El número humano sale solo con un token que existe. Hasta el
+	// 22/12/2026 cualquier token —«/hablar/x»— redirigía a él: el número
+	// personal de quien atiende quedaba a la vista de cualquiera. Un token
+	// viejo o inventado lleva a la página de contacto, que tiene el número
+	// público.
 	var texto string
 	err = s.pool.QueryRow(ctx, `select coalesce(bot_derivacion_texto, '') from whatsapp_conversaciones where bot_derivacion_token = $1`,
 		cortarJS(r.PathValue("token"), 40)).Scan(&texto)
 	switch {
 	case err == nil && texto != "":
-		destino = enlaceConTexto(aj.numeroHumano, texto)
-	case err != nil && !errors.Is(err, pgx.ErrNoRows):
-		s.log.Warn("whatsapp: no se pudo leer la derivación", "error", err)
+		http.Redirect(w, r, enlaceConTexto(aj.numeroHumano, texto), http.StatusFound)
+	case err == nil:
+		http.Redirect(w, r, "https://wa.me/"+aj.numeroHumano, http.StatusFound)
+	default:
+		if !errors.Is(err, pgx.ErrNoRows) {
+			s.log.Warn("whatsapp: no se pudo leer la derivación", "error", err)
+		}
+		http.Redirect(w, r, strings.TrimRight(s.cfg.URLBase, "/")+"/contacto", http.StatusFound)
 	}
-	http.Redirect(w, r, destino, http.StatusFound)
 }

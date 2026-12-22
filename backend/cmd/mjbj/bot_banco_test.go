@@ -204,7 +204,7 @@ func sembrarCatalogoDelBanco(t *testing.T, ctx context.Context, pool *pgxpool.Po
 	}
 	general := q(`insert into price_lists (slug, name, is_default) values ('general', 'General', true)
 		on conflict (slug) do update set is_default = true returning id::text`)
-	mayorista := q(`insert into price_lists (slug, name, porcentaje_sobre_general) values ('mayorista', 'Mayorista', -10)
+	mayorista := q(`insert into price_lists (slug, name, porcentaje_sobre_general) values ('profesional', 'Profesional', -10)
 		on conflict (slug) do update set name = excluded.name returning id::text`)
 	ex(`insert into cutting_rates (material, price_list_id, precio_por_pasada, precio_por_metro_canto) values ('Placas', null, 1320, 1320), ('Placas', $1, 1095.61, 1095.61)`, mayorista)
 	categorias := map[string]string{}

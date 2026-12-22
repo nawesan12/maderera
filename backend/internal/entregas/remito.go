@@ -350,7 +350,12 @@ func (s *Servicio) RemitoCompleto(ctx context.Context, id string) (*RemitoComple
 // (Firmar: coalesce(nullif(...), receptor_documento)).
 func (s *Servicio) RemitoPorToken(ctx context.Context, token string) (*RemitoCompleto, error) {
 	var id string
-	err := s.pool.QueryRow(ctx, `SELECT id FROM deliveries WHERE firma_token = $1 LIMIT 1`, token).Scan(&id)
+	// Firmado hace más de un día, el enlace deja de mostrar el remito: queda
+	// en el portal de quien compró. Antes no vencía nunca, y mostraba la
+	// firma, el nombre y el CUIT a quien tuviera el correo (revisión del
+	// 22/12/2026). El día de gracia es para volver a abrirlo después de firmar.
+	err := s.pool.QueryRow(ctx, `SELECT id FROM deliveries WHERE firma_token = $1
+		AND (firmado_at IS NULL OR firmado_at > now() - interval '1 day') LIMIT 1`, token).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}

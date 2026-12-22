@@ -310,6 +310,13 @@ func (a *API) Producto(ctx context.Context, r catalogoapi.ProductoRequestObject)
 	if err != nil {
 		return nil, err
 	}
+	// La cantidad exacta no sale por la ruta pública, con el stock a la
+	// vista o no: el sitio muestra el nivel (alto, medio, bajo) y ninguna
+	// pantalla la usa. Era cuánto tiene la maderera de cada cosa, a un GET
+	// de cualquiera (revisión del 22/12/2026).
+	for i := range p.Variantes {
+		p.Variantes[i].Disponibles = 0
+	}
 	apagada, err := a.apagada(ctx, l)
 	if apagada {
 		FichaSinPrecios(p)

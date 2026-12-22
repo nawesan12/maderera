@@ -359,6 +359,9 @@ func TestUnaSemanaDeLaMadereraCierra(t *testing.T) {
 		fallo(t, err)
 	}
 
+	// A mitad de semana, la seña cobrada y el pedido sin entregar ni facturar.
+	s.mitadDeSemana(t, sena.ID)
+
 	// ---- Miércoles: cobranzas. Constructora Sur paga a cuenta con una
 	// transferencia y un cheque; Gómez paga su placa con un cheque que
 	// después rebota.

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -92,6 +94,50 @@ func (s *semana) volcar(t *testing.T) {
 	ver(t, "saldos de los asientos por circuito", sal, err)
 	as, _, err := s.rep.AsientosDelMes(ctx, pm)
 	ver(t, "asientos del circuito B", reportes.DelCircuito(as, reportes.CircuitoNegro), err)
+}
+
+// mitadDeSemana mira lo que muestra cada pantalla de la seña antes de la
+// entrega (MJBJ_VOLCAR=1).
+func (s *semana) mitadDeSemana(t *testing.T, pedido string) {
+	ctx := s.ctx
+	ahora := time.Now()
+	pm := reportes.PeriodoDelCierre("", ahora)
+	// Con la seña cobrada y el pedido sin entregar: el archivo de deudores
+	// del paquete tiene que decir lo mismo que Anticipos de clientes.
+	sal, err := s.saldos(t, pm)
+	if err != nil {
+		fallo(t, err)
+	}
+	paq, err := s.paquete(t, pm)
+	if err != nil {
+		fallo(t, err)
+	}
+	deudores := paq["7-deudores"]
+	columnas, total := deudores[0], deudores[len(deudores)-1]
+	sumaAnticipos := 0.0
+	for i, c := range columnas {
+		if strings.Contains(c, "2.1.06") {
+			v, _ := strconv.ParseFloat(total[i], 64)
+			sumaAnticipos = r2(sumaAnticipos + v)
+		}
+	}
+	s.cruzar(t, []cruce{{"Anticipos con una seña sin entregar", []vista{{"lo que pasó", -100000},
+		{"Asientos: Anticipos de clientes", sal["blanco/2.1.06 Anticipos de clientes"]},
+		{"Paquete: deudores, columnas 2.1.06", sumaAnticipos}}}})
+	if os.Getenv("MJBJ_VOLCAR") == "" {
+		return
+	}
+	ver(t, "martes: saldos", sal, err)
+	ver(t, "martes: saldos", sal, err)
+	d, err := s.rep.CsvDeudores(ctx, ahora, false)
+	ver(t, "martes: deudores", d, err)
+	f, err := clientes.Nuevo(s.pool, silencio).Obtener(ctx, s.gomez)
+	ver(t, "martes: ficha de Gómez", f, err)
+	md, err := s.rep.MeDeben(ctx, ahora)
+	ver(t, "martes: me deben", md, err)
+	res, err := s.rep.ResumenDelMes(ctx, pm.Desde, pm.Hasta)
+	ver(t, "martes: cierre del mes", res, err)
+	_ = pedido
 }
 
 // saldos es el saldo (debe − haber) de cada cuenta en cada circuito, con

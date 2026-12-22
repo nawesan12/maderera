@@ -131,6 +131,11 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 			claves[k] = true
 		}
 	}
+	for k, v := range reparto.Anticipos {
+		if v > 0.005 {
+			claves[k] = true
+		}
+	}
 	type cuenta struct {
 		codigo, nombre, cuit, telefono string
 	}
@@ -181,9 +186,22 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 		pf := jsmath.Redondear2(min(max(resto, 0), max(porFacturar[k], 0)))
 		resto = jsmath.Redondear2(resto - pf)
 		ant := jsmath.Redondear2(max(min(resto, 0), -max(reparto.Anticipos[k], 0)))
-		f := fila{c: datos[k], aging: a, total: total, mayor: mayor, sinCae: sc, porFacturar: pf, ant: ant, b: jsmath.Redondear2(resto - ant)}
+		b := jsmath.Redondear2(resto - ant)
+		f := fila{c: datos[k], aging: a, total: total, mayor: mayor, sinCae: sc, porFacturar: pf, ant: ant, b: b}
 		if soloBlanco {
 			f.total, f.b = jsmath.Redondear2(f.total-f.b), 0
+			// Lo que el archivo del estudio tiene en Anticipos (2.1.06) y la
+			// cuenta corriente no muestra como saldo a favor: la seña de un
+			// pedido sin entregar ni facturar (el recibo es del pedido, no de
+			// la cuenta) o el cobro que el estudio ve como anticipo. No
+			// aparecía en el listado del contador, y la columna no llegaba al
+			// mayor de 2.1.06 de los asientos del mismo paquete (cuadre de los
+			// números, 22/12/2026). Va en la columna y resta del total: es
+			// plata del cliente que tenemos. En el listado entero no: ahí el
+			// total es el de la ficha y lo que se debe afuera.
+			if resto := jsmath.Redondear2(max(reparto.Anticipos[k], 0) + ant); resto > 0.005 {
+				f.ant, f.total = jsmath.Redondear2(f.ant-resto), jsmath.Redondear2(f.total-resto)
+			}
 		}
 		if math.Abs(f.total) > 0.005 || math.Abs(f.mayor) > 0.005 {
 			filas = append(filas, f)

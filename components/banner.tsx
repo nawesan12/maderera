@@ -163,7 +163,9 @@ export function Banner({
 
         <span className="max-w-[560px]">
           <span
-            className={`block font-bold leading-[1.08] tracking-[-0.02em] text-white ${
+            // Una palabra larguísima (una dirección, «PROMOOOO») no se sale
+            // del banner en el teléfono: se corta (casos del contenido, 13).
+            className={`block font-bold leading-[1.08] tracking-[-0.02em] text-white [overflow-wrap:anywhere] ${
               alto ? "text-[28px] @min-[40rem]:text-[38px] @min-[64rem]:text-[44px]" : "text-[20px] @min-[40rem]:text-[23px]"
             }`}
           >
@@ -172,7 +174,7 @@ export function Banner({
 
           {(banner.bajada || editar) && (
             <span
-              className={`mt-2 leading-snug ${fotoLimpia ? "font-medium text-white" : "text-white/85"} ${
+              className={`mt-2 leading-snug [overflow-wrap:anywhere] ${fotoLimpia ? "font-medium text-white" : "text-white/85"} ${
                 alto ? "text-[15.5px] @min-[40rem]:text-[17px]" : "text-[14.5px]"
               } ${banner.bajada ? "block" : "hidden group-focus-within/texto:block"}`}
             >

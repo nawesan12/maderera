@@ -33,6 +33,26 @@ function aBlob(lienzo: HTMLCanvasElement, tipo: string, calidad: number): Promis
   return new Promise((r) => lienzo.toBlob(r, tipo, calidad));
 }
 
+/** Lo que acepta el servidor: un tipo aceptado y hasta 8 MB (subidas.go). */
+const TOPE_DEL_SERVIDOR = 8 * 1024 * 1024;
+
+/**
+ * Qué decirle a quien eligió una foto que no se va a poder subir, o nada si
+ * se puede. Pasa con una HEIC del iPhone en una computadora con Windows (el
+ * navegador no la sabe abrir, así que no se achica ni se convierte) o con un
+ * archivo que no es una foto: Go la rechazaba recién al guardar, con «Subí
+ * una imagen en JPG, PNG, WebP o AVIF», que a la dueña no le dice qué hacer.
+ */
+export function problemaDeLaFoto(f: Pick<File, "type" | "size" | "name">): string | null {
+  const heic = /^image\/hei[cf]/.test(f.type) || /\.(heic|heif)$/i.test(f.name);
+  if (heic && !ACEPTADOS.has(f.type)) {
+    return "Esta computadora no abre fotos del iPhone (HEIC). Mandátela por WhatsApp a la compu y subí esa, o subila desde el celular.";
+  }
+  if (!ACEPTADOS.has(f.type)) return "Eso no es una foto. Elegí una en JPG o PNG.";
+  if (f.size > TOPE_DEL_SERVIDOR) return "La foto es muy pesada y no se pudo achicar. Probá con otra.";
+  return null;
+}
+
 /** La foto como la quiere el servidor. Si no se puede abrir, la original. */
 export async function prepararImagen(archivo: File): Promise<File> {
   if (typeof document === "undefined") return archivo;

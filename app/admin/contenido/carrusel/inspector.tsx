@@ -10,6 +10,7 @@ import {
   Link2,
   Loader2,
   Monitor,
+  RotateCcw,
   Smartphone,
   Trash2,
   Type,
@@ -113,6 +114,19 @@ export function Inspector({
           </span>
           <Switch checked={d.activo} onCheckedChange={(v) => alPrender(v)} aria-label="Prendida en la portada" />
         </label>
+
+        {/* Vencida y prendida: ya no sale y nadie se enteraba (22/12/2026).
+            Un toque le saca la fecha de fin y vuelve a la portada. */}
+        {estado === "vencida" && (
+          <button
+            type="button"
+            onClick={() => alCambiar({ hasta: "" })}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--accion) px-4 text-base font-semibold text-white transition-colors hover:opacity-90 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accion"
+          >
+            <RotateCcw className="h-5 w-5" aria-hidden />
+            Que vuelva a salir
+          </button>
+        )}
 
         <div className="grid grid-cols-2 gap-2">
           <Boton icono={duplicando ? Cargando : Copy} onClick={alDuplicar} disabled={duplicando}>

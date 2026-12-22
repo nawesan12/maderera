@@ -50,6 +50,9 @@ export default async function ContenidoPage() {
       (!b.desde || b.desde <= ahora) &&
       (!b.hasta || b.hasta >= ahora),
   );
+  // Prendidas y con la fecha de fin pasada: ya no salen, y nadie se enteraba
+  // (cuatro de seis, del 6/10 al 22/12/2026).
+  const vencidas = banners.filter((b) => b.ubicacion === "portada" && b.activo && b.hasta && b.hasta < ahora).length;
   // Los interruptores tienen su propia tarjeta: en la lista de textos
   // aparecían como un campo donde escribir «si» o «no».
   const tienda = leerTienda(Object.fromEntries(ajustes.map((a) => [a.clave, a.valor])));
@@ -101,6 +104,7 @@ export default async function ContenidoPage() {
 
       <Portada
         diapositivas={carrusel.length}
+        vencidas={vencidas}
         miniaturas={carrusel.flatMap((b) => (b.imagenUrl ? [b.imagenUrl] : []))}
         categorias={categorias.map((c) => ({ id: c.id, name: c.name, image: c.image ?? null }))}
       />

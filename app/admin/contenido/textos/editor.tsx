@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Check, ExternalLink, ImagePlus, Loader2, RotateCcw, Search } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, Loader2, RotateCcw, Search, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { PAGINAS_EDITABLES } from "@/lib/sitio/editables";
 import { rutaDeImagen, tipoDe, type CampoEditable } from "@/lib/sitio/editables/tipos";
-import { prepararImagen } from "@/lib/imagenes/preparar";
+import { avisoDeLargo } from "@/lib/sitio/editables/largo";
+import { prepararImagen, problemaDeLaFoto } from "@/lib/imagenes/preparar";
 import { esVersionVieja, recargarUnaVez } from "@/lib/version-nueva";
 import { guardarTextoDelSitio, subirImagenDelSitio } from "./actions";
 
@@ -256,11 +257,20 @@ function Campo({
   const entrada = useRef<HTMLInputElement>(null);
   const id = `campo-${campo.clave}`;
   const cambiado = guardado !== undefined;
+  /*
+   * Lo que decía antes del último guardado, para «Deshacer» (casos del
+   * contenido, 7; 22/12/2026). «Volver al original» vuelve al de siempre;
+   * esto vuelve al de recién, que puede ser otro texto de ella. Las fotos no
+   * lo tienen: la anterior se borra del disco al cambiarla.
+   */
+  const [anterior, setAnterior] = useState<string | null>(null);
+  const largo = tipo === "texto" || tipo === "parrafo" ? avisoDeLargo(original, borrador, tipo) : null;
 
-  function guardar(nuevo: string) {
+  function guardar(nuevo: string, deshaciendo = false) {
     // Igual al original es volver al original: no se guarda una copia.
     const aGuardar = nuevo.trim() === original.trim() ? "" : nuevo;
     if ((aGuardar === "" && !cambiado) || aGuardar === guardado) return;
+    const antes = valor;
     setEstado("guardando");
     startGuardar(async () => {
       const r = await conVersion(() => guardarTextoDelSitio(campo.clave, aGuardar), { error: "No se pudo guardar. Revisá la conexión." });
@@ -272,6 +282,7 @@ function Campo({
       setError(null);
       alGuardar(campo.clave, aGuardar === "" ? null : aGuardar.trim());
       if (aGuardar === "") setBorrador(original);
+      setAnterior(deshaciendo || tipo === "imagen" ? null : antes);
       setEstado("listo");
       setTimeout(() => setEstado("quieto"), 1800);
     });
@@ -282,6 +293,12 @@ function Campo({
     setEstado("guardando");
     try {
       const lista = await prepararImagen(archivo);
+      const mal = problemaDeLaFoto(lista);
+      if (mal) {
+        setError(mal);
+        setEstado("quieto");
+        return;
+      }
       const datos = new FormData();
       datos.set("clave", campo.clave);
       datos.set("imagen", lista);
@@ -321,6 +338,19 @@ function Campo({
           )}
           {estado === "quieto" && cambiado && (
             <span className="rounded-full bg-naranja-claro px-2 py-0.5 font-semibold text-acento-sobre-claro">Cambiado</span>
+          )}
+          {anterior !== null && estado !== "guardando" && (
+            <button
+              type="button"
+              onClick={() => {
+                setBorrador(anterior);
+                guardar(anterior, true);
+              }}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-foreground hover:bg-muted"
+            >
+              <Undo2 className="h-3.5 w-3.5" aria-hidden />
+              Deshacer
+            </button>
           )}
           {cambiado && (
             <button
@@ -397,6 +427,7 @@ function Campo({
         />
       )}
       {campo.ayuda && !error && <p className="text-sm text-muted-foreground">{campo.ayuda}</p>}
+      {largo && !error && <p className="text-sm font-medium text-acento-texto">{largo}</p>}
       {error && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {error}

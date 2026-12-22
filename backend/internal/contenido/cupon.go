@@ -239,6 +239,16 @@ func (s *Servicio) GuardarCupon(ctx context.Context, ses *auth.Sesion, c CuponDe
 		if valor(ClaveCuponEnlace) == "" && errores["enlace"] == "" {
 			errores["enlace"] = "Poné la página adonde lleva el botón, por ejemplo /catalogo."
 		}
+		// Que la página exista (casos del contenido, 14).
+		if e := valor(ClaveCuponEnlace); e != "" && errores["enlace"] == "" {
+			if err := s.controlarPagina(ctx, e, "enlace"); err != nil {
+				p, ok := err.(*plataforma.Problema)
+				if !ok {
+					return err
+				}
+				errores["enlace"] = p.Errores["enlace"]
+			}
+		}
 	case errores["mensaje"] == "" && errores["codigo"] == "" &&
 		!strings.Contains(mensaje, "{codigo}") && !strings.Contains(strings.ToUpper(mensaje), codigo):
 		// Sin el código, el mensaje llega a WhatsApp y quien atiende no sabe

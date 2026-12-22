@@ -23,7 +23,17 @@ export interface CuponDeSalida {
   horas: number;
   /** Con qué se abre WhatsApp. Acepta las mismas marcas que el texto. */
   mensaje: string;
+  /** El texto del botón principal (00973). */
+  boton: string;
+  /** Adónde lleva el botón: WhatsApp con el mensaje, o una página. */
+  destino: DestinoDelCupon;
+  /** La página, si lleva a una: «/catalogo» o «https://…». */
+  enlace: string;
+  /** El texto del botón para cerrar. */
+  cerrar: string;
 }
+
+export type DestinoDelCupon = "whatsapp" | "pagina";
 
 /** Lo que siembra la 00520: lo que pidió la clienta. */
 export const CUPON_POR_DEFECTO: CuponDeSalida = {
@@ -34,6 +44,10 @@ export const CUPON_POR_DEFECTO: CuponDeSalida = {
   porcentaje: 20,
   horas: 24,
   mensaje: "Hola! Tengo el código {codigo} ({porcentaje} % off) y quiero consultar por…",
+  boton: "Usar el código en WhatsApp",
+  destino: "whatsapp",
+  enlace: "",
+  cerrar: "Ahora no",
 };
 
 /** Las claves de `site_settings`, en el orden de la tarjeta del panel. */
@@ -45,6 +59,10 @@ export const CLAVES_DEL_CUPON = {
   porcentaje: "cupon_salida_porcentaje",
   horas: "cupon_salida_horas",
   mensaje: "cupon_salida_mensaje",
+  boton: "cupon_salida_boton",
+  destino: "cupon_salida_destino",
+  enlace: "cupon_salida_enlace",
+  cerrar: "cupon_salida_cerrar",
 } as const satisfies Record<keyof CuponDeSalida, string>;
 
 function entero(v: string | undefined, min: number, max: number, porDefecto: number): number {
@@ -70,6 +88,10 @@ export function leerCuponDeSalida(ajustes: Record<string, string>): CuponDeSalid
     porcentaje: entero(ajustes[k.porcentaje], 1, 90, d.porcentaje),
     horas: entero(ajustes[k.horas], 1, 168, d.horas),
     mensaje: texto(k.mensaje, d.mensaje),
+    boton: texto(k.boton, d.boton),
+    destino: ajustes[k.destino] === "pagina" ? "pagina" : "whatsapp",
+    enlace: ajustes[k.enlace]?.trim() ?? "",
+    cerrar: texto(k.cerrar, d.cerrar),
   };
 }
 
@@ -82,11 +104,40 @@ export function rellenar(plantilla: string, c: Pick<CuponDeSalida, "codigo" | "p
 }
 
 /**
- * El enlace de WhatsApp con el mensaje ya escrito. `base` es el del sitio
- * (`enlaceWhatsapp()`, del ajuste `whatsapp_principal`), sin texto.
+ * ¿Sirve para el botón? Una página del sitio («/catalogo») o una dirección
+ * con https. Es la regla con la que Go guarda (`EnlaceDelBoton` en
+ * cupon.go), repetida acá por si una fila se escribió a mano: «//otro.sitio»
+ * el navegador lo lee como otro dominio, y «javascript:» se ejecuta.
+ */
+export function enlaceValido(v: string): boolean {
+  if (!v || /[\s\p{Cc}]/u.test(v)) return false;
+  if (v.startsWith("/")) return !v.startsWith("//") && !v.startsWith("/\\");
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && !u.username && u.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Adónde lleva el botón principal. `base` es el WhatsApp del sitio
+ * (`enlaceWhatsapp()`, del ajuste `whatsapp_principal`), sin texto: si el
+ * botón va a WhatsApp, con el mensaje ya escrito. Si va a una página con un
+ * enlace que no sirve, vuelve a WhatsApp: un botón que no lleva a ningún
+ * lado es peor que el de siempre.
  */
 export function enlaceDelCupon(base: string, c: CuponDeSalida): string {
+  if (c.destino === "pagina" && enlaceValido(c.enlace)) return c.enlace;
   return `${base}?text=${encodeURIComponent(rellenar(c.mensaje, c))}`;
+}
+
+/**
+ * ¿Se abre en otra pestaña? WhatsApp y las direcciones completas sí; una
+ * página del sitio, no: la persona sigue navegando el mismo sitio.
+ */
+export function abreAparte(enlace: string): boolean {
+  return !enlace.startsWith("/");
 }
 
 /** Lo que queda, dicho para leer: «23 h 41 min», «41 min», «menos de un minuto». */

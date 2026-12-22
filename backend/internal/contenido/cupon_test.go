@@ -37,6 +37,7 @@ func TestCuponDeSalida(t *testing.T) {
 			"activo": true, "titulo": "No te vayas", "texto": "Beneficio por {horas} h.",
 			"codigo": "  maderera2026 ", "porcentaje": 15, "horas": 48,
 			"mensaje": "Hola! Tengo el código {codigo} y quiero consultar por…",
+			"boton":   "Usar el código en WhatsApp", "destino": "whatsapp", "enlace": "", "cerrar": "Ahora no",
 		}
 	}
 
@@ -141,6 +142,7 @@ func TestCuponDeSalidaSinSembrar(t *testing.T) {
 	c, b := pedir(t, adm, "PUT", e.srv.URL+"/api/v1/admin/contenido/cupon-de-salida", map[string]any{
 		"activo": true, "titulo": "No te vayas", "texto": "Texto", "codigo": "MADERERA2026",
 		"porcentaje": 20, "horas": 24, "mensaje": "Hola! {codigo}",
+		"boton": "Usar el código", "destino": "whatsapp", "enlace": "", "cerrar": "Ahora no",
 	})
 	if c != 204 {
 		t.Fatalf("%d %s", c, b)
@@ -149,5 +151,124 @@ func TestCuponDeSalidaSinSembrar(t *testing.T) {
 	_ = e.pool.QueryRow(ctx, `select valor from site_settings where clave = $1`, ClaveCuponMensaje).Scan(&m)
 	if m != "Hola! {codigo}" {
 		t.Errorf("mensaje: %q", m)
+	}
+}
+
+// El enlace del botón: una página del sitio o una dirección https. Nada que
+// el navegador ejecute ni que parezca del sitio y lleve a otro.
+func TestEnlaceDelBoton(t *testing.T) {
+	bien := map[string]string{
+		"/catalogo":                   "/catalogo",
+		"  /corte  ":                  "/corte",
+		"/catalogo?cat=seco#placas":   "/catalogo?cat=seco#placas",
+		"https://mjbj.com.ar/moldava": "https://mjbj.com.ar/moldava",
+		"www.mjbj.com.ar/catalogo":    "https://www.mjbj.com.ar/catalogo",
+	}
+	for v, quiere := range bien {
+		if got, ok := EnlaceDelBoton(v); !ok || got != quiere {
+			t.Errorf("%q: %q %v, quería %q", v, got, ok, quiere)
+		}
+	}
+	for _, v := range []string{
+		"", "   ", "javascript:alert(1)", "JavaScript:alert(1)", "data:text/html,hola",
+		"//otro.sitio/catalogo", "/\\otro.sitio", "http://mjbj.com.ar/catalogo", "catalogo",
+		"/catalogo con espacios", "https://usuario@otro.sitio", "mailto:hola@mjbj.com.ar",
+	} {
+		if got, ok := EnlaceDelBoton(v); ok {
+			t.Errorf("%q pasó como %q", v, got)
+		}
+	}
+}
+
+// Los botones del aviso (00973): la migración los siembra con los textos de
+// siempre, el botón puede llevar a una página, y el campo del destino que no
+// se usa no traba el guardado.
+func TestCuponDeSalidaBotones(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	adm := e.cliente(t, "admin@prueba.test", "admin")
+	u := e.srv.URL + "/api/v1/admin/contenido/cupon-de-salida"
+	leer := func(clave string) string {
+		var v string
+		_ = e.pool.QueryRow(ctx, `select valor from site_settings where clave = $1`, clave).Scan(&v)
+		return v
+	}
+
+	if leer(ClaveCuponBoton) != "Usar el código en WhatsApp" || leer(ClaveCuponDestino) != DestinoWhatsapp ||
+		leer(ClaveCuponCerrar) != "Ahora no" || leer(ClaveCuponEnlace) != "" {
+		t.Errorf("sembrado: %q %q %q %q", leer(ClaveCuponBoton), leer(ClaveCuponDestino), leer(ClaveCuponEnlace), leer(ClaveCuponCerrar))
+	}
+
+	base := func() map[string]any {
+		return map[string]any{
+			"activo": true, "titulo": "No te vayas", "texto": "Beneficio por {horas} h.",
+			"codigo": "MADERERA2026", "porcentaje": 20, "horas": 24,
+			"mensaje": "Hola! Tengo el código {codigo}",
+			"boton":   "  Ver el catálogo ", "destino": "pagina", "enlace": " /catalogo ", "cerrar": "Después",
+		}
+	}
+
+	// A una página, sin enlace o con uno peligroso, no se guarda.
+	for _, enlace := range []string{"", "javascript:alert(1)", "//otro.sitio", "http://mjbj.com.ar"} {
+		b := base()
+		b["enlace"] = enlace
+		if c, r := pedir(t, adm, "PUT", u, b); c != 422 || !strings.Contains(string(r), `"enlace"`) {
+			t.Errorf("enlace %q: %d %s", enlace, c, r)
+		}
+	}
+	if leer(ClaveCuponDestino) != DestinoWhatsapp {
+		t.Errorf("guardó a medias: %q", leer(ClaveCuponDestino))
+	}
+
+	// Los textos de los botones, vacíos o largos, tampoco.
+	vacios := base()
+	vacios["boton"], vacios["cerrar"] = "", strings.Repeat("a", 31)
+	if c, r := pedir(t, adm, "PUT", u, vacios); c != 422 || !strings.Contains(string(r), `"boton"`) || !strings.Contains(string(r), `"cerrar"`) {
+		t.Errorf("botones vacíos: %d %s", c, r)
+	}
+
+	// Llevando a una página, el mensaje escondido no traba: si no sirve,
+	// queda el de antes.
+	b := base()
+	b["mensaje"] = ""
+	if c, r := pedir(t, adm, "PUT", u, b); c != 204 {
+		t.Fatalf("a una página: %d %s", c, r)
+	}
+	if leer(ClaveCuponDestino) != DestinoPagina || leer(ClaveCuponEnlace) != "/catalogo" ||
+		leer(ClaveCuponBoton) != "Ver el catálogo" || leer(ClaveCuponCerrar) != "Después" {
+		t.Errorf("guardado: %q %q %q %q", leer(ClaveCuponDestino), leer(ClaveCuponEnlace), leer(ClaveCuponBoton), leer(ClaveCuponCerrar))
+	}
+	if m := leer(ClaveCuponMensaje); !strings.Contains(m, "{codigo}") {
+		t.Errorf("borró el mensaje: %q", m)
+	}
+
+	// De vuelta a WhatsApp: el enlace mal escrito no traba y queda el que
+	// estaba; el mensaje vuelve a tener que llevar el código.
+	w := base()
+	w["destino"], w["enlace"], w["mensaje"] = "whatsapp", "javascript:alert(1)", "Hola!"
+	if c, r := pedir(t, adm, "PUT", u, w); c != 422 || !strings.Contains(string(r), `"mensaje"`) || strings.Contains(string(r), `"enlace"`) {
+		t.Errorf("a WhatsApp sin código: %d %s", c, r)
+	}
+	w["mensaje"] = "Hola! {codigo}"
+	if c, r := pedir(t, adm, "PUT", u, w); c != 204 {
+		t.Fatalf("a WhatsApp: %d %s", c, r)
+	}
+	if leer(ClaveCuponDestino) != DestinoWhatsapp || leer(ClaveCuponEnlace) != "/catalogo" {
+		t.Errorf("a WhatsApp: %q %q", leer(ClaveCuponDestino), leer(ClaveCuponEnlace))
+	}
+
+	// Por la puerta del ajuste suelto valen las mismas reglas.
+	a := e.srv.URL + "/api/v1/admin/contenido/ajustes/"
+	if c, r := pedir(t, adm, "PUT", a+ClaveCuponEnlace, map[string]string{"valor": "javascript:alert(1)"}); c != 422 {
+		t.Errorf("enlace suelto: %d %s", c, r)
+	}
+	if c, r := pedir(t, adm, "PUT", a+ClaveCuponDestino, map[string]string{"valor": "mail"}); c != 422 {
+		t.Errorf("destino suelto: %d %s", c, r)
+	}
+
+	// Y ninguno sale en «Textos del sitio».
+	_, r := pedir(t, adm, "GET", e.srv.URL+"/api/v1/admin/contenido/ajustes", nil)
+	if strings.Contains(string(r), "cupon_salida") {
+		t.Errorf("el aviso salió en Textos del sitio: %s", r)
 	}
 }

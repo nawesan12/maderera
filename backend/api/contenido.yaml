@@ -128,16 +128,18 @@ paths:
     put:
       operationId: GuardarCuponDeSalida
       description: >-
-        El aviso «No te vayas» entero (00520), en una transacción. El título,
-        el texto y el mensaje aceptan {codigo}, {porcentaje} y {horas}; el
-        mensaje tiene que llevar el código.
+        El aviso «No te vayas» entero (00520 y 00973), en una transacción. El
+        título, el texto y el mensaje aceptan {codigo}, {porcentaje} y
+        {horas}; el mensaje tiene que llevar el código. El botón principal
+        lleva a WhatsApp con el mensaje o a una página (enlace: /ruta o
+        https://…).
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [activo, titulo, texto, codigo, porcentaje, horas, mensaje]
+              required: [activo, titulo, texto, codigo, porcentaje, horas, mensaje, boton, destino, enlace, cerrar]
               additionalProperties: false
               properties:
                 activo: { type: boolean }
@@ -147,6 +149,10 @@ paths:
                 porcentaje: { type: integer }
                 horas: { type: integer }
                 mensaje: { type: string }
+                boton: { type: string }
+                destino: { type: string, enum: [whatsapp, pagina] }
+                enlace: { type: string }
+                cerrar: { type: string }
       responses:
         "204": { description: Guardado }
         "422": { $ref: "#/components/responses/Problema" }

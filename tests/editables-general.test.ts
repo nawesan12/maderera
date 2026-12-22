@@ -42,4 +42,10 @@ describe("lo editable de todas las páginas", () => {
     expect(deSiempre("avisos.aviso.ahora-no")).toBe("Ahora no");
     expect(deSiempre("avisos.cupon.descuento.parrafo")).toBe("de descuento\npor WhatsApp");
   });
+
+  it("los botones del «No te vayas» se editan en su tarjeta, no en Textos del sitio", () => {
+    // Un solo lugar (00973): en los dos, la dueña cambiaba uno que no mandaba.
+    expect(CAMPOS.has("avisos.cupon.usar")).toBe(false);
+    expect(CAMPOS.has("avisos.cupon.ahora-no")).toBe(false);
+  });
 });

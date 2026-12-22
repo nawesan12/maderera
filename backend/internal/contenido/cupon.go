@@ -19,7 +19,12 @@ import (
 // para usar por WhatsApp durante unas horas. El descuento lo aplica quien
 // atiende; acá solo se guarda lo que dice el aviso. Lo dibuja
 // components/sitio/cupon-de-salida.tsx y se edita en su tarjeta de Tienda y
-// contenido, todo junto: por eso las siete claves van en enOtraPantalla.
+// contenido, todo junto: por eso sus claves van en enOtraPantalla.
+//
+// Los dos botones (00973, pedido de Nahuel del 22/12/2026) se editaban en
+// Textos y fotos del sitio, lejos de la tarjeta, y la dueña no los
+// encontraba; además el principal solo podía abrir WhatsApp. Ahora su texto,
+// adónde lleva y el texto para cerrar están en la misma tarjeta.
 const (
 	ClaveCuponActivo     = "cupon_salida_activo"
 	ClaveCuponTitulo     = "cupon_salida_titulo"
@@ -28,6 +33,18 @@ const (
 	ClaveCuponPorcentaje = "cupon_salida_porcentaje"
 	ClaveCuponHoras      = "cupon_salida_horas"
 	ClaveCuponMensaje    = "cupon_salida_mensaje"
+	ClaveCuponBoton      = "cupon_salida_boton"
+	ClaveCuponDestino    = "cupon_salida_destino"
+	ClaveCuponEnlace     = "cupon_salida_enlace"
+	ClaveCuponCerrar     = "cupon_salida_cerrar"
+)
+
+// Adónde lleva el botón principal: WhatsApp con el mensaje escrito (lo de
+// siempre) o una página, para quien prefiere que la persona vea el catálogo
+// con el código copiado antes de escribir.
+const (
+	DestinoWhatsapp = "whatsapp"
+	DestinoPagina   = "pagina"
 )
 
 // CuponDeSalida es lo que se edita en la tarjeta del panel.
@@ -39,6 +56,10 @@ type CuponDeSalida struct {
 	Porcentaje int
 	Horas      int
 	Mensaje    string
+	Boton      string
+	Destino    string
+	Enlace     string
+	Cerrar     string
 }
 
 // Los topes: el aviso se tiene que leer en dos segundos en un teléfono de
@@ -50,7 +71,26 @@ const (
 	topeTextoCupon   = 180
 	topeMensajeCupon = 300
 	topeCodigoCupon  = 20
+	topeBotonCupon   = 40
+	topeCerrarCupon  = 30
 )
+
+// EnlaceDelBoton dice si un enlace sirve para el botón del aviso, y cómo
+// queda guardado. Valen una dirección del sitio («/catalogo», «/corte?x=1»)
+// o una completa con https: es la regla de los banners
+// (bloques.NormalizarEnlace) sin el http suelto, porque desde un sitio con
+// https un enlace http sale marcado como inseguro. Lo demás —«javascript:»,
+// «//otro.sitio», «data:», un texto con espacios— no.
+func EnlaceDelBoton(v string) (string, bool) {
+	limpio, ok := normalizarEnlace(strings.TrimSpace(v))
+	if !ok || limpio == "" {
+		return "", false
+	}
+	if !strings.HasPrefix(limpio, "/") && !strings.HasPrefix(strings.ToLower(limpio), "https://") {
+		return "", false
+	}
+	return limpio, true
+}
 
 // campoDelCupon valida y normaliza un campo suelto del aviso. Lo usa la
 // tarjeta del panel (todo junto) y también el PUT de un ajuste suelto, para
@@ -100,6 +140,29 @@ func campoDelCupon(clave, valor string) (string, bool, error) {
 		if v == "" || utf8.RuneCountInString(v) > topeMensajeCupon {
 			return invalido("mensaje", "Poné el mensaje, de hasta 300 letras.")
 		}
+	case ClaveCuponBoton:
+		if v == "" || utf8.RuneCountInString(v) > topeBotonCupon {
+			return invalido("boton", "Poné el texto del botón, de hasta 40 letras.")
+		}
+	case ClaveCuponDestino:
+		if v != DestinoWhatsapp && v != DestinoPagina {
+			return invalido("destino", "Elegí adónde lleva el botón.")
+		}
+	case ClaveCuponEnlace:
+		// Suelto puede quedar vacío (con el botón yendo a WhatsApp no se
+		// usa); que no falte cuando lleva a una página lo mira GuardarCupon.
+		if v == "" {
+			break
+		}
+		limpio, ok := EnlaceDelBoton(v)
+		if !ok {
+			return invalido("enlace", "Poné una página del sitio, como /catalogo, o una dirección completa con https://.")
+		}
+		v = limpio
+	case ClaveCuponCerrar:
+		if v == "" || utf8.RuneCountInString(v) > topeCerrarCupon {
+			return invalido("cerrar", "Poné el texto para cerrar, de hasta 30 letras.")
+		}
 	default:
 		return valor, false, nil
 	}
@@ -120,6 +183,10 @@ func (c CuponDeSalida) valores() [][2]string {
 		{ClaveCuponPorcentaje, strconv.Itoa(c.Porcentaje)},
 		{ClaveCuponHoras, strconv.Itoa(c.Horas)},
 		{ClaveCuponMensaje, c.Mensaje},
+		{ClaveCuponBoton, c.Boton},
+		{ClaveCuponDestino, c.Destino},
+		{ClaveCuponEnlace, c.Enlace},
+		{ClaveCuponCerrar, c.Cerrar},
 	}
 }
 
@@ -128,11 +195,25 @@ func (c CuponDeSalida) valores() [][2]string {
 // mensaje viejo. Queda un solo renglón en la bitácora, y ninguno si no cambió
 // nada.
 func (s *Servicio) GuardarCupon(ctx context.Context, ses *auth.Sesion, c CuponDeSalida) error {
+	// El campo del destino que no se usa (el mensaje, si el botón lleva a una
+	// página; el enlace, si va a WhatsApp) está escondido en la tarjeta: un
+	// error ahí no se podría ver ni corregir. Si está bien se guarda, para
+	// volver al otro destino sin reescribirlo; si no, queda el de antes.
+	sinUsar := ClaveCuponEnlace
+	if strings.TrimSpace(c.Destino) == DestinoPagina {
+		sinUsar = ClaveCuponMensaje
+	}
 	errores := map[string]string{}
-	norm := make([][2]string, 0, 7)
+	norm := make([][2]string, 0, 11)
 	for _, kv := range c.valores() {
 		v, _, err := campoDelCupon(kv[0], kv[1])
+		if err == nil && kv[0] == sinUsar && v == "" {
+			continue
+		}
 		if err != nil {
+			if kv[0] == sinUsar {
+				continue
+			}
 			if p, ok := err.(*plataforma.Problema); ok {
 				for k, m := range p.Errores {
 					errores[k] = m
@@ -143,15 +224,30 @@ func (s *Servicio) GuardarCupon(ctx context.Context, ses *auth.Sesion, c CuponDe
 		}
 		norm = append(norm, [2]string{kv[0], v})
 	}
+	valor := func(clave string) string {
+		for _, kv := range norm {
+			if kv[0] == clave {
+				return kv[1]
+			}
+		}
+		return ""
+	}
+	codigo, mensaje := valor(ClaveCuponCodigo), valor(ClaveCuponMensaje)
+	switch {
+	case sinUsar == ClaveCuponMensaje:
+		// Lleva a una página: sin adónde, el botón no hace nada.
+		if valor(ClaveCuponEnlace) == "" && errores["enlace"] == "" {
+			errores["enlace"] = "Poné la página adonde lleva el botón, por ejemplo /catalogo."
+		}
+	case errores["mensaje"] == "" && errores["codigo"] == "" &&
+		!strings.Contains(mensaje, "{codigo}") && !strings.Contains(strings.ToUpper(mensaje), codigo):
+		// Sin el código, el mensaje llega a WhatsApp y quien atiende no sabe
+		// que la persona viene por el descuento: es lo único que el aviso
+		// tiene que garantizar.
+		errores["mensaje"] = "El mensaje tiene que llevar el código: escribí {codigo} donde va."
+	}
 	if len(errores) > 0 {
 		return plataforma.Invalido(errores)
-	}
-	// Sin el código, el mensaje llega a WhatsApp y quien atiende no sabe que
-	// la persona viene por el descuento: es lo único que el aviso tiene que
-	// garantizar.
-	codigo, mensaje := norm[3][1], norm[6][1]
-	if !strings.Contains(mensaje, "{codigo}") && !strings.Contains(strings.ToUpper(mensaje), codigo) {
-		return plataforma.Invalido(map[string]string{"mensaje": "El mensaje tiene que llevar el código: escribí {codigo} donde va."})
 	}
 
 	antes := map[string]string{}
@@ -205,7 +301,7 @@ func (s *Servicio) GuardarCupon(ctx context.Context, ses *auth.Sesion, c CuponDe
 	if !cambioTexto && !cambioActivo {
 		return nil
 	}
-	desc := DescripcionDelCupon(c.Activo, cambioActivo, cambioTexto, codigo, norm[4][1], norm[5][1])
+	desc := DescripcionDelCupon(c.Activo, cambioActivo, cambioTexto, codigo, valor(ClaveCuponPorcentaje), valor(ClaveCuponHoras))
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "sitio", "cupon_salida", desc,
 		map[string]map[string]string{"antes": antes, "despues": despues})
 	return nil

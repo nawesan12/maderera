@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: "WhatsApp" };
 export default async function WhatsappPage({
   searchParams,
 }: {
-  searchParams: Promise<{ chat?: string; filtro?: string }>;
+  searchParams: Promise<{ chat?: string; filtro?: string; q?: string }>;
 }) {
-  const { chat, filtro } = await searchParams;
+  const { chat, filtro, q } = await searchParams;
 
   return (
     <div className="space-y-5">
@@ -30,7 +30,7 @@ export default async function WhatsappPage({
         </Link>
       </EncabezadoPanel>
 
-      <VistaWhatsapp chat={chat} filtro={filtro} />
+      <VistaWhatsapp chat={chat} filtro={filtro} q={q} />
     </div>
   );
 }

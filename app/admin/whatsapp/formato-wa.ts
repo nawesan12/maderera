@@ -131,3 +131,36 @@ export function tramosDeWhatsapp(texto: string): TramoDeMensaje[] {
 export function sinMarcasDeWhatsapp(texto: string): string {
   return texto.replace(NEGRITA, "$1");
 }
+
+/**
+ * Otra persona del equipo está con esta conversación: le contestó hace menos
+ * de media hora, o la tiene asignada. Se dice arriba del campo para que dos
+ * no le contesten lo mismo al cliente (casos de la bandeja, 7).
+ */
+export function otraPersonaAtendiendo(
+  detalle: {
+    asignadoAUserId: string | null;
+    mensajes: { direccion: string; origen: string | null; enviadoPor: string | null; ocurridoAt: Date | string }[];
+  },
+  personal: { id: string; nombre: string }[],
+  usuarioId: string,
+  ahora = Date.now(),
+): string | null {
+  const yo = personal.find((p) => p.id === usuarioId)?.nombre ?? null;
+  for (let i = detalle.mensajes.length - 1; i >= 0; i--) {
+    const m = detalle.mensajes[i];
+    if (m.direccion !== "saliente" || m.origen !== "panel" || !m.enviadoPor) continue;
+    const minutos = Math.floor((ahora - new Date(m.ocurridoAt).getTime()) / 60_000);
+    if (minutos > 30 || m.enviadoPor === yo) break;
+    return `${primerNombre(m.enviadoPor)} le contestó ${minutos < 1 ? "recién" : `hace ${minutos} min`}`;
+  }
+  if (detalle.asignadoAUserId && detalle.asignadoAUserId !== usuarioId) {
+    const quien = personal.find((p) => p.id === detalle.asignadoAUserId)?.nombre;
+    if (quien) return `La atiende ${primerNombre(quien)}`;
+  }
+  return null;
+}
+
+export function primerNombre(nombre: string): string {
+  return nombre.trim().split(/\s+/)[0] || nombre;
+}

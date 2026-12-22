@@ -33,6 +33,7 @@ import {
 import {
   asignarConversacion,
   cambiarEstadoConversacion,
+  enviarDocumento,
   reaccionar,
   reintentarDescarga,
   reintentarMensaje,
@@ -40,7 +41,7 @@ import {
   simularEntrante,
   type EstadoWhatsapp,
 } from "./actions";
-import { etiquetaDia, horaMensaje, jidCorto, tramosDeWhatsapp } from "./formato-wa";
+import { etiquetaDia, horaMensaje, jidCorto, otraPersonaAtendiendo, primerNombre, tramosDeWhatsapp } from "./formato-wa";
 import { atiendoYo, devolverAlBot } from "./configuracion/acciones";
 import { CompositorPlantilla } from "./compositor-plantilla";
 import { ElegirDocumento } from "./elegir-documento";
@@ -52,7 +53,7 @@ import { enlaceWaMe } from "@/lib/whatsapp/aviso-manual";
 import { ConfirmarTope } from "./confirmar-tope";
 import { PanelCliente } from "./panel-cliente";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatearPeso } from "@/lib/formato";
+import { formatearMonto, formatearPeso } from "@/lib/formato";
 
 const estadoInicial: EstadoWhatsapp = {};
 
@@ -171,6 +172,7 @@ export function Hilo({
   }
 
   const restante = restanteLegible(detalle.ultimoEntranteAt);
+  const otraPersona = otraPersonaAtendiendo(detalle, personal, usuarioId);
   const distintivo = detalle.customerId ? distintivoDeLista(detalle.clienteTipo ?? undefined, detalle.clienteLista) : null;
 
   return (
@@ -248,7 +250,18 @@ export function Hilo({
 
       {/* Resuelta, la franja ya no pide nada (M2S3-072). */}
       {detalle.estado !== "cerrada" && !botApagado && (
-        <BotDeLaConversacion conversacionId={detalle.id} derivada={detalle.botEstado === "derivada"} motivo={detalle.botMotivo} />
+        <BotDeLaConversacion
+          conversacionId={detalle.id}
+          derivada={detalle.botEstado === "derivada"}
+          motivo={detalle.botMotivo}
+          calla={detalle.botCalla}
+          vuelve={detalle.botVuelveAt}
+          asignadoA={personal.find((p) => p.id === detalle.asignadoAUserId)?.nombre ?? null}
+        />
+      )}
+
+      {detalle.enRevision.length > 0 && (
+        <PresupuestosEnRevision conversacionId={detalle.id} presupuestos={detalle.enRevision} gratis={gratis} />
       )}
 
       {detalle.bajaAt && (
@@ -360,6 +373,13 @@ export function Hilo({
             </p>
           )}
           {estado.requiereConfirmacionTope && <ConfirmarTope gratis={gratis} armar={conLoEscrito} />}
+
+          {otraPersona && (
+            <p className="estado-espera mb-2 flex items-center gap-2 rounded-lg bg-[var(--estado-fondo)] px-3 py-1.5 text-sm font-medium" data-otra-persona suppressHydrationWarning>
+              <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {otraPersona}
+            </p>
+          )}
 
           {citado && (
             <div className="mb-2 flex items-start gap-2 rounded-lg border-l-4 border-brand-green bg-muted/60 px-3 py-2">
@@ -752,7 +772,14 @@ function Adjunto({ mensaje }: { mensaje: MensajeDeLaBandeja }) {
     return (
       <>
         <audio controls src={mensaje.mediaUrl} className="mb-1.5 w-64 max-w-full" />
-        {transcripcion && <p className="mb-1.5 max-w-64 text-[15px] italic leading-snug">«{transcripcion}»</p>}
+        {/* Es lo que entendió la máquina (y lo que leyó el bot): si suena
+            raro, el audio está arriba para escucharlo (casos de la bandeja, 8). */}
+        {transcripcion && (
+          <p className="mb-1.5 max-w-64 text-[15px] leading-snug">
+            <span className="block text-sm text-muted-foreground">Transcripción automática</span>
+            <span className="italic">«{transcripcion}»</span>
+          </p>
+        )}
       </>
     );
   }
@@ -979,13 +1006,42 @@ function SimuladorEntrante({ conversacionId }: { conversacionId: string }) {
  * yo» lo calla acá; si la pasó a una persona (sola o con «Atiendo yo»),
  * «Devolver al bot» lo vuelve a prender. El porqué de la derivación iba solo
  * en el push (mes 23): queda acá.
+ *
+ * El bot también calla sin estar «derivada»: con alguien asignado, o hasta 12
+ * horas después de que le escribieron desde acá o desde el teléfono. La
+ * franja decía «Contesta el bot» y no había cómo devolvérsela (casos de la
+ * bandeja, 4).
  */
-function BotDeLaConversacion({ conversacionId, derivada, motivo }: { conversacionId: string; derivada: boolean; motivo?: string | null }) {
+function BotDeLaConversacion({
+  conversacionId,
+  derivada,
+  motivo,
+  calla = "",
+  vuelve = null,
+  asignadoA = null,
+}: {
+  conversacionId: string;
+  derivada: boolean;
+  motivo?: string | null;
+  calla?: string;
+  vuelve?: string | null;
+  asignadoA?: string | null;
+}) {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
+  const persona = derivada || calla === "asignada" || calla === "reciente";
+  const porque = derivada
+    ? motivo
+    : calla === "asignada"
+      ? asignadoA
+        ? `la tiene ${primerNombre(asignadoA)}`
+        : null
+      : calla === "reciente" && vuelve
+        ? `el bot vuelve solo a las ${horaMensaje(vuelve)}`
+        : null;
   const cambiar = () =>
     empezar(async () => {
-      const r = await (derivada ? devolverAlBot(conversacionId) : atiendoYo(conversacionId));
+      const r = await (persona ? devolverAlBot(conversacionId) : atiendoYo(conversacionId));
       if (r.error) toast.error(r.error);
       else if (r.ok) toast.success(r.ok);
       router.refresh();
@@ -993,16 +1049,16 @@ function BotDeLaConversacion({ conversacionId, derivada, motivo }: { conversacio
   return (
     <p
       className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5 text-sm font-medium ${
-        derivada ? "bg-naranja-claro/60 text-acento-sobre-claro" : "bg-hundida text-texto-2"
+        persona ? "bg-naranja-claro/60 text-acento-sobre-claro" : "bg-hundida text-texto-2"
       }`}
-      data-bot-conversacion={derivada ? "persona" : "bot"}
+      data-bot-conversacion={persona ? "persona" : "bot"}
     >
-      {derivada ? <UserRound className="h-4 w-4 shrink-0" /> : <Bot className="h-4 w-4 shrink-0" />}
+      {persona ? <UserRound className="h-4 w-4 shrink-0" /> : <Bot className="h-4 w-4 shrink-0" />}
       <span className="min-w-0">
-        {derivada ? (
+        {persona ? (
           <>
             Contesta una persona
-            {motivo && <span className="font-normal">: {motivo}</span>}
+            {porque && <span className="font-normal">: {porque}</span>}
           </>
         ) : (
           "Contesta el bot"
@@ -1014,9 +1070,90 @@ function BotDeLaConversacion({ conversacionId, derivada, motivo }: { conversacio
         onClick={cambiar}
         className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-60 sm:min-h-9"
       >
-        {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : derivada ? <Bot className="h-4 w-4" /> : <UserRound className="h-4 w-4" />}
-        {derivada ? "Devolver al bot" : "Atiendo yo"}
+        {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : persona ? <Bot className="h-4 w-4" /> : <UserRound className="h-4 w-4" />}
+        {persona ? "Devolver al bot" : "Atiendo yo"}
       </button>
     </p>
+  );
+}
+
+/**
+ * Los presupuestos que armó el bot y esperan a una persona (casos de la
+ * bandeja, 2): lo que lleva, el total, «Ver» para revisarlo y «Mandar» para
+ * que al cliente le llegue el PDF sin salir de la conversación. Mandado, queda
+ * «enviado» y la franja se va.
+ */
+function PresupuestosEnRevision({
+  conversacionId,
+  presupuestos,
+  gratis,
+}: {
+  conversacionId: string;
+  presupuestos: DetalleConversacion["enRevision"];
+  gratis: string | null;
+}) {
+  return (
+    <ul className="divide-y border-b bg-card" aria-label="Presupuestos para revisar">
+      {presupuestos.map((p) => (
+        <PresupuestoEnRevision key={p.id} conversacionId={conversacionId} presupuesto={p} gratis={gratis} />
+      ))}
+    </ul>
+  );
+}
+
+function PresupuestoEnRevision({
+  conversacionId,
+  presupuesto,
+  gratis,
+}: {
+  conversacionId: string;
+  presupuesto: DetalleConversacion["enRevision"][number];
+  gratis: string | null;
+}) {
+  const [estado, accion, enviando] = useActionState(enviarDocumento, estadoInicial);
+  return (
+    <li className="px-3 py-2 sm:px-4" data-presupuesto-en-revision>
+      <form action={accion} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <input type="hidden" name="conversacionId" value={conversacionId} />
+        <input type="hidden" name="tipo" value="presupuesto" />
+        <input type="hidden" name="id" value={presupuesto.id} />
+        <input type="hidden" name="epigrafe" value={`Te mandamos el presupuesto ${presupuesto.numero}.`} />
+        <FileText className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <div className="min-w-0 flex-[1_1_12rem]">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-base font-medium">
+            <span>Presupuesto para revisar</span>
+            <span className="tabular">{formatearMonto(presupuesto.total)}</span>
+          </p>
+          {presupuesto.detalle && <p className="line-clamp-2 text-sm text-muted-foreground">{presupuesto.detalle}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2 max-sm:w-full">
+          <Link
+            href={`/admin/presupuestos/${presupuesto.id}`}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border bg-background px-3.5 text-base font-medium transition-colors hover:bg-muted max-sm:flex-1 sm:min-h-10"
+          >
+            Ver
+          </Link>
+          <button
+            type="submit"
+            disabled={enviando}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-brand-green px-3.5 text-base font-semibold text-white transition-colors hover:bg-brand-green/90 disabled:opacity-60 max-sm:flex-1 sm:min-h-10"
+          >
+            {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+            Mandar
+          </button>
+        </div>
+        {estado.error && (
+          <p role="alert" className="estado-problema flex w-full items-start gap-2 rounded-lg bg-[var(--estado-fondo)] px-3 py-2 text-base">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            {estado.error}
+          </p>
+        )}
+        {estado.requiereConfirmacionTope && (
+          <div className="w-full">
+            <ConfirmarTope gratis={gratis} />
+          </div>
+        )}
+      </form>
+    </li>
   );
 }

@@ -34,10 +34,10 @@ export const metadata: Metadata = {
 export default async function AtencionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ chat?: string; filtro?: string }>;
+  searchParams: Promise<{ chat?: string; filtro?: string; q?: string }>;
 }) {
   const usuario = await requireStaffRole("admin", "vendedor");
-  const { chat, filtro } = await searchParams;
+  const { chat, filtro, q } = await searchParams;
   const sinLeer = await conversacionesSinLeer();
 
   return (
@@ -68,7 +68,7 @@ export default async function AtencionPage({
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col gap-2 p-2 sm:gap-3 sm:p-3">
-        <VistaWhatsapp chat={chat} filtro={filtro} pantallaCompleta />
+        <VistaWhatsapp chat={chat} filtro={filtro} q={q} pantallaCompleta />
       </main>
     </div>
   );

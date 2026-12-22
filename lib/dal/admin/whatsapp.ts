@@ -23,7 +23,7 @@ export function requireBandeja(): Promise<SessionUser> {
   return requireStaffRole(...ROLES_BANDEJA);
 }
 
-export type FiltroBandeja = "todas" | "sin-leer" | "mias" | "sin-asignar" | "derivadas" | "resueltas";
+export type FiltroBandeja = "todas" | "para-contestar" | "sin-leer" | "mias" | "sin-asignar" | "derivadas" | "resueltas";
 
 type Fechas<T, K extends keyof T> = Omit<T, K> & { [P in K]: null extends T[P] ? Date | null : Date };
 
@@ -80,10 +80,18 @@ function detalle(d: Esquemas["DetalleConversacion"]): DetalleConversacion {
  * conversación elegida (o la primera). Abrirla es haberla leído: Go pone los
  * no leídos en cero y le avisa a WhatsApp, después de contestar.
  */
-export async function abrirBandeja(filtro?: string, chat?: string) {
+export async function abrirBandeja(filtro?: string, chat?: string, q?: string) {
+  // Con algo en el buscador, Go busca entre todas, también las resueltas.
+  const buscar = q?.trim().slice(0, 200);
   const b = datos(
     await (await api()).GET("/api/v1/admin/whatsapp/bandeja", {
-      params: { query: { ...(filtro ? { filtro: filtro.slice(0, 40) } : {}), ...(chat ? { chat: chat.slice(0, 64) } : {}) } },
+      params: {
+        query: {
+          ...(filtro ? { filtro: filtro.slice(0, 40) } : {}),
+          ...(chat ? { chat: chat.slice(0, 64) } : {}),
+          ...(buscar ? { q: buscar } : {}),
+        },
+      },
     }),
   );
   return {

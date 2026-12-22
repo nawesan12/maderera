@@ -86,20 +86,30 @@ export function TarjetaDeServicio({ s }: { s: Servicio }) {
   const problema = s.estado === "falla" || s.estado === "atencion";
   const cuandoAnduvo = cuando(s);
   return (
-    <li className={`${e.clase} tarjeta flex flex-col gap-3 p-4 ${problema ? "ring-2 ring-[var(--estado-acento)]" : ""}`}>
+    // La familia del estado pinta solo el ícono, la pastilla, el título y el
+    // borde: en la tarjeta entera teñía también el detalle.
+    <li className="tarjeta relative flex flex-col gap-3 p-4">
+      {problema && (
+        <span
+          className={`${e.clase} pointer-events-none absolute inset-0 rounded-[inherit] ring-2 ring-[var(--estado-acento)]`}
+          aria-hidden="true"
+        />
+      )}
       <div className="flex items-center gap-3">
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--estado-fondo)] text-[var(--estado-tinta)]"
+          className={`${e.clase} flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--estado-fondo)] text-[var(--estado-tinta)]`}
           aria-hidden="true"
         >
           <Icono className="h-6 w-6" />
         </span>
         <h3 className="min-w-0 flex-1 text-lg font-bold leading-tight">{s.nombre}</h3>
-        <span className="shrink-0 rounded-full bg-[var(--estado-fondo)] px-3 py-1 text-base font-semibold text-[var(--estado-tinta)]">
+        <span
+          className={`${e.clase} shrink-0 rounded-full bg-[var(--estado-fondo)] px-3 py-1 text-base font-semibold text-[var(--estado-tinta)]`}
+        >
           {e.texto}
         </span>
       </div>
-      {problema && s.titulo && <p className="text-lg font-semibold leading-snug">{s.titulo}</p>}
+      {problema && s.titulo && <p className={`${e.clase} text-lg font-semibold leading-snug`}>{s.titulo}</p>}
       {s.detalle && <p className="break-words text-base text-texto-2 [overflow-wrap:anywhere]">{s.detalle}</p>}
       {problema && s.queHacer && (
         <p className="break-words rounded-[10px] bg-hundida px-3 py-2.5 text-base [overflow-wrap:anywhere]">
@@ -108,7 +118,7 @@ export function TarjetaDeServicio({ s }: { s: Servicio }) {
         </p>
       )}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1">
-        <p className="tabular text-sm text-texto-3">
+        <p className="text-sm text-texto-3">
           {cuandoAnduvo ?? `Revisado ${haceCuanto(new Date(s.chequeadoAt))}`}
         </p>
         {problema && s.href && s.href !== "/admin/sistema" && (

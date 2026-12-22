@@ -642,7 +642,7 @@ function Dato({
         }`}
       >
         {href ? (
-          <Link href={href} className="hover:text-brand-orange hover:underline">
+          <Link href={href} className="hover:text-acento-texto hover:underline">
             {valor}
           </Link>
         ) : (

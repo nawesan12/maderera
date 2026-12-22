@@ -43,7 +43,7 @@ export function GrupoListado({
           {titulo}
         </h2>
         <span
-          className={`tabular rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${
+          className={`tabular rounded-full px-2.5 py-0.5 text-sm font-semibold ${
             destacado
               ? "bg-brand-orange/15 text-brand-orange-dark dark:text-acento-texto"
               : "bg-chip text-texto-2"

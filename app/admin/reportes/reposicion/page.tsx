@@ -452,7 +452,7 @@ function Tabla({
                   {/* Señalar un producto y no dejar abrirlo era el paso que
                       faltaba: el reporte dice "comprá 12 de esto" y había que
                       ir a buscarlo al listado para ver de qué se trata. */}
-                  <Link href={`/admin/productos/${f.productId}`} className="text-base font-medium hover:text-brand-orange hover:underline">
+                  <Link href={`/admin/productos/${f.productId}`} className="text-base font-medium hover:text-acento-texto hover:underline">
                     {f.producto}
                   </Link>
                   <p className="text-sm text-muted-foreground">

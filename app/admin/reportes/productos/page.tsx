@@ -99,7 +99,7 @@ export default async function ProductosQueSeMuevenPage({
                 <span className="tabular text-right text-base text-texto-3">{i + 1}</span>
                 <span className="min-w-0">
                   {p.productId ? (
-                    <Link href={`/admin/productos/${p.productId}`} className="text-base font-medium hover:text-brand-orange">
+                    <Link href={`/admin/productos/${p.productId}`} className="text-base font-medium hover:text-acento-texto">
                       {p.producto}
                     </Link>
                   ) : (
@@ -150,7 +150,7 @@ export default async function ProductosQueSeMuevenPage({
             {datos.quietos.map((q) => (
               <li key={q.variantId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                 <div className="min-w-0 flex-1 basis-56">
-                  <Link href={`/admin/productos/${q.productId}`} className="text-base font-medium hover:text-brand-orange">
+                  <Link href={`/admin/productos/${q.productId}`} className="text-base font-medium hover:text-acento-texto">
                     {q.producto}
                   </Link>
                   <span className="text-base text-muted-foreground"> · {q.medida}</span>

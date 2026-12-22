@@ -112,7 +112,7 @@ export default async function NuevoCortePage({
         </Link>
         <h1 className="text-3xl font-bold text-foreground">Nuevo corte</h1>
         <p className="tarjeta-atencion flex items-center gap-2.5 px-4 py-3 text-base">
-          <Scissors className="h-5 w-5 shrink-0 text-brand-orange" aria-hidden="true" />
+          <Scissors className="h-5 w-5 shrink-0 text-acento-texto" aria-hidden="true" />
           <span>
             Esta consulta ya se pasó a corte:{" "}
             <Link href={`/admin/cortes/${grupo.corteId}`} className="font-semibold underline underline-offset-4">
@@ -264,7 +264,7 @@ export default async function NuevoCortePage({
 
       {pedido && (
         <p className="tarjeta-atencion flex items-center gap-2.5 px-4 py-3 text-base">
-          <Truck className="h-5 w-5 shrink-0 text-brand-orange" aria-hidden="true" />
+          <Truck className="h-5 w-5 shrink-0 text-acento-texto" aria-hidden="true" />
           <span>
             {/* Figura en la ficha del pedido y en la del corte. */}
             Este corte queda atado al pedido{" "}

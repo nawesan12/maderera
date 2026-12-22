@@ -84,7 +84,7 @@ export function TableroDeSeguimiento({
             {sinSeguir.slice(0, 8).map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
                 <span className="min-w-0 flex-1 basis-48">
-                  <Link href={`/admin/clientes/${d.id}`} className="block truncate text-base font-medium hover:text-brand-orange">
+                  <Link href={`/admin/clientes/${d.id}`} className="block truncate text-base font-medium hover:text-acento-texto">
                     {d.nombre}
                   </Link>
                   <Deuda saldo={d.saldo} vencido={d.vencido} dias={d.dias} />
@@ -439,7 +439,7 @@ export function NuevaGestion({
         >
           Cancelar
         </button>
-        {aviso && <span className="text-sm text-muted-foreground">{aviso}</span>}
+        {aviso && <span role="status" className="text-sm text-muted-foreground">{aviso}</span>}
       </div>
     </form>
   );

@@ -89,7 +89,7 @@ export function PrecioDelCliente({
           )}
         </dd>
       </div>
-      {aviso && <p className="text-right text-sm text-saldo-favor">{aviso}</p>}
+      {aviso && <p role="status" className="text-right text-sm text-saldo-favor">{aviso}</p>}
 
       <Dialog open={abierto} onOpenChange={(v) => !trabajando && setAbierto(v)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md" aria-describedby={undefined}>
@@ -136,7 +136,7 @@ export function PrecioDelCliente({
           {eleccion !== "general" && (
             <p className="text-base text-texto-2">Con precio especial paga de contado: efectivo, débito o transferencia.</p>
           )}
-          {error && <p className="estado-problema text-base font-semibold">{error}</p>}
+          {error && <p role="alert" className="estado-problema text-base font-semibold">{error}</p>}
           <div className="grid grid-cols-2 gap-2 pt-1">
             <button
               type="button"

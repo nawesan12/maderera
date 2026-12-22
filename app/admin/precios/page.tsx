@@ -287,7 +287,7 @@ export default async function PreciosPage({
                         </span>
                         <span
                           className={`tabular font-medium ${
-                            subio ? "text-brand-orange" : "text-saldo-favor"
+                            subio ? "text-acento-texto" : "text-saldo-favor"
                           }`}
                         >
                           {formatearMonto(nuevo)}
@@ -358,7 +358,9 @@ function Grilla({
         <table className="w-full table-fixed text-base">
           <thead>
             <tr className="border-b text-left text-sm text-muted-foreground">
-              <th className="w-14 px-3 py-2.5" />
+              <th className="w-14 px-3 py-2.5">
+                <span className="sr-only">Foto</span>
+              </th>
               <th className="px-3 py-2.5 font-medium">Producto</th>
               <th className="w-48 px-3 py-2.5 font-medium">Código</th>
               <th className="w-36 px-3 py-2.5 text-right font-medium">Lista</th>
@@ -408,7 +410,7 @@ function Brecha({ brecha }: { brecha: number | null }) {
   // al lado (mes simulado: «+10719900%» encima de «$100»). Pasado el 100 %
   // es un error de carga: se dice eso.
   return brecha >= 0 ? (
-    <span className="tabular whitespace-nowrap text-sm text-brand-orange">−{texto}%</span>
+    <span className="tabular whitespace-nowrap text-sm text-acento-texto">−{texto}%</span>
   ) : (
     <span
       className="tabular estado-problema whitespace-nowrap text-sm font-semibold text-[var(--estado-tinta)]"
@@ -470,7 +472,7 @@ function RenglonDePrecio({
       <p className="flex min-w-0 items-baseline gap-2 px-2">
         <Link
           href={`/admin/productos/${fila.productId}`}
-          className="min-w-0 flex-1 truncate font-medium hover:text-brand-orange"
+          className="min-w-0 flex-1 truncate font-medium hover:text-acento-texto"
         >
           {fila.producto}
         </Link>
@@ -537,6 +539,9 @@ function FilaDePrecio({
           href={`/admin/productos/${fila.productId}`}
           className="relative block h-10 w-10 overflow-hidden rounded-md bg-muted"
           tabIndex={-1}
+          // Repite el enlace del nombre, que está al lado: el lector lo
+          // anunciaba como «enlace» a secas, sin decir adónde iba.
+          aria-hidden="true"
         >
           {fila.imagen ? (
             <Image src={fila.imagen} alt="" fill className="object-cover" sizes="40px" />
@@ -548,7 +553,7 @@ function FilaDePrecio({
         </Link>
       </td>
       <td className="px-3 py-1.5">
-        <Link href={`/admin/productos/${fila.productId}`} className="font-medium leading-snug hover:text-brand-orange">
+        <Link href={`/admin/productos/${fila.productId}`} className="font-medium leading-snug hover:text-acento-texto">
           {fila.producto}
         </Link>
         <span className="block text-sm text-muted-foreground">{fila.medida}</span>

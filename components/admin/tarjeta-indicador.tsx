@@ -77,7 +77,7 @@ export function TarjetaIndicador({
   const cuerpo = (
     <>
       <div className="flex items-center justify-between gap-2.5">
-        <h3 className="text-[13px] font-semibold uppercase tracking-[0.07em] text-texto-2">
+        <h3 className="text-sm font-semibold uppercase tracking-[0.07em] text-texto-2">
           {etiqueta}
         </h3>
         <span
@@ -109,7 +109,7 @@ export function TarjetaIndicador({
       </p>
 
       {variacion && (
-        <p className="mt-2 flex items-center gap-1 whitespace-nowrap text-[13px] text-texto-2">
+        <p className="mt-2 flex items-center gap-1 whitespace-nowrap text-sm text-texto-2">
           <FlechaVariacion
             className={`h-4 w-4 ${
               sube
@@ -155,7 +155,7 @@ export function TarjetaIndicador({
             {segmentos.map((s) => (
               <span
                 key={s.titulo}
-                className="flex items-center gap-1.5 text-[12.5px] text-texto-2"
+                className="flex items-center gap-1.5 text-sm text-texto-2"
               >
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
@@ -170,7 +170,7 @@ export function TarjetaIndicador({
       )}
 
       {pie && (
-        <p className="mt-auto border-t border-linea-suave pt-3 text-[13px] text-texto-2">
+        <p className="mt-auto border-t border-linea-suave pt-3 text-sm text-texto-2">
           {pie}
         </p>
       )}

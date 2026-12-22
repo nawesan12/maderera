@@ -42,7 +42,7 @@ export function Resenas({ resenas }: { resenas: ResenaParaModerar[] }) {
       </div>
 
       {estado.error && (
-        <p className="flex items-start gap-2 border-b bg-destructive/10 px-5 py-3 text-base text-destructive">
+        <p role="alert" className="flex items-start gap-2 border-b bg-destructive/10 px-5 py-3 text-base text-destructive">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           {estado.error}
         </p>
@@ -172,7 +172,7 @@ function Cabecera({ resena: r }: { resena: ResenaParaModerar }) {
               aria-hidden
               className={
                 n <= r.estrellas
-                  ? "h-[18px] w-[18px] fill-brand-orange text-brand-orange"
+                  ? "h-[18px] w-[18px] fill-brand-orange text-acento-texto"
                   : "h-[18px] w-[18px] text-muted-foreground/60"
               }
             />

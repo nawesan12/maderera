@@ -85,7 +85,7 @@ export function AccionesDocumento({
       </div>
 
       {estadoBaja.error && (
-        <p className="estado-problema text-right text-base font-medium">
+        <p role="alert" className="estado-problema text-right text-base font-medium">
           {estadoBaja.error}
         </p>
       )}
@@ -120,7 +120,7 @@ export function RestaurarDocumento({ id }: { id: string }) {
     <form action={restaurar} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
       {estado.error && (
-        <span className="estado-problema text-base font-medium">
+        <span role="alert" className="estado-problema text-base font-medium">
           {estado.error}
         </span>
       )}
@@ -164,7 +164,7 @@ export function SubirArchivoDocumento({ id }: { id: string }) {
           }}
         />
       </label>
-      {estado.error && <p className="estado-problema text-right text-base font-medium">{estado.error}</p>}
+      {estado.error && <p role="alert" className="estado-problema text-right text-base font-medium">{estado.error}</p>}
     </form>
   );
 }

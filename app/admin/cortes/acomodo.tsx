@@ -127,7 +127,7 @@ export function AcomodoDelCorte({
       )}
 
       {aviso && (
-        <p
+        <p role="status"
           className={`flex items-start gap-1.5 text-base ${
             aviso.mal ? "estado-problema font-medium" : "text-muted-foreground"
           }`}

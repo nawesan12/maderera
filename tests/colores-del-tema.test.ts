@@ -21,4 +21,23 @@ describe("los colores de estado salen del tema", () => {
     }
     expect(salida.trim()).toBe("");
   });
+
+  /*
+   * El naranja de marca como letra da 3,1:1 sobre blanco y 2,6:1 sobre el
+   * fondo hundido: en «Lista $ 123.456» de Precios no se leía (22/12). Como
+   * texto va `text-acento-texto`, el mismo naranja un escalón más hondo. Solo
+   * el menú lateral, que es oscuro en los dos temas, lo usa tal cual.
+   */
+  it("el naranja de marca no se usa como letra en el panel", () => {
+    let salida = "";
+    try {
+      salida = execSync(
+        `grep -rnE "text-brand-orange([^-a-zA-Z0-9/]|$)" app/admin app/mostrador app/taller components/admin components/ui | grep -v "components/admin/sidebar.tsx"`,
+        { encoding: "utf8" },
+      );
+    } catch {
+      salida = "";
+    }
+    expect(salida.trim()).toBe("");
+  });
 });

@@ -41,7 +41,7 @@ export default async function FormatoDeCortePage() {
       />
 
       <div className="flex items-start gap-3 rounded-lg border bg-muted/40 px-4 py-3">
-        <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
+        <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
         {/* El formato arranca siendo un CSV que abre en Excel y que casi cualquier
             optimizador importa mapeando las columnas a mano. Para dejarlo fino hace
             falta saber qué programa usa el taller (Cut Rite, Ardis, Corte Certo,

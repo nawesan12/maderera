@@ -148,7 +148,7 @@ export function VentasDeHoy({
         Ventas de hoy
       </h3>
 
-      {aviso && <p className="mt-2 rounded-xl bg-hundida p-3.5 text-base">{aviso}</p>}
+      {aviso && <p role="status" className="mt-2 rounded-xl bg-hundida p-3.5 text-base">{aviso}</p>}
 
       <ul className="mt-2 divide-y divide-linea">
         {ventas.map((v) => {

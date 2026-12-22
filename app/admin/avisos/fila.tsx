@@ -142,7 +142,7 @@ export function FilaAvisoEmail({ aviso }: { aviso: AvisoEmailConfigurable }) {
             </button>
 
             {estadoTexto.error && (
-              <span className="text-base text-destructive">
+              <span role="alert" className="text-base text-destructive">
                 {estadoTexto.error}
               </span>
             )}
@@ -156,7 +156,7 @@ export function FilaAvisoEmail({ aviso }: { aviso: AvisoEmailConfigurable }) {
       )}
 
       {estadoCambio.error && (
-        <p className="mt-1.5 text-base text-destructive">
+        <p role="alert" className="mt-1.5 text-base text-destructive">
           {estadoCambio.error}
         </p>
       )}

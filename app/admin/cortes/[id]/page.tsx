@@ -364,7 +364,7 @@ export default async function FichaCortePage({
                     )}
                     en{" "}
                     {vePedidos ? (
-                      <Link href={`/admin/pedidos/${corte.orderId}`} className="codigo hover:text-brand-orange">
+                      <Link href={`/admin/pedidos/${corte.orderId}`} className="codigo hover:text-acento-texto">
                         {pedido.numero}
                       </Link>
                     ) : (
@@ -408,7 +408,7 @@ export default async function FichaCortePage({
                       {(pedido.cargoEstadoPago ?? pedido.estadoPago) === "pagado" ? "Cobrado en " : "Venta "}
                       <Link
                         href={`/admin/pedidos/${pedido.cargoId ?? corte.orderId}`}
-                        className="codigo hover:text-brand-orange"
+                        className="codigo hover:text-acento-texto"
                       >
                         {pedido.cargo ?? pedido.numero}
                       </Link>
@@ -432,7 +432,7 @@ export default async function FichaCortePage({
                           no entra a Pedidos, como «Del pedido» (mes simulado
                           2, M3S2-015). */}
                       {vePedidos ? (
-                        <Link href={`/admin/pedidos/${corte.orderId}`} className="codigo hover:text-brand-orange">
+                        <Link href={`/admin/pedidos/${corte.orderId}`} className="codigo hover:text-acento-texto">
                           {pedido.numero}
                         </Link>
                       ) : (
@@ -667,7 +667,7 @@ export default async function FichaCortePage({
             {corte.customerId && !sinPlata ? (
               <Link
                 href={`/admin/clientes/${corte.customerId}`}
-                className="text-base font-medium hover:text-brand-orange"
+                className="text-base font-medium hover:text-acento-texto"
               >
                 {corte.cliente}
               </Link>
@@ -701,7 +701,7 @@ export default async function FichaCortePage({
               {vePedidos ? (
                 <Link
                   href={`/admin/pedidos/${corte.orderId}`}
-                  className="tabular inline-flex min-h-11 items-center text-base font-medium hover:text-brand-orange"
+                  className="tabular inline-flex min-h-11 items-center text-base font-medium hover:text-acento-texto"
                 >
                   {corte.pedidoNumero}
                 </Link>

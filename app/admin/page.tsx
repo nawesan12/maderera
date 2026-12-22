@@ -237,8 +237,10 @@ export default async function ResumenPage() {
               <span className="flex flex-col gap-1">
                 <span className="text-[19px] font-bold leading-tight sm:text-2xl">{a.label}</span>
                 <span
-                  className={`text-[15px] leading-snug sm:text-base ${
-                    naranja ? "text-white/85" : naranjaEnElTelefono ? "max-md:text-white/85 md:text-texto-2" : "text-texto-2"
+                  // Blanco entero sobre el naranja: al 85 % daba 3,7:1, y el
+                  // botón de acción está calculado para 4,6:1 con blanco pleno.
+                  className={`text-base leading-snug ${
+                    naranja ? "text-white" : naranjaEnElTelefono ? "max-md:text-white md:text-texto-2" : "text-texto-2"
                   }`}
                 >
                   {a.texto}

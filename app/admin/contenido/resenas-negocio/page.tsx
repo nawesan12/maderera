@@ -56,7 +56,7 @@ export default async function ResenasDelNegocioPage() {
 
       {!hayGoogle && (
         <p className="tarjeta-atencion flex items-start gap-2.5 p-4 text-base">
-          <Star className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
+          <Star className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
           {/* Cuando lleguen GOOGLE_PLACES_API_KEY y el lugar de cada local aparece el
               botón para traerlas solas, y lo cargado sigue funcionando igual. */}
           <span>

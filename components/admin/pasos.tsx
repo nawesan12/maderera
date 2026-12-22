@@ -61,7 +61,7 @@ export function Pasos({
                       : "text-muted-foreground"
                   }`}
                 >
-                  {hecha && <Check className="h-3.5 w-3.5 shrink-0 text-brand-orange" />}
+                  {hecha && <Check className="h-3.5 w-3.5 shrink-0 text-acento-texto" />}
                   {etapa.titulo}
                 </span>
               </div>

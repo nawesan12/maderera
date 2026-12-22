@@ -545,7 +545,7 @@ function FilaDeMotivos({
           >
             {pendiente && esPrincipal ? <Loader2 className="h-4 w-4 animate-spin" /> : m.texto}
             {esPrincipal && !pendiente && (
-              <kbd className="hidden rounded border border-current px-1 text-[11px] font-medium opacity-70 sm:inline">Enter</kbd>
+              <kbd className="hidden rounded border border-current px-1 text-xs font-medium opacity-70 sm:inline">Enter</kbd>
             )}
           </button>
         );

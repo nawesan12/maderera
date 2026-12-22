@@ -536,7 +536,7 @@ export function AsistenteMigracion({
     return (
       <div className="tarjeta p-6">
         <p className="flex items-center gap-2 text-lg font-semibold">
-          <Loader2 className="h-5 w-5 animate-spin text-brand-orange" />
+          <Loader2 className="h-5 w-5 animate-spin text-acento-texto" />
           Migrando {definicion.titulo.toLowerCase()}…
         </p>
         <p className="mt-1 text-base text-muted-foreground">
@@ -584,7 +584,7 @@ export function AsistenteMigracion({
           {todoBien ? (
             <CircleCheck className="h-6 w-6 text-brand-green" />
           ) : (
-            <TriangleAlert className="h-6 w-6 text-brand-orange" />
+            <TriangleAlert className="h-6 w-6 text-acento-texto" />
           )}
           {todoBien
             ? "Migración terminada y cuadra"
@@ -609,7 +609,7 @@ export function AsistenteMigracion({
                   {control.enElSistema === "—" ? null : control.ok ? (
                     <CircleCheck className="mr-1.5 inline h-5 w-5 text-brand-green" />
                   ) : (
-                    <CircleAlert className="mr-1.5 inline h-5 w-5 text-brand-orange" />
+                    <CircleAlert className="mr-1.5 inline h-5 w-5 text-acento-texto" />
                   )}
                   {control.titulo}
                 </p>

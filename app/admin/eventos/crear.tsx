@@ -178,7 +178,7 @@ export function CrearEvento({ evento }: { evento?: EventoEditable } = {}) {
         </Hoja>
 
         {estado.error && (
-          <p className="flex items-start gap-2 text-base text-destructive">
+          <p role="alert" className="flex items-start gap-2 text-base text-destructive">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             {estado.error}
           </p>
@@ -226,7 +226,7 @@ function Campo({
       <label htmlFor={nombre} className="block text-base font-medium">
         {etiqueta}
         {requerido && (
-          <span className="text-brand-orange" aria-hidden="true">
+          <span className="text-acento-texto" aria-hidden="true">
             {" *"}
           </span>
         )}

@@ -106,7 +106,7 @@ function FilaDeTarifa({ tarifa }: { tarifa: TarifaEditable }) {
           Guardar
         </button>
       )}
-      {estado.error && <p className="w-full text-base text-destructive">{estado.error}</p>}
+      {estado.error && <p role="alert" className="w-full text-base text-destructive">{estado.error}</p>}
     </form>
   );
 }
@@ -202,7 +202,7 @@ function TarifaNueva({ listas }: { listas: { id: string; nombre: string; esGener
           Agregar tarifa
         </button>
 
-        {estado.error && <p className="text-base text-destructive">{estado.error}</p>}
+        {estado.error && <p role="alert" className="text-base text-destructive">{estado.error}</p>}
       </div>
     </form>
   );

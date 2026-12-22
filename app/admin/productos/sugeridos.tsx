@@ -225,7 +225,7 @@ function Lista({
         )}
 
         {estado.error && (
-          <p className="mt-2 text-sm text-destructive">{estado.error}</p>
+          <p role="alert" className="mt-2 text-sm text-destructive">{estado.error}</p>
         )}
         {estado.ok && (
           <p className="mt-2 text-sm text-muted-foreground">{estado.ok}</p>

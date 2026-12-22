@@ -64,7 +64,7 @@ export function CambiarPedido({
           {ultimas.map((s) => (
             <li key={s.id} className="flex items-start gap-3 rounded-lg bg-hundida p-3.5 text-[15px]">
               {s.estado === "pendiente" ? (
-                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" aria-hidden />
+                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" aria-hidden />
               ) : s.estado === "hecha" ? (
                 <Check className="mt-0.5 h-5 w-5 shrink-0 text-brand-green" aria-hidden />
               ) : (

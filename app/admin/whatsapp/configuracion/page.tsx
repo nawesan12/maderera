@@ -249,7 +249,7 @@ export default async function ConfiguracionWhatsappPage() {
                           : "No tiene correo: avisale a mano."}
                   </span>
                   {c.enlace && !c.avisadoAMano && (
-                    <Link href={c.enlace} className="text-sm font-medium text-brand-orange hover:underline">
+                    <Link href={c.enlace} className="text-sm font-medium text-acento-texto hover:underline">
                       Avisar gratis desde ahí
                     </Link>
                   )}
@@ -401,7 +401,7 @@ export default async function ConfiguracionWhatsappPage() {
         href="https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 text-base font-medium text-brand-orange hover:underline"
+        className="inline-flex items-center gap-2 text-base font-medium text-acento-texto hover:underline"
       >
         Documentación oficial de Meta
         <ExternalLink className="h-4 w-4" />

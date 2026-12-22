@@ -223,7 +223,7 @@ export default async function LibroIvaPage({
                       ) : (
                         <Link
                           href={`/admin/facturacion/${fila.id}`}
-                          className="block hover:text-brand-orange"
+                          className="block hover:text-acento-texto"
                         >
                           <span className="tabular block text-base">
                             {numeroFormateado(fila.puntoVenta, fila.numero)}

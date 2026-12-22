@@ -97,7 +97,7 @@ export function CamposDeCheque({
           />
         </CampoDeTarjeta>
       </div>
-      {problema && <p className="estado-espera text-sm font-medium">{problema}</p>}
+      {problema && <p role="status" className="estado-espera text-sm font-medium">{problema}</p>}
     </div>
   );
 }

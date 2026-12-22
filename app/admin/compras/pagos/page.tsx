@@ -326,7 +326,7 @@ function Certificados({ p }: { p: Pago }) {
         <a
           key={numero}
           href={`/admin/compras/pagos/certificado/${encodeURIComponent(numero)}`}
-          className="tabular hover:text-brand-orange hover:underline"
+          className="tabular hover:text-acento-texto hover:underline"
         >
           {numero}
         </a>

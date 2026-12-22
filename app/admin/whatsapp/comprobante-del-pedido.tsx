@@ -139,7 +139,7 @@ function Cargar({
                 {pedidos.map((p) => (
                   <label
                     key={p.id}
-                    className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[12px] bg-hundida px-4 py-2.5 has-[:checked]:bg-card has-[:checked]:shadow-[inset_0_0_0_2px_var(--color-accion)] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+                    className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[12px] bg-hundida px-4 py-2.5 has-[:checked]:bg-card has-[:checked]:shadow-[inset_0_0_0_2px_var(--color-accion)] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring"
                   >
                     <input
                       type="radio"
@@ -174,7 +174,7 @@ function Cargar({
                   required
                   value={importe}
                   onChange={(e) => setImporte(e.target.value)}
-                  className="tabular h-12 w-full rounded-lg border border-input bg-hundida pl-7 pr-3 text-right text-lg font-semibold outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="tabular h-12 w-full rounded-lg border border-input bg-hundida pl-7 pr-3 text-right text-lg font-semibold outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
                 />
               </span>
               <span className="block text-sm text-muted-foreground">Fijate que coincida con el comprobante.</span>
@@ -202,7 +202,7 @@ function Cargar({
                     value={texto}
                     onChange={(e) => setTexto(e.target.value)}
                     aria-label="Lo que se le contesta"
-                    className="block w-full resize-y rounded-lg border border-input bg-hundida px-3 py-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="block w-full resize-y rounded-lg border border-input bg-hundida px-3 py-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
                   />
                 )
               )}

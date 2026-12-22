@@ -270,7 +270,7 @@ function TarjetaCorte({
               un enlace de 24 px. */}
           <Link
             href={`/admin/cortes/${corte.id}`}
-            className="-my-2.5 line-clamp-2 min-h-11 break-words py-2.5 text-base font-medium hover:text-brand-orange"
+            className="-my-2.5 line-clamp-2 min-h-11 break-words py-2.5 text-base font-medium hover:text-acento-texto"
           >
             {corte.cliente}
           </Link>
@@ -346,7 +346,7 @@ function TarjetaCorte({
       )}
 
       {aviso && (
-        <div className="mt-3">
+        <div role="status" className="mt-3">
           <AvisarPorWhatsapp aviso={aviso} compacto />
         </div>
       )}

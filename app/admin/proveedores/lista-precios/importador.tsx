@@ -432,7 +432,7 @@ export function ImportadorDeLista({
       )}
 
       {estado.error && (
-        <p className="border-t bg-destructive/10 px-5 py-3 text-base text-destructive">
+        <p role="alert" className="border-t bg-destructive/10 px-5 py-3 text-base text-destructive">
           {estado.error}
         </p>
       )}
@@ -461,7 +461,7 @@ export function ImportadorDeLista({
               </span>
             )}
             {vista.problemas.length > 0 && (
-              <span className="text-base text-brand-orange">
+              <span className="text-base text-acento-texto">
                 {vista.problemas.length} con problemas
               </span>
             )}
@@ -542,7 +542,7 @@ export function ImportadorDeLista({
                       </p>
                     </div>
                   ) : (
-                    <span className="ml-auto shrink-0 text-base text-brand-orange">No está en el catálogo</span>
+                    <span className="ml-auto shrink-0 text-base text-acento-texto">No está en el catálogo</span>
                   )}
                   </div>
                 </li>
@@ -554,7 +554,7 @@ export function ImportadorDeLista({
               o se le pide al proveedor (casos, 58). */}
           {noApareadas.length > 0 && (
             <details className="border-t" open={noApareadas.length <= 5}>
-              <summary className="flex min-h-11 cursor-pointer items-center px-5 py-2 text-base font-medium text-brand-orange">
+              <summary className="flex min-h-11 cursor-pointer items-center px-5 py-2 text-base font-medium text-acento-texto">
                 {noApareadas.length === 1 ? "1 no está en el catálogo" : `${noApareadas.length} no están en el catálogo`}
               </summary>
               <ul className="max-h-[24rem] divide-y overflow-y-auto border-t bg-muted/40">

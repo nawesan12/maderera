@@ -145,7 +145,7 @@ export default async function RepartoPage() {
             <section key={zona}>
               <h2 className="mb-2.5 flex flex-wrap items-baseline gap-x-2 text-lg font-semibold">
                 <MapPin
-                  className={`h-5 w-5 self-center ${zona === SIN_ZONA ? "text-muted-foreground" : "text-brand-orange"}`}
+                  className={`h-5 w-5 self-center ${zona === SIN_ZONA ? "text-muted-foreground" : "text-acento-texto"}`}
                   aria-hidden="true"
                 />
                 {zona}
@@ -182,7 +182,7 @@ function FilaDeReparto({ pedido: p, cobra, viaje }: { pedido: PedidoListado; cob
     <li className={`space-y-2 border-b px-5 py-4 last:border-0 ${p.estado === "listo" || p.estado === "en-camino" ? "" : "opacity-80"}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-0 flex-1 basis-56">
-          <Link href={`/admin/pedidos/${p.id}`} className="-my-2.5 inline-flex min-h-11 items-center text-base font-medium hover:text-brand-orange">
+          <Link href={`/admin/pedidos/${p.id}`} className="-my-2.5 inline-flex min-h-11 items-center text-base font-medium hover:text-acento-texto">
             {p.cliente}
           </Link>
           <p className="text-base text-muted-foreground">{p.direccionEntrega ?? "Sin dirección"}</p>

@@ -131,7 +131,7 @@ export function ColumnaTablero({
         {/* En su renglón: al lado del título, «$ 1.234.567» no entraba y bajaba
             desordenado. */}
         {detalle && (
-          <p className="tabular mt-1 whitespace-nowrap text-[13px] text-texto-2">
+          <p className="tabular mt-1 whitespace-nowrap text-sm text-texto-2">
             {detalle}
           </p>
         )}

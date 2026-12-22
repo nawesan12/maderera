@@ -125,7 +125,7 @@ export function AccionesEvento({
         </p>
       )}
       {resultado.error && (
-        <p className="w-full text-base text-destructive sm:text-right">
+        <p role="alert" className="w-full text-base text-destructive sm:text-right">
           {resultado.error}
         </p>
       )}

@@ -224,7 +224,7 @@ export function Lineas({
                       alCambiar={(n) => cambiar(i, "precioUnitario", n)}
                       aria-describedby={tocado || oferta ? `lista-${i}` : undefined}
                       className={`tabular h-11 w-28 rounded-lg border bg-background px-2.5 text-right text-base ${
-                        tocado ? "border-brand-orange font-semibold text-brand-orange" : "border-linea"
+                        tocado ? "border-brand-orange font-semibold text-acento-texto" : "border-linea"
                       }`}
                     />
                     {tocado && (

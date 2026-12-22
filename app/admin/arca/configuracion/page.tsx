@@ -75,7 +75,7 @@ export default async function ConfiguracionArcaPage() {
           {estado.operativo ? (
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-saldo-favor" />
           ) : (
-            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
           )}
           <div>
             <h2 className="text-base font-medium">

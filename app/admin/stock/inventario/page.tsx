@@ -48,7 +48,7 @@ export default async function InventarioPage() {
                   href={`/admin/stock/inventario/${i.id}`}
                   className="tarjeta-atencion flex items-center gap-4 rounded-xl px-5 py-4 transition-shadow hover:shadow-md"
                 >
-                  <ClipboardCheck className="h-6 w-6 shrink-0 text-brand-orange" aria-hidden="true" />
+                  <ClipboardCheck className="h-6 w-6 shrink-0 text-acento-texto" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-lg font-semibold">
                       {i.sucursal} <span className="codigo text-base font-normal text-muted-foreground">{i.numero}</span>

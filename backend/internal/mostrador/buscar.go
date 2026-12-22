@@ -438,26 +438,23 @@ func (s *Servicio) ClientesRecientes(ctx context.Context, sucursal string) ([]Cl
 	if !plataforma.UUIDValido(sucursal) {
 		return []ClienteDelMostrador{}, nil
 	}
+	// Las columnas van sin prefijo: `ultimos` solo trae customer_id y cuando,
+	// así que no chocan. Se les ponía «c.» partiendo la lista por comas, y
+	// `nullif(btrim(notas), '')` quedaba cortado en dos: la consulta no
+	// compilaba y el mostrador recibía un 500 en cada carga (22/12).
 	filas, err := s.pool.Query(ctx, `
 		WITH ultimos AS (
 		  SELECT customer_id, max(created_at) AS cuando FROM orders
 		  WHERE branch_id = $1 AND customer_id IS NOT NULL
 		  GROUP BY customer_id ORDER BY max(created_at) DESC LIMIT 6
 		)
-		SELECT `+prefijar("c.", columnasCliente)+` FROM ultimos u JOIN customers c ON c.id = u.customer_id
-		WHERE c.active = true ORDER BY u.cuando DESC`, sucursal)
+		SELECT `+columnasCliente+` FROM customers
+		JOIN ultimos u ON u.customer_id = customers.id
+		WHERE customers.active = true ORDER BY u.cuando DESC`, sucursal)
 	if err != nil {
 		return nil, err
 	}
 	return leerClientes(filas)
-}
-
-func prefijar(p, columnas string) string {
-	partes := strings.Split(columnas, ", ")
-	for i, c := range partes {
-		partes[i] = p + c
-	}
-	return strings.Join(partes, ", ")
 }
 
 // ClientePorID es lo que necesita la venta de un cliente («usar el existente»).

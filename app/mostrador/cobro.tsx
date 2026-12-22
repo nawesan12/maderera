@@ -642,7 +642,7 @@ export function Cobro({
           cobrar" al final de una columna que hay que scrollear es un aviso que
           nadie lee. */}
       {aviso && (
-        <div
+        <div role="status"
           className={`flex items-baseline justify-between gap-3 border-t border-linea px-4 py-3 text-base ${
             aviso.tipo === "ok" ? "estado-ok" : "estado-problema"
           } bg-[var(--estado-fondo)] text-[var(--estado-tinta)]`}
@@ -766,12 +766,12 @@ export function Cobro({
               abajo del precio: se llama al admin mientras se termina de cargar. */}
           <span className="text-right">
             <span
-              className={`tabular block text-[34px] font-bold leading-none tracking-tight ${porAutorizar > 0 ? "text-brand-orange" : ""}`}
+              className={`tabular block text-[34px] font-bold leading-none tracking-tight ${porAutorizar > 0 ? "text-acento-texto" : ""}`}
             >
               {formatearMonto(total)}
             </span>
             {porAutorizar > 0 && !pidePin && (
-              <span className="tabular mt-1 block text-sm font-semibold text-brand-orange">
+              <span className="tabular mt-1 block text-sm font-semibold text-acento-texto">
                 {formatearMonto(porAutorizar)} abajo del precio · PIN admin
               </span>
             )}
@@ -787,7 +787,7 @@ export function Cobro({
           /* Igual a una venta de recién al mismo cliente: se cobra solo si
              quien atiende lo confirma (M3S4-015). */
           <div className="mt-3.5 space-y-2">
-            <p role="status" className="text-base font-semibold text-brand-orange">
+            <p role="status" className="text-base font-semibold text-acento-texto">
               Igual a <span className="codigo">{repetida}</span>
             </p>
             <div className="flex gap-2">

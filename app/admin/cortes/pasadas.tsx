@@ -83,7 +83,7 @@ export function CargarPasadas({
       )}
 
       {aviso && (
-        <p className="w-full text-base text-muted-foreground">{aviso}</p>
+        <p role="status" className="w-full text-base text-muted-foreground">{aviso}</p>
       )}
     </form>
   );

@@ -67,7 +67,7 @@ export default async function PromocionesPage() {
 
       <details className="tarjeta group overflow-hidden">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-base font-semibold hover:bg-muted/40">
-          <Plus className="h-5 w-5 text-brand-orange transition-transform group-open:rotate-45" aria-hidden />
+          <Plus className="h-5 w-5 text-acento-texto transition-transform group-open:rotate-45" aria-hidden />
           Cargar una promoción
         </summary>
         <div className="px-5 pb-5 sm:px-8">

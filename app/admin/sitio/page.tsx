@@ -153,7 +153,7 @@ export default async function VisitasDelSitioPage({ searchParams }: { searchPara
                     href={`/catalogo?buscar=${encodeURIComponent(b.termino)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-11 min-w-0 items-center break-words text-base font-medium hover:text-brand-orange"
+                    className="flex min-h-11 min-w-0 items-center break-words text-base font-medium hover:text-acento-texto"
                   >
                     «{b.termino}»
                     <ExternalLink className="ml-1.5 inline h-4 w-4 text-muted-foreground" aria-hidden />
@@ -180,7 +180,7 @@ export default async function VisitasDelSitioPage({ searchParams }: { searchPara
             <ol className="mt-3 divide-y divide-linea">
               {t.masVistas.map((p) => (
                 <li key={p.ruta} className="flex min-h-11 items-center justify-between gap-3 py-2">
-                  <a href={p.ruta} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 items-center break-words text-base hover:text-brand-orange">
+                  <a href={p.ruta} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 items-center break-words text-base hover:text-acento-texto">
                     {nombreDeRuta(p.ruta)}
                   </a>
                   <span className="tabular shrink-0 text-base text-muted-foreground">{p.vistas.toLocaleString("es-AR")}</span>

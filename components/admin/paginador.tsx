@@ -19,7 +19,9 @@ export function leerPagina(valor: string | undefined): number {
  * conservan los demás filtros de la URL.
  *
  * `nombre` es el parámetro de la página: una pantalla con dos listados
- * paginados usa uno distinto para cada uno.
+ * paginados usa uno distinto para cada uno. Y `etiqueta`, el nombre que oye
+ * el lector de pantalla: dos `<nav>` llamados igual «Páginas» no se pueden
+ * distinguir al saltar de una región a otra.
  */
 export function Paginador({
   pagina,
@@ -27,6 +29,7 @@ export function Paginador({
   porPagina = POR_PAGINA,
   params,
   nombre = "pagina",
+  etiqueta = "Páginas",
 }: {
   pagina: number;
   total: number;
@@ -34,6 +37,7 @@ export function Paginador({
   /** Los filtros vigentes, para no perderlos al cambiar de página. */
   params: Record<string, string | undefined>;
   nombre?: string;
+  etiqueta?: string;
 }) {
   const paginas = Math.max(1, Math.ceil(total / porPagina));
   if (paginas <= 1) return null;
@@ -52,12 +56,12 @@ export function Paginador({
 
   return (
     <nav
-      aria-label="Páginas"
+      aria-label={etiqueta}
       className="flex items-center justify-between gap-3 px-1 py-3 text-base"
     >
       {pagina > 1 ? (
         <Link href={enlace(pagina - 1)} scroll={false} className={clase}>
-          <ChevronLeft className="h-5 w-5" />
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           Anterior
         </Link>
       ) : (
@@ -69,7 +73,7 @@ export function Paginador({
       {pagina < paginas ? (
         <Link href={enlace(pagina + 1)} scroll={false} className={clase}>
           Siguiente
-          <ChevronRight className="h-5 w-5" />
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </Link>
       ) : (
         <span />

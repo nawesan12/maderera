@@ -1717,8 +1717,8 @@ export function VistaMostrador({
       {/* En el teléfono no se vende (decisión 2 del comité final): no entran el
           buscador, la venta y el cobro, y armar otra pantalla para eso no vale
           lo que cuesta. La tablet vertical sí: abajo de `lg` se apila. */}
-      <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background p-6 text-center text-foreground sm:hidden">
-        <p className="text-xl font-semibold">Usalo en la computadora o la tablet.</p>
+      <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background p-6 text-center text-foreground sm:hidden">
+        <h1 className="text-xl font-semibold">Usalo en la computadora o la tablet.</h1>
         {/* No es un callejón: el panel sí anda en el teléfono. */}
         <Link
           href="/admin"
@@ -1726,7 +1726,7 @@ export function VistaMostrador({
         >
           Volver al panel
         </Link>
-      </div>
+      </main>
       {/* Abajo de `lg` (la tablet vertical) la venta y el cobro van uno abajo
           del otro, la página scrollea y el total con «Cobrar» queda fijo abajo
           (comité final, M15): a 768 px el panel de 420 dejaba el total en «$» y
@@ -1764,7 +1764,8 @@ export function VistaMostrador({
           }
         />
 
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        {/* La región principal: el lector de pantalla salta acá directo. */}
+        <main id="contenido" className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <section className="flex min-w-0 flex-1 flex-col gap-3 p-4">
             <Buscador
               copia={copia}
@@ -1913,7 +1914,7 @@ export function VistaMostrador({
               promos={promos}
             />
           </aside>
-        </div>
+        </main>
 
         {cortando && (
           <CorteAMedida

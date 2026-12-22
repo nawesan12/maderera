@@ -91,3 +91,41 @@ export function traducirMensaje(mensaje: string, campo?: string): string {
   // Ya en castellano: si venía con la clave adelante, se cambia por su nombre.
   return prefijo && clave ? `${nombreDeCampo(clave)}: ${texto}` : mensaje;
 }
+
+/*
+ * Cuando la API no manda un detalle, el título del problema es el estado HTTP
+ * en inglés (Go usa `http.StatusText`): la pantalla decía «Conflict» o
+ * «Internal Server Error». Se cambia por qué pasó y qué hacer, según el
+ * estado. Y todo mensaje de reserva termina con un paso a seguir: «No se pudo
+ * guardar.» solo no le dice a nadie qué hacer después.
+ */
+const ESTADOS_EN_INGLES =
+  /^(Bad Request|Unauthorized|Payment Required|Forbidden|Not Found|Method Not Allowed|Conflict|Gone|Precondition Failed|Request Entity Too Large|Content Too Large|Unprocessable Entity|Locked|Too Many Requests|Internal Server Error|Not Implemented|Bad Gateway|Service Unavailable|Gateway Timeout)$/;
+
+const POR_ESTADO: Record<number, string> = {
+  401: "Se cerró la sesión. Volvé a entrar y repetí lo que estabas haciendo.",
+  403: "Tu usuario no tiene permiso para esto. Pedíselo a quien administra el panel.",
+  404: "No se encontró: puede que lo hayan borrado. Volvé a la lista y buscalo de nuevo.",
+  409: "Alguien lo cambió recién. Recargá la pantalla y probá de nuevo.",
+  413: "El archivo es demasiado grande. Probá con uno más chico.",
+  429: "Demasiados intentos seguidos. Esperá un minuto y probá de nuevo.",
+};
+
+/** Le suma «probá de nuevo» a un mensaje que no dice qué hacer. */
+export function conPasoASeguir(texto: string): string {
+  if (
+    /prob[áa]|revis[áa]|avis[áa]|volv[ée]|esper[áa]|recarg[áa]|ped[íi]|eleg[íi]|carg[áa]|cambi[áa]|llam[áa]|entr[áa]|abr[íi]|complet[áa]|agreg[áa]|sac[áa]|pon[ée]|us[áa]|ingres[áa]|escrib[íi]|fijate|tiene que|no puede/i.test(
+      texto,
+    )
+  ) {
+    return texto;
+  }
+  const t = texto.trim().replace(/\.*$/, "");
+  return `${t}. Probá de nuevo en un momento; si sigue igual, avisale a quien administra el panel.`;
+}
+
+/** El título de un problema, en castellano y con qué hacer. */
+export function tituloDelProblema(titulo: string | undefined, estado: number | undefined, porDefecto: string): string {
+  if (titulo && !ESTADOS_EN_INGLES.test(titulo.trim())) return titulo;
+  return (estado && POR_ESTADO[estado]) || conPasoASeguir(porDefecto);
+}

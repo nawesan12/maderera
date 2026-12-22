@@ -899,7 +899,7 @@ export function FormularioPago({
       {(estado.ok || estado.aviso || (estado.certificados?.length ?? 0) > 0) && (
         <div className="tarjeta space-y-3 p-5">
           {estado.ok && <p className="text-base font-medium text-saldo-favor">{estado.ok}</p>}
-          {estado.aviso && <p className="text-base text-saldo-debe">{estado.aviso}</p>}
+          {estado.aviso && <p role="status" className="text-base text-saldo-debe">{estado.aviso}</p>}
           <div className="flex flex-wrap gap-2">
             {estado.id && (
               <>

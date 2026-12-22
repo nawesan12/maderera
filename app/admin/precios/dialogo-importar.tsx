@@ -258,7 +258,7 @@ function Resumen({
     <div>
       <p
         className={`tabular text-2xl font-semibold ${
-          destacado && valor > 0 ? "text-brand-orange" : ""
+          destacado && valor > 0 ? "text-acento-texto" : ""
         }`}
       >
         {valor}

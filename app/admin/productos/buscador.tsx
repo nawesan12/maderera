@@ -108,7 +108,7 @@ export function BuscadorProductos({
         >
           <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
           {puestos > 0 && (
-            <span className="tabular absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accion px-1 text-[13px] font-semibold text-white">
+            <span className="tabular absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accion px-1 text-sm font-semibold text-white">
               {puestos}
             </span>
           )}
@@ -233,7 +233,7 @@ export function BuscadorProductos({
               >
                 {e.texto}
                 <span
-                  className={`tabular rounded-full px-2 py-0.5 text-[13px] font-semibold ${
+                  className={`tabular rounded-full px-2 py-0.5 text-sm font-semibold ${
                     activo
                       ? "bg-white/20"
                       : e.atencion && e.cantidad > 0

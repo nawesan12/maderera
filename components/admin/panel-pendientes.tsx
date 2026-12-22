@@ -45,7 +45,7 @@ export function PanelDePendientes({ pendientes }: { pendientes: PendienteDeLaCam
       <SheetContent className="w-[380px] max-w-full bg-card text-foreground">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5 text-brand-orange" />
+            <Bell className="h-5 w-5 text-acento-texto" />
             Para hoy
           </SheetTitle>
         </SheetHeader>

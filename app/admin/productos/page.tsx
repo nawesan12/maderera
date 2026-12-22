@@ -185,19 +185,22 @@ function Grilla({ productos }: { productos: ProductoAdmin[] }) {
 
 function Tarjeta({ producto }: { producto: ProductoAdmin }) {
   return (
-    <article
-      className={`tarjeta tarjeta-activa flex flex-col overflow-hidden ${
-        producto.active ? "" : "opacity-70"
-      }`}
-    >
+    // El producto oculto se apaga en la foto y no en toda la tarjeta: con la
+    // tarjeta entera al 70 %, el precio y las medidas bajaban de 4,5:1, y son
+    // datos que se leen igual. Lo dice el cartel «Oculto».
+    <article className="tarjeta tarjeta-activa flex flex-col overflow-hidden">
       <Link
         href={`/admin/productos/${producto.id}`}
-        className="relative block aspect-[4/3] bg-muted"
+        className={`relative block aspect-[4/3] bg-muted ${producto.active ? "" : "[&_img]:opacity-60"}`}
+        // La foto repite el enlace del nombre: se toca igual, pero el lector
+        // y el Tab pasan una sola vez por cada producto.
+        aria-hidden="true"
+        tabIndex={-1}
       >
         {producto.imagen ? (
           <Image
             src={producto.imagen}
-            alt={producto.name}
+            alt=""
             fill
             className="object-cover"
             sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 300px"
@@ -232,9 +235,12 @@ function Tarjeta({ producto }: { producto: ProductoAdmin }) {
 
         <Link
           href={`/admin/productos/${producto.id}`}
-          className="text-base font-medium leading-snug hover:text-brand-orange"
+          // -my/py: el renglón medía 22 px de alto y se erraba con el dedo.
+          className="-my-2 block py-2 text-base font-medium leading-snug hover:text-acento-texto"
         >
           {producto.name}
+          {producto.featured && <span className="sr-only"> (destacado)</span>}
+          {!producto.active && <span className="sr-only"> (oculto)</span>}
         </Link>
 
         <p className="tabular mt-1.5 text-lg font-semibold">
@@ -252,7 +258,7 @@ function Tarjeta({ producto }: { producto: ProductoAdmin }) {
             <dt className="text-muted-foreground">Stock</dt>
             <dd
               className={`tabular ${
-                producto.stockTotal === 0 ? "text-brand-orange" : ""
+                producto.stockTotal === 0 ? "text-acento-texto" : ""
               }`}
             >
               {producto.stockTotal}

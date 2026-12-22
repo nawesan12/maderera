@@ -282,7 +282,7 @@ export function GaleriaDelEvento({ eventId, fotos: delServidor }: { eventId: str
       >
         {subiendo ? (
           <>
-            <Loader2 className="h-7 w-7 animate-spin text-brand-orange" aria-hidden />
+            <Loader2 className="h-7 w-7 animate-spin text-acento-texto" aria-hidden />
             <span className="text-base font-medium" aria-live="polite">
               Subiendo {subiendo.hechas + 1} de {subiendo.total}…
             </span>

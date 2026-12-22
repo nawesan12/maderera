@@ -34,7 +34,7 @@ export function LinkDeAcceso({ id }: { id: string }) {
           {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
           Link de acceso
         </button>
-        {error && <p className="max-w-[18rem] text-right text-sm text-muted-foreground">{error}</p>}
+        {error && <p role="alert" className="max-w-[18rem] text-right text-sm text-muted-foreground">{error}</p>}
       </div>
     );
   }

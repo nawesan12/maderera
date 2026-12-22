@@ -70,7 +70,7 @@ export function ConexionMercadoPago({
           <div className="space-y-1">
             <p className="text-lg font-medium break-words">{cuenta.cuenta}</p>
             {cuenta.dePrueba && (
-              <p className="inline-flex items-center gap-1.5 text-base text-brand-orange">
+              <p className="inline-flex items-center gap-1.5 text-base text-acento-texto">
                 <FlaskConical className="h-4 w-4" />
                 De prueba
               </p>

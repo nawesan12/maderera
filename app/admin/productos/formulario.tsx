@@ -939,7 +939,7 @@ function VistaPrevia({
 }) {
   return (
     <aside className="sticky top-24 hidden xl:block">
-      <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-texto-3">
+      <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-texto-3">
         En el catálogo
       </p>
       <div className="tarjeta overflow-hidden">
@@ -952,7 +952,7 @@ function VistaPrevia({
           )}
         </div>
         <div className="space-y-1.5 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-acento-texto">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-acento-texto">
             {categoria || "Categoría"}
           </p>
           <p className="text-lg font-bold leading-tight tracking-tight">

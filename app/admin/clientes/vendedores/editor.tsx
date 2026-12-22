@@ -79,7 +79,7 @@ export function FilaDeVendedor({
                   clientes asignados" es siempre "¿cuáles?". */}
               <Link
                 href={`/admin/clientes?vendedor=${vendedor.id}`}
-                className="font-medium hover:text-brand-orange hover:underline"
+                className="font-medium hover:text-acento-texto hover:underline"
               >
                 <span className="tabular">{vendedor.clientes}</span>{" "}
                 {vendedor.clientes === 1
@@ -122,7 +122,7 @@ export function FilaDeVendedor({
       </button>
 
       {aviso && (
-        <p
+        <p role="status"
           className="flex w-full items-start gap-1.5 text-base font-medium text-destructive"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -269,7 +269,7 @@ export function EditorDeVendedor({
       )}
 
       {estado.error && (
-        <p className="w-full text-base text-destructive">{estado.error}</p>
+        <p role="alert" className="w-full text-base text-destructive">{estado.error}</p>
       )}
     </form>
   );

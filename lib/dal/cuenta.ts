@@ -31,6 +31,8 @@ export interface ClienteDeSesion {
   vinculada: boolean;
   /** Su lista de precios, si no es la general. */
   lista: string | null;
+  /** Cuándo pidió que borren sus datos (Ley 25.326), si lo pidió. */
+  borrarDatosPedidoAt?: string | null;
 }
 
 /**
@@ -88,6 +90,8 @@ export interface PedidoPropio {
   /** Lo informado que falta verificar (transferencia con comprobante). */
   enRevision: number | null;
   createdAt: Date;
+  /** A dónde va, con envío (casos del portal y el reparto, 5). */
+  direccionEntrega?: string | null;
 }
 
 export async function misPedidos(): Promise<PedidoPropio[]> {

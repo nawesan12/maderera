@@ -58,3 +58,18 @@ export async function anotarse(_previo: EstadoInscripcion, formData: FormData): 
   }
   redirect(cobro.data.urlPago);
 }
+
+/**
+ * «No voy a poder ir» (casos del portal y el reparto, 8): con la sesión de
+ * quien se anotó, Go libera el lugar hasta que el evento empieza. Lo pagado
+ * no se suelta solo.
+ */
+export async function noVoy(eventId: string, slug: string): Promise<EstadoInscripcion> {
+  const r = await (await api()).POST("/api/v1/eventos/{id}/no-voy", { params: { path: { id: eventId } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos guardarlo. Probá de nuevo.") };
+  updateTag(ETIQUETAS.eventos);
+  revalidatePath(`/eventos/${slug}`);
+  revalidatePath("/eventos");
+  revalidatePath("/admin/eventos");
+  return { ok: r.data.ok };
+}

@@ -264,6 +264,42 @@ paths:
         "401": { $ref: "#/components/responses/Problema" }
         "403": { $ref: "#/components/responses/Problema" }
         "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/reparto/viajes/{id}/sin-entregar:
+    post:
+      operationId: NoSeEntrego
+      description: |
+        Lo que vuelve en el camión (casos del portal y el reparto, 15 y 16):
+        anula los remitos del camión sin firmar, devuelve el pedido a como
+        estaba antes de salir y lo saca del viaje, con el motivo en su
+        historial. Sin `pedido`, todas las paradas sin entregar del viaje.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              additionalProperties: false
+              properties:
+                pedido: { type: string, format: uuid }
+                motivo: { type: string, maxLength: 240 }
+      responses:
+        "200":
+          description: Los pedidos que volvieron, con el mensaje para mostrar
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, pedidos]
+                properties:
+                  ok: { type: string }
+                  pedidos: { type: array, items: { type: string } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
 components:
   requestBodies:
     FormularioDeEntrega:

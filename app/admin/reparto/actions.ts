@@ -42,3 +42,21 @@ export async function borrarViaje(id: string): Promise<{ error?: string }> {
   revalidatePath("/admin/reparto");
   return {};
 }
+
+/**
+ * Lo que vuelve en el camión (casos del portal y el reparto, 15 y 16): con
+ * `pedido`, una parada («no había nadie»); sin él, todas las que faltan («el
+ * camión no sigue»). Go anula el remito sin firmar, devuelve la mercadería y
+ * saca el pedido del viaje.
+ */
+export async function noSeEntrego(viaje: string, motivo: string, pedido?: string): Promise<{ ok?: string; error?: string }> {
+  const r = await (await api()).POST("/api/v1/admin/reparto/viajes/{id}/sin-entregar", {
+    params: { path: { id: viaje } },
+    body: { motivo, ...(pedido ? { pedido } : {}) },
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo guardar. Probá de nuevo.") };
+  revalidatePath("/admin/reparto");
+  revalidatePath(`/admin/reparto/viaje/${viaje}`);
+  revalidatePath("/admin/pedidos");
+  return { ok: r.data.ok };
+}

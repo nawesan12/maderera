@@ -297,6 +297,19 @@ paths:
               schema: { $ref: "#/components/schemas/InscripcionCreada" }
         "422": { $ref: "#/components/responses/Problema" }
         "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/eventos/{id}/no-voy:
+    post:
+      operationId: NoVoyAlEvento
+      description: |
+        Quien se anotó con su cuenta y no va a poder ir libera el lugar,
+        hasta que el evento empieza (casos del portal y el reparto, 8). Lo
+        pagado no se suelta solo: la devolución la hace una persona.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { $ref: "#/components/responses/Listo" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/eventos/aviso-por-pago:
     post:
       operationId: AvisarInscripcionPorPago

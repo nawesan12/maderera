@@ -354,6 +354,20 @@ func (a *API) AnotarseAEvento(ctx context.Context, r profesionalesapi.AnotarseAE
 	return ok(ins), nil
 }
 
+func (o respuesta) VisitNoVoyAlEventoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// NoVoyAlEvento libera el lugar de quien se anotó con su cuenta (no_voy.go).
+func (a *API) NoVoyAlEvento(ctx context.Context, r profesionalesapi.NoVoyAlEventoRequestObject) (profesionalesapi.NoVoyAlEventoResponseObject, error) {
+	ses, err := auth.ExigirSesion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.s.NoVoy(ctx, ses.UserID, r.Id.String()); err != nil {
+		return nil, err
+	}
+	return listo("Listo, liberamos tu lugar. Gracias por avisar."), nil
+}
+
 func (a *API) AvisarInscripcionPorPago(ctx context.Context, r profesionalesapi.AvisarInscripcionPorPagoRequestObject) (profesionalesapi.AvisarInscripcionPorPagoResponseObject, error) {
 	if !a.interna.EsInterno(plataforma.PedidoDe(ctx)) {
 		return nil, plataforma.NuevoProblema(http.StatusForbidden, "Solo el servidor.")

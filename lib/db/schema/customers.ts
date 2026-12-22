@@ -143,6 +143,11 @@ export const customers = pgTable(
     bajaMotivo: text(),
     /** El estado que tenía antes de la baja, para volver a él (00972). */
     estadoAntesDeLaBaja: estadoCliente(),
+    /**
+     * Cuándo pidió desde Mi cuenta que borren sus datos (01020, Ley 25.326).
+     * Lo escribe solo Go; lo hace un administrador desde la ficha.
+     */
+    borrarDatosPedidoAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     index("customers_nombre_idx").on(t.nombre),

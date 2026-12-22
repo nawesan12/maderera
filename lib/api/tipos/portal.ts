@@ -120,6 +120,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cuenta/borrar-mis-datos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description El cliente pide que borren sus datos (Ley 25.326, art. 16; casos del
+         *     portal y el reparto, 9). Queda en su ficha con la fecha y le llega
+         *     al panel; lo hace un administrador con «Borrar datos personales».
+         *     Pedirlo dos veces no cambia la fecha.
+         */
+        post: operations["PedirBorrarMisDatos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cuenta/direcciones": {
         parameters: {
             query?: never;
@@ -314,6 +336,11 @@ export interface components {
             datosFiscalesFijos: boolean;
             vinculada: boolean;
             lista: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo pidió que borren sus datos (casos del portal y el reparto
+             */
+            borrarDatosPedidoAt?: string | null;
         } | null;
         PresupuestoDelPortal: {
             aResponder: boolean;
@@ -376,6 +403,8 @@ export interface components {
              * @description El día del viaje de reparto en el que va, con envío y sin entregar (casos del cliente web, 11)
              */
             repartoEl: string | null;
+            /** @description En camino, las paradas del mismo viaje sin entregar antes de la suya (casos del portal y el reparto, 14) */
+            paradasAntes?: number | null;
             /** @description Los cortes del taller del pedido, con el día estimado de la cola (casos, 55) */
             cortes: components["schemas"]["CorteSeguido"][];
             /** @description Los productos del pedido entregado, para dejar la reseña (casos, 34) */
@@ -665,6 +694,8 @@ export interface operations {
                         sucursal: string | null;
                         /** Format: date-time */
                         createdAt: string;
+                        /** @description A dónde va */
+                        direccionEntrega?: string | null;
                     }[];
                 };
             };
@@ -769,6 +800,20 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            200: components["responses"]["Hecho"];
+            401: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    PedirBorrarMisDatos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: components["responses"]["Hecho"];
             401: components["responses"]["Problema"];

@@ -259,6 +259,8 @@ function textosDeAnotarse(tx: Textos, precio: number) {
     porWhatsapp: tx.t("eventos.anotarse.por-whatsapp"),
     anotado: tx.t("eventos.anotarse.anotado"),
     anotadoTexto: tx.t("eventos.anotarse.anotado-texto"),
+    noVoy: tx.t("eventos.anotarse.no-voy"),
+    noVoyConfirmar: tx.t("eventos.anotarse.no-voy-confirmar"),
     reservado: tx.t("eventos.anotarse.reservado"),
     reservadoTexto: tx.t("eventos.anotarse.reservado-texto"),
     profesionales: tx.t("eventos.anotarse.profesionales"),

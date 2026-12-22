@@ -225,6 +225,17 @@ export default async function FichaClientePage({
         </p>
       )}
 
+      {/* Lo pidió desde Mi cuenta (casos del portal y el reparto, 9): la ley
+          da cinco días hábiles, y abajo está «Borrar datos personales». */}
+      {cliente.borrarDatosPedidoAt && !cliente.anonimizadoAt && (
+        <p className="tarjeta-atencion flex items-center gap-2.5 rounded-xl px-4 py-3 text-base font-medium" data-borrar-pedido>
+          <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+          Pidió desde Mi cuenta que borremos sus datos, el{" "}
+          {new Date(cliente.borrarDatosPedidoAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}.
+          {esAdmin ? " Usá «Borrar datos personales», abajo." : " Avisale a un administrador."}
+        </p>
+      )}
+
       {/* Cerró o falleció (quinta tanda, 89). */}
       {cliente.bajaAt && (
         <AvisoDeBaja customerId={cliente.id} fecha={cliente.bajaAt} motivo={cliente.bajaMotivo} puedeActivar={esAdmin} />

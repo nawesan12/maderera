@@ -936,6 +936,11 @@ export interface components {
             bajaAt: string | null;
             /** @description Cerró */
             bajaMotivo: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo pidió desde Mi cuenta que borren sus datos (Ley 25.326)
+             */
+            borrarDatosPedidoAt?: string | null;
             /** @description Por qué rebotó su correo, si rebotó */
             correoRebotado?: string;
             id: string;

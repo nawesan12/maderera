@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, ClipboardList, Map as Mapa, Navigation, Phone, Printer } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardList, Map as Mapa, MessageSquareWarning, Navigation, Phone, Printer } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { Vacio } from "@/components/admin/vacio";
 import { requireStaff } from "@/lib/dal/session";
@@ -12,6 +12,8 @@ import { comoLlegar, recorridoEnMaps } from "@/lib/recorrido";
 import { AccionesPedido } from "../../../pedidos/acciones";
 import { cobroDelPedido } from "../../../pedidos/cobro";
 import { PantallaPrendida } from "@/components/pantalla-prendida";
+import { mismaDireccionQue } from "@/lib/reparto/misma-direccion";
+import { NoSeEntrego } from "./no-se-entrego";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -47,6 +49,9 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
   const direcciones = gira.paradas.map((p) => (p.activa ? p.activa.direccionEntrega : p.hecha.direccionEntrega) ?? "");
   const mapa = recorridoEnMaps(direcciones);
   const hechas = gira.paradas.filter((p) => p.hecha || p.activa?.estado === "entregado").length;
+  const faltan = gira.paradas.filter((p) => p.activa && p.activa.estado !== "entregado" && p.activa.estado !== "cancelado").length;
+  // Dos pedidos a la misma puerta: la segunda dice cuál es la primera (20).
+  const mismaDireccion = mismaDireccionQue(direcciones);
   const dia = diaLargo.format(new Date(`${gira.fecha}T00:00:00Z`));
   const resumen = [
     gira.chofer || null,
@@ -98,6 +103,8 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
               Ver el recorrido
             </a>
           )}
+          {/* El camión se rompió o no llega: vuelve todo lo que falta (16). */}
+          {faltan > 0 && <NoSeEntrego viaje={gira.id} pendientes={faltan} />}
         </div>
       </EncabezadoPanel>
 
@@ -163,8 +170,30 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                       <span className="tabular">{p ? p.numero : h!.numero}</span>
                       {p?.mayorista && " · Mayorista"}
                     </p>
+                    {mismaDireccion[i] !== null && !entregada && (
+                      <p className="mt-1 text-base font-semibold text-brand-orange-dark">
+                        Misma dirección que la parada {mismaDireccion[i]}
+                      </p>
+                    )}
                   </div>
                 </div>
+
+                {/* Lo que el cliente pidió desde el seguimiento y nadie
+                    resolvió: el chofer salía con la dirección vieja (19). */}
+                {p && !entregada && (gira.pidioElCliente[p.id]?.length ?? 0) > 0 && (
+                  <Link
+                    href={`/admin/pedidos/${p.id}`}
+                    className="tarjeta-atencion mt-3 flex items-start gap-2 rounded-[10px] px-3 py-2.5 text-base font-medium"
+                  >
+                    <MessageSquareWarning className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {gira.pidioElCliente[p.id].map((s) =>
+                        s.tipo === "direccion" ? `El cliente pidió llevarlo a ${s.direccion ?? "otra dirección"}` : "El cliente pidió cancelarlo",
+                      ).join(" · ")}
+                      <span className="block text-sm font-normal text-muted-foreground">Resolvelo en el pedido</span>
+                    </span>
+                  </Link>
+                )}
 
                 {p && !entregada && (p.aLlevar?.length ?? 0) > 0 && (
                   <ul className="mt-3 space-y-1 rounded-[10px] bg-hundida px-3 py-2 text-base">
@@ -210,6 +239,9 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                       <Phone className="h-4 w-4" aria-hidden="true" />
                       Llamar
                     </a>
+                  )}
+                  {p && !entregada && p.estado !== "cancelado" && (
+                    <NoSeEntrego viaje={gira.id} pedido={p.id} numero={p.numero} />
                   )}
                 </div>
 

@@ -5356,6 +5356,7 @@ type Customer struct {
 	BajaAt              *time.Time         `json:"bajaAt"`
 	BajaMotivo          *string            `json:"bajaMotivo"`
 	EstadoAntesDeLaBaja *EstadoCliente     `json:"estadoAntesDeLaBaja"`
+	BorrarDatosPedidoAt *time.Time         `json:"borrarDatosPedidoAt"`
 }
 
 type CustomerFollowUp struct {

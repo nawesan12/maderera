@@ -325,6 +325,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/eventos/{id}/no-voy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Quien se anotó con su cuenta y no va a poder ir libera el lugar,
+         *     hasta que el evento empieza (casos del portal y el reparto, 8). Lo
+         *     pagado no se suelta solo: la devolución la hace una persona.
+         */
+        post: operations["NoVoyAlEvento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/eventos/aviso-por-pago": {
         parameters: {
             query?: never;
@@ -1044,6 +1065,22 @@ export interface operations {
             };
             422: components["responses"]["Problema"];
             429: components["responses"]["Problema"];
+        };
+    };
+    NoVoyAlEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Listo"];
+            401: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
     AvisarInscripcionPorPago: {

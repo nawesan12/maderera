@@ -7,6 +7,7 @@ import { formatearCuit } from "@/lib/formato";
 import { FormularioDatos } from "./formulario";
 import { NovedadesPorCorreo } from "./novedades";
 import { Clave } from "./clave";
+import { BorrarMisDatos } from "./borrar-mis-datos";
 import { api, datos } from "@/lib/api/servidor";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { conPunto } from "@/lib/cuenta/portal";
@@ -65,6 +66,8 @@ export default async function MisDatosPage() {
       <NovedadesPorCorreo recibe={recibe} />
 
       {clave.tieneClave && <Clave tieneClave sinLaActual={clave.sinLaActual} />}
+
+      {cliente && <BorrarMisDatos pedidoAt={cliente.borrarDatosPedidoAt ?? null} />}
     </div>
   );
 }

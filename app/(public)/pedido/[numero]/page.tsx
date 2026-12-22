@@ -23,7 +23,7 @@ import { getSession } from "@/lib/dal/session";
 import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
 import { cobroDelPedido, datosParaTransferir } from "@/lib/dal/pagos";
 import { BloquePago } from "@/components/pagos/bloque-pago";
-import { diaConSemana, fechaCorta, formatearPrecio, medidasEnMetros } from "@/lib/formato";
+import { diaConSemana, fechaCorta, formatearPrecio, medidasEnMetros, plural } from "@/lib/formato";
 import { estadoDelCorte } from "@/lib/sitio/corte-seguido";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
@@ -293,6 +293,15 @@ async function Seguimiento({
                 {pedido.repartoEl && (
                   <span className="mb-1 block text-base font-semibold">
                     {rellenar(txSeguimiento.reparto, { dia: diaConSemana.format(new Date(`${pedido.repartoEl}T00:00:00Z`)) })}
+                  </span>
+                )}
+                {/* En camino: cuántas paradas faltan antes de la suya. La hora
+                    no se promete (casos del portal y el reparto, 14). */}
+                {pedido.paradasAntes != null && (
+                  <span className="mb-1 block text-base font-semibold text-brand-orange-dark" data-paradas-antes>
+                    {pedido.paradasAntes === 0
+                      ? txSeguimiento.proximaParada
+                      : rellenar(txSeguimiento.paradasAntes, { paradas: plural(pedido.paradasAntes, "parada") })}
                   </span>
                 )}
                 {pedido.direccionEntrega}

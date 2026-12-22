@@ -141,6 +141,8 @@ export const customers = pgTable(
     /** Cerró o falleció y se dio de baja (00971, casos, quinta tanda, 89). */
     bajaAt: timestamp({ withTimezone: true }),
     bajaMotivo: text(),
+    /** El estado que tenía antes de la baja, para volver a él (00972). */
+    estadoAntesDeLaBaja: estadoCliente(),
   },
   (t) => [
     index("customers_nombre_idx").on(t.nombre),

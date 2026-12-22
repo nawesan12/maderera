@@ -386,7 +386,9 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	}
 	// Pidió una persona, o es un reclamo o algo de su cuenta: no hay
 	// respuesta automática que sirva, y gana sobre todo lo demás.
-	if preguntaSiEsBot(texto) {
+	// «¿Es un bot?» dentro de un reclamo («hace 3 semanas que espero, me
+	// contesta una máquina?») es el reclamo: gana la persona.
+	if preguntaSiEsBot(texto) && motivoDePersona(texto) == "" && motivoParaDerivar(texto) == "" {
 		return RespuestaBot{Entendio: asistente.Persona, Estado: EstadoBot{Consulta: est.Consulta}, Saludo: empiezaConSaludo(texto),
 			Texto: "Sí, soy el asistente automático de la Maderera Juan B. Justo. Te ayudo con precios, stock, cortes, horarios y envíos. Si preferís hablar con alguien del mostrador, escribí *persona*."}
 	}
@@ -668,9 +670,11 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		}
 		// Una pieza más grande que la placa (banco, dur-44): el enlace
 		// armaba un plano imposible. Se dice, y se ofrece una persona.
-		if l, a, pl := piezaQueNoEntra(*dp); l > 0 {
-			r.Texto = fmt.Sprintf("Una pieza de %d x %d mm no entra en la placa%s, que es de %d x %d. ¿La querés partida en dos, o de otra medida? Si preferís, escribí *persona* y lo ve alguien del aserradero.",
-				l, a, enMaterial(dp.Material), pl.largo, pl.ancho)
+		if l, a, _ := piezaQueNoEntra(*dp); l > 0 {
+			// Sin la medida de la placa: sale de una lista fija y no del
+			// catálogo, y podía contradecir a la ficha (2750 contra 2600).
+			r.Texto = fmt.Sprintf("Una pieza de %d x %d mm no entra en una placa entera%s. ¿La querés partida en dos, o de otra medida? Si preferís, escribí *persona* y lo ve alguien del aserradero.",
+				l, a, enMaterial(dp.Material))
 			return r
 		}
 		// Un corte de cientos de piezas lo arma una persona, como un pedido
@@ -837,6 +841,21 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		// «Tirantes de 2x4 de 3 metros»: la medida que dijo, y si el largo
 		// no es el que hay, se dice cuál hay.
 		nota := ""
+		// Con varios productos («Tirante Pino» y «Tirante Saligna»), quedan
+		// los que tienen la sección que dijo: el 2x4 es solo del pino
+		// (charla en vivo, 21/12/2026: mostraba los dos y «dame 10» no
+		// sabía cuál).
+		if len(ps) > 1 {
+			var con []ProductoBot
+			for _, p := range ps {
+				if tieneLaSeccionDicha(p, texto) {
+					con = append(con, p)
+				}
+			}
+			if len(con) > 0 {
+				ps = con
+			}
+		}
 		if len(ps) == 1 {
 			var visto *Presupuestar
 			ps[0], nota, visto = medidaDichaEnLaLista(ps[0], texto)
@@ -1435,8 +1454,8 @@ var (
 	rePulgadasDichas = regexp.MustCompile(`\b(\d)\s*x\s*(\d{1,2})\b`)
 	// reLargoDicho: «de 3 metros», «de 3,60 m».
 	reLargoDicho = regexp.MustCompile(`\bde (\d+(?:[.,]\d{1,2})?)\s*(?:m|mts|metros?)\b`)
-	// reLargoDeEtiqueta: «— 3,05 m».
-	reLargoDeEtiqueta = regexp.MustCompile(`(\d+(?:,\d{1,2})?)\s*m\b`)
+	// reLargoDeEtiqueta: «— 3,05 m», «x 3.60m».
+	reLargoDeEtiqueta = regexp.MustCompile(`(\d+(?:[.,]\d{1,2})?)\s*m\b`)
 	// reCantidadSuelta: «dame 10», «mandame 4», «quiero 6 de esos».
 	reCantidadSuelta = regexp.MustCompile(`^(?:(?:y|dale|bueno|ok|entonces)\s+)*(?:dame|damelos|mandame|poneme|anotame|separame|quiero|necesito|llevo|me llevo|traeme|haceme|preparame)\s+(\d{1,4})(?:\s+(?:unidades|u|de esos|de esas|de ese|de esa|placas|tirantes|tiras|piezas))?(?:\s+(?:por favor|nomas))?$`)
 )
@@ -1473,7 +1492,7 @@ func medidaDichaEnLaLista(p ProductoBot, texto string) (ProductoBot, string, *Pr
 	nota := ""
 	if l := reLargoDicho.FindStringSubmatch(t); l != nil && len(quedan) == 1 {
 		if e := reLargoDeEtiqueta.FindStringSubmatch(quedan[0]); e != nil && asistente.Numero(l[1]) != asistente.Numero(e[1]) {
-			nota = fmt.Sprintf("De %s m no hay: el de %s viene de %s m.", strings.ReplaceAll(l[1], ".", ","), g[1]+"x"+g[2], e[1])
+			nota = fmt.Sprintf("De %s m no hay: el de %s viene de %s m.", strings.ReplaceAll(l[1], ".", ","), g[1]+"x"+g[2], strings.ReplaceAll(e[1], ".", ","))
 		}
 	}
 	var visto *Presupuestar
@@ -1481,6 +1500,22 @@ func medidaDichaEnLaLista(p ProductoBot, texto string) (ProductoBot, string, *Pr
 		visto = &Presupuestar{Slug: p.Slug, Eleccion: quedan[0], Texto: texto, Visto: true}
 	}
 	return p, nota, visto
+}
+
+// tieneLaSeccionDicha: el producto tiene alguna medida con la sección en
+// pulgadas que nombró el texto («2x4»). Sin sección dicha, no filtra.
+func tieneLaSeccionDicha(p ProductoBot, texto string) bool {
+	g := rePulgadasDichas.FindStringSubmatch(asistente.Corregir(asistente.Normalizar(texto)))
+	if g == nil {
+		return true
+	}
+	seccion := regexp.MustCompile(`\b` + g[1] + ` x ` + g[2] + `\b`)
+	for _, m := range p.Medidas {
+		if seccion.MatchString(asistente.Normalizar(m)) {
+			return true
+		}
+	}
+	return false
 }
 
 // nombraProducto: alguna palabra es de un producto o de un rubro.
@@ -2074,7 +2109,10 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 		}
 		r = Responder(texto, est, d, true)
 	}
-	if r.Derivar && strings.Contains(r.Motivo, "su pedido") {
+	// Solo cuando pregunta el estado y nada más: «necesito cambiar la
+	// dirección», «agreguen 2 placas» los tiene que leer una persona
+	// (revisión del 21/12/2026: el estado reemplazaba el pase).
+	if r.Derivar && strings.Contains(r.Motivo, "su pedido") && !pideCambioDelPedido(texto) {
 		// El pedido es de este teléfono: el estado lo dice el bot.
 		estado, err := s.estadoDelPedidoPropio(ctx, waJid, texto)
 		if err != nil {

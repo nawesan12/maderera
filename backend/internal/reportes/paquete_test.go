@@ -71,6 +71,11 @@ func TestPaqueteDelMes(t *testing.T) {
 		VALUES ($1, $2, 'venta', -3, 'Mostrador', '2026-12-03 15:00:00+00')`, variante, sucursal); err != nil {
 		t.Fatal(err)
 	}
+	// El costo subió de 80 a 100 después del cierre: al 30/11 valía 80.
+	if _, err := pool.Exec(ctx, `INSERT INTO cost_history (variant_id, costo_anterior, costo_nuevo, cantidad_anterior, cantidad_nueva, created_at)
+		VALUES ($1, 80, 100, 13, 23, '2026-12-05 12:00:00+00')`, variante); err != nil {
+		t.Fatal(err)
+	}
 	b, err := s.PaqueteDelMes(ctx, LeerPeriodoMensual("2026-11", s.ahora(), Argentina))
 	if err != nil {
 		t.Fatal(err)
@@ -104,7 +109,7 @@ func TestPaqueteDelMes(t *testing.T) {
 	if strings.Join(nombres, ",") != strings.Join(quiere, ",") {
 		t.Errorf("archivos: %v", nombres)
 	}
-	if !strings.Contains(existencias, "Fenólico") || !strings.Contains(existencias, "<v>13</v>") || !strings.Contains(existencias, "<v>1300</v>") {
+	if !strings.Contains(existencias, "Fenólico") || !strings.Contains(existencias, "<v>13</v>") || !strings.Contains(existencias, "<v>1040</v>") {
 		t.Errorf("existencias: %s", existencias)
 	}
 	if !strings.Contains(cheques, "00011111") || !strings.Contains(cheques, "Pérez SRL") {

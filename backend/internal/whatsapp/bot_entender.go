@@ -707,6 +707,10 @@ var reCancelacion = regexp.MustCompile(`^(?:(?:ah|eh|bueno|no|ok|dale|uh|ufa|per
 
 func esCancelacion(texto string) bool {
 	t := strings.Join(strings.Fields(strings.NewReplacer(",", " ", ".", " ").Replace(asistente.Corregir(asistente.Normalizar(texto)))), " ")
+	// «Paso mañana, ¿a qué hora abren?» no deja la consulta: pregunta.
+	if strings.Contains(texto, "?") || reTraePregunta.MatchString(t) {
+		return false
+	}
 	// Corta, sin números y sin nombrar un producto: «nada que ver, quiero
 	// 18» no deja la consulta.
 	if len(strings.Fields(t)) > 7 || strings.IndexFunc(t, func(r rune) bool { return r >= '0' && r <= '9' }) >= 0 || asistente.Entender(t).Rubro != "" {
@@ -714,6 +718,17 @@ func esCancelacion(texto string) bool {
 	}
 	return reCancelacion.MatchString(t)
 }
+
+// reTraePregunta: el mensaje pregunta algo aunque no lleve signo.
+var reTraePregunta = regexp.MustCompile(`\b(?:a que hora|hasta que hora|que hora|cuando|donde|cuanto|abren|cierran|atienden|tienen|hay)\b`)
+
+// pideCambioDelPedido: además de preguntar por el pedido, pide algo que
+// tiene que hacer una persona.
+func pideCambioDelPedido(texto string) bool {
+	return reCambioDelPedido.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
+}
+
+var reCambioDelPedido = regexp.MustCompile(`\b(?:cambi\w*|agreg\w*|sum\w*|sac\w*|quit\w*|modific\w*|cancel\w*|anul\w*|otra direccion|otro dia|otra fecha|en vez|falta\w*|mal|rot[oa]s?|devol\w*|reclam\w*|factur\w*)\b`)
 
 // reQuieroPedir: quiere pedir algo y todavía no dijo qué.
 var reQuieroPedir = regexp.MustCompile(`^(?:(?:hola|buenas|buen dia|buenas tardes)\s*)?(?:quiero|quisiera|queria|necesito|me gustaria|como hago (?:para|un)|puedo) (?:hacer|realizar|encargar|pedir|armar)? ?(?:un |una )?(?:pedido|encargo|compra|presupuesto|cotizacion)(?: por aca| por whatsapp| por este medio)?$`)

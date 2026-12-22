@@ -465,13 +465,13 @@ func (s *Servicio) DarDeBaja(ctx context.Context, ses *auth.Sesion, cliente stri
 	var saldo float64
 	var err error
 	if baja {
-		err = s.pool.QueryRow(ctx, `UPDATE customers SET estado = 'inactivo', baja_at = now(), baja_motivo = $2,
+		err = s.pool.QueryRow(ctx, `UPDATE customers SET estado_antes_de_la_baja = estado, estado = 'inactivo', baja_at = now(), baja_motivo = $2,
 			  motivo_bloqueo = CASE WHEN cuenta_bloqueada THEN motivo_bloqueo ELSE $3 END, cuenta_bloqueada = true, updated_at = now()
 			WHERE id = $1 AND baja_at IS NULL
 			RETURNING nombre, (SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1)`,
 			cliente, texto, prefijoDeLaBaja+texto).Scan(&nombre, &saldo)
 	} else {
-		err = s.pool.QueryRow(ctx, `UPDATE customers SET estado = 'activo', baja_at = NULL, baja_motivo = NULL,
+		err = s.pool.QueryRow(ctx, `UPDATE customers SET estado = coalesce(estado_antes_de_la_baja, 'activo'), estado_antes_de_la_baja = NULL, baja_at = NULL, baja_motivo = NULL,
 			  cuenta_bloqueada = CASE WHEN motivo_bloqueo LIKE $2 || '%' THEN false ELSE cuenta_bloqueada END,
 			  motivo_bloqueo = CASE WHEN motivo_bloqueo LIKE $2 || '%' THEN NULL ELSE motivo_bloqueo END, updated_at = now()
 			WHERE id = $1 AND baja_at IS NOT NULL

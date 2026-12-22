@@ -26,7 +26,7 @@ func TestBajaDelCliente(t *testing.T) {
 		return s
 	}
 	cerro := uno(`insert into customers (nombre) values ('Carpintería Gómez') returning id::text`)
-	debe := uno(`insert into customers (nombre, cuenta_bloqueada, motivo_bloqueo) values ('Don Pérez', true, 'No paga') returning id::text`)
+	debe := uno(`insert into customers (nombre, estado, cuenta_bloqueada, motivo_bloqueo) values ('Don Pérez', 'moroso', true, 'No paga') returning id::text`)
 	if _, err := e.pool.Exec(ctx, `insert into account_movements (customer_id, tipo, monto, detalle) values ($1, 'ajuste', 5000, 'Saldo')`, debe); err != nil {
 		t.Fatal(err)
 	}
@@ -67,6 +67,10 @@ func TestBajaDelCliente(t *testing.T) {
 	}
 	if e := uno(`select estado::text || '|' || cuenta_bloqueada::text from customers where id = $1`, cerro); e != "activo|false" {
 		t.Errorf("activado: %s", e)
+	}
+	// Vuelve moroso, como estaba: no «activo» (revisión del 21/12/2026).
+	if e := uno(`select estado::text from customers where id = $1`, debe); e != "moroso" {
+		t.Errorf("el estado de antes se perdió: %s", e)
 	}
 	if e := uno(`select cuenta_bloqueada::text || '|' || coalesce(motivo_bloqueo, '') from customers where id = $1`, debe); e != "true|No paga" {
 		t.Errorf("el bloqueo de antes se perdió: %s", e)

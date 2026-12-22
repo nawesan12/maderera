@@ -430,7 +430,7 @@ func (s *Servicio) VentasConElPrecio(ctx context.Context, id string) (VentasDeUn
 		JOIN orders o ON o.id = oi.order_id
 		LEFT JOIN customers cu ON cu.id = o.customer_id
 		WHERE oi.variant_id = $1 AND o.estado <> 'cancelado' AND o.created_at >= $2 AND ($3::timestamptz IS NULL OR o.created_at < $3)
-		ORDER BY o.created_at DESC LIMIT 100`, variante, c.CreatedAt, out.Hasta)
+		ORDER BY o.created_at DESC LIMIT 1000`, variante, c.CreatedAt, out.Hasta)
 	if err != nil {
 		return out, err
 	}

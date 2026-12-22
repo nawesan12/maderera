@@ -68,7 +68,8 @@ export default async function VentasDelCambioPage({ params }: { params: Promise<
       ) : (
         <section className="space-y-3">
           <p className="text-base text-muted-foreground">
-            {plural(ventas.length, "venta", "ventas")} · {formatearMonto(total)}
+            {/* Go trae hasta 1000: si llega al tope, son las últimas. */}
+            {ventas.length >= 1000 ? "Las últimas 1000 ventas" : plural(ventas.length, "venta", "ventas")} · {formatearMonto(total)}
           </p>
           <ul className="tarjeta divide-y divide-border/60 overflow-hidden">
             {ventas.map((v) => (

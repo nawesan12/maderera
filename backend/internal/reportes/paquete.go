@@ -219,11 +219,17 @@ func (s *Servicio) retencionesDelMes(ctx context.Context, desde, hasta time.Time
 // existenciasAlCierre es el stock de cada medida en cada sucursal al cierre
 // del mes (`hasta`, exclusivo), valorizado al costo. El stock de ese día se
 // reconstruye del libro de movimientos: lo de hoy menos lo que se movió
-// desde entonces. El costo es el de CostoDeAjuste (el promedio, o el último
-// de la lista del proveedor), el mismo que asienta las bajas.
+// desde entonces. El costo es el que regía al cierre: el anterior al primer
+// cambio de costo posterior (cost_history). Sin cambios desde entonces, el
+// de CostoDeAjuste (el promedio, o el último de la lista del proveedor), el
+// mismo que asienta las bajas. Con inflación, valorizar con el costo del día
+// en que se baja el paquete inflaba el balance (revisión del 21/12/2026).
 func (s *Servicio) existenciasAlCierre(ctx context.Context, hasta time.Time) (string, error) {
 	filas, err := s.lectura.Query(ctx, `
-		SELECT b.name, p.name, v.label, v.sku, x.cantidad::float8, `+catalogo.CostoDeAjuste("v.id")+`::float8
+		SELECT b.name, p.name, v.label, v.sku, x.cantidad::float8,
+		       coalesce((SELECT nullif(ch.costo_anterior, 0) FROM cost_history ch
+		                 WHERE ch.variant_id = v.id AND ch.created_at >= $1
+		                 ORDER BY ch.created_at LIMIT 1), `+catalogo.CostoDeAjuste("v.id")+`)::float8
 		FROM (
 		  SELECT i.variant_id, i.branch_id,
 		         i.qty - coalesce((SELECT sum(m.qty) FROM inventory_movements m

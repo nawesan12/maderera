@@ -109,7 +109,15 @@ func respuestaDeFechas(texto string, ahora time.Time, ss []Sucursal) string {
 			continue
 		}
 		vispera := ""
-		if !cerrada && f.Month() == time.December && (f.Day() == 24 || f.Day() == 31) {
+		// Con el horario reducido cargado ya se sabe: no se duda de lo que
+		// se acaba de decir (revisión del 21/12/2026).
+		conReducido := false
+		for _, s := range ss {
+			if _, ok := reducidoEl(s, f); ok {
+				conReducido = true
+			}
+		}
+		if !cerrada && !conReducido && f.Month() == time.December && (f.Day() == 24 || f.Day() == 31) {
 			// La víspera de las fiestas el horario puede cambiar y no está
 			// cargado: no se promete el de siempre.
 			vispera = " En las fiestas el horario puede cambiar: si querés confirmarlo, escribí *persona*."

@@ -322,7 +322,7 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 				avisos = append(avisos, *p.aviso)
 			}
 			pasaAPersona = pasaAPersona || p.pasaAPersona
-			if p.r.Texto == "" && !p.r.Derivar {
+			if p.r.Texto == "" && !p.r.Derivar && !p.r.Agradece {
 				// Un acuse o un «gracias»: no cambia nada, ni la memoria.
 				continue
 			}
@@ -425,6 +425,10 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 			u := *t.Estado.Ultimo
 			u.Hecho = true
 			pendiente = &u
+		}
+		if pendiente == nil && t.Estado.Visto != nil {
+			// Lo que se le mostró, para el «dame 10».
+			pendiente = t.Estado.Visto
 		}
 		if pendiente != nil {
 			b, _ := json.Marshal(pendiente)

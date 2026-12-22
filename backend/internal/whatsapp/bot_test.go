@@ -282,7 +282,9 @@ func TestBotGuardaElCorte(t *testing.T) {
 func TestBotRevision(t *testing.T) {
 	d := datosDePrueba
 	// Acuses y la charla de un pago: silencio, no «No lo encontré».
-	for _, txt := range []string{"ok", "dale", "listo gracias", "👍", "ya transferí", "te mando el comprobante", "gracias por tu mensaje, te responderemos a la brevedad"} {
+	// «te mando el comprobante» contesta «mandalo por acá» desde la charla en
+	// vivo del 21/12/2026; «ya transferí» sigue callado.
+	for _, txt := range []string{"ok", "dale", "listo gracias", "👍", "ya transferí", "gracias por tu mensaje, te responderemos a la brevedad"} {
 		if r := Responder(txt, EstadoBot{}, d, true); r.Texto != "" || r.Derivar || r.Estado.Fallos != 0 {
 			t.Errorf("%q tendría que quedar sin respuesta: %+v", txt, r)
 		}

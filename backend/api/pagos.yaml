@@ -315,6 +315,8 @@ components:
         saldoCliente: { type: number, format: double, nullable: true, description: lo que debe hoy el cliente (solo en los que esperan verificación) }
         duplicado: { type: boolean, description: el mismo aviso que otro anterior (mismo cliente o pedido, mismo importe, a menos de diez minutos) }
         pedidoCancelado: { type: boolean, description: el pago es de un pedido que se canceló antes de que llegara; se devuelve, no se acredita (casos, 37) }
+        conversacionWhatsapp: { type: string, description: "el comprobante llegó por WhatsApp y lo cargó alguien de la bandeja: la conversación de donde salió" }
+        cargadoPor: { type: string, description: quién cargó el comprobante que llegó por WhatsApp }
     ResumenPagos:
       type: object
       required: [acreditadoMes, cantidadMes, enRevision, montoEnRevision, rechazadosMes, enVivo, avisosConError]

@@ -75,6 +75,7 @@ export async function listarComprobantesPagina(
     desde?: Date;
     hasta?: Date;
     cobro?: "contado" | "cuenta" | "todos";
+    clase?: "facturas" | "notas" | "todos";
     busqueda?: string;
   },
   pagina = 1,
@@ -88,6 +89,7 @@ export async function listarComprobantesPagina(
           desde: filtros.desde?.toISOString(),
           hasta: filtros.hasta?.toISOString(),
           cobro: filtros.cobro,
+          clase: filtros.clase,
           busqueda: filtros.busqueda?.slice(0, 200),
           limite: porPagina,
           desplazamiento: (pagina - 1) * porPagina,

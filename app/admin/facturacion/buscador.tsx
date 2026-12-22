@@ -22,12 +22,15 @@ import {
 export function BuscadorDeComprobantes({
   busquedaActual,
   cobro,
+  clase = "todos",
   estado,
   sinAutorizar,
   rechazados,
 }: {
   busquedaActual: string;
   cobro: string;
+  /** Facturas o solo notas de crédito (casos del contador, 25). */
+  clase?: string;
   estado: string;
   sinAutorizar: number;
   rechazados: number;
@@ -60,6 +63,16 @@ export function BuscadorDeComprobantes({
           opciones={estados}
         />
       )}
+      <BotonesDeFiltro
+        etiqueta="Comprobante"
+        actual={clase}
+        alElegir={(v) => actualizar({ clase: v })}
+        opciones={[
+          { valor: "todos", texto: "Todos" },
+          { valor: "facturas", texto: "Facturas" },
+          { valor: "notas", texto: "Notas de crédito" },
+        ]}
+      />
       <BotonesDeFiltro
         etiqueta="Cómo se cobró"
         actual={cobro}

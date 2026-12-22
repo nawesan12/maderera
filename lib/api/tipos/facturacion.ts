@@ -1364,6 +1364,8 @@ export interface operations {
                 /** @description inclusive */
                 hasta?: string;
                 cobro?: "contado" | "cuenta" | "todos";
+                /** @description facturas (y notas de débito) o solo notas de crédito */
+                clase?: "facturas" | "notas" | "todos";
                 busqueda?: string;
                 /** @description las de esa ficha */
                 cliente?: string;

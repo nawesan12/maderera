@@ -116,7 +116,7 @@ export default async function ArcaPage({
 
       {(!estado.operativo || resumen.pendientesDeAutorizar > 0) && (
         <section className="tarjeta-atencion flex flex-wrap items-center gap-3 p-4">
-          <CircleAlert className="h-5 w-5 shrink-0 text-brand-orange" />
+          <CircleAlert className="h-5 w-5 shrink-0 text-acento-texto" />
           <p className="flex-1 text-base font-medium">
             {estado.id === "arca" && estado.servicioArriba === false
               ? `ARCA no responde${resumen.pendientesDeAutorizar > 0 ? ` · ${plural(resumen.pendientesDeAutorizar, "comprobante")} sin autorizar, se autorizan solos cuando vuelva` : ""}`

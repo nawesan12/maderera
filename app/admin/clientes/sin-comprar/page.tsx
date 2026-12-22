@@ -103,7 +103,7 @@ export default async function SinComprarPage({ searchParams }: { searchParams: P
             return (
               <li key={c.id} className="tarjeta flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
                 <div className="min-w-0 flex-1 basis-64">
-                  <Link href={`/admin/clientes/${c.id}`} className="text-lg font-semibold hover:text-brand-orange">
+                  <Link href={`/admin/clientes/${c.id}`} className="text-lg font-semibold hover:text-acento-texto">
                     {c.nombre}
                   </Link>
                   {rubro(c.rubro) && <span className="ml-2 text-base text-muted-foreground">{rubro(c.rubro)}</span>}

@@ -156,7 +156,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/admin/pedidos/${pedidoId}`}
-                      className="-my-1 inline-flex min-h-11 items-center text-lg font-semibold leading-tight hover:text-brand-orange"
+                      className="-my-1 inline-flex min-h-11 items-center text-lg font-semibold leading-tight hover:text-acento-texto"
                     >
                       {p ? p.cliente : h!.cliente}
                     </Link>

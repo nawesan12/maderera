@@ -100,7 +100,7 @@ export function CargarCierre({
   return (
     <section className="tarjeta space-y-5 p-5 sm:p-6">
       <h2 className="flex items-center gap-2 text-lg font-semibold">
-        <CalendarX2 className="h-5 w-5 text-brand-orange" aria-hidden />
+        <CalendarX2 className="h-5 w-5 text-acento-texto" aria-hidden />
         Cargar un cierre
       </h2>
 

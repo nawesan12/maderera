@@ -150,7 +150,7 @@ export default async function PagosPage({
 
       {mercadoPago === "demo" && !resumen.enVivo && (
         <section className="tarjeta-atencion flex items-center gap-3 p-4">
-          <FlaskConical className="h-5 w-5 shrink-0 text-brand-orange" />
+          <FlaskConical className="h-5 w-5 shrink-0 text-acento-texto" />
           <h2 className="text-base font-medium">
             Mercado Pago en modo de prueba
           </h2>
@@ -293,7 +293,7 @@ type Cobranza = Awaited<ReturnType<typeof cobranzasDelPeriodo>>["filas"][number]
 
 function Quien({ c }: { c: Cobranza }) {
   return c.customerId ? (
-    <Link href={`/admin/clientes/${c.customerId}`} className="hover:text-brand-orange hover:underline">
+    <Link href={`/admin/clientes/${c.customerId}`} className="hover:text-acento-texto hover:underline">
       {c.cliente}
     </Link>
   ) : (
@@ -317,20 +317,20 @@ function Comprobante({ c }: { c: Cobranza }) {
           href={`/api/recibos/${c.id}/pdf`}
           target="_blank"
           rel="noopener"
-          className="codigo whitespace-nowrap font-medium hover:text-brand-orange hover:underline"
+          className="codigo whitespace-nowrap font-medium hover:text-acento-texto hover:underline"
         >
           Recibo {c.numero}
         </a>
       ) : c.tipo === "devolucion" ? (
         c.numero ? (
-          <Link href={`/admin/facturacion/${c.id}`} className="codigo whitespace-nowrap font-medium hover:text-brand-orange hover:underline">
+          <Link href={`/admin/facturacion/${c.id}`} className="codigo whitespace-nowrap font-medium hover:text-acento-texto hover:underline">
             NC {c.numero}
           </Link>
         ) : (
           "Devolución"
         )
       ) : c.orderId ? (
-        <Link href={`/admin/pedidos/${c.orderId}`} className="whitespace-nowrap font-medium hover:text-brand-orange hover:underline">
+        <Link href={`/admin/pedidos/${c.orderId}`} className="whitespace-nowrap font-medium hover:text-acento-texto hover:underline">
           Pedido en línea
         </Link>
       ) : (
@@ -349,7 +349,7 @@ function Medios({ c }: { c: Cobranza }) {
           <Link
             key={i}
             href="/admin/cheques"
-            className="tabular rounded-full bg-chip px-2.5 py-0.5 text-sm hover:text-brand-orange hover:underline"
+            className="tabular rounded-full bg-chip px-2.5 py-0.5 text-sm hover:text-acento-texto hover:underline"
           >
             {MEDIOS[p.medio] ?? p.medio} {formatearMonto(p.importe)}
           </Link>

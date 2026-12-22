@@ -202,7 +202,7 @@ export async function InicioDelDeposito() {
                     <p className="flex min-w-0 items-center gap-1.5">
                       {c.urgente && (
                         <Flame
-                          className="h-4 w-4 shrink-0 text-brand-orange"
+                          className="h-4 w-4 shrink-0 text-acento-texto"
                           aria-label="Urgente"
                         />
                       )}

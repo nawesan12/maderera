@@ -194,7 +194,7 @@ export function AvisosPush({ soloSiFaltan = false }: { soloSiFaltan?: boolean } 
       {estado === "prendido" ? (
         <>
           <span className="inline-flex items-center gap-2 text-base">
-            <Bell className="h-5 w-5 text-brand-orange" />
+            <Bell className="h-5 w-5 text-acento-texto" />
             Este dispositivo recibe avisos
           </span>
           <button
@@ -238,7 +238,7 @@ export function AvisosPush({ soloSiFaltan = false }: { soloSiFaltan?: boolean } 
       )}
 
       {aviso && (
-        <span className="text-base text-muted-foreground">{aviso}</span>
+        <span role="status" className="text-base text-muted-foreground">{aviso}</span>
       )}
       {error && (
         <span role="alert" className="text-base text-destructive">

@@ -209,7 +209,7 @@ export function FotosDelAlta({
       >
         {subiendo ? (
           <>
-            <Loader2 className="h-6 w-6 animate-spin text-brand-orange" />
+            <Loader2 className="h-6 w-6 animate-spin text-acento-texto" />
             <span className="text-base font-medium" aria-live="polite">
               Subiendo {Math.min(subiendo.hechas + 1, subiendo.total)} de {subiendo.total}…
             </span>

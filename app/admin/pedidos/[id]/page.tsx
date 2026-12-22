@@ -337,7 +337,7 @@ export default async function FichaPedidoPage({
         <>
           {d.notaId && d.nota && (
             <>
-              <a href={`/api/comprobantes/${d.notaId}/pdf`} target="_blank" rel="noreferrer" className="codigo max-w-full break-words hover:text-brand-orange">
+              <a href={`/api/comprobantes/${d.notaId}/pdf`} target="_blank" rel="noreferrer" className="codigo max-w-full break-words hover:text-acento-texto">
                 {d.nota}
               </a>{" "}
               ·{" "}
@@ -398,7 +398,7 @@ export default async function FichaPedidoPage({
             {pedido.quoteId && pedido.numeroPresupuesto && puedeEntrar("/admin/presupuestos", usuario.staffRole) && (
               <>
                 {" · del presupuesto "}
-                <Link href={`/admin/presupuestos/${pedido.quoteId}`} className="tabular text-brand-orange hover:underline">
+                <Link href={`/admin/presupuestos/${pedido.quoteId}`} className="tabular text-acento-texto hover:underline">
                   {pedido.numeroPresupuesto}
                 </Link>
               </>
@@ -681,7 +681,7 @@ export default async function FichaPedidoPage({
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">Corte</h2>
               {!["cancelado", "entregado"].includes(pedido.estado) ? (
-                <Link href={`/admin/cortes/nuevo?pedido=${pedido.id}`} className="inline-flex min-h-11 items-center text-base text-brand-orange hover:underline">
+                <Link href={`/admin/cortes/nuevo?pedido=${pedido.id}`} className="inline-flex min-h-11 items-center text-base text-acento-texto hover:underline">
                   Mandar a cortar
                 </Link>
               ) : (
@@ -691,7 +691,7 @@ export default async function FichaPedidoPage({
                 pedido.estado === "entregado" &&
                 cortes.length > 0 &&
                 puedeEntrar("/admin/cortes/nuevo", usuario.staffRole) && (
-                  <Link href={`/admin/cortes/nuevo?pedido=${pedido.id}&reponer=1`} className="text-base text-brand-orange hover:underline">
+                  <Link href={`/admin/cortes/nuevo?pedido=${pedido.id}&reponer=1`} className="text-base text-acento-texto hover:underline">
                     Reponer una pieza
                   </Link>
                 )
@@ -834,7 +834,7 @@ export default async function FichaPedidoPage({
                           href={`/api/recibos/${r.id}/pdf`}
                           target="_blank"
                           rel="noreferrer"
-                          className={`codigo inline-flex min-h-11 items-center hover:text-brand-orange ${r.estado === "anulado" ? "line-through" : ""}`}
+                          className={`codigo inline-flex min-h-11 items-center hover:text-acento-texto ${r.estado === "anulado" ? "line-through" : ""}`}
                         >
                           {r.numero}
                         </a>{" "}
@@ -893,7 +893,7 @@ export default async function FichaPedidoPage({
                       href={factura ? `/admin/facturacion/${c.id}` : `/api/comprobantes/${c.id}/pdf`}
                       target={factura ? undefined : "_blank"}
                       rel="noreferrer"
-                      className={`codigo hover:text-brand-orange ${c.estado === "anulada" ? "line-through" : ""}`}
+                      className={`codigo hover:text-acento-texto ${c.estado === "anulada" ? "line-through" : ""}`}
                     >
                       {c.etiqueta}
                     </a>
@@ -934,7 +934,7 @@ export default async function FichaPedidoPage({
             {pedido.customerId && verCliente ? (
               <Link
                 href={`/admin/clientes/${pedido.customerId}`}
-                className="text-base font-medium hover:text-brand-orange"
+                className="text-base font-medium hover:text-acento-texto"
               >
                 {pedido.cliente}
               </Link>

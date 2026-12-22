@@ -309,14 +309,14 @@ function Dato({
       <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
       <dd
         className={`tabular text-lg font-semibold ${
-          alerta ? "text-brand-orange" : ""
+          alerta ? "text-acento-texto" : ""
         }`}
       >
         {valor}
       </dd>
       {detalle && (
         <dd
-          className={`text-sm ${alerta ? "text-brand-orange" : "text-muted-foreground"}`}
+          className={`text-sm ${alerta ? "text-acento-texto" : "text-muted-foreground"}`}
         >
           {detalle}
         </dd>

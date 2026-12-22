@@ -143,7 +143,7 @@ function TarjetaSucursal({ sucursal }: { sucursal: SucursalConMetricas }) {
   return (
     <article className="tarjeta overflow-hidden">
       <header className="flex items-start gap-4 border-b p-5">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-brand-orange/12 text-brand-orange">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-brand-orange/12 text-acento-texto">
           <Building2 className="h-7 w-7" />
         </span>
 
@@ -193,7 +193,7 @@ function TarjetaSucursal({ sucursal }: { sucursal: SucursalConMetricas }) {
             </span>
             <span
               className={`tabular mt-1.5 block text-xl font-semibold ${
-                m.atencion ? "text-brand-orange" : ""
+                m.atencion ? "text-acento-texto" : ""
               }`}
             >
               {m.valor}

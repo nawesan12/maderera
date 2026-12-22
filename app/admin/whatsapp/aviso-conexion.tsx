@@ -32,7 +32,7 @@ export function AvisoConexion({
   if (estado.conectado && estado.detalle) {
     return (
       <section className="tarjeta-atencion flex flex-wrap items-start gap-x-4 gap-y-3 p-5">
-        <FlaskConical className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
+        <FlaskConical className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
         <div className="min-w-[16rem] flex-1">
           <h2 className="text-base font-medium">Simulador de Meta</h2>
           <p className="mt-1 text-base text-muted-foreground">{estado.detalle}</p>
@@ -46,7 +46,7 @@ export function AvisoConexion({
     // bandeja a 1280 (mes simulado).
     return (
       <section className="tarjeta-atencion flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5">
-        <FlaskConical className="h-5 w-5 shrink-0 text-brand-orange" />
+        <FlaskConical className="h-5 w-5 shrink-0 text-acento-texto" />
 
         {/* La bandeja funciona completa y guarda todo. Para que los mensajes
             salgan hay que dar de alta el número en la Cloud API de Meta:
@@ -137,7 +137,7 @@ function AvisoCompacto({ estado, esAdmin }: { estado: EstadoConexion; esAdmin: b
     // la vendedora la rebotaba al panel (mes simulado).
     return (
       <p className="flex shrink-0 items-center gap-2 rounded-lg border border-brand-orange/35 bg-brand-orange/[0.07] px-3 py-1.5 text-sm sm:text-base">
-        <FlaskConical className="h-4 w-4 shrink-0 text-brand-orange" />
+        <FlaskConical className="h-4 w-4 shrink-0 text-acento-texto" />
         {/* En el teléfono, corto para que entre entero sin elipsis. */}
         <span className="min-w-0 truncate">
           <span className="font-medium">
@@ -164,7 +164,7 @@ function AvisoCompacto({ estado, esAdmin }: { estado: EstadoConexion; esAdmin: b
   if (estado.conectado && estado.detalle) {
     return (
       <p className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-brand-orange/35 bg-brand-orange/[0.07] px-3.5 py-2 text-base">
-        <FlaskConical className="h-4 w-4 shrink-0 text-brand-orange" />
+        <FlaskConical className="h-4 w-4 shrink-0 text-acento-texto" />
         <span className="font-medium">Simulador:</span>
         <span className="text-muted-foreground">{estado.detalle}</span>
       </p>

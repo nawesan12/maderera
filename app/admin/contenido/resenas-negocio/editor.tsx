@@ -122,7 +122,7 @@ export function EditorDeResenas({
             Traer las de Google
           </button>
           {aviso && (
-            <span className="text-base text-muted-foreground">{aviso}</span>
+            <span role="status" className="text-base text-muted-foreground">{aviso}</span>
           )}
         </div>
       )}
@@ -190,7 +190,7 @@ function Fila({ resena }: { resena: ResenaEditable }) {
   return (
     <li className="tarjeta p-4">
       <div className="flex flex-wrap items-start gap-3">
-        <span className="flex items-center gap-0.5 text-brand-orange">
+        <span className="flex items-center gap-0.5 text-acento-texto">
           {Array.from({ length: resena.estrellas }, (_, i) => (
             <Star key={i} className="h-4 w-4 fill-current" />
           ))}
@@ -270,7 +270,7 @@ function Fila({ resena }: { resena: ResenaEditable }) {
       </div>
 
       {editando && <EditarResena resena={resena} alTerminar={() => setEditando(false)} />}
-      {aviso && <p className="mt-2 text-sm text-destructive">{aviso}</p>}
+      {aviso && <p role="status" className="mt-2 text-sm text-destructive">{aviso}</p>}
     </li>
   );
 }
@@ -379,7 +379,7 @@ function EditarResena({ resena, alTerminar }: { resena: ResenaEditable; alTermin
         >
           Cancelar
         </button>
-        {estado.error && <span className="text-base text-destructive">{estado.error}</span>}
+        {estado.error && <span role="alert" className="text-base text-destructive">{estado.error}</span>}
       </div>
     </form>
   );

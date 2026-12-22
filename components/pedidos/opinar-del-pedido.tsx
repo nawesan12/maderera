@@ -97,7 +97,7 @@ function Renglon({
             className="inline-flex h-11 w-11 items-center justify-center"
           >
             <Star
-              className={`h-7 w-7 transition-colors ${n <= (encima || estrellas) ? "fill-brand-orange text-brand-orange" : "text-texto-3"}`}
+              className={`h-7 w-7 transition-colors ${n <= (encima || estrellas) ? "fill-brand-orange text-acento-texto" : "text-texto-3"}`}
             />
           </button>
         ))}

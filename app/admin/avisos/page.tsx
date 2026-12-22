@@ -59,7 +59,7 @@ export default async function AvisosPage() {
 
       {!correo.enVivo && (
         <section className="tarjeta-atencion flex flex-wrap items-start gap-x-4 gap-y-2 p-5">
-          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
+          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
           <div className="min-w-[18rem] flex-1">
             <h2 className="text-base font-medium">
               Los correos todavía no salen

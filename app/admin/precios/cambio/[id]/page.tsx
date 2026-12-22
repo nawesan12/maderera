@@ -74,7 +74,7 @@ export default async function VentasDelCambioPage({ params }: { params: Promise<
           <ul className="tarjeta divide-y divide-border/60 overflow-hidden">
             {ventas.map((v) => (
               <li key={`${v.pedidoId}-${v.precioUnitario}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-                <Link href={`/admin/pedidos/${v.pedidoId}`} className="min-w-0 flex-1 basis-56 hover:text-brand-orange">
+                <Link href={`/admin/pedidos/${v.pedidoId}`} className="min-w-0 flex-1 basis-56 hover:text-acento-texto">
                   <p className="text-base font-semibold">
                     {v.numero} · {v.cliente}
                   </p>

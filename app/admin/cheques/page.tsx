@@ -235,7 +235,7 @@ export default async function ChequesPage({
             <details className="group mt-[22px]" open={pagina > 1 || undefined}>
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5">
                 <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-texto-2">Terminados</h2>
-                <span className="tabular rounded-full bg-chip px-2.5 py-0.5 text-[13px] font-semibold text-texto-2">
+                <span className="tabular rounded-full bg-chip px-2.5 py-0.5 text-sm font-semibold text-texto-2">
                   {terminados.total}
                 </span>
                 <ChevronDown className="h-5 w-5 text-texto-2 transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -522,7 +522,7 @@ function Tarjeta({
               {c.customerId && vista.clientes ? (
                 <Link
                   href={`/admin/clientes/${c.customerId}`}
-                  className="hover:text-brand-orange hover:underline"
+                  className="hover:text-acento-texto hover:underline"
                 >
                   {c.cliente}
                 </Link>
@@ -537,7 +537,7 @@ function Tarjeta({
               {c.proveedorId && vista.proveedores ? (
                 <Link
                   href={`/admin/proveedores/${c.proveedorId}`}
-                  className="hover:text-brand-orange hover:underline"
+                  className="hover:text-acento-texto hover:underline"
                 >
                   {c.proveedor}
                 </Link>
@@ -554,7 +554,7 @@ function Tarjeta({
                 href={`/api/recibos/${c.receiptId}/pdf`}
                 target="_blank"
                 rel="noopener"
-                className="whitespace-nowrap hover:text-brand-orange hover:underline"
+                className="whitespace-nowrap hover:text-acento-texto hover:underline"
               >
                 recibo <span className="tabular">{c.recibo}</span>
               </a>
@@ -576,7 +576,7 @@ function Tarjeta({
           </p>
         )}
         {aviso && (
-          <div className="mt-2.5">
+          <div role="status" className="mt-2.5">
             <AvisarPorWhatsapp aviso={aviso} compacto />
           </div>
         )}

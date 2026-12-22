@@ -30,7 +30,7 @@ export async function ComprasDeLaFicha({ productId }: { productId: string }) {
             {listas.map((l, i) => (
               <li key={`${l.supplierId}-${l.medida}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
                 <span className="min-w-0 text-base">
-                  <Link href={`/admin/proveedores/${l.supplierId}`} className="font-medium hover:text-brand-orange">
+                  <Link href={`/admin/proveedores/${l.supplierId}`} className="font-medium hover:text-acento-texto">
                     {l.proveedor}
                   </Link>
                   {l.medida && <span className="text-muted-foreground"> · {l.medida}</span>}
@@ -52,7 +52,7 @@ export async function ComprasDeLaFicha({ productId }: { productId: string }) {
             {ultimas.map((c, i) => (
               <li key={`${c.recepcionId}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
                 <span className="min-w-0 text-base">
-                  <Link href={`/admin/recepciones/${c.recepcionId}`} className="font-medium hover:text-brand-orange">
+                  <Link href={`/admin/recepciones/${c.recepcionId}`} className="font-medium hover:text-acento-texto">
                     {fechaCorta.format(new Date(c.fecha))}
                   </Link>{" "}
                   {c.proveedor}

@@ -94,7 +94,7 @@ export function PanelDeActividad({ eventos }: { eventos: EventoDeActividad[] }) 
       <SheetContent className="w-[380px] bg-card text-foreground">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5 text-brand-orange" />
+            <Bell className="h-5 w-5 text-acento-texto" />
             Actividad reciente
           </SheetTitle>
         </SheetHeader>
@@ -152,7 +152,7 @@ export function PanelDeActividad({ eventos }: { eventos: EventoDeActividad[] }) 
           <Link
             href="/admin/bitacora"
             onClick={() => setAbierto(false)}
-            className="text-base font-medium text-brand-orange hover:underline"
+            className="text-base font-medium text-acento-texto hover:underline"
           >
             Ver la bitácora completa
           </Link>

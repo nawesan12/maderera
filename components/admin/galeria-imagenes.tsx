@@ -269,7 +269,7 @@ export function GaleriaImagenes({
       >
         {subiendo ? (
           <>
-            <Loader2 className="h-6 w-6 animate-spin text-brand-orange" />
+            <Loader2 className="h-6 w-6 animate-spin text-acento-texto" />
             <span className="text-base font-medium">
               {progreso
                 ? `Subiendo ${progreso.hechas + 1} de ${progreso.total}…`

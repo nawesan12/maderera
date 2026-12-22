@@ -110,7 +110,7 @@ export default async function MayoristasPage() {
                   <div className="min-w-0 flex-1 basis-56">
                     <Link
                       href={`/admin/clientes/${c.id}`}
-                      className="-my-2 inline-flex min-h-11 items-center text-lg font-semibold hover:text-brand-orange"
+                      className="-my-2 inline-flex min-h-11 items-center text-lg font-semibold hover:text-acento-texto"
                     >
                       {c.nombre}
                     </Link>

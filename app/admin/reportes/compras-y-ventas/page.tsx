@@ -99,7 +99,7 @@ export default async function CompradoYVendidoPage({
             return (
               <li key={f.variantId} className="space-y-2 px-4 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <Link href={`/admin/productos/${f.productId}`} className="min-w-0 text-base font-semibold hover:text-brand-orange">
+                  <Link href={`/admin/productos/${f.productId}`} className="min-w-0 text-base font-semibold hover:text-acento-texto">
                     {f.producto}
                     {f.medida && <span className="font-normal text-muted-foreground"> · {f.medida}</span>}
                   </Link>

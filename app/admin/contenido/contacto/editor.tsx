@@ -73,7 +73,7 @@ export function EditorDeContacto({ whatsapp, sucursales }: { whatsapp: string; s
     <div className="space-y-5">
       <section className="tarjeta space-y-3 p-5 sm:p-6">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <MessageCircle className="h-5 w-5 text-brand-orange" aria-hidden />
+          <MessageCircle className="h-5 w-5 text-acento-texto" aria-hidden />
           WhatsApp del sitio
         </h2>
         <label className="block max-w-sm">

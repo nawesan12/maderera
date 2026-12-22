@@ -69,7 +69,7 @@ export default async function CandidatosPage() {
                 <div className="min-w-0 flex-[1_1_14rem]">
                   <Link
                     href={`/admin/productos/${c.id}`}
-                    className="text-base font-medium transition-colors hover:text-brand-orange"
+                    className="text-base font-medium transition-colors hover:text-acento-texto"
                   >
                     {c.nombre}
                   </Link>

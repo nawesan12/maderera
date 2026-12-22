@@ -221,7 +221,7 @@ export function Entregas({
       {!envio && !cancelado && otros.length > 0 && !abierto && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-5 pb-4 text-base text-muted-foreground">
           {otros.map((o) => (
-            <Link key={o.orderId} href={`/admin/pedidos/${o.orderId}`} className="codigo hover:text-brand-orange">
+            <Link key={o.orderId} href={`/admin/pedidos/${o.orderId}`} className="codigo hover:text-acento-texto">
               {o.numero}
             </Link>
           ))}

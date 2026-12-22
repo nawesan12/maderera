@@ -482,7 +482,7 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
       <div className="flex items-start justify-between gap-2">
         <Link
           href={`/admin/pedidos/${pedido.id}`}
-          className="text-base font-medium leading-snug hover:text-brand-orange"
+          className="text-base font-medium leading-snug hover:text-acento-texto"
         >
           {pedido.cliente}
         </Link>
@@ -549,7 +549,7 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
       )}
 
       {aviso && (
-        <div className="mt-3">
+        <div role="status" className="mt-3">
           <AvisarPorWhatsapp aviso={aviso} compacto />
         </div>
       )}

@@ -175,7 +175,7 @@ export default async function FacturacionPage({
           configurar; lo facturado espera y se autoriza solo. */}
       {arca.id === "arca" && arca.servicioArriba === false ? (
         <section className="tarjeta-atencion flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
-          <TriangleAlert className="h-5 w-5 shrink-0 text-brand-orange" />
+          <TriangleAlert className="h-5 w-5 shrink-0 text-acento-texto" />
           <h2 className="min-w-[14rem] flex-1 text-base font-medium">
             ARCA no responde: lo que se facture queda sin autorizar y se autoriza solo cuando vuelva
           </h2>
@@ -183,7 +183,7 @@ export default async function FacturacionPage({
       ) : (
         !arca.operativo && (
           <section className="tarjeta-atencion flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
-            <TriangleAlert className="h-5 w-5 shrink-0 text-brand-orange" />
+            <TriangleAlert className="h-5 w-5 shrink-0 text-acento-texto" />
             <h2 className="min-w-[14rem] flex-1 text-base font-medium">
               Los comprobantes todavía no tienen valor fiscal
             </h2>

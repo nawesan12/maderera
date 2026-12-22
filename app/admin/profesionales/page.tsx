@@ -249,7 +249,7 @@ function Fila({
           {/* Solo mientras hay que decidir: en una rechazada ya no
               corresponde (M2S1-136). */}
           {solicitud.documentoTipo === "dni" && solicitud.estado !== "rechazada" && (
-            <p className="mt-1 text-base text-brand-orange">
+            <p className="mt-1 text-base text-acento-texto">
               Sin CUIT: la ficha se crea como consumidor final y no se le puede
               facturar A.
             </p>
@@ -339,7 +339,7 @@ function Indicador({
         {valor}
       </p>
       <p className="mt-0.5 flex items-center gap-1.5 text-base text-muted-foreground">
-        {atencion && <Percent className="h-4 w-4 text-brand-orange" />}
+        {atencion && <Percent className="h-4 w-4 text-acento-texto" />}
         {detalle}
       </p>
     </div>

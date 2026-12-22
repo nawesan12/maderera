@@ -59,7 +59,7 @@ export default async function BannersPage() {
       />
 
       <CrearAviso titulo="Crear un aviso">
-        <Plus className="h-5 w-5 text-brand-orange transition-transform group-open:rotate-45" aria-hidden />
+        <Plus className="h-5 w-5 text-acento-texto transition-transform group-open:rotate-45" aria-hidden />
       </CrearAviso>
 
       {UBICACIONES.map((ubicacion) => {

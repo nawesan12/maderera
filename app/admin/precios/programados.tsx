@@ -35,7 +35,7 @@ export function AjustesProgramados({ filas }: { filas: AjusteProgramadoFila[] })
         {filas.map((f) => (
           <li key={f.id} className="tarjeta flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3">
             {f.estado === "programado" ? (
-              <CalendarClock className="h-5 w-5 shrink-0 text-brand-orange" aria-hidden />
+              <CalendarClock className="h-5 w-5 shrink-0 text-acento-texto" aria-hidden />
             ) : f.estado === "aplicado" ? (
               <Check className="h-5 w-5 shrink-0 text-brand-green" aria-hidden />
             ) : f.estado === "fallido" ? (

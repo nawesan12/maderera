@@ -241,7 +241,7 @@ export default async function FichaComprobantePage({
       {comprobante.cae && comprobante.caeAmbiente === "homologacion" ? (
         // Un CAE de prueba no es una autorización: no va al libro IVA.
         <section className="tarjeta-atencion flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-brand-orange" />
+          <ShieldAlert className="h-5 w-5 shrink-0 text-acento-texto" />
           <p className="text-base">
             De prueba · <span className="tabular">CAE {comprobante.cae}</span>
           </p>
@@ -261,7 +261,7 @@ export default async function FichaComprobantePage({
       ) : (
         <section className="tarjeta-atencion p-5">
           <h2 className="flex items-center gap-2 text-base font-medium">
-            <ShieldAlert className="h-5 w-5 text-brand-orange" />
+            <ShieldAlert className="h-5 w-5 text-acento-texto" />
             Sin autorización de ARCA
           </h2>
           {/* El motivo de ARCA viene crudo («[10016] El numero o fecha…»):

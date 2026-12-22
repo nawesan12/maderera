@@ -401,6 +401,8 @@ export const EVENTOS: PaginaEditable = {
         { clave: "eventos.asi-fueron", etiqueta: "Título de los que ya pasaron", porDefecto: "Así fueron" },
         { clave: "eventos.tarjeta.sin-cargo", etiqueta: "Evento gratis", porDefecto: "Sin cargo" },
         { clave: "eventos.tarjeta.sin-lugares", etiqueta: "Sin lugares", porDefecto: "Sin lugares" },
+        { clave: "eventos.tarjeta.un-lugar", etiqueta: "Queda un lugar", porDefecto: "Queda 1 lugar" },
+        { clave: "eventos.tarjeta.lugares", etiqueta: "Quedan varios lugares", porDefecto: "{n} lugares", ayuda: "{n} es cuántos quedan." },
         { clave: "eventos.tarjeta.profesionales", etiqueta: "Solo para profesionales", porDefecto: "Profesionales" },
       ],
     },
@@ -454,6 +456,7 @@ export const EVENTOS: PaginaEditable = {
         { clave: "eventos.anotarse.profesionales", etiqueta: "Solo profesionales: título", porDefecto: "Es para clientes profesionales" },
         { clave: "eventos.anotarse.profesionales-texto", etiqueta: "Solo profesionales: texto", porDefecto: "Pedí tu acceso al portal y te anotamos." },
         { clave: "eventos.anotarse.profesionales-boton", etiqueta: "Solo profesionales: botón", porDefecto: "Pedir acceso" },
+        { clave: "eventos.anotarse.profesionales-entrar", etiqueta: "Solo profesionales: botón para entrar", porDefecto: "Ya tengo cuenta" },
         { clave: "eventos.anotarse.agotado", etiqueta: "Agotado: título", porDefecto: "Se agotaron los lugares" },
         {
           clave: "eventos.anotarse.agotado-texto",

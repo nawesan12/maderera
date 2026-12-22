@@ -202,6 +202,7 @@ async function FichaDelEvento({ slug }: { slug: string }) {
               agotado={agotado}
               soloProfesionales={evento.soloProfesionales}
               esProfesional={profesional.aprobado}
+              conSesion={Boolean(sesion)}
               yaAnotado={
                 evento.miInscripcion !== null &&
                 evento.miInscripcion.estado !== "cancelada"
@@ -263,6 +264,7 @@ function textosDeAnotarse(tx: Textos, precio: number) {
     profesionales: tx.t("eventos.anotarse.profesionales"),
     profesionalesTexto: tx.t("eventos.anotarse.profesionales-texto"),
     profesionalesBoton: tx.t("eventos.anotarse.profesionales-boton"),
+    profesionalesEntrar: tx.t("eventos.anotarse.profesionales-entrar"),
     agotado: tx.t("eventos.anotarse.agotado"),
     agotadoTexto: tx.t("eventos.anotarse.agotado-texto"),
     agotadoBoton: tx.t("eventos.anotarse.agotado-boton"),

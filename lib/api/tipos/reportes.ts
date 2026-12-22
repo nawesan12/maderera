@@ -1188,6 +1188,13 @@ export interface components {
         Cobranzas: {
             /** @description Cuántos renglones hay en el período */
             total: number;
+            /** @description Cuántos de esos renglones son devoluciones: se listan como egreso y no son cobros */
+            devoluciones: number;
+            /**
+             * Format: double
+             * @description Lo que salió en esas devoluciones (positivo). No resta de lo cobrado
+             */
+            devuelto: number;
             /**
              * Format: double
              * @description Lo cobrado en el período (recibos, en línea y mostrador), sin los recibos anulados ni los cheques rechazados

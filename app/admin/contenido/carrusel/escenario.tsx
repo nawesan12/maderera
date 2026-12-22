@@ -278,7 +278,7 @@ export function Escenario({
                   que hay que saber de una diapositiva apagada. */}
               {estado !== "al_aire" && (
                 <span
-                  className={`pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-black/60 px-3 py-1 text-[13px] font-semibold text-white backdrop-blur-sm`}
+                  className={`pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-black/60 px-3 py-1 text-sm font-semibold text-white backdrop-blur-sm`}
                 >
                   {ESTADOS[estado].texto} · no sale en la portada
                 </span>
@@ -318,12 +318,12 @@ export function Escenario({
                   onPointerCancel={() => setArrastre(null)}
                   onKeyDown={moverConTeclado}
                   aria-label={`Mover el texto. Ahora: ${nombreDePosicion(d.posicionTexto)}. Arrastralo o usá las flechas.`}
-                  className={`absolute z-30 inline-flex h-9 touch-none items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-semibold text-[#2c2621] shadow-[0_4px_14px_-4px_rgb(0_0_0/0.5)] transition-transform select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accion ${
+                  className={`absolute z-30 inline-flex h-11 touch-none items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-[#2c2621] shadow-[0_4px_14px_-4px_rgb(0_0_0/0.5)] transition-transform select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accion ${
                     arrastre ? "cursor-grabbing scale-105" : "cursor-grab hover:scale-105"
                   }`}
                   style={{
                     left: horizontal === "derecha" ? caja.x + caja.w : horizontal === "centro" ? caja.x + caja.w / 2 : caja.x,
-                    top: caja.y > 46 ? caja.y - 44 : caja.y + caja.h + 8,
+                    top: caja.y > 54 ? caja.y - 52 : caja.y + caja.h + 8,
                     transform: horizontal === "derecha" ? "translateX(-100%)" : horizontal === "centro" ? "translateX(-50%)" : undefined,
                   }}
                 >
@@ -397,7 +397,7 @@ export function Escenario({
                   </li>
                 ))}
               </ol>
-              <span className="tabular px-1.5 text-[13px] font-semibold text-white/85" aria-hidden>
+              <span className="tabular px-1.5 text-sm font-semibold text-white" aria-hidden>
                 {indice + 1}/{total}
               </span>
               <button

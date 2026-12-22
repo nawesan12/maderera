@@ -314,13 +314,38 @@ func (s *Servicio) EmitirManual(ctx context.Context, ses *auth.Sesion, c map[str
 	}
 	var id string
 	var recibo *cobros.ReciboEmitido
+	// La clave del formulario (casos sin señal y a la vez, 18): el mismo
+	// formulario enviado otra vez devuelve la factura que ya salió.
+	clave := strings.TrimSpace(c["clave"])
+	if !plataforma.UUIDValido(clave) {
+		clave = ""
+	}
+	repetida := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
+		if clave != "" {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text))`, "factura:"+clave); err != nil {
+				return err
+			}
+			err := tx.QueryRow(ctx, `SELECT id FROM invoices WHERE clave = $1`, clave).Scan(&id)
+			if err == nil {
+				repetida = true
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 		id, err = s.EmitirEnTransaccion(ctx, tx, DatosEmision{CustomerID: customerID, ReceptorNombre: nombre, ReceptorCuit: receptorCuit,
 			ReceptorCondicionIva: condicion, ReceptorDomicilio: domicilio, Observaciones: obs,
 			CreatedByUserID: &ses.UserID, Lineas: lineas, SucursalID: sucursal}, "")
 		if err != nil {
 			return err
+		}
+		if clave != "" {
+			if _, err := tx.Exec(ctx, `UPDATE invoices SET clave = $2 WHERE id = $1`, id, clave); err != nil {
+				return err
+			}
 		}
 		// La factura suelta a un cliente con ficha le genera la deuda (la de
 		// un pedido la maneja el pedido). En la misma transacción: el TS la
@@ -368,6 +393,9 @@ func (s *Servicio) EmitirManual(ctx context.Context, ses *auth.Sesion, c map[str
 		return "", nil, s.comoEmision(err, "fiscal.emitir", "No se pudo emitir el comprobante. Intentá de nuevo.")
 	}
 	var aviso *string
+	if repetida {
+		return id, nil, nil
+	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "factura", id, "Emitió un comprobante manual a "+nombre, nil)
 	if recibo != nil {
 		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCobrar, "factura", id,

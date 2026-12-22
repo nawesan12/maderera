@@ -5838,6 +5838,7 @@ type Invoice struct {
 	FechaEmisionOriginal *time.Time        `json:"fechaEmisionOriginal"`
 	CaeAmbiente          *string           `json:"caeAmbiente"`
 	ReemplazadaPorID     *string           `json:"reemplazadaPorId"`
+	Clave                *string           `json:"clave"`
 }
 
 type InvoiceItem struct {

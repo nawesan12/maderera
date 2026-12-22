@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { emitirManual, type EstadoFactura } from "../actions";
+import { accionConSenal, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
 import { buscarClientes } from "@/app/mostrador/actions";
 import { calcularTotales } from "@/lib/fiscal/impuestos";
 import {
@@ -86,6 +87,9 @@ const LINEA_VACIA: Linea = {
   alicuota: "21",
 };
 
+/** Sin señal, el aviso en el formulario y lo cargado en su lugar. */
+const emitirConSenal = accionConSenal(emitirManual, SIN_SENAL_CON_CLAVE);
+
 /**
  * Alta manual de comprobante, para la venta de mostrador.
  *
@@ -109,7 +113,10 @@ export function FormularioFacturaManual({
   /** Las sucursales con la caja abierta. */
   cajas: { valor: string; texto: string }[];
 }) {
-  const [estado, accion, pendiente] = useActionState(emitirManual, inicial);
+  const [estado, accion, pendiente] = useActionState(emitirConSenal, inicial);
+  // La clave de la factura: el mismo formulario enviado otra vez (la señal
+  // se cortó después de que salió) devuelve la misma, no otra numerada.
+  const [clave] = useState(() => crypto.randomUUID());
 
   const [condicion, setCondicion] = useState<CondicionIva>("consumidor_final");
   const [lineas, setLineas] = useState<Linea[]>([{ ...LINEA_VACIA }]);
@@ -167,6 +174,7 @@ export function FormularioFacturaManual({
 
   return (
     <form ref={formulario} {...sinReiniciar(accion)} className="space-y-4">
+      <input type="hidden" name="clave" value={clave} />
       <Hoja>
         <Seccion titulo="Receptor" icono={UserRound}>
           <div className="md:col-span-2">

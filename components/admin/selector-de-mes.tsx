@@ -1,6 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { nombreDelMes } from "@/lib/mes";
+
+export { nombreDelMes };
 import { useTransition } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -21,14 +24,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
  *
  * Cambia al elegir, sin botón: un selector de mes no necesita confirmarse.
  */
-const NOMBRE_DEL_MES = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" });
-
-/** «2026-11» → «noviembre de 2026». */
-export function nombreDelMes(clave: string): string {
-  const [a, m] = clave.split("-").map(Number);
-  return NOMBRE_DEL_MES.format(new Date(Date.UTC(a, m - 1, 1)));
-}
-
 /** El mes `delta` meses antes o después de `clave` («2026-11», −1 → «2026-10»). */
 export function mesCorrido(clave: string, delta: number): string {
   const [a, m] = clave.split("-").map(Number);

@@ -471,9 +471,10 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// completa; si escribió otra cosa, el pendiente se olvida. La medida puede
 	// venir como espesor («18»), como medida («1830x2600») o como está en la
 	// etiqueta («el de 2x4», «2,15», «los de 3 pulgadas»).
-	if p := est.Pendiente; p != nil && !nombraAlgo(texto) {
+	enPulgadas := conPulgadasDichas(texto) != texto
+	if p := est.Pendiente; p != nil && (!nombraAlgo(texto) || enPulgadas) {
 		m := medidaSuelta(texto)
-		if m.EspesorMm != 0 || m.LargoMm != 0 || pareceEleccion(texto) {
+		if m.EspesorMm != 0 || m.LargoMm != 0 || pareceEleccion(texto) || enPulgadas {
 			q := *p
 			if m.EspesorMm != 0 || m.LargoMm != 0 {
 				q.Medida = m
@@ -877,6 +878,11 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		if len(ps) == 1 {
 			var visto *Presupuestar
 			ps[0], nota, visto = medidaDichaEnLaLista(ps[0], texto)
+			// «¿Tenés MDF de 18?»: con el espesor queda una sola medida, y
+			// también se la vio («dame 10», «precio de los dos»).
+			if visto == nil && len(ps[0].Medidas) == 1 && e.Medida.EspesorMm > 0 {
+				visto = &Presupuestar{Slug: ps[0].Slug, Eleccion: ps[0].Medidas[0], Medida: e.Medida, Texto: texto, Visto: true}
+			}
 			if visto != nil {
 				r.Estado.Visto = visto
 				if est.Visto != nil && (est.Visto.Slug != visto.Slug || est.Visto.Eleccion != visto.Eleccion) {
@@ -1841,6 +1847,21 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 	return t
 }
 
+// rePulgadaEnPalabras: «el de media», «media pulgada», «tres cuartos», «una
+// pulgada» (tercera charla en vivo: «el de media» no elegía el 1/2").
+var rePulgadaEnPalabras = regexp.MustCompile(`\b(media|tres cuartos|un cuarto|una)(?: pulgadas?)?\b`)
+
+// conPulgadasDichas suma la fracción a lo que eligió con palabras, solo si
+// habla de pulgadas o dice «el de media» sin más.
+func conPulgadasDichas(eleccion string) string {
+	t := asistente.Normalizar(eleccion)
+	g := rePulgadaEnPalabras.FindStringSubmatch(t)
+	if g == nil || (g[1] == "una" && !strings.Contains(t, "pulgada")) || (g[1] == "media" && !strings.Contains(t, "pulgada") && !regexp.MustCompile(`^(?:el|la|los|las)? ?(?:de )?media$`).MatchString(strings.TrimSpace(t))) {
+		return eleccion
+	}
+	return eleccion + " " + map[string]string{"media": `1/2"`, "tres cuartos": `3/4"`, "un cuarto": `1/4"`, "una": `1"`}[g[1]]
+}
+
 // reLosDos: «precio de los dos», «cuánto salen ambos», «pasame de las dos».
 var reLosDos = regexp.MustCompile(`\b(?:los dos|las dos|ambos|ambas|de los 2|de las 2|los 2|las 2)\b`)
 
@@ -2653,6 +2674,7 @@ func fichasDeEtiqueta(s string) []string {
 // que no tiene otros números («2"» le gana a «2 1/2"» si dijo «2
 // pulgadas»). Sin números, las palabras: «la recta», «la blanca».
 func porEtiqueta(vs []VarianteBot, eleccion, producto string) []VarianteBot {
+	eleccion = conPulgadasDichas(eleccion)
 	nombre := map[string]bool{}
 	for _, w := range fichasDeEtiqueta(producto) {
 		nombre[w] = true

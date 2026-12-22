@@ -7,6 +7,9 @@ import { buscarRenglon, esLaFoto, indexar, mismaDireccion, ponerTexto, renglones
 
 export type Dispositivo = "compu" | "celular";
 export type Hallazgo = "visto" | "escondido" | "no-esta";
+/** La prioridad de un campo que no puede estar donde se tocó. */
+export const NO_ESTA_ACA = 100;
+
 /** Dónde se tocó: el menú, el pie o el cuerpo de la página. */
 export type Zona = "menu" | "pie" | "cuerpo";
 
@@ -195,11 +198,19 @@ export function VistaPrevia({
 
   /** Lo editable bajo el puntero (o el toque): el elemento y sus campos. */
   const editableEn = (inicio: Element | null): { el: Element; claves: string[] } | null => {
+    // Fuera del <main>: el pie, o el menú y lo que flota (el desplegable de
+    // productos, los avisos). Adentro hay <header> de secciones que no son el menú.
+    const zona: Zona = !inicio || inicio.closest("main") ? "cuerpo" : inicio.closest("footer") ? "pie" : "menu";
+    const p = ultimo.current.prioridad;
     let el = inicio;
     for (let i = 0; el && i < 6; i++, el = el.parentElement) {
       const ks = porElemento.current.get(el);
       // Un enlace sin texto editable (el de una tarjeta): vale su dirección.
-      const claves = ks?.filter((k) => tipoDe(k) !== "enlace" || el!.tagName === "A") ?? [];
+      // Lo que no puede estar en esta zona (el «Techos» del menú en la
+      // tarjeta de una categoría) no cuenta.
+      const claves = (ks?.filter((k) => (tipoDe(k) !== "enlace" || el!.tagName === "A") && p(k, zona) < NO_ESTA_ACA) ?? []).sort(
+        (a, b) => p(a, zona) - p(b, zona),
+      );
       if (claves.length) return { el, claves };
     }
     return null;
@@ -221,14 +232,9 @@ export function VistaPrevia({
     const tocar = (e: MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      const el = e.target as Element | null;
-      // Fuera del <main>: el pie o el menú del sitio (adentro hay <header> de secciones).
-      const afuera = !!el && !el.closest("main");
-      const zona: Zona = afuera && el?.closest("footer") ? "pie" : afuera && el?.closest("header, nav") ? "menu" : "cuerpo";
-      const hallado = editableEn(el);
+      const hallado = editableEn(e.target as Element | null);
       if (hallado) {
-        const { prioridad: p, alElegir: elegir } = ultimo.current;
-        elegir([...hallado.claves].sort((a, b) => p(a, zona) - p(b, zona))[0]!);
+        ultimo.current.alElegir(hallado.claves[0]!);
         return;
       }
       ultimo.current.alTocarOtraCosa();

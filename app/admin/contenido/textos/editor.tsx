@@ -9,7 +9,7 @@ import { dondeDeLaSeccion, dondeDelCampo, paginasAgrupadas } from "@/lib/sitio/e
 import { rutaDeImagen, tipoDe, type CampoEditable, type PaginaEditable, type SeccionEditable } from "@/lib/sitio/editables/tipos";
 import { edicionDe } from "@/lib/sitio/editar";
 import { Campo, type QuienYCuando } from "./campo";
-import { VistaPrevia, type Dispositivo, type Hallazgo, type Zona } from "./vista-previa";
+import { NO_ESTA_ACA, VistaPrevia, type Dispositivo, type Hallazgo, type Zona } from "./vista-previa";
 
 /** Para buscar sin tildes ni mayúsculas: «tapacanto» encuentra «Tapacantos». */
 function plano(v: string) {
@@ -220,7 +220,9 @@ export function EditorDeTextos({
       let base = id === pagina ? 0 : EN_TODAS.has(id) ? 1 : 2;
       if (zona === "pie" && id === "pie") base = -1;
       if (zona === "menu" && (id === "menu" || id === "avisos")) base = -1;
-      if (zona === "cuerpo" && (id === "menu" || id === "pie")) base += 2;
+      // El menú y el pie no salen en el cuerpo: «Techos» en una tarjeta es
+      // el nombre de la categoría, no el del menú.
+      if (zona === "cuerpo" && (id === "menu" || id === "pie")) return NO_ESTA_ACA;
       return base + (tipoDe(k) === "enlace" ? 0.5 : 0);
     },
     [pagina],
@@ -484,7 +486,7 @@ export function EditorDeTextos({
                 {otraCosa ? (
                   <>
                     <span className="font-medium">Eso no se cambia desde acá.</span>
-                    {otras.slice(0, 3).map((o) => (
+                    {otras.map((o) => (
                       <a key={o.href} href={o.href} className="font-semibold text-acento-texto underline-offset-4 hover:underline">
                         {o.nombre}
                       </a>

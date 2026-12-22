@@ -9,7 +9,7 @@ para: admin, vendedor, deposito, aserradero, contador
 
 2. Pedile a alguien de administración que lo haga, o que te cambie el puesto.
 
-3. Si lo que aparece es **PIN** con **Autorizar**, llamá a alguien de administración.
+3. Si lo que aparece es **PIN** con **Autorizar**, llamá a alguien de administración. Si no está, tocá **Pedirlo al celular de un admin**.
 
    ![](/manual/me-equivoque-5.jpg)
 
@@ -17,4 +17,4 @@ para: admin, vendedor, deposito, aserradero, contador
 
 > Ojo: nunca uses el PIN de otra persona; queda anotado quién autorizó.
 
-Ver también: [¿Cómo le cambio el puesto o lo doy de baja?](puesto-o-baja), [¿Cómo cargo mi PIN de autorización?](cargar-pin)
+Ver también: [¿Cómo le cambio el puesto o lo doy de baja?](puesto-o-baja), [¿Cómo cargo mi PIN de autorización?](cargar-pin), [¿Qué hago si pide el PIN y no hay nadie de administración?](autorizar-a-distancia)

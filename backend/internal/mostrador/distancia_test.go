@@ -165,3 +165,37 @@ func TestCasoAnularADistancia(t *testing.T) {
 		t.Errorf("estado: %s", s)
 	}
 }
+
+// Caso 25: cinco PIN mal un sábado y el mostrador queda bloqueado quince
+// minutos con la cola esperando. La autorización a distancia no pasa por el
+// tope (no hay nada que adivinar): destraba la venta.
+func TestCasoPINBloqueadoSeDestrabaADistancia(t *testing.T) {
+	e := armar(t)
+	ven := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
+	duena := e.conPIN(t)
+	u := e.u + "/api/v1/mostrador/ventas"
+	v := e.venta("transferencia", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 2, "precioUnitario": 40000})
+	var a map[string]any
+	for i := 0; i < 6; i++ {
+		v["pin"] = "000000"
+		_, m, _ := pedir(t, ven, "POST", u, v)
+		a = autorizacionDe(t, m)
+	}
+	if a["bloqueadoHasta"] == nil {
+		t.Fatalf("no quedó bloqueado: %v", a)
+	}
+	delete(v, "pin")
+	_, m, b := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", map[string]any{"motivo": "precio", "monto": a["monto"], "clave": v["clave"], "branchId": e.central})
+	id, _ := m["id"].(string)
+	if id == "" {
+		t.Fatalf("pedir: %s", b)
+	}
+	if _, m, b = pedir(t, duena, "POST", e.u+"/api/v1/autorizaciones/"+id, map[string]any{"autorizar": true}); m["estado"] != "autorizada" {
+		t.Fatalf("autorizar: %s", b)
+	}
+	_, m, _ = pedir(t, ven, "GET", e.u+"/api/v1/mostrador/autorizaciones/"+id, nil)
+	v["ficha"] = m["ficha"]
+	if st, m, b := pedir(t, ven, "POST", u, v); st != 200 || m["ok"] != true {
+		t.Fatalf("bloqueado y autorizado a distancia: %d %s", st, b)
+	}
+}

@@ -603,6 +603,8 @@ export interface components {
             baja: boolean;
             /** @description lo último es del cliente y el bot no contesta porque la atiende una persona */
             paraContestar: boolean;
+            /** @description Por qué el bot la pasó a una persona, si sigue derivada y abierta */
+            motivo: string | null;
         };
         Campo: {
             clave: string;
@@ -708,6 +710,23 @@ export interface components {
             botEstado: "activo" | "derivada";
             /** @description Por qué el bot la pasó a una persona */
             botMotivo: string | null;
+            /** @description «asignada», «reciente» o vacío. Por qué calla el bot aunque esté activo: alguien la tomó, o le escribieron desde el panel o el teléfono hace menos de 12 horas */
+            botCalla: string;
+            /**
+             * Format: date-time
+             * @description Con «reciente», cuándo vuelve a contestar solo
+             */
+            botVuelveAt: string | null;
+            /** @description Los presupuestos que armó el bot y esperan que una persona los mande */
+            enRevision: {
+                id: string;
+                numero: string;
+                /** Format: double */
+                total: number;
+                detalle: string;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
             clienteNombre: string | null;
             clienteTipo: string | null;
             /** @description La lista de precios propia; null si es la general */
@@ -763,9 +782,10 @@ export interface components {
         };
         Bandeja: {
             /** @enum {string} */
-            filtro: "todas" | "sin-leer" | "mias" | "sin-asignar" | "derivadas" | "resueltas";
+            filtro: "todas" | "para-contestar" | "sin-leer" | "mias" | "sin-asignar" | "derivadas" | "resueltas";
             conversaciones: components["schemas"]["ConversacionListada"][];
             contadores: {
+                paraContestar: number;
                 sinLeer: number;
                 mias: number;
                 sinAsignar: number;
@@ -971,6 +991,8 @@ export interface operations {
             query?: {
                 filtro?: string;
                 chat?: string;
+                /** @description Buscar por nombre, teléfono o lo último dicho, entre todas (también las resueltas) */
+                q?: string;
             };
             header?: never;
             path?: never;

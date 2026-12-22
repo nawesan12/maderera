@@ -76,7 +76,7 @@ func TestElPresupuestoPorWhatsapp(t *testing.T) {
 		}
 	}
 
-	b, err := e.wa.AbrirBandeja(e.ctx, ses, "todas", "")
+	b, err := e.wa.AbrirBandeja(e.ctx, ses, "todas", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

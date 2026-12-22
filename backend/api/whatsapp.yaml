@@ -24,6 +24,7 @@ paths:
       parameters:
         - { name: filtro, in: query, schema: { type: string, maxLength: 40 } }
         - { name: chat, in: query, schema: { type: string, maxLength: 64 } }
+        - { name: q, in: query, description: "Buscar por nombre, teléfono o lo último dicho, entre todas (también las resueltas)", schema: { type: string, maxLength: 200 } }
       responses:
         "200":
           description: La bandeja
@@ -551,7 +552,7 @@ components:
     ConversacionListada:
       type: object
       required: [id, waJid, nombre, displayName, customerId, clienteNombre, clienteTipo, estado, ultimoMensajeAt, ultimoMensajePreview,
-        ultimoEntranteAt, noLeidos, ventanaAbierta, asignadoAUserId, asignadoNombre, baja, paraContestar]
+        ultimoEntranteAt, noLeidos, ventanaAbierta, asignadoAUserId, asignadoNombre, baja, paraContestar, motivo]
       properties:
         id: { type: string }
         waJid: { type: string }
@@ -570,6 +571,7 @@ components:
         asignadoNombre: { type: string, nullable: true }
         baja: { type: boolean }
         paraContestar: { type: boolean, description: lo último es del cliente y el bot no contesta porque la atiende una persona }
+        motivo: { type: string, nullable: true, description: "Por qué el bot la pasó a una persona, si sigue derivada y abierta" }
     Campo:
       type: object
       required: [clave, donde, marcador, ejemplo]
@@ -652,7 +654,7 @@ components:
     DetalleConversacion:
       type: object
       required: [id, waJid, displayName, customerId, orderId, estado, notas, ultimoEntranteAt, noLeidos, asignadoAUserId, bajaAt, bajaDetalle,
-        resueltaAt, botEstado, botMotivo, clienteNombre, clienteTipo, clienteLista, clienteTelefono, clienteEmail, clienteLimite, clienteEstado, clienteBloqueado, conocidos, nombre, sinNumero,
+        resueltaAt, botEstado, botMotivo, botCalla, botVuelveAt, enRevision, clienteNombre, clienteTipo, clienteLista, clienteTelefono, clienteEmail, clienteLimite, clienteEstado, clienteBloqueado, conocidos, nombre, sinNumero,
         ventanaAbierta, mensajes, saldo, limiteCredito, pedidos, documentos]
       properties:
         id: { type: string }
@@ -670,6 +672,22 @@ components:
         resueltaAt: { type: string, format: date-time, nullable: true }
         botEstado: { type: string, enum: [activo, derivada], description: "«derivada»: el bot la pasó a una persona y no contesta" }
         botMotivo: { type: string, nullable: true, description: "Por qué el bot la pasó a una persona" }
+        botCalla:
+          type: string
+          description: "«asignada», «reciente» o vacío. Por qué calla el bot aunque esté activo: alguien la tomó, o le escribieron desde el panel o el teléfono hace menos de 12 horas"
+        botVuelveAt: { type: string, format: date-time, nullable: true, description: "Con «reciente», cuándo vuelve a contestar solo" }
+        enRevision:
+          type: array
+          description: Los presupuestos que armó el bot y esperan que una persona los mande
+          items:
+            type: object
+            required: [id, numero, total, detalle, createdAt]
+            properties:
+              id: { type: string }
+              numero: { type: string }
+              total: { type: number, format: double }
+              detalle: { type: string }
+              createdAt: { type: string, format: date-time }
         clienteNombre: { type: string, nullable: true }
         clienteTipo: { type: string, nullable: true }
         clienteLista: { type: string, nullable: true, description: "La lista de precios propia; null si es la general" }
@@ -721,12 +739,13 @@ components:
       type: object
       required: [filtro, conversaciones, contadores, estado, plantillas, personal, gasto, mensajes, detalle]
       properties:
-        filtro: { type: string, enum: [todas, sin-leer, mias, sin-asignar, derivadas, resueltas] }
+        filtro: { type: string, enum: [todas, para-contestar, sin-leer, mias, sin-asignar, derivadas, resueltas] }
         conversaciones: { type: array, items: { $ref: "#/components/schemas/ConversacionListada" } }
         contadores:
           type: object
-          required: [sinLeer, mias, sinAsignar]
+          required: [sinLeer, mias, sinAsignar, paraContestar]
           properties:
+            paraContestar: { type: integer }
             sinLeer: { type: integer }
             mias: { type: integer }
             sinAsignar: { type: integer }

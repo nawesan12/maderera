@@ -146,10 +146,19 @@ type Bandeja struct {
 // AbrirBandeja junta en un pedido lo que la vista pedía en seis. Abrir una
 // conversación es haberla leída: se ponen en cero los no leídos y se le avisa
 // a WhatsApp (los dos tildes azules), después de contestar.
-func (s *Servicio) AbrirBandeja(ctx context.Context, ses *auth.Sesion, filtro, chat string) (*Bandeja, error) {
+func (s *Servicio) AbrirBandeja(ctx context.Context, ses *auth.Sesion, filtro, chat, buscar string) (*Bandeja, error) {
 	b := &Bandeja{Filtro: filtro}
 	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() (err error) { b.Conversaciones, err = s.ListarConversaciones(gctx, filtro, ses.UserID); return })
+	g.Go(func() (err error) {
+		// Con algo escrito en el buscador, entre todas (también las
+		// resueltas): el filtro queda para cuando se borra.
+		if largoJS(trimJS(buscar)) >= 2 {
+			b.Conversaciones, err = s.BuscarConversaciones(gctx, buscar)
+			return
+		}
+		b.Conversaciones, err = s.ListarConversaciones(gctx, filtro, ses.UserID)
+		return
+	})
 	g.Go(func() (err error) { b.Estado, err = s.EstadoWhatsapp(gctx); return })
 	g.Go(func() (err error) { b.Plantillas, err = s.PlantillasDisponibles(gctx); return })
 	g.Go(func() (err error) { b.Contadores, err = s.ContarBandeja(gctx, ses.UserID); return })
@@ -198,7 +207,7 @@ func (a *API) AbrirBandeja(ctx context.Context, r whatsappapi.AbrirBandejaReques
 	if err != nil {
 		return nil, err
 	}
-	b, err := a.s.AbrirBandeja(ctx, ses, normalizarFiltro(r.Params.Filtro), oTexto(r.Params.Chat, ""))
+	b, err := a.s.AbrirBandeja(ctx, ses, normalizarFiltro(r.Params.Filtro), oTexto(r.Params.Chat, ""), oTexto(r.Params.Q, ""))
 	if err != nil {
 		return nil, err
 	}

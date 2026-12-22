@@ -166,6 +166,9 @@ export default async function PublicLayout({
           límite que se resuelve en el build y pesa más de 500 bytes le roba
           a React el número de segmento que después reusa lo que se arma por
           pedido —ver `EnlaceDeSeccion` en `components/navbar.tsx`—. */}
+      {/* El flotante y el cupón, en su región: un lector de pantalla los
+          encuentra en la lista de regiones en vez de sueltos al final. */}
+      <aside aria-label={tx.t("avisos.flotante.etiqueta")}>
       <WhatsAppButton
         enlace={`${whatsapp}?text=${encodeURIComponent(tx.t("avisos.flotante.mensaje"))}`}
         etiqueta={tx.t("avisos.flotante.etiqueta")}
@@ -175,6 +178,7 @@ export default async function PublicLayout({
           píldora al lado del flotante mientras el beneficio corre. Sin
           número de WhatsApp no tiene a dónde llevar. */}
       {whatsapp && <CuponDeSalidaEnElSitio cupon={cupon} whatsapp={whatsapp} textos={textosDeLosAvisos} />}
+      </aside>
 
       {/* El asistente ya no flota (hallazgo 27): cerrado no dibuja nada y lo
           abren el buscador del catálogo, el menú del celular y la página de

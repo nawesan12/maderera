@@ -254,12 +254,12 @@ export function Navbar({
   return (
     <>
       {/* Barra superior. Siempre oscura, en los dos temas. */}
-      <div className="hidden bg-oscuro-marca text-[12.5px] text-white/70 sm:block">
+      <div className="hidden bg-oscuro-marca text-[13.5px] text-white/80 sm:block">
         <div className="contenedor flex h-[38px] items-center gap-5">
           {telefono && (
             <a
               href={`tel:${telefonoParaMarcar(telefono)}`}
-              className="flex items-center gap-[7px] transition-colors hover:text-white"
+              className="flex min-h-6 items-center gap-[7px] transition-colors hover:text-white"
             >
               <Phone className="h-[13px] w-[13px] text-brand-orange" />
               <span className="tabular">{telefono}</span>
@@ -281,25 +281,25 @@ export function Navbar({
           <div className="ml-auto flex items-center gap-3.5">
             <Link
               href={enlaceSucursales.href}
-              className="uppercase tracking-[0.07em] transition-colors hover:text-white"
+              className="inline-flex min-h-6 items-center uppercase tracking-[0.07em] transition-colors hover:text-white"
             >
               {enlaceSucursales.name}
             </Link>
-            <span className="text-white/20">|</span>
+            <span aria-hidden="true" className="text-white/40">|</span>
             <Link
               href={t("menu.arriba.contacto.enlace")}
-              className="uppercase tracking-[0.07em] transition-colors hover:text-white"
+              className="inline-flex min-h-6 items-center uppercase tracking-[0.07em] transition-colors hover:text-white"
             >
               {t("menu.arriba.contacto")}
             </Link>
             {whatsapp && (
               <>
-                <span className="text-white/20">|</span>
+                <span aria-hidden="true" className="text-white/40">|</span>
                 <a
                   href={whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-[7px] font-medium uppercase tracking-[0.07em] text-white/80 transition-colors hover:text-white"
+                  className="flex min-h-6 items-center gap-[7px] font-medium uppercase tracking-[0.07em] text-white/80 transition-colors hover:text-white"
                 >
                   <MessageCircle className="h-[13px] w-[13px] text-brand-orange" aria-hidden="true" />
                   {t("menu.arriba.whatsapp")}
@@ -385,7 +385,7 @@ export function Navbar({
                   {/* Lo que se vende */}
                   <div className="min-w-0 flex-1 p-3">
                     <div className="flex items-center justify-between px-3 pb-2 pt-1">
-                      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-texto-3">{t("menu.productos.rubros")}</p>
+                      <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-texto-3">{t("menu.productos.rubros")}</p>
                       <Link
                         href="/catalogo"
                         className="group/todo inline-flex items-center gap-1 text-[12.5px] font-semibold text-acento-texto hover:underline"
@@ -426,7 +426,7 @@ export function Navbar({
 
                             <span className="relative p-2.5">
                               <span className="flex flex-wrap items-center gap-x-1.5">
-                                <span className="text-balance text-[11.5px] font-extrabold uppercase leading-tight tracking-[0.04em]">
+                                <span className="text-balance text-[12px] font-extrabold uppercase leading-tight tracking-[0.04em]">
                                   {link.name}
                                 </span>
                                 {/* La línea propia, dicha una sola vez y donde
@@ -441,7 +441,7 @@ export function Navbar({
                               {/* El número sale de la base y no está escrito a
                                   mano: dice qué rubro tiene fondo de verdad. */}
                               {rubro?.cantidad ? (
-                                <span className="tabular block text-[11px] text-white/75">
+                                <span className="tabular block text-[12px] text-white/85">
                                   {rubro.cantidad}{" "}
                                   {rubro.cantidad === 1 ? "producto" : "productos"}
                                 </span>
@@ -455,7 +455,7 @@ export function Navbar({
                               */}
                               <span className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 group-hover/item:grid-rows-[1fr] group-focus-visible/item:grid-rows-[1fr] motion-reduce:transition-none">
                                 <span className="overflow-hidden">
-                                  <span className="block pt-0.5 text-[11px] leading-[1.35] text-white/80">
+                                  <span className="block pt-0.5 text-[12px] leading-[1.35] text-white/85">
                                     {t(`menu.rubro.${link.slug}.descripcion`)}
                                   </span>
                                 </span>
@@ -475,7 +475,7 @@ export function Navbar({
                     resolver y que antes no estaban en el menú.
                   */}
                   <div className="flex w-[264px] shrink-0 flex-col border-l border-linea-tenue bg-sitio-alt p-3">
-                    <p className="px-3 pb-2 pt-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-texto-3">
+                    <p className="px-3 pb-2 pt-1 text-[12px] font-bold uppercase tracking-[0.14em] text-texto-3">
                       {t("menu.ademas")}
                     </p>
                     <div className="entra-en-orden space-y-0.5">
@@ -646,7 +646,7 @@ export function Navbar({
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-naranja-claro">
                 <PersonajeAsistente className="h-4 w-4 text-acento-sobre-claro" />
               </span>
-              <span className="whitespace-nowrap text-[13px] font-bold uppercase tracking-[0.045em]">{t("menu.ayuda")}</span>
+              <span className="whitespace-nowrap text-[13.5px] font-bold uppercase tracking-[0.045em]">{t("menu.ayuda")}</span>
             </button>
 
             <span className="hidden sm:contents">
@@ -722,7 +722,7 @@ export function Navbar({
                     {t("menu.presupuesto")}
                   </Link>
 
-                  <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-texto-3">
+                  <p className="mb-2 px-3 text-[12px] font-bold uppercase tracking-[0.15em] text-texto-3">
                     {t("menu.telefono.productos")}
                   </p>
                   {/* En el cajón del teléfono la foto va de miniatura y no de
@@ -775,7 +775,7 @@ export function Navbar({
                   </Link>
 
                   <div className="my-3 border-t border-linea-tenue" />
-                  <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-texto-3">
+                  <p className="mb-2 px-3 text-[12px] font-bold uppercase tracking-[0.15em] text-texto-3">
                     {t("menu.ademas")}
                   </p>
                   {/* El asistente, como una fila más. Se abre recién cuando el
@@ -812,7 +812,7 @@ export function Navbar({
                   ))}
 
                   <div className="my-3 border-t border-linea-tenue" />
-                  <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-texto-3">
+                  <p className="mb-2 px-3 text-[12px] font-bold uppercase tracking-[0.15em] text-texto-3">
                     {t("menu.telefono.navegacion")}
                   </p>
                   {[...directos, enlaceSucursales, ...losDeMas].map((link) => (

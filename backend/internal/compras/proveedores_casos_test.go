@@ -197,3 +197,39 @@ func TestReponerAvisaQuienLoTieneMasBarato(t *testing.T) {
 	}
 	_ = http.MethodGet
 }
+
+// Casos de compras, 18: no se da de baja al proveedor con una orden sin
+// recibir o un remito sin factura (después no había dónde cargar la
+// factura); dado de baja, se lo vuelve a activar.
+func TestBajaYAltaDelProveedor(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	baja := e.u + "proveedores/" + e.proveedor + "/baja"
+	orden := e.ordenEnviada(t, adm)
+	if c, b := pedir(t, adm, "POST", baja, nil); c != 422 || !strings.Contains(b, "1 orden sin recibir") {
+		t.Fatalf("con la orden abierta: %d %s", c, b)
+	}
+	if c, b := pedir(t, adm, "POST", e.u+"compras/ordenes/"+orden+"/anular", map[string]string{"motivo": "No la manda más"}); c != 200 {
+		t.Fatalf("anular la orden: %d %s", c, b)
+	}
+	e.recepcionConfirmada(t, adm, "R-0001-00000123", 10, 1000)
+	if c, b := pedir(t, adm, "POST", baja, nil); c != 422 || !strings.Contains(b, "1 remito sin factura") {
+		t.Fatalf("con el remito sin factura: %d %s", c, b)
+	}
+	e.exec(t, `update goods_receipts set estado = 'anulada' where supplier_id = $1`, e.proveedor)
+	if c, b := pedir(t, adm, "POST", baja, nil); c != 200 || !strings.Contains(b, "quedó inactivo") {
+		t.Fatalf("baja: %d %s", c, b)
+	}
+	if c, b := pedir(t, adm, "GET", e.u+"compras/proveedores-activos", nil); c != 200 || strings.Contains(b, e.proveedor) {
+		t.Errorf("sigue en los selectores: %s", b)
+	}
+	if c, b := pedir(t, adm, "POST", e.u+"proveedores/"+e.proveedor+"/reactivar", nil); c != 200 || !strings.Contains(b, "activo otra vez") {
+		t.Fatalf("reactivar: %d %s", c, b)
+	}
+	if c, b := pedir(t, adm, "GET", e.u+"compras/proveedores-activos", nil); c != 200 || !strings.Contains(b, e.proveedor) {
+		t.Errorf("no volvió a los selectores: %s", b)
+	}
+	if n := e.numero(t, `select count(*)::float8 from audit_log where descripcion = 'Volvió a activar a Maderas del Sur'`); n != 1 {
+		t.Errorf("sin bitácora")
+	}
+}

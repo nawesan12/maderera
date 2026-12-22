@@ -51,6 +51,16 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
     post:
       operationId: DarDeBajaProveedor
+      description: No deja si tiene órdenes sin recibir o remitos sin factura (casos de compras, 18).
+      responses:
+        "200": { $ref: "#/components/responses/Hecho" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/proveedores/{id}/reactivar:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: ReactivarProveedor
+      description: Vuelve a poner activo a un proveedor dado de baja (casos de compras, 18).
       responses:
         "200": { $ref: "#/components/responses/Hecho" }
         "404": { $ref: "#/components/responses/Problema" }

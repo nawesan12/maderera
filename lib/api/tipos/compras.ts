@@ -49,7 +49,27 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description No deja si tiene órdenes sin recibir o remitos sin factura (casos de compras, 18). */
         post: operations["DarDeBajaProveedor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/proveedores/{id}/reactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Vuelve a poner activo a un proveedor dado de baja (casos de compras, 18). */
+        post: operations["ReactivarProveedor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1757,6 +1777,22 @@ export interface operations {
         };
     };
     DarDeBajaProveedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Hecho"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    ReactivarProveedor: {
         parameters: {
             query?: never;
             header?: never;

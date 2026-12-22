@@ -17,7 +17,7 @@ import { ImportadorDeLista } from "../lista-precios/importador";
 import { formatearMonto } from "@/lib/formato";
 import { FormularioProveedor } from "../formulario";
 import { CuentaDelProveedor } from "./cuenta";
-import { BajaDelProveedor } from "./baja";
+import { BajaDelProveedor, ReactivarProveedor } from "./baja";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -84,9 +84,12 @@ export default async function ProveedorPage({
             </h1>
             {/* Dado de baja, la ficha lo dice (mes 23): no había rastro. */}
             {inactivo && (
-              <span className="mt-1 inline-block rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium text-muted-foreground">
-                Inactivo
-              </span>
+              <div className="flex flex-wrap items-center gap-x-3">
+                <span className="mt-1 inline-block rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium text-muted-foreground">
+                  Inactivo
+                </span>
+                <ReactivarProveedor id={proveedor.id} />
+              </div>
             )}
             {/* La razón social en su renglón y el CUIT entero, sin partirse
                 (M2S2-081: «…SRL · 30-» / «71555040-3»). */}

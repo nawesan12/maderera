@@ -9,10 +9,10 @@ para: admin, vendedor
 
 3. Elige qué puede hacer: **Ver precios**, **Hacer pedidos y presupuestos**, **Ver la cuenta y las facturas** y **Pagar**.
 
-4. Toca **Mandar invitación**. Al empleado le llega un correo con un link para entrar.
+4. Toca **Mandar invitación**. Al empleado le llega un correo con el botón **Aceptar y entrar**.
 
-5. Listo: el empleado entra con su correo y ve los pedidos de la cuenta. Lo que pide dice **Pedido por** y su nombre.
+5. Listo: cuando el empleado toca el botón, queda sumado a la cuenta y ve sus pedidos. Lo que pide dice **Pedido por** y su nombre. Mientras no lo toque, en la lista dice **Falta que acepte la invitación**.
 
-> Ojo: solo el titular de la cuenta invita, cambia lo que puede hacer cada uno y le saca el acceso.
+> Ojo: solo el titular de la cuenta invita, cambia lo que puede hacer cada uno y le saca el acceso. Sin **Ver precios**, el empleado sigue los pedidos sin ver cuánto salen y no ve los presupuestos.
 
 Ver también: [¿Cómo le saco el acceso a alguien de un cliente?](sacar-acceso-de-un-cliente)

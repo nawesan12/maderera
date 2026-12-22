@@ -49,7 +49,7 @@ func (s *Servicio) PagarPedido(ctx context.Context, numero, token string, ses *a
 	if numero == "" {
 		return nil, fallo("Falta el número de pedido.")
 	}
-	p, err := s.Autorizado(ctx, numero, token, ses)
+	p, err := s.paraPagar(ctx, numero, token, ses)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +115,7 @@ func (s *Servicio) SubirComprobante(ctx context.Context, x Extras, numero, token
 	if err := revisarArchivo(a); err != nil {
 		return Resultado{}, err
 	}
-	p, err := s.Autorizado(ctx, numero, token, ses)
+	p, err := s.paraPagar(ctx, numero, token, ses)
 	if err != nil {
 		return Resultado{}, err
 	}
@@ -136,9 +136,9 @@ func (s *Servicio) SubirComprobante(ctx context.Context, x Extras, numero, token
 	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO payments (order_id, customer_id, tipo, proveedor, medio, monto, estado, comprobante_url)
-			VALUES ($1, $2, 'pedido', 'transferencia', 'transferencia', $3::numeric, 'en_revision', $4)`,
-			p.ID, p.CustomerID, jsmath.Fijo2(p.Total), url); err != nil {
+			INSERT INTO payments (order_id, customer_id, tipo, proveedor, medio, monto, estado, comprobante_url, persona_user_id)
+			VALUES ($1, $2, 'pedido', 'transferencia', 'transferencia', $3::numeric, 'en_revision', $4, `+PersonaSQL("$2", "$5")+`)`,
+			p.ID, p.CustomerID, jsmath.Fijo2(p.Total), url, usuarioDe(ses)); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `UPDATE orders SET estado_pago = 'pendiente', updated_at = now() WHERE id = $1`, p.ID)
@@ -156,8 +156,14 @@ func (s *Servicio) cliente(ctx context.Context, ses *auth.Sesion) (*clienteDeLaS
 	if ses == nil {
 		return nil, nil
 	}
+	// Pagar la deuda o informar cheques: con permiso de pagar en la cuenta
+	// para la que actúa (auth/cuenta.go).
+	id, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.Pagar)
+	if err != nil || id == nil {
+		return nil, err
+	}
 	var c clienteDeLaSesion
-	err := s.pool.QueryRow(ctx, `SELECT id, nombre FROM customers WHERE user_id = $1 AND active LIMIT 1`, ses.UserID).Scan(&c.id, &c.nombre)
+	err = s.pool.QueryRow(ctx, `SELECT id, nombre FROM customers WHERE id = $1 AND active`, *id).Scan(&c.id, &c.nombre)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -217,8 +223,9 @@ func (s *Servicio) SubirComprobanteDeDeuda(ctx context.Context, x Extras, ses *a
 		return Resultado{}, err
 	}
 	if _, err := s.pool.Exec(ctx, `
-		INSERT INTO payments (customer_id, tipo, proveedor, medio, monto, estado, comprobante_url)
-		VALUES ($1, 'deuda', 'transferencia', $2, $3::numeric, 'en_revision', $4)`, c.id, medio, jsmath.Fijo2(importe), url); err != nil {
+		INSERT INTO payments (customer_id, tipo, proveedor, medio, monto, estado, comprobante_url, persona_user_id)
+		VALUES ($1, 'deuda', 'transferencia', $2, $3::numeric, 'en_revision', $4, `+PersonaSQL("$1", "$5")+`)`,
+		c.id, medio, jsmath.Fijo2(importe), url, usuarioDe(ses)); err != nil {
 		return Resultado{}, err
 	}
 	if x.Push != nil {
@@ -550,4 +557,17 @@ func (s *Servicio) GuardarDatosBancarios(ctx context.Context, ses *auth.Sesion, 
 	}
 	bitacora.Anotar(ctx, sqlc.New(s.pool), s.log, ses, sqlc.AccionAuditoriaEditar, "configuracion", "", "Cambió los datos bancarios para transferencias", nil)
 	return Resultado{Ok: "Datos bancarios guardados."}, nil
+}
+
+// PersonaSQL es persona_user_id de un pago: el usuario ($usuario) si es una
+// persona invitada a la cuenta ($cliente) y no su titular (auth/cuenta.go).
+func PersonaSQL(cliente, usuario string) string {
+	return `(SELECT cp.user_id FROM customer_people cp WHERE cp.customer_id = ` + cliente + `::uuid AND cp.user_id = ` + usuario + `::text)`
+}
+
+func usuarioDe(ses *auth.Sesion) *string {
+	if ses == nil {
+		return nil
+	}
+	return &ses.UserID
 }

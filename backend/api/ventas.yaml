@@ -636,6 +636,8 @@ components:
         clienteDireccion, sucursal, sucursalSlug, vendedor, estado, origen, subtotal, total, notas, asesor, validoHasta, createdAt, items,
         pedidoId, numeroPedido, vencido, totalDeHoy]
       properties:
+        hechoPor: { type: string, nullable: true, description: La persona de la cuenta del cliente que lo pidió desde el sitio, si no fue el titular }
+        respondidoPor: { type: string, nullable: true, description: La persona de la cuenta del cliente que lo aceptó o rechazó, si no fue el titular }
         vencido: { type: boolean, description: "pasó su validez: para pasarlo a pedido hay que elegir los precios" }
         motivoRechazo: { type: string, nullable: true, description: "por qué se perdió" }
         totalDeHoy: { type: string, nullable: true, description: "el total con los precios de lista de hoy, si venció o si cambiaron (preciosCambiados)" }
@@ -864,6 +866,7 @@ components:
         notas, createdAt, items, historial, pagos, margen, quoteId, numeroPresupuesto, saldoCliente, entregarEl, sinCobrar,
         cobrado, aCobrar, recibos, comprobante, acopio, facturado, devoluciones, comprobantes, receptorSugerido]
       properties:
+        hechoPor: { type: string, nullable: true, description: La persona de la cuenta del cliente que lo pidió desde el sitio, si no fue el titular }
         mayorista: { type: boolean, description: Lo pidió un revendedor con su lista mayorista }
         cobrosEnLinea:
           type: array

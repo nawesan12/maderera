@@ -334,7 +334,7 @@ func (a *API) puedeVer(ctx context.Context, c *Completo) error {
 		}
 		return noEsta("No encontrado")
 	}
-	propio, err := a.s.ClienteDeLaSesion(ctx, ses.UserID)
+	propio, err := a.s.ClienteDeLaSesion(ctx, ses)
 	if err != nil {
 		return err
 	}
@@ -383,7 +383,7 @@ func (a *API) MisComprobantes(ctx context.Context, _ facturacionapi.MisComproban
 	if err != nil {
 		return nil, err
 	}
-	cliente, err := a.s.ClienteDeLaSesion(ctx, ses.UserID)
+	cliente, err := a.s.ClienteDeLaSesion(ctx, ses)
 	if err != nil {
 		return nil, err
 	}

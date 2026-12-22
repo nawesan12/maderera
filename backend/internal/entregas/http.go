@@ -267,8 +267,10 @@ func (a *API) RemitoPdf(ctx context.Context, r entregasapi.RemitoPdfRequestObjec
 			if err != nil {
 				return nil, err
 			}
-			var propio *string
-			if err := a.pool.QueryRow(ctx, `SELECT id FROM customers WHERE user_id = $1 AND active LIMIT 1`, ses.UserID).Scan(&propio); err != nil && !esSinFilas(err) {
+			// La cuenta para la que actúa (auth/cuenta.go): un remito lo ve
+			// cualquier persona de la cuenta (es quien retira).
+			propio, err := auth.ClienteDeLaSesion(ctx, a.pool, ses, auth.NadaEnEspecial)
+			if err != nil {
 				return nil, err
 			}
 			if dueno == nil || propio == nil || *dueno != *propio {

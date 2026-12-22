@@ -306,6 +306,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cuenta/cuentas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Las cuentas que puede ver la sesión: la suya y las de quienes la
+         *     invitaron (casos del portal y el reparto, 6). La primera es la que
+         *     está viendo.
+         */
+        get: operations["MisCuentas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cuenta/cuentas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cambia la cuenta que ve la sesión. Una que no puede ver, 404. */
+        post: operations["ElegirCuenta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cuenta/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Las personas con acceso a la cuenta. Solo el titular. */
+        get: operations["PersonasDeMiCuenta"];
+        put?: never;
+        /**
+         * @description El titular invita a una persona por su correo. Le llega un link
+         *     mágico de 7 días (solo a su correo: el titular nunca lo ve). Si ya
+         *     tiene usuario, se suma a sus cuentas sin tocar la suya.
+         */
+        post: operations["InvitarALaCuenta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cuenta/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description El titular cambia lo que puede hacer una persona. */
+        put: operations["CambiarPermisosDePersona"];
+        post?: never;
+        /** @description El titular le saca el acceso. Sus sesiones en la cuenta dejan de valer al instante. */
+        delete: operations["SacarAccesoDePersona"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clientes/{id}/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Las personas con acceso a la cuenta web del cliente; quien entra a /admin/clientes. */
+        get: operations["PersonasDelCliente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clientes/{id}/personas/{persona}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                persona: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description La dueña le saca el acceso a alguien (el empleado que se fue y el
+         *     titular no avisó). Queda en la bitácora del cliente.
+         */
+        delete: operations["SacarAccesoDesdeElPanel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -341,6 +465,9 @@ export interface components {
              * @description Cuándo pidió que borren sus datos (casos del portal y el reparto
              */
             borrarDatosPedidoAt?: string | null;
+            /** @description La sesión es la del dueño de la cuenta; si no */
+            titular?: boolean;
+            permisos?: components["schemas"]["Permisos"];
         } | null;
         PresupuestoDelPortal: {
             aResponder: boolean;
@@ -468,9 +595,43 @@ export interface components {
             /** Format: date-time */
             resueltaAt: string | null;
         };
+        Permisos: {
+            /** @description Ver los precios de la lista de la cuenta */
+            precios: boolean;
+            /** @description Hacer pedidos y presupuestos (implica ver precios) */
+            pedidos: boolean;
+            /** @description Ver la cuenta corriente y los comprobantes */
+            cuenta: boolean;
+            /** @description Pagar (implica ver la cuenta) */
+            pagar: boolean;
+        };
+        CuentaDeLaSesion: {
+            clienteId: string;
+            nombre: string;
+            titular: boolean;
+            permisos: components["schemas"]["Permisos"];
+            elegida: boolean;
+        };
+        PersonaConAcceso: {
+            id: string;
+            nombre: string;
+            correo: string;
+            telefono: string | null;
+            permisos: components["schemas"]["Permisos"];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description La primera vez que entró
+             */
+            entroAt: string | null;
+            invitadoPor: string | null;
+        };
         PedidoPropio: {
             /** @description El del enlace de seguimiento */
             publicToken: string;
+            /** @description La persona que lo pidió */
+            hechoPor?: string | null;
             /** Format: double */
             descuento: number;
             descuentoMotivo?: string | null;
@@ -696,6 +857,8 @@ export interface operations {
                         createdAt: string;
                         /** @description A dónde va */
                         direccionEntrega?: string | null;
+                        /** @description La persona que lo pidió */
+                        hechoPor?: string | null;
                     }[];
                 };
             };
@@ -720,6 +883,10 @@ export interface operations {
                         aResponder: boolean;
                         /** @description ya se pasó a un pedido que sigue vivo */
                         conPedido: boolean;
+                        /** @description La persona que lo pidió */
+                        hechoPor?: string | null;
+                        /** @description La persona que lo aceptó o rechazó */
+                        respondidoPor?: string | null;
                         id: string;
                         numero: string;
                         estado: string;
@@ -1040,6 +1207,196 @@ export interface operations {
             401: components["responses"]["Problema"];
             403: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
+        };
+    };
+    MisCuentas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La elegida primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaDeLaSesion"][];
+                };
+            };
+        };
+    };
+    ElegirCuenta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La cuenta elegida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaDeLaSesion"];
+                };
+            };
+            401: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
+        };
+    };
+    PersonasDeMiCuenta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La más nueva primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaConAcceso"][];
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    InvitarALaCuenta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nombre: string;
+                    correo: string;
+                    telefono?: string;
+                    permisos?: components["schemas"]["Permisos"];
+                };
+            };
+        };
+        responses: {
+            /** @description La persona invitada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaConAcceso"];
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+            429: components["responses"]["Problema"];
+        };
+    };
+    CambiarPermisosDePersona: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Permisos"];
+            };
+        };
+        responses: {
+            /** @description Los permisos como quedaron */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Permisos"];
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    SacarAccesoDePersona: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Hecho"];
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    PersonasDelCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La más nueva primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaConAcceso"][];
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+        };
+    };
+    SacarAccesoDesdeElPanel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                persona: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Hecho"];
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
         };
     };
 }

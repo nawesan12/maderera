@@ -82,7 +82,11 @@ func (s *Servicio) PreciosDelProfesional(ctx context.Context, ses *auth.Sesion, 
 		return false, err
 	}
 	if ses != nil && !ses.EsStaff() {
-		pro, err := s.q.EsProfesionalAprobado(ctx, &ses.UserID)
+		cuenta, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.VerPrecios)
+		if err != nil || cuenta == nil {
+			return false, err
+		}
+		pro, err := s.q.EsProfesionalAprobado(ctx, *cuenta)
 		if err != nil || !pro {
 			return false, err
 		}

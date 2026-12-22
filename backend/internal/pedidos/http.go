@@ -477,7 +477,7 @@ func (a *API) PresupuestoPdf(ctx context.Context, r ventasapi.PresupuestoPdfRequ
 		return nil, no
 	}
 	if !interno && !ses.EsStaff() {
-		propio, err := a.s.DuenoDeLaSesion(ctx, ses.UserID)
+		propio, err := a.s.DuenoDeLaSesion(ctx, ses)
 		if err != nil {
 			return nil, err
 		}

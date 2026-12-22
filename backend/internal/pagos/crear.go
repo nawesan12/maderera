@@ -123,8 +123,8 @@ func (s *Servicio) IniciarPagoDePedido(ctx context.Context, pedido string, usuar
 	return s.abrir(ctx, func(prov string) (string, error) {
 		var id string
 		err := s.pool.QueryRow(ctx, `
-			INSERT INTO payments (order_id, customer_id, tipo, proveedor, monto, estado, created_by_user_id)
-			VALUES ($1, $2, 'pedido', $3::proveedor_pago, $4::numeric, 'iniciado', $5) RETURNING id`,
+			INSERT INTO payments (order_id, customer_id, tipo, proveedor, monto, estado, created_by_user_id, persona_user_id)
+			VALUES ($1, $2, 'pedido', $3::proveedor_pago, $4::numeric, 'iniciado', $5, `+PersonaSQL("$2", "$5")+`) RETURNING id`,
 			pedido, cliente, prov, jsmath.Fijo2(monto), usuario).Scan(&id)
 		return id, err
 	}, func(id string) SolicitudPreferencia {

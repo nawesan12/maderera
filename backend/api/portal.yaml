@@ -67,6 +67,7 @@ paths:
                     sucursal: { type: string, nullable: true }
                     createdAt: { type: string, format: date-time }
                     direccionEntrega: { type: string, nullable: true, description: A dónde va, con envío (casos del portal y el reparto, 5) }
+                    hechoPor: { type: string, nullable: true, description: La persona que lo pidió, si no fue el titular }
   /api/v1/cuenta/presupuestos:
     get:
       operationId: MisPresupuestos
@@ -83,6 +84,8 @@ paths:
                   properties:
                     aResponder: { type: boolean }
                     conPedido: { type: boolean, description: ya se pasó a un pedido que sigue vivo }
+                    hechoPor: { type: string, nullable: true, description: La persona que lo pidió, si no fue el titular }
+                    respondidoPor: { type: string, nullable: true, description: La persona que lo aceptó o rechazó, si no fue el titular }
                     id: { type: string }
                     numero: { type: string }
                     estado: { type: string }
@@ -319,6 +322,133 @@ paths:
         "401": { $ref: "#/components/responses/Problema" }
         "403": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/cuenta/cuentas:
+    get:
+      operationId: MisCuentas
+      description: |
+        Las cuentas que puede ver la sesión: la suya y las de quienes la
+        invitaron (casos del portal y el reparto, 6). La primera es la que
+        está viendo.
+      responses:
+        "200":
+          description: La elegida primero
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/CuentaDeLaSesion" } }
+  /api/v1/cuenta/cuentas/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: ElegirCuenta
+      description: Cambia la cuenta que ve la sesión. Una que no puede ver, 404.
+      responses:
+        "200":
+          description: La cuenta elegida
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CuentaDeLaSesion" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /api/v1/cuenta/personas:
+    get:
+      operationId: PersonasDeMiCuenta
+      description: Las personas con acceso a la cuenta. Solo el titular.
+      responses:
+        "200":
+          description: La más nueva primero
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PersonaConAcceso" } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+    post:
+      operationId: InvitarALaCuenta
+      description: |
+        El titular invita a una persona por su correo. Le llega un link
+        mágico de 7 días (solo a su correo: el titular nunca lo ve). Si ya
+        tiene usuario, se suma a sus cuentas sin tocar la suya.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, correo]
+              additionalProperties: false
+              properties:
+                nombre: { type: string, maxLength: 200 }
+                correo: { type: string, maxLength: 200 }
+                telefono: { type: string, maxLength: 60 }
+                permisos: { $ref: "#/components/schemas/Permisos" }
+      responses:
+        "200":
+          description: La persona invitada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonaConAcceso" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+        "429": { $ref: "#/components/responses/Problema" }
+  /api/v1/cuenta/personas/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: CambiarPermisosDePersona
+      description: El titular cambia lo que puede hacer una persona.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Permisos" }
+      responses:
+        "200":
+          description: Los permisos como quedaron
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Permisos" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+    delete:
+      operationId: SacarAccesoDePersona
+      description: El titular le saca el acceso. Sus sesiones en la cuenta dejan de valer al instante.
+      responses:
+        "200": { $ref: "#/components/responses/Hecho" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/clientes/{id}/personas:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: PersonasDelCliente
+      description: Las personas con acceso a la cuenta web del cliente; quien entra a /admin/clientes.
+      responses:
+        "200":
+          description: La más nueva primero
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PersonaConAcceso" } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/clientes/{id}/personas/{persona}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: persona, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: SacarAccesoDesdeElPanel
+      description: |
+        La dueña le saca el acceso a alguien (el empleado que se fue y el
+        titular no avisó). Queda en la bitácora del cliente.
+      responses:
+        "200": { $ref: "#/components/responses/Hecho" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
 components:
   responses:
     Problema:
@@ -361,6 +491,8 @@ components:
         vinculada: { type: boolean }
         lista: { type: string, nullable: true }
         borrarDatosPedidoAt: { type: string, format: date-time, nullable: true, description: Cuándo pidió que borren sus datos (casos del portal y el reparto, 9) }
+        titular: { type: boolean, description: La sesión es la del dueño de la cuenta; si no, una persona que él invitó }
+        permisos: { $ref: "#/components/schemas/Permisos" }
     PresupuestoDelPortal:
       type: object
       required: [id, numero, estado, subtotal, total, notas, asesor, validoHasta, sucursal, createdAt, items, pedido, aResponder]
@@ -491,6 +623,36 @@ components:
         estado: { type: string, enum: [pendiente, hecha, descartada] }
         createdAt: { type: string, format: date-time }
         resueltaAt: { type: string, format: date-time, nullable: true }
+    Permisos:
+      type: object
+      required: [precios, pedidos, cuenta, pagar]
+      additionalProperties: false
+      properties:
+        precios: { type: boolean, description: Ver los precios de la lista de la cuenta }
+        pedidos: { type: boolean, description: Hacer pedidos y presupuestos (implica ver precios) }
+        cuenta: { type: boolean, description: Ver la cuenta corriente y los comprobantes }
+        pagar: { type: boolean, description: Pagar (implica ver la cuenta) }
+    CuentaDeLaSesion:
+      type: object
+      required: [clienteId, nombre, titular, permisos, elegida]
+      properties:
+        clienteId: { type: string }
+        nombre: { type: string }
+        titular: { type: boolean }
+        permisos: { $ref: "#/components/schemas/Permisos" }
+        elegida: { type: boolean }
+    PersonaConAcceso:
+      type: object
+      required: [id, nombre, correo, telefono, permisos, createdAt, entroAt, invitadoPor]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        correo: { type: string }
+        telefono: { type: string, nullable: true }
+        permisos: { $ref: "#/components/schemas/Permisos" }
+        createdAt: { type: string, format: date-time }
+        entroAt: { type: string, format: date-time, nullable: true, description: La primera vez que entró }
+        invitadoPor: { type: string, nullable: true }
     PedidoPropio:
       type: object
       required: [id, numero, estado, estadoPago, medioPago, tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, total, notas,
@@ -498,6 +660,7 @@ components:
         devuelto, devoluciones, publicToken]
       properties:
         publicToken: { type: string, description: El del enlace de seguimiento }
+        hechoPor: { type: string, nullable: true, description: La persona que lo pidió, si no fue el titular }
         descuento: { type: number, format: double }
         descuentoMotivo: { type: string, nullable: true }
         debeEnCuenta: { type: number, format: double, nullable: true }

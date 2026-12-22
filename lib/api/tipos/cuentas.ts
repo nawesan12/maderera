@@ -922,6 +922,8 @@ export interface components {
             total: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description La persona de la cuenta web que lo pidió */
+            hechoPor?: string | null;
         };
         FichaDeCliente: {
             /**

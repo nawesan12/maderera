@@ -408,6 +408,10 @@ export interface components {
             unible: boolean;
         };
         FichaDePresupuesto: {
+            /** @description La persona de la cuenta del cliente que lo pidió desde el sitio */
+            hechoPor?: string | null;
+            /** @description La persona de la cuenta del cliente que lo aceptó o rechazó */
+            respondidoPor?: string | null;
             /** @description pasó su validez: para pasarlo a pedido hay que elegir los precios */
             vencido: boolean;
             /** @description por qué se perdió */
@@ -641,6 +645,8 @@ export interface components {
             }[];
         };
         FichaDePedido: {
+            /** @description La persona de la cuenta del cliente que lo pidió desde el sitio */
+            hechoPor?: string | null;
             /** @description Lo pidió un revendedor con su lista mayorista */
             mayorista?: boolean;
             /** @description Los pagos en línea que no quedaron acreditados (en revisión, devueltos o rechazados), con su estado real (casos, 37) */

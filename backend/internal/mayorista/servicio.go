@@ -340,11 +340,20 @@ type cliente struct {
 var ErrNoEsMayorista = plataforma.NuevoProblema(404, "Tu cuenta no tiene precios mayoristas. Escribinos y te damos de alta.")
 
 func (s *Servicio) clienteDeLaSesion(ctx context.Context, ses *auth.Sesion) (*cliente, *listaDe, error) {
+	// La cuenta para la que actúa (auth/cuenta.go): la lista mayorista la
+	// ve quien puede ver los precios de la cuenta.
+	cuenta, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.VerPrecios)
+	if err != nil {
+		return nil, nil, err
+	}
+	if cuenta == nil {
+		return nil, nil, ErrNoEsMayorista
+	}
 	var c cliente
-	err := s.pool.QueryRow(ctx, `
+	err = s.pool.QueryRow(ctx, `
 		SELECT c.id::text, c.nombre, coalesce(c.email, u.email), c.telefono, c.direccion, c.price_list_id::text
-		FROM customers c JOIN "user" u ON u.id = c.user_id
-		WHERE c.user_id = $1 AND c.active ORDER BY c.created_at LIMIT 1`, ses.UserID).
+		FROM customers c LEFT JOIN "user" u ON u.id = c.user_id
+		WHERE c.id = $1 AND c.active`, *cuenta).
 		Scan(&c.ID, &c.Nombre, &c.Email, &c.Telefono, &c.Direccion, &c.ListaID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && c.ListaID == nil) {
 		return nil, nil, ErrNoEsMayorista
@@ -412,6 +421,11 @@ func (s *Servicio) Pedir(ctx context.Context, ses *auth.Sesion, f FormPedido) (P
 	c, l, err := s.clienteDeLaSesion(ctx, ses)
 	if err != nil {
 		return Pedido{}, err
+	}
+	if cuenta, err := auth.CuentaDe(ctx, s.pool, ses); err != nil {
+		return Pedido{}, err
+	} else if !cuenta.Puede(auth.HacerPedidos) {
+		return Pedido{}, auth.ErrSinPermiso
 	}
 	if len(f.Renglones) == 0 {
 		return Pedido{}, invalido("renglones", "Elegí al menos un producto.")
@@ -492,9 +506,10 @@ func (s *Servicio) Pedir(ctx context.Context, ses *auth.Sesion, f FormPedido) (P
 		}
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO orders (numero, customer_id, contacto_nombre, contacto_email, contacto_telefono, branch_id, estado, origen,
-			                    tipo_entrega, direccion_entrega, subtotal, total, estado_pago, notas, created_by_user_id, mayorista)
+			                    tipo_entrega, direccion_entrega, subtotal, total, estado_pago, notas, created_by_user_id, mayorista, persona_user_id)
 			VALUES ($1, $2, $3, $4, $5, coalesce((SELECT id FROM branches WHERE slug = $6 AND active), (SELECT id FROM branches WHERE active ORDER BY sort_order LIMIT 1)), 'pendiente', 'tienda',
-			        $7::tipo_entrega, $8, $9::numeric, $9::numeric, 'pendiente', $10, $11, true)
+			        $7::tipo_entrega, $8, $9::numeric, $9::numeric, 'pendiente', $10, $11, true,
+			        (SELECT cp.user_id FROM customer_people cp WHERE cp.customer_id = $2::uuid AND cp.user_id = $11::text))
 			RETURNING id::text`,
 			numero, c.ID, c.Nombre, c.Email, c.Telefono, sucursalDeMoldava, f.Entrega, direccion, jsmath.Fijo2(total),
 			notas, ses.UserID).Scan(&out.ID); err != nil {

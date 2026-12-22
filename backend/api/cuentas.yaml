@@ -1030,6 +1030,7 @@ components:
         estado: { type: string }
         total: { type: string }
         createdAt: { type: string, format: date-time }
+        hechoPor: { type: string, nullable: true, description: La persona de la cuenta web que lo pidió, si no fue el titular }
     FichaDeCliente:
       type: object
       required: [id, userId, nombre, razonSocial, cuit, condicionIva, email, telefono, direccion, rubro, tipo, estado, priceListId,

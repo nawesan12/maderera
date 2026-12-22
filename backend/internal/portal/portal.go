@@ -31,8 +31,9 @@ import (
 
 // Servicio son las lecturas y acciones del portal.
 type Servicio struct {
-	pool *pgxpool.Pool
-	push *push.Avisador
+	pool      *pgxpool.Pool
+	push      *push.Avisador
+	alInvitar AlInvitar
 }
 
 // Nuevo arma el servicio.
@@ -72,12 +73,34 @@ type Cliente struct {
 	Lista *string `json:"lista"`
 	// BorrarDatosPedidoAt: cuándo pidió que borren sus datos (borrar.go).
 	BorrarDatosPedidoAt *time.Time `json:"borrarDatosPedidoAt"`
+	// Titular: la sesión es la del dueño de la cuenta. Si no, es una
+	// persona que él invitó, con sus Permisos (personas.go).
+	Titular  bool          `json:"titular"`
+	Permisos auth.Permisos `json:"permisos"`
+	cuenta   *auth.Cuenta
+	// persona es quien actúa si no es el titular (persona_user_id).
+	persona *string
 }
 
-// ClienteDe es la ficha activa del usuario, o nil.
-func (s *Servicio) ClienteDe(ctx context.Context, usuario string) (*Cliente, error) {
+// Puede dice si la sesión tiene ese permiso en la cuenta. Una ficha que no
+// salió de una sesión (ClienteDe) la armó el propio Go: puede todo.
+func (c *Cliente) Puede(permiso func(auth.Permisos) bool) bool {
+	return c != nil && (c.cuenta == nil || permiso(c.Permisos))
+}
+
+// ClienteDe es la ficha de la cuenta para la que actúa la sesión, o nil
+// (auth.CuentaDe: la suya, o la de quien lo invitó y eligió ver).
+//
+// A una persona que no es el titular no le llega lo que no le toca: los
+// datos fiscales nunca (los cambia el titular), y el límite de crédito solo
+// con permiso de ver la cuenta.
+func (s *Servicio) ClienteDe(ctx context.Context, ses *auth.Sesion) (*Cliente, error) {
+	cuenta, err := auth.CuentaDe(ctx, s.pool, ses)
+	if err != nil || cuenta == nil {
+		return nil, err
+	}
 	var c Cliente
-	err := s.pool.QueryRow(ctx, `SELECT c.id, c.nombre, c.razon_social, c.cuit, c.condicion_iva::text, c.email, c.telefono, c.direccion,
+	err = s.pool.QueryRow(ctx, `SELECT c.id, c.nombre, c.razon_social, c.cuit, c.condicion_iva::text, c.email, c.telefono, c.direccion,
 		  c.tipo::text, c.estado::text, c.limite_credito::float8,
 		  c.limite_credito > 0
 		    OR EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id AND i.estado <> 'borrador')
@@ -86,8 +109,8 @@ func (s *Servicio) ClienteDe(ctx context.Context, usuario string) (*Cliente, err
 		    OR EXISTS (SELECT 1 FROM audit_log a WHERE a.entidad = 'cliente' AND a.entidad_id = c.id::text
 		      AND a.descripcion = '`+clientes.DescripcionDeVinculo+`'),
 		  CASE WHEN l.is_default THEN NULL ELSE l.name END, c.borrar_datos_pedido_at
-		FROM customers c JOIN "user" u ON u.id = c.user_id LEFT JOIN price_lists l ON l.id = c.price_list_id
-		WHERE c.user_id = $1 AND c.active LIMIT 1`, usuario).
+		FROM customers c LEFT JOIN "user" u ON u.id = c.user_id LEFT JOIN price_lists l ON l.id = c.price_list_id
+		WHERE c.id = $1 AND c.active`, cuenta.ClienteID).
 		Scan(&c.ID, &c.Nombre, &c.RazonSocial, &c.Cuit, &c.CondicionIva, &c.Email, &c.Telefono, &c.Direccion, &c.Tipo, &c.Estado, &c.LimiteCredito,
 			&c.DatosFiscalesFijos, &c.Vinculada, &c.Lista, &c.BorrarDatosPedidoAt)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -95,6 +118,18 @@ func (s *Servicio) ClienteDe(ctx context.Context, usuario string) (*Cliente, err
 	}
 	if err != nil {
 		return nil, err
+	}
+	c.Titular, c.Permisos, c.cuenta = cuenta.Titular, cuenta.Permisos, cuenta
+	c.persona = auth.PersonaDe(cuenta, ses)
+	if !cuenta.Titular {
+		c.RazonSocial, c.Cuit, c.Email, c.Telefono, c.Direccion, c.BorrarDatosPedidoAt = nil, nil, nil, nil, nil, nil
+		c.Vinculada, c.DatosFiscalesFijos = true, true
+		if !cuenta.Permisos.Cuenta {
+			c.LimiteCredito = 0
+		}
+		if !cuenta.Permisos.Precios {
+			c.Lista = nil
+		}
 	}
 	// Con la regla en «ninguno», lo fiscal lo cambia siempre la casa, haya
 	// facturado o no (H079).
@@ -151,6 +186,10 @@ func (s *Servicio) ResumenDe(ctx context.Context, c *Cliente) (Resumen, error) {
 		(SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1),
 		(SELECT coalesce(cuenta_bloqueada, false) FROM customers WHERE id = $1)`, c.ID, s.estadosAResponder(ctx)).
 		Scan(&r.PedidosEnCurso, &r.PresupuestosAResponder, &r.Saldo, &r.CuentaPausada)
+	if !c.Puede(auth.VerCuenta) {
+		// La plata de la cuenta es del titular (y de quien él deje).
+		r.Saldo, r.LimiteCredito, r.CuentaPausada = 0, 0, false
+	}
 	return r, err
 }
 
@@ -182,6 +221,15 @@ type Pedido struct {
 	// sabía cuál era cuál sin abrir cada pedido (casos del portal y el
 	// reparto, 5).
 	DireccionEntrega *string `json:"direccionEntrega"`
+	// HechoPor es la persona que lo pidió, si no fue el titular («Pedido
+	// por Juan»; personas.go).
+	HechoPor *string `json:"hechoPor"`
+}
+
+// SQLPersona es el nombre de quien lo hizo por la cuenta (alias con
+// persona_user_id), o NULL si fue el titular.
+func SQLPersona(alias string) string {
+	return `(SELECT nullif(trim(u.name), '') FROM "user" u WHERE u.id = ` + alias + `.persona_user_id)`
 }
 
 // Pedidos es misPedidos: los más nuevos primero.
@@ -206,7 +254,8 @@ func (s *Servicio) Pedidos(ctx context.Context, c *Cliente) ([]Pedido, error) {
 		                    WHERE di.order_item_id = oi.id AND d.estado <> 'anulada'), 0) > 0.01),
 		  o.created_at,
 		  (SELECT nullif(sum(pr.monto), 0)::float8 FROM payments pr WHERE pr.order_id = o.id AND pr.estado = 'en_revision'),
-		  CASE WHEN o.tipo_entrega = 'envio' THEN nullif(trim(o.direccion_entrega), '') END
+		  CASE WHEN o.tipo_entrega = 'envio' THEN nullif(trim(o.direccion_entrega), '') END,
+		  `+SQLPersona("o")+`
 		FROM orders o LEFT JOIN branches b ON b.id = o.branch_id
 		WHERE o.customer_id = $1
 		  AND NOT (o.estado = 'cancelado' AND o.origen = 'mostrador' AND o.quote_id IS NULL
@@ -217,8 +266,8 @@ func (s *Servicio) Pedidos(ctx context.Context, c *Cliente) ([]Pedido, error) {
 		return nil, err
 	}
 	pedidos, err := pgx.CollectRows(filas, pgx.RowToStructByPos[Pedido])
-	if err != nil {
-		return nil, err
+	if err != nil || !c.Puede(auth.VerCuenta) {
+		return pedidos, err
 	}
 	debe, neto, err := s.pendientesDeLaCuenta(ctx, c)
 	if err != nil {
@@ -248,6 +297,10 @@ type Presupuesto struct {
 	// no «Aceptado»: lo pasaba el vendedor y figuraba que el cliente lo
 	// había aceptado (mes simulado, M3S1-045).
 	ConPedido bool `json:"conPedido"`
+	// HechoPor: la persona que lo pidió, si no fue el titular.
+	HechoPor *string `json:"hechoPor"`
+	// RespondidoPor: la persona que lo aceptó o rechazó, si no fue el titular.
+	RespondidoPor *string `json:"respondidoPor"`
 }
 
 // Presupuestos es misPresupuestos. Los que armó el bot de WhatsApp y todavía
@@ -256,7 +309,8 @@ func (s *Servicio) Presupuestos(ctx context.Context, c *Cliente) ([]Presupuesto,
 	filas, err := s.pool.Query(ctx, `
 		SELECT q.id, q.numero, q.estado::text, q.total::float8, (SELECT count(*)::int FROM quote_items i WHERE i.quote_id = q.id),
 		  q.valido_hasta, q.created_at, q.estado::text = ANY($2) AND `+vigente+`,
-		  EXISTS (SELECT 1 FROM orders o WHERE o.quote_id = q.id AND o.estado <> 'cancelado')
+		  EXISTS (SELECT 1 FROM orders o WHERE o.quote_id = q.id AND o.estado <> 'cancelado'),
+		  `+SQLPersona("q")+`, (SELECT nullif(trim(u.name), '') FROM "user" u WHERE u.id = q.respondido_por_user_id)
 		FROM quotes q WHERE q.customer_id = $1 AND NOT (q.origen = 'whatsapp' AND q.estado = 'revision')
 		ORDER BY q.created_at DESC`, c.ID, s.estadosAResponder(ctx))
 	if err != nil {
@@ -359,10 +413,14 @@ func (s *Servicio) ResponderConMotivo(ctx context.Context, c *Cliente, numero, r
 	var total float64
 	// Rechazar uno vencido no hace daño (dice por qué se cayó); aceptarlo,
 	// sí: son precios que ya no valen.
-	err := s.pool.QueryRow(ctx, `UPDATE quotes q SET estado = $1::estado_presupuesto, motivo_rechazo = coalesce($5, motivo_rechazo), updated_at = now()
+	if !c.Puede(auth.HacerPedidos) {
+		return "", auth.ErrSinPermiso
+	}
+	err := s.pool.QueryRow(ctx, `UPDATE quotes q SET estado = $1::estado_presupuesto, motivo_rechazo = coalesce($5, motivo_rechazo),
+		  respondido_por_user_id = $6, updated_at = now()
 		WHERE q.numero = $2 AND q.customer_id = $3 AND q.estado::text = ANY($4) AND ($1 = 'rechazado' OR `+vigente+`)
 		RETURNING q.id, q.total::float8`,
-		respuesta, numero, c.ID, s.estadosAResponder(ctx), motivoRechazo).Scan(&id, &total)
+		respuesta, numero, c.ID, s.estadosAResponder(ctx), motivoRechazo, c.persona).Scan(&id, &total)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var vencido bool
 		if e := s.pool.QueryRow(ctx, `SELECT NOT `+vigente+` FROM quotes q WHERE q.numero = $1 AND q.customer_id = $2 AND q.estado::text = ANY($3)`,
@@ -378,7 +436,7 @@ func (s *Servicio) ResponderConMotivo(ctx context.Context, c *Cliente, numero, r
 		// Que alguien de la casa se entere sin abrir la lista (H215).
 		if s.push != nil {
 			go s.push.Avisar(context.WithoutCancel(ctx), push.Aviso{
-				Titulo: "Presupuesto aceptado · " + numero, Cuerpo: c.Nombre + " aceptó " + formato.Importe(total) + " desde Mi cuenta.",
+				Titulo: "Presupuesto aceptado · " + numero, Cuerpo: quienDe(ctx, s.pool, c) + " aceptó " + formato.Importe(total) + " desde Mi cuenta.",
 				URL: "/admin/presupuestos/" + id, Pantalla: "/admin/presupuestos", Etiqueta: "presupuesto_aceptado",
 			})
 		}

@@ -4,9 +4,10 @@
 -- name: EsProfesionalAprobado :one
 -- La verdad sobre si es profesional está en la ficha, no en la solicitud: un
 -- vendedor puede marcarlo desde el mostrador sin formulario.
+-- Es la ficha de la cuenta para la que actúa la sesión (auth.CuentaDe).
 SELECT EXISTS (
   SELECT 1 FROM customers
-  WHERE user_id = $1 AND active AND tipo = 'profesional' AND estado <> 'inactivo'
+  WHERE id = $1 AND active AND tipo = 'profesional' AND estado <> 'inactivo'
 );
 
 -- name: DocumentosVisibles :many

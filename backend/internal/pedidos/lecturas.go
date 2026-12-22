@@ -322,6 +322,11 @@ type FichaDePresupuesto struct {
 	// PedidosCancelados son los pedidos que salieron de este presupuesto y
 	// se cancelaron (M3S3-031): sin ellos no se sabía que ya se convirtió.
 	PedidosCancelados []RefPedidoCancelado `json:"pedidosCancelados"`
+	// HechoPor y RespondidoPor: la persona de la cuenta del cliente que lo
+	// pidió o lo respondió desde el sitio, si no fue el titular (casos del
+	// portal y el reparto, 6).
+	HechoPor      *string `json:"hechoPor"`
+	RespondidoPor *string `json:"respondidoPor"`
 }
 
 // ArmadoEnElPanel: el presupuesto lo cargó alguien del local (mostrador o
@@ -356,6 +361,11 @@ func (s *Servicio) Presupuesto(ctx context.Context, id string) (*FichaDePresupue
 		return nil, nil
 	}
 	if err != nil {
+		return nil, err
+	}
+	if err := s.pool.QueryRow(ctx, `SELECT (SELECT nullif(trim(u.name), '') FROM "user" u WHERE u.id = q.persona_user_id),
+		  (SELECT nullif(trim(u.name), '') FROM "user" u WHERE u.id = q.respondido_por_user_id)
+		FROM quotes q WHERE q.id = $1`, p.ID).Scan(&p.HechoPor, &p.RespondidoPor); err != nil {
 		return nil, err
 	}
 	filas, err := s.pool.Query(ctx, `
@@ -998,6 +1008,9 @@ type FichaDePedido struct {
 	SaldoCliente *float64 `json:"saldoCliente"`
 	// EntregarEl es el día comprometido (AAAA-MM-DD).
 	EntregarEl *string `json:"entregarEl"`
+	// HechoPor: la persona de la cuenta del cliente que lo pidió desde el
+	// sitio, si no fue el titular (casos del portal y el reparto, 6).
+	HechoPor *string `json:"hechoPor"`
 	// SinCobrar: como en PedidoListado.
 	SinCobrar *float64 `json:"sinCobrar"`
 	// FichaPorCorreo: sin cliente, la ficha con el correo del contacto, para
@@ -1101,6 +1114,10 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 		return nil, err
 	}
 	p.ReceptorSugerido = ReceptorSugerido(p.Cliente, nombreFicha, p.Empresa)
+	if err := s.pool.QueryRow(ctx, `SELECT nullif(trim(u.name), '') FROM orders o JOIN "user" u ON u.id = o.persona_user_id WHERE o.id = $1`,
+		p.ID).Scan(&p.HechoPor); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
 	if p.CustomerID == nil {
 		if p.FichaPorCorreo, err = s.fichaConElCorreo(ctx, p.Email); err != nil {
 			return nil, err

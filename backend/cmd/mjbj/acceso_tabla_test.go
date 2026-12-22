@@ -110,6 +110,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"CreditoDeCliente":                "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/credito
 	"VincularCuentaWeb":               "/admin/clientes",               // POST /api/v1/admin/clientes/{id}/cuenta-web
 	"InvitarAlPortal":                 "/admin/clientes",               // POST /api/v1/admin/clientes/{id}/invitacion
+	"PersonasDelCliente":              "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/personas
+	"SacarAccesoDesdeElPanel":         "/admin/clientes",               // DELETE /api/v1/admin/clientes/{id}/personas/{persona}
 	"HistorialDeCliente":              "/admin/clientes",               // GET /api/v1/admin/clientes/{id}/historial
 	"RegistrarMovimiento":             "admin",                         // POST /api/v1/admin/clientes/{id}/movimientos
 	"CambiarPlazo":                    "admin",                         // PUT /api/v1/admin/clientes/{id}/plazo
@@ -238,6 +240,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ViajesDeReparto":                 "/admin/reparto",                // GET /api/v1/admin/reparto/viajes
 	"GuardarViajeDeReparto":           "/admin/reparto",                // PUT /api/v1/admin/reparto/viajes
 	"BorrarViajeDeReparto":            "/admin/reparto",                // DELETE /api/v1/admin/reparto/viajes/{id}
+	"NoSeEntrego":                     "/admin/reparto",                // POST /api/v1/admin/reparto/viajes/{id}/sin-entregar
 	"GuardarZonaDeEnvio":              "/admin/envios",                 // POST /api/v1/admin/envios
 	"MarcarAsistencia":                "/admin/eventos",                // PUT /api/v1/admin/eventos/asistencia
 	"CambiarEstadoEvento":             "/admin/eventos",                // PUT /api/v1/admin/eventos/estado
@@ -614,6 +617,13 @@ var pantallaDeCadaRuta = map[string]string{
 	"MisDirecciones":                  "publico",                       // GET /api/v1/cuenta/direcciones
 	"GuardarDireccion":                "sesion",                        // POST /api/v1/cuenta/direcciones
 	"MiFicha":                         "publico",                       // GET /api/v1/cuenta/ficha
+	"PedirBorrarMisDatos":             "sesion",                        // POST /api/v1/cuenta/borrar-mis-datos
+	"MisCuentas":                      "publico",                       // GET /api/v1/cuenta/cuentas
+	"ElegirCuenta":                    "sesion",                        // POST /api/v1/cuenta/cuentas/{id}
+	"PersonasDeMiCuenta":              "sesion",                        // GET /api/v1/cuenta/personas
+	"InvitarALaCuenta":                "sesion",                        // POST /api/v1/cuenta/personas
+	"CambiarPermisosDePersona":        "sesion",                        // PUT /api/v1/cuenta/personas/{id}
+	"SacarAccesoDePersona":            "sesion",                        // DELETE /api/v1/cuenta/personas/{id}
 	"MisMovimientos":                  "sesion",                        // GET /api/v1/cuenta/movimientos
 	"MiPedido":                        "publico",                       // GET /api/v1/cuenta/pedidos/{numero}
 	"MisPedidos":                      "publico",                       // GET /api/v1/cuenta/pedidos
@@ -626,6 +636,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ExportarPrecios":                 "/admin/precios",                // GET /api/v1/documentos/precios
 	"AvisarInscripcionPorPago":        "interno",                       // POST /api/v1/eventos/aviso-por-pago
 	"AnotarseAEvento":                 "publico",                       // POST /api/v1/eventos/inscripcion
+	"NoVoyAlEvento":                   "sesion",                        // POST /api/v1/eventos/{id}/no-voy
 	"RemitoPorToken":                  "publico",                       // GET /api/v1/firmar/{token}
 	"FirmarRemito":                    "publico",                       // POST /api/v1/firmar
 	"EmisorFiscal":                    "todo-el-personal",              // GET /api/v1/fiscal/emisor

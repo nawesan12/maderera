@@ -103,7 +103,9 @@ export default async function CompradoYVendidoPage({
                     {f.producto}
                     {f.medida && <span className="font-normal text-muted-foreground"> · {f.medida}</span>}
                   </Link>
-                  <span className="text-sm text-muted-foreground">Hoy hay {cantidadConUnidad(f.stock, f.unidad, descripcion)}</span>
+                  {/* Lo físico, con lo reservado y el acopio adentro: Stock
+                      dice «disponibles», que es menos (cuadre, 22/12/2026). */}
+                  <span className="text-sm text-muted-foreground">Hoy hay {cantidadConUnidad(f.stock, f.unidad, descripcion)} en el galpón</span>
                 </div>
                 <dl className="grid grid-cols-2 gap-3">
                   <div>

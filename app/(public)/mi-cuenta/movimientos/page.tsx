@@ -101,7 +101,12 @@ export default async function MovimientosPage({
           </Link>
         </div>
       ) : (
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section className="overflow-hidden rounded-xl border bg-card" aria-labelledby="movimientos-por-mes">
+          {/* Los meses de la línea de tiempo son h3: sin este h2 el lector
+              saltaba del título a los meses (orden de títulos, WCAG 1.3.1). */}
+          <h2 id="movimientos-por-mes" className="sr-only">
+            Movimientos por mes
+          </h2>
           <FiltrosDeMovimientos
             base="/mi-cuenta/movimientos"
             periodo={periodo}

@@ -601,6 +601,14 @@ html:has(.panel) {
   --text-sm--line-height: 1.45;
 }
 
+/* El portal del cliente (Mi cuenta) usa la misma escala chica: el «Pago» y
+   «Retiro en» de un pedido, la etiqueta de un movimiento, iban a 12 px. Solo
+   `text-xs`: el `text-sm` ya está en 14 y el sitio que lo rodea no cambia. */
+html:has([data-portal]) {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+}
+
 html:has(.panel[data-letra="grande"]) {
   font-size: 112.5%;
 }

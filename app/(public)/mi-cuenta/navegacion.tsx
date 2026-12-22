@@ -210,7 +210,7 @@ function EnElTelefono({
   const activaEnResto = resto.find(esActiva);
   const pendientesEnResto = resto.reduce((n, s) => n + (contadores[s.href] ?? 0), 0);
   const celda = (activa: boolean) =>
-    `relative flex h-[58px] w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 text-[12.5px] leading-tight transition-colors ${
+    `relative flex h-[58px] w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 text-sm leading-tight transition-colors ${
       activa
         ? "bg-card font-semibold text-foreground shadow-[inset_0_-3px_0_0_var(--color-accion),0_1px_2px_rgb(60_50_40_/_0.06)]"
         : "bg-hundida text-texto-2"

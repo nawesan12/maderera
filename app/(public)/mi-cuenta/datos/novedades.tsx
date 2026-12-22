@@ -35,7 +35,7 @@ export function NovedadesPorCorreo({ recibe }: { recibe: boolean }) {
         aria-checked={valor}
         aria-label="Recibir novedades por correo"
         onClick={cambiar}
-        className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors ${valor ? "bg-brand-orange" : "bg-hundida"}`}
+        className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors after:absolute after:-inset-2 after:content-[''] ${valor ? "bg-brand-orange" : "bg-hundida"}`}
       >
         <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-[left] ${valor ? "left-6" : "left-1"}`} />
       </button>

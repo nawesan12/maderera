@@ -23,6 +23,7 @@ export const MENU_CUENTA = {
   resenas: c("cuenta.menu.resenas", "Reseñas", "Reseñas"),
   direcciones: c("cuenta.menu.direcciones", "Direcciones", "Direcciones"),
   datos: c("cuenta.menu.datos", "Mis datos", "Mis datos"),
+  personas: c("cuenta.menu.personas", "Personas con acceso (solo el titular)", "Personas con acceso"),
   mayorista: c("cuenta.menu.mayorista", "Pedido mayorista (solo revendedores con lista mayorista)", "Pedido mayorista"),
   mayoristaCorto: c("cuenta.menu.mayorista-corto", "Pedido mayorista, en el teléfono", "Mayorista"),
   mas: c("cuenta.menu.mas", "Botón «Más» del teléfono", "Más"),
@@ -182,6 +183,48 @@ export const PEDIDO_MAYORISTA = {
   verPedidos: c("cuenta.mayorista.ver-pedidos", "Pedido recibido: botón", "Ver mis pedidos"),
 } satisfies Record<string, CampoEditable>;
 
+/**
+ * Personas con acceso a la cuenta (casos del portal y el reparto, 6): el
+ * titular invita a su empleado y elige qué puede hacer.
+ */
+export const PERSONAS_CUENTA = {
+  titulo: c("cuenta.personas.titulo", "Título", "Personas con acceso"),
+  bajada: c(
+    "cuenta.personas.bajada",
+    "Bajada",
+    "Cada una entra con su correo y ve solo lo que le dejes.",
+  ),
+  invitar: c("cuenta.personas.invitar", "Botón para abrir el formulario", "Invitar a alguien"),
+  nombre: c("cuenta.personas.nombre", "Campo del nombre", "Nombre"),
+  correo: c("cuenta.personas.correo", "Campo del correo", "Correo"),
+  telefono: c("cuenta.personas.telefono", "Campo del celular", "Celular (opcional)"),
+  mandar: c("cuenta.personas.mandar", "Botón para mandar la invitación", "Mandar invitación"),
+  avisar: c("cuenta.personas.avisar", "Botón para avisarle por WhatsApp", "Avisarle por WhatsApp"),
+  avisoWhatsapp: c(
+    "cuenta.personas.aviso-whatsapp",
+    "Mensaje de WhatsApp a la persona invitada",
+    "Hola {nombre}, te di acceso a la cuenta de {cuenta} en la maderera. Te llegó un correo a {correo} para entrar.",
+    "{nombre}, {cuenta} y {correo} se completan solos.",
+  ),
+  precios: c("cuenta.personas.precios", "Permiso: precios", "Ver precios"),
+  pedidos: c("cuenta.personas.pedidos", "Permiso: pedidos", "Hacer pedidos y presupuestos"),
+  cuenta: c("cuenta.personas.cuenta", "Permiso: cuenta", "Ver la cuenta y las facturas"),
+  pagar: c("cuenta.personas.pagar", "Permiso: pagar", "Pagar"),
+  pendiente: c("cuenta.personas.pendiente", "Todavía no entró", "Todavía no entró"),
+  sacar: c("cuenta.personas.sacar", "Botón para sacar el acceso", "Sacar acceso"),
+  confirmarSacar: c("cuenta.personas.confirmar-sacar", "Pregunta antes de sacar", "¿Le sacamos el acceso a {nombre}?", "{nombre} es el de la persona."),
+  vacio: c("cuenta.personas.vacio", "Sin nadie: título", "Solo vos entrás a esta cuenta"),
+  vacioTexto: c(
+    "cuenta.personas.vacio-texto",
+    "Sin nadie: texto",
+    "Invitá a quien retira o encarga por vos. Entra con su correo, sin tu clave.",
+  ),
+  cuentaDe: c("cuenta.personas.cuenta-de", "Aviso a la persona invitada", "Estás en la cuenta de {cuenta}", "{cuenta} es la del titular."),
+  cambiar: c("cuenta.personas.cambiar", "Botón para cambiar de cuenta", "Cambiar de cuenta"),
+  pedidoPor: c("cuenta.personas.pedido-por", "Quién hizo un pedido o presupuesto", "Pedido por {nombre}", "{nombre} es el de la persona."),
+  sinPermiso: c("cuenta.personas.sin-permiso", "Pantalla que no le dejaron ver", "El titular de la cuenta no te dio acceso a esto."),
+} satisfies Record<string, CampoEditable>;
+
 /** Las secciones de «Mi cuenta» (van después de «Confirmar el correo»). */
 export const SECCIONES_DE_LA_CUENTA: SeccionEditable[] = [
   { id: "menu", titulo: "Menú de la cuenta", campos: Object.values(MENU_CUENTA) },
@@ -211,4 +254,5 @@ export const SECCIONES_DE_LA_CUENTA: SeccionEditable[] = [
   { id: "resenas", titulo: "Reseñas", ruta: "/mi-cuenta/resenas", campos: [P.resenas, P.resenasBajada, P.resenasVacio, P.resenasVacioTexto] },
   { id: "mayorista", titulo: "Pedido mayorista", ruta: "/mi-cuenta/moldava", campos: Object.values(PEDIDO_MAYORISTA) },
   { id: "otras", titulo: "Direcciones, datos y botones comunes", ruta: "/mi-cuenta/datos", campos: [P.direcciones, P.datos, P.verCatalogo, P.consultarWhatsapp] },
+  { id: "personas", titulo: "Personas con acceso", ruta: "/mi-cuenta/personas", campos: Object.values(PERSONAS_CUENTA) },
 ];

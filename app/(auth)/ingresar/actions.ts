@@ -91,6 +91,8 @@ export async function entrarConEnlace(_previo: EstadoIngreso, formData: FormData
   // aviso de que quedó confirmado.
   if (r.data.proposito === "activacion") redirect("/mi-cuenta/datos#clave");
   if (r.data.proposito === "verificar") redirect("/mi-cuenta?correo=confirmado");
+  // La invitación a la cuenta de un cliente: entra viendo esa cuenta.
+  if (r.data.proposito === "invitacion") redirect("/mi-cuenta");
   redirect(rol ? inicioDelRol(rol) : "/mi-cuenta");
 }
 

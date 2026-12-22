@@ -4,7 +4,7 @@ import { CargandoCuenta } from "./cargando";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { verifySession } from "@/lib/dal/session";
-import { clienteDeLaSesion, resumenCuenta } from "@/lib/dal/cuenta";
+import { clienteDeLaSesion, misCuentas, permisosDe, resumenCuenta } from "@/lib/dal/cuenta";
 import { formatearMonto } from "@/lib/formato";
 import { distintivoDeLista, saludoDelCliente } from "@/lib/cuenta/portal";
 import { NavegacionCuenta } from "./navegacion";
@@ -17,7 +17,8 @@ import { catalogoMayorista } from "@/lib/dal/mayorista";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
 import { CONFIRMAR_CORREO } from "@/lib/sitio/editables/compra";
-import { ENCABEZADO_CUENTA, MENU_CUENTA } from "@/lib/sitio/editables/cuenta";
+import { ENCABEZADO_CUENTA, MENU_CUENTA, PERSONAS_CUENTA } from "@/lib/sitio/editables/cuenta";
+import { CuentaQueMira } from "./cuenta-que-mira";
 
 export const metadata: Metadata = {
   title: { default: "Mi cuenta", template: "%s · Mi cuenta" },
@@ -65,7 +66,7 @@ async function CuentaConSesion({
   // `verifySession()` está memoizada: las páginas la vuelven a pedir a través
   // del DAL sin que eso cueste otra consulta.
   const sesion = await verifySession();
-  const [cliente, resumen, correo, tx, mayorista] = await Promise.all([
+  const [cliente, resumen, correo, tx, mayorista, cuentas] = await Promise.all([
     clienteDeLaSesion(),
     resumenCuenta(),
     // Si no se puede saber, no se pide nada: mejor callar que pedir de más.
@@ -77,12 +78,18 @@ async function CuentaConSesion({
     textos(),
     // El revendedor con lista mayorista ve «Pedido mayorista» (casos, 66).
     degradar("si la cuenta es mayorista", async () => (await catalogoMayorista()) !== null, false),
+    // La suya y las de quienes la invitaron (casos del portal y el reparto, 6).
+    degradar("las cuentas de la sesión", misCuentas, []),
   ]);
+  const permisos = permisosDe(cliente);
+  const titular = cliente?.titular !== false;
   const textosCorreo = resolver(tx.t, CONFIRMAR_CORREO);
   const te = resolver(tx.t, ENCABEZADO_CUENTA);
 
-  const operaACuenta = resumen.limiteCredito > 0 || resumen.saldo !== 0;
-  const nombreDePila = saludoDelCliente(cliente?.nombre ?? sesion.name, cliente?.cuit);
+  const operaACuenta = permisos.cuenta && (resumen.limiteCredito > 0 || resumen.saldo !== 0);
+  // A la persona invitada se la saluda por su nombre: la cuenta es de otro,
+  // y lo dice el cartel de abajo.
+  const nombreDePila = titular ? saludoDelCliente(cliente?.nombre ?? sesion.name, cliente?.cuit) : saludoDelCliente(sesion.name, null);
   const distintivo = distintivoDeLista(cliente?.tipo, cliente?.lista);
 
   return (
@@ -120,6 +127,10 @@ async function CuentaConSesion({
           </p>
         )}
 
+        {(!titular || cuentas.length > 1) && (
+          <CuentaQueMira cuentas={cuentas} textos={resolver(tx.t, PERSONAS_CUENTA)} />
+        )}
+
         {/* Hasta confirmar el correo, lo que compró sin cuenta con él no
             pasa a esta (backend/internal/auth/verificar.go). */}
         {correo ? (
@@ -137,6 +148,8 @@ async function CuentaConSesion({
               presupuestosAResponder={resumen.presupuestosAResponder}
               operaACuenta={operaACuenta}
               mayorista={mayorista}
+              titular={titular}
+              verCuenta={permisos.cuenta}
               textos={resolver(tx.t, MENU_CUENTA)}
               saldo={
                 operaACuenta && (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Store, Truck } from "lucide-react";
+import { ChevronRight, Store, Truck, UserRound } from "lucide-react";
 import {
   AcentoEstado,
   EtiquetaEstado,
@@ -50,6 +50,8 @@ export function TarjetaPedido({ pedido, compacta = false }: { pedido: PedidoProp
           <span className="block text-sm text-muted-foreground">
             {fechaCorta.format(pedido.createdAt)}
             {pedido.direccionEntrega && <> · {pedido.direccionEntrega}</>}
+            {/* Quién lo pidió, si no fue el titular (casos del portal y el reparto, 6). */}
+            {pedido.hechoPor && <> · por {pedido.hechoPor}</>}
             {avisaPago && pago && (
               <span className="text-brand-orange-dark"> · {pago.etiqueta}</span>
             )}
@@ -94,6 +96,15 @@ export function TarjetaPedido({ pedido, compacta = false }: { pedido: PedidoProp
                   </>
                 )}
               </span>
+              {pedido.hechoPor && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <UserRound className="h-3.5 w-3.5" />
+                    Pedido por {pedido.hechoPor}
+                  </span>
+                </>
+              )}
             </p>
           </div>
 

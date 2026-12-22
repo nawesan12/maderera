@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { textos } from "@/lib/sitio/textos";
+import { puede, SinPermiso } from "../sin-permiso";
 import Link from "next/link";
 import { Download, FileText, Printer, ShieldCheck } from "lucide-react";
 import { AcentoEstado, EtiquetaEstado } from "@/components/admin/etiqueta-estado";
@@ -14,7 +15,8 @@ export const instant = false;
 export const metadata: Metadata = { title: "Comprobantes" };
 
 export default async function MisComprobantesPage() {
-  const [comprobantes, tx] = await Promise.all([misComprobantes(), textos()]);
+  const [comprobantes, tx, permitido] = await Promise.all([misComprobantes(), textos(), puede("cuenta")]);
+  if (!permitido) return <SinPermiso titulo={tx.t("cuenta.facturas.titulo")} />;
 
   if (comprobantes.length === 0) {
     return (

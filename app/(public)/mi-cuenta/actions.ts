@@ -237,3 +237,85 @@ export async function cambiarClave(_previo: EstadoAccion, formData: FormData): P
   revalidatePath("/mi-cuenta/datos");
   return { ok: "Listo, ya podés entrar con tu correo y esta contraseña." };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Personas con acceso (casos del portal y el reparto, 6)                      */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * Go decide todo: solo el titular invita, cambia permisos o saca gente, y
+ * el link de la invitación va solo al correo de la persona (el titular nunca
+ * lo ve). Acá se arma el pedido y se devuelve el mensaje.
+ */
+
+export interface EstadoInvitacion {
+  error?: string;
+  errores?: Record<string, string>;
+  ok?: string;
+  /** El nombre y el celular de la invitada, para avisarle por WhatsApp. */
+  invitada?: { nombre: string; telefono: string | null; correo: string };
+  /** Lo que escribió, para no perderlo si algo no anduvo. */
+  valores?: { nombre: string; correo: string; telefono: string };
+}
+
+const permisosDelFormulario = (formData: FormData) => ({
+  precios: formData.get("precios") === "on" || formData.get("pedidos") === "on",
+  pedidos: formData.get("pedidos") === "on",
+  cuenta: formData.get("cuenta") === "on" || formData.get("pagar") === "on",
+  pagar: formData.get("pagar") === "on",
+});
+
+export async function invitarPersona(_previo: EstadoInvitacion, formData: FormData): Promise<EstadoInvitacion> {
+  const nombre = String(formData.get("nombre") ?? "").trim().slice(0, 200);
+  const correo = String(formData.get("correo") ?? "").trim().slice(0, 200);
+  const telefono = String(formData.get("telefono") ?? "").trim().slice(0, 60);
+  let r;
+  try {
+    r = await (await api()).POST("/api/v1/cuenta/personas", {
+      body: { nombre, correo, telefono: telefono || undefined, permisos: permisosDelFormulario(formData) },
+    });
+  } catch {
+    return { error: "No pudimos mandar la invitación. Probá en un rato.", valores: { nombre, correo, telefono } };
+  }
+  if (!r.data) {
+    const p = r.error as Problema | undefined;
+    return {
+      error: mensajeDe(p, "No pudimos mandar la invitación. Probá de nuevo."),
+      errores: p?.errores,
+      valores: { nombre, correo, telefono },
+    };
+  }
+  revalidatePath("/mi-cuenta/personas");
+  return {
+    ok: `Listo. Le mandamos un correo a ${r.data.correo} para que entre.`,
+    invitada: { nombre: r.data.nombre, telefono: r.data.telefono ?? null, correo: r.data.correo },
+  };
+}
+
+export async function cambiarPermisos(
+  persona: string,
+  permisos: { precios: boolean; pedidos: boolean; cuenta: boolean; pagar: boolean },
+): Promise<{ ok?: string; error?: string; permisos?: typeof permisos }> {
+  const r = await (await api()).PUT("/api/v1/cuenta/personas/{id}", {
+    params: { path: { id: persona.slice(0, 64) } },
+    body: permisos,
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos guardar el cambio. Probá de nuevo.") };
+  revalidatePath("/mi-cuenta/personas");
+  return { ok: "Guardado.", permisos: r.data };
+}
+
+export async function sacarAcceso(persona: string): Promise<{ ok?: string; error?: string }> {
+  const r = await (await api()).DELETE("/api/v1/cuenta/personas/{id}", { params: { path: { id: persona.slice(0, 64) } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos sacarle el acceso. Probá de nuevo.") };
+  revalidatePath("/mi-cuenta/personas");
+  return { ok: r.data.ok };
+}
+
+/** Cambia la cuenta que ve la sesión (quien está en más de una). */
+export async function elegirCuenta(formData: FormData): Promise<void> {
+  const id = String(formData.get("cuenta") ?? "").slice(0, 64);
+  if (id) await (await api()).POST("/api/v1/cuenta/cuentas/{id}", { params: { path: { id } } });
+  revalidatePath("/", "layout");
+  redirect("/mi-cuenta");
+}

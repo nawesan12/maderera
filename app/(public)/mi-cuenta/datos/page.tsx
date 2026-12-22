@@ -30,6 +30,10 @@ export default async function MisDatosPage() {
       `Hola! Soy ${conPunto((cliente?.nombre ?? sesion.name).trim())} Quiero cambiar mis datos para facturar.`,
     ),
   ]);
+  // Una persona invitada a la cuenta de otro no cambia sus datos ni pide
+  // que los borren: son del titular (casos del portal y el reparto, 6). Lo
+  // suyo es su clave y las novedades.
+  const titular = cliente?.titular !== false;
 
   return (
     <div className="space-y-5">
@@ -51,23 +55,23 @@ export default async function MisDatosPage() {
         </span>
       </p>
 
-      <FormularioDatos
-        nombre={cliente?.nombre ?? sesion.name}
-        telefono={cliente?.telefono ?? ""}
-        razonSocial={cliente?.razonSocial ?? ""}
-        cuit={
-          cliente?.cuit ? formatearCuit(cliente.cuit) : ""
-        }
-        condicionIva={cliente?.condicionIva ?? "consumidor_final"}
-        fijos={cliente?.datosFiscalesFijos ?? false}
-        pedirCambio={pedirCambio}
-      />
+      {titular && (
+        <FormularioDatos
+          nombre={cliente?.nombre ?? sesion.name}
+          telefono={cliente?.telefono ?? ""}
+          razonSocial={cliente?.razonSocial ?? ""}
+          cuit={cliente?.cuit ? formatearCuit(cliente.cuit) : ""}
+          condicionIva={cliente?.condicionIva ?? "consumidor_final"}
+          fijos={cliente?.datosFiscalesFijos ?? false}
+          pedirCambio={pedirCambio}
+        />
+      )}
 
       <NovedadesPorCorreo recibe={recibe} />
 
       {clave.tieneClave && <Clave tieneClave sinLaActual={clave.sinLaActual} />}
 
-      {cliente && <BorrarMisDatos pedidoAt={cliente.borrarDatosPedidoAt ?? null} />}
+      {cliente && titular && <BorrarMisDatos pedidoAt={cliente.borrarDatosPedidoAt ?? null} />}
     </div>
   );
 }

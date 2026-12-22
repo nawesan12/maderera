@@ -24,6 +24,10 @@ export interface FilaPrevia {
   costoAnterior: number | null;
   /** sube, baja, igual, nuevo, sin_sugerido; vacío si no se apareó. */
   cambio: string;
+  /** El precio como vino, en una lista en dólares. */
+  enDolares?: number;
+  /** Cuántas de las nuestras trae el código (la caja de 100): costo y precio ya son por una. */
+  unidades?: number;
 }
 
 export interface VistaPreviaProveedor {
@@ -36,6 +40,8 @@ export interface VistaPreviaProveedor {
   /** Los encabezados que trae el archivo, para poder armar el perfil. */
   columnas: string[];
   error?: string;
+  /** El dólar con el que se pasó a pesos una lista en US$. */
+  cotizacion?: number;
 }
 
 /** Lee el archivo del proveedor y muestra qué va a pasar, sin tocar nada. */
@@ -84,4 +90,22 @@ export async function deshacerLista(supplierId: string): Promise<EstadoLista> {
   revalidatePath("/admin/precios");
   revalidatePath(`/admin/proveedores/${supplierId}`);
   return { ok: r.data.ok };
+}
+
+/**
+ * Dice que un código de la lista del proveedor es una de nuestras medidas
+ * (casos de compras, 3 y 4): la próxima vista previa ya lo trae apareado.
+ */
+export async function aparearCodigo(
+  supplierId: string,
+  codigo: string,
+  variantId: string,
+  unidades = 1,
+): Promise<EstadoLista & { nuestro?: string }> {
+  const r = await (await api()).POST("/api/v1/admin/compras/lista-proveedor/aparear", {
+    body: { supplierId, codigo, variantId, unidades },
+  });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo aparear.") };
+  revalidatePath(`/admin/proveedores/${supplierId}`);
+  return { ok: r.data.ok, nuestro: r.data.nuestro };
 }

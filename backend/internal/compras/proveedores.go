@@ -467,15 +467,64 @@ func (s *Servicio) DarDeBaja(ctx context.Context, ses *auth.Sesion, id string) (
 		return "", noExiste("Ese proveedor no existe.")
 	}
 	var nombre string
-	err := s.pool.QueryRow(ctx, `UPDATE suppliers SET estado = 'inactivo' WHERE id = $1 RETURNING nombre`, id).Scan(&nombre)
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `SELECT nombre FROM suppliers WHERE id = $1 FOR UPDATE`, id).Scan(&nombre)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return noExiste("Ese proveedor no existe.")
+		}
+		if err != nil {
+			return err
+		}
+		// Lo que todavía tiene que pasar con él (casos de compras,
+		// proveedores y precios, 18): dado de baja, sale de los selectores
+		// de factura y de orden, y la factura de una mercadería ya recibida
+		// o la orden que falta recibir quedaban sin dónde cargarse. La deuda
+		// no traba: se le sigue pagando desde Pagos.
+		var ordenes, remitos int
+		if err := tx.QueryRow(ctx, `SELECT count(*)::int FROM purchase_orders WHERE supplier_id = $1 AND estado IN ('enviada', 'parcial')`, id).Scan(&ordenes); err != nil {
+			return err
+		}
+		if remitos, err = remitosSinFactura(ctx, tx, id); err != nil {
+			return err
+		}
+		switch {
+		case ordenes > 0 && remitos > 0:
+			return fallo(fmt.Sprintf("%s tiene %s y %s: recibí o cerrá las órdenes y cargá las facturas antes de darlo de baja.", nombre,
+				formato.Cuantos(ordenes, "orden sin recibir", "órdenes sin recibir"), formato.Cuantos(remitos, "remito sin factura", "remitos sin factura")))
+		case ordenes > 0:
+			return fallo(fmt.Sprintf("%s tiene %s: recibí lo que falta, o cerrá la orden, antes de darlo de baja.", nombre,
+				formato.Cuantos(ordenes, "orden sin recibir", "órdenes sin recibir")))
+		case remitos > 0:
+			return fallo(fmt.Sprintf("%s tiene %s: cargá la factura antes de darlo de baja.", nombre,
+				formato.Cuantos(remitos, "remito sin factura", "remitos sin factura")))
+		}
+		_, err = tx.Exec(ctx, `UPDATE suppliers SET estado = 'inactivo' WHERE id = $1`, id)
+		return err
+	})
+	if err != nil {
+		return "", err
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCambiarEstado, "proveedor", id, "Dio de baja a "+nombre, nil)
+	return nombre + " quedó inactivo.", nil
+}
+
+// Reactivar vuelve a poner activo a un proveedor dado de baja (casos de
+// compras, 18): se lo dio de baja por error, o se le vuelve a comprar. No
+// había vuelta atrás: quedaba fuera de los selectores para siempre.
+func (s *Servicio) Reactivar(ctx context.Context, ses *auth.Sesion, id string) (string, error) {
+	if !plataforma.UUIDValido(id) {
+		return "", noExiste("Ese proveedor no existe.")
+	}
+	var nombre string
+	err := s.pool.QueryRow(ctx, `UPDATE suppliers SET estado = 'activo' WHERE id = $1 RETURNING nombre`, id).Scan(&nombre)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", noExiste("Ese proveedor no existe.")
 	}
 	if err != nil {
 		return "", err
 	}
-	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCambiarEstado, "proveedor", id, "Dio de baja a "+nombre, nil)
-	return nombre + " quedó inactivo.", nil
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCambiarEstado, "proveedor", id, "Volvió a activar a "+nombre, nil)
+	return nombre + " está activo otra vez.", nil
 }
 
 // GuardarCondicion es guardarCondicion (el FormData como texto).

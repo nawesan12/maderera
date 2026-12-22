@@ -2,6 +2,7 @@ import "server-only";
 
 import { api, datos } from "@/lib/api/servidor";
 import type { Esquemas } from "@/lib/api/tipos";
+import type { paths } from "@/lib/api/tipos/reportes";
 import type { Periodo } from "@/lib/periodos";
 
 /**
@@ -37,5 +38,20 @@ export async function clientesSinComprar(dias: number): Promise<ClienteSinCompra
 export async function compararSucursales(periodo: Periodo): Promise<ComparacionDeSucursales> {
   return datos(
     await (await api()).GET("/api/v1/admin/reportes/sucursales", { params: { query: { periodo: periodo.clave } } }),
+  );
+}
+
+export type CompradoYVendido =
+  paths["/api/v1/admin/reportes/compras-y-ventas"]["get"]["responses"]["200"]["content"]["application/json"];
+
+/**
+ * Lo comprado contra lo vendido de cada medida en un mes (casos de compras,
+ * proveedores y precios, 22). `periodo` es «aaaa-mm»; sin él, el mes en curso.
+ */
+export async function compradoYVendido(periodo?: string, buscar?: string): Promise<CompradoYVendido> {
+  return datos(
+    await (await api()).GET("/api/v1/admin/reportes/compras-y-ventas", {
+      params: { query: { ...(periodo ? { periodo } : {}), ...(buscar ? { buscar: buscar.slice(0, 200) } : {}) } },
+    }),
   );
 }

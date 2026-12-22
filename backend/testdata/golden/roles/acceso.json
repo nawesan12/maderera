@@ -172,6 +172,9 @@
   "/admin/reportes/productos": [
    "admin"
   ],
+  "/admin/reportes/compras-y-ventas": [
+   "admin"
+  ],
   "/admin/reportes/sucursales": [
    "admin",
    "contador"
@@ -583,6 +586,11 @@
    "contador"
   ],
   "/admin/reportes/algo": null,
+  "/admin/reportes/compras-y-ventas": [
+   "admin"
+  ],
+  "/admin/reportes/compras-y-ventas/algo": null,
+  "/admin/reportes/compras-y-ventas/nuevo/123": null,
   "/admin/reportes/nuevo/123": null,
   "/admin/reportes/productos": [
    "admin"
@@ -5634,6 +5642,96 @@
   },
   {
    "ruta": "/admin/reportes/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/reportes/compras-y-ventas/nuevo/123",
    "rol": null,
    "puede": false
   },

@@ -72,6 +72,14 @@ export async function registrarMovimientoDeProveedor(datos: {
 }
 
 /** Da de baja al proveedor: queda inactivo, no se borra. */
+/** Vuelve a activar a un proveedor dado de baja (casos de compras, 18). */
+export async function reactivarProveedor(id: string): Promise<EstadoProveedor> {
+  const r = await (await api()).POST("/api/v1/admin/proveedores/{id}/reactivar", { params: { path: { id } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Ese proveedor no existe.") };
+  refrescar(id);
+  return { ok: r.data.ok };
+}
+
 export async function darDeBajaProveedor(id: string): Promise<EstadoProveedor> {
   const r = await (await api()).POST("/api/v1/admin/proveedores/{id}/baja", { params: { path: { id } } });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "Ese proveedor no existe.") };

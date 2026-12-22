@@ -42,6 +42,8 @@ type PerfilGuardado struct {
 	Activo             bool      `json:"activo"`
 	CreatedAt          time.Time `json:"createdAt"`
 	UpdatedAt          time.Time `json:"updatedAt"`
+	// Moneda es en qué viene la lista: «ARS» o «USD» (casos de compras, 2).
+	Moneda string `json:"moneda"`
 }
 
 // PerfilDelProveedor es perfilDelProveedor: nil si todavía no se definió.
@@ -50,7 +52,7 @@ func (s *Servicio) PerfilDelProveedor(ctx context.Context, proveedor string) (*P
 		return nil, nil
 	}
 	filas, err := s.pool.Query(ctx, `
-		SELECT id, supplier_id, nombre, columna_codigo, columna_precio, columna_descripcion, precio_es_neto, margen_porcentaje::text, activo, created_at, updated_at
+		SELECT id, supplier_id, nombre, columna_codigo, columna_precio, columna_descripcion, precio_es_neto, margen_porcentaje::text, activo, created_at, updated_at, moneda
 		FROM supplier_price_profiles WHERE supplier_id = $1 AND activo LIMIT 1`, proveedor)
 	if err != nil {
 		return nil, err
@@ -68,6 +70,9 @@ type CodigoResuelto struct {
 	VariantID   *string
 	Sku         *string
 	Descripcion *string
+	// Unidades es cuántas de las nuestras trae el código guardado (1 si es
+	// por nuestro SKU).
+	Unidades float64
 }
 
 // resolverCodigos es resolverCodigos: primero el código ya guardado para el
@@ -86,10 +91,13 @@ func (s *Servicio) resolverCodigos(ctx context.Context, proveedor string, codigo
 	}
 	// label es el producto con su variante: con la medida sola, el MDF y la
 	// melamina de 18 se veían iguales en la vista previa (mes 23).
-	type par struct{ variante, sku, label string }
+	type par struct {
+		variante, sku, label string
+		unidades             float64
+	}
 	guardados, porSku := map[string]par{}, map[string]par{}
 	filas, err := s.pool.Query(ctx, `
-		SELECT c.codigo, c.variant_id, v.sku, p.name || CASE WHEN v.label <> '' AND v.label <> p.name THEN ' · ' || v.label ELSE '' END FROM supplier_variant_codes c JOIN product_variants v ON v.id = c.variant_id
+		SELECT c.codigo, c.variant_id, v.sku, p.name || CASE WHEN v.label <> '' AND v.label <> p.name THEN ' · ' || v.label ELSE '' END, c.unidades::float8 FROM supplier_variant_codes c JOIN product_variants v ON v.id = c.variant_id
 		JOIN products p ON p.id = v.product_id
 		WHERE c.supplier_id = $1 AND c.codigo = ANY($2)`, proveedor, unicos)
 	if err != nil {
@@ -98,7 +106,7 @@ func (s *Servicio) resolverCodigos(ctx context.Context, proveedor string, codigo
 	for filas.Next() {
 		var codigo string
 		var p par
-		if err := filas.Scan(&codigo, &p.variante, &p.sku, &p.label); err != nil {
+		if err := filas.Scan(&codigo, &p.variante, &p.sku, &p.label, &p.unidades); err != nil {
 			filas.Close()
 			return nil, err
 		}
@@ -133,6 +141,7 @@ func (s *Servicio) resolverCodigos(ctx context.Context, proveedor string, codigo
 		}
 		if ok {
 			out[i].VariantID, out[i].Sku, out[i].Descripcion = &p.variante, &p.sku, &p.label
+			out[i].Unidades = p.unidades
 		}
 	}
 	return out, nil
@@ -153,6 +162,9 @@ type FilaPreviaProveedor struct {
 	CostoNeto     float64  `json:"costoNeto"`
 	CostoAnterior *float64 `json:"costoAnterior"`
 	Cambio        string   `json:"cambio"`
+	// Unidades es cuántas de las nuestras trae el código (la caja de 100):
+	// el costo y el precio de la fila ya son los de una de las nuestras.
+	Unidades float64 `json:"unidades,omitempty"`
 }
 
 // Lo que le pasa al precio de venta de una fila.
@@ -232,6 +244,16 @@ type VistaPreviaProveedor struct {
 	SinCambios int      `json:"sinCambios"`
 	Columnas   []string `json:"columnas"`
 	Error      *string  `json:"error,omitempty"`
+	// Cotizacion es el dólar con el que se pasó a pesos una lista en US$.
+	Cotizacion *float64 `json:"cotizacion,omitempty"`
+}
+
+// textoPegado es lo que se pegó desde un PDF, si vino.
+func textoPegado(form map[string]*string) string {
+	if v := form["pegado"]; v != nil {
+		return strings.TrimSpace(*v)
+	}
+	return ""
 }
 
 func vistaVacia(e string) VistaPreviaProveedor {
@@ -252,19 +274,37 @@ func (s *Servicio) listaGeneral(ctx context.Context, q interface {
 // PrevisualizarLista es previsualizarLista: lee el archivo y muestra qué
 // pasaría, sin tocar nada. `archivo` nil es que no vino.
 func (s *Servicio) PrevisualizarLista(ctx context.Context, archivo []byte, form map[string]*string) (VistaPreviaProveedor, error) {
-	if len(archivo) == 0 {
-		return vistaVacia("Elegí un archivo."), nil
-	}
-	if len(archivo) > TopeDeLista {
-		return vistaVacia("El archivo supera los 5 MB."), nil
-	}
-	leida := planilla.LeerPlanilla(archivo)
-	if leida.Error != "" {
-		return vistaVacia(leida.Error), nil
-	}
-	grilla := leida.Filas
-	if len(grilla) < 2 {
-		return vistaVacia("La planilla está vacía."), nil
+	var grilla [][]string
+	if pegado := textoPegado(form); pegado != "" && len(archivo) == 0 {
+		// Lo copiado de un PDF (casos de compras, 1): código, descripción y
+		// el último número de cada renglón, con las columnas ya puestas.
+		if len(pegado) > TopeDeLista {
+			return vistaVacia("El texto supera los 5 MB."), nil
+		}
+		grilla = planilla.GrillaDeTextoPegado(pegado)
+		if len(grilla) < 2 {
+			return vistaVacia("No se encontró ningún renglón con código y precio."), nil
+		}
+		for k, v := range map[string]string{"columnaCodigo": planilla.PegadoCodigo, "columnaPrecio": planilla.PegadoPrecio,
+			"columnaDescripcion": planilla.PegadoDescripcion} {
+			x := v
+			form[k] = &x
+		}
+	} else {
+		if len(archivo) == 0 {
+			return vistaVacia("Elegí un archivo."), nil
+		}
+		if len(archivo) > TopeDeLista {
+			return vistaVacia("El archivo supera los 5 MB."), nil
+		}
+		leida := planilla.LeerPlanilla(archivo)
+		if leida.Error != "" {
+			return vistaVacia(leida.Error), nil
+		}
+		grilla = leida.Filas
+		if len(grilla) < 2 {
+			return vistaVacia("La planilla está vacía."), nil
+		}
 	}
 	columnas := []string{}
 	for _, c := range grilla[0] {
@@ -327,10 +367,21 @@ func (s *Servicio) PrevisualizarLista(ctx context.Context, archivo []byte, form 
 		return VistaPreviaProveedor{}, err
 	}
 	vista := VistaPreviaProveedor{Filas: []FilaPreviaProveedor{}, Problemas: problemas, Columnas: columnas}
+	if perfil.Cotizacion > 0 {
+		c := perfil.Cotizacion
+		vista.Cotizacion = &c
+	}
 	for _, f := range filas {
 		x := FilaPreviaProveedor{FilaDeProveedor: f, CostoNeto: netoDeLaLista(f)}
 		if r, ok := porCodigo[f.Codigo]; ok && r.VariantID != nil {
 			x.VariantID, x.Nuestro = r.VariantID, r.Descripcion
+			if r.Unidades > 0 && r.Unidades != 1 {
+				// La caja de 100 a $ 14.520 es el tornillo a $ 145,20.
+				x.Unidades = r.Unidades
+				x.Costo = jsmath.Redondear2(x.Costo / r.Unidades)
+				x.FilaDeProveedor.PrecioSugerido = jsmath.Redondear2(x.FilaDeProveedor.PrecioSugerido / r.Unidades)
+				x.CostoNeto = netoDeLaLista(x.FilaDeProveedor)
+			}
 			if p, ok := actuales[*r.VariantID]; ok {
 				x.PrecioActual = &p
 			}
@@ -411,6 +462,15 @@ func mensajeDelProblema(err error) string {
 // AplicarLista es aplicarLista: guarda el perfil, los códigos y los precios
 // nuevos de las filas apareadas. `filas` es el JSON que armó la vista previa.
 func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[string]*string) (string, string, error) {
+	pegada := form["origen"] != nil && *form["origen"] == "pegado"
+	if pegada {
+		for k, v := range map[string]string{"columnaCodigo": planilla.PegadoCodigo, "columnaPrecio": planilla.PegadoPrecio} {
+			if form[k] == nil || trimJS(*form[k]) == "" {
+				x := v
+				form[k] = &x
+			}
+		}
+	}
 	perfil, err := leerPerfil(form)
 	if err != nil {
 		return "", "", fallo(mensajeDelProblema(err))
@@ -456,14 +516,20 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			_, err = tx.Exec(ctx, `
-				INSERT INTO supplier_price_profiles (supplier_id, columna_codigo, columna_precio, columna_descripcion, precio_es_neto, margen_porcentaje, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6::numeric, now())`, perfil.SupplierID, perfil.ColumnaCodigo, perfil.ColumnaPrecio,
-				perfil.ColumnaDescripcion, perfil.PrecioEsNeto, margen)
+				INSERT INTO supplier_price_profiles (supplier_id, columna_codigo, columna_precio, columna_descripcion, precio_es_neto, margen_porcentaje, moneda, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6::numeric, $7, now())`, perfil.SupplierID, perfil.ColumnaCodigo, perfil.ColumnaPrecio,
+				perfil.ColumnaDescripcion, perfil.PrecioEsNeto, margen, perfil.Moneda)
+		case err == nil && pegada:
+			// Lo pegado de un PDF no tiene columnas: las del Excel que ya
+			// estaban guardadas no se pisan.
+			_, err = tx.Exec(ctx, `
+				UPDATE supplier_price_profiles SET precio_es_neto = $2, margen_porcentaje = $3::numeric, moneda = $4, updated_at = now() WHERE id = $1`,
+				existe, perfil.PrecioEsNeto, margen, perfil.Moneda)
 		case err == nil:
 			_, err = tx.Exec(ctx, `
 				UPDATE supplier_price_profiles SET columna_codigo = $2, columna_precio = $3, columna_descripcion = $4, precio_es_neto = $5,
-				  margen_porcentaje = $6::numeric, updated_at = now() WHERE id = $1`, existe, perfil.ColumnaCodigo, perfil.ColumnaPrecio,
-				perfil.ColumnaDescripcion, perfil.PrecioEsNeto, margen)
+				  margen_porcentaje = $6::numeric, moneda = $7, updated_at = now() WHERE id = $1`, existe, perfil.ColumnaCodigo, perfil.ColumnaPrecio,
+				perfil.ColumnaDescripcion, perfil.PrecioEsNeto, margen, perfil.Moneda)
 		}
 		if err != nil {
 			return err
@@ -473,6 +539,9 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 			return err
 		}
 		motivo := "Lista de " + nombre
+		if perfil.Cotizacion > 0 {
+			motivo += " en dólares (US$ 1 = $ " + formato.Decimal(perfil.Cotizacion, 2) + ")"
+		}
 		lote = uuidNuevo()
 		for _, f := range filas {
 			// Cómo estaba el código antes, para poder deshacer (casos, 58).
@@ -531,8 +600,13 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 			cambios = append(cambios, cambio{Sku: sku, Antes: anterior, Despues: precio})
 			precios++
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO listas_proveedor_aplicadas (lote_id, supplier_id, antes, precios, costos, created_by_user_id)
-			VALUES ($1::uuid, $2, $3, $4, $5, $6)`, lote, perfil.SupplierID, antes, precios, costos, ses.UserID)
+		var cotizacion *string
+		if perfil.Cotizacion > 0 {
+			c := jsmath.Fijo2(perfil.Cotizacion)
+			cotizacion = &c
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO listas_proveedor_aplicadas (lote_id, supplier_id, antes, precios, costos, created_by_user_id, cotizacion)
+			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7::numeric)`, lote, perfil.SupplierID, antes, precios, costos, ses.UserID, cotizacion)
 		return err
 	})
 	if err != nil {

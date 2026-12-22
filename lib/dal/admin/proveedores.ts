@@ -81,3 +81,14 @@ export async function perfilDelProveedor(supplierId: string) {
   );
   return p ? { ...p, createdAt: new Date(p.createdAt), updatedAt: new Date(p.updatedAt) } : null;
 }
+
+/**
+ * Las últimas compras de un producto y lo que dice la última lista de cada
+ * proveedor activo, para su ficha (casos de compras, 7). Lleva costos: solo
+ * quien entra a Compras.
+ */
+export async function comprasDelProducto(productId: string) {
+  return datos(
+    await (await api()).GET("/api/v1/admin/compras/producto/{id}", { params: { path: { id: productId } } }),
+  );
+}

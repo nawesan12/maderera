@@ -167,6 +167,7 @@ func (o respuesta) VisitGuardarProveedorResponse(w http.ResponseWriter) error   
 func (o respuesta) VisitFichaDeProveedorResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitAcumuladoDelMesResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitDarDeBajaProveedorResponse(w http.ResponseWriter) error { return o.escribir(w) }
+func (o respuesta) VisitReactivarProveedorResponse(w http.ResponseWriter) error  { return o.escribir(w) }
 func (o respuesta) VisitCondicionesDelProveedorResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -268,6 +269,18 @@ func (a *API) DarDeBajaProveedor(ctx context.Context, r comprasapi.DarDeBajaProv
 		return nil, err
 	}
 	m, err := a.s.DarDeBaja(ctx, ses, r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return hecho(m), nil
+}
+
+func (a *API) ReactivarProveedor(ctx context.Context, r comprasapi.ReactivarProveedorRequestObject) (comprasapi.ReactivarProveedorResponseObject, error) {
+	ses, err := proveedores(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.Reactivar(ctx, ses, r.Id)
 	if err != nil {
 		return nil, err
 	}

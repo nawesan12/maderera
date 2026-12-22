@@ -11,6 +11,7 @@ import {
   CalendarDays,
   CalendarX2,
   ClipboardCheck,
+  ArrowLeftRight,
   Columns2,
   ClipboardList,
   CreditCard,
@@ -206,6 +207,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       // Los números para crecer (casos de la dueña, 46 y 50).
       { href: "/admin/reportes/productos", icon: PackageSearch, label: "Lo que se vende y lo quieto" },
       { href: "/admin/reportes/sucursales", icon: Columns2, label: "Sucursales lado a lado" },
+      // Lo que entró contra lo que salió de cada producto (casos de compras, 22).
+      { href: "/admin/reportes/compras-y-ventas", icon: ArrowLeftRight, label: "Comprado y vendido" },
       // Cuánta gente entra, qué busca y de qué link vino (casos, 63 y 64).
       { href: "/admin/sitio", icon: Globe, label: "Visitas del sitio" },
       { href: "/admin/cierre", icon: CalendarCheck, label: "Cierre del mes" },
@@ -368,6 +371,7 @@ export const menu: GrupoMenu[] = [
       "/admin/reportes",
       "/admin/reportes/productos",
       "/admin/reportes/sucursales",
+      "/admin/reportes/compras-y-ventas",
       "/admin/sitio",
       "/admin/cierre",
       "/admin/arca",

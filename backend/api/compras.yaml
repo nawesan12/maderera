@@ -51,6 +51,16 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
     post:
       operationId: DarDeBajaProveedor
+      description: No deja si tiene órdenes sin recibir o remitos sin factura (casos de compras, 18).
+      responses:
+        "200": { $ref: "#/components/responses/Hecho" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/proveedores/{id}/reactivar:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: ReactivarProveedor
+      description: Vuelve a poner activo a un proveedor dado de baja (casos de compras, 18).
       responses:
         "200": { $ref: "#/components/responses/Hecho" }
         "404": { $ref: "#/components/responses/Problema" }
@@ -212,6 +222,9 @@ paths:
                 columnaDescripcion: { type: string }
                 precioEsNeto: { type: string }
                 margenPorcentaje: { type: string }
+                moneda: { type: string, description: "«USD» si la lista viene en dólares" }
+                cotizacion: { type: string, description: "a cuánto está el dólar (con moneda USD)" }
+                pegado: { type: string, description: "el texto copiado de un PDF, en vez del archivo" }
       responses:
         "200":
           description: Qué pasaría (o el error, con las columnas del archivo)
@@ -270,6 +283,78 @@ paths:
                 required: [ok]
                 properties:
                   ok: { type: string }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/compras/producto/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    get:
+      operationId: ComprasDelProducto
+      description: Las últimas compras de un producto y lo que dice la última lista de cada proveedor activo (casos de compras, 7).
+      responses:
+        "200":
+          description: Las compras y las listas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ultimas, listas]
+                properties:
+                  ultimas:
+                    type: array
+                    items:
+                      type: object
+                      required: [recepcionId, fecha, supplierId, proveedor, medida, cantidad, costo]
+                      properties:
+                        recepcionId: { type: string }
+                        fecha: { type: string, format: date-time }
+                        supplierId: { type: string }
+                        proveedor: { type: string }
+                        medida: { type: string }
+                        cantidad: { type: number, format: double }
+                        costo: { type: number, format: double, description: neto por unidad }
+                  listas:
+                    type: array
+                    items:
+                      type: object
+                      required: [supplierId, proveedor, medida, codigo, costo, desde]
+                      properties:
+                        supplierId: { type: string }
+                        proveedor: { type: string }
+                        medida: { type: string }
+                        codigo: { type: string }
+                        costo: { type: number, format: double, description: neto por unidad }
+                        desde: { type: string, format: date-time }
+  /api/v1/admin/compras/lista-proveedor/aparear:
+    post:
+      operationId: AparearCodigoDeProveedor
+      description: |
+        Guarda que un código de la lista del proveedor es una de nuestras
+        medidas: la próxima vista previa lo trae apareado (casos de compras,
+        proveedores y precios, 3 y 4).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [supplierId, codigo, variantId]
+              additionalProperties: false
+              properties:
+                supplierId: { type: string }
+                codigo: { type: string, maxLength: 200 }
+                variantId: { type: string }
+                unidades: { type: number, format: double, description: "cuántas de las nuestras trae (la caja de 100); si falta, 1" }
+      responses:
+        "200":
+          description: Apareado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, nuestro]
+                properties:
+                  ok: { type: string }
+                  nuestro: { type: string }
+        "404": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/compras/ordenes:
     get:
@@ -391,7 +476,7 @@ paths:
                       type: array
                       items:
                         type: object
-                        required: [variantId, descripcion, sku, unidad, disponible, minimo, porLlegar, propuesta]
+                        required: [variantId, descripcion, sku, unidad, disponible, minimo, porLlegar, propuesta, costo, masBarato]
                         properties:
                           variantId: { type: string }
                           descripcion: { type: string }
@@ -401,6 +486,17 @@ paths:
                           minimo: { type: number, format: double }
                           porLlegar: { type: number, format: double }
                           propuesta: { type: number, format: double }
+                          costo: { type: number, format: double, nullable: true, description: "neto, de la última lista del proveedor del grupo" }
+                          masBarato:
+                            type: object
+                            nullable: true
+                            description: otro proveedor activo cuya última lista lo trae más barato
+                            required: [proveedorId, proveedor, costo, desde]
+                            properties:
+                              proveedorId: { type: string }
+                              proveedor: { type: string }
+                              costo: { type: number, format: double }
+                              desde: { type: string, format: date-time }
   /api/v1/admin/compras/por-llegar:
     get:
       operationId: LoQueEstaPorLlegar
@@ -1134,7 +1230,7 @@ components:
     PerfilDeLista:
       type: object
       nullable: true
-      required: [id, supplierId, nombre, columnaCodigo, columnaPrecio, columnaDescripcion, precioEsNeto, margenPorcentaje, activo, createdAt, updatedAt]
+      required: [id, supplierId, nombre, columnaCodigo, columnaPrecio, columnaDescripcion, precioEsNeto, margenPorcentaje, activo, createdAt, updatedAt, moneda]
       properties:
         id: { type: string }
         supplierId: { type: string }
@@ -1147,6 +1243,7 @@ components:
         activo: { type: boolean }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        moneda: { type: string, description: "ARS o USD" }
     VistaPreviaDeLista:
       type: object
       required: [filas, problemas, apareadas, sinAparear, columnas]
@@ -1168,6 +1265,8 @@ components:
               costoNeto: { type: number, format: double }
               costoAnterior: { type: number, format: double, nullable: true }
               cambio: { type: string, description: "sube, baja, igual, nuevo, sin_sugerido o vacío (sin aparear)" }
+              enDolares: { type: number, format: double, description: "el precio como vino, en una lista en US$" }
+              unidades: { type: number, format: double, description: "cuántas de las nuestras trae el código; costo y precio ya son por una de las nuestras" }
         problemas:
           type: array
           items:
@@ -1181,6 +1280,7 @@ components:
         sinCambios: { type: integer }
         columnas: { type: array, items: { type: string } }
         error: { type: string }
+        cotizacion: { type: number, format: double, description: "el dólar con el que se pasó a pesos una lista en US$" }
     OrdenListada:
       type: object
       required: [id, numero, estado, fechaPrometida, createdAt, proveedor, supplierId, sucursal, lineas, neto, pendientes, porLlegar]

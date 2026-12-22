@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { paths } from "@/lib/api/tipos/compras";
-import { cantidadConUnidad } from "@/lib/formato";
+import { cantidadConUnidad, formatearMonto } from "@/lib/formato";
 
 type Grupo =
   paths["/api/v1/admin/compras/para-reponer"]["get"]["responses"]["200"]["content"]["application/json"][number];
@@ -50,6 +50,28 @@ export function GrupoParaReponer({ grupo }: { grupo: Grupo }) {
                 {r.minimo > 0 ? ` · mínimo ${cantidadConUnidad(r.minimo, r.unidad, r.descripcion)}` : ""}
                 {r.porLlegar > 0 ? ` · ya vienen ${cantidadConUnidad(r.porLlegar, r.unidad, r.descripcion)}` : ""}
               </p>
+              {/* El habitual es el de la última compra, no el más barato
+                  (casos de compras, 5): si otro lo trae más barato en su
+                  última lista, se dice acá, con la diferencia. */}
+              {r.masBarato && r.costo != null && (
+                <p className="estado-espera mt-1 text-sm font-medium">
+                  {r.masBarato.proveedor} lo tiene a {formatearMonto(r.masBarato.costo)}
+                  <span className="font-normal">
+                    {" "}
+                    ({Math.round((1 - r.masBarato.costo / r.costo) * 100)} % menos que {formatearMonto(r.costo)})
+                  </span>{" "}
+                  <Link
+                    href={`/admin/compras/ordenes/nueva?${new URLSearchParams({
+                      sugeridos: `${r.variantId}:${leer(cantidades[r.variantId] ?? "") || Math.max(1, r.propuesta)}`,
+                      sucursal: grupo.branchId,
+                      proveedor: r.masBarato.proveedorId,
+                    })}`}
+                    className="inline-flex min-h-11 items-center underline underline-offset-2"
+                  >
+                    Pedírselo a {r.masBarato.proveedor}
+                  </Link>
+                </p>
+              )}
             </div>
             <label className="shrink-0">
               <span className="sr-only">Cuánto pedir de {r.descripcion}</span>

@@ -65,3 +65,15 @@ func (a *API) CompararSucursalesArchivo(ctx context.Context, r reportesapi.Compa
 	}
 	return exportar("sucursales-"+ClaveDelArchivo(p)+".csv", CsvComparacionDeSucursales(v), texto(r.Params.Formato), "Sucursales")
 }
+
+func (o respuesta) VisitCompradoYVendidoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// CompradoYVendido: lo comprado contra lo vendido de cada medida en el mes
+// (casos de compras, 22). Mezcla los dos circuitos: el contador no entra.
+func (a *API) CompradoYVendido(ctx context.Context, r reportesapi.CompradoYVendidoRequestObject) (reportesapi.CompradoYVendidoResponseObject, error) {
+	if _, err := pantalla(ctx, "/admin/reportes/compras-y-ventas"); err != nil {
+		return nil, err
+	}
+	v, err := a.s.CompradoYVendidoDelMes(ctx, a.mes(r.Params.Periodo), texto(r.Params.Buscar))
+	return ok(v), err
+}

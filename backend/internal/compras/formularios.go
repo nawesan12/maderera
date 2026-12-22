@@ -1,10 +1,12 @@
 package compras
 
 import (
+	"math"
 	"strings"
 	"time"
 
 	"mjbj/internal/jsmath"
+	"mjbj/internal/planilla"
 	"mjbj/internal/plataforma"
 )
 
@@ -533,6 +535,9 @@ func leerPago(m map[string]any) (FormPago, error) {
 type FormPerfil struct {
 	SupplierID string `json:"supplierId"`
 	PerfilDeProveedor
+	// Moneda es «ARS» o «USD» (casos de compras, 2). Fuera del JSON: los
+	// golden de zod no la conocen.
+	Moneda string `json:"-"`
 }
 
 // leerPerfil arma el perfil del FormData como leerPerfilDelFormulario.
@@ -564,7 +569,32 @@ func leerPerfil(form map[string]*string) (FormPerfil, error) {
 	p.ColumnaDescripcion, _ = l.texto("columnaDescripcion", opcionesTexto{opcional: true, recortar: true})
 	p.PrecioEsNeto = form["precioEsNeto"] != nil && *form["precioEsNeto"] == "on"
 	p.MargenPorcentaje = l.numero("margenPorcentaje", nil, minimo(0), maximo(500))
-	return p, l.Problema()
+	if err := l.Problema(); err != nil {
+		return p, err
+	}
+	// La lista en dólares pide la cotización del día: sin ella no hay cómo
+	// pasar a pesos, y adivinarla es cargar costos inventados.
+	p.Moneda = "ARS"
+	if v := form["moneda"]; v != nil && strings.EqualFold(trimJS(*v), "USD") {
+		p.Moneda = "USD"
+		crudo := ""
+		if c := form["cotizacion"]; c != nil {
+			crudo = trimJS(*c)
+		}
+		texto, ok := planilla.InterpretarNumero(crudo)
+		cot := math.NaN()
+		if ok {
+			cot = jsmath.Numero(texto)
+		}
+		if !ok || !finito(cot) || cot <= 0 {
+			return p, plataforma.Invalido(map[string]string{"cotizacion": "Escribí a cuánto está el dólar hoy."})
+		}
+		if cot > 100000 {
+			return p, plataforma.Invalido(map[string]string{"cotizacion": "Ese dólar es demasiado alto: revisalo."})
+		}
+		p.Cotizacion = jsmath.Redondear2(cot)
+	}
+	return p, nil
 }
 
 // FormRegimen es el de guardarRegimen.

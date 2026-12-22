@@ -29,6 +29,7 @@ import { puedeEntrar } from "@/lib/roles";
 import { stocksDeFicha } from "../stocks";
 import { ProductosSugeridos } from "../sugeridos";
 import { EnElSitioDeLaFicha } from "./en-el-sitio";
+import { ComprasDeLaFicha } from "./compras";
 import type { Metadata } from "next";
 
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
@@ -49,6 +50,8 @@ export default async function EditarProductoPage({
   const { guardado, pestana } = await searchParams;
   const usuario = await requireStaff();
   const cambiaPrecios = puedeEntrar("/admin/precios", usuario.staffRole);
+  // Lo comprado lleva costos: quien entra a Compras (casos de compras, 7).
+  const veCompras = puedeEntrar("/admin/compras", usuario.staffRole);
   const [producto, categorias, rubros, sugeridos, candidatos, imputaciones, atributos] =
     await Promise.all([
       obtenerProductoAdmin(id),
@@ -278,6 +281,8 @@ export default async function EditarProductoPage({
         }}
         sucursales={producto.sucursales}
       />
+
+      {veCompras && <ComprasDeLaFicha productId={producto.id} />}
 
       <ProductosSugeridos
         productId={producto.id}

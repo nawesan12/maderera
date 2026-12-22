@@ -696,6 +696,8 @@ export const supplierPriceProfiles = pgTable(
     /** Qué porcentaje se le suma al costo para llegar al precio de venta. */
     margenPorcentaje: numeric({ precision: 5, scale: 2 }).notNull().default("0"),
     activo: boolean().notNull().default(true),
+    /** ARS o USD (goose 01030): la lista en dólares se pasa a pesos con la cotización del día. */
+    moneda: text().notNull().default("ARS"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -725,6 +727,8 @@ export const supplierVariantCodes = pgTable(
     costoNeto: numeric({ precision: 14, scale: 4 }),
     costoAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Cuántas de las nuestras trae (goose 01031): la caja de 100 tornillos que se vende por unidad. */
+    unidades: numeric({ precision: 12, scale: 4 }).notNull().default("1"),
   },
   (t) => [
     uniqueIndex("supplier_variant_codes_idx").on(t.supplierId, t.codigo),

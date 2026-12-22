@@ -3,16 +3,18 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertCircle, ArrowDown, ArrowUp, Check, FileSpreadsheet, Loader2, Undo2, Upload } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowUp, Check, ClipboardPaste, FileSpreadsheet, Link2, Loader2, Undo2, Upload } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
 import { formatearMonto } from "@/lib/formato";
 import {
+  aparearCodigo,
   aplicarLista,
   deshacerLista,
   previsualizarLista,
   type EstadoLista,
   type VistaPreviaProveedor,
 } from "./actions";
+import { buscarParaPedir } from "@/app/admin/compras/ordenes/actions";
 
 const inicial: EstadoLista = {};
 
@@ -65,8 +67,17 @@ export function ImportadorDeLista({
     columnaDescripcion: string | null;
     precioEsNeto: boolean;
     margenPorcentaje: string;
+    /** ARS o USD: en qué moneda manda la lista (casos de compras, 2). */
+    moneda?: string;
   } | null;
 }) {
+  /*
+   * De dónde sale la lista: el archivo (Excel o CSV) o el texto copiado de
+   * un PDF (casos de compras, 1). Y en qué moneda viene: la de dólares pide
+   * la cotización del día.
+   */
+  const [modo, setModo] = useState<"archivo" | "pegado">("archivo");
+  const [moneda, setMoneda] = useState<"ARS" | "USD">(perfil?.moneda === "USD" ? "USD" : "ARS");
   const [vista, setVista] = useState<VistaPreviaProveedor | null>(null);
   /*
    * El mapeo con el que se generó la vista previa.
@@ -82,6 +93,7 @@ export function ImportadorDeLista({
   const [elegidas, setElegidas] = useState<Set<string>>(new Set());
   const [confirmando, setConfirmando] = useState(false);
   const formAplicar = useRef<HTMLFormElement>(null);
+  const formVista = useRef<HTMLFormElement>(null);
   // Después de aplicar, la vista previa ya no se ofrece de nuevo: el botón
   // seguía activo y se podía volver a tocar (M2S3-056).
   const [aplicada, setAplicada] = useState(false);
@@ -200,16 +212,21 @@ export function ImportadorDeLista({
       {/* Con onSubmit y no con `action`: React vacía el formulario después de
           una acción, y el archivo elegido se perdía (M4-005). */}
       <form
+        ref={formVista}
         onSubmit={(e) => {
           e.preventDefault();
           const datos = new FormData(e.currentTarget);
           mirar(async () => {
+            if (modo === "pegado") datos.delete("archivo");
             setUsado({
               columnaCodigo: String(datos.get("columnaCodigo") ?? ""),
               columnaPrecio: String(datos.get("columnaPrecio") ?? ""),
               columnaDescripcion: String(datos.get("columnaDescripcion") ?? ""),
               margenPorcentaje: String(datos.get("margenPorcentaje") ?? "0"),
               precioEsNeto: datos.get("precioEsNeto") === "on" ? "on" : "",
+              moneda,
+              cotizacion: String(datos.get("cotizacion") ?? ""),
+              origen: modo,
             });
             const v = await previsualizarLista(datos);
             setVista(v);
@@ -221,6 +238,35 @@ export function ImportadorDeLista({
       >
         <input type="hidden" name="supplierId" value={supplierId} />
 
+        <Elegir
+          etiqueta="Cómo vino la lista"
+          opciones={[
+            { valor: "archivo", texto: "Excel o CSV", icono: FileSpreadsheet },
+            { valor: "pegado", texto: "PDF: copiar y pegar", icono: ClipboardPaste },
+          ]}
+          valor={modo}
+          alCambiar={(v) => {
+            setModo(v as "archivo" | "pegado");
+            setVista(null);
+          }}
+        />
+
+        {modo === "pegado" ? (
+          <div>
+            <label htmlFor="pegado" className="block text-base font-medium">
+              Lo copiado del PDF
+            </label>
+            <textarea
+              id="pegado"
+              name="pegado"
+              required
+              rows={6}
+              placeholder={"FEN18  Fenólico 18 mm  $ 21.344,40\nTOR  Tornillo 6x40  $ 1.452"}
+              className="codigo mt-1 w-full rounded-lg border bg-background px-3 py-2 text-base"
+            />
+            <p className="mt-1 text-sm text-muted-foreground">Código al principio, precio al final de cada renglón.</p>
+          </div>
+        ) : (
         <div>
           <label htmlFor="archivo" className="block text-base font-medium">
             El archivo que mandó
@@ -243,20 +289,22 @@ export function ImportadorDeLista({
             name="archivo"
             type="file"
             accept=".csv,.xlsx,text/csv"
-            required
+            required={modo === "archivo"}
             onChange={(e) => {
               setNombreArchivo(e.target.files?.[0]?.name ?? null);
               leerColumnas(e.target.files?.[0]);
             }}
             className="sr-only"
           />
-          {/* Un PDF no: sacar una tabla de un PDF es adivinar, y adivinar precios de compra sale caro. */}
-          <p className="mt-1 text-sm text-muted-foreground">
-            CSV o Excel (.xlsx). Un PDF hay que pasarlo a planilla antes.
-          </p>
+          {/* Un PDF no se lee como archivo: sacar una tabla de un PDF es
+              adivinar. Se copia y se pega, y la vista previa muestra cómo
+              quedó cada renglón antes de aplicar. */}
         </div>
+        )}
 
         <div className="grid gap-3 sm:grid-cols-2">
+          {modo === "archivo" && (
+            <>
           {/* El valor por defecto es lo último que se eligió y, si todavía no
               se eligió nada, lo que quedó guardado del perfil. Sin esto, al
               subir el archivo los campos se vuelven un desplegable y se
@@ -283,6 +331,8 @@ export function ImportadorDeLista({
             }
             opcional
           />
+            </>
+          )}
           {/* Vacío es «el margen que ya tiene cada producto»: el precio se
               mueve en la misma proporción que el costo. Antes venía en 40 y
               proponía bajar precios reales (M2S1-001). No se toma el del
@@ -304,6 +354,41 @@ export function ImportadorDeLista({
               <span className="text-base text-muted-foreground">%</span>
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+          <Elegir
+            etiqueta="Moneda de la lista"
+            opciones={[
+              { valor: "ARS", texto: "Pesos" },
+              { valor: "USD", texto: "Dólares" },
+            ]}
+            valor={moneda}
+            alCambiar={(v) => {
+              setMoneda(v as "ARS" | "USD");
+              setVista(null);
+            }}
+          />
+          <input type="hidden" name="moneda" value={moneda} />
+          {moneda === "USD" && (
+            <div>
+              <label htmlFor="cotizacion" className="block text-base font-medium">
+                Dólar de hoy
+              </label>
+              <div className="mt-1 flex items-center gap-2">
+                <span className="text-base text-muted-foreground">$</span>
+                <input
+                  id="cotizacion"
+                  name="cotizacion"
+                  inputMode="decimal"
+                  required
+                  defaultValue={usado?.cotizacion ?? ""}
+                  placeholder="1.180"
+                  className="tabular h-11 w-32 rounded-lg border bg-background px-3 text-base"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* El IVA, junto al botón: las listas de un proveedor inscripto
@@ -364,6 +449,9 @@ export function ImportadorDeLista({
             <span className="text-base font-medium">
               {conCambios.length} para actualizar
             </span>
+            {vista.cotizacion && (
+              <span className="text-base text-muted-foreground">US$ 1 = {formatearMonto(vista.cotizacion)}</span>
+            )}
             {quietas > 0 && (
               <span className="text-base text-muted-foreground">{quietas} sin cambios</span>
             )}
@@ -412,7 +500,13 @@ export function ImportadorDeLista({
                   <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
                   <div className="min-w-0 flex-[1_1_11rem]">
                     <p className="text-base">{f.nuestro ?? f.descripcion ?? "—"}</p>
-                    <p className="codigo text-sm text-muted-foreground">{f.codigo}</p>
+                    <p className="codigo text-sm text-muted-foreground">
+                      {f.codigo}
+                      {f.enDolares != null && <span className="tabular"> · US$ {f.enDolares.toLocaleString("es-AR")}</span>}
+                      {f.unidades != null && f.unidades !== 1 && (
+                        <span className="tabular"> · trae {f.unidades.toLocaleString("es-AR")}: costo por unidad</span>
+                      )}
+                    </p>
                   </div>
                   {f.variantId ? (
                     <div className="ml-auto shrink-0 text-right">
@@ -459,17 +553,13 @@ export function ImportadorDeLista({
           {/* Lo que no coincide, entero y aparte: se lo busca en el catálogo
               o se le pide al proveedor (casos, 58). */}
           {noApareadas.length > 0 && (
-            <details className="border-t">
+            <details className="border-t" open={noApareadas.length <= 5}>
               <summary className="flex min-h-11 cursor-pointer items-center px-5 py-2 text-base font-medium text-brand-orange">
                 {noApareadas.length === 1 ? "1 no está en el catálogo" : `${noApareadas.length} no están en el catálogo`}
               </summary>
               <ul className="max-h-[24rem] divide-y overflow-y-auto border-t bg-muted/40">
                 {noApareadas.map((f) => (
-                  <li key={f.codigo} className="flex flex-wrap items-baseline justify-between gap-x-3 px-5 py-2">
-                    <span className="min-w-0 flex-[1_1_12rem] text-base">{f.descripcion || "—"}</span>
-                    <span className="codigo text-sm text-muted-foreground">{f.codigo}</span>
-                    <span className="tabular text-sm text-muted-foreground">{formatearMonto(f.costoNeto)}</span>
-                  </li>
+                  <SinAparear key={f.codigo} fila={f} supplierId={supplierId} alAparear={() => formVista.current?.requestSubmit()} />
                 ))}
               </ul>
             </details>
@@ -505,6 +595,9 @@ export function ImportadorDeLista({
               {usado?.precioEsNeto === "on" && (
                 <input type="hidden" name="precioEsNeto" value="on" />
               )}
+              <input type="hidden" name="moneda" value={usado?.moneda ?? "ARS"} />
+              {usado?.moneda === "USD" && <input type="hidden" name="cotizacion" value={usado.cotizacion ?? ""} />}
+              <input type="hidden" name="origen" value={usado?.origen ?? "archivo"} />
               <input
                 type="hidden"
                 name="filas"
@@ -603,5 +696,156 @@ function Columna({
         />
       )}
     </div>
+  );
+}
+
+/** Un selector de dos o tres botones grandes: se ve qué está elegido. */
+function Elegir({
+  etiqueta,
+  opciones,
+  valor,
+  alCambiar,
+}: {
+  etiqueta: string;
+  opciones: { valor: string; texto: string; icono?: typeof Upload }[];
+  valor: string;
+  alCambiar: (v: string) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="block text-base font-medium">{etiqueta}</legend>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {opciones.map((o) => {
+          const Icono = o.icono;
+          const elegida = o.valor === valor;
+          return (
+            <button
+              key={o.valor}
+              type="button"
+              aria-pressed={elegida}
+              onClick={() => alCambiar(o.valor)}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-base font-medium transition-colors ${
+                elegida ? "boton-accion" : "border text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {Icono && <Icono className="h-4 w-4" aria-hidden />}
+              {o.texto}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * Un código que no está en el catálogo (casos de compras, 3 y 4): el
+ * producto nuevo que trae el proveedor, o uno al que le cambió el código.
+ * «Es…» busca el nuestro y lo deja apareado para siempre; la vista previa
+ * se vuelve a pedir y ya lo trae.
+ */
+function SinAparear({
+  fila,
+  supplierId,
+  alAparear,
+}: {
+  fila: FilaPrevia;
+  supplierId: string;
+  alAparear: () => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [hallazgos, setHallazgos] = useState<{ variantId: string; producto: string | null; variante: string | null; sku: string | null }[]>([]);
+  const [listo, setListo] = useState<string | null>(null);
+  const [guardando, guardar] = useTransition();
+  /* La caja de 100 tornillos que se vende suelta (casos de compras, 6). */
+  const [trae, setTrae] = useState("1");
+  const unidades = Number(trae.replace(",", "."));
+
+  return (
+    <li className="px-5 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="min-w-0 flex-[1_1_12rem] text-base">{fila.descripcion || "—"}</span>
+        <span className="codigo text-sm text-muted-foreground">{fila.codigo}</span>
+        <span className="tabular text-sm text-muted-foreground">{formatearMonto(fila.costoNeto)}</span>
+        {listo ? (
+          <span className="flex items-center gap-1 text-base text-brand-green">
+            <Check className="h-4 w-4" aria-hidden />
+            {listo}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAbierto((a) => !a)}
+            aria-expanded={abierto}
+            className="inline-flex h-11 items-center gap-2 rounded-lg border bg-card px-3 text-base font-medium transition-colors hover:bg-muted"
+          >
+            <Link2 className="h-4 w-4" aria-hidden />
+            Es…
+          </button>
+        )}
+      </div>
+      {abierto && !listo && (
+        <div className="mt-2 space-y-2">
+          <label className="sr-only" htmlFor={`aparear-${fila.codigo}`}>
+            Cuál de los nuestros es {fila.codigo}
+          </label>
+          <input
+            id={`aparear-${fila.codigo}`}
+            autoFocus
+            value={texto}
+            onChange={(e) => {
+              const t = e.target.value;
+              setTexto(t);
+              if (t.trim().length >= 2) void buscarParaPedir(t).then((h) => setHallazgos(h.slice(0, 8)));
+              else setHallazgos([]);
+            }}
+            placeholder="Buscá el nuestro: nombre, medida o código"
+            className="h-11 w-full rounded-lg border bg-background px-3 text-base"
+          />
+          <label className="flex flex-wrap items-center gap-2 text-base">
+            Cada uno trae
+            <input
+              inputMode="decimal"
+              value={trae}
+              onChange={(e) => setTrae(e.target.value)}
+              aria-label="Cuántas de las nuestras trae"
+              className="tabular h-11 w-20 rounded-lg border bg-background px-2 text-right text-base"
+            />
+            de los nuestros
+          </label>
+          {hallazgos.length > 0 && (
+            <ul className="divide-y rounded-lg border bg-card">
+              {hallazgos.map((h) => (
+                <li key={h.variantId}>
+                  <button
+                    type="button"
+                    disabled={guardando || !(unidades > 0)}
+                    onClick={() =>
+                      guardar(async () => {
+                        const r = await aparearCodigo(supplierId, fila.codigo, h.variantId, unidades);
+                        if (r.error) toast.error(r.error);
+                        else {
+                          setListo(r.nuestro ?? "Apareado");
+                          toast.success(r.ok ?? "Listo.");
+                          alAparear();
+                        }
+                      })
+                    }
+                    className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-base hover:bg-muted disabled:opacity-60"
+                  >
+                    <span className="min-w-0">
+                      {h.producto}
+                      {h.variante ? <span className="text-muted-foreground"> · {h.variante}</span> : null}
+                    </span>
+                    {h.sku && <span className="codigo shrink-0 text-sm text-muted-foreground">{h.sku}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </li>
   );
 }

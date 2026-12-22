@@ -130,6 +130,13 @@ func (s *Servicio) Avisos(ctx context.Context) ([]Conexion, error) {
 	return out, nil
 }
 
+// MercadoPago y Arca son las conexiones de a una: las revisa la vigía del
+// worker (internal/vigia) para avisar cuando se cortan.
+func (s *Servicio) MercadoPago(ctx context.Context) (Conexion, error) { return s.mercadoPago(ctx) }
+
+// Arca es el certificado de ARCA.
+func (s *Servicio) Arca() Conexion { return s.arca() }
+
 func (s *Servicio) mercadoPago(ctx context.Context) (Conexion, error) {
 	c := Conexion{Clave: "mercadopago", Nombre: "Mercado Pago"}
 	conectar := &Accion{Texto: "Conectar Mercado Pago", Href: RutaConectarMP}

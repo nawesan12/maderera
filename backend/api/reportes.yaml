@@ -956,9 +956,27 @@ components:
         total: { type: number, format: double, description: "Lo que hay: efectivo, caja fuerte, Mercado Pago, cheques y el saldo del banco si se cargó. Lo movido hoy en el banco no suma" }
     EstadoDelSistema:
       type: object
-      required: [trabajos, tareas, pendientes]
+      required: [servicios, trabajos, tareas, pendientes]
       properties:
         pendientes: { type: integer }
+        servicios:
+          description: Cómo está cada servicio según la vigía del worker (internal/vigia), en el orden de las tarjetas
+          type: array
+          items:
+            type: object
+            required: [clave, nombre, estado, titulo, detalle, queHacer, href, desde, ultimoBienAt, chequeadoAt, avisadoAt]
+            properties:
+              clave: { type: string }
+              nombre: { type: string }
+              estado: { type: string, enum: [bien, atencion, falla, apagado] }
+              titulo: { type: string, description: Lo que pasa, vacío si anda }
+              detalle: { type: string }
+              queHacer: { type: string }
+              href: { type: string, description: A dónde ir en el panel; vacío si no hay pantalla }
+              desde: { type: string, format: date-time, description: Desde cuándo está en este estado }
+              ultimoBienAt: { type: string, format: date-time, nullable: true, description: La última vez que anduvo }
+              chequeadoAt: { type: string, format: date-time }
+              avisadoAt: { type: string, format: date-time, nullable: true, description: Cuándo se avisó lo que sigue sin resolver }
         trabajos:
           type: array
           items:

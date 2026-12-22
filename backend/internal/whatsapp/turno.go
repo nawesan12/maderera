@@ -430,7 +430,7 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	if derivada {
 		motivo := strings.Join(motivos, " · ")
 		if noSalio != nil {
-			motivo = "El bot no pudo contestar."
+			motivo = MotivoNoSalio(noSalio)
 		}
 		_, err = s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_fallos = 0, bot_pendiente = null,
 			bot_motivo = nullif($2, '') where id = $1`, convID, motivo)
@@ -510,11 +510,27 @@ func avisoNoSalio(convID string, e *ErrorDeEnvio) push.Aviso {
 		URL: "/admin/whatsapp?chat=" + convID, Etiqueta: "whatsapp-" + convID, Pantalla: "/admin/whatsapp"}
 }
 
+// MotivoNoSalio es lo que la bandeja muestra debajo del nombre cuando el bot
+// no pudo contestar. Si es WhatsApp entero el que no manda (el token vencido,
+// el número bloqueado), desde la bandeja tampoco va a salir: hay que
+// llamarlo (casos de operación y fallas, 1).
+func MotivoNoSalio(e *ErrorDeEnvio) string {
+	switch {
+	case e == nil:
+		return "El bot no pudo contestar."
+	case e.Accion == AccionSistema:
+		return "El bot no pudo contestar: WhatsApp no está mandando mensajes. Llamalo por teléfono."
+	case e.Accion == AccionTope:
+		return "El bot no pudo contestar: se llegó al tope de WhatsApp del mes."
+	}
+	return "El bot no pudo contestar."
+}
+
 // botNoPudoContestar deriva la conversación y avisa: una respuesta del bot
 // que no salió y ya no se reintenta (rechazo, reintentos agotados, tope).
 func (s *Servicio) botNoPudoContestar(ctx context.Context, convID string, e *ErrorDeEnvio) error {
 	if _, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_fallos = 0, bot_pendiente = null,
-		bot_motivo = 'El bot no pudo contestar.' where id = $1`, convID); err != nil {
+		bot_motivo = $2 where id = $1`, convID, MotivoNoSalio(e)); err != nil {
 		return err
 	}
 	s.avisar(ctx, avisoNoSalio(convID, e))

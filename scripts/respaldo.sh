@@ -35,6 +35,15 @@
 # diario que solo sube lo nuevo. `copy` y no `sync`, a propósito: un archivo
 # borrado por error en el servidor no se borra también de la copia.
 #
+# **Y queda anotado en la base** (tabla `respaldos`, migración 01070): bien o
+# mal, con el tamaño, si se copió afuera, si la prueba de restaurar anduvo y
+# cuánto ocupa el disco. El worker lo lee (internal/vigia) y avisa al admin y
+# a quien mantiene el sistema si pasan 26 horas sin uno bueno o si uno falla:
+# antes, un respaldo que no se hacía no lo veía nadie. Una vez por semana el
+# volcado se restaura en una base aparte (`mjbj_prueba_restaurar`) y se
+# cuentan las tablas: un respaldo que nunca se probó restaurar no es un
+# respaldo.
+#
 # Variables: POSTGRES_USER, POSTGRES_DB, PGPASSWORD (las pone el compose),
 # RESPALDO_DIAS (14 por omisión), RCLONE_REMOTE y RCLONE_DIAS (90).
 
@@ -77,26 +86,79 @@ respaldar_archivos() {
   fi
 }
 
+# Lo que ocupa el disco de los respaldos, en por ciento.
+disco_pct() {
+  df -P "$CARPETA" 2>/dev/null | awk 'NR==2 { gsub("%", "", $5); print $5 }'
+}
+
+# anotar ok archivo bytes detalle copia restauracion: un renglón en
+# `respaldos`. Por la entrada estándar y no con -c, para que psql reemplace
+# las variables con las comillas puestas (un detalle con un apóstrofo no
+# rompe nada). Si la tabla todavía no existe (antes de migrar), no pasa nada.
+anotar() {
+  psql -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q -v ON_ERROR_STOP=1 \
+    -v ok="$1" -v archivo="$2" -v bytes="$3" -v detalle="$4" -v copia="$5" -v restauracion="$6" -v disco="$(disco_pct)" \
+    >/dev/null 2>&1 <<'SQL' || echo "[respaldo] no se pudo anotar en la base" >&2
+insert into respaldos (ok, archivo, bytes, detalle, copia_externa, restauracion, disco_pct)
+values (:'ok'::boolean, :'archivo', nullif(:'bytes', '')::bigint, :'detalle', nullif(:'copia', ''),
+        nullif(:'restauracion', ''), nullif(:'disco', '')::integer);
+SQL
+}
+
+# probar_restaurar volcado: lo restaura en una base aparte, cuenta las tablas
+# y la borra. Una vez por semana (la marca `.prueba-de-restaurar`).
+PRUEBA=mjbj_prueba_restaurar
+probar_restaurar() {
+  dropdb -h db -U "$POSTGRES_USER" --if-exists "$PRUEBA" 2>/dev/null
+  if ! createdb -h db -U "$POSTGRES_USER" "$PRUEBA"; then
+    return 1
+  fi
+  pg_restore -h db -U "$POSTGRES_USER" -d "$PRUEBA" --no-owner --no-privileges "$1" >/dev/null 2>"$CARPETA/.prueba-de-restaurar.log"
+  tablas="$(psql -h db -U "$POSTGRES_USER" -d "$PRUEBA" -tAc "select count(*) from information_schema.tables where table_schema = 'public'" 2>/dev/null)"
+  dropdb -h db -U "$POSTGRES_USER" --if-exists "$PRUEBA" 2>/dev/null
+  echo "[respaldo] prueba de restaurar: ${tablas:-0} tablas"
+  [ "${tablas:-0}" -gt 50 ]
+}
+
+toca_probar() {
+  [ ! -f "$CARPETA/.prueba-de-restaurar" ] || [ -n "$(find "$CARPETA/.prueba-de-restaurar" -mtime +6 2>/dev/null)" ]
+}
+
 respaldar() {
   hoy="$(date +%Y-%m-%d)"
   destino="$CARPETA/mjbj-$hoy.dump"
   temporal="$destino.parcial"
 
   echo "[respaldo] volcando la base en $destino"
-  if ! pg_dump -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -F c -f "$temporal"; then
+  if ! pg_dump -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -F c -f "$temporal" 2>"$CARPETA/.volcado.log"; then
+    cat "$CARPETA/.volcado.log" >&2
     echo "[respaldo] FALLÓ el volcado de $hoy" >&2
     rm -f "$temporal"
+    anotar false "" "" "El volcado falló: $(tail -n 1 "$CARPETA/.volcado.log")" "" ""
     return 1
   fi
 
   if ! pg_restore --list "$temporal" >/dev/null; then
     echo "[respaldo] FALLÓ: el volcado de $hoy no se puede leer" >&2
     rm -f "$temporal"
+    anotar false "" "" "El volcado quedó ilegible." "" ""
     return 1
   fi
 
   mv "$temporal" "$destino"
   echo "[respaldo] listo: $(du -h "$destino" | cut -f1)"
+  bytes="$(wc -c < "$destino" | tr -d ' ')"
+  copia=""
+  restauracion=""
+  if toca_probar; then
+    if probar_restaurar "$destino"; then
+      restauracion=ok
+      touch "$CARPETA/.prueba-de-restaurar"
+    else
+      restauracion=fallo
+      echo "[respaldo] FALLÓ la prueba de restaurar $destino (ver $CARPETA/.prueba-de-restaurar.log)" >&2
+    fi
+  fi
 
   respaldar_archivos "$hoy"
 
@@ -110,6 +172,7 @@ respaldar() {
 
   if [ -n "${RCLONE_REMOTE:-}" ] && command -v rclone >/dev/null 2>&1; then
     if rclone copyto "$destino" "$RCLONE_REMOTE/mjbj-$hoy.dump"; then
+      copia=ok
       echo "[respaldo] copiado a $RCLONE_REMOTE"
       if [ -f "$CARPETA/correo-$hoy.tar.gz" ]; then
         rclone copyto "$CARPETA/correo-$hoy.tar.gz" "$RCLONE_REMOTE/correo-$hoy.tar.gz" ||
@@ -118,9 +181,18 @@ respaldar() {
       rclone delete "$RCLONE_REMOTE" --min-age "${RCLONE_DIAS:-90}d" --include "mjbj-*.dump" --include "correo-*.tar.gz" ||
         echo "[respaldo] no se pudieron borrar los viejos de $RCLONE_REMOTE" >&2
     else
+      copia=fallo
       echo "[respaldo] FALLÓ la copia a $RCLONE_REMOTE; el respaldo local está" >&2
     fi
+  elif [ -n "${RCLONE_REMOTE:-}" ]; then
+    copia=fallo
   fi
+
+  detalle=""
+  if [ "$restauracion" = fallo ]; then
+    detalle="La prueba de restaurarlo falló: $(tail -n 1 "$CARPETA/.prueba-de-restaurar.log" 2>/dev/null)"
+  fi
+  anotar true "$(basename "$destino")" "$bytes" "$detalle" "$copia" "$restauracion"
 }
 
 mkdir -p "$CARPETA"

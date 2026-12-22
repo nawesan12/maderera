@@ -35,6 +35,7 @@ import (
 	"mjbj/internal/subidas"
 	"mjbj/internal/sucursales"
 	"mjbj/internal/tareas"
+	"mjbj/internal/vigia"
 	"mjbj/internal/whatsapp"
 )
 
@@ -56,6 +57,9 @@ type configWorker struct {
 	// La casilla que manda los avisos: sus rebotes (casos de la cuarta
 	// tanda, 72).
 	Rebotes conexiones.ConfigRebotes
+	// A quién más le llegan los avisos del sistema (AVISOS_SISTEMA) y con
+	// qué se compara el dominio y el reloj (internal/vigia).
+	Vigia vigia.Config
 }
 
 // El worker: la cola (todos los tipos: la de Next ya no existe) y las tareas
@@ -150,6 +154,10 @@ func correrWorker() error {
 	wa.ConBuscador(buscadorDelBot(pool), fichaDelBot(pool))
 	wa.ConCortes(corteadorDelBot(pool, log)).ConPedidos(pedidorDelBot(pool, log))
 	wa.Registrar(c)
+	// La vigía: lo que falla por fuera del código (el token de WhatsApp, el
+	// correo, ARCA, los respaldos, el disco…), con un aviso por falla y otro
+	// cuando vuelve a andar (casos de operación y fallas).
+	go correrVigia(ctx, pool, cfg, conexionMP, wa, avisos, log)
 	// Lo que hacían las tareas «cada-hora» y «diaria» de lib/tareas.
 	lista = append(lista, tareas.Tarea{
 		// Vence en la portada lo que venció (banners, promociones, eventos):

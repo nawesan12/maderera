@@ -943,8 +943,14 @@ Para volver a uno: `scripts/correo.sh restaurar respaldos/correo-<fecha>.tar.gz`
 (reemplaza todo el correo; pide confirmación). Probado: lo que llegó después
 del respaldo desaparece y lo anterior vuelve, con las claves de entonces.
 
-**Probar una restauración de vez en cuando.** Un respaldo que nunca se
-restauró no se sabe si sirve. Contra una base aparte, sin tocar la de verdad:
+**Cada respaldo queda anotado en la base** (tabla `respaldos`): bien o mal,
+el tamaño, si se copió afuera y el disco usado. Los domingos (en rigor, una
+vez cada siete días) el script además lo restaura en una base aparte,
+`mjbj_prueba_restaurar`, cuenta las tablas y la borra. La vigía del worker lo
+lee y avisa si pasan 26 horas sin uno bueno (ver «Lo que avisa solo»).
+
+**Probar una restauración a mano.** Contra una base aparte, sin tocar la de
+verdad:
 
 ```bash
 dc exec -T db createdb -U mjbj prueba_restauracion
@@ -955,6 +961,44 @@ dc exec -T db dropdb -U mjbj prueba_restauracion
 
 Las facturas emitidas son documentación fiscal: perderlas es un problema de la
 clienta ante ARCA.
+
+## Lo que avisa solo
+
+El worker revisa cada pocos minutos lo que falla por fuera del código
+(`backend/internal/vigia`, [casos de operación y fallas](casos-de-operacion-y-fallas.md))
+y lo muestra en `/admin/sistema`, una tarjeta por servicio. Cuando algo se
+cae manda **un** aviso al teléfono de los admins y un correo a los admins y a
+`AVISOS_SISTEMA` (en `.env.produccion`, separados por coma: quien mantiene el
+sistema), con qué pasó y qué hacer; si sigue igual, un recordatorio por día;
+y uno de «volvió a andar» cuando se arregla.
+
+| Servicio | Qué mira | Avisa |
+|---|---|---|
+| WhatsApp | el diagnóstico contra Meta (`mjbj whatsapp prueba` sin el webhook público), `debug_token`, los rechazos de Meta de la cuenta y el último aviso del webhook | token vencido o revocado, número sin registrar, webhook sin suscribir, calidad roja, pago de Meta; token temporal a menos de 3 días; dos días sin avisos de Meta |
+| Correo | `notifications_log` | 3 que no salen seguidos; 5 rebotes en un día |
+| ARCA | el certificado y las facturas sin CAE | facturas sin autorizar hace más de una hora (el certificado lo avisa su tarea a 30, 7 y 1 días) |
+| Mercado Pago | la cuenta conectada | desconectada o por vencer |
+| Respaldos | la tabla `respaldos` | uno que falló; 26 h sin uno bueno; la copia afuera que falló |
+| Disco | `statfs` de `/datos/privado` | 85 % y 95 % |
+| Cola | `trabajos` | pendientes vencidos hace más de 15 minutos |
+| Base | lo que tarda y `pg_stat_activity` | se muestra, no avisa |
+| Certificado del sitio | el certificado que sirve el dominio | sin renovar con un sexto de vida; a 3 días; inválido; el sitio no contesta |
+| Dominio | RDAP (`VIGIA_RDAP`, rdap.org) | a 30 y a 7 días |
+| Audios | `GET` a whisper | whisper caído |
+| Reloj | el `Date` de `VIGIA_HORA` | más de 2 minutos corrido |
+| Última actualización | la tabla `despliegues` que anota `desplegar.sh` | uno que no terminó |
+
+**El disco se mide desde adentro del contenedor**: `/datos/privado` es un
+volumen de Docker, y Docker guarda los volúmenes en `/var/lib/docker`, en el
+disco del sistema. Es el mismo número que `df -h /`. Si algún día Docker se
+muda a otro disco, la tarjeta mide ese y el de `/` hay que mirarlo a mano.
+
+**Si el worker se cae, nadie avisa** (la vigía corre adentro). `/admin/sistema`
+lo dice («La revisión automática está parada») si lo último revisado tiene
+más de 15 minutos, pero hay que entrar. Para enterarse sin entrar hace falta
+algo de afuera: un monitor gratuito (UptimeRobot, Healthchecks) que pida
+`https://<dominio>/robots.txt` cada cinco minutos cubre la VPS caída; el
+worker caído con la VPS andando no lo cubre.
 
 ## Mantenimiento
 

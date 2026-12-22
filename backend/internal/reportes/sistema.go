@@ -37,18 +37,49 @@ type TareaDelSistema struct {
 	TerminadaAt *time.Time `json:"terminadaAt"`
 }
 
+// ServicioDelSistema es una tarjeta: cómo está un servicio según la vigía
+// del worker (internal/vigia, servicios_del_sistema).
+type ServicioDelSistema struct {
+	Clave        string     `json:"clave"`
+	Nombre       string     `json:"nombre"`
+	Estado       string     `json:"estado"`
+	Titulo       string     `json:"titulo"`
+	Detalle      string     `json:"detalle"`
+	QueHacer     string     `json:"queHacer"`
+	Href         string     `json:"href"`
+	Desde        time.Time  `json:"desde"`
+	UltimoBienAt *time.Time `json:"ultimoBienAt"`
+	ChequeadoAt  time.Time  `json:"chequeadoAt"`
+	AvisadoAt    *time.Time `json:"avisadoAt"`
+}
+
 // EstadoDelSistema es lo que muestra la pantalla.
 type EstadoDelSistema struct {
-	Trabajos   []TrabajoDelSistema `json:"trabajos"`
-	Tareas     []TareaDelSistema   `json:"tareas"`
-	Pendientes int                 `json:"pendientes"`
+	Servicios  []ServicioDelSistema `json:"servicios"`
+	Trabajos   []TrabajoDelSistema  `json:"trabajos"`
+	Tareas     []TareaDelSistema    `json:"tareas"`
+	Pendientes int                  `json:"pendientes"`
 }
+
+// OrdenDeLosServicios es el de vigia.Orden (reportes no puede importar
+// vigia: vigia llega hasta acá por sus dependencias).
+var OrdenDeLosServicios = []string{"whatsapp", "correo", "arca", "mercadopago", "respaldos", "disco", "cola", "base", "https", "dominio",
+	"whisper", "reloj", "despliegue"}
 
 // Sistema lee los trabajos fallidos (o con error y todavía reintentando) de
 // los últimos 30 días, los 50 más nuevos, y la última corrida de cada tarea.
 func (s *Servicio) Sistema(ctx context.Context) (EstadoDelSistema, error) {
-	out := EstadoDelSistema{Trabajos: []TrabajoDelSistema{}, Tareas: []TareaDelSistema{}}
+	out := EstadoDelSistema{Servicios: []ServicioDelSistema{}, Trabajos: []TrabajoDelSistema{}, Tareas: []TareaDelSistema{}}
 	rs, err := s.pool.Query(ctx, `
+		SELECT clave, nombre, estado, titulo, detalle, que_hacer, href, desde, ultimo_bien_at, chequeado_at, avisado_at
+		FROM servicios_del_sistema ORDER BY array_position($1::text[], clave), clave`, OrdenDeLosServicios)
+	if err != nil {
+		return out, err
+	}
+	if out.Servicios, err = pgx.CollectRows(rs, pgx.RowToStructByPos[ServicioDelSistema]); err != nil {
+		return out, err
+	}
+	rs, err = s.pool.Query(ctx, `
 		SELECT id, tipo, estado::text, intentos, max_intentos, ultimo_error, created_at, terminado_at
 		FROM trabajos
 		WHERE (estado = 'fallido' OR (estado IN ('pendiente', 'procesando') AND ultimo_error IS NOT NULL))

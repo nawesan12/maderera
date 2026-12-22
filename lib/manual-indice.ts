@@ -269,6 +269,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "saque-algo-sin-querer": ["admin","vendedor"],
   "no-me-llego-el-mail": ["admin"],
   "se-corto-mercado-pago": ["admin"],
+  "algo-no-anda": ["admin"],
 };
 
 /** Si ese puesto abre esa pregunta. El admin las abre todas. */

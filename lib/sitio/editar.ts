@@ -24,9 +24,14 @@ export interface EdicionDeLaPagina {
 
 export const RUTA_DE_TEXTOS = "/admin/contenido/textos";
 
-/** El enlace a una página de Textos y fotos del sitio. */
-export function enlaceATextos(seccion: string): string {
-  return `${RUTA_DE_TEXTOS}?seccion=${encodeURIComponent(seccion)}`;
+/**
+ * El enlace a una página de Textos y fotos del sitio. Con `ver`, la
+ * dirección exacta de donde se viene (la ficha de un producto, una
+ * sucursal): la vista previa del editor abre esa y no una cualquiera.
+ */
+export function enlaceATextos(seccion: string, ver?: string): string {
+  const base = `${RUTA_DE_TEXTOS}?seccion=${encodeURIComponent(seccion)}`;
+  return ver && ver.startsWith("/") && !ver.startsWith("//") ? `${base}&ver=${encodeURIComponent(ver)}` : base;
 }
 
 const CARRUSEL = { nombre: "Carrusel de la portada", href: "/admin/contenido/carrusel" };

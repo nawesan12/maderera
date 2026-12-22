@@ -901,8 +901,12 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    toda pantalla que se maneja con el dedo). Quedaban en 40 px: el filtro de
    período de Reportes y el buscador de WhatsApp se erraban. */
 @media (max-width: 767px), (pointer: coarse) {
-  :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"])
-    :is(input, select):not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]) {
+  /* Los `:not()` van encadenados, no en lista: así la regla pesa más que la de
+     los 40 px de arriba (`.panel :is(…):not():not()`). Con un solo `:not(a, b)`
+     pesaba menos y perdía: los campos seguían en 40 px en el teléfono, aunque
+     esto estuviera escrito (segunda pasada, 22/12). */
+  :is(.panel, [data-portal], [data-slot="dialog-content"], [data-slot="sheet-content"])
+    :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]) {
     min-height: 2.75rem;
   }
 }
@@ -1966,6 +1970,18 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
 @layer base {
   :where(.panel main) :where(div, section, article, form, header) {
     min-width: 0;
+  }
+}
+
+/* Un «Ver el mensaje», «Editar la ficha» o «Anular esta orden» que abre un
+   <details> medía 22–24 px de alto: se erraba con el dedo y en la compu no
+   llegaba al mínimo de WCAG 2.2 (24 px). Crece a 44 sin perder el triángulo
+   (sigue siendo `list-item`): el relleno centra el renglón. En `@layer base`
+   para que el `py-4` o el `h-12` de un summary con forma propia manden. */
+@layer base {
+  :where(.panel, [data-portal], [data-slot="dialog-content"], [data-slot="sheet-content"]) summary {
+    min-height: 2.75rem;
+    padding-block: max(0px, calc((2.75rem - 1lh) / 2));
   }
 }
 

@@ -76,7 +76,7 @@ export function AutorizacionesPedidas() {
             {p.quien}
             {p.sucursal && ` · ${p.sucursal}`} · {hace(p.pedidaAt)}
           </p>
-          {p.detalle && <p className="mt-0.5 text-base text-texto-2">{p.detalle}</p>}
+          {p.detalle && <p className="mt-0.5 text-base text-texto-2 [overflow-wrap:anywhere]">{p.detalle}</p>}
           <div className="mt-4 grid grid-cols-2 gap-2.5">
             <button
               type="button"

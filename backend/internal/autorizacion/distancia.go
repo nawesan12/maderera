@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/auth"
+	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/sqlc"
 )
@@ -21,14 +22,21 @@ import (
 // era que le dictara el PIN por teléfono, y un PIN dictado delante del
 // cliente deja de ser suyo. Ahora:
 //
-//   - El vendedor la pide desde el mostrador (con lo que Go le pidió: el
-//     motivo, la cifra y la clave de la venta).
+//   - El vendedor la pide desde el mostrador con la clave de la venta. Lo
+//     que se autoriza —el motivo, la cifra y el detalle— no lo dice el
+//     vendedor: sale de lo que Go anotó cuando le pidió la firma a esa venta
+//     (GuardarVentaPorAutorizar: los renglones, el cliente, el total y la
+//     huella de la venta), o de la venta guardada, si es anularla.
 //   - A los administradores les llega al teléfono, y en su inicio aparece la
 //     tarjeta con la cifra y el detalle.
 //   - Un administrador la autoriza o no, con su sesión. Autorizada, la venta
 //     recibe una ficha como la de un PIN correcto: del mismo motivo, atada a
-//     la clave de la venta y a los montos, que vale cinco minutos. Si la
-//     venta cambió, la ficha no la cubre y se vuelve a pedir.
+//     la clave **y a la huella** de la venta y a los montos, que vale cinco
+//     minutos. Si la venta cambió en algo (un renglón, un precio, el
+//     cliente, los pagos), la ficha no la cubre y se vuelve a pedir: lo
+//     autorizado es exactamente lo que se cobra (revisión de seguridad,
+//     22/12/2026; antes el detalle era texto libre del vendedor y la ficha
+//     cubría cualquier venta con la misma clave y montos «hasta»).
 //
 // No pasa por el tope de errores del PIN: no hay nada que adivinar. Por eso
 // también destraba un mostrador con el PIN bloqueado.
@@ -90,24 +98,105 @@ func (s *Servicio) ConAvisoDePedido(f func(ctx context.Context, titulo, cuerpo, 
 	return s
 }
 
+// ClaveConHuella ata la clave de una venta a su contenido (la huella que
+// arma el mostrador): la ficha firmada con esto no cubre otra venta con la
+// misma clave.
+func ClaveConHuella(clave, huella string) string {
+	if huella == "" {
+		return clave
+	}
+	return clave + "#" + huella
+}
+
+// GuardarVentaPorAutorizar anota la venta a la que Go le pidió una firma,
+// como la vio Go: es lo que después se pide a distancia (PedirADistancia).
+// Una por clave y vendedor: la última que pidió.
+func (s *Servicio) GuardarVentaPorAutorizar(ctx context.Context, ses *auth.Sesion, clave, huella string, f *Falta, detalle string) error {
+	if f == nil || !MotivoADistancia(f.Motivo) || strings.TrimSpace(clave) == "" {
+		return nil
+	}
+	_, err := s.pool.Exec(ctx, `INSERT INTO ventas_por_autorizar (clave, pedida_por, huella, motivo, monto, credito, detalle, created_at)
+		VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7, $8)
+		ON CONFLICT (clave, pedida_por) DO UPDATE SET huella = excluded.huella, motivo = excluded.motivo, monto = excluded.monto,
+		  credito = excluded.credito, detalle = excluded.detalle, created_at = excluded.created_at`,
+		clave, ses.UserID, huella, string(f.Motivo), jsmath.Fijo2(f.Monto), jsmath.Fijo2(f.Credito), recortarDetalle(detalle), s.ahora())
+	return err
+}
+
+func recortarDetalle(d string) string {
+	d = strings.TrimSpace(d)
+	if r := []rune(d); len(r) > 600 {
+		d = string(r[:599]) + "…"
+	}
+	return d
+}
+
+// loQueSePide completa el pedido con lo que vio Go: la venta anotada al
+// pedirle la firma, o la venta guardada si es anularla. Lo que mandó el
+// mostrador (la cifra, el detalle) no cuenta.
+func (s *Servicio) loQueSePide(ctx context.Context, ses *auth.Sesion, p Pedido, desde time.Time) (Pedido, string, string, error) {
+	if p.Motivo == Anular {
+		var numero, quien string
+		var total jsmath.Num
+		var renglones int
+		err := s.pool.QueryRow(ctx, `SELECT o.numero, o.total, coalesce(nullif(trim(c.nombre), ''), nullif(trim(o.contacto_nombre), ''), 'Consumidor final'),
+			  (SELECT count(*)::int FROM order_items i WHERE i.order_id = o.id)
+			FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
+			WHERE o.id::text = $1 AND o.origen = 'mostrador' AND o.estado <> 'cancelado'`, p.Clave).Scan(&numero, &total, &quien, &renglones)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return p, "", "", rechazoADistancia("Esa venta ya no se puede anular.")
+		}
+		if err != nil {
+			return p, "", "", err
+		}
+		p.Monto, p.Credito = total.F(), 0
+		renglon := "renglones"
+		if renglones == 1 {
+			renglon = "renglón"
+		}
+		return p, fmt.Sprintf("Anular la venta %s · %s · %d %s · total %s", numero, quien, renglones, renglon, formato.Importe(total.F())), "", nil
+	}
+	var motivo, detalle, huella string
+	var monto, credito jsmath.Num
+	err := s.pool.QueryRow(ctx, `SELECT motivo, monto, credito, detalle, huella FROM ventas_por_autorizar
+		WHERE clave = $1 AND pedida_por = $2 AND created_at > $3`, p.Clave, ses.UserID, desde).Scan(&motivo, &monto, &credito, &detalle, &huella)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, "", "", rechazoADistancia("Volvé a tocar «Cobrar» y pedila desde ahí.")
+	}
+	if err != nil {
+		return p, "", "", err
+	}
+	p.Motivo, p.Monto, p.Credito = Motivo(motivo), monto.F(), credito.F()
+	return p, detalle, huella, nil
+}
+
 // PedirADistancia anota el pedido y avisa a los admins. Si ya hay uno igual
 // abierto (el mismo botón apretado dos veces) devuelve ese, sin volver a
-// sonar.
-func (s *Servicio) PedirADistancia(ctx context.Context, ses *auth.Sesion, p Pedido, detalle string) (string, error) {
+// sonar. Lo que se autoriza lo arma Go (loQueSePide): de lo que manda el
+// mostrador se usan el motivo, la clave y la sucursal.
+func (s *Servicio) PedirADistancia(ctx context.Context, ses *auth.Sesion, p Pedido) (string, error) {
 	if !MotivoADistancia(p.Motivo) {
 		return "", rechazoADistancia("Esto se autoriza con el PIN, ahí mismo.")
 	}
-	if strings.TrimSpace(p.Clave) == "" || p.Monto < 0 || p.Credito < 0 || p.Monto > 1e11 || p.Credito > 1e11 {
+	if strings.TrimSpace(p.Clave) == "" {
 		return "", rechazoADistancia("Faltan los datos de la venta.")
-	}
-	detalle = strings.TrimSpace(detalle)
-	if len([]rune(detalle)) > 200 {
-		detalle = string([]rune(detalle)[:200])
 	}
 	ahora := s.ahora()
 	desde := ahora.Add(-vigenciaDelPedido)
+	p, detalle, huella, err := s.loQueSePide(ctx, ses, p, desde)
+	if err != nil {
+		return "", err
+	}
+	if !MotivoADistancia(p.Motivo) {
+		return "", rechazoADistancia("Esto se autoriza con el PIN, ahí mismo.")
+	}
+	p.Clave = ClaveConHuella(p.Clave, huella)
+	var huellaGuardada *string
+	if huella != "" {
+		huellaGuardada = &huella
+	}
 	var id string
-	err := s.pool.QueryRow(ctx, `SELECT id::text FROM autorizaciones_a_distancia
+	err = s.pool.QueryRow(ctx, `SELECT id::text FROM autorizaciones_a_distancia
 		WHERE pedida_por = $1 AND estado = 'pedida' AND created_at > $2 AND motivo = $3 AND clave = $4
 		  AND monto = $5::numeric AND credito = $6::numeric
 		ORDER BY created_at DESC LIMIT 1`,
@@ -130,9 +219,9 @@ func (s *Servicio) PedirADistancia(ctx context.Context, ses *auth.Sesion, p Pedi
 	if p.Sucursal != "" {
 		sucursal = &p.Sucursal
 	}
-	if err := s.pool.QueryRow(ctx, `INSERT INTO autorizaciones_a_distancia (motivo, monto, credito, clave, branch_id, detalle, pedida_por, created_at)
-		VALUES ($1, $2::numeric, $3::numeric, $4, (SELECT id FROM branches WHERE id::text = $5), $6, $7, $8) RETURNING id::text`,
-		string(p.Motivo), jsmath.Fijo2(p.Monto), jsmath.Fijo2(p.Credito), p.Clave, sucursal, detalle, ses.UserID, ahora).Scan(&id); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO autorizaciones_a_distancia (motivo, monto, credito, clave, branch_id, detalle, pedida_por, created_at, huella)
+		VALUES ($1, $2::numeric, $3::numeric, $4, (SELECT id FROM branches WHERE id::text = $5), $6, $7, $8, $9) RETURNING id::text`,
+		string(p.Motivo), jsmath.Fijo2(p.Monto), jsmath.Fijo2(p.Credito), p.Clave, sucursal, detalle, ses.UserID, ahora, huellaGuardada).Scan(&id); err != nil {
 		return "", err
 	}
 	cuerpo := fmt.Sprintf("%s pide autorizar: %s.", ses.Nombre, QueSeAutoriza(p.Motivo, p.Monto, p.Credito))

@@ -4910,6 +4910,7 @@ type AutorizacionesADistancium struct {
 	ResueltaAt  pgtype.Timestamptz `json:"resueltaAt"`
 	Ficha       *string            `json:"ficha"`
 	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	Huella      *string            `json:"huella"`
 }
 
 type AvisosDeVencimiento struct {
@@ -7032,6 +7033,17 @@ type VariantCost struct {
 	CantidadBase  jsmath.Num `json:"cantidadBase"`
 	CostoPromedio jsmath.Num `json:"costoPromedio"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
+}
+
+type VentasPorAutorizar struct {
+	Clave     string             `json:"clave"`
+	PedidaPor string             `json:"pedidaPor"`
+	Huella    string             `json:"huella"`
+	Motivo    string             `json:"motivo"`
+	Monto     jsmath.Num         `json:"monto"`
+	Credito   jsmath.Num         `json:"credito"`
+	Detalle   string             `json:"detalle"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
 type Verification struct {

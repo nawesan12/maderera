@@ -1005,9 +1005,14 @@ components:
               terminadaAt: { type: string, format: date-time, nullable: true }
     Cobranzas:
       type: object
-      required: [filas, total, cobrado, porMedio, ventas]
+      required: [filas, total, cobrado, porMedio, ventas, devoluciones, devuelto]
       properties:
         total: { type: integer, description: Cuántos renglones hay en el período }
+        devoluciones: { type: integer, description: "Cuántos de esos renglones son devoluciones: se listan como egreso y no son cobros" }
+        devuelto:
+          type: number
+          format: double
+          description: Lo que salió en esas devoluciones (positivo). No resta de lo cobrado
         cobrado:
           type: number
           format: double

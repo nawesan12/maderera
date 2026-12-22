@@ -75,6 +75,12 @@ type Cobranzas struct {
 	PorMedio []TotalPorMedio `json:"porMedio"`
 	// Ventas es cuántas ventas del mostrador entraron en lo cobrado.
 	Ventas int `json:"ventas"`
+	// Devoluciones y Devuelto: los renglones de devolución de Total y lo que
+	// sacaron. La tarjeta decía «7 cobros» con 6 cobros y una devolución
+	// listada (cuadre de los números, 22/12/2026); lo devuelto no resta de
+	// Cobrado, que es lo que entró, y se dice aparte.
+	Devoluciones int     `json:"devoluciones"`
+	Devuelto     float64 `json:"devuelto"`
 }
 
 // cobradoEnElMostrador son los pagos de las ventas del mostrador del
@@ -123,11 +129,14 @@ const cobranzasDelPeriodo = `
 // Cobranzas arma la página y los totales por medio.
 func (s *Servicio) Cobranzas(ctx context.Context, p Periodo, limite, desplazamiento int) (Cobranzas, error) {
 	out := Cobranzas{Filas: []Cobranza{}, PorMedio: []TotalPorMedio{}}
-	var cobrado jsmath.Num
-	if err := s.lectura.QueryRow(ctx, `SELECT count(*)::int, coalesce(sum(total) FILTER (WHERE NOT anulado AND tipo <> 'devolucion'), 0) FROM (`+cobranzasDelPeriodo+`) c`,
-		p.Desde, p.Hasta).Scan(&out.Total, &cobrado); err != nil {
+	var cobrado, devuelto jsmath.Num
+	if err := s.lectura.QueryRow(ctx, `SELECT count(*)::int, coalesce(sum(total) FILTER (WHERE NOT anulado AND tipo <> 'devolucion'), 0),
+		  (count(*) FILTER (WHERE tipo = 'devolucion'))::int, coalesce(-sum(total) FILTER (WHERE tipo = 'devolucion'), 0)
+		FROM (`+cobranzasDelPeriodo+`) c`,
+		p.Desde, p.Hasta).Scan(&out.Total, &cobrado, &out.Devoluciones, &devuelto); err != nil {
 		return out, err
 	}
+	out.Devuelto = devuelto.F()
 	var mostrador, rebotado jsmath.Num
 	if err := s.lectura.QueryRow(ctx, `SELECT coalesce(sum(importe), 0), count(DISTINCT order_id)::int FROM (`+cobradoEnElMostrador+`) m`,
 		p.Desde, p.Hasta).Scan(&mostrador, &out.Ventas); err != nil {

@@ -170,9 +170,14 @@ export default async function PagosPage({
           {/* Lo cobrado de verdad: los recibos, lo cobrado en línea y el
               mostrador, sin los cheques que rebotaron (H137/H349). */}
           <p className="mt-2 text-base text-texto-2">
+            {/* Las devoluciones se listan abajo pero no son cobros ni restan:
+                «7 cobros» eran 6 y una devolución (cuadre, 22/12/2026). */}
             {[
-              cobranzas.total > 0 ? plural(cobranzas.total, "cobro") : null,
+              cobranzas.total - cobranzas.devoluciones > 0 ? plural(cobranzas.total - cobranzas.devoluciones, "cobro") : null,
               cobranzas.ventas > 0 ? plural(cobranzas.ventas, "venta del mostrador", "ventas del mostrador") : null,
+              cobranzas.devoluciones > 0
+                ? `${plural(cobranzas.devoluciones, "devolución", "devoluciones")} por ${formatearImporte(cobranzas.devuelto)}, aparte`
+                : null,
             ]
               .filter(Boolean)
               .join(" · ") || "Sin cobros"}

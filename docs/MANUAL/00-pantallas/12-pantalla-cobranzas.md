@@ -8,7 +8,7 @@ Toda la plata que entró en el período: los recibos de los clientes y lo cobrad
 
 ![](/manual/pantalla-cobranzas-1.jpg)
 
-- **Cobrado**: el total del período, con cuántos cobros y ventas del mostrador lo forman.
+- **Cobrado**: el total del período, con cuántos cobros y ventas del mostrador lo forman. Las devoluciones se listan abajo en negativo pero no restan: van aparte, con cuántas fueron y por cuánto.
 - **Los medios**: cuánto entró por transferencia, efectivo, cheque, crédito y débito.
 - **Recibos y cobros**: cada cobro con la fecha, de quién es, el recibo y cómo pagó.
 - **Este mes**: cambia el período que se muestra.

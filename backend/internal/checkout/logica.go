@@ -358,12 +358,14 @@ type PedidoDePresupuesto struct {
 	Notas        *string    `json:"notas,omitempty"`
 }
 
-// MotivosDeCotizacion son los cuatro del brief.
+// MotivosDeCotizacion son los cuatro del brief y la factura A (casos del
+// cliente web, 6), como los lee quien cotiza.
 var MotivosDeCotizacion = []struct{ Valor, Etiqueta string }{
 	{"volumen", "Compra por volumen"},
 	{"flete", "Flete especial o fuera de Mar del Plata"},
 	{"fabricacion", "Fabricación a pedido o medida especial"},
 	{"obra", "Obra completa"},
+	{"factura_a", "Factura A"},
 }
 
 // NotasDelPresupuesto son los motivos adelante y lo que escribió.

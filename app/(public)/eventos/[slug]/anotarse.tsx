@@ -32,6 +32,7 @@ export interface TextosDeAnotarse {
   profesionales: string;
   profesionalesTexto: string;
   profesionalesBoton: string;
+  profesionalesEntrar: string;
   agotado: string;
   agotadoTexto: string;
   agotadoBoton: string;
@@ -53,6 +54,7 @@ export function Anotarse({
   agotado,
   soloProfesionales,
   esProfesional,
+  conSesion = false,
   yaAnotado,
   estadoInscripcion,
   nombre,
@@ -70,6 +72,8 @@ export function Anotarse({
   agotado: boolean;
   soloProfesionales: boolean;
   esProfesional: boolean;
+  /** Hay alguien adentro: si no, el profesional puede ser uno que no entró. */
+  conSesion?: boolean;
   yaAnotado: boolean;
   estadoInscripcion: string | null;
   nombre?: string | null;
@@ -119,12 +123,24 @@ export function Anotarse({
         <p className="mt-1 text-sm text-muted-foreground">
           {tx.profesionalesTexto}
         </p>
-        <Link
-          href="/profesionales"
-          className="mt-4 inline-flex h-11 items-center rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
-        >
-          {tx.profesionalesBoton}
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <Link
+            href="/profesionales"
+            className="inline-flex h-11 items-center rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
+          >
+            {tx.profesionalesBoton}
+          </Link>
+          {/* El profesional que no entró veía solo «Pedir acceso» (casos del
+              cliente web, 23): entra y vuelve a esta ficha. */}
+          {!conSesion && (
+            <Link
+              href={`/ingresar?volver=${encodeURIComponent(`/eventos/${slug}`)}`}
+              className="inline-flex h-11 items-center rounded-lg border border-linea px-5 font-medium transition-colors hover:bg-sitio-alt"
+            >
+              {tx.profesionalesEntrar}
+            </Link>
+          )}
+        </div>
       </div>
     );
   }

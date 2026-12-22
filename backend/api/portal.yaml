@@ -414,8 +414,13 @@ components:
       type: object
       required: [id, numero, publicToken, cliente, telefono, tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, total,
         medioPago, estadoPago, estado, sucursal, sucursalSlug, createdAt, items, descuento, descuentoMotivo, sinCobrar, entregadoAt, conCuenta, deLaSesion,
-        solicitudes, sePuedeCambiar, paraOpinar, cortes]
+        solicitudes, sePuedeCambiar, paraOpinar, cortes, repartoEl]
       properties:
+        repartoEl:
+          type: string
+          format: date
+          nullable: true
+          description: El día del viaje de reparto en el que va, con envío y sin entregar (casos del cliente web, 11)
         cortes:
           type: array
           description: Los cortes del taller del pedido, con el día estimado de la cola (casos, 55)

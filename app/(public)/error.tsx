@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { RotateCcw, TriangleAlert } from "lucide-react";
+import { RotateCcw, TriangleAlert, WifiOff } from "lucide-react";
 import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva";
 import { TEXTOS_DEL_ERROR } from "@/lib/sitio/editables/error";
 import { ConSaltos } from "@/components/sitio/con-saltos";
@@ -38,6 +38,15 @@ export default function ErrorPublico({
   useEffect(() => {
     if (esVersionVieja(error)) recargarUnaVez();
   }, [error]);
+  // Sin señal (casos del cliente web, 16): en una obra o en la ruta la página
+  // no se rompió, se cortó la conexión. Se dice eso y, cuando vuelve, se
+  // prueba de nuevo sola.
+  const sinSenal = useSyncExternalStore(escucharLaConexion, () => !navigator.onLine, () => false);
+  useEffect(() => {
+    const volvio = () => reintentar(error, reset);
+    window.addEventListener("online", volvio);
+    return () => window.removeEventListener("online", volvio);
+  }, [error, reset]);
   const [tx, setTx] = useState(TEXTOS_DEL_ERROR);
   useEffect(() => {
     let vigente = true;
@@ -71,14 +80,14 @@ export default function ErrorPublico({
       <meta name="robots" content="noindex, nofollow" />
 
       <span className="flex h-16 w-16 items-center justify-center rounded-[18px] bg-naranja-claro text-acento-sobre-claro">
-        <TriangleAlert className="h-8 w-8" />
+        {sinSenal ? <WifiOff className="h-8 w-8" /> : <TriangleAlert className="h-8 w-8" />}
       </span>
 
       <h1 className="mt-6 text-[28px] font-bold tracking-[-0.03em]">
-        {tx["error.titulo"]}
+        {sinSenal ? tx["error.sin-senal.titulo"] : tx["error.titulo"]}
       </h1>
       <p className="mt-2 max-w-md text-base text-texto-2">
-        <ConSaltos texto={tx["error.texto.parrafo"]} />
+        <ConSaltos texto={sinSenal ? tx["error.sin-senal.texto.parrafo"] : tx["error.texto.parrafo"]} />
       </p>
 
       <div className="mt-7 flex flex-wrap justify-center gap-3">
@@ -104,4 +113,13 @@ export default function ErrorPublico({
       )}
     </div>
   );
+}
+
+function escucharLaConexion(avisar: () => void) {
+  window.addEventListener("online", avisar);
+  window.addEventListener("offline", avisar);
+  return () => {
+    window.removeEventListener("online", avisar);
+    window.removeEventListener("offline", avisar);
+  };
 }

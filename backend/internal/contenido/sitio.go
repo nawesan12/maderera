@@ -276,6 +276,7 @@ var Motivos = map[string]string{
 	"envio":       "Envíos y entregas",
 	"corte":       "Servicio de corte",
 	"profesional": "Cuenta de profesional",
+	"llamar":      "Que me llamen",
 	"otro":        "Otra consulta",
 }
 

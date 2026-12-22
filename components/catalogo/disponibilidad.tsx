@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { StockLevel } from "@/lib/stock-level";
 import type { DISPONIBILIDAD, TextosDe } from "@/lib/sitio/editables/catalogo";
 
@@ -21,7 +22,14 @@ export function DisponibilidadPorSucursal({
         const hay = nivel !== "sin-stock";
         return (
           <li key={sucursal} className="flex items-center justify-between gap-3">
-            <span>{nombre}</span>
+            {/* La sucursal lleva a su página: la dirección, el horario y
+                cómo llegar (casos del cliente web, 3). */}
+            <Link
+              href={`/sucursales/${sucursal}`}
+              className="-my-2 inline-flex min-h-10 items-center underline decoration-linea underline-offset-4 transition-colors hover:text-acento-texto"
+            >
+              {nombre}
+            </Link>
             <span className={`flex items-center gap-1.5 ${hay ? "" : "text-muted-foreground"}`}>
               <span
                 className={`h-2 w-2 rounded-full ${hay ? "bg-brand-green" : "bg-muted-foreground/40"}`}

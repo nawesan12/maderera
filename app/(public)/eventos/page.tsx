@@ -152,7 +152,9 @@ function TarjetaProximo({ tx, evento, arriba = false }: { tx: Textos; evento: Ev
               }`}
             >
               <Users className="h-4 w-4" aria-hidden />
-              {agotado ? tx.t("eventos.tarjeta.sin-lugares") : `${lugares} lugar${lugares === 1 ? "" : "es"}`}
+              {agotado ? tx.t("eventos.tarjeta.sin-lugares") : lugares === 1
+                  ? tx.t("eventos.tarjeta.un-lugar")
+                  : tx.con("eventos.tarjeta.lugares", { n: lugares })}
             </span>
           )}
 

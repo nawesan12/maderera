@@ -12,6 +12,8 @@ import { Fragment } from "react";
 import { textos } from "@/lib/sitio/textos";
 import { CATALOGO, CORTE, CORTE_PAGINA, resolver } from "@/lib/sitio/editables/catalogo";
 import { partes } from "@/lib/sitio/editables/rellenar";
+import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
+import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
 /** El título y la descripción se editan en el panel (Textos y fotos del sitio › Corte a medida). */
 export async function generateMetadata(): Promise<Metadata> {
@@ -67,6 +69,10 @@ export default async function CortePage() {
     textos(),
   ]);
   const pagina = resolver(tx.t, CORTE_PAGINA);
+  // El despiece que ya está hecho —en papel, en una foto, en el PDF del
+  // arquitecto— no se vuelve a tipear pieza por pieza en el teléfono: va por
+  // WhatsApp, donde se adjunta (casos del cliente web, 5).
+  const despiece = await enlaceWhatsapp(pagina.despieceMensaje);
 
   return (
     <div className="bg-sitio-alt">
@@ -112,6 +118,12 @@ export default async function CortePage() {
               sucursales={sucursales.map((s) => ({ slug: s.slug, nombre: s.nombre, whatsapp: s.whatsapp }))}
               textos={resolver(tx.t, CORTE)}
             />
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl superficie px-5 py-4">
+              <p className="text-[15px] font-medium">{pagina.despiece}</p>
+              <BotonWhatsapp enlace={despiece} variante="secundario" className="w-full sm:w-auto">
+                {pagina.despieceBoton}
+              </BotonWhatsapp>
+            </div>
           </div>
         )}
 

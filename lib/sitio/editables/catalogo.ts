@@ -302,6 +302,7 @@ export const SELECTOR = {
   porUnidad: c("ficha.selector.por", "La unidad del precio", "por {unidad}", "{unidad}: «placa», «m²»…"),
   ivaIncluido: c("ficha.selector.iva", "IVA incluido", "IVA incluido"),
   laPlaca: c("ficha.selector.la-placa", "Precio de la placa (por m²)", "la placa"),
+  tira: c("ficha.selector.tira", "Lo que se vende por tira", "Tira de {largo} m · {precio} el metro", "{largo} es lo que mide; {precio}, lo que sale el metro."),
   agregar: c("ficha.selector.agregar", "Botón para comprar", "Agregar al carrito"),
   consultarWhatsapp: c("ficha.selector.consultar-whatsapp", "Botón de WhatsApp", "Consultar por WhatsApp"),
   consultarPrecio: c("ficha.selector.consultar-precio", "Botón sin precio (tienda apagada)", "Consultar precio"),
@@ -397,6 +398,13 @@ export const CORTE_PAGINA = {
     "{escribinos} es el enlace de abajo, a Contacto.",
   ),
   escribinos: c("corte.escribinos", "Enlace a Contacto", "Escribinos"),
+  despiece: c("corte.despiece", "Debajo del armador: despiece en foto o PDF", "¿Tenés el despiece en una foto o un PDF?"),
+  despieceBoton: c("corte.despiece.boton", "Botón para mandarlo", "Mandalo por WhatsApp"),
+  despieceMensaje: c(
+    "corte.despiece.mensaje.parrafo",
+    "Mensaje que llega por WhatsApp",
+    "Hola! Les mando el despiece para cotizar el corte.",
+  ),
   seoTitulo: c("corte.seo.titulo", "Título para los buscadores", "Corte de placas a medida en Mar del Plata"),
   foto: c("corte.compartir.imagen", "Foto al compartir", "/og/sitio", "Sin cambiar, va la de todo el sitio (Datos del negocio). Mejor apaisada."),
   seoDescripcion: c(

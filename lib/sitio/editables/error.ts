@@ -21,6 +21,12 @@ export const PAGINA_ERROR: PaginaEditable = {
         { clave: "error.reintentar", etiqueta: "Botón para reintentar", porDefecto: "Probar de nuevo" },
         { clave: "error.inicio", etiqueta: "Botón al inicio", porDefecto: "Ir al inicio" },
         { clave: "error.codigo", etiqueta: "Antes del código del error", porDefecto: "Si nos escribís, pasanos este código:" },
+        { clave: "error.sin-senal.titulo", etiqueta: "Sin señal: título", porDefecto: "Sin conexión" },
+        {
+          clave: "error.sin-senal.texto.parrafo",
+          etiqueta: "Sin señal: texto",
+          porDefecto: "Se cortó la señal. Cuando vuelva, la página se carga sola.",
+        },
       ],
     },
   ],

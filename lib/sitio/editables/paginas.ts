@@ -8,6 +8,7 @@ import fenolicoBanda from "@/lib/sitio/fenolico-banda.webp";
 import galponBanda from "@/lib/sitio/galpon-banda.webp";
 import type { CampoEditable, PaginaEditable } from "./tipos";
 import { PAGINA_ERROR } from "./error";
+import { MOTIVOS } from "@/lib/contacto/consulta";
 import { CALENDARIO, SUCURSAL } from "./varios";
 import { SUCURSALES } from "@/lib/sucursales";
 
@@ -400,6 +401,8 @@ export const EVENTOS: PaginaEditable = {
         { clave: "eventos.asi-fueron", etiqueta: "Título de los que ya pasaron", porDefecto: "Así fueron" },
         { clave: "eventos.tarjeta.sin-cargo", etiqueta: "Evento gratis", porDefecto: "Sin cargo" },
         { clave: "eventos.tarjeta.sin-lugares", etiqueta: "Sin lugares", porDefecto: "Sin lugares" },
+        { clave: "eventos.tarjeta.un-lugar", etiqueta: "Queda un lugar", porDefecto: "Queda 1 lugar" },
+        { clave: "eventos.tarjeta.lugares", etiqueta: "Quedan varios lugares", porDefecto: "{n} lugares", ayuda: "{n} es cuántos quedan." },
         { clave: "eventos.tarjeta.profesionales", etiqueta: "Solo para profesionales", porDefecto: "Profesionales" },
       ],
     },
@@ -453,6 +456,7 @@ export const EVENTOS: PaginaEditable = {
         { clave: "eventos.anotarse.profesionales", etiqueta: "Solo profesionales: título", porDefecto: "Es para clientes profesionales" },
         { clave: "eventos.anotarse.profesionales-texto", etiqueta: "Solo profesionales: texto", porDefecto: "Pedí tu acceso al portal y te anotamos." },
         { clave: "eventos.anotarse.profesionales-boton", etiqueta: "Solo profesionales: botón", porDefecto: "Pedir acceso" },
+        { clave: "eventos.anotarse.profesionales-entrar", etiqueta: "Solo profesionales: botón para entrar", porDefecto: "Ya tengo cuenta" },
         { clave: "eventos.anotarse.agotado", etiqueta: "Agotado: título", porDefecto: "Se agotaron los lugares" },
         {
           clave: "eventos.anotarse.agotado-texto",
@@ -615,6 +619,11 @@ export const CONTACTO: PaginaEditable = {
       campos: [
         { clave: "contacto.formulario.titulo", etiqueta: "Título", porDefecto: "Escribinos" },
         { clave: "contacto.formulario.motivo", etiqueta: "Pregunta del motivo", porDefecto: "¿Sobre qué nos consultás?" },
+        ...MOTIVOS.map((m) => ({
+          clave: `contacto.formulario.motivo.${m.valor}`,
+          etiqueta: `Motivo: ${m.etiqueta.toLowerCase()}`,
+          porDefecto: m.etiqueta,
+        })),
         { clave: "contacto.formulario.nombre", etiqueta: "Etiqueta del nombre", porDefecto: "Nombre completo" },
         { clave: "contacto.formulario.nombre-ejemplo", etiqueta: "Ejemplo del nombre", porDefecto: "Tu nombre" },
         { clave: "contacto.formulario.telefono", etiqueta: "Etiqueta del WhatsApp", porDefecto: "WhatsApp" },

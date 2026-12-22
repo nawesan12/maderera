@@ -421,6 +421,14 @@ export function SelectorVariante({
                 {formatearPrecio(String(Math.round(precioElegido * area)))} {tx.laPlaca}
               </p>
             )}
+            {/* La moldura y el zócalo se venden por tira (casos del cliente
+                web, 21): cuánto mide y a cuánto sale el metro, que es como se
+                compara con otro corralón. */}
+            {unidadMostrada === "tira" && elegida.largoMm && !sinPrecio && (
+              <p className="mt-1 text-[14.5px] text-texto-2 tabular-nums">
+                {textoDeTira(tx.tira, elegida.largoMm, mostrado.principal)}
+              </p>
+            )}
             <PrecioSecundario
               precioFinal={precioElegido}
               alicuota={alicuota}
@@ -692,6 +700,11 @@ function ConsultaDeLaMedida({
             {formatearCantidad(Math.round(area * 100) / 100)} m²
           </p>
         )}
+        {unidad === "tira" && medida.largoMm && precio && (
+          <p className="mt-1 text-[14.5px] text-texto-2 tabular-nums">
+            {textoDeTira(tx.tira, medida.largoMm, precio.principal)}
+          </p>
+        )}
         {aPedido && (
           <p className="mt-1 text-[14.5px] text-texto-2">{tx.aPedidoCorto}</p>
         )}
@@ -906,4 +919,13 @@ function ComoLaQueres({
       )}
     </div>
   );
+}
+
+/** «Tira de 2,74 m · $ 1.200 el metro». */
+function textoDeTira(plantilla: string, largoMm: number, precioDeLaTira: number): string {
+  const metrosDeLaTira = largoMm / 1000;
+  return rellenar(plantilla, {
+    largo: formatearCantidad(metrosDeLaTira),
+    precio: formatearPrecio(String(Math.round(precioDeLaTira / metrosDeLaTira))),
+  });
 }

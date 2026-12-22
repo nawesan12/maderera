@@ -371,6 +371,11 @@ export interface components {
             cola: components["schemas"]["ColaDelCorte"];
         };
         PedidoSeguido: {
+            /**
+             * Format: date
+             * @description El día del viaje de reparto en el que va, con envío y sin entregar (casos del cliente web, 11)
+             */
+            repartoEl: string | null;
             /** @description Los cortes del taller del pedido, con el día estimado de la cola (casos, 55) */
             cortes: components["schemas"]["CorteSeguido"][];
             /** @description Los productos del pedido entregado, para dejar la reseña (casos, 34) */

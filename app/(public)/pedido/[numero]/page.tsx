@@ -398,7 +398,11 @@ function cabeceraDelEstado(
   const naranja = "bg-accion";
   switch (p.estado) {
     case "cancelado":
-      return { titulo: tx.cancelado, icono: XCircle, fondo: "bg-muted-foreground" };
+      // Se canceló solo porque nadie lo pagó a tiempo: que diga eso y cómo
+      // volver a pedirlo (abajo están el catálogo y el WhatsApp).
+      return p.vencidoAt
+        ? { titulo: tx.vencido, bajada: tx.vencidoBajada, icono: XCircle, fondo: "bg-muted-foreground" }
+        : { titulo: tx.cancelado, icono: XCircle, fondo: "bg-muted-foreground" };
     case "entregado": {
       const dia = p.entregadoAt ? ` el ${fechaCorta.format(new Date(p.entregadoAt))}` : "";
       return {

@@ -198,6 +198,8 @@ export const orders = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     // Un pedido de la lista mayorista (00940): lo marca Go.
     mayorista: boolean().notNull().default(false),
+    // Cancelado por vencer sin pagar (01090): lo marca el worker de Go.
+    vencidoAt: timestamp({ withTimezone: true }),
     numero: text().notNull(),
     /**
      * Token de la página de seguimiento.

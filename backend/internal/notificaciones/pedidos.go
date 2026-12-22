@@ -212,9 +212,21 @@ func (s *Servicio) CambioDeEstado(ctx context.Context, id, estado string) error 
 			return nil
 		}
 	}
+	// El que venció sin pagar no es «puede haber sido un error nuestro»: le
+	// dice que venció y cómo volver a pedirlo (pedidos.VencerSinPagar).
+	plantilla := estado
+	if estado == "cancelado" {
+		var vencido bool
+		if err := s.pool.QueryRow(ctx, `SELECT vencido_at IS NOT NULL FROM orders WHERE id = $1`, id).Scan(&vencido); err != nil {
+			return err
+		}
+		if vencido {
+			plantilla = "vencido"
+		}
+	}
 	var asunto string
 	var encabezado *string
-	err = s.pool.QueryRow(ctx, `SELECT asunto, encabezado FROM email_avisos WHERE evento = $1 LIMIT 1`, estado).Scan(&asunto, &encabezado)
+	err = s.pool.QueryRow(ctx, `SELECT asunto, encabezado FROM email_avisos WHERE evento = $1 LIMIT 1`, plantilla).Scan(&asunto, &encabezado)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -224,7 +236,7 @@ func (s *Servicio) CambioDeEstado(ctx context.Context, id, estado string) error 
 	}
 	despacho := avisos.Despacho{
 		Evento: estado, Para: *correo, EntidadTipo: "order", EntidadID: id,
-		Correo: avisos.PedidoCambioDeEstado(s.sitio, primerNombre(nombre), numero, token, estado, asunto, enc),
+		Correo: avisos.PedidoCambioDeEstado(s.sitio, primerNombre(nombre), numero, token, plantilla, asunto, enc),
 	}
 	// El listo de un envío no es «para retirar» (M2S1-074): el asunto y el
 	// texto son los del envío, salvo un encabezado escrito a mano.

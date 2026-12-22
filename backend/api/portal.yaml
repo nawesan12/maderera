@@ -560,8 +560,13 @@ components:
       type: object
       required: [id, numero, publicToken, cliente, telefono, tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, total,
         medioPago, estadoPago, estado, sucursal, sucursalSlug, createdAt, items, descuento, descuentoMotivo, sinCobrar, entregadoAt, conCuenta, deLaSesion,
-        solicitudes, sePuedeCambiar, paraOpinar, cortes, repartoEl]
+        solicitudes, sePuedeCambiar, paraOpinar, cortes, repartoEl, vencidoAt]
       properties:
+        vencidoAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Cuándo se canceló solo por no pagarse a tiempo (pedidos.VencerSinPagar); null si no venció
         repartoEl:
           type: string
           format: date

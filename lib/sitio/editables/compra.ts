@@ -91,6 +91,12 @@ export const SEGUIMIENTO = {
   retirado: c("pedido.estado.retirado", "Retirado", "Retirado{dia}", "{dia} es « el 3/12»."),
   entregado: c("pedido.estado.entregado", "Entregado", "Entregado{dia}", "{dia} es « el 3/12»."),
   cancelado: c("pedido.estado.cancelado", "Cancelado", "Pedido cancelado"),
+  vencido: c("pedido.estado.vencido", "Venció sin pagar: título", "Este pedido venció"),
+  vencidoBajada: c(
+    "pedido.estado.vencido-bajada",
+    "Venció sin pagar: debajo",
+    "No se acreditó el pago a tiempo y liberamos la mercadería. Si todavía lo querés, armalo de nuevo desde el catálogo o escribinos por WhatsApp y te lo preparamos.",
+  ),
   descuento: c("pedido.descuento", "Renglón del descuento", "Descuento"),
   descuentoTransferencia: c(
     "pedido.descuento-transferencia",

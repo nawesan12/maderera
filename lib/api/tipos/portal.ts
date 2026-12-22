@@ -526,6 +526,11 @@ export interface components {
         };
         PedidoSeguido: {
             /**
+             * Format: date-time
+             * @description Cuándo se canceló solo por no pagarse a tiempo (pedidos.VencerSinPagar); null si no venció
+             */
+            vencidoAt: string | null;
+            /**
              * Format: date
              * @description El día del viaje de reparto en el que va, con envío y sin entregar (casos del cliente web, 11)
              */

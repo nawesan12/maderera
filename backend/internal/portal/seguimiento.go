@@ -86,7 +86,11 @@ type Seguimiento struct {
 	// tránsito y la descarga no se saben; cuántas faltan, sí. Nil fuera de
 	// un viaje o si no está en camino.
 	ParadasAntes *int `json:"paradasAntes"`
-	customerID   *string
+	// VencidoAt: se canceló solo porque nadie lo pagó a tiempo
+	// (pedidos.VencerSinPagar). La página dice que venció y cómo volver a
+	// pedirlo, en vez de un «cancelado» sin explicación.
+	VencidoAt  *time.Time `json:"vencidoAt"`
+	customerID *string
 }
 
 // CorteSeguido es un corte del pedido, como lo ve el cliente con el enlace.
@@ -142,11 +146,13 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 		  CASE WHEN o.tipo_entrega = 'envio' AND o.estado = 'en-camino' AND EXISTS (SELECT 1 FROM paradas_de_reparto px WHERE px.order_id = o.id) THEN
 		    (SELECT count(*)::int FROM paradas_de_reparto mia JOIN paradas_de_reparto otra ON otra.viaje_id = mia.viaje_id AND otra.orden < mia.orden
 		     JOIN orders oo ON oo.id = otra.order_id
-		     WHERE mia.order_id = o.id AND oo.estado NOT IN ('entregado', 'cancelado')) END
+		     WHERE mia.order_id = o.id AND oo.estado NOT IN ('entregado', 'cancelado')) END,
+		  CASE WHEN o.estado = 'cancelado' THEN o.vencido_at END
 		FROM orders o LEFT JOIN branches b ON b.id = o.branch_id
 		WHERE o.numero = $1`, numero).Scan(&p.ID, &p.Numero, &p.PublicToken, &p.customerID, &p.Cliente, &p.Telefono, &p.TipoEntrega,
 		&p.DireccionEntrega, &p.ZonaEnvio, &p.CostoEnvio, &p.Subtotal, &p.Total, &p.MedioPago, &p.EstadoPago, &p.Estado,
-		&p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.DescuentoMotivo, &p.SinCobrar, &p.EntregadoAt, &p.ConCuenta, &p.RepartoEl, &p.ParadasAntes)
+		&p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.DescuentoMotivo, &p.SinCobrar, &p.EntregadoAt, &p.ConCuenta, &p.RepartoEl, &p.ParadasAntes,
+		&p.VencidoAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}

@@ -1,9 +1,12 @@
 package cuadre
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
+	"mjbj/internal/cobros"
 	"mjbj/internal/mostrador"
 	"mjbj/internal/reportes"
 	"mjbj/internal/ventas"
@@ -65,5 +68,45 @@ func TestElPaqueteCortaElMesEnHoraArgentina(t *testing.T) {
 	vEste, cEste, lEste := ventasDe(este)
 	if vEste != "0" || lEste != "0" || cEste != "0" {
 		t.Errorf("el mes siguiente no la tiene: ventas %q, libro %q, cajas %q", vEste, lEste, cEste)
+	}
+}
+
+// Una retención es de un día (se guarda a las 0 UTC, como una factura de
+// compra): la del 1° es de ese mes y la del 1° del mes siguiente, del
+// siguiente. El paquete cortaba las retenciones con el fin del mes en hora
+// argentina (las 3 UTC del 1° del siguiente) y metía la del 1° del mes
+// siguiente en los dos.
+func TestElPaqueteTomaLasRetencionesPorSuDia(t *testing.T) {
+	s := armarSemana(t)
+	ahora := time.Now().In(reportes.Argentina)
+	primero := time.Date(ahora.Year(), ahora.Month(), 1, 0, 0, 0, 0, time.UTC)
+	siguiente := primero.AddDate(0, 1, 0)
+	for i, dia := range []time.Time{primero, siguiente} {
+		if _, err := s.cob.CargarRetencionSufrida(s.ctx, s.admin, cobros.FormRetencion{CustomerID: s.sur, Numero: fmt.Sprintf("IIBB-%d", i+1),
+			Impuesto: "iibb", CodigoRegimen: "IIBB", Base: "100000", Importe: "1500", Fecha: dia.Format("2006-01-02")}); err != nil {
+			fallo(t, err)
+		}
+	}
+	cuantas := func(mes string) int {
+		t.Helper()
+		p, err := s.paquete(t, reportes.PeriodoDelCierre(mes, ahora))
+		if err != nil {
+			fallo(t, err)
+		}
+		n := 0
+		for _, f := range p["9-retenciones-sufridas"] {
+			for _, c := range f {
+				if strings.HasPrefix(c, "IIBB-") {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	if n := cuantas(primero.Format("2006-01")); n != 1 {
+		t.Errorf("este mes tiene %d retenciones, tiene que tener la del 1°", n)
+	}
+	if n := cuantas(siguiente.Format("2006-01")); n != 1 {
+		t.Errorf("el mes siguiente tiene %d retenciones", n)
 	}
 }

@@ -40,9 +40,10 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 
 	// El mes en hora argentina, como los asientos y el libro IVA: p viene en
 	// UTC (PeriodoDelCierre), y cortar con él metía en las ventas, los
-	// cheques, las cajas y las retenciones de este mes lo de las 21 a las 24
-	// del último día del anterior, que ya estaba en el suyo (cuadre de los
-	// números, 22/12/2026).
+	// cheques y las cajas de este mes lo de las 21 a las 24 del último día
+	// del anterior, que ya estaba en el suyo (cuadre de los números,
+	// 22/12/2026). Las retenciones no: su fecha es un día guardado a las 0
+	// UTC (como las facturas de compra), y van con el mes en UTC.
 	desde, hastaDelMes := instantes(p.Desde, p.Hasta)
 	hasta := time.Date(p.Anio, time.Month(p.Mes)+1, 1, 0, 0, 0, 0, Argentina)
 	periodo := Periodo{Clave: p.Clave, Etiqueta: p.Clave, Desde: &desde, Hasta: &hasta}
@@ -96,7 +97,7 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 	// Casos, 42: las retenciones que sufrimos (Ingresos Brutos, Ganancias,
 	// IVA, SUSS) son crédito fiscal del mes: el estudio las computa en la DDJJ
 	// y las cruza con Mis Retenciones de ARCA.
-	retenciones, err := s.retencionesDelMes(ctx, desde, hasta)
+	retenciones, err := s.retencionesDelMes(ctx, p.Desde, time.Date(p.Anio, time.Month(p.Mes)+1, 1, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		return nil, err
 	}

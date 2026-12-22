@@ -84,6 +84,23 @@ mkdir -p respaldos secretos/arca secretos/rclone
 echo "→ Levantando la base (el build la necesita)"
 "${COMPOSE[@]}" up -d --wait db
 
+# Cada despliegue queda anotado en la base (tabla `despliegues`, 01070): el
+# worker avisa si uno empezó y no terminó (casos de operación y fallas). Al
+# salir por cualquier lado, bien o mal, se anota cómo terminó. La primera vez
+# la tabla todavía no existe (se crea al migrar): no pasa nada.
+anotar_despliegue() {
+  "${COMPOSE[@]}" exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q -v ON_ERROR_STOP=1' >/dev/null 2>&1 <<< "$1" || true
+}
+anotar_despliegue "insert into despliegues (version) values ('$GIT_SHA');"
+terminar_despliegue() {
+  local codigo=$?
+  local ok=false
+  [ "$codigo" -eq 0 ] && ok=true
+  anotar_despliegue "insert into despliegues (version, empezado_at) select '$GIT_SHA', now() where not exists (select 1 from despliegues where version = '$GIT_SHA' and terminado_at is null);
+    update despliegues set terminado_at = now(), ok = $ok where id = (select max(id) from despliegues where version = '$GIT_SHA' and terminado_at is null);"
+}
+trap terminar_despliegue EXIT
+
 # La imagen que está corriendo queda guardada con otro nombre: es la vuelta
 # atrás si la nueva sale mal (ver «Volver a la versión anterior» en
 # docs/SERVIDOR-PROPIO.md).
@@ -189,6 +206,16 @@ fi
 
 echo "→ Levantando el resto"
 "${COMPOSE[@]}" up -d --no-deps web respaldo
+
+# scripts/respaldo.sh también está montado como archivo: si cambió, el
+# contenedor tiene que leer el nuevo (el que anota cada respaldo en la base).
+# Un volcado a medias queda como .parcial y se rehace en la próxima hora.
+respaldo_en_disco="$(md5sum < scripts/respaldo.sh)"
+respaldo_andando="$("${COMPOSE[@]}" exec -T respaldo cat /respaldo.sh 2>/dev/null | md5sum)"
+if [ "$respaldo_en_disco" != "$respaldo_andando" ]; then
+  echo "→ El script del respaldo cambió: reiniciando el respaldo"
+  "${COMPOSE[@]}" up -d --no-deps --force-recreate respaldo
+fi
 
 # El Caddyfile está montado como archivo: cuando `git pull` lo reemplaza, el
 # contenedor sigue leyendo el viejo, y un cambio de rutas no se aplicaba

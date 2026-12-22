@@ -238,6 +238,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"ViajesDeReparto":                 "/admin/reparto",                // GET /api/v1/admin/reparto/viajes
 	"GuardarViajeDeReparto":           "/admin/reparto",                // PUT /api/v1/admin/reparto/viajes
 	"BorrarViajeDeReparto":            "/admin/reparto",                // DELETE /api/v1/admin/reparto/viajes/{id}
+	"NoSeEntrego":                     "/admin/reparto",                // POST /api/v1/admin/reparto/viajes/{id}/sin-entregar
 	"GuardarZonaDeEnvio":              "/admin/envios",                 // POST /api/v1/admin/envios
 	"MarcarAsistencia":                "/admin/eventos",                // PUT /api/v1/admin/eventos/asistencia
 	"CambiarEstadoEvento":             "/admin/eventos",                // PUT /api/v1/admin/eventos/estado
@@ -610,6 +611,8 @@ var pantallaDeCadaRuta = map[string]string{
 	"MiCuentaCorriente":               "sesion",                        // GET /api/v1/cuenta/corriente
 	"MiCredito":                       "publico",                       // GET /api/v1/cuenta/credito
 	"GuardarMisDatos":                 "sesion",                        // PUT /api/v1/cuenta/datos
+	"PedirBorrarMisDatos":             "sesion",                        // POST /api/v1/cuenta/borrar-mis-datos
+	"NoVoyAlEvento":                   "sesion",                        // POST /api/v1/eventos/{id}/no-voy
 	"BorrarDireccion":                 "sesion",                        // DELETE /api/v1/cuenta/direcciones/{id}
 	"MisDirecciones":                  "publico",                       // GET /api/v1/cuenta/direcciones
 	"GuardarDireccion":                "sesion",                        // POST /api/v1/cuenta/direcciones

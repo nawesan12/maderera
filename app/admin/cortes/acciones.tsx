@@ -4,8 +4,9 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRight, Check, Flame, Loader2, Minus, Plus, Undo2, X } from "lucide-react";
-import { alternarUrgente, avanzarCorte, remitoDeLaReposicion, volverCorte } from "./actions";
+import { ArrowRight, Check, Flame, Loader2, Minus, Plus, TriangleAlert, Undo2, X } from "lucide-react";
+import { alternarUrgente, avanzarCorte, placaFallada, remitoDeLaReposicion, volverCorte } from "./actions";
+import { Confirmar } from "@/components/admin/confirmar";
 import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 
 const SIGUIENTE: Record<string, string> = {
@@ -340,5 +341,46 @@ export function VolverUnPaso({ id, estado }: { id: string; estado: string }) {
       {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />}
       {texto}
     </button>
+  );
+}
+
+/**
+ * «Se falló una placa» (casos del aserradero, 13): la melamina saltó o la
+ * placa tenía una veta abierta. Baja una del stock como rotura, lo anota en
+ * el corte y el plano sigue igual: se baja otra y se sigue. Sin señal, el
+ * aviso lo dice y no se pierde nada (E-08).
+ */
+export function PlacaFallada({ id, material }: { id: string; material: string }) {
+  const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
+  const [pendiente, startTransition] = useTransition();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        className="inline-flex h-12 items-center justify-center gap-1.5 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+      >
+        <TriangleAlert className="h-5 w-5" aria-hidden="true" />
+        Se falló una placa
+      </button>
+      <Confirmar
+        abierto={abierto}
+        alCerrar={() => setAbierto(false)}
+        titulo="Una placa fallada"
+        detalle={`Sale una de ${material} del stock, como rotura. El corte sigue: bajá otra.`}
+        confirmar="Sí, anotar"
+        pendiente={pendiente}
+        alConfirmar={() =>
+          startTransition(async () => {
+            const r = await conSenal(() => placaFallada(id));
+            if (r.error) toast.error(r.error);
+            else toast.success(r.ok ?? "Listo.");
+            if (!r.error) setAbierto(false);
+            if (r.error !== SIN_SENAL) router.refresh();
+          })
+        }
+      />
+    </>
   );
 }

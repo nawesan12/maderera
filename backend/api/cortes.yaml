@@ -101,6 +101,19 @@ paths:
         "404": { $ref: "#/components/responses/Problema" }
         "409": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/cortes/{id}/placa-fallada:
+    post:
+      operationId: PlacaFallada
+      description: >-
+        Una placa de la casa salió fallada en la máquina: baja una del stock
+        de la sucursal del corte como rotura (va a Pérdidas) y lo anota en el
+        corte. Solo en la cola o en la máquina; la placa del cliente no.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/cortes/{id}/anular:
     post:
       operationId: AnularCorte

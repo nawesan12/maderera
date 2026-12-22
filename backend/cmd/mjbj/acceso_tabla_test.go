@@ -219,6 +219,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"AlternarUrgente":                 "cola",                          // POST /api/v1/admin/cortes/{id}/urgente
 	"AnularCorte":                     "cola",                          // POST /api/v1/admin/cortes/{id}/anular
 	"VolverCorte":                     "/admin/cortes",                 // POST /api/v1/admin/cortes/{id}/volver
+	"PlacaFallada":                    "/admin/cortes",                 // POST /api/v1/admin/cortes/{id}/placa-fallada
 	"PasarCorteAPedido":               "plata",                         // POST /api/v1/admin/cortes/{id}/pedido
 	"SumarCorteAlPedido":              "plata",                         // POST /api/v1/admin/cortes/{id}/sumar-al-pedido
 	"RemitoDeLaReposicion":            "cola",                          // POST /api/v1/admin/cortes/{id}/remito

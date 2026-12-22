@@ -17,7 +17,7 @@ import { nombreDeLaMitad } from "@/lib/cortes/placa";
 import { formatearMonto, telefonoLegible } from "@/lib/formato";
 import { formatearDecimal } from "@/lib/unidades";
 import { placasDeLasDelPedido } from "@/lib/cortes/placas-del-pedido";
-import { AccionesCorte, VolverUnPaso } from "../acciones";
+import { AccionesCorte, PlacaFallada, VolverUnPaso } from "../acciones";
 import { CargarPasadas } from "../pasadas";
 import { SierraDelTrabajo } from "./sierra";
 import { formatearSierra } from "@/lib/cortes/sierra";
@@ -221,8 +221,13 @@ export default async function FichaCortePage({
             </p>
           )}
           {/* Deshacer va con la barra que deshace, como botón (M3S2-047). */}
-          {(corte.estado === "en-proceso" || corte.estado === "terminado") && (
-            <div className="mt-4 flex justify-end">
+          {/* La placa de la casa que se falla en la máquina sale del stock
+              desde acá: el taller no entra a Stock (casos del aserradero, 13). */}
+          {(corte.estado === "en-proceso" || corte.estado === "terminado" || (corte.estado === "en-cola" && corte.variantId)) && (
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              {(corte.estado === "en-cola" || corte.estado === "en-proceso") && corte.variantId && (
+                <PlacaFallada id={corte.id} material={corte.material} />
+              )}
               <VolverUnPaso id={corte.id} estado={corte.estado} />
             </div>
           )}

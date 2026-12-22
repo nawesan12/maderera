@@ -51,3 +51,23 @@ func TestRoboYRoturasDelAnio(t *testing.T) {
 		t.Fatalf("aserradero: %d %s", c, b)
 	}
 }
+
+// Casos del aserradero, 13: la placa que se falla en la máquina la baja el
+// taller (cortes.PlacaFallada) y cuenta como rotura, con el corte de detalle.
+func TestRoturaEnElTaller(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	if _, err := e.pool.Exec(t.Context(), `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, costo_unitario)
+		SELECT $1, id, 'egreso', -1, 'Rotura en el taller (3 → 2) · Placa fallada en CRT-7', 250 FROM branches WHERE slug = 'casa-central'`, e.tornillo); err != nil {
+		t.Fatal(err)
+	}
+	_, b := pedir(t, adm, "GET", e.srv.URL+"/api/v1/admin/stock/perdidas", nil)
+	var p PerdidasDelAnio
+	if err := json.Unmarshal([]byte(b), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.Total != 250 || len(p.PorMotivo) != 1 || p.PorMotivo[0].Motivo != "Rotura" ||
+		len(p.Renglones) != 1 || p.Renglones[0].Detalle == nil || *p.Renglones[0].Detalle != "Placa fallada en CRT-7" {
+		t.Fatalf("pérdidas: %s", b)
+	}
+}

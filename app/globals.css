@@ -54,7 +54,12 @@
   --color-marca-gris: #505052;
   --color-brand-orange: oklch(0.68 0.19 48);
   --color-brand-orange-light: oklch(0.78 0.14 50);
-  --color-brand-orange-dark: oklch(0.52 0.18 40);
+  /* En hexadecimal y no oklch(0.52 0.18 40) (22/12): ese tono cae fuera de
+     la gama de la pantalla y el navegador lo recorta a #b83300, que en el chip
+     de cantidad (este naranja sobre un 15 %
+     de naranja) daba 4,4:1 sobre la barra de filtros hundida. Este es el
+     mismo naranja quemado, ya dentro de la gama: 4,9:1 ahí y 6,7:1 en blanco. */
+  --color-brand-orange-dark: #a83200;
   --color-brand-green: oklch(0.55 0.12 148);
   --color-brand-green-light: oklch(0.65 0.10 148);
   --color-brand-gray: oklch(0.22 0.01 60);

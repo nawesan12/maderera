@@ -145,6 +145,7 @@ const pares: Par[] = [
   // El chip de cantidad: naranja oscuro sobre un 15 % de naranja.
   ["var(--color-brand-orange-dark)", "oklch(0.68 0.19 48 / 0.15)", TEXTO, "var(--card)"],
   ["var(--color-brand-orange-dark)", "oklch(0.68 0.19 48 / 0.15)", TEXTO, "var(--panel-fondo)"],
+  ["var(--color-brand-orange-dark)", "oklch(0.68 0.19 48 / 0.15)", TEXTO, "var(--hundida)"],
   // Letra blanca sobre los botones llenos.
   [BLANCO, "var(--accion)", TEXTO],
   [BLANCO, "var(--accion-hover)", TEXTO],

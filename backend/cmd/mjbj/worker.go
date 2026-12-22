@@ -209,6 +209,11 @@ func correrWorker() error {
 			if err != nil {
 				return nil, err
 			}
+			// Lo que Go anotó de las ventas que pidieron firma: sirve diez
+			// minutos (autorizacion.GuardarVentaPorAutorizar).
+			if _, err := pool.Exec(ctx, `DELETE FROM ventas_por_autorizar WHERE created_at < now() - interval '1 day'`); err != nil {
+				return nil, err
+			}
 			return map[string]any{"parte": len(filas), "limitesBorrados": limpias, "corridasBorradas": corridas.RowsAffected(),
 				"trabajosBorrados": hechos.RowsAffected()}, nil
 		},

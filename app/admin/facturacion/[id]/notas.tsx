@@ -218,7 +218,7 @@ export function NotasSobreElComprobante({
         />
       </label>
 
-      {estado.error && <p className="text-base text-saldo-debe">{estado.error}</p>}
+      {estado.error && <p role="alert" className="text-base text-saldo-debe">{estado.error}</p>}
 
       <div className="flex flex-wrap gap-2">
         <Confirmar

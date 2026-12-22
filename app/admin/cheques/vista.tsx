@@ -261,7 +261,7 @@ export function AccionesDeCheque({
       </div>
 
       {aviso && (
-        <p className="estado-problema flex max-w-72 items-start gap-1.5 text-right text-base font-medium">
+        <p role="status" className="estado-problema flex max-w-72 items-start gap-1.5 text-right text-base font-medium">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{aviso}</span>
         </p>
@@ -343,7 +343,7 @@ export function AccionesDeCheque({
               className="h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
             />
             {aviso && (
-              <p className="estado-problema text-base font-medium">{aviso}</p>
+              <p role="status" className="estado-problema text-base font-medium">{aviso}</p>
             )}
             <div className="flex justify-end gap-2">
               <button
@@ -622,7 +622,7 @@ export function AltaDeCheque() {
             </label>
 
             {estado.error && (
-              <p className="text-base text-destructive">{estado.error}</p>
+              <p role="alert" className="text-base text-destructive">{estado.error}</p>
             )}
 
             <button
@@ -726,7 +726,7 @@ export function AccionesDeReclamo({ id, numero, importe }: { id: string; numero:
               placeholder={resultado === "cobrado" ? "Pagó en efectivo el 18/12…" : "El librador no aparece…"}
               className="h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
             />
-            {aviso && <p className="estado-problema text-base font-medium">{aviso}</p>}
+            {aviso && <p role="status" className="estado-problema text-base font-medium">{aviso}</p>}
             <div className="flex justify-end gap-2">
               <button
                 type="button"

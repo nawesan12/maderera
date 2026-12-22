@@ -53,7 +53,7 @@ export function ConfiguracionDelBot({ encendido, numero }: { encendido: boolean;
             {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
             Guardar
           </button>
-          {estado.error && <p className="w-full text-base text-destructive">{estado.error}</p>}
+          {estado.error && <p role="alert" className="w-full text-base text-destructive">{estado.error}</p>}
           {estado.ok && <p className="w-full text-base text-muted-foreground">{estado.ok}</p>}
         </form>
       </Seccion>

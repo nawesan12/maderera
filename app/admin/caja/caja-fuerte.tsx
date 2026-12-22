@@ -85,7 +85,7 @@ export function CajaFuerte({ branchId, saldo }: { branchId: string; saldo: numbe
           </button>
         )
       )}
-      {aviso && <span className="text-sm text-muted-foreground">{aviso}</span>}
+      {aviso && <span role="status" className="text-sm text-muted-foreground">{aviso}</span>}
     </div>
   );
 }

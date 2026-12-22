@@ -67,7 +67,7 @@ export function EditorDeLista({
       </button>
 
       {estado.error && (
-        <p className="w-full text-base text-destructive">{estado.error}</p>
+        <p role="alert" className="w-full text-base text-destructive">{estado.error}</p>
       )}
       {estado.ok && (
         <p className="w-full text-base text-muted-foreground">{estado.ok}</p>

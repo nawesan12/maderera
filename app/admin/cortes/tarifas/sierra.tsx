@@ -51,7 +51,7 @@ export function EditorDeSierra({ anchoSierraMm }: { anchoSierraMm: number }) {
           Guardar
         </button>
       )}
-      {estado.error && <p className="w-full text-base text-destructive">{estado.error}</p>}
+      {estado.error && <p role="alert" className="w-full text-base text-destructive">{estado.error}</p>}
     </form>
   );
 }

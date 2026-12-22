@@ -378,7 +378,7 @@ export function CargarGasto({
           </p>
         )}
         {estado.aviso && (
-          <p className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-3 py-2 text-sm">
+          <p role="status" className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-3 py-2 text-sm">
             {estado.aviso}
           </p>
         )}

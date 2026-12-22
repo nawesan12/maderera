@@ -168,7 +168,7 @@ export function AccionesCobro({
                   className="h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
                 />
                 {resultado.error && (
-                  <p className="estado-problema text-base font-medium">{resultado.error}</p>
+                  <p role="alert" className="estado-problema text-base font-medium">{resultado.error}</p>
                 )}
                 <div className="flex justify-end gap-2">
                   <button

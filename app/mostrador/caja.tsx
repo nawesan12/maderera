@@ -321,7 +321,7 @@ export function PanelDeCaja({
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           {aviso && (
-            <p className="mb-4 rounded-xl bg-hundida p-3.5 text-base">{aviso}</p>
+            <p role="status" className="mb-4 rounded-xl bg-hundida p-3.5 text-base">{aviso}</p>
           )}
 
           {/* El turno que se acaba de cerrar, con su papel: al cerrar no

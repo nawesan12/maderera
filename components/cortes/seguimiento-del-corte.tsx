@@ -119,7 +119,7 @@ export function SeguimientoDelCorte({
           <Button type="submit" disabled={cotizando} className="h-11 px-4 text-[15px]">
             {s.etapa === "cotizado" ? "Cambiar el precio" : "Poner el precio"}
           </Button>
-          {cotizado.error && <p className="w-full text-[15px] text-destructive">{cotizado.error}</p>}
+          {cotizado.error && <p role="alert" className="w-full text-[15px] text-destructive">{cotizado.error}</p>}
           {cotizado.ok && <p className="w-full text-[15px]">{cotizado.ok}</p>}
         </form>
       )}

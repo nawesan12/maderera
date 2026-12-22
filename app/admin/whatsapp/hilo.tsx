@@ -691,7 +691,7 @@ function Burbuja({
                 {emoji}
               </button>
             ))}
-            {error && <span className="text-sm text-saldo-debe">{error}</span>}
+            {error && <span role="alert" className="text-sm text-saldo-debe">{error}</span>}
           </div>
         )}
       </div>
@@ -765,7 +765,7 @@ function FalloDeEnvio({ mensaje }: { mensaje: MensajeDeLaBandeja }) {
         {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
         {resultado.requiereConfirmacionTope ? "Reintentar igual (se cobra)" : "Reintentar"}
       </button>
-      {resultado.error && <p className="mt-1">{resultado.error}</p>}
+      {resultado.error && <p role="alert" className="mt-1">{resultado.error}</p>}
     </div>
   );
 }
@@ -806,7 +806,7 @@ function Adjunto({ mensaje }: { mensaje: MensajeDeLaBandeja }) {
             Volver a intentar
           </button>
         )}
-        {error && <p className="mt-1 text-saldo-debe">{error}</p>}
+        {error && <p role="alert" className="mt-1 text-saldo-debe">{error}</p>}
       </div>
     );
   }

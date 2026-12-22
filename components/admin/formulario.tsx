@@ -220,7 +220,7 @@ export function BarraGuardar({
     <div className="sticky bottom-0 z-20 -mx-4 border-t border-linea bg-background px-4 py-3 shadow-[0_-10px_18px_-14px_rgb(0_0_0/0.35)] sm:-mx-6 sm:px-6">
       <div className="flex flex-wrap items-center gap-3">
         {children}
-        {error && <p className="text-base text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-base text-destructive">{error}</p>}
       </div>
     </div>
   );

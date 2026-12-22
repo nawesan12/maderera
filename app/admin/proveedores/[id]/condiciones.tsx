@@ -238,7 +238,7 @@ function AltaDeCondicion({ supplierId, diasPago }: { supplierId: string; diasPag
         </button>
 
         {estado.error && (
-          <p className="text-base text-destructive">{estado.error}</p>
+          <p role="alert" className="text-base text-destructive">{estado.error}</p>
         )}
       </div>
     </form>
@@ -283,7 +283,7 @@ function EditorDeConvenios({
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           Guardar
         </button>
-        {aviso && <p className="text-sm text-muted-foreground">{aviso}</p>}
+        {aviso && <p role="status" className="text-sm text-muted-foreground">{aviso}</p>}
       </div>
     </div>
   );

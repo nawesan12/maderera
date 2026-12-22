@@ -152,7 +152,7 @@ export function EditorDeDescuento({
         </button>
 
         {estado.error && (
-          <p className="text-base text-destructive">{estado.error}</p>
+          <p role="alert" className="text-base text-destructive">{estado.error}</p>
         )}
         {estado.ok && (
           <p className="text-base text-muted-foreground">{estado.ok}</p>

@@ -199,7 +199,7 @@ export function ResolverSolicitud({
         </div>
 
         {estadoAprobar.error && (
-          <p className="flex items-start gap-2 text-base text-destructive">
+          <p role="alert" className="flex items-start gap-2 text-base text-destructive">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             {estadoAprobar.error}
           </p>
@@ -245,7 +245,7 @@ export function ResolverSolicitud({
       <p className="text-base text-muted-foreground">Le llega tal cual por correo.</p>
 
       {estadoRechazar.error && (
-        <p className="flex items-start gap-2 text-base text-destructive">
+        <p role="alert" className="flex items-start gap-2 text-base text-destructive">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
           {estadoRechazar.error}
         </p>

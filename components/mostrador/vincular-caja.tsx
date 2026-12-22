@@ -331,7 +331,7 @@ export function VincularCaja({
           ))}
         </select>
       </label>
-      {error && <span className="text-sm font-medium text-saldo-debe">{error}</span>}
+      {error && <span role="alert" className="text-sm font-medium text-saldo-debe">{error}</span>}
     </span>
   );
 }

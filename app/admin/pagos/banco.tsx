@@ -134,7 +134,7 @@ export function FormularioBanco({
         </Hoja>
 
         {estado.error && (
-          <p className="flex items-start gap-2 text-base text-destructive">
+          <p role="alert" className="flex items-start gap-2 text-base text-destructive">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             {estado.error}
           </p>

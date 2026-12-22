@@ -439,7 +439,7 @@ export function EditorDeBanner({
         )}
 
         <div role="status" className="contents">
-          {estado.error && <p className="text-base text-destructive">{estado.error}</p>}
+          {estado.error && <p role="alert" className="text-base text-destructive">{estado.error}</p>}
           {estado.ok && banner && <p className="text-base text-muted-foreground">{estado.ok}</p>}
           {avisoBorrado && <p className="text-base text-muted-foreground">{avisoBorrado}</p>}
         </div>

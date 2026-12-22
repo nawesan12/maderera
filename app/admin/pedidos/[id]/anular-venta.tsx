@@ -222,7 +222,7 @@ export function AnularVenta({ id, numero }: { id: string; numero: string }) {
                 </div>
               )}
 
-              {error && <p className="estado-problema text-base font-semibold">{error}</p>}
+              {error && <p role="alert" className="estado-problema text-base font-semibold">{error}</p>}
 
               {pin ? (
                 <CampoPin autorizacion={pin} enviando={trabajando} onEnviar={(c) => anular(c)} onCancelar={() => setPin(null)} />

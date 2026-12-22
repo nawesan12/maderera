@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   CUPON_POR_DEFECTO,
+  abreAparte,
   enlaceDelCupon,
+  enlaceValido,
   esTironHaciaArriba,
   leerCuponDeSalida,
   leerMarca,
@@ -78,5 +80,43 @@ describe("el aviso «No te vayas»", () => {
     expect(esTironHaciaArriba(1300, 450, alto)).toBe(true);
     expect(esTironHaciaArriba(500, 450, alto)).toBe(false); // no bajó bastante
     expect(esTironHaciaArriba(3000, 120, alto)).toBe(false); // subió leyendo
+  });
+
+  it("sin la 00973, los botones dicen lo de siempre y van a WhatsApp", () => {
+    const c = leerCuponDeSalida(sembrado);
+    expect(c).toMatchObject({ boton: "Usar el código en WhatsApp", destino: "whatsapp", enlace: "", cerrar: "Ahora no" });
+    expect(leerCuponDeSalida({ ...sembrado, cupon_salida_destino: "otra-cosa" }).destino).toBe("whatsapp");
+  });
+
+  it("los textos de los botones salen de su tarjeta", () => {
+    const c = leerCuponDeSalida({ ...sembrado, cupon_salida_boton: " Ver el catálogo ", cupon_salida_cerrar: "Después" });
+    expect(c.boton).toBe("Ver el catálogo");
+    expect(c.cerrar).toBe("Después");
+  });
+
+  it("a una página, el botón lleva ahí y no a WhatsApp", () => {
+    const c = leerCuponDeSalida({ ...sembrado, cupon_salida_destino: "pagina", cupon_salida_enlace: "/catalogo?cat=seco" });
+    const url = enlaceDelCupon("https://wa.me/5492235903118", c);
+    expect(url).toBe("/catalogo?cat=seco");
+    expect(abreAparte(url)).toBe(false);
+    const afuera = enlaceDelCupon("https://wa.me/5492235903118", { ...c, enlace: "https://mjbj.com.ar/moldava" });
+    expect(afuera).toBe("https://mjbj.com.ar/moldava");
+    expect(abreAparte(afuera)).toBe(true);
+  });
+
+  it("con WhatsApp elegido, el enlace guardado no se usa", () => {
+    const c = leerCuponDeSalida({ ...sembrado, cupon_salida_destino: "whatsapp", cupon_salida_enlace: "/catalogo" });
+    const url = enlaceDelCupon("https://wa.me/5492235903118", c);
+    expect(url.startsWith("https://wa.me/5492235903118?text=")).toBe(true);
+    expect(abreAparte(url)).toBe(true);
+  });
+
+  it("un enlace que no sirve vuelve a WhatsApp en vez de ejecutarse o llevar a otro sitio", () => {
+    for (const enlace of ["", "javascript:alert(1)", "//otro.sitio", "/\\otro.sitio", "http://mjbj.com.ar", "data:text/html,x", "catalogo", "/con espacio"]) {
+      expect(enlaceValido(enlace), enlace).toBe(false);
+      const c = leerCuponDeSalida({ ...sembrado, cupon_salida_destino: "pagina", cupon_salida_enlace: enlace });
+      expect(enlaceDelCupon("https://wa.me/549", c).startsWith("https://wa.me/549?text="), enlace).toBe(true);
+    }
+    for (const enlace of ["/catalogo", "/corte", "https://mjbj.com.ar/moldava"]) expect(enlaceValido(enlace), enlace).toBe(true);
   });
 });

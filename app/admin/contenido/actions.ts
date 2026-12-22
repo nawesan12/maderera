@@ -60,8 +60,9 @@ export async function cambiarInterruptor(
 }
 
 /**
- * El aviso «No te vayas» entero (migración 00520). Go lo valida y lo guarda
- * en una transacción: o queda todo o nada, y un solo renglón en la bitácora.
+ * El aviso «No te vayas» entero (migraciones 00520 y 00973). Go lo valida y
+ * lo guarda en una transacción: o queda todo o nada, y un solo renglón en la
+ * bitácora.
  */
 export async function guardarCuponDeSalida(cupon: CuponDeSalida): Promise<EstadoContenido> {
   // Campo por campo: lo que manda el navegador puede traer de más.
@@ -73,6 +74,10 @@ export async function guardarCuponDeSalida(cupon: CuponDeSalida): Promise<Estado
     porcentaje: Math.trunc(Number(cupon.porcentaje)) || 0,
     horas: Math.trunc(Number(cupon.horas)) || 0,
     mensaje: String(cupon.mensaje ?? ""),
+    boton: String(cupon.boton ?? ""),
+    destino: cupon.destino === "pagina" ? ("pagina" as const) : ("whatsapp" as const),
+    enlace: String(cupon.enlace ?? ""),
+    cerrar: String(cupon.cerrar ?? ""),
   };
   const r = await (await api()).PUT("/api/v1/admin/contenido/cupon-de-salida", { body });
   if (r.error) {

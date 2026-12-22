@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Clock, Copy, MessageCircle, Ticket, X } from "lucide-react";
+import { ArrowRight, Check, Clock, Copy, MessageCircle, Ticket, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   CLAVE_DEL_VISITANTE,
   ESPERA_MINIMA_MS,
   VENTANA_DEL_TIRON_MS,
+  abreAparte,
   enlaceDelCupon,
+  enlaceValido,
   esTironHaciaArriba,
   leerMarca,
   rellenar,
@@ -80,7 +82,8 @@ function hayOtroDialogo() {
 /**
  * El aviso «No te vayas»: cuando la persona está por irse, un código de
  * descuento para usar por WhatsApp durante unas horas (pedido de la clienta,
- * 8/12/2026). Se edita en Tienda y contenido; la lógica sin navegador está en
+ * 8/12/2026). Desde el 22/12 el botón también puede llevar a una página del
+ * sitio. Se edita en Tienda y contenido; la lógica sin navegador está en
  * `lib/cupon-de-salida.ts`.
  *
  * **Cuándo salta.** En la computadora, cuando el puntero sale de la página
@@ -197,7 +200,8 @@ export function CuponDeSalidaEnElSitio({
  * `PiezaDelAviso` en `components/aviso-modal.tsx`).
  *
  * El orden es el de la lectura en dos segundos: «No te vayas», el descuento
- * en grande, el código, cuánto le queda y el botón.
+ * en grande, el código, cuánto le queda y el botón. `enlace` es el de
+ * `enlaceDelCupon`: WhatsApp con el mensaje o la página que se eligió.
  */
 export function PiezaDelCupon({
   cupon,
@@ -220,6 +224,8 @@ export function PiezaDelCupon({
   const Titulo = vistaPrevia ? "p" : DialogTitle;
   const Descripcion = vistaPrevia ? "p" : DialogDescription;
   const inerte = vistaPrevia ? -1 : undefined;
+  const aPagina = cupon.destino === "pagina" && enlaceValido(cupon.enlace);
+  const aparte = abreAparte(enlace);
 
   return (
     <div className="text-left" onKeyDown={vistaPrevia ? undefined : atraparTab}>
@@ -279,24 +285,31 @@ export function PiezaDelCupon({
           </span>
         </p>
 
+        {/* Los dos botones se editan en la tarjeta del aviso (00973), no en
+            Textos del sitio: el principal puede llevar a WhatsApp, con su
+            verde y su ícono, o a una página, con el naranja de las acciones
+            del sitio y la flecha de «seguir». */}
         <a
           href={vistaPrevia ? undefined : enlace}
-          target="_blank"
-          rel="noopener noreferrer"
+          target={aparte ? "_blank" : undefined}
+          rel={aparte ? "noopener noreferrer" : undefined}
           tabIndex={inerte}
           onClick={alUsar}
-          data-cupon-whatsapp
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-whatsapp-boton px-5 text-base font-semibold text-white hover:bg-whatsapp-boton-hover"
+          {...(aPagina ? { "data-cupon-pagina": true } : { "data-cupon-whatsapp": true })}
+          className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] px-5 py-2.5 text-center text-base font-semibold leading-tight text-white ${
+            aPagina ? "bg-accion hover:bg-accion-hover" : "bg-whatsapp-boton hover:bg-whatsapp-boton-hover"
+          }`}
         >
-          <MessageCircle className="h-5 w-5" aria-hidden />
-          {t("avisos.cupon.usar")}
+          {!aPagina && <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />}
+          {cupon.boton}
+          {aPagina && <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />}
         </a>
 
         {vistaPrevia ? (
-          <span className="block py-1 text-center text-[15px] text-texto-2">{t("avisos.cupon.ahora-no")}</span>
+          <span className="block py-1 text-center text-[15px] text-texto-2">{cupon.cerrar}</span>
         ) : (
           <DialogClose className="mx-auto block rounded-md px-3 py-1 text-[15px] text-texto-2 underline-offset-4 hover:text-foreground hover:underline">
-            {t("avisos.cupon.ahora-no")}
+            {cupon.cerrar}
           </DialogClose>
         )}
       </div>

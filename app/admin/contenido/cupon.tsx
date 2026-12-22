@@ -2,19 +2,42 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ExternalLink, Loader2, LogOut, MessageCircle, Ticket } from "lucide-react";
+import { Check, ExternalLink, FileText, Loader2, LogOut, MessageCircle, Ticket } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { PiezaDelCupon } from "@/components/sitio/cupon-de-salida";
-import { enlaceDelCupon, rellenar, tiempoRestante, type CuponDeSalida } from "@/lib/cupon-de-salida";
+import {
+  CUPON_POR_DEFECTO,
+  abreAparte,
+  enlaceDelCupon,
+  enlaceValido,
+  rellenar,
+  tiempoRestante,
+  type CuponDeSalida,
+  type DestinoDelCupon,
+} from "@/lib/cupon-de-salida";
 import { guardarCuponDeSalida, type EstadoContenido } from "./actions";
 
 const campo =
   "mt-1.5 w-full rounded-lg border bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40";
 
+/** Las páginas que más se eligen, para no tener que escribirlas. */
+const PAGINAS_SUGERIDAS = ["/catalogo", "/corte", "/moldava", "/contacto"];
+
+/**
+ * El texto del botón de siempre para cada destino. Al cambiar de destino,
+ * si el texto sigue siendo el de siempre del otro, se cambia solo: «Usar el
+ * código en WhatsApp» en un botón que lleva al catálogo miente.
+ */
+const BOTON_DE_SIEMPRE: Record<DestinoDelCupon, string> = {
+  whatsapp: CUPON_POR_DEFECTO.boton,
+  pagina: "Usar el código",
+};
+
 /**
  * La tarjeta del aviso «No te vayas» (migración 00520): todo lo que dice el
  * aviso, el interruptor y la vista previa en vivo, con el mensaje tal como
- * llega a WhatsApp. Se guarda todo junto (Go lo hace en una transacción): con
+ * llega a WhatsApp. Los dos botones también se editan acá (00973): antes
+ * estaban en Textos del sitio y la dueña no los encontraba. Se guarda todo junto (Go lo hace en una transacción): con
  * un botón por campo, cambiar el código sin el mensaje dejaba a la gente
  * escribiendo con el código viejo.
  */
@@ -31,6 +54,17 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
     if (estado.ok || errores[k]) setEstado({ ...estado, ok: undefined, errores: { ...errores, [k]: "" } });
   }
 
+  function elegirDestino(d: DestinoDelCupon) {
+    const otro: DestinoDelCupon = d === "pagina" ? "whatsapp" : "pagina";
+    setC((antes) => ({
+      ...antes,
+      destino: d,
+      boton: antes.boton.trim() === BOTON_DE_SIEMPRE[otro] ? BOTON_DE_SIEMPRE[d] : antes.boton,
+    }));
+    if (estado.ok || errores.destino || errores.enlace || errores.mensaje)
+      setEstado({ ...estado, ok: undefined, errores: { ...errores, destino: "", enlace: "", mensaje: "" } });
+  }
+
   function guardar(e: React.FormEvent) {
     e.preventDefault();
     empezar(async () => {
@@ -39,7 +73,15 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
       if (r.ok) {
         // Como lo guardó Go (sin espacios de más), para que no quede
         // «cambiado» contra lo que vuelve de la base.
-        setC((v) => ({ ...v, titulo: v.titulo.trim(), texto: v.texto.trim(), mensaje: v.mensaje.trim() }));
+        setC((v) => ({
+          ...v,
+          titulo: v.titulo.trim(),
+          texto: v.texto.trim(),
+          mensaje: v.mensaje.trim(),
+          boton: v.boton.trim(),
+          enlace: v.enlace.trim(),
+          cerrar: v.cerrar.trim(),
+        }));
         router.refresh();
       }
     });
@@ -175,30 +217,133 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
             </div>
           </div>
 
-          <div>
-            <label htmlFor="cupon-mensaje" className="block text-base font-medium">
-              Mensaje de WhatsApp
-            </label>
-            <textarea
-              id="cupon-mensaje"
-              value={c.mensaje}
-              maxLength={300}
-              rows={2}
-              onChange={(e) => poner("mensaje", e.target.value)}
-              aria-describedby={errores.mensaje ? "cupon-mensaje-error" : "cupon-marcas"}
-              aria-invalid={errores.mensaje ? true : undefined}
-              className={`${campo} field-sizing-content h-auto min-h-[4.5rem] resize-y py-2 leading-snug`}
-            />
-            {errores.mensaje ? (
-              error("mensaje")
-            ) : (
-              <p id="cupon-marcas" className="mt-1 text-[15px] text-texto-2">
-                <code className="rounded bg-chip px-1 font-mono text-[14px]">{"{codigo}"}</code>,{" "}
-                <code className="rounded bg-chip px-1 font-mono text-[14px]">{"{porcentaje}"}</code> y{" "}
-                <code className="rounded bg-chip px-1 font-mono text-[14px]">{"{horas}"}</code> se completan solos.
+          <fieldset className="space-y-4 border-t border-linea pt-4">
+            <legend className="sr-only">Los botones</legend>
+            <div>
+              <label htmlFor="cupon-boton" className="block text-base font-medium">
+                Texto del botón
+              </label>
+              <input
+                id="cupon-boton"
+                value={c.boton}
+                maxLength={40}
+                onChange={(e) => poner("boton", e.target.value)}
+                className={`${campo} h-10`}
+                {...invalido("boton")}
+              />
+              {error("boton")}
+            </div>
+
+            <div role="radiogroup" aria-labelledby="cupon-destino-etiqueta" {...invalido("destino")}>
+              <p id="cupon-destino-etiqueta" className="text-base font-medium">
+                Adónde lleva el botón
               </p>
+              <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+                <Destino
+                  valor="whatsapp"
+                  elegido={c.destino}
+                  alElegir={elegirDestino}
+                  icono={<MessageCircle className="h-5 w-5" />}
+                  titulo="WhatsApp"
+                  bajada="Con el mensaje de abajo"
+                />
+                <Destino
+                  valor="pagina"
+                  elegido={c.destino}
+                  alElegir={elegirDestino}
+                  icono={<FileText className="h-5 w-5" />}
+                  titulo="Una página del sitio"
+                  bajada="El catálogo, el corte…"
+                />
+              </div>
+              {error("destino")}
+            </div>
+
+            {c.destino === "pagina" && (
+              <div>
+                <label htmlFor="cupon-enlace" className="block text-base font-medium">
+                  Página
+                </label>
+                <input
+                  id="cupon-enlace"
+                  value={c.enlace}
+                  maxLength={300}
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="/catalogo"
+                  onChange={(e) => poner("enlace", e.target.value.trim())}
+                  className={`${campo} h-10 font-mono text-[15px]`}
+                  {...invalido("enlace")}
+                />
+                {error("enlace")}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {PAGINAS_SUGERIDAS.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => poner("enlace", p)}
+                      aria-pressed={c.enlace === p}
+                      className={`h-9 rounded-full px-3 font-mono text-[14px] transition-colors ${
+                        c.enlace === p ? "bg-oscuro-marca text-white" : "bg-chip text-foreground hover:bg-hundida"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
-          </div>
+
+            <div>
+              <label
+                htmlFor="cupon-mensaje"
+                className={`block text-base font-medium ${c.destino === "pagina" ? "text-texto-3" : ""}`}
+              >
+                Mensaje de WhatsApp
+              </label>
+              <textarea
+                id="cupon-mensaje"
+                value={c.mensaje}
+                maxLength={300}
+                rows={2}
+                disabled={c.destino === "pagina"}
+                onChange={(e) => poner("mensaje", e.target.value)}
+                aria-describedby={errores.mensaje ? "cupon-mensaje-error" : "cupon-marcas"}
+                aria-invalid={errores.mensaje ? true : undefined}
+                className={`${campo} field-sizing-content h-auto min-h-[4.5rem] resize-y py-2 leading-snug disabled:cursor-not-allowed disabled:opacity-55`}
+              />
+              {errores.mensaje ? (
+                error("mensaje")
+              ) : c.destino === "pagina" ? (
+                <p id="cupon-marcas" className="mt-1 text-[15px] text-texto-2">
+                  No se usa: el botón lleva a una página. Queda guardado por si vuelve a WhatsApp.
+                </p>
+              ) : (
+                <p id="cupon-marcas" className="mt-1 text-[15px] text-texto-2">
+                  <code className="rounded bg-chip px-1 font-mono text-[14px]">{"{codigo}"}</code>,{" "}
+                  <code className="rounded bg-chip px-1 font-mono text-[14px]">{"{porcentaje}"}</code> y{" "}
+                  <code className="rounded bg-chip px-1 font-mono text-[14px]">{"{horas}"}</code> se completan solos.
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="cupon-cerrar" className="block text-base font-medium">
+                Texto del botón para cerrar
+              </label>
+              <input
+                id="cupon-cerrar"
+                value={c.cerrar}
+                maxLength={30}
+                onChange={(e) => poner("cerrar", e.target.value)}
+                className={`${campo} h-10 sm:max-w-[16rem]`}
+                {...invalido("cerrar")}
+              />
+              {error("cerrar")}
+            </div>
+          </fieldset>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
@@ -253,9 +398,17 @@ function VistaPrevia({ cupon, whatsapp }: { cupon: CuponDeSalida; whatsapp: stri
     codigo: cupon.codigo || "CODIGO",
     porcentaje: Number.isFinite(cupon.porcentaje) ? cupon.porcentaje : 0,
     horas: Number.isFinite(cupon.horas) && cupon.horas > 0 ? cupon.horas : 24,
+    boton: cupon.boton.trim() || "…",
+    cerrar: cupon.cerrar.trim() || "…",
   };
   const queda = c.horas * 3_600_000;
-  const enlace = whatsapp ? enlaceDelCupon(whatsapp, c) : "";
+  // A una página con el enlace a medio escribir, el botón ya se dibuja como
+  // el de una página (en el sitio volvería a WhatsApp, pero Go no deja
+  // guardarlo así), y «Abrir la página» espera a que el enlace sirva.
+  const aPagina = c.destino === "pagina";
+  const paginaBien = aPagina && enlaceValido(c.enlace);
+  const enlace = paginaBien ? c.enlace : whatsapp && !aPagina ? enlaceDelCupon(whatsapp, c) : "";
+  const pieza: CuponDeSalida = aPagina && !paginaBien ? { ...c, enlace: "/" } : c;
 
   return (
     <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
@@ -266,7 +419,7 @@ function VistaPrevia({ cupon, whatsapp }: { cupon: CuponDeSalida; whatsapp: stri
         }`}
         aria-hidden
       >
-        <PiezaDelCupon cupon={c} enlace={enlace} queda={queda} vistaPrevia />
+        <PiezaDelCupon cupon={pieza} enlace={enlace || "/"} queda={queda} vistaPrevia />
       </div>
 
       {/* La píldora junto al flotante, como queda después de cerrarlo. */}
@@ -281,22 +434,81 @@ function VistaPrevia({ cupon, whatsapp }: { cupon: CuponDeSalida; whatsapp: stri
         </span>
       </div>
 
-      <div className="mt-4 rounded-xl bg-[#e9e3d8] p-3 dark:bg-[#1b1915]">
-        <p className="ml-auto w-fit max-w-[90%] rounded-lg rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-[15px] leading-snug text-[#111b21] shadow-sm dark:bg-[#144d37] dark:text-[#e9edef]">
-          {rellenar(c.mensaje, c) || "…"}
-        </p>
-      </div>
+      {aPagina ? (
+        <div className="mt-4 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-hundida px-3 py-2.5 text-[15px]">
+          <span className="text-texto-2">El botón lleva a</span>
+          <span className="min-w-0 break-all font-mono font-medium">{c.enlace.trim() || "…"}</span>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-xl bg-[#e9e3d8] p-3 dark:bg-[#1b1915]">
+          <p className="ml-auto w-fit max-w-[90%] rounded-lg rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-[15px] leading-snug text-[#111b21] shadow-sm dark:bg-[#144d37] dark:text-[#e9edef]">
+            {rellenar(c.mensaje, c) || "…"}
+          </p>
+        </div>
+      )}
       {enlace && (
         <a
           href={enlace}
-          target="_blank"
+          target={abreAparte(enlace) ? "_blank" : undefined}
           rel="noopener noreferrer"
           className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-acento-texto underline-offset-4 hover:underline"
         >
-          Probar en WhatsApp
+          {aPagina ? "Abrir la página" : "Probar en WhatsApp"}
           <ExternalLink className="h-4 w-4" />
         </a>
       )}
     </div>
+  );
+}
+
+/**
+ * Una de las dos opciones de adónde lleva el botón: un radio de verdad
+ * (flechas del teclado, lector de pantalla) con la forma de las fichas del
+ * panel, para que se vea de un vistazo cuál está elegida.
+ */
+function Destino({
+  valor,
+  elegido,
+  alElegir,
+  icono,
+  titulo,
+  bajada,
+}: {
+  valor: DestinoDelCupon;
+  elegido: DestinoDelCupon;
+  alElegir: (d: DestinoDelCupon) => void;
+  icono: React.ReactNode;
+  titulo: string;
+  bajada: string;
+}) {
+  const si = valor === elegido;
+  return (
+    <label
+      className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl p-3 ring-1 transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/40 ${
+        si ? "bg-naranja-tenue ring-accion/60" : "bg-background ring-linea hover:bg-hundida"
+      }`}
+    >
+      <input
+        type="radio"
+        name="cupon-destino"
+        value={valor}
+        checked={si}
+        onChange={() => alElegir(valor)}
+        className="sr-only"
+      />
+      <span
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+          si ? "bg-accion text-white" : "bg-hundida text-texto-2"
+        }`}
+        aria-hidden
+      >
+        {icono}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-medium">{titulo}</span>
+        <span className="block text-[14px] text-texto-2">{bajada}</span>
+      </span>
+      {si && <Check className="h-5 w-5 shrink-0 text-acento-texto" aria-hidden />}
+    </label>
   );
 }

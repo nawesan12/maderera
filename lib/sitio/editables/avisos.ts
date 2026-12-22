@@ -57,8 +57,9 @@ export const AVISOS: PaginaEditable = {
         { clave: "avisos.cupon.copiar", etiqueta: "Botón para copiar", porDefecto: "Copiar" },
         { clave: "avisos.cupon.copiado", etiqueta: "Después de copiar", porDefecto: "Copiado" },
         { clave: "avisos.cupon.vence", etiqueta: "Antes del tiempo que queda", porDefecto: "Vence en" },
-        { clave: "avisos.cupon.usar", etiqueta: "Botón de WhatsApp", porDefecto: "Usar el código en WhatsApp" },
-        { clave: "avisos.cupon.ahora-no", etiqueta: "Botón para cerrar", porDefecto: "Ahora no" },
+        // Los dos botones (el principal, adónde lleva, y el de cerrar) se
+        // editan en la tarjeta del aviso, en Tienda y contenido, con la
+        // vista previa: acá la dueña no los encontraba (00973).
       ],
     },
     {

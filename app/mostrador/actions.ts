@@ -639,3 +639,33 @@ export async function devolverDeVenta(
   refrescar();
   return { ok: r.data.ok };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Autorización a distancia (casos del mostrador, 9 y 10)                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Pide a distancia lo que Go pidió con el PIN: a los admins les llega al
+ * teléfono. Devuelve el pedido para preguntar por él.
+ */
+export async function pedirAutorizacionADistancia(p: {
+  motivo: "precio" | "credito" | "costo";
+  monto: number;
+  credito?: number;
+  clave: string;
+  branchId: string;
+  detalle: string;
+}): Promise<{ id?: string; error?: string }> {
+  const r = await (await api()).POST("/api/v1/mostrador/autorizaciones", { body: p });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo pedir.") };
+  return { id: r.data.id };
+}
+
+/** Cómo va el pedido: con la ficha, si ya lo autorizaron. */
+export async function estadoDeAutorizacionADistancia(
+  id: string,
+): Promise<{ estado?: "pedida" | "autorizada" | "rechazada" | "vencida"; ficha?: string; resueltaPor?: string; error?: string }> {
+  const r = await (await api()).GET("/api/v1/mostrador/autorizaciones/{id}", { params: { path: { id } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo leer.") };
+  return { estado: r.data.estado, ficha: r.data.ficha, resueltaPor: r.data.resueltaPor };
+}

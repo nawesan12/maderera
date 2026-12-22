@@ -1,0 +1,129 @@
+package mostrador
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+
+	"mjbj/internal/sqlc"
+)
+
+// Casos del mostrador, 9 y 10: la dueña no está y autoriza desde el
+// teléfono, sin dictar el PIN. El vendedor pide, a ella le aparece en su
+// inicio, autoriza con su sesión y la venta recibe la ficha: atada a la
+// clave y a los montos.
+func TestCasoAutorizacionADistancia(t *testing.T) {
+	e := armar(t)
+	ven := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
+	otra := e.staff(t, "vendedora@prueba.test", sqlc.StaffRoleVendedor)
+	duena := e.conPIN(t)
+	u := e.u + "/api/v1/mostrador/ventas"
+
+	v := e.venta("transferencia", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 2, "precioUnitario": 40000})
+	_, m, _ := pedir(t, ven, "POST", u, v)
+	a := autorizacionDe(t, m)
+	pedido := map[string]any{"motivo": a["motivo"], "monto": a["monto"], "clave": v["clave"], "branchId": e.central, "detalle": "Consumidor final · 1 renglón"}
+
+	// Pedirlo dos veces (doble toque) es el mismo pedido.
+	_, m, b := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", pedido)
+	id, _ := m["id"].(string)
+	if id == "" {
+		t.Fatalf("pedir: %s", b)
+	}
+	if _, m, _ = pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", pedido); m["id"] != id {
+		t.Errorf("el segundo toque hizo otro pedido: %v", m)
+	}
+	// Anular no se pide a distancia: va con el PIN ahí mismo.
+	if st, _, _ := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", map[string]any{"motivo": "anular", "monto": 1, "clave": "x"}); st != 400 && st != 422 {
+		t.Errorf("anular a distancia: %d", st)
+	}
+
+	// Mientras espera: pedida y sin ficha. Otra vendedora no lo ve.
+	if _, m, _ = pedir(t, ven, "GET", e.u+"/api/v1/mostrador/autorizaciones/"+id, nil); m["estado"] != "pedida" || m["ficha"] != nil {
+		t.Fatalf("esperando: %v", m)
+	}
+	if st, _, _ := pedir(t, otra, "GET", e.u+"/api/v1/mostrador/autorizaciones/"+id, nil); st != 422 {
+		t.Errorf("otra vendedora lo leyó: %d", st)
+	}
+	// Un vendedor no lo resuelve ni ve la lista.
+	if st, _, _ := pedir(t, otra, "POST", e.u+"/api/v1/autorizaciones/"+id, map[string]any{"autorizar": true}); st != 403 {
+		t.Errorf("un vendedor autorizó: %d", st)
+	}
+	if st, _, _ := pedir(t, otra, "GET", e.u+"/api/v1/autorizaciones", nil); st != 403 {
+		t.Errorf("un vendedor vio la lista: %d", st)
+	}
+
+	// La dueña la ve con la cifra y la autoriza.
+	_, lista, b := pedirLista(t, duena, e.u+"/api/v1/autorizaciones")
+	if len(lista) != 1 || lista[0]["id"] != id || !strings.Contains(lista[0]["queSeAutoriza"].(string), "abajo del precio") || lista[0]["quien"] == "" {
+		t.Fatalf("la lista de la dueña: %s", b)
+	}
+	if st, m, b := pedir(t, duena, "POST", e.u+"/api/v1/autorizaciones/"+id, map[string]any{"autorizar": true}); st != 200 || m["estado"] != "autorizada" || m["ficha"] != nil {
+		t.Fatalf("autorizar: %d %s", st, b)
+	}
+	// Una sola vez.
+	if st, m, _ := pedir(t, duena, "POST", e.u+"/api/v1/autorizaciones/"+id, map[string]any{"autorizar": false}); st != 422 || !strings.Contains(strings.Join(errores(m), ""), "Ya lo autorizó") {
+		t.Errorf("segunda respuesta: %d %v", st, m)
+	}
+
+	// El mostrador recibe la ficha y cobra con ella.
+	_, m, _ = pedir(t, ven, "GET", e.u+"/api/v1/mostrador/autorizaciones/"+id, nil)
+	ficha, _ := m["ficha"].(string)
+	if m["estado"] != "autorizada" || !strings.HasPrefix(ficha, "v2d.") {
+		t.Fatalf("la ficha: %v", m)
+	}
+	// La ficha no cubre otra venta (otra clave) ni más descuento.
+	otraVenta := e.venta("transferencia", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 2, "precioUnitario": 40000})
+	otraVenta["ficha"] = ficha
+	if _, m, _ = pedir(t, ven, "POST", u, otraVenta); m["autorizacion"] == nil {
+		t.Errorf("la ficha sirvió para otra venta: %v", m)
+	}
+	masBarata := e.venta("transferencia", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 2, "precioUnitario": 30000})
+	masBarata["clave"], masBarata["ficha"] = v["clave"], ficha
+	if _, m, _ = pedir(t, ven, "POST", u, masBarata); m["autorizacion"] == nil {
+		t.Errorf("la ficha cubrió más descuento: %v", m)
+	}
+	v["ficha"] = ficha
+	st, m, b := pedir(t, ven, "POST", u, v)
+	if st != 200 || m["ok"] != true {
+		t.Fatalf("cobrar con la ficha: %d %s", st, b)
+	}
+	if s := e.txt(t, `select u.email from orders o join "user" u on u.id = o.autorizado_por where o.id = $1`, m["orderId"]); s != "duena@prueba.test" {
+		t.Errorf("autorizó: %s", s)
+	}
+	if d := e.txt(t, `select descripcion from audit_log where entidad = 'autorizacion' and entidad_id = $1`, id); !strings.HasPrefix(d, "Autorizó a distancia lo que pidió") {
+		t.Errorf("bitácora de la respuesta: %s", d)
+	}
+
+	// La que no autoriza: rechazada y sin ficha.
+	v2 := e.venta("transferencia", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 1, "precioUnitario": 30000})
+	_, m, _ = pedir(t, ven, "POST", u, v2)
+	a = autorizacionDe(t, m)
+	_, m, _ = pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", map[string]any{"motivo": a["motivo"], "monto": a["monto"], "clave": v2["clave"]})
+	id2 := m["id"].(string)
+	if _, m, _ = pedir(t, duena, "POST", e.u+"/api/v1/autorizaciones/"+id2, map[string]any{"autorizar": false}); m["estado"] != "rechazada" {
+		t.Fatalf("rechazar: %v", m)
+	}
+	if _, m, _ = pedir(t, ven, "GET", e.u+"/api/v1/mostrador/autorizaciones/"+id2, nil); m["estado"] != "rechazada" || m["ficha"] != nil {
+		t.Errorf("rechazada: %v", m)
+	}
+}
+
+func errores(m map[string]any) []string {
+	var out []string
+	if e, ok := m["errores"].(map[string]any); ok {
+		for _, v := range e {
+			out = append(out, v.(string))
+		}
+	}
+	return out
+}
+
+func pedirLista(t *testing.T, c *http.Client, url string) (int, []map[string]any, string) {
+	t.Helper()
+	st, _, b := pedir(t, c, "GET", url, nil)
+	var l []map[string]any
+	_ = json.Unmarshal([]byte(b), &l)
+	return st, l, b
+}

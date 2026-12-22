@@ -4896,6 +4896,22 @@ type AuditLog struct {
 	CreatedAt     time.Time       `json:"createdAt"`
 }
 
+type AutorizacionesADistancium struct {
+	ID          string             `json:"id"`
+	Motivo      string             `json:"motivo"`
+	Monto       jsmath.Num         `json:"monto"`
+	Credito     jsmath.Num         `json:"credito"`
+	Clave       string             `json:"clave"`
+	BranchID    *string            `json:"branchId"`
+	Detalle     string             `json:"detalle"`
+	PedidaPor   string             `json:"pedidaPor"`
+	Estado      string             `json:"estado"`
+	ResueltaPor *string            `json:"resueltaPor"`
+	ResueltaAt  pgtype.Timestamptz `json:"resueltaAt"`
+	Ficha       *string            `json:"ficha"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+}
+
 type AvisosDeVencimiento struct {
 	Clave     string             `json:"clave"`
 	Umbral    int32              `json:"umbral"`

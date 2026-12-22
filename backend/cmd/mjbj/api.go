@@ -506,6 +506,12 @@ func correrAPI() error {
 	aut := autorizacion.Nuevo(pool, log, cfg.Auth.Secreto).ConAvisos(func(ctx context.Context, titulo, cuerpo string) {
 		go avisosDePIN.Avisar(ctx, push.Aviso{Titulo: titulo, Cuerpo: cuerpo, URL: "/admin/bitacora", Etiqueta: "pin", Pantalla: "/admin/bitacora"})
 	})
+	// La autorización pedida a distancia (casos del mostrador, 9 y 10): al
+	// teléfono de los admins, y el toque lleva a su inicio, donde está la
+	// tarjeta para resolverla. Solo admins: la bitácora es su pantalla.
+	aut.ConAvisoDePedido(func(ctx context.Context, titulo, cuerpo, url string) {
+		go avisosDePIN.Avisar(ctx, push.Aviso{Titulo: titulo, Cuerpo: cuerpo, URL: url, Etiqueta: "autorizacion", Roles: []sqlc.StaffRole{sqlc.StaffRoleAdmin}})
+	})
 	apiDeSesion.ConAvisoDePIN(func(ctx context.Context, titulo, cuerpo string) {
 		go avisosDePIN.Avisar(ctx, push.Aviso{Titulo: titulo, Cuerpo: cuerpo, URL: "/admin/bitacora", Etiqueta: "pin", Pantalla: "/admin/bitacora"})
 	})

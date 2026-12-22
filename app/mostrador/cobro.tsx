@@ -20,7 +20,7 @@ import { CamposDeCheque, DatosDeTarjeta, PagoPartido } from "./medios-de-pago";
 import { PromosDelBanco } from "./promos";
 import { type Cliente, type UltimaVenta, papelDeLaVenta } from "./tipos";
 import { cuentaSinConexion } from "@/lib/mostrador/cuenta-sin-conexion";
-import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin";
+import { CampoPin, type ADistancia, type Autorizacion } from "@/components/autorizacion/campo-pin";
 
 export function Cobro({
   cheque,
@@ -72,6 +72,7 @@ export function Cobro({
   pidePin,
   onPin,
   onCancelarPin,
+  aDistancia,
   aviso,
   ultima,
   ultimaCompacta,
@@ -171,6 +172,8 @@ export function Cobro({
   pidePin: Autorizacion | null;
   onPin: (pin: string) => void;
   onCancelarPin: () => void;
+  /** Pedir la autorización al teléfono de los admins (casos del mostrador, 9 y 10). */
+  aDistancia?: ADistancia;
   aviso: { tipo: "ok" | "error"; texto: string; pendiente?: string; vuelto?: number } | null;
   ultima: UltimaVenta | null;
   /** Ya empezó otra venta: el papel de la anterior queda en un botón. */
@@ -808,7 +811,14 @@ export function Cobro({
           </div>
         ) : pidePin ? (
           <div className="mt-3.5">
-            <CampoPin autorizacion={pidePin} enviando={enviando} onEnviar={onPin} onCancelar={onCancelarPin} grande />
+            <CampoPin
+              autorizacion={pidePin}
+              enviando={enviando}
+              onEnviar={onPin}
+              onCancelar={onCancelarPin}
+              grande
+              aDistancia={aDistancia}
+            />
           </div>
         ) : (
         /* Cobrar y el presupuesto en la misma fila: el presupuesto es de cada

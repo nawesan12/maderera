@@ -156,6 +156,8 @@ func (f *Firma) Leyenda() string {
 	switch f.Como {
 	case FirmaSesion:
 		return " (administración)"
+	case FirmaDistancia:
+		return " · autorizó " + f.Nombre + " a distancia"
 	case FirmaClave:
 		return " · autorizó " + f.Nombre + " con su contraseña"
 	}
@@ -214,6 +216,8 @@ type Servicio struct {
 	ahora func() time.Time
 	// avisar le manda a los administradores el aviso del tercer error.
 	avisar func(ctx context.Context, titulo, cuerpo string)
+	// avisarPedido: una autorización pedida a distancia, con su enlace.
+	avisarPedido func(ctx context.Context, titulo, cuerpo, url string)
 }
 
 // Nuevo arma el servicio. Sin secreto, la clave de las fichas es al azar:
@@ -546,8 +550,14 @@ func ventanaDelDia(t time.Time) (inicio, fin time.Time) {
 func centavos(m float64) int64 { return int64(jsmath.Round(m * 100)) }
 
 func (s *Servicio) mac(motivo Motivo, clave string, monto, credito int64, vence int64, usuario string) string {
+	return s.macCon("v2", motivo, clave, monto, credito, vence, usuario)
+}
+
+// macCon firma con la versión adelante: «v2» la del PIN, «v2d» la que
+// autorizó un admin a distancia. Una no se hace pasar por la otra.
+func (s *Servicio) macCon(version string, motivo Motivo, clave string, monto, credito int64, vence int64, usuario string) string {
 	m := hmac.New(sha256.New, s.clave)
-	m.Write([]byte("v2|" + string(motivo) + "|" + clave + "|" + strconv.FormatInt(monto, 10) + "|" + strconv.FormatInt(credito, 10) +
+	m.Write([]byte(version + "|" + string(motivo) + "|" + clave + "|" + strconv.FormatInt(monto, 10) + "|" + strconv.FormatInt(credito, 10) +
 		"|" + strconv.FormatInt(vence, 10) + "|" + usuario))
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
@@ -558,16 +568,19 @@ func (s *Servicio) mac(motivo Motivo, clave string, monto, credito int64, vence 
 func (s *Servicio) ficha(p Pedido, usuario string, vence time.Time) string {
 	monto, credito, v := centavos(p.Monto), centavos(p.Credito), vence.Unix()
 	return strings.Join([]string{"v2", strconv.FormatInt(monto, 10), strconv.FormatInt(credito, 10), strconv.FormatInt(v, 10),
-		base64.RawURLEncoding.EncodeToString([]byte(usuario)), s.mac(p.Motivo, p.Clave, monto, credito, v, usuario)}, ".")
+		b64(usuario), s.mac(p.Motivo, p.Clave, monto, credito, v, usuario)}, ".")
 }
+
+func b64(s string) string { return base64.RawURLEncoding.EncodeToString([]byte(s)) }
 
 // leerFicha: del mismo motivo, la misma operación, vigente y por montos que
 // cubran los que se piden. El administrador tiene que seguir siéndolo.
 func (s *Servicio) leerFicha(ctx context.Context, p Pedido) (*Firma, bool, error) {
 	partes := strings.Split(p.Ficha, ".")
-	if len(partes) != 6 || partes[0] != "v2" {
+	if len(partes) != 6 || (partes[0] != "v2" && partes[0] != versionDistancia) {
 		return nil, false, nil
 	}
+	aDistancia := partes[0] == versionDistancia
 	monto, err1 := strconv.ParseInt(partes[1], 10, 64)
 	credito, err2 := strconv.ParseInt(partes[2], 10, 64)
 	vence, err3 := strconv.ParseInt(partes[3], 10, 64)
@@ -575,23 +588,29 @@ func (s *Servicio) leerFicha(ctx context.Context, p Pedido) (*Firma, bool, error
 	if err1 != nil || err2 != nil || err3 != nil || err4 != nil {
 		return nil, false, nil
 	}
-	if !hmac.Equal([]byte(partes[5]), []byte(s.mac(p.Motivo, p.Clave, monto, credito, vence, string(usuario)))) {
+	if !hmac.Equal([]byte(partes[5]), []byte(s.macCon(partes[0], p.Motivo, p.Clave, monto, credito, vence, string(usuario)))) {
 		return nil, false, nil
 	}
 	if s.ahora().Unix() > vence || centavos(p.Monto) > monto || centavos(p.Credito) > credito {
 		return nil, false, nil
 	}
 	var nombre string
+	// La de un PIN pide que ese admin siga firmando con PIN; la de a
+	// distancia la firmó con su sesión: alcanza con que siga siendo admin.
 	err := s.pool.QueryRow(ctx, `SELECT u.name FROM "user" u JOIN profiles p ON p.user_id = u.id
 		WHERE u.id = $1 AND p.role = 'staff' AND p.staff_role = 'admin'
-		  AND (u.pin_autorizacion IS NOT NULL OR NOT EXISTS (SELECT 1 FROM "user" x
+		  AND ($2 OR u.pin_autorizacion IS NOT NULL OR NOT EXISTS (SELECT 1 FROM "user" x
 		       JOIN profiles xp ON xp.user_id = x.id AND xp.role = 'staff' AND xp.staff_role = 'admin'
-		       WHERE x.pin_autorizacion IS NOT NULL))`, string(usuario)).Scan(&nombre)
+		       WHERE x.pin_autorizacion IS NOT NULL))`, string(usuario), aDistancia).Scan(&nombre)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil
 	}
 	if err != nil {
 		return nil, false, err
 	}
-	return &Firma{UserID: string(usuario), Nombre: nombre, Ficha: p.Ficha, Como: FirmaPIN}, true, nil
+	como := FirmaPIN
+	if aDistancia {
+		como = FirmaDistancia
+	}
+	return &Firma{UserID: string(usuario), Nombre: nombre, Ficha: p.Ficha, Como: como}, true, nil
 }

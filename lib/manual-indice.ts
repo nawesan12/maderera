@@ -166,6 +166,8 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "me-consiguen": ["admin","vendedor"],
   "cliente-cerro": ["admin"],
   "pasar-clientes-de-vendedor": ["admin","vendedor"],
+  "acceso-para-el-empleado": ["admin","vendedor"],
+  "sacar-acceso-de-un-cliente": ["admin","vendedor"],
   "ver-cuanto-hay": ["admin","vendedor","deposito"],
   "recibir-camion": ["admin","deposito"],
   "camion-sin-orden": ["admin"],

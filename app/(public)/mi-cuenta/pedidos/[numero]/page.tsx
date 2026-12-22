@@ -125,9 +125,11 @@ export default async function DetallePedidoPage({
       ? pagoOnlineDisponible().catch(() => false)
       : Promise.resolve(false),
     pedido.medioPago === "mercado_pago" && pedido.estadoPago !== "pagado"
-      ? cobroDelPedido(pedido.numero, pedido.publicToken).catch(() => null)
+      ? cobroDelPedido(pedido.numero, pedido.publicToken || undefined).catch(() => null)
       : Promise.resolve(null),
-    pedidoParaSeguimiento(pedido.numero, pedido.publicToken).catch(() => null),
+    // A una persona de la cuenta que no es el titular, Go no le da el token:
+    // el seguimiento y el cobro la reconocen por la sesión.
+    pedidoParaSeguimiento(pedido.numero, pedido.publicToken || undefined).catch(() => null),
   ]);
   // Lo que dijo Mercado Pago del último intento (caso 33): pendiente no se
   // vuelve a pagar; rechazado se reintenta o se transfiere desde el pedido.
@@ -145,6 +147,8 @@ export default async function DetallePedidoPage({
   // Pagar lo hace quien tiene el permiso (casos del portal y el reparto, 6):
   // la persona invitada sin él ve cuánto falta, no el botón.
   const puedePagar = permisosDe(cliente).pagar;
+  // Sin «ver precios» sigue el pedido sin importes: Go se los manda en cero.
+  const verPrecios = permisosDe(cliente).precios;
   const informar =
     puedePagar &&
     !cancelado &&
@@ -240,9 +244,11 @@ export default async function DetallePedidoPage({
             {pedido.hechoPor && <> · por {pedido.hechoPor}</>}
           </p>
         </div>
-        <span className="tabular text-3xl font-bold">
-          {formatearMonto(pedido.total)}
-        </span>
+        {verPrecios && (
+          <span className="tabular text-3xl font-bold">
+            {formatearMonto(pedido.total)}
+          </span>
+        )}
       </header>
 
       {/* En un acopio, lo que le queda a la obra es lo primero que viene a
@@ -450,8 +456,8 @@ export default async function DetallePedidoPage({
                     <div className="min-w-0">
                       <p>{medidasEnMetros(item.descripcion)}</p>
                       <p className="tabular mt-0.5 text-sm text-muted-foreground">
-                        {cantidadConUnidad(Number(item.cantidad), item.unidad, item.descripcion)} ×{" "}
-                        {formatearMonto(item.precioUnitario)}
+                        {cantidadConUnidad(Number(item.cantidad), item.unidad, item.descripcion)}
+                        {verPrecios && <> × {formatearMonto(item.precioUnitario)}</>}
                       </p>
                       {devueltoPor.has(item.id) && (
                         <p className="tabular mt-0.5 text-sm text-saldo-favor">
@@ -465,14 +471,17 @@ export default async function DetallePedidoPage({
                         </p>
                       )}
                     </div>
-                    <span className="tabular shrink-0 font-medium">
-                      {formatearMonto(item.subtotal)}
-                    </span>
+                    {verPrecios && (
+                      <span className="tabular shrink-0 font-medium">
+                        {formatearMonto(item.subtotal)}
+                      </span>
+                    )}
                   </li>
                 );
               })}
             </ul>
 
+            {verPrecios && (
             <dl className="space-y-2 bg-hundida px-5 py-4 text-sm">
               {/* Los renglones suman el subtotal. El descuento se resta en
                   su línea solo si no viene ya en los precios
@@ -534,6 +543,7 @@ export default async function DetallePedidoPage({
                 </div>
               )}
             </dl>
+            )}
           </section>
         </div>
 
@@ -553,7 +563,7 @@ export default async function DetallePedidoPage({
                   {etiquetaDelPago}
                 </span>
               </div>
-              {pago.falta !== null && (
+              {verPrecios && pago.falta !== null && (
                 <p className="mt-2 flex items-baseline justify-between gap-3">
                   <span className="text-sm text-muted-foreground">Falta</span>
                   <span className="tabular text-lg font-semibold text-saldo-debe">
@@ -574,7 +584,7 @@ export default async function DetallePedidoPage({
               ) : null}
               {pagarEnLinea && (
                 <Link
-                  href={`/pedido/${pedido.numero}?t=${pedido.publicToken}`}
+                  href={pedido.publicToken ? `/pedido/${pedido.numero}?t=${pedido.publicToken}` : `/pedido/${pedido.numero}`}
                   className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
                 >
                   {intento === "rechazado" ? "Reintentar o pagar de otra forma" : `Pagar ${formatearMonto(pago.falta ?? Number(pedido.total))}`}
@@ -803,7 +813,10 @@ export default async function DetallePedidoPage({
         <BotonWhatsapp enlace={consulta}>
           Consultar por este pedido
         </BotonWhatsapp>
-        {pedido.estado !== "cancelado" && <CompartirSeguimiento numero={pedido.numero} token={pedido.publicToken} />}
+        {/* El enlace para compartir es del titular (Go no se lo da a nadie más). */}
+        {pedido.estado !== "cancelado" && pedido.publicToken && (
+          <CompartirSeguimiento numero={pedido.numero} token={pedido.publicToken} />
+        )}
       </div>
     </div>
   );

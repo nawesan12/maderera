@@ -140,11 +140,9 @@ func (a *API) PedirAutorizacionADistancia(ctx context.Context, r mostradorapi.Pe
 	if r.Body.BranchId != nil {
 		p.Sucursal = *r.Body.BranchId
 	}
-	detalle := ""
-	if r.Body.Detalle != nil {
-		detalle = *r.Body.Detalle
-	}
-	id, err := a.s.aut.PedirADistancia(ctx, ses, p, detalle)
+	// La cifra y el detalle que manda el mostrador no se usan: los arma Go
+	// con la venta (autorizacion.PedirADistancia).
+	id, err := a.s.aut.PedirADistancia(ctx, ses, p)
 	if err != nil {
 		return nil, comoProblema(err)
 	}

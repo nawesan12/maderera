@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { PAGINAS_EDITABLES } from "@/lib/sitio/editables";
 import { dondeDeLaSeccion, dondeDelCampo, paginasAgrupadas } from "@/lib/sitio/editables/guia";
 import { rutaDeImagen, tipoDe, type CampoEditable, type PaginaEditable, type SeccionEditable } from "@/lib/sitio/editables/tipos";
-import { edicionDe } from "@/lib/sitio/editar";
+import { edicionDe, rutaDelSitio } from "@/lib/sitio/editar";
 import { Campo, type QuienYCuando } from "./campo";
 import { NO_ESTA_ACA, VistaPrevia, type Dispositivo, type Hallazgo, type Zona } from "./vista-previa";
 
@@ -52,10 +52,6 @@ function relacionado(clave: string): string {
   return u?.seccion.campos.find((c) => c.clave !== clave && tipoDe(c.clave) === "texto")?.clave ?? clave;
 }
 
-/** Una dirección del sitio que se puede mostrar en la vista previa (nunca de otro origen). */
-function rutaSegura(r: string | undefined): string | undefined {
-  return r && /^\/(?![/\\])/.test(r) ? r : undefined;
-}
 
 /**
  * Los textos, fotos y enlaces del sitio, con la página de verdad al lado
@@ -103,7 +99,8 @@ export function EditorDeTextos({
   const [hallazgo, setHallazgo] = useState<Hallazgo | null>(null);
   const [otraCosa, setOtraCosa] = useState(false);
   const [indiceAbierto, setIndiceAbierto] = useState(false);
-  const [ver] = useState(() => rutaSegura(rutaInicial));
+  // Nunca de otro origen (lib/sitio/editar.ts: rutaDelSitio).
+  const [ver] = useState(() => rutaDelSitio(rutaInicial));
   const pendiente = useRef<string | null>(null);
 
   const actual = PAGINAS_EDITABLES.find((p) => p.id === pagina) ?? PAGINAS_EDITABLES[0]!;

@@ -516,7 +516,11 @@ func (s *Servicio) RegistrarVenta(ctx context.Context, v VentaPedida, ses *auth.
 			creditoSinAutorizar = parteCuenta
 		}
 	} else if pidePrecio || pideCredito || pideCosto {
-		pedidoDePIN := autorizacion.Pedido{Motivo: autorizacion.Precio, Monto: desvio.Total, Clave: v.Clave, Sucursal: v.BranchID, PIN: v.PIN, Ficha: v.Ficha}
+		// La ficha queda atada a la clave y a la huella de la venta: la que
+		// firmó un PIN o la dueña a distancia cubre esta venta tal cual, no
+		// otra con la misma clave (revisión de seguridad, 22/12/2026).
+		pedidoDePIN := autorizacion.Pedido{Motivo: autorizacion.Precio, Monto: desvio.Total, Clave: autorizacion.ClaveConHuella(v.Clave, huella),
+			Sucursal: v.BranchID, PIN: v.PIN, Ficha: v.Ficha}
 		switch {
 		case !pidePrecio && pideCosto:
 			pedidoDePIN.Motivo, pedidoDePIN.Monto = autorizacion.Costo, bajoCosto
@@ -531,6 +535,12 @@ func (s *Servicio) RegistrarVenta(ctx context.Context, v VentaPedida, ses *auth.
 		firma, err = s.aut.Exigir(ctx, ses, pedidoDePIN)
 		var falta *autorizacion.Falta
 		if errors.As(err, &falta) {
+			// Lo que la dueña ve si se lo piden a distancia: la venta como
+			// la armó Go, no lo que escribe el mostrador.
+			detalle := s.detalleParaAutorizar(ctx, v, lineas, total)
+			if e := s.aut.GuardarVentaPorAutorizar(ctx, ses, v.Clave, huella, falta, detalle); e != nil {
+				return ResultadoVenta{}, e
+			}
 			return faltaDeAutorizacion(falta), nil
 		}
 		if err != nil {
@@ -1395,4 +1405,30 @@ func cortesYaTerminados(ctx context.Context, tx pgx.Tx, ks []CorteDeMostrador) (
 	err := tx.QueryRow(ctx, `SELECT count(*) = $2 FROM cutting_orders WHERE id::text = ANY($1) AND estado IN ('terminado', 'retirado')`,
 		ids, len(ids)).Scan(&todos)
 	return todos, err
+}
+
+// detalleParaAutorizar es lo que lee quien autoriza a distancia: el
+// cliente, los renglones con lo que se cobra cada uno y el total. Lo arma Go
+// con la venta (revisión de seguridad, 22/12/2026: era texto del mostrador).
+func (s *Servicio) detalleParaAutorizar(ctx context.Context, v VentaPedida, lineas []ventas.LineaDeVenta, total float64) string {
+	quien := strings.TrimSpace(v.ContactoNombre)
+	if v.CustomerID != nil {
+		var nombre string
+		if err := s.pool.QueryRow(ctx, `SELECT nombre FROM customers WHERE id = $1`, *v.CustomerID).Scan(&nombre); err == nil && strings.TrimSpace(nombre) != "" {
+			quien = strings.TrimSpace(nombre)
+		}
+	}
+	if quien == "" {
+		quien = "Consumidor final"
+	}
+	const hasta = 6
+	partes := make([]string, 0, hasta+1)
+	for i, l := range lineas {
+		if i == hasta {
+			partes = append(partes, fmt.Sprintf("y %d más", len(lineas)-hasta))
+			break
+		}
+		partes = append(partes, formato.Cantidad(l.Cantidad)+" "+strings.TrimSpace(l.Descripcion)+" a "+formato.Importe(l.PrecioUnitario))
+	}
+	return quien + " · " + strings.Join(partes, "; ") + " · total " + formato.Importe(total)
 }

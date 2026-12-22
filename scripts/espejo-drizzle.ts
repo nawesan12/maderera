@@ -40,6 +40,9 @@ const SOLO_EN_GO = new Set([
   "despliegues",
   // La autorización pedida a distancia desde el mostrador (01010): por Go.
   "autorizaciones_a_distancia",
+  // Lo que vio Go de la venta que pidió una firma (01093): el pedido a
+  // distancia sale de ahí.
+  "ventas_por_autorizar",
   // Vacaciones y feriados (00752): los escribe el panel por Go.
   "cierres_del_local",
   // Los retazos que sobran de los cortes (00801): los escribe el panel por Go.

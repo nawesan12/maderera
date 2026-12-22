@@ -60,6 +60,8 @@ type configWorker struct {
 	// A quién más le llegan los avisos del sistema (AVISOS_SISTEMA) y con
 	// qué se compara el dominio y el reloj (internal/vigia).
 	Vigia vigia.Config
+	// Cuándo vence un pedido de la tienda o del bot que nadie pagó.
+	Vencimiento pedidos.ConfigVencimiento
 }
 
 // El worker: la cola (todos los tipos: la de Next ya no existe) y las tareas
@@ -207,6 +209,11 @@ func correrWorker() error {
 			if err != nil {
 				return nil, err
 			}
+			// Lo que Go anotó de las ventas que pidieron firma: sirve diez
+			// minutos (autorizacion.GuardarVentaPorAutorizar).
+			if _, err := pool.Exec(ctx, `DELETE FROM ventas_por_autorizar WHERE created_at < now() - interval '1 day'`); err != nil {
+				return nil, err
+			}
 			return map[string]any{"parte": len(filas), "limitesBorrados": limpias, "corridasBorradas": corridas.RowsAffected(),
 				"trabajosBorrados": hechos.RowsAffected()}, nil
 		},
@@ -312,6 +319,26 @@ func correrWorker() error {
 		Ejecutar: func(ctx context.Context) (map[string]any, error) {
 			n, err := pedidos.Nuevo(pool, log).VencerPresupuestos(ctx)
 			return map[string]any{"presupuestosVencidos": n}, err
+		},
+	}, tareas.Tarea{
+		// Los pedidos de la tienda y del bot que nadie pagó (revisión de
+		// seguridad, 22/12): se cancelan solos y la mercadería vuelve a
+		// estar disponible (pedidos.VencerSinPagar).
+		Nombre: "vencer-pedidos-sin-pagar", Frecuencia: tareas.Hora,
+		Ejecutar: func(ctx context.Context) (map[string]any, error) {
+			vencidos, err := pedidos.Nuevo(pool, log).VencerSinPagar(ctx, cfg.Vencimiento)
+			if n := len(vencidos); n > 0 {
+				titulo := strconv.Itoa(n) + " pedidos vencieron sin pagar"
+				cuerpo := "Se cancelaron solos y la mercadería volvió a estar disponible."
+				url := "/admin/pedidos?ver=historial&estado=cancelado"
+				if n == 1 {
+					titulo = "El pedido " + vencidos[0].Numero + " venció sin pagar"
+					cuerpo = "Se canceló solo y la mercadería volvió a estar disponible."
+					url = "/admin/pedidos/" + vencidos[0].ID
+				}
+				avisos.Avisar(ctx, push.Aviso{Titulo: titulo, Cuerpo: cuerpo, URL: url, Etiqueta: "pedidos-vencidos", Pantalla: "/admin/pedidos"})
+			}
+			return map[string]any{"pedidosVencidos": len(vencidos)}, err
 		},
 	}, tareas.Tarea{
 		Nombre: "recordatorios-eventos", Frecuencia: tareas.Dia, DesdeHora: 7,

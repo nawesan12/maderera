@@ -6,6 +6,7 @@ import { TarjetaPedido } from "@/components/cuenta/tarjeta-pedido";
 import { misPedidos } from "@/lib/dal/cuenta";
 import { formatearMonto, plural } from "@/lib/formato";
 import { resumenDeMisPedidos } from "@/lib/cuenta/portal";
+import { puede } from "../sin-permiso";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
 export const instant = false;
@@ -13,7 +14,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "Pedidos" };
 
 export default async function MisPedidosPage({ searchParams }: { searchParams: Promise<{ obra?: string }> }) {
-  const [todos, tx, { obra }] = await Promise.all([misPedidos(), textos(), searchParams]);
+  const [todos, tx, { obra }, verPrecios] = await Promise.all([misPedidos(), textos(), searchParams, puede("precios")]);
 
   // Dos obras (casos del portal y el reparto, 5): con envíos a más de una
   // dirección, se filtra por dirección con un toque.
@@ -53,9 +54,12 @@ export default async function MisPedidosPage({ searchParams }: { searchParams: P
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="text-2xl font-bold tracking-tight">{tx.t("cuenta.pedidos.titulo")}</h1>
         <p className="text-sm text-muted-foreground">
-          {plural(comprados, "pedido")} ·{" "}
-          <span className="tabular">{formatearMonto(totalComprado)}</span> en
-          total
+          {plural(comprados, "pedido")}
+          {verPrecios && (
+            <>
+              {" "}· <span className="tabular">{formatearMonto(totalComprado)}</span> en total
+            </>
+          )}
         </p>
       </header>
 
@@ -91,7 +95,7 @@ export default async function MisPedidosPage({ searchParams }: { searchParams: P
           </h2>
           <div className="space-y-3">
             {enCurso.map((pedido) => (
-              <TarjetaPedido key={pedido.id} pedido={pedido} />
+              <TarjetaPedido key={pedido.id} pedido={pedido} sinPrecios={!verPrecios} />
             ))}
           </div>
         </section>
@@ -107,7 +111,7 @@ export default async function MisPedidosPage({ searchParams }: { searchParams: P
           </h2>
           <div className="space-y-2">
             {cerrados.map((pedido) => (
-              <TarjetaPedido key={pedido.id} pedido={pedido} compacta />
+              <TarjetaPedido key={pedido.id} pedido={pedido} compacta sinPrecios={!verPrecios} />
             ))}
           </div>
         </section>

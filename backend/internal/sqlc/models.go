@@ -4910,6 +4910,7 @@ type AutorizacionesADistancium struct {
 	ResueltaAt  pgtype.Timestamptz `json:"resueltaAt"`
 	Ficha       *string            `json:"ficha"`
 	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	Huella      *string            `json:"huella"`
 }
 
 type AvisosDeVencimiento struct {
@@ -5401,6 +5402,7 @@ type CustomerPerson struct {
 	InvitadoPorUserID *string    `json:"invitadoPorUserId"`
 	CreatedAt         time.Time  `json:"createdAt"`
 	EntroAt           *time.Time `json:"entroAt"`
+	AceptadaAt        *time.Time `json:"aceptadaAt"`
 }
 
 type CuttingExportProfile struct {
@@ -6069,6 +6071,7 @@ type Order struct {
 	PersonaUserID          *string            `json:"personaUserId"`
 	BotConversacionID      *string            `json:"botConversacionId"`
 	BotEntranteID          *string            `json:"botEntranteId"`
+	VencidoAt              pgtype.Timestamptz `json:"vencidoAt"`
 }
 
 type OrderItem struct {
@@ -7032,6 +7035,17 @@ type VariantCost struct {
 	CantidadBase  jsmath.Num `json:"cantidadBase"`
 	CostoPromedio jsmath.Num `json:"costoPromedio"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
+}
+
+type VentasPorAutorizar struct {
+	Clave     string             `json:"clave"`
+	PedidaPor string             `json:"pedidaPor"`
+	Huella    string             `json:"huella"`
+	Motivo    string             `json:"motivo"`
+	Monto     jsmath.Num         `json:"monto"`
+	Credito   jsmath.Num         `json:"credito"`
+	Detalle   string             `json:"detalle"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
 type Verification struct {

@@ -118,6 +118,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "devolucion-sobro-material": ["admin","vendedor"],
   "gira-del-camion": ["admin","vendedor","deposito"],
   "vuelve-sin-entregar": ["admin","vendedor","deposito"],
+  "pedido-que-vencio": ["admin","vendedor"],
   "cargar-corte": ["admin","vendedor","deposito"],
   "cortar-desde-pedido": ["admin","vendedor","deposito"],
   "taller-ver": ["aserradero"],

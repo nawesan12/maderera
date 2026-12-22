@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"mjbj/internal/email"
 	"mjbj/internal/zod"
 )
 
@@ -33,7 +34,7 @@ func TestGoldenCuerpo(t *testing.T) {
 	var casos []struct {
 		Cuerpo   string           `json:"cuerpo"`
 		Bloques  []BloqueDeCuerpo `json:"bloques"`
-		Parrafos []string         `json:"parrafos"`
+		Parrafos []email.HTML     `json:"parrafos"`
 	}
 	leerGolden(t, "cuerpo.json", &casos)
 	for i, c := range casos {

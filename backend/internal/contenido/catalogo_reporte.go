@@ -301,7 +301,7 @@ func CorreoDelReporte(sitio string, sem Semana, filas []PedidoDelCatalogo, total
 	o := email.Opciones{
 		Titulo:   "Quiénes bajaron el catálogo de Moldava",
 		Adelanto: resumenDelReporte(sem, total) + ".",
-		Parrafos: []string{email.Escapar(resumenDelReporte(sem, total)) + "."},
+		Parrafos: []string{resumenDelReporte(sem, total) + "."},
 		CTA:      &email.Enlace{Texto: "Ver el listado en el panel", URL: sitio + sem.enlace()},
 	}
 	if total > 0 {

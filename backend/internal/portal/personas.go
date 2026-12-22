@@ -21,10 +21,12 @@ import (
 //
 // El titular invita por correo: si la persona no tiene usuario se le crea
 // uno sin clave, y si ya tiene (porque compra para ella, o porque otro
-// cliente la invitó) se suma a sus cuentas sin tocar la suya. El link de
-// invitación va **solo a su correo**: con él se entra como esa persona, así
-// que el titular nunca lo ve. El celular queda anotado para que el titular
-// le avise por WhatsApp desde su teléfono.
+// cliente la invitó) la invitación queda pendiente hasta que la acepta. El
+// link de invitación va **solo a su correo**: con él se entra como esa
+// persona, así que el titular nunca lo ve; usarlo es aceptar, y recién ahí
+// la cuenta se suma a las suyas (auth.CuentaDe). Sin aceptar no ve nada ni
+// compra a nombre de nadie. El celular queda anotado para que el titular le
+// avise por WhatsApp desde su teléfono.
 //
 // Invitar, cambiar permisos y sacar el acceso los hace solo el titular (y
 // sacar, también el panel). Todo queda en la bitácora del cliente.
@@ -36,6 +38,12 @@ const (
 	MaxPersonas        = 20
 	InvitacionesPorDia = 10
 )
+
+// InvitacionesPorDiaEnTotal es el tope de todas las cuentas juntas: con el
+// de cada cuenta solo, abrir cuentas nuevas alcanzaba para mandar correos
+// de la maderera en masa (revisión de seguridad, 22/12/2026). Es variable
+// para que las pruebas lo bajen.
+var InvitacionesPorDiaEnTotal = 60
 
 // Persona es alguien con acceso a la cuenta.
 type Persona struct {
@@ -106,6 +114,14 @@ type FormInvitacion struct {
 // ErrDemasiadas es el tope de invitaciones del día.
 var ErrDemasiadas = plataforma.NuevoProblema(http.StatusTooManyRequests, "Ya mandaste muchas invitaciones hoy. Probá mañana.")
 
+// ErrDemasiadasEnTotal es el tope de todas las cuentas juntas.
+var ErrDemasiadasEnTotal = plataforma.NuevoProblema(http.StatusTooManyRequests, "Hoy ya salieron muchas invitaciones desde el sitio. Probá mañana.")
+
+// msjNoSePuedeInvitar es el de un correo que no se invita sin decir por
+// qué: «es de alguien de la maderera» confirmaba qué correos son del
+// personal (revisión de seguridad, 22/12/2026).
+const msjNoSePuedeInvitar = "No podemos invitar a ese correo. Probá con otro."
+
 // Invitar suma a una persona a la cuenta del titular y le manda el link.
 func (s *Servicio) Invitar(ctx context.Context, ses *auth.Sesion, c *Cliente, f FormInvitacion) (Persona, error) {
 	var p Persona
@@ -150,12 +166,27 @@ func (s *Servicio) Invitar(ctx context.Context, ses *auth.Sesion, c *Cliente, f 
 		if hoy >= InvitacionesPorDia {
 			return ErrDemasiadas
 		}
+		// El tope de todas las cuentas, con un candado de todas: dos cuentas
+		// a la vez no lo pasan juntas.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('personas:invitaciones-del-dia'))`); err != nil {
+			return err
+		}
+		var enTotal int
+		if err := tx.QueryRow(ctx, `SELECT count(*)::int FROM audit_log WHERE entidad = 'cliente' AND descripcion LIKE 'Invitó a %'
+			AND created_at > now() - interval '1 day'`).Scan(&enTotal); err != nil {
+			return err
+		}
+		if enTotal >= InvitacionesPorDiaEnTotal {
+			return ErrDemasiadasEnTotal
+		}
 		var usuario string
+		var pendiente *string
 		var personal, titular, yaEsta bool
 		err := tx.QueryRow(ctx, `SELECT u.id, coalesce(pr.role::text = 'staff', false),
 			  EXISTS (SELECT 1 FROM customers x WHERE x.id = $2 AND x.user_id = u.id),
-			  EXISTS (SELECT 1 FROM customer_people x WHERE x.customer_id = $2 AND x.user_id = u.id)
-			FROM "user" u LEFT JOIN profiles pr ON pr.user_id = u.id WHERE u.email = $1`, correo, c.ID).Scan(&usuario, &personal, &titular, &yaEsta)
+			  EXISTS (SELECT 1 FROM customer_people x WHERE x.customer_id = $2 AND x.user_id = u.id AND x.aceptada_at IS NOT NULL),
+			  (SELECT x.id::text FROM customer_people x WHERE x.customer_id = $2 AND x.user_id = u.id AND x.aceptada_at IS NULL)
+			FROM "user" u LEFT JOIN profiles pr ON pr.user_id = u.id WHERE u.email = $1`, correo, c.ID).Scan(&usuario, &personal, &titular, &yaEsta, &pendiente)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			// Sin usuario: uno sin clave, que entra con el link. No se le
@@ -166,26 +197,39 @@ func (s *Servicio) Invitar(ctx context.Context, ses *auth.Sesion, c *Cliente, f 
 		case err != nil:
 			return err
 		case personal:
-			// El personal entra solo con clave y no actúa como cliente.
-			return mal("correo", "Ese correo es de alguien de la maderera. Usá otro.")
+			// El personal entra solo con clave y no actúa como cliente. El
+			// mensaje no dice por qué: confirmaría qué correo es del personal.
+			return mal("correo", msjNoSePuedeInvitar)
 		case titular:
 			return mal("correo", "Ese correo ya es el del titular de la cuenta.")
 		case yaEsta:
 			return mal("correo", "Esa persona ya tiene acceso.")
 		}
+		// Invitada y sin aceptar: se le manda de nuevo, con lo que el
+		// titular eligió ahora (el link de antes deja de servir).
 		fila := tx.QueryRow(ctx, `WITH p AS (
 			  INSERT INTO customer_people (customer_id, user_id, ver_precios, hacer_pedidos, ver_cuenta, pagar, telefono, invitado_por_user_id)
-			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *)
+			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			  ON CONFLICT (customer_id, user_id) DO UPDATE SET ver_precios = excluded.ver_precios, hacer_pedidos = excluded.hacer_pedidos,
+			    ver_cuenta = excluded.ver_cuenta, pagar = excluded.pagar, telefono = coalesce(excluded.telefono, customer_people.telefono),
+			    invitado_por_user_id = excluded.invitado_por_user_id, created_at = now()
+			  WHERE customer_people.aceptada_at IS NULL
+			  RETURNING *)
 			SELECT `+columnasDePersona+` FROM p JOIN "user" u ON u.id = p.user_id`,
 			c.ID, usuario, permisos.Precios, permisos.Pedidos, permisos.Cuenta, permisos.Pagar, telefono, ses.UserID)
-		if p, err = escanearPersona(fila); err != nil {
+		if p, err = escanearPersona(fila); errors.Is(err, pgx.ErrNoRows) {
+			return mal("correo", "Esa persona ya tiene acceso.")
+		} else if err != nil {
 			return err
 		}
-		if token, err = auth.NuevoEnlace(ctx, tx, usuario, auth.EnlaceInvitacion, auth.VenceActivacion, time.Now()); err != nil {
+		if token, err = auth.NuevoEnlaceDeInvitacion(ctx, tx, usuario, p.ID, time.Now()); err != nil {
 			return err
 		}
-		bitacora.Anotar(ctx, sqlc.New(tx), slog.Default(), ses, sqlc.AccionAuditoriaCrear, "cliente", c.ID,
-			"Invitó a "+p.Nombre+" ("+p.Correo+") a la cuenta web", map[string]any{"permisos": permisos})
+		desc := "Invitó a " + p.Nombre + " (" + p.Correo + ") a la cuenta web"
+		if pendiente != nil {
+			desc += ", otra vez: no había aceptado"
+		}
+		bitacora.Anotar(ctx, sqlc.New(tx), slog.Default(), ses, sqlc.AccionAuditoriaCrear, "cliente", c.ID, desc, map[string]any{"permisos": permisos})
 		return nil
 	})
 	if err != nil {
@@ -245,6 +289,10 @@ func (s *Servicio) SacarAcceso(ctx context.Context, ses *auth.Sesion, cliente, p
 			return noEsta
 		}
 		if err != nil {
+			return err
+		}
+		// El link de la invitación, si todavía no lo usó, deja de servir.
+		if err := auth.BorrarInvitacion(ctx, tx, usuario, persona); err != nil {
 			return err
 		}
 		if err := auth.CerrarSesionesEnLaCuenta(ctx, tx, usuario, cliente); err != nil {

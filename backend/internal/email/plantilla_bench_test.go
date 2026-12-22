@@ -11,9 +11,9 @@ import (
 func BenchmarkEnvolver(b *testing.B) {
 	o := Opciones{
 		Titulo: "Ofertas de noviembre", Adelanto: "Placas y molduras", Saludo: "Hola, Marta:",
-		Parrafos: []string{"Estas son las <strong>ofertas</strong> de la semana."},
-		CTA:      &Enlace{Texto: "Ver las ofertas", URL: "https://mjbj.com.ar/catalogo?ofertas=1"},
-		Cierre:   "Gracias por elegirnos.",
+		ParrafosHTML: []HTML{"Estas son las <strong>ofertas</strong> de la semana."},
+		CTA:          &Enlace{Texto: "Ver las ofertas", URL: "https://mjbj.com.ar/catalogo?ofertas=1"},
+		Cierre:       "Gracias por elegirnos.",
 	}
 	for i := range 200 {
 		o.Datos = append(o.Datos, Bloque{Etiqueta: "Producto " + strconv.Itoa(i), Valor: strings.Repeat("Melamina <18 mm> & \"blanca\" ", 2)})

@@ -24,6 +24,32 @@ export interface EdicionDeLaPagina {
 
 export const RUTA_DE_TEXTOS = "/admin/contenido/textos";
 
+/** Un origen que no existe: para resolver una ruta sin depender de dónde corre. */
+const ORIGEN_DE_PRUEBA = "https://sitio.invalid";
+
+/**
+ * Una dirección del sitio (que empieza con «/» y no sale del origen), o
+ * undefined. Es la que se abre en la vista previa del editor y la que viaja
+ * en `?ver=`.
+ *
+ * Mirar solo el principio no alcanza (revisión de seguridad, 22/12/2026):
+ * `/\t/malo.com` pasaba `^\/(?![/\\])`, y el navegador saca el tabulador
+ * y abre `//malo.com`, otro origen. Se rechazan los caracteres de control y
+ * la barra invertida, y la dirección resuelta tiene que quedar en el mismo
+ * origen.
+ */
+export function rutaDelSitio(r: string | undefined | null): string | undefined {
+  if (typeof r !== "string" || !r.startsWith("/") || r.length > 2000) return undefined;
+  if (/[\u0000-\u001f\u007f\\]/.test(r)) return undefined;
+  try {
+    const u = new URL(r, ORIGEN_DE_PRUEBA);
+    if (u.origin !== ORIGEN_DE_PRUEBA) return undefined;
+    return u.pathname + u.search + u.hash;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * El enlace a una página de Textos y fotos del sitio. Con `ver`, la
  * dirección exacta de donde se viene (la ficha de un producto, una
@@ -31,7 +57,8 @@ export const RUTA_DE_TEXTOS = "/admin/contenido/textos";
  */
 export function enlaceATextos(seccion: string, ver?: string): string {
   const base = `${RUTA_DE_TEXTOS}?seccion=${encodeURIComponent(seccion)}`;
-  return ver && ver.startsWith("/") && !ver.startsWith("//") ? `${base}&ver=${encodeURIComponent(ver)}` : base;
+  const ruta = rutaDelSitio(ver);
+  return ruta ? `${base}&ver=${encodeURIComponent(ruta)}` : base;
 }
 
 const CARRUSEL = { nombre: "Carrusel de la portada", href: "/admin/contenido/carrusel" };

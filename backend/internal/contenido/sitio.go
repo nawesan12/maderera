@@ -407,12 +407,12 @@ func (s *Servicio) EnviarConsulta(ctx context.Context, envio email.Proveedor, cf
 		cta = &email.Enlace{Texto: "Contestar por WhatsApp", URL: enlace}
 	}
 	html, texto := email.Envolver(cfg.URLDelSitio(), email.Opciones{
-		Titulo:   "Consulta desde el sitio",
-		Adelanto: c.Nombre + ": " + recortar(c.Mensaje, 90),
-		Saludo:   motivo,
-		Parrafos: []string{strings.ReplaceAll(email.Escapar(c.Mensaje), "\n", "<br>")},
-		Datos:    datos,
-		CTA:      cta,
+		Titulo:       "Consulta desde el sitio",
+		Adelanto:     c.Nombre + ": " + recortar(c.Mensaje, 90),
+		Saludo:       motivo,
+		ParrafosHTML: []email.HTML{email.HTML(strings.ReplaceAll(email.Escapar(c.Mensaje), "\n", "<br>"))},
+		Datos:        datos,
+		CTA:          cta,
 	})
 	// Responder-A es el correo de quien escribió; sin correo queda vacío y el
 	// proveedor pone la casilla de respuestas de siempre (email.go).

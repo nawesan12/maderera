@@ -92,11 +92,11 @@ func LeerCuerpo(cuerpo string) []BloqueDeCuerpo {
 }
 
 // CuerpoComoParrafos son los bloques como párrafos HTML para Envolver.
-func CuerpoComoParrafos(cuerpo string) []string {
-	out := []string{}
+func CuerpoComoParrafos(cuerpo string) []email.HTML {
+	out := []email.HTML{}
 	for _, b := range LeerCuerpo(cuerpo) {
 		if b.Tipo == "parrafo" {
-			out = append(out, b.HTML)
+			out = append(out, email.HTML(b.HTML))
 			continue
 		}
 		var s strings.Builder
@@ -105,7 +105,7 @@ func CuerpoComoParrafos(cuerpo string) []string {
 			s.WriteString(`<li style="margin:0 0 6px;">` + i.HTML + `</li>`)
 		}
 		s.WriteString(`</ul>`)
-		out = append(out, s.String())
+		out = append(out, email.HTML(s.String()))
 	}
 	return out
 }
@@ -505,9 +505,9 @@ func ArmarCorreo(sitio, secreto string, c ParaArmar, para, nombre string) Correo
 
 	cuerpo, traeSaludo := Personalizar(c.Cuerpo, nombre)
 	o := email.Opciones{
-		Titulo:   c.Asunto,
-		Adelanto: c.Asunto,
-		Parrafos: CuerpoComoParrafos(cuerpo),
+		Titulo:       c.Asunto,
+		Adelanto:     c.Asunto,
+		ParrafosHTML: CuerpoComoParrafos(cuerpo),
 		Pie: &email.Pie{
 			HTML:  `Te escribimos porque sos cliente de la maderera. Si no querés recibir más novedades, <a href="` + pagina + `" style="color:#7A6F66;">date de baja acá</a>. Los avisos de tus pedidos te van a seguir llegando.`,
 			Texto: "Si no querés recibir más novedades, date de baja en " + pagina,

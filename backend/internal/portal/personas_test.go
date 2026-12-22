@@ -111,15 +111,20 @@ func TestElEmpleadoEntraYVeSoloLoQueLeDejan(t *testing.T) {
 	if e.ultima.Correo != "juan@ejemplo.test" || e.ultima.Cuenta != "Carpintería López" {
 		t.Fatalf("invitación: %+v", e.ultima)
 	}
-	// Invitarlo dos veces, o invitarse a sí mismo, no.
-	if c, b := pedir(t, titular, "POST", u+"personas", map[string]any{"nombre": "Juan", "correo": "juan@ejemplo.test"}); c != 422 || !strings.Contains(b, "ya tiene acceso") {
-		t.Errorf("dos veces: %d %s", c, b)
+	// Invitarlo dos veces antes de que acepte le reenvía la invitación (y
+	// no le borra el celular); invitarse a sí mismo, no.
+	if c, b := pedir(t, titular, "POST", u+"personas", map[string]any{"nombre": "Juan", "correo": "juan@ejemplo.test"}); c != 200 || !strings.Contains(b, "11 5555 0000") {
+		t.Errorf("dos veces sin aceptar: %d %s", c, b)
 	}
 	if c, _ := pedir(t, titular, "POST", u+"personas", map[string]any{"nombre": "Yo", "correo": "lopez@carpinteria.test"}); c != 422 {
 		t.Errorf("a sí mismo: %d", c)
 	}
 
 	empleado, sesEmpleado := e.entrarConElLink(t)
+	// Ya aceptó: otra invitación, no.
+	if c, b := pedir(t, titular, "POST", u+"personas", map[string]any{"nombre": "Juan", "correo": "juan@ejemplo.test"}); c != 422 || !strings.Contains(b, "ya tiene acceso") {
+		t.Errorf("después de aceptar: %d %s", c, b)
+	}
 
 	// Ve la cuenta del titular, no es titular, y no ve los datos fiscales ni
 	// el límite.
@@ -219,7 +224,7 @@ func TestElEmpleadoEntraYVeSoloLoQueLeDejan(t *testing.T) {
 	var bitacora int
 	_ = e.pool.QueryRow(ctx, `select count(*) from audit_log where entidad = 'cliente' and entidad_id = $1
 		and (descripcion like 'Invitó a %' or descripcion like 'Le sacó el acceso%' or descripcion like 'Cambió lo que puede hacer%')`, cuenta).Scan(&bitacora)
-	if bitacora != 4 {
+	if bitacora != 5 {
 		t.Errorf("bitácora: %d entradas", bitacora)
 	}
 }
@@ -241,6 +246,13 @@ func TestQuienYaEsClienteEligeLaCuenta(t *testing.T) {
 	if c, b := pedir(t, titular, "POST", u+"personas", map[string]any{"nombre": "Ana", "correo": "ana@ejemplo.test",
 		"permisos": map[string]bool{"precios": true, "pedidos": true, "cuenta": true, "pagar": false}}); c != 200 {
 		t.Fatalf("invitar: %d %s", c, b)
+	}
+	// Hasta que no acepta, la del estudio no le aparece.
+	if _, b := pedir(t, arquitecta, "GET", u+"cuentas", nil); strings.Contains(b, cuenta) {
+		t.Fatalf("sin aceptar: %s", b)
+	}
+	if _, err := e.usar(t, e.token()); err != nil {
+		t.Fatal(err)
 	}
 	// Con su sesión de siempre sigue viendo la suya.
 	_, b := pedir(t, arquitecta, "GET", u+"pedidos", nil)

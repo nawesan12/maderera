@@ -150,6 +150,7 @@ async function CuentaConSesion({
               mayorista={mayorista}
               titular={titular}
               verCuenta={permisos.cuenta}
+              verPrecios={permisos.precios}
               textos={resolver(tx.t, MENU_CUENTA)}
               saldo={
                 operaACuenta && (

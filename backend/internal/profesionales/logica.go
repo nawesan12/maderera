@@ -283,19 +283,19 @@ func Bienvenida(sitio, nombre string, lista *string, limite float64, enlace stri
 
 // Rechazo es el correo del rechazo, con el motivo.
 func Rechazo(sitio, nombre string, motivo *string) Correo {
-	parrafos := []string{"Por ahora no pudimos habilitarte el acceso al portal de profesionales."}
+	parrafos := []email.HTML{"Por ahora no pudimos habilitarte el acceso al portal de profesionales."}
 	if motivo != nil && *motivo != "" {
 		// El motivo lo escribe alguien del panel, pero va dentro del HTML
 		// del correo: escapado, como cualquier texto de afuera (el TS lo
 		// metía crudo).
-		parrafos = append(parrafos, "<strong>Motivo:</strong> "+email.Escapar(*motivo))
+		parrafos = append(parrafos, email.HTML("<strong>Motivo:</strong> "+email.Escapar(*motivo)))
 	}
 	parrafos = append(parrafos, "Si creés que hay un error o querés que lo revisemos, contestá este correo o escribinos por WhatsApp: la mayoría de los casos se resuelven hablando.")
 	return armarCorreo(sitio, "Sobre tu solicitud de acceso profesional", email.Opciones{
-		Titulo:   "Sobre tu solicitud de acceso profesional",
-		Adelanto: "Novedades de tu solicitud.",
-		Saludo:   nombre,
-		Parrafos: parrafos,
+		Titulo:       "Sobre tu solicitud de acceso profesional",
+		Adelanto:     "Novedades de tu solicitud.",
+		Saludo:       nombre,
+		ParrafosHTML: parrafos,
 	})
 }
 

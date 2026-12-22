@@ -161,6 +161,32 @@ func TestCambioDeEstado(t *testing.T) {
 	}
 }
 
+// El pedido que se canceló solo por no pagarse a tiempo (revisión de
+// seguridad, 22/12): el aviso de cancelado dice que venció y cómo volver a
+// pedirlo, no «puede haber sido un error nuestro».
+func TestCanceladoPorVencer(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	id := e.pedido(t, "PED-000300", "juan@prueba.test", "retiro")
+	e.uno(t, `update orders set estado = 'cancelado', vencido_at = now() where id = $1 returning 'ok'`, id)
+	if err := e.s.CambioDeEstado(ctx, id, "cancelado"); err != nil {
+		t.Fatal(err)
+	}
+	if _, asunto, html, _ := e.ultimo(t); asunto != "Tu pedido venció · PED-000300" || !strings.Contains(html, "armalo de nuevo") ||
+		strings.Contains(html, "error nuestro") {
+		t.Errorf("vencido: %q", asunto)
+	}
+	// Uno cancelado por una persona sigue con el texto de siempre.
+	otro := e.pedido(t, "PED-000301", "ana@prueba.test", "retiro")
+	e.uno(t, `update orders set estado = 'cancelado' where id = $1 returning 'ok'`, otro)
+	if err := e.s.CambioDeEstado(ctx, otro, "cancelado"); err != nil {
+		t.Fatal(err)
+	}
+	if _, asunto, _, _ := e.ultimo(t); asunto != "Tu pedido fue cancelado · PED-000301" {
+		t.Errorf("cancelado: %q", asunto)
+	}
+}
+
 // M2S1-071: el retiro con el remito sin firmar no avisa «entregado»; sale
 // con la firma, y una sola vez.
 func TestEntregadoEsperaLaFirma(t *testing.T) {

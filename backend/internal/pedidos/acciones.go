@@ -368,9 +368,51 @@ func (s *Servicio) Avanzar(ctx context.Context, ses *auth.Sesion, id, desde stri
 func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, motivo *string) (*Resultado, error) {
 	devuelto := 0.0
 	err := s.enTransaccion(ctx, func(tx pgx.Tx) error {
+		var err error
+		devuelto, err = cancelarEnTx(ctx, tx, ses, id, motivo, nil)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	var numero string
+	_ = s.pool.QueryRow(ctx, `SELECT numero FROM orders WHERE id = $1`, id).Scan(&numero)
+	desc := "Canceló " + numero
+	if numero == "" {
+		desc = "Canceló el pedido"
+	}
+	if motivo != nil && *motivo != "" {
+		desc += ": " + *motivo
+	}
+	s.anotar(ctx, ses, sqlc.AccionAuditoriaAnular, "pedido", id, desc, nil)
+	ok := "Pedido cancelado. La mercadería reservada quedó disponible."
+	if devuelto > 0 {
+		ok = "Pedido cancelado. La mercadería reservada quedó disponible y la deuda del pedido salió de la cuenta corriente."
+	}
+	return &Resultado{Ok: ok, Estado: "cancelado"}, nil
+}
+
+// cancelarEnTx es Cancelar adentro de la transacción. ses es nil cuando
+// cancela el sistema (un pedido que venció sin pagar, vencer_pedidos.go):
+// entonces no hay usuario en el historial ni en la nota de crédito, y antes
+// de cancelar corre `antes`, con la fila ya bloqueada, por si el pedido dejó
+// de cumplir lo que lo hacía cancelable mientras se lo buscaba. Devuelve la
+// deuda devuelta.
+func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, motivo *string, antes func(*filaDePedido) error) (float64, error) {
+	var usuario *string
+	if ses != nil {
+		usuario = &ses.UserID
+	}
+	devuelto := 0.0
+	err := func() error {
 		p, err := bloquearPedido(ctx, tx, id)
 		if err != nil {
 			return err
+		}
+		if antes != nil {
+			if err := antes(p); err != nil {
+				return err
+			}
 		}
 		if p.estado == "cancelado" {
 			return fallo("El pedido ya está cancelado.")
@@ -457,7 +499,7 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 			return fallo("El pedido tiene un pago aprobado de " + formato.Moneda(sinDevolver) + ": primero devolvé el pago.")
 		}
 		if p.customerID != nil {
-			if devuelto, err = devolverDeuda(ctx, tx, *p.customerID, p.numero, motivo, ses.UserID); err != nil {
+			if devuelto, err = devolverDeuda(ctx, tx, *p.customerID, p.numero, motivo, usuario); err != nil {
 				return err
 			}
 		}
@@ -465,13 +507,13 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id) VALUES ($1, 'cancelado', $2, $3)`,
-			id, motivo, ses.UserID); err != nil {
+			id, motivo, usuario); err != nil {
 			return err
 		}
 		// Si el cliente lo había pedido desde el seguimiento (casos, 30),
 		// queda hecho: la ficha deja de mostrarlo como pendiente.
 		if _, err := tx.Exec(ctx, `UPDATE pedido_solicitudes SET estado = 'hecha', resuelta_at = now(), resuelta_por = $2
-			WHERE order_id = $1 AND tipo = 'cancelar' AND estado = 'pendiente'`, id, ses.UserID); err != nil {
+			WHERE order_id = $1 AND tipo = 'cancelar' AND estado = 'pendiente'`, id, usuario); err != nil {
 			return err
 		}
 		// El presupuesto del pedido cancelado (M4-030): con la regla en
@@ -485,25 +527,8 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 			}
 		}
 		return reservas.LiberarReservas(ctx, tx, id)
-	})
-	if err != nil {
-		return nil, err
-	}
-	var numero string
-	_ = s.pool.QueryRow(ctx, `SELECT numero FROM orders WHERE id = $1`, id).Scan(&numero)
-	desc := "Canceló " + numero
-	if numero == "" {
-		desc = "Canceló el pedido"
-	}
-	if motivo != nil && *motivo != "" {
-		desc += ": " + *motivo
-	}
-	s.anotar(ctx, ses, sqlc.AccionAuditoriaAnular, "pedido", id, desc, nil)
-	ok := "Pedido cancelado. La mercadería reservada quedó disponible."
-	if devuelto > 0 {
-		ok = "Pedido cancelado. La mercadería reservada quedó disponible y la deuda del pedido salió de la cuenta corriente."
-	}
-	return &Resultado{Ok: ok, Estado: "cancelado"}, nil
+	}()
+	return devuelto, err
 }
 
 // devolverDeuda revierte lo que el pedido cargó en la cuenta corriente del
@@ -516,7 +541,7 @@ func manejaPlata(ses *auth.Sesion) bool {
 	return ses != nil && ses.RolStaff != nil && slices.Contains(roles.ManejanPlata, *ses.RolStaff)
 }
 
-func devolverDeuda(ctx context.Context, tx pgx.Tx, cliente, numero string, motivo *string, usuario string) (float64, error) {
+func devolverDeuda(ctx context.Context, tx pgx.Tx, cliente, numero string, motivo *string, usuario *string) (float64, error) {
 	var pendiente jsmath.Num
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce(sum(monto), 0) FROM account_movements

@@ -81,6 +81,8 @@ var titulosDeEstado = map[string]tituloDeEstado{
 	"en-camino":   {"Tu pedido salió para la entrega", "Va en camino a la dirección que nos diste."},
 	"entregado":   {"Tu pedido fue entregado", "Gracias por comprar en Maderera Juan B. Justo."},
 	"cancelado":   {"Tu pedido fue cancelado", "Si esto no era lo que esperabas, escribinos y lo revisamos: puede haber sido un error nuestro."},
+	// El que se canceló solo por no pagarse a tiempo (pedidos.VencerSinPagar).
+	"vencido": {"Tu pedido venció", "No se acreditó el pago a tiempo, así que lo cancelamos y liberamos la mercadería. Si todavía lo querés, armalo de nuevo desde el sitio o escribinos por WhatsApp y te lo preparamos."},
 }
 
 // PedidoCambioDeEstado es el aviso de un pedido que avanzó. El asunto y el

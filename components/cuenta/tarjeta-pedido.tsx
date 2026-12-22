@@ -21,7 +21,19 @@ import { estadoDelPago } from "@/lib/cuenta/portal";
  * La franja de color al costado es la misma que usa el panel para ese estado,
  * así el cliente y quien lo atiende por teléfono están mirando lo mismo.
  */
-export function TarjetaPedido({ pedido, compacta = false }: { pedido: PedidoPropio; compacta?: boolean }) {
+/**
+ * `sinPrecios`: la mira una persona de la cuenta sin permiso de ver precios
+ * (Go le manda los importes en cero): no se muestra el total.
+ */
+export function TarjetaPedido({
+  pedido,
+  compacta = false,
+  sinPrecios = false,
+}: {
+  pedido: PedidoPropio;
+  compacta?: boolean;
+  sinPrecios?: boolean;
+}) {
   const etapas =
     pedido.tipoEntrega === "retiro" ? ETAPAS_RETIRO : ETAPAS_PEDIDO;
   const cancelado = pedido.estado === "cancelado";
@@ -57,7 +69,7 @@ export function TarjetaPedido({ pedido, compacta = false }: { pedido: PedidoProp
             )}
           </span>
         </span>
-        <span className="tabular shrink-0 font-semibold">{formatearMonto(pedido.total)}</span>
+        {!sinPrecios && <span className="tabular shrink-0 font-semibold">{formatearMonto(pedido.total)}</span>}
         <EtiquetaEstado estado={pedido.estado} contexto="pedido" retiro={pedido.tipoEntrega === "retiro"} />
       </Link>
     );
@@ -109,9 +121,11 @@ export function TarjetaPedido({ pedido, compacta = false }: { pedido: PedidoProp
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="tabular text-xl font-semibold">
-              {formatearMonto(pedido.total)}
-            </span>
+            {!sinPrecios && (
+              <span className="tabular text-xl font-semibold">
+                {formatearMonto(pedido.total)}
+              </span>
+            )}
             {/* En curso el estado lo dice la barra; la pastilla, solo en el
                 cancelado, que no la lleva (M3S4-039). */}
             {cancelado && <EtiquetaEstado estado={pedido.estado} contexto="pedido" />}

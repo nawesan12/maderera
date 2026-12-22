@@ -60,14 +60,19 @@ func (s *Servicio) SolicitudesDe(ctx context.Context, orderID string) ([]Solicit
 
 // Solicitar guarda lo que pide el cliente: lo autoriza lo mismo que ver el
 // seguimiento (el token del enlace o la sesión del dueño). El personal no
-// pide: resuelve.
+// pide: resuelve. Una persona de la cuenta que entra con su sesión pide
+// solo con permiso de hacer pedidos (revisión de seguridad, 22/12/2026:
+// quien solo sigue los pedidos cancelaba o cambiaba la dirección).
 func (s *Servicio) Solicitar(ctx context.Context, ses *auth.Sesion, numero, token, tipo, direccion, motivo string) (string, error) {
 	if ses != nil && ses.EsStaff() && token == "" {
 		return "", ErrNoEsta
 	}
-	p, err := s.Seguir(ctx, ses, numero, token)
+	p, c, err := s.seguir(ctx, ses, numero, token)
 	if err != nil {
 		return "", err
+	}
+	if c != nil && !c.Puede(auth.HacerPedidos) {
+		return "", auth.ErrSinPermiso
 	}
 	direccion, motivo = strings.TrimSpace(direccion), strings.TrimSpace(motivo)
 	switch tipo {

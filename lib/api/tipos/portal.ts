@@ -525,6 +525,13 @@ export interface components {
             cola: components["schemas"]["ColaDelCorte"];
         };
         PedidoSeguido: {
+            /** @description Lo mira una persona de la cuenta sin permiso de ver precios; los importes vienen en cero y no se muestran */
+            sinPrecios: boolean;
+            /**
+             * Format: date-time
+             * @description Cuándo se canceló solo por no pagarse a tiempo (pedidos.VencerSinPagar); null si no venció
+             */
+            vencidoAt: string | null;
             /**
              * Format: date
              * @description El día del viaje de reparto en el que va, con envío y sin entregar (casos del cliente web, 11)

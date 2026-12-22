@@ -190,6 +190,10 @@ func (s *Servicio) ResumenDe(ctx context.Context, c *Cliente) (Resumen, error) {
 		// La plata de la cuenta es del titular (y de quien él deje).
 		r.Saldo, r.LimiteCredito, r.CuentaPausada = 0, 0, false
 	}
+	if !c.Puede(auth.VerPrecios) {
+		// Los presupuestos son precios (Presupuestos).
+		r.PresupuestosAResponder = 0
+	}
 	return r, err
 }
 
@@ -266,6 +270,12 @@ func (s *Servicio) Pedidos(ctx context.Context, c *Cliente) ([]Pedido, error) {
 		return nil, err
 	}
 	pedidos, err := pgx.CollectRows(filas, pgx.RowToStructByPos[Pedido])
+	if err == nil && !c.Puede(auth.VerPrecios) {
+		// Sin ver precios sigue los pedidos, sin los importes.
+		for i := range pedidos {
+			pedidos[i].Total, pedidos[i].EnRevision = 0, nil
+		}
+	}
 	if err != nil || !c.Puede(auth.VerCuenta) {
 		return pedidos, err
 	}
@@ -305,7 +315,12 @@ type Presupuesto struct {
 
 // Presupuestos es misPresupuestos. Los que armó el bot de WhatsApp y todavía
 // no revisó nadie no aparecen: llevan precios que no miró una persona.
+//
+// Sin permiso de ver precios no hay presupuestos: son una lista de precios.
 func (s *Servicio) Presupuestos(ctx context.Context, c *Cliente) ([]Presupuesto, error) {
+	if !c.Puede(auth.VerPrecios) {
+		return []Presupuesto{}, nil
+	}
 	filas, err := s.pool.Query(ctx, `
 		SELECT q.id, q.numero, q.estado::text, q.total::float8, (SELECT count(*)::int FROM quote_items i WHERE i.quote_id = q.id),
 		  q.valido_hasta, q.created_at, q.estado::text = ANY($2) AND `+vigente+`,
@@ -360,6 +375,9 @@ var ErrNoEsta = errors.New("no está")
 
 // PresupuestoDe es miPresupuesto: uno del cliente, por número.
 func (s *Servicio) PresupuestoDe(ctx context.Context, c *Cliente, numero string) (*DetalleDePresupuesto, error) {
+	if !c.Puede(auth.VerPrecios) {
+		return nil, auth.ErrSinPermiso
+	}
 	var p DetalleDePresupuesto
 	err := s.pool.QueryRow(ctx, `SELECT q.id, q.numero, q.estado::text, q.subtotal::text, q.total::text, q.notas, q.asesor, q.valido_hasta,
 		b.name, q.created_at,

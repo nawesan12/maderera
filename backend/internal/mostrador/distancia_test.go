@@ -34,6 +34,17 @@ func TestCasoAutorizacionADistancia(t *testing.T) {
 	if _, m, _ = pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", pedido); m["id"] != id {
 		t.Errorf("el segundo toque hizo otro pedido: %v", m)
 	}
+	// Lo que dice el mostrador de la cifra no cuenta: la cifra es la que vio
+	// Go (es el mismo pedido de arriba), y una venta que Go no vio pedir
+	// firma no se pide.
+	trucho := map[string]any{"motivo": a["motivo"], "monto": 1, "clave": v["clave"], "branchId": e.central, "detalle": "Un tornillo"}
+	if _, m, _ = pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", trucho); m["id"] != id {
+		t.Errorf("con otra cifra hizo otro pedido: %v", m)
+	}
+	if st, m, _ := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", map[string]any{"motivo": "precio", "monto": 1, "clave": "venta-inventada", "branchId": e.central}); st != 422 ||
+		!strings.Contains(strings.Join(errores(m), ""), "Cobrar") {
+		t.Errorf("una venta que Go no vio: %d %v", st, m)
+	}
 	// Devolver no se pide a distancia: va con el PIN ahí mismo.
 	if st, _, _ := pedir(t, ven, "POST", e.u+"/api/v1/mostrador/autorizaciones", map[string]any{"motivo": "devolver", "monto": 1, "clave": "x"}); st != 400 && st != 422 {
 		t.Errorf("devolver a distancia: %d", st)
@@ -54,10 +65,15 @@ func TestCasoAutorizacionADistancia(t *testing.T) {
 		t.Errorf("un vendedor vio la lista: %d", st)
 	}
 
-	// La dueña la ve con la cifra y la autoriza.
+	// La dueña la ve con la cifra y la autoriza. El detalle y la cifra los
+	// arma Go con la venta, no los que mandó el mostrador (revisión de
+	// seguridad, 22/12/2026).
 	_, lista, b := pedirLista(t, duena, e.u+"/api/v1/autorizaciones")
 	if len(lista) != 1 || lista[0]["id"] != id || !strings.Contains(lista[0]["queSeAutoriza"].(string), "abajo del precio") || lista[0]["quien"] == "" {
 		t.Fatalf("la lista de la dueña: %s", b)
+	}
+	if d, _ := lista[0]["detalle"].(string); !strings.Contains(d, "Fenólico 18 mm a $") || !strings.Contains(d, "total $") || strings.Contains(d, "1 renglón") {
+		t.Errorf("el detalle no es el de la venta: %q", d)
 	}
 	if st, m, b := pedir(t, duena, "POST", e.u+"/api/v1/autorizaciones/"+id, map[string]any{"autorizar": true}); st != 200 || m["estado"] != "autorizada" || m["ficha"] != nil {
 		t.Fatalf("autorizar: %d %s", st, b)
@@ -83,6 +99,13 @@ func TestCasoAutorizacionADistancia(t *testing.T) {
 	masBarata["clave"], masBarata["ficha"] = v["clave"], ficha
 	if _, m, _ = pedir(t, ven, "POST", u, masBarata); m["autorizacion"] == nil {
 		t.Errorf("la ficha cubrió más descuento: %v", m)
+	}
+	// Ni la misma clave con otra cosa adentro, aunque deje de cobrar menos:
+	// lo autorizado es esa venta, no «hasta» esa cifra.
+	otraCosa := e.venta("transferencia", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 1, "precioUnitario": 40000})
+	otraCosa["clave"], otraCosa["ficha"] = v["clave"], ficha
+	if _, m, _ = pedir(t, ven, "POST", u, otraCosa); m["autorizacion"] == nil {
+		t.Errorf("la ficha cubrió otra venta con la misma clave: %v", m)
 	}
 	v["ficha"] = ficha
 	st, m, b := pedir(t, ven, "POST", u, v)

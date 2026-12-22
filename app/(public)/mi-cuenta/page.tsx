@@ -15,6 +15,7 @@ import {
   miCuentaCorriente,
   misPedidos,
   misPresupuestos,
+  permisosDe,
   resumenCuenta,
   type MovimientoConSaldo,
 } from "@/lib/dal/cuenta";
@@ -213,7 +214,7 @@ export default async function ResumenCuentaPage() {
             enCurso
               .slice(0, 3)
               .map((pedido) => (
-                <TarjetaPedido key={pedido.id} pedido={pedido} />
+                <TarjetaPedido key={pedido.id} pedido={pedido} sinPrecios={!permisosDe(cliente).precios} />
               ))
           ) : pedidos.length > 0 ? (
             <p className="rounded-xl border border-dashed bg-card/60 px-5 py-6 text-center text-muted-foreground">

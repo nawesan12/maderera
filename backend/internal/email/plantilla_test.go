@@ -82,8 +82,8 @@ func TestEnvolverComoElTS(t *testing.T) {
 	}
 	for i, c := range g.Envolver {
 		o := Opciones{
-			Titulo: c.Opciones.Titulo, Adelanto: c.Opciones.Adelanto, Saludo: c.Opciones.Saludo, Cierre: c.Opciones.Cierre,
-			Parrafos: c.Opciones.Parrafos, Datos: c.Opciones.Datos, Total: numeroJS(t, c.Opciones.Total),
+			Titulo: c.Opciones.Titulo, Adelanto: c.Opciones.Adelanto, Saludo: c.Opciones.Saludo, CierreHTML: HTML(c.Opciones.Cierre),
+			ParrafosHTML: comoHTML(c.Opciones.Parrafos), Datos: c.Opciones.Datos, Total: numeroJS(t, c.Opciones.Total),
 			CTA: c.Opciones.CTA, Imagen: c.Opciones.Imagen, Pie: c.Opciones.Pie,
 		}
 		for _, l := range c.Opciones.Lineas {
@@ -121,4 +121,14 @@ func TestImporteDelCorreoConCentavos(t *testing.T) {
 			t.Errorf("%v: %q, quería %q", v, got, quiere)
 		}
 	}
+}
+
+// comoHTML: en el TS los párrafos y el cierre eran HTML; el golden los
+// compara como tales.
+func comoHTML(xs []string) []HTML {
+	out := make([]HTML, len(xs))
+	for i, x := range xs {
+		out[i] = HTML(x)
+	}
+	return out
 }

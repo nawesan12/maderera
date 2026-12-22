@@ -26,7 +26,13 @@ import {
   type MedioDeMostrador,
 } from "@/lib/mostrador/importes";
 import { useCopiaLocal } from "@/lib/mostrador/offline/use-copia-local";
-import { guardarVentaEnCurso, leerVentaEnCurso } from "@/lib/mostrador/venta-en-curso";
+import {
+  guardarVentaEnCurso,
+  LATIDO_MS,
+  latirVentaEnCurso,
+  leerVentaEnCurso,
+  soltarVentaEnCurso,
+} from "@/lib/mostrador/venta-en-curso";
 import {
   guardarEnEspera,
   leerEnEspera,
@@ -518,6 +524,17 @@ export function VistaMostrador({
           },
     );
   }, [sucursal.id, lineas, cortes, cliente, medio, acopio, presupuesto, clave, comprobante, cuit, tipoDesc, valorDesc, motivoDesc, tarjeta, cheque, partes, letra]);
+  // Esta pestaña sigue abierta: su venta no se la lleva otra pestaña del
+  // mostrador (casos sin señal y a la vez, 17). Al irse, la suelta.
+  useEffect(() => {
+    const latir = window.setInterval(() => latirVentaEnCurso(sucursal.id), LATIDO_MS);
+    const soltar = () => soltarVentaEnCurso(sucursal.id);
+    window.addEventListener("pagehide", soltar);
+    return () => {
+      window.clearInterval(latir);
+      window.removeEventListener("pagehide", soltar);
+    };
+  }, [sucursal.id]);
 
 
 

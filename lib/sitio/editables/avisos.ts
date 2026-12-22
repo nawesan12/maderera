@@ -51,6 +51,14 @@ export const AVISOS: PaginaEditable = {
           clave: "avisos.cupon.descuento.parrafo",
           etiqueta: "Al lado del porcentaje",
           porDefecto: "de descuento\npor WhatsApp",
+          ayuda: "Cuando el botón lleva a WhatsApp. Un salto de línea lo parte en dos renglones.",
+        },
+        {
+          // Con el botón a una página del sitio, «por WhatsApp» no es cierto
+          // (22/12/2026).
+          clave: "avisos.cupon.descuento.pagina",
+          etiqueta: "Al lado del porcentaje, si el botón lleva a una página",
+          porDefecto: "de descuento",
           ayuda: "Un salto de línea lo parte en dos renglones.",
         },
         { clave: "avisos.cupon.tu-codigo", etiqueta: "Arriba del código", porDefecto: "Tu código" },

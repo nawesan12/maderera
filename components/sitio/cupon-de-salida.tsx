@@ -268,7 +268,7 @@ export function PiezaDelCupon({
             <span className="ml-0.5 align-top text-[44px] tracking-[-0.02em]">%</span>
           </p>
           <p className="pb-0.5 text-[13px] font-bold uppercase leading-tight tracking-[0.08em] text-white/80">
-            <ConSaltos texto={t("avisos.cupon.descuento.parrafo")} />
+            <ConSaltos texto={t(aPagina ? "avisos.cupon.descuento.pagina" : "avisos.cupon.descuento.parrafo")} />
           </p>
         </div>
       </div>

@@ -420,6 +420,68 @@ func Llamar(ctx context.Context, cfg *Config, bit Bitacora, metodo, cuerpo strin
 	return body, nil
 }
 
+// PuntoDeArca es un punto de venta como lo tiene ARCA (FEParamGetPtosVenta):
+// solo aparecen los dados de alta para factura electrónica por web service.
+type PuntoDeArca struct {
+	Numero    int64
+	Bloqueado bool
+	DeBaja    bool
+}
+
+// CuerpoPuntosDeVenta es el de FEParamGetPtosVenta: solo el Auth.
+func CuerpoPuntosDeVenta(auth string) string { return auth }
+
+// LeerPuntosDeVenta interpreta FEParamGetPtosVenta. Sin ninguno, ARCA
+// contesta el error 602 («sin resultados»): es una lista vacía, no una falla
+// (y es lo normal en homologación).
+func LeerPuntosDeVenta(body *nodo) ([]PuntoDeArca, string) {
+	r := body.h("FEParamGetPtosVentaResponse").h("FEParamGetPtosVentaResult")
+	var out []PuntoDeArca
+	if g := r.h("ResultGet"); g != nil {
+		for _, p := range g.lista("PtoVenta") {
+			texto := func(n string) string {
+				if x := p.h(n); x != nil {
+					return strings.TrimSpace(x.cadena())
+				}
+				return ""
+			}
+			n, err := strconv.ParseInt(texto("Nro"), 10, 64)
+			if err != nil {
+				continue
+			}
+			baja := texto("FchBaja")
+			out = append(out, PuntoDeArca{Numero: n, Bloqueado: strings.EqualFold(texto("Bloqueado"), "S"),
+				DeBaja: baja != "" && !strings.EqualFold(baja, "NULL")})
+		}
+	}
+	if e := mensajesDe(r.h("Errors")); e != "" && len(out) == 0 && !strings.Contains(e, "[602]") {
+		return nil, e
+	}
+	return out, ""
+}
+
+// PuntosSinHabilitar dice, de los puntos de venta activos del sistema,
+// cuáles no le sirven a ARCA para pedir el CAE: los que no tiene dados de
+// alta para web service, y los bloqueados o dados de baja. ARCA no autoriza
+// nada de esos puntos, y cada comprobante emitido ahí queda con el número
+// tomado y sin CAE.
+func PuntosSinHabilitar(activos []int64, deArca []PuntoDeArca) (faltan, bloqueados []int64) {
+	por := map[int64]PuntoDeArca{}
+	for _, p := range deArca {
+		por[p.Numero] = p
+	}
+	for _, n := range activos {
+		p, ok := por[n]
+		switch {
+		case !ok:
+			faltan = append(faltan, n)
+		case p.Bloqueado || p.DeBaja:
+			bloqueados = append(bloqueados, n)
+		}
+	}
+	return faltan, bloqueados
+}
+
 // recortar es .slice(0, 20_000) de JS (en unidades UTF-16).
 func recortar(s string) string {
 	n := 0

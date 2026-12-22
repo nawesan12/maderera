@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/fiscal"
@@ -330,6 +332,65 @@ func (s *Servicio) Estado(ctx context.Context) EstadoArca {
 		e.Detalle = cad("Los servicios de ARCA no están respondiendo en este momento.")
 	case cfg.Ambiente == "homologacion":
 		e.Detalle = cad("Conectado a ARCA de prueba: los comprobantes no tienen valor fiscal.")
+	default:
+		if m := s.puntosQueArcaNoTiene(ctx, cfg); m != "" {
+			e.Detalle = &m
+		}
 	}
 	return e
+}
+
+// puntosQueArcaNoTiene compara los puntos de venta activos con los que ARCA
+// tiene dados de alta para web service (FEParamGetPtosVenta). Un punto mal
+// configurado (dado de alta en ARCA como «Factura en línea», con otro
+// número, bloqueado o de baja) no se notaba hasta la primera venta: ARCA no
+// autorizaba nada de ese punto y cada comprobante quedaba con el número
+// tomado y sin CAE. Solo en producción: en homologación ARCA no tiene
+// puntos. Si no se puede preguntar, no dice nada (el estado ya dice si
+// ARCA está en pie).
+func (s *Servicio) puntosQueArcaNoTiene(ctx context.Context, cfg *fiscal.Config) string {
+	filas, err := s.pool.Query(ctx, `SELECT numero FROM puntos_venta WHERE activo ORDER BY numero`)
+	if err != nil {
+		return ""
+	}
+	activos, err := pgx.CollectRows(filas, pgx.RowTo[int64])
+	if err != nil || len(activos) == 0 {
+		return ""
+	}
+	t, err := s.ticket(ctx, cfg)
+	if err != nil {
+		return ""
+	}
+	body, err := fiscal.Llamar(ctx, cfg, s.bitacoraArca(), "FEParamGetPtosVenta", fiscal.CuerpoPuntosDeVenta(fiscal.AuthXML(t, cfg.Cuit)), nil)
+	if err != nil {
+		return ""
+	}
+	deArca, msj := fiscal.LeerPuntosDeVenta(body)
+	if msj != "" {
+		return ""
+	}
+	faltan, bloqueados := fiscal.PuntosSinHabilitar(activos, deArca)
+	lista := func(ns []int64) string {
+		partes := make([]string, len(ns))
+		for i, n := range ns {
+			partes[i] = strconv.FormatInt(n, 10)
+		}
+		return strings.Join(partes, ", ")
+	}
+	var partes []string
+	if len(faltan) == 1 {
+		partes = append(partes, "El punto de venta "+lista(faltan)+" no está dado de alta en ARCA para facturar desde el sistema (web service)")
+	} else if len(faltan) > 1 {
+		partes = append(partes, "Los puntos de venta "+lista(faltan)+" no están dados de alta en ARCA para facturar desde el sistema (web service)")
+	}
+	if len(bloqueados) == 1 {
+		partes = append(partes, "el punto de venta "+lista(bloqueados)+" está bloqueado o dado de baja en ARCA")
+	} else if len(bloqueados) > 1 {
+		partes = append(partes, "los puntos de venta "+lista(bloqueados)+" están bloqueados o dados de baja en ARCA")
+	}
+	if len(partes) == 0 {
+		return ""
+	}
+	m := strings.Join(partes, ", y ")
+	return strings.ToUpper(m[:1]) + m[1:] + ": lo que se facture ahí no se va a autorizar. Revisalo con el contador en ARCA (Administración de puntos de venta) o desactivalo en Puntos de venta."
 }

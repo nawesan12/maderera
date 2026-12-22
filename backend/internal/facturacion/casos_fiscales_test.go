@@ -111,6 +111,45 @@ func TestElDocumentoMalNoSeNumera(t *testing.T) {
 	}
 }
 
+// Caso 10: el punto de venta mal configurado. El estado de ARCA compara los
+// puntos activos con los que ARCA tiene dados de alta para web service
+// (FEParamGetPtosVenta) y dice cuál no va a autorizar nada, antes de la
+// primera venta.
+func TestElPuntoDeVentaQueArcaNoTiene(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	e.exec(t, `INSERT INTO puntos_venta (numero, nombre, numero_inicial) VALUES (4, 'Aserradero', 0)`)
+	detalle := func() string {
+		d := e.s.Estado(ctx).Detalle
+		if d == nil {
+			return ""
+		}
+		return *d
+	}
+	// Sin ninguno de alta (ARCA contesta 602): los dos.
+	if d := detalle(); !strings.Contains(d, "Los puntos de venta 3, 4 no están dados de alta") {
+		t.Fatalf("sin puntos: %q", d)
+	}
+	e.sim.HabilitarPuntos(fiscal.PuntoDeArca{Numero: 3})
+	if d := detalle(); !strings.Contains(d, "El punto de venta 4 no está dado de alta") || strings.Contains(d, " 3") {
+		t.Fatalf("falta el 4: %q", d)
+	}
+	e.sim.HabilitarPuntos(fiscal.PuntoDeArca{Numero: 3, Bloqueado: true}, fiscal.PuntoDeArca{Numero: 4})
+	if d := detalle(); !strings.Contains(d, "El punto de venta 3 está bloqueado o dado de baja") {
+		t.Fatalf("bloqueado: %q", d)
+	}
+	e.sim.HabilitarPuntos(fiscal.PuntoDeArca{Numero: 3}, fiscal.PuntoDeArca{Numero: 4}, fiscal.PuntoDeArca{Numero: 9})
+	if d := detalle(); d != "" {
+		t.Fatalf("todo bien y dice %q", d)
+	}
+	// Uno desactivado en el sistema no se mira.
+	e.sim.HabilitarPuntos(fiscal.PuntoDeArca{Numero: 3})
+	e.exec(t, `UPDATE puntos_venta SET activo = false WHERE numero = 4`)
+	if d := detalle(); d != "" {
+		t.Fatalf("el inactivo: %q", d)
+	}
+}
+
 // Caso 9: ARCA contesta con errores del pedido, sin mirar el comprobante (el
 // token no vale, su base de datos se cae). No es un rechazo: el comprobante
 // sigue «emitida», con el motivo, y el reintento solo lo vuelve a mandar.

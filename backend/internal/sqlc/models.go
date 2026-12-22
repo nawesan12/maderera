@@ -5523,6 +5523,14 @@ type DeliveryItem struct {
 	Orden       int32      `json:"orden"`
 }
 
+type Despliegue struct {
+	ID          int64              `json:"id"`
+	Version     string             `json:"version"`
+	EmpezadoAt  pgtype.Timestamptz `json:"empezadoAt"`
+	TerminadoAt pgtype.Timestamptz `json:"terminadoAt"`
+	Ok          *bool              `json:"ok"`
+}
+
 type DevolucionItem struct {
 	ID            string     `json:"id"`
 	DevolucionID  string     `json:"devolucionId"`
@@ -6059,6 +6067,8 @@ type Order struct {
 	VinoDe                 *string            `json:"vinoDe"`
 	Mayorista              bool               `json:"mayorista"`
 	PersonaUserID          *string            `json:"personaUserId"`
+	BotConversacionID      *string            `json:"botConversacionId"`
+	BotEntranteID          *string            `json:"botEntranteId"`
 }
 
 type OrderItem struct {
@@ -6625,6 +6635,18 @@ type ReportesDelCatalogo struct {
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
+type Respaldo struct {
+	ID           int64              `json:"id"`
+	HechoAt      pgtype.Timestamptz `json:"hechoAt"`
+	Ok           bool               `json:"ok"`
+	Archivo      string             `json:"archivo"`
+	Bytes        *int64             `json:"bytes"`
+	Detalle      string             `json:"detalle"`
+	CopiaExterna *string            `json:"copiaExterna"`
+	Restauracion *string            `json:"restauracion"`
+	DiscoPct     *int32             `json:"discoPct"`
+}
+
 type Retazo struct {
 	ID             string             `json:"id"`
 	Numero         int32              `json:"numero"`
@@ -6693,6 +6715,24 @@ type Seller struct {
 	Tipo      TipoVendedor `json:"tipo"`
 	Activo    bool         `json:"activo"`
 	CreatedAt time.Time    `json:"createdAt"`
+}
+
+type ServiciosDelSistema struct {
+	Clave         string             `json:"clave"`
+	Nombre        string             `json:"nombre"`
+	Estado        string             `json:"estado"`
+	Titulo        string             `json:"titulo"`
+	Detalle       string             `json:"detalle"`
+	QueHacer      string             `json:"queHacer"`
+	Href          string             `json:"href"`
+	Llave         string             `json:"llave"`
+	Seguidas      int32              `json:"seguidas"`
+	Desde         pgtype.Timestamptz `json:"desde"`
+	UltimoBienAt  pgtype.Timestamptz `json:"ultimoBienAt"`
+	ChequeadoAt   pgtype.Timestamptz `json:"chequeadoAt"`
+	AvisadoLlave  *string            `json:"avisadoLlave"`
+	AvisadoEstado *string            `json:"avisadoEstado"`
+	AvisadoAt     pgtype.Timestamptz `json:"avisadoAt"`
 }
 
 type Session struct {

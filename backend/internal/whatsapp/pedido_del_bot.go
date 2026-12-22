@@ -43,10 +43,18 @@ func (s *Servicio) pedidoDelCarrito(ctx context.Context, convID, waJid, entrante
 	if n := soloDigitos(WaIdDeJid(waJid)); len(n) >= 10 && len(n) <= 15 {
 		telefono = "+" + n
 	}
-	armado, motivo, err := s.pedir(ctx, PedidoDelBot{ConversacionID: convID, Nombre: c.Nombre, Telefono: telefono, ClienteID: clienteID,
+	armado, motivo, err := s.pedir(ctx, PedidoDelBot{ConversacionID: convID, EntranteID: entranteID, Nombre: c.Nombre, Telefono: telefono, ClienteID: clienteID,
 		Entrega: c.Entrega, Sucursal: c.Sucursal, Zona: c.Zona, Direccion: c.Direccion, Items: c.Items})
 	if err != nil {
 		return p, err
+	}
+	if armado.YaAbierto {
+		// Ya tiene uno del bot sin pagar: no se arma otro (postventa.go).
+		ya := PedidoBot{Numero: armado.Numero, Token: armado.Token, Total: armado.Total, FaltaPagar: armado.Total, Pago: "pendiente", Estado: "pendiente", DelBot: true}
+		c.Paso = ""
+		pv := respuestaYaAbierto(ya, est, d, texto)
+		p.r, p.pasaAPersona = pv.r, true
+		return p, nil
 	}
 	if armado.SinStock != "" {
 		// Otra sucursal o el envío: se vuelve a preguntar, el carrito sigue.
@@ -76,6 +84,15 @@ func (s *Servicio) pedidoDelCarrito(ctx context.Context, convID, waJid, entrante
 		URL:    "/admin/pedidos/" + armado.ID, Etiqueta: "pedido-" + armado.ID, Pantalla: "/admin/pedidos"}
 	if err := s.anotarCreado(ctx, s.pool, entranteID, "botPedido", creadoPorElBot{Texto: t, Aviso: aviso}); err != nil {
 		s.log.Warn("el bot no pudo anotar el pedido", "error", err, "pedido", armado.Numero)
+	}
+	// La conversación queda con su pedido: la bandeja lo muestra y el bot
+	// contesta lo que pregunte después (postventa.go).
+	if _, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set order_id = $2 where id = $1`, convID, armado.ID); err != nil {
+		s.log.Warn("el bot no pudo vincular el pedido a la conversación", "error", err, "pedido", armado.Numero)
+	}
+	if armado.Repetido {
+		// Un reintento: el pedido ya estaba y el aviso ya salió.
+		aviso = nil
 	}
 	*c = CarritoBot{}
 	p.r, p.aviso = listo(t), aviso

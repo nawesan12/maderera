@@ -50,6 +50,36 @@ type ConversacionDelBanco struct {
 	// SoloWebhook: depende de la base (el stock de cada sucursal al crear
 	// el pedido) y la corre solo cmd/mjbj/bot_banco_test.go.
 	SoloWebhook bool `json:"soloWebhook"`
+	// Pedidos son los que ya tiene la conversación (el bot después de la
+	// venta, postventa.go), el más nuevo primero. Por el webhook se cargan
+	// en la base, atados a la conversación (o a otro teléfono).
+	Pedidos []PedidoDelBanco `json:"pedidos"`
+}
+
+// PedidoDelBanco es un pedido que la conversación ya tiene. OtroTelefono:
+// es de otro número (no se puede decir nada de él).
+type PedidoDelBanco struct {
+	PedidoBot
+	OtroTelefono bool `json:"otroTelefono"`
+}
+
+// pedidosDelCaso son los pedidos de la conversación como los lee el bot.
+func pedidosDelCaso(c ConversacionDelBanco) []PedidoBot {
+	var out []PedidoBot
+	for _, p := range c.Pedidos {
+		if p.OtroTelefono {
+			continue
+		}
+		x := p.PedidoBot
+		if x.FaltaPagar == 0 && (x.Pago == "pendiente" || x.Pago == "rechazado") && !x.EnRevision && x.Estado != "cancelado" {
+			x.FaltaPagar = x.Total
+		}
+		if x.Token == "" {
+			x.Token = "tok-" + x.Numero
+		}
+		out = append(out, x)
+	}
+	return out
 }
 
 // ZonaDelBanco es una zona de envío: la demora y el flete (fijo, o a
@@ -484,7 +514,7 @@ func TestBancoDeConversacionesPorResponder(t *testing.T) {
 			continue
 		}
 		d := datosDelCaso(c)
-		cp := &ConversacionSimulada{Fuente: cat.paraLaConversacion(c), D: d}
+		cp := &ConversacionSimulada{Fuente: cat.paraLaConversacion(c), D: d, Pedidos: pedidosDelCaso(c)}
 		var problemas []string
 		for i, tu := range c.Turnos {
 			mensajes += len(tu.Mensajes)

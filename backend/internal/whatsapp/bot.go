@@ -347,6 +347,9 @@ type RespuestaBot struct {
 	// Carrito: es del carrito (carrito_bot.go). Se dice aunque se haya dicho
 	// igual hace un rato: «¿qué llevo?» dos veces se contesta dos veces.
 	Carrito bool
+	// Repetible: se dice aunque se haya dicho hace un rato (el estado del
+	// pedido, postventa.go: «¿ya está?» dos veces se contesta dos veces).
+	Repetible bool
 }
 
 // TopeBotPorHora es cuántas respuestas da el bot en una conversación en una
@@ -1878,7 +1881,7 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 	repetidas := 0
 	delCarrito := map[string]bool{}
 	for _, r := range rs {
-		if r.Carrito && !r.Derivar {
+		if (r.Carrito || r.Repetible) && !r.Derivar {
 			delCarrito[r.Texto] = true
 		}
 	}
@@ -2255,8 +2258,22 @@ type parteDelTurno struct {
 func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID, texto string, est EstadoBot, d DatosBot, yaPresupuesto bool, c *CarritoBot) (parteDelTurno, error) {
 	var p parteDelTurno
 	fuente := &fuenteDeProduccion{ctx: ctx, s: s}
+	pasoAntes := c.Paso
 	// Con el carrito abierto: verlo, sacar, cambiar, vaciar o cerrarlo.
 	if rc := responderCarrito(fuente, texto, c, est, d, d.NombreCliente); rc.accion != carritoNada {
+		if rc.accion == carritoPedido || (pasoAntes == "" && c.Paso != "") {
+			// Empieza a cerrar otro con uno del bot sin pagar: no se arma
+			// otro (postventa.go). checkout lo vuelve a mirar al crear.
+			pedidos, err := s.pedidosDeLaCharla(ctx, convID, waJid)
+			if err != nil {
+				s.log.Warn("el bot no pudo leer los pedidos de la conversación", "error", err)
+			} else if ya := pedidoDelBotSinPagar(pedidos); ya != nil {
+				c.Paso = ""
+				pv := respuestaYaAbierto(*ya, est, d, texto)
+				p.r, p.pasaAPersona = pv.r, true
+				return p, nil
+			}
+		}
 		if rc.accion == carritoPedido {
 			return s.pedidoDelCarrito(ctx, convID, waJid, entranteID, texto, c, est, d)
 		}
@@ -2272,6 +2289,26 @@ func (s *Servicio) resolverTexto(ctx context.Context, convID, waJid, entranteID,
 func (s *Servicio) resolverSinCarrito(ctx context.Context, convID, waJid, entranteID, texto string, est EstadoBot, d DatosBot, yaPresupuesto bool, c *CarritoBot) (parteDelTurno, error) {
 	var p parteDelTurno
 	est = conElCarritoEnContexto(texto, est, c)
+	// El pedido de la conversación (postventa.go): se lee una vez, y solo
+	// si el texto puede hablar de él o pasa a una persona.
+	var pedidos []PedidoBot
+	leidos := false
+	losPedidos := func() []PedidoBot {
+		if !leidos {
+			leidos = true
+			var err error
+			if pedidos, err = s.pedidosDeLaCharla(ctx, convID, waJid); err != nil {
+				s.log.Warn("el bot no pudo leer los pedidos de la conversación", "error", err)
+			}
+		}
+		return pedidos
+	}
+	if pareceDePostventa(texto) {
+		if pv, ok := responderPostventa(texto, losPedidos(), est, d); ok {
+			p.r, p.pasaAPersona = pv.r, pv.persona
+			return p, nil
+		}
+	}
 	r := Responder(texto, est, d, false)
 	if r.Entendio == asistente.Envios {
 		d.Zonas = s.zonasParaBot(ctx)
@@ -2299,6 +2336,10 @@ func (s *Servicio) resolverSinCarrito(ctx context.Context, convID, waJid, entran
 		} else if estado != "" {
 			r = RespuestaBot{Entendio: asistente.Persona, Texto: estado, Estado: EstadoBot{Consulta: est.Consulta}}
 		}
+	}
+	if (r.Derivar || r.DatosFiscales != nil) && r.Motivo != "" {
+		// Quien atiende ve de qué pedido habla.
+		r = conElPedidoEnElMotivo(r, losPedidos(), texto, d)
 	}
 	if r.Cortar != nil && s.cortar != nil {
 		hecho, err := s.yaCreado(ctx, entranteID, "botCorte")

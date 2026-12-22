@@ -51,7 +51,72 @@ type bancoDelBot struct {
 		// SinNombre: el aviso de Meta llega sin el nombre del perfil (el
 		// pedido del carrito lo pregunta).
 		SinNombre bool `json:"sinNombre"`
+		// Pedidos que la conversación ya tiene (el bot después de la venta):
+		// se cargan en la base antes del primer mensaje.
+		Pedidos []pedidoDelBanco `json:"pedidos"`
 	} `json:"conversaciones"`
+}
+
+type pedidoDelBanco struct {
+	whatsapp.PedidoBot
+	OtroTelefono bool `json:"otroTelefono"`
+}
+
+// sembrarPedidosDelBanco crea la conversación del número con sus pedidos,
+// como los dejó el bot (o la bandeja): el primero es el más nuevo y el
+// vinculado; los de otroTelefono son de otro número.
+func sembrarPedidosDelBanco(t *testing.T, ctx context.Context, pool *pgxpool.Pool, numero, nombre string, pedidos []pedidoDelBanco) {
+	t.Helper()
+	var conv string
+	if err := pool.QueryRow(ctx, `insert into whatsapp_conversaciones (wa_jid, display_name) values ($1, $2) returning id::text`,
+		whatsapp.JidDeWaId(numero), nombre).Scan(&conv); err != nil {
+		t.Fatal(err)
+	}
+	vinculado := ""
+	for i := len(pedidos) - 1; i >= 0; i-- {
+		p := pedidos[i]
+		tel, delBot := "+"+numero, p.DelBot
+		if p.OtroTelefono {
+			tel, delBot = "+5492230009999", false
+		}
+		var botConv *string
+		if delBot {
+			botConv = &conv
+		}
+		var id string
+		if err := pool.QueryRow(ctx, `insert into orders (numero, contacto_nombre, contacto_telefono, branch_id, estado, origen, tipo_entrega,
+				direccion_entrega, subtotal, total, medio_pago, estado_pago, notas, bot_conversacion_id, created_at)
+			values ($1, $2, $3, (select id from branches where slug = nullif($4, '')), $5::estado_pedido, 'tienda', $6::tipo_entrega,
+				nullif($7, ''), $8, $8, 'mercado_pago', $9::estado_pago, 'Pedido del banco', $10::uuid, now() - make_interval(mins => $11))
+			returning id::text`,
+			p.Numero, nombre, tel, p.Sucursal, p.Estado, p.Entrega, p.Direccion, p.Total, p.Pago, botConv, i+1).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		for k, r := range p.Renglones {
+			// «2 × Melamina Blanca 2750 x 1830 — 18mm — $ 169.000»
+			cant, resto, _ := strings.Cut(r, " × ")
+			corte := strings.LastIndex(resto, " — ")
+			desc, plata := resto[:corte], strings.NewReplacer("$", "", ".", "", " ", "").Replace(resto[corte+len(" — "):])
+			if _, err := pool.Exec(ctx, `insert into order_items (order_id, descripcion, unidad, cantidad, precio_unitario, subtotal, orden)
+				values ($1, $2, 'unidad', $3::numeric, $4::numeric / $3::numeric, $4::numeric, $5)`, id, desc, cant, plata, k); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if p.EnRevision {
+			if _, err := pool.Exec(ctx, `insert into payments (order_id, tipo, proveedor, monto, estado) values ($1, 'pedido', 'transferencia', $2, 'en_revision')`,
+				id, p.Total); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if !p.OtroTelefono {
+			vinculado = id
+		}
+	}
+	if vinculado != "" {
+		if _, err := pool.Exec(ctx, `update whatsapp_conversaciones set order_id = $2 where id = $1`, conv, vinculado); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 type zonaDelBanco struct {
@@ -369,6 +434,9 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 			}
 		}
 
+		if len(conv.Pedidos) > 0 {
+			sembrarPedidosDelBanco(t, ctx, pool, numero, "Cliente "+conv.ID, conv.Pedidos)
+		}
 		var problemas []string
 		ultimoDelCliente, anterior := "", ""
 		for i, tu := range conv.Turnos {

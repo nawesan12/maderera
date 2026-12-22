@@ -93,6 +93,10 @@ type ConversacionSimulada struct {
 	Derivada bool      `json:"derivada,omitempty"`
 	// Carrito es el pedido que se va armando (carrito_bot.go).
 	Carrito *CarritoBot `json:"carrito,omitempty"`
+	// Pedidos son los de la conversación (postventa.go): los del banco, el
+	// de ejemplo del simulador y el que se armó con «listo», el más nuevo
+	// primero.
+	Pedidos []PedidoBot `json:"pedidos,omitempty"`
 	Ultimo  string      `json:"-"`
 	// pasaAPersona: en este turno algo quedó para una persona.
 	pasaAPersona bool
@@ -115,14 +119,25 @@ func (cp *ConversacionSimulada) resolver(texto string, yaPresupuesto bool) (Resp
 	if cp.Carrito == nil {
 		cp.Carrito = &CarritoBot{}
 	}
+	pasoAntes := cp.Carrito.Paso
 	// Con el carrito abierto: verlo, sacar, cambiar, vaciar o cerrarlo.
 	if rc := responderCarrito(cp.Fuente, texto, cp.Carrito, cp.Estado, d, d.NombreCliente); rc.accion != carritoNada {
+		if rc.accion == carritoPedido || (pasoAntes == "" && cp.Carrito.Paso != "") {
+			// Con uno del bot sin pagar no se arma otro (postventa.go).
+			if ya := pedidoDelBotSinPagar(cp.Pedidos); ya != nil {
+				cp.Carrito.Paso = ""
+				cp.pasaAPersona = true
+				return respuestaYaAbierto(*ya, cp.Estado, d, texto).r, nil
+			}
+		}
 		if rc.accion == carritoPedido {
 			// El simulador no crea el pedido: el texto que saldría, con un
 			// enlace de ejemplo.
+			c := *cp.Carrito
 			t, a := pedidoDeEjemplo(cp.Fuente, cp.Carrito, d)
 			*cp.Carrito = CarritoBot{}
 			cp.pedido = &a
+			cp.Pedidos = append([]PedidoBot{pedidoBotDeEjemplo(c, a)}, cp.Pedidos...)
 			return RespuestaBot{Texto: t, Entendio: asistente.Precio, Estado: EstadoBot{Consulta: cp.Estado.Consulta}, Carrito: true}, nil
 		}
 		cp.tocado = cp.tocado || rc.pie
@@ -135,6 +150,12 @@ func (cp *ConversacionSimulada) resolver(texto string, yaPresupuesto bool) (Resp
 func (cp *ConversacionSimulada) resolverSinCarrito(texto string, yaPresupuesto bool) (RespuestaBot, *ItemDelBanco) {
 	d := cp.D
 	cp.Estado = conElCarritoEnContexto(texto, cp.Estado, cp.Carrito)
+	if pareceDePostventa(texto) {
+		if pv, ok := responderPostventa(texto, cp.Pedidos, cp.Estado, d); ok {
+			cp.pasaAPersona = cp.pasaAPersona || pv.persona
+			return pv.r, nil
+		}
+	}
 	r := Responder(texto, cp.Estado, d, false)
 	if r.Entendio == asistente.Envios {
 		d.Zonas, d.Envios = cp.Fuente.Zonas(), renglonesDeZonas(cp.Fuente.Zonas())
@@ -143,6 +164,9 @@ func (cp *ConversacionSimulada) resolverSinCarrito(texto string, yaPresupuesto b
 	if r.Buscar != "" || r.Rubro != "" {
 		d.Productos = cp.Fuente.Buscar(r.Buscar, r.Rubro)
 		r = Responder(texto, cp.Estado, d, true)
+	}
+	if (r.Derivar || r.DatosFiscales != nil) && r.Motivo != "" {
+		r = conElPedidoEnElMotivo(r, cp.Pedidos, texto, d)
 	}
 	var item *ItemDelBanco
 	// El corte que mandó armado y el CUIT para la factura: como
@@ -286,6 +310,14 @@ func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
 	}
 	if archivos && !cp.D.Ahorro {
 		extra = append(extra, textoArchivo)
+	}
+	if archivos {
+		if nota, m := notaDelArchivo(cp.Pedidos, cp.D); nota != "" {
+			if !cp.D.Ahorro {
+				extra = append(extra, nota)
+			}
+			res.motivo += m + " "
+		}
 	}
 	if !cp.D.Ahorro {
 		if sinAudio {

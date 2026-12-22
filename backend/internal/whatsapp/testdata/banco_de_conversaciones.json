@@ -572,10 +572,17 @@
     {"id": "dur-69", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["[audio] Buenas tardes. Quería saber si tienen tirantes de pleno de 2x4 de 3 metros."], "espera": "contesta", "contiene": ["Tirante de Pino", "3,05"], "noContiene": ["3\" x 6\""]}, {"mensajes": ["dame 10"], "espera": "presupuesto", "item": {"descripcion": "Tirante de Pino 2\" x 4\"", "cantidad": 10}}]},
     {"id": "dur-70", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["[audio] Hola, venden bisagras y tornillos o solo madera?"], "espera": "contesta", "contiene": ["Bisagra Cazoleta", "Tornillos", "no lo tenemos cargado"]}]},
     {"id": "dur-71", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["tienen fenolico?"], "espera": "contesta", "contiene": ["Fenólico"]}, {"mensajes": ["ok"], "espera": "calla"}, {"mensajes": ["gracias!!"], "espera": "contesta", "contiene": ["De nada"]}]},
-    {"id": "dur-72", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["hola ma ya sali para casa"], "espera": "contesta", "noContiene": ["Esto tenemos", "*Machimbre", "Deck"]}, {"mensajes": ["perdon me equivoque de numero"], "espera": "calla"}]},
+    {"id": "dur-72", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["hola ma ya sali para casa"], "espera": "calla", "noContiene": ["Esto tenemos", "*Machimbre", "Deck"]}, {"mensajes": ["perdon me equivoque de numero"], "espera": "calla"}]},
     {"id": "dur-73", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["Olá, vocês vendem compensado naval?"], "espera": "contesta", "contiene": ["Fenólico"], "noContiene": ["No lo encontré"]}]},
     {"id": "dur-74", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["4u 800x500 y 2u 1200x450 mdf 18 canto 2 lados"], "espera": "corte", "contiene": ["6 piezas", "mdf", "18"], "noContiene": ["3mm", "3 mm"]}]},
     {"id": "dur-75", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["te mando el comprobante de la transferencia"], "espera": "contesta", "contiene": ["mandalo por acá"], "noContiene": ["Se puede pagar con"]}, {"mensajes": ["[imagen]"], "espera": "persona"}]},
-    {"id": "dur-76", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["ya esta mi pedido? es el 1234"], "espera": "deriva", "contiene": ["El estado de tu pedido lo busca alguien del mostrador"], "motivo": "pedido"}]}
+    {"id": "dur-76", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["ya esta mi pedido? es el 1234"], "espera": "deriva", "contiene": ["El estado de tu pedido lo busca alguien del mostrador"], "motivo": "pedido"}]},
+    {"id": "viv3-01", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["Hola, paso mañana a la mañana. ¿A qué hora abren?"], "espera": "contesta", "contiene": ["De lunes a viernes abrimos de 8 a 16"]}]},
+    {"id": "viv3-02", "turnos": [{"mensajes": ["necesito cortar 3 tablas de 60 x 40 cm en mdf 18"], "espera": "corte", "contiene": ["3 piezas"]}]},
+    {"id": "viv3-03", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["quiero lo mismo que la vez pasada"], "espera": "deriva", "motivo": "repetir"}]},
+    {"id": "viv3-04", "turnos": [{"mensajes": ["cuanto sale el fenolico de 18 y donde estan?"], "espera": "presupuesto", "contiene": ["Casa Central"]}]},
+    {"id": "viv3-05", "ahora": "2026-12-21T20:30:00-03:00", "turnos": [{"mensajes": ["mi pedido 1234 ya salió? necesito cambiar la dirección de entrega"], "espera": "deriva", "contiene": ["El cambio en tu pedido lo hace alguien del mostrador"]}]},
+    {"id": "viv3-06", "turnos": [{"mensajes": ["Tienen machimbre de pino de media pulgada, necesito para un techo de 20 metros cuadrados."], "espera": "contesta", "contiene": ["Machimbre"]}]},
+    {"id": "viv3-07", "turnos": [{"mensajes": ["amor compro pan?"], "espera": "calla"}]}
   ]
 }

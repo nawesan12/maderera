@@ -492,19 +492,21 @@ func (cp *conversacionPura) turno(mensajes []string) resultadoDelTurno {
 			if PideLaBaja(texto) || EsPedidoDeAlta(texto) || esEco(texto, cp.dichos) {
 				continue
 			}
-			cp.estado = estado
-			r, item := cp.resolver(texto, res.presupuesto != nil)
-			if item != nil {
-				res.presupuesto = item
-			}
-			if r.Texto == "" && !r.Derivar && !r.Agradece {
-				continue
-			}
-			textos = append(textos, texto)
-			rs = append(rs, r)
-			estado = r.Estado
-			if r.Motivo != "" {
-				res.motivo += r.Motivo + " "
+			for _, parte := range partirConsultas(texto) {
+				cp.estado = estado
+				r, item := cp.resolver(parte, res.presupuesto != nil)
+				if item != nil {
+					res.presupuesto = item
+				}
+				if r.Texto == "" && !r.Derivar && !r.Agradece {
+					continue
+				}
+				textos = append(textos, parte)
+				rs = append(rs, r)
+				estado = r.Estado
+				if r.Motivo != "" {
+					res.motivo += r.Motivo + " "
+				}
 			}
 		}
 	}

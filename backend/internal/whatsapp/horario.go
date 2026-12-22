@@ -222,7 +222,9 @@ func respuestaDeAhora(texto string, ahora time.Time, ss []Sucursal) string {
 // respuestaDeManana es la del día de mañana: «¿a qué hora abren mañana?».
 func respuestaDeManana(texto string, ahora time.Time, ss []Sucursal) string {
 	t := asistente.Normalizar(texto)
-	if ahora.IsZero() || !reManana.MatchString(t) || reDeManana.MatchString(t) || reDia.MatchString(t) {
+	// «paso mañana a la mañana»: una «mañana» es el día y la otra, la hora.
+	dias := len(reManana.FindAllString(t, -1)) - len(reDeManana.FindAllString(t, -1))
+	if ahora.IsZero() || dias < 1 || reDia.MatchString(t) {
 		return ""
 	}
 	return respuestaParaDia(ahora.In(argentina).AddDate(0, 0, 1).Weekday(), ss)

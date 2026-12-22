@@ -110,8 +110,17 @@ func vaAMandarComprobante(texto string) bool {
 // se contesta: no era para la maderera.
 var reNumeroEquivocado = regexp.MustCompile(`\b(me equivoque de (?:numero|chat|contacto|persona|whatsapp)|numero equivocado|equivocad[oa] de (?:numero|chat)|no era (?:para (?:vos|ustedes|aca|este numero)|aca)|era para otra persona|le escribi a otr[oa]|mande (?:a|al) (?:otro|cualquier) (?:numero|chat))\b`)
 
+// reParaLaFamilia: le habla a alguien de la casa («hola ma ya salí para
+// casa», «amor compro pan?»), sin nada de la maderera: es para otro número
+// (segunda charla en vivo: contestaba «No lo encontré»).
+var reParaLaFamilia = regexp.MustCompile(`^(?:hola\s+|ey\s+|che\s+)?(?:ma|mami|mama|pa|papi|papa|amor|gordi|gorda|gordo|abu|abue|hija|hijo|nena|nene|bebe)\b.*\b(?:sali|salgo|llego|llegando|vuelvo|volves|casa|pan|comida|cena|almuerzo|te quiero|te amo|colegio|escuela|buscame|busco|compro|compras)\b`)
+
 func numeroEquivocado(texto string) bool {
-	return reNumeroEquivocado.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
+	t := asistente.Corregir(asistente.Normalizar(texto))
+	if reParaLaFamilia.MatchString(t) && !nombraProducto(t) {
+		return true
+	}
+	return reNumeroEquivocado.MatchString(t)
 }
 
 // Un reclamo o una pregunta sobre su cuenta: no hay respuesta automática que
@@ -148,6 +157,8 @@ func motivoDePersona(texto string) string {
 		return "Quiere cancelar un pedido."
 	case reFacturaMal.MatchString(t):
 		return "Dice que la factura salió mal."
+	case rePedidoPropio.MatchString(t) && pideCambioDelPedido(texto):
+		return "Pide un cambio en su pedido (dirección, fecha o lo que lleva)."
 	case rePedidoPropio.MatchString(t):
 		return "Pregunta por su pedido."
 	case reCuenta.MatchString(t):
@@ -424,7 +435,9 @@ func renglonesDelPedido(texto string) []string {
 		// + 2 de OSB 15» (banco, 21/12/2026). Cuenta lo que nombra, sin
 		// «placas».
 		que := strings.TrimSpace(reGenerico.ReplaceAllString(e.Consulta, " "))
-		if e.Rubro == "" || que == "" || vistos[que] {
+		// «…, necesito para un techo de 20 m2»: es para qué y cuánto del
+		// mismo producto, no otro renglón (tercera charla en vivo).
+		if e.Rubro == "" || que == "" || vistos[que] || reParaQueEs.MatchString(strings.TrimSpace(parte)) {
 			continue
 		}
 		vistos[que] = true
@@ -435,6 +448,8 @@ func renglonesDelPedido(texto string) []string {
 	}
 	return out
 }
+
+var reParaQueEs = regexp.MustCompile(`^(?:y\s+)?(?:(?:lo|la|los|las)\s+)?(?:necesito|necesitaria|quiero|es|son|seria|va|van)?\s*(?:unos?|unas?\s+)?(?:\d+\s*(?:m2|metros?(?: cuadrados)?|mts2?)\s+)?para\s+(?:un|una|el|la|mi|hacer|cubrir|forrar|revestir|techar)\b`)
 
 var reGenerico = regexp.MustCompile(`\b(placa|placas|presupuesto|cotizacion|unidad|unidades|piezas?|tiras?)\b`)
 
@@ -649,9 +664,15 @@ var (
 )
 
 // motivoParaDerivar es por qué un texto pasa a una persona aunque se entienda.
+// reRepetirPedido: «lo mismo que la vez pasada», «repetime el último
+// pedido» (tercera charla en vivo: el bot contestaba «No lo encontré»).
+var reRepetirPedido = regexp.MustCompile(`\b(?:lo mismo|el mismo pedido|lo de siempre|igual) (?:que|de) (?:la (?:vez|ultima vez|otra vez|semana|compra) pasada|la ultima vez|la otra vez|siempre|el mes pasado|el otro dia|antes|mi ultim[oa] (?:pedido|compra))\b|\brepet\w* (?:el|mi|la) (?:ultim[oa] )?(?:pedido|compra)\b|\blo de siempre\b`)
+
 func motivoParaDerivar(texto string) string {
 	t := asistente.Corregir(asistente.Normalizar(texto))
 	switch {
+	case reRepetirPedido.MatchString(t):
+		return "Quiere repetir un pedido anterior: buscalo en sus compras."
 	case reDatoAjeno.MatchString(t):
 		return "Pide datos de otro cliente: no se dan."
 	case reBorrarDato.MatchString(t):
@@ -857,4 +878,28 @@ func seguirPresupuesto(texto string, u Presupuestar) *Presupuestar {
 	}
 	q.Eleccion = numero
 	return &q
+}
+
+// reOtraConsulta es donde empieza una segunda pregunta de horario o de
+// lugar pegada a otra: «cuánto sale el fenólico de 18 y dónde están?».
+var reOtraConsulta = regexp.MustCompile(`(?i)\s*(?:,\s*|\s+)(?:y\s+)(?:d[oó]nde (?:est[aá]n|quedan|est[aá] el local|los encuentro)|a qu[eé] hora (?:abren|cierran)|hasta qu[eé] hora|qu[eé] horario(?: tienen| hacen)?|cu[aá]l es el horario|hacen env[ií]os?|env[ií]an a)`)
+
+// partirConsultas separa una pregunta de horario o de lugar que viene
+// pegada a otra consulta; si no hay, devuelve el texto entero.
+func partirConsultas(texto string) []string {
+	loc := reOtraConsulta.FindStringIndex(texto)
+	if loc == nil || loc[0] < 8 {
+		return []string{texto}
+	}
+	antes := strings.TrimSpace(strings.TrimRight(texto[:loc[0]], " ,"))
+	despues := strings.TrimSpace(texto[loc[0]:])
+	despues = strings.TrimSpace(strings.TrimPrefix(strings.TrimLeft(despues, " ,"), "y "))
+	despues = strings.TrimSpace(strings.TrimPrefix(despues, "Y "))
+	if antes == "" || despues == "" {
+		return []string{texto}
+	}
+	if !strings.HasSuffix(antes, "?") && strings.HasSuffix(despues, "?") {
+		antes += "?"
+	}
+	return []string{antes, despues}
 }

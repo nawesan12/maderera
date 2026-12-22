@@ -164,6 +164,10 @@ type EstadoBot struct {
 	// Visto es el producto con la medida que se le acaba de mostrar, solo:
 	// «dame 10» lo pide (charla en vivo, 21/12/2026).
 	Visto *Presupuestar
+	// VistoAntes es el que se mostró antes que Visto, en la misma ráfaga:
+	// «tenés mdf de 18» / «y de 3» / «precio de los dos» (tercera charla
+	// en vivo). No se guarda.
+	VistoAntes *Presupuestar
 }
 
 // TarifaBot es lo que sale cortar: la pasada de sierra y el metro de canto
@@ -487,6 +491,20 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		if q := seguirPresupuesto(texto, *u); q != nil {
 			return RespuestaBot{Entendio: asistente.Precio, Presupuestar: q, Estado: EstadoBot{Consulta: est.Consulta}}
 		}
+	}
+	// Se le mostraron dos y pide el precio de los dos: el presupuesto con
+	// el primero, y el otro lo suma la persona que lo revisa.
+	if v, a := est.Visto, est.VistoAntes; v != nil && a != nil && est.Pendiente == nil && reLosDos.MatchString(asistente.Normalizar(texto)) {
+		q := *a
+		q.Visto, q.Texto = false, strings.TrimSpace(a.Texto+" / "+v.Texto+" / "+texto)
+		if q.Cantidad == 0 {
+			q.Cantidad, q.Unidad = 1, "u"
+		}
+		if n := cantidadSuelta(texto); n > 0 {
+			q.Cantidad = n
+		}
+		otro := strings.TrimSpace(strings.ReplaceAll(v.Slug, "-", " ") + " " + v.Eleccion)
+		return RespuestaBot{Entendio: asistente.Precio, Presupuestar: &q, Ademas: []string{otro}, Estado: EstadoBot{Consulta: est.Consulta}}
 	}
 	// Se le mostró un producto en una medida y contesta cuántos: «dame 10».
 	if v := est.Visto; v != nil && est.Pendiente == nil {
@@ -861,6 +879,9 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			ps[0], nota, visto = medidaDichaEnLaLista(ps[0], texto)
 			if visto != nil {
 				r.Estado.Visto = visto
+				if est.Visto != nil && (est.Visto.Slug != visto.Slug || est.Visto.Eleccion != visto.Eleccion) {
+					r.Estado.VistoAntes = est.Visto
+				}
 			}
 		}
 		r.Texto = listarProductos(ps, sitio, d.StockVisible)
@@ -871,6 +892,11 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		// «¿Venden bisagras y tornillos?»: lo que no está también se dice
 		// (charla en vivo, 21/12/2026: mostraba la bisagra y nada más).
 		for _, w := range palabrasQueFaltan(d.Productos, buscar) {
+			// Solo lo que escribió: «compensado naval» se busca como
+			// multilaminado, y «Multilaminado no lo tenemos» no lo dijo nadie.
+			if !slices.Contains(strings.Fields(asistente.Normalizar(texto)), w) {
+				continue
+			}
 			r.Texto += "\n\n*" + nombreBuscado(w) + "* no lo tenemos cargado ahora. Si lo necesitás, escribí *persona* y lo consulta alguien del mostrador."
 		}
 		if pideCortado(texto) {
@@ -1318,6 +1344,10 @@ func porQuePasa(motivo string) string {
 		return ""
 	case strings.Contains(m, "reclamo"):
 		return "Lamento lo que pasó: esto lo tiene que ver alguien del mostrador."
+	case strings.Contains(m, "cambio en su pedido"):
+		return "El cambio en tu pedido lo hace alguien del mostrador."
+	case strings.Contains(m, "repetir un pedido"):
+		return "Tus compras anteriores las busca alguien del mostrador para armarte el mismo pedido."
 	case strings.Contains(m, "su pedido"):
 		return "El estado de tu pedido lo busca alguien del mostrador."
 	case strings.Contains(m, "cancelar"):
@@ -1607,7 +1637,16 @@ func listarProductos(ps []ProductoBot, sitio string, stock bool) string {
 			if len(ms) > 3 {
 				ms = append(ms[:3:3], fmt.Sprintf("y %d más", len(p.Medidas)-3))
 			}
-			b.WriteString("\n" + strings.Join(ms, " · "))
+			// Una medida con partes («2,90 m · 140 mm · Gris»): una por
+			// renglón, que pegadas con « · » no se sabe dónde termina cada
+			// una (tercera charla en vivo, el Deck PVC).
+			sep := " · "
+			for _, m := range ms {
+				if strings.Contains(m, "·") {
+					sep = "\n"
+				}
+			}
+			b.WriteString("\n" + strings.Join(ms, sep))
 		}
 		if stock {
 			if d := dondeHay(conStockDeLasMedidas(p)); d != "" {
@@ -1801,6 +1840,9 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 	}
 	return t
 }
+
+// reLosDos: «precio de los dos», «cuánto salen ambos», «pasame de las dos».
+var reLosDos = regexp.MustCompile(`\b(?:los dos|las dos|ambos|ambas|de los 2|de las 2|los 2|las 2)\b`)
 
 // reNombreEnNegrita es el nombre de un producto en una lista o una pregunta:
 // «*Fenólico*».

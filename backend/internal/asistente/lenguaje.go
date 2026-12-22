@@ -528,7 +528,7 @@ func Entender(original string) Entendido {
 var (
 	// El patrón del TS sin el «(?!\s*x)» final, que RE2 no tiene: la cola
 	// «x 4» de «600x400 x 4» se lee a mano en LeerDespiece.
-	reDespiece  = regexp.MustCompile(`(?:\b(\d{1,3})\s+(?:(?:piezas?|unidades|u)\s+)?(?:de\s+)?)?\b(\d{2,4})\s*x\s*(\d{2,4})\b`)
+	reDespiece  = regexp.MustCompile(`(?:\b(\d{1,3})\s+(?:(?:piezas?|unidades|u|tablas?|tablitas?|tablones?|estantes?|repisas?|tapas?|laterales?|puertas?|puertitas?|frentes?|fondos?|estantes?)\s+)?(?:de\s+)?)?\b(\d{2,4})\s*x\s*(\d{2,4})\b`)
 	reColaCant  = regexp.MustCompile(`^\s*(?:mm)?\s*x\s*(\d{1,3})\b`)
 	reSigueX    = regexp.MustCompile(`^\s*x`)
 	rePideCorte = regexp.MustCompile(`\b(corte|cortes|cortar|cortame|cortan|despiece|piezas?)\b`)
@@ -544,14 +544,14 @@ var (
 	reMedidasEncadenadas = regexp.MustCompile(`\b\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\b`)
 	reCantidadConGuion   = regexp.MustCompile(`\b(\d{2,4})\s*x\s*(\d{2,4})\s+-\s*(\d{1,3})\b`)
 	reConVeta            = regexp.MustCompile(`\b(con|respetando|siguiendo|a) (la )?veta\b`)
-	reNoMaterial         = regexp.MustCompile(`^(x\d{1,3}|\d{1,3}x|piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|tapacanto|todo|todos|lado|lados|cuatro|unidades|sin|placa|placas|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
+	reNoMaterial         = regexp.MustCompile(`^(x\d{1,3}|\d{1,3}x|piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|tapacanto|todo|todos|lado|lados|cuatro|unidades|sin|placa|placas|tablas?|tablitas?|tablones?|estantes?|repisas?|tapas?|laterales?|puertas?|puertitas?|frentes?|fondos?|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
 	// Las medidas en metros, «1,20 x 0,45»: se pasan a milímetros.
 	reDespieceEnMetros = regexp.MustCompile(`\b(\d)[.,](\d{1,3})\s*[x×]\s*(\d)[.,](\d{1,3})\b(?:\s*(?:m|mts|metros?)\b)?`)
 	// Las medidas en centímetros dichas, «60 x 40 cm».
 	reDespieceEnCm = regexp.MustCompile(`\b(\d{1,3})\s*[x×]\s*(\d{1,3})\s*(?:cm|centimetros?)\b`)
 	reDiceMm       = regexp.MustCompile(`\d\s*(?:mm|milimetros?)\b`)
 	// «6 piezas» suelto, cuando la medida va aparte: «60 x 40 cm, 6 piezas».
-	rePiezasSueltas = regexp.MustCompile(`\b(\d{1,3})\s+(?:piezas?|unidades|u)\b`)
+	rePiezasSueltas = regexp.MustCompile(`\b(\d{1,3})\s+(?:piezas?|unidades|u|tablas?|tablitas?|tablones?|estantes?|repisas?|tapas?|laterales?|puertas?|puertitas?|frentes?|fondos?|estantes?)\b`)
 	// «De 60x40, me harían 8»: la cantidad dicha después, por audio.
 	rePiezasDespues = regexp.MustCompile(`\b(?:harian|harias|hacen|haces|serian|son|cantidad|total|necesito|quiero)\s+(\d{1,3})\s*(?:piezas?|unidades)?\s*[.!?]*$`)
 )

@@ -313,22 +313,32 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 			if PideLaBaja(texto) || EsPedidoDeAlta(texto) || esEco(texto, recientes) {
 				continue
 			}
-			p, err := s.resolverTexto(ctx, convID, waJid, m.id, texto, estado, d, yaPresupuesto)
-			if err != nil {
-				return false, err
+			// «¿Cuánto sale el fenólico de 18 y dónde están?»: dos
+			// consultas, cada una con su respuesta (tercera charla en vivo).
+			for j, parte := range partirConsultas(texto) {
+				id := m.id
+				if j > 0 {
+					// Lo que se separa es una pregunta de horario o de
+					// lugar: no crea nada que haya que no repetir.
+					id = ""
+				}
+				p, err := s.resolverTexto(ctx, convID, waJid, id, parte, estado, d, yaPresupuesto)
+				if err != nil {
+					return false, err
+				}
+				yaPresupuesto = yaPresupuesto || p.presupuesto
+				if p.aviso != nil {
+					avisos = append(avisos, *p.aviso)
+				}
+				pasaAPersona = pasaAPersona || p.pasaAPersona
+				if p.r.Texto == "" && !p.r.Derivar && !p.r.Agradece {
+					// Un acuse o un «gracias»: no cambia nada, ni la memoria.
+					continue
+				}
+				textos = append(textos, parte)
+				rs = append(rs, p.r)
+				estado = p.r.Estado
 			}
-			yaPresupuesto = yaPresupuesto || p.presupuesto
-			if p.aviso != nil {
-				avisos = append(avisos, *p.aviso)
-			}
-			pasaAPersona = pasaAPersona || p.pasaAPersona
-			if p.r.Texto == "" && !p.r.Derivar && !p.r.Agradece {
-				// Un acuse o un «gracias»: no cambia nada, ni la memoria.
-				continue
-			}
-			textos = append(textos, texto)
-			rs = append(rs, p.r)
-			estado = p.r.Estado
 		}
 	}
 	var extra []string

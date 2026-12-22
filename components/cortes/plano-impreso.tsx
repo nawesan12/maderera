@@ -78,17 +78,23 @@ export function PlanoImpreso({
         .plano-numero .valor { font-size: 16pt; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
         .plano-numero .rotulo { font-size: 8pt; color: #555; }
         .plano-placa { margin-bottom: 7mm; break-inside: avoid; }
-        .plano-placa h3 { font-size: 10pt; font-weight: 700; margin: 0 0 2mm; }
-        .plano-placa h3 span { font-weight: 400; color: #555; }
-        .plano-placa h3 .sello-entera, .plano-placa h3 .sello-corte { display: inline-block; margin-left: 2mm; padding: 0.3mm 1.6mm; border-radius: 1mm; font-size: 7.5pt; font-weight: 600; border: 1px solid; }
-        .plano-placa h3 .sello-entera { color: #c2410c; border-color: #c2410c; background: #fdf1ea; }
-        .plano-placa h3 .sello-corte { color: #555; border-color: #bbb; background: #f5f3f0; }
+        .plano-placa h2 { font-size: 10pt; font-weight: 700; margin: 0 0 2mm; }
+        .plano-placa h2 span { font-weight: 400; color: #555; }
+        .plano-placa h2 .sello-entera, .plano-placa h2 .sello-corte { display: inline-block; margin-left: 2mm; padding: 0.3mm 1.6mm; border-radius: 1mm; font-size: 7.5pt; font-weight: 600; border: 1px solid; }
+        .plano-placa h2 .sello-entera { color: #c2410c; border-color: #c2410c; background: #fdf1ea; }
+        .plano-placa h2 .sello-corte { color: #555; border-color: #bbb; background: #f5f3f0; }
         .plano-aviso { margin-bottom: 5mm; padding: 3mm 4mm; border-left: 3px solid #c2410c; background: #fff5ef; font-size: 9pt; }
         .plano-tabla { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-top: 4mm; }
         .plano-tabla th { text-align: left; border-bottom: 1px solid #ccc; padding: 1.5mm 2mm; font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: #555; }
         .plano-tabla td { border-bottom: 1px solid #eee; padding: 1.5mm 2mm; }
         .plano-tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
         .plano-pie { margin-top: 5mm; font-size: 8pt; color: #666; }
+        /* En pantalla (la tablet, el teléfono del cliente) nada baja de 14 px;
+           en papel siguen los pt de arriba. */
+        @media screen {
+          .plano-sub, .plano-numero .rotulo, .plano-placa h2, .plano-aviso, .plano-tabla, .plano-tabla th, .plano-pie { font-size: 14px; }
+          .plano-placa h2 .sello-entera, .plano-placa h2 .sello-corte { font-size: 14px; }
+        }
         @media print {
           .no-imprimir { display: none; }
           .plano-pagina { padding: 0; }
@@ -102,8 +108,7 @@ export function PlanoImpreso({
           .plano-barra .no-imprimir { width: 100%; }
           .plano-barra .no-imprimir > * { flex: 1 1 0; justify-content: center; }
           .plano-numeros { display: grid; grid-template-columns: 1fr 1fr; }
-          .plano-numero .rotulo { font-size: 10pt; }
-          .plano-placa h3 .sello-entera, .plano-placa h3 .sello-corte { display: block; width: fit-content; margin: 1.5mm 0 0; white-space: normal; }
+          .plano-placa h2 .sello-entera, .plano-placa h2 .sello-corte { display: block; width: fit-content; margin: 1.5mm 0 0; white-space: normal; }
           .plano-tabla, .plano-tabla tbody, .plano-tabla tr, .plano-tabla td { display: block; width: 100%; }
           .plano-tabla thead { display: none; }
           .plano-tabla tr { padding: 2mm 0; border-bottom: 1px solid #ddd; }
@@ -225,7 +230,8 @@ export function PlanoImpreso({
 
       {plano.placas.map((placa, indice) => (
         <section key={placa.numero} className="plano-placa">
-          <h3>
+          {/* h2: va derecho debajo del h1 del plano (era h3, salto de nivel). */}
+          <h2>
             {nombre} {placa.numero} de {plano.placas.length}{" "}
             <span>
               · {placa.piezas.length}{" "}
@@ -243,7 +249,7 @@ export function PlanoImpreso({
               {" · "}
               {deQuienEsElRecorte(placa.seVendeEntera, quien, indice)}
             </span>
-          </h3>
+          </h2>
           <Ampliable etiqueta={`${nombre} ${placa.numero}`} proporcion={(plano.placaLargo + 12) / (plano.placaAncho + 12)}>
             <DibujoDePlaca placa={placa} plano={plano} delCliente={sobraDelCliente(placa.seVendeEntera, quien, indice)} />
           </Ampliable>

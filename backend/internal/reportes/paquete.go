@@ -38,8 +38,14 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 	ahora := s.ahora()
 	var archivos []archivoDelPaquete
 
+	// El mes en hora argentina, como los asientos y el libro IVA: p viene en
+	// UTC (PeriodoDelCierre), y cortar con él metía en las ventas, los
+	// cheques, las cajas y las retenciones de este mes lo de las 21 a las 24
+	// del último día del anterior, que ya estaba en el suyo (cuadre de los
+	// números, 22/12/2026).
+	desde, hastaDelMes := instantes(p.Desde, p.Hasta)
 	hasta := time.Date(p.Anio, time.Month(p.Mes)+1, 1, 0, 0, 0, 0, Argentina)
-	periodo := Periodo{Clave: p.Clave, Etiqueta: p.Clave, Desde: &p.Desde, Hasta: &hasta}
+	periodo := Periodo{Clave: p.Clave, Etiqueta: p.Clave, Desde: &desde, Hasta: &hasta}
 	rep, err := s.ReporteDeVentas(ctx, "producto", periodo, Filtros{SoloFacturadas: true})
 	if err != nil {
 		return nil, err
@@ -60,13 +66,13 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 	}
 	archivos = append(archivos, archivoDelPaquete{"3-libro-iva-compras", "IVA compras " + p.Clave, compras.CsvLibroIva(filas, totales)})
 
-	cheques, err := s.chequesDelMes(ctx, p.Desde, hasta)
+	cheques, err := s.chequesDelMes(ctx, desde, hasta)
 	if err != nil {
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"4-cheques", "Cheques " + p.Clave, cheques})
 
-	cajas, err := s.cajasDelMes(ctx, p.Desde, p.Hasta)
+	cajas, err := s.cajasDelMes(ctx, desde, hastaDelMes)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +96,7 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 	// Casos, 42: las retenciones que sufrimos (Ingresos Brutos, Ganancias,
 	// IVA, SUSS) son crédito fiscal del mes: el estudio las computa en la DDJJ
 	// y las cruza con Mis Retenciones de ARCA.
-	retenciones, err := s.retencionesDelMes(ctx, p.Desde, hasta)
+	retenciones, err := s.retencionesDelMes(ctx, desde, hasta)
 	if err != nil {
 		return nil, err
 	}

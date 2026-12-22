@@ -620,6 +620,9 @@ func (s *Servicio) GuardarBanner(ctx context.Context, ses *auth.Sesion, f FormBa
 	case f.Orden < 0 || f.Orden > 99:
 		return "", plataforma.Invalido(map[string]string{"orden": "El orden va de 0 a 99."})
 	}
+	if err := s.controlarPagina(ctx, enlaceLimpio, "enlace"); err != nil {
+		return "", err
+	}
 	var err error
 	desde, err1 := fechaDelFormulario(f.Desde, 0, 0, 0)
 	hasta, err2 := fechaDelFormulario(f.Hasta, 23, 59, 59)

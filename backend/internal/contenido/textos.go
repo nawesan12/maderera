@@ -79,6 +79,9 @@ func (s *Servicio) GuardarTexto(ctx context.Context, ses *auth.Sesion, clave, va
 			return plataforma.Invalido(map[string]string{"valor": "Poné una dirección del sitio (/catalogo…) o una completa (https://…)."})
 		}
 		valor = limpio
+		if err := s.controlarPagina(ctx, valor, "valor"); err != nil {
+			return err
+		}
 	}
 	// Los saltos de línea se respetan (párrafos); los espacios de los bordes, no.
 	valor = strings.TrimSpace(strings.ReplaceAll(valor, "\r\n", "\n"))

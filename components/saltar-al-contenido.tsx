@@ -14,7 +14,7 @@ export function SaltarAlContenido({ destino = "#contenido" }: { destino?: string
   return (
     <a
       href={destino}
-      className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-accion focus:px-4 focus:py-2.5 focus:text-base focus:font-medium focus:text-white focus:shadow-lg focus:outline-none focus:ring-3 focus:ring-ring/50"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-accion focus:px-4 focus:py-2.5 focus:text-base focus:font-medium focus:text-white focus:shadow-lg focus:outline-none focus:ring-3 focus:ring-ring"
     >
       Saltar al contenido
     </a>

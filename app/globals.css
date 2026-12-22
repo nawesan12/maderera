@@ -118,7 +118,11 @@
   --destructive: oklch(0.45 0.20 28);
   --border: oklch(0.90 0.01 75);
   --input: oklch(0.90 0.01 75);
-  --ring: oklch(0.68 0.19 48);
+  /* El anillo del foco es lo único que dice dónde está parado el teclado.
+     Con el naranja de marca daba 2,6–2,9:1 sobre los fondos claros del panel,
+     por debajo del 3:1 que pide un indicador (WCAG 1.4.11). El de `--accion`
+     es el mismo naranja un escalón más hondo y da 4,1:1 o más en todos. */
+  --ring: oklch(0.58 0.19 45);
   --chart-1: oklch(0.68 0.19 48);
   --chart-2: oklch(0.55 0.12 148);
   --chart-3: oklch(0.45 0.20 28);
@@ -210,7 +214,7 @@
      En claro iba igual que `--accion` (4.61:1 contra blanco), pero el sitio no
      es blanco: sobre el crema (#f4f1eb, #faf7f2) caía a 4.1–4.4:1. Un punto
      más oscuro da 4.9:1 sobre el crema y 4.86:1 sobre el naranja claro. */
-  --acento-texto: oklch(0.55 0.19 45);
+  --acento-texto: oklch(0.54 0.19 45); /* era 0.55: 4,47:1 sobre el fondo hundido (22/12) */
   /* Y un tercero, para cuando el naranja es texto **sobre** el naranja claro.
      `--acento-texto` ahí da 3.95:1: está calculado contra blanco, y #fdeada no
      es blanco. Este es el que trae la propia banda en su paleta de estados. */
@@ -237,7 +241,7 @@
   --secondary: oklch(0.24 0.01 60);
   --secondary-foreground: oklch(0.96 0.005 80);
   --muted: oklch(0.24 0.01 60);
-  --muted-foreground: oklch(0.62 0.01 60);
+  --muted-foreground: oklch(0.645 0.01 60);
   --accent: oklch(0.55 0.12 148);
   --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.50 0.20 28);
@@ -286,7 +290,7 @@
   --linea-hover: oklch(1 0 0 / 22%);
 
   --texto-2: oklch(0.74 0.01 60);
-  --texto-3: oklch(0.62 0.012 65);
+  --texto-3: oklch(0.645 0.012 65); /* era 0.62: 4,39:1 sobre el chip oscuro */
 
   --naranja-claro: oklch(0.32 0.06 45);
   --naranja-tenue: oklch(0.26 0.035 45);
@@ -309,7 +313,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
@@ -340,9 +344,14 @@
   );
 }
 
-/* Better default inputs */
+/* La letra de lo que se tipea: 1rem, o sea 16 px de base.
+
+   Estaba en 15 px fijos, y eso tenía dos costos. En el iPhone, un campo de
+   menos de 16 px hace que el navegador agrande toda la página apenas se lo
+   toca, y hay que achicarla con los dedos para seguir. Y al ser px no crecía
+   con la «letra más grande» de Mi cuenta, que agranda todo lo que va en rem. */
 input, textarea, select {
-  font-size: 15px !important;
+  font-size: 1rem !important;
 }
 
 /* El texto de ejemplo con el gris terciario de cada tema: el gris fijo a
@@ -555,8 +564,9 @@ input::placeholder, textarea::placeholder {
      ya corregía `--linea` y `--linea-suave`: faltaba el tercero.
 
      Medido: con este valor son 5.17:1 sobre la tarjeta y 5.53:1 sobre el fondo,
-     los dos por encima del 4.5:1 que pide texto normal. */
-  --muted-foreground: oklch(0.62 0.01 60);
+     los dos por encima del 4.5:1 que pide texto normal. Y 0.645 (22/12): con
+     0.62 el chip (`--chip`, más claro que la tarjeta) quedaba en 4,39:1. */
+  --muted-foreground: oklch(0.645 0.01 60);
 }
 
 /* Letra más grande (casos de la cuarta tanda, 70): cada persona la elige en
@@ -566,6 +576,22 @@ input::placeholder, textarea::placeholder {
    body— crece junto. Los cortes de pantalla son en rem del navegador y no
    cambian: el teléfono sigue con el diseño del teléfono. Además el gris
    secundario se oscurece: quien pide letra grande suele pedir contraste. */
+/* La escala chica del panel, un escalón arriba de la de Tailwind.
+
+   `text-xs` (12 px) y `text-sm` (14 px) se usan en cientos de lugares para
+   datos que hay que leer: la medida de un producto, el código, la fecha de un
+   pedido, la cantidad de un chip. A 12 px no los lee quien no ve de cerca, que
+   es la dueña y buena parte del mostrador. Se corre la escala entera en vez de
+   tocar cada pantalla: 14 y 15 px. Va en el `html` y no en `.panel` porque los
+   diálogos y menús se dibujan colgados del `body`, fuera del panel, y ahí
+   también se leen datos. El sitio público no tiene `.panel` y no cambia. */
+html:has(.panel) {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+}
+
 html:has(.panel[data-letra="grande"]) {
   font-size: 112.5%;
 }
@@ -638,6 +664,11 @@ html:has(.panel[data-letra="muy-grande"]) {
    que se veía mal. */
 html,
 .panel {
+  /* Sin el zoom del doble toque, que en la tablet del mostrador o del taller
+     agrandaba la pantalla sin querer mientras se cargaba algo. El pellizco
+     queda: quien necesita agrandar, puede (por eso ya no se bloquea el zoom
+     en el viewport del mostrador). */
+  touch-action: manipulation;
   scrollbar-width: thin;
   scrollbar-color: var(--barra-scroll) transparent;
 }
@@ -853,6 +884,17 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
 
   :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"]) :is(button, a):is([data-slot="button"][class*="size-"], [class*="h-10 w-10"], [class*="size-10"]) {
     min-width: 2.75rem;
+  }
+}
+
+/* Los campos y los selectores también, y no solo en el teléfono: en la tablet
+   del depósito y del aserradero se tocan con guantes (`pointer: coarse` es
+   toda pantalla que se maneja con el dedo). Quedaban en 40 px: el filtro de
+   período de Reportes y el buscador de WhatsApp se erraban. */
+@media (max-width: 767px), (pointer: coarse) {
+  :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"])
+    :is(input, select):not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]) {
+    min-height: 2.75rem;
   }
 }
 
@@ -2212,7 +2254,9 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   background: var(--hundida);
   box-shadow: inset 0 1px 1px rgb(60 50 40 / 0.14);
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  /* Era 13,5 px fijos: es lo que se dicta por teléfono, y fijo en px no
+     crecía con la letra grande de Mi cuenta. */
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--texto-2, var(--muted-foreground));
@@ -2264,6 +2308,53 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
 @media (prefers-reduced-motion: reduce) {
   .animate-temblar {
     animation: none;
+  }
+}
+
+/* El foco del teclado se ve siempre, igual en todo el panel y el sitio.
+
+   Cada componente traía el suyo (un anillo de Tailwind con `box-shadow`), y
+   el relieve de los botones inflados y de los botones con borde también pinta
+   con `box-shadow`, fuera de capa: le ganaba al anillo y el foco desaparecía.
+   En «Nuevo presupuesto», en los selectores de mes y en el buscador del
+   mostrador, apretar Tab no mostraba dónde se estaba parado. Un contorno no
+   compite con ninguna sombra. Va fuera de capa para ganarle a `outline-none`.
+
+   Quien dibuja su foco de otra forma (un enlace que estira su área a toda la
+   tarjeta y marca la tarjeta, un campo sin borde que marca su caja) lo dice
+   con `data-foco-propio`. */
+:is(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="option"], [role="checkbox"], [role="switch"], [tabindex]:not([tabindex="-1"])):not([data-foco-propio]):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+/* Sobre el naranja o el verde lleno, el anillo naranja se pierde contra el
+   botón: el contorno va separado con un hueco del color del fondo. */
+:is(.bg-accion, .boton-accion, .bg-primary, .bg-whatsapp-boton, .bg-verde-whatsapp):focus-visible {
+  outline-offset: 3px;
+}
+
+/* Quien pidió menos movimiento en su sistema no ve ninguno, en ninguna parte.
+
+   Había reglas sueltas (las tarjetas, los botones inflados, el orden de
+   entrada), pero no cubrían lo que no se escribió acá: el zoom con que entran
+   los diálogos y menús, los avisos que se deslizan, el desplazamiento suave
+   al saltar a una sección. Esta regla los corta todos de una. La rueda de
+   «cargando» sigue girando —es la que dice que algo pasa—, pero más lenta. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
   }
 }
 

@@ -22,10 +22,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#b4530f",
-  // Sin zoom: en una pantalla táctil de mostrador, el pinch accidental mientras
-  // se carga una venta deja la interfaz corrida y hay que arreglarla a mano.
-  maximumScale: 1,
-  userScalable: false,
+  // El zoom queda permitido (WCAG 1.4.4): bloquearlo dejaba a quien no ve de
+  // cerca sin forma de agrandar un precio. Lo que molestaba en la pantalla
+  // táctil era el doble toque que agranda sin querer mientras se carga una
+  // venta, y eso lo frena `touch-action: manipulation` en `.panel` (globals),
+  // que deja el pellizco a propósito y saca solo el doble toque.
 };
 
 export default function MostradorLayout({

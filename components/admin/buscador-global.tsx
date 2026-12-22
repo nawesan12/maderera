@@ -138,8 +138,8 @@ export function BuscadorGlobal({
         enterKeyHint="search"
         className={
           grande
-            ? "h-16 w-full rounded-2xl border-2 border-accion/40 bg-card pl-14 pr-4 !text-[19px] font-medium shadow-[0_1px_2px_rgb(60_50_40/0.06),0_10px_30px_-14px_rgb(60_50_40/0.35)] outline-none transition-colors placeholder:font-normal placeholder:text-texto-2 focus:border-accion"
-            : "h-11 w-full rounded-xl border border-linea bg-card pl-10 pr-3 !text-[16px] outline-none transition-colors placeholder:text-texto-2 focus:border-accion/60 sm:pr-14"
+            ? "h-16 w-full rounded-2xl border-2 border-accion/40 bg-card pl-14 pr-4 !text-[19px] font-medium shadow-[0_1px_2px_rgb(60_50_40/0.06),0_10px_30px_-14px_rgb(60_50_40/0.35)] outline-none transition-colors placeholder:font-normal placeholder:text-texto-2 focus:border-accion focus-visible:ring-2 focus-visible:ring-ring"
+            : "h-11 w-full rounded-xl border border-linea bg-card pl-10 pr-3 !text-[16px] outline-none transition-colors placeholder:text-texto-2 focus:border-accion focus-visible:ring-2 focus-visible:ring-ring sm:pr-14"
         }
       />
       {!grande && (
@@ -171,7 +171,7 @@ export function BuscadorGlobal({
                     depende de qué secciones ve este rol.
                   */}
                   {resultados[i - 1]?.tipo !== resultado.tipo && (
-                    <p className="px-3 pb-1 pt-2.5 text-[12px] font-semibold uppercase tracking-[0.07em] text-texto-3">
+                    <p className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-[0.07em] text-texto-3">
                       {resultado.tipo}
                     </p>
                   )}

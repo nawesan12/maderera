@@ -186,8 +186,8 @@ export function BuscadorDeCliente({
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-2.5 rounded-xl border border-linea bg-background px-3.5">
-        <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <div className="flex items-center gap-2.5 rounded-xl border border-linea bg-background px-3.5 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
+        <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
           ref={campo}
           value={texto}
@@ -241,6 +241,7 @@ export function BuscadorDeCliente({
           }}
           placeholder={`${cliente?.nombre ?? (sinFicha || "Consumidor final")} — buscá por nombre, CUIT o DNI`}
 
+          data-foco-propio
           className="h-11 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
         />
       </div>
@@ -393,7 +394,7 @@ export function CuitSuelto({
           className="tabular mt-1.5 h-12 w-full rounded-lg border border-linea bg-background px-3 text-base"
         />
       </label>
-      {problema && <p className="estado-problema mt-1 text-sm font-medium">{problema}</p>}
+      {problema && <p role="alert" className="estado-problema mt-1 text-sm font-medium">{problema}</p>}
       {valido && enLinea && (
         <button
           type="button"
@@ -575,7 +576,7 @@ export function AltaRapidaDeCliente({
           </div>
 
           {error && (
-            <div className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base">
+            <div role="alert" className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base">
               {error}
               {existente && (
                 <button

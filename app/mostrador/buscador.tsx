@@ -262,8 +262,9 @@ export function Buscador({
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-2.5 rounded-xl border border-linea bg-card px-4">
-        <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
+      {/* El foco se marca en la caja entera y no en el campo, que no tiene borde propio. */}
+      <div className="flex items-center gap-2.5 rounded-xl border border-linea bg-card px-4 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
+        <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
           ref={campo}
           data-foco="buscador"
@@ -353,6 +354,7 @@ export function Buscador({
             if (e.key === "Escape") setTexto("");
           }}
           placeholder="Buscá por nombre, medida o código…"
+          data-foco-propio
           className="h-14 flex-1 bg-transparent text-lg outline-none placeholder:text-muted-foreground"
         />
         {/* Lo que se entendió del prefijo, mientras se tipea: sin esto, «3*»
@@ -534,7 +536,7 @@ function FilaDeResultado({
                     {formatearMonto(precioDeLinea(r.precio, comoSeVende(r), valor))}
                   </span>
                   {elegido && (
-                    <kbd className="rounded border border-linea px-1 text-[11px] text-muted-foreground">{tecla} + Enter</kbd>
+                    <kbd className="rounded border border-linea px-1 text-xs text-muted-foreground">{tecla} + Enter</kbd>
                   )}
                 </button>
               ))}
@@ -551,7 +553,7 @@ function FilaDeResultado({
                 <Scissors className="h-4 w-4" />
                 Cortar
                 {elegido && (
-                  <kbd className="rounded border border-linea px-1 text-[11px] text-muted-foreground">Ctrl + Enter</kbd>
+                  <kbd className="rounded border border-linea px-1 text-xs text-muted-foreground">Ctrl + Enter</kbd>
                 )}
               </button>
             )}

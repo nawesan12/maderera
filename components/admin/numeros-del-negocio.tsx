@@ -366,7 +366,7 @@ function Tarjeta({
   return (
     <div className="tarjeta tarjeta-activa relative flex flex-col gap-3 p-5 has-[>h3>a:focus-visible]:ring-2 has-[>h3>a:focus-visible]:ring-ring">
       <h3 className="text-base font-semibold text-texto-2">
-        <Link href={href} className="after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none">
+        <Link href={href} data-foco-propio className="after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none">
           {titulo}
         </Link>
       </h3>

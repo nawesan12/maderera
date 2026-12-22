@@ -19,4 +19,6 @@ para: admin, vendedor
 
 > Ojo: el día de entrega se cambia directo en el recuadro **Entrega** del pedido, no en **Corregir**.
 
+> Ojo: si dice «Mientras corregías, … cambió», otra persona corrigió el pedido al mismo tiempo (o tu corrección ya se había guardado). Cerrá, mirá cómo quedó el pedido y volvé a tocar **Corregir**.
+
 Ver también: [¿Cómo cancelo un pedido?](cancelar-pedido) · [¿Cómo hago un pedido?](hacer-pedido)

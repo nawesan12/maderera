@@ -21,4 +21,6 @@ para: admin, vendedor
 
 > Ojo: si la PC no estaba elegida como caja antes del corte, sin internet no se puede cobrar.
 
+> En el panel, si un pago a proveedor, un traslado o una factura dicen «No hay señal y no sabemos si llegó», volvé a tocar cuando vuelva internet: no se hace dos veces.
+
 Ver también: [¿Qué hago si me equivoqué en una venta?](me-equivoque)

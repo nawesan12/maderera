@@ -250,8 +250,8 @@ type DetalleConversacion struct {
 	// nadie pasó a corte ni cotizó: el enlace iba como texto en la burbuja,
 	// sin cómo abrirlo desde la bandeja (bandeja, caso 3).
 	CortesEnRevision []CorteEnRevision `json:"cortesEnRevision"`
-	ClienteNombre *string `json:"clienteNombre"`
-	ClienteTipo   *string `json:"clienteTipo"`
+	ClienteNombre    *string           `json:"clienteNombre"`
+	ClienteTipo      *string           `json:"clienteTipo"`
 	// ClienteLista es la lista de precios propia, si no es la general: el
 	// chip dice «Constructora» y no «Profesional» a todos (como el portal).
 	ClienteLista    *string `json:"clienteLista"`

@@ -428,7 +428,7 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		pendiente := t.Estado.Pendiente
 		if pendiente == nil && t.Estado.Eligiendo {
 			// Se le preguntó de cuál: lo que conteste es un pedido de precio.
-			pendiente = &Presupuestar{Elegir: true}
+			pendiente = &Presupuestar{Elegir: true, Opciones: t.Estado.Opciones}
 		}
 		if pendiente == nil && t.Estado.Ultimo != nil {
 			// El presupuesto recién armado, para que lo corrija.

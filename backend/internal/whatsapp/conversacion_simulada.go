@@ -252,7 +252,7 @@ func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
 	cp.Estado = t.Estado
 	cp.Estado.PidioPrecio = false
 	if t.Estado.Pendiente == nil && t.Estado.Eligiendo {
-		cp.Estado = EstadoBot{Fallos: t.Estado.Fallos, Consulta: t.Estado.Consulta, Eligiendo: true}
+		cp.Estado = EstadoBot{Fallos: t.Estado.Fallos, Consulta: t.Estado.Consulta, Eligiendo: true, Opciones: t.Estado.Opciones}
 	}
 	texto := strings.Join(t.Partes, "\n\n")
 	if texto != "" {

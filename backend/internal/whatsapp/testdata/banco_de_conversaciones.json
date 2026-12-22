@@ -587,6 +587,10 @@
     {"id": "viv3-08", "turnos": [{"mensajes": ["buenas", "tenes mdf de 18", "y de 3", "precio de los dos"], "espera": "presupuesto"}]},
     {"id": "viv3-09", "turnos": [{"mensajes": ["cuanto sale el machimbre de pino?"], "espera": "pregunta"}, {"mensajes": ["el de media"], "espera": "presupuesto"}]},
     {"id": "sim-01", "turnos": [{"mensajes": ["hola", "tenes fenolico de 18?", "cuanto sale"], "espera": "presupuesto"}]},
-    {"id": "sim-02", "turnos": [{"mensajes": ["tenes fenolico de 18?"], "espera": "contesta"}, {"mensajes": ["cuanto sale?"], "espera": "presupuesto"}]}
+    {"id": "sim-02", "turnos": [{"mensajes": ["tenes fenolico de 18?"], "espera": "contesta"}, {"mensajes": ["cuanto sale?"], "espera": "presupuesto"}]},
+    {"id": "sim-03", "turnos": [{"mensajes": ["quiero dos placas de melamina blanca"], "espera": "pregunta"}, {"mensajes": ["la primera"], "espera": "presupuesto", "item": {"descripcion": "Melamina Blanca 2750 x 1830 — 18mm", "cantidad": 2}}]},
+    {"id": "sim-04", "turnos": [{"mensajes": ["cuanto sale el fenolico"], "espera": "pregunta"}, {"mensajes": ["la segunda"], "espera": "presupuesto", "item": {"descripcion": "Fenólico 2440 x 1220 — 15mm", "cantidad": 1}}]},
+    {"id": "sim-05", "turnos": [{"mensajes": ["precio del fenolico"], "espera": "pregunta"}, {"mensajes": ["la de abajo"], "espera": "presupuesto", "item": {"descripcion": "Fenólico 2440 x 1220 — 15mm", "cantidad": 1}}]},
+    {"id": "sim-06", "turnos": [{"mensajes": ["precio de la melamina"], "espera": "pregunta"}, {"mensajes": ["la segunda"], "espera": "presupuesto", "item": {"descripcion": "Melamina Negra 2750 x 1830 — 18mm", "cantidad": 1}}]}
   ]
 }

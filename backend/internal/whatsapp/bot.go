@@ -128,9 +128,18 @@ type Presupuestar struct {
 	// Elegir: no es un presupuesto todavía, es que se le preguntó «¿de cuál
 	// te paso el presupuesto?» entre varios productos (Slug vacío).
 	Elegir bool `json:"elegir,omitempty"`
+	// Opciones: con Elegir, los productos de la lista en el orden en que se
+	// mostraron, para «el segundo».
+	Opciones []string `json:"opciones,omitempty"`
 	// Preguntado: ya se le preguntó la medida. Si lo que contesta no alcanza,
 	// pasa a una persona en vez de preguntarle lo mismo otra vez.
 	Preguntado bool `json:"preguntado,omitempty"`
+	// Opcion: eligió por el lugar en la lista que se le mostró («la
+	// primera» = 1, «la última» = -1). 0 si no.
+	Opcion int `json:"opcion,omitempty"`
+	// Criterio: eligió por una cualidad, no por la medida: «barata»,
+	// «cara», «grande» o «chica».
+	Criterio string `json:"criterio,omitempty"`
 	// Hecho: es el último presupuesto que se armó, guardado para lo que
 	// sigue («perdón, era 18», «mejor 3», «y en 15?»): no espera nada.
 	Hecho bool `json:"hecho,omitempty"`
@@ -154,6 +163,8 @@ type EstadoBot struct {
 	// Eligiendo: se le listaron varios productos para que elija de cuál
 	// quiere el presupuesto. Lo que conteste se toma como pedido de precio.
 	Eligiendo bool
+	// Opciones: los productos de esa lista, en orden (los slugs).
+	Opciones []string
 	// PidioPrecio: en esta ráfaga ya pidió un precio. «cuánto sale el
 	// fenólico 18» / «y el mdf 18?» es otro pedido de precio. No se guarda.
 	PidioPrecio bool
@@ -374,6 +385,11 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// la persona: «era para otra persona» no pide una.
 	if numeroEquivocado(texto) {
 		return RespuestaBot{Entendio: asistente.Gracias, Estado: est}
+	}
+	// Contesta a la lista que se le mostró: «la primera», «la más barata»,
+	// «las dos», «ninguna», «sí» (simulador, 22/12/2026).
+	if r, ok := respuestaALaLista(texto, est); ok {
+		return r
 	}
 	// Trae el código del aviso «No te vayas»: el descuento lo aplica una
 	// persona, que tiene que ver el código en el resumen.
@@ -866,6 +882,12 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			ps = rankearProductos(ps, buscar)
 			r.Texto = listarProductos(ps, sitio, d.StockVisible) + "\n\n¿De cuál te paso el presupuesto? Decime el nombre y la medida."
 			r.Estado.Eligiendo = true
+			for i, p := range ps {
+				if i == 4 {
+					break
+				}
+				r.Estado.Opciones = append(r.Estado.Opciones, p.Slug)
+			}
 			return r
 		}
 		// Lo que más se parece a lo que escribió, primero y solo.
@@ -1822,13 +1844,23 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 		t.Estado.Fallos = 0
 	}
 	vistas := map[string]bool{}
+	repetidas := 0
 	for _, u := range utiles {
+		if u != "" && !vistas[u] && yaDicho(u, dichos) {
+			repetidas++
+		}
 		if u != "" && !vistas[u] && !yaDicho(u, dichos) {
 			vistas[u] = true
 			t.Partes = append(t.Partes, u)
 		}
 	}
 	t.Partes = sinPartesRepetidas(t.Partes)
+	// Todo lo que había para decir era la lista de recién, y sigue la
+	// elección: no se calla (simulador, 22/12/2026: «1» y «la de 2750»
+	// después de «¿De cuál te paso el presupuesto?» no tenían respuesta).
+	if len(t.Partes) == 0 && repetidas > 0 && !t.Derivar && (t.Estado.Eligiendo || t.Estado.Pendiente != nil) {
+		t.Partes = []string{textoListaYaDicha}
+	}
 	// El «no lo encontré» ya se le dijo: la segunda vez pasa a una persona.
 	if len(t.Partes) == 0 && !t.Derivar && noEntendio != "" && yaDicho(noEntendio, dichos) {
 		t.Derivar = true
@@ -2142,7 +2174,7 @@ func (s *Servicio) botPuedeHablar(ctx context.Context, convID string) (*estadoPa
 			case p.Slug != "":
 				e.Pendiente = &p
 			case p.Elegir:
-				e.Eligiendo = true
+				e.Eligiendo, e.Opciones = true, p.Opciones
 			}
 		}
 	}
@@ -2493,6 +2525,32 @@ type decisionPresupuesto struct {
 func decidirPresupuesto(f FichaBot, p Presupuestar) decisionPresupuesto {
 	dijoMedida := p.Medida.EspesorMm != 0 || p.Medida.LargoMm != 0
 	vs := elegirVariantes(f.Variantes, p.Medida)
+	if p.Opcion != 0 {
+		// La misma lista que se le mostró (las primeras seis, en ese orden).
+		lista := vs
+		if len(lista) == 0 {
+			lista = f.Variantes
+		}
+		if len(lista) > 6 {
+			lista = lista[:6]
+		}
+		i := p.Opcion - 1
+		if p.Opcion < 0 {
+			i = len(lista) - 1
+		}
+		if i >= 0 && i < len(lista) {
+			vs, dijoMedida = []VarianteBot{lista[i]}, true
+		}
+	}
+	if p.Criterio != "" {
+		lista := vs
+		if len(lista) == 0 {
+			lista = f.Variantes
+		}
+		if v, ok := porCriterio(lista, p.Criterio); ok {
+			vs, dijoMedida = []VarianteBot{v}, true
+		}
+	}
 	if len(vs) != 1 && p.Eleccion != "" {
 		// «El de 2x4», «2,15», «los de 3 pulgadas», «la recta»: se busca en
 		// las etiquetas, entre las que quedaron o entre todas.
@@ -2520,8 +2578,14 @@ func decidirPresupuesto(f FichaBot, p Presupuestar) decisionPresupuesto {
 	if len(vs) > 1 {
 		// Ya se le preguntó y lo que contestó no alcanzó: que lo vea una
 		// persona antes que preguntarle lo mismo otra vez.
-		if p.Preguntado {
+		// La primera vez que no alcanza, se pregunta de nuevo con la lista
+		// («la de 2750» cuando las dos son de 2750; simulador, 22/12/2026).
+		if p.Preguntado && p.Repreguntado {
 			return decisionPresupuesto{Motivo: "No quedó clara la medida del " + f.Nombre + ": «" + cortarJS(trimJS(p.Eleccion), 60) + "»."}
+		}
+		if p.Preguntado {
+			p.Repreguntado = true
+			p.Repregunta = "No me quedó claro cuál."
 		}
 		var ms []string
 		for _, v := range vs {

@@ -256,11 +256,20 @@ func TestLaMedidaQueNoSeEntiendePasaAPersona(t *testing.T) {
 	if dec.Pregunta == "" || dec.Pendiente == nil || !dec.Pendiente.Preguntado {
 		t.Fatalf("primero pregunta: %+v", dec)
 	}
-	// Contesta algo que no es ninguna: una persona, no la misma pregunta.
+	// Contesta algo que no es ninguna: se pregunta una vez más, diciendo
+	// que no quedó claro (simulador, 22/12/2026: «la de 2750» cuando las
+	// dos eran de 2750 pasaba a una persona de entrada).
 	q := *dec.Pendiente
-	q.Eleccion = "el grande"
-	if dec := decidirPresupuesto(tirante, q); dec.Pregunta != "" || !strings.Contains(dec.Motivo, "el grande") {
-		t.Errorf("segunda vez: %+v", dec)
+	q.Eleccion = "el de pino"
+	dec = decidirPresupuesto(tirante, q)
+	if !strings.HasPrefix(dec.Pregunta, "No me quedó claro cuál.") || dec.Pendiente == nil || !dec.Pendiente.Repreguntado {
+		t.Fatalf("segunda vez: %+v", dec)
+	}
+	// Y si tampoco: una persona, no la misma pregunta otra vez.
+	q = *dec.Pendiente
+	q.Eleccion = "el de pino"
+	if dec := decidirPresupuesto(tirante, q); dec.Pregunta != "" || !strings.Contains(dec.Motivo, "el de pino") {
+		t.Errorf("tercera vez: %+v", dec)
 	}
 }
 

@@ -1132,6 +1132,36 @@ export interface components {
         };
         EstadoDelSistema: {
             pendientes: number;
+            /** @description Cómo está cada servicio según la vigía del worker (internal/vigia), en el orden de las tarjetas */
+            servicios: {
+                clave: string;
+                nombre: string;
+                /** @enum {string} */
+                estado: "bien" | "atencion" | "falla" | "apagado";
+                /** @description Lo que pasa */
+                titulo: string;
+                detalle: string;
+                queHacer: string;
+                /** @description A dónde ir en el panel; vacío si no hay pantalla */
+                href: string;
+                /**
+                 * Format: date-time
+                 * @description Desde cuándo está en este estado
+                 */
+                desde: string;
+                /**
+                 * Format: date-time
+                 * @description La última vez que anduvo
+                 */
+                ultimoBienAt: string | null;
+                /** Format: date-time */
+                chequeadoAt: string;
+                /**
+                 * Format: date-time
+                 * @description Cuándo se avisó lo que sigue sin resolver
+                 */
+                avisadoAt: string | null;
+            }[];
             trabajos: {
                 id: string;
                 tipo: string;

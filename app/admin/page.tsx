@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { degradar } from "@/lib/degradar";
 import { AvisosDeConexion } from "@/components/admin/aviso-de-conexion";
-import { avisosDeConexion } from "@/lib/dal/admin/conexiones";
+import { AvisoDelSistema } from "@/components/admin/servicios-del-sistema";
+import { avisosDeConexion, serviciosDelSistema } from "@/lib/dal/admin/conexiones";
 import {
   BarChart3,
   ChevronRight,
@@ -153,8 +154,15 @@ export default async function ResumenPage() {
   ]);
   // Lo que se cortó o vence (casos de la cuarta tanda, 73 y 74): solo el
   // admin, que es quien vuelve a conectar. Si no se puede leer, no se avisa.
-  const conexiones =
-    staffRole === "admin" ? await degradar("los avisos de conexión", avisosDeConexion, []) : [];
+  const [conexiones, servicios] =
+    staffRole === "admin"
+      ? await Promise.all([
+          degradar("los avisos de conexión", avisosDeConexion, []),
+          // Lo que no anda según la vigía del worker (el disco, los
+          // respaldos, la cola…): casos de operación y fallas.
+          degradar("el estado del sistema", serviciosDelSistema, []),
+        ])
+      : [[], []];
 
   const principales = (PRINCIPALES[staffRole ?? ""] ?? []).filter((a) =>
     puedeEntrar(a.href.split("?")[0], staffRole),
@@ -331,6 +339,7 @@ export default async function ResumenPage() {
       {saludo}
 
       <AvisosDeConexion avisos={conexiones} />
+      <AvisoDelSistema servicios={servicios} yaAvisados={conexiones.map((c) => c.clave)} />
 
       {/* Lo que el mostrador pide autorizar a distancia: hay un cliente
           esperando enfrente, va antes que todo (casos del mostrador, 9 y 10). */}

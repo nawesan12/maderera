@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CircleCheck, Clock } from "lucide-react";
+import { CircleCheck, Clock, TriangleAlert } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { Vacio } from "@/components/admin/vacio";
 import { api, datos } from "@/lib/api/servidor";
@@ -8,6 +8,12 @@ import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import { fechaHora, plural } from "@/lib/formato";
 import { nombreDeLaTarea, nombreDelTrabajo } from "@/lib/sistema";
+import {
+  TarjetaDeServicio,
+  ordenarServicios,
+  ultimaRevision,
+  vigiaDetenida,
+} from "@/components/admin/servicios-del-sistema";
 import { Reintentar } from "./reintentar";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
@@ -16,7 +22,10 @@ export const instant = false;
 export const metadata: Metadata = { title: "Sistema" };
 
 /**
- * Lo automático que falló: los trabajos de la cola que agotaron los intentos
+ * Arriba, una tarjeta por servicio (WhatsApp, correo, ARCA, Mercado Pago,
+ * respaldos, disco, cola…) con su estado y la última vez que anduvo: lo que
+ * revisa la vigía del worker (casos de operación y fallas). Abajo, lo
+ * automático que falló: los trabajos de la cola que agotaron los intentos
  * (o siguen reintentando con error) y la última corrida de cada tarea del
  * worker. Es a donde lleva el aviso «Un trabajo automático no se pudo
  * hacer», que antes terminaba en un 404 (mes simulado, M2S2-061).
@@ -25,6 +34,13 @@ export default async function SistemaPage() {
   const { staffRole } = await requireStaff();
   if (!puedeEntrar("/admin/sistema", staffRole)) notFound();
   const estado = datos(await (await api()).GET("/api/v1/admin/sistema"));
+  const servicios = ordenarServicios(estado.servicios);
+  const noAndan = servicios.filter((s) => s.estado === "falla").length;
+  const ojo = servicios.filter((s) => s.estado === "atencion").length;
+  const revisado = ultimaRevision(servicios);
+  // La vigía corre cada minuto en el worker: si lo último que revisó es de
+  // hace un rato, el worker no está corriendo (y nadie más va a avisar).
+  const detenida = vigiaDetenida(revisado);
   const fallidos = estado.trabajos.filter((t) => t.estado === "fallido").length;
   // El mismo trabajo con el mismo error va en un renglón con la cantidad:
   // veinte «next.revalidar» iguales tapaban todo lo demás (mes 23). Vienen
@@ -49,6 +65,45 @@ export default async function SistemaPage() {
         titulo="Sistema"
         resumen={`${plural(fallidos, "trabajo fallido", "trabajos fallidos")} · ${plural(estado.pendientes, "en cola", "en cola")}`}
       />
+
+      <section aria-labelledby="servicios">
+        <h2 id="servicios" className="sr-only">
+          Servicios
+        </h2>
+        {detenida && revisado && (
+          <div className="estado-problema mb-4 flex items-start gap-3 rounded-xl bg-[var(--estado-fondo)] px-4 py-3.5">
+            <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="text-lg font-bold leading-snug">La revisión automática está parada</p>
+              <p className="text-base text-foreground/80">
+                Lo último es de las {fechaHora.format(revisado)}: el worker no está corriendo. Avisale a quien mantiene el sistema.
+              </p>
+            </div>
+          </div>
+        )}
+        {servicios.length === 0 ? (
+          <div className="tarjeta overflow-hidden">
+            <Vacio icono={Clock} titulo="La primera revisión corre a los pocos minutos de actualizar el sistema" />
+          </div>
+        ) : (
+          <>
+            <p
+              className={`${noAndan > 0 ? "estado-problema" : ojo > 0 ? "estado-espera" : "estado-ok"} mb-3 text-xl font-bold text-[var(--estado-tinta)]`}
+            >
+              {noAndan > 0
+                ? `${plural(noAndan, "cosa no anda", "cosas no andan")}`
+                : ojo > 0
+                  ? `Todo anda · ${plural(ojo, "cosa para mirar", "cosas para mirar")}`
+                  : "Todo anda"}
+            </p>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {servicios.map((s) => (
+                <TarjetaDeServicio key={s.clave} s={s} />
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <section>
         <h2 className="mb-3 text-[19px] font-bold tracking-tight">Trabajos con error</h2>

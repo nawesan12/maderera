@@ -31,3 +31,11 @@ export async function correosEnviados(para: string): Promise<CorreosEnviados | n
 export async function exportaciones(): Promise<Exportacion[]> {
   return datos(await (await api()).GET("/api/v1/admin/exportaciones")).exportaciones;
 }
+
+/**
+ * Cómo está cada servicio según la vigía del worker (casos de operación y
+ * fallas): el inicio muestra lo que no anda. Solo el admin.
+ */
+export async function serviciosDelSistema(): Promise<Esquemas["EstadoDelSistema"]["servicios"]> {
+  return datos(await (await api()).GET("/api/v1/admin/sistema")).servicios;
+}

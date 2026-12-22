@@ -149,7 +149,8 @@ export const PRODUCTOS_DEL_PIE = [
   { id: "techos", texto: "Techos", enlace: "/catalogo?cat=techos" },
   { id: "placas", texto: "Placas", enlace: "/catalogo?cat=placas" },
   { id: "pisos", texto: "Pisos", enlace: "/catalogo?cat=pisos" },
-  { id: "molduras", texto: "Molduras", enlace: "/catalogo?cat=molduras" },
+  // Moldava en lugar de Molduras (22/12/2026): todas las molduras son Moldava.
+  { id: "moldava", texto: "Moldava", enlace: "/moldava" },
   { id: "ferreteria", texto: "Ferretería", enlace: "/catalogo?cat=ferreteria" },
   { id: "decks", texto: "Pisos deck", enlace: "/catalogo?cat=decks-y-escaleras" },
   { id: "construccion-en-seco", texto: "Construcción en Seco", enlace: "/catalogo?cat=construccion-en-seco" },

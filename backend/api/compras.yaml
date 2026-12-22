@@ -284,6 +284,45 @@ paths:
                 properties:
                   ok: { type: string }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/compras/producto/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    get:
+      operationId: ComprasDelProducto
+      description: Las últimas compras de un producto y lo que dice la última lista de cada proveedor activo (casos de compras, 7).
+      responses:
+        "200":
+          description: Las compras y las listas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ultimas, listas]
+                properties:
+                  ultimas:
+                    type: array
+                    items:
+                      type: object
+                      required: [recepcionId, fecha, supplierId, proveedor, medida, cantidad, costo]
+                      properties:
+                        recepcionId: { type: string }
+                        fecha: { type: string, format: date-time }
+                        supplierId: { type: string }
+                        proveedor: { type: string }
+                        medida: { type: string }
+                        cantidad: { type: number, format: double }
+                        costo: { type: number, format: double, description: neto por unidad }
+                  listas:
+                    type: array
+                    items:
+                      type: object
+                      required: [supplierId, proveedor, medida, codigo, costo, desde]
+                      properties:
+                        supplierId: { type: string }
+                        proveedor: { type: string }
+                        medida: { type: string }
+                        codigo: { type: string }
+                        costo: { type: number, format: double, description: neto por unidad }
+                        desde: { type: string, format: date-time }
   /api/v1/admin/compras/lista-proveedor/aparear:
     post:
       operationId: AparearCodigoDeProveedor

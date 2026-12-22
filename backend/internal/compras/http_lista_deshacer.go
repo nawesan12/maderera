@@ -60,3 +60,15 @@ func (a *API) AparearCodigoDeProveedor(ctx context.Context, r comprasapi.Aparear
 	}
 	return ok(map[string]string{"ok": "Listo: «" + trimJS(r.Body.Codigo) + "» es " + nombre + ".", "nuestro": nombre}), nil
 }
+
+func (o respuesta) VisitComprasDelProductoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// ComprasDelProducto son las últimas compras y las listas de un producto,
+// para su ficha (casos de compras, 7). Lleva costos: quien entra a Compras.
+func (a *API) ComprasDelProducto(ctx context.Context, r comprasapi.ComprasDelProductoRequestObject) (comprasapi.ComprasDelProductoResponseObject, error) {
+	if _, err := compras(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.s.ComprasDe(ctx, r.Id)
+	return ok(v), err
+}

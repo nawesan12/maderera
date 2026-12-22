@@ -301,6 +301,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/compras/producto/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Las últimas compras de un producto y lo que dice la última lista de cada proveedor activo (casos de compras, 7). */
+        get: operations["ComprasDelProducto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/compras/lista-proveedor/aparear": {
         parameters: {
             query?: never;
@@ -2157,6 +2176,57 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problema"];
+        };
+    };
+    ComprasDelProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las compras y las listas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ultimas: {
+                            recepcionId: string;
+                            /** Format: date-time */
+                            fecha: string;
+                            supplierId: string;
+                            proveedor: string;
+                            medida: string;
+                            /** Format: double */
+                            cantidad: number;
+                            /**
+                             * Format: double
+                             * @description neto por unidad
+                             */
+                            costo: number;
+                        }[];
+                        listas: {
+                            supplierId: string;
+                            proveedor: string;
+                            medida: string;
+                            codigo: string;
+                            /**
+                             * Format: double
+                             * @description neto por unidad
+                             */
+                            costo: number;
+                            /** Format: date-time */
+                            desde: string;
+                        }[];
+                    };
+                };
+            };
         };
     };
     AparearCodigoDeProveedor: {

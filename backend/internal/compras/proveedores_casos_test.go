@@ -231,6 +231,40 @@ func TestLaCajaDeCienSeVendeSuelta(t *testing.T) {
 	}
 }
 
+// Casos de compras, 7: la ficha del producto dice a cuánto se compró y a
+// quién, y qué pide hoy cada proveedor activo (el más barato primero). El
+// vendedor no ve costos.
+func TestLasComprasDelProducto(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	ven := e.staff(t, "vendedor@prueba.test", "vendedor")
+	otro := e.id(t, `insert into suppliers (nombre) values ('Aglomerados Norte') returning id`)
+	e.recepcionConfirmada(t, adm, "R-1", 10, 15000)
+	e.recepcionConfirmada(t, adm, "R-2", 5, 16200)
+	ayer := time.Now().Add(-24 * time.Hour)
+	e.exec(t, `insert into supplier_variant_codes (supplier_id, variant_id, codigo, costo_neto, costo_at) values
+		($1, $3, 'FEN18', 17640, $4), ($2, $3, 'N-FEN', 16900, $4), ($2, $3, 'N-FEN-VIEJO', 12000, $4::timestamptz - interval '90 days')`,
+		e.proveedor, otro, e.placa, ayer)
+	producto := e.id(t, `select product_id::text from product_variants where id = $1`, e.placa)
+	v, err := Nuevo(e.pool, silencio).ComprasDe(context.Background(), producto)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v.Ultimas) != 2 || v.Ultimas[0].Costo != 16200 || v.Ultimas[0].Cantidad != 5 || v.Ultimas[0].Proveedor != "Maderas del Sur" {
+		t.Errorf("últimas: %+v", v.Ultimas)
+	}
+	// Una fila por proveedor (la de su última lista), la más barata primero.
+	if len(v.Listas) != 2 || v.Listas[0].Proveedor != "Aglomerados Norte" || v.Listas[0].Costo != 16900 || v.Listas[1].Costo != 17640 {
+		t.Errorf("listas: %+v", v.Listas)
+	}
+	if c, _ := pedir(t, ven, "GET", e.u+"compras/producto/"+producto, nil); c != 403 {
+		t.Errorf("el vendedor ve costos: %d", c)
+	}
+	if c, b := pedir(t, adm, "GET", e.u+"compras/producto/"+producto, nil); c != 200 || !strings.Contains(b, `"proveedor":"Aglomerados Norte"`) {
+		t.Errorf("api: %d %s", c, b)
+	}
+}
+
 // Casos de compras, 18: no se da de baja al proveedor con una orden sin
 // recibir o un remito sin factura (después no había dónde cargar la
 // factura); dado de baja, se lo vuelve a activar.

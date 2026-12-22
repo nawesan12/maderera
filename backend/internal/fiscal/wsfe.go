@@ -257,15 +257,20 @@ type Resultado struct {
 	CaeVencimiento *time.Time `json:"caeVencimiento,omitempty"`
 	Observaciones  string     `json:"observaciones,omitempty"`
 	Error          string     `json:"error,omitempty"`
+	// SinProcesar: ARCA contestó con errores del pedido (Errors, sin
+	// detalle del comprobante): un token vencido (600), su base caída (501,
+	// 502), el emisor o el punto de venta sin permiso. No evaluó el
+	// comprobante y el número no se consumió: no es un rechazo.
+	SinProcesar bool `json:"-"`
 }
 
 // LeerAutorizacion interpreta el Body de FECAESolicitar.
 func LeerAutorizacion(body *nodo) Resultado {
 	r := body.h("FECAESolicitarResponse").h("FECAESolicitarResult")
-	if e := mensajesDe(r.h("Errors")); e != "" {
-		return Resultado{Observaciones: e}
-	}
 	d := r.h("FeDetResp").h("FECAEDetResponse")
+	if e := mensajesDe(r.h("Errors")); e != "" {
+		return Resultado{Observaciones: e, SinProcesar: d == nil}
+	}
 	obs := mensajesDe(d.h("Observaciones"))
 	res := d.h("Resultado")
 	cae := d.h("CAE")

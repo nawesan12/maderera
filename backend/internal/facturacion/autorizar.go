@@ -648,6 +648,18 @@ func (a *arca) conSuFecha(ctx context.Context, c *comprobanteArca, hoy time.Time
 
 // aplicar guarda lo que contestó ARCA: el CAE, o el rechazo con su motivo.
 func (a *arca) aplicar(ctx context.Context, c *comprobanteArca, r fiscal.Resultado) (string, error) {
+	if !r.Autorizado && r.SinProcesar {
+		// ARCA no miró el comprobante (su base caída, el token, un permiso):
+		// sigue «emitida», con el motivo a la vista, y el reintento solo
+		// (ReintentarPendientes) lo vuelve a mandar. Marcado «rechazada»
+		// quedaba afuera del reintento para siempre y la pantalla pedía
+		// corregir los datos del cliente, que no tenían nada.
+		if _, err := a.s.pool.Exec(ctx, `UPDATE invoices SET observaciones_arca = $2, updated_at = now()
+			WHERE id = $1 AND cae IS NULL AND estado = 'emitida'`, c.id, nulo(r.Observaciones)); err != nil {
+			return "", err
+		}
+		return "", errEmision("ARCA no procesó el pedido y el comprobante sigue sin CAE, con su número: " + r.Observaciones)
+	}
 	if !r.Autorizado {
 		if _, err := a.s.pool.Exec(ctx, `UPDATE invoices SET estado = 'rechazada', observaciones_arca = $2, updated_at = now()
 			WHERE id = $1 AND cae IS NULL`, c.id, nulo(r.Observaciones)); err != nil {

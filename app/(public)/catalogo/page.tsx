@@ -114,8 +114,13 @@ export async function generateMetadata({
     (params.pagina !== undefined && params.pagina !== "1") ||
     resuelto.desconocido;
 
+  // Las molduras son Moldava: el listado entero de molduras y /moldava
+  // competían por la misma búsqueda. La canónica es la página de la línea;
+  // los rubros (contramarcos, zócalos…) siguen siendo propios.
   const canonica = resuelto.categoria
-    ? rutaDeFiltro(resuelto.categoria.slug, resuelto.rubro?.slug)
+    ? resuelto.categoria.slug === "molduras" && !resuelto.rubro
+      ? "/moldava"
+      : rutaDeFiltro(resuelto.categoria.slug, resuelto.rubro?.slug)
     : "/catalogo";
 
   if (sinIndexar) {

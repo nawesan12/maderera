@@ -19,6 +19,7 @@ import { SUCURSALES } from "@/lib/sucursales";
 import { sucursalDelSitio, sucursalesDelSitio } from "@/lib/sitio/sucursales";
 import { textos } from "@/lib/sitio/textos";
 import { partes } from "@/lib/sitio/editables/rellenar";
+import { MapaDiferido } from "@/components/sitio/mapa-diferido";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ResenasDelNegocio } from "@/components/home/resenas";
 import { resenasDelNegocio, resumenDelNegocio } from "@/lib/google/resenas";
@@ -144,45 +145,45 @@ export default async function SucursalPage({
               marcado, el pie y el Perfil de Empresa. */}
           <address className="not-italic">
             <dl className="space-y-3.5 text-[16px]">
-              <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
-                <div>
-                  <dt className="sr-only">Dirección</dt>
-                  <dd>{sucursal.direccion}</dd>
-                </div>
+              <div>
+                <dt className="sr-only">Dirección</dt>
+                <dd className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" aria-hidden />
+                  <span>{sucursal.direccion}</span>
+                </dd>
               </div>
-              <div className="flex items-start gap-3">
-                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
-                <div>
-                  <dt className="sr-only">Horario</dt>
-                  <dd>{horarioParaLeer(sucursal.horario)}</dd>
-                </div>
+              <div>
+                <dt className="sr-only">Horario</dt>
+                <dd className="flex items-start gap-3">
+                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" aria-hidden />
+                  <span>{horarioParaLeer(sucursal.horario)}</span>
+                </dd>
               </div>
-              <div className="flex items-start gap-3">
-                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
-                <div>
-                  <dt className="sr-only">Teléfono</dt>
-                  <dd>
+              <div>
+                <dt className="sr-only">Teléfono</dt>
+                <dd className="flex items-start gap-3">
+                  <Phone className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" aria-hidden />
+                  <span>
                     <a
                       href={`tel:${telefonoParaMarcar(sucursal.telefono)}`}
                       className="tabular hover:text-acento-texto"
                     >
                       {sucursal.telefono}
                     </a>
-                  </dd>
-                </div>
+                  </span>
+                </dd>
               </div>
               {sucursal.email && (
-                <div className="flex items-start gap-3">
-                  <Mail className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" />
-                  <div>
-                    <dt className="sr-only">Correo</dt>
-                    <dd>
+                <div>
+                  <dt className="sr-only">Correo</dt>
+                  <dd className="flex items-start gap-3">
+                    <Mail className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" aria-hidden />
+                    <span>
                       <a href={`mailto:${sucursal.email}`} className="hover:text-acento-texto">
                         {sucursal.email}
                       </a>
-                    </dd>
-                  </div>
+                    </span>
+                  </dd>
                 </div>
               )}
             </dl>
@@ -271,13 +272,10 @@ export default async function SucursalPage({
           </section>
 
           <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-            {/* Diferido: el mapa pesa y está abajo de todo en el teléfono. */}
-            <iframe
-              title={`Mapa de la sucursal ${sucursal.nombre}`}
+            <MapaDiferido
               src={mapaInsertado}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="block h-[320px] w-full border-0"
+              titulo={`Mapa de la sucursal ${sucursal.nombre}`}
+              texto={tx.t("sucursales.ficha.ver-mapa")}
             />
           </div>
 

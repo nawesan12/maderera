@@ -490,6 +490,18 @@ export interface ProductoSeo {
  * según la zona) y la política de devoluciones (la página dice que se resuelve
  * caso por caso, y el marcado pide días y condiciones fijas).
  */
+/**
+ * Si el producto tiene con qué armar un `Product` válido para Google: un
+ * precio o reseñas. Sin ninguno de los dos (la tienda apagada) Search Console
+ * lo marca como elemento no válido, así que mejor no publicarlo.
+ */
+export function productoConMarcado(
+  variantes: { precio: string | number | null }[],
+  resenas?: { cantidad: number } | null,
+): boolean {
+  return variantes.some((v) => v.precio !== null && Number(v.precio) > 0) || (resenas?.cantidad ?? 0) > 0;
+}
+
 export function productoJsonLd(producto: ProductoSeo, hoy: Date = new Date()): JsonLd {
   const url = urlAbsoluta(`/catalogo/${producto.slug}`);
   const conPrecio = producto.variantes.filter(

@@ -33,7 +33,11 @@ export async function MarcasPartners({ marcas, titulo }: { marcas: MarcaDelSitio
       <h2 id="marcas-partners" className="text-center text-[13px] font-bold uppercase tracking-[0.16em] text-texto-3">
         {encabezado}
       </h2>
+      {/* En el teléfono la fila se desliza de costado: tiene que poder
+          enfocarse para moverla con las flechas. */}
       <ul
+        tabIndex={0}
+        aria-labelledby="marcas-partners"
         style={{ maxWidth: ancho }}
         className="-mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-auto sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         {marcas.map((m) => {

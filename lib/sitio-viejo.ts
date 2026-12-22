@@ -73,7 +73,10 @@ const RUBROS: Record<string, string> = {
   cubiertas: "techos",
 };
 
-const categoria = (slug: string) => `/catalogo?cat=${RUBROS[slug]}`;
+// Las molduras son Moldava (22/12/2026): la dirección vieja va a la página
+// de la línea, que es la que compite en Google por esa búsqueda.
+const categoria = (slug: string) =>
+  RUBROS[slug] === "molduras" ? "/moldava" : `/catalogo?cat=${RUBROS[slug]}`;
 
 /**
  * Las páginas, una por una.

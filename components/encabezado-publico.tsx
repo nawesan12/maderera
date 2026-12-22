@@ -64,7 +64,7 @@ export async function EncabezadoPublico({
       )}
       {foto ? (
         <>
-          <Image src={foto} alt="" fill preload className="object-cover" sizes="100vw" placeholder={typeof foto === "string" ? "empty" : "blur"} />
+          <Image src={foto} alt="" fill preload quality={60} className="object-cover" sizes="100vw" placeholder={typeof foto === "string" ? "empty" : "blur"} />
           {/* En el teléfono el texto ocupa todo el ancho: oscuro parejo, para
               que las migas y la bajada se lean sobre cualquier parte de la foto. */}
           <div

@@ -366,6 +366,9 @@ const nextConfig: NextConfig = {
      */
     deviceSizes: [640, 828, 1200, 1920],
     imageSizes: [96, 256, 384],
+    // 60 para las fotos de fondo de los encabezados (van bajo un velo y
+    // eran lo más pesado de la página en el teléfono); 75 para el resto.
+    qualities: [60, 75],
     minimumCacheTTL: 2592000,
     /*
      * Ninguna foto se sirve desde otro servidor (31/10/2026). Las de muestra,

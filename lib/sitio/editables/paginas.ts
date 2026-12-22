@@ -893,6 +893,7 @@ export const SUCURSALES_PAGINA: PaginaEditable = {
         SUCURSAL.stock,
         SUCURSAL.catalogoConPrecios,
         SUCURSAL.catalogo,
+        SUCURSAL.verMapa,
         SUCURSAL.tambien,
       ],
     },

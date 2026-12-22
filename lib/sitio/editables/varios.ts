@@ -62,6 +62,7 @@ export const SUCURSAL = {
   stock: c("sucursales.ficha.stock", "Ficha: enlace al stock", "fijate si hay stock"),
   catalogoConPrecios: c("sucursales.ficha.catalogo-precios", "Ficha: enlace al catálogo (con tienda)", "catálogo con precios"),
   catalogo: c("sucursales.ficha.catalogo", "Ficha: enlace al catálogo (sin tienda)", "catálogo"),
+  verMapa: c("sucursales.ficha.ver-mapa", "Ficha: botón para ver el mapa", "Ver el mapa"),
   tambien: c("sucursales.ficha.tambien", "Ficha: las otras sucursales", "También estamos en"),
 } satisfies Record<string, CampoEditable>;
 

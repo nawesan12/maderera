@@ -93,7 +93,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
       ...imagenes(s.foto ? [s.foto.ruta] : []),
     })),
-    ...categorias.map((c) => ({
+    // `?cat=molduras` declara canónica a /moldava: en el sitemap iría una
+    // dirección que se desdice.
+    ...categorias.filter((c) => !c.ruta.endsWith("cat=molduras")).map((c) => ({
       url: urlParaSitemap(c.ruta),
       lastModified: c.actualizada,
       changeFrequency: "daily" as const,

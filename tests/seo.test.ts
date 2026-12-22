@@ -3,6 +3,7 @@ import {
   disponibilidadJsonLd,
   horariosJsonLd,
   productoJsonLd,
+  productoConMarcado,
   sucursalJsonLd,
 } from "@/lib/seo";
 
@@ -204,5 +205,15 @@ describe("disponibilidad", () => {
     expect(disponibilidadJsonLd("medio")).toContain("InStock");
     expect(disponibilidadJsonLd("bajo")).toContain("InStock");
     expect(disponibilidadJsonLd("sin-stock")).toContain("OutOfStock");
+  });
+});
+
+describe("productoConMarcado", () => {
+  it("sin precio ni reseñas no se publica el Product (Google lo marca no válido)", () => {
+    expect(productoConMarcado([{ precio: null }, { precio: "0" }], null)).toBe(false);
+  });
+  it("con un precio o con reseñas, sí", () => {
+    expect(productoConMarcado([{ precio: null }, { precio: "1200" }])).toBe(true);
+    expect(productoConMarcado([{ precio: null }], { cantidad: 2 })).toBe(true);
   });
 });

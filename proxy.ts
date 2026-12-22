@@ -16,6 +16,7 @@ import type { RolStaff } from "@/lib/roles";
  */
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/pedido/")) return seguimiento(request);
+  if (request.nextUrl.pathname === "/stock") return stockOculto(request);
   const hoja = request.nextUrl.pathname.match(/^\/(comprobante|remito)\/([0-9a-fA-F-]{36})\/?$/);
   if (hoja) return hojaAjena(request, hoja[1] as "comprobante" | "remito", hoja[2]);
 
@@ -125,6 +126,32 @@ function prenderSenal(salida: NextResponse) {
 
 /** La API de Go, como `lib/api/servidor.ts` (que no se importa acá: lee la petición con `next/headers`). */
 const API_URL = process.env.API_URL ?? "http://127.0.0.1:8080";
+
+/**
+ * Con el stock oculto, /stock lleva al catálogo con un 307 de verdad. La
+ * página lo hacía con `redirect()`, pero adentro del Suspense del sitio la
+ * respuesta ya había salido con 200 y el esqueleto de carga: un enlace viejo
+ * mostraba una página vacía hasta que el navegador saltaba. Si Go no
+ * contesta, sigue de largo y decide la página.
+ */
+async function stockOculto(request: NextRequest): Promise<NextResponse> {
+  try {
+    const r = await fetch(new URL("/api/v1/contenido/ajustes", API_URL), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2000),
+    });
+    if (r.ok) {
+      const ajustes = (await r.json()) as Record<string, string>;
+      // Sin la clave cuenta como encendido, igual que lib/tienda.ts.
+      if ("stock_visible" in ajustes && ajustes.stock_visible !== "si") {
+        return NextResponse.redirect(new URL("/catalogo", request.url), 307);
+      }
+    }
+  } catch {
+    // Go no contestó: decide la página.
+  }
+  return NextResponse.next();
+}
 
 /**
  * El seguimiento público de un pedido, `/pedido/<número>?t=<token>`.

@@ -34,6 +34,7 @@ import {
   migasJsonLd,
   precioEnTexto,
   productoJsonLd,
+  productoConMarcado,
   recortar,
   urlAbsoluta,
 } from "@/lib/seo";
@@ -118,10 +119,16 @@ export async function generateMetadata({
   const marca = producto.brand && !producto.name.includes(producto.brand)
     ? ` ${producto.brand}`
     : "";
+  // Sin precio a la vista (tienda apagada), lo que distingue a la ficha son
+  // las medidas: si no, 35 listones Moldava compartían la misma descripción.
+  const etiquetas = [...new Set(producto.variantes.map((v) => v.label.trim()).filter(Boolean))];
+  const lasMedidas = desde || etiquetas.length === 0
+    ? null
+    : `${etiquetas.slice(0, 3).join(", ")}${etiquetas.length > 3 ? ` y ${etiquetas.length - 3} más` : ""}.`;
   const datos = [
     desde
       ? rellenar(medidas > 1 ? seo.precioVarias : seo.precioUna, { precio: precioEnTexto(desde), medidas })
-      : null,
+      : lasMedidas,
     seo.entrega,
   ]
     .filter(Boolean)
@@ -132,7 +139,7 @@ export async function generateMetadata({
     // La primera oración de la descripción cargada, si entra; si no, la
     // descripción recortada. Después, los datos de la ficha.
     descripcion: producto.description
-      ? `${primeraOracion(producto.description, 100)} ${datos}`
+      ? `${desde ? "" : `${producto.name}. `}${primeraOracion(producto.description, 100)} ${datos}`
       : `${producto.name}${marca}. ${datos}`,
     ruta: `/catalogo/${slug}`,
     imagen: {
@@ -201,7 +208,10 @@ export default async function ProductoPage({
   // Lo que ve el buscador: el producto con una oferta por medida y las migas
   // de pan, que es lo que Google muestra en vez de la URL cruda.
   const marcado = [
-    productoJsonLd({
+    // Sin precio ni reseñas, Google marca el Product como «no válido» (le
+    // falta offers, review o aggregateRating): con la tienda apagada quedan
+    // solo las migas.
+    productoConMarcado(producto.variantes, resumenResenas) && productoJsonLd({
       slug: producto.slug,
       name: producto.name,
       description: producto.description,
@@ -223,7 +233,10 @@ export default async function ProductoPage({
       { nombre: tx.t(CATALOGO.migaInicio.clave), ruta: "/" },
       { nombre: ficha.migaCatalogo, ruta: "/catalogo" },
       { nombre: producto.categoryName, ruta: `/catalogo?cat=${producto.categorySlug}` },
-      ...(producto.subcategorySlug && producto.subcategoryName
+      // «Placas › MDF › MDF»: el rubro que se llama igual que el producto no
+      // suma una miga.
+      ...(producto.subcategorySlug && producto.subcategoryName &&
+        producto.subcategoryName.trim().toLowerCase() !== producto.name.trim().toLowerCase()
         ? [
             {
               nombre: producto.subcategoryName,
@@ -233,7 +246,7 @@ export default async function ProductoPage({
         : []),
       { nombre: producto.name, ruta: `/catalogo/${producto.slug}` },
     ]),
-  ];
+  ].filter((m) => m !== false);
 
   return (
     <div className="min-h-screen bg-sitio-alt">

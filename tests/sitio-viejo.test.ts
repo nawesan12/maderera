@@ -113,7 +113,8 @@ describe("destinos", () => {
     ["/mdh/2023/12/melaminas-300x200.jpg", "/catalogo?cat=placas"],
     ["/mdh/2023/12/casa-central.webp", "/sucursales/casa-central"],
     ["/mdh/2023/12/moldava-catalogo-de-productos.pdf", "/moldava"],
-    ["/inicio/home-molduras/", "/catalogo?cat=molduras"],
+    ["/inicio/home-molduras/", "/moldava"],
+    ["/molduras/", "/moldava"],
     ["/sitemap_index.xml", "/sitemap.xml"],
   ])("%s → %s", (origen, destino) => {
     expect(destinoDeRutaVieja(origen)).toBe(destino);

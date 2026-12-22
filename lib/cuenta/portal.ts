@@ -244,3 +244,47 @@ export function resumenDeMisPedidos(pedidos: { estado: string; total: number }[]
   const comprados = pedidos.filter((p) => p.estado !== "cancelado");
   return { cantidad: comprados.length, total: comprados.reduce((s, p) => s + p.total, 0) };
 }
+
+const mesYAnio = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" });
+const claveDelMes = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+
+export interface ComprobanteParaAgrupar {
+  tipo: string;
+  total: number;
+  estado: string;
+  cae?: string | null;
+  ventaAnulada?: boolean;
+  fechaEmision: Date;
+}
+
+/**
+ * Lo que no suma: anulada, o la de una venta anulada que nunca se autorizó
+ * (se da de baja). Las notas de crédito restan.
+ */
+export function comprobanteFuera(c: ComprobanteParaAgrupar): boolean {
+  return c.estado === "anulada" || Boolean(c.ventaAnulada && !c.cae);
+}
+
+/**
+ * Los comprobantes por mes, en el orden en que llegan (casos del portal y
+ * el reparto, 11): el contador pide «las facturas de noviembre» y la lista
+ * era una sola, con todos los meses juntos. Cada mes, con lo facturado neto.
+ */
+export function comprobantesPorMes<T extends ComprobanteParaAgrupar>(
+  comprobantes: T[],
+): { clave: string; titulo: string; comprobantes: T[]; total: number }[] {
+  const meses: { clave: string; titulo: string; comprobantes: T[]; total: number }[] = [];
+  for (const c of comprobantes) {
+    const clave = claveDelMes.format(c.fechaEmision).slice(0, 7);
+    let mes = meses.find((m) => m.clave === clave);
+    if (!mes) {
+      const t = mesYAnio.format(c.fechaEmision).replace(" de ", " ");
+      mes = { clave, titulo: t.charAt(0).toUpperCase() + t.slice(1), comprobantes: [], total: 0 };
+      meses.push(mes);
+    }
+    mes.comprobantes.push(c);
+    if (!comprobanteFuera(c)) mes.total += c.tipo.startsWith("nota_credito") ? -c.total : c.total;
+  }
+  for (const m of meses) m.total = Math.round(m.total * 100) / 100;
+  return meses;
+}

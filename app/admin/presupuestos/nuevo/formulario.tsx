@@ -21,6 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { crearPresupuesto, editarPresupuesto } from "@/app/admin/ventas-actions";
+import { accionConSenal } from "@/lib/sin-senal";
+
 import { buscarClientes, buscarEnMostrador } from "@/app/mostrador/actions";
 import { formatearMonto } from "@/components/admin/formato";
 import { importeDelCampo, importeIlegible, importeParaElCampo } from "@/lib/formato";
@@ -35,6 +37,14 @@ import {
   sinReiniciar,
 } from "@/components/admin/formulario";
 import { CampoFecha } from "@/components/ui/campo-fecha";
+
+/**
+ * Sin señal, el aviso y los renglones cargados en su lugar (casos sin señal
+ * y a la vez, 6): antes la pantalla pasaba a «Algo salió mal» y el
+ * presupuesto se perdía.
+ */
+const crearConSenal = accionConSenal(crearPresupuesto);
+const editarConSenal = accionConSenal(editarPresupuesto);
 
 export interface Linea {
   variantId: string | null;
@@ -136,7 +146,7 @@ function Formulario({
   tarifas?: TarifaDeCorte[];
 }) {
   const [estado, accion, pendiente] = useActionState(
-    editar ? editarPresupuesto : crearPresupuesto,
+    editar ? editarConSenal : crearConSenal,
     estadoInicial,
   );
 

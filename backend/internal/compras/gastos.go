@@ -99,10 +99,18 @@ func (s *Servicio) CargarGasto(ctx context.Context, ses *auth.Sesion, m map[stri
 		// Como un retiro: el cajón no queda por debajo del cambio fijo
 		// (mes simulado, H376: un flete de $48.000 dejó $2.000 con un cambio
 		// de $50.000, sin ningún aviso).
+		//
+		// El candado del turno primero y la cuenta del cajón después, en
+		// otra consulta (casos sin señal y a la vez, 15): la que espera el
+		// candado con la suma en la misma consulta cuenta con la foto de
+		// antes de esperar, y no vería el gasto que acaba de salir.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM cash_sessions WHERE id = $1 FOR UPDATE`, turno); err != nil {
+			return err
+		}
 		var base, enCaja jsmath.Num
 		if err := tx.QueryRow(ctx, `
 			SELECT b.fondo_base, coalesce((SELECT sum(m.monto) FROM cash_movements m WHERE m.session_id = s.id), 0)
-			FROM cash_sessions s JOIN branches b ON b.id = s.branch_id WHERE s.id = $1 FOR UPDATE OF s`, turno).Scan(&base, &enCaja); err != nil {
+			FROM cash_sessions s JOIN branches b ON b.id = s.branch_id WHERE s.id = $1`, turno).Scan(&base, &enCaja); err != nil {
 			return err
 		}
 		if ok, motivo := AlcanzaElCajon(enCaja.F(), base.F(), d.Importe); !ok {

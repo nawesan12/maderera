@@ -201,6 +201,10 @@ func (a *API) CrearTraslado(ctx context.Context, r stockapi.CrearTrasladoRequest
 	}
 	b := r.Body
 	f := FormTraslado{OrigenID: b.OrigenId, DestinoID: b.DestinoId, Nota: texto(b.Nota)}
+	// Una clave que no es un uuid no se usa: el traslado sale sin ella.
+	if c := texto(b.Clave); plataforma.UUIDValido(c) {
+		f.Clave = c
+	}
 	for _, x := range b.Renglones {
 		f.Renglones = append(f.Renglones, RenglonDeTraslado{VariantID: x.VariantId, Cantidad: x.Cantidad})
 	}

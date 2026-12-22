@@ -1,7 +1,7 @@
 import "server-only";
 
 import createClient from "openapi-fetch";
-import { conPasoASeguir, traducirMensaje, tituloDelProblema } from "@/lib/api/mensajes";
+import { conPasoASeguir, esSesionCerrada, SESION_CERRADA, traducirMensaje, tituloDelProblema } from "@/lib/api/mensajes";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
@@ -159,6 +159,7 @@ export interface Problema {
 /** El primer mensaje para mostrar de un problema: el de un campo, o el general. */
 export function mensajeDe(p: Problema | undefined, porDefecto = "Algo falló. Probá de nuevo en un momento."): string {
   if (!p) return conPasoASeguir(porDefecto);
+  if (esSesionCerrada(p.status, p.detail)) return SESION_CERRADA;
   const [campo, deCampo] = p.errores ? (Object.entries(p.errores)[0] ?? []) : [];
   if (deCampo) return traducirMensaje(deCampo, campo);
   return p.detail ? traducirMensaje(p.detail) : tituloDelProblema(p.title, p.status, porDefecto);

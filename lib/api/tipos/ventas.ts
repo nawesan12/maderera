@@ -1065,7 +1065,19 @@ export interface operations {
                         cantidad: number;
                         /** Format: double */
                         precioUnitario: number;
+                        /**
+                         * Format: double
+                         * @description la que mostraba el diálogo al abrirse
+                         */
+                        cantidadVista?: number;
+                        /**
+                         * Format: double
+                         * @description el que mostraba el diálogo al abrirse
+                         */
+                        precioVisto?: number;
                     }[];
+                    /** @description Cuántos renglones mostraba el diálogo al abrirse. Con esto y lo visto de cada renglón, una corrección hecha sobre un pedido que otro cambió mientras tanto (o la misma que ya se guardó) se rechaza. */
+                    renglonesVistos?: number;
                     /** Format: double */
                     costoEnvio?: number;
                     /** @description Los renglones que se suman */

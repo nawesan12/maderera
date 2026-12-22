@@ -121,6 +121,9 @@ export const supplierPayments = pgTable(
     motivoAnulacion: text(),
     anuladoPorUserId: text().references(() => user.id),
 
+    /* Migración 01130: la clave contra los reintentos (la genera la pantalla). */
+    clave: text(),
+
     createdByUserId: text().references(() => user.id),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

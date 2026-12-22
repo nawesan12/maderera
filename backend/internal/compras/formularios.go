@@ -465,6 +465,10 @@ type FormPago struct {
 	// Los ajustes que subieron la deuda (un saldo inicial) que se pagan: el
 	// id es el del movimiento (M2S1-125).
 	Ajustes []Imputacion `json:"-"`
+	// Clave hace repetible el pago (casos sin señal y a la vez, 7): la
+	// genera la pantalla al abrir el formulario, y la misma clave devuelve
+	// el pago que ya se registró en vez de pagar otra vez.
+	Clave string `json:"-"`
 }
 
 var mediosDePago = []string{"transferencia", "efectivo", "cheque", "echeq"}
@@ -527,6 +531,11 @@ func leerPago(m map[string]any) (FormPago, error) {
 	if v, esta := m["branchId"]; esta && v != nil && v != "" {
 		b := l.uuid("branchId", "Esa sucursal no existe.")
 		p.BranchID = &b
+	}
+	// Una clave que no es un uuid no se usa: el pago sale sin ella, como
+	// antes (no es un dato de quien paga).
+	if c, _ := m["clave"].(string); plataforma.UUIDValido(c) {
+		p.Clave = c
 	}
 	return p, l.Problema()
 }

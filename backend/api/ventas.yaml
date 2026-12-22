@@ -269,6 +269,14 @@ paths:
                       orderItemId: { type: string, maxLength: 64 }
                       cantidad: { type: number, format: double }
                       precioUnitario: { type: number, format: double }
+                      cantidadVista: { type: number, format: double, description: "la que mostraba el diálogo al abrirse" }
+                      precioVisto: { type: number, format: double, description: "el que mostraba el diálogo al abrirse" }
+                renglonesVistos:
+                  type: integer
+                  minimum: 0
+                  description: >-
+                    Cuántos renglones mostraba el diálogo al abrirse. Con esto y lo visto de cada renglón, una corrección
+                    hecha sobre un pedido que otro cambió mientras tanto (o la misma que ya se guardó) se rechaza.
                 costoEnvio: { type: number, format: double }
                 nuevos:
                   type: array

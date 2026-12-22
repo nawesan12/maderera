@@ -44,6 +44,10 @@ type RenglonDeTraslado struct {
 type FormTraslado struct {
 	OrigenID, DestinoID, Nota string
 	Renglones                 []RenglonDeTraslado
+	// Clave hace repetible el traslado (casos sin señal y a la vez, 8): la
+	// genera el diálogo al abrirse, y la misma clave devuelve el traslado
+	// que ya salió en vez de bajar el origen otra vez.
+	Clave string
 }
 
 // MaxRenglonesDeTraslado: un camión, no el inventario entero.
@@ -136,8 +140,28 @@ func (s *Servicio) CrearTraslado(ctx context.Context, ses *auth.Sesion, f FormTr
 		notaP = &nota
 	}
 	var numero int32
+	var repetido bool
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
+		if f.Clave != "" {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text))`, "traslado:"+f.Clave); err != nil {
+				return err
+			}
+			var origenYa, destinoYa string
+			err := tx.QueryRow(ctx, `SELECT id, numero, origen_id, destino_id FROM stock_traslados WHERE clave = $1`, f.Clave).
+				Scan(&out.ID, &numero, &origenYa, &destinoYa)
+			if err == nil {
+				if origenYa != f.OrigenID || destinoYa != f.DestinoID {
+					return plataforma.NuevoProblema(http.StatusUnprocessableEntity, "Ese traslado ya se registró con otros datos. Cerrá el diálogo y volvé a abrirlo.")
+				}
+				out.Codigo = CodigoDeTraslado(numero)
+				repetido = true
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 		candados := make([]string, len(renglones))
 		for i, r := range renglones {
 			candados[i] = r.variante
@@ -168,8 +192,12 @@ func (s *Servicio) CrearTraslado(ctx context.Context, ses *auth.Sesion, f FormTr
 			}
 			fisicos[i] = fisico
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO stock_traslados (origen_id, destino_id, nota, created_by_user_id)
-			VALUES ($1, $2, $3, $4) RETURNING id, numero`, f.OrigenID, f.DestinoID, notaP, ses.UserID).Scan(&out.ID, &numero); err != nil {
+		var clave *string
+		if f.Clave != "" {
+			clave = &f.Clave
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO stock_traslados (origen_id, destino_id, nota, created_by_user_id, clave)
+			VALUES ($1, $2, $3, $4, $5) RETURNING id, numero`, f.OrigenID, f.DestinoID, notaP, ses.UserID, clave).Scan(&out.ID, &numero); err != nil {
 			return err
 		}
 		out.Codigo = CodigoDeTraslado(numero)
@@ -195,6 +223,9 @@ func (s *Servicio) CrearTraslado(ctx context.Context, ses *auth.Sesion, f FormTr
 	})
 	if err != nil {
 		return TrasladoCreado{}, err
+	}
+	if repetido {
+		return out, nil
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "traslado", out.ID,
 		fmt.Sprintf("Mandó el traslado %s de %s a %s (%d medidas)", out.Codigo, origen, destino, len(renglones)),

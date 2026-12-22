@@ -28,6 +28,8 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { crearCorte, type EstadoCorte } from "../actions";
+import { accionConSenal } from "@/lib/sin-senal";
+
 import { buscarClientes, buscarEnMostrador } from "@/app/mostrador/actions";
 import { medidaDePlaca, medidaEnOrden, nombreDeLaMitad, type Mitad } from "@/lib/cortes/placa";
 import type { PiezaFijada } from "@/lib/cortes/tipos";
@@ -46,6 +48,9 @@ import {
   sinReiniciar,
 } from "@/components/admin/formulario";
 import { CampoFecha } from "@/components/ui/campo-fecha";
+
+/** Sin señal, el aviso y el corte cargado en su lugar (casos sin señal y a la vez, 6). */
+const crearConSenal = accionConSenal(crearCorte);
 
 /** La placa elegida del catálogo, con lo que el plano necesita saber de ella. */
 export interface PlacaElegida {
@@ -210,7 +215,7 @@ export function FormularioCorte({
   // corriera el efecto y la persona quedaba ahí creyendo que había fallado
   // (mes simulado, H185).
   const [estado, accion, pendiente] = useActionState(async (previo: EstadoCorte, datos: FormData) => {
-    const r = await crearCorte(previo, datos);
+    const r = await crearConSenal(previo, datos);
     if (r.ok && r.id) {
       toast.success(r.ok);
       // Arriba de todo a mano: el desplazamiento de Next llevaba la ficha

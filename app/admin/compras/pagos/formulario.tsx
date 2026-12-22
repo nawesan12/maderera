@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { conSenal, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -172,6 +173,9 @@ export function FormularioPago({
   const router = useRouter();
   const [estado, setEstado] = useState<EstadoPago>({});
   const [enCurso, empezar] = useTransition();
+  // La clave del pago: la misma mientras el formulario no se registra, así
+  // el toque que se repite porque se cortó la señal no paga dos veces.
+  const [clave, setClave] = useState(() => crypto.randomUUID());
 
   const [supplierId, setSupplierId] = useState(
     proveedores.some((p) => p.id === proveedorInicial) ? proveedorInicial! : "",
@@ -956,7 +960,8 @@ export function FormularioPago({
                 document.querySelector<HTMLInputElement>(`[data-foco="fecha-cheque-${falta}"]`)?.focus();
                 return;
               }
-              const r = await pagarAProveedor({
+              const r = await conSenal(() => pagarAProveedor({
+                clave,
                 supplierId,
                 total,
                 fecha: fechaPago,
@@ -998,9 +1003,10 @@ export function FormularioPago({
                                 }
                               : null,
                         })),
-              });
+              }), SIN_SENAL_CON_CLAVE);
               setEstado(r);
               if (r.ok) {
+                setClave(crypto.randomUUID());
                 setAplicado({});
                 setTotalTocado(null);
                 setReferencia("");

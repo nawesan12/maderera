@@ -284,8 +284,10 @@ func (a *API) CorregirPedido(ctx context.Context, r ventasapi.CorregirPedidoRequ
 	if r.Body.SinCargo != nil {
 		c.SinCargo = *r.Body.SinCargo
 	}
+	c.RenglonesVistos = r.Body.RenglonesVistos
 	for _, x := range r.Body.Renglones {
-		c.Renglones = append(c.Renglones, RenglonCorregido{OrderItemID: x.OrderItemId, Cantidad: x.Cantidad, PrecioUnitario: x.PrecioUnitario})
+		c.Renglones = append(c.Renglones, RenglonCorregido{OrderItemID: x.OrderItemId, Cantidad: x.Cantidad, PrecioUnitario: x.PrecioUnitario,
+			CantidadVista: x.CantidadVista, PrecioVisto: x.PrecioVisto})
 	}
 	if r.Body.Nuevos != nil {
 		for _, x := range *r.Body.Nuevos {

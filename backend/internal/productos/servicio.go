@@ -739,8 +739,19 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 				lista  *string
 				precio string
 				nombre string
-			}{{ls.general, v.PrecioGeneral, "general"}, {ls.profesional, v.PrecioProfesional, "profesional"}} {
+				visto  *float64
+			}{{ls.general, v.PrecioGeneral, "general", v.PrecioGeneralVisto}, {ls.profesional, v.PrecioProfesional, "profesional", v.PrecioProfesionalVisto}} {
 				if lp.lista == nil {
+					continue
+				}
+				// El precio que no se tocó en la ficha no se escribe (casos
+				// sin señal y a la vez, 10): la ficha abierta a las diez
+				// pisaba con el precio viejo el aumento que alguien hizo desde
+				// Precios a las diez y cuarto, sin que nadie se enterara, al
+				// guardar un cambio en la descripción. Y al vendedor, que no
+				// cambia precios, ese mismo guardado le decía «El precio de
+				// una medida que ya existe lo cambia administración».
+				if lp.visto != nil && math.Abs(jsmath.Numero(lp.precio)-*lp.visto) <= 0.005 {
 					continue
 				}
 				// El precio que cambia queda en la bitácora con el de antes y el

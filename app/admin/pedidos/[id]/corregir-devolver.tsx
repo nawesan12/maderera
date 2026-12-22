@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, PencilLine, Undo2, X } from "lucide-react";
 import { corregirPedido, devolverPedido } from "@/app/admin/ventas-actions";
+import { conSenal } from "@/lib/sin-senal";
 import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -335,8 +336,18 @@ export function CorregirPedido({
   function guardar(pin?: string) {
     startTransition(async () => {
       const cambiaEntrega = entrega != null && tipo !== entrega.tipo;
-      const r = await corregirPedido(id, {
-        renglones: leidos.map((x) => ({ orderItemId: x.r.id, cantidad: x.cantidad, precioUnitario: x.precio })),
+      const r = await conSenal(() => corregirPedido(id, {
+        // Con lo que se vio al abrir: si mientras tanto otro corrigió el
+        // pedido (o esta corrección ya se guardó y se vuelve a mandar), Go
+        // la rechaza en vez de pisar lo del otro.
+        renglones: leidos.map((x) => ({
+          orderItemId: x.r.id,
+          cantidad: x.cantidad,
+          precioUnitario: x.precio,
+          cantidadVista: x.r.cantidad,
+          precioVisto: x.r.precioUnitario,
+        })),
+        renglonesVistos: renglones.length,
         ...(conEnvioAhora ? { costoEnvio: fleteLeido } : {}),
         ...(nuevos.length > 0
           ? {
@@ -352,13 +363,16 @@ export function CorregirPedido({
         ...(cambiaEntrega ? { entrega: tipo, ...(tipo === "envio" ? { direccion: direccion.trim(), zona: zona || undefined } : {}) } : {}),
         motivo: motivo.trim(),
         ...(pin ? { pin } : {}),
-      });
+      }));
       if (r.autorizacion) {
         setPidePin(r.autorizacion);
         return;
       }
       if (r.error) {
         toast.error(r.error);
+        // Si otro lo cambió, la ficha se pone al día: al volver a abrir,
+        // el diálogo muestra el pedido como quedó.
+        router.refresh();
         return;
       }
       toast.success(r.ok ?? "Pedido corregido.");

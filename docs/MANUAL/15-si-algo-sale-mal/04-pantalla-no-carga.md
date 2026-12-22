@@ -15,6 +15,8 @@ para: admin, vendedor, deposito, aserradero, contador
 
 5. Si te manda a la pantalla de ingreso (también al tocar un botón), se venció la sesión: volvé a entrar con tu correo y contraseña y te devuelve a la pantalla donde estabas.
 
+6. Si al tocar **Guardar** dice «Se cerró la sesión», no recargues: abrí otra pestaña, entrá ahí y volvé a la primera a tocar **Guardar**. Lo que cargaste sigue en pantalla.
+
 6. Si vuelve a pasar, sacale una foto a la pantalla con el código gris y mandásela a quien mantiene el panel.
 
 > Ojo: si se colgó justo al cobrar, no vuelvas a cobrar: fijate primero en **Ventas de hoy** si la venta quedó.

@@ -32,6 +32,8 @@ export interface EstadoTraslado {
  * el acto y queda en camino hasta que lo reciben.
  */
 export async function crearTraslado(datos: {
+  /** La clave del diálogo: el mismo traslado enviado dos veces es uno. */
+  clave?: string;
   origenId: string;
   destinoId: string;
   nota?: string;
@@ -44,6 +46,7 @@ export async function crearTraslado(datos: {
       destinoId: datos.destinoId,
       renglones: datos.renglones.slice(0, 100),
       ...(nota ? { nota: nota.slice(0, 300) } : {}),
+      ...(datos.clave ? { clave: datos.clave } : {}),
     },
   });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo registrar el traslado.") };

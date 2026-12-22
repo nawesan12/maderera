@@ -3895,3 +3895,18 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
 - `Cobranzas.Devoluciones` y `Devuelto`: la tarjeta cuenta cobros sin las devoluciones listadas.
 - `CsvDeudores(…, soloBlanco)`: lo que el estudio tiene en Anticipos y la cuenta corriente no
   muestra (la seña de un pedido) va en la columna 2.1.06 y resta del total.
+
+## 22/12/2026: sin señal y a la vez (01130 y 01131)
+
+- **Candado primero, cuenta después.** `SELECT …, (SELECT sum(…)) … FOR UPDATE` calcula las
+  subconsultas con la foto de antes de esperar el candado: la que esperó no ve lo que hizo la que
+  la frenó. Así se cobraba dos veces un pedido (Mercado Pago y el cobro a mano, 9 de 10 en la
+  prueba). Se toma el candado con `SELECT 1 … FOR UPDATE` y se cuenta en otra consulta
+  (`cobros.CobrarPedido`, `pagos.Acreditar`, el gasto en efectivo).
+- **Clave en todo botón que mueve plata o stock**: el pago a proveedor (`supplier_payments.clave`),
+  el traslado (`stock_traslados.clave`) y la factura manual (`invoices.clave`), con candado sobre la
+  clave y la respuesta de la primera vez. La pantalla la genera al abrir el formulario.
+- **Lo visto al abrir**: la ficha del producto manda el precio visto y la corrección del pedido, la
+  cantidad y el precio de cada renglón y cuántos había. Sin eso, el formulario que manda todo pisa lo
+  que otro cambió mientras tanto.
+- Los casos, en `docs/casos-sin-senal-y-a-la-vez.md`.

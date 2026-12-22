@@ -254,6 +254,8 @@ export const invoices = pgTable(
     /* Columnas que goose sumó después y el espejo no tenía (ver scripts/espejo-drizzle.ts). */
     caeAmbiente: text(),
     fechaEmisionOriginal: timestamp({ withTimezone: true }),
+    /* Migración 01131: la clave de la factura manual contra los reintentos. */
+    clave: text(),
   },
   (t) => [
     // Dos comprobantes del mismo tipo no pueden compartir número en un punto de

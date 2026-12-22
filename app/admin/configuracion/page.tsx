@@ -30,6 +30,8 @@ import {
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { requireStaffRole } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
+import { puestaEnMarcha, type PuestaEnMarcha } from "@/lib/dal/admin/migracion";
+import { ParaArrancar } from "./para-arrancar";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -101,10 +103,13 @@ export default async function ConfiguracionPage() {
     ...g,
     items: g.items.filter((i) => puedeEntrar(i.href, staffRole)),
   })).filter((g) => g.items.length > 0);
+  // La guía no puede tumbar la pantalla: sin ella quedan las tarjetas.
+  const puesta: PuestaEnMarcha | null = await puestaEnMarcha().catch(() => null);
 
   return (
     <div className="space-y-9">
       <EncabezadoPanel titulo="Configuración" />
+      {puesta && <ParaArrancar puesta={puesta} />}
       {grupos.map((g) => (
         <section key={g.titulo} aria-labelledby={`g-${g.titulo}`}>
           <h2 id={`g-${g.titulo}`} className="mb-3.5 flex items-center gap-2.5 text-[19px] font-bold tracking-tight">

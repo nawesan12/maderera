@@ -36,6 +36,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/migracion/puesta-en-marcha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Los pasos para dejar el sistema listo antes de empezar a usarlo
+         *     (datos fiscales, punto de venta, planillas del sistema viejo,
+         *     empleados, PIN, avisos y cajas), con cuáles ya están.
+         */
+        get: operations["PuestaEnMarcha"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/migracion/corridas": {
         parameters: {
             query?: never;
@@ -161,6 +182,17 @@ export interface components {
         DefinicionesDeMigracion: {
             lote: number;
             entidades: components["schemas"]["EntidadDeMigracion"][];
+        };
+        PasoDeLaPuesta: {
+            clave: string;
+            titulo: string;
+            detalle: string;
+            href: string;
+            hecho: boolean;
+        };
+        PuestaEnMarcha: {
+            pasos: components["schemas"]["PasoDeLaPuesta"][];
+            faltan: number;
         };
         EstadoDeMigracion: {
             clientes: number;
@@ -295,6 +327,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EstadoDeMigracion"];
+                };
+            };
+        };
+    };
+    PuestaEnMarcha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los pasos, en orden, y cuántos faltan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PuestaEnMarcha"];
                 };
             };
         };

@@ -319,6 +319,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"EntidadesDeMigracion":            "/admin/migracion",                 // GET /api/v1/admin/migracion/entidades
 	"EstadoDeMigracion":               "/admin/migracion",                 // GET /api/v1/admin/migracion/estado
 	"PrevisualizarMigracion":          "/admin/migracion",                 // POST /api/v1/admin/migracion/previa
+	"PuestaEnMarcha":                  "/admin/migracion",                 // GET /api/v1/admin/migracion/puesta-en-marcha
 	"GuardarDatosBancarios":           "/admin/pagos",                     // PUT /api/v1/admin/pagos/datos-bancarios
 	"ConciliarTransferencia":          "/admin/pagos",                     // POST /api/v1/admin/pagos/{id}/conciliar
 	"ReconsultarCobro":                "/admin/pagos",                     // POST /api/v1/admin/pagos/{id}/reconsultar

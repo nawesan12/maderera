@@ -216,7 +216,7 @@ function Formulario({
             {/* El sistema numera desde el siguiente: evita que el primer
                 comprobante salga con el número 1 y choque con una serie que ARCA
                 ya tiene registrada. Se saca del último comprobante emitido en
-                Quality Software para este punto de venta. */}
+                ISIS (el sistema anterior) para este punto de venta. */}
             <p className="mt-1.5 text-base text-muted-foreground">
               Cero solo si el punto de venta es nuevo.
             </p>

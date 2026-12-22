@@ -1,11 +1,13 @@
 package reportes
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"testing"
 	"time"
 
+	"mjbj/internal/migracion"
 	"mjbj/internal/pruebas"
 )
 
@@ -145,5 +147,21 @@ func TestParaHoyDelMesSimulado(t *testing.T) {
 	e.exec(t, `insert into push_subscriptions (user_id, endpoint, p256dh, auth) select id, 'https://push.test/1', 'k', 'a' from "user" where email = 'admin@prueba.test'`)
 	if por, _ = pendientesDelInicio(t, adm, e.u+"inicio/pendientes"); por["avisos"].Cantidad != 0 {
 		t.Errorf("con un dispositivo: %+v", por["avisos"])
+	}
+	// Lo que falta configurar va en una sola tarjeta, sin apuro, que lleva a
+	// la guía; el PIN y los avisos no se cuentan dos veces (casos de la
+	// primera semana, 25). Solo para administración.
+	if p := por["puesta"]; p.Cantidad == 0 || p.Urgente || p.Href != "/admin/configuracion" {
+		t.Errorf("puesta en marcha: %+v", p)
+	}
+	guia, err := migracion.LeerPuestaEnMarcha(context.Background(), e.pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if por["puesta"].Cantidad != guia.Faltan {
+		t.Errorf("la tarjeta dice %d y la guía %d (el PIN y los avisos ya están)", por["puesta"].Cantidad, guia.Faltan)
+	}
+	if por, _ = pendientesDelInicio(t, ven, e.u+"inicio/pendientes"); por["puesta"].Cantidad != 0 {
+		t.Errorf("el vendedor ve la puesta en marcha: %+v", por["puesta"])
 	}
 }

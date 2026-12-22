@@ -11,6 +11,7 @@ import (
 	"mjbj/internal/autorizacion"
 	"mjbj/internal/catalogo"
 	"mjbj/internal/jsmath"
+	"mjbj/internal/migracion"
 	"mjbj/internal/precios"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
@@ -459,6 +460,23 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 	}
 	if sinAvisos {
 		agregar(1, Pendiente{Clave: "avisos", Texto: "Activar los avisos en tu teléfono", Href: "/admin/avisos", Urgente: true})
+	}
+	// Lo que falta configurar antes de arrancar, en una sola tarjeta que
+	// lleva a la guía de Configuración (casos de la primera semana, 25). El
+	// PIN y los avisos ya tienen la suya. Sin apuro: no tapa lo del día.
+	if rol == sqlc.StaffRoleAdmin {
+		p, err := migracion.LeerPuestaEnMarcha(ctx, s.pool)
+		if err != nil {
+			return nil, err
+		}
+		faltan := 0
+		for _, x := range p.Pasos {
+			if !x.Hecho && !migracion.ClavesConAvisoPropio[x.Clave] {
+				faltan++
+			}
+		}
+		agregar(faltan, Pendiente{Clave: "puesta", Texto: uno(faltan, "paso para terminar de configurar", "pasos para terminar de configurar"),
+			Href: "/admin/configuracion"})
 	}
 	agregar(c.seguimientos, Pendiente{Clave: "seguimiento", Texto: uno(c.seguimientos, "cliente para llamar hoy", "clientes para llamar hoy"),
 		Detalle: detalle("Seguimientos con la fecha cumplida"), Href: "/admin/clientes/seguimiento", Urgente: true})

@@ -89,6 +89,18 @@ func (a *API) EstadoDeMigracion(ctx context.Context, _ migracionapi.EstadoDeMigr
 	return ok(e), err
 }
 
+func (o respuesta) VisitPuestaEnMarchaResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// PuestaEnMarcha: los pasos para dejar el sistema listo. Es de quien entra a
+// Configuración, que es la misma persona que importa las planillas.
+func (a *API) PuestaEnMarcha(ctx context.Context, _ migracionapi.PuestaEnMarchaRequestObject) (migracionapi.PuestaEnMarchaResponseObject, error) {
+	if _, err := admin(ctx); err != nil {
+		return nil, err
+	}
+	p, err := a.s.PuestaEnMarcha(ctx)
+	return ok(p), err
+}
+
 func (a *API) HistorialDeMigraciones(ctx context.Context, r migracionapi.HistorialDeMigracionesRequestObject) (migracionapi.HistorialDeMigracionesResponseObject, error) {
 	if _, err := admin(ctx); err != nil {
 		return nil, err

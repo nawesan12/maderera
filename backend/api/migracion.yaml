@@ -33,6 +33,19 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/EstadoDeMigracion" }
+  /api/v1/admin/migracion/puesta-en-marcha:
+    get:
+      operationId: PuestaEnMarcha
+      description: |
+        Los pasos para dejar el sistema listo antes de empezar a usarlo
+        (datos fiscales, punto de venta, planillas del sistema viejo,
+        empleados, PIN, avisos y cajas), con cuáles ya están.
+      responses:
+        "200":
+          description: Los pasos, en orden, y cuántos faltan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PuestaEnMarcha" }
   /api/v1/admin/migracion/corridas:
     get:
       operationId: HistorialDeMigraciones
@@ -197,6 +210,21 @@ components:
       properties:
         lote: { type: integer }
         entidades: { type: array, items: { $ref: "#/components/schemas/EntidadDeMigracion" } }
+    PasoDeLaPuesta:
+      type: object
+      required: [clave, titulo, detalle, href, hecho]
+      properties:
+        clave: { type: string }
+        titulo: { type: string }
+        detalle: { type: string }
+        href: { type: string }
+        hecho: { type: boolean }
+    PuestaEnMarcha:
+      type: object
+      required: [pasos, faltan]
+      properties:
+        pasos: { type: array, items: { $ref: "#/components/schemas/PasoDeLaPuesta" } }
+        faltan: { type: integer }
     EstadoDeMigracion:
       type: object
       required: [clientes, clientesMigrados, medidas, conExistencia, saldosMigrados]

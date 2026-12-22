@@ -169,3 +169,6 @@ func positivo(v valor, max float64) (float64, bool) {
 }
 
 var cuitZod = regexp.MustCompile(`^\d{2}-?\d{8}-?\d$`)
+
+// dniZod es un DNI de siete u ocho números, con o sin puntos («30.123.456»).
+var dniZod = regexp.MustCompile(`^(\d{7,8}|\d{1,2}\.\d{3}\.\d{3})$`)

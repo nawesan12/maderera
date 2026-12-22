@@ -425,7 +425,14 @@ func validarCabecera(c map[string]string) (cabecera, error) {
 	var d cabecera
 	d.nombre, _ = e.cadena("receptorNombre", get(c, "receptorNombre"), false, 2, "Falta el nombre.", 160)
 	cuit, hayCuit := e.cadena("receptorCuit", vacioAUndef(c, "receptorCuit"), true, 0, "", 20)
-	if e.ok() && hayCuit && cuit != "" && !cuitZod.MatchString(cuit) {
+	// El documento del receptor es un CUIT o un DNI: la B a consumidor final
+	// desde el umbral pide uno de los dos (fiscal.FaltaIdentificarDesde), y
+	// el esquema del TS solo dejaba pasar el CUIT. Con un DNI, la factura
+	// manual y la corrección de un rechazado («CUIT o DNI», dice la
+	// pantalla) respondían «El CUIT tiene que tener 11 dígitos» y la B
+	// grande a un comprador sin CUIT no había cómo hacerla. El verificador
+	// lo mira después clientes.LeerDocumento.
+	if e.ok() && hayCuit && cuit != "" && !cuitZod.MatchString(cuit) && !dniZod.MatchString(strings.TrimSpace(cuit)) {
 		e.mal("receptorCuit", "El CUIT tiene que tener 11 dígitos.")
 	}
 	d.cuit = cuit

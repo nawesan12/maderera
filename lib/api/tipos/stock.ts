@@ -858,6 +858,8 @@ export interface operations {
                     origenId: string;
                     destinoId: string;
                     nota?: string;
+                    /** @description La del diálogo; la misma clave devuelve el traslado que ya salió */
+                    clave?: string;
                     renglones: {
                         variantId: string;
                         cantidad: string;

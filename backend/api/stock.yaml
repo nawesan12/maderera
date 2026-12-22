@@ -231,6 +231,7 @@ paths:
                 origenId: { type: string }
                 destinoId: { type: string }
                 nota: { type: string, maxLength: 300 }
+                clave: { type: string, maxLength: 64, description: La del diálogo; la misma clave devuelve el traslado que ya salió }
                 renglones:
                   type: array
                   maxItems: 100

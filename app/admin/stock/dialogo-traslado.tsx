@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { unidadConcordada } from "@/lib/formato";
 import { admiteDecimales, formatearCantidad, leerCantidad } from "@/lib/unidades";
+import { conSenal, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
 import { buscarMedidas, crearTraslado, type MedidaEncontrada } from "./actions";
 
 interface Renglon {
@@ -37,6 +38,9 @@ export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name
   const [renglones, setRenglones] = useState<Renglon[]>([]);
   const [nota, setNota] = useState("");
   const [error, setError] = useState("");
+  // La clave del traslado: la misma hasta que sale, así el toque que se
+  // repite porque se cortó la señal no baja el origen dos veces.
+  const [clave, setClave] = useState(() => crypto.randomUUID());
   const cantidades = useRef(new Map<string, HTMLInputElement>());
   const buscador = useRef<HTMLInputElement>(null);
 
@@ -97,16 +101,22 @@ export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name
   function mandar() {
     if (!listo || pendiente) return;
     startTransition(async () => {
-      const r = await crearTraslado({
-        origenId: origen,
-        destinoId: destino,
-        nota,
-        renglones: revisados.map((x) => ({ variantId: x.medida.id, cantidad: x.cantidad.trim() })),
-      });
+      const r = await conSenal(
+        () =>
+          crearTraslado({
+            clave,
+            origenId: origen,
+            destinoId: destino,
+            nota,
+            renglones: revisados.map((x) => ({ variantId: x.medida.id, cantidad: x.cantidad.trim() })),
+          }),
+        SIN_SENAL_CON_CLAVE,
+      );
       if (r.error || !r.id) {
         setError(r.error ?? "No se pudo registrar el traslado.");
         return;
       }
+      setClave(crypto.randomUUID());
       toast.success(`${r.codigo} en camino a ${nombres[destino]}`);
       setAbierto(false);
       setRenglones([]);

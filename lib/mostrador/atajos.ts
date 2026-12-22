@@ -29,7 +29,8 @@ export type Accion =
   | "imprimir"
   | "caja"
   | "cantidad"
-  | "recibo";
+  | "recibo"
+  | "espera";
 
 /** Lo que se mira de la tecla. Un `KeyboardEvent` lo cumple; una prueba también. */
 export interface Tecla {
@@ -104,6 +105,15 @@ export const ATAJOS: Definicion[] = [
     teclas: "Alt + R",
     texto: "Cobrar la cuenta del cliente elegido",
     coincide: alt("KeyR"),
+  },
+  {
+    accion: "espera",
+    // E de espera: el de adelante fue a buscar la plata al auto y se atiende
+    // al que sigue (casos del mostrador, 1). Sin venta cargada, retoma la
+    // que más espera.
+    teclas: "Alt + E",
+    texto: "Poner la venta en espera, o retomarla",
+    coincide: alt("KeyE"),
   },
   {
     accion: "caja",

@@ -79,8 +79,14 @@ type Seguimiento struct {
 	// RepartoEl: el día del viaje de reparto en el que va, si es con envío,
 	// ya tiene viaje y todavía no se entregó (casos del cliente web, 11:
 	// «¿cuándo me llega?»).
-	RepartoEl  *string `json:"repartoEl"`
-	customerID *string
+	RepartoEl *string `json:"repartoEl"`
+	// ParadasAntes: con el pedido en camino, cuántas paradas del mismo
+	// viaje todavía no se entregaron antes de la suya (casos del portal y
+	// el reparto, 14: «¿a qué hora llega?»). La hora no se promete: el
+	// tránsito y la descarga no se saben; cuántas faltan, sí. Nil fuera de
+	// un viaje o si no está en camino.
+	ParadasAntes *int `json:"paradasAntes"`
+	customerID   *string
 }
 
 // CorteSeguido es un corte del pedido, como lo ve el cliente con el enlace.
@@ -132,11 +138,15 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 		    WHERE h.order_id = o.id AND h.estado = 'entregado') END,
 		  EXISTS (SELECT 1 FROM customers c WHERE c.id = o.customer_id AND c.user_id IS NOT NULL),
 		  CASE WHEN o.tipo_entrega = 'envio' AND `+fragmentos.EstadoParaElCliente+` NOT IN ('entregado', 'por-firmar', 'cancelado') THEN
-		    (SELECT v.fecha::text FROM paradas_de_reparto pr JOIN viajes_de_reparto v ON v.id = pr.viaje_id WHERE pr.order_id = o.id) END
+		    (SELECT v.fecha::text FROM paradas_de_reparto pr JOIN viajes_de_reparto v ON v.id = pr.viaje_id WHERE pr.order_id = o.id) END,
+		  CASE WHEN o.tipo_entrega = 'envio' AND o.estado = 'en-camino' AND EXISTS (SELECT 1 FROM paradas_de_reparto px WHERE px.order_id = o.id) THEN
+		    (SELECT count(*)::int FROM paradas_de_reparto mia JOIN paradas_de_reparto otra ON otra.viaje_id = mia.viaje_id AND otra.orden < mia.orden
+		     JOIN orders oo ON oo.id = otra.order_id
+		     WHERE mia.order_id = o.id AND oo.estado NOT IN ('entregado', 'cancelado')) END
 		FROM orders o LEFT JOIN branches b ON b.id = o.branch_id
 		WHERE o.numero = $1`, numero).Scan(&p.ID, &p.Numero, &p.PublicToken, &p.customerID, &p.Cliente, &p.Telefono, &p.TipoEntrega,
 		&p.DireccionEntrega, &p.ZonaEnvio, &p.CostoEnvio, &p.Subtotal, &p.Total, &p.MedioPago, &p.EstadoPago, &p.Estado,
-		&p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.DescuentoMotivo, &p.SinCobrar, &p.EntregadoAt, &p.ConCuenta, &p.RepartoEl)
+		&p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.DescuentoMotivo, &p.SinCobrar, &p.EntregadoAt, &p.ConCuenta, &p.RepartoEl, &p.ParadasAntes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}

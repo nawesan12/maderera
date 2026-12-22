@@ -376,6 +376,8 @@ export interface components {
              * @description El día del viaje de reparto en el que va, con envío y sin entregar (casos del cliente web, 11)
              */
             repartoEl: string | null;
+            /** @description En camino, las paradas del mismo viaje sin entregar antes de la suya (casos del portal y el reparto, 14) */
+            paradasAntes?: number | null;
             /** @description Los cortes del taller del pedido, con el día estimado de la cola (casos, 55) */
             cortes: components["schemas"]["CorteSeguido"][];
             /** @description Los productos del pedido entregado, para dejar la reseña (casos, 34) */

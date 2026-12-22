@@ -43,10 +43,43 @@ func TestSeguimientoDiceElDiaDelReparto(t *testing.T) {
 	if s := leer(); s.RepartoEl == nil || *s.RepartoEl != "2026-12-22" {
 		t.Errorf("con viaje: %+v", s.RepartoEl)
 	}
+	if s := leer(); s.ParadasAntes != nil {
+		t.Errorf("preparando no dice paradas: %v", *s.ParadasAntes)
+	}
+
+	// En camino, con dos paradas antes: una entregada y otra no.
+	var antes1, antes2 string
+	if err := e.pool.QueryRow(ctx, `insert into orders (numero, contacto_nombre, total, subtotal, estado, estado_pago, tipo_entrega)
+		values ('PED-2002', 'Otro', 1, 1, 'entregado', 'pagado', 'envio') returning id`).Scan(&antes1); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.pool.QueryRow(ctx, `insert into orders (numero, contacto_nombre, total, subtotal, estado, estado_pago, tipo_entrega)
+		values ('PED-2003', 'Otra', 1, 1, 'en-camino', 'pagado', 'envio') returning id`).Scan(&antes2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(ctx, `update paradas_de_reparto set orden = 3 where order_id = $1`, pedido); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(ctx, `insert into paradas_de_reparto (viaje_id, order_id, orden) values ($1, $2, 1), ($1, $3, 2)`, viaje, antes1, antes2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(ctx, `update orders set estado = 'en-camino' where id = $1`, pedido); err != nil {
+		t.Fatal(err)
+	}
+	if s := leer(); s.ParadasAntes == nil || *s.ParadasAntes != 1 {
+		t.Errorf("en camino: %+v", s.ParadasAntes)
+	}
+	if _, err := e.pool.Exec(ctx, `update orders set estado = 'entregado' where id = $1`, antes2); err != nil {
+		t.Fatal(err)
+	}
+	if s := leer(); s.ParadasAntes == nil || *s.ParadasAntes != 0 {
+		t.Errorf("es la próxima: %+v", s.ParadasAntes)
+	}
+
 	if _, err := e.pool.Exec(ctx, `update orders set estado = 'entregado' where id = $1`, pedido); err != nil {
 		t.Fatal(err)
 	}
-	if s := leer(); s.RepartoEl != nil {
-		t.Errorf("entregado: %v", *s.RepartoEl)
+	if s := leer(); s.RepartoEl != nil || s.ParadasAntes != nil {
+		t.Errorf("entregado: %v %v", s.RepartoEl, s.ParadasAntes)
 	}
 }

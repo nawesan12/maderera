@@ -824,6 +824,9 @@ export default async function FichaPedidoPage({
                   es la que se acordó, y decía «Transferencia» de un cobro en
                   efectivo (mes simulado 2). */}
               {pedido.recibos.length > 0 && (
+                <div>
+                  <dt className="sr-only">Recibos</dt>
+                  <dd>
                 <ul className="space-y-1 pt-1">
                   {pedido.recibos.map((r) => (
                     <li key={r.id} className="flex items-center justify-between gap-3">
@@ -848,26 +851,30 @@ export default async function FichaPedidoPage({
                     </li>
                   ))}
                 </ul>
+                  </dd>
+                </div>
               )}
               {/* El pago en línea que no quedó acreditado, con su estado
                   real: el que llegó tarde a un pedido cancelado dice qué
                   hacer (casos, 37). */}
               {(pedido.cobrosEnLinea ?? []).map((c, i) => (
-                <div key={i} className="space-y-1 border-t pt-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <dt className="text-muted-foreground">
-                      {c.proveedor === "transferencia" ? "Transferencia" : "Mercado Pago"}{" "}
-                      <span className="tabular">{formatearMonto(Number(c.monto))}</span>
-                    </dt>
-                    <dd>
-                      <EtiquetaEstado estado={c.estado} />
-                    </dd>
-                  </div>
-                  {c.motivo && <p className="text-base text-brand-orange-dark">{c.motivo}</p>}
+                // Un solo grupo dt/dd por cobro: dentro de un <dl> no puede ir
+                // otro <div> en el medio (el lector perdía el par).
+                <div key={i} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t pt-2">
+                  <dt className="text-muted-foreground">
+                    {c.proveedor === "transferencia" ? "Transferencia" : "Mercado Pago"}{" "}
+                    <span className="tabular">{formatearMonto(Number(c.monto))}</span>
+                  </dt>
+                  <dd>
+                    <EtiquetaEstado estado={c.estado} />
+                  </dd>
+                  {c.motivo && <dd className="basis-full text-base text-brand-orange-dark">{c.motivo}</dd>}
                   {c.estado === "en_revision" && puedeEntrar("/admin/pagos", usuario.staffRole) && (
-                    <Link href="/admin/pagos" className="inline-flex h-11 items-center text-base font-medium text-acento-texto hover:underline">
-                      Ver en Cobranzas
-                    </Link>
+                    <dd className="basis-full">
+                      <Link href="/admin/pagos" className="inline-flex h-11 items-center text-base font-medium text-acento-texto hover:underline">
+                        Ver en Cobranzas
+                      </Link>
+                    </dd>
                   )}
                 </div>
               ))}
@@ -886,18 +893,21 @@ export default async function FichaPedidoPage({
               )}
               {/* Las facturas y notas, para quien no entra a Facturación. */}
               {pedido.comprobantes.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 border-t pt-2">
+                <div className="border-t pt-2">
+                  <dt className="sr-only">Comprobantes</dt>
+                  <dd className="flex flex-wrap gap-1.5">
                   {pedido.comprobantes.map((c) => (
                     <a
                       key={c.id}
                       href={factura ? `/admin/facturacion/${c.id}` : `/api/comprobantes/${c.id}/pdf`}
                       target={factura ? undefined : "_blank"}
                       rel="noreferrer"
-                      className={`codigo hover:text-acento-texto ${c.estado === "anulada" ? "line-through" : ""}`}
+                      className={`codigo inline-flex min-h-11 items-center hover:text-acento-texto ${c.estado === "anulada" ? "line-through" : ""}`}
                     >
                       {c.etiqueta}
                     </a>
                   ))}
+                  </dd>
                 </div>
               )}
               {pedido.saldoCliente != null && verCliente && (

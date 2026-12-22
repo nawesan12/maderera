@@ -458,10 +458,13 @@ export default async function FichaComprobantePage({
               </div>
 
               {!discrimina && totalIva > 0 && (
-                <p className="pt-1 text-sm text-muted-foreground">
+                // Un par dt/dd como las otras filas: un <p> suelto dentro del
+                // <dl> rompía la lista para el lector (22/12).
+                <div className="flex gap-1 pt-1 text-sm text-muted-foreground">
                   {/* En esta factura no se discrimina, pero se informa a ARCA igual. */}
-                  IVA contenido: {formatearMontoContable(totalIva)}
-                </p>
+                  <dt>IVA contenido:</dt>
+                  <dd className="tabular">{formatearMontoContable(totalIva)}</dd>
+                </div>
               )}
             </dl>
           </section>
@@ -551,11 +554,11 @@ export default async function FichaComprobantePage({
             {(comprobante.notasDeCredito ?? []).length > 0 && (
               <ul className="divide-y border-b">
                 {(comprobante.notasDeCredito ?? []).map((nota) => (
-                  <li key={nota.id} className="flex items-baseline justify-between gap-3 px-5 py-3">
+                  <li key={nota.id} className="flex items-center justify-between gap-3 px-5 py-1.5">
                     <span className="text-base">
                       <Link
                         href={`/admin/facturacion/${nota.id}`}
-                        className="underline decoration-current/30 underline-offset-4 hover:decoration-current"
+                        className="inline-flex min-h-11 items-center underline decoration-current/30 underline-offset-4 hover:decoration-current"
                       >
                         {nota.etiqueta}
                       </Link>

@@ -68,35 +68,39 @@ export function PrecioDelCliente({
   const opciones: Opcion[] = [{ id: "general", nombre: "Lista general" }, ...listas];
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between gap-3">
-        <dt className="shrink-0 text-muted-foreground">Precio</dt>
-        <dd className="text-right">
-          {actual}
-          {editable && (
-            <button
-              type="button"
-              onClick={() => {
-                setAbierto(true);
-                setAviso(null);
-                setEleccion(inicial);
-              }}
-              className="ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-base font-medium text-acento-texto underline-offset-4 hover:underline"
-            >
-              <Tag className="h-4 w-4" aria-hidden="true" />
-              Cambiar
-            </button>
-          )}
+    // Un solo grupo dt/dd: dentro de un <dl> no puede ir otro <div> en el
+    // medio, y el lector perdía el par «Precio: Lista general».
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <dt className="shrink-0 text-muted-foreground">Precio</dt>
+      <dd className="text-right">
+        {actual}
+        {editable && (
+          <button
+            type="button"
+            onClick={() => {
+              setAbierto(true);
+              setAviso(null);
+              setEleccion(inicial);
+            }}
+            className="ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-base font-medium text-acento-texto underline-offset-4 hover:underline"
+          >
+            <Tag className="h-4 w-4" aria-hidden="true" />
+            Cambiar
+          </button>
+        )}
+      </dd>
+      {aviso && (
+        <dd role="status" className="basis-full text-right text-sm text-saldo-favor">
+          {aviso}
         </dd>
-      </div>
-      {aviso && <p role="status" className="text-right text-sm text-saldo-favor">{aviso}</p>}
+      )}
 
       <Dialog open={abierto} onOpenChange={(v) => !trabajando && setAbierto(v)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className="text-xl font-bold tracking-tight">Precio de {nombre}</DialogTitle>
           </DialogHeader>
-          <div role="radiogroup" aria-label="Precio" className="space-y-2">
+          <div role="group" aria-label="Precio" className="space-y-2">
             {opciones.map((o) => (
               <button
                 key={o.id}
@@ -111,18 +115,18 @@ export function PrecioDelCliente({
                 {o.nombre}
               </button>
             ))}
+            {/* El porcentaje propio no es un radio con un campo adentro (un
+                control dentro de otro: el lector no anuncia el campo, axe
+                «nested-interactive»). Es el campo solo, y tocarlo o escribir
+                en él elige esta opción; la caja se marca igual que un radio. */}
             <div
-              role="radio"
-              aria-checked={eleccion === "propio"}
-              tabIndex={0}
               onClick={() => setEleccion("propio")}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setEleccion("propio")}
               className={`flex min-h-12 w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-4 py-2 text-base font-medium transition-colors ${
                 eleccion === "propio" ? "border-accion bg-accion/10" : "border-linea hover:bg-hundida"
               }`}
             >
               <input
-                aria-label="Porcentaje de descuento"
+                aria-label="Precio propio: porcentaje menos que la general"
                 inputMode="decimal"
                 value={pct}
                 onFocus={() => setEleccion("propio")}

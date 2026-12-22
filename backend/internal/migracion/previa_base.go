@@ -3,11 +3,13 @@ package migracion
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/cuit"
+	"mjbj/internal/formato"
 )
 
 // Previsualizar es la vista previa mirando la base, sin escribir nada: dice
@@ -21,6 +23,9 @@ func (s *Servicio) Previsualizar(ctx context.Context, e Entidad, m Mapeo, filas 
 		return Previsualizar(e, m, filas), nil
 	}
 	normalizadas := NormalizarFilas(e, m, filas)
+	if e.Clave == "saldos" {
+		return s.previaDeSaldos(ctx, e, normalizadas)
+	}
 	if e.Clave != "clientes" && e.Clave != "proveedores" {
 		return armarVista(e, normalizadas, nil), nil
 	}
@@ -151,4 +156,60 @@ func etiquetaDeTipo(tipo string) string {
 		}
 	}
 	return tipo
+}
+
+// previaDeSaldos dice qué saldos ya estaban y cuánto cambian: volver a subir
+// el archivo corregido deja la diferencia como corrección, y eso se ve antes
+// de migrar («Saldo inicial: $ 1.000,00 → $ 1.200,00»). Si la cuenta ya se
+// movió en el sistema nuevo, se avisa: un saldo del sistema viejo sacado
+// después del corte ya incluye esas ventas y se contarían dos veces (casos
+// de la primera semana, 13 y 16).
+func (s *Servicio) previaDeSaldos(ctx context.Context, e Entidad, normalizadas []Fila) (VistaPrevia, error) {
+	sobre := map[int]Sobre{}
+	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		for i := range normalizadas {
+			f := &normalizadas[i]
+			if len(f.Errores) > 0 {
+				continue
+			}
+			d := f.Datos
+			cliente, err := buscarCliente(ctx, tx, d, nil)
+			if err != nil {
+				return err
+			}
+			if cliente == "" && d["email"] != "" {
+				if cliente, err = unID(ctx, tx, `SELECT id FROM customers WHERE lower(email) = $1 LIMIT 1`, d["email"]); err != nil {
+					return err
+				}
+			}
+			if cliente == "" {
+				f.Avisos = append(f.Avisos, "No se encuentra la ficha del cliente: migrá primero los clientes.")
+				continue
+			}
+			var iniciales, otros int
+			var antes string
+			if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE referencia = $2)::int,
+				count(*) FILTER (WHERE referencia IS DISTINCT FROM $2)::int,
+				coalesce(sum(monto) FILTER (WHERE referencia = $2), 0)::text
+				FROM account_movements WHERE customer_id = $1`, cliente, ReferenciaSaldo).Scan(&iniciales, &otros, &antes); err != nil {
+				return err
+			}
+			if otros > 0 {
+				f.Avisos = append(f.Avisos, "La cuenta ya tiene movimientos en el sistema nuevo: este archivo solo cambia el saldo inicial. Si el saldo del sistema viejo ya incluye esas ventas o cobros, se cuentan dos veces.")
+			}
+			if iniciales == 0 {
+				continue
+			}
+			cambios := []string{}
+			if math.Abs(numeroJS(antes)-numeroJS(d["saldo"])) >= 0.005 {
+				cambios = append(cambios, "Saldo inicial: "+formato.Moneda(numeroJS(antes))+" → "+formato.Moneda(numeroJS(d["saldo"])))
+			}
+			sobre[f.Linea] = Sobre{Actualiza: true, Cambios: cambios}
+		}
+		return nil
+	})
+	if err != nil {
+		return VistaPrevia{}, err
+	}
+	return armarVista(e, normalizadas, sobre), nil
 }

@@ -34,6 +34,16 @@ export async function estadoDelSistema(): Promise<EstadoDelSistema> {
   return datos(await (await api()).GET("/api/v1/admin/migracion/estado"));
 }
 
+export type PuestaEnMarcha = Esquemas["PuestaEnMarcha"];
+
+/**
+ * Los pasos para dejar el sistema listo antes de usarlo, con cuáles ya
+ * están (casos de la primera semana, 25).
+ */
+export async function puestaEnMarcha(): Promise<PuestaEnMarcha> {
+  return datos(await (await api()).GET("/api/v1/admin/migracion/puesta-en-marcha"));
+}
+
 /** Las siete entidades, con sus campos, y el tamaño del lote. */
 export async function definicionesDeMigracion(): Promise<DefinicionesDeMigracion> {
   return datos(await (await api()).GET("/api/v1/admin/migracion/entidades"));

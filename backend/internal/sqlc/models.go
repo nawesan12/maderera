@@ -6809,6 +6809,7 @@ type StockTraslado struct {
 	Faltante          *string            `json:"faltante"`
 	AnuladoAt         pgtype.Timestamptz `json:"anuladoAt"`
 	AnuladoPorUserID  *string            `json:"anuladoPorUserId"`
+	Clave             *string            `json:"clave"`
 }
 
 type StockTrasladoItem struct {
@@ -6889,6 +6890,7 @@ type SupplierPayment struct {
 	AnuladoAt        pgtype.Timestamptz `json:"anuladoAt"`
 	MotivoAnulacion  *string            `json:"motivoAnulacion"`
 	AnuladoPorUserID *string            `json:"anuladoPorUserId"`
+	Clave            *string            `json:"clave"`
 }
 
 type SupplierPaymentAjuste struct {

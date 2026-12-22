@@ -649,10 +649,25 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 	}
 	var pagoID string
 	var neto float64
+	var repetido bool
 	certificados := []CertificadoEmitido{}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, SeriePagosAProveedores); err != nil {
 			return err
+		}
+		// El mismo formulario otra vez (la señal se cortó después de que el
+		// pago quedó guardado y se volvió a tocar «Pagar»): con el candado
+		// de la serie tomado, el primero ya está a la vista.
+		if d.Clave != "" {
+			ya, err := pagoConLaClave(ctx, tx, d.Clave, d.SupplierID)
+			if err != nil {
+				return err
+			}
+			if ya != nil {
+				out = *ya
+				repetido = true
+				return nil
+			}
 		}
 		var nombre string
 		var prov ProveedorParaRetener
@@ -665,9 +680,9 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 			return err
 		}
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO supplier_payments (supplier_id, fecha, total, neto, medio, referencia, notas, circuito, created_by_user_id)
-			VALUES ($1, $2, $3::numeric, $3::numeric, $4, $5, $6, $7::circuito, $8) RETURNING id`,
-			d.SupplierID, fecha, jsmath.Fijo2(d.Total), d.Medio, d.Referencia, d.Notas, d.Circuito, ses.UserID).Scan(&pagoID); err != nil {
+			INSERT INTO supplier_payments (supplier_id, fecha, total, neto, medio, referencia, notas, circuito, created_by_user_id, clave)
+			VALUES ($1, $2, $3::numeric, $3::numeric, $4, $5, $6, $7::circuito, $8, $9) RETURNING id`,
+			d.SupplierID, fecha, jsmath.Fijo2(d.Total), d.Medio, d.Referencia, d.Notas, d.Circuito, ses.UserID, nuloSiVacio(d.Clave)).Scan(&pagoID); err != nil {
 			return err
 		}
 		retenido := 0.0
@@ -921,6 +936,9 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 	if err != nil {
 		return out, err
 	}
+	if repetido {
+		return out, nil
+	}
 	// Con lo que salió de verdad: un pago con un e-Cheq endosado, un cheque
 	// propio y una transferencia decía «por transferencia» (H381).
 	desc := "Pago a " + s.nombreDelProveedor(ctx, d.SupplierID) + ": " + Monto(d.Total) + " por " + mediosDelPago(d)
@@ -938,6 +956,40 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 	out.Ok = "Pago registrado por " + formato.Importe(neto) + "."
 	if len(certificados) > 0 {
 		out.Ok = "Pago registrado. Salieron " + formato.Importe(neto) + " y se retuvieron " + formato.Importe(jsmath.Redondear2(d.Total-neto)) + "."
+	}
+	return out, nil
+}
+
+// pagoConLaClave es el pago que ya se registró con esa clave, con sus
+// certificados, o nil. La misma clave con otro proveedor no es un reintento:
+// es un error de la pantalla, y no se paga a ciegas.
+func pagoConLaClave(ctx context.Context, tx pgx.Tx, clave, proveedor string) (*PagoRegistrado, error) {
+	var id, de string
+	var neto float64
+	var anulado bool
+	err := tx.QueryRow(ctx, `SELECT id, supplier_id, neto::float8, anulado_at IS NOT NULL FROM supplier_payments WHERE clave = $1`, clave).
+		Scan(&id, &de, &neto, &anulado)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if de != proveedor || anulado {
+		return nil, fallo("Ese pago ya se registró con otros datos. Cerrá el formulario y volvé a abrirlo.")
+	}
+	out := &PagoRegistrado{ID: id, Ok: "Ese pago ya estaba registrado por " + formato.Importe(neto) + ": no se pagó dos veces.", Certificados: []CertificadoEmitido{}}
+	filas, err := tx.Query(ctx, `SELECT numero, impuesto::text, importe::float8 FROM retenciones_practicadas
+		WHERE payment_id = $1 AND anulada_at IS NULL ORDER BY numero`, id)
+	if err != nil {
+		return nil, err
+	}
+	var c CertificadoEmitido
+	if _, err := pgx.ForEachRow(filas, []any{&c.Numero, &c.Impuesto, &c.Importe}, func() error {
+		out.Certificados = append(out.Certificados, c)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -1385,4 +1437,12 @@ func mediosDelPago(d FormPago) string {
 		return out[0]
 	}
 	return strings.Join(out[:len(out)-1], ", ") + " y " + out[len(out)-1]
+}
+
+// nuloSiVacio es nil para el texto vacío (una columna que admite nulo).
+func nuloSiVacio(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

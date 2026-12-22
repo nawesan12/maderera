@@ -24,6 +24,8 @@ export interface EstadoPago {
 }
 
 export interface DatosPago {
+  /** La clave del formulario: el mismo pago enviado dos veces es uno. */
+  clave?: string;
   supplierId: string;
   /** Lo que baja la deuda, retenciones incluidas. */
   total: number;

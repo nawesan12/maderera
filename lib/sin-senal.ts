@@ -14,6 +14,15 @@
  */
 export const SIN_SENAL = "No hay señal y no se guardó. Volvé a tocar cuando vuelva.";
 
+/**
+ * Para lo que lleva clave (un pago, un traslado): la señal pudo cortarse
+ * después de que se guardó, así que no se puede decir «no se guardó». Volver
+ * a tocar es seguro: la misma clave no lo hace dos veces (casos sin señal y
+ * a la vez, 7 y 8).
+ */
+export const SIN_SENAL_CON_CLAVE =
+  "No hay señal y no sabemos si llegó. Volvé a tocar cuando vuelva: no se hace dos veces.";
+
 /** ¿Es una falla de red y no un error del servidor? */
 export function esFallaDeRed(e: unknown): boolean {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
@@ -27,11 +36,34 @@ export function esFallaDeRed(e: unknown): boolean {
  * acciones de estas pantallas ya contestan `{ ok?, error? }`, así que quien
  * llama trata la falta de señal como cualquier otro error.
  */
-export async function conSenal<T extends { error?: string }>(fn: () => Promise<T>): Promise<T> {
+export async function conSenal<T extends { error?: string }>(
+  fn: () => Promise<T>,
+  mensaje: string = SIN_SENAL,
+): Promise<T> {
   try {
     return await fn();
   } catch (e) {
-    if (esFallaDeRed(e)) return { error: SIN_SENAL } as T;
+    if (esFallaDeRed(e)) return { error: mensaje } as T;
     throw e;
   }
+}
+
+/**
+ * La acción de un formulario largo (`useActionState`), sin que la falta de
+ * señal tire la pantalla entera a «Algo salió mal» (casos sin señal y a la
+ * vez, 6): el estado anterior vuelve con el aviso y lo tipeado queda en los
+ * campos, como con cualquier otro error.
+ */
+export function accionConSenal<S extends { error?: string }, A extends unknown[]>(
+  accion: (anterior: S, ...args: A) => Promise<S>,
+  mensaje: string = SIN_SENAL,
+): (anterior: S, ...args: A) => Promise<S> {
+  return async (anterior, ...args) => {
+    try {
+      return await accion(anterior, ...args);
+    } catch (e) {
+      if (esFallaDeRed(e)) return { ...anterior, error: mensaje };
+      throw e;
+    }
+  };
 }

@@ -302,6 +302,7 @@ export const SELECTOR = {
   porUnidad: c("ficha.selector.por", "La unidad del precio", "por {unidad}", "{unidad}: «placa», «m²»…"),
   ivaIncluido: c("ficha.selector.iva", "IVA incluido", "IVA incluido"),
   laPlaca: c("ficha.selector.la-placa", "Precio de la placa (por m²)", "la placa"),
+  tira: c("ficha.selector.tira", "Lo que se vende por tira", "Tira de {largo} m · {precio} el metro", "{largo} es lo que mide; {precio}, lo que sale el metro."),
   agregar: c("ficha.selector.agregar", "Botón para comprar", "Agregar al carrito"),
   consultarWhatsapp: c("ficha.selector.consultar-whatsapp", "Botón de WhatsApp", "Consultar por WhatsApp"),
   consultarPrecio: c("ficha.selector.consultar-precio", "Botón sin precio (tienda apagada)", "Consultar precio"),

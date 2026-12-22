@@ -27,9 +27,16 @@ import {
 } from "@/lib/mostrador/importes";
 import { useCopiaLocal } from "@/lib/mostrador/offline/use-copia-local";
 import { guardarVentaEnCurso, leerVentaEnCurso } from "@/lib/mostrador/venta-en-curso";
+import {
+  guardarEnEspera,
+  leerEnEspera,
+  sumar as sumarALaEspera,
+  type VentaEnEspera,
+} from "@/lib/mostrador/ventas-en-espera";
 import type {
   ResultadoDeMostrador,
   RenglonDelCierre,
+  LoteDelTurno,
 } from "@/lib/mostrador/tipos";
 import {
   descuentoPorMedioDePago,
@@ -51,6 +58,9 @@ import { AltaAMano } from "./alta-a-mano";
 import { campoEnPantalla, enfocar, useAtajos, AyudaDeAtajos, type Campo } from "./atajos";
 import { focoDespuesDe, type DespuesDe } from "@/lib/mostrador/foco";
 import { BarraSuperior } from "./barra-superior";
+import { Hourglass } from "lucide-react";
+import { EnEspera } from "./en-espera";
+import { useADistancia } from "./a-distancia";
 import { Buscador } from "./buscador";
 import { PanelDeCaja } from "./caja";
 import { Cobro } from "./cobro";
@@ -146,6 +156,7 @@ export function VistaMostrador({
   sucursal,
   turno,
   cierre,
+  lotes = [],
   movimientos,
   ventas,
   tarifasDeCorte,
@@ -176,6 +187,8 @@ export function VistaMostrador({
   sucursal: Sucursal;
   turno: Turno | null;
   cierre: RenglonDelCierre[];
+  /** Las tarjetas del turno por lote, para comparar con el cierre del posnet. */
+  lotes?: LoteDelTurno[];
   movimientos: Movimiento[];
   ventas: VentaDeHoy[];
   /** Las tarifas de corte, para poder cotizar un corte sin salir del mostrador. */
@@ -350,6 +363,27 @@ export function VistaMostrador({
    * no tiene que volver.
    */
   const [pidePin, setPidePin] = useState<Autorizacion | null>(null);
+  /*
+   * La autorización pedida al celular de un admin (casos del mostrador, 9 y
+   * 10): autorizada, la venta se cobra sola con la ficha que devuelve Go.
+   */
+  const distancia = useADistancia({
+    pidePin,
+    clave,
+    branchId: sucursal.id,
+    enLinea: conexion.enLinea,
+    detalle: () => {
+      const quien = cliente?.nombre ?? (contactoSinFicha || "Consumidor final");
+      return `${quien} · ${lineas.length} ${lineas.length === 1 ? "renglón" : "renglones"} · total ${formatearMonto(total)}`;
+    },
+    onFicha: (f) => {
+      setFicha(f);
+      cobrar(undefined, false, f);
+    },
+    onError: (texto) => setAviso({ tipo: "error", texto }),
+  });
+  /** Las ventas apartadas de esta caja (Alt + E). */
+  const [enEspera, setEnEspera] = useState<VentaEnEspera<VentaGuardada>[]>([]);
   const [ficha, setFicha] = useState<string | null>(null);
   const [suelta, setSuelta] = useState<string | null>(null);
   /*
@@ -441,31 +475,37 @@ export function VistaMostrador({
   useEffect(() => {
     if (ventaLeida.current) return;
     ventaLeida.current = true;
+    // Las que quedaron en espera (casos del mostrador, 1).
+    const espera = leerEnEspera<VentaGuardada>(sucursal.id);
+    if (espera.length > 0) void Promise.resolve().then(() => setEnEspera(espera));
     if (corteACobrar) return;
     const v = leerVentaEnCurso<VentaGuardada>(sucursal.id);
     if (!v || (v.lineas.length === 0 && v.cortes.length === 0)) return;
-    void Promise.resolve().then(() => {
-      setLineas(v.lineas);
-      setCortes(v.cortes);
-      setCliente(v.cliente);
-      setMedio(v.medio);
-      setAcopio(v.acopio);
-      setPresupuesto(v.presupuesto);
-      setClave(v.clave);
-      // El papel guardado, o el que corresponde al cliente: quien no es
-      // consumidor final se lleva factura (como al elegirlo).
-      if (v.comprobante) setComprobante(v.comprobante);
-      else if (v.cliente && v.cliente.condicionIva !== "consumidor_final") setComprobante("fiscal");
-      if (v.cuit) setCuit(v.cuit);
-      if (v.tipoDesc) setTipoDesc(v.tipoDesc);
-      if (v.valorDesc) setValorDesc(v.valorDesc);
-      if (v.motivoDesc) setMotivoDesc(v.motivoDesc);
-      if (v.tarjeta) setTarjeta(v.tarjeta);
-      if (v.cheque) setCheque(v.cheque);
-      if (v.partes) setPartes(v.partes);
-      if (v.letra) setLetra(v.letra);
-    });
+    void Promise.resolve().then(() => aplicarGuardada(v));
   }, [corteACobrar, sucursal.id]);
+
+  /** Pone en pantalla una venta guardada (la de antes de recargar, o una en espera). */
+  function aplicarGuardada(v: VentaGuardada) {
+    setLineas(v.lineas);
+    setCortes(v.cortes);
+    setCliente(v.cliente);
+    setMedio(v.medio);
+    setAcopio(v.acopio);
+    setPresupuesto(v.presupuesto);
+    setClave(v.clave);
+    // El papel guardado, o el que corresponde al cliente: quien no es
+    // consumidor final se lleva factura (como al elegirlo).
+    if (v.comprobante) setComprobante(v.comprobante);
+    else if (v.cliente && v.cliente.condicionIva !== "consumidor_final") setComprobante("fiscal");
+    if (v.cuit) setCuit(v.cuit);
+    if (v.tipoDesc) setTipoDesc(v.tipoDesc);
+    if (v.valorDesc) setValorDesc(v.valorDesc);
+    if (v.motivoDesc) setMotivoDesc(v.motivoDesc);
+    if (v.tarjeta) setTarjeta(v.tarjeta);
+    if (v.cheque) setCheque(v.cheque);
+    if (v.partes) setPartes(v.partes);
+    if (v.letra) setLetra(v.letra);
+  }
   useEffect(() => {
     if (!ventaLeida.current) return;
     guardarVentaEnCurso<VentaGuardada>(
@@ -507,6 +547,7 @@ export function VistaMostrador({
     setCobroVisto(queSeCobra);
     if (pidePin) setPidePin(null);
     if (ficha) setFicha(null);
+    if (distancia.activo) distancia.cancelar();
   }
 
   /*
@@ -595,12 +636,24 @@ export function VistaMostrador({
   // Sin nada tipeado no hay vuelto que mostrar: vacío es 0, y un vuelto
   // de $0 en pantalla antes de que el cliente saque la plata se lee como si ya
   // hubiera pagado justo.
+  /*
+   * Lo que se paga en efectivo: el total, o con el pago partido la suma de
+   * sus renglones en efectivo. El vuelto es contra eso: con «transferencia +
+   * débito + el resto en efectivo» el billete no tenía dónde anotarse, y un
+   * «Con cuánto paga» tipeado antes de partir daba el vuelto contra el total
+   * (casos del mostrador, 11).
+   */
+  const parteEfectivo = useMemo(() => {
+    if (!partes) return medio === "efectivo" ? total : 0;
+    const s = partes.filter((p) => p.medio === "efectivo").reduce((a, p) => a + importeDelCampo(p.importe), 0);
+    return Math.round(s * 100) / 100;
+  }, [partes, medio, total]);
   const cambio = useMemo(
     () =>
-      medio === "efectivo" && recibido.trim() !== ""
-        ? vuelto(total, importeDelCampo(recibido))
+      parteEfectivo > 0 && recibido.trim() !== ""
+        ? vuelto(parteEfectivo, importeDelCampo(recibido))
         : null,
-    [medio, total, recibido],
+    [parteEfectivo, recibido],
   );
   /*
    * Con cuánto paga, menos que el total: la venta se cobraba igual por el
@@ -608,8 +661,8 @@ export function VistaMostrador({
    * simulado, H175). Se dice cuánto falta y no se cobra hasta corregirlo.
    */
   const faltaRecibido =
-    medio === "efectivo" && !partes && recibido.trim() !== "" && importeDelCampo(recibido) < total - 0.005
-      ? Math.round((total - importeDelCampo(recibido)) * 100) / 100
+    parteEfectivo > 0 && recibido.trim() !== "" && importeDelCampo(recibido) < parteEfectivo - 0.005
+      ? Math.round((parteEfectivo - importeDelCampo(recibido)) * 100) / 100
       : 0;
 
   // Cuánto falta repartir cuando el pago está partido. Cero es "listo".
@@ -812,6 +865,56 @@ export function VistaMostrador({
     // Terminada la venta, el foco vuelve al buscador: lo que sigue siempre es
     // el primer producto del que viene atrás en la fila.
     enfocar("buscador");
+  }
+
+  /*
+   * La venta en espera (casos del mostrador, 1): se aparta entera —cliente,
+   * renglones, corte, pago— y la pantalla queda para el que sigue. No reserva
+   * stock ni congela precios: al cobrarla, Go pone los de ese momento.
+   */
+  function guardadaActual(): VentaGuardada {
+    return {
+      lineas, cortes, cliente, medio, acopio, presupuesto, clave,
+      comprobante, cuit, tipoDesc, valorDesc, motivoDesc, tarjeta, cheque, partes, letra,
+    };
+  }
+  function apartar(): boolean {
+    if (lineas.length === 0 && cortes.length === 0) return true;
+    const nombre = cliente?.nombre ?? (contactoSinFicha || "Consumidor final");
+    const r = sumarALaEspera(enEspera, { nombre, total, renglones: lineas.length, venta: guardadaActual() }, Date.now(), claveNueva());
+    if (r.error) {
+      setAviso({ tipo: "error", texto: r.error });
+      return false;
+    }
+    setEnEspera(r.lista);
+    guardarEnEspera(sucursal.id, r.lista);
+    limpiar();
+    setAviso({ tipo: "ok", texto: `La venta de ${nombre} quedó en espera. Alt + E la retoma.` });
+    return true;
+  }
+  function retomar(id: string) {
+    const elegida = enEspera.find((v) => v.id === id);
+    if (!elegida) return;
+    let queda = enEspera.filter((v) => v.id !== id);
+    // Con otra venta cargada, esa pasa a esperar en su lugar.
+    if (lineas.length > 0 || cortes.length > 0) {
+      const nombre = cliente?.nombre ?? (contactoSinFicha || "Consumidor final");
+      const r = sumarALaEspera(queda, { nombre, total, renglones: lineas.length, venta: guardadaActual() }, Date.now(), claveNueva());
+      if (r.error) {
+        setAviso({ tipo: "error", texto: r.error });
+        return;
+      }
+      queda = r.lista;
+    }
+    setEnEspera(queda);
+    guardarEnEspera(sucursal.id, queda);
+    limpiar();
+    aplicarGuardada(elegida.venta);
+    setAviso({ tipo: "ok", texto: `Retomada la venta de ${elegida.nombre}.` });
+  }
+  function alternarEspera() {
+    if (lineas.length > 0 || cortes.length > 0) apartar();
+    else if (enEspera.length > 0) retomar(enEspera[0].id);
   }
 
   /*
@@ -1267,7 +1370,7 @@ export function VistaMostrador({
     setOtrosPrecios(null);
   }
 
-  function cobrar(pin?: string, repetidaOk = false) {
+  function cobrar(pin?: string, repetidaOk = false, fichaNueva?: string) {
     setAviso(null);
     setIntentado(true);
     setRepetida(null);
@@ -1321,7 +1424,7 @@ export function VistaMostrador({
           customerId: cliente?.id ?? null,
           contactoNombre: cliente?.nombre ?? (contactoSinFicha || "Consumidor final"),
           ...(!cliente && telefonoSinFicha ? { contactoTelefono: telefonoSinFicha } : {}),
-          ...(medio === "efectivo" && !partes && recibido.trim() !== "" && !importeIlegible(recibido)
+          ...(parteEfectivo > 0 && recibido.trim() !== "" && !importeIlegible(recibido)
             ? { efectivoRecibido: importeDelCampo(recibido) }
             : {}),
           ...(repetidaOk ? { repetidaOk: true } : {}),
@@ -1335,7 +1438,7 @@ export function VistaMostrador({
           descuentoMotivo: motivoDesc || null,
           ...(partidoEnMedios ? { sinEscala: true } : {}),
           ...(aLista ? { aLista: true } : {}),
-          ...(pin ? { pin } : ficha ? { ficha } : {}),
+          ...(pin ? { pin } : (fichaNueva ?? ficha) ? { ficha: fichaNueva ?? ficha ?? undefined } : {}),
           ...(presupuesto ? { presupuestoId: presupuesto.id } : {}),
         });
       } catch {
@@ -1602,6 +1705,7 @@ export function VistaMostrador({
     imprimir: ultima
       ? () => window.open(papelDeLaVenta(ultima), "_blank")
       : undefined,
+    espera: lineas.length > 0 || cortes.length > 0 || enEspera.length > 0 ? alternarEspera : undefined,
     caja: () => {
       setCajaParaCobrar(false);
       setCaja((abierta) => !abierta);
@@ -1681,6 +1785,9 @@ export function VistaMostrador({
               sePuedeCortar={conexion.enLinea}
               sinConexion={!conexion.enLinea}
             />
+            {enEspera.length > 0 && (
+              <EnEspera ventas={enEspera} onRetomar={retomar} />
+            )}
             <Lineas
               lineas={lineas}
               sinCargo={cortesSinRenglones(lineas, cortes).map((c) => ({ id: c.id, descripcion: c.corte.materialDescripcion }))}
@@ -1695,7 +1802,22 @@ export function VistaMostrador({
               onNoVaciar={() => volverDe("no-vaciar")}
             />
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* A la vista y no solo con Alt + E: en la tablet no hay
+                  teclado (casos del mostrador, 1 y 17). */}
+              {lineas.length > 0 || cortes.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => apartar()}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linea px-3.5 text-base font-medium transition-colors hover:bg-hundida"
+                >
+                  <Hourglass className="h-4 w-4" aria-hidden="true" />
+                  Poner en espera
+                  <kbd className="rounded border border-current/40 px-1 text-xs font-medium opacity-70">Alt + E</kbd>
+                </button>
+              ) : (
+                <span />
+              )}
               <AyudaDeAtajos />
             </div>
           </section>
@@ -1752,6 +1874,7 @@ export function VistaMostrador({
               onMedio={elegirMedioOLista}
               recibido={recibido}
               onRecibido={setRecibido}
+              parteEfectivo={parteEfectivo}
               cambio={cambio}
               faltaRecibido={faltaRecibido}
               escalaSinCorrer={escalaSinCorrer?.etiqueta ?? null}
@@ -1766,8 +1889,10 @@ export function VistaMostrador({
               onPin={(pin) => cobrar(pin)}
               onCancelarPin={() => {
                 setPidePin(null);
+                distancia.cancelar();
                 enfocar("buscador");
               }}
+              aDistancia={distancia.aDistancia}
               aviso={aviso}
               ultima={ultima}
               ultimaCompacta={ventaEmpezada}
@@ -1952,6 +2077,7 @@ export function VistaMostrador({
             onRehacer={(renglones, conCorte, venta, datos) => void rehacer(renglones, conCorte, venta, datos)}
 
             cierre={cierre}
+            lotes={lotes}
             movimientos={movimientos}
             ventas={ventas}
             enLinea={conexion.enLinea}

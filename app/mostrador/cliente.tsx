@@ -170,6 +170,15 @@ export function BuscadorDeCliente({
             <X className="h-4 w-4" />
           </button>
         </div>
+        {/* Lo que la dueña dejó escrito en la ficha: quién puede llevar a
+            cuenta, «no fiarle más». Antes se veía solo en el panel (casos
+            del mostrador, 8). */}
+        {cliente.notas && (
+          <p className="tarjeta-atencion whitespace-pre-line px-3.5 py-2.5 text-base">
+            <span className="block text-sm font-semibold uppercase tracking-wide text-muted-foreground">Nota de la ficha</span>
+            {cliente.notas}
+          </p>
+        )}
         <SaldoDelCliente cliente={cliente} branchId={branchId} enLinea={enLinea} aCuenta={aCuenta} onSaldo={onSaldo} />
       </div>
     );

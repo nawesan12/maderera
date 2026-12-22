@@ -149,8 +149,14 @@ export async function registrarMovimientoDeCaja(
   return { ok: r.data.ok };
 }
 
-export async function cerrarCaja(sessionId: string, contado: number, notas: string): Promise<EstadoMostrador> {
-  const r = await (await api()).POST("/api/v1/mostrador/caja/cerrar", { body: { sessionId, contado, notas } });
+/**
+ * `esperado` es lo que la pantalla decía mientras se contaba: si el turno se
+ * movió en el medio (otra venta en efectivo), Go no cierra y lo dice.
+ */
+export async function cerrarCaja(sessionId: string, contado: number, notas: string, esperado?: number): Promise<EstadoMostrador> {
+  const r = await (await api()).POST("/api/v1/mostrador/caja/cerrar", {
+    body: { sessionId, contado, notas, ...(esperado !== undefined ? { esperado } : {}) },
+  });
   if (!r.data) return error(r);
   refrescar();
   return { ok: r.data.ok };
@@ -396,14 +402,14 @@ export async function emitirPresupuestoDeMostrador(presupuesto: {
 export async function anularVenta(
   orderId: string,
   motivo: string,
-  opciones: { volvioLaMercaderia: boolean; pin?: string; rehacer?: boolean },
+  opciones: { volvioLaMercaderia: boolean; pin?: string; rehacer?: boolean; ficha?: string },
 ): Promise<EstadoMostrador> {
   const r = await (await api()).POST("/api/v1/mostrador/ventas/{id}/anular", {
     params: { path: { id: orderId } },
     body: {
       motivo,
       volvioLaMercaderia: opciones.volvioLaMercaderia,
-      ...(opciones.pin ? { pin: opciones.pin } : {}),
+      ...(opciones.pin ? { pin: opciones.pin } : opciones.ficha ? { ficha: opciones.ficha } : {}),
       ...(opciones.rehacer ? { rehacer: true } : {}),
     },
   });
@@ -632,4 +638,34 @@ export async function devolverDeVenta(
   if (r.data.autorizacion) return { error: r.data.error, autorizacion: r.data.autorizacion as Autorizacion };
   refrescar();
   return { ok: r.data.ok };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Autorización a distancia (casos del mostrador, 9 y 10)                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Pide a distancia lo que Go pidió con el PIN: a los admins les llega al
+ * teléfono. Devuelve el pedido para preguntar por él.
+ */
+export async function pedirAutorizacionADistancia(p: {
+  motivo: "precio" | "credito" | "costo" | "anular";
+  monto: number;
+  credito?: number;
+  clave: string;
+  branchId: string;
+  detalle: string;
+}): Promise<{ id?: string; error?: string }> {
+  const r = await (await api()).POST("/api/v1/mostrador/autorizaciones", { body: p });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo pedir.") };
+  return { id: r.data.id };
+}
+
+/** Cómo va el pedido: con la ficha, si ya lo autorizaron. */
+export async function estadoDeAutorizacionADistancia(
+  id: string,
+): Promise<{ estado?: "pedida" | "autorizada" | "rechazada" | "vencida"; ficha?: string; resueltaPor?: string; error?: string }> {
+  const r = await (await api()).GET("/api/v1/mostrador/autorizaciones/{id}", { params: { path: { id } } });
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo leer.") };
+  return { estado: r.data.estado, ficha: r.data.ficha, resueltaPor: r.data.resueltaPor };
 }

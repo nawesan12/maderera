@@ -100,6 +100,8 @@ export interface Cliente {
   /** Para no anotarle a cuenta sin conexión (lib/mostrador/cuenta-sin-conexion.ts). */
   limiteCredito?: number;
   cuentaBloqueada?: boolean;
+  /** Las notas de la ficha: quién retira a cuenta, avisos de la dueña (casos del mostrador, 8). */
+  notas?: string | null;
 }
 
 /** La venta recién cobrada, para el papel que sale después. */

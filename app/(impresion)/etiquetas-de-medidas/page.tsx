@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import { datosDeEtiquetas } from "@/lib/dal/admin/products";
-import { moneda } from "@/lib/formato";
+import { diaCorto, moneda } from "@/lib/formato";
 import {
   FORMATOS_DE_ETIQUETA,
   formatoDeEtiqueta,
@@ -70,6 +70,13 @@ async function Contenido({
     ? await datosDeEtiquetas({ medidas: pedido.map((p) => p.id), precio: params.precio === "1" })
     : [];
   const hojas = repartirEnHojas(datos, pedido, medidas.porHoja);
+  /*
+   * El día del precio, al lado del precio: la etiqueta de la góndola que
+   * quedó vieja después de un aumento se reconoce sin discutir con el
+   * cliente («esa es del 03/11, hoy está a…») y se sabe cuáles reimprimir
+   * (casos del mostrador, 14).
+   */
+  const alDia = diaCorto.format(new Date());
   const total = hojas.reduce((s, h) => s + h.length, 0);
 
   // A4: márgenes de la plancha de 3 × 7 (15,1 mm arriba y abajo, 7,2 a los
@@ -103,6 +110,7 @@ async function Contenido({
         .etiquetas-medidas .precio { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
         .etiquetas-medidas .a4 .precio { font-size: 12pt; }
         .etiquetas-medidas .rollo .precio { font-size: 8pt; }
+        .etiquetas-medidas .precio .al { display: block; text-align: right; font-weight: 500; font-size: 6pt; }
         .etiquetas-medidas .medida { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .etiquetas-medidas .a4 .medida { font-size: 9pt; }
         .etiquetas-medidas .rollo .medida { font-size: 6.5pt; }
@@ -139,7 +147,12 @@ async function Contenido({
             <article key={i} className="etiqueta">
               <div className="arriba">
                 <p className="nombre">{e.nombreCorto}</p>
-                {e.precio && <p className="precio">{moneda.format(Number(e.precio))}</p>}
+                {e.precio && (
+                  <p className="precio">
+                    {moneda.format(Number(e.precio))}
+                    <span className="al">al {alDia}</span>
+                  </p>
+                )}
               </div>
               <p className="medida">{e.medida}</p>
               {e.barras && (

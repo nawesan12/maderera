@@ -330,6 +330,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mostrador/autorizaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description El vendedor pide a distancia la autorización que Go le pidió al
+         *     cobrar (precio, crédito o costo): a los admins les llega al teléfono
+         *     y la resuelven desde su inicio. Devuelve el pedido para preguntar
+         *     por él (casos del mostrador, 9 y 10).
+         */
+        post: operations["PedirAutorizacionADistancia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mostrador/autorizaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Cómo va el pedido. Solo quien lo pidió; la ficha, solo autorizado. */
+        get: operations["EstadoDeAutorizacionADistancia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/autorizaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Las autorizaciones pedidas a distancia que esperan respuesta. Solo admin. */
+        get: operations["AutorizacionesPedidas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/autorizaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Un admin autoriza (o no) lo pedido a distancia. Una sola vez. */
+        post: operations["ResolverAutorizacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mostrador/caja/desvincular": {
         parameters: {
             query?: never;
@@ -517,6 +594,8 @@ export interface components {
             /** @description la cuenta corriente está bloqueada: no se le anota */
             cuentaBloqueada?: boolean;
             priceListId: string | null;
+            /** @description las notas de la ficha (quién retira a cuenta, avisos de la dueña) */
+            notas?: string | null;
         };
         MostradorAltaRapida: {
             ok: boolean;
@@ -656,6 +735,40 @@ export interface components {
             ultimoContado: number | null;
             /** @description el último turno cerrado hoy, para reimprimir su papel */
             ultimoCierre?: components["schemas"]["MostradorTurnoCerrado"] | null;
+            /** @description las tarjetas del turno por tarjeta y lote, para comparar con el cierre del posnet */
+            lotes?: components["schemas"]["MostradorLoteDelTurno"][];
+        };
+        AutorizacionADistancia: {
+            id: string;
+            /** @enum {string} */
+            motivo: "precio" | "credito" | "costo" | "anular";
+            /** Format: double */
+            monto: number;
+            /** Format: double */
+            credito: number;
+            detalle: string;
+            sucursal: string;
+            /** @description quien la pidió */
+            quien: string;
+            /** @enum {string} */
+            estado: "pedida" | "autorizada" | "rechazada" | "vencida";
+            /** Format: date-time */
+            pedidaAt: string;
+            /** @description la cifra en palabras, la misma del campo del PIN */
+            queSeAutoriza: string;
+            /** @description solo para quien la pidió, autorizada */
+            ficha?: string;
+            resueltaPor?: string;
+        };
+        MostradorLoteDelTurno: {
+            /** @enum {string} */
+            medio: "debito" | "credito";
+            tarjeta: string;
+            lote: string;
+            cupones: number;
+            /** Format: double */
+            total: number;
+            pedidos: string;
         };
         MostradorTurnoCerrado: {
             id: string;
@@ -1475,11 +1588,128 @@ export interface operations {
                     /** Format: double */
                     contado: number | null;
                     notas: string;
+                    /**
+                     * Format: double
+                     * @description Lo que la pantalla decía que debería haber mientras se
+                     *     contaba. Si el turno cambió en el medio (otra venta en
+                     *     efectivo, un retiro), no se cierra: se cuenta de nuevo
+                     *     contra la cifra de ahora.
+                     */
+                    esperado?: number;
                 };
             };
         };
         responses: {
             200: components["responses"]["Ok"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    PedirAutorizacionADistancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    motivo: "precio" | "credito" | "costo" | "anular";
+                    /** Format: double */
+                    monto: number;
+                    /** Format: double */
+                    credito?: number;
+                    clave: string;
+                    branchId?: string;
+                    detalle?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description El pedido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    EstadoDeAutorizacionADistancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El pedido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutorizacionADistancia"];
+                };
+            };
+            422: components["responses"]["Problema"];
+        };
+    };
+    AutorizacionesPedidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las pedidas, la más vieja primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutorizacionADistancia"][];
+                };
+            };
+        };
+    };
+    ResolverAutorizacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    autorizar: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Cómo quedó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutorizacionADistancia"];
+                };
+            };
             422: components["responses"]["Problema"];
         };
     };

@@ -39,6 +39,14 @@ export function TicketImpreso({ documento }: { documento: DocumentoTicket }) {
     costoEnvio: envio,
     total: documento.total,
   });
+  // La parte en efectivo: con el pago partido, el vuelto es contra ella.
+  // Sin renglones de pago (una venta vieja), la de un solo medio.
+  const efectivo =
+    documento.pagos.length === 0
+      ? documento.medioPago === "efectivo"
+        ? documento.total
+        : 0
+      : Math.round(documento.pagos.filter((p) => p.medio === "efectivo").reduce((s, p) => s + p.importe, 0) * 100) / 100;
 
   return (
     <div className="ticket-hoja">
@@ -200,16 +208,17 @@ export function TicketImpreso({ documento }: { documento: DocumentoTicket }) {
         )}
 
         {/* Con cuánto pagó y el vuelto, debajo del pago en efectivo: el vuelto
-            no quedaba en ningún lado (mes simulado, M3S1-061). */}
-        {documento.recibido != null && documento.recibido >= documento.total && (
+            no quedaba en ningún lado (mes simulado, M3S1-061). Con el pago
+            partido, contra la parte en efectivo (casos del mostrador, 11). */}
+        {documento.recibido != null && efectivo > 0 && documento.recibido >= efectivo - 0.005 && (
           <>
             <p className="linea-datos">
-              <span>Recibido</span>
+              <span>{efectivo < documento.total - 0.005 ? "Recibido en efectivo" : "Recibido"}</span>
               <span>{formatearMonto(documento.recibido)}</span>
             </p>
             <p className="linea-datos">
               <span>Vuelto</span>
-              <span>{formatearMonto(Math.round((documento.recibido - documento.total) * 100) / 100)}</span>
+              <span>{formatearMonto(Math.round((documento.recibido - efectivo) * 100) / 100)}</span>
             </p>
           </>
         )}

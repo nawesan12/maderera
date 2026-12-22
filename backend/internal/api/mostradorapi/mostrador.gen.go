@@ -23,30 +23,96 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for AutorizacionADistanciaEstado.
+const (
+	AutorizacionADistanciaEstadoAutorizada AutorizacionADistanciaEstado = "autorizada"
+	AutorizacionADistanciaEstadoPedida     AutorizacionADistanciaEstado = "pedida"
+	AutorizacionADistanciaEstadoRechazada  AutorizacionADistanciaEstado = "rechazada"
+	AutorizacionADistanciaEstadoVencida    AutorizacionADistanciaEstado = "vencida"
+)
+
+// Valid indicates whether the value is a known member of the AutorizacionADistanciaEstado enum.
+func (e AutorizacionADistanciaEstado) Valid() bool {
+	switch e {
+	case AutorizacionADistanciaEstadoAutorizada:
+		return true
+	case AutorizacionADistanciaEstadoPedida:
+		return true
+	case AutorizacionADistanciaEstadoRechazada:
+		return true
+	case AutorizacionADistanciaEstadoVencida:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutorizacionADistanciaMotivo.
+const (
+	AutorizacionADistanciaMotivoAnular  AutorizacionADistanciaMotivo = "anular"
+	AutorizacionADistanciaMotivoCosto   AutorizacionADistanciaMotivo = "costo"
+	AutorizacionADistanciaMotivoCredito AutorizacionADistanciaMotivo = "credito"
+	AutorizacionADistanciaMotivoPrecio  AutorizacionADistanciaMotivo = "precio"
+)
+
+// Valid indicates whether the value is a known member of the AutorizacionADistanciaMotivo enum.
+func (e AutorizacionADistanciaMotivo) Valid() bool {
+	switch e {
+	case AutorizacionADistanciaMotivoAnular:
+		return true
+	case AutorizacionADistanciaMotivoCosto:
+		return true
+	case AutorizacionADistanciaMotivoCredito:
+		return true
+	case AutorizacionADistanciaMotivoPrecio:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MostradorAutorizacionMotivo.
 const (
-	Anular      MostradorAutorizacionMotivo = "anular"
-	Costo       MostradorAutorizacionMotivo = "costo"
-	Credito     MostradorAutorizacionMotivo = "credito"
-	Devolver    MostradorAutorizacionMotivo = "devolver"
-	Precio      MostradorAutorizacionMotivo = "precio"
-	Presupuesto MostradorAutorizacionMotivo = "presupuesto"
+	MostradorAutorizacionMotivoAnular      MostradorAutorizacionMotivo = "anular"
+	MostradorAutorizacionMotivoCosto       MostradorAutorizacionMotivo = "costo"
+	MostradorAutorizacionMotivoCredito     MostradorAutorizacionMotivo = "credito"
+	MostradorAutorizacionMotivoDevolver    MostradorAutorizacionMotivo = "devolver"
+	MostradorAutorizacionMotivoPrecio      MostradorAutorizacionMotivo = "precio"
+	MostradorAutorizacionMotivoPresupuesto MostradorAutorizacionMotivo = "presupuesto"
 )
 
 // Valid indicates whether the value is a known member of the MostradorAutorizacionMotivo enum.
 func (e MostradorAutorizacionMotivo) Valid() bool {
 	switch e {
-	case Anular:
+	case MostradorAutorizacionMotivoAnular:
 		return true
-	case Costo:
+	case MostradorAutorizacionMotivoCosto:
 		return true
-	case Credito:
+	case MostradorAutorizacionMotivoCredito:
 		return true
-	case Devolver:
+	case MostradorAutorizacionMotivoDevolver:
 		return true
-	case Precio:
+	case MostradorAutorizacionMotivoPrecio:
 		return true
-	case Presupuesto:
+	case MostradorAutorizacionMotivoPresupuesto:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MostradorLoteDelTurnoMedio.
+const (
+	MostradorLoteDelTurnoMedioCredito MostradorLoteDelTurnoMedio = "credito"
+	MostradorLoteDelTurnoMedioDebito  MostradorLoteDelTurnoMedio = "debito"
+)
+
+// Valid indicates whether the value is a known member of the MostradorLoteDelTurnoMedio enum.
+func (e MostradorLoteDelTurnoMedio) Valid() bool {
+	switch e {
+	case MostradorLoteDelTurnoMedioCredito:
+		return true
+	case MostradorLoteDelTurnoMedioDebito:
 		return true
 	default:
 		return false
@@ -76,19 +142,19 @@ func (e MostradorMovimientoDestino) Valid() bool {
 
 // Defines values for MostradorResultadoDeColaEstado.
 const (
-	Rechazada    MostradorResultadoDeColaEstado = "rechazada"
-	Reintentar   MostradorResultadoDeColaEstado = "reintentar"
-	Sincronizada MostradorResultadoDeColaEstado = "sincronizada"
+	MostradorResultadoDeColaEstadoRechazada    MostradorResultadoDeColaEstado = "rechazada"
+	MostradorResultadoDeColaEstadoReintentar   MostradorResultadoDeColaEstado = "reintentar"
+	MostradorResultadoDeColaEstadoSincronizada MostradorResultadoDeColaEstado = "sincronizada"
 )
 
 // Valid indicates whether the value is a known member of the MostradorResultadoDeColaEstado enum.
 func (e MostradorResultadoDeColaEstado) Valid() bool {
 	switch e {
-	case Rechazada:
+	case MostradorResultadoDeColaEstadoRechazada:
 		return true
-	case Reintentar:
+	case MostradorResultadoDeColaEstadoReintentar:
 		return true
-	case Sincronizada:
+	case MostradorResultadoDeColaEstadoSincronizada:
 		return true
 	default:
 		return false
@@ -110,6 +176,30 @@ func (e MostradorVarianteFormaDeVenta) Valid() bool {
 	case EnteraOMedia:
 		return true
 	case MetroCuadrado:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PedirAutorizacionADistanciaJSONBodyMotivo.
+const (
+	PedirAutorizacionADistanciaJSONBodyMotivoAnular  PedirAutorizacionADistanciaJSONBodyMotivo = "anular"
+	PedirAutorizacionADistanciaJSONBodyMotivoCosto   PedirAutorizacionADistanciaJSONBodyMotivo = "costo"
+	PedirAutorizacionADistanciaJSONBodyMotivoCredito PedirAutorizacionADistanciaJSONBodyMotivo = "credito"
+	PedirAutorizacionADistanciaJSONBodyMotivoPrecio  PedirAutorizacionADistanciaJSONBodyMotivo = "precio"
+)
+
+// Valid indicates whether the value is a known member of the PedirAutorizacionADistanciaJSONBodyMotivo enum.
+func (e PedirAutorizacionADistanciaJSONBodyMotivo) Valid() bool {
+	switch e {
+	case PedirAutorizacionADistanciaJSONBodyMotivoAnular:
+		return true
+	case PedirAutorizacionADistanciaJSONBodyMotivoCosto:
+		return true
+	case PedirAutorizacionADistanciaJSONBodyMotivoCredito:
+		return true
+	case PedirAutorizacionADistanciaJSONBodyMotivoPrecio:
 		return true
 	default:
 		return false
@@ -221,6 +311,34 @@ func (e DevolucionSinFacturaDeMostradorJSONBodyDestino) Valid() bool {
 	}
 }
 
+// AutorizacionADistancia defines model for AutorizacionADistancia.
+type AutorizacionADistancia struct {
+	Credito float64                      `json:"credito"`
+	Detalle string                       `json:"detalle"`
+	Estado  AutorizacionADistanciaEstado `json:"estado"`
+
+	// Ficha solo para quien la pidió, autorizada
+	Ficha    *string                      `json:"ficha,omitempty"`
+	Id       string                       `json:"id"`
+	Monto    float64                      `json:"monto"`
+	Motivo   AutorizacionADistanciaMotivo `json:"motivo"`
+	PedidaAt time.Time                    `json:"pedidaAt"`
+
+	// QueSeAutoriza la cifra en palabras, la misma del campo del PIN
+	QueSeAutoriza string `json:"queSeAutoriza"`
+
+	// Quien quien la pidió
+	Quien       string  `json:"quien"`
+	ResueltaPor *string `json:"resueltaPor,omitempty"`
+	Sucursal    string  `json:"sucursal"`
+}
+
+// AutorizacionADistanciaEstado defines model for AutorizacionADistancia.Estado.
+type AutorizacionADistanciaEstado string
+
+// AutorizacionADistanciaMotivo defines model for AutorizacionADistancia.Motivo.
+type AutorizacionADistanciaMotivo string
+
 // MostradorAltaRapida defines model for MostradorAltaRapida.
 type MostradorAltaRapida struct {
 	Cliente *struct {
@@ -276,9 +394,12 @@ type MostradorCliente struct {
 	Id              string   `json:"id"`
 	LimiteCredito   *float64 `json:"limiteCredito,omitempty"`
 	Nombre          string   `json:"nombre"`
-	PriceListId     *string  `json:"priceListId"`
-	RazonSocial     *string  `json:"razonSocial"`
-	Telefono        *string  `json:"telefono"`
+
+	// Notas las notas de la ficha (quién retira a cuenta, avisos de la dueña)
+	Notas       *string `json:"notas,omitempty"`
+	PriceListId *string `json:"priceListId"`
+	RazonSocial *string `json:"razonSocial"`
+	Telefono    *string `json:"telefono"`
 }
 
 // MostradorDescarga defines model for MostradorDescarga.
@@ -317,6 +438,19 @@ type MostradorLinea struct {
 	VariantId      *string  `json:"variantId"`
 }
 
+// MostradorLoteDelTurno defines model for MostradorLoteDelTurno.
+type MostradorLoteDelTurno struct {
+	Cupones int                        `json:"cupones"`
+	Lote    string                     `json:"lote"`
+	Medio   MostradorLoteDelTurnoMedio `json:"medio"`
+	Pedidos string                     `json:"pedidos"`
+	Tarjeta string                     `json:"tarjeta"`
+	Total   float64                    `json:"total"`
+}
+
+// MostradorLoteDelTurnoMedio defines model for MostradorLoteDelTurno.Medio.
+type MostradorLoteDelTurnoMedio string
+
 // MostradorMovimiento defines model for MostradorMovimiento.
 type MostradorMovimiento struct {
 	// Anulado el gasto o el pago del renglón se anuló después
@@ -347,6 +481,9 @@ type MostradorPantalla struct {
 	DescuentoLibrePct float64 `json:"descuentoLibrePct"`
 	FondoBase         float64 `json:"fondoBase"`
 	ListaGeneral      *string `json:"listaGeneral"`
+
+	// Lotes las tarjetas del turno por tarjeta y lote, para comparar con el cierre del posnet
+	Lotes *[]MostradorLoteDelTurno `json:"lotes,omitempty"`
 
 	// MontoIdentificar desde cuánto una B pide el DNI o CUIT del comprador (ARCA e impuestos)
 	MontoIdentificar float64               `json:"montoIdentificar"`
@@ -557,6 +694,24 @@ type Ok struct {
 	Ok string `json:"ok"`
 }
 
+// ResolverAutorizacionJSONBody defines parameters for ResolverAutorizacion.
+type ResolverAutorizacionJSONBody struct {
+	Autorizar bool `json:"autorizar"`
+}
+
+// PedirAutorizacionADistanciaJSONBody defines parameters for PedirAutorizacionADistancia.
+type PedirAutorizacionADistanciaJSONBody struct {
+	BranchId *string                                   `json:"branchId,omitempty"`
+	Clave    string                                    `json:"clave"`
+	Credito  *float64                                  `json:"credito,omitempty"`
+	Detalle  *string                                   `json:"detalle,omitempty"`
+	Monto    float64                                   `json:"monto"`
+	Motivo   PedirAutorizacionADistanciaJSONBodyMotivo `json:"motivo"`
+}
+
+// PedirAutorizacionADistanciaJSONBodyMotivo defines parameters for PedirAutorizacionADistancia.
+type PedirAutorizacionADistanciaJSONBodyMotivo string
+
 // BuscarEnMostradorParams defines parameters for BuscarEnMostrador.
 type BuscarEnMostradorParams struct {
 	Q        string  `form:"q" json:"q"`
@@ -581,7 +736,13 @@ type AbrirCajaJSONBody struct {
 
 // CerrarCajaJSONBody defines parameters for CerrarCaja.
 type CerrarCajaJSONBody struct {
-	Contado   *float64 `json:"contado"`
+	Contado *float64 `json:"contado"`
+
+	// Esperado Lo que la pantalla decía que debería haber mientras se
+	// contaba. Si el turno cambió en el medio (otra venta en
+	// efectivo, un retiro), no se cierra: se cuenta de nuevo
+	// contra la cifra de ahora.
+	Esperado  *float64 `json:"esperado,omitempty"`
 	Notas     string   `json:"notas"`
 	SessionId string   `json:"sessionId"`
 }
@@ -717,6 +878,12 @@ type DevolucionDeMostradorCalculoJSONBody struct {
 	Renglones []MostradorRenglonADevolver `json:"renglones"`
 }
 
+// ResolverAutorizacionJSONRequestBody defines body for ResolverAutorizacion for application/json ContentType.
+type ResolverAutorizacionJSONRequestBody ResolverAutorizacionJSONBody
+
+// PedirAutorizacionADistanciaJSONRequestBody defines body for PedirAutorizacionADistancia for application/json ContentType.
+type PedirAutorizacionADistanciaJSONRequestBody PedirAutorizacionADistanciaJSONBody
+
 // AbrirCajaJSONRequestBody defines body for AbrirCaja for application/json ContentType.
 type AbrirCajaJSONRequestBody AbrirCajaJSONBody
 
@@ -761,6 +928,18 @@ type DevolucionDeMostradorCalculoJSONRequestBody DevolucionDeMostradorCalculoJSO
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+
+	// (GET /api/v1/autorizaciones)
+	AutorizacionesPedidas(w http.ResponseWriter, r *http.Request)
+
+	// (POST /api/v1/autorizaciones/{id})
+	ResolverAutorizacion(w http.ResponseWriter, r *http.Request, id string)
+
+	// (POST /api/v1/mostrador/autorizaciones)
+	PedirAutorizacionADistancia(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/v1/mostrador/autorizaciones/{id})
+	EstadoDeAutorizacionADistancia(w http.ResponseWriter, r *http.Request, id string)
 
 	// (GET /api/v1/mostrador/buscar)
 	BuscarEnMostrador(w http.ResponseWriter, r *http.Request, params BuscarEnMostradorParams)
@@ -843,6 +1022,86 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// AutorizacionesPedidas operation middleware
+func (siw *ServerInterfaceWrapper) AutorizacionesPedidas(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AutorizacionesPedidas(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolverAutorizacion operation middleware
+func (siw *ServerInterfaceWrapper) ResolverAutorizacion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolverAutorizacion(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PedirAutorizacionADistancia operation middleware
+func (siw *ServerInterfaceWrapper) PedirAutorizacionADistancia(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PedirAutorizacionADistancia(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EstadoDeAutorizacionADistancia operation middleware
+func (siw *ServerInterfaceWrapper) EstadoDeAutorizacionADistancia(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EstadoDeAutorizacionADistancia(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // BuscarEnMostrador operation middleware
 func (siw *ServerInterfaceWrapper) BuscarEnMostrador(w http.ResponseWriter, r *http.Request) {
@@ -1557,6 +1816,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/mostrador/caja/abrir", wrapper.AbrirCaja)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/mostrador/caja/movimiento", wrapper.MovimientoDeCaja)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/mostrador/caja/cerrar", wrapper.CerrarCaja)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/mostrador/autorizaciones", wrapper.PedirAutorizacionADistancia)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/mostrador/autorizaciones/{id}", wrapper.EstadoDeAutorizacionADistancia)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/autorizaciones", wrapper.AutorizacionesPedidas)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/autorizaciones/{id}", wrapper.ResolverAutorizacion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/mostrador/caja/desvincular", wrapper.DesvincularTerminal)
 
 	return m
@@ -1567,6 +1830,144 @@ type OkJSONResponse struct {
 }
 
 type ProblemaApplicationProblemPlusJSONResponse Problema
+
+type AutorizacionesPedidasRequestObject struct {
+}
+
+type AutorizacionesPedidasResponseObject interface {
+	VisitAutorizacionesPedidasResponse(w http.ResponseWriter) error
+}
+
+type AutorizacionesPedidas200JSONResponse []AutorizacionADistancia
+
+func (response AutorizacionesPedidas200JSONResponse) VisitAutorizacionesPedidasResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolverAutorizacionRequestObject struct {
+	Id   string `json:"id"`
+	Body *ResolverAutorizacionJSONRequestBody
+}
+
+type ResolverAutorizacionResponseObject interface {
+	VisitResolverAutorizacionResponse(w http.ResponseWriter) error
+}
+
+type ResolverAutorizacion200JSONResponse AutorizacionADistancia
+
+func (response ResolverAutorizacion200JSONResponse) VisitResolverAutorizacionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolverAutorizacion422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response ResolverAutorizacion422ApplicationProblemPlusJSONResponse) VisitResolverAutorizacionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PedirAutorizacionADistanciaRequestObject struct {
+	Body *PedirAutorizacionADistanciaJSONRequestBody
+}
+
+type PedirAutorizacionADistanciaResponseObject interface {
+	VisitPedirAutorizacionADistanciaResponse(w http.ResponseWriter) error
+}
+
+type PedirAutorizacionADistancia200JSONResponse struct {
+	Id string `json:"id"`
+}
+
+func (response PedirAutorizacionADistancia200JSONResponse) VisitPedirAutorizacionADistanciaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PedirAutorizacionADistancia422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response PedirAutorizacionADistancia422ApplicationProblemPlusJSONResponse) VisitPedirAutorizacionADistanciaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EstadoDeAutorizacionADistanciaRequestObject struct {
+	Id string `json:"id"`
+}
+
+type EstadoDeAutorizacionADistanciaResponseObject interface {
+	VisitEstadoDeAutorizacionADistanciaResponse(w http.ResponseWriter) error
+}
+
+type EstadoDeAutorizacionADistancia200JSONResponse AutorizacionADistancia
+
+func (response EstadoDeAutorizacionADistancia200JSONResponse) VisitEstadoDeAutorizacionADistanciaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EstadoDeAutorizacionADistancia422ApplicationProblemPlusJSONResponse struct {
+	ProblemaApplicationProblemPlusJSONResponse
+}
+
+func (response EstadoDeAutorizacionADistancia422ApplicationProblemPlusJSONResponse) VisitEstadoDeAutorizacionADistanciaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type BuscarEnMostradorRequestObject struct {
 	Params BuscarEnMostradorParams
@@ -2461,6 +2862,18 @@ func (response DevolucionDeMostradorCalculo422ApplicationProblemPlusJSONResponse
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
+	// (GET /api/v1/autorizaciones)
+	AutorizacionesPedidas(ctx context.Context, request AutorizacionesPedidasRequestObject) (AutorizacionesPedidasResponseObject, error)
+
+	// (POST /api/v1/autorizaciones/{id})
+	ResolverAutorizacion(ctx context.Context, request ResolverAutorizacionRequestObject) (ResolverAutorizacionResponseObject, error)
+
+	// (POST /api/v1/mostrador/autorizaciones)
+	PedirAutorizacionADistancia(ctx context.Context, request PedirAutorizacionADistanciaRequestObject) (PedirAutorizacionADistanciaResponseObject, error)
+
+	// (GET /api/v1/mostrador/autorizaciones/{id})
+	EstadoDeAutorizacionADistancia(ctx context.Context, request EstadoDeAutorizacionADistanciaRequestObject) (EstadoDeAutorizacionADistanciaResponseObject, error)
+
 	// (GET /api/v1/mostrador/buscar)
 	BuscarEnMostrador(ctx context.Context, request BuscarEnMostradorRequestObject) (BuscarEnMostradorResponseObject, error)
 
@@ -2571,6 +2984,120 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// AutorizacionesPedidas operation middleware
+func (sh *strictHandler) AutorizacionesPedidas(w http.ResponseWriter, r *http.Request) {
+	var request AutorizacionesPedidasRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AutorizacionesPedidas(ctx, request.(AutorizacionesPedidasRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AutorizacionesPedidas")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AutorizacionesPedidasResponseObject); ok {
+		if err := validResponse.VisitAutorizacionesPedidasResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResolverAutorizacion operation middleware
+func (sh *strictHandler) ResolverAutorizacion(w http.ResponseWriter, r *http.Request, id string) {
+	var request ResolverAutorizacionRequestObject
+
+	request.Id = id
+
+	var body ResolverAutorizacionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolverAutorizacion(ctx, request.(ResolverAutorizacionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolverAutorizacion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolverAutorizacionResponseObject); ok {
+		if err := validResponse.VisitResolverAutorizacionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PedirAutorizacionADistancia operation middleware
+func (sh *strictHandler) PedirAutorizacionADistancia(w http.ResponseWriter, r *http.Request) {
+	var request PedirAutorizacionADistanciaRequestObject
+
+	var body PedirAutorizacionADistanciaJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PedirAutorizacionADistancia(ctx, request.(PedirAutorizacionADistanciaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PedirAutorizacionADistancia")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PedirAutorizacionADistanciaResponseObject); ok {
+		if err := validResponse.VisitPedirAutorizacionADistanciaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EstadoDeAutorizacionADistancia operation middleware
+func (sh *strictHandler) EstadoDeAutorizacionADistancia(w http.ResponseWriter, r *http.Request, id string) {
+	var request EstadoDeAutorizacionADistanciaRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.EstadoDeAutorizacionADistancia(ctx, request.(EstadoDeAutorizacionADistanciaRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EstadoDeAutorizacionADistancia")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EstadoDeAutorizacionADistanciaResponseObject); ok {
+		if err := validResponse.VisitEstadoDeAutorizacionADistanciaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // BuscarEnMostrador operation middleware
@@ -3282,111 +3809,124 @@ func (sh *strictHandler) DevolucionDeMostradorCalculo(w http.ResponseWriter, r *
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

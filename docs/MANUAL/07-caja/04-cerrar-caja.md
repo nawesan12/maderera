@@ -19,6 +19,6 @@ para: admin, vendedor
 
    ![](/manual/cerrar-caja-4.jpg)
 
-> Ojo: sin internet no se puede cerrar; esperá a que vuelva la conexión.
+> Ojo: si mientras contabas alguien cobró en efectivo, dice **Mientras contabas entraron…**: contá de nuevo con la cifra nueva. Arriba, **Tarjetas por lote** tiene que dar igual que el cierre del posnet.
 
 Ver también: [¿Qué hago si falta o sobra plata?](falta-o-sobra) · [¿Cómo abro la caja?](abrir-caja)

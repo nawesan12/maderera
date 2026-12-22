@@ -99,6 +99,18 @@ func (o respuesta) VisitCerrarCajaResponse(w http.ResponseWriter) error       { 
 func (o respuesta) VisitDesvincularTerminalResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
+func (o respuesta) VisitPedirAutorizacionADistanciaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitEstadoDeAutorizacionADistanciaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitAutorizacionesPedidasResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitResolverAutorizacionResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 
 // comoProblema: un Rechazo es un 422 con su mensaje (lo que la acción
 // devolvía como `error`).
@@ -107,7 +119,75 @@ func comoProblema(err error) error {
 	if errors.As(err, &r) {
 		return plataforma.Invalido(map[string]string{"error": r.Mensaje})
 	}
+	var d *autorizacion.ErrADistancia
+	if errors.As(err, &d) {
+		return plataforma.Invalido(map[string]string{"error": d.Mensaje})
+	}
 	return err
+}
+
+// --- la autorización a distancia (casos del mostrador, 9 y 10) ---
+
+func (a *API) PedirAutorizacionADistancia(ctx context.Context, r mostradorapi.PedirAutorizacionADistanciaRequestObject) (mostradorapi.PedirAutorizacionADistanciaResponseObject, error) {
+	ses, err := puesto(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p := autorizacion.Pedido{Motivo: autorizacion.Motivo(r.Body.Motivo), Monto: r.Body.Monto, Clave: r.Body.Clave}
+	if r.Body.Credito != nil {
+		p.Credito = *r.Body.Credito
+	}
+	if r.Body.BranchId != nil {
+		p.Sucursal = *r.Body.BranchId
+	}
+	detalle := ""
+	if r.Body.Detalle != nil {
+		detalle = *r.Body.Detalle
+	}
+	id, err := a.s.aut.PedirADistancia(ctx, ses, p, detalle)
+	if err != nil {
+		return nil, comoProblema(err)
+	}
+	return ok(map[string]string{"id": id}), nil
+}
+
+func (a *API) EstadoDeAutorizacionADistancia(ctx context.Context, r mostradorapi.EstadoDeAutorizacionADistanciaRequestObject) (mostradorapi.EstadoDeAutorizacionADistanciaResponseObject, error) {
+	ses, err := puesto(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := a.s.aut.EstadoADistancia(ctx, ses, r.Id)
+	if err != nil {
+		return nil, comoProblema(err)
+	}
+	return ok(p), nil
+}
+
+// La dueña las ve y las resuelve desde su inicio: solo admin, como la
+// bitácora, que es adonde llevaban los avisos del PIN.
+func soloAdmin(ctx context.Context) (*auth.Sesion, error) {
+	return auth.Exigir(ctx, roles.QuienEntra("/admin/bitacora")...)
+}
+
+func (a *API) AutorizacionesPedidas(ctx context.Context, _ mostradorapi.AutorizacionesPedidasRequestObject) (mostradorapi.AutorizacionesPedidasResponseObject, error) {
+	if _, err := soloAdmin(ctx); err != nil {
+		return nil, err
+	}
+	l, err := a.s.aut.PedidosADistancia(ctx)
+	return ok(l), err
+}
+
+func (a *API) ResolverAutorizacion(ctx context.Context, r mostradorapi.ResolverAutorizacionRequestObject) (mostradorapi.ResolverAutorizacionResponseObject, error) {
+	ses, err := soloAdmin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := a.s.aut.ResolverADistancia(ctx, ses, r.Id, r.Body.Autorizar)
+	if err != nil {
+		return nil, comoProblema(err)
+	}
+	a.s.anotar(ctx, ses, sqlc.AccionAuditoriaCambiarEstado, "autorizacion", p.ID, autorizacion.DescripcionDelPedido(p), nil)
+	return ok(p), nil
 }
 
 // puesto es quien entra a /mostrador.
@@ -674,7 +754,7 @@ func (a *API) CerrarCaja(ctx context.Context, r mostradorapi.CerrarCajaRequestOb
 	if err != nil {
 		return nil, err
 	}
-	m, err := a.s.CerrarCaja(ctx, ses, r.Body.SessionId, numeroONaN(r.Body.Contado), r.Body.Notas)
+	m, err := a.s.CerrarCaja(ctx, ses, r.Body.SessionId, numeroONaN(r.Body.Contado), r.Body.Notas, r.Body.Esperado)
 	if err != nil {
 		return nil, comoProblema(err)
 	}
@@ -702,6 +782,9 @@ type Pantalla struct {
 	UltimoContado *float64 `json:"ultimoContado"`
 	// UltimoCierre: el último turno cerrado hoy, para reimprimir su papel.
 	UltimoCierre *caja.TurnoCerrado `json:"ultimoCierre"`
+	// Lotes: las tarjetas del turno por lote, para comparar con el cierre
+	// del posnet (casos del mostrador, 22).
+	Lotes []caja.LoteDelTurno `json:"lotes"`
 }
 
 // Pantalla junta el turno, sus movimientos, el cierre Z, las ventas de hoy,
@@ -709,7 +792,7 @@ type Pantalla struct {
 // `quien` es el usuario de la terminal: el chip de la caja avisa lo que
 // cargó otra persona (M2S2-063).
 func (s *Servicio) Pantalla(ctx context.Context, sucursal, quien string) (Pantalla, error) {
-	p := Pantalla{Movimientos: []caja.Movimiento{}, Cierre: []caja.RenglonDelCierre{}, Ventas: []caja.VentaDeHoy{}}
+	p := Pantalla{Movimientos: []caja.Movimiento{}, Cierre: []caja.RenglonDelCierre{}, Ventas: []caja.VentaDeHoy{}, Lotes: []caja.LoteDelTurno{}}
 	if !plataforma.UUIDValido(sucursal) {
 		return p, nil
 	}
@@ -747,6 +830,9 @@ func (s *Servicio) Pantalla(ctx context.Context, sucursal, quien string) (Pantal
 			return p, err
 		}
 		if p.Cierre, err = caja.CierreDelTurno(ctx, s.pool, p.Turno.ID); err != nil {
+			return p, err
+		}
+		if p.Lotes, err = caja.LotesDelTurno(ctx, s.pool, p.Turno.ID); err != nil {
 			return p, err
 		}
 	}

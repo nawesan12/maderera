@@ -1103,10 +1103,13 @@ func vendidoDeMas(ctx context.Context, tx pgx.Tx, pedido string, sucursal string
 	return "Se vendió más de lo que hay: " + strings.Join(partes, ", ") + ".", nil
 }
 
-// recibidoDeLaVenta es con cuánto pagó, si pagó todo en efectivo y alcanzó:
-// el ticket dice el vuelto (mes simulado, M3S1-061).
+// recibidoDeLaVenta es con cuánto pagó en efectivo, si alcanzó: el ticket
+// dice el vuelto (mes simulado, M3S1-061). Con el pago partido es contra la
+// parte en efectivo (casos del mostrador, 11): «$ 30.000 de transferencia,
+// $ 20.000 con débito y el resto en efectivo, con un billete de $ 20.000» no
+// tenía dónde anotar el billete, y el vuelto se sacaba con la calculadora.
 func recibidoDeLaVenta(c ventaCalculada) *string {
-	if c.recibido == nil || !(*c.recibido >= c.total-0.005) || c.parteEfectivo < c.total-0.005 || *c.recibido > 1e9 {
+	if c.recibido == nil || !(c.parteEfectivo > 0) || !(*c.recibido >= c.parteEfectivo-0.005) || *c.recibido > 1e9 {
 		return nil
 	}
 	f := jsmath.Fijo2(*c.recibido)

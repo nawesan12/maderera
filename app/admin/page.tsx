@@ -27,6 +27,7 @@ import { NumerosDelNegocio } from "@/components/admin/numeros-del-negocio";
 import { VentasDelDia, VentasDelDiaCargando } from "@/components/admin/ventas-del-dia";
 import { CeldaPin } from "@/components/admin/aviso-sin-pin";
 import { AvisosPush } from "@/components/admin/avisos-push";
+import { AutorizacionesPedidas } from "@/components/admin/autorizaciones-pedidas";
 import { trabajoPendiente } from "@/lib/dal/admin/pendientes";
 import { requireStaff } from "@/lib/dal/session";
 import { api, datos } from "@/lib/api/servidor";
@@ -330,6 +331,10 @@ export default async function ResumenPage() {
       {saludo}
 
       <AvisosDeConexion avisos={conexiones} />
+
+      {/* Lo que el mostrador pide autorizar a distancia: hay un cliente
+          esperando enfrente, va antes que todo (casos del mostrador, 9 y 10). */}
+      {staffRole === "admin" && <AutorizacionesPedidas />}
 
       {/* La búsqueda, a la vista y grande: la del encabezado pasaba como un
           campo más y nadie la usaba (Nahuel, 20/12/2026). El contador no la

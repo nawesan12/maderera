@@ -646,6 +646,10 @@ var pantallaDeCadaRuta = map[string]string{
 	"AbrirCaja":                       "/mostrador",                    // POST /api/v1/mostrador/caja/abrir
 	"CerrarCaja":                      "/mostrador",                    // POST /api/v1/mostrador/caja/cerrar
 	"DesvincularTerminal":             "admin",                         // POST /api/v1/mostrador/caja/desvincular
+	"PedirAutorizacionADistancia":     "/mostrador",                    // POST /api/v1/mostrador/autorizaciones
+	"EstadoDeAutorizacionADistancia":  "/mostrador",                    // GET /api/v1/mostrador/autorizaciones/{id}
+	"AutorizacionesPedidas":           "admin",                         // GET /api/v1/autorizaciones
+	"ResolverAutorizacion":            "admin",                         // POST /api/v1/autorizaciones/{id}
 	"MovimientoDeCaja":                "/mostrador",                    // POST /api/v1/mostrador/caja/movimiento
 	"ClientesRecientes":               "/mostrador",                    // GET /api/v1/mostrador/clientes/recientes
 	"CobrarCuentaEnMostrador":         "/mostrador",                    // POST /api/v1/mostrador/clientes/{id}/cobro

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { fechaHora, formatearImporte, hora, hoyEnArgentina, importeIlegible, importeParaElCampo } from "@/lib/formato";
 import { importeDeCaja, nombreDeLaDiferencia, TOLERANCIA_ARQUEO } from "@/lib/mostrador/arqueo";
 import { encolarMovimiento } from "@/lib/mostrador/offline/cola";
-import type { RenglonDelCierre } from "@/lib/mostrador/tipos";
+import type { LoteDelTurno, RenglonDelCierre } from "@/lib/mostrador/tipos";
 import type { LineaDeVenta } from "@/lib/mostrador/importes";
 import { abrirCaja, cerrarCaja, registrarMovimientoDeCaja } from "./actions";
 import { NOMBRE_DEL_MEDIO } from "./medios";
@@ -121,6 +121,7 @@ export function PanelDeCaja({
   ultimoContado,
   cajaId,
   cierre,
+  lotes = [],
   movimientos,
   ventas,
   enLinea,
@@ -148,6 +149,8 @@ export function PanelDeCaja({
   /** La caja física de esta PC: el turno queda atado a ese puesto. */
   cajaId: string | null;
   cierre: RenglonDelCierre[];
+  /** Las tarjetas del turno por lote (casos del mostrador, 22). */
+  lotes?: LoteDelTurno[];
   movimientos: Movimiento[];
   ventas: VentaDeHoy[];
   enLinea: boolean;
@@ -486,6 +489,7 @@ export function PanelDeCaja({
                   turno, que es lo que hay que conciliar contra el posnet y el
                   banco. */}
               <CierreZ cierre={cierre} />
+              <LotesDelPosnet lotes={lotes} />
 
               <section className="mt-6">
                 <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -700,8 +704,11 @@ export function PanelDeCaja({
                   onClick={() =>
                     empezar(async () => {
                       if (efectivoContado === null) return;
-                      const r = await enLaRed(() => cerrarCaja(turno.id, efectivoContado, notas));
+                      const r = await enLaRed(() => cerrarCaja(turno.id, efectivoContado, notas, turno.esperado));
                       setAviso(r.error ?? null);
+                      // Entró o salió efectivo mientras se contaba: la cifra
+                      // nueva, para contar contra ella (casos del mostrador, 3).
+                      if (r.error?.startsWith("Mientras contabas")) router.refresh();
                       if (!r.error) {
                         setCerrado({
                           turno,
@@ -777,7 +784,7 @@ export function PanelDeCaja({
           {/* Fuera de la rama del turno a propósito: con débito o transferencia
               se vende sin abrir caja, y si no se pudiera deshacer eso, la mitad
               de las ventas del día quedarían sin arreglo posible. */}
-          <VentasDeHoy ventas={ventas} onRehacer={onRehacer} />
+          <VentasDeHoy ventas={ventas} onRehacer={onRehacer} branchId={sucursal.id} enLinea={enLinea} />
         </div>
       </DialogContent>
     </Dialog>
@@ -835,6 +842,43 @@ export function CuentaDelTurno({
  * tomados en el mostrador (el cheque y la transferencia de un recibo no
  * figuraban en ningún turno; H176) y las devoluciones.
  */
+/**
+ * Las tarjetas del turno por lote, como las lista el cierre del posnet: el Z
+ * decía «Débito $ 1.234.000» y el papel del posnet va tarjeta por tarjeta y
+ * lote por lote. La diferencia de un cupón se buscaba con el dedo en la lista
+ * de ventas (casos del mostrador, 22). Sin lote anotado, se dice.
+ */
+function LotesDelPosnet({ lotes }: { lotes: LoteDelTurno[] }) {
+  if (lotes.length === 0) return null;
+  return (
+    <section className="mt-4">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Tarjetas por lote</h3>
+      <dl className="mt-2 divide-y divide-linea-tenue rounded-xl border border-linea">
+        {lotes.map((l) => (
+          <div key={`${l.medio}-${l.tarjeta}-${l.lote}`} className="flex items-baseline justify-between gap-3 px-4 py-2.5">
+            <dt className="min-w-0 text-base">
+              {NOMBRE_DEL_MEDIO[l.medio] ?? l.medio}
+              {l.tarjeta && ` ${l.tarjeta}`}
+              {" · "}
+              {l.lote ? (
+                <>
+                  lote <span className="codigo">{l.lote}</span>
+                </>
+              ) : (
+                <span className="estado-espera">sin lote</span>
+              )}
+              <span className="ml-1.5 text-sm text-muted-foreground">
+                ({l.cupones} {l.cupones === 1 ? "cupón" : "cupones"})
+              </span>
+            </dt>
+            <dd className="tabular shrink-0 font-semibold">{formatearImporte(l.total)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function CierreZ({ cierre }: { cierre: RenglonDelCierre[] }) {
   const grupos: [string, RenglonDelCierre[]][] = [
     ["Cobrado en el turno", cierre.filter((r) => !r.devolucion && !r.cobranza && r.medioPago !== "cuenta_corriente")],

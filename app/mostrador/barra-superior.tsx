@@ -1,8 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Banknote, WifiOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, Banknote, Loader2, UserRoundCog, WifiOff } from "lucide-react";
+import { cerrarSesion } from "@/lib/api/salir";
 import { diaCorto, formatearMonto, hoyEnArgentina } from "@/lib/formato";
 import type { EstadoCola } from "@/lib/mostrador/offline/use-cola";
 import type { EstadoConexion } from "@/lib/mostrador/offline/use-conexion";
@@ -161,7 +163,43 @@ export function BarraSuperior({
         )}
       </button>
 
-      <span className="whitespace-nowrap text-sm text-muted-foreground">{usuario.nombre}</span>
+      <CambiarDeVendedor nombre={usuario.nombre} sucursal={sucursal.slug} />
     </header>
+  );
+}
+
+/**
+ * Quién vende, y cómo dejarle el lugar a otro (casos del mostrador, 16).
+ *
+ * La sesión dura 30 días (E-06): el que se iba a almorzar dejaba la suya
+ * abierta y el de la tarde vendía, anulaba y cobraba a nombre del de la
+ * mañana. El nombre era un texto gris que nadie miraba. Ahora es un botón:
+ * cierra la sesión y vuelve al ingreso, con el mostrador como destino. La
+ * venta a medio cargar y las que están en espera no se pierden: son de esta
+ * caja, no de la persona.
+ */
+function CambiarDeVendedor({ nombre, sucursal }: { nombre: string; sucursal: string }) {
+  const router = useRouter();
+  const [saliendo, setSaliendo] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={saliendo}
+      onClick={async () => {
+        setSaliendo(true);
+        try {
+          await cerrarSesion();
+        } finally {
+          router.push(`/ingresar?cambio=1&volver=${encodeURIComponent(`/mostrador?sucursal=${sucursal}`)}`);
+          router.refresh();
+        }
+      }}
+      title="Cerrar tu sesión para que venda otra persona"
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-linea px-3 text-sm font-medium transition-colors hover:bg-hundida disabled:opacity-60"
+    >
+      {saliendo ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserRoundCog className="h-4 w-4" aria-hidden="true" />}
+      <span className="max-w-[10rem] truncate">{nombre}</span>
+      <span className="text-muted-foreground">· Cambiar</span>
+    </button>
   );
 }

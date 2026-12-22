@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, KeyRound, Loader2, X } from "lucide-react";
+import { Check, KeyRound, Loader2, Smartphone, X } from "lucide-react";
 import { formatearMonto } from "@/lib/formato";
 
 /** Lo que contesta Go cuando falta el PIN de un admin (internal/autorizacion). */
@@ -54,6 +54,17 @@ function hora(iso: string): string {
 }
 
 /**
+ * El pedido a distancia (casos del mostrador, 9 y 10): la dueña no está y lo
+ * autoriza desde su teléfono, sin dictar el PIN. Solo lo ofrece el mostrador,
+ * y solo para lo de la venta (precio, crédito, costo).
+ */
+export interface ADistancia {
+  /** nada: se puede pedir; esperando: ya se pidió; rechazada: dijo que no. */
+  estado: "nada" | "esperando" | "rechazada" | "vencida";
+  onPedir: () => void;
+}
+
+/**
  * El PIN de un admin, en el lugar del botón (T3).
  *
  * La venta no se corta ni abre otra pantalla: aparece un solo campo con el
@@ -69,6 +80,7 @@ export function CampoPin({
   onEnviar,
   onCancelar,
   grande = false,
+  aDistancia,
 }: {
   autorizacion: Autorizacion;
   enviando: boolean;
@@ -76,6 +88,8 @@ export function CampoPin({
   onCancelar: () => void;
   /** En el mostrador va a la altura del botón de cobrar. */
   grande?: boolean;
+  /** Pedirlo al teléfono de los admins, en vez del PIN ahí mismo. */
+  aDistancia?: ADistancia;
 }) {
   const [pin, setPin] = useState("");
   const [tiembla, setTiembla] = useState(false);
@@ -218,6 +232,35 @@ export function CampoPin({
           <X className="h-5 w-5" />
         </button>
         </div>
+        {aDistancia && (
+          // Debajo del PIN y a la vista: con la dueña afuera es la única
+          // salida que no pasa por dictar el PIN delante del cliente.
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {aDistancia.estado === "esperando" ? (
+              <span role="status" className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-texto-2">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                Esperando la respuesta en el celular…
+              </span>
+            ) : (
+              <>
+                {(aDistancia.estado === "rechazada" || aDistancia.estado === "vencida") && (
+                  <span role="status" className="estado-problema text-base font-semibold">
+                    {aDistancia.estado === "rechazada" ? "No lo autorizaron." : "Venció sin respuesta."}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={aDistancia.onPedir}
+                  disabled={enviando}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida disabled:opacity-50"
+                >
+                  <Smartphone className="h-5 w-5" aria-hidden="true" />
+                  {aDistancia.estado === "nada" ? "Pedirlo al celular de un admin" : "Pedirlo de nuevo"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

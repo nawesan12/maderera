@@ -372,9 +372,13 @@ type ClienteDelMostrador struct {
 	// Para completar el presupuesto al elegir al cliente.
 	Telefono *string `json:"telefono"`
 	Email    *string `json:"email"`
+	// Notas de la ficha, a la vista al elegirlo (casos del mostrador, 8):
+	// «a cuenta retiran Juan y Carlos», «no fiarle más». Las escribía la
+	// dueña en la ficha y en el mostrador no se veían.
+	Notas *string `json:"notas"`
 }
 
-const columnasCliente = `id, nombre, razon_social, cuit, condicion_iva::text, direccion, estado::text, limite_credito, price_list_id, telefono, email, cuenta_bloqueada`
+const columnasCliente = `id, nombre, razon_social, cuit, condicion_iva::text, direccion, estado::text, limite_credito, price_list_id, telefono, email, cuenta_bloqueada, nullif(btrim(notas), '')`
 
 func leerClientes(filas pgx.Rows) ([]ClienteDelMostrador, error) {
 	defer filas.Close()
@@ -383,7 +387,7 @@ func leerClientes(filas pgx.Rows) ([]ClienteDelMostrador, error) {
 		var c ClienteDelMostrador
 		var lim jsmath.Num
 		if err := filas.Scan(&c.ID, &c.Nombre, &c.RazonSocial, &c.Cuit, &c.CondicionIva, &c.Direccion, &c.Estado, &lim, &c.PriceListID,
-			&c.Telefono, &c.Email, &c.CuentaBloqueada); err != nil {
+			&c.Telefono, &c.Email, &c.CuentaBloqueada, &c.Notas); err != nil {
 			return nil, err
 		}
 		l := lim.F()

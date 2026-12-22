@@ -33,6 +33,8 @@ const SOLO_EN_GO = new Set([
   "avisos_de_vencimiento",
   "correos_rebotados",
   "exportaciones",
+  // La autorización pedida a distancia desde el mostrador (01010): por Go.
+  "autorizaciones_a_distancia",
   // Vacaciones y feriados (00752): los escribe el panel por Go.
   "cierres_del_local",
   // Los retazos que sobran de los cortes (00801): los escribe el panel por Go.

@@ -20,7 +20,7 @@ import { CamposDeCheque, DatosDeTarjeta, PagoPartido } from "./medios-de-pago";
 import { PromosDelBanco } from "./promos";
 import { type Cliente, type UltimaVenta, papelDeLaVenta } from "./tipos";
 import { cuentaSinConexion } from "@/lib/mostrador/cuenta-sin-conexion";
-import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin";
+import { CampoPin, type ADistancia, type Autorizacion } from "@/components/autorizacion/campo-pin";
 
 export function Cobro({
   cheque,
@@ -58,6 +58,7 @@ export function Cobro({
   onALista,
   recibido,
   onRecibido,
+  parteEfectivo,
   cambio,
   faltaRecibido,
   escalaSinCorrer,
@@ -71,6 +72,7 @@ export function Cobro({
   pidePin,
   onPin,
   onCancelarPin,
+  aDistancia,
   aviso,
   ultima,
   ultimaCompacta,
@@ -144,6 +146,8 @@ export function Cobro({
   onALista?: () => void;
   recibido: string;
   onRecibido: (v: string) => void;
+  /** Lo que se paga en efectivo (con el pago partido, su parte): el vuelto es contra eso. */
+  parteEfectivo: number;
   cambio: number | null;
   /** Con cuánto paga no alcanza: cuánto falta (cero si alcanza). */
   faltaRecibido: number;
@@ -168,6 +172,8 @@ export function Cobro({
   pidePin: Autorizacion | null;
   onPin: (pin: string) => void;
   onCancelarPin: () => void;
+  /** Pedir la autorización al teléfono de los admins (casos del mostrador, 9 y 10). */
+  aDistancia?: ADistancia;
   aviso: { tipo: "ok" | "error"; texto: string; pendiente?: string; vuelto?: number } | null;
   ultima: UltimaVenta | null;
   /** Ya empezó otra venta: el papel de la anterior queda en un botón. */
@@ -221,7 +227,11 @@ export function Cobro({
 
   /** La columna de «Cómo paga» no tiene nada: el pago partido lo lleva abajo. */
   const izquierdaVacia =
-    partes !== null && medio !== "cuenta_corriente" && !(onALista && (precioProfesional || aLista));
+    partes !== null &&
+    medio !== "cuenta_corriente" &&
+    !(onALista && (precioProfesional || aLista)) &&
+    // Con una parte en efectivo queda «Con cuánto paga» (casos del mostrador, 11).
+    !(parteEfectivo > 0);
 
   /*
    * Lo que mide el pie fijo, para que la página deje ese lugar abajo. Con un
@@ -418,10 +428,10 @@ export function Cobro({
               </>
             )}
 
-            {medio === "efectivo" && !partes && (
+            {parteEfectivo > 0 && (
               <label className="mt-4 block">
                 <span className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  Con cuánto paga
+                  {partes ? `Con cuánto paga los ${formatearMonto(parteEfectivo)} en efectivo` : "Con cuánto paga"}
                 </span>
                 <input
                   type="text"
@@ -801,7 +811,14 @@ export function Cobro({
           </div>
         ) : pidePin ? (
           <div className="mt-3.5">
-            <CampoPin autorizacion={pidePin} enviando={enviando} onEnviar={onPin} onCancelar={onCancelarPin} grande />
+            <CampoPin
+              autorizacion={pidePin}
+              enviando={enviando}
+              onEnviar={onPin}
+              onCancelar={onCancelarPin}
+              grande
+              aDistancia={aDistancia}
+            />
           </div>
         ) : (
         /* Cobrar y el presupuesto en la misma fila: el presupuesto es de cada

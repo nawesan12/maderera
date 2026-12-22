@@ -99,6 +99,7 @@ export default async function MostradorPage({
     montoIdentificar,
     ultimoContado,
     ultimoCierre,
+    lotes,
   } = pantalla;
 
   /*
@@ -167,6 +168,7 @@ export default async function MostradorPage({
       sucursal={{ id: elegida.id, slug: elegida.slug, nombre: elegida.nombre }}
       turno={turno ? { ...turno, abiertaAt: new Date(turno.abiertaAt) } : null}
       cierre={cierre}
+      lotes={lotes ?? []}
       movimientos={movimientos}
       tarifasDeCorte={tarifas}
       anchoSierra={sierra}

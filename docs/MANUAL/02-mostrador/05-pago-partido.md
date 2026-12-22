@@ -15,7 +15,9 @@ para: admin, vendedor
 
    ![](/manual/pago-partido-3.jpg)
 
-4. Cuando abajo dice **Cierra justo**, tocá **Cobrar**.
+4. Si una parte es en efectivo, escribí en **Con cuánto paga** el billete que te da: abajo dice el vuelto.
+
+5. Cuando abajo dice **Cierra justo**, tocá **Cobrar**.
 
    ![](/manual/pago-partido-4.jpg)
 

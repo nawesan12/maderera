@@ -113,6 +113,7 @@ export function rutaDeEntidad(
 const ETIQUETAS: Record<string, string> = {
   banco: "Banco",
   banner: "Cartel del sitio",
+  autorizacion: "Autorización a distancia",
   caja: "Caja",
   cheque: "Cheque",
   cliente: "Cliente",

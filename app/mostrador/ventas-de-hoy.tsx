@@ -9,6 +9,7 @@ import { Devolucion } from "@/app/admin/facturacion/[id]/devolucion";
 import type { DatosDeDevolucion } from "@/lib/dal/admin/facturacion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin";
+import { useADistancia } from "./a-distancia";
 import { formatearImporte, hora } from "@/lib/formato";
 import { formatearCantidad } from "@/lib/unidades";
 import type { LineaDeVenta, PagoDeVenta } from "@/lib/mostrador/importes";
@@ -43,8 +44,13 @@ type DatosSinFactura = NonNullable<Awaited<ReturnType<typeof datosDeDevolucionSi
 export function VentasDeHoy({
   ventas,
   onRehacer,
+  branchId = "",
+  enLinea = true,
 }: {
   ventas: VentaDeHoy[];
+  /** La sucursal y la conexión, para pedir la anulación al celular de un admin. */
+  branchId?: string;
+  enLinea?: boolean;
   /**
    * «Anular y rehacer»: la venta se anula con la mercadería de vuelta y sus
    * renglones quedan cargados para cobrarla de nuevo, por ejemplo a otro
@@ -67,6 +73,20 @@ export function VentasDeHoy({
    */
   const [volvio, setVolvio] = useState(true);
   const [pidePin, setPidePin] = useState<Autorizacion | null>(null);
+  /*
+   * Anular sin la dueña (casos del mostrador, 5): se cobró en efectivo lo que
+   * se pagó con débito, y anular el efectivo pide el PIN. Se le pide al
+   * celular de un admin; autorizada, se anula sola con la ficha.
+   */
+  const distancia = useADistancia({
+    pidePin: anulando ? pidePin : null,
+    clave: anulando?.id ?? "",
+    branchId,
+    enLinea,
+    detalle: () => (anulando ? `${anulando.numero} · ${anulando.cliente} · ${motivo.trim()}` : ""),
+    onFicha: (f) => anular(undefined, rehaciendo, f),
+    onError: (texto) => setAviso(texto),
+  });
   /*
    * Devolver una parte de una venta con factura (mes simulado, H270): antes
    * había que anular la venta entera, devolver todo a la tarjeta y cobrar de
@@ -98,14 +118,14 @@ export function VentasDeHoy({
   /** Se está anulando para rehacer: lo recuerda mientras se pide el PIN. */
   const [rehaciendo, setRehaciendo] = useState(false);
 
-  function anular(pin?: string, rehacer = rehaciendo) {
+  function anular(pin?: string, rehacer = rehaciendo, ficha?: string) {
     if (!anulando || !motivo.trim()) return;
     const venta = anulando;
     setRehaciendo(rehacer);
     empezar(async () => {
       // Rehacer es anular con la mercadería de vuelta: sale otra vez con la
       // venta nueva, y así el stock baja una sola vez.
-      const r = await anularVenta(venta.id, motivo, { volvioLaMercaderia: rehacer ? true : volvio, pin, rehacer });
+      const r = await anularVenta(venta.id, motivo, { volvioLaMercaderia: rehacer ? true : volvio, pin, rehacer, ficha });
       if (r.autorizacion) {
         setPidePin(r.autorizacion);
         return;
@@ -350,7 +370,11 @@ export function VentasDeHoy({
                   autorizacion={pidePin}
                   enviando={trabajando}
                   onEnviar={(pin) => anular(pin)}
-                  onCancelar={() => setPidePin(null)}
+                  onCancelar={() => {
+                    setPidePin(null);
+                    distancia.cancelar();
+                  }}
+                  aDistancia={distancia.aDistancia}
                 />
               ) : (
                 <div className="flex gap-2">

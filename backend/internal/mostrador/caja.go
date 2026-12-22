@@ -274,7 +274,15 @@ func (s *Servicio) MovimientoDeCaja(ctx context.Context, ses *auth.Sesion, sesio
 
 // CerrarCaja hace el arqueo: no se cierra con ventas colgando en una caja
 // física, ni con una diferencia sin explicar.
-func (s *Servicio) CerrarCaja(ctx context.Context, ses *auth.Sesion, sesion string, contado float64, notas string) (string, error) {
+//
+// **El cierre es contra lo que se vio al contar** (casos del mostrador, 3).
+// En el cambio de turno uno cuenta y la compañera sigue cobrando: la venta
+// en efectivo que entraba mientras tanto subía «Debería haber» en el
+// servidor, y el cierre la daba por faltante con la explicación que el
+// vendedor había escrito para otra cifra. Con `esperadoVisto` (lo que decía
+// la pantalla), si el turno se movió en el medio no se cierra: se dice cuánto
+// entró o salió y se cuenta de nuevo contra la cifra de ahora.
+func (s *Servicio) CerrarCaja(ctx context.Context, ses *auth.Sesion, sesion string, contado float64, notas string, esperadoVisto *float64) (string, error) {
 	if math.IsNaN(contado) || math.IsInf(contado, 0) || contado < 0 {
 		return "", rechazo("Lo contado no puede ser negativo.")
 	}
@@ -320,6 +328,9 @@ func (s *Servicio) CerrarCaja(ctx context.Context, ses *auth.Sesion, sesion stri
 		if err := tx.QueryRow(ctx, `SELECT coalesce(sum(monto), 0) FROM cash_movements WHERE session_id::text = $1`, sesion).Scan(&esperado); err != nil {
 			return err
 		}
+		if esperadoVisto != nil && !math.IsNaN(*esperadoVisto) && math.Abs(esperado.F()-*esperadoVisto) > 0.009 {
+			return rechazo(MensajeDelTurnoQueSeMovio(*esperadoVisto, esperado.F()))
+		}
 		diferencia = contado - esperado.F()
 		nombre = caja.NombreDeLaDiferencia(diferencia)
 		if math.Abs(diferencia) > caja.ToleranciaArqueo && notas == "" {
@@ -360,6 +371,17 @@ func (s *Servicio) CerrarCaja(ctx context.Context, ses *auth.Sesion, sesion stri
 }
 
 func itoa(n int) string { return jsmath.Texto(float64(n)) }
+
+// MensajeDelTurnoQueSeMovio es lo que lee quien contaba cuando, mientras
+// tanto, entró o salió efectivo del turno.
+func MensajeDelTurnoQueSeMovio(visto, ahora float64) string {
+	d := jsmath.Redondear2(ahora - visto)
+	que := "entraron " + formato.Importe(d)
+	if d < 0 {
+		que = "salieron " + formato.Importe(-d)
+	}
+	return "Mientras contabas " + que + " en efectivo: ahora debería haber " + formato.Importe(ahora) + ". Contá de nuevo y cerrá."
+}
 
 // MotivoDelDestino es el motivo de un retiro que no lo escribió: el destino
 // ya dice qué pasó con la plata.

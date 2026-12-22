@@ -541,8 +541,98 @@ paths:
                 sessionId: { type: string }
                 contado: { type: number, format: double, nullable: true }
                 notas: { type: string }
+                esperado:
+                  type: number
+                  format: double
+                  description: |
+                    Lo que la pantalla decía que debería haber mientras se
+                    contaba. Si el turno cambió en el medio (otra venta en
+                    efectivo, un retiro), no se cierra: se cuenta de nuevo
+                    contra la cifra de ahora.
       responses:
         "200": { $ref: "#/components/responses/Ok" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/mostrador/autorizaciones:
+    post:
+      operationId: PedirAutorizacionADistancia
+      description: |
+        El vendedor pide a distancia la autorización que Go le pidió al
+        cobrar (precio, crédito o costo): a los admins les llega al teléfono
+        y la resuelven desde su inicio. Devuelve el pedido para preguntar
+        por él (casos del mostrador, 9 y 10).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo, monto, clave]
+              additionalProperties: false
+              properties:
+                motivo: { type: string, enum: [precio, credito, costo, anular] }
+                monto: { type: number, format: double, minimum: 0 }
+                credito: { type: number, format: double, minimum: 0 }
+                clave: { type: string, minLength: 1, maxLength: 200 }
+                branchId: { type: string }
+                detalle: { type: string, maxLength: 400 }
+      responses:
+        "200":
+          description: El pedido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/mostrador/autorizaciones/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: EstadoDeAutorizacionADistancia
+      description: Cómo va el pedido. Solo quien lo pidió; la ficha, solo autorizado.
+      responses:
+        "200":
+          description: El pedido
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AutorizacionADistancia" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/autorizaciones:
+    get:
+      operationId: AutorizacionesPedidas
+      description: Las autorizaciones pedidas a distancia que esperan respuesta. Solo admin.
+      responses:
+        "200":
+          description: Las pedidas, la más vieja primero
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AutorizacionADistancia" }
+  /api/v1/autorizaciones/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: ResolverAutorizacion
+      description: Un admin autoriza (o no) lo pedido a distancia. Una sola vez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [autorizar]
+              additionalProperties: false
+              properties:
+                autorizar: { type: boolean }
+      responses:
+        "200":
+          description: Cómo quedó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AutorizacionADistancia" }
         "422": { $ref: "#/components/responses/Problema" }
   /api/v1/mostrador/caja/desvincular:
     post:
@@ -731,6 +821,7 @@ components:
         limiteCredito: { type: number, format: double }
         cuentaBloqueada: { type: boolean, description: "la cuenta corriente está bloqueada: no se le anota" }
         priceListId: { type: string, nullable: true }
+        notas: { type: string, nullable: true, description: "las notas de la ficha (quién retira a cuenta, avisos de la dueña)" }
     MostradorAltaRapida:
       type: object
       required: [ok]
@@ -833,6 +924,36 @@ components:
           nullable: true
           description: "el último turno cerrado hoy, para reimprimir su papel"
           allOf: [{ $ref: "#/components/schemas/MostradorTurnoCerrado" }]
+        lotes:
+          type: array
+          description: "las tarjetas del turno por tarjeta y lote, para comparar con el cierre del posnet"
+          items: { $ref: "#/components/schemas/MostradorLoteDelTurno" }
+    AutorizacionADistancia:
+      type: object
+      required: [id, motivo, monto, credito, detalle, sucursal, quien, estado, pedidaAt, queSeAutoriza]
+      properties:
+        id: { type: string }
+        motivo: { type: string, enum: [precio, credito, costo, anular] }
+        monto: { type: number, format: double }
+        credito: { type: number, format: double }
+        detalle: { type: string }
+        sucursal: { type: string }
+        quien: { type: string, description: "quien la pidió" }
+        estado: { type: string, enum: [pedida, autorizada, rechazada, vencida] }
+        pedidaAt: { type: string, format: date-time }
+        queSeAutoriza: { type: string, description: "la cifra en palabras, la misma del campo del PIN" }
+        ficha: { type: string, description: "solo para quien la pidió, autorizada" }
+        resueltaPor: { type: string }
+    MostradorLoteDelTurno:
+      type: object
+      required: [medio, tarjeta, lote, cupones, total, pedidos]
+      properties:
+        medio: { type: string, enum: [debito, credito] }
+        tarjeta: { type: string }
+        lote: { type: string }
+        cupones: { type: integer }
+        total: { type: number, format: double }
+        pedidos: { type: string }
     MostradorTurnoCerrado:
       type: object
       required: [id, sucursal, abiertaAt, cerradaAt, contado, notas, abiertaPor, esperado, fondo, ventas, otrosIngresos, retiros, devoluciones, gastos, cierre, movimientos]

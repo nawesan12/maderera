@@ -388,7 +388,7 @@ func TestUnaSemanaDeLaMadereraCierra(t *testing.T) {
 	// ---- Jueves: se le paga al proveedor $ 1.000.000 con un e-cheq.
 	if _, err := s.com.PagarAProveedor(ctx, s.admin, mapa(t, map[string]any{"supplierId": s.proveedor, "total": 1000000, "medio": "echeq", "retenciones": []any{},
 		"imputaciones": []any{map[string]any{"purchaseInvoiceId": facturaCompra, "importe": 1000000}},
-		"partes": []any{map[string]any{"medio": "echeq", "importe": 1000000, "cheque": map[string]any{"tipo": "echeq", "numero": "30000001", "fechaPago": time.Now().AddDate(0, 0, 30).Format("2006-01-02") + "T12:00:00.000Z"}}}})); err != nil {
+		"partes":       []any{map[string]any{"medio": "echeq", "importe": 1000000, "cheque": map[string]any{"tipo": "echeq", "numero": "30000001", "fechaPago": time.Now().AddDate(0, 0, 30).Format("2006-01-02") + "T12:00:00.000Z"}}}})); err != nil {
 		fallo(t, err)
 	}
 	// Un pedido del sitio pagado con Mercado Pago (simulado).
@@ -439,10 +439,33 @@ func TestUnaSemanaDeLaMadereraCierra(t *testing.T) {
 			fallo(t, err)
 		}
 	}
-	_, _, _ = aserr, aserrSinFactura, dev
 	if os.Getenv("MJBJ_VOLCAR") != "" {
 		s.volcar(t)
 	}
+
+	// Lo que pasó, contado desde las operaciones.
+	totalSena := s.num(t, `select total::float8 from orders where id = $1`, sena.ID)
+	central := r2(efectivo.total + debito.total + transferencia.total + partido.total + ctaSur.total + ctaGomez.total + acopio.total + totalSena - dev.Importe)
+	enAserradero := r2(aserr.total + aserrSinFactura.total)
+	facturado := r2(efectivo.total + debito.total + partido.total + ctaSur.total + aserr.total + acopio.total + totalSena - dev.Importe)
+	mp := s.num(t, `select coalesce(sum(monto), 0)::float8 from payments where estado = 'aprobado' and proveedor = 'mercado_pago'`)
+	s.todasLasVistas(t, esperado{
+		vendido: r2(central + enAserradero), central: central, aserradero: enAserradero, ana: central, beto: enAserradero,
+		gomez: r2(ctaGomez.total + totalSena), placas: 2 + 1 + 3 + 2 + 10 + 4 + 1 + 1 + 6 + 8 - 1,
+		costo: (2+1+3+2+10+4+1+1+6+8-1)*25000 + (100+50+400+200)*80, facturado: facturado, comprado: r2(netoCompra * 1.21),
+		debeGomez:      ctaGomez.total, // el cheque que la pagaba rebotó
+		transferencias: r2(transferencia.total + acopio.total + 300000 + saldoSena), mercadoPago: mp,
+		debito:   r2(debito.total + totalPartido - 50000),
+		efectivo: r2(20000 + 10000 + efectivo.total + 50000 + aserr.total + aserrSinFactura.total + 100000 - dev.Importe - 500),
+		recibos:  4,
+		// 120 − 30 al Aserradero − 18 del lunes + 1 devuelta − 1 de Gómez − 4
+		// retiradas del acopio − 8 del pedido con seña − 1 rota.
+		fisicoCentral: 120 - 30 - 18 + 1 - 1 - 4 - 8 - 1, reservadoCentral: 2 + 2 + 1, // el acopio, el sitio y el bot
+		fisicoAserradero: 30 - 4 - 1,
+		// Lo comprado al costo, menos lo vendido y la rotura.
+		acopioSinRetirar: 6 - 2 - 2,
+		mercaderia:       netoCompra - ((2+1+3+2+10+4+1+1+6+8-1)*25000 + (100+50+400+200)*80) - 25000,
+	})
 }
 
 func (s *semana) compraDelSitio(t *testing.T, nombre, correo, medio string, placas float64) *checkout.Compra {
@@ -471,7 +494,7 @@ func (s *semana) pagarConMercadoPago(t *testing.T, numero, token string) {
 	// producción. El de demostración no cuenta como plata en ningún lado.
 	s.exec(t, `update payments set proveedor = 'mercado_pago' where id = $1`, c.PagoID)
 	monto := s.num(t, `select monto::float8 from payments where id = $1`, c.PagoID)
-	if _, err := s.pag.Acreditar(s.ctx, c.PagoID, &pagos.PagoRemoto{ID: "mp-" + numero, Estado: pagos.Aprobado, Monto: &monto, Crudo: []byte(`{}`)}); err != nil {
+	if _, err := s.pag.Acreditar(s.ctx, c.PagoID, &pagos.PagoRemoto{ID: "mp-" + numero, Estado: pagos.Aprobado, Monto: &monto, Medio: ptr("account_money"), Crudo: []byte(`{}`)}); err != nil {
 		fallo(t, err)
 	}
 	if e := s.id(t, `select estado_pago::text from orders where numero = $1`, numero); e != "pagado" {

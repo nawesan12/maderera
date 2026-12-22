@@ -88,6 +88,31 @@ func (s *semana) volcar(t *testing.T) {
 	ver(t, "clientes: cartera", cart, err)
 	paq, err := s.paquete(t, pm)
 	ver(t, "paquete del contador", paq, err)
+	sal, err := s.saldos(t, pm)
+	ver(t, "saldos de los asientos por circuito", sal, err)
+	as, _, err := s.rep.AsientosDelMes(ctx, pm)
+	ver(t, "asientos del circuito B", reportes.DelCircuito(as, reportes.CircuitoNegro), err)
+}
+
+// saldos es el saldo (debe − haber) de cada cuenta en cada circuito, con
+// el nombre de la cuenta: «blanco/1.1.01 Caja».
+func (s *semana) saldos(t *testing.T, p reportes.PeriodoMensual) (map[string]float64, error) {
+	t.Helper()
+	as, _, err := s.rep.AsientosDelMes(s.ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]float64{}
+	for _, a := range as {
+		c := a.Circuito
+		if c == "" {
+			c = "blanco"
+		}
+		for _, r := range a.Renglones {
+			out[c+"/"+r.Cuenta+" "+r.Nombre] = r2(out[c+"/"+r.Cuenta+" "+r.Nombre] + r.Debe - r.Haber)
+		}
+	}
+	return out, nil
 }
 
 // paquete abre el .zip del contador y devuelve cada planilla como filas.

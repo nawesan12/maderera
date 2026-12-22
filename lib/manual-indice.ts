@@ -220,6 +220,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "apagar-el-bot": ["admin","vendedor"],
   "presupuesto-del-bot": ["admin","vendedor"],
   "pedido-del-bot": ["admin","vendedor"],
+  "pedido-del-bot-despues": ["admin","vendedor"],
   "cuanto-vendi": ["admin"],
   "cuanto-gane": ["admin"],
   "cerrar-mes": ["admin","contador"],

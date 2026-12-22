@@ -61,6 +61,7 @@ export const PANTALLA_DE_CADA_RUTA: Record<string, string> = {
   "/admin/reglas": "pantalla-reglas-del-negocio",
   "/admin/reparto": "pantalla-reparto",
   "/admin/reportes": "pantalla-reportes",
+  "/admin/reportes/compras-y-ventas": "pantalla-comprado-y-vendido",
   "/admin/reportes/productos": "pantalla-lo-que-se-vende",
   "/admin/reportes/sucursales": "pantalla-sucursales-lado-a-lado",
   "/admin/retazos": "pantalla-retazos",

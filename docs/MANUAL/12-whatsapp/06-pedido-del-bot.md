@@ -13,4 +13,4 @@ para: admin, vendedor
 
 > Ojo: si pasa el día y no pagó, escribile desde la conversación antes de cancelarlo: la mercadería queda guardada para ese pedido.
 
-Ver también: [¿Cómo marco que un pedido está preparado y listo?](pedido-listo) · [¿Cómo apruebo una transferencia que mandó un cliente?](aprobar-transferencia) · [¿Cómo cancelo un pedido?](cancelar-pedido)
+Ver también: [El cliente escribió por un pedido que armó el bot, ¿qué hago?](pedido-del-bot-despues) · [¿Cómo marco que un pedido está preparado y listo?](pedido-listo) · [¿Cómo apruebo una transferencia que mandó un cliente?](aprobar-transferencia) · [¿Cómo cancelo un pedido?](cancelar-pedido)

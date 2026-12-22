@@ -20,8 +20,16 @@ export interface Persona {
   nombre: string;
 }
 
-const FILTROS: { valor: FiltroBandeja; texto: string; contador?: "sinLeer" | "mias" | "sinAsignar" }[] = [
+type Contador = "sinLeer" | "mias" | "sinAsignar" | "paraContestar";
+
+/*
+ * «Para contestar» va segunda: son las que esperan a una persona, la que más
+ * esperó primero. A la mañana, con lo que el bot pasó a la noche, es por
+ * donde se empieza (casos de la bandeja, 1).
+ */
+const FILTROS: { valor: FiltroBandeja; texto: string; contador?: Contador }[] = [
   { valor: "todas", texto: "Abiertas" },
+  { valor: "para-contestar", texto: "Para contestar", contador: "paraContestar" },
   { valor: "sin-leer", texto: "Sin leer", contador: "sinLeer" },
   { valor: "mias", texto: "Mías", contador: "mias" },
   { valor: "sin-asignar", texto: "Sin asignar", contador: "sinAsignar" },
@@ -44,6 +52,7 @@ export function Bandeja({
   conversaciones,
   detalle,
   filtro,
+  buscado = "",
   contadores,
   plantillas,
   personal,
@@ -58,7 +67,9 @@ export function Bandeja({
   conversaciones: ConversacionListada[];
   detalle: DetalleConversacion | null;
   filtro: FiltroBandeja;
-  contadores: { sinLeer: number; mias: number; sinAsignar: number };
+  /** Lo que se buscó en el servidor (?q=): la lista son sus resultados, entre todas. */
+  buscado?: string;
+  contadores: Record<Contador, number>;
   plantillas: PlantillaDisponible[];
   personal: Persona[];
   usuarioId: string;
@@ -77,7 +88,7 @@ export function Bandeja({
   const pathname = usePathname();
   const parametros = useSearchParams();
 
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useState(buscado);
   const [abriendoNueva, setAbriendoNueva] = useState(false);
 
   /*
@@ -93,8 +104,27 @@ export function Bandeja({
     return () => clearInterval(reloj);
   }, [router, enVivo]);
 
+  /*
+   * Lo escrito filtra al instante lo que ya está en pantalla y, un momento
+   * después, se busca en el servidor entre todas, también las resueltas
+   * (casos de la bandeja, 12): antes la búsqueda miraba solo las 150 de la
+   * lista y el cliente de hace dos meses no aparecía. Cuando llega, la lista
+   * ya son los resultados y no se vuelve a filtrar acá.
+   */
+  useEffect(() => {
+    const limpio = busqueda.trim();
+    if (limpio === buscado || (limpio.length < 2 && !buscado)) return;
+    const reloj = setTimeout(() => {
+      const nuevos = new URLSearchParams(parametros.toString());
+      if (limpio.length >= 2) nuevos.set("q", limpio);
+      else nuevos.delete("q");
+      router.replace(`${pathname}?${nuevos.toString()}`, { scroll: false });
+    }, 400);
+    return () => clearTimeout(reloj);
+  }, [busqueda, buscado, parametros, pathname, router]);
+
   const texto = busqueda.trim().toLowerCase();
-  const visibles = texto
+  const visibles = texto && busqueda.trim() !== buscado
     ? conversaciones.filter(
         (c) =>
           c.nombre.toLowerCase().includes(texto) ||
@@ -107,6 +137,7 @@ export function Bandeja({
     const nuevos = new URLSearchParams(parametros.toString());
     nuevos.set("filtro", valor);
     nuevos.delete("chat");
+    nuevos.delete("q");
     return `${pathname}?${nuevos.toString()}`;
   }
 
@@ -167,15 +198,26 @@ export function Bandeja({
                 <Link
                   key={f.valor}
                   href={enlaceFiltro(f.valor)}
-                  aria-current={filtro === f.valor ? "page" : undefined}
+                  onClick={() => setBusqueda("")}
+                  aria-current={filtro === f.valor && !buscado ? "page" : undefined}
                   className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-[15px] transition-colors ${
-                    filtro === f.valor
+                    filtro === f.valor && !buscado
                       ? "bg-foreground font-semibold text-background"
                       : "bg-hundida font-medium text-foreground hover:bg-muted"
                   }`}
                 >
                   {f.texto}
-                  {cantidad > 0 && <span className="tabular font-semibold">{cantidad}</span>}
+                  {cantidad > 0 && (
+                    <span
+                      className={`tabular font-semibold ${
+                        f.contador === "paraContestar" && !(filtro === f.valor && !buscado)
+                          ? "estado-problema rounded-full bg-[var(--estado-fondo)] px-1.5 text-[var(--estado-tinta)]"
+                          : ""
+                      }`}
+                    >
+                      {cantidad}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -226,7 +268,9 @@ export function Bandeja({
             <li className="px-4 py-10 text-center text-base text-muted-foreground">
               {busqueda
                 ? "No hay conversaciones que coincidan."
-                : filtro === "resueltas"
+                : filtro === "para-contestar"
+                  ? "Nadie espera respuesta."
+                  : filtro === "resueltas"
                   ? "No hay conversaciones resueltas."
                   : filtro === "mias"
                     ? "No tenés conversaciones asignadas."
@@ -279,10 +323,24 @@ export function Bandeja({
                         )}
                       </span>
 
+                      {/* Por qué la pasó el bot, sin abrirla: con quince a
+                          la mañana se ve cuál apura (casos de la bandeja, 1). */}
+                      {c.motivo && (
+                        <span
+                          className={`mt-0.5 line-clamp-2 text-sm ${
+                            c.paraContestar ? "estado-problema font-medium text-[var(--estado-tinta)]" : "text-muted-foreground"
+                          }`}
+                          data-motivo
+                        >
+                          {c.motivo}
+                        </span>
+                      )}
+
                       <span className="mt-1 flex flex-wrap gap-1.5">
                         {/* El bot calla porque la atiende una persona: si no
                             se marca, el pedido queda sin respuesta (mes 23). */}
                         {c.paraContestar && <Pildora atencion>Para contestar</Pildora>}
+                        {c.estado === "cerrada" && <Pildora>Resuelta</Pildora>}
                         {!c.customerId && <Pildora>Sin ficha</Pildora>}
                         {c.asignadoAUserId && (
                           <Pildora>{c.asignadoAUserId === usuarioId ? "La atendés vos" : c.asignadoNombre}</Pildora>

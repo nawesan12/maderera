@@ -127,7 +127,62 @@ export function tramosDeWhatsapp(texto: string): TramoDeMensaje[] {
   return tramos;
 }
 
+// Una dirección web: http(s) hasta el primer espacio. El punto, la coma o el
+// paréntesis del final son de la oración, no del enlace.
+const ENLACE = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)»]/g;
+
+/**
+ * Un pedazo de texto partido en sus enlaces: el plano de corte que mandó el
+ * bot, la publicación que pegó el cliente. En la bandeja eran texto y había
+ * que copiarlos a mano (casos de la bandeja, 3).
+ */
+export function conEnlaces(texto: string): { texto: string; url: string | null }[] {
+  const partes: { texto: string; url: string | null }[] = [];
+  let desde = 0;
+  for (const m of texto.matchAll(ENLACE)) {
+    const i = m.index ?? 0;
+    if (i > desde) partes.push({ texto: texto.slice(desde, i), url: null });
+    partes.push({ texto: m[0], url: m[0] });
+    desde = i + m[0].length;
+  }
+  if (desde < texto.length) partes.push({ texto: texto.slice(desde), url: null });
+  return partes;
+}
+
 /** El mensaje sin las marcas de negrita, para la vista previa de la lista. */
 export function sinMarcasDeWhatsapp(texto: string): string {
   return texto.replace(NEGRITA, "$1");
+}
+
+/**
+ * Otra persona del equipo está con esta conversación: le contestó hace menos
+ * de media hora, o la tiene asignada. Se dice arriba del campo para que dos
+ * no le contesten lo mismo al cliente (casos de la bandeja, 7).
+ */
+export function otraPersonaAtendiendo(
+  detalle: {
+    asignadoAUserId: string | null;
+    mensajes: { direccion: string; origen: string | null; enviadoPor: string | null; ocurridoAt: Date | string }[];
+  },
+  personal: { id: string; nombre: string }[],
+  usuarioId: string,
+  ahora = Date.now(),
+): string | null {
+  const yo = personal.find((p) => p.id === usuarioId)?.nombre ?? null;
+  for (let i = detalle.mensajes.length - 1; i >= 0; i--) {
+    const m = detalle.mensajes[i];
+    if (m.direccion !== "saliente" || m.origen !== "panel" || !m.enviadoPor) continue;
+    const minutos = Math.floor((ahora - new Date(m.ocurridoAt).getTime()) / 60_000);
+    if (minutos > 30 || m.enviadoPor === yo) break;
+    return `${primerNombre(m.enviadoPor)} le contestó ${minutos < 1 ? "recién" : `hace ${minutos} min`}`;
+  }
+  if (detalle.asignadoAUserId && detalle.asignadoAUserId !== usuarioId) {
+    const quien = personal.find((p) => p.id === detalle.asignadoAUserId)?.nombre;
+    if (quien) return `La atiende ${primerNombre(quien)}`;
+  }
+  return null;
+}
+
+export function primerNombre(nombre: string): string {
+  return nombre.trim().split(/\s+/)[0] || nombre;
 }

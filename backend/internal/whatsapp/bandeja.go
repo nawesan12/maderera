@@ -21,7 +21,7 @@ import (
 // el rol de la bandeja.
 
 // Filtros de la bandeja.
-var Filtros = []string{"todas", "sin-leer", "mias", "sin-asignar", "derivadas", "resueltas"}
+var Filtros = []string{"todas", "para-contestar", "sin-leer", "mias", "sin-asignar", "derivadas", "resueltas"}
 
 // ConversacionListada es una fila de la lista.
 type ConversacionListada struct {
@@ -46,15 +46,34 @@ type ConversacionListada struct {
 	// alguien que escribió desde el panel hace poco: botPuedeHablar). La
 	// bandeja no lo marcaba y el pedido de corte quedaba sin respuesta (mes 23).
 	ParaContestar bool `json:"paraContestar"`
+	// Motivo es por qué el bot la pasó a una persona («Factura A: CUIT…»,
+	// «pide hablar con alguien»), solo si sigue derivada. Estaba en la
+	// conversación pero no en la lista: a la mañana, con quince derivadas,
+	// había que abrirlas de a una para saber cuál apuraba (bandeja, caso 1).
+	Motivo *string `json:"motivo"`
 }
+
+// paraContestarSQL es «lo último es del cliente y el bot no contesta»: la
+// misma condición de botPuedeHablar (bot.go), sobre la fila c.
+const paraContestarSQL = `(c.estado = 'abierta' and c.ultimo_entrante_at is not null and c.ultimo_entrante_at >= coalesce(c.ultimo_mensaje_at, c.ultimo_entrante_at)
+		         and (c.bot_estado <> 'activo' or c.asignado_a_user_id is not null or exists (
+		           select 1 from whatsapp_mensajes m where m.conversacion_id = c.id and m.direccion = 'saliente'
+		             and coalesce(m.origen, '') in ('panel', 'telefono', 'aviso') and m.ocurrido_at > now() - interval '12 hours'
+		             and m.ocurrido_at > coalesce(c.bot_devuelto_at, '-infinity'::timestamptz))))`
 
 // ListarConversaciones son las 150 más recientes del filtro.
 func (s *Servicio) ListarConversaciones(ctx context.Context, filtro, usuarioID string) ([]ConversacionListada, error) {
 	cond := `c.estado = 'abierta'`
+	orden := `c.ultimo_mensaje_at desc nulls last`
 	args := []any{}
 	switch filtro {
 	case "resueltas":
 		cond = `c.estado = 'cerrada'`
+	case "para-contestar":
+		// Las que esperan a una persona, la que más esperó primero: es el
+		// orden en que se contestan a la mañana (bandeja, caso 1).
+		cond = paraContestarSQL
+		orden = `c.ultimo_entrante_at asc`
 	case "sin-leer":
 		cond += ` and c.no_leidos > 0`
 	case "mias":
@@ -68,20 +87,38 @@ func (s *Servicio) ListarConversaciones(ctx context.Context, filtro, usuarioID s
 		// M3S2-020; «Sin asignar» abría también las que atiende el bot).
 		cond += ` and c.asignado_a_user_id is null and c.bot_estado = 'derivada'`
 	}
+	return s.listar(ctx, cond, orden, 150, args...)
+}
+
+// BuscarConversaciones busca por nombre, teléfono o lo último que se dijo
+// entre todas, también las resueltas (bandeja, caso 12): la búsqueda de la
+// lista miraba solo las 150 que ya estaban en pantalla, y el cliente de
+// hace dos meses no aparecía.
+func (s *Servicio) BuscarConversaciones(ctx context.Context, texto string) ([]ConversacionListada, error) {
+	termino := cortarJS(trimJS(texto), 60)
+	if largoJS(termino) < 2 {
+		return []ConversacionListada{}, nil
+	}
+	// Los comodines de LIKE se toman como letras: «50%» no trae todas.
+	patron := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(termino) + "%"
+	dig := SoloDigitos(termino)
+	return s.listar(ctx, `(cu.nombre ilike $1 or cu.razon_social ilike $1 or c.display_name ilike $1 or c.ultimo_mensaje_preview ilike $1
+		or ($2 and (regexp_replace(c.wa_jid, '\D', '', 'g') like $3 or regexp_replace(coalesce(cu.telefono, ''), '\D', '', 'g') like $3)))`,
+		`c.ultimo_mensaje_at desc nulls last`, 50, patron, len(dig) >= 4, "%"+dig+"%")
+}
+
+func (s *Servicio) listar(ctx context.Context, cond, orden string, limite int, args ...any) ([]ConversacionListada, error) {
 	r, err := s.pool.Query(ctx, `
 		select c.id, c.wa_jid, c.display_name, c.customer_id, cu.nombre, cu.tipo::text, c.estado::text, c.ultimo_mensaje_at,
 		       c.ultimo_mensaje_preview, c.ultimo_entrante_at, c.no_leidos, c.asignado_a_user_id, u.name, c.baja_at is not null,
-		       c.estado = 'abierta' and c.ultimo_entrante_at is not null and c.ultimo_entrante_at >= coalesce(c.ultimo_mensaje_at, c.ultimo_entrante_at)
-		         and (c.bot_estado <> 'activo' or c.asignado_a_user_id is not null or exists (
-		           select 1 from whatsapp_mensajes m where m.conversacion_id = c.id and m.direccion = 'saliente'
-		             and coalesce(m.origen, '') in ('panel', 'telefono', 'aviso') and m.ocurrido_at > now() - interval '12 hours'
-		             and m.ocurrido_at > coalesce(c.bot_devuelto_at, '-infinity'::timestamptz)))
+		       `+paraContestarSQL+`,
+		       case when c.estado = 'abierta' and c.bot_estado = 'derivada' then nullif(trim(c.bot_motivo), '') end
 		  from whatsapp_conversaciones c
 		  left join customers cu on cu.id = c.customer_id
 		  left join "user" u on u.id = c.asignado_a_user_id
 		 where `+cond+`
-		 order by c.ultimo_mensaje_at desc nulls last
-		 limit 150`, args...)
+		 order by `+orden+`
+		 limit `+fmt.Sprint(limite), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +128,7 @@ func (s *Servicio) ListarConversaciones(ctx context.Context, filtro, usuarioID s
 	for r.Next() {
 		var c ConversacionListada
 		if err := r.Scan(&c.ID, &c.WaJid, &c.DisplayName, &c.CustomerID, &c.ClienteNombre, &c.ClienteTipo, &c.Estado, &c.UltimoMensajeAt,
-			&c.UltimoMensajePreview, &c.UltimoEntranteAt, &c.NoLeidos, &c.AsignadoAUserID, &c.AsignadoNombre, &c.Baja, &c.ParaContestar); err != nil {
+			&c.UltimoMensajePreview, &c.UltimoEntranteAt, &c.NoLeidos, &c.AsignadoAUserID, &c.AsignadoNombre, &c.Baja, &c.ParaContestar, &c.Motivo); err != nil {
 			return nil, err
 		}
 		c.Nombre = oTexto(primero(c.ClienteNombre, c.DisplayName), "Sin identificar")
@@ -106,15 +143,17 @@ type Contadores struct {
 	SinLeer    int `json:"sinLeer"`
 	Mias       int `json:"mias"`
 	SinAsignar int `json:"sinAsignar"`
+	// ParaContestar son las que esperan a una persona (bandeja, caso 1).
+	ParaContestar int `json:"paraContestar"`
 }
 
 // ContarBandeja son los contadores de los filtros.
 func (s *Servicio) ContarBandeja(ctx context.Context, usuarioID string) (Contadores, error) {
 	var c Contadores
 	err := s.pool.QueryRow(ctx, `select
-		(count(*) filter (where no_leidos > 0))::int, (count(*) filter (where asignado_a_user_id = $1))::int,
-		(count(*) filter (where asignado_a_user_id is null))::int
-		from whatsapp_conversaciones where estado = 'abierta'`, usuarioID).Scan(&c.SinLeer, &c.Mias, &c.SinAsignar)
+		(count(*) filter (where c.no_leidos > 0))::int, (count(*) filter (where c.asignado_a_user_id = $1))::int,
+		(count(*) filter (where c.asignado_a_user_id is null))::int, (count(*) filter (where `+paraContestarSQL+`))::int
+		from whatsapp_conversaciones c where c.estado = 'abierta'`, usuarioID).Scan(&c.SinLeer, &c.Mias, &c.SinAsignar, &c.ParaContestar)
 	return c, err
 }
 
@@ -195,7 +234,22 @@ type DetalleConversacion struct {
 	ResueltaAt       *time.Time `json:"resueltaAt"`
 	BotEstado        string     `json:"botEstado"`
 	// BotMotivo es por qué el bot la pasó a una persona (mes 23).
-	BotMotivo     *string `json:"botMotivo"`
+	BotMotivo *string `json:"botMotivo"`
+	// BotCalla dice por qué el bot no contesta aunque esté «activo»:
+	// «asignada» (alguien la tomó) o «reciente» (le escribieron desde el
+	// panel o el teléfono hace menos de 12 horas). La franja decía «Contesta
+	// el bot» y no había cómo devolvérsela (bandeja, caso 4). Vacío si
+	// contesta el bot o si está derivada (eso lo dice BotEstado).
+	BotCalla string `json:"botCalla"`
+	// BotVuelveAt es cuándo vuelve a contestar solo, con «reciente».
+	BotVuelveAt *time.Time `json:"botVuelveAt"`
+	// EnRevision son los presupuestos que armó el bot y esperan que una
+	// persona los mire y los mande (bandeja, caso 2).
+	EnRevision []PresupuestoEnRevision `json:"enRevision"`
+	// CortesEnRevision son los cortes que el bot armó o recibió por acá y
+	// nadie pasó a corte ni cotizó: el enlace iba como texto en la burbuja,
+	// sin cómo abrirlo desde la bandeja (bandeja, caso 3).
+	CortesEnRevision []CorteEnRevision `json:"cortesEnRevision"`
 	ClienteNombre *string `json:"clienteNombre"`
 	ClienteTipo   *string `json:"clienteTipo"`
 	// ClienteLista es la lista de precios propia, si no es la general: el
@@ -217,6 +271,52 @@ type DetalleConversacion struct {
 	LimiteCredito    float64              `json:"limiteCredito"`
 	Pedidos          []PedidoDelCliente   `json:"pedidos"`
 	Documentos       []DocumentoListado   `json:"documentos"`
+}
+
+// PresupuestoEnRevision es un presupuesto del bot que espera a una persona.
+type PresupuestoEnRevision struct {
+	ID     string  `json:"id"`
+	Numero string  `json:"numero"`
+	Total  float64 `json:"total"`
+	// Detalle es lo que lleva, en un renglón («3 × Fenólico 18 mm»).
+	Detalle   string    `json:"detalle"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// CorteEnRevision es una consulta de corte de la conversación que espera a
+// una persona.
+type CorteEnRevision struct {
+	Token     string    `json:"token"`
+	Material  string    `json:"material"`
+	Piezas    int       `json:"piezas"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// cortesEnRevision son las consultas de corte atadas a la conversación, de
+// los últimos 30 días, sin orden de corte ni precio.
+func (s *Servicio) cortesEnRevision(ctx context.Context, convID string) ([]CorteEnRevision, error) {
+	r, err := s.pool.Query(ctx, `
+		select c.token, c.material, c.created_at,
+		       (coalesce((select sum((x->>'cantidad')::numeric) from jsonb_array_elements(c.piezas) x), 0)
+		        + coalesce((select sum((x->>'cantidad')::numeric) from consultas_corte_grupos g, jsonb_array_elements(g.piezas) x
+		                    where g.consulta_id = c.id), 0))::int
+		  from consultas_corte c
+		 where c.whatsapp_conversacion_id = $1 and c.cutting_order_id is null and c.cotizado_at is null
+		   and c.created_at > now() - interval '30 days'
+		 order by c.created_at desc limit 3`, convID)
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	out := []CorteEnRevision{}
+	for r.Next() {
+		var c CorteEnRevision
+		if err := r.Scan(&c.Token, &c.Material, &c.CreatedAt, &c.Piezas); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, r.Err()
 }
 
 // ObtenerConversacion es el detalle; nil si no existe.
@@ -246,6 +346,37 @@ func (s *Servicio) ObtenerConversacion(ctx context.Context, id string) (*Detalle
 		return nil, err
 	}
 	d.Pedidos, d.Documentos = []PedidoDelCliente{}, []DocumentoListado{}
+	// El teléfono de la conversación: el presupuesto del bot a alguien sin
+	// ficha queda con ese número y sin cliente, y no aparecía en ningún lado
+	// de la bandeja (bandeja, caso 2).
+	telefono := ""
+	if n := soloDigitos(WaIdDeJid(d.WaJid)); len(n) >= 10 && len(n) <= 15 {
+		telefono = n
+	}
+	if d.EnRevision, err = s.presupuestosEnRevision(ctx, d.CustomerID, telefono); err != nil {
+		return nil, err
+	}
+	if d.CortesEnRevision, err = s.cortesEnRevision(ctx, id); err != nil {
+		return nil, err
+	}
+	if err := s.pool.QueryRow(ctx, `
+		select case when c.bot_estado <> 'activo' then ''
+		            when c.asignado_a_user_id is not null then 'asignada'
+		            when r.ultimo is not null then 'reciente' else '' end,
+		       case when c.bot_estado = 'activo' and c.asignado_a_user_id is null then r.ultimo + interval '12 hours' end
+		  from whatsapp_conversaciones c
+		  left join lateral (select max(m.ocurrido_at) as ultimo from whatsapp_mensajes m
+		     where m.conversacion_id = c.id and m.direccion = 'saliente'
+		       and coalesce(m.origen, '') in ('panel', 'telefono', 'aviso') and m.ocurrido_at > now() - interval '12 hours'
+		       and m.ocurrido_at > coalesce(c.bot_devuelto_at, '-infinity'::timestamptz)) r on true
+		 where c.id = $1`, id).Scan(&d.BotCalla, &d.BotVuelveAt); err != nil {
+		return nil, err
+	}
+	if d.CustomerID == nil && telefono != "" {
+		if d.Documentos, err = s.presupuestosDelTelefono(ctx, telefono); err != nil {
+			return nil, err
+		}
+	}
 	if d.CustomerID != nil {
 		var saldo jsmath.Num
 		if err := s.pool.QueryRow(ctx, `select coalesce(sum(monto), 0) from account_movements where customer_id = $1`, *d.CustomerID).Scan(&saldo); err != nil {
@@ -421,21 +552,7 @@ func (s *Servicio) DocumentosDelCliente(ctx context.Context, customerID string) 
 	}{
 		{`select id, numero, total::float8, created_at, to_char(valido_hasta AT TIME ZONE 'America/Argentina/Buenos_Aires', 'DD/MM/YYYY')
 			from quotes where customer_id = $1
-			and estado not in ('rechazado', 'vencido') order by created_at desc limit 5`,
-			func(r pgx.Rows) (DocumentoListado, error) {
-				var d DocumentoListado
-				var numero string
-				var total float64
-				var f time.Time
-				var vence *string
-				err := r.Scan(&d.ID, &numero, &total, &f, &vence)
-				d.Tipo, d.Titulo, d.Descripcion, d.Detalle, d.Fecha = "presupuesto", "Presupuesto "+numero, "el presupuesto "+numero, formato.Importe(total), &f
-				d.Datos = map[string]string{"presupuesto": numero, "total": formato.Importe(total)}
-				if vence != nil {
-					d.Datos["vence"] = *vence
-				}
-				return d, err
-			}},
+			and estado not in ('rechazado', 'vencido') order by created_at desc limit 5`, presupuestoListado},
 		{`select id, tipo::text, punto_venta, numero, total::float8, created_at from invoices where customer_id = $1 and estado <> 'borrador'
 			order by created_at desc limit 5`,
 			func(r pgx.Rows) (DocumentoListado, error) {
@@ -499,6 +616,75 @@ func (s *Servicio) DocumentosDelCliente(ctx context.Context, customerID string) 
 		}
 	}
 	return out, nil
+}
+
+// presupuestoListado arma el renglón de un presupuesto para mandar.
+func presupuestoListado(r pgx.Rows) (DocumentoListado, error) {
+	var d DocumentoListado
+	var numero string
+	var total float64
+	var f time.Time
+	var vence *string
+	err := r.Scan(&d.ID, &numero, &total, &f, &vence)
+	d.Tipo, d.Titulo, d.Descripcion, d.Detalle, d.Fecha = "presupuesto", "Presupuesto "+numero, "el presupuesto "+numero, formato.Importe(total), &f
+	d.Datos = map[string]string{"presupuesto": numero, "total": formato.Importe(total)}
+	if vence != nil {
+		d.Datos["vence"] = *vence
+	}
+	return d, err
+}
+
+// presupuestosDelTelefono son los presupuestos a nombre de un número sin
+// ficha (los que arma el bot): sin ficha, «Documento» decía «Vinculá la
+// conversación con un cliente» y el presupuesto del bot no se podía mandar
+// desde la bandeja (bandeja, caso 2).
+func (s *Servicio) presupuestosDelTelefono(ctx context.Context, digitos string) ([]DocumentoListado, error) {
+	r, err := s.pool.Query(ctx, `select id, numero, total::float8, created_at,
+			to_char(valido_hasta AT TIME ZONE 'America/Argentina/Buenos_Aires', 'DD/MM/YYYY')
+		from quotes where customer_id is null and regexp_replace(coalesce(contacto_telefono, ''), '\D', '', 'g') = $1
+		and estado not in ('rechazado', 'vencido') order by created_at desc limit 5`, digitos)
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	out := []DocumentoListado{}
+	for r.Next() {
+		d, err := presupuestoListado(r)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, r.Err()
+}
+
+// presupuestosEnRevision son los del bot que esperan a una persona: los de
+// la ficha o los de este número.
+func (s *Servicio) presupuestosEnRevision(ctx context.Context, customerID *string, digitos string) ([]PresupuestoEnRevision, error) {
+	out := []PresupuestoEnRevision{}
+	if customerID == nil && digitos == "" {
+		return out, nil
+	}
+	r, err := s.pool.Query(ctx, `
+		select q.id, q.numero, q.total::float8, q.created_at,
+		       coalesce((select string_agg(replace(trim(trailing '.' from to_char(i.cantidad, 'FM999999990.##')), '.', ',') || ' × ' || i.descripcion, ', ' order by i.orden)
+		                   from quote_items i where i.quote_id = q.id), '')
+		  from quotes q
+		 where q.estado = 'revision'
+		   and (q.customer_id = $1 or ($2 <> '' and regexp_replace(coalesce(q.contacto_telefono, ''), '\D', '', 'g') = $2))
+		 order by q.created_at desc limit 3`, customerID, digitos)
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	for r.Next() {
+		var p PresupuestoEnRevision
+		if err := r.Scan(&p.ID, &p.Numero, &p.Total, &p.CreatedAt, &p.Detalle); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, r.Err()
 }
 
 func reemplazarPrimero(s, viejo, nuevo string) string {

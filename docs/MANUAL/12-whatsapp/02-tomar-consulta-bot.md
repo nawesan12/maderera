@@ -3,7 +3,7 @@ pregunta: ¿Cómo tomo una consulta que dejó el bot?
 para: admin, vendedor
 ---
 
-1. En **WhatsApp**, tocá **Derivadas**: son las que el bot pasó a una persona.
+1. En **WhatsApp**, tocá **Para contestar**: son las que esperan a una persona, la que más esperó primero. Debajo de cada nombre dice por qué la pasó el bot.
 
    ![](/manual/tomar-consulta-bot-1.jpg)
 
@@ -17,9 +17,11 @@ para: admin, vendedor
 
 4. Contestale al cliente y tocá **Enviar**.
 
-5. Cuando termines, tocá **Resuelta**.
+5. Cuando termines, tocá **Resuelta**. Lo que el cliente escriba después lo vuelve a atender el bot.
 
-> Ojo: mientras no la devuelvas, el bot no contesta más en esa conversación. Para que vuelva a atender, tocá **Devolver al bot**.
+> Ojo: mientras no la devuelvas o la resuelvas, el bot no contesta más en esa conversación. Para que vuelva a atender, tocá **Devolver al bot**.
+
+> Si arriba de **Escribí tu respuesta…** dice **Marina le contestó hace 5 min** o **La atiende Marina**, la está atendiendo ella: hablalo antes de contestar.
 
 > Si dice **Pide el CBU o el alias**, pasale vos los datos de la cuenta: el bot nunca los da.
 

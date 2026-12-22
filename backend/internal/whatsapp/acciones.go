@@ -477,8 +477,20 @@ func (s *Servicio) CambiarEstado(ctx context.Context, ses *auth.Sesion, convID, 
 	if resuelta {
 		por = &ses.UserID
 	}
+	// Resuelta, vuelve al bot (bandeja, caso 11): derivada o asignada, el bot
+	// callaba para siempre, y el cliente que escribía un mes después
+	// «¿tienen tirantes?» quedaba esperando a una persona. Lo que contestó
+	// alguien hace menos de 12 horas lo sigue guardando botPuedeHablar: la
+	// respuesta del cliente a eso la ve una persona.
 	if _, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set estado = $2::estado_conversacion, no_leidos = 0,
-		resuelta_at = case when $3 then now() else null end, resuelta_por_user_id = $4, updated_at = now() where id = $1`,
+		resuelta_at = case when $3 then now() else null end, resuelta_por_user_id = $4, updated_at = now(),
+		bot_estado = case when $3 then 'activo' else bot_estado end,
+		bot_motivo = case when $3 then null else bot_motivo end,
+		bot_derivada_at = case when $3 then null else bot_derivada_at end,
+		bot_pendiente = case when $3 then null else bot_pendiente end,
+		bot_fallos = case when $3 then 0 else bot_fallos end,
+		asignado_a_user_id = case when $3 then null else asignado_a_user_id end
+		where id = $1`,
 		convID, estado, resuelta, por); err != nil {
 		return Resultado{}, err
 	}

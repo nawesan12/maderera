@@ -14,10 +14,13 @@ import { ajuste } from "@/lib/dal/contenido";
 export async function VistaWhatsapp({
   chat,
   filtro,
+  q,
   pantallaCompleta = false,
 }: {
   chat?: string;
   filtro?: string;
+  /** Lo escrito en el buscador: busca entre todas, también las resueltas. */
+  q?: string;
   pantallaCompleta?: boolean;
 }) {
   const usuario = await requireBandeja();
@@ -28,7 +31,7 @@ export async function VistaWhatsapp({
   // conversación abierta se elige por la URL, así el enlace a una charla
   // concreta se puede compartir entre el equipo y sobrevive a recargar.
   const [{ conversaciones, estado, plantillas, contadores, personal, gasto, mensajes, detalle, filtro: vista }, bot] = await Promise.all([
-    abrirBandeja(filtro, chat),
+    abrirBandeja(filtro, chat, q),
     ajuste("whatsapp_bot", "no"),
   ]);
 
@@ -47,6 +50,7 @@ export async function VistaWhatsapp({
         conversaciones={conversaciones}
         detalle={detalle}
         filtro={vista}
+        buscado={q?.trim() ?? ""}
         contadores={contadores}
         plantillas={plantillas}
         personal={personal}

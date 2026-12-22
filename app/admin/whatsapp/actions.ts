@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { api, comoFormulario, mensajeDe, type Problema } from "@/lib/api/servidor";
 import { requireBandeja } from "@/lib/dal/admin/whatsapp";
 import { documentoPdf, esTipoDeDocumento } from "@/lib/whatsapp/documentos";
+import { parsearImporte } from "@/lib/formato";
 
 /**
  * Las acciones de la bandeja. Las hace la API de Go (backend/internal/whatsapp),
@@ -278,5 +279,30 @@ export async function simularEntrante(_previo: EstadoWhatsapp, formData: FormDat
     body: { cuerpo: texto(formData, "cuerpo") },
   });
   refrescar();
+  return estado(r);
+}
+
+/**
+ * «Es el comprobante del pedido PED-…»: la foto o el PDF que mandó el
+ * cliente queda como transferencia en revisión del pedido, como la que sube
+ * desde la página del pedido. Go decide qué pedidos se pueden elegir (los de
+ * ese teléfono o esa ficha), que no se cargue dos veces y el aviso al
+ * cliente; lo hace quien cobra.
+ */
+export async function cargarComprobante(_previo: EstadoWhatsapp, formData: FormData): Promise<EstadoWhatsapp> {
+  const importe = parsearImporte(texto(formData, "importe"));
+  if (!Number.isFinite(importe) || importe <= 0) return { error: "Poné el importe de la transferencia." };
+  const r = await (await api()).POST("/api/v1/admin/whatsapp/mensajes/{id}/comprobante", {
+    params: { path: { id: texto(formData, "mensajeId") || "-" } },
+    body: {
+      pedidoId: texto(formData, "pedidoId").slice(0, 64),
+      importe,
+      avisar: formData.get("avisar") === "si",
+      mensaje: texto(formData, "mensaje").slice(0, 4096),
+      confirmarTope: formData.get("confirmarTope") === "si",
+    },
+  });
+  refrescar();
+  revalidatePath("/admin/pagos");
   return estado(r);
 }

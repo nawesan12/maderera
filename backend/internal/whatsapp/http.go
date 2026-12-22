@@ -89,7 +89,10 @@ func (o respuesta) VisitEnviarDocumentoAlClienteResponse(w http.ResponseWriter) 
 }
 func (o respuesta) VisitReintentarDescargaResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitReaccionarResponse(w http.ResponseWriter) error         { return o.escribir(w) }
-func (o respuesta) VisitReintentarMensajeResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitCargarComprobanteDeWhatsappResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitReintentarMensajeResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitSincronizarPlantillasResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -447,6 +450,21 @@ func (a *API) Reaccionar(ctx context.Context, r whatsappapi.ReaccionarRequestObj
 		return nil, err
 	}
 	v, err := a.s.Reaccionar(ctx, r.Id, r.Body.Emoji)
+	return ok(v), err
+}
+
+// CargarComprobanteDeWhatsapp: lo hace quien cobra (roles.ManejanPlata),
+// como cobrar desde la ficha del pedido.
+func (a *API) CargarComprobanteDeWhatsapp(ctx context.Context, r whatsappapi.CargarComprobanteDeWhatsappRequestObject) (whatsappapi.CargarComprobanteDeWhatsappResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.ManejanPlata...)
+	if err != nil {
+		return nil, err
+	}
+	b := r.Body
+	if b == nil {
+		return ok(conError("Elegí el pedido.")), nil
+	}
+	v, err := a.s.CargarComprobante(ctx, ses, r.Id, b.PedidoId, b.Importe, si(b.Avisar), oTexto(b.Mensaje, ""), si(b.ConfirmarTope))
 	return ok(v), err
 }
 

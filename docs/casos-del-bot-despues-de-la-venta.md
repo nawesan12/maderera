@@ -43,7 +43,7 @@ por `Responder` y por el webhook. El código: `backend/internal/whatsapp/postven
 |---|---|---|
 | 01 | «hola, ¿les llegó el pago?» (sin pagar) | Contesta que todavía no figura: si pagó con Mercado Pago se acredita en unos minutos y, si transfirió, que mande el comprobante. Le manda el enlace. |
 | 02 | «ya pagué por mercado pago, ¿les llegó?» (pagado) | «Sí, el pago está acreditado», y en qué está: preparándolo, y que le avisan cuando esté listo para retirar. |
-| 03 | «ya transferí, te mando el comprobante» y después la foto | Al texto: «Dale, mandalo por acá», con el número del pedido. A la foto: «Lo recibimos… Si es el comprobante del pedido PED-…, lo revisan y te confirmamos el pago». Pasa a una persona con el motivo «puede ser el comprobante del pedido PED-… (sin pagar, $ …)». |
+| 03 | «ya transferí, te mando el comprobante» y después la foto | Al texto: «Dale, mandalo por acá», con el número del pedido. A la foto: «Lo recibimos… Si es el comprobante del pedido PED-…, lo revisan y te confirmamos el pago». Pasa a una persona con el motivo «puede ser el comprobante del pedido PED-… (sin pagar, $ …)». Debajo de la foto, la persona toca **Es el comprobante del pedido PED-…**: queda en revisión en el pedido y, si quiere, le contesta «Recibimos el comprobante…» (ver abajo). |
 | 04 | «¿cuándo lo puedo retirar?» (sin pagar) | Se prepara cuando se acredita el pago, y le avisan cuando esté listo en la sucursal (dirección y horario). Le manda el enlace para pagarlo. |
 | 05 | «quiero agregar 2 placas más al pedido» (sin pagar) | Pasa a una persona («Quiere sumar al pedido») y le pide que no lo pague todavía: le mandan el enlace con el total nuevo. |
 | 06 | «sacá el MDF» (con el carrito ya cerrado) | Lo mismo: el cambio lo hace una persona, que le confirma el total nuevo. |
@@ -59,8 +59,37 @@ por `Responder` y por el webhook. El código: `backend/internal/whatsapp/postven
 | 16 | «¿ya está listo mi pedido?» (pagado y listo) | «¡Sí! Está listo: lo retirás en…», con la dirección y el horario. |
 | 17 | «me llegó una placa rayada» (entregado) | «Lamento lo que pasó», y pasa el reclamo a una persona con el pedido. Le pide una foto. |
 | 18 | «¿cómo va el pedido PED-7119?» (de otro teléfono) | No dice nada del pedido: pasa a una persona como siempre, sin datos de ese pedido ni del suyo. |
-| 19 | «les mandé el comprobante por la página, ¿lo vieron?» | El comprobante está en revisión: lo están verificando y le avisan cuando se acredite. |
+| 19 | «les mandé el comprobante por la página, ¿lo vieron?» | El comprobante está en revisión: lo están verificando y le avisan cuando se acredite. Lo mismo si lo mandó por acá y alguien de la bandeja ya lo cargó en el pedido. |
 | 20 | «¿cuándo me lo traen?» (envío en camino) | «Salió para la entrega: va en camino a Alem 3200». Si el pedido ya tiene reparto, dice el día. |
+
+## El comprobante que llega por WhatsApp
+
+Desde el 22/12/2026, la foto o el PDF que manda el cliente se carga en el
+pedido con un toque desde la bandeja (`backend/internal/whatsapp/comprobante.go`,
+`pagos.CargarComprobanteRecibido`, migración 01100):
+
+- **El botón.** Debajo de una imagen o un PDF del cliente, si la
+  conversación tiene un pedido con algo para pagar por transferencia: «Es el
+  comprobante del pedido PED-…» (el de la conversación) o «Es el comprobante
+  de un pedido» (sin pedido vinculado, elige entre los suyos).
+- **Solo pedidos de ese teléfono o de la ficha de la conversación**, sin
+  cancelar, sin pagar y fuera de la cuenta corriente. Nunca uno de otro
+  teléfono, aunque se mande su id a mano.
+- **El mismo camino que el portal.** Queda una transferencia en revisión,
+  con una copia privada del archivo, y la acredita o la rechaza quien
+  concilia en Cobros. Ahí dice «Llegó por WhatsApp», con quién la cargó.
+- **El importe lo confirma la persona.** Viene puesto lo que falta pagar
+  (sin lo que ya está en revisión) y no puede ser más. Si es menos y se
+  acredita, el pedido sigue sin pagar por el resto.
+- **Una vez por mensaje.** `payments.whatsapp_mensaje_id` es único: dos
+  personas que tocan a la vez no lo cargan dos veces. La burbuja queda
+  marcada «Comprobante del pedido PED-…, en revisión».
+- **La respuesta al cliente es opcional**, con el texto listo («Recibimos el
+  comprobante del pedido PED-…. Te avisamos por acá cuando se acredite»).
+  Sale por el envío de siempre: dentro de las 24 h, y con el tope del mes
+  pasado pregunta antes de cargar nada. Fuera de la ventana, el comprobante
+  se carga igual y no se le escribe.
+- **Lo hace quien cobra** (admin y vendedor, `roles.ManejanPlata`).
 
 ## En el simulador
 

@@ -300,6 +300,10 @@ export interface components {
             duplicado: boolean;
             /** @description el pago es de un pedido que se canceló antes de que llegara; se devuelve */
             pedidoCancelado?: boolean;
+            /** @description el comprobante llegó por WhatsApp y lo cargó alguien de la bandeja: la conversación de donde salió */
+            conversacionWhatsapp?: string;
+            /** @description quién cargó el comprobante que llegó por WhatsApp */
+            cargadoPor?: string;
         };
         ResumenPagos: {
             /** Format: double */

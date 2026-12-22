@@ -107,6 +107,11 @@ export const payments = pgTable(
      */
     comision: numeric({ precision: 12, scale: 2 }),
     netoAcreditado: numeric({ precision: 12, scale: 2 }),
+    /**
+     * Migración 01100: el mensaje de WhatsApp del que salió el comprobante,
+     * si lo cargó alguien desde la bandeja. Único: no se carga dos veces.
+     */
+    whatsappMensajeId: uuid(),
   },
   (t) => [
     uniqueIndex("payments_proveedor_pago_idx").on(

@@ -221,6 +221,10 @@ type PagoListado struct {
 	// PedidoCancelado: el pago es de un pedido que se canceló (el aviso que
 	// llegó tarde, casos 37): no se acredita, se devuelve.
 	PedidoCancelado bool `json:"pedidoCancelado"`
+	// El comprobante que llegó por WhatsApp y cargó alguien de la bandeja
+	// (01100): la conversación de donde salió y quién lo cargó.
+	ConversacionWhatsapp *string `json:"conversacionWhatsapp,omitempty"`
+	CargadoPor           *string `json:"cargadoPor,omitempty"`
 }
 
 // Listar es listarPagos: los últimos 300, del período.
@@ -241,10 +245,13 @@ func (s *Servicio) Listar(ctx context.Context, estado string, desde *time.Time) 
 		         AND q.monto = p.monto AND (q.customer_id = p.customer_id OR q.order_id = p.order_id)
 		         AND q.created_at BETWEEN p.created_at - interval '10 minutes' AND p.created_at + interval '10 minutes'
 		         AND (q.created_at, q.id) < (p.created_at, p.id)),
-		       coalesce(o.estado = 'cancelado', false)
+		       coalesce(o.estado = 'cancelado', false),
+		       wm.conversacion_id::text, CASE WHEN wm.id IS NOT NULL THEN u.name END
 		FROM payments p
 		LEFT JOIN orders o ON o.id = p.order_id
 		LEFT JOIN customers c ON c.id = p.customer_id
+		LEFT JOIN whatsapp_mensajes wm ON wm.id = p.whatsapp_mensaje_id
+		LEFT JOIN "user" u ON u.id = p.created_by_user_id
 		WHERE ($1::text IS NULL OR p.estado::text = $1) AND ($2::timestamptz IS NULL OR p.created_at >= $2)
 		ORDER BY p.created_at DESC LIMIT 300`, e, desde)
 	if err != nil {
@@ -254,7 +261,7 @@ func (s *Servicio) Listar(ctx context.Context, estado string, desde *time.Time) 
 		var p PagoListado
 		err := r.Scan(&p.ID, &p.Tipo, &p.Proveedor, &p.Estado, &p.Monto, &p.Medio, &p.ComprobanteURL, &p.MotivoRechazo,
 			&p.ProveedorPaymentID, &p.NumeroPedido, &p.OrderID, &p.Cliente, &p.CustomerID, &p.CreatedAt, &p.AcreditadoAt,
-			&p.SaldoCliente, &p.Duplicado, &p.PedidoCancelado)
+			&p.SaldoCliente, &p.Duplicado, &p.PedidoCancelado, &p.ConversacionWhatsapp, &p.CargadoPor)
 		if p.ComprobanteURL != nil {
 			u := URLDelComprobante(p.ID)
 			p.ComprobanteURL = &u

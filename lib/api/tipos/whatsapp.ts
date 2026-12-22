@@ -313,6 +313,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/whatsapp/mensajes/{id}/comprobante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description «Es el comprobante del pedido PED-…»: la foto o el PDF que mandó el
+         *     cliente queda como transferencia en revisión del pedido, como la que
+         *     sube desde la página del pedido, con quién lo cargó y de qué mensaje
+         *     salió. Solo pedidos de ese teléfono o de la ficha de la conversación,
+         *     y una sola vez por mensaje. Lo puede hacer quien cobra (admin y
+         *     vendedor). Con `avisar`, le contesta al cliente dentro de la ventana
+         *     de 24 h (con el tope del mes pasado, pregunta antes de cargar nada).
+         */
+        post: operations["CargarComprobanteDeWhatsapp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/whatsapp/mensajes/{id}/descarga": {
         parameters: {
             query?: never;
@@ -670,6 +695,8 @@ export interface components {
             importado: boolean;
             /** Format: date-time */
             ocurridoAt: string;
+            /** @description el pedido en el que se cargó este archivo como comprobante */
+            comprobanteDe?: string;
         };
         DocumentoListado: {
             /** @enum {string} */
@@ -765,6 +792,20 @@ export interface components {
                 sucursal: string | null;
             }[];
             documentos: components["schemas"]["DocumentoListado"][];
+            /** @description Los pedidos de este teléfono o esta ficha con algo para pagar por transferencia (solo si mandó una foto o un PDF): el de la conversación primero */
+            paraComprobante?: {
+                id: string;
+                numero: string;
+                /** Format: double */
+                total: number;
+                /**
+                 * Format: double
+                 * @description lo que falta pagar, sin lo que ya está en revisión
+                 */
+                falta: number;
+                /** @description es el pedido de la conversación (el que armó el bot o el vinculado) */
+                vinculado: boolean;
+            }[];
         };
         GastoChico: {
             /** Format: double */
@@ -1380,6 +1421,35 @@ export interface operations {
             content: {
                 "application/json": {
                     emoji: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Resultado"];
+        };
+    };
+    CargarComprobanteDeWhatsapp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    pedidoId: string;
+                    /**
+                     * Format: double
+                     * @description lo que confirmó la persona; por defecto, lo que falta pagar
+                     */
+                    importe: number;
+                    avisar?: boolean;
+                    /** @description lo que se le contesta; vacío, «Recibimos el comprobante del pedido…» */
+                    mensaje?: string;
+                    confirmarTope?: boolean;
                 };
             };
         };

@@ -52,6 +52,7 @@ import type { PlantillaDisponible } from "@/lib/dal/admin/whatsapp";
 import { restanteLegible } from "@/lib/whatsapp/ventana";
 import { enlaceWaMe } from "@/lib/whatsapp/aviso-manual";
 import { ConfirmarTope } from "./confirmar-tope";
+import { ComprobanteDelPedido } from "./comprobante-del-pedido";
 import { PanelCliente } from "./panel-cliente";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatearMonto, formatearPeso } from "@/lib/formato";
@@ -317,7 +318,19 @@ export function Hilo({
                     </span>
                   </p>
                 )}
-                <Burbuja mensaje={mensaje} ventanaAbierta={ventanaAbierta} onCitar={() => citar(mensaje)} />
+                <Burbuja
+                  mensaje={mensaje}
+                  ventanaAbierta={ventanaAbierta}
+                  onCitar={() => citar(mensaje)}
+                  comprobante={
+                    <ComprobanteDelPedido
+                      mensaje={mensaje}
+                      pedidos={detalle.paraComprobante ?? []}
+                      ventanaAbierta={ventanaAbierta}
+                      gratis={gratis}
+                    />
+                  }
+                />
               </div>
             );
           })
@@ -538,10 +551,13 @@ function Burbuja({
   mensaje,
   ventanaAbierta,
   onCitar,
+  comprobante,
 }: {
   mensaje: MensajeDeLaBandeja;
   ventanaAbierta: boolean;
   onCitar: () => void;
+  /** «Es el comprobante del pedido…», debajo de la foto o el PDF del cliente. */
+  comprobante?: React.ReactNode;
 }) {
   const saliente = mensaje.direccion === "saliente";
   const ubicacion = (mensaje.datos?.ubicacion ?? null) as { mapa?: string | null; nombre?: string | null } | null;
@@ -643,6 +659,10 @@ function Burbuja({
           </span>
         )}
         </div>
+
+        {/* Siempre a la vista, no al pasar el mouse: es lo que se vino a
+            hacer cuando el bot la pasó por «puede ser el comprobante». */}
+        {comprobante}
 
         {/* Acciones sobre lo que mandó el cliente: citarlo o reaccionar. Se
             ven al pasar el mouse, y siempre con el teclado (focus-within). */}

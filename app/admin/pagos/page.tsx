@@ -408,6 +408,19 @@ function Grupo({
                 {/* «Transferencia · transferencia» decía dos veces lo mismo. */}
                 {pago.medio && pago.medio !== pago.proveedor ? ` · ${MEDIOS[pago.medio] ?? pago.medio}` : ""}
               </p>
+              {/* El comprobante que mandó por WhatsApp y cargó alguien de la
+                  bandeja: de dónde vino y quién lo cargó. */}
+              {pago.conversacionWhatsapp && (
+                <p className="text-base text-muted-foreground">
+                  <Link
+                    href={`/admin/whatsapp?chat=${pago.conversacionWhatsapp}`}
+                    className="font-medium text-foreground hover:text-brand-orange-dark hover:underline"
+                  >
+                    Llegó por WhatsApp
+                  </Link>
+                  {pago.cargadoPor ? ` · lo cargó ${pago.cargadoPor}` : ""}
+                </p>
+              )}
               {/* Lo que hace falta para decidir sin abrir la ficha (H375):
                   cuánto debe hoy y si es el mismo aviso que otro. */}
               {pago.estado === "en_revision" && (pago.saldoCliente !== null || pago.duplicado) && (

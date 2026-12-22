@@ -29,6 +29,7 @@ import (
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/sqlc"
+	"mjbj/internal/ventas/fragmentos"
 )
 
 // TipoResultado es el trabajo de la cola que avisa un pago acreditado: lo
@@ -318,6 +319,20 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 			estado := "pagado"
 			if !acredita {
 				estado = "reintegrado"
+			}
+			// Una transferencia por menos de lo que falta (el comprobante
+			// que llegó por WhatsApp, con el importe que confirmó quien lo
+			// cargó) no lo deja pagado: el resto se sigue debiendo. La del
+			// portal va por el total y no cambia nada.
+			if acredita && p.proveedor == "transferencia" {
+				var cubre bool
+				if err := tx.QueryRow(ctx, `SELECT `+fragmentos.CobradoDelPedido+` + 0.005 >= `+fragmentos.ACobrarFueraDeLaCuenta+`
+					FROM orders o WHERE o.id = $1`, *p.orderID).Scan(&cubre); err != nil {
+					return err
+				}
+				if !cubre {
+					estado = "pendiente"
+				}
 			}
 			if _, err := tx.Exec(ctx, `UPDATE orders SET estado_pago = $2::estado_pago, updated_at = now() WHERE id = $1`, *p.orderID, estado); err != nil {
 				return err

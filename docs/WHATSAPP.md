@@ -278,7 +278,11 @@ y en el banco como `post-01` a `post-20`. El código está en
   reservada y el pago quizás en camino lo tiene que ver alguien.
 - **La foto con un pedido sin pagar** pasa a una persona como siempre, con el
   motivo «puede ser el comprobante del pedido PED-…», y al cliente se le dice
-  que se lo confirman por acá.
+  que se lo confirman por acá. En la bandeja, debajo de la foto o el PDF,
+  **Es el comprobante del pedido PED-…** lo carga en el pedido como una
+  transferencia en revisión (el mismo camino que el portal, migración
+  01100), con el importe que confirma quien cobra y, si quiere, un «lo
+  recibimos» al cliente. Detalle en `docs/casos-del-bot-despues-de-la-venta.md`.
 - **Lo que pasa a una persona** por el pedido, una factura o un CUIT lleva el
   pedido en el motivo.
 - **En el simulador,** en Ajustes → **Pedido de ejemplo** se elige el estado

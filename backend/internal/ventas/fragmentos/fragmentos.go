@@ -262,3 +262,15 @@ const RetiroSinFirmar = `EXISTS (SELECT 1 FROM deliveries rs WHERE rs.order_id =
 // mostrador leía «Listo para retirar» mientras el panel decía «Entregado»
 // (mes 23, PED-1150). Se lo llevó; lo que falta es la firma.
 const EstadoParaElCliente = `(CASE WHEN o.estado = 'entregado' AND ` + RetiroSinFirmar + ` THEN 'por-firmar' ELSE o.estado::text END)`
+
+// FaltaPagarPorTransferencia es, sobre la fila `o`, lo que falta pagar del pedido sin
+// contar lo que ya espera verificación: lo que se cobra fuera de la cuenta
+// corriente, menos lo cobrado y las transferencias en revisión. Es el
+// importe que propone la bandeja y el tope de lo que se puede cargar.
+const FaltaPagarPorTransferencia = `greatest(` + ACobrarFueraDeLaCuenta + ` - ` + CobradoDelPedido + `
+	- coalesce((SELECT sum(pr.monto) FROM payments pr WHERE pr.order_id = o.id AND pr.estado = 'en_revision'), 0), 0)`
+
+// SePuedeInformarTransferencia: el pedido `o` puede recibir una transferencia
+// informada (no está cancelado ni pagado, y lo que falta no va a la
+// cuenta corriente).
+const SePuedeInformarTransferencia = `(o.estado <> 'cancelado' AND o.estado_pago IN ('pendiente', 'rechazado') AND ` + DeudaFueraDeLaCuenta + `)`

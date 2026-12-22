@@ -539,6 +539,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"AbrirConversacion":               "/admin/whatsapp",                  // POST /api/v1/admin/whatsapp/conversaciones
 	"DiagnosticarWhatsapp":            "/admin/whatsapp/configuracion",    // POST /api/v1/admin/whatsapp/diagnostico
 	"EnviarDocumentoAlCliente":        "/admin/whatsapp",                  // POST /api/v1/admin/whatsapp/documento-al-cliente
+	"CargarComprobanteDeWhatsapp":     "plata",                            // POST /api/v1/admin/whatsapp/mensajes/{id}/comprobante
 	"ReintentarDescarga":              "/admin/whatsapp",                  // POST /api/v1/admin/whatsapp/mensajes/{id}/descarga
 	"Reaccionar":                      "/admin/whatsapp",                  // POST /api/v1/admin/whatsapp/mensajes/{id}/reaccion
 	"ReintentarMensaje":               "/admin/whatsapp",                  // POST /api/v1/admin/whatsapp/mensajes/{id}/reintentar

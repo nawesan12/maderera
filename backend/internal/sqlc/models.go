@@ -6183,6 +6183,7 @@ type Payment struct {
 	Comision           *jsmath.Num     `json:"comision"`
 	NetoAcreditado     *jsmath.Num     `json:"netoAcreditado"`
 	PersonaUserID      *string         `json:"personaUserId"`
+	WhatsappMensajeID  *string         `json:"whatsappMensajeId"`
 }
 
 type PaymentDiscount struct {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"mjbj/internal/pagos"
 	"regexp"
 	"strings"
 
@@ -270,5 +271,18 @@ func pedidorDelBot(pool *pgxpool.Pool, log *slog.Logger) whatsapp.Pedidor {
 		a, motivo, err := co.PedidoPorWhatsapp(ctx, d)
 		return whatsapp.PedidoArmado{ID: a.ID, Numero: a.Numero, Token: a.Token, Total: a.Total, Envio: a.Envio, SinStock: a.SinStock,
 			YaAbierto: a.YaAbierto, Repetido: a.Repetido}, motivo, err
+	}
+}
+
+// comprobantesDeLaBandeja carga la foto o el PDF que mandó el cliente por
+// WhatsApp como comprobante de la transferencia de su pedido: el mismo
+// camino que el que sube desde la página del pedido (pagos).
+func comprobantesDeLaBandeja(p *pagos.Servicio, x pagos.Extras) whatsapp.CargadorDeComprobante {
+	return func(ctx context.Context, c whatsapp.ComprobanteParaCargar) error {
+		_, err := p.CargarComprobanteRecibido(ctx, x, pagos.ComprobanteRecibido{
+			Pedido: c.Pedido, Importe: c.Importe, Archivo: &pagos.Archivo{Datos: c.Datos, Tipo: c.Tipo},
+			MensajeID: c.MensajeID, Sesion: c.Sesion,
+		})
+		return err
 	}
 }

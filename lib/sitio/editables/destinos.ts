@@ -50,6 +50,24 @@ export function nombreDelDestino(ruta: string, conocidos: Destino[] = []): Desti
   return [...PAGINAS_FIJAS, ...conocidos].find((d) => limpia(d.ruta) === r) ?? null;
 }
 
+/** Cómo llamar a una dirección de afuera: «Google Maps», «WhatsApp», o el dominio. */
+export function nombreDeAfuera(ruta: string): string {
+  const r = ruta.trim();
+  if (/^mailto:/i.test(r)) return "Un correo";
+  if (/^tel:/i.test(r)) return "Una llamada";
+  try {
+    const url = new URL(r);
+    const host = url.hostname.replace(/^www\./, "");
+    if (host === "wa.me" || host.endsWith("whatsapp.com")) return "WhatsApp";
+    if ((/(^|\.)google\.[a-z.]+$/.test(host) && url.pathname.startsWith("/maps")) || host === "maps.app.goo.gl") return "Google Maps";
+    if (host.endsWith("instagram.com")) return "Instagram";
+    if (host.endsWith("facebook.com")) return "Facebook";
+    return host;
+  } catch {
+    return "Otro sitio";
+  }
+}
+
 /** Si la dirección es de otro sitio (https://…, wa.me, un mail). */
 export function esDeAfuera(ruta: string): boolean {
   return ruta.trim() !== "" && !ruta.trim().startsWith("/");

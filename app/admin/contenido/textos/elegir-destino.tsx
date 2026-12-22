@@ -5,7 +5,7 @@ import { Check, ExternalLink, Link2, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { PAGINAS_FIJAS, esDeAfuera, nombreDelDestino, type Destino } from "@/lib/sitio/editables/destinos";
+import { PAGINAS_FIJAS, esDeAfuera, nombreDeAfuera, nombreDelDestino, type Destino } from "@/lib/sitio/editables/destinos";
 import { buscarProductosParaEnlace, destinosDelSitio } from "./actions";
 
 function plano(v: string) {
@@ -55,7 +55,7 @@ export function ElegirDestino({
       <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-hundida px-3.5 py-2.5">
         <Link2 className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold">{actual?.nombre ?? (afuera ? "Otro sitio" : "Una página del sitio")}</p>
+          <p className="truncate text-base font-semibold">{actual?.nombre ?? (afuera ? nombreDeAfuera(valor) : "Una página del sitio")}</p>
           <p className="truncate text-sm text-muted-foreground">{valor}</p>
         </div>
         <Button id={id} type="button" variant="outline" onClick={() => setAbierto(true)} disabled={deshabilitado} className="h-11 px-4 text-base">

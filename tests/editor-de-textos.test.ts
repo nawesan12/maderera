@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAGINAS_EDITABLES, CAMPOS } from "@/lib/sitio/editables";
-import { PAGINAS_FIJAS, esDeAfuera, nombreDelDestino } from "@/lib/sitio/editables/destinos";
+import { PAGINAS_FIJAS, esDeAfuera, nombreDeAfuera, nombreDelDestino } from "@/lib/sitio/editables/destinos";
 import { PAGINAS_CON_GUIA, dondeDeLaSeccion, medidaRecomendada, paginasAgrupadas, recorteDe } from "@/lib/sitio/editables/guia";
 import { tipoDe } from "@/lib/sitio/editables/tipos";
 import { enlaceATextos } from "@/lib/sitio/editar";
@@ -99,6 +99,13 @@ describe("a dónde lleva un botón", () => {
     expect(nombreDelDestino("https://wa.me/54")).toBeNull();
     expect(esDeAfuera("https://wa.me/54")).toBe(true);
     expect(esDeAfuera("/contacto")).toBe(false);
+  });
+
+  it("una de afuera se nombra: Google Maps, WhatsApp o el dominio", () => {
+    expect(nombreDeAfuera("https://www.google.com/maps/search/?api=1&query=x")).toBe("Google Maps");
+    expect(nombreDeAfuera("https://wa.me/5492235903118")).toBe("WhatsApp");
+    expect(nombreDeAfuera("https://www.moldava.com.ar/catalogo")).toBe("moldava.com.ar");
+    expect(nombreDeAfuera("mailto:info@mjbj.com.ar")).toBe("Un correo");
   });
 });
 

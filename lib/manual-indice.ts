@@ -74,6 +74,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "pantalla-consultas-del-sitio": ["admin","vendedor"],
   "pantalla-visitas-del-sitio": ["admin"],
   "pantalla-como-se-ve-al-compartir": ["admin"],
+  "pantalla-comprado-y-vendido": ["admin"],
   "ingresar": ["admin","vendedor","deposito","aserradero","contador"],
   "cambiar-contrasena": ["admin","vendedor","deposito","aserradero","contador"],
   "para-hoy": ["admin","vendedor"],

@@ -18,7 +18,8 @@ import {
 } from "@/components/admin/formato";
 import { etiquetaDeRubro } from "@/lib/rubros-cliente";
 import { gestionesDelCliente } from "@/lib/dal/admin/seguimiento";
-import { obtenerCliente, type FichaDeCliente } from "@/lib/dal/admin/clientes";
+import { obtenerCliente, personasDelCliente, type FichaDeCliente } from "@/lib/dal/admin/clientes";
+import { PersonasConAcceso } from "./personas";
 import { AvisoCuentaWeb } from "./aviso-cuenta-web";
 import { CreditoDelCliente } from "./credito";
 import { DialogoMovimiento } from "./dialogo-movimiento";
@@ -72,7 +73,7 @@ export default async function FichaClientePage({
   const { periodo = "12m", ver } = await searchParams;
   const filtro = esFiltro(ver) ? ver : "todo";
 
-  const [cliente, historial, usuario, listas, vendedores, gestiones, todasLasListas] = await Promise.all([
+  const [cliente, historial, usuario, listas, vendedores, gestiones, todasLasListas, personas] = await Promise.all([
     obtenerCliente(id),
     historialDelCliente(id, { periodo, filtro }),
     requireStaff(),
@@ -80,6 +81,8 @@ export default async function FichaClientePage({
     vendedoresActivos(),
     gestionesDelCliente(id),
     listasDePreciosConLasDeClientes(),
+    // Quiénes más entran a su cuenta web (casos del portal y el reparto, 6).
+    personasDelCliente(id),
   ]);
 
   if (!cliente) notFound();
@@ -418,6 +421,9 @@ export default async function FichaClientePage({
                 <InvitarAlPortal customerId={cliente.id} />
               </div>
             )}
+            {personas.length > 0 && (
+              <PersonasConAcceso customerId={cliente.id} titular={cliente.nombre} personas={personas} />
+            )}
             {cliente.notas && (
               <p className="mt-4 border-t pt-3 text-base text-muted-foreground">
                 {cliente.notas}
@@ -552,6 +558,7 @@ export default async function FichaClientePage({
                 total: p.total,
                 fecha: p.createdAt,
                 href: `/admin/pedidos/${p.id}`,
+                por: p.hechoPor,
               }))}
             />
             <Listado
@@ -564,6 +571,7 @@ export default async function FichaClientePage({
                 total: p.total,
                 fecha: p.createdAt,
                 href: `/admin/presupuestos/${p.id}`,
+                por: p.hechoPor,
               }))}
             />
             <Listado
@@ -749,6 +757,8 @@ function Listado({
     detalle?: string;
     fecha: Date;
     href: string;
+    /** Quién lo pidió desde la cuenta web, si no fue el titular (casos del portal y el reparto, 6). */
+    por?: string | null;
   }[];
 }) {
   return (
@@ -772,7 +782,10 @@ function Listado({
               >
                 <span className="codigo block truncate whitespace-nowrap text-base">{fila.numero}</span>
                 <span className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <span className="text-sm text-muted-foreground">{fechaCorta.format(fila.fecha)}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {fechaCorta.format(fila.fecha)}
+                    {fila.por && <> · por {fila.por}</>}
+                  </span>
                   <span className="flex items-center gap-2">
                     <span className="tabular whitespace-nowrap text-base font-medium">
                       {fila.total !== undefined ? formatearMonto(Number(fila.total)) : fila.detalle}

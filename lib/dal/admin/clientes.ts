@@ -93,3 +93,14 @@ export async function obtenerCliente(id: string): Promise<FichaDeCliente | null>
 export async function listarListasParaClientes() {
   return listarListasDePrecios();
 }
+
+/**
+ * Las personas con acceso a la cuenta web del cliente, además del titular
+ * (casos del portal y el reparto, 6). Las invita el titular desde Mi cuenta;
+ * el panel las ve y les puede sacar el acceso.
+ */
+export async function personasDelCliente(id: string): Promise<Esquemas["PersonaConAcceso"][]> {
+  const r = await (await api()).GET("/api/v1/admin/clientes/{id}/personas", { params: { path: { id } } });
+  if (!r.response.ok) return [];
+  return datos(r);
+}

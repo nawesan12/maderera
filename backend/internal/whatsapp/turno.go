@@ -597,11 +597,14 @@ func (s *Servicio) tomarEntrantes(ctx context.Context, convID string) ([]entrant
 }
 
 // textosRecientesDelBot son las respuestas del bot de las últimas horas en la
-// conversación: lo que ya se dijo y no se repite.
+// conversación: lo que ya se dijo y no se repite. La ventana se mide con el
+// reloj del servicio (el mismo que anota ocurrido_at). Con
+// now() de la base, el banco —que fija la hora— dejaba de ver lo dicho a
+// medida que pasaban las horas reales (dur-71, 22/12/2026).
 func (s *Servicio) textosRecientesDelBot(ctx context.Context, convID string) ([]string, error) {
 	filas, err := s.pool.Query(ctx, `select coalesce(cuerpo, '') from whatsapp_mensajes
 		where conversacion_id = $1 and direccion = 'saliente' and origen = 'bot' and estado <> 'fallido'
-		  and ocurrido_at > now() - make_interval(secs => $2)`, convID, ventanaRepeticion.Seconds())
+		  and ocurrido_at > $2`, convID, s.ahora().Add(-ventanaRepeticion))
 	if err != nil {
 		return nil, err
 	}

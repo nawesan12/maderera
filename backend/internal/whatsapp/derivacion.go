@@ -43,7 +43,7 @@ func (s *Servicio) guardarDerivacion(ctx context.Context, convID, token string) 
 	if err := s.pool.QueryRow(ctx, `
 		select coalesce(array_agg(coalesce(nullif(m.datos->>'transcripcion', ''), m.cuerpo, '') order by m.ocurrido_at, m.id), '{}')
 		  from whatsapp_mensajes m
-		 where m.conversacion_id = $1 and m.direccion = 'entrante' and m.ocurrido_at > now() - interval '1 hour'`, convID).Scan(&textos); err != nil {
+		 where m.conversacion_id = $1 and m.direccion = 'entrante' and m.ocurrido_at > $2::timestamptz - interval '1 hour'`, convID, s.ahora()).Scan(&textos); err != nil {
 		return err
 	}
 	_, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_derivacion_token = $2, bot_derivacion_texto = $3 where id = $1`,

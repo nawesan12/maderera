@@ -35,6 +35,8 @@ const LISTADOS: Record<string, string> = {
   promo_bancaria: "/admin/contenido/promociones",
   cierre_local: "/admin/contenido/cierres",
   caja: "/admin/caja",
+  // La autorización a distancia se resuelve desde la tarjeta del Inicio.
+  autorizacion: "/admin",
   cheque: "/admin/cheques",
   condicion_proveedor: "/admin/proveedores",
   configuracion: "/admin/arca/configuracion",

@@ -2161,17 +2161,20 @@ func (s *Servicio) botPuedeHablar(ctx context.Context, convID string) (*estadoPa
 	var nombre string
 	var personaReciente bool
 	err = s.pool.QueryRow(ctx, `
+		-- Las ventanas (12 h, 1 h, 10 min) con el reloj del servicio, el mismo
+		-- que anota ocurrido_at: con now() el banco, que fija la hora, las
+		-- dejaba atrás a medida que pasaban las horas reales (22/12/2026).
 		select c.bot_estado, c.bot_fallos, c.bot_consulta, c.bot_pendiente::text, c.asignado_a_user_id,
 			c.bot_carrito::text, coalesce(nullif(btrim(cu.nombre), ''), nullif(btrim(c.display_name), ''), ''),
 			exists (select 1 from whatsapp_mensajes m where m.conversacion_id = c.id and m.direccion = 'saliente'
-				and coalesce(m.origen, '') in ('panel', 'telefono', 'aviso') and m.ocurrido_at > now() - interval '12 hours'
+				and coalesce(m.origen, '') in ('panel', 'telefono', 'aviso') and m.ocurrido_at > $2::timestamptz - interval '12 hours'
 				and m.ocurrido_at > coalesce(c.bot_devuelto_at, '-infinity'::timestamptz)),
 			(select count(*) from whatsapp_mensajes m where m.conversacion_id = c.id and m.origen = 'bot'
-				and m.ocurrido_at > now() - interval '1 hour'),
+				and m.ocurrido_at > $2::timestamptz - interval '1 hour'),
 			(select count(*) from whatsapp_mensajes m where m.conversacion_id = c.id and m.origen = 'bot'
-				and m.ocurrido_at > now() - interval '10 minutes')
+				and m.ocurrido_at > $2::timestamptz - interval '10 minutes')
 		  from whatsapp_conversaciones c left join customers cu on cu.id = c.customer_id
-		 where c.id = $1`, convID).Scan(&estado, &fallos, &consulta, &pendiente, &asignado, &carrito, &nombre, &personaReciente, &deLaHora, &deDiezMinutos)
+		 where c.id = $1`, convID, s.ahora()).Scan(&estado, &fallos, &consulta, &pendiente, &asignado, &carrito, &nombre, &personaReciente, &deLaHora, &deDiezMinutos)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, callaApagado, nil
 	}

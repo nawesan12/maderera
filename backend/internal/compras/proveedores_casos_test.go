@@ -265,6 +265,31 @@ func TestLasComprasDelProducto(t *testing.T) {
 	}
 }
 
+// Casos de compras, 14: un pago partido en dos e-Cheqs propios, a 30 y a 60
+// días. Cada uno nace entregado con su fecha (lo que lee «A cubrir» de
+// Cheques y del inicio) y el pago dice los dos.
+func TestPagoConDosEcheqsA30Y60(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	hoy := time.Now().UTC()
+	a30, a60 := hoy.AddDate(0, 0, 30).Format("2006-01-02T15:04:05.000Z"), hoy.AddDate(0, 0, 60).Format("2006-01-02T15:04:05.000Z")
+	c, b := pedir(t, adm, "POST", e.u+"compras/pagos", map[string]any{"supplierId": e.proveedor, "total": 200000, "medio": "echeq", "retenciones": []any{},
+		"partes": []any{
+			map[string]any{"medio": "echeq", "importe": 100000, "cheque": map[string]any{"tipo": "echeq", "numero": "77000001", "fechaPago": a30}},
+			map[string]any{"medio": "echeq", "importe": 100000, "cheque": map[string]any{"tipo": "echeq", "numero": "77000002", "fechaPago": a60}},
+		}})
+	if c != 200 {
+		t.Fatalf("pago: %d %s", c, b)
+	}
+	if n := e.numero(t, `select count(*)::float8 from cheques where sentido = 'entregado' and estado = 'entregado' and tipo = 'echeq'
+		and importe = 100000 and fecha_pago::date in ($1::date, $2::date)`, a30[:10], a60[:10]); n != 2 {
+		t.Errorf("los dos e-Cheqs con su fecha: %v", n)
+	}
+	if n := e.numero(t, `select count(*)::float8 from supplier_payment_parts where medio = 'echeq' and cheque_id is not null`); n != 2 {
+		t.Errorf("las dos partes: %v", n)
+	}
+}
+
 // Casos de compras, 18: no se da de baja al proveedor con una orden sin
 // recibir o un remito sin factura (después no había dónde cargar la
 // factura); dado de baja, se lo vuelve a activar.

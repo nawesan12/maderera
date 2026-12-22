@@ -112,6 +112,23 @@ func (s *Servicio) estadosAResponder(ctx context.Context) []string {
 	return []string{"enviado"}
 }
 
+// vigente es la condición SQL de un presupuesto (alias q) que todavía vale:
+// sin fecha de validez, o con la de hoy o una que viene. La fecha es la del
+// día argentino, como la lee la pantalla (diasHasta en lib/formato.ts): una
+// medianoche UTC es «un día» y un instante, el día en Buenos Aires en que
+// cae.
+//
+// Vencido, no se acepta (casos del portal, 2): la tarjeta lo escondía, pero
+// el inicio de Mi cuenta lo contaba «a responder» y Go lo aceptaba con los
+// precios de hace un mes desde una pestaña vieja o el inicio.
+const vigente = `(q.valido_hasta IS NULL OR CASE
+	  WHEN (q.valido_hasta AT TIME ZONE 'UTC')::time = '00:00' THEN (q.valido_hasta AT TIME ZONE 'UTC')::date
+	  ELSE (q.valido_hasta AT TIME ZONE 'America/Argentina/Buenos_Aires')::date END
+	  >= (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)`
+
+// MsjPresupuestoVencido es lo que lee quien acepta uno vencido.
+const MsjPresupuestoVencido = "Este presupuesto ya venció. Escribinos y lo actualizamos con los precios de hoy."
+
 // Resumen es lo de arriba de «Mi cuenta».
 type Resumen struct {
 	PedidosEnCurso         int     `json:"pedidosEnCurso"`
@@ -128,7 +145,7 @@ func (s *Servicio) ResumenDe(ctx context.Context, c *Cliente) (Resumen, error) {
 	r := Resumen{LimiteCredito: c.LimiteCredito}
 	err := s.pool.QueryRow(ctx, `SELECT
 		(SELECT count(*)::int FROM orders o WHERE o.customer_id = $1 AND `+fragmentos.EstadoParaElCliente+` NOT IN ('entregado', 'cancelado')),
-		(SELECT count(*)::int FROM quotes WHERE customer_id = $1 AND estado::text = ANY($2)),
+		(SELECT count(*)::int FROM quotes q WHERE q.customer_id = $1 AND q.estado::text = ANY($2) AND `+vigente+`),
 		(SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1),
 		(SELECT coalesce(cuenta_bloqueada, false) FROM customers WHERE id = $1)`, c.ID, s.estadosAResponder(ctx)).
 		Scan(&r.PedidosEnCurso, &r.PresupuestosAResponder, &r.Saldo, &r.CuentaPausada)
@@ -231,7 +248,7 @@ type Presupuesto struct {
 func (s *Servicio) Presupuestos(ctx context.Context, c *Cliente) ([]Presupuesto, error) {
 	filas, err := s.pool.Query(ctx, `
 		SELECT q.id, q.numero, q.estado::text, q.total::float8, (SELECT count(*)::int FROM quote_items i WHERE i.quote_id = q.id),
-		  q.valido_hasta, q.created_at, q.estado::text = ANY($2),
+		  q.valido_hasta, q.created_at, q.estado::text = ANY($2) AND `+vigente+`,
 		  EXISTS (SELECT 1 FROM orders o WHERE o.quote_id = q.id AND o.estado <> 'cancelado')
 		FROM quotes q WHERE q.customer_id = $1 AND NOT (q.origen = 'whatsapp' AND q.estado = 'revision')
 		ORDER BY q.created_at DESC`, c.ID, s.estadosAResponder(ctx))
@@ -287,7 +304,7 @@ func (s *Servicio) PresupuestoDe(ctx context.Context, c *Cliente, numero string)
 		b.name, q.created_at,
 		(SELECT o.numero FROM orders o WHERE o.quote_id = q.id AND o.customer_id = q.customer_id AND o.estado <> 'cancelado'
 		 ORDER BY o.created_at DESC LIMIT 1),
-		q.estado::text = ANY($3)
+		q.estado::text = ANY($3) AND `+vigente+`
 		FROM quotes q LEFT JOIN branches b ON b.id = q.branch_id
 		WHERE q.numero = $1 AND q.customer_id = $2 AND NOT (q.origen = 'whatsapp' AND q.estado = 'revision')`, numero, c.ID, s.estadosAResponder(ctx)).
 		Scan(&p.ID, &p.Numero, &p.Estado, &p.Subtotal, &p.Total, &p.Notas, &p.Asesor, &p.ValidoHasta, &p.Sucursal, &p.CreatedAt, &p.Pedido, &p.AResponder)
@@ -333,10 +350,18 @@ func (s *Servicio) ResponderConMotivo(ctx context.Context, c *Cliente, numero, r
 	}
 	var id string
 	var total float64
-	err := s.pool.QueryRow(ctx, `UPDATE quotes SET estado = $1::estado_presupuesto, motivo_rechazo = coalesce($5, motivo_rechazo), updated_at = now()
-		WHERE numero = $2 AND customer_id = $3 AND estado::text = ANY($4) RETURNING id, total::float8`,
+	// Rechazar uno vencido no hace daño (dice por qué se cayó); aceptarlo,
+	// sí: son precios que ya no valen.
+	err := s.pool.QueryRow(ctx, `UPDATE quotes q SET estado = $1::estado_presupuesto, motivo_rechazo = coalesce($5, motivo_rechazo), updated_at = now()
+		WHERE q.numero = $2 AND q.customer_id = $3 AND q.estado::text = ANY($4) AND ($1 = 'rechazado' OR `+vigente+`)
+		RETURNING q.id, q.total::float8`,
 		respuesta, numero, c.ID, s.estadosAResponder(ctx), motivoRechazo).Scan(&id, &total)
 	if errors.Is(err, pgx.ErrNoRows) {
+		var vencido bool
+		if e := s.pool.QueryRow(ctx, `SELECT NOT `+vigente+` FROM quotes q WHERE q.numero = $1 AND q.customer_id = $2 AND q.estado::text = ANY($3)`,
+			numero, c.ID, s.estadosAResponder(ctx)).Scan(&vencido); e == nil && vencido {
+			return "", plataforma.Invalido(map[string]string{"numero": MsjPresupuestoVencido})
+		}
 		return "", plataforma.Invalido(map[string]string{"numero": "Ese presupuesto ya no está esperando respuesta. Escribinos y lo vemos."})
 	}
 	if err != nil {

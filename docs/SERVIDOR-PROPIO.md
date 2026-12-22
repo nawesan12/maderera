@@ -972,6 +972,12 @@ cae manda **un** aviso al teléfono de los admins y un correo a los admins y a
 sistema), con qué pasó y qué hacer; si sigue igual, un recordatorio por día;
 y uno de «volvió a andar» cuando se arregla.
 
+**Hasta entregar el sistema, a los admins (la dueña) no les llega nada**
+(22/12/2026): mientras se prueba con el número de WhatsApp de prueba y sin
+Mercado Pago, los avisos van solo a `AVISOS_SISTEMA` y quedan en
+`/admin/sistema`. Al entregar, `VIGIA_AVISAR_ADMINS=si` en `.env.produccion`
+y `./scripts/desplegar.sh --sin-pull`.
+
 | Servicio | Qué mira | Avisa |
 |---|---|---|
 | WhatsApp | el diagnóstico contra Meta (`mjbj whatsapp prueba` sin el webhook público), `debug_token`, los rechazos de Meta de la cuenta y el último aviso del webhook | token vencido o revocado, número sin registrar, webhook sin suscribir, calidad roja, pago de Meta; token temporal a menos de 3 días; dos días sin avisos de Meta |

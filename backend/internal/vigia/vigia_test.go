@@ -229,10 +229,25 @@ func TestAvisadorMandaAQuienCorresponde(t *testing.T) {
 	exec(t, pool, `INSERT INTO profiles (user_id, role, staff_role) VALUES ('a', 'staff', 'admin'), ('v', 'staff', 'vendedor'), ('n', 'staff', 'admin')`)
 	correo := &correoDePrueba{}
 	cfg := Config{Correos: " sistema@prueba.test, otro@prueba.test ,nada"}
-	av := &Avisador{Pool: pool, Envio: avisos.Nuevo(pool, correo, "", silencio), Sitio: "https://mjbj.test", Extra: cfg.Lista(), Log: silencio}
+	// Antes de entregar el sistema (VIGIA_AVISAR_ADMINS apagado), a la
+	// dueña no le llega nada: solo a quien mantiene el sistema.
+	if (Config{}).ConAdmins() || !(Config{AvisarAdmins: "si"}).ConAdmins() {
+		t.Fatal("VIGIA_AVISAR_ADMINS: apagado por omisión, «si» lo prende")
+	}
+	sinAdmins := &Avisador{Pool: pool, Envio: avisos.Nuevo(pool, correo, "", silencio), Sitio: "https://mjbj.test", Extra: cfg.Lista(), Log: silencio}
 	_, a := Decidir(nil, chequeo(1), tokenVencido, t0)
-	av.Notificar(ctx, *a)
+	sinAdmins.Notificar(ctx, *a)
 	var para []string
+	for _, m := range correo.enviados {
+		para = append(para, m.Para)
+	}
+	if !reflect.DeepEqual(para, []string{"sistema@prueba.test", "otro@prueba.test"}) {
+		t.Fatalf("sin los admins, a quién: %v", para)
+	}
+	correo.enviados = nil
+	av := &Avisador{Pool: pool, Envio: avisos.Nuevo(pool, correo, "", silencio), Sitio: "https://mjbj.test", Extra: cfg.Lista(), AvisarAdmins: true, Log: silencio}
+	av.Notificar(ctx, *a)
+	para = nil
 	for _, m := range correo.enviados {
 		para = append(para, m.Para)
 	}

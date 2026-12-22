@@ -57,7 +57,7 @@ func correrVigia(ctx context.Context, pool *pgxpool.Pool, cfg configWorker, cone
 	avisador *push.Avisador, log *slog.Logger) {
 	envio := email.Elegir(cfg.Email, log)
 	v := vigia.Nuevo(pool, &vigia.Avisador{Pool: pool, Push: avisador, Envio: avisos.Nuevo(pool, envio, cfg.Email.Remitente, log),
-		Sitio: cfg.Campanas.URLDelSitio(), Extra: cfg.Vigia.Lista(), Log: log}, log)
+		Sitio: cfg.Campanas.URLDelSitio(), Extra: cfg.Vigia.Lista(), AvisarAdmins: cfg.Vigia.ConAdmins(), Log: log}, log)
 	chequeos := chequeosDelSistema(pool, cfg, conexionMP, wa, log)
 	espera := time.NewTimer(30 * time.Second)
 	defer espera.Stop()

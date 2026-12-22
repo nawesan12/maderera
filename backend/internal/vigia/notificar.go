@@ -23,18 +23,32 @@ type Avisador struct {
 	Sitio string
 	// Extra son los correos de quien mantiene el sistema.
 	Extra []string
-	Log   *slog.Logger
+	// AvisarAdmins: el push y el correo también van a los admins (la
+	// dueña). Apagado hasta entregar el sistema (22/12/2026): mientras se
+	// prueba —el número de WhatsApp de prueba, Mercado Pago sin conectar—
+	// los avisos son para quien mantiene el sistema y quedan en
+	// /admin/sistema; a la clienta no le llega nada de lo que estamos
+	// probando nosotros.
+	AvisarAdmins bool
+	Log          *slog.Logger
 }
 
 // Config es a quién más le llega el correo de los avisos del sistema.
 type Config struct {
-	// Correos separados por coma: los de quien mantiene el sistema. Los
-	// admins (la dueña) lo reciben siempre.
+	// Correos separados por coma: los de quien mantiene el sistema.
 	Correos string `env:"AVISOS_SISTEMA"`
+	// AvisarAdmins («si»): los admins (la dueña) también reciben el push y
+	// el correo. Se prende al entregar el sistema.
+	AvisarAdmins string `env:"VIGIA_AVISAR_ADMINS" envDefault:"no"`
 	// RDAP es dónde se pregunta cuándo vence el dominio.
 	RDAP string `env:"VIGIA_RDAP" envDefault:"https://rdap.org"`
 	// Hora es el servidor de afuera con el que se compara el reloj.
 	Hora string `env:"VIGIA_HORA" envDefault:"https://rdap.org/"`
+}
+
+// ConAdmins dice si los avisos también van a los admins.
+func (c Config) ConAdmins() bool {
+	return strings.EqualFold(strings.TrimSpace(c.AvisarAdmins), "si")
 }
 
 // Lista son los correos de la configuración, limpios.
@@ -50,7 +64,7 @@ func (c Config) Lista() []string {
 
 // Notificar manda el aviso. Nunca falla para afuera.
 func (a *Avisador) Notificar(ctx context.Context, av Aviso) {
-	if a.Push != nil {
+	if a.Push != nil && a.AvisarAdmins {
 		a.Push.Avisar(ctx, push.Aviso{Titulo: av.Titulo, Cuerpo: av.Cuerpo(), URL: av.Href, Etiqueta: "sistema-" + av.Clave,
 			Pantalla: "/admin/sistema", Roles: []sqlc.StaffRole{sqlc.StaffRoleAdmin}})
 	}
@@ -89,7 +103,7 @@ func (a *Avisador) destinatarios(ctx context.Context) ([]string, error) {
 		}
 	}
 	var err error
-	if a.Pool != nil {
+	if a.Pool != nil && a.AvisarAdmins {
 		var filas []string
 		rs, e := a.Pool.Query(ctx, `
 			SELECT DISTINCT u.email FROM "user" u JOIN profiles p ON p.user_id = u.id

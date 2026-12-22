@@ -248,6 +248,9 @@ func TestChequeoDelDisco(t *testing.T) {
 
 func TestChequeoDeLaColaYLaBase(t *testing.T) {
 	pool := pruebas.Base(t)
+	// Las migraciones dejan encolado un «next.revalidar»: con una plantilla
+	// de hace días ese trabajo ya cuenta como trabado. La cola arranca vacía.
+	exec(t, pool, `delete from trabajos`)
 	if r := revisarYa(t, Cola(pool)); r.Estado != Bien {
 		t.Fatalf("vacía: %+v", r)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"sort"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -30,6 +31,50 @@ type RenglonParaReponer struct {
 	// no llegó: no se vuelve a pedir.
 	PorLlegar float64 `json:"porLlegar"`
 	Propuesta float64 `json:"propuesta"`
+	// Costo es el neto de la última lista del proveedor del grupo, si la
+	// mandó; MasBarato, otro proveedor activo cuya última lista lo trae más
+	// barato (casos de compras, proveedores y precios, 5): el habitual es el
+	// de la última compra, no el que mejor precio tiene hoy.
+	Costo     *float64       `json:"costo"`
+	MasBarato *OtroProveedor `json:"masBarato"`
+}
+
+// OtroProveedor es quién más trae una medida y a cuánto (neto, según su
+// última lista).
+type OtroProveedor struct {
+	ProveedorID string    `json:"proveedorId"`
+	Proveedor   string    `json:"proveedor"`
+	Costo       float64   `json:"costo"`
+	Desde       time.Time `json:"desde"`
+}
+
+// costoDeLista es el último costo neto de una medida en la lista de un
+// proveedor.
+type costoDeLista struct {
+	proveedor string
+	costo     float64
+	desde     time.Time
+}
+
+// MasBaratoQue es el proveedor que trae la medida más barata que `costo`
+// (el del proveedor del grupo), de los otros; nil si ninguno. Una
+// diferencia de menos del 1 % no es más barato: es la misma lista con otro
+// redondeo, y cambiar de proveedor por eso no vale el flete.
+func MasBaratoQue(proveedor string, costo float64, otros []costoDeLista) *costoDeLista {
+	var mejor *costoDeLista
+	for i := range otros {
+		o := &otros[i]
+		if o.proveedor == proveedor || !(o.costo > 0) {
+			continue
+		}
+		if mejor == nil || o.costo < mejor.costo {
+			mejor = o
+		}
+	}
+	if mejor == nil || !(costo > 0) || float64(mejor.costo*1.01) >= costo {
+		return nil
+	}
+	return mejor
 }
 
 // GrupoParaReponer es una orden posible: un proveedor y una sucursal.
@@ -55,6 +100,14 @@ func CantidadPropuesta(disponible, minimo, porLlegar float64) float64 {
 		return 0
 	}
 	return math.Ceil(jsmath.Redondear2(falta))
+}
+
+// filaParaReponer es un renglón con su sucursal y su proveedor habitual.
+type filaParaReponer struct {
+	r         RenglonParaReponer
+	branch    string
+	sucursal  string
+	proveedor *string
 }
 
 // ParaReponer arma los grupos. Los que no tienen proveedor van al final, en
@@ -84,19 +137,17 @@ func (s *Servicio) ParaReponer(ctx context.Context) ([]GrupoParaReponer, error) 
 	if err != nil {
 		return nil, err
 	}
-	type fila struct {
-		r         RenglonParaReponer
-		branch    string
-		sucursal  string
-		proveedor *string
-	}
-	lista, err := pgx.CollectRows(filas, func(f pgx.CollectableRow) (fila, error) {
-		var x fila
+	lista, err := pgx.CollectRows(filas, func(f pgx.CollectableRow) (filaParaReponer, error) {
+		var x filaParaReponer
 		err := f.Scan(&x.r.VariantID, &x.r.Descripcion, &x.r.Sku, &x.r.Unidad, &x.r.Disponible, &x.r.Minimo, &x.r.PorLlegar,
 			&x.branch, &x.sucursal, &x.proveedor)
 		x.r.Propuesta = CantidadPropuesta(x.r.Disponible, x.r.Minimo, x.r.PorLlegar)
 		return x, err
 	})
+	if err != nil {
+		return nil, err
+	}
+	costos, err := s.costosDeLista(ctx, lista)
 	if err != nil {
 		return nil, err
 	}
@@ -119,6 +170,19 @@ func (s *Servicio) ParaReponer(ctx context.Context) ([]GrupoParaReponer, error) 
 	grupos := []GrupoParaReponer{}
 	indice := map[string]int{}
 	for _, x := range lista {
+		if x.proveedor != nil {
+			for _, c := range costos[x.r.VariantID] {
+				if c.proveedor == *x.proveedor {
+					v := c.costo
+					x.r.Costo = &v
+				}
+			}
+			if x.r.Costo != nil {
+				if m := MasBaratoQue(*x.proveedor, *x.r.Costo, costos[x.r.VariantID]); m != nil {
+					x.r.MasBarato = &OtroProveedor{ProveedorID: m.proveedor, Proveedor: nombres[m.proveedor], Costo: m.costo, Desde: m.desde}
+				}
+			}
+		}
 		clave := x.branch + "|"
 		if x.proveedor != nil {
 			clave += *x.proveedor
@@ -154,4 +218,35 @@ func (s *Servicio) ParaReponer(ctx context.Context) ([]GrupoParaReponer, error) 
 		return len(x.Renglones) > len(y.Renglones)
 	})
 	return grupos, nil
+}
+
+// costosDeLista es, de cada medida que pide reposición, el último costo neto
+// de cada proveedor activo que la trae en su lista.
+func (s *Servicio) costosDeLista(ctx context.Context, lista []filaParaReponer) (map[string][]costoDeLista, error) {
+	out := map[string][]costoDeLista{}
+	ids := make([]string, 0, len(lista))
+	for _, x := range lista {
+		ids = append(ids, x.r.VariantID)
+	}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	filas, err := s.pool.Query(ctx, `
+		SELECT DISTINCT ON (sc.variant_id, sc.supplier_id) sc.variant_id::text, sc.supplier_id::text, sc.costo_neto::float8, sc.costo_at
+		FROM supplier_variant_codes sc JOIN suppliers sa ON sa.id = sc.supplier_id AND sa.estado = 'activo'
+		WHERE sc.variant_id = ANY($1::uuid[]) AND sc.costo_neto > 0 AND sc.costo_at IS NOT NULL
+		ORDER BY sc.variant_id, sc.supplier_id, sc.costo_at DESC`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	for filas.Next() {
+		var v string
+		var c costoDeLista
+		if err := filas.Scan(&v, &c.proveedor, &c.costo, &c.desde); err != nil {
+			return nil, err
+		}
+		out[v] = append(out[v], c)
+	}
+	return out, filas.Err()
 }

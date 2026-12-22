@@ -265,7 +265,7 @@ export function CompositorPlantilla({
               {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
               {faltan.length > 0 ? "Faltan datos" : faltaDocumento ? "Elegí el documento" : "Enviar"}
               {faltan.length === 0 && !faltaDocumento && (
-                <span className="text-sm font-normal text-white/85">se cobra</span>
+                <span className="text-sm font-normal text-white">se cobra</span>
               )}
             </button>
             {gratis && !estado.requiereConfirmacionTope && (
@@ -273,7 +273,7 @@ export function CompositorPlantilla({
                 href={gratis}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-brand-green/40 px-3 text-base font-medium text-brand-green transition-colors hover:bg-brand-green/10"
+                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-brand-green/40 px-3 text-base font-medium text-verde-texto transition-colors hover:bg-brand-green/10"
               >
                 <Smartphone className="h-5 w-5" />
                 Teléfono

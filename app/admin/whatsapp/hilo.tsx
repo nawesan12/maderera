@@ -472,7 +472,7 @@ export function Hilo({
                   type="button"
                   onClick={() => setModo("documento")}
                   aria-label="Documento"
-                  className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-base transition-colors hover:bg-muted sm:px-3"
+                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-base transition-colors hover:bg-muted sm:px-3"
                   title="Mandar un presupuesto, una factura, un remito, un recibo o el resumen de cuenta"
                 >
                   <FileText className="h-5 w-5" />
@@ -483,7 +483,7 @@ export function Hilo({
                   onClick={() => setModo("plantilla")}
                   aria-label="Mensaje preparado"
                   title="Mensaje preparado"
-                  className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-base transition-colors hover:bg-muted sm:px-3"
+                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-base transition-colors hover:bg-muted sm:px-3"
                 >
                   <MessageSquareText className="h-5 w-5" />
                   <span className="hidden @2xl:inline">Preparado</span>
@@ -512,7 +512,7 @@ export function Hilo({
                     aria-keyshortcuts="Alt+W"
                     // Abre el chat en WhatsApp Business (teléfono, Desktop o Web) con lo que escribiste. No se cobra.
                     title="Alt + W"
-                    className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-brand-green/40 px-2.5 text-base font-medium text-brand-green transition-colors hover:bg-brand-green/10 sm:px-3"
+                    className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-brand-green/40 px-2.5 text-base font-medium text-verde-texto transition-colors hover:bg-brand-green/10 sm:px-3"
                   >
                     <Smartphone className="h-5 w-5" />
                     <span>Teléfono</span>
@@ -528,7 +528,7 @@ export function Hilo({
               >
                 {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
                 Enviar
-                <span className="hidden text-sm font-normal text-white/85 @md:inline">se cobra</span>
+                <span className="hidden text-sm font-normal text-white @md:inline">se cobra</span>
               </button>
             </div>
           </div>
@@ -684,7 +684,7 @@ function Burbuja({
                 onClick={() => reaccion(emoji)}
                 aria-pressed={mensaje.reaccionNuestra === emoji}
                 aria-label={`Reaccionar con ${emoji}`}
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-muted disabled:opacity-50 ${
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-muted disabled:opacity-50 max-sm:w-11 ${
                   mensaje.reaccionNuestra === emoji ? "bg-muted" : ""
                 }`}
               >

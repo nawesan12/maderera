@@ -915,7 +915,10 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    tarjeta: «Dar de baja» daba 2,8 y «Ver ficha» 3,1. El fondo sólido de
    `bg-destructive` (con letra blanca) queda como está: solo se aclara la
    letra. Fuera de capa para ganarle a la utilidad de Tailwind. */
-.dark .text-destructive {
+.dark .text-destructive,
+.dark [data-slot="dropdown-menu-item"][data-variant="destructive"],
+.dark [data-slot="dropdown-menu-item"][data-variant="destructive"] svg {
+  /* El «Anular» de los menús (cheques, comprobantes) daba 2,8:1 (22/12). */
   color: oklch(0.72 0.16 28);
 }
 
@@ -2349,6 +2352,13 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    tarjeta y marca la tarjeta, un campo sin borde que marca su caja) lo dice
    con `data-foco-propio`. */
 :is(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="option"], [role="checkbox"], [role="switch"], [tabindex]:not([tabindex="-1"])):not([data-foco-propio]):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+/* Los campos de fecha y hora reparten el foco entre día, mes y año, que viven
+   adentro del campo: `:focus-visible` no prende en el campo y Tab no mostraba
+   dónde se estaba (Cierres del local, 22/12). Se marca el campo entero. */
+:is(input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"]):not([data-foco-propio]):focus-within {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }

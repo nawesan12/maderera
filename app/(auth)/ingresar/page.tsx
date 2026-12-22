@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function IngresarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ volver?: string; link?: string }>;
+  searchParams: Promise<{ volver?: string; link?: string; cambio?: string }>;
 }) {
   return (
     <Suspense fallback={<Cargando />}>
@@ -54,9 +54,9 @@ export default function IngresarPage({
 async function Ingreso({
   searchParams,
 }: {
-  searchParams: Promise<{ volver?: string; link?: string }>;
+  searchParams: Promise<{ volver?: string; link?: string; cambio?: string }>;
 }) {
-  const [whatsapp, { volver, link }, tx] = await Promise.all([enlaceWhatsapp(), searchParams, textos()]);
+  const [whatsapp, { volver, link, cambio }, tx] = await Promise.all([enlaceWhatsapp(), searchParams, textos()]);
   const txIngreso = resolver(tx.t, INGRESO);
   const txAcceso = resolver(tx.t, ACCESO);
 
@@ -106,7 +106,11 @@ async function Ingreso({
 
           {delPersonal && (
             <p role="status" className="tarjeta-atencion mb-4 px-4 py-3 text-base">
-              Se cerró la sesión. Entrá de nuevo y seguís donde estabas.
+              {/* «Cambiar de vendedor» en el mostrador: no se cerró sola
+                  (casos del mostrador, 16). */}
+              {cambio === "1"
+                ? "Entrá con tu usuario: lo que vendas sale a tu nombre."
+                : "Se cerró la sesión. Entrá de nuevo y seguís donde estabas."}
             </p>
           )}
 

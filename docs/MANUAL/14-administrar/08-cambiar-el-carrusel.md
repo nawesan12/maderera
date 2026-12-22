@@ -29,4 +29,6 @@ para: admin
 
 > Ojo: una diapositiva nueva nace apagada y no sale en la portada hasta prenderla.
 
+> Ojo: una diapositiva con fecha de fin se apaga sola ese día. Las vencidas se ven en rojo arriba y en el **Inicio**; elegí una y tocá **Que vuelva a salir**.
+
 Ver también: [¿Cómo prendo o apago la tienda online?](tienda-online)

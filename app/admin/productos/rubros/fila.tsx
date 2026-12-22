@@ -136,7 +136,7 @@ export function FilaDeSubcategoria({
             className={cn("text-base font-medium", !encendida && "text-muted-foreground")}
           />
           {!encendida && !editando && (
-            <span className="shrink-0 rounded-full bg-chip px-2 py-0.5 text-[13px] font-medium text-texto-2">
+            <span className="shrink-0 rounded-full bg-chip px-2 py-0.5 text-sm font-medium text-texto-2">
               Apagada
             </span>
           )}

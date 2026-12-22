@@ -34,7 +34,7 @@ export function PanelDePendientes({ pendientes }: { pendientes: PendienteDeLaCam
           {hay && (
             <span
               aria-hidden="true"
-              className="tabular absolute right-0.5 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accion px-1 text-[12px] font-bold leading-none text-white"
+              className="tabular absolute right-0 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accion px-1 text-sm font-bold leading-none text-white"
             >
               {pendientes.length}
             </span>

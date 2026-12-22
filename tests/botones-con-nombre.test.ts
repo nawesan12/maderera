@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
  */
 
 const RAIZ = new URL("..", import.meta.url).pathname;
-const CARPETAS = ["app/admin", "app/mostrador", "app/taller", "components/admin", "components/ui", "components/mostrador", "components/cortes", "components/whatsapp", "components/cobros", "components/pedidos"];
+const CARPETAS = ["app/admin", "app/mostrador", "app/taller", "components/admin", "components/ui", "components/mostrador", "components/cortes", "components/whatsapp", "components/cobros", "components/pedidos", "app/(public)/mi-cuenta", "app/(public)/pedido", "app/(impresion)", "components/cuenta", "components/impresion", "components/entregas"];
 
 function archivos(dir: string): string[] {
   let r: string[] = [];

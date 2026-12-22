@@ -155,7 +155,7 @@ export function NavegacionCuenta({
 
                 {contador > 0 && (
                   <span
-                    className="tabular flex h-[22px] lg:ml-auto min-w-[22px] items-center justify-center rounded-full bg-naranja-claro px-1.5 text-[12.5px] font-semibold text-acento-sobre-claro"
+                    className="tabular flex h-6 lg:ml-auto min-w-6 items-center justify-center rounded-full bg-naranja-claro px-1.5 text-sm font-semibold text-acento-sobre-claro"
                     aria-label={`${contador} pendiente${contador === 1 ? "" : "s"}`}
                   >
                     {contador}
@@ -287,7 +287,7 @@ function EnElTelefono({
 function Contador({ n, className = "" }: { n: number; className?: string }) {
   return (
     <span
-      className={`tabular flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-naranja-claro px-1.5 text-[12px] font-semibold text-acento-sobre-claro ${className}`}
+      className={`tabular flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-naranja-claro px-1.5 text-sm font-semibold text-acento-sobre-claro ${className}`}
       aria-label={`${n} pendiente${n === 1 ? "" : "s"}`}
     >
       {n}

@@ -12,8 +12,14 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Pedidos" };
 
-export default async function MisPedidosPage() {
-  const [pedidos, tx] = await Promise.all([misPedidos(), textos()]);
+export default async function MisPedidosPage({ searchParams }: { searchParams: Promise<{ obra?: string }> }) {
+  const [todos, tx, { obra }] = await Promise.all([misPedidos(), textos(), searchParams]);
+
+  // Dos obras (casos del portal y el reparto, 5): con envíos a más de una
+  // dirección, se filtra por dirección con un toque.
+  const direcciones = [...new Set(todos.flatMap((p) => (p.direccionEntrega ? [p.direccionEntrega] : [])))];
+  const filtro = obra && direcciones.includes(obra) ? obra : null;
+  const pedidos = filtro ? todos.filter((p) => p.direccionEntrega === filtro) : todos;
 
   const enCurso = pedidos.filter(
     (p) => p.estado !== "entregado" && p.estado !== "cancelado",
@@ -24,7 +30,7 @@ export default async function MisPedidosPage() {
 
   const { cantidad: comprados, total: totalComprado } = resumenDeMisPedidos(pedidos);
 
-  if (pedidos.length === 0) {
+  if (todos.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed bg-card/60 px-6 py-16 text-center">
         <PackageOpen className="mx-auto h-10 w-10 text-muted-foreground/60" />
@@ -52,6 +58,26 @@ export default async function MisPedidosPage() {
           total
         </p>
       </header>
+
+      {direcciones.length > 1 && (
+        <nav aria-label="Filtrar por dirección" className="-mx-1 flex flex-wrap gap-2">
+          {[null, ...direcciones].map((d) => {
+            const activa = d === filtro;
+            return (
+              <Link
+                key={d ?? "todas"}
+                href={d ? `/mi-cuenta/pedidos?obra=${encodeURIComponent(d)}` : "/mi-cuenta/pedidos"}
+                aria-current={activa ? "page" : undefined}
+                className={`inline-flex min-h-11 max-w-full items-center rounded-full border px-4 text-base font-medium transition-colors ${
+                  activa ? "border-foreground bg-foreground text-background" : "border-linea bg-card hover:bg-muted"
+                }`}
+              >
+                <span className="truncate">{d ?? "Todas las direcciones"}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
       {/* Lo abierto arriba y separado de lo cerrado: la pregunta del cliente
           siempre es por lo que todavía no llegó. */}

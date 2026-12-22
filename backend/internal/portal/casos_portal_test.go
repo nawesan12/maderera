@@ -61,6 +61,34 @@ func TestPresupuestoVencidoNoSeAcepta(t *testing.T) {
 	}
 }
 
+// Dos obras (casos del portal y el reparto, 5): cada pedido con envío dice
+// a dónde va; el retiro, no. Y un pedido de otro cliente no aparece.
+func TestMisPedidosDicenADondeVan(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	cli, id := e.web(t, "obras@ejemplo.com")
+	_, otro := e.web(t, "otro@ejemplo.com")
+	if _, err := e.pool.Exec(ctx, `insert into orders (numero, customer_id, contacto_nombre, total, subtotal, estado, estado_pago, tipo_entrega, direccion_entrega) values
+		('PED-5001', $1, 'Ana', 10, 10, 'pendiente', 'pendiente', 'envio', 'Obra Alem 1234'),
+		('PED-5002', $1, 'Ana', 10, 10, 'pendiente', 'pendiente', 'envio', 'Casa Colón 50'),
+		('PED-5003', $1, 'Ana', 10, 10, 'pendiente', 'pendiente', 'retiro', 'no va'),
+		('PED-5004', $2, 'Otro', 10, 10, 'pendiente', 'pendiente', 'envio', 'Ajena 1')`, id, otro); err != nil {
+		t.Fatal(err)
+	}
+	_, cuerpo := pedir(t, cli, "GET", e.srv.URL+"/api/v1/cuenta/pedidos", nil)
+	var lista []Pedido
+	if err := json.Unmarshal([]byte(cuerpo), &lista); err != nil {
+		t.Fatal(err)
+	}
+	donde := map[string]string{}
+	for _, p := range lista {
+		donde[p.Numero] = texto(p.DireccionEntrega)
+	}
+	if len(lista) != 3 || donde["PED-5001"] != "Obra Alem 1234" || donde["PED-5002"] != "Casa Colón 50" || donde["PED-5003"] != "" {
+		t.Errorf("mis pedidos: %v", donde)
+	}
+}
+
 // Pedir que borren sus datos (casos del portal y el reparto, 9): queda la
 // fecha en la ficha, con la bitácora; pedirlo de nuevo no la mueve; sin
 // sesión, 401.

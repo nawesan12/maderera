@@ -66,6 +66,7 @@ paths:
                     items: { type: integer }
                     sucursal: { type: string, nullable: true }
                     createdAt: { type: string, format: date-time }
+                    direccionEntrega: { type: string, nullable: true, description: A dónde va, con envío (casos del portal y el reparto, 5) }
   /api/v1/cuenta/presupuestos:
     get:
       operationId: MisPresupuestos

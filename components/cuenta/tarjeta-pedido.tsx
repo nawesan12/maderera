@@ -49,6 +49,7 @@ export function TarjetaPedido({ pedido, compacta = false }: { pedido: PedidoProp
           <span className="tabular block font-semibold">{pedido.numero}</span>
           <span className="block text-sm text-muted-foreground">
             {fechaCorta.format(pedido.createdAt)}
+            {pedido.direccionEntrega && <> · {pedido.direccionEntrega}</>}
             {avisaPago && pago && (
               <span className="text-brand-orange-dark"> · {pago.etiqueta}</span>
             )}
@@ -88,7 +89,8 @@ export function TarjetaPedido({ pedido, compacta = false }: { pedido: PedidoProp
                 ) : (
                   <>
                     <Truck className="h-3.5 w-3.5" />
-                    Envío
+                    {/* Con dos obras, a cuál va (casos del portal y el reparto, 5). */}
+                    <span className="max-w-[15rem] truncate">{pedido.direccionEntrega ?? "Envío"}</span>
                   </>
                 )}
               </span>

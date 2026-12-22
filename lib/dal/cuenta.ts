@@ -90,6 +90,8 @@ export interface PedidoPropio {
   /** Lo informado que falta verificar (transferencia con comprobante). */
   enRevision: number | null;
   createdAt: Date;
+  /** A dónde va, con envío (casos del portal y el reparto, 5). */
+  direccionEntrega?: string | null;
 }
 
 export async function misPedidos(): Promise<PedidoPropio[]> {

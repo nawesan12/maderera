@@ -178,6 +178,10 @@ type Pedido struct {
 	// CuestaEnCuenta es lo que cuesta el pedido en la cuenta después de sus
 	// notas de crédito: con DebeEnCuenta menor, se pagó una parte.
 	CuestaEnCuenta *float64 `json:"cuestaEnCuenta" db:"-"`
+	// DireccionEntrega: a dónde va, con envío. El que tiene dos obras no
+	// sabía cuál era cuál sin abrir cada pedido (casos del portal y el
+	// reparto, 5).
+	DireccionEntrega *string `json:"direccionEntrega"`
 }
 
 // Pedidos es misPedidos: los más nuevos primero.
@@ -201,7 +205,8 @@ func (s *Servicio) Pedidos(ctx context.Context, c *Cliente) ([]Pedido, error) {
 		        - coalesce((SELECT sum(di.cantidad) FROM delivery_items di JOIN deliveries d ON d.id = di.delivery_id
 		                    WHERE di.order_item_id = oi.id AND d.estado <> 'anulada'), 0) > 0.01),
 		  o.created_at,
-		  (SELECT nullif(sum(pr.monto), 0)::float8 FROM payments pr WHERE pr.order_id = o.id AND pr.estado = 'en_revision')
+		  (SELECT nullif(sum(pr.monto), 0)::float8 FROM payments pr WHERE pr.order_id = o.id AND pr.estado = 'en_revision'),
+		  CASE WHEN o.tipo_entrega = 'envio' THEN nullif(trim(o.direccion_entrega), '') END
 		FROM orders o LEFT JOIN branches b ON b.id = o.branch_id
 		WHERE o.customer_id = $1
 		  AND NOT (o.estado = 'cancelado' AND o.origen = 'mostrador' AND o.quote_id IS NULL

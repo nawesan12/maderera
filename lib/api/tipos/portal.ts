@@ -694,6 +694,8 @@ export interface operations {
                         sucursal: string | null;
                         /** Format: date-time */
                         createdAt: string;
+                        /** @description A dónde va */
+                        direccionEntrega?: string | null;
                     }[];
                 };
             };

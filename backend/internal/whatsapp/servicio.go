@@ -101,6 +101,9 @@ type Servicio struct {
 	// pedir crea el pedido del carrito del bot (carrito_bot.go); nil, el
 	// carrito no se cierra solo y pasa a una persona.
 	pedir Pedidor
+	// comprobar carga la foto o el PDF de una transferencia como
+	// comprobante de un pedido (comprobante.go); nil, no está disponible.
+	comprobar CargadorDeComprobante
 	// rafaga es cuánto espera el bot sin mensajes nuevos para contestar
 	// (turno.go). Cero: contesta en el momento (las pruebas).
 	rafaga time.Duration

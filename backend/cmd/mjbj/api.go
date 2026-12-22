@@ -394,6 +394,7 @@ func correrAPI() error {
 	wa := whatsapp.Nuevo(pool, cfg.WhatsApp, push.Nuevo(cfg.Push, q, log), log)
 	wa.ConBuscador(buscadorDelBot(pool), fichaDelBot(pool))
 	wa.ConCortes(corteadorDelBot(pool, log)).ConPedidos(pedidorDelBot(pool, log))
+	wa.ConComprobantes(comprobantesDeLaBandeja(pagos.Nuevo(pool, cfg.Pagos, log), pagos.Extras{Disco: subidas.Nuevo(cfg.Subidas)}))
 	wa.Rutas(m)
 	// El simulador del bot: bot.<dominio> (Caddy reescribe a /simulador-bot/).
 	wa.RutasDelSimulador(m)

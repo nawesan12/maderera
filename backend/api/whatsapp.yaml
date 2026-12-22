@@ -306,6 +306,35 @@ paths:
                 emoji: { type: string, maxLength: 64 }
       responses:
         "200": { $ref: "#/components/responses/Resultado" }
+  /api/v1/admin/whatsapp/mensajes/{id}/comprobante:
+    post:
+      operationId: CargarComprobanteDeWhatsapp
+      description: |
+        «Es el comprobante del pedido PED-…»: la foto o el PDF que mandó el
+        cliente queda como transferencia en revisión del pedido, como la que
+        sube desde la página del pedido, con quién lo cargó y de qué mensaje
+        salió. Solo pedidos de ese teléfono o de la ficha de la conversación,
+        y una sola vez por mensaje. Lo puede hacer quien cobra (admin y
+        vendedor). Con `avisar`, le contesta al cliente dentro de la ventana
+        de 24 h (con el tope del mes pasado, pregunta antes de cargar nada).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pedidoId, importe]
+              additionalProperties: false
+              properties:
+                pedidoId: { type: string, maxLength: 64 }
+                importe: { type: number, format: double, description: "lo que confirmó la persona; por defecto, lo que falta pagar" }
+                avisar: { type: boolean }
+                mensaje: { type: string, maxLength: 4096, description: "lo que se le contesta; vacío, «Recibimos el comprobante del pedido…»" }
+                confirmarTope: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/Resultado" }
   /api/v1/admin/whatsapp/mensajes/{id}/descarga:
     post:
       operationId: ReintentarDescarga
@@ -637,6 +666,7 @@ components:
         cobrable: { type: boolean, nullable: true }
         importado: { type: boolean }
         ocurridoAt: { type: string, format: date-time }
+        comprobanteDe: { type: string, description: el pedido en el que se cargó este archivo como comprobante }
     DocumentoListado:
       type: object
       required: [tipo, id, titulo, detalle, descripcion, fecha]
@@ -727,6 +757,18 @@ components:
               createdAt: { type: string, format: date-time }
               sucursal: { type: string, nullable: true }
         documentos: { type: array, items: { $ref: "#/components/schemas/DocumentoListado" } }
+        paraComprobante:
+          type: array
+          description: "Los pedidos de este teléfono o esta ficha con algo para pagar por transferencia (solo si mandó una foto o un PDF): el de la conversación primero"
+          items:
+            type: object
+            required: [id, numero, total, falta, vinculado]
+            properties:
+              id: { type: string }
+              numero: { type: string }
+              total: { type: number, format: double }
+              falta: { type: number, format: double, description: "lo que falta pagar, sin lo que ya está en revisión" }
+              vinculado: { type: boolean, description: es el pedido de la conversación (el que armó el bot o el vinculado) }
     GastoChico:
       type: object
       required: [usd, tope, proporcion, alcanzado]

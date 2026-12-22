@@ -191,6 +191,9 @@ type MensajeDeLaBandeja struct {
 	Cobrable        *bool           `json:"cobrable"`
 	Importado       bool            `json:"importado"`
 	OcurridoAt      time.Time       `json:"ocurridoAt"`
+	// ComprobanteDe es el pedido en el que se cargó este archivo como
+	// comprobante (01100).
+	ComprobanteDe *string `json:"comprobanteDe,omitempty"`
 }
 
 // PedidoDelCliente es uno de los últimos pedidos, al costado de la charla.
@@ -271,6 +274,10 @@ type DetalleConversacion struct {
 	LimiteCredito    float64              `json:"limiteCredito"`
 	Pedidos          []PedidoDelCliente   `json:"pedidos"`
 	Documentos       []DocumentoListado   `json:"documentos"`
+	// ParaComprobante son los pedidos de este teléfono o esta ficha con algo
+	// para pagar por transferencia: a los que se les puede cargar una foto o
+	// un PDF de la charla como comprobante (comprobante.go).
+	ParaComprobante []PedidoParaComprobante `json:"paraComprobante,omitempty"`
 }
 
 // PresupuestoEnRevision es un presupuesto del bot que espera a una persona.
@@ -358,6 +365,15 @@ func (s *Servicio) ObtenerConversacion(ctx context.Context, id string) (*Detalle
 	}
 	if d.CortesEnRevision, err = s.cortesEnRevision(ctx, id); err != nil {
 		return nil, err
+	}
+	// Solo si mandó una foto o un PDF: es para el botón de esas burbujas.
+	for _, m := range d.Mensajes {
+		if m.Direccion == "entrante" && m.MediaTipo != nil && m.ComprobanteDe == nil && PuedeSerComprobante(*m.MediaTipo, oTexto(m.MediaMime, "")) {
+			if d.ParaComprobante, err = s.pedidosParaComprobante(ctx, id, d.WaJid); err != nil {
+				return nil, err
+			}
+			break
+		}
 	}
 	if err := s.pool.QueryRow(ctx, `
 		select case when c.bot_estado <> 'activo' then ''
@@ -448,7 +464,8 @@ func (s *Servicio) mensajesDe(ctx context.Context, convID string, ahora time.Tim
 	r, err := s.pool.Query(ctx, `
 		select m.id, m.direccion::text, m.tipo, m.wa_message_id, m.cuerpo, m.media_url, m.media_tipo::text, m.media_mime, m.media_nombre,
 		       m.media_estado, m.media_bytes, m.datos, m.citado_wa_message_id, m.reaccion_cliente, m.reaccion_nuestra, m.estado::text,
-		       m.error_codigo, m.error_detalle, m.plantilla, m.origen, u.name, m.cobro_categoria, m.cobrable, m.importado, m.ocurrido_at, m.created_at
+		       m.error_codigo, m.error_detalle, m.plantilla, m.origen, u.name, m.cobro_categoria, m.cobrable, m.importado, m.ocurrido_at, m.created_at,
+		       (select o.numero from payments p join orders o on o.id = p.order_id where p.whatsapp_mensaje_id = m.id limit 1)
 		  from whatsapp_mensajes m left join "user" u on u.id = m.enviado_por_user_id
 		 where m.conversacion_id = $1
 		 order by m.ocurrido_at desc limit 300`, convID)
@@ -469,7 +486,7 @@ func (s *Servicio) mensajesDe(ctx context.Context, convID string, ahora time.Tim
 		var datos []byte
 		if err := r.Scan(&m.ID, &m.Direccion, &m.Tipo, &m.WaMessageID, &m.Cuerpo, &c.url, &m.MediaTipo, &m.MediaMime, &m.MediaNombre,
 			&m.MediaEstado, &m.MediaBytes, &datos, &c.citado, &m.ReaccionCliente, &m.ReaccionNuestra, &m.Estado,
-			&m.ErrorCodigo, &m.ErrorDetalle, &m.Plantilla, &m.Origen, &m.EnviadoPor, &m.CobroCategoria, &m.Cobrable, &m.Importado, &m.OcurridoAt, &c.creado); err != nil {
+			&m.ErrorCodigo, &m.ErrorDetalle, &m.Plantilla, &m.Origen, &m.EnviadoPor, &m.CobroCategoria, &m.Cobrable, &m.Importado, &m.OcurridoAt, &c.creado, &m.ComprobanteDe); err != nil {
 			return nil, err
 		}
 		if len(datos) > 0 {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { accionConSenal, conSenal, SIN_SENAL, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
+import { esSesionCerrada, SESION_CERRADA, tituloDelProblema } from "@/lib/api/mensajes";
 
 /**
  * Cuando el pedido no llega al servidor (casos sin señal y a la vez, 6 a 8).
@@ -35,5 +36,17 @@ describe("sin señal", () => {
     const redireccion = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/admin;307;" });
     const guardar = accionConSenal<{ error?: string }, []>(() => Promise.reject(redireccion));
     await expect(guardar({})).rejects.toBe(redireccion);
+  });
+});
+
+describe("la sesión que se cerró con la pantalla abierta", () => {
+  it("el 401 de Go dice que se cerró y cómo seguir sin perder lo cargado", () => {
+    expect(esSesionCerrada(401, "Tenés que entrar para hacer esto.")).toBe(true);
+    expect(esSesionCerrada(401, undefined)).toBe(true);
+    expect(tituloDelProblema("Unauthorized", 401, "No se pudo guardar.")).toBe(SESION_CERRADA);
+  });
+  it("otro rechazo con su texto no se confunde", () => {
+    expect(esSesionCerrada(401, "La clave de la casilla cambió. Volvé a entrar.")).toBe(false);
+    expect(esSesionCerrada(403, undefined)).toBe(false);
   });
 });

@@ -102,8 +102,24 @@ export function traducirMensaje(mensaje: string, campo?: string): string {
 const ESTADOS_EN_INGLES =
   /^(Bad Request|Unauthorized|Payment Required|Forbidden|Not Found|Method Not Allowed|Conflict|Gone|Precondition Failed|Request Entity Too Large|Content Too Large|Unprocessable Entity|Locked|Too Many Requests|Internal Server Error|Not Implemented|Bad Gateway|Service Unavailable|Gateway Timeout)$/;
 
+/**
+ * La sesión que se cerró con la pantalla abierta (casos sin señal y a la vez,
+ * 4): el panel abierto toda la noche y, a la mañana, «Guardar». Go contesta
+ * «Tenés que entrar para hacer esto.», que no decía que la sesión se había
+ * cerrado, y quien volvía a entrar en esa misma pestaña perdía lo que tenía
+ * cargado. Entrando en otra, la cookie nueva sirve acá y lo cargado sigue en
+ * pantalla (en los formularios largos, que no se vacían al mandar).
+ */
+export const SESION_CERRADA =
+  "Se cerró la sesión. Entrá de nuevo en otra pestaña y volvé a tocar acá, sin recargar esta.";
+
+/** ¿Es el 401 de una sesión que se cerró (y no otro rechazo con su propio texto)? */
+export function esSesionCerrada(estado: number | undefined, detalle: string | undefined): boolean {
+  return estado === 401 && (!detalle || detalle === "Tenés que entrar para hacer esto.");
+}
+
 const POR_ESTADO: Record<number, string> = {
-  401: "Se cerró la sesión. Volvé a entrar y repetí lo que estabas haciendo.",
+  401: SESION_CERRADA,
   403: "Tu usuario no tiene permiso para esto. Pedíselo a quien administra el panel.",
   404: "No se encontró: puede que lo hayan borrado. Volvé a la lista y buscalo de nuevo.",
   409: "Alguien lo cambió recién. Recargá la pantalla y probá de nuevo.",

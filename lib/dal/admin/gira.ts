@@ -30,6 +30,12 @@ export interface Gira {
   paradas: Parada[];
   carga: RenglonDeCarga[];
   aCobrar: number;
+  /**
+   * Lo que el cliente pidió desde el seguimiento y nadie resolvió todavía,
+   * por pedido (casos del portal y el reparto, 19): «llevarlo a Colón 50» o
+   * «cancelarlo». El chofer salía con la dirección vieja.
+   */
+  pidioElCliente: Record<string, { tipo: string; direccion: string | null }[]>;
 }
 
 export async function giraDelViaje(id: string): Promise<Gira | null> {
@@ -60,6 +66,20 @@ export async function giraDelViaje(id: string): Promise<Gira | null> {
   );
   const todas = paradas.filter((p): p is Parada => p !== null);
   const activas = todas.flatMap((p) => (p.activa ? [p.activa] : []));
+  const cliente = await api();
+  const pidioElCliente = Object.fromEntries(
+    await Promise.all(
+      activas
+        .filter((p) => p.estado !== "entregado" && p.estado !== "cancelado")
+        .map(async (p) => {
+          const r = await cliente.GET("/api/v1/admin/pedidos/{id}/solicitudes", { params: { path: { id: p.id } } });
+          const pendientes = (r.data ?? [])
+            .filter((s) => s.estado === "pendiente")
+            .map((s) => ({ tipo: s.tipo, direccion: s.direccion ?? null }));
+          return [p.id, pendientes] as const;
+        }),
+    ),
+  );
   return {
     id: viaje.id,
     fecha: viaje.fecha,
@@ -67,6 +87,7 @@ export async function giraDelViaje(id: string): Promise<Gira | null> {
     vehiculo: viaje.vehiculo,
     paradas: todas,
     carga: planillaDeCarga(activas.filter((p) => p.estado !== "entregado" && p.estado !== "cancelado")),
+    pidioElCliente,
     aCobrar: Math.round(todas.reduce((t, p) => t + ((p.activa ? p.activa.sinCobrar : p.hecha.sinCobrar) ?? 0), 0) * 100) / 100,
   };
 }

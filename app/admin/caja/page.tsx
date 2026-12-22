@@ -617,7 +617,7 @@ export default async function CajaPage({
                     <td className="px-5 py-3">
                       <Link
                         href={`/admin/pedidos/${v.orderId}`}
-                        className="tabular font-medium hover:text-brand-orange hover:underline"
+                        className="tabular font-medium hover:text-acento-texto hover:underline"
                       >
                         {v.numero}
                       </Link>
@@ -678,7 +678,7 @@ export default async function CajaPage({
                 <p className="flex items-baseline gap-3">
                   <Link
                     href={`/admin/pedidos/${v.orderId}`}
-                    className="tabular whitespace-nowrap font-medium hover:text-brand-orange hover:underline"
+                    className="tabular whitespace-nowrap font-medium hover:text-acento-texto hover:underline"
                   >
                     {v.numero}
                   </Link>
@@ -730,6 +730,7 @@ export default async function CajaPage({
               total={resumenEmitido.cantidad}
               porPagina={EMITIDOS_POR_PAGINA}
               nombre="emitidos"
+              etiqueta="Páginas de emitidos"
               params={{ periodo: crudo, pagina: paginaCruda }}
             />
           </div>
@@ -761,14 +762,14 @@ function Papeles({
         href={`/ticket/${v.orderId}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center hover:text-brand-orange hover:underline md:min-h-0"
+        className="inline-flex min-h-11 items-center hover:text-acento-texto hover:underline md:min-h-0"
       >
         Ticket
       </a>
       {v.invoiceId && (
         <Link
           href={`/admin/facturacion/${v.invoiceId}`}
-          className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap hover:text-brand-orange hover:underline md:min-h-0"
+          className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap hover:text-acento-texto hover:underline md:min-h-0"
         >
           {nombreComprobante(v.invoiceTipo as TipoComprobante)}{" "}
           <span className="tabular">

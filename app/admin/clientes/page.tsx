@@ -198,6 +198,7 @@ export default async function ClientesPage({
               porPagina={POR_PAGINA}
               params={enlaceDePaginas}
               nombre="cobrar"
+              etiqueta="Páginas de por cobrar"
             />
           </GrupoListado>
           )}
@@ -221,6 +222,7 @@ export default async function ClientesPage({
               total={cartera.totalAlDia}
               porPagina={POR_PAGINA}
               params={enlaceDePaginas}
+              etiqueta="Páginas de al día"
             />
           </GrupoListado>
         </>

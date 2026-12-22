@@ -57,6 +57,8 @@ export function AdminSidebar({
     <>
       <Link
         href={inicioDelRol(rol ?? null)}
+        // El lector leía solo «Panel», la palabra chica debajo del logo.
+        aria-label="Inicio del panel"
         className="flex items-center gap-2.5 px-[18px] pb-4 pt-[18px]"
         onClick={() => setAbierto(false)}
       >
@@ -136,7 +138,7 @@ export function AdminSidebar({
   return (
     <>
       {/* Escritorio */}
-      <aside className="textura sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
+      <aside aria-label="Menú del panel" className="textura sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
         {contenido}
       </aside>
 

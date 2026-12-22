@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 /**
@@ -8,6 +8,10 @@ import { X } from "lucide-react";
  * teléfono, vertical, la placa (que es apaisada) se gira para que ocupe todo
  * el alto: a 375 px el plano medía 120 px y sus medidas no se leían (mes
  * simulado, M2S2-105). En papel no cambia nada.
+ *
+ * Con el teclado se comporta como cualquier diálogo: al abrirse el foco va a
+ * «Cerrar», Tab no se escapa a la pantalla de atrás (que el lector de
+ * pantalla seguía leyendo), y al cerrarse vuelve al dibujo que lo abrió.
  */
 export function Ampliable({
   etiqueta,
@@ -21,6 +25,8 @@ export function Ampliable({
 }) {
   const [abierto, setAbierto] = useState(false);
   const [vertical, setVertical] = useState(false);
+  const disparador = useRef<HTMLButtonElement>(null);
+  const cerrar = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!abierto) return;
@@ -28,17 +34,28 @@ export function Ampliable({
     const leer = () => setVertical(consulta.matches);
     leer();
     consulta.addEventListener("change", leer);
-    const alEscape = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
-    window.addEventListener("keydown", alEscape);
+    const alTeclado = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAbierto(false);
+      // Lo único que se puede tocar adentro es «Cerrar»: Tab se queda ahí.
+      if (e.key === "Tab") {
+        e.preventDefault();
+        cerrar.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", alTeclado);
+    cerrar.current?.focus();
+    const volverA = disparador.current;
     return () => {
       consulta.removeEventListener("change", leer);
-      window.removeEventListener("keydown", alEscape);
+      window.removeEventListener("keydown", alTeclado);
+      volverA?.focus();
     };
   }, [abierto]);
 
   return (
     <>
       <button
+        ref={disparador}
         type="button"
         onClick={() => setAbierto(true)}
         aria-label={`Ver ${etiqueta} a pantalla completa`}
@@ -86,6 +103,7 @@ export function Ampliable({
             </div>
           </div>
           <button
+            ref={cerrar}
             type="button"
             onClick={() => setAbierto(false)}
             aria-label="Cerrar"
@@ -103,7 +121,7 @@ export function Ampliable({
               justifyContent: "center",
             }}
           >
-            <X style={{ width: 22, height: 22 }} />
+            <X style={{ width: 22, height: 22 }} aria-hidden="true" />
           </button>
         </div>
       )}

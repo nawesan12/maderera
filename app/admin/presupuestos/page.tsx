@@ -201,6 +201,7 @@ export default async function PresupuestosPage({
                   total={abiertos.total}
                   params={vigentes}
                   nombre="espera"
+                  etiqueta="Páginas de por atender"
                 />
               ) : (
                 paginador
@@ -331,7 +332,7 @@ function Tarjeta({ presupuesto: p }: { presupuesto: PresupuestoListado }) {
               <Link
                 key="numero"
                 href={`/admin/presupuestos/${p.id}`}
-                className="tabular font-medium text-foreground hover:text-brand-orange"
+                className="tabular font-medium text-foreground hover:text-acento-texto"
               >
                 {p.numero}
               </Link>,

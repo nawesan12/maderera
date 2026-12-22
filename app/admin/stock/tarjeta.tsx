@@ -51,6 +51,7 @@ export function TarjetaStock({
             si={verFicha}
             href={`/admin/productos/${fila.productId}`}
             className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-muted sm:h-20 sm:w-20"
+            duplicado
           >
             <Image src={fila.imagen} alt="" fill className="object-cover" sizes="80px" />
           </EnlaceSi>
@@ -59,7 +60,8 @@ export function TarjetaStock({
           <EnlaceSi
             si={verFicha}
             href={`/admin/productos/${fila.productId}`}
-            className="text-base font-medium leading-snug break-words hover:text-brand-orange"
+            // El renglón medía 22 px de alto: con el dedo se erraba.
+            className="-my-2 py-2 text-base font-medium leading-snug break-words hover:text-acento-texto"
           >
             {fila.productName}
           </EnlaceSi>
@@ -201,15 +203,24 @@ function EnlaceSi({
   href,
   className,
   children,
+  duplicado = false,
 }: {
   si: boolean;
   href: string;
   className: string;
   children: React.ReactNode;
+  /** Repite otro enlace al mismo lugar (la foto al lado del nombre): se
+   *  sigue tocando, pero el lector y el Tab pasan una sola vez. */
+  duplicado?: boolean;
 }) {
   if (si) {
     return (
-      <Link href={href} className={`block ${className}`}>
+      <Link
+        href={href}
+        className={`block ${className}`}
+        aria-hidden={duplicado || undefined}
+        tabIndex={duplicado ? -1 : undefined}
+      >
         {children}
       </Link>
     );

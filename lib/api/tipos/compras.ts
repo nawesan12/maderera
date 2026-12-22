@@ -281,6 +281,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/compras/lista-proveedor/aparear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Guarda que un código de la lista del proveedor es una de nuestras
+         *     medidas: la próxima vista previa lo trae apareado (casos de compras,
+         *     proveedores y precios, 3 y 4).
+         */
+        post: operations["AparearCodigoDeProveedor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/compras/ordenes": {
         parameters: {
             query?: never;
@@ -1087,6 +1108,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /** @description ARS o USD */
+            moneda: string;
         } | null;
         VistaPreviaDeLista: {
             filas: {
@@ -1107,6 +1130,11 @@ export interface components {
                 costoAnterior: number | null;
                 /** @description sube, baja, igual, nuevo, sin_sugerido o vacío (sin aparear) */
                 cambio: string;
+                /**
+                 * Format: double
+                 * @description el precio como vino, en una lista en US$
+                 */
+                enDolares?: number;
             }[];
             problemas: {
                 fila: number;
@@ -1117,6 +1145,11 @@ export interface components {
             sinCambios?: number;
             columnas: string[];
             error?: string;
+            /**
+             * Format: double
+             * @description el dólar con el que se pasó a pesos una lista en US$
+             */
+            cotizacion?: number;
         };
         OrdenListada: {
             id: string;
@@ -1992,6 +2025,12 @@ export interface operations {
                     columnaDescripcion?: string;
                     precioEsNeto?: string;
                     margenPorcentaje?: string;
+                    /** @description «USD» si la lista viene en dólares */
+                    moneda?: string;
+                    /** @description a cuánto está el dólar (con moneda USD) */
+                    cotizacion?: string;
+                    /** @description el texto copiado de un PDF, en vez del archivo */
+                    pegado?: string;
                 };
             };
         };
@@ -2076,6 +2115,39 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["Problema"];
+        };
+    };
+    AparearCodigoDeProveedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    supplierId: string;
+                    codigo: string;
+                    variantId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Apareado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: string;
+                        nuestro: string;
+                    };
+                };
+            };
+            404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
         };
     };
@@ -2273,6 +2345,20 @@ export interface operations {
                             porLlegar: number;
                             /** Format: double */
                             propuesta: number;
+                            /**
+                             * Format: double
+                             * @description neto, de la última lista del proveedor del grupo
+                             */
+                            costo: number | null;
+                            /** @description otro proveedor activo cuya última lista lo trae más barato */
+                            masBarato: {
+                                proveedorId: string;
+                                proveedor: string;
+                                /** Format: double */
+                                costo: number;
+                                /** Format: date-time */
+                                desde: string;
+                            } | null;
                         }[];
                     }[];
                 };

@@ -38,3 +38,21 @@ func (a *API) DeshacerListaDeProveedor(ctx context.Context, r comprasapi.Deshace
 	}
 	return ok(map[string]string{"ok": m}), nil
 }
+
+func (o respuesta) VisitAparearCodigoDeProveedorResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+
+// AparearCodigoDeProveedor guarda que un código de la lista del proveedor es
+// una de nuestras medidas (casos de compras, 3 y 4).
+func (a *API) AparearCodigoDeProveedor(ctx context.Context, r comprasapi.AparearCodigoDeProveedorRequestObject) (comprasapi.AparearCodigoDeProveedorResponseObject, error) {
+	ses, err := proveedores(ctx)
+	if err != nil {
+		return nil, err
+	}
+	nombre, err := a.s.AparearCodigo(ctx, ses, r.Body.SupplierId, r.Body.Codigo, r.Body.VariantId)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"ok": "Listo: «" + trimJS(r.Body.Codigo) + "» es " + nombre + ".", "nuestro": nombre}), nil
+}

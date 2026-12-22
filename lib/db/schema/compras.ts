@@ -696,6 +696,8 @@ export const supplierPriceProfiles = pgTable(
     /** Qué porcentaje se le suma al costo para llegar al precio de venta. */
     margenPorcentaje: numeric({ precision: 5, scale: 2 }).notNull().default("0"),
     activo: boolean().notNull().default(true),
+    /** ARS o USD (goose 01030): la lista en dólares se pasa a pesos con la cotización del día. */
+    moneda: text().notNull().default("ARS"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

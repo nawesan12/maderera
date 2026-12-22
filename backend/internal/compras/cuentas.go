@@ -457,6 +457,10 @@ type PerfilDeProveedor struct {
 	ColumnaDescripcion *string `json:"columnaDescripcion"`
 	PrecioEsNeto       bool    `json:"precioEsNeto"`
 	MargenPorcentaje   float64 `json:"margenPorcentaje"`
+	// Cotizacion es el dólar con el que se pasa a pesos una lista en US$
+	// (casos de compras, 2); 0 es una lista en pesos. Fuera del JSON: los
+	// golden del TS no la conocen.
+	Cotizacion float64 `json:"-"`
 }
 
 // FilaDeProveedor es un renglón leído.
@@ -466,6 +470,9 @@ type FilaDeProveedor struct {
 	Costo          float64 `json:"costo"`
 	PrecioSugerido float64 `json:"precioSugerido"`
 	Fila           int     `json:"fila"`
+	// EnDolares es el precio tal cual vino en una lista en US$, antes de
+	// pasarlo a pesos con la cotización.
+	EnDolares *float64 `json:"enDolares,omitempty"`
 }
 
 // ProblemaDeFila es un renglón que no se pudo leer.
@@ -538,6 +545,12 @@ func LeerListaDeProveedor(grilla [][]string, p PerfilDeProveedor) ([]FilaDeProve
 			continue
 		}
 		vistos[codigo] = true
+		var enDolares *float64
+		if p.Cotizacion > 0 {
+			d := valor
+			enDolares = &d
+			valor = float64(valor * p.Cotizacion)
+		}
 		costo := valor
 		if p.PrecioEsNeto {
 			costo = float64(valor * (1 + float64(ivaPorDefecto)/100))
@@ -552,6 +565,7 @@ func LeerListaDeProveedor(grilla [][]string, p PerfilDeProveedor) ([]FilaDeProve
 			Costo:          jsmath.Redondear2(costo),
 			PrecioSugerido: jsmath.Redondear2(float64(costo * (1 + p.MargenPorcentaje/100))),
 			Fila:           numero,
+			EnDolares:      enDolares,
 		})
 	}
 	return filas, problemas

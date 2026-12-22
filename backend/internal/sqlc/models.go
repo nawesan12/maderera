@@ -5878,6 +5878,7 @@ type ListasProveedorAplicada struct {
 	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
 	DeshechaPor     *string            `json:"deshechaPor"`
 	DeshechaAt      pgtype.Timestamptz `json:"deshechaAt"`
+	Cotizacion      *jsmath.Num        `json:"cotizacion"`
 }
 
 type Mantenimiento struct {
@@ -6858,6 +6859,7 @@ type SupplierPriceProfile struct {
 	Activo             bool       `json:"activo"`
 	CreatedAt          time.Time  `json:"createdAt"`
 	UpdatedAt          time.Time  `json:"updatedAt"`
+	Moneda             string     `json:"moneda"`
 }
 
 type SupplierTerm struct {

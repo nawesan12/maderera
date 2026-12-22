@@ -297,6 +297,7 @@ export default async function ProveedorPage({
                 columnaDescripcion: perfil.columnaDescripcion,
                 precioEsNeto: perfil.precioEsNeto,
                 margenPorcentaje: perfil.margenPorcentaje,
+                moneda: perfil.moneda,
               }
             : null
         }

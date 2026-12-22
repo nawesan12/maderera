@@ -87,11 +87,19 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 			saldo                    float64
 			fuera                    bool
 		}
+		// El candado primero y el saldo después, en otra consulta (casos
+		// sin señal y a la vez, 13): con FOR UPDATE en la misma consulta,
+		// la que esperaba el candado leía los cobros con la foto de antes de
+		// esperar. Mercado Pago acreditaba el pedido mientras tanto y este
+		// cobro no lo veía: quedaba cobrado dos veces.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR UPDATE`, pedido); err != nil {
+			return err
+		}
 		err := tx.QueryRow(ctx, `
 			SELECT o.numero, o.contacto_nombre, o.estado::text, o.customer_id, o.branch_id,
 			       greatest(`+fragmentos.ACobrarFueraDeLaCuenta+` - `+fragmentos.CobradoDelPedido+`, 0)::float8,
 			       `+fragmentos.DeudaFueraDeLaCuenta+`
-			FROM orders o WHERE o.id = $1 FOR UPDATE`, pedido).
+			FROM orders o WHERE o.id = $1`, pedido).
 			Scan(&p.numero, &p.contacto, &p.estado, &p.cliente, &p.sucursal, &p.saldo, &p.fuera)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return plataforma.NuevoProblema(404, "No se encontró el pedido.")

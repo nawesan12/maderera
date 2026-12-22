@@ -120,6 +120,7 @@ type filaDePago struct {
 	monto                       jsmath.Num
 	movimiento                  *string
 	acreditadoAt                *time.Time
+	motivo                      *string
 }
 
 func texto(s string) *string { return &s }
@@ -139,9 +140,9 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 		}
 		var p filaDePago
 		err := tx.QueryRow(ctx, `
-			SELECT id, tipo::text, proveedor::text, estado::text, order_id, customer_id, medio, monto, account_movement_id, acreditado_at
+			SELECT id, tipo::text, proveedor::text, estado::text, order_id, customer_id, medio, monto, account_movement_id, acreditado_at, motivo_rechazo
 			FROM payments WHERE id = $1`, pagoID).
-			Scan(&p.id, &p.tipo, &p.proveedor, &p.estado, &p.orderID, &p.customerID, &p.medio, &p.monto, &p.movimiento, &p.acreditadoAt)
+			Scan(&p.id, &p.tipo, &p.proveedor, &p.estado, &p.orderID, &p.customerID, &p.medio, &p.monto, &p.movimiento, &p.acreditadoAt, &p.motivo)
 		if errors.Is(err, pgx.ErrNoRows) {
 			res = ResultadoAcreditacion{Estado: "desconocido", Tipo: "pedido", Motivo: texto("El aviso no corresponde a ningún cobro nuestro.")}
 			return nil
@@ -191,9 +192,23 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 		// un pedido cancelado, con la mercadería liberada y nadie que
 		// devolviera la plata. Queda en revisión, con lo que hay que hacer,
 		// y la repetición del mismo aviso no lo vuelve a anotar.
+		//
+		// Con el pedido bloqueado: el cobro a mano desde la ficha o el
+		// mostrador (cobros.CobrarPedido) también lo bloquea, así que los dos
+		// no se cruzan y el segundo ve lo que hizo el primero.
+		var falta float64
+		var pedidoACuenta bool
 		if r.Estado == Aprobado && p.orderID != nil {
 			var estadoPedido, numero string
-			if err := tx.QueryRow(ctx, `SELECT estado::text, numero FROM orders WHERE id = $1`, *p.orderID).Scan(&estadoPedido, &numero); err != nil {
+			// El candado primero y la cuenta después, en otra consulta: la
+			// que espera el candado lee los cobros con la foto de antes de
+			// esperar, y no vería el recibo que acaba de entrar.
+			if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR UPDATE`, *p.orderID); err != nil {
+				return err
+			}
+			if err := tx.QueryRow(ctx, `SELECT o.estado::text, o.numero,
+				       (`+fragmentos.ACobrarFueraDeLaCuenta+` - `+fragmentos.CobradoDelPedido+`)::float8, o.a_cuenta IS NOT NULL
+				FROM orders o WHERE o.id = $1`, *p.orderID).Scan(&estadoPedido, &numero, &falta, &pedidoACuenta); err != nil {
 				return err
 			}
 			if estadoPedido == "cancelado" {
@@ -205,6 +220,31 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 				if p.proveedor == "transferencia" {
 					motivo = "Llegó con el pedido " + numero + " ya cancelado: devolvele la plata al cliente."
 					medio = p.medio
+				}
+				if _, err := tx.Exec(ctx, `
+					UPDATE payments SET estado = 'en_revision', proveedor_payment_id = $2, medio = $3, detalle = $4, motivo_rechazo = $5,
+					       updated_at = now() WHERE id = $1`, pagoID, r.ID, medio, crudo(r), motivo); err != nil {
+					return err
+				}
+				res.Cambio, res.Estado, res.Motivo = true, "en_revision", &motivo
+				return nil
+			}
+			// **Ya estaba cobrado** (casos sin señal y a la vez, 13): el
+			// cliente pagó en Mercado Pago mientras el vendedor le cobraba
+			// el pedido en el mostrador, o la transferencia se acredita
+			// después de un recibo por el total. Antes quedaba pagado dos
+			// veces sin que nadie se enterara. Queda en revisión con lo que
+			// hay que hacer, como el del pedido cancelado.
+			if p.tipo == "pedido" && !pedidoACuenta && falta < 0.005 {
+				motivo := "Se aprobó con el pedido " + numero + " ya cobrado de otra forma: devolvé el pago desde Mercado Pago."
+				medio := r.Medio
+				if p.proveedor == "transferencia" {
+					motivo = "Llegó con el pedido " + numero + " ya cobrado de otra forma: devolvele la plata al cliente."
+					medio = p.medio
+				}
+				if p.estado == "en_revision" && p.motivo != nil && *p.motivo == motivo {
+					res.Estado, res.Motivo = "en_revision", &motivo
+					return nil
 				}
 				if _, err := tx.Exec(ctx, `
 					UPDATE payments SET estado = 'en_revision', proveedor_payment_id = $2, medio = $3, detalle = $4, motivo_rechazo = $5,
@@ -315,6 +355,7 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 				return err
 			}
 		}
+		var quedaPorCobrar float64
 		if p.orderID != nil && (acredita || revierte) {
 			estado := "pagado"
 			if !acredita {
@@ -324,13 +365,17 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 			// que llegó por WhatsApp, con el importe que confirmó quien lo
 			// cargó) no lo deja pagado: el resto se sigue debiendo. La del
 			// portal va por el total y no cambia nada.
-			if acredita && p.proveedor == "transferencia" {
-				var cubre bool
-				if err := tx.QueryRow(ctx, `SELECT `+fragmentos.CobradoDelPedido+` + 0.005 >= `+fragmentos.ACobrarFueraDeLaCuenta+`
-					FROM orders o WHERE o.id = $1`, *p.orderID).Scan(&cubre); err != nil {
+			//
+			// Y lo mismo con Mercado Pago (casos sin señal y a la vez, 16):
+			// el cliente abrió el pago con el precio de antes y el vendedor
+			// corrigió el pedido mientras pagaba. Pagaba $ 100.000 de un
+			// pedido de $ 120.000 y quedaba «Pagado».
+			if acredita {
+				if err := tx.QueryRow(ctx, `SELECT greatest(`+fragmentos.ACobrarFueraDeLaCuenta+` - `+fragmentos.CobradoDelPedido+`, 0)::float8
+					FROM orders o WHERE o.id = $1`, *p.orderID).Scan(&quedaPorCobrar); err != nil {
 					return err
 				}
-				if !cubre {
+				if quedaPorCobrar >= 0.005 {
 					estado = "pendiente"
 				}
 			}
@@ -350,9 +395,16 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 					como = "Depósito acreditado"
 				}
 			}
+			nota := "Cobro " + formato.Importe(nuestro) + " · " + como
+			// El pago que no cubre el pedido lo dice: el vendedor lo
+			// corrigió mientras el cliente pagaba, y la diferencia se cobra
+			// aparte.
+			if quedaPorCobrar >= 0.005 && p.proveedor != "transferencia" {
+				nota += " · falta cobrar " + formato.Importe(quedaPorCobrar) + ": el pedido cambió después de abrir el pago"
+			}
 			if _, err := tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id)
 				SELECT id, estado, $2, $3 FROM orders WHERE id = $1`, *p.orderID,
-				"Cobro "+formato.Importe(nuestro)+" · "+como, r.ConciliadoPor); err != nil {
+				nota, r.ConciliadoPor); err != nil {
 				return err
 			}
 		}

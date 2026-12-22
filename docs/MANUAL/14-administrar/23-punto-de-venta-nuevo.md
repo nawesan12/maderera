@@ -15,6 +15,8 @@ para: admin
 
 6. Listo: las ventas de esa sucursal salen con ese punto de venta, cada uno con su numeración.
 
+7. Arriba de **Configuración**, mirá el estado de ARCA: si dice que el punto **no está dado de alta en ARCA** o **está bloqueado**, no factures con él hasta arreglarlo con el contador.
+
 > Ojo: el que dice **Para toda la empresa** es el de las ventas de la tienda y de las sucursales sin uno propio.
 
 Ver también: [¿Qué hago si una factura no se autoriza?](factura-no-autorizada)

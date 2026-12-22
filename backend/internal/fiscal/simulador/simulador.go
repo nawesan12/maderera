@@ -64,6 +64,9 @@ type Simulador struct {
 	srv        *httptest.Server
 	antesDeCAE func(metodo string) // para cortar la conexión en las pruebas
 	caido      atomic.Bool
+	// puntos son los puntos de venta dados de alta para web service
+	// (FEParamGetPtosVenta). Sin ninguno contesta 602, como homologación.
+	puntos []fiscal.PuntoDeArca
 }
 
 type clave struct{ pv, tipo int64 }
@@ -130,6 +133,14 @@ func (s *Simulador) Fijar(pv, tipo, ultimo int64) {
 	s.ultimos[clave{pv, tipo}] = ultimo
 }
 
+// HabilitarPuntos deja los puntos de venta que ARCA tiene dados de alta para
+// web service, con su estado.
+func (s *Simulador) HabilitarPuntos(p ...fiscal.PuntoDeArca) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.puntos = append([]fiscal.PuntoDeArca(nil), p...)
+}
+
 // Emitido devuelve lo que ARCA tiene de un comprobante.
 func (s *Simulador) Emitido(pv, tipo, nro int64) (Emitido, bool) {
 	s.mu.Lock()
@@ -182,6 +193,8 @@ func (s *Simulador) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		cuerpo = s.solicitar(b)
 	case "FECompConsultar":
 		cuerpo = s.consultar(b)
+	case "FEParamGetPtosVenta":
+		cuerpo = s.puntosDeVenta(b)
 	default:
 		falla(w, "soap:Client", "Método desconocido: "+metodo)
 		return
@@ -450,6 +463,34 @@ func (s *Simulador) leer(b []byte) (pedido, string) {
 		return p, errores("1000", "Usuario no autorizado a realizar esta operacion. ValidacionDeToken: CUIT inválido")
 	}
 	return p, ""
+}
+
+func (s *Simulador) puntosDeVenta(b []byte) string {
+	envolver := func(x string) string {
+		return `<FEParamGetPtosVentaResponse xmlns="http://ar.gov.afip.dif.FEV1/"><FEParamGetPtosVentaResult>` + x + `</FEParamGetPtosVentaResult></FEParamGetPtosVentaResponse>`
+	}
+	if _, e := s.leer(b); e != "" {
+		return envolver(e)
+	}
+	s.mu.Lock()
+	puntos := s.puntos
+	s.mu.Unlock()
+	if len(puntos) == 0 {
+		return envolver(errores("602", "Sin Resultados: - Metodo FEParamGetPtosVenta"))
+	}
+	var x strings.Builder
+	for _, p := range puntos {
+		bloq, baja := "N", "NULL"
+		if p.Bloqueado {
+			bloq = "S"
+		}
+		if p.DeBaja {
+			baja = "20261101"
+		}
+		x.WriteString(`<PtoVenta><Nro>` + strconv.FormatInt(p.Numero, 10) + `</Nro><EmisionTipo>CAE</EmisionTipo><Bloqueado>` + bloq +
+			`</Bloqueado><FchBaja>` + baja + `</FchBaja></PtoVenta>`)
+	}
+	return envolver(`<ResultGet>` + x.String() + `</ResultGet>`)
 }
 
 func errores(codigo, mensaje string) string {

@@ -3,10 +3,12 @@ package facturacion
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"mjbj/internal/clientes"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
@@ -184,6 +186,16 @@ func (s *Servicio) EmitirEnTransaccion(ctx context.Context, tx pgx.Tx, d DatosEm
 	if fiscal.LetraDe(tipo) == "A" {
 		if m := faltaCuitParaLaA(fiscal.ResponsableInscripto, d.ReceptorCuit); m != "" {
 			return "", errEmision(m)
+		}
+	}
+	// Cualquier letra: el documento que se manda tiene que ser uno. Una B con
+	// un CUIT de verificador mal (una ficha vieja, la API interna) iba a ARCA
+	// con DocTipo 80 y se rechazaba (10015) con el número ya tomado; uno de
+	// nueve o diez números salía como consumidor final sin documento, con el
+	// número impreso en el papel y no en ARCA. Se frena antes de numerar.
+	if d.ReceptorCuit != nil && strings.TrimSpace(*d.ReceptorCuit) != "" {
+		if _, m := clientes.LeerDocumento(*d.ReceptorCuit); m != "" {
+			return "", errEmision("El documento del cliente no sirve para facturar: " + m)
 		}
 	}
 	entradas := make([]fiscal.LineaEntrada, len(d.Lineas))

@@ -27,6 +27,8 @@ para: admin
 
    ![](/manual/factura-sin-pedido-6.jpg)
 
+> Ojo: desde $10.000.000 una factura B a consumidor final pide el **CUIT o DNI** del comprador. El DNI se escribe con o sin puntos.
+
 > Ojo: el **Precio final** va con IVA incluido. Para otro renglón, tocá **Agregar renglón**.
 
 Ver también: [¿Cómo facturo un pedido?](facturar-pedido) · [¿Cómo hago una nota de crédito?](nota-de-credito)

@@ -215,7 +215,7 @@ export function FormularioFacturaManual({
               htmlFor="receptorCuit"
               className="mb-1.5 block text-base font-medium"
             >
-              CUIT
+              CUIT o DNI
             </label>
             <input
               id="receptorCuit"

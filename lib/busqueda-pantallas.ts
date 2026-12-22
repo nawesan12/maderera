@@ -93,6 +93,7 @@ const ALIAS: Record<string, string> = {
   "/admin/cortes/mantenimiento": "sierra afilar cambiar disco seccionadora máquina metros service",
   "/admin/compras/reponer": "orden de compra pedido proveedor mínimo reponer faltante armar",
   // Tercera tanda, H (los números para crecer): con las palabras con que lo pregunta.
+  "/admin/reportes/compras-y-ventas": "comprado vendido compré vendí compras ventas entró salió mes producto mercadería",
   "/admin/reportes/productos": "más vendido vendidos ranking quieto quietos parado parada inmovilizado no se mueve no se vende sin ventas oferta liquidar",
   "/admin/reportes/sucursales": "comparar comparación sucursales ticket promedio lado a lado aserradero casa central",
   // Quinta tanda: con las palabras de fin de año y de lo que sale mal.

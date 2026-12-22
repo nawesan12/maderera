@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Download, FileText, ShoppingCart } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Download, FileText, ShoppingCart } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { FiltroPeriodo } from "@/components/admin/filtro-periodo";
 import { formatearMonto, formatearPorcentaje, plural } from "@/components/admin/formato";
@@ -49,6 +49,7 @@ export default async function ReportesPage({
   // reposición, que mezcla lo vendido de los dos circuitos (17/12/2026).
   const rol = (await requireStaff()).staffRole;
   const veReposicion = puedeEntrar("/admin/reportes/reposicion", rol);
+  const veCompradoYVendido = puedeEntrar("/admin/reportes/compras-y-ventas", rol);
   const veQuieto = puedeEntrar("/admin/reportes/productos", rol);
   const soloFacturado = rol === "contador";
 
@@ -158,6 +159,16 @@ export default async function ReportesPage({
           >
             <ShoppingCart className="h-5 w-5" aria-hidden />
             <span>Reposición</span>
+          </Link>
+        )}
+        {veCompradoYVendido && (
+          <Link
+            href="/admin/reportes/compras-y-ventas"
+            title="Lo comprado contra lo vendido de cada producto en el mes"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
+          >
+            <ArrowLeftRight className="h-5 w-5" aria-hidden />
+            <span>Comprado y vendido</span>
           </Link>
         )}
         <a

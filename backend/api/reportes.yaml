@@ -107,6 +107,41 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ProductosQueSeMueven" }
+  /api/v1/admin/reportes/compras-y-ventas:
+    get:
+      operationId: CompradoYVendido
+      parameters:
+        - $ref: "#/components/parameters/Mes"
+        - { name: buscar, in: query, description: nombre, medida o SKU, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: Lo comprado (recepciones confirmadas menos lo devuelto al proveedor) contra lo vendido (los hechos de Reportes) de cada medida en el mes, netos de IVA
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mes, filas, costoComprado, ventaNeta, hayMas]
+                properties:
+                  mes: { type: string }
+                  costoComprado: { type: number, format: double }
+                  ventaNeta: { type: number, format: double }
+                  hayMas: { type: boolean }
+                  filas:
+                    type: array
+                    items:
+                      type: object
+                      required: [variantId, productId, producto, medida, unidad, comprado, costoComprado, vendido, ventaNeta, stock]
+                      properties:
+                        variantId: { type: string }
+                        productId: { type: string }
+                        producto: { type: string }
+                        medida: { type: string }
+                        unidad: { type: string }
+                        comprado: { type: number, format: double }
+                        costoComprado: { type: number, format: double }
+                        vendido: { type: number, format: double }
+                        ventaNeta: { type: number, format: double }
+                        stock: { type: number, format: double }
   /api/v1/admin/reportes/clientes-sin-comprar:
     get:
       operationId: ClientesSinComprar

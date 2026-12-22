@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reportes/compras-y-ventas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CompradoYVendido"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reportes/clientes-sin-comprar": {
         parameters: {
             query?: never;
@@ -1371,6 +1387,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductosQueSeMueven"];
+                };
+            };
+        };
+    };
+    CompradoYVendido: {
+        parameters: {
+            query?: {
+                /** @description aaaa-mm (si falta */
+                periodo?: components["parameters"]["Mes"];
+                /** @description nombre */
+                buscar?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lo comprado (recepciones confirmadas menos lo devuelto al proveedor) contra lo vendido (los hechos de Reportes) de cada medida en el mes, netos de IVA */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mes: string;
+                        /** Format: double */
+                        costoComprado: number;
+                        /** Format: double */
+                        ventaNeta: number;
+                        hayMas: boolean;
+                        filas: {
+                            variantId: string;
+                            productId: string;
+                            producto: string;
+                            medida: string;
+                            unidad: string;
+                            /** Format: double */
+                            comprado: number;
+                            /** Format: double */
+                            costoComprado: number;
+                            /** Format: double */
+                            vendido: number;
+                            /** Format: double */
+                            ventaNeta: number;
+                            /** Format: double */
+                            stock: number;
+                        }[];
+                    };
                 };
             };
         };

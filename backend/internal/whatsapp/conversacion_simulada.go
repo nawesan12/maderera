@@ -73,6 +73,11 @@ type resultadoDelTurno struct {
 	conEnlace   bool
 	motivo      string
 	presupuesto *ItemDelBanco
+	// carrito: lo último que se sumó o se cambió en el carrito; pedido, el
+	// pedido de ejemplo que se armó con «listo» (no se crea nada).
+	carrito     *ItemDelBanco
+	tocoCarrito bool
+	pedido      *PedidoArmado
 	callaDesde  bool
 	// entendio: qué entendió el bot de cada mensaje (para el simulador).
 	entendio []string
@@ -86,13 +91,50 @@ type ConversacionSimulada struct {
 	Estado   EstadoBot `json:"estado"`
 	Dichos   []string  `json:"dichos,omitempty"`
 	Derivada bool      `json:"derivada,omitempty"`
-	Ultimo   string    `json:"-"`
+	// Carrito es el pedido que se va armando (carrito_bot.go).
+	Carrito *CarritoBot `json:"carrito,omitempty"`
+	Ultimo  string      `json:"-"`
 	// pasaAPersona: en este turno algo quedó para una persona.
 	pasaAPersona bool
+	// tocado: en este turno cambió el carrito; pedido, el que se armó.
+	tocado bool
+	pedido *PedidoArmado
+}
+
+// itemDelCarrito es el renglón del carrito como lo mira el banco.
+func itemDelCarrito(c *CarritoBot) *ItemDelBanco {
+	if !c.abierto() || c.Ultimo < 0 || c.Ultimo >= len(c.Items) {
+		return nil
+	}
+	i := c.Items[c.Ultimo]
+	return &ItemDelBanco{Descripcion: i.Descripcion, Cantidad: i.Cantidad, Fraccion: i.Pedido.Fraccion}
 }
 
 func (cp *ConversacionSimulada) resolver(texto string, yaPresupuesto bool) (RespuestaBot, *ItemDelBanco) {
 	d := cp.D
+	if cp.Carrito == nil {
+		cp.Carrito = &CarritoBot{}
+	}
+	// Con el carrito abierto: verlo, sacar, cambiar, vaciar o cerrarlo.
+	if rc := responderCarrito(cp.Fuente, texto, cp.Carrito, cp.Estado, d, d.NombreCliente); rc.accion != carritoNada {
+		if rc.accion == carritoPedido {
+			// El simulador no crea el pedido: el texto que saldría, con un
+			// enlace de ejemplo.
+			t, a := pedidoDeEjemplo(cp.Fuente, cp.Carrito, d)
+			*cp.Carrito = CarritoBot{}
+			cp.pedido = &a
+			return RespuestaBot{Texto: t, Entendio: asistente.Precio, Estado: EstadoBot{Consulta: cp.Estado.Consulta}, Carrito: true}, nil
+		}
+		cp.tocado = cp.tocado || rc.pie
+		return respuestaDelCarrito(rc, d, texto, cp.Estado), nil
+	}
+	r, item := cp.resolverSinCarrito(texto, yaPresupuesto)
+	return conElPasoPendiente(cp.Fuente, r, cp.Carrito, d), item
+}
+
+func (cp *ConversacionSimulada) resolverSinCarrito(texto string, yaPresupuesto bool) (RespuestaBot, *ItemDelBanco) {
+	d := cp.D
+	cp.Estado = conElCarritoEnContexto(texto, cp.Estado, cp.Carrito)
 	r := Responder(texto, cp.Estado, d, false)
 	if r.Entendio == asistente.Envios {
 		d.Zonas, d.Envios = cp.Fuente.Zonas(), renglonesDeZonas(cp.Fuente.Zonas())
@@ -110,6 +152,11 @@ func (cp *ConversacionSimulada) resolver(texto string, yaPresupuesto bool) (Resp
 	}
 	if r.DatosFiscales != nil {
 		cp.pasaAPersona = true
+	}
+	// Con la cantidad dicha (o el carrito abierto), al carrito.
+	if rc, ok := alCarrito(cp.Fuente, d, r, cp.Carrito); ok {
+		cp.tocado = true
+		return rc, nil
 	}
 	if r.Presupuestar != nil && yaPresupuesto {
 		r.Motivo = "También pidió precio de: «" + r.Presupuestar.Texto + "»."
@@ -160,7 +207,7 @@ func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
 	var rs []RespuestaBot
 	var textos, extra []string
 	archivos, sinAudio, noVisible := false, false, false
-	cp.pasaAPersona = false
+	cp.pasaAPersona, cp.tocado, cp.pedido = false, false, nil
 	estado := cp.Estado
 	// Lo que el cliente borra o edita antes de que el bot conteste: el
 	// borrado no se contesta y el editado se contesta como quedó.
@@ -249,6 +296,9 @@ func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
 		}
 	}
 	t := JuntarRespuestas(rs, textos, extra, cp.Estado, cp.D, cp.Dichos)
+	if cp.tocado && !t.Derivar {
+		t.Partes = conPieDelCarrito(t.Partes, cp.Carrito)
+	}
 	cp.Estado = t.Estado
 	cp.Estado.PidioPrecio = false
 	if t.Estado.Pendiente == nil && t.Estado.Eligiendo {
@@ -261,6 +311,14 @@ func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
 	}
 	res.derivo = t.Derivar || archivos || cp.pasaAPersona
 	res.conEnlace = t.Derivar
+	res.tocoCarrito, res.pedido = cp.tocado, cp.pedido
+	if cp.tocado {
+		res.carrito = itemDelCarrito(cp.Carrito)
+	}
+	if res.derivo && cp.Carrito.abierto() {
+		// Quien sigue la charla ve lo que tenía en el carrito.
+		res.motivo += resumenDelCarrito(cp.Carrito) + " "
+	}
 	if res.derivo {
 		cp.Derivada = true
 	}

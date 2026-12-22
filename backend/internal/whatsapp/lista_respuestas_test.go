@@ -41,8 +41,9 @@ func TestRespuestasALaLista(t *testing.T) {
 		cp := &ConversacionSimulada{Fuente: cat, D: d}
 		cp.turno([]string{"quiero dos placas de melamina blanca"})
 		res := cp.turno([]string{r})
-		if res.presupuesto == nil || !strings.Contains(res.presupuesto.Descripcion, medida) || res.presupuesto.Cantidad != 2 {
-			t.Errorf("%q: quería 2 de %s, armó %+v", r, medida, res.presupuesto)
+		// Con la cantidad dicha va al carrito (22/12/2026).
+		if res.carrito == nil || !strings.Contains(res.carrito.Descripcion, medida) || res.carrito.Cantidad != 2 {
+			t.Errorf("%q: quería 2 de %s, sumó %+v", r, medida, res.carrito)
 		}
 	}
 }

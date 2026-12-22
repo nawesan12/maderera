@@ -44,6 +44,12 @@ type ConversacionDelBanco struct {
 	// Zonas, si vienen, reemplazan las zonas de envío del catálogo.
 	Zonas  []ZonaDelBanco  `json:"zonas"`
 	Turnos []TurnoDelBanco `json:"turnos"`
+	// SinNombre: WhatsApp no trajo el nombre del perfil; el pedido del
+	// carrito lo pregunta. Si no, el cliente se llama «Cliente <id>».
+	SinNombre bool `json:"sinNombre"`
+	// SoloWebhook: depende de la base (el stock de cada sucursal al crear
+	// el pedido) y la corre solo cmd/mjbj/bot_banco_test.go.
+	SoloWebhook bool `json:"soloWebhook"`
 }
 
 // ZonaDelBanco es una zona de envío: la demora y el flete (fijo, o a
@@ -334,10 +340,22 @@ func revisarTurno(e TurnoDelBanco, r resultadoDelTurno, anterior string) []strin
 		if !strings.Contains(texto, "/corte") {
 			mal = append(mal, "tenía que armar el corte")
 		}
+	case "carrito":
+		if !r.tocoCarrito || r.carrito == nil || r.derivo {
+			mal = append(mal, fmt.Sprintf("tenía que sumar al carrito (derivó=%v)", r.derivo))
+		}
+	case "pedido":
+		if r.pedido == nil || r.derivo {
+			mal = append(mal, fmt.Sprintf("tenía que armar el pedido con el enlace (derivó=%v)", r.derivo))
+		}
 	}
-	if e.Item != nil && r.presupuesto != nil {
-		if !strings.Contains(r.presupuesto.Descripcion, e.Item.Descripcion) || r.presupuesto.Cantidad != e.Item.Cantidad || r.presupuesto.Fraccion != e.Item.Fraccion {
-			mal = append(mal, fmt.Sprintf("presupuesto de %+v, quería %+v", *r.presupuesto, *e.Item))
+	armado := r.presupuesto
+	if e.Espera == "carrito" {
+		armado = r.carrito
+	}
+	if e.Item != nil && armado != nil {
+		if !strings.Contains(armado.Descripcion, e.Item.Descripcion) || armado.Cantidad != e.Item.Cantidad || armado.Fraccion != e.Item.Fraccion {
+			mal = append(mal, fmt.Sprintf("%s de %+v, quería %+v", e.Espera, *armado, *e.Item))
 		}
 	}
 	for _, c := range e.Contiene {
@@ -356,7 +374,8 @@ func revisarTurno(e TurnoDelBanco, r resultadoDelTurno, anterior string) []strin
 	if e.Enlace != "" && !strings.Contains(texto, e.Enlace) {
 		mal = append(mal, "el enlace no lleva «"+e.Enlace+"»")
 	}
-	mal = append(mal, invariantes(texto, anterior, e.PermitePrecio)...)
+	// El carrito dice los precios: es lo que se paga por el enlace.
+	mal = append(mal, invariantes(texto, anterior, e.PermitePrecio || r.tocoCarrito || r.pedido != nil)...)
 	return mal
 }
 
@@ -402,6 +421,9 @@ func datosDelCaso(c ConversacionDelBanco) DatosBot {
 		}
 	}
 	d.Ahorro = c.Ahorro
+	if !c.SinNombre {
+		d.NombreCliente = "Cliente " + c.ID
+	}
 	d.StockVisible = c.Ajustes["stock_visible"] == "si"
 	d.Cupon = "MADERERA2026"
 	if v, ok := c.Ajustes["cupon_salida_codigo"]; ok {
@@ -458,7 +480,7 @@ func TestBancoDeConversacionesPorResponder(t *testing.T) {
 	cat := nuevoCatalogoDePrueba(t)
 	fallan, mensajes := 0, 0
 	for _, c := range banco.Conversaciones {
-		if solo := os.Getenv("BANCO_SOLO"); solo != "" && !strings.Contains(","+solo+",", ","+c.ID+",") {
+		if solo := os.Getenv("BANCO_SOLO"); (solo != "" && !strings.Contains(","+solo+",", ","+c.ID+",")) || c.SoloWebhook {
 			continue
 		}
 		d := datosDelCaso(c)

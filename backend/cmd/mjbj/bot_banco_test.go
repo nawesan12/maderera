@@ -48,6 +48,9 @@ type bancoDelBot struct {
 		SinProductos []string        `json:"sinProductos"`
 		Zonas        []zonaDelBanco  `json:"zonas"`
 		Turnos       []turnoDelBanco `json:"turnos"`
+		// SinNombre: el aviso de Meta llega sin el nombre del perfil (el
+		// pedido del carrito lo pregunta).
+		SinNombre bool `json:"sinNombre"`
 	} `json:"conversaciones"`
 }
 
@@ -267,7 +270,7 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 	var mu sync.Mutex
 	wa := whatsapp.Nuevo(pool, whatsapp.Config{URLBase: "https://mjbj.test", AppSecret: secretoDelBanco, WhisperURL: srvWhisper.URL,
 		CarpetaPrivada: t.TempDir(), CarpetaSubidas: t.TempDir()}, nil, log)
-	wa.ConBuscador(buscadorDelBot(pool), fichaDelBot(pool)).ConCortes(corteadorDelBot(pool, log)).
+	wa.ConBuscador(buscadorDelBot(pool), fichaDelBot(pool)).ConCortes(corteadorDelBot(pool, log)).ConPedidos(pedidorDelBot(pool, log)).
 		ConEsperaRafaga(time.Millisecond).ConProveedor(&demoConArchivos{}).
 		ConReloj(func() time.Time {
 			mu.Lock()
@@ -370,7 +373,8 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 		ultimoDelCliente, anterior := "", ""
 		for i, tu := range conv.Turnos {
 			mensajes += len(tu.Mensajes)
-			var antesQuotes int
+			var antesQuotes, antesPedidos int
+			_ = pool.QueryRow(ctx, `select count(*) from orders`).Scan(&antesPedidos)
 			var yaSalieron []string
 			if err := pool.QueryRow(ctx, `select coalesce(array_agg(m.id::text), '{}') from whatsapp_mensajes m
 				join whatsapp_conversaciones c on c.id = m.conversacion_id where c.wa_jid like $1 || '%' and m.direccion = 'saliente'`, numero).Scan(&yaSalieron); err != nil {
@@ -385,10 +389,14 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 					ultimoDelCliente = id
 				}
 				m["from"], m["timestamp"] = numero, fmt.Sprint(time.Now().Unix())
+				contacto := map[string]any{"profile": map[string]any{"name": "Cliente " + conv.ID}, "wa_id": numero}
+				if conv.SinNombre {
+					contacto = map[string]any{"wa_id": numero}
+				}
 				cuerpo, _ := json.Marshal(map[string]any{"object": "whatsapp_business_account", "entry": []any{map[string]any{
 					"id": "102290129340398", "changes": []any{map[string]any{"field": "messages", "value": map[string]any{
 						"messaging_product": "whatsapp", "metadata": map[string]any{"display_phone_number": "5492236363531", "phone_number_id": "106540352242922"},
-						"contacts": []any{map[string]any{"profile": map[string]any{"name": "Cliente " + conv.ID}, "wa_id": numero}},
+						"contacts": []any{contacto},
 						"messages": []any{m}}}}}}})
 				req := httptest.NewRequest("POST", "/api/whatsapp/webhook", strings.NewReader(string(cuerpo)))
 				req.Header.Set("X-Hub-Signature-256", whatsapp.Firmar(cuerpo, secretoDelBanco))
@@ -429,11 +437,21 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 					join quotes q on q.id = i.quote_id where q.estado = 'revision' and q.origen = 'whatsapp' order by q.created_at desc limit 1`).
 					Scan(&item.descripcion, &item.presentacion, &item.cantidad)
 			}
+			var pedidos int
+			_ = pool.QueryRow(ctx, `select count(*) from orders`).Scan(&pedidos)
+			pedidos -= antesPedidos
+			var carrito whatsapp.CarritoBot
+			var crudo *string
+			_ = pool.QueryRow(ctx, `select bot_carrito::text from whatsapp_conversaciones where wa_jid like $1 || '%'`, numero).Scan(&crudo)
+			if crudo != nil {
+				_ = json.Unmarshal([]byte(*crudo), &carrito)
+			}
 			texto := strings.Join(salientes, "\n\n")
 			if os.Getenv("BANCO_VER") != "" {
 				t.Logf("%s %d %q\n→ %s\n(estado %s, motivo %q)", conv.ID, i+1, tu.Mensajes, texto, estado, motivo)
 			}
 			mal := revisarDelBanco(tu, texto, len(salientes), estado == "derivada", motivo, nuevas-antesQuotes, item.descripcion, item.presentacion, item.cantidad, sistema, anterior)
+			mal = append(mal, revisarElCarrito(tu, texto, estado == "derivada", pedidos, carrito)...)
 			for _, p := range mal {
 				problemas = append(problemas, fmt.Sprintf("turno %d %q: %s\n      → %q (estado %s, motivo %q)", i+1, tu.Mensajes, p, texto, estado, motivo))
 			}
@@ -587,6 +605,11 @@ func revisarDelBanco(e turnoDelBanco, texto string, cuantos int, derivada bool, 
 		if !strings.Contains(texto, "/corte") {
 			mal = append(mal, "tenía que armar el corte")
 		}
+	case "carrito", "pedido":
+		// Los revisa revisarElCarrito.
+		if presupuestos > 0 {
+			mal = append(mal, "armó un presupuesto en vez de sumar al carrito")
+		}
 	}
 	if e.Item != nil && presupuestos > 0 {
 		fr := map[string]string{"1/2": "media_largo", "1/3": "1/3-largo", "3/4": "3/4-largo", "": ""}[e.Item.Fraccion]
@@ -618,7 +641,8 @@ func revisarDelBanco(e turnoDelBanco, texto string, cuantos int, derivada bool, 
 		mal = append(mal, fmt.Sprintf("mandó %d mensajes en un turno", cuantos))
 	}
 	if texto != "" {
-		if strings.Contains(texto, "$") && !e.PermitePrecio {
+		// El carrito dice los precios: es lo que se paga por el enlace.
+		if strings.Contains(texto, "$") && !e.PermitePrecio && e.Espera != "carrito" && e.Espera != "pedido" {
 			mal = append(mal, "dio un precio")
 		}
 		if n := len([]rune(texto)); n > 1200 {
@@ -645,6 +669,47 @@ func revisarDelBanco(e turnoDelBanco, texto string, cuantos int, derivada bool, 
 				mal = append(mal, "repitió un párrafo: «"+p+"»")
 			}
 			vistos[p] = true
+		}
+	}
+	return mal
+}
+
+// revisarElCarrito mira el carrito del bot y los pedidos que creó: con
+// «carrito», el renglón tiene que estar (con su cantidad) y la charla seguir
+// con el bot; con «pedido», un pedido nuevo y su enlace con el token.
+func revisarElCarrito(e turnoDelBanco, texto string, derivada bool, pedidos int, c whatsapp.CarritoBot) []string {
+	var mal []string
+	switch e.Espera {
+	case "carrito":
+		if derivada {
+			mal = append(mal, "tenía que sumar al carrito sin pasar a nadie")
+		}
+		if e.Item != nil {
+			esta := false
+			for _, i := range c.Items {
+				if strings.Contains(i.Descripcion, e.Item.Descripcion) && i.Cantidad == e.Item.Cantidad {
+					esta = true
+				}
+			}
+			if !esta {
+				mal = append(mal, fmt.Sprintf("el carrito no tiene %+v: %+v", *e.Item, c.Items))
+			}
+		} else if len(c.Items) == 0 {
+			mal = append(mal, "el carrito quedó vacío")
+		}
+		if pedidos > 0 {
+			mal = append(mal, "creó un pedido antes de tiempo")
+		}
+	case "pedido":
+		if pedidos != 1 || derivada || !strings.Contains(texto, "/pedido/") || !strings.Contains(texto, "?t=") {
+			mal = append(mal, fmt.Sprintf("tenía que crear un pedido y mandar el enlace (creó %d, derivada=%v)", pedidos, derivada))
+		}
+		if len(c.Items) > 0 {
+			mal = append(mal, "el carrito no se vació al crear el pedido")
+		}
+	default:
+		if pedidos > 0 {
+			mal = append(mal, fmt.Sprintf("creó %d pedidos", pedidos))
 		}
 	}
 	return mal

@@ -17,7 +17,8 @@ import (
 // hablarle al bot para testearlo a fondo mientras activamos el número de
 // Meta»). Es el bot de verdad —el mismo Responder, el catálogo, las fichas,
 // las sucursales, los cierres y las promos de producción— corrido por la
-// conversación simulada: no crea presupuestos ni cortes, no avisa a nadie,
+// conversación simulada: no crea presupuestos, cortes ni pedidos (el
+// carrito se arma y, con «listo», sale el texto con un enlace de ejemplo), no avisa a nadie,
 // no aparece en la bandeja y no manda nada por WhatsApp. Lo que el bot
 // recuerda viaja en cada pedido (lo guarda la página), así que el servidor
 // no guarda nada. Sin login (pedido de Nahuel): lo cuida un tope por IP.
@@ -118,16 +119,20 @@ type pedidoAlSimulador struct {
 }
 
 type respuestaDelSimulador struct {
-	Textos      []string        `json:"textos"`
-	Derivo      bool            `json:"derivo"`
-	ConEnlace   bool            `json:"conEnlace"`
-	Calla       bool            `json:"calla"`
-	Motivo      string          `json:"motivo,omitempty"`
-	Presupuesto *ItemDelBanco   `json:"presupuesto,omitempty"`
-	Entendio    []string        `json:"entendio,omitempty"`
-	Memoria     json.RawMessage `json:"memoria"`
-	Hora        string          `json:"hora"`
-	Error       string          `json:"error,omitempty"`
+	Textos      []string      `json:"textos"`
+	Derivo      bool          `json:"derivo"`
+	ConEnlace   bool          `json:"conEnlace"`
+	Calla       bool          `json:"calla"`
+	Motivo      string        `json:"motivo,omitempty"`
+	Presupuesto *ItemDelBanco `json:"presupuesto,omitempty"`
+	// Carrito es el carrito del bot como quedó (los renglones y el total);
+	// Pedido, el pedido que se habría creado con «listo» (acá no se crea).
+	Carrito  []string        `json:"carrito,omitempty"`
+	Pedido   string          `json:"pedido,omitempty"`
+	Entendio []string        `json:"entendio,omitempty"`
+	Memoria  json.RawMessage `json:"memoria"`
+	Hora     string          `json:"hora"`
+	Error    string          `json:"error,omitempty"`
 }
 
 func escribirJSON(w http.ResponseWriter, codigo int, v any) {
@@ -222,10 +227,21 @@ func (s *Servicio) turnoDelSimulador(w http.ResponseWriter, r *http.Request) {
 	}
 	res := cp.turno(mensajes)
 	memoria, _ := json.Marshal(cp)
+	var carrito []string
+	if cp.Carrito.abierto() && (res.tocoCarrito || cp.Carrito.Paso != "") {
+		for _, i := range cp.Carrito.Items {
+			carrito = append(carrito, i.renglon()+" — "+importe(i.subtotal()))
+		}
+		carrito = append(carrito, "Total: "+importe(cp.Carrito.Subtotal()))
+	}
+	pedido := ""
+	if res.pedido != nil {
+		pedido = "Con WhatsApp de verdad se crea el pedido y sale su enlace para pagar. Acá no se crea nada: el número y el enlace son de ejemplo (total " + importe(res.pedido.Total) + ")."
+	}
 	escribirJSON(w, http.StatusOK, respuestaDelSimulador{
 		Textos: res.textos, Derivo: res.derivo, ConEnlace: res.conEnlace, Calla: res.callaDesde,
 		Motivo: strings.TrimSpace(res.motivo), Presupuesto: res.presupuesto, Entendio: res.entendio,
-		Memoria: memoria, Hora: ahora.Format("02/01 15:04"),
+		Carrito: carrito, Pedido: pedido, Memoria: memoria, Hora: ahora.Format("02/01 15:04"),
 	})
 }
 

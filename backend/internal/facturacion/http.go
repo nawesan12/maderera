@@ -290,6 +290,9 @@ func (a *API) ListarComprobantesPagina(ctx context.Context, r facturacionapi.Lis
 	if p.Cobro != nil {
 		f.Cobro = string(*p.Cobro)
 	}
+	if p.Clase != nil {
+		f.Clase = string(*p.Clase)
+	}
 	if p.Cliente != nil {
 		f.Cliente = p.Cliente.String()
 	}

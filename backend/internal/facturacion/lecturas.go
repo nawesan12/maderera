@@ -169,6 +169,9 @@ type Filtros struct {
 	// proponer la factura sobre la que retuvieron (M2S1-113).
 	Cliente  string
 	ConSaldo bool
+	// Clase: «notas» son las notas de crédito solas, lo que el contador
+	// revisa a fin de mes; «facturas», el resto (casos del contador, 25).
+	Clase string
 }
 
 // condicionesDeListado arma el WHERE de los filtros. El de la forma de
@@ -210,6 +213,12 @@ func condicionesDeListado(f Filtros) (string, []any) {
 	}
 	if f.Cliente != "" {
 		cond = append(cond, "i.customer_id = "+arg(f.Cliente)+"::uuid")
+	}
+	switch f.Clase {
+	case "notas":
+		cond = append(cond, "i.tipo::text LIKE 'nota_credito%'")
+	case "facturas":
+		cond = append(cond, "i.tipo::text NOT LIKE 'nota_credito%'")
 	}
 	if f.ConSaldo {
 		cond = append(cond, SaldoDeFactura+" > 0.005")

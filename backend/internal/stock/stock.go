@@ -587,6 +587,9 @@ func ConceptoDe(tipo, nota, documento string) (concepto, referencia string) {
 		return "Ajuste en la ficha", ""
 	case strings.HasPrefix(nota, "Existencia inicial"):
 		return "Existencia inicial", ""
+	case strings.HasPrefix(nota, "Rotura en el taller"):
+		// La placa fallada en la máquina (cortes.PlacaFallada): con el corte.
+		return "Rotura en el taller", ref
 	}
 	if antes, _, ok := strings.Cut(nota, " desde Stock"); ok && (tipo == "ingreso" || tipo == "egreso") {
 		// La reposición dice a quién: la nota termina en «· PED-1098 ·

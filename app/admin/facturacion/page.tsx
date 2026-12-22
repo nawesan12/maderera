@@ -40,6 +40,7 @@ export default async function FacturacionPage({
     buscar?: string;
     pagina?: string;
     estado?: string;
+    clase?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -72,6 +73,10 @@ export default async function FacturacionPage({
       ? params.estado
       : "todos";
   const conEstado = estado !== "todos";
+  // Las notas de crédito del mes, solas: lo que el contador revisa al cerrar
+  // (casos del contador, 25).
+  const clase: "facturas" | "notas" | "todos" =
+    params.clase === "facturas" || params.clase === "notas" ? params.clase : "todos";
   const filtros = {
     ...(conEstado
       ? { estado }
@@ -81,6 +86,7 @@ export default async function FacturacionPage({
           ? { desde: periodo.desde }
           : {}),
     cobro,
+    clase,
     busqueda: params.buscar,
   };
 
@@ -117,7 +123,7 @@ export default async function FacturacionPage({
       <RefrescarEnVivo canales={["ventas"]} />
       <EncabezadoPanel
         titulo="Facturación"
-        resumen={`${queSeMira.charAt(0).toUpperCase()}${queSeMira.slice(1)}${cobro === "contado" ? ", cobrados de contado" : cobro === "cuenta" ? ", en cuenta corriente" : ""} · ${estado === "rechazada" ? plural(lista.total, "comprobante") : `${formatearImporte(lista.suma)} en ${plural(lista.cantidad, "comprobante")}`}`}
+        resumen={`${queSeMira.charAt(0).toUpperCase()}${queSeMira.slice(1)}${clase === "notas" ? ", solo notas de crédito" : clase === "facturas" ? ", sin notas de crédito" : ""}${cobro === "contado" ? ", cobrados de contado" : cobro === "cuenta" ? ", en cuenta corriente" : ""} · ${estado === "rechazada" ? plural(lista.total, "comprobante") : `${formatearImporte(lista.suma)} en ${plural(lista.cantidad, "comprobante")}`}`}
       >
         {!rango && !conEstado && <FiltroPeriodo actual={periodo.clave} />}
         {bajas.length > 0 && (
@@ -157,6 +163,7 @@ export default async function FacturacionPage({
         <BuscadorDeComprobantes
           busquedaActual={params.buscar ?? ""}
           cobro={cobro}
+          clase={clase}
           estado={estado}
           sinAutorizar={sinAutorizar.total}
           rechazados={rechazados.total}
@@ -229,6 +236,7 @@ export default async function FacturacionPage({
               desde: params.desde,
               hasta: params.hasta,
               cobro: params.cobro,
+              clase: params.clase,
               buscar: params.buscar,
               estado: conEstado ? estado : undefined,
             }}

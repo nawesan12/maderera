@@ -510,6 +510,8 @@ export interface paths {
          *     renglón (en cero, sale), su costo y el flete. El costo y el flete solo
          *     los cambia quien ve los precios. `nuevas` suma lo que llegó y no
          *     estaba (otra medida): variantId y cantidad, y el costo si lo ve.
+         *     `numeroRemito` y `notas`, si vienen, los anota quien recibe (el
+         *     remito que llegó después, lo roto): vacío es «sin remito».
          */
         put: operations["EditarRecepcion"];
         post?: never;

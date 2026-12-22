@@ -52,6 +52,10 @@ export type DatosDelBorrador = {
   lineas: { id: string; cantidad: number; costoUnitario?: number }[];
   /** Lo que llegó y no estaba en la orden (otra medida): casos del equipo, 23. */
   nuevas?: { variantId: string; cantidad: number }[];
+  /** El remito que llegó después; vacío, sin remito (casos del depósito, 2). */
+  numeroRemito?: string;
+  /** Qué pasó con el camión: lo roto, lo que volvió (casos del depósito, 3). */
+  notas?: string;
 };
 
 export async function editarRecepcion(

@@ -86,6 +86,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cortes/{id}/placa-fallada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Una placa de la casa salió fallada en la máquina: baja una del stock de la sucursal del corte como rotura (va a Pérdidas) y lo anota en el corte. Solo en la cola o en la máquina; la placa del cliente no. */
+        post: operations["PlacaFallada"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cortes/{id}/anular": {
         parameters: {
             query?: never;
@@ -1582,6 +1599,23 @@ export interface operations {
             query?: {
                 desde?: string;
             };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Problema"];
+            409: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    PlacaFallada: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 id: components["parameters"]["Id"];

@@ -167,6 +167,7 @@ func TestConceptoDe(t *testing.T) {
 		{"ingreso", "Remito 0001-123", "recepcion", "Recepción", "0001-123"},
 		{"transferencia_salida", "Traslado TRA-0003 a Aserradero", "", "Traslado", "TRA-0003"},
 		{"ajuste", "Ajuste manual desde la ficha del producto (1 → 2)", "", "Ajuste en la ficha", ""},
+		{"egreso", "Rotura en el taller (3 → 2) · Placa fallada en CRT-7", "", "Rotura en el taller", "CRT-7"},
 		{"egreso", "", "", "Egreso", ""},
 	}
 	for _, c := range casos {

@@ -131,6 +131,12 @@ func (s *Servicio) conCostosGuardados(ctx context.Context, id string, m map[stri
 		}
 	}
 	out["lineas"] = lineas
+	// El remito y lo que pasó los anota quien recibe (casos del depósito, 2 y 3).
+	for _, k := range []string{"numeroRemito", "notas"} {
+		if v, esta := m[k]; esta {
+			out[k] = v
+		}
+	}
 	// Lo que llegó y no estaba: sin costo, que pone Go.
 	if l, ok := m["nuevas"].([]any); ok {
 		var nuevas []any

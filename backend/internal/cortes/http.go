@@ -64,6 +64,7 @@ func (o respuesta) VisitContactoDeLaConsultaResponse(w http.ResponseWriter) erro
 func (o respuesta) VisitAlternarUrgenteResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitAvanzarCorteResponse(w http.ResponseWriter) error      { return o.escribir(w) }
 func (o respuesta) VisitVolverCorteResponse(w http.ResponseWriter) error       { return o.escribir(w) }
+func (o respuesta) VisitPlacaFalladaResponse(w http.ResponseWriter) error      { return o.escribir(w) }
 func (o respuesta) VisitAnularCorteResponse(w http.ResponseWriter) error       { return o.escribir(w) }
 func (o respuesta) VisitPasarCorteAPedidoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitBorrarPerfilResponse(w http.ResponseWriter) error      { return o.escribir(w) }
@@ -266,6 +267,19 @@ func (a *API) VolverCorte(ctx context.Context, r cortesapi.VolverCorteRequestObj
 		return nil, err
 	}
 	m, err := a.s.Volver(ctx, ses, r.Id.String(), texto(r.Params.Desde))
+	if err != nil {
+		return nil, err
+	}
+	return okTexto(m), nil
+}
+
+// PlacaFallada: lo anota quien está en la máquina, aserradero incluido.
+func (a *API) PlacaFallada(ctx context.Context, r cortesapi.PlacaFalladaRequestObject) (cortesapi.PlacaFalladaResponseObject, error) {
+	ses, err := gestion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.PlacaFallada(ctx, ses, r.Id.String())
 	if err != nil {
 		return nil, err
 	}

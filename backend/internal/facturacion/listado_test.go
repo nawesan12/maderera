@@ -48,4 +48,19 @@ func TestListadoDeAPaginas(t *testing.T) {
 	if p := leerJSON[PaginaDeComprobantes](t, b); p.Total != 1 || p.Suma != 500 {
 		t.Fatalf("a cuenta: %s", b)
 	}
+	// Casos del contador, 25: las notas de crédito del mes, solas (restan),
+	// y las facturas sin ellas.
+	_, b = pedir(t, admin, "GET", u+"&clase=notas", nil)
+	if p := leerJSON[PaginaDeComprobantes](t, b); p.Total != 1 || p.Suma != -100 || p.Filas[0].Numero != 3 {
+		t.Fatalf("notas de crédito: %s", b)
+	}
+	_, b = pedir(t, admin, "GET", u+"&clase=facturas", nil)
+	if p := leerJSON[PaginaDeComprobantes](t, b); p.Total != 5 || p.Suma != 1700 {
+		t.Fatalf("facturas: %s", b)
+	}
+	// El contador mira con el mismo filtro.
+	contador := e.staff(t, "contador@prueba.test", "contador")
+	if st, b := pedir(t, contador, "GET", u+"&clase=notas", nil); st != 200 || leerJSON[PaginaDeComprobantes](t, b).Total != 1 {
+		t.Fatalf("el contador: %d %s", st, b)
+	}
 }

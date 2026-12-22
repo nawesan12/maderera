@@ -50,11 +50,17 @@ export function BorradorDeRecepcion({
   items,
   gastos,
   veCostos,
+  remito: remitoGuardado = "",
+  notas: notasGuardadas = "",
 }: {
   id: string;
   items: Renglon[];
   gastos: number;
   veCostos: boolean;
+  /** El número del remito, si ya está: llega a la tarde o por correo. */
+  remito?: string;
+  /** Qué pasó con el camión: lo roto, lo que volvió con el chofer. */
+  notas?: string;
 }) {
   const router = useRouter();
   const [resultado, setResultado] = useState<EstadoRecepcion>({});
@@ -64,10 +70,14 @@ export function BorradorDeRecepcion({
   const [costos, setCostos] = useState(() => Object.fromEntries(items.map((i) => [i.id, importeParaElCampo(i.costoUnitario)])));
   const [flete, setFlete] = useState(gastos ? importeParaElCampo(gastos) : "");
   const [nuevas, setNuevas] = useState<Nueva[]>([]);
+  const [remito, setRemito] = useState(remitoGuardado);
+  const [notas, setNotas] = useState(notasGuardadas);
+  const papelesCambiados = remito.trim() !== remitoGuardado.trim() || notas.trim() !== notasGuardadas.trim();
 
   const cant = (r: Renglon) => leerCantidad(cantidades[r.id] ?? "");
   const costo = (r: Renglon) => importeDelCampo(costos[r.id] ?? "");
   const cambiado =
+    papelesCambiados ||
     nuevas.length > 0 ||
     items.some((r) => cant(r) !== r.cantidad || (veCostos && costo(r) !== r.costoUnitario)) ||
     (veCostos && importeDelCampo(flete) !== gastos);
@@ -90,6 +100,8 @@ export function BorradorDeRecepcion({
     ...(veCostos ? { gastos: importeDelCampo(flete) } : {}),
     lineas: items.map((r) => ({ id: r.id, cantidad: cant(r), ...(veCostos ? { costoUnitario: costo(r) } : {}) })),
     ...(nuevas.length > 0 ? { nuevas: nuevas.map((n) => ({ variantId: n.variantId, cantidad: leerCantidad(n.cantidad) })) } : {}),
+    // Solo si cambiaron: el remito vacío es «sin remito» (casos del depósito, 2 y 3).
+    ...(papelesCambiados ? { numeroRemito: remito.trim(), notas: notas.trim() } : {}),
   });
 
   function guardar(): Promise<boolean> {
@@ -217,6 +229,32 @@ export function BorradorDeRecepcion({
             </p>
           </div>
         )}
+      </section>
+
+      {/* El remito que llega después y lo que pasó con el camión (casos del
+          depósito, 2 y 3): sin remito se recibe igual, y lo roto se deja
+          fuera de «Vino» y se anota acá. */}
+      <section className="tarjeta grid gap-3 p-5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+        <label className="block">
+          <span className="block text-sm text-muted-foreground">N.º de remito</span>
+          <input
+            value={remito}
+            onChange={(e) => setRemito(e.target.value)}
+            maxLength={60}
+            placeholder="Sin remito"
+            className="codigo mt-0.5 h-11 w-full rounded-lg border border-linea bg-background px-3 text-base placeholder:font-sans"
+          />
+        </label>
+        <label className="block">
+          <span className="block text-sm text-muted-foreground">Qué pasó</span>
+          <input
+            value={notas}
+            onChange={(e) => setNotas(e.target.value)}
+            maxLength={1000}
+            placeholder="Ej.: 2 placas rotas, volvieron con el chofer"
+            className="mt-0.5 h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
+          />
+        </label>
       </section>
 
       <section className="tarjeta space-y-3 p-5">

@@ -66,6 +66,22 @@ export async function volverCorte(id: string, desde: string): Promise<EstadoCort
   return { ok: r.data.ok };
 }
 
+/**
+ * Una placa de la casa salió fallada en la máquina (casos del aserradero,
+ * 13): baja una del stock como rotura y queda anotado en el corte.
+ */
+export async function placaFallada(id: string): Promise<EstadoCorte> {
+  const r = await (await api()).POST("/api/v1/admin/cortes/{id}/placa-fallada", {
+    params: { path: { id } },
+  });
+  if (!r.data) return fallo(r, "No se encontró el corte.");
+  revalidatePath("/admin/cortes");
+  revalidatePath(`/admin/cortes/${id}`);
+  revalidatePath("/taller");
+  revalidatePath("/admin/stock");
+  return { ok: r.data.ok };
+}
+
 /** Saca de la cola un corte cargado mal, con su motivo. */
 export async function anularCorte(id: string, motivo: string): Promise<EstadoCorte> {
   const r = await (await api()).POST("/api/v1/admin/cortes/{id}/anular", {

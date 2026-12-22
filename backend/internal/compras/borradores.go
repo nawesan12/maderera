@@ -38,6 +38,29 @@ type RenglonNuevo struct {
 	CostoUnitario *float64
 }
 
+// Papeles es lo que se anota del camión además de las cantidades: el número
+// del remito y qué pasó (casos del depósito, 2 y 3). Cada uno cambia solo si
+// vino en el cuerpo: el depósito manda las cantidades sin tocarlos.
+type Papeles struct {
+	Remito, Notas         *string
+	CambiaRemito, CambiaN bool
+}
+
+// leerPapeles lee el remito y la nota del borrador. Vacío es «sin remito».
+func leerPapeles(m map[string]any) (Papeles, error) {
+	l := leer(m)
+	var p Papeles
+	if _, esta := m["numeroRemito"]; esta {
+		p.CambiaRemito = true
+		p.Remito = l.opcionalONulo("numeroRemito", 60)
+	}
+	if _, esta := m["notas"]; esta {
+		p.CambiaN = true
+		p.Notas = l.opcionalONulo("notas", 1000)
+	}
+	return p, l.Problema()
+}
+
 // leerCorreccion es el cuerpo de EditarRecepcion: el flete, cada renglón y
 // lo que vino de más.
 func leerCorreccion(m map[string]any) (float64, []RenglonCorregido, []RenglonNuevo, error) {
@@ -77,6 +100,10 @@ func (s *Servicio) EditarRecepcion(ctx context.Context, ses *auth.Sesion, id str
 		return "", fallo("Esa recepción no existe.")
 	}
 	gastos, lineas, nuevas, err := leerCorreccion(m)
+	if err != nil {
+		return "", err
+	}
+	papeles, err := leerPapeles(m)
 	if err != nil {
 		return "", err
 	}
@@ -136,14 +163,39 @@ func (s *Servicio) EditarRecepcion(ctx context.Context, ses *auth.Sesion, id str
 				return fallo("Esa mercadería ya no existe.")
 			}
 		}
-		_, err = tx.Exec(ctx, `UPDATE goods_receipts SET gastos = $2::numeric WHERE id = $1`, id, jsmath.Fijo2(gastos))
-		return err
+		if _, err = tx.Exec(ctx, `UPDATE goods_receipts SET gastos = $2::numeric WHERE id = $1`, id, jsmath.Fijo2(gastos)); err != nil {
+			return err
+		}
+		// El remito que llegó después (el chofer lo trajo a la tarde, o el
+		// proveedor lo mandó por correo) y lo que pasó con el camión: «2
+		// placas rotas, volvieron con el chofer» (casos del depósito, 2 y 3).
+		if papeles.CambiaRemito {
+			if _, err = tx.Exec(ctx, `UPDATE goods_receipts SET numero_remito = $2 WHERE id = $1`, id, papeles.Remito); err != nil {
+				return err
+			}
+		}
+		if papeles.CambiaN {
+			if _, err = tx.Exec(ctx, `UPDATE goods_receipts SET notas = $2 WHERE id = $1`, id, papeles.Notas); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
+		if strings.Contains(err.Error(), "goods_receipts_remito_idx") {
+			return "", plataforma.Invalido(map[string]string{"numeroRemito": "Ya hay una recepción con ese remito para este proveedor."})
+		}
 		return "", err
 	}
-	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "recepcion", id,
-		"Corrigió el borrador: "+formato.Cuantos(quedan, "renglón", "renglones")+masDeLoEsperado(len(nuevas))+", flete "+formato.Importe(gastos), nil)
+	que := "Corrigió el borrador: " + formato.Cuantos(quedan, "renglón", "renglones") + masDeLoEsperado(len(nuevas)) + ", flete " + formato.Importe(gastos)
+	if papeles.CambiaRemito {
+		if papeles.Remito != nil {
+			que += ", remito " + *papeles.Remito
+		} else {
+			que += ", sin remito"
+		}
+	}
+	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "recepcion", id, que, nil)
 	return "Recepción corregida.", nil
 }
 

@@ -447,6 +447,8 @@ export const EVENTOS: PaginaEditable = {
           etiqueta: "Ya anotado: texto",
           porDefecto: "Te esperamos. Si no vas a poder venir, avisanos así le damos el lugar a otra persona.",
         },
+        { clave: "eventos.anotarse.no-voy", etiqueta: "Ya anotado: botón para liberar el lugar", porDefecto: "No voy a poder ir" },
+        { clave: "eventos.anotarse.no-voy-confirmar", etiqueta: "Ya anotado: confirmar que no va", porDefecto: "Sí, liberar mi lugar" },
         { clave: "eventos.anotarse.reservado", etiqueta: "Reservado sin pagar: título", porDefecto: "Tenés el lugar reservado" },
         {
           clave: "eventos.anotarse.reservado-texto",

@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { AlertCircle, Check, Loader2, Lock } from "lucide-react";
-import { anotarse, type EstadoInscripcion } from "../actions";
+import { anotarse, noVoy, type EstadoInscripcion } from "../actions";
 
 const inicial: EstadoInscripcion = {};
 
@@ -27,6 +27,8 @@ export interface TextosDeAnotarse {
   porWhatsapp: string;
   anotado: string;
   anotadoTexto: string;
+  noVoy: string;
+  noVoyConfirmar: string;
   reservado: string;
   reservadoTexto: string;
   profesionales: string;
@@ -109,6 +111,9 @@ export function Anotarse({
         <p className="mt-1 text-sm text-muted-foreground">
           {estadoInscripcion === "reservada" ? tx.reservadoTexto : tx.anotadoTexto}
         </p>
+        {/* Con su cuenta, libera el lugar él mismo (casos del portal y el
+            reparto, 8): el correo decía «avisanos» y no había dónde. */}
+        {conSesion && <NoVoy eventId={eventId} slug={slug} textos={tx} />}
       </div>
     );
   }
@@ -281,6 +286,43 @@ function Campo({
         autoComplete={autoComplete}
         className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
       />
+    </div>
+  );
+}
+
+/** «No voy a poder ir»: dos toques, para no soltar el lugar sin querer. */
+function NoVoy({ eventId, slug, textos: tx }: { eventId: string; slug: string; textos: TextosDeAnotarse }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const [resultado, setResultado] = useState<EstadoInscripcion>({});
+  const [pendiente, startTransition] = useTransition();
+  if (resultado.ok) {
+    return <p className="mt-4 text-base font-medium" role="status">{resultado.ok}</p>;
+  }
+  return (
+    <div className="mt-4">
+      <button
+        type="button"
+        disabled={pendiente}
+        onClick={() => {
+          if (!confirmando) {
+            setConfirmando(true);
+            return;
+          }
+          startTransition(async () => setResultado(await noVoy(eventId, slug)));
+        }}
+        className={`inline-flex h-11 items-center gap-2 rounded-lg border px-4 font-medium transition-colors disabled:opacity-60 ${
+          confirmando ? "border-brand-red text-brand-red hover:bg-brand-red/5" : "border-linea hover:bg-sitio-alt"
+        }`}
+      >
+        {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
+        {confirmando ? tx.noVoyConfirmar : tx.noVoy}
+      </button>
+      {resultado.error && (
+        <p role="alert" className="mt-2 flex items-center gap-2 text-sm text-brand-red">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {resultado.error}
+        </p>
+      )}
     </div>
   );
 }

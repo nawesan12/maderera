@@ -413,6 +413,9 @@ type Ficha struct {
 	// (casos, quinta tanda, 89).
 	BajaAt     *time.Time `json:"bajaAt"`
 	BajaMotivo *string    `json:"bajaMotivo"`
+	// BorrarDatosPedidoAt: cuándo pidió desde Mi cuenta que borren sus
+	// datos (casos del portal y el reparto, 9).
+	BorrarDatosPedidoAt *time.Time `json:"borrarDatosPedidoAt"`
 }
 
 // Anterior es lo que la migración trajo del sistema anterior (ISIS): antes
@@ -511,11 +514,13 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Ficha, error) {
 		  c.tipo::text, c.estado::text, c.price_list_id, c.limite_credito::text, c.asesor, c.notas, c.active, c.created_at, c.updated_at,
 		  c.codigo_legacy, c.seller_id, c.dias_credito, c.cuenta_bloqueada, c.motivo_bloqueo, s.nombre,
 		  (SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = c.id), c.anonimizado_at,
-		  (SELECT r.motivo FROM correos_rebotados r WHERE r.email = lower(trim(c.email))), c.baja_at, c.baja_motivo
+		  (SELECT r.motivo FROM correos_rebotados r WHERE r.email = lower(trim(c.email))), c.baja_at, c.baja_motivo,
+		  c.borrar_datos_pedido_at
 		FROM customers c LEFT JOIN sellers s ON s.id = c.seller_id
 		WHERE c.id = $1`, id).Scan(&c.ID, &c.UserID, &c.Nombre, &c.RazonSocial, &c.Cuit, &c.CondicionIva, &c.Email, &c.Telefono,
 		&c.Direccion, &c.Rubro, &c.Tipo, &c.Estado, &c.PriceListID, &c.LimiteCredito, &c.Asesor, &c.Notas, &c.Active, &c.CreatedAt,
-		&c.UpdatedAt, &c.CodigoLegacy, &c.SellerID, &c.DiasCredito, &c.CuentaBloqueada, &c.MotivoBloqueo, &c.Vendedor, &c.Saldo, &c.AnonimizadoAt, &c.CorreoRebotado, &c.BajaAt, &c.BajaMotivo)
+		&c.UpdatedAt, &c.CodigoLegacy, &c.SellerID, &c.DiasCredito, &c.CuentaBloqueada, &c.MotivoBloqueo, &c.Vendedor, &c.Saldo, &c.AnonimizadoAt, &c.CorreoRebotado, &c.BajaAt, &c.BajaMotivo,
+		&c.BorrarDatosPedidoAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}

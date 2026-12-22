@@ -202,6 +202,18 @@ export async function cambiarNovedades(recibir: boolean): Promise<{ ok?: string;
   return { ok: r.data.ok };
 }
 
+/**
+ * Pide que borren sus datos (Ley 25.326; casos del portal y el reparto, 9).
+ * Go lo anota en la ficha y le avisa al panel; lo hace un administrador.
+ */
+export async function pedirBorrarMisDatos(): Promise<{ ok?: string; error?: string }> {
+  await verifySession();
+  const r = await (await api()).POST("/api/v1/cuenta/borrar-mis-datos");
+  if (!r.data) return { error: mensajeDe(r.error as Problema | undefined) };
+  revalidatePath("/mi-cuenta/datos");
+  return { ok: r.data.ok };
+}
+
 /* -------------------------------------------------------------------------- */
 /* La clave                                                                    */
 /* -------------------------------------------------------------------------- */

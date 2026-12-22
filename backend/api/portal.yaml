@@ -141,6 +141,18 @@ paths:
         "200": { $ref: "#/components/responses/Hecho" }
         "401": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/cuenta/borrar-mis-datos:
+    post:
+      operationId: PedirBorrarMisDatos
+      description: |
+        El cliente pide que borren sus datos (Ley 25.326, art. 16; casos del
+        portal y el reparto, 9). Queda en su ficha con la fecha y le llega
+        al panel; lo hace un administrador con «Borrar datos personales».
+        Pedirlo dos veces no cambia la fecha.
+      responses:
+        "200": { $ref: "#/components/responses/Hecho" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/cuenta/direcciones:
     get:
       operationId: MisDirecciones
@@ -347,6 +359,7 @@ components:
         datosFiscalesFijos: { type: boolean }
         vinculada: { type: boolean }
         lista: { type: string, nullable: true }
+        borrarDatosPedidoAt: { type: string, format: date-time, nullable: true, description: Cuándo pidió que borren sus datos (casos del portal y el reparto, 9) }
     PresupuestoDelPortal:
       type: object
       required: [id, numero, estado, subtotal, total, notas, asesor, validoHasta, sucursal, createdAt, items, pedido, aResponder]

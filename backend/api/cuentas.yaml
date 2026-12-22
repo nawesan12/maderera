@@ -1039,6 +1039,7 @@ components:
         anonimizadoAt: { type: string, format: date-time, nullable: true, description: Cuándo se borraron sus datos personales (Ley 25.326) }
         bajaAt: { type: string, format: date-time, nullable: true, description: Cuándo se dio de baja porque cerró o falleció }
         bajaMotivo: { type: string, nullable: true, description: Cerró, Falleció o No compra más }
+        borrarDatosPedidoAt: { type: string, format: date-time, nullable: true, description: Cuándo pidió desde Mi cuenta que borren sus datos (Ley 25.326) }
         correoRebotado: { type: string, description: "Por qué rebotó su correo, si rebotó" }
         id: { type: string }
         userId: { type: string, nullable: true }

@@ -70,6 +70,8 @@ type Cliente struct {
 	Vinculada bool `json:"vinculada"`
 	// Lista es el nombre de la lista de precios propia, si tiene una.
 	Lista *string `json:"lista"`
+	// BorrarDatosPedidoAt: cuándo pidió que borren sus datos (borrar.go).
+	BorrarDatosPedidoAt *time.Time `json:"borrarDatosPedidoAt"`
 }
 
 // ClienteDe es la ficha activa del usuario, o nil.
@@ -83,11 +85,11 @@ func (s *Servicio) ClienteDe(ctx context.Context, usuario string) (*Cliente, err
 		  c.codigo_legacy IS NOT NULL OR c.created_at < u.created_at - interval '1 minute'
 		    OR EXISTS (SELECT 1 FROM audit_log a WHERE a.entidad = 'cliente' AND a.entidad_id = c.id::text
 		      AND a.descripcion = '`+clientes.DescripcionDeVinculo+`'),
-		  CASE WHEN l.is_default THEN NULL ELSE l.name END
+		  CASE WHEN l.is_default THEN NULL ELSE l.name END, c.borrar_datos_pedido_at
 		FROM customers c JOIN "user" u ON u.id = c.user_id LEFT JOIN price_lists l ON l.id = c.price_list_id
 		WHERE c.user_id = $1 AND c.active LIMIT 1`, usuario).
 		Scan(&c.ID, &c.Nombre, &c.RazonSocial, &c.Cuit, &c.CondicionIva, &c.Email, &c.Telefono, &c.Direccion, &c.Tipo, &c.Estado, &c.LimiteCredito,
-			&c.DatosFiscalesFijos, &c.Vinculada, &c.Lista)
+			&c.DatosFiscalesFijos, &c.Vinculada, &c.Lista, &c.BorrarDatosPedidoAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

@@ -31,6 +31,8 @@ export interface ClienteDeSesion {
   vinculada: boolean;
   /** Su lista de precios, si no es la general. */
   lista: string | null;
+  /** Cuándo pidió que borren sus datos (Ley 25.326), si lo pidió. */
+  borrarDatosPedidoAt?: string | null;
 }
 
 /**

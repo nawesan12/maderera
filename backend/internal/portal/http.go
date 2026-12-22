@@ -144,6 +144,21 @@ func (a *API) GuardarMisDatos(ctx context.Context, r portalapi.GuardarMisDatosRe
 	return hecho("Guardamos tus datos."), nil
 }
 
+func (o respuesta) VisitPedirBorrarMisDatosResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// PedirBorrarMisDatos: el cliente pide que borren sus datos (borrar.go).
+func (a *API) PedirBorrarMisDatos(ctx context.Context, _ portalapi.PedirBorrarMisDatosRequestObject) (portalapi.PedirBorrarMisDatosResponseObject, error) {
+	ses, c, err := a.paraCambiar(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := a.s.PedirBorrarDatos(ctx, ses, c)
+	if err != nil {
+		return nil, err
+	}
+	return hecho(m), nil
+}
+
 func (a *API) MisDirecciones(ctx context.Context, _ portalapi.MisDireccionesRequestObject) (portalapi.MisDireccionesResponseObject, error) {
 	c, err := a.cliente(ctx)
 	if err != nil || c == nil {

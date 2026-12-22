@@ -3,6 +3,7 @@ package portal
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 )
@@ -57,5 +58,45 @@ func TestPresupuestoVencidoNoSeAcepta(t *testing.T) {
 	}
 	if c, b := pedir(t, cli, "POST", u+"presupuestos/P-2026-0902/respuesta", map[string]string{"respuesta": "aceptado"}); c != 200 {
 		t.Errorf("aceptar el que vence hoy: %d %s", c, b)
+	}
+}
+
+// Pedir que borren sus datos (casos del portal y el reparto, 9): queda la
+// fecha en la ficha, con la bitácora; pedirlo de nuevo no la mueve; sin
+// sesión, 401.
+func TestPedirBorrarMisDatos(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	cli, id := e.web(t, "borrar@ejemplo.com")
+	u := e.srv.URL + "/api/v1/cuenta/borrar-mis-datos"
+	if c, _ := pedir(t, http.DefaultClient, "POST", u, nil); c != 401 {
+		t.Fatalf("sin sesión: %d", c)
+	}
+	if c, b := pedir(t, cli, "POST", u, nil); c != 200 || !strings.Contains(b, "cinco días hábiles") {
+		t.Fatalf("pedir: %d %s", c, b)
+	}
+	var primera string
+	_ = e.pool.QueryRow(ctx, `select borrar_datos_pedido_at::text from customers where id = $1`, id).Scan(&primera)
+	if primera == "" {
+		t.Fatal("no quedó la fecha")
+	}
+	if _, err := e.pool.Exec(ctx, `update customers set borrar_datos_pedido_at = borrar_datos_pedido_at - interval '2 days' where id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := pedir(t, cli, "POST", u, nil); c != 200 {
+		t.Fatalf("otra vez: %d", c)
+	}
+	var dias int
+	_ = e.pool.QueryRow(ctx, `select extract(day from now() - borrar_datos_pedido_at)::int from customers where id = $1`, id).Scan(&dias)
+	if dias != 2 {
+		t.Errorf("pedirlo de nuevo movió la fecha: %d", dias)
+	}
+	var n int
+	_ = e.pool.QueryRow(ctx, `select count(*)::int from audit_log where entidad = 'cliente' and entidad_id = $1 and descripcion like '%borren sus datos%'`, id).Scan(&n)
+	if n != 1 {
+		t.Errorf("bitácora: %d", n)
+	}
+	if _, b := pedir(t, cli, "GET", e.srv.URL+"/api/v1/cuenta/ficha", nil); !strings.Contains(b, `"borrarDatosPedidoAt":"`) {
+		t.Errorf("la ficha no lo dice: %s", b)
 	}
 }

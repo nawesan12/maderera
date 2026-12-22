@@ -54,8 +54,24 @@ echo "== Prueba de la conexión"
 dc exec -T api /mjbj whatsapp prueba || true
 
 dominio=$(grep '^DOMINIO=' .env.produccion | cut -d= -f2- | tr -d '"')
+verificacion=$(grep '^WHATSAPP_WEBHOOK_SECRET=' .env.produccion | cut -d= -f2- | tr -d '"')
+app=$(grep '^WHATSAPP_APP_ID=' .env.produccion | cut -d= -f2- | tr -d '"')
 echo
-echo "== En Meta: la app → WhatsApp → Configuración → Webhook → Editar"
-echo "   URL de devolución de llamada: https://${dominio}/api/whatsapp/webhook"
-echo "   Token de verificación:        $(grep '^WHATSAPP_WEBHOOK_SECRET=' .env.produccion | cut -d= -f2-)"
-echo "   Después, en «Campos del webhook», suscribir: messages"
+if [ -n "$app" ]; then
+  # El webhook de la app, por la API: Meta llama a la URL con el token de
+  # verificación y el api (ya reiniciado) le contesta. Lo mismo que el
+  # formulario «Webhook → Editar» de la app, sin tener que copiar nada.
+  echo "== Webhook de la app $app → https://${dominio}/api/whatsapp/webhook"
+  curl -s -X POST "https://graph.facebook.com/v21.0/$app/subscriptions" \
+    --data-urlencode "access_token=$app|$2" \
+    --data-urlencode "object=whatsapp_business_account" \
+    --data-urlencode "callback_url=https://${dominio}/api/whatsapp/webhook" \
+    --data-urlencode "verify_token=$verificacion" \
+    --data-urlencode "fields=messages" | head -c 300
+  echo
+else
+  echo "== En Meta: la app → WhatsApp → Configuración → Webhook → Editar"
+  echo "   URL de devolución de llamada: https://${dominio}/api/whatsapp/webhook"
+  echo "   Token de verificación:        $verificacion"
+  echo "   Después, en «Campos del webhook», suscribir: messages"
+fi

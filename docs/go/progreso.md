@@ -3880,3 +3880,18 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   el nombre (`entregas.MsjFaltaQuienRetira`).
 - `GET /api/v1/interno/escalas-de-volumen`: los tramos del descuento por cantidad por medida, con la
   regla del carrito (`checkout.TramosDeVolumen`), para la ficha del profesional.
+
+## 22/12/2026: el cuadre de los números (rama del cuadre, sin migraciones)
+
+- **`internal/cuadre`** es un paquete solo de pruebas: una semana con los servicios de verdad
+  (mostrador, caja, cobros, facturación contra `fiscal/simulador`, compras, stock, tienda, bot,
+  Mercado Pago por `pagos.Acreditar`) y cada número cruzado contra todas las vistas que lo
+  muestran (`cruzar`: una tabla, y un error por cruce que no cierra). `MJBJ_VOLCAR=1` deja el JSON
+  de cada vista en el registro. Lo cruzado, lo arreglado y los criterios:
+  `docs/cuadre-de-los-numeros.md`.
+- **Fechas del paquete**: un instante (venta, cobro, turno, cheque) va con el mes en hora
+  argentina (`instantes`); un día guardado a las 0 UTC (factura de compra, retención, gasto), con
+  el mes en UTC. Mezclarlos duplica lo del borde del mes en dos archivos.
+- `Cobranzas.Devoluciones` y `Devuelto`: la tarjeta cuenta cobros sin las devoluciones listadas.
+- `CsvDeudores(…, soloBlanco)`: lo que el estudio tiene en Anticipos y la cuenta corriente no
+  muestra (la seña de un pedido) va en la columna 2.1.06 y resta del total.

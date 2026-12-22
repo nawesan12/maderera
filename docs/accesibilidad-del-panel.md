@@ -190,8 +190,189 @@ quedaba cortado. Arreglado en `backend/internal/mostrador/buscar.go`.
   a `--color-brand-orange-dark`). Medir en el navegador al tocar un naranja.
 - **axe en el menú lateral**: sigue marcando 1,13:1 en claro a 1280 por no
   entender `lab()`. Es falso: el menú es oscuro y da más de 12:1.
-- **No se recorrieron** con el mismo detalle las pantallas de ficha (un pedido,
-  un cliente, un corte por dentro), Contenido del sitio ni el portal del
-  cliente. El sistema (foco, letra, contraste) les llega igual.
+- ~~**No se recorrieron** con el mismo detalle las pantallas de ficha, Contenido
+  del sitio ni el portal del cliente.~~ Recorridas en la segunda pasada (abajo).
+  «El sistema les llega igual» resultó no ser cierto para los campos: la
+  regla de 44 px no se aplicaba en ninguna pantalla.
 - `app/admin/pagos/mercadopago.tsx` tiene dos errores de eslint previos
   (`<a>` a la ruta de la API de Mercado Pago, que es a propósito).
+
+---
+
+# Segunda pasada: fichas, Contenido, el portal y el taller (22/12/2026)
+
+Lo que la primera pasada no recorrió, con el mismo método (axe-core 4.11 por
+Playwright, contraste propio sobre colores computados, letra < 14 px,
+objetivos táctiles, 60 Tab por pantalla) y dos controles más: **diálogos**
+(se abren con el teclado, se mira adónde va el foco, si Tab se queda adentro,
+si Escape cierra y adónde vuelve) y **desborde** a 375 (nada corre la
+pantalla de costado). Cada pantalla en claro y oscuro, a 375 y 1280 (el
+taller a 820×1180 y 1180×820), con `prefers-reduced-motion`.
+
+Capturas en `.playwright-mcp/accesibilidad-2/` (no se suben):
+`antes-<pantalla>-<tema>-<ancho>.png` → `despues-<pantalla>-<tema>-<ancho>.png`,
+por ejemplo `antes-contenido-claro-375.png` → `despues-contenido-claro-375.png`
+(los nombres de las categorías), `antes-portal-part-datos-claro-375.png`,
+`antes-hoja-de-corte-claro-375.png`, `antes-whatsapp-chat-claro-375.png`,
+`despues-taller-guantes-820.png`. Las del primer lote de «antes» (fichas y
+Contenido) son anteriores a todo arreglo; las del segundo (factura, cheques,
+caja, diálogos) ya tenían los arreglos de sistema de los campos y los
+`<summary>`.
+
+Un aviso para quien mida diálogos con Playwright: Base UI devuelve el foco
+desde su guarda en el cuadro siguiente. Mirando el foco enseguida de cada Tab
+parece que se escapa del diálogo; con 100 ms de espera se ve que no.
+
+## Cómo se entró como cliente en local
+
+El portal entra con link mágico. En local no hay correo, así que el link se
+fabrica igual que `auth.NuevoEnlace` (`backend/internal/auth/enlace.go`): un
+token al azar, y en `verification` el **sha256 del token**, nunca el token.
+
+```sh
+TOKEN=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')
+HASH=$(printf '%s' "$TOKEN" | shasum -a 256 | cut -d' ' -f1)
+psql "$DATABASE_URL" -c "insert into verification (id, identifier, value, expires_at, created_at, updated_at)
+  values (gen_random_uuid()::text, 'enlace:$HASH', 'ingreso:<user_id>', (now() at time zone 'utc') + interval '15 minutes', now(), now())"
+# y se abre http://localhost:3300/entrar/$TOKEN → «Entrar»
+```
+
+Con eso se recorrió como **particular** (`prueba.clave@ejemplo.test`, con
+tres pedidos y dos presupuestos prestados) y como **profesional con personas
+a cargo** (`lucia.prueba@ejemplo.test`, con dos pedidos, dos presupuestos y
+dos personas: una que ya entró y una invitación sin aceptar). Para las fichas
+sin datos en la base de desarrollo se cargaron cuatro cheques (cartera,
+vencido, depositado, rechazado) y una factura B con su nota de crédito en el
+punto de venta 99, que no existe (no toca la numeración). Todo se deshizo al
+terminar: pedidos y presupuestos sin cliente como estaban, fuera las
+personas, los cheques, las facturas, las sesiones y los límites de la lista
+de precios que el recorrido gastó.
+
+Pantallas: pedido (pendiente, preparando, entregado, cancelado), presupuesto
+(en revisión, aceptado, rechazado), cliente (particular y profesional con
+personas), corte, hoja de corte y plano, producto (con variantes y con foto),
+proveedor, orden de compra, caja del turno (el diálogo del mostrador),
+cheques (lista, menú «⋯», «Cargar cheque»), factura y nota de crédito, la
+bandeja de WhatsApp con dos conversaciones abiertas; Tienda y contenido,
+Textos y fotos, Avisos, Promociones, Carrusel, Cierres, Nosotros y marcas,
+Contacto, Reseñas, Compartir; Mi cuenta entera (resumen, pedidos, un pedido,
+presupuestos, un presupuesto, datos, direcciones, comprobantes, cuenta
+corriente, movimientos, reseñas, personas, Moldava) y el seguimiento
+`/pedido/{n}`; el taller. Diálogos: cobrar y cancelar un pedido, movimiento
+de cuenta y precio del cliente, cargar un cheque, la caja del turno.
+
+## Resultado
+
+Sumando todas las variantes (251 combinaciones de pantalla, tema y ancho),
+sin contar el encabezado y el pie del sitio público:
+
+| | Antes | Después |
+|---|---|---|
+| Violaciones de axe | 117 (definition-list, dlitem, landmark-one-main, region, nested-interactive, heading-order) | 0 |
+| Textos por debajo de AA (medición propia) | 64 | 0 |
+| Textos de menos de 14 px | 350 | 0 (queda la vista previa del carrusel, ver abajo) |
+| Objetivos de menos de 44 px a 375 | 286 | 0 (salvo un código dentro de una oración, que WCAG exceptúa) |
+| Objetivos del taller | 44–48 px | 56 px |
+| Diálogos que pierden el foco | 0 | 0 |
+
+## El hallazgo que importa: una regla escrita que no se aplicaba
+
+La primera pasada dejó escrito que los campos van a 44 px en el teléfono y en
+las pantallas táctiles. **No se aplicaba**: la regla usaba
+`:not([type="checkbox"], [type="radio"], …)` (una lista, que pesa como un
+solo atributo) y la de los 40 px de siempre `:not(…):not(…)` encadenado.
+Perdía por especificidad y los campos seguían en 40 en todas partes, también
+en las pantallas que la primera pasada dio por buenas. Ahora los `:not` van
+encadenados, la regla suma `textarea` y el portal, y
+`tests/letra-y-objetivos.test.ts` calcula la especificidad de las dos para
+que no vuelva a perder en silencio.
+
+## Lo que se arregló en el sistema
+
+- **`--color-verde-texto`** (`text-verde-texto`): el verde de marca como
+  letra daba 3,8:1 sobre su fondo claro («Encendido», «Cliente») y 3,5:1 en
+  oscuro. Es el verde de los saldos a favor, con nombre de uso, como
+  `acento-texto` para el naranja. 19 lugares; los íconos sueltos siguen con
+  el de marca (les alcanza 3:1).
+- **`<summary>` de 44 px** en el panel, los diálogos y el portal, sin perder
+  el triángulo (relleno calculado con `1lh`, en `@layer base` para que los
+  que traen forma propia manden). Eran 22–24 px: «Ver el mensaje», «Editar la
+  ficha», «Anular esta orden».
+- **Íconos de 44 de ancho** en el teléfono también para `w-8`, `w-9`,
+  `size-8` y `size-9` (con `[class~=…]`, la clase entera); antes solo `w-10`.
+  Y los renglones de los menús «⋯» a 44.
+- **Foco en los campos de fecha**: reparten el foco entre día, mes y año y
+  `:focus-visible` no prendía en el campo. Se marca el campo entero.
+- **Rojo de los menús en oscuro**: el «Anular» de un menú daba 2,8:1; usa el
+  mismo rojo aclarado que `text-destructive`.
+- **Portal (`data-portal`)**: entra en las reglas de campos y de `<summary>`,
+  y `text-xs` sube a 14 como en el panel (solo `text-xs`: el sitio que lo
+  rodea no cambia).
+- **Taller (`data-taller`)**: todo lo que se toca a 56 px de alto, y de ancho
+  los de solo ícono, también en los diálogos que abre.
+- **Hojas para imprimir**: el layout de `(impresion)` es un `<main>`; en
+  pantalla nada baja de 14 px (en papel siguen los pt).
+
+## Por pantalla
+
+| Pantalla | Antes | Después |
+|---|---|---|
+| Pedido | `<dl>` con `<div>` dentro de `<div>` (cobro en línea), un `<ul>` y los comprobantes sueltos; «Ver el mensaje» de 22 px; nombre del cliente y comprobantes de 21 px | pares dt/dd; 44 px |
+| Presupuesto | nombre del cliente de 23 px a 375 | 44 |
+| Cliente | «Precio» rompía el `<dl>`; en su diálogo, un radio con un campo adentro (`nested-interactive`); filtros «3 meses», «Un año» de 22 px en la compu | un solo par dt/dd; el campo solo, con nombre; 32 px |
+| Corte | ancho de sierra de 40 px a 375 | 44 (la regla que no se aplicaba) |
+| Hoja de corte | sin `<main>`; rótulos de 12,7 px; casillas «Paso N hecho» de 30 px | `<main>`; 14 px en pantalla; 44 px |
+| Plano | sin `<main>`; rótulos de 10,7 px; h1 → h3 | `<main>`; 14 px; h2 |
+| Producto | campos de 40 px a 375 (nombre, marca, imputación…) | 44 |
+| Proveedor, orden de compra | «Editar la ficha», «Anular esta orden» de 24 px | 44 |
+| Factura y nota de crédito | un `<p>` («IVA contenido») suelto en el `<dl>`; la nota de crédito, enlace de 21 px | par dt/dd; 44 |
+| Cheques | nombre del cliente de 21 px; «Anular» del menú 2,8:1 en oscuro; renglones del menú de 40 | 44; AA; 44 |
+| Caja del turno, Cobrar, Cancelar, Movimiento de cuenta, Precio, Cargar cheque | — | foco adentro al abrir, Tab no se escapa, Escape cierra y vuelve al botón (la caja vuelve al buscador del mostrador, a propósito) |
+| WhatsApp | «se cobra» 3,8:1 sobre el verde; reacciones de 32 px de ancho y «Documento» de 42 a 375; «Simular un mensaje» de 40 | blanco pleno; 44 |
+| Tienda y contenido | «Encendido» 3,8:1 (3,5 en oscuro); en el teléfono el nombre de cada categoría se cortaba en una letra («T.», «P.») detrás de «Cambiar»; campos de 40 | verde legible; la pastilla queda en el ícono y el nombre se lee; 44 |
+| Carrusel | «Mover», «Cambiar», «Elegir», «La misma» a 12–13 px; «Mover» de 36 de alto; flechas de 36 de ancho | 14 px; 44 |
+| Nosotros y marcas | «SIN LOGO» a 10 px; botones de bloque de 36 de ancho | 14 px; 44 |
+| Compartir | dominio y pie de la vista previa de WhatsApp a 4,2:1 | AA |
+| Cierres del local | Tab no mostraba el foco en las fechas | contorno en el campo |
+| Mi cuenta | campos de 32 px a 375; barra de abajo a 12,5 px; «PROFESIONAL» a 11,5; «Pago», «Retiro en», «Compra» a 12; interruptor de novedades de 48×28; Movimientos saltaba de h1 a h3; contadores a 12 | 44; 14 px («Presupuestos» parte la palabra en vez de cortarse en «Presupue…»); área de 64×44; h2 para el lector |
+| Seguimiento `/pedido/{n}` | — | sin problemas propios (ver lo del sitio público) |
+| Taller | botones de 44–48 px, íconos del encabezado de 46 | 56 |
+
+## Pruebas que se sumaron
+
+- `tests/letra-y-objetivos.test.ts` (nueva): ningún `text-[13px]` o más chico
+  en el panel, el mostrador, el taller ni el portal (salvo «TALLER» del
+  logotipo); la regla de 44 px de los campos pesa más que la de 40 (calcula
+  la especificidad, con la forma vieja como control); el portal y el taller
+  siguen en sus reglas.
+- `tests/colores-del-tema.test.ts`: el verde de marca no vuelve como letra en
+  el panel ni en el portal (los íconos, sí).
+- `tests/botones-con-nombre.test.ts`: suma Mi cuenta, el seguimiento del
+  pedido, las hojas para imprimir y sus componentes.
+
+## Lo que queda
+
+- **El encabezado y el pie del sitio público** (los ve el portal arriba y
+  abajo): la barra superior va a 12,5 px y sus enlaces miden 19 px de alto,
+  los separadores «|» al 20 % dan 1,9:1, «AYUDA» va a 13 px
+  (`components/navbar.tsx`), el «©» a 13 y el botón flotante de WhatsApp
+  queda fuera de toda región. Es del sitio público, que mira otra persona; no
+  se tocó.
+- **La vista previa del carrusel** escribe «DESDE 1981» a 12 px porque es el
+  texto de la diapositiva tal como sale en el sitio; se arregla en el sitio,
+  no en el editor.
+- **Los puntos del carrusel** («Ver la 2») miden 24 de ancho: pasan el mínimo
+  de WCAG 2.2, no los 44 del proyecto.
+- **El taller con un corte en curso** («Terminar», «Placa fallada») no se
+  recorrió para no cambiar el estado de un corte de la base de desarrollo; la
+  regla de 56 px los alcanza igual (es por contenedor).
+- **Falsos positivos que conviene conocer**: el texto blanco sobre las fotos
+  de las categorías (no hay color de fondo que medir), el espejo transparente
+  del editor de párrafos de «Nosotros», los botones de WhatsApp que aparecen
+  al pasar el mouse (opacidad 0 hasta el foco o el hover) y el interruptor de
+  novedades, que agranda su área con `::after`. Medidos a mano, están bien.
+- `/mi-cuenta/moldava` y un presupuesto en revisión dan «No encontramos esa
+  página» a quien no corresponde: es lo esperado (el presupuesto en revisión
+  todavía no es del cliente).
+- La primera foto de «Fotos de las categorías» (Techos) no carga en la base de
+  desarrollo: falta el archivo, no es del código.

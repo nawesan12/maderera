@@ -717,22 +717,9 @@ func (s *Servicio) Sincronizar(ctx context.Context) (Resultado, error) {
 
 // Diagnosticar chequea la configuración contra Meta y lo guarda.
 func (s *Servicio) Diagnosticar(ctx context.Context) (Resultado, error) {
-	d := s.prov.Diagnosticar(ctx)
-	crudo, _ := json.Marshal(d)
-	var calidad, limite *string
-	if d.Numero != nil {
-		calidad, limite = d.Numero.Calidad, d.Numero.Limite
-	}
-	t, err := s.pool.Exec(ctx, `update whatsapp_sesion set diagnostico = $1, diagnostico_at = now(), calidad = $2, limite_mensajes = $3, updated_at = now()`,
-		crudo, calidad, limite)
+	d, err := s.DiagnosticoGuardado(ctx)
 	if err != nil {
 		return Resultado{}, err
-	}
-	if t.RowsAffected() == 0 {
-		if _, err := s.pool.Exec(ctx, `insert into whatsapp_sesion (diagnostico, diagnostico_at, calidad, limite_mensajes, updated_at)
-			values ($1, now(), $2, $3, now())`, crudo, calidad, limite); err != nil {
-			return Resultado{}, err
-		}
 	}
 	errores := 0
 	for _, p := range d.Puntos {
@@ -747,6 +734,40 @@ func (s *Servicio) Diagnosticar(ctx context.Context) (Resultado, error) {
 		return conError("Hay " + jsmath.Texto(float64(errores)) + " cosas para arreglar."), nil
 	}
 	return Resultado{Ok: "Todo en orden."}, nil
+}
+
+// DiagnosticoGuardado chequea contra Meta y lo guarda (lo que muestra la
+// configuración y lee el inicio). Lo usa también la vigía del worker.
+func (s *Servicio) DiagnosticoGuardado(ctx context.Context) (Diagnostico, error) {
+	d := s.prov.Diagnosticar(ctx)
+	crudo, _ := json.Marshal(d)
+	var calidad, limite *string
+	if d.Numero != nil {
+		calidad, limite = d.Numero.Calidad, d.Numero.Limite
+	}
+	t, err := s.pool.Exec(ctx, `update whatsapp_sesion set diagnostico = $1, diagnostico_at = now(), calidad = $2, limite_mensajes = $3, updated_at = now()`,
+		crudo, calidad, limite)
+	if err != nil {
+		return d, err
+	}
+	if t.RowsAffected() == 0 {
+		if _, err := s.pool.Exec(ctx, `insert into whatsapp_sesion (diagnostico, diagnostico_at, calidad, limite_mensajes, updated_at)
+			values ($1, now(), $2, $3, now())`, crudo, calidad, limite); err != nil {
+			return d, err
+		}
+	}
+	return d, nil
+}
+
+// VenceElToken es cuándo vence el token de Meta: nil si no vence (el
+// permanente del usuario del sistema) o si no se pudo saber. El temporal de
+// 24 h es el que dejó al bot callado el 22/12.
+func (s *Servicio) VenceElToken(ctx context.Context) *time.Time {
+	c, ok := s.prov.(*Cloud)
+	if !ok {
+		return nil
+	}
+	return c.VenceElToken(ctx)
 }
 
 // MensajeDePrueba manda un mensaje a un número: texto si escribió en las

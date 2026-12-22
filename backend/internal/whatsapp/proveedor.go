@@ -628,6 +628,29 @@ func (c *Cloud) Diagnosticar(ctx context.Context) Diagnostico {
 	return Diagnostico{Puntos: puntos, Numero: numero}
 }
 
+// VenceElToken pregunta a Meta (debug_token) cuándo vence el token cargado.
+// nil si no vence (expires_at 0, el del usuario del sistema) o si Meta no lo
+// dice: no saberlo no es una falla, la falla la ve Diagnosticar.
+func (c *Cloud) VenceElToken(ctx context.Context) *time.Time {
+	if !c.cfg.HayCloud() {
+		return nil
+	}
+	var r struct {
+		Data *struct {
+			ExpiresAt *int64 `json:"expires_at"`
+			IsValid   *bool  `json:"is_valid"`
+		} `json:"data"`
+	}
+	if e := c.graph(ctx, http.MethodGet, "debug_token?input_token="+url.QueryEscape(c.cfg.AccessToken), nil, "", timeoutGraph, &r); e != nil {
+		return nil
+	}
+	if r.Data == nil || r.Data.ExpiresAt == nil || *r.Data.ExpiresAt <= 0 {
+		return nil
+	}
+	t := time.Unix(*r.Data.ExpiresAt, 0).UTC()
+	return &t
+}
+
 // reCelularArgentino es el wa_id de un celular argentino: 54 9 y diez dígitos
 // (característica sin el 0 y el número sin el 15).
 var reCelularArgentino = regexp.MustCompile(`^549(\d{10})$`)

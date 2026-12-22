@@ -33,6 +33,11 @@ const SOLO_EN_GO = new Set([
   "avisos_de_vencimiento",
   "correos_rebotados",
   "exportaciones",
+  // La vigía del worker (01070): cómo está cada servicio, los respaldos que
+  // anota scripts/respaldo.sh y los despliegues de scripts/desplegar.sh.
+  "servicios_del_sistema",
+  "respaldos",
+  "despliegues",
   // La autorización pedida a distancia desde el mostrador (01010): por Go.
   "autorizaciones_a_distancia",
   // Vacaciones y feriados (00752): los escribe el panel por Go.

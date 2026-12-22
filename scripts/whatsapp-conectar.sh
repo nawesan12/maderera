@@ -39,6 +39,15 @@ dc() { docker compose --env-file .env.produccion -f docker-compose.prod.yml "$@"
 echo "update site_settings set valor = 'si', updated_at = now() where clave = 'whatsapp_bot';" |
   dc exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -qAt' >/dev/null
 
+# La app recibe los avisos de esta cuenta de WhatsApp (subscribed_apps). Sin
+# esto Meta no manda los mensajes al webhook aunque esté configurado.
+waba=$(grep '^WHATSAPP_BUSINESS_ACCOUNT_ID=' .env.produccion | cut -d= -f2- | tr -d '"')
+if [ -n "$waba" ]; then
+  echo "== Suscribir la app a la cuenta de WhatsApp $waba"
+  curl -s -X POST "https://graph.facebook.com/v21.0/$waba/subscribed_apps" -H "Authorization: Bearer $1" | head -c 200
+  echo
+fi
+
 dc up -d api worker >/dev/null
 sleep 6
 echo "== Prueba de la conexión"

@@ -296,6 +296,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reparto/viajes/{id}/sin-entregar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Lo que vuelve en el camión (casos del portal y el reparto, 15 y 16):
+         *     anula los remitos del camión sin firmar, devuelve el pedido a como
+         *     estaba antes de salir y lo saca del viaje, con el motivo en su
+         *     historial. Sin `pedido`, todas las paradas sin entregar del viaje.
+         */
+        post: operations["NoSeEntrego"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -965,6 +987,43 @@ export interface operations {
             401: components["responses"]["Problema"];
             403: components["responses"]["Problema"];
             404: components["responses"]["Problema"];
+        };
+    };
+    NoSeEntrego: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    pedido?: string;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Los pedidos que volvieron, con el mensaje para mostrar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: string;
+                        pedidos: string[];
+                    };
+                };
+            };
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
         };
     };
 }

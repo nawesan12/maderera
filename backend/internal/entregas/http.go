@@ -440,3 +440,22 @@ func (a *API) BorrarViajeDeReparto(ctx context.Context, r entregasapi.BorrarViaj
 	}
 	return hecho("Viaje borrado."), nil
 }
+
+func (o respuesta) VisitNoSeEntregoResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// NoSeEntrego: lo que vuelve en el camión (sin_entregar.go).
+func (a *API) NoSeEntrego(ctx context.Context, r entregasapi.NoSeEntregoRequestObject) (entregasapi.NoSeEntregoResponseObject, error) {
+	ses, err := reparto(ctx)
+	if err != nil {
+		return nil, err
+	}
+	pedido := ""
+	if r.Body.Pedido != nil {
+		pedido = r.Body.Pedido.String()
+	}
+	v, err := a.s.NoSeEntrego(ctx, ses, r.Id.String(), pedido, r.Body.Motivo)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]any{"ok": MensajeSinEntregar(v.Pedidos), "pedidos": v.Pedidos}), nil
+}

@@ -10,7 +10,7 @@ Los envíos que hay que llevar y los viajes del camión, con su hoja de ruta.
 
 - **Viajes**: cada viaje tiene día, chofer, camión y sus paradas en orden.
 - **Camión propio** o **Flete de afuera**: con el fletero y lo que se le paga; **Anotar el gasto** lo pasa a Gastos.
-- **Abrir la gira**: en el teléfono, lo que hay que cargar sumado y cada parada con **Cobrar** y **Marcar entregado**.
+- **Abrir la gira**: en el teléfono, lo que hay que cargar sumado y cada parada con **Cobrar**, **Marcar entregado** y **No se entregó**; arriba, **Volver con lo que falta**.
 - **Imprimir la hoja de ruta**: la hoja para el chofer, con lo que lleva cada parada y lugar para la firma.
 - **Ver el recorrido**: abre el mapa con las paradas en orden.
 - **Los envíos por zona**: cada pedido dice qué lleva, cuánto hay que cobrar y en qué viaje va.

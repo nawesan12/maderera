@@ -13,8 +13,10 @@ para: admin, vendedor, deposito
 
 4. En cada parada, el chofer toca **Cómo llegar** o **Llamar** si hace falta, y después **Cobrar** y **Marcar entregado** desde el teléfono. Mientras la gira está abierta, el teléfono no se apaga solo.
 
-   > Sin señal, el aviso dice «No hay señal y no se guardó». Volvé a tocar cuando vuelva.
+5. Si una parada tiene un cartel naranja, el cliente pidió otra dirección o cancelar: tocalo y resolvelo antes de ir.
 
-5. Listo: la parada queda tildada y el pedido, entregado y cobrado.
+6. Listo: la parada queda tildada y el pedido, entregado y cobrado.
 
-Ver también: [¿Cómo armo el viaje del reparto?](armar-viaje) · [¿Cómo imprimo la hoja de ruta?](hoja-de-ruta)
+> Ojo: sin señal, el aviso dice «No hay señal y no se guardó». Volvé a tocar cuando vuelva.
+
+Ver también: [¿Qué hago si el camión vuelve con un pedido?](vuelve-sin-entregar) · [¿Cómo imprimo la hoja de ruta?](hoja-de-ruta)

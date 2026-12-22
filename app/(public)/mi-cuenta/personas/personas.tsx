@@ -19,9 +19,16 @@ type Clave = (typeof CLAVES)[number];
 /** Pedir implica ver precios; pagar implica ver la cuenta (lo mismo exige Go). */
 function conSentido(p: PermisosDeLaCuenta, cambiada: Clave, valor: boolean): PermisosDeLaCuenta {
   const n = { ...p, [cambiada]: valor };
+  // Como auth.Permisos.Normalizar en Go: pedir y ver la cuenta traen ver
+  // los precios; pagar trae ver la cuenta.
   if (cambiada === "pedidos" && valor) n.precios = true;
-  if (cambiada === "precios" && !valor) n.pedidos = false;
   if (cambiada === "pagar" && valor) n.cuenta = true;
+  if (n.cuenta) n.precios = true;
+  if (cambiada === "precios" && !valor) {
+    n.pedidos = false;
+    n.cuenta = false;
+    n.pagar = false;
+  }
   if (cambiada === "cuenta" && !valor) n.pagar = false;
   return n;
 }

@@ -34,7 +34,10 @@ import (
 // tiene todos.
 type Permisos struct {
 	// Precios: ver los precios de la lista de la cuenta (sin esto ve los del
-	// público).
+	// público) y los importes de sus pedidos y presupuestos. Sin esto, la
+	// persona sigue los pedidos sin ver cuánto salen (revisión de
+	// seguridad, 22/12/2026: el permiso solo se miraba en el catálogo, y los
+	// pedidos y presupuestos de la cuenta le mostraban la lista igual).
 	Precios bool `json:"precios"`
 	// Pedidos: hacer pedidos y presupuestos, aceptarlos, pedir cambios.
 	Pedidos bool `json:"pedidos"`
@@ -49,13 +52,14 @@ type Permisos struct {
 var PermisosPorDefecto = Permisos{Precios: true, Pedidos: true}
 
 // Normalizar hace que los permisos tengan sentido juntos: quien pide ve lo
-// que paga, y quien paga ve lo que debe.
+// que paga, quien paga ve lo que debe, y quien ve la cuenta (los importes
+// de cada compra) ve los precios.
 func (p Permisos) Normalizar() Permisos {
-	if p.Pedidos {
-		p.Precios = true
-	}
 	if p.Pagar {
 		p.Cuenta = true
+	}
+	if p.Pedidos || p.Cuenta {
+		p.Precios = true
 	}
 	return p
 }

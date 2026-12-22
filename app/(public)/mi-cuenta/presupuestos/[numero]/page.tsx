@@ -15,6 +15,8 @@ import { diasHasta,
   plural, medidasEnMetros } from "@/lib/formato";
 import { RespuestaPresupuesto } from "../respuesta";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { textos } from "@/lib/sitio/textos";
+import { puede, SinPermiso } from "../../sin-permiso";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
 export const instant = false;
@@ -34,6 +36,11 @@ export default async function DetallePresupuestoPage({
   params: Promise<{ numero: string }>;
 }) {
   const { numero } = await params;
+  // Un presupuesto es una lista de precios (Go contesta 403 sin el permiso).
+  if (!(await puede("precios"))) {
+    const tx = await textos();
+    return <SinPermiso titulo={tx.t("cuenta.presupuestos.titulo")} />;
+  }
   const [presupuesto, cliente] = await Promise.all([miPresupuesto(numero), clienteDeLaSesion()]);
 
   if (!presupuesto) notFound();

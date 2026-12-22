@@ -207,13 +207,19 @@ async function Seguimiento({
                     </span>{" "}
                     {medidasEnMetros(item.descripcion)}
                   </span>
-                  <span className="tabular shrink-0">
-                    {formatearPrecio(item.subtotal)}
-                  </span>
+                  {/* Una persona de la cuenta sin «ver precios» sigue el
+                      pedido sin importes (Go se los manda en cero). */}
+                  {!pedido.sinPrecios && (
+                    <span className="tabular shrink-0">
+                      {formatearPrecio(item.subtotal)}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
 
+            {!pedido.sinPrecios && (
+            <>
             <dl className="space-y-2 border-t pt-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">
@@ -245,6 +251,8 @@ async function Seguimiento({
                 {formatearPrecio(pedido.total)}
               </span>
             </div>
+            </>
+            )}
           </CardContent>
         </Card>
 
@@ -313,7 +321,7 @@ async function Seguimiento({
           )}
         </section>
 
-        {!rechazado && pedido.estado !== "cancelado" && (
+        {!rechazado && !pedido.sinPrecios && pedido.estado !== "cancelado" && (
           <ZonaSinFlotante soloEnCelular className="mt-4">
             {pago}
           </ZonaSinFlotante>

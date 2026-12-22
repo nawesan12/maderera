@@ -86,6 +86,9 @@ type Seguimiento struct {
 	// tránsito y la descarga no se saben; cuántas faltan, sí. Nil fuera de
 	// un viaje o si no está en camino.
 	ParadasAntes *int `json:"paradasAntes"`
+	// SinPrecios: lo mira una persona de la cuenta sin permiso de ver
+	// precios: los importes vienen en cero y la página no los muestra.
+	SinPrecios bool `json:"sinPrecios"`
 	// VencidoAt: se canceló solo porque nadie lo pagó a tiempo
 	// (pedidos.VencerSinPagar). La página dice que venció y cómo volver a
 	// pedirlo, en vez de un «cancelado» sin explicación.
@@ -131,8 +134,43 @@ const entregadoConLaFirma = `CASE WHEN h.estado = 'entregado' THEN greatest(h.cr
 	  ELSE h.created_at END`
 
 // Seguir devuelve el pedido si quien pregunta lo puede ver.
+//
+// Con el token del enlace se ve todo (es el enlace del pedido). Con la
+// sesión de una persona que no es el titular, sin el token (revisión de
+// seguridad, 22/12/2026: el token seguía abriendo el pedido después de que
+// le sacaran el acceso) y, si no puede ver precios, sin los importes.
 func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token string) (*Seguimiento, error) {
+	p, _, err := s.seguir(ctx, ses, numero, token)
+	return p, err
+}
+
+// seguir es Seguir, y además la cuenta por la que entró la sesión (nil con
+// el token o el personal).
+func (s *Servicio) seguir(ctx context.Context, ses *auth.Sesion, numero, token string) (*Seguimiento, *Cliente, error) {
+	p, c, err := s.seguirSinRecortar(ctx, ses, numero, token)
+	if err != nil || c == nil {
+		return p, c, err
+	}
+	if !c.Titular {
+		p.PublicToken = ""
+	}
+	if !c.Puede(auth.VerPrecios) {
+		p.SinPrecios = true
+		cero := "0"
+		p.Subtotal, p.Total, p.Descuento, p.DescuentoMotivo, p.SinCobrar = cero, cero, 0, nil, 0
+		if p.CostoEnvio != nil {
+			p.CostoEnvio = &cero
+		}
+		for i := range p.Items {
+			p.Items[i].PrecioUnitario, p.Items[i].Subtotal = cero, cero
+		}
+	}
+	return p, c, nil
+}
+
+func (s *Servicio) seguirSinRecortar(ctx context.Context, ses *auth.Sesion, numero, token string) (*Seguimiento, *Cliente, error) {
 	var p Seguimiento
+	var porSesion *Cliente
 	err := s.pool.QueryRow(ctx, `
 		SELECT o.id, o.numero, o.public_token::text, o.customer_id::text, o.contacto_nombre, o.contacto_telefono, o.tipo_entrega::text,
 		  o.direccion_entrega, o.zona_envio, o.costo_envio::text, o.subtotal::text, o.total::text, o.medio_pago::text,
@@ -154,61 +192,62 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 		&p.Sucursal, &p.SucursalSlug, &p.CreatedAt, &p.Descuento, &p.DescuentoMotivo, &p.SinCobrar, &p.EntregadoAt, &p.ConCuenta, &p.RepartoEl, &p.ParadasAntes,
 		&p.VencidoAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNoEsta
+		return nil, nil, ErrNoEsta
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	conToken := token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(p.PublicToken)) == 1
 	if ses != nil && !ses.EsStaff() && p.customerID != nil {
 		c, err := s.ClienteDe(ctx, ses)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		p.DeLaSesion = c != nil && *p.customerID == c.ID
 	}
 	if !conToken {
 		if ses == nil {
-			return nil, ErrNoEsta
+			return nil, nil, ErrNoEsta
 		}
 		if ses.EsStaff() && !ses.Tiene(roles.QuienEntra("/admin/pedidos")...) {
-			return nil, ErrNoEsta
+			return nil, nil, ErrNoEsta
 		}
 		if !ses.EsStaff() {
 			c, err := s.ClienteDe(ctx, ses)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if c == nil || p.customerID == nil || *p.customerID != c.ID {
-				return nil, ErrNoEsta
+				return nil, nil, ErrNoEsta
 			}
+			porSesion = c
 		}
 	}
 	filas, err := s.pool.Query(ctx, `SELECT id, variant_id, descripcion, unidad, cantidad::text, precio_unitario::text, subtotal::text,
 		presentacion, orden FROM order_items WHERE order_id = $1 ORDER BY orden`, p.ID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	p.Items, err = pgx.CollectRows(filas, pgx.RowToStructByPos[RenglonDelPedido])
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if p.Solicitudes, err = s.SolicitudesDe(ctx, p.ID); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if p.SePuedeCambiar, err = s.sePuedeCambiar(ctx, p.ID, p.Estado); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	p.ParaOpinar = []ProductoParaOpinar{}
 	if p.Estado == "entregado" {
 		if p.ParaOpinar, err = s.paraOpinar(ctx, p.ID); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	filas, err = s.pool.Query(ctx, `SELECT id::text, numero, estado::text, material_descripcion, retira_el::timestamptz
 		FROM cutting_orders WHERE order_id = $1 AND estado <> 'cancelado' ORDER BY created_at`, p.ID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var ids []string
 	p.Cortes = []CorteSeguido{}
@@ -217,7 +256,7 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 		var c CorteSeguido
 		if err := filas.Scan(&id, &c.Numero, &c.Estado, &c.Material, &c.RetiraEl); err != nil {
 			filas.Close()
-			return nil, err
+			return nil, nil, err
 		}
 		if c.Material != nil {
 			o := cortes.MaterialEnOrden(*c.Material, nil, nil)
@@ -228,18 +267,18 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 	}
 	filas.Close()
 	if err := filas.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	cola, err := s.colaDe(ctx, ids)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for i, id := range ids {
 		if l, ok := cola[id]; ok {
 			p.Cortes[i].Cola = &l
 		}
 	}
-	return &p, nil
+	return &p, porSesion, nil
 }
 
 // PedidoPropio es miPedido: un pedido del cliente de la sesión, con sus
@@ -271,7 +310,10 @@ type PedidoPropio struct {
 	// DescuentoMotivo: lo que dice el renglón del descuento (M2S2-116).
 	DescuentoMotivo *string `json:"descuentoMotivo"`
 	// PublicToken: el del enlace de seguimiento, para compartirlo con quien
-	// retira o recibe (mes simulado, M2S1-109). Solo lo ve el dueño.
+	// retira o recibe (mes simulado, M2S1-109). Solo lo ve el titular: a una
+	// persona de la cuenta no se le da (revisión de seguridad, 22/12/2026),
+	// porque el enlace le seguía abriendo el pedido después de que le
+	// sacaran el acceso. Ella entra al seguimiento y paga con su sesión.
 	PublicToken string `json:"publicToken"`
 	// DebeEnCuenta: ver Pedido.DebeEnCuenta.
 	DebeEnCuenta *float64 `json:"debeEnCuenta"`
@@ -485,6 +527,23 @@ func (s *Servicio) MiPedido(ctx context.Context, c *Cliente, numero string) (*Pe
 	}
 	if revision > 0 {
 		p.EnRevision = &revision
+	}
+	if c.cuenta != nil && !c.Titular {
+		p.PublicToken = ""
+	}
+	if !c.Puede(auth.VerPrecios) {
+		// Sigue el pedido sin ver cuánto sale (auth.Permisos.Precios).
+		cero := "0"
+		p.Subtotal, p.Total, p.Descuento, p.DescuentoMotivo, p.EnRevision, p.Devoluciones = cero, cero, 0, nil, nil, 0
+		if p.CostoEnvio != nil {
+			p.CostoEnvio = &cero
+		}
+		for i := range p.Items {
+			p.Items[i].PrecioUnitario, p.Items[i].Subtotal = cero, cero
+		}
+		for i := range p.Devuelto {
+			p.Devuelto[i].Importe = 0
+		}
 	}
 	if !c.Puede(auth.VerCuenta) {
 		// Los comprobantes y la deuda son de la cuenta (personas.go).

@@ -63,6 +63,8 @@ const seccionesDe = (tx: TextosDelMenu) => [
  */
 const SOLO_CON_CUENTA = ["/mi-cuenta/comprobantes", "/mi-cuenta/movimientos", "/mi-cuenta/cuenta-corriente"];
 const SOLO_TITULAR = ["/mi-cuenta/personas", "/mi-cuenta/resenas"];
+/** Los presupuestos son una lista de precios: sin «ver precios», no. */
+const SOLO_CON_PRECIOS = ["/mi-cuenta/presupuestos"];
 
 export function NavegacionCuenta({
   pedidosEnCurso,
@@ -72,6 +74,7 @@ export function NavegacionCuenta({
   saldo,
   titular = true,
   verCuenta = true,
+  verPrecios = true,
   textos: tx,
 }: {
   textos: TextosDelMenu;
@@ -79,6 +82,8 @@ export function NavegacionCuenta({
   titular?: boolean;
   /** Puede ver la cuenta corriente y las facturas. */
   verCuenta?: boolean;
+  /** Puede ver los precios: los importes y los presupuestos. */
+  verPrecios?: boolean;
   /** Tiene una lista mayorista: ve «Pedido mayorista». */
   mayorista?: boolean;
   pedidosEnCurso: number;
@@ -98,6 +103,7 @@ export function NavegacionCuenta({
       (operaACuenta || s.href !== "/mi-cuenta/cuenta-corriente") &&
       (mayorista || s.href !== "/mi-cuenta/moldava") &&
       (verCuenta || !SOLO_CON_CUENTA.includes(s.href)) &&
+      (verPrecios || !SOLO_CON_PRECIOS.includes(s.href)) &&
       (titular || !SOLO_TITULAR.includes(s.href)),
   );
   const esActiva = (s: Seccion) =>

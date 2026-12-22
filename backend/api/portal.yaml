@@ -560,8 +560,11 @@ components:
       type: object
       required: [id, numero, publicToken, cliente, telefono, tipoEntrega, direccionEntrega, zonaEnvio, costoEnvio, subtotal, total,
         medioPago, estadoPago, estado, sucursal, sucursalSlug, createdAt, items, descuento, descuentoMotivo, sinCobrar, entregadoAt, conCuenta, deLaSesion,
-        solicitudes, sePuedeCambiar, paraOpinar, cortes, repartoEl, vencidoAt]
+        solicitudes, sePuedeCambiar, paraOpinar, cortes, repartoEl, vencidoAt, sinPrecios]
       properties:
+        sinPrecios:
+          type: boolean
+          description: Lo mira una persona de la cuenta sin permiso de ver precios; los importes vienen en cero y no se muestran
         vencidoAt:
           type: string
           format: date-time

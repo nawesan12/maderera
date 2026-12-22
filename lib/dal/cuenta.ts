@@ -233,7 +233,8 @@ export async function miPresupuesto(numero: string) {
   const r = await (await api()).GET("/api/v1/cuenta/presupuestos/{numero}", {
     params: { path: { numero: numero.slice(0, 40) } },
   });
-  if (r.response.status === 404) return null;
+  // 403: una persona de la cuenta sin permiso de ver precios.
+  if (r.response.status === 404 || r.response.status === 403) return null;
   const p = datos(r);
   return { ...p, validoHasta: p.validoHasta ? new Date(p.validoHasta) : null, createdAt: new Date(p.createdAt) };
 }

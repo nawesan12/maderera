@@ -68,8 +68,8 @@ func (s *Servicio) PresupuestoPdf(ctx context.Context, p *FichaDePresupuesto) ([
 }
 
 // DuenoDeLaSesion es la ficha de la cuenta para la que actúa quien entró
-// (nil si no tiene; auth/cuenta.go). Un presupuesto lo ve cualquier
-// persona de la cuenta.
+// (nil si no tiene; auth/cuenta.go). Un presupuesto lo ve la persona de la
+// cuenta que puede ver los precios: es una lista de precios.
 func (s *Servicio) DuenoDeLaSesion(ctx context.Context, ses *auth.Sesion) (*string, error) {
-	return auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.NadaEnEspecial)
+	return auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.VerPrecios)
 }

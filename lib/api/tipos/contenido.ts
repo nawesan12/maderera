@@ -141,7 +141,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description El aviso «No te vayas» entero (00520), en una transacción. El título, el texto y el mensaje aceptan {codigo}, {porcentaje} y {horas}; el mensaje tiene que llevar el código. */
+        /** @description El aviso «No te vayas» entero (00520 y 00973), en una transacción. El título, el texto y el mensaje aceptan {codigo}, {porcentaje} y {horas}; el mensaje tiene que llevar el código. El botón principal lleva a WhatsApp con el mensaje o a una página (enlace: /ruta o https://…). */
         put: operations["GuardarCuponDeSalida"];
         post?: never;
         delete?: never;
@@ -1766,6 +1766,11 @@ export interface operations {
                     porcentaje: number;
                     horas: number;
                     mensaje: string;
+                    boton: string;
+                    /** @enum {string} */
+                    destino: "whatsapp" | "pagina";
+                    enlace: string;
+                    cerrar: string;
                 };
             };
         };

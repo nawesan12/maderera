@@ -294,6 +294,7 @@ func (a *API) GuardarCuponDeSalida(ctx context.Context, r contenidoapi.GuardarCu
 	if err := a.s.GuardarCupon(ctx, ses, CuponDeSalida{
 		Activo: b.Activo, Titulo: b.Titulo, Texto: b.Texto, Codigo: b.Codigo,
 		Porcentaje: b.Porcentaje, Horas: b.Horas, Mensaje: b.Mensaje,
+		Boton: b.Boton, Destino: string(b.Destino), Enlace: b.Enlace, Cerrar: b.Cerrar,
 	}); err != nil {
 		return nil, err
 	}

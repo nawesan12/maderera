@@ -283,6 +283,10 @@ var enOtraPantalla = map[string]bool{
 	ClaveCuponPorcentaje: true,
 	ClaveCuponHoras:      true,
 	ClaveCuponMensaje:    true,
+	ClaveCuponBoton:      true,
+	ClaveCuponDestino:    true,
+	ClaveCuponEnlace:     true,
+	ClaveCuponCerrar:     true,
 }
 
 // interruptores son los ajustes de la tienda (migración 00093): valen «si» o

@@ -200,6 +200,17 @@ func alCarrito(f FuenteDelSimulador, d DatosBot, r RespuestaBot, c *CarritoBot) 
 	if !c.abierto() && preguntaStock(p.Texto) {
 		return r, false
 	}
+	// «y 2 de fenólico de 18» con el carrito abierto: el número del
+	// principio es la cantidad (revisión del 22/12/2026: anotaba 1).
+	if p.Unidad == "" {
+		if g := reCantidadDelRenglon.FindStringSubmatch(asistente.Normalizar(p.Texto)); g != nil {
+			if n := asistente.Numero(g[1]); n > 0 && n <= topeUnidadesBot {
+				q := *p
+				q.Cantidad, q.Unidad = n, "u"
+				p = &q
+			}
+		}
+	}
 	fi := f.Ficha(p.Slug)
 	if fi == nil {
 		return r, false
@@ -712,6 +723,25 @@ func contestarPaso(f FuenteDelSimulador, texto, t string, c *CarritoBot, d Datos
 			return elegirZona(f, c, d, nombre, *z), true
 		}
 		return respuestaCarrito{}, false
+	case "cotizar":
+		if pregunta {
+			return respuestaCarrito{}, false
+		}
+		if s := sucursalNombradaEn(t, ss); s != nil && !reEnvio.MatchString(t) {
+			c.Entrega, c.Sucursal, c.Zona = "retiro", s.Slug, ""
+			return cerrarCarrito(f, c, d, nombre), true
+		}
+		if reRetiro.MatchString(t) {
+			c.Entrega, c.Zona, c.Paso = "retiro", "", "sucursal"
+			if len(ss) == 1 {
+				c.Sucursal = ss[0].Slug
+			}
+			return cerrarCarrito(f, c, d, nombre), true
+		}
+		if reQuiereCotizar.MatchString(t) || reEnvio.MatchString(t) {
+			return respuestaCarrito{accion: carritoPersona, motivo: "Quiere el pedido con envío a " + c.Zona + ": el flete se cotiza."}, true
+		}
+		return respuestaCarrito{}, false
 	case "zona":
 		if pregunta {
 			return respuestaCarrito{}, false
@@ -752,10 +782,29 @@ func contestarPaso(f FuenteDelSimulador, texto, t string, c *CarritoBot, d Datos
 	return respuestaCarrito{}, false
 }
 
+// reQuiereCotizar: acepta que una persona le cotice el envío.
+var reQuiereCotizar = regexp.MustCompile(`^(?:si|dale|ok|bueno|cotiza\w*|que me lo coticen|cotizamelo|con envio|envio|mandamelo|traemelo|persona)\b`)
+
 // elegirZona anota la zona del envío; si el flete se cotiza, pasa a una
 // persona: el pedido no se paga sin saber cuánto sale llevarlo.
 func elegirZona(f FuenteDelSimulador, c *CarritoBot, d DatosBot, nombre string, z ZonaBot) respuestaCarrito {
 	if !z.conFlete() {
+		// El flete se cotiza (en producción, las tres zonas): antes de pasar
+		// a una persona se ofrece retirar, que sale solo con el link
+		// (revisión del 22/12/2026: «Eso lo ve alguien» sin decir por qué).
+		if c.Paso != "cotizar" {
+			c.Paso, c.Zona = "cotizar", z.Nombre
+			var suc []string
+			for _, s := range d.sucursales() {
+				suc = append(suc, "• *"+s.Nombre+"*, "+s.Direccion)
+			}
+			texto := "El envío a " + z.Nombre + " se cotiza según la dirección, así que el total te lo confirma alguien del mostrador.\n\n" +
+				"¿Te lo cotizamos (escribí *cotizar*), o preferís retirarlo? Si lo retirás, decime en qué sucursal y te paso el link para pagar ya."
+			if len(suc) > 0 {
+				texto += "\n" + strings.Join(suc, "\n")
+			}
+			return respuestaCarrito{accion: carritoContesta, texto: texto}
+		}
 		return respuestaCarrito{accion: carritoPersona, motivo: "Quiere el pedido con envío a " + z.Nombre + ": el flete se cotiza."}
 	}
 	c.Entrega, c.Zona = "envio", z.Nombre

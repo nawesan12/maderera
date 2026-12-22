@@ -1188,8 +1188,23 @@ func cantidadPedida(texto string, e asistente.Entendido) (float64, string) {
 			}
 		}
 	}
+	// «quiero 2 de fenólico de 18», «dame 3 del MDF»: el número y «de» el
+	// producto que nombró (revisión del carrito, 22/12/2026: sin «placas»
+	// no se tomaba la cantidad y el carrito no se armaba).
+	for _, g := range reNumeroDeProducto.FindAllStringSubmatch(t, -1) {
+		for _, w := range strings.Fields(e.Consulta) {
+			if len(w) > 2 && (mismaPalabra(g[2], w) || strings.HasPrefix(g[2], w)) {
+				if n := asistente.Numero(g[1]); n > 0 {
+					return n, "u"
+				}
+			}
+		}
+	}
 	return 1, ""
 }
+
+// reNumeroDeProducto: «2 de fenólico», «3 del mdf», «10 de los tirantes».
+var reNumeroDeProducto = regexp.MustCompile(`(?:^|[^\d.,/x])(\d{1,3})\s+(?:de|del)\s+(?:(?:la|las|el|los)\s+)?([a-z]{3,})`)
 
 // reCantidadAlFinal: «necesito como 10», «serían 5», «llevo unas 20».
 var reCantidadAlFinal = regexp.MustCompile(`\b(?:necesito|quiero|llevo|llevaria|serian|son|como|unas|unos)\s+(?:como\s+|unas\s+|unos\s+)?(\d{1,4})\s*[.!?]*$`)

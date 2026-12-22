@@ -600,6 +600,14 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 		Href: "/admin/precios?estado=profesional-caro", Urgente: true})
 	agregar(c.resenas, Pendiente{Clave: "resenas", Texto: uno(c.resenas, "reseña sin moderar", "reseñas sin moderar"),
 		Detalle: detalle("No se publican hasta que alguien las mire"), Href: "/admin/contenido"})
+	// Lo del sitio que se apagó solo o está por apagarse (22/12/2026).
+	if ve("/admin/contenido") {
+		d, err := s.pendientesDelSitio(ctx, ahora)
+		if err != nil {
+			return nil, err
+		}
+		agregarDelSitio(d, agregar)
+	}
 	agregar(o.whatsapp, Pendiente{Clave: "whatsapp", Texto: uno(o.whatsapp, "conversación de WhatsApp sin contestar", "conversaciones de WhatsApp sin contestar"),
 		Href: "/admin/whatsapp?filtro=sin-leer", Urgente: true})
 	agregar(o.whatsappSinAsignar, Pendiente{Clave: "whatsapp-sin-asignar", Texto: uno(o.whatsappSinAsignar,

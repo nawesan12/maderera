@@ -302,7 +302,22 @@ func (c *Cloud) Enviar(ctx context.Context, destino string, m Saliente) (string,
 			ID string `json:"id"`
 		} `json:"messages"`
 	}
-	if e := c.graph(ctx, http.MethodPost, c.cfg.PhoneNumberID+"/messages", bytes.NewReader(cuerpo), "application/json", timeoutGraph, &r); e != nil {
+	e := c.graph(ctx, http.MethodPost, c.cfg.PhoneNumberID+"/messages", bytes.NewReader(cuerpo), "application/json", timeoutGraph, &r)
+	// Un número de prueba de Meta solo manda a los destinatarios autorizados,
+	// y un celular argentino se autoriza como «54 223 15-…»: el wa_id con el 9
+	// («549223…») no coincide y Meta lo rechaza (131030), aunque es la misma
+	// persona (22/12/2026, la primera prueba con el número real). Con un
+	// número de verdad no pasa; se reintenta con la forma del 15.
+	if e != nil && e.codigo != nil && *e.codigo == 131030 {
+		for _, otro := range formasDelQuince(destino) {
+			cuerpo, _ = json.Marshal(CuerpoDelMensaje(otro, m))
+			if e2 := c.graph(ctx, http.MethodPost, c.cfg.PhoneNumberID+"/messages", bytes.NewReader(cuerpo), "application/json", timeoutGraph, &r); e2 == nil {
+				e = nil
+				break
+			}
+		}
+	}
+	if e != nil {
 		return "", errorDeEnvio(e)
 	}
 	if len(r.Messages) == 0 || r.Messages[0].ID == "" {
@@ -611,4 +626,25 @@ func (c *Cloud) Diagnosticar(ctx context.Context) Diagnostico {
 		puntos = append(puntos, PuntoDeDiagnostico{"verificacion", "Token de verificación", "error", "Falta WHATSAPP_WEBHOOK_SECRET: Meta no puede dar de alta la URL del webhook."})
 	}
 	return Diagnostico{Puntos: puntos, Numero: numero}
+}
+
+// reCelularArgentino es el wa_id de un celular argentino: 54 9 y diez dígitos
+// (característica sin el 0 y el número sin el 15).
+var reCelularArgentino = regexp.MustCompile(`^549(\d{10})$`)
+
+// formasDelQuince son las formas viejas de un celular argentino, con el 15
+// después de la característica: «5492236327551» → «54223156327551». La
+// característica tiene 2, 3 o 4 dígitos (11, 223, 2266) y desde acá no se
+// sabe cuál: se prueban las tres, la de 3 primero (la del interior).
+func formasDelQuince(waID string) []string {
+	g := reCelularArgentino.FindStringSubmatch(waID)
+	if g == nil {
+		return nil
+	}
+	resto := g[1]
+	var out []string
+	for _, n := range []int{3, 2, 4} {
+		out = append(out, "54"+resto[:n]+"15"+resto[n:])
+	}
+	return out
 }

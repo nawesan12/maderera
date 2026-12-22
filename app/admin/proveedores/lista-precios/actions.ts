@@ -26,6 +26,8 @@ export interface FilaPrevia {
   cambio: string;
   /** El precio como vino, en una lista en dólares. */
   enDolares?: number;
+  /** Cuántas de las nuestras trae el código (la caja de 100): costo y precio ya son por una. */
+  unidades?: number;
 }
 
 export interface VistaPreviaProveedor {
@@ -98,9 +100,10 @@ export async function aparearCodigo(
   supplierId: string,
   codigo: string,
   variantId: string,
+  unidades = 1,
 ): Promise<EstadoLista & { nuestro?: string }> {
   const r = await (await api()).POST("/api/v1/admin/compras/lista-proveedor/aparear", {
-    body: { supplierId, codigo, variantId },
+    body: { supplierId, codigo, variantId, unidades },
   });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo aparear.") };
   revalidatePath(`/admin/proveedores/${supplierId}`);

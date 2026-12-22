@@ -303,6 +303,7 @@ paths:
                 supplierId: { type: string }
                 codigo: { type: string, maxLength: 200 }
                 variantId: { type: string }
+                unidades: { type: number, format: double, description: "cuántas de las nuestras trae (la caja de 100); si falta, 1" }
       responses:
         "200":
           description: Apareado
@@ -1226,6 +1227,7 @@ components:
               costoAnterior: { type: number, format: double, nullable: true }
               cambio: { type: string, description: "sube, baja, igual, nuevo, sin_sugerido o vacío (sin aparear)" }
               enDolares: { type: number, format: double, description: "el precio como vino, en una lista en US$" }
+              unidades: { type: number, format: double, description: "cuántas de las nuestras trae el código; costo y precio ya son por una de las nuestras" }
         problemas:
           type: array
           items:

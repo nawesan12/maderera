@@ -6881,6 +6881,7 @@ type SupplierVariantCode struct {
 	CreatedAt  time.Time   `json:"createdAt"`
 	CostoNeto  *jsmath.Num `json:"costoNeto"`
 	CostoAt    *time.Time  `json:"costoAt"`
+	Unidades   jsmath.Num  `json:"unidades"`
 }
 
 type TareasCorrida struct {

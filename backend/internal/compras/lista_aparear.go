@@ -8,6 +8,8 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/formato"
+	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/sqlc"
 )
@@ -25,7 +27,13 @@ import (
 // Un código del proveedor es una sola medida nuestra: si ya estaba con otra,
 // pasa a esta (el proveedor reusó el código). Devuelve cómo se llama la
 // medida, para la vista previa.
-func (s *Servicio) AparearCodigo(ctx context.Context, ses *auth.Sesion, proveedor, codigo, variante string) (string, error) {
+func (s *Servicio) AparearCodigo(ctx context.Context, ses *auth.Sesion, proveedor, codigo, variante string, unidades float64) (string, error) {
+	if unidades == 0 {
+		unidades = 1
+	}
+	if !(unidades > 0) || unidades > 100000 {
+		return "", fallo("Cuántas trae: un número mayor que cero.")
+	}
 	codigo = trimJS(codigo)
 	if codigo == "" {
 		return "", fallo("Falta el código del proveedor.")
@@ -72,17 +80,22 @@ func (s *Servicio) AparearCodigo(ctx context.Context, ses *auth.Sesion, proveedo
 		}
 		// El costo que traía el código no se arrastra: era de otra medida.
 		_, err = tx.Exec(ctx, `
-			INSERT INTO supplier_variant_codes (supplier_id, variant_id, codigo) VALUES ($1, $2, $3)
-			ON CONFLICT (supplier_id, codigo) DO UPDATE SET variant_id = excluded.variant_id,
-			  costo_neto = CASE WHEN supplier_variant_codes.variant_id = excluded.variant_id THEN supplier_variant_codes.costo_neto END,
-			  costo_at = CASE WHEN supplier_variant_codes.variant_id = excluded.variant_id THEN supplier_variant_codes.costo_at END`,
-			proveedor, variante, codigo)
+			INSERT INTO supplier_variant_codes (supplier_id, variant_id, codigo, unidades) VALUES ($1, $2, $3, $4::numeric)
+			ON CONFLICT (supplier_id, codigo) DO UPDATE SET variant_id = excluded.variant_id, unidades = excluded.unidades,
+			  costo_neto = CASE WHEN supplier_variant_codes.variant_id = excluded.variant_id AND supplier_variant_codes.unidades = excluded.unidades
+			                    THEN supplier_variant_codes.costo_neto END,
+			  costo_at = CASE WHEN supplier_variant_codes.variant_id = excluded.variant_id AND supplier_variant_codes.unidades = excluded.unidades
+			                  THEN supplier_variant_codes.costo_at END`,
+			proveedor, variante, codigo, jsmath.ToFixed(unidades, 4))
 		return err
 	})
 	if err != nil {
 		return "", err
 	}
 	texto := "Apareó «" + codigo + "» de " + proveedorNombre + " con " + nombre
+	if unidades != 1 {
+		texto += " (trae " + formato.Decimal(unidades, 4) + ")"
+	}
 	if antes != nil {
 		texto += " (antes era " + *antes + ")"
 	}

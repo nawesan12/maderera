@@ -727,6 +727,8 @@ export const supplierVariantCodes = pgTable(
     costoNeto: numeric({ precision: 14, scale: 4 }),
     costoAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Cuántas de las nuestras trae (goose 01031): la caja de 100 tornillos que se vende por unidad. */
+    unidades: numeric({ precision: 12, scale: 4 }).notNull().default("1"),
   },
   (t) => [
     uniqueIndex("supplier_variant_codes_idx").on(t.supplierId, t.codigo),

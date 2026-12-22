@@ -50,7 +50,11 @@ func (a *API) AparearCodigoDeProveedor(ctx context.Context, r comprasapi.Aparear
 	if err != nil {
 		return nil, err
 	}
-	nombre, err := a.s.AparearCodigo(ctx, ses, r.Body.SupplierId, r.Body.Codigo, r.Body.VariantId)
+	unidades := 0.0
+	if r.Body.Unidades != nil {
+		unidades = *r.Body.Unidades
+	}
+	nombre, err := a.s.AparearCodigo(ctx, ses, r.Body.SupplierId, r.Body.Codigo, r.Body.VariantId, unidades)
 	if err != nil {
 		return nil, err
 	}

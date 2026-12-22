@@ -198,6 +198,39 @@ func TestReponerAvisaQuienLoTieneMasBarato(t *testing.T) {
 	_ = http.MethodGet
 }
 
+// Casos de compras, 6: el proveedor lista la caja de 100 tornillos y se
+// venden sueltos. Apareado con «trae 100», el costo y el precio sugerido de
+// la vista previa son los de un tornillo, y el margen se mantiene.
+func TestLaCajaDeCienSeVendeSuelta(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	ctx := context.Background()
+	var lista string
+	_ = e.pool.QueryRow(ctx, `insert into price_lists (slug, name, is_default) values ('general', 'General', true) returning id`).Scan(&lista)
+	_, _ = e.pool.Exec(ctx, `insert into price_list_items (price_list_id, variant_id, price) values ($1, $2, 250)`, lista, e.tornillo)
+	_, _ = e.pool.Exec(ctx, `insert into variant_costs (variant_id, cantidad_base, costo_promedio) values ($1, 500, 100)`, e.tornillo)
+	u := e.u + "compras/lista-proveedor/aparear"
+	if c, b := pedir(t, adm, "POST", u, map[string]any{"supplierId": e.proveedor, "codigo": "CAJA-TOR", "variantId": e.tornillo, "unidades": -2}); c != 422 {
+		t.Errorf("unidades negativas: %d %s", c, b)
+	}
+	if c, b := pedir(t, adm, "POST", u, map[string]any{"supplierId": e.proveedor, "codigo": "CAJA-TOR", "variantId": e.tornillo, "unidades": 100}); c != 200 {
+		t.Fatalf("aparear: %d %s", c, b)
+	}
+	perfil := map[string]string{"supplierId": e.proveedor, "columnaCodigo": "Código", "columnaPrecio": "Precio", "precioEsNeto": "on", "margenPorcentaje": ""}
+	v := e.vistaPrevia(t, adm, "Código;Precio\nCAJA-TOR;12.000\n", perfil)
+	if len(v.Filas) != 1 || v.Filas[0].VariantID == nil {
+		t.Fatalf("vista: %+v", v)
+	}
+	f := v.Filas[0]
+	// La caja a 12.000 netos es el tornillo a 120; con el margen de hoy (250 / 100), 300.
+	if f.Unidades != 100 || math.Abs(f.CostoNeto-120) > 0.01 || math.Abs(f.PrecioSugerido-300) > 0.01 || f.Cambio != CambioSube {
+		t.Errorf("la fila: %+v", f)
+	}
+	if n := e.numero(t, `select count(*)::float8 from audit_log where descripcion like '%(trae 100)%'`); n != 1 {
+		t.Errorf("la bitácora no dice cuántas trae")
+	}
+}
+
 // Casos de compras, 18: no se da de baja al proveedor con una orden sin
 // recibir o un remito sin factura (después no había dónde cargar la
 // factura); dado de baja, se lo vuelve a activar.

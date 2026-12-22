@@ -503,6 +503,9 @@ export function ImportadorDeLista({
                     <p className="codigo text-sm text-muted-foreground">
                       {f.codigo}
                       {f.enDolares != null && <span className="tabular"> · US$ {f.enDolares.toLocaleString("es-AR")}</span>}
+                      {f.unidades != null && f.unidades !== 1 && (
+                        <span className="tabular"> · trae {f.unidades.toLocaleString("es-AR")}: costo por unidad</span>
+                      )}
                     </p>
                   </div>
                   {f.variantId ? (
@@ -755,6 +758,9 @@ function SinAparear({
   const [hallazgos, setHallazgos] = useState<{ variantId: string; producto: string | null; variante: string | null; sku: string | null }[]>([]);
   const [listo, setListo] = useState<string | null>(null);
   const [guardando, guardar] = useTransition();
+  /* La caja de 100 tornillos que se vende suelta (casos de compras, 6). */
+  const [trae, setTrae] = useState("1");
+  const unidades = Number(trae.replace(",", "."));
 
   return (
     <li className="px-5 py-2">
@@ -797,16 +803,27 @@ function SinAparear({
             placeholder="Buscá el nuestro: nombre, medida o código"
             className="h-11 w-full rounded-lg border bg-background px-3 text-base"
           />
+          <label className="flex flex-wrap items-center gap-2 text-base">
+            Cada uno trae
+            <input
+              inputMode="decimal"
+              value={trae}
+              onChange={(e) => setTrae(e.target.value)}
+              aria-label="Cuántas de las nuestras trae"
+              className="tabular h-11 w-20 rounded-lg border bg-background px-2 text-right text-base"
+            />
+            de los nuestros
+          </label>
           {hallazgos.length > 0 && (
             <ul className="divide-y rounded-lg border bg-card">
               {hallazgos.map((h) => (
                 <li key={h.variantId}>
                   <button
                     type="button"
-                    disabled={guardando}
+                    disabled={guardando || !(unidades > 0)}
                     onClick={() =>
                       guardar(async () => {
-                        const r = await aparearCodigo(supplierId, fila.codigo, h.variantId);
+                        const r = await aparearCodigo(supplierId, fila.codigo, h.variantId, unidades);
                         if (r.error) toast.error(r.error);
                         else {
                           setListo(r.nuestro ?? "Apareado");

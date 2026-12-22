@@ -70,6 +70,9 @@ type CodigoResuelto struct {
 	VariantID   *string
 	Sku         *string
 	Descripcion *string
+	// Unidades es cuántas de las nuestras trae el código guardado (1 si es
+	// por nuestro SKU).
+	Unidades float64
 }
 
 // resolverCodigos es resolverCodigos: primero el código ya guardado para el
@@ -88,10 +91,13 @@ func (s *Servicio) resolverCodigos(ctx context.Context, proveedor string, codigo
 	}
 	// label es el producto con su variante: con la medida sola, el MDF y la
 	// melamina de 18 se veían iguales en la vista previa (mes 23).
-	type par struct{ variante, sku, label string }
+	type par struct {
+		variante, sku, label string
+		unidades             float64
+	}
 	guardados, porSku := map[string]par{}, map[string]par{}
 	filas, err := s.pool.Query(ctx, `
-		SELECT c.codigo, c.variant_id, v.sku, p.name || CASE WHEN v.label <> '' AND v.label <> p.name THEN ' · ' || v.label ELSE '' END FROM supplier_variant_codes c JOIN product_variants v ON v.id = c.variant_id
+		SELECT c.codigo, c.variant_id, v.sku, p.name || CASE WHEN v.label <> '' AND v.label <> p.name THEN ' · ' || v.label ELSE '' END, c.unidades::float8 FROM supplier_variant_codes c JOIN product_variants v ON v.id = c.variant_id
 		JOIN products p ON p.id = v.product_id
 		WHERE c.supplier_id = $1 AND c.codigo = ANY($2)`, proveedor, unicos)
 	if err != nil {
@@ -100,7 +106,7 @@ func (s *Servicio) resolverCodigos(ctx context.Context, proveedor string, codigo
 	for filas.Next() {
 		var codigo string
 		var p par
-		if err := filas.Scan(&codigo, &p.variante, &p.sku, &p.label); err != nil {
+		if err := filas.Scan(&codigo, &p.variante, &p.sku, &p.label, &p.unidades); err != nil {
 			filas.Close()
 			return nil, err
 		}
@@ -135,6 +141,7 @@ func (s *Servicio) resolverCodigos(ctx context.Context, proveedor string, codigo
 		}
 		if ok {
 			out[i].VariantID, out[i].Sku, out[i].Descripcion = &p.variante, &p.sku, &p.label
+			out[i].Unidades = p.unidades
 		}
 	}
 	return out, nil
@@ -155,6 +162,9 @@ type FilaPreviaProveedor struct {
 	CostoNeto     float64  `json:"costoNeto"`
 	CostoAnterior *float64 `json:"costoAnterior"`
 	Cambio        string   `json:"cambio"`
+	// Unidades es cuántas de las nuestras trae el código (la caja de 100):
+	// el costo y el precio de la fila ya son los de una de las nuestras.
+	Unidades float64 `json:"unidades,omitempty"`
 }
 
 // Lo que le pasa al precio de venta de una fila.
@@ -365,6 +375,13 @@ func (s *Servicio) PrevisualizarLista(ctx context.Context, archivo []byte, form 
 		x := FilaPreviaProveedor{FilaDeProveedor: f, CostoNeto: netoDeLaLista(f)}
 		if r, ok := porCodigo[f.Codigo]; ok && r.VariantID != nil {
 			x.VariantID, x.Nuestro = r.VariantID, r.Descripcion
+			if r.Unidades > 0 && r.Unidades != 1 {
+				// La caja de 100 a $ 14.520 es el tornillo a $ 145,20.
+				x.Unidades = r.Unidades
+				x.Costo = jsmath.Redondear2(x.Costo / r.Unidades)
+				x.FilaDeProveedor.PrecioSugerido = jsmath.Redondear2(x.FilaDeProveedor.PrecioSugerido / r.Unidades)
+				x.CostoNeto = netoDeLaLista(x.FilaDeProveedor)
+			}
 			if p, ok := actuales[*r.VariantID]; ok {
 				x.PrecioActual = &p
 			}

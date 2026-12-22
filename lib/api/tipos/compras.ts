@@ -1155,6 +1155,11 @@ export interface components {
                  * @description el precio como vino, en una lista en US$
                  */
                 enDolares?: number;
+                /**
+                 * Format: double
+                 * @description cuántas de las nuestras trae el código; costo y precio ya son por una de las nuestras
+                 */
+                unidades?: number;
             }[];
             problemas: {
                 fila: number;
@@ -2167,6 +2172,11 @@ export interface operations {
                     supplierId: string;
                     codigo: string;
                     variantId: string;
+                    /**
+                     * Format: double
+                     * @description cuántas de las nuestras trae (la caja de 100); si falta, 1
+                     */
+                    unidades?: number;
                 };
             };
         };

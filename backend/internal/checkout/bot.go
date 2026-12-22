@@ -46,17 +46,20 @@ type PedidoPorWhatsapp struct {
 type PedidoArmadoPorWhatsapp struct {
 	ID, Numero, Token string
 	Total, Envio      float64
+	// SinStock: la sucursal del retiro no tiene lo que se lleva (el texto
+	// para el cliente); no se creó nada.
+	SinStock string
 }
 
-// paraUnaPersona es lo que no deja crear el pedido solo: el motivo lo lee
-// quien sigue la charla.
-type paraUnaPersona struct{ motivo string }
+// sinStockParaElBot corta la transacción cuando la sucursal no tiene lo que
+// se lleva: el bot le ofrece al cliente la otra o el envío.
+type sinStockParaElBot struct{ msj string }
 
-func (e *paraUnaPersona) Error() string { return e.motivo }
+func (e *sinStockParaElBot) Error() string { return e.msj }
 
 // PedidoPorWhatsapp crea el pedido del bot. motivo no vacío: no se pudo
-// solo (sin precio, la sucursal sin stock, un flete que se cotiza) y no se
-// creó nada.
+// solo (sin precio, un flete que se cotiza) y no se creó nada; SinStock, la
+// sucursal elegida no tiene lo que se lleva.
 func (s *Servicio) PedidoPorWhatsapp(ctx context.Context, d PedidoPorWhatsapp) (armado PedidoArmadoPorWhatsapp, motivo string, err error) {
 	if len(d.Lineas) == 0 {
 		return armado, "El carrito quedó vacío.", nil
@@ -199,14 +202,14 @@ func (s *Servicio) PedidoPorWhatsapp(ctx context.Context, d PedidoPorWhatsapp) (
 				return err
 			}
 			if msj != "" {
-				return &paraUnaPersona{motivo: "Sin stock para retirar: " + msj}
+				return &sinStockParaElBot{msj: msj}
 			}
 		}
 		return reservas.ReservarPedido(ctx, tx, armado.ID)
 	})
-	var p *paraUnaPersona
-	if errors.As(err, &p) {
-		return PedidoArmadoPorWhatsapp{}, p.motivo, nil
+	var sin *sinStockParaElBot
+	if errors.As(err, &sin) {
+		return PedidoArmadoPorWhatsapp{SinStock: sin.msj}, "", nil
 	}
 	if err != nil {
 		return PedidoArmadoPorWhatsapp{}, "", err

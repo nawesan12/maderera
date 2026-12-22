@@ -9,7 +9,7 @@ Los mensajes de WhatsApp de los clientes, para contestarlos desde el panel.
 ![](/manual/pantalla-whatsapp-1.jpg)
 
 - **La lista de la izquierda**: las conversaciones; arriba se filtran (**Abiertas**, **Para contestar**, **Sin leer**, **Mías**, **Sin asignar**). **Para contestar** son las que esperan a una persona, con el motivo debajo del nombre. **Buscar por nombre o número** busca en todas, también en las resueltas.
-- **Presupuesto para revisar**: el que armó el bot, arriba de los mensajes; **Ver** lo abre y **Mandar** se lo manda al cliente.
+- **Presupuesto para revisar** y **Corte para revisar**: lo que armó el bot, arriba de los mensajes. El presupuesto se abre con **Ver** y se manda con **Mandar**; el corte se abre con **Ver el plano**, donde se le pone precio o se pasa a corte.
 - **La conversación**: a la derecha, con el cuadro **Escribí tu respuesta…** y el botón **Enviar**.
 - **El nombre de quien atiende**: arriba de la conversación, para pasársela a un compañero.
 - **Resuelta**: la saca de las abiertas cuando ya no hay nada que hacer, y el bot vuelve a atender lo que llegue después.

@@ -23,6 +23,7 @@ import {
   Paperclip,
   Reply,
   RotateCw,
+  Scissors,
   Send,
   Smartphone,
   SquarePen,
@@ -262,6 +263,31 @@ export function Hilo({
 
       {detalle.enRevision.length > 0 && (
         <PresupuestosEnRevision conversacionId={detalle.id} presupuestos={detalle.enRevision} gratis={gratis} />
+      )}
+
+      {/* El corte que armó el bot o que mandó del sitio: el enlace iba como
+          texto en la burbuja (casos de la bandeja, 3). «Ver» abre el plano,
+          donde se le pone precio o se pasa a corte. */}
+      {detalle.cortesEnRevision.length > 0 && (
+        <ul className="divide-y border-b bg-card" aria-label="Cortes para revisar">
+          {detalle.cortesEnRevision.map((c) => (
+            <li key={c.token} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-4" data-corte-en-revision>
+              <Scissors className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <div className="min-w-0 flex-[1_1_12rem]">
+                <p className="text-base font-medium">Corte para revisar</p>
+                <p className="line-clamp-2 text-sm text-muted-foreground">
+                  {c.piezas} {c.piezas === 1 ? "pieza" : "piezas"} en {c.material}
+                </p>
+              </div>
+              <Link
+                href={`/corte/c/${c.token}`}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border bg-background px-3.5 text-base font-medium transition-colors hover:bg-muted max-sm:w-full sm:min-h-10"
+              >
+                Ver el plano
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
 
       {detalle.bajaAt && (

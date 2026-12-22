@@ -654,7 +654,7 @@ components:
     DetalleConversacion:
       type: object
       required: [id, waJid, displayName, customerId, orderId, estado, notas, ultimoEntranteAt, noLeidos, asignadoAUserId, bajaAt, bajaDetalle,
-        resueltaAt, botEstado, botMotivo, botCalla, botVuelveAt, enRevision, clienteNombre, clienteTipo, clienteLista, clienteTelefono, clienteEmail, clienteLimite, clienteEstado, clienteBloqueado, conocidos, nombre, sinNumero,
+        resueltaAt, botEstado, botMotivo, botCalla, botVuelveAt, enRevision, cortesEnRevision, clienteNombre, clienteTipo, clienteLista, clienteTelefono, clienteEmail, clienteLimite, clienteEstado, clienteBloqueado, conocidos, nombre, sinNumero,
         ventanaAbierta, mensajes, saldo, limiteCredito, pedidos, documentos]
       properties:
         id: { type: string }
@@ -687,6 +687,17 @@ components:
               numero: { type: string }
               total: { type: number, format: double }
               detalle: { type: string }
+              createdAt: { type: string, format: date-time }
+        cortesEnRevision:
+          type: array
+          description: Los cortes que armó el bot o mandó el cliente por acá y nadie pasó a corte ni cotizó (30 días)
+          items:
+            type: object
+            required: [token, material, piezas, createdAt]
+            properties:
+              token: { type: string }
+              material: { type: string }
+              piezas: { type: integer }
               createdAt: { type: string, format: date-time }
         clienteNombre: { type: string, nullable: true }
         clienteTipo: { type: string, nullable: true }

@@ -222,3 +222,22 @@ func TestBandejaResueltaVuelveAlBot(t *testing.T) {
 		}
 	}
 }
+
+// Caso 3: el corte que armó el bot (o que el cliente mandó del sitio) queda
+// en la conversación hasta que alguien lo pasa a corte o le pone precio.
+func TestBandejaCorteEnRevision(t *testing.T) {
+	e := armar(t, false)
+	conv := e.uno(t, `insert into whatsapp_conversaciones (wa_jid, ultimo_entrante_at, ultimo_mensaje_at)
+		values ('5492235550889@s.whatsapp.net', now(), now()) returning id::text`)
+	e.uno(t, `insert into consultas_corte (token, material, placa_largo_mm, placa_ancho_mm, piezas, ancho_sierra_mm, whatsapp_conversacion_id)
+		values ('tok-1', 'MDF 18 mm', 2750, 1830, '[{"cantidad": 4}, {"cantidad": 2}]', 4, $1) returning id::text`, conv)
+	// Cotizado: ya lo atendió alguien.
+	e.uno(t, `insert into consultas_corte (token, material, placa_largo_mm, placa_ancho_mm, piezas, ancho_sierra_mm, whatsapp_conversacion_id, cotizado_at, cotizado_total)
+		values ('tok-2', 'Melamina', 2750, 1830, '[{"cantidad": 1}]', 4, $1, now(), 1000) returning id::text`, conv)
+	vendedora := e.staff(t, "vera@prueba.test", sqlc.StaffRoleVendedor)
+	_, b := pedir(t, vendedora, "GET", e.srv.URL+"/api/v1/admin/whatsapp/conversaciones/"+conv, nil)
+	d := leer[DetalleConversacion](t, b)
+	if len(d.CortesEnRevision) != 1 || d.CortesEnRevision[0].Token != "tok-1" || d.CortesEnRevision[0].Piezas != 6 {
+		t.Errorf("cortes para revisar: %s", b)
+	}
+}

@@ -727,6 +727,14 @@ export interface components {
                 /** Format: date-time */
                 createdAt: string;
             }[];
+            /** @description Los cortes que armó el bot o mandó el cliente por acá y nadie pasó a corte ni cotizó (30 días) */
+            cortesEnRevision: {
+                token: string;
+                material: string;
+                piezas: number;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
             clienteNombre: string | null;
             clienteTipo: string | null;
             /** @description La lista de precios propia; null si es la general */

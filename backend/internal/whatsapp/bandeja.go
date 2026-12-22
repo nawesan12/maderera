@@ -245,7 +245,11 @@ type DetalleConversacion struct {
 	BotVuelveAt *time.Time `json:"botVuelveAt"`
 	// EnRevision son los presupuestos que armó el bot y esperan que una
 	// persona los mire y los mande (bandeja, caso 2).
-	EnRevision    []PresupuestoEnRevision `json:"enRevision"`
+	EnRevision []PresupuestoEnRevision `json:"enRevision"`
+	// CortesEnRevision son los cortes que el bot armó o recibió por acá y
+	// nadie pasó a corte ni cotizó: el enlace iba como texto en la burbuja,
+	// sin cómo abrirlo desde la bandeja (bandeja, caso 3).
+	CortesEnRevision []CorteEnRevision `json:"cortesEnRevision"`
 	ClienteNombre *string `json:"clienteNombre"`
 	ClienteTipo   *string `json:"clienteTipo"`
 	// ClienteLista es la lista de precios propia, si no es la general: el
@@ -277,6 +281,42 @@ type PresupuestoEnRevision struct {
 	// Detalle es lo que lleva, en un renglón («3 × Fenólico 18 mm»).
 	Detalle   string    `json:"detalle"`
 	CreatedAt time.Time `json:"createdAt"`
+}
+
+// CorteEnRevision es una consulta de corte de la conversación que espera a
+// una persona.
+type CorteEnRevision struct {
+	Token     string    `json:"token"`
+	Material  string    `json:"material"`
+	Piezas    int       `json:"piezas"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// cortesEnRevision son las consultas de corte atadas a la conversación, de
+// los últimos 30 días, sin orden de corte ni precio.
+func (s *Servicio) cortesEnRevision(ctx context.Context, convID string) ([]CorteEnRevision, error) {
+	r, err := s.pool.Query(ctx, `
+		select c.token, c.material, c.created_at,
+		       (coalesce((select sum((x->>'cantidad')::numeric) from jsonb_array_elements(c.piezas) x), 0)
+		        + coalesce((select sum((x->>'cantidad')::numeric) from consultas_corte_grupos g, jsonb_array_elements(g.piezas) x
+		                    where g.consulta_id = c.id), 0))::int
+		  from consultas_corte c
+		 where c.whatsapp_conversacion_id = $1 and c.cutting_order_id is null and c.cotizado_at is null
+		   and c.created_at > now() - interval '30 days'
+		 order by c.created_at desc limit 3`, convID)
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	out := []CorteEnRevision{}
+	for r.Next() {
+		var c CorteEnRevision
+		if err := r.Scan(&c.Token, &c.Material, &c.CreatedAt, &c.Piezas); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, r.Err()
 }
 
 // ObtenerConversacion es el detalle; nil si no existe.
@@ -314,6 +354,9 @@ func (s *Servicio) ObtenerConversacion(ctx context.Context, id string) (*Detalle
 		telefono = n
 	}
 	if d.EnRevision, err = s.presupuestosEnRevision(ctx, d.CustomerID, telefono); err != nil {
+		return nil, err
+	}
+	if d.CortesEnRevision, err = s.cortesEnRevision(ctx, id); err != nil {
 		return nil, err
 	}
 	if err := s.pool.QueryRow(ctx, `

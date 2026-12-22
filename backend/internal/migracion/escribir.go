@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"mjbj/internal/atributos"
 	"strings"
 	"time"
@@ -14,6 +15,7 @@ import (
 
 	"mjbj/internal/catalogo"
 	"mjbj/internal/cuit"
+	"mjbj/internal/formato"
 	"mjbj/internal/fotos"
 	"mjbj/internal/productos"
 	"mjbj/internal/sqlc"
@@ -620,28 +622,59 @@ func aplicarSaldos(ctx context.Context, tx pgx.Tx, filas []Fila, res *Resultado,
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('cuenta:' || $1))`, cliente); err != nil {
 			return err
 		}
-		ya, err := unID(ctx, tx, `SELECT id FROM account_movements WHERE customer_id = $1 AND referencia = $2 LIMIT 1`,
-			cliente, ReferenciaSaldo)
+		corregir, antes, diferencia, err := correccionDelSaldo(ctx, tx, `account_movements WHERE customer_id = $1`, cliente, ReferenciaSaldo, d["saldo"])
 		if err != nil {
 			return err
 		}
-		// Saldo cero: un movimiento en cero solo ensucia el resumen.
-		if ya != "" || numeroJS(d["saldo"]) == 0 {
+		if diferencia == "" {
 			res.Omitidos++
 			continue
 		}
-
 		detalle := d["detalle"]
 		if detalle == "" {
 			detalle = "Saldo inicial migrado del sistema anterior"
 		}
+		if corregir {
+			detalle = detalleDeCorreccion(antes, d["saldo"])
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO account_movements (customer_id, tipo, monto, detalle, referencia, created_by_user_id)
-			VALUES ($1, 'ajuste', $2::numeric, $3, $4, $5)`, cliente, d["saldo"], detalle, ReferenciaSaldo, op.UserID); err != nil {
+			VALUES ($1, 'ajuste', $2::numeric, $3, $4, $5)`, cliente, diferencia, detalle, ReferenciaSaldo, op.UserID); err != nil {
 			return err
 		}
-		res.Creados++
+		if corregir {
+			res.Actualizados++
+		} else {
+			res.Creados++
+		}
 	}
 	return nil
+}
+
+// correccionDelSaldo dice qué movimiento de saldo inicial hace falta para que
+// la cuenta quede con el saldo del archivo. Sin saldo inicial, el del archivo
+// (o nada si es cero: un movimiento en cero solo ensucia el resumen). Con uno
+// ya cargado, la diferencia: volver a subir el archivo corregido arregla el
+// saldo que entró mal, y el mismo archivo otra vez no cambia nada. Antes la
+// fila se omitía y un saldo mal migrado no se podía corregir subiendo de
+// nuevo (casos de la primera semana, 13). Solo mira los movimientos de saldo
+// inicial: lo que se vendió o cobró en el sistema nuevo no se toca.
+//
+// diferencia "" es «no hace falta nada»; antes es el saldo inicial que había.
+func correccionDelSaldo(ctx context.Context, tx pgx.Tx, desde, id, referencia, saldo string) (corregir bool, antes, diferencia string, err error) {
+	var cuantos int
+	if err = tx.QueryRow(ctx, `SELECT count(*)::int, coalesce(sum(monto), 0)::text, ($3::numeric - coalesce(sum(monto), 0))::text
+		FROM `+desde+` AND referencia = $2`, id, referencia, saldo).Scan(&cuantos, &antes, &diferencia); err != nil {
+		return false, "", "", err
+	}
+	if math.Abs(numeroJS(diferencia)) < 0.005 {
+		return cuantos > 0, antes, "", nil
+	}
+	return cuantos > 0, antes, diferencia, nil
+}
+
+// detalleDeCorreccion es cómo se lee la corrección en el resumen de cuenta.
+func detalleDeCorreccion(antes, ahora string) string {
+	return "Corrección del saldo inicial migrado: era " + formato.Moneda(numeroJS(antes)) + ", queda " + formato.Moneda(numeroJS(ahora))
 }
 
 /* ---------------------------- proveedores ---------------------------- */
@@ -669,20 +702,27 @@ func aplicarProveedores(ctx context.Context, tx pgx.Tx, filas []Fila, res *Resul
 			}
 		}
 
-		condicion := d["condicionIva"]
-		if condicion == "" {
-			condicion = "responsable_inscripto"
+		// Lo que el archivo no trae no borra lo que había, igual que en
+		// clientes y como ya lo decía la vista previa: volver a subir una
+		// exportación sin la columna del correo dejaba a todos los proveedores
+		// sin correo, y la condición que no vino los pasaba a responsable
+		// inscripto (casos de la primera semana, 14).
+		condicion := nulo(d["condicionIva"])
+		if f.Vacios["condicionIva"] {
+			condicion = nil
 		}
 		// La razón social es el nombre, como en el TS.
 		args := []any{d["nombre"], nulo(cuit.FormatearLargo(d["cuit"])), condicion, nulo(d["email"]), nulo(d["telefono"]), nulo(d["direccion"]),
 			nulo(d["notas"]), nulo(d["codigo"])}
 		if proveedor != "" {
-			_, err = tx.Exec(ctx, `UPDATE suppliers SET nombre = $1, razon_social = $1, cuit = $2, condicion_iva = $3::condicion_iva,
-				email = $4, telefono = $5, direccion = $6, notas = $7, codigo_legacy = $8 WHERE id = $9`, append(args, proveedor)...)
+			_, err = tx.Exec(ctx, `UPDATE suppliers SET nombre = $1, razon_social = $1, cuit = coalesce($2, cuit),
+				condicion_iva = coalesce($3::condicion_iva, condicion_iva), email = coalesce($4, email), telefono = coalesce($5, telefono),
+				direccion = coalesce($6, direccion), notas = coalesce($7, notas), codigo_legacy = coalesce($8, codigo_legacy) WHERE id = $9`,
+				append(args, proveedor)...)
 			res.Actualizados++
 		} else {
 			err = tx.QueryRow(ctx, `INSERT INTO suppliers (nombre, razon_social, cuit, condicion_iva, email, telefono, direccion, notas, codigo_legacy)
-				VALUES ($1, $1, $2, $3::condicion_iva, $4, $5, $6, $7, $8) RETURNING id`, args...).Scan(&proveedor)
+				VALUES ($1, $1, $2, coalesce($3::condicion_iva, 'responsable_inscripto'), $4, $5, $6, $7, $8) RETURNING id`, args...).Scan(&proveedor)
 			res.Creados++
 		}
 		if err != nil {
@@ -690,25 +730,29 @@ func aplicarProveedores(ctx context.Context, tx pgx.Tx, filas []Fila, res *Resul
 		}
 		nombres.poner(proveedor, claveDeNombre(d["nombre"], ""))
 
-		// El saldo va aparte: la ficha se actualiza siempre, el movimiento
-		// se carga una sola vez.
-		if numeroJS(d["saldo"]) == 0 {
+		// El saldo va aparte: la ficha se actualiza siempre, y el saldo
+		// inicial queda en lo que dice el archivo (con una corrección si ya
+		// estaba y cambió). Sin la columna, o vacío, no se toca.
+		if f.Vacios["saldo"] {
 			continue
 		}
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('proveedor:' || $1))`, proveedor); err != nil {
 			return err
 		}
-		ya, err := unID(ctx, tx, `SELECT id FROM supplier_movements WHERE supplier_id = $1 AND referencia = $2 LIMIT 1`,
-			proveedor, ReferenciaSaldoProveedor)
+		corregir, antes, diferencia, err := correccionDelSaldo(ctx, tx, `supplier_movements WHERE supplier_id = $1`, proveedor, ReferenciaSaldoProveedor, d["saldo"])
 		if err != nil {
 			return err
 		}
-		if ya != "" {
+		if diferencia == "" {
 			continue
 		}
+		detalle := "Saldo inicial migrado del sistema anterior"
+		if corregir {
+			detalle = detalleDeCorreccion(antes, d["saldo"])
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO supplier_movements (supplier_id, tipo, monto, detalle, referencia, created_by_user_id)
-			VALUES ($1, 'ajuste', $2::numeric, 'Saldo inicial migrado del sistema anterior', $3, $4)`,
-			proveedor, d["saldo"], ReferenciaSaldoProveedor, op.UserID); err != nil {
+			VALUES ($1, 'ajuste', $2::numeric, $3, $4, $5)`,
+			proveedor, diferencia, detalle, ReferenciaSaldoProveedor, op.UserID); err != nil {
 			return err
 		}
 	}

@@ -100,7 +100,7 @@ func (s *Servicio) EstadoDelSistema(ctx context.Context) (Estado, error) {
 			JOIN categories c ON c.id = p.category_id WHERE p.active AND v.active),
 		(SELECT count(*)::int FROM product_variants v JOIN products p ON p.id = v.product_id
 			JOIN categories c ON c.id = p.category_id WHERE p.active AND v.active AND `+catalogo.MedidaConDisponible+`),
-		(SELECT count(*)::int FROM account_movements WHERE referencia = $1)`, ReferenciaSaldo).
+		(SELECT count(DISTINCT customer_id)::int FROM account_movements WHERE referencia = $1)`, ReferenciaSaldo).
 		Scan(&e.Clientes, &e.ClientesMigrados, &e.Medidas, &e.ConExistencia, &e.SaldosMigrados)
 	return e, err
 }
@@ -205,9 +205,12 @@ func (s *Servicio) enLaBase(ctx context.Context, entidad string, filas []Fila) (
 	codigos, cuits, correos := recoger("codigo", false), recoger("cuit", true), recoger("email", false)
 	switch entidad {
 	case "saldos":
-		err = s.pool.QueryRow(ctx, `SELECT coalesce(sum(m.monto), 0)::text, count(*)::int FROM account_movements m
-			JOIN customers c ON c.id = m.customer_id
-			WHERE m.referencia = $1 AND (c.codigo_legacy = ANY($2) OR c.cuit = ANY($3) OR lower(c.email) = ANY($4))`,
+		// Por cliente: una corrección es otro movimiento de saldo inicial
+		// sobre la misma cuenta, y el que se corrigió a cero ya no cuenta.
+		err = s.pool.QueryRow(ctx, `SELECT coalesce(sum(neto), 0)::text, count(*) FILTER (WHERE neto <> 0)::int FROM (
+			SELECT sum(m.monto) AS neto FROM account_movements m JOIN customers c ON c.id = m.customer_id
+			WHERE m.referencia = $1 AND (c.codigo_legacy = ANY($2) OR c.cuit = ANY($3) OR lower(c.email) = ANY($4))
+			GROUP BY m.customer_id) x`,
 			ReferenciaSaldo, codigos, cuits, correos).Scan(&b.Total, &b.Cuantos)
 	case "clientes":
 		err = s.pool.QueryRow(ctx, `SELECT count(*)::int FROM customers WHERE codigo_legacy = ANY($1)`, codigos).Scan(&b.Cuantos)

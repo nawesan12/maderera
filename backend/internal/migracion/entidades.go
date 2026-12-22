@@ -134,9 +134,9 @@ var Entidades = []Entidad{
 	{
 		Clave:     "saldos",
 		Titulo:    "Saldos de cuenta corriente",
-		Resumen:   "Lo que cada cliente debe al día del corte. Se corre después de los clientes y una sola vez.",
-		Escribe:   "Carga un movimiento de ajuste por cliente, con el detalle «Saldo inicial migrado».",
-		Identidad: "El movimiento de saldo inicial de cada cliente. Si ya lo tiene, la fila se omite en vez de sumar de nuevo.",
+		Resumen:   "Lo que cada cliente debe al día del corte. Se corre después de los clientes.",
+		Escribe:   "Carga un movimiento de ajuste por cliente, con el detalle «Saldo inicial migrado». Si el cliente ya tenía saldo inicial y el archivo dice otro, carga la diferencia como corrección.",
+		Identidad: "El saldo inicial de cada cliente. Volver a subir el mismo archivo no suma nada; uno corregido deja la diferencia.",
 		Campos: []Campo{
 			{Clave: "codigo", Etiqueta: "Código del cliente", Tipo: "texto", Ayuda: "El mismo con el que se migraron los clientes. Es la forma más segura de encontrarlos.", Alias: []string{"codigo", "cod", "codcliente", "codigocliente", "nrocliente", "idcliente", "id"}},
 			{Clave: "cuit", Etiqueta: "CUIT", Tipo: "cuit", Alias: []string{"cuit", "cuil", "cuitcuil", "documento"}},
@@ -150,7 +150,7 @@ var Entidades = []Entidad{
 		Clave:     "proveedores",
 		Titulo:    "Proveedores",
 		Resumen:   "La cartera de proveedores con sus datos fiscales. Se puede correr en cualquier momento; no depende de nada.",
-		Escribe:   "Crea o actualiza la ficha del proveedor y, si viene saldo, deja un movimiento de saldo inicial en su cuenta corriente.",
+		Escribe:   "Crea o actualiza la ficha del proveedor y, si viene saldo, deja el saldo inicial en su cuenta corriente. Lo que el archivo no trae no borra lo que la ficha tenía.",
 		Identidad: "El código del sistema anterior, o el CUIT si no hay código. Volver a correr el archivo actualiza la ficha en vez de duplicarla.",
 		Campos: []Campo{
 			{Clave: "codigo", Etiqueta: "Código del proveedor", Tipo: "texto", Ayuda: "El del sistema viejo. Es lo que permite volver a subir el archivo sin duplicar la cartera.", Alias: []string{"codigo", "cod", "codproveedor", "codigoproveedor", "nroproveedor", "idproveedor", "id"}},

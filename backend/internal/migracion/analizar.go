@@ -56,11 +56,13 @@ func Analizar(e Entidad, nombre string, datos []byte) ArchivoAnalizado {
 	if len(cuerpo) > TopeDeFilas {
 		return errorDeArchivo(demasiadas(len(cuerpo)))
 	}
+	mapeo := Automapear(e, columnas)
+	marcarColumnasCriollas(mapeo, len(columnas), cuerpo)
 	return ArchivoAnalizado{
 		Archivo:      nombre,
 		Columnas:     columnas,
 		Filas:        cuerpo,
 		Codificacion: leida.Codificacion,
-		Mapeo:        Automapear(e, columnas),
+		Mapeo:        mapeo,
 	}
 }

@@ -436,15 +436,25 @@ func rubroDelTipo(m Mapeo, fila []string, d map[string]string) {
 // NormalizarFilas convierte las filas crudas en registros listos para
 // escribir, con lo que está mal en cada una. No toca la base.
 func NormalizarFilas(e Entidad, m Mapeo, filas [][]string) []Fila {
+	criollas := m.columnasCriollas(filas)
 	out := make([]Fila, len(filas))
 	for i, fila := range filas {
 		f := Fila{Linea: i + 2, Datos: make(map[string]string, len(e.Campos)), Errores: []string{}, Avisos: []string{}}
 		for _, c := range e.Campos {
 			bruto := ""
-			if j := m.de(c.Clave); j >= 0 && j < len(fila) {
+			j := m.de(c.Clave)
+			if j >= 0 && j < len(fila) {
 				bruto = fila[j]
 			}
 			l := leerCampo(c, bruto)
+			if c.Tipo == "numero" && criollas[j] && l.error == "" && reMilesOComa.MatchString(trimJS(bruto)) {
+				// «1,500» en una columna que escribe los decimales con coma
+				// es uno y medio, no mil quinientos. Con un cero más ya no se
+				// puede leer como miles, y se lee igual que «1,5».
+				if n, ok := planilla.InterpretarNumero(trimJS(bruto) + "0"); ok {
+					l.valor = n
+				}
+			}
 			f.Datos[c.Clave] = l.valor
 			if trimJS(bruto) == "" || l.porDefecto {
 				if f.Vacios == nil {
@@ -467,7 +477,158 @@ func NormalizarFilas(e Entidad, m Mapeo, filas [][]string) []Fila {
 		f.Avisos = append(f.Avisos, avs...)
 		out[i] = f
 	}
+	avisarRepetidas(e.Clave, out)
 	return out
+}
+
+// reMilesOComa es el número que se lee de dos maneras: «1,500» son mil
+// quinientos en una planilla que escribe «1,500.00» y uno y medio en una que
+// escribe «1,5».
+var reMilesOComa = regexp.MustCompile(`^-?\d{1,3},\d{3}$`)
+
+// PrefijoComa marca en el mapeo las columnas del archivo que escriben los
+// decimales con coma («coma:3» = 1). Lo pone Analizar, que ve el archivo
+// entero, y vuelve con cada lote: un lote de 200 filas que solo trae «1,500»
+// no alcanza para decidir, y la vista previa y la escritura tienen que leer
+// el mismo número.
+const PrefijoComa = "coma:"
+
+// columnasCriollas son las columnas con decimales con coma: las que dice el
+// mapeo, o —si el mapeo no lo dice (lo armó otro, o es una prueba)— las que
+// se deducen de estas filas.
+func (m Mapeo) columnasCriollas(filas [][]string) map[int]bool {
+	out := map[int]bool{}
+	dice := false
+	for k, v := range m {
+		if j, ok := strings.CutPrefix(k, PrefijoComa); ok {
+			dice = true
+			if n, err := strconv.Atoi(j); err == nil && v == 1 {
+				out[n] = true
+			}
+		}
+	}
+	if dice {
+		return out
+	}
+	for _, j := range m {
+		if j >= 0 && escribeDecimalesConComa(filas, j) {
+			out[j] = true
+		}
+	}
+	return out
+}
+
+// marcarColumnasCriollas anota en el mapeo cuáles columnas del archivo
+// escriben los decimales con coma, y cuáles no (con 0: un lote no vuelve a
+// deducir).
+func marcarColumnasCriollas(m Mapeo, columnas int, filas [][]string) {
+	for j := 0; j < columnas; j++ {
+		v := 0
+		if escribeDecimalesConComa(filas, j) {
+			v = 1
+		}
+		m[PrefijoComa+strconv.Itoa(j)] = v
+	}
+}
+
+// escribeDecimalesConComa mira la columna entera: si algún valor usa la coma
+// como decimal sin dudas («1.234,50», «12,5», «0,750») y ninguno usa el punto
+// («1,234.50», «12.5»), la columna es de las criollas. ISIS exporta las
+// existencias con tres decimales («2,500» metros de zócalo) y, leído de a un
+// valor, cada uno era mil veces más grande (casos de la primera semana, 3).
+func escribeDecimalesConComa(filas [][]string, j int) bool {
+	coma, punto := false, false
+	for _, fila := range filas {
+		if j >= len(fila) {
+			continue
+		}
+		t := strings.Map(func(r rune) rune {
+			if r >= '0' && r <= '9' || r == ',' || r == '.' {
+				return r
+			}
+			return -1
+		}, fila[j])
+		ic, ip := strings.LastIndex(t, ","), strings.LastIndex(t, ".")
+		switch {
+		case ic >= 0 && ip >= 0:
+			if ic > ip {
+				coma = true
+			} else {
+				punto = true
+			}
+		case ic >= 0:
+			if strings.Count(t, ",") == 1 && (len(t)-ic-1 != 3 || t[:ic] == "0" || t[:ic] == "") {
+				coma = true
+			}
+		case ip >= 0:
+			if strings.Count(t, ".") == 1 && (len(t)-ip-1 != 3 || t[:ip] == "0" || t[:ip] == "") {
+				punto = true
+			}
+		}
+	}
+	return coma && !punto
+}
+
+// repetida es con qué se reconoce que dos filas del archivo son la misma
+// cosa, y qué pasa cuando se repite.
+type repetida struct {
+	campos []string
+	nombre string
+	queda  string
+}
+
+var clavesRepetidas = map[string][]repetida{
+	"clientes": {
+		{[]string{"codigo"}, "El código", "la ficha queda con los datos de esta línea"},
+		{[]string{"cuit"}, "El CUIT", "se toma como el mismo cliente y la ficha queda con los datos y el código de esta línea"},
+	},
+	"proveedores": {
+		{[]string{"codigo"}, "El código", "la ficha queda con los datos de esta línea"},
+		{[]string{"cuit"}, "El CUIT", "se toma como el mismo proveedor y la ficha queda con los datos y el código de esta línea"},
+	},
+	"productos": {
+		{[]string{"sku"}, "El código", "la medida queda con los datos de esta línea"},
+	},
+	"stock": {
+		{[]string{"sku", "sucursal"}, "El código", "queda la existencia de esta línea, no se suman"},
+	},
+	"saldos": {
+		{[]string{"codigo"}, "El cliente", "queda el saldo de esta línea, no se suman. Si son comprobantes, juntalos en una línea por cliente"},
+		{[]string{"cuit"}, "El CUIT", "queda el saldo de esta línea, no se suman. Si son comprobantes, juntalos en una línea por cliente"},
+	},
+}
+
+// avisarRepetidas marca las filas que repiten la clave de una anterior. La
+// exportación de ISIS trae al mismo cliente dos veces (dado de alta de nuevo
+// con otro código, o una vez por sucursal) y la vista previa decía «Entran 2»
+// sin avisar que la segunda pisaba a la primera (casos de la primera
+// semana, 2).
+func avisarRepetidas(entidad string, filas []Fila) {
+	for _, r := range clavesRepetidas[entidad] {
+		vista := map[string]int{}
+		for i := range filas {
+			f := &filas[i]
+			if len(f.Errores) > 0 || f.Datos[r.campos[0]] == "" {
+				continue
+			}
+			partes := make([]string, len(r.campos))
+			for k, c := range r.campos {
+				partes[k] = comparable(f.Datos[c])
+			}
+			clave := strings.Join(partes, "\x00")
+			antes, ok := vista[clave]
+			vista[clave] = i
+			if !ok {
+				continue
+			}
+			// El CUIT repetido con el mismo código ya lo dijo el aviso del
+			// código.
+			if r.campos[0] == "cuit" && f.Datos["codigo"] != "" && filas[antes].Datos["codigo"] == f.Datos["codigo"] {
+				continue
+			}
+			f.Avisos = append(f.Avisos, fmt.Sprintf("%s %s ya está en la línea %d: %s.", r.nombre, f.Datos[r.campos[0]], filas[antes].Linea, r.queda))
+		}
+	}
 }
 
 /* -------------------------- vista previa -------------------------- */

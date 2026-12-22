@@ -11,5 +11,8 @@ export default function ImpresionLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  // La hoja es el contenido principal: sin `<main>`, el lector de pantalla
+  // no tenía adónde saltar y axe marcaba cada bloque «fuera de toda región»
+  // (segunda pasada de accesibilidad, 22/12). No cambia nada en papel.
+  return <main>{children}</main>;
 }

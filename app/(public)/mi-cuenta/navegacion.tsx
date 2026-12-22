@@ -155,7 +155,7 @@ export function NavegacionCuenta({
 
                 {contador > 0 && (
                   <span
-                    className="tabular flex h-[22px] lg:ml-auto min-w-[22px] items-center justify-center rounded-full bg-naranja-claro px-1.5 text-[12.5px] font-semibold text-acento-sobre-claro"
+                    className="tabular flex h-6 lg:ml-auto min-w-6 items-center justify-center rounded-full bg-naranja-claro px-1.5 text-sm font-semibold text-acento-sobre-claro"
                     aria-label={`${contador} pendiente${contador === 1 ? "" : "s"}`}
                   >
                     {contador}
@@ -210,7 +210,7 @@ function EnElTelefono({
   const activaEnResto = resto.find(esActiva);
   const pendientesEnResto = resto.reduce((n, s) => n + (contadores[s.href] ?? 0), 0);
   const celda = (activa: boolean) =>
-    `relative flex h-[58px] w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 text-[12.5px] leading-tight transition-colors ${
+    `relative flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-1.5 text-sm leading-tight transition-colors ${
       activa
         ? "bg-card font-semibold text-foreground shadow-[inset_0_-3px_0_0_var(--color-accion),0_1px_2px_rgb(60_50_40_/_0.06)]"
         : "bg-hundida text-texto-2"
@@ -226,7 +226,7 @@ function EnElTelefono({
             <li key={s.href} className="min-w-0">
               <Link href={s.href} aria-current={activa ? "page" : undefined} className={celda(activa)}>
                 <s.icono className={`h-[18px] w-[18px] shrink-0 ${activa ? "text-acento-texto" : "text-texto-3"}`} />
-                <span className="max-w-full truncate">
+                <span className="max-w-full hyphens-auto text-center [overflow-wrap:anywhere]">
                   {s.href === "/mi-cuenta/cuenta-corriente"
                     ? tx.cuentaCorta
                     : s.href === "/mi-cuenta/moldava"
@@ -251,7 +251,7 @@ function EnElTelefono({
             ) : (
               <ChevronDown className={`h-[18px] w-[18px] shrink-0 text-texto-3 transition-transform ${abierto ? "rotate-180" : ""}`} />
             )}
-            <span className="max-w-full truncate">{activaEnResto ? activaEnResto.titulo : tx.mas}</span>
+            <span className="max-w-full hyphens-auto text-center [overflow-wrap:anywhere]">{activaEnResto ? activaEnResto.titulo : tx.mas}</span>
             {pendientesEnResto > 0 && <Contador n={pendientesEnResto} className="absolute right-1 top-1" />}
           </button>
         </li>
@@ -287,7 +287,7 @@ function EnElTelefono({
 function Contador({ n, className = "" }: { n: number; className?: string }) {
   return (
     <span
-      className={`tabular flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-naranja-claro px-1.5 text-[12px] font-semibold text-acento-sobre-claro ${className}`}
+      className={`tabular flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-naranja-claro px-1.5 text-sm font-semibold text-acento-sobre-claro ${className}`}
       aria-label={`${n} pendiente${n === 1 ? "" : "s"}`}
     >
       {n}

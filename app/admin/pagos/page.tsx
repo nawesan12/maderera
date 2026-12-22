@@ -298,7 +298,7 @@ type Cobranza = Awaited<ReturnType<typeof cobranzasDelPeriodo>>["filas"][number]
 
 function Quien({ c }: { c: Cobranza }) {
   return c.customerId ? (
-    <Link href={`/admin/clientes/${c.customerId}`} className="hover:text-acento-texto hover:underline">
+    <Link href={`/admin/clientes/${c.customerId}`} className="inline-flex min-h-11 items-center hover:text-acento-texto hover:underline sm:min-h-0">
       {c.cliente}
     </Link>
   ) : (

@@ -33,7 +33,7 @@ export function Clave({ tieneClave, sinLaActual }: { tieneClave: boolean; sinLaA
             Guardar la clave
           </button>
           {estado.error && <p className="text-sm text-destructive">{estado.error}</p>}
-          {estado.ok && <p className="text-sm text-brand-green">{estado.ok}</p>}
+          {estado.ok && <p className="text-sm text-verde-texto">{estado.ok}</p>}
         </div>
       </form>
     </section>

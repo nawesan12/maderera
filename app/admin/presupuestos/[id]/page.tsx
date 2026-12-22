@@ -122,7 +122,7 @@ export default async function FichaPresupuestoPage({
             {p.customerId && verCliente ? (
               <Link
                 href={`/admin/clientes/${p.customerId}`}
-                className="text-lg font-medium hover:text-acento-texto"
+                className="inline-flex min-h-11 items-center text-lg font-medium hover:text-acento-texto sm:min-h-8"
               >
                 {p.cliente}
               </Link>

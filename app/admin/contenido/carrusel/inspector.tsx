@@ -447,17 +447,17 @@ function ElegirFoto({
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={heredada} alt="" className="h-full w-full object-cover opacity-45 grayscale-[35%]" />
-              <span className="absolute top-1.5 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-white">
+              <span className="absolute top-1.5 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-white">
                 La misma
               </span>
             </>
           ) : (
-            <span className="flex flex-col items-center gap-1 px-2 text-center text-[13px] leading-tight text-muted-foreground">
+            <span className="flex flex-col items-center gap-1 px-2 text-center text-sm leading-tight text-muted-foreground">
               <ImageOff className="h-5 w-5" aria-hidden />
               Sin imagen
             </span>
           )}
-          <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-black/55 py-1.5 text-[13px] font-semibold text-white opacity-90 transition-opacity group-hover:opacity-100">
+          <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-black/65 py-1.5 text-sm font-semibold text-white transition-opacity group-hover:opacity-100">
             <Upload className="h-3.5 w-3.5" aria-hidden />
             {url ? "Cambiar" : "Elegir"}
           </span>

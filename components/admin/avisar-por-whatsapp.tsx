@@ -105,7 +105,7 @@ export function AvisarPorWhatsapp({
         >
           <MessageCircle className="h-5 w-5" />
           {avisado ? "Volver a avisar por WhatsApp" : "Avisar por WhatsApp"}
-          <span className={`text-sm font-normal ${avisado ? "text-muted-foreground" : "text-white/85"}`}>gratis</span>
+          <span className={`text-sm font-normal ${avisado ? "text-muted-foreground" : "text-white"}`}>gratis</span>
           {atajo && (
             <kbd className={`hidden rounded border px-1 text-xs font-normal sm:inline ${avisado ? "" : "border-white/40"}`}>
               Alt W

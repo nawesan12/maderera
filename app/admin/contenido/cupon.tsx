@@ -103,7 +103,7 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
         No te vayas
         <span
           className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${
-            guardado.activo ? "bg-brand-green/15 text-brand-green" : "bg-hundida text-muted-foreground"
+            guardado.activo ? "bg-brand-green/15 text-verde-texto" : "bg-hundida text-muted-foreground"
           }`}
         >
           {guardado.activo ? "Encendido" : "Apagado"}
@@ -368,7 +368,7 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
             )}
             {estado.ok && !cambiado && (
               <p role="status" className="flex items-center gap-1.5 text-base text-muted-foreground">
-                <Check className="h-4 w-4 text-brand-green" />
+                <Check className="h-4 w-4 text-verde-texto" />
                 {estado.ok}
               </p>
             )}

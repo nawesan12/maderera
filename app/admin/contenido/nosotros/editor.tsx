@@ -538,7 +538,7 @@ function Marcas({ inicial }: { inicial: Marca[] }) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.logoUrl} alt="" className="max-h-full max-w-full object-contain" />
                   ) : (
-                    <span className="text-center text-[10px] font-semibold uppercase leading-tight text-neutral-500">
+                    <span className="text-center text-sm font-semibold leading-tight text-neutral-600">
                       Sin logo
                     </span>
                   )}

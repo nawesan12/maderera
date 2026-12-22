@@ -71,7 +71,7 @@ export function FiltrosDeMovimientos({
             href={href({ periodo: p.valor })}
             scroll={false}
             aria-current={periodo === p.valor ? "true" : undefined}
-            className={`inline-flex min-h-11 items-center sm:min-h-0 ${
+            className={`inline-flex min-h-11 items-center sm:min-h-8 ${
               periodo === p.valor ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"
             }`}
           >

@@ -193,13 +193,15 @@ function FotoDeCategoria({ categoria }: { categoria: CategoriaConFoto }) {
         <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_25_22_/_0.85)_0%,rgb(28_25_22_/_0.2)_55%,transparent_100%)]" aria-hidden />
         <span className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2 text-white">
           <span className="min-w-0 truncate text-base font-semibold">{categoria.name}</span>
-          <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/20 px-2.5 text-sm font-medium backdrop-blur-sm transition-colors group-hover:bg-white/30">
+          <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-black/35 px-2.5 text-sm font-medium backdrop-blur-sm transition-colors group-hover:bg-black/50">
             {subiendo ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             ) : (
               <ImagePlus className="h-4 w-4" aria-hidden />
             )}
-            {subiendo ? "Subiendo" : "Cambiar"}
+            {/* En el teléfono la pastilla queda en el ícono: con la palabra,
+                el nombre de la categoría se cortaba en una letra («T.»). */}
+            <span className="max-sm:sr-only">{subiendo ? "Subiendo" : "Cambiar"}</span>
           </span>
         </span>
         <input

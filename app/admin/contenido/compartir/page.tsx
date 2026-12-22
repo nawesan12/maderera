@@ -134,10 +134,10 @@ export default async function CompartirPage() {
                 <div className="space-y-0.5 px-3 py-2">
                   <p className="line-clamp-2 text-[15px] font-semibold leading-snug">{v.titulo}</p>
                   <p className="line-clamp-2 text-sm opacity-80">{v.descripcion}</p>
-                  <p className="text-sm opacity-60">{dominio}</p>
+                  <p className="text-sm opacity-75">{dominio}</p>
                 </div>
               </div>
-              <figcaption className="px-2 pb-0.5 pt-1.5 text-sm opacity-70">Así llega por WhatsApp</figcaption>
+              <figcaption className="px-2 pb-0.5 pt-1.5 text-sm opacity-80">Así llega por WhatsApp</figcaption>
             </figure>
 
             {/* Como la muestra Google. */}

@@ -96,6 +96,10 @@
   --color-accion: var(--accion);
   --color-accion-hover: var(--accion-hover);
   --color-acento-texto: var(--acento-texto);
+  /* El verde de marca como letra: `text-brand-green` da 3,8:1 sobre su propio
+     fondo claro («Encendido», «Cliente») y 3,5:1 en oscuro. Es el mismo verde
+     legible de los saldos a favor, con nombre de uso (22/12). */
+  --color-verde-texto: var(--saldo-favor);
   --color-acento-sobre-claro: var(--acento-sobre-claro);
 }
 
@@ -597,6 +601,14 @@ html:has(.panel) {
   --text-sm--line-height: 1.45;
 }
 
+/* El portal del cliente (Mi cuenta) usa la misma escala chica: el «Pago» y
+   «Retiro en» de un pedido, la etiqueta de un movimiento, iban a 12 px. Solo
+   `text-xs`: el `text-sm` ya está en 14 y el sitio que lo rodea no cambia. */
+html:has([data-portal]) {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+}
+
 html:has(.panel[data-letra="grande"]) {
   font-size: 112.5%;
 }
@@ -887,8 +899,17 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     min-height: 2.75rem;
   }
 
-  :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"]) :is(button, a):is([data-slot="button"][class*="size-"], [class*="h-10 w-10"], [class*="size-10"]) {
+  /* Los de solo ícono de 32 y 36 px de ancho (`w-8`, `w-9`) también: las
+     reacciones de WhatsApp, «Negrita», «Subir el bloque» y «Mover» de los
+     editores de Contenido medían 32–36 (segunda pasada, 22/12). `~=` busca
+     la clase entera: `w-8` no es `max-w-80`. */
+  :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"]) :is(button, a):is([data-slot="button"][class*="size-"], [class*="h-10 w-10"], [class*="size-10"], [class~="w-8"], [class~="w-9"], [class~="size-8"], [class~="size-9"]) {
     min-width: 2.75rem;
+  }
+
+  /* Los renglones de los menús «⋯» (Depositar, Anular un cheque) medían 40. */
+  [data-slot="dropdown-menu-item"] {
+    min-height: 2.75rem;
   }
 }
 
@@ -897,8 +918,12 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    toda pantalla que se maneja con el dedo). Quedaban en 40 px: el filtro de
    período de Reportes y el buscador de WhatsApp se erraban. */
 @media (max-width: 767px), (pointer: coarse) {
-  :is(.panel, [data-slot="dialog-content"], [data-slot="sheet-content"])
-    :is(input, select):not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]) {
+  /* Los `:not()` van encadenados, no en lista: así la regla pesa más que la de
+     los 40 px de arriba (`.panel :is(…):not():not()`). Con un solo `:not(a, b)`
+     pesaba menos y perdía: los campos seguían en 40 px en el teléfono, aunque
+     esto estuviera escrito (segunda pasada, 22/12). */
+  :is(.panel, [data-portal], [data-slot="dialog-content"], [data-slot="sheet-content"])
+    :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]) {
     min-height: 2.75rem;
   }
 }
@@ -907,7 +932,10 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    tarjeta: «Dar de baja» daba 2,8 y «Ver ficha» 3,1. El fondo sólido de
    `bg-destructive` (con letra blanca) queda como está: solo se aclara la
    letra. Fuera de capa para ganarle a la utilidad de Tailwind. */
-.dark .text-destructive {
+.dark .text-destructive,
+.dark [data-slot="dropdown-menu-item"][data-variant="destructive"],
+.dark [data-slot="dropdown-menu-item"][data-variant="destructive"] svg {
+  /* El «Anular» de los menús (cheques, comprobantes) daba 2,8:1 (22/12). */
   color: oklch(0.72 0.16 28);
 }
 
@@ -1965,6 +1993,18 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   }
 }
 
+/* Un «Ver el mensaje», «Editar la ficha» o «Anular esta orden» que abre un
+   <details> medía 22–24 px de alto: se erraba con el dedo y en la compu no
+   llegaba al mínimo de WCAG 2.2 (24 px). Crece a 44 sin perder el triángulo
+   (sigue siendo `list-item`): el relleno centra el renglón. En `@layer base`
+   para que el `py-4` o el `h-12` de un summary con forma propia manden. */
+@layer base {
+  :where(.panel, [data-portal], [data-slot="dialog-content"], [data-slot="sheet-content"]) summary {
+    min-height: 2.75rem;
+    padding-block: max(0px, calc((2.75rem - 1lh) / 2));
+  }
+}
+
 /* Ninguna tabla del panel trae un ancho mínimo para pantalla grande que la
    haga correrse en una tablet o con el menú abierto: las columnas se
    reparten lo que hay y el texto baja de renglón. */
@@ -2332,6 +2372,13 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
+/* Los campos de fecha y hora reparten el foco entre día, mes y año, que viven
+   adentro del campo: `:focus-visible` no prende en el campo y Tab no mostraba
+   dónde se estaba (Cierres del local, 22/12). Se marca el campo entero. */
+:is(input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"]):not([data-foco-propio]):focus-within {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
 /* Sobre el naranja o el verde lleno, el anillo naranja se pierde contra el
    botón: el contorno va separado con un hueco del color del fondo. */
 :is(.bg-accion, .boton-accion, .bg-primary, .bg-whatsapp-boton, .bg-verde-whatsapp):focus-visible {
@@ -2410,4 +2457,17 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    la barra fija de 60 px y no tapadas por ella. */
 .panel main [id] {
   scroll-margin-top: 76px;
+}
+
+/* El taller se usa en la tablet del aserradero, con guantes: todo lo que se
+   toca llega a 56 px, de alto y de ancho (los botones de solo ícono del
+   encabezado medían 46 y los de cada corte 48). También los diálogos que
+   abre, que cuelgan del body. Segunda pasada de accesibilidad (22/12). */
+.panel[data-taller] :is(button, a[href], [role="tab"], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not([data-slot="switch"]),
+html:has(.panel[data-taller]) [data-slot="dialog-content"] :is(button, a[href], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])):not([data-slot="switch"]) {
+  min-height: 3.5rem;
+}
+.panel[data-taller] :is(button, a[href]):not([data-slot="switch"]),
+html:has(.panel[data-taller]) [data-slot="dialog-content"] :is(button, a[href]):not([data-slot="switch"]) {
+  min-width: 3.5rem;
 }

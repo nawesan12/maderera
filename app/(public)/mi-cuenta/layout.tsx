@@ -93,7 +93,7 @@ async function CuentaConSesion({
   const distintivo = distintivoDeLista(cliente?.tipo, cliente?.lista);
 
   return (
-    <div className="min-h-screen bg-sitio-alt" data-sin-flotante-en-celular>
+    <div className="min-h-screen bg-sitio-alt" data-sin-flotante-en-celular data-portal>
       <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:py-10">
         <header className="mb-4 flex flex-wrap items-end justify-between gap-x-5 gap-y-2 lg:mb-[26px]">
           <div>
@@ -105,7 +105,7 @@ async function CuentaConSesion({
                 {nombreDePila}
               </p>
               {distintivo && (
-                <span className="rounded-full bg-naranja-claro px-[11px] py-[5px] text-[11.5px] font-bold uppercase tracking-[0.09em] text-acento-sobre-claro">
+                <span className="rounded-full bg-naranja-claro px-[11px] py-[5px] text-sm font-bold uppercase tracking-[0.06em] text-acento-sobre-claro">
                   {distintivo}
                 </span>
               )}

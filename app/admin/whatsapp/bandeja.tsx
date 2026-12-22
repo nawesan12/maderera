@@ -291,7 +291,7 @@ export function Bandeja({
                   >
                     <span
                       className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base font-semibold ${
-                        c.customerId ? "bg-brand-green/15 text-brand-green" : "bg-muted text-muted-foreground"
+                        c.customerId ? "bg-brand-green/15 text-verde-texto" : "bg-muted text-muted-foreground"
                       }`}
                       aria-hidden
                     >

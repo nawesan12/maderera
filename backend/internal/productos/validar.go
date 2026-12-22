@@ -78,6 +78,11 @@ type FormVariante struct {
 	// diferencia contra esto, no se pisa con un valor viejo.
 	StockCentralVisto    string `json:"stockCentralVisto"`
 	StockAserraderoVisto string `json:"stockAserraderoVisto"`
+	// Los precios que mostraba la ficha al abrirse (casos sin señal y a la
+	// vez, 10): si no se tocaron, el precio de la lista no se pisa, aunque
+	// mientras tanto alguien lo haya cambiado desde Precios. Nil: no vino.
+	PrecioGeneralVisto     *string `json:"precioGeneralVisto"`
+	PrecioProfesionalVisto *string `json:"precioProfesionalVisto"`
 	// Stocks es el stock por sucursal, con el id de la fila de `branches`.
 	// Si viene, manda: los cuatro campos de arriba son el formato de cuando
 	// había dos sucursales escritas en el código, y quedan para quien todavía
@@ -122,7 +127,9 @@ type Variante struct {
 	ValorLibre                            string
 	CodigoBarras                          string
 	PrecioGeneral, PrecioProfesional      string
-	Stocks                                []StockDeSucursal
+	// Lo que la ficha mostraba al abrirse; nil si no vino (un alta).
+	PrecioGeneralVisto, PrecioProfesionalVisto *float64
+	Stocks                                     []StockDeSucursal
 }
 
 // StockDeSucursal es el stock validado de una sucursal. La sucursal va por id
@@ -283,6 +290,23 @@ func (v *validador) precio(campo, s string) string {
 		return s
 	}
 	return strconv.FormatFloat(n, 'f', -1, 64)
+}
+
+// precioVisto lee el precio que la ficha mostraba al abrirse. Vacío es sin
+// precio (0); lo que no se entiende es como si no hubiera venido.
+func precioVisto(s *string) *float64 {
+	if s == nil {
+		return nil
+	}
+	t := strings.TrimSpace(*s)
+	n := 0.0
+	if t != "" {
+		n = precios.ParsearImporte(t)
+	}
+	if math.IsNaN(n) || math.IsInf(n, 0) || n < 0 {
+		return nil
+	}
+	return &n
 }
 
 func (v *validador) uuid(campo, s, mensaje string) {
@@ -449,6 +473,8 @@ func Validar(f FormProducto) (Producto, *ErrorDeCampo) {
 		x.CodigoBarras = v.texto(c+"codigoBarras", fv.CodigoBarras, 0, 60, "")
 		x.PrecioGeneral = v.precio(c+"precioGeneral", fv.PrecioGeneral)
 		x.PrecioProfesional = v.precio(c+"precioProfesional", fv.PrecioProfesional)
+		x.PrecioGeneralVisto = precioVisto(fv.PrecioGeneralVisto)
+		x.PrecioProfesionalVisto = precioVisto(fv.PrecioProfesionalVisto)
 		if len(fv.Stocks) > 0 {
 			repetida := map[string]bool{}
 			for k, st := range fv.Stocks {

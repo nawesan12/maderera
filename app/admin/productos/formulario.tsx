@@ -47,6 +47,7 @@ import {
 import { generarSlug } from "@/lib/validation/product";
 import { importeDelCampo, importeParaElCampo } from "@/lib/formato";
 import { guardarProducto, type EstadoFormulario } from "./actions";
+import { accionConSenal } from "@/lib/sin-senal";
 import { MedidasSacadas } from "./medidas-sacadas";
 import {
   BarraGuardar,
@@ -173,6 +174,12 @@ const varianteVacia = vacia;
 
 const estadoInicial: EstadoFormulario = {};
 
+/**
+ * Sin señal, el aviso arriba y los veinte campos como estaban (casos sin
+ * señal y a la vez, 6): antes la pantalla entera pasaba a «Algo salió mal».
+ */
+const guardarConSenal = accionConSenal(guardarProducto);
+
 export function FormularioProducto({
   inicial,
   imputaciones = [],
@@ -206,10 +213,7 @@ export function FormularioProducto({
   /** Quien no entra a Precios no cambia el precio de una medida que ya está. */
   cambiaPrecios?: boolean;
 }) {
-  const [estado, accion, pendiente] = useActionState(
-    guardarProducto,
-    estadoInicial,
-  );
+  const [estado, accion, pendiente] = useActionState(guardarConSenal, estadoInicial);
   const [pestana, setPestana] =
     useState<(typeof PESTANAS)[number]["id"]>(pestanaInicial);
 
@@ -329,6 +333,15 @@ export function FormularioProducto({
               largoMm: numeroParaMandar(v.largoMm),
               anchoMm: numeroParaMandar(v.anchoMm),
               espesorMm: numeroParaMandar(v.espesorMm),
+              // Y los precios que se vieron, con el mismo formato del campo:
+              // si no se tocaron, Go no pisa un aumento hecho mientras tanto
+              // desde Precios.
+              ...(visto
+                ? {
+                    precioGeneralVisto: importeParaElCampo(visto.precioGeneral) || "0",
+                    precioProfesionalVisto: importeParaElCampo(visto.precioProfesional),
+                  }
+                : {}),
               // Una entrada por sucursal activa, en el orden de la pantalla:
               // Go señala el error por esa posición.
               stocks: sucursales.map((s) => {

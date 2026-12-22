@@ -627,6 +627,9 @@ export interface components {
                 /** @description El stock que mostraba la ficha al abrirse. Si viene, el cambio se aplica por diferencia; si no cambió, el físico no se toca. */
                 stockCentralVisto?: string;
                 stockAserraderoVisto?: string;
+                /** @description El precio general que mostraba la ficha al abrirse. Si viene y el precio no se tocó, el de la lista no se pisa. */
+                precioGeneralVisto?: string;
+                precioProfesionalVisto?: string;
                 /** @description El stock de cada sucursal, por id de la base. Si viene, manda sobre stockCentral y compañía (el formato viejo). */
                 stocks?: {
                     sucursal: string;

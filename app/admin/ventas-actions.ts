@@ -312,7 +312,9 @@ export async function devolverPedidoFacturado(
 export async function corregirPedido(
   id: string,
   correccion: {
-    renglones: { orderItemId: string; cantidad: number; precioUnitario: number }[];
+    /** Con lo que mostraba el diálogo al abrirse (cantidadVista, precioVisto y renglonesVistos). */
+    renglones: { orderItemId: string; cantidad: number; precioUnitario: number; cantidadVista?: number; precioVisto?: number }[];
+    renglonesVistos?: number;
     nuevos?: { variantId: string; descripcion: string; unidad?: string; cantidad: number; precioUnitario: number }[];
     costoEnvio?: number;
     entrega?: "retiro" | "envio";

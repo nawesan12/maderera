@@ -46,6 +46,8 @@ type RenglonCorregido struct {
 	OrderItemID    string  `json:"orderItemId"`
 	Cantidad       float64 `json:"cantidad"`
 	PrecioUnitario float64 `json:"precioUnitario"`
+	// Lo que mostraba el diálogo al abrirse (nil: quien no lo manda).
+	CantidadVista, PrecioVisto *float64 `json:"-"`
 }
 
 // RenglonNuevo es un renglón que se suma al corregir (mes simulado 2: la
@@ -73,6 +75,9 @@ type Correccion struct {
 	Motivo    string
 	PIN       string
 	Ficha     string
+	// RenglonesVistos: cuántos renglones mostraba el diálogo al abrirse
+	// (nil: quien no lo manda). Ver Corregir.
+	RenglonesVistos *int
 }
 
 // Corregir corrige los renglones y el flete de un pedido sin factura ni
@@ -172,6 +177,24 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 		filas.Close()
 		if err := filas.Err(); err != nil {
 			return err
+		}
+
+		// **Lo que vio quien corrige** (casos sin señal y a la vez, 12): dos
+		// personas con el mismo pedido abierto, o la misma corrección que se
+		// vuelve a mandar porque se cortó la señal después de guardarse. El
+		// diálogo manda todos los renglones con su cantidad y su precio, así
+		// que el segundo pisaba lo que había cambiado el primero sin que nadie
+		// se enterara, y el reintento sumaba otra vez los renglones nuevos.
+		// Si el pedido ya no es el que se vio, no se corrige a ciegas.
+		otro := c.RenglonesVistos != nil && *c.RenglonesVistos != len(orden)
+		for _, r := range c.Renglones {
+			if x, ok := items[r.OrderItemID]; ok && !otro {
+				otro = (r.CantidadVista != nil && math.Abs(*r.CantidadVista-x.cantidad) > 1e-9) ||
+					(r.PrecioVisto != nil && math.Abs(*r.PrecioVisto-x.precio) > 0.005)
+			}
+		}
+		if otro {
+			return fallo("Mientras corregías, " + p.numero + " cambió (o esta corrección ya se guardó). Cerrá, mirá cómo quedó y volvé a corregir.")
 		}
 
 		var notas []string

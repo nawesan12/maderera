@@ -5471,6 +5471,8 @@ type CuttingOrder struct {
 	PasadasPrevias      *int32      `json:"pasadasPrevias"`
 	Fracciones          []string    `json:"fracciones"`
 	MetrosCorte         *jsmath.Num `json:"metrosCorte"`
+	Clave               *string     `json:"clave"`
+	Huella              *string     `json:"huella"`
 }
 
 type CuttingRate struct {
@@ -5839,6 +5841,7 @@ type Invoice struct {
 	CaeAmbiente          *string           `json:"caeAmbiente"`
 	ReemplazadaPorID     *string           `json:"reemplazadaPorId"`
 	Clave                *string           `json:"clave"`
+	Huella               *string           `json:"huella"`
 }
 
 type InvoiceItem struct {
@@ -6315,6 +6318,8 @@ type Product struct {
 	Atributos             []string     `json:"atributos"`
 	AtributoLibre         *string      `json:"atributoLibre"`
 	SoloConsulta          bool         `json:"soloConsulta"`
+	Clave                 *string      `json:"clave"`
+	Huella                *string      `json:"huella"`
 }
 
 type ProductImage struct {
@@ -6541,6 +6546,8 @@ type Quote struct {
 	VinoDe              *string           `json:"vinoDe"`
 	PersonaUserID       *string           `json:"personaUserId"`
 	RespondidoPorUserID *string           `json:"respondidoPorUserId"`
+	Clave               *string           `json:"clave"`
+	Huella              *string           `json:"huella"`
 }
 
 type QuoteItem struct {
@@ -6811,6 +6818,7 @@ type StockTraslado struct {
 	AnuladoAt         pgtype.Timestamptz `json:"anuladoAt"`
 	AnuladoPorUserID  *string            `json:"anuladoPorUserId"`
 	Clave             *string            `json:"clave"`
+	Huella            *string            `json:"huella"`
 }
 
 type StockTrasladoItem struct {

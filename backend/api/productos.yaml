@@ -768,6 +768,7 @@ components:
           items: { type: string }
         atributoLibre: { type: string, description: "El nombre del atributo libre: «Presentación», «Tipo»" }
         confirmarPrecios: { type: boolean, description: "Guarda aunque un precio pase a más del triple o a menos de un tercio (el 422 con el campo «confirmar» lo pregunta)" }
+        clave: { type: string, maxLength: 40, description: "Solo en el alta: la clave del formulario contra los reintentos; la misma con los mismos datos devuelve el producto ya creado" }
         fotos:
           type: array
           maxItems: 30

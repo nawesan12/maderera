@@ -38,9 +38,18 @@ export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name
   const [renglones, setRenglones] = useState<Renglon[]>([]);
   const [nota, setNota] = useState("");
   const [error, setError] = useState("");
-  // La clave del traslado: la misma hasta que sale, así el toque que se
-  // repite porque se cortó la señal no baja el origen dos veces.
+  // La clave del traslado: la misma mientras se reintenta, así el toque que
+  // se repite porque se cortó la señal no baja el origen dos veces. Nueva al
+  // abrir el diálogo: con la de antes, el traslado siguiente quedaba trabado
+  // en «ya salió con otros datos» hasta recargar. Salvo que el último envío
+  // se haya quedado sin señal: no se sabe si llegó, y la misma clave lo frena.
   const [clave, setClave] = useState(() => crypto.randomUUID());
+  const sinSaber = useRef(false);
+
+  function abrir(si: boolean) {
+    if (si && !sinSaber.current) setClave(crypto.randomUUID());
+    setAbierto(si);
+  }
   const cantidades = useRef(new Map<string, HTMLInputElement>());
   const buscador = useRef<HTMLInputElement>(null);
 
@@ -112,11 +121,11 @@ export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name
           }),
         SIN_SENAL_CON_CLAVE,
       );
+      sinSaber.current = r.error === SIN_SENAL_CON_CLAVE;
       if (r.error || !r.id) {
         setError(r.error ?? "No se pudo registrar el traslado.");
         return;
       }
-      setClave(crypto.randomUUID());
       toast.success(`${r.codigo} en camino a ${nombres[destino]}`);
       setAbierto(false);
       setRenglones([]);
@@ -126,7 +135,7 @@ export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name
   }
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={abierto} onOpenChange={abrir}>
       <DialogTrigger className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark">
         <Truck className="h-4 w-4" aria-hidden="true" />
         Trasladar

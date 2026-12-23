@@ -597,6 +597,8 @@ export interface components {
             atributoLibre?: string;
             /** @description Guarda aunque un precio pase a más del triple o a menos de un tercio (el 422 con el campo «confirmar» lo pregunta) */
             confirmarPrecios?: boolean;
+            /** @description Solo en el alta: la clave del formulario contra los reintentos; la misma con los mismos datos devuelve el producto ya creado */
+            clave?: string;
             /** @description Las fotos subidas antes de guardar (fotos pendientes), en orden; la primera es la principal. Solo en el alta. */
             fotos?: {
                 id: string;

@@ -224,7 +224,10 @@ export async function crearPresupuesto(_previo: EstadoVenta, formData: FormData)
   // que pregunta cómo se entrega y cómo paga.
   const pasar = formData.get("convertir") === "si";
 
-  const r = await (await api()).POST("/api/v1/admin/presupuestos", { body: { cabecera, lineas, convertir: false } });
+  const clave = String(formData.get("clave") ?? "");
+  const r = await (await api()).POST("/api/v1/admin/presupuestos", {
+    body: { cabecera, lineas, convertir: false, ...(clave ? { clave } : {}) },
+  });
   if (!r.data) return fallo(r);
 
   refrescar();

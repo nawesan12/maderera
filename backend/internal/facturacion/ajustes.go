@@ -2,6 +2,7 @@ package facturacion
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -357,6 +358,19 @@ func (s *Servicio) puntosQueArcaNoTiene(ctx context.Context, cfg *fiscal.Config)
 	if err != nil || len(activos) == 0 {
 		return ""
 	}
+	// Unos minutos, lo que ya contestó ARCA (revisión del 23/12): cada vez
+	// que se abría la pantalla se pedían el ticket y los puntos. Lo que no
+	// se pudo preguntar no se guarda: la próxima vez se vuelve a intentar.
+	clave := cfg.Ambiente + "|" + cfg.Cuit + "|" + fmt.Sprint(activos)
+	if c := s.puntosArca; c != nil {
+		c.mu.Lock()
+		vale := c.clave == clave && s.ahora().Before(c.hasta)
+		msj := c.msj
+		c.mu.Unlock()
+		if vale {
+			return msj
+		}
+	}
 	t, err := s.ticket(ctx, cfg)
 	if err != nil {
 		return ""
@@ -369,6 +383,28 @@ func (s *Servicio) puntosQueArcaNoTiene(ctx context.Context, cfg *fiscal.Config)
 	if msj != "" {
 		return ""
 	}
+	m := mensajeDePuntos(activos, deArca)
+	if c := s.puntosArca; c != nil {
+		c.mu.Lock()
+		c.clave, c.hasta, c.msj = clave, s.ahora().Add(DuracionPuntosDeArca), m
+		c.mu.Unlock()
+	}
+	return m
+}
+
+// olvidarPuntosDeArca borra lo guardado (las pruebas que cambian lo que
+// contesta el simulador).
+func (s *Servicio) olvidarPuntosDeArca() {
+	if c := s.puntosArca; c != nil {
+		c.mu.Lock()
+		c.clave = ""
+		c.mu.Unlock()
+	}
+}
+
+// mensajeDePuntos es lo que dice el estado de los puntos activos que ARCA
+// no tiene habilitados para web service, o "" si están todos.
+func mensajeDePuntos(activos []int64, deArca []fiscal.PuntoDeArca) string {
 	faltan, bloqueados := fiscal.PuntosSinHabilitar(activos, deArca)
 	lista := func(ns []int64) string {
 		partes := make([]string, len(ns))

@@ -29,6 +29,7 @@ Las pruebas nuevas están en `backend/internal/facturacion/casos_fiscales_test.g
 - **Qué pasa:** una ficha vieja, o un pedido que entra por la API interna, trae un CUIT con el último número mal o un documento de nueve números.
 - **Qué hacía:** a la A la frenaba antes de numerarla. A la B no: iba a ARCA con DocTipo 80, ARCA la rechazaba (10015) y el número quedaba tomado. Un documento de nueve o diez números salía como consumidor final sin documento: en el papel figuraba un número que ARCA no tenía.
 - **Qué se cambió:** en cualquier letra, si el documento no es un CUIT válido ni un DNI, la emisión frena antes de numerar y dice «El documento del cliente no sirve para facturar» con el motivo. En el mostrador, la venta queda registrada y avisa que el comprobante no se creó, como con cualquier otro dato que falta. Prueba: `TestElDocumentoMalNoSeNumera`.
+- **Corrección del 23/12:** el chequeo también frenaba la nota de crédito o débito de una B emitida antes, con un documento de nueve o diez números: la factura quedaba sin cómo anularse. La nota lleva el documento del original y a ARCA le llega igual que le llegó el original (el mismo DocTipo y DocNro), sin el chequeo nuevo. Prueba: `TestLaNotaDeUnaFacturaViejaConDocumentoRaro`.
 - **Estado:** arreglado en esta tanda.
 
 ### 3. Factura A a un responsable inscripto con CUIT inválido, inexistente o dado de baja
@@ -94,7 +95,7 @@ Las pruebas nuevas están en `backend/internal/facturacion/casos_fiscales_test.g
 
 - **Qué pasa:** en ARCA el punto de venta se dio de alta como «Factura en línea» y no como web service, se cargó con otro número, o está bloqueado o dado de baja.
 - **Qué hacía:** no se notaba hasta la primera venta. ARCA no autorizaba nada de ese punto, y cada comprobante emitido ahí quedaba numerado y sin CAE.
-- **Qué se cambió:** el estado de ARCA, arriba de **ARCA e impuestos › Configuración**, compara los puntos de venta activos con los que ARCA tiene dados de alta para web service (FEParamGetPtosVenta). Dice cuál falta y cuál está bloqueado o dado de baja. Solo en producción, porque en homologación ARCA no tiene puntos. El simulador contesta ese método. Prueba: `TestElPuntoDeVentaQueArcaNoTiene`. El manual (`punto-de-venta-nuevo`) dice que hay que mirarlo.
+- **Qué se cambió:** el estado de ARCA, arriba de **ARCA e impuestos › Configuración**, compara los puntos de venta activos con los que ARCA tiene dados de alta para web service (FEParamGetPtosVenta). Dice cuál falta y cuál está bloqueado o dado de baja. Solo en producción, porque en homologación ARCA no tiene puntos. El simulador contesta ese método. Prueba: `TestElPuntoDeVentaQueArcaNoTiene`. El manual (`punto-de-venta-nuevo`) dice que hay que mirarlo. Desde el 23/12, lo que contestó ARCA se guarda cinco minutos (antes se pedían el ticket y los puntos cada vez que se abría la pantalla): con un punto que se activa o desactiva se pregunta de nuevo, y lo que se arregla del lado de ARCA tarda hasta cinco minutos en verse. Prueba: `TestElEstadoDeArcaNoPreguntaCadaVez`.
 - **Estado:** arreglado en esta tanda. Falta comprobar contra ARCA de producción cómo contesta un punto «Factura en línea». **Depende del certificado.**
 
 ### 13. La fecha del comprobante fuera de lo que ARCA acepta

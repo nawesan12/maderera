@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { crearPresupuesto, editarPresupuesto } from "@/app/admin/ventas-actions";
-import { accionConSenal } from "@/lib/sin-senal";
+import { accionConSenal, conClave, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
 
 import { buscarClientes, buscarEnMostrador } from "@/app/mostrador/actions";
 import { formatearMonto } from "@/components/admin/formato";
@@ -43,7 +43,7 @@ import { CampoFecha } from "@/components/ui/campo-fecha";
  * y a la vez, 6): antes la pantalla pasaba a «Algo salió mal» y el
  * presupuesto se perdía.
  */
-const crearConSenal = accionConSenal(crearPresupuesto);
+const crearConSenal = accionConSenal(crearPresupuesto, SIN_SENAL_CON_CLAVE);
 const editarConSenal = accionConSenal(editarPresupuesto);
 
 export interface Linea {
@@ -145,8 +145,11 @@ function Formulario({
   /** Las tarifas de corte activas: el corte y el canto van como renglones. */
   tarifas?: TarifaDeCorte[];
 }) {
+  // La clave del alta: el envío repetido porque se cortó la señal no carga
+  // otro presupuesto con el número siguiente. Corregir no la necesita.
+  const [crear] = useState(() => conClave(crearConSenal));
   const [estado, accion, pendiente] = useActionState(
-    editar ? editarConSenal : crearConSenal,
+    editar ? editarConSenal : crear,
     estadoInicial,
   );
 

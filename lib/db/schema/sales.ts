@@ -101,6 +101,9 @@ export const quotes = pgTable(
     publicToken: uuid().notNull().defaultRandom(),
     /** De dónde vino quien lo pidió en el sitio: el link con origen (00920). */
     vinoDe: text(),
+    /* 01161: la clave del alta contra los reintentos y la huella de lo que se mandó. */
+    clave: text(),
+    huella: text(),
   },
   (t) => [
     uniqueIndex("quotes_numero_idx").on(t.numero),
@@ -623,6 +626,9 @@ export const cuttingOrders = pgTable(
     fracciones: text().array(),
     /* 00459: el pedido del corte que se rehace (FK en goose). */
     rehacerDe: uuid(),
+    /* 01161: la clave del alta contra los reintentos y la huella de lo que se mandó. */
+    clave: text(),
+    huella: text(),
   },
   (t) => [
     uniqueIndex("cutting_orders_numero_idx").on(t.numero),

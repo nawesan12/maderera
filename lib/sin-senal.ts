@@ -67,3 +67,44 @@ export function accionConSenal<S extends { error?: string }, A extends unknown[]
     }
   };
 }
+
+/**
+ * La clave de idempotencia de un formulario que crea algo (una factura, un
+ * presupuesto, un corte, un producto): la misma mientras se reintenta lo
+ * mismo, así el envío que se repite porque se cortó la señal devuelve lo que
+ * ya se hizo en vez de hacerlo otra vez.
+ *
+ * Se renueva cuando el servidor ya contestó y los datos cambiaron: Go
+ * rechaza la misma clave con otros datos («ya salió con otros datos»), y
+ * quien lo revisó y corrigió tiene que poder mandar lo nuevo. Sin señal no
+ * se renueva: no se sabe si llegó, y la misma clave es la que lo frena.
+ *
+ * Se arma una vez por formulario (`useState(() => conClave(accion))`) y pone
+ * el campo `clave` en lo que manda.
+ */
+export function conClave<S extends { error?: string }>(
+  accion: (anterior: S, datos: FormData) => Promise<S>,
+  nueva: () => string = () => crypto.randomUUID(),
+): (anterior: S, datos: FormData) => Promise<S> {
+  let clave = "";
+  let enviado: { huella: string; respondio: boolean } | null = null;
+  return async (anterior, datos) => {
+    datos.delete("clave");
+    const huella = huellaDeFormulario(datos);
+    if (!clave || (enviado?.respondio && enviado.huella !== huella)) clave = nueva();
+    datos.set("clave", clave);
+    enviado = { huella, respondio: false };
+    const r = await accion(anterior, datos);
+    enviado = { huella, respondio: r.error !== SIN_SENAL_CON_CLAVE && r.error !== SIN_SENAL };
+    return r;
+  };
+}
+
+/** Lo que se manda, en un texto: dos envíos con los mismos campos dan lo mismo. */
+export function huellaDeFormulario(datos: FormData): string {
+  const partes: string[] = [];
+  datos.forEach((v, k) => {
+    partes.push(k, typeof v === "string" ? v : `${v.name}:${v.size}`);
+  });
+  return JSON.stringify(partes);
+}

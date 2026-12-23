@@ -176,6 +176,7 @@ export async function crearCorte(_previo: EstadoCorte, formData: FormData): Prom
       reemplaza: campo("reemplaza"),
       sinCargo: formData.get("sinCargo") === "si",
       otraPlaca: formData.get("otraPlaca") === "si",
+      clave: campo("clave"),
       piezas,
     },
   });

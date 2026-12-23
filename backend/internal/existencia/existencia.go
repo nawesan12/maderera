@@ -27,12 +27,16 @@ type consulta struct {
 var Consultas = map[string]consulta{
 	"pedido-por-numero": {false, `SELECT 1 FROM orders WHERE numero = $1`},
 	"pago-demo":         {true, `SELECT 1 FROM payments WHERE id = $1 AND proveedor = 'demo'`},
-	"remito-por-token":  {false, `SELECT 1 FROM deliveries WHERE firma_token = $1`},
-	"comprobante":       {true, `SELECT 1 FROM invoices WHERE id = $1`},
-	"remito":            {true, `SELECT 1 FROM deliveries WHERE id = $1`},
-	"cliente":           {true, `SELECT 1 FROM customers WHERE id = $1`},
-	"corte":             {true, `SELECT 1 FROM cutting_orders WHERE id = $1`},
-	"pedido":            {true, `SELECT 1 FROM orders WHERE id = $1`},
+	// Con la misma condición que entregas.RemitoPorToken: firmado hace más
+	// de un día, el enlace venció. Sin ella la página salía con 200 y el «no
+	// encontrado» detrás del Suspense (revisión del 23/12).
+	"remito-por-token": {false, `SELECT 1 FROM deliveries WHERE firma_token = $1
+		AND (firmado_at IS NULL OR firmado_at > now() - interval '1 day')`},
+	"comprobante": {true, `SELECT 1 FROM invoices WHERE id = $1`},
+	"remito":      {true, `SELECT 1 FROM deliveries WHERE id = $1`},
+	"cliente":     {true, `SELECT 1 FROM customers WHERE id = $1`},
+	"corte":       {true, `SELECT 1 FROM cutting_orders WHERE id = $1`},
+	"pedido":      {true, `SELECT 1 FROM orders WHERE id = $1`},
 }
 
 // Existe es existe(): false también para una clave que no tiene la forma.

@@ -256,6 +256,8 @@ export const invoices = pgTable(
     fechaEmisionOriginal: timestamp({ withTimezone: true }),
     /* Migración 01131: la clave de la factura manual contra los reintentos. */
     clave: text(),
+    /* Migración 01160: la huella de lo que se mandó con esa clave. */
+    huella: text(),
   },
   (t) => [
     // Dos comprobantes del mismo tipo no pueden compartir número en un punto de

@@ -77,7 +77,10 @@ export async function existe(que: QueExiste, clave: string): Promise<boolean> {
   // Lo que existe no deja de existir —los pedidos se anulan, no se borran—, así
   // que la entrada puede durar. Si algún día algo se borra, la página lo
   // descubre adentro y cae en la misma pantalla de no encontrado, con 200.
-  cacheLife("days");
+  // El enlace de firma sí vence (un día después de firmado): se pregunta de
+  // nuevo cada hora, para que el vencido sea un 404 de verdad.
+  if (que === "remito-por-token") cacheLife("hours");
+  else cacheLife("days");
 
   if (!claveValida(que, clave)) return false;
   // Las muestras de `generateStaticParams` («0», «sin-remito», el uuid en

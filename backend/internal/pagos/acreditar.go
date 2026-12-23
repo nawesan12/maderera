@@ -239,7 +239,11 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 				motivo := "Se aprobó con el pedido " + numero + " ya cobrado de otra forma: devolvé el pago desde Mercado Pago."
 				medio := r.Medio
 				if p.proveedor == "transferencia" {
-					motivo = "Llegó con el pedido " + numero + " ya cobrado de otra forma: devolvele la plata al cliente."
+					m, err := motivoDeTransferenciaYaCobrada(ctx, tx, *p.orderID, numero)
+					if err != nil {
+						return err
+					}
+					motivo = m
 					medio = p.medio
 				}
 				if p.estado == "en_revision" && p.motivo != nil && *p.motivo == motivo {
@@ -636,4 +640,28 @@ func (s *Servicio) Manejador() cola.Manejador {
 		}
 		return nil
 	}
+}
+
+// motivoDeTransferenciaYaCobrada es lo que queda en revisión cuando se
+// concilia la transferencia de un pedido que ya se cobró (revisión del
+// 23/12). Lo más común es que sea la misma plata: el vendedor vio la
+// transferencia en el banco y la cobró con un recibo, y después el cliente
+// mandó el comprobante. «Devolvele la plata» invitaba a devolver lo que
+// nunca se cobró dos veces. Nombra el recibo y manda a fijarse primero.
+func motivoDeTransferenciaYaCobrada(ctx context.Context, tx pgx.Tx, pedido, numero string) (string, error) {
+	var recibo, medio string
+	err := tx.QueryRow(ctx, `SELECT rc.numero, rp.medio::text FROM receipts rc JOIN receipt_parts rp ON rp.receipt_id = rc.id
+		WHERE rc.estado = 'emitido' AND rc.id IN `+fragmentos.RecibosDelPedido("$1::uuid")+`
+		ORDER BY (rp.medio::text IN ('transferencia', 'deposito')) DESC, rc.created_at DESC LIMIT 1`, pedido).Scan(&recibo, &medio)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "Llegó con el pedido " + numero + " ya cobrado de otra forma: devolvele la plata al cliente.", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if medio == "transferencia" || medio == "deposito" {
+		return "Llegó con el pedido " + numero + " ya cobrado con el recibo " + recibo + " (" + medio +
+			"). Fijate primero si es la misma transferencia: si lo es, rechazá este comprobante; si es otra, devolvele la plata al cliente.", nil
+	}
+	return "Llegó con el pedido " + numero + " ya cobrado con el recibo " + recibo + ": devolvele la plata al cliente.", nil
 }

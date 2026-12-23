@@ -1,6 +1,7 @@
 package facturacion
 
 import (
+	"strings"
 	"sync"
 	"testing"
 
@@ -71,5 +72,46 @@ func TestLaMismaFacturaManualCincoVecesEsUna(t *testing.T) {
 	e.uno(t, `SELECT count(*)::text FROM invoices`, &facturas)
 	if facturas != "3" {
 		t.Errorf("facturas sin clave: %s", facturas)
+	}
+}
+
+// La misma clave con otros datos (revisión del 23/12): la señal se cortó
+// después de que salió la factura, quien la cargaba corrigió el receptor o
+// un renglón y volvió a tocar. Antes devolvía en silencio la que ya había
+// salido, con los datos viejos; ahora lo dice, y la misma clave con los
+// mismos datos sigue devolviendo la misma.
+func TestLaMismaClaveConOtrosDatosNoDevuelveLaVieja(t *testing.T) {
+	e := armar(t, false)
+	admin := e.staff(t, "admin@mjbj.test", sqlc.StaffRoleAdmin)
+	url := e.srv.URL + "/api/v1/admin/facturacion/comprobantes"
+	campos := consumidor()
+	campos["clave"] = "9b1e2c3d-4f5a-4b6c-8d7e-0f1a2b3c4d5e"
+	st, b := pedir(t, admin, "POST", url, manual(campos, [4]string{"Fenólico", "1", "12100", "21"}))
+	if st != 200 {
+		t.Fatalf("primera: %d %s", st, b)
+	}
+	primera := leerJSON[map[string]string](t, b)["invoiceId"]
+
+	otroReceptor := consumidor()
+	otroReceptor["receptorNombre"], otroReceptor["clave"] = "Ana Gómez", campos["clave"]
+	for nombre, cuerpo := range map[string]map[string]any{
+		"otro renglón":  manual(campos, [4]string{"Fenólico", "2", "12100", "21"}),
+		"otro receptor": manual(otroReceptor, [4]string{"Fenólico", "1", "12100", "21"}),
+	} {
+		st, b := pedir(t, admin, "POST", url, cuerpo)
+		if st == 200 || !strings.Contains(string(b), "Esa factura ya salió como Factura B") ||
+			!strings.Contains(string(b), "con otros datos. Revisala antes de hacer otra.") {
+			t.Fatalf("%s: %d %s", nombre, st, b)
+		}
+	}
+	// Los mismos datos: el reintento, la misma factura.
+	st, b = pedir(t, admin, "POST", url, manual(campos, [4]string{"Fenólico", "1", "12100", "21"}))
+	if st != 200 || leerJSON[map[string]string](t, b)["invoiceId"] != primera {
+		t.Fatalf("reintento: %d %s", st, b)
+	}
+	var facturas string
+	e.uno(t, `SELECT count(*)::text FROM invoices`, &facturas)
+	if facturas != "1" {
+		t.Fatalf("facturas: %s", facturas)
 	}
 }

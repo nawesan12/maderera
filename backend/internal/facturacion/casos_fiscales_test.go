@@ -111,6 +111,43 @@ func TestElDocumentoMalNoSeNumera(t *testing.T) {
 	}
 }
 
+// Caso 2 (lo de antes): una B emitida antes de que se frenara el documento
+// raro, con nueve o diez números, salió a ARCA como consumidor final sin
+// documento. Su nota de crédito hereda ese documento y el chequeo nuevo la
+// frenaba: la factura quedaba sin cómo anularse. La nota sale, y a ARCA le
+// llega el documento como le llegó el original.
+func TestLaNotaDeUnaFacturaViejaConDocumentoRaro(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	for _, doc := range []string{"123456789", "1234567890"} {
+		id, err := e.s.EmitirComprobante(ctx, DatosEmision{ReceptorNombre: "Viejo de ISIS", ReceptorCondicionIva: "consumidor_final",
+			Lineas: []Linea{{LineaEntrada: fiscal.LineaEntrada{Descripcion: "Machimbre", Cantidad: 1, PrecioFinalUnitario: 5000}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.s.Autorizar(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+		// Así quedó la de antes: el documento raro guardado en la factura.
+		e.exec(t, `UPDATE invoices SET receptor_cuit = $2 WHERE id = $1`, id, doc)
+		nota, err := e.s.NotaDeCredito(ctx, id, "Anulación", nil, nil, true)
+		if err != nil {
+			t.Fatalf("%s: la nota no salió: %v", doc, Mensaje(err))
+		}
+		if _, err := e.s.Autorizar(ctx, nota); err != nil {
+			t.Fatalf("%s: autorizar la nota: %v", doc, err)
+		}
+		var n, nOrig int64
+		e.uno(t, `SELECT numero FROM invoices WHERE id = $1`, &n, nota)
+		e.uno(t, `SELECT numero FROM invoices WHERE id = $1`, &nOrig, id)
+		orig, _ := e.sim.Emitido(3, 6, nOrig)
+		x, ok := e.sim.Emitido(3, 8, n)
+		if !ok || x.Cae == "" || x.DocTipo != orig.DocTipo || x.DocNro != orig.DocNro || x.DocTipo != fiscal.DocConsumidorFinal {
+			t.Fatalf("%s: a ARCA le llegó %+v (el original, %+v)", doc, x, orig)
+		}
+	}
+}
+
 // Caso 10: el punto de venta mal configurado. El estado de ARCA compara los
 // puntos activos con los que ARCA tiene dados de alta para web service
 // (FEParamGetPtosVenta) y dice cuál no va a autorizar nada, antes de la
@@ -120,6 +157,9 @@ func TestElPuntoDeVentaQueArcaNoTiene(t *testing.T) {
 	ctx := context.Background()
 	e.exec(t, `INSERT INTO puntos_venta (numero, nombre, numero_inicial) VALUES (4, 'Aserradero', 0)`)
 	detalle := func() string {
+		// Lo que contestó ARCA se guarda unos minutos: acá cambia el
+		// simulador entre una pregunta y otra.
+		e.s.olvidarPuntosDeArca()
 		d := e.s.Estado(ctx).Detalle
 		if d == nil {
 			return ""
@@ -147,6 +187,46 @@ func TestElPuntoDeVentaQueArcaNoTiene(t *testing.T) {
 	e.exec(t, `UPDATE puntos_venta SET activo = false WHERE numero = 4`)
 	if d := detalle(); d != "" {
 		t.Fatalf("el inactivo: %q", d)
+	}
+}
+
+// El estado de ARCA guarda unos minutos lo que contestó de los puntos de
+// venta (revisión del 23/12): cada vez que se abría la pantalla se pedían el
+// ticket y FEParamGetPtosVenta. Con un punto que se activa, o pasado el
+// rato, se pregunta de nuevo.
+func TestElEstadoDeArcaNoPreguntaCadaVez(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	ahora := time.Now()
+	e.s.ahora = func() time.Time { return ahora }
+	e.sim.HabilitarPuntos(fiscal.PuntoDeArca{Numero: 3})
+	for range 4 {
+		if d := e.s.Estado(ctx).Detalle; d != nil && *d != "" {
+			t.Fatalf("todo bien y dice %q", *d)
+		}
+	}
+	if n := e.sim.Llamadas("FEParamGetPtosVenta"); n != 1 {
+		t.Fatalf("cuatro aperturas, %d preguntas", n)
+	}
+	// Un punto nuevo en el sistema: se vuelve a preguntar, y se ve.
+	e.exec(t, `INSERT INTO puntos_venta (numero, nombre, numero_inicial) VALUES (4, 'Aserradero', 0)`)
+	if d := e.s.Estado(ctx).Detalle; d == nil || !strings.Contains(*d, "El punto de venta 4 no está dado de alta") {
+		t.Fatalf("el punto nuevo: %v", d)
+	}
+	if n := e.sim.Llamadas("FEParamGetPtosVenta"); n != 2 {
+		t.Fatalf("con el punto nuevo, %d preguntas", n)
+	}
+	// Arreglado en ARCA: se ve cuando vence lo guardado.
+	e.sim.HabilitarPuntos(fiscal.PuntoDeArca{Numero: 3}, fiscal.PuntoDeArca{Numero: 4})
+	if d := e.s.Estado(ctx).Detalle; d == nil || *d == "" {
+		t.Fatalf("antes de vencer ya cambió: %v", d)
+	}
+	ahora = ahora.Add(DuracionPuntosDeArca + time.Second)
+	if d := e.s.Estado(ctx).Detalle; d != nil && *d != "" {
+		t.Fatalf("vencido, sigue diciendo %q", *d)
+	}
+	if n := e.sim.Llamadas("FEParamGetPtosVenta"); n != 3 {
+		t.Fatalf("vencido, %d preguntas", n)
 	}
 }
 

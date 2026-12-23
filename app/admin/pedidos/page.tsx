@@ -55,6 +55,9 @@ const COLUMNAS_DEL_FILTRO: Record<string, readonly string[]> = {
   listo: ["listo"],
 };
 
+/** Cuántos trae la búsqueda (pedidos.TopeSinVista en Go). */
+const TOPE_DE_LA_BUSQUEDA = 300;
+
 export default async function PedidosPage({
   searchParams,
 }: {
@@ -64,10 +67,14 @@ export default async function PedidosPage({
   if (params.ver === "historial") return <Historial params={params} />;
   const soloColumnas = params.estado ? COLUMNAS_DEL_FILTRO[params.estado] : undefined;
   const columnas = soloColumnas ? COLUMNAS.filter((c) => soloColumnas.includes(c.estado)) : COLUMNAS;
-  const [pedidos, sucursales] = await Promise.all([
+  const [encontrados, sucursales] = await Promise.all([
     listarPedidos({ busqueda: params.buscar, sucursal: params.sucursal, vista: params.buscar ? undefined : "tablero" }),
     listarSucursalesPublicas(),
   ]);
+  // La búsqueda trae los 300 más nuevos y uno más si hay más: se avisa, en
+  // vez de cortar en silencio (revisión del 23/12).
+  const topada = Boolean(params.buscar) && encontrados.length > TOPE_DE_LA_BUSQUEDA;
+  const pedidos = topada ? encontrados.slice(0, TOPE_DE_LA_BUSQUEDA) : encontrados;
 
   // En «listo» y «en camino» el cliente tiene que enterarse: el botón gratis
   // va en la tarjeta, sin entrar al pedido.
@@ -138,6 +145,12 @@ export default async function PedidosPage({
           nombre: s.nombre,
         }))}
       />
+
+      {topada && (
+        <p role="status" className="mt-3 text-base text-muted-foreground">
+          Se muestran los {TOPE_DE_LA_BUSQUEDA} más nuevos: afiná la búsqueda.
+        </p>
+      )}
 
       {pedidos.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed py-16 text-center">

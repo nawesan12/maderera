@@ -2,8 +2,10 @@ package pedidos
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -22,6 +24,18 @@ import (
 // El número sale con el año de la Argentina: el TS usaba el del servidor
 // (UTC), y de 21 a 24 del 31 de diciembre numeraba con el año siguiente.
 func (s *Servicio) CrearPresupuesto(ctx context.Context, ses *auth.Sesion, cabecera map[string]any, lineas []any, convertir bool) (*Resultado, error) {
+	return s.CrearPresupuestoConClave(ctx, ses, cabecera, lineas, convertir, "")
+}
+
+// CrearPresupuestoConClave es CrearPresupuesto con la clave del formulario
+// (revisión del 23/12): sin señal, la pantalla no sabe si se guardó, y el
+// segundo toque cargaba otro con el número siguiente. La misma clave con los
+// mismos datos devuelve el que ya se cargó; con otros, se rechaza.
+func (s *Servicio) CrearPresupuestoConClave(ctx context.Context, ses *auth.Sesion, cabecera map[string]any, lineas []any, convertir bool,
+	clave string) (*Resultado, error) {
+	if !plataforma.UUIDValido(clave) {
+		clave = ""
+	}
 	alta, e := LeerAltaDePresupuesto(cabecera, lineas)
 	if e != nil {
 		return nil, fallo(e.Mensaje)
@@ -49,17 +63,42 @@ func (s *Servicio) CrearPresupuesto(ctx context.Context, ses *auth.Sesion, cabec
 	}
 
 	var numero, id string
+	var claveP, huellaP *string
+	repetido := false
+	if clave != "" {
+		cab, _ := json.Marshal(cabecera)
+		ren, _ := json.Marshal(lineas)
+		h := plataforma.Huella(string(cab), string(ren), strconv.FormatBool(convertir))
+		claveP, huellaP = &clave, &h
+	}
 	err := s.enTransaccion(ctx, func(tx pgx.Tx) error {
 		var err error
+		if claveP != nil {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text))`, "presupuesto:"+clave); err != nil {
+				return err
+			}
+			var marca *string
+			err := tx.QueryRow(ctx, `SELECT id, numero, huella FROM quotes WHERE clave = $1`, clave).Scan(&id, &numero, &marca)
+			if err == nil {
+				if marca != nil && *marca != *huellaP {
+					return yaCambio("Ese presupuesto ya se guardó como " + numero + " con otros datos. Revisalo antes de cargar otro.")
+				}
+				repetido = true
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 		if numero, err = numeracion.Presupuesto(ctx, tx, ahora.In(argentina)); err != nil {
 			return err
 		}
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO quotes (numero, customer_id, contacto_nombre, contacto_email, contacto_telefono, branch_id, estado, origen,
-			                    subtotal, total, notas, asesor, seller_id, valido_hasta, created_by_user_id, necesita_para)
-			VALUES ($1, $2, $3, $4, $5, $6, 'pendiente', 'telefono', $7::numeric, $7::numeric, $8, $9, $10, $11, $12, $13)
+			                    subtotal, total, notas, asesor, seller_id, valido_hasta, created_by_user_id, necesita_para, clave, huella)
+			VALUES ($1, $2, $3, $4, $5, $6, 'pendiente', 'telefono', $7::numeric, $7::numeric, $8, $9, $10, $11, $12, $13, $14, $15)
 			RETURNING id`, numero, c.CustomerID, c.ContactoNombre, email, c.ContactoTelefono, c.BranchID, alta.Subtotal, c.Notas,
-			ses.Nombre, sellerID, validoHasta, ses.UserID, c.NecesitaPara).Scan(&id); err != nil {
+			ses.Nombre, sellerID, validoHasta, ses.UserID, c.NecesitaPara, claveP, huellaP).Scan(&id); err != nil {
 			return err
 		}
 		// El precio de lista de cada renglón queda guardado: al pasar a pedido
@@ -81,6 +120,11 @@ func (s *Servicio) CrearPresupuesto(ctx context.Context, ses *auth.Sesion, cabec
 	})
 	if err != nil {
 		return nil, err
+	}
+	if repetido {
+		// El reintento: lo que ya se cargó, sin anotarlo ni pasarlo a pedido
+		// otra vez.
+		return &Resultado{Ok: "Se creó el presupuesto " + numero + ".", ID: id, Numero: numero}, nil
 	}
 	s.anotar(ctx, ses, sqlc.AccionAuditoriaCrear, "presupuesto", numero, "Cargó el presupuesto "+numero+" para "+c.ContactoNombre, nil)
 

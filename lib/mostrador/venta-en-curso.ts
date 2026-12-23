@@ -42,9 +42,44 @@ interface Guardada<T> {
   venta: T;
 }
 
+/**
+ * **La pestaña duplicada** (revisión del 23/12). «Duplicar pestaña» copia el
+ * sessionStorage, y con él el número: las dos pestañas compartían la venta.
+ * La copia arranca como una navegación del historial (`back_forward`), igual
+ * que volver con «Atrás» a la página en la misma pestaña; una recarga es
+ * `reload` y un mostrador abierto de cero, `navigate`. Ante un `back_forward`
+ * la pestaña saca número nuevo, una vez por documento:
+ *
+ * - Si es la copia, la original sigue latiendo: su venta no es huérfana y la
+ *   copia arranca vacía, con lo suyo aparte.
+ * - Si es la misma pestaña que volvió con «Atrás», al irse soltó su venta
+ *   (pagehide): queda huérfana y la adopta con el número nuevo.
+ *
+ * Lo que no cubre: un navegador que no marque la copia como `back_forward`
+ * (Chrome y Edge lo hacen; Safari y Firefox no está probado). Ahí las dos
+ * pestañas siguen compartiendo la venta, y lo frena la huella del cobro en Go
+ * (mostrador.ventaYaHecha): la misma clave con otros renglones no cobra otra
+ * venta, dice «Esa venta ya se cobró como …».
+ */
+const revisadas = new WeakSet<object>();
+
+function esCopiaOVuelta(): boolean {
+  try {
+    const n = typeof performance !== "undefined" ? performance.getEntriesByType?.("navigation")[0] : undefined;
+    return (n as PerformanceNavigationTiming | undefined)?.type === "back_forward";
+  } catch {
+    return false;
+  }
+}
+
 /** El número de esta pestaña: el mismo después de recargar, otro en otra pestaña. */
 function pestana(): string {
-  let id = window.sessionStorage.getItem(PESTANA);
+  const sesion = window.sessionStorage;
+  let id = sesion.getItem(PESTANA);
+  if (!revisadas.has(sesion)) {
+    revisadas.add(sesion);
+    if (id && esCopiaOVuelta()) id = null;
+  }
   if (!id) {
     id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()).slice(2);
     window.sessionStorage.setItem(PESTANA, id);

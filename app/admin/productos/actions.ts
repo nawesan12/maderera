@@ -25,7 +25,11 @@ const texto = (formData: FormData, campo: string) => String(formData.get(campo) 
 /** El formulario como lo leía parsearFormulario: todo texto, lo valida Go. */
 function cuerpo(formData: FormData) {
   const variantes = formData.get("variantes");
+  // La clave del alta (revisión del 23/12): el reintento sin señal devuelve
+  // el producto que ya se creó. Al editar no va.
+  const clave = texto(formData, "id") ? "" : texto(formData, "clave");
   return {
+    ...(clave ? { clave } : {}),
     name: texto(formData, "name"),
     slug: texto(formData, "slug"),
     categoryId: texto(formData, "categoryId"),
@@ -53,7 +57,7 @@ function cuerpo(formData: FormData) {
     fotos: leerFotos(formData.get("fotos")),
     // «Sí, guardar así» después de la pregunta por un cero de más (casos, 39).
     ...(formData.get("confirmarPrecios") === "1" ? { confirmarPrecios: true } : {}),
-    variantes: conCodigo(variantes ? JSON.parse(String(variantes)) : [], texto(formData, "name")),
+    variantes: conCodigo(variantes ? JSON.parse(String(variantes)) : [], texto(formData, "name"), clave),
   };
 }
 
@@ -62,7 +66,7 @@ function cuerpo(formData: FormData) {
  * 6: cargando desde el teléfono, «El código tiene que tener…» frenaba el
  * alta por un dato que ella no tiene). «Tirante de pino» → «TDP-LX3K-1».
  */
-function conCodigo(variantes: { sku?: string; label?: string }[], nombre: string): never {
+function conCodigo(variantes: { sku?: string; label?: string }[], nombre: string, clave = ""): never {
   const iniciales =
     nombre
       .normalize("NFD")
@@ -73,7 +77,9 @@ function conCodigo(variantes: { sku?: string; label?: string }[], nombre: string
       .join("")
       .toUpperCase()
       .slice(0, 5) || "PROD";
-  const marca = Date.now().toString(36).toUpperCase().slice(-4);
+  // Con clave, la marca sale de ella: el reintento sin señal arma el mismo
+  // código, y Go lo toma por el mismo alta en vez de «otros datos».
+  const marca = (clave ? clave.replace(/-/g, "") : Date.now().toString(36)).toUpperCase().slice(-4);
   // `never`: es lo que vino del formulario, con el mismo tipo que lee la API.
   // Una sola variante sin nada que la distinga se muestra «Única» (el sitio
   // no la ofrece para elegir); con atributos, Go la arma de ellos.

@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -64,6 +65,11 @@ type FormCorte struct {
 	// OtraPlaca confirma que el corte de un pedido va en una placa que el
 	// pedido no vende (H280).
 	OtraPlaca bool `json:"otraPlaca"`
+	// Clave hace repetible el alta (revisión del 23/12): sin señal la
+	// pantalla no sabe si llegó, y el segundo toque mandaba otro corte a la
+	// cola del taller. La misma clave con los mismos datos devuelve el que
+	// ya se cargó; con otros, se rechaza.
+	Clave string `json:"-"`
 }
 
 type piezaNueva struct {
@@ -158,6 +164,17 @@ func (s *Servicio) Crear(ctx context.Context, ses *auth.Sesion, f FormCorte) (st
 // Alta es Crear con el id del corte nuevo: la pantalla va a su ficha
 // (mes simulado, H044: quedaba en el formulario lleno, con el aviso al pie).
 func (s *Servicio) Alta(ctx context.Context, ses *auth.Sesion, f FormCorte) (string, string, error) {
+	// La huella, con lo que llegó y antes de que se toque nada (la mitad del
+	// suelto se borra más abajo). La clave no entra: es json:"-".
+	var claveP, huellaP *string
+	if plataforma.UUIDValido(f.Clave) {
+		crudo, err := json.Marshal(f)
+		if err != nil {
+			return "", "", err
+		}
+		h, c := plataforma.Huella(string(crudo)), f.Clave
+		claveP, huellaP = &c, &h
+	}
 	// La cabecera, en el orden de las claves del esquema: el primer error es
 	// el que se muestra.
 	uuidOpcional := func(v string) string {
@@ -337,8 +354,26 @@ func (s *Servicio) Alta(ctx context.Context, ses *auth.Sesion, f FormCorte) (str
 	}
 
 	var numero, id string
+	repetido := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
+		if claveP != nil {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text))`, "corte:"+*claveP); err != nil {
+				return err
+			}
+			var marca *string
+			err := tx.QueryRow(ctx, `SELECT numero, id::text, huella FROM cutting_orders WHERE clave = $1`, *claveP).Scan(&numero, &id, &marca)
+			if err == nil {
+				if marca != nil && *marca != *huellaP {
+					return plataforma.NuevoProblema(http.StatusConflict, "Ese corte ya se cargó como "+numero+" con otros datos. Revisalo en la cola antes de cargar otro.")
+				}
+				repetido = true
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 		// La consulta primero, con candado: dos altas de la misma consulta a
 		// la vez daban dos órdenes de corte.
 		if f.Consulta != "" {
@@ -368,12 +403,13 @@ func (s *Servicio) Alta(ctx context.Context, ses *auth.Sesion, f FormCorte) (str
 			INSERT INTO cutting_orders (numero, customer_id, order_id, contacto_nombre, branch_id, variant_id,
 				material_descripcion, placa_largo_mm, placa_ancho_mm, mitad, placas, canto_descripcion,
 				acomodo_manual, ancho_sierra_mm, estado, urgente, notas, created_by_user_id, contacto_telefono, retira_el,
-				motor_plano, pasadas, sin_cargo)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::mitad_placa, $11, $12, $13, $14, 'en-cola', $15, $16, $17, $18, $19, $20, $21, $22)
+				motor_plano, pasadas, sin_cargo, clave, huella)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::mitad_placa, $11, $12, $13, $14, 'en-cola', $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
 			RETURNING id::text`,
 			numero, opcional(f.CustomerID), opcional(f.OrderID), contacto, branch, opcional(f.VariantID), material,
 			largo, ancho, opcional(f.Mitad), placasDelPlano, canto, opcional(f.AcomodoManual), jsmath.Num(*sierra),
-			urgente, notas, ses.UserID, telefono, retiraEl, int32(MotorActual), int32(plano.PasadasCobrables), f.SinCargo).Scan(&id); err != nil {
+			urgente, notas, ses.UserID, telefono, retiraEl, int32(MotorActual), int32(plano.PasadasCobrables), f.SinCargo,
+			claveP, huellaP).Scan(&id); err != nil {
 			return err
 		}
 		for orden, p := range piezas {
@@ -426,6 +462,9 @@ func (s *Servicio) Alta(ctx context.Context, ses *auth.Sesion, f FormCorte) (str
 	})
 	if err != nil {
 		return "", "", err
+	}
+	if repetido {
+		return numero, id, nil
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCrear, "corte", numero,
 		"Cargó el corte "+numero+" para "+contacto, nil)

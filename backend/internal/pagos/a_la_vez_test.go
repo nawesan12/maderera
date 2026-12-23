@@ -102,6 +102,38 @@ func TestMercadoPagoYElCobroAManoALaVez(t *testing.T) {
 	}
 }
 
+// **La transferencia que ya se cobró con un recibo (revisión del 23/12).**
+// Marina vio la transferencia en el banco y cobró el pedido con un recibo
+// «transferencia»; después el cliente subió el comprobante y la
+// administración lo concilia. Casi siempre es la misma plata: el aviso
+// decía «devolvele la plata al cliente». Ahora nombra el recibo y dice que
+// primero se fije si es la misma.
+func TestLaTransferenciaYaCobradaNombraElRecibo(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	cob := cobros.Nuevo(e.pool, silencio)
+	ses := e.vendedora(t, "marina@prueba.test")
+	pedidoID, _ := e.pedido(t, "PED-1500")
+	r, err := cob.CobrarPedido(ctx, ses, pedidoID, `[{"medio":"transferencia","importe":"204732"}]`, "cobro-1500", "")
+	if err != nil {
+		t.Fatalf("cobro a mano: %v", err)
+	}
+	pago := e.texto(t, `INSERT INTO payments (order_id, tipo, proveedor, medio, monto, estado)
+		VALUES ($1, 'pedido', 'transferencia', 'transferencia', 204732, 'en_revision') RETURNING id::text`, pedidoID)
+	_, err = e.s.Conciliar(ctx, ses, pago, "aprobar", nil)
+	recibo := e.texto(t, `select numero from receipts where order_id = $1`, pedidoID)
+	if err == nil || !strings.Contains(err.Error(), "ya cobrado con el recibo "+recibo+" (transferencia)") ||
+		!strings.Contains(err.Error(), "Fijate primero si es la misma transferencia") {
+		t.Fatalf("conciliar: %v (recibo %s, %+v)", err, recibo, r)
+	}
+	if est := e.texto(t, `select estado::text from payments where id = $1`, pago); est != "en_revision" {
+		t.Fatalf("pago %s", est)
+	}
+	if n := e.numero(t, `select count(*) from receipts where order_id = $1`, pedidoID); n != 1 {
+		t.Fatalf("recibos: %v", n)
+	}
+}
+
 // textoDelError es el mensaje con los de cada campo (el cobro los devuelve
 // como un problema de la API).
 func textoDelError(err error) string {

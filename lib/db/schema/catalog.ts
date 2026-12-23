@@ -221,6 +221,9 @@ export const products = pgTable(
     usos: text(),
     /** A la vista en el sitio, sin precio ni compra: «Consultar» (00750). */
     soloConsulta: boolean().notNull().default(false),
+    /* 01161: la clave del alta contra los reintentos y la huella de lo que se mandó. */
+    clave: text(),
+    huella: text(),
   },
   (t) => [
     uniqueIndex("products_slug_idx").on(t.slug),

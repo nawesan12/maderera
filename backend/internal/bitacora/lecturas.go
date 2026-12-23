@@ -104,7 +104,15 @@ type Persona struct {
 // Opciones es opcionesDeBitacora: las entidades y las personas que
 // aparecen, para los filtros.
 func Opciones(ctx context.Context, pool *pgxpool.Pool) ([]string, []Persona, error) {
-	filas, err := pool.Query(ctx, `SELECT DISTINCT entidad FROM audit_log ORDER BY entidad`)
+	// Salteando por el índice (audit_log_entidad_idx), de a un valor: un
+	// DISTINCT recorría las 300.000 filas de un año para sacar una docena
+	// (docs/volumen.md).
+	filas, err := pool.Query(ctx, `WITH RECURSIVE e AS (
+		  (SELECT entidad FROM audit_log ORDER BY entidad LIMIT 1)
+		  UNION ALL
+		  SELECT (SELECT a.entidad FROM audit_log a WHERE a.entidad > e.entidad ORDER BY a.entidad LIMIT 1)
+		  FROM e WHERE e.entidad IS NOT NULL
+		) SELECT entidad FROM e WHERE entidad IS NOT NULL ORDER BY entidad`)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -116,9 +124,17 @@ func Opciones(ctx context.Context, pool *pgxpool.Pool) ([]string, []Persona, err
 	// «Ver lo que hizo» desde Personal filtraba por alguien que el selector
 	// no tenía y decía «Todo» (casos de la dueña, 15). Una sola vez cada
 	// uno, con el nombre de la bitácora si lo tiene.
-	filas, err = pool.Query(ctx, `SELECT id, nombre FROM (
+	// Quiénes anotaron algo, también salteando por audit_log_usuario_idx.
+	filas, err = pool.Query(ctx, `WITH RECURSIVE quienes AS (
+		  (SELECT usuario_id FROM audit_log WHERE usuario_id > '' ORDER BY usuario_id LIMIT 1)
+		  UNION ALL
+		  SELECT (SELECT a.usuario_id FROM audit_log a WHERE a.usuario_id > q.usuario_id ORDER BY a.usuario_id LIMIT 1)
+		  FROM quienes q WHERE q.usuario_id IS NOT NULL
+		) SELECT id, nombre FROM (
 		  SELECT DISTINCT ON (id) id, nombre FROM (
-		    SELECT usuario_id AS id, usuario_nombre AS nombre, 0 AS orden FROM audit_log WHERE usuario_id IS NOT NULL AND usuario_id <> ''
+		    SELECT q.usuario_id AS id,
+		           (SELECT a.usuario_nombre FROM audit_log a WHERE a.usuario_id = q.usuario_id LIMIT 1) AS nombre, 0 AS orden
+		    FROM quienes q WHERE q.usuario_id IS NOT NULL
 		    UNION ALL
 		    SELECT u.id, u.name, 1 FROM "user" u JOIN profiles p ON p.user_id = u.id
 		    WHERE (p.role = 'staff' AND p.staff_role IS NOT NULL) OR p.personal_baja_at IS NOT NULL

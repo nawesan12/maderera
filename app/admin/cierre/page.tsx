@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaffRole } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
+import { CifraGrande } from "@/components/admin/cifra-grande";
 import {
   asientosDelPeriodo,
   asientosDesbalanceados,
@@ -204,12 +205,12 @@ export default async function CierrePage({
               {resultado.actual.costo > 0 ? "Faltan costos" : "Sin costos cargados"}
             </p>
           ) : (
-            <p
-              className={`tabular mt-2 text-[34px] font-bold leading-none tracking-[-0.03em] ${
-                resultado.actual.resultado < 0 ? "text-saldo-debe" : ""
-              }`}
-            >
-              {formatearMonto(resultado.actual.resultado)}
+            <p className="mt-2">
+              <CifraGrande
+                className={`font-bold tracking-[-0.03em] ${resultado.actual.resultado < 0 ? "text-saldo-debe" : ""}`}
+              >
+                {formatearMonto(resultado.actual.resultado)}
+              </CifraGrande>
             </p>
           )}
           <dl className="mt-4 space-y-1.5 text-base">
@@ -290,16 +291,18 @@ export default async function CierrePage({
             </Link>
           ) : (
             <>
-              <p
-                className={`tabular mt-2 text-[34px] font-bold leading-none tracking-[-0.03em] ${
-                  resumen.iva.aDepositar > 0 ? "text-saldo-debe" : "text-saldo-favor"
-                }`}
-              >
-                {formatearMonto(
-                  resumen.iva.aDepositar > 0
-                    ? resumen.iva.aDepositar
-                    : resumen.iva.saldoTecnico + resumen.iva.saldoLibre,
-                )}
+              <p className="mt-2">
+                <CifraGrande
+                  className={`font-bold tracking-[-0.03em] ${
+                    resumen.iva.aDepositar > 0 ? "text-saldo-debe" : "text-saldo-favor"
+                  }`}
+                >
+                  {formatearMonto(
+                    resumen.iva.aDepositar > 0
+                      ? resumen.iva.aDepositar
+                      : resumen.iva.saldoTecnico + resumen.iva.saldoLibre,
+                  )}
+                </CifraGrande>
               </p>
               <p className="mt-2 text-base text-muted-foreground">
                 {resumen.iva.aDepositar > 0 ? "A depositar" : "Saldo a favor"}

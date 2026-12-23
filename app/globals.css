@@ -845,6 +845,24 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   letter-spacing: -0.01em;
 }
 
+/* La cifra grande de una tarjeta (components/admin/cifra-grande.tsx): en su
+   tamaño mientras entre y, si no, en el que la deja entera. El contenedor es
+   el bloque de la cifra, que toma el ancho de la tarjeta; con
+   `inline-size` tampoco empuja la grilla (antes, «$ 161.311.338,69» abría la
+   columna y la tarjeta de al lado se salía de la pantalla). 0,62 em por
+   carácter: lo que mide Geist Mono, con un poco de aire. */
+.cifra-grande {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+.cifra-grande > span {
+  display: block;
+  white-space: nowrap;
+  line-height: 1;
+  font-size: min(var(--cifra-tope, 34px), 100cqi / (var(--cifra-largo, 10) * 0.62));
+}
+
 /* Lo que se tipea va en mono; lo que el campo sugiere es texto («El de cada
    producto», «N.º de remito»), en la letra del texto (mes 23). */
 .tabular::placeholder,

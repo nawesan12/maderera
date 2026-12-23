@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FlaskConical, Landmark, Wallet } from "lucide-react";
+import { CifraGrande } from "@/components/admin/cifra-grande";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { FiltroPeriodo } from "@/components/admin/filtro-periodo";
 import { leerPeriodo, resolverPeriodo } from "@/lib/periodos";
@@ -164,8 +165,8 @@ export default async function PagosPage({
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="tarjeta p-5">
           <p className="text-base font-semibold text-texto-2">Cobrado</p>
-          <p className="tabular mt-1 text-[34px] font-bold leading-none tracking-[-0.03em]">
-            {formatearImporte(cobranzas.cobrado)}
+          <p className="mt-1">
+            <CifraGrande className="font-bold tracking-[-0.03em]">{formatearImporte(cobranzas.cobrado)}</CifraGrande>
           </p>
           {/* Lo cobrado de verdad: los recibos, lo cobrado en línea y el
               mostrador, sin los cheques que rebotaron (H137/H349). */}

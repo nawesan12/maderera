@@ -7,6 +7,7 @@ import {
 import Link from "next/link";
 import { Banknote, ChevronDown, SearchX } from "lucide-react";
 import { RotuloDelCircuito } from "@/components/admin/circuito";
+import { CifraGrande } from "@/components/admin/cifra-grande";
 import { diasHasta, formatearMonto } from "@/lib/formato";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { Descarga } from "@/components/admin/descarga";
@@ -378,8 +379,8 @@ function Total({
   return (
     <div className="tarjeta p-5">
       <p className="text-base font-semibold text-texto-2">{titulo}</p>
-      <p className="tabular mt-1 text-[34px] font-bold leading-none tracking-[-0.03em]">
-        {formatearMonto(total)}
+      <p className="mt-1">
+        <CifraGrande className="font-bold tracking-[-0.03em]">{formatearMonto(total)}</CifraGrande>
       </p>
       <p className="mt-2 text-base text-texto-2">
         {plural(cheques.length, "cheque")}

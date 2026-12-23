@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { GraficoVentas } from "@/components/admin/grafico-ventas";
 import { plural } from "@/components/admin/formato";
+import { CifraGrande } from "@/components/admin/cifra-grande";
 // Con sus centavos, como Proveedores y Clientes: «Debo $ 2.529.434» acá y
 // «$ 2.529.433,88» allá no coincidían (recorrido del 17/12).
 import { formatearImporte } from "@/lib/formato";
@@ -370,23 +371,24 @@ function Tarjeta({
           {titulo}
         </Link>
       </h3>
-      <p
-        // Un cero se apaga: el ojo tiene que caer en lo que se movió, no en
-        // «$ 0» al mismo tamaño que «$ 484.000».
-        // Un texto («Sin costos cargados») va en la letra del texto: en la de
-        // las cifras se leía como un código.
-        className={`font-bold leading-none tracking-[-0.03em] ${
-          typeof valor === "string"
-            ? "estado-problema text-[24px]"
-            : valor === 0
-              ? "text-[24px] text-texto-3"
-              : valor < 0
-                ? "text-[34px] text-saldo-debe"
-                : "text-[34px] text-foreground"
-        }`}
-      >
-        {typeof valor === "string" ? valor : <span className="tabular">{formatearImporte(valor)}</span>}
-      </p>
+      {/* Un cero se apaga: el ojo tiene que caer en lo que se movió, no en
+          «$ 0» al mismo tamaño que «$ 484.000». Un texto («Sin costos
+          cargados») va en la letra del texto: en la de las cifras se leía
+          como un código. */}
+      {typeof valor === "string" ? (
+        <p className="estado-problema text-[24px] font-bold leading-none tracking-[-0.03em]">{valor}</p>
+      ) : (
+        <p>
+          <CifraGrande
+            tope={valor === 0 ? 24 : 34}
+            className={`font-bold tracking-[-0.03em] ${
+              valor === 0 ? "text-texto-3" : valor < 0 ? "text-saldo-debe" : "text-foreground"
+            }`}
+          >
+            {formatearImporte(valor)}
+          </CifraGrande>
+        </p>
+      )}
       {variacion != null && (
         <p className="flex items-center gap-1 text-base text-texto-2">
           <Flecha

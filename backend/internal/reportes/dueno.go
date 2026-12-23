@@ -461,7 +461,12 @@ func (s *Servicio) ChequesDeLaSemana(ctx context.Context, ahora time.Time) (Cheq
 		  (count(*) FILTER (WHERE sentido = 'recibido' AND estado IN ('cartera', 'depositado')))::int,
 		  coalesce(sum(importe) FILTER (WHERE sentido = 'entregado' AND estado = 'entregado'), 0),
 		  (count(*) FILTER (WHERE sentido = 'entregado' AND estado = 'entregado'))::int
-		FROM cheques WHERE fecha_pago < $1`, hasta).Scan(&cobrar, &c.ACobrar.Cantidad, &cubrir, &c.ACubrir.Cantidad)
+		FROM cheques ch WHERE fecha_pago < $1
+		  -- Sin los quietos (depositados o entregados con la fecha de hace más
+		  -- de 90 días): la pantalla de Cheques los muestra aparte, y el Inicio
+		  -- decía 252 cheques donde Cheques mostraba 80 (recorrido con volumen,
+		  -- 23/12/2026).
+		  AND NOT `+cobros.Quietos, hasta).Scan(&cobrar, &c.ACobrar.Cantidad, &cubrir, &c.ACubrir.Cantidad)
 	c.ACobrar.Total, c.ACubrir.Total = cobrar.F(), cubrir.F()
 	return c, err
 }

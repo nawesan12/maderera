@@ -378,8 +378,11 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 		  CASE WHEN $1 THEN (SELECT count(*) FILTER (WHERE estado IN ('pendiente', 'preparando'))::int FROM orders) ELSE 0 END,
 		  CASE WHEN $1 THEN (SELECT count(*) FILTER (WHERE estado = 'listo')::int FROM orders) ELSE 0 END,
 		  CASE WHEN $2 THEN (SELECT count(*)::int FROM cutting_orders WHERE estado = 'en-cola') ELSE 0 END,
+		  -- «Venció y sigue en cartera»: solo los de la cartera. Contaba además
+		  -- los depositados y entregados de hace meses («437 pasados de
+		  -- fecha» con 38 en la cartera, recorrido con volumen, 23/12/2026).
 		  CASE WHEN $3 THEN (SELECT count(*) FILTER (WHERE fecha_pago < now())::int FROM cheques
-		                     WHERE estado IN ('cartera', 'entregado', 'depositado')) ELSE 0 END,
+		                     WHERE estado = 'cartera') ELSE 0 END,
 		  CASE WHEN $3 THEN (SELECT count(*) FILTER (WHERE fecha_pago >= now() + interval '48 hours' AND fecha_pago < now() + interval '7 days')::int FROM cheques
 		                     WHERE estado IN ('cartera', 'entregado', 'depositado')) ELSE 0 END,
 		  (SELECT por_vencer FROM compras),

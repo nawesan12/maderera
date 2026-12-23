@@ -77,17 +77,21 @@ func (a *Avisador) Notificar(ctx context.Context, av Aviso) {
 	if err != nil {
 		a.Log.Error("vigía: los correos de los admins", "error", err)
 	}
-	ps := append([]string{}, av.Parrafos...)
-	html, texto := email.Envolver(a.Sitio, email.Opciones{
-		Titulo:   av.Titulo,
-		Adelanto: av.Cuerpo(),
-		Parrafos: ps,
-		CTA:      &email.Enlace{Texto: "Ver el estado del sistema", URL: strings.TrimRight(a.Sitio, "/") + "/admin/sistema"},
-	})
+	html, texto := CorreoDelAviso(a.Sitio, av)
 	for _, p := range para {
 		a.Envio.Despachar(ctx, avisos.Despacho{Evento: "sistema", Para: p, AsuntoPropio: true,
 			Correo: avisos.Correo{Asunto: av.Titulo, HTML: html, Texto: texto}})
 	}
+}
+
+// CorreoDelAviso es el correo a los admins de algo que se cayó o volvió.
+func CorreoDelAviso(sitio string, av Aviso) (html, texto string) {
+	return email.Envolver(sitio, email.Opciones{
+		Titulo:   av.Titulo,
+		Adelanto: av.Cuerpo(),
+		Parrafos: append([]string{}, av.Parrafos...),
+		CTA:      &email.Enlace{Texto: "Ver el estado del sistema", URL: strings.TrimRight(sitio, "/") + "/admin/sistema"},
+	})
 }
 
 // destinatarios son los admins activos más los de la configuración, sin

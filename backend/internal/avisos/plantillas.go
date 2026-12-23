@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"mjbj/internal/email"
-	"mjbj/internal/formato"
 )
 
 // Las plantillas de los avisos de cobros y de facturación
@@ -22,18 +21,18 @@ func armar(sitio, asunto string, o email.Opciones) Correo {
 // ReciboEmitido es el correo del recibo; saldo nil si el recibo no movió
 // la cuenta.
 func ReciboEmitido(sitio, nombre, numero string, total float64, medios string, saldo *float64) Correo {
-	datos := []email.Bloque{{Etiqueta: "Recibo", Valor: numero}, {Etiqueta: "Importe", Valor: formato.Precio(total)},
+	datos := []email.Bloque{{Etiqueta: "Recibo", Valor: numero}, {Etiqueta: "Importe", Valor: email.Monto(total)},
 		{Etiqueta: "Forma de pago", Valor: medios}}
 	if saldo != nil {
 		etiqueta := "Saldo de tu cuenta"
 		if *saldo < -0.005 {
 			etiqueta = "A tu favor"
 		}
-		datos = append(datos, email.Bloque{Etiqueta: etiqueta, Valor: formato.Precio(math.Abs(*saldo))})
+		datos = append(datos, email.Bloque{Etiqueta: etiqueta, Valor: email.Monto(math.Abs(*saldo))})
 	}
-	return armar(sitio, "Recibo "+numero+" · "+formato.Precio(total), email.Opciones{
+	return armar(sitio, "Recibo "+numero+" · "+email.Monto(total), email.Opciones{
 		Titulo:   "Recibimos tu pago",
-		Adelanto: "Recibo " + numero + " por " + formato.Precio(total) + ".",
+		Adelanto: "Recibo " + numero + " por " + email.Monto(total) + ".",
 		Saludo:   nombre,
 		Parrafos: []string{"Te adjuntamos el recibo. Ya está imputado en tu cuenta, y lo vas a encontrar también en Mi cuenta → Movimientos."},
 		Datos:    datos,
@@ -52,13 +51,13 @@ func ChequeRechazado(sitio, nombre, cheque string, importe float64, motivo strin
 			"El banco rechazó este cheque, así que su importe volvió a tu cuenta corriente. Escribinos para ver cómo lo reponés.",
 			"Cheque rechazado · "+cheque
 	}
-	datos := []email.Bloque{{Etiqueta: "Cheque", Valor: cheque}, {Etiqueta: "Importe", Valor: formato.Precio(importe)}}
+	datos := []email.Bloque{{Etiqueta: "Cheque", Valor: cheque}, {Etiqueta: "Importe", Valor: email.Monto(importe)}}
 	if motivo != "" {
 		datos = append(datos, email.Bloque{Etiqueta: "Motivo", Valor: motivo})
 	}
 	return armar(sitio, asunto, email.Opciones{
 		Titulo:   titulo,
-		Adelanto: cheque + " por " + formato.Precio(importe) + ".",
+		Adelanto: cheque + " por " + email.Monto(importe) + ".",
 		Saludo:   nombre,
 		Parrafos: []string{parrafo},
 		Datos:    datos,
@@ -77,10 +76,10 @@ func ChequeDevuelto(sitio, nombre, cheque string, importe float64, volvioALaCuen
 	}
 	return armar(sitio, "Te devolvimos un cheque · "+cheque, email.Opciones{
 		Titulo:   "Te devolvimos un cheque",
-		Adelanto: cheque + " por " + formato.Precio(importe) + ".",
+		Adelanto: cheque + " por " + email.Monto(importe) + ".",
 		Saludo:   nombre,
 		Parrafos: []string{parrafo},
-		Datos:    []email.Bloque{{Etiqueta: "Cheque", Valor: cheque}, {Etiqueta: "Importe", Valor: formato.Precio(importe)}},
+		Datos:    []email.Bloque{{Etiqueta: "Cheque", Valor: cheque}, {Etiqueta: "Importe", Valor: email.Monto(importe)}},
 		CTA:      &email.Enlace{Texto: "Ver mi cuenta", URL: base(sitio) + "/mi-cuenta/movimientos"},
 	})
 }
@@ -89,13 +88,13 @@ func ChequeDevuelto(sitio, nombre, cheque string, importe float64, volvioALaCuen
 // se pudo acreditar (M2S1-053): el rechazo de un cheque mandaba aviso y el
 // de una transferencia, no.
 func TransferenciaRechazada(sitio, nombre string, importe float64, motivo string) Correo {
-	datos := []email.Bloque{{Etiqueta: "Importe", Valor: formato.Precio(importe)}}
+	datos := []email.Bloque{{Etiqueta: "Importe", Valor: email.Monto(importe)}}
 	if motivo != "" {
 		datos = append(datos, email.Bloque{Etiqueta: "Motivo", Valor: motivo})
 	}
 	return armar(sitio, "No pudimos acreditar tu transferencia", email.Opciones{
 		Titulo:   "No pudimos acreditar una transferencia",
-		Adelanto: "La transferencia de " + formato.Precio(importe) + " no se acreditó.",
+		Adelanto: "La transferencia de " + email.Monto(importe) + " no se acreditó.",
 		Saludo:   nombre,
 		Parrafos: []string{"Revisamos la transferencia que nos informaste y no la pudimos acreditar. Tu cuenta no cambió."},
 		Datos:    datos,
@@ -116,7 +115,7 @@ func FacturaEmitida(sitio, nombre, comprobante string, total float64, conCae boo
 		Saludo:       nombre,
 		Parrafos:     parrafos,
 		ParrafosHTML: atencion,
-		Datos:        []email.Bloque{{Etiqueta: "Comprobante", Valor: comprobante}, {Etiqueta: "Total", Valor: formato.Precio(total)}},
+		Datos:        []email.Bloque{{Etiqueta: "Comprobante", Valor: comprobante}, {Etiqueta: "Total", Valor: email.Monto(total)}},
 		CTA:          &email.Enlace{Texto: "Ver mis comprobantes", URL: base(sitio) + "/mi-cuenta/comprobantes"},
 	})
 }
@@ -131,7 +130,7 @@ func ComprobanteRenumerado(sitio, nombre, anterior, nuevo string, total float64)
 		Saludo:   nombre,
 		Parrafos: []string{"Te adjuntamos el comprobante con su número nuevo: reemplaza al que te mandamos antes. El importe no cambió."},
 		Datos: []email.Bloque{{Etiqueta: "Antes", Valor: anterior}, {Etiqueta: "Ahora", Valor: nuevo},
-			{Etiqueta: "Total", Valor: formato.Precio(total)}},
+			{Etiqueta: "Total", Valor: email.Monto(total)}},
 		CTA: &email.Enlace{Texto: "Ver mis comprobantes", URL: base(sitio) + "/mi-cuenta/comprobantes"},
 	})
 }
@@ -144,7 +143,7 @@ func ComprobanteDadoDeBaja(sitio, nombre, comprobante string, total float64) Cor
 		Adelanto: "El " + comprobante + " quedó sin efecto.",
 		Saludo:   nombre,
 		Parrafos: []string{"Lo dimos de baja antes de autorizarlo en ARCA: no tiene validez y podés descartar el que te mandamos."},
-		Datos:    []email.Bloque{{Etiqueta: "Comprobante", Valor: comprobante}, {Etiqueta: "Total", Valor: formato.Precio(total)}},
+		Datos:    []email.Bloque{{Etiqueta: "Comprobante", Valor: comprobante}, {Etiqueta: "Total", Valor: email.Monto(total)}},
 		CTA:      &email.Enlace{Texto: "Ver mis comprobantes", URL: base(sitio) + "/mi-cuenta/comprobantes"},
 	})
 }

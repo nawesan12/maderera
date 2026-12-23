@@ -30,7 +30,8 @@ func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, 
 	if c.Sucursal != nil {
 		for _, su := range sucursales.Vigentes() {
 			if su.Slug == *c.Sucursal {
-				d.Sucursal = su.Nombre + " (" + su.Direccion + ")"
+				// Con el teléfono: quien lo bajó llama antes de ir.
+				d.Sucursal = su.Nombre + " (" + su.Direccion + " · " + su.Telefono + ")"
 			}
 		}
 	}

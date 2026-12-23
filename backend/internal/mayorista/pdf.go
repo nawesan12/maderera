@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -123,6 +124,21 @@ func (s *Servicio) PdfDelCliente(ctx context.Context, clienteID string) (Archivo
 	return s.pdf(ctx, d.Lista)
 }
 
+// CorreoDeLaLista es el correo con la lista de Moldava adjunta. El saludo
+// va solo con el nombre: Envolver le pone el «Hola …,» (decía «Hola Hola
+// Marta,,»).
+func CorreoDeLaLista(sitio, nombre string, ahora time.Time) avisos.Correo {
+	fecha := ahora.In(pdf.Argentina).Format("02/01/2006")
+	html, texto := email.Envolver(sitio, email.Opciones{
+		Titulo:   "Lista de precios de Moldava",
+		Adelanto: "Los precios vigentes al " + fecha + ".",
+		Saludo:   strings.SplitN(strings.TrimSpace(nombre), " ", 2)[0],
+		Parrafos: []string{"Te mandamos la lista de precios de Moldava vigente al " + fecha + ". Va adjunta en PDF."},
+		Cierre:   "Cualquier consulta, respondé este correo.",
+	})
+	return avisos.Correo{Asunto: "Lista de precios de Moldava al " + fecha, HTML: html, Texto: texto}
+}
+
 // MandarPorCorreo le manda al cliente la lista de Moldava con sus precios,
 // adjunta. Queda en los correos enviados (se ve y se reenvía desde ahí) y en
 // la bitácora. Devuelve a qué dirección salió.
@@ -141,17 +157,9 @@ func (s *Servicio) MandarPorCorreo(ctx context.Context, ses *auth.Sesion, client
 	if err != nil {
 		return "", err
 	}
-	fecha := s.ahora().In(pdf.Argentina).Format("02/01/2006")
-	html, texto := email.Envolver(s.sitio, email.Opciones{
-		Titulo:   "Lista de precios de Moldava",
-		Adelanto: "Los precios vigentes al " + fecha + ".",
-		Saludo:   "Hola " + strings.SplitN(strings.TrimSpace(d.Nombre), " ", 2)[0] + ",",
-		Parrafos: []string{"Te mandamos la lista de precios de Moldava vigente al " + fecha + ". Va adjunta en PDF."},
-		Cierre:   "Cualquier consulta, respondé este correo.",
-	})
 	s.avisos.Despachar(ctx, avisos.Despacho{
 		Evento: "lista_moldava", Para: *d.Email, EntidadTipo: "cliente", EntidadID: clienteID, AsuntoPropio: true,
-		Correo:   avisos.Correo{Asunto: "Lista de precios de Moldava al " + fecha, HTML: html, Texto: texto},
+		Correo:   CorreoDeLaLista(s.sitio, d.Nombre, s.ahora()),
 		Adjuntos: []email.Adjunto{{Nombre: a.Nombre, Contenido: a.Datos, Tipo: "application/pdf"}},
 	})
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaExportar, "cliente", clienteID,

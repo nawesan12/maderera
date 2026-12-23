@@ -133,12 +133,13 @@ func TestCambioDeEstado(t *testing.T) {
 	if _, asunto, _, _ := e.ultimo(t); asunto != "Tu pedido está listo · PED-000200" {
 		t.Errorf("asunto: %q", asunto)
 	}
-	// El asunto y el encabezado editados en /admin/avisos mandan.
+	// El asunto y el encabezado editados en /admin/avisos mandan; el asunto,
+	// con el número del pedido al final.
 	e.uno(t, `insert into email_avisos (evento, asunto, encabezado) values ('preparando', 'Ya arrancamos', 'Manos a la obra') returning 'ok'`)
 	if err := e.s.CambioDeEstado(ctx, id, "preparando"); err != nil {
 		t.Fatal(err)
 	}
-	if _, asunto, html, _ := e.ultimo(t); asunto != "Ya arrancamos" || !strings.Contains(html, "<h1 style=\"margin:0 0 16px;font-size:21px;line-height:1.3;color:#1E1A16;\">Manos a la obra</h1>") {
+	if _, asunto, html, _ := e.ultimo(t); asunto != "Ya arrancamos · PED-000200" || !strings.Contains(html, "<h1 style=\"margin:0 0 16px;font-size:21px;line-height:1.3;color:#1E1A16;\">Manos a la obra</h1>") {
 		t.Errorf("personalizado: %q", asunto)
 	}
 	// Apagado: no sale y queda omitida.
@@ -249,7 +250,10 @@ func TestResultadoDePago(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, asunto, html, _ := e.ultimo(t)
-	if asunto != "Pago recibido · $ 84.501" || !strings.Contains(html, "account_money") || strings.Contains(html, "visa") {
+	// Con centavos, como el recibo, y el medio con su nombre: decía
+	// «$ 84.501» y «account_money».
+	if asunto != "Pago recibido · $\u00a084.500,50" || !strings.Contains(html, "Mercado Pago") || strings.Contains(html, "account_money") ||
+		strings.Contains(html, "visa") {
 		t.Errorf("pago del pedido: %q", asunto)
 	}
 	if r := e.uno(t, `select count(*)::text from notifications_log where canal = 'push' and asunto = 'Pago acreditado · PED-000300'`); r != "1" {

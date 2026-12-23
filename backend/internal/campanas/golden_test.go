@@ -138,6 +138,7 @@ func TestGoldenSegmento(t *testing.T) {
 }
 
 func TestGoldenCorreo(t *testing.T) {
+	email.ComoElTS(t)
 	var casos []struct {
 		Campana      ParaArmar `json:"campana"`
 		Destinatario struct {

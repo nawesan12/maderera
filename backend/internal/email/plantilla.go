@@ -24,6 +24,25 @@ const (
 	borde         = "#E4DCD1"
 	blanco        = "#FFFFFF"
 	fuente        = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+	// accion es el naranja de los botones del sitio (--accion de
+	// app/globals.css): el blanco sobre él da 4,6:1. Sobre el de marca
+	// (#F16A00) daba 3,1:1, que no alcanza para un texto de 15 px.
+	accion = "#CF4700"
+	// soloClaro le dice a Apple Mail y a Outlook que el correo no se
+	// invierte en modo oscuro: la franja de arriba pasaba a gris claro y el
+	// botón quedaba con letras negras. Gmail no lo lee e invierte igual, y
+	// se sigue leyendo (docs/lo-que-sale-hacia-afuera.md).
+	soloClaro = `<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<style>:root{color-scheme:light only;}</style>
+`
+)
+
+// fondoDelBoton y metaDeColor cambian solo en los golden contra el TS
+// (ComoElTS), que tenía el naranja de marca y no decía nada del modo oscuro.
+var (
+	fondoDelBoton = accion
+	metaDeColor   = soloClaro
 )
 
 // escapador es uno solo para el paquete: armarlo en cada llamada eran unos
@@ -219,7 +238,7 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
 	cta := ""
 	if o.CTA != nil {
 		cta = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0;">
-        <tr><td style="border-radius:8px;background:` + naranja + `;">
+        <tr><td style="border-radius:8px;background:` + fondoDelBoton + `;">
           <a href="` + o.CTA.URL + `" style="display:inline-block;padding:14px 26px;font-family:` + fuente + `;font-size:15px;font-weight:600;color:` + blanco + `;text-decoration:none;">` + Escapar(o.CTA.Texto) + `</a>
         </td></tr>
        </table>`
@@ -240,7 +259,7 @@ func Envolver(sitio string, o Opciones) (html, texto string) {
 	html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>` + Escapar(o.Titulo) + `</title></head>
+` + metaDeColor + `<title>` + Escapar(o.Titulo) + `</title></head>
 <body style="margin:0;padding:0;background:` + crema + `;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">` + Escapar(o.Adelanto) + `</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:` + crema + `;padding:24px 12px;">
@@ -361,10 +380,21 @@ var importeDelCorreo = func(v float64) string {
 	return formato.Importe(v)
 }
 
-// ComoElTS deja los importes del correo redondeados a pesos, como los
-// escribía el TS, hasta que la prueba termina. Solo para los golden.
+// Monto es la plata de un dato del correo (el importe de un recibo, el
+// saldo, el total de un comprobante) como en el PDF: con los centavos
+// cuando los hay, y un saldo en cero es «$ 0». Con formato.Precio el recibo
+// de $ 150.000,50 decía «$ 150.001» y un saldo saldado, «A consultar».
+func Monto(v float64) string { return montoDelCorreo(v) }
+
+var montoDelCorreo = formato.Importe
+
+// ComoElTS deja los correos como los escribía el TS hasta que la prueba
+// termina (los importes redondeados a pesos, el naranja de marca en el botón
+// y sin el meta del modo oscuro). Solo para los golden.
 func ComoElTS(t interface{ Cleanup(func()) }) {
-	antes := importeDelCorreo
-	importeDelCorreo = formato.Precio
-	t.Cleanup(func() { importeDelCorreo = antes })
+	antes, antesMonto, antesBoton, antesMeta := importeDelCorreo, montoDelCorreo, fondoDelBoton, metaDeColor
+	importeDelCorreo, montoDelCorreo, fondoDelBoton, metaDeColor = formato.Precio, formato.Precio, naranja, ""
+	t.Cleanup(func() {
+		importeDelCorreo, montoDelCorreo, fondoDelBoton, metaDeColor = antes, antesMonto, antesBoton, antesMeta
+	})
 }

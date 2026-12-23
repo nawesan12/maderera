@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"mjbj/internal/email"
-	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/pdf"
 )
@@ -117,7 +116,7 @@ func PagoAcreditado(sitio, nombre string, monto float64, medio, referencia, toke
 	if esDeuda {
 		parrafo = "Lo imputamos a tu cuenta corriente. El saldo ya está actualizado."
 	}
-	datos := []email.Bloque{{Etiqueta: "Importe", Valor: formato.Precio(monto)}}
+	datos := []email.Bloque{{Etiqueta: "Importe", Valor: email.Monto(monto)}}
 	if medio != "" {
 		datos = append(datos, email.Bloque{Etiqueta: "Medio", Valor: medio})
 	}
@@ -126,9 +125,9 @@ func PagoAcreditado(sitio, nombre string, monto float64, medio, referencia, toke
 	if !esDeuda && token != "" {
 		cta = &email.Enlace{Texto: "Ver el pedido", URL: URLDelPedido(sitio, referencia, token)}
 	}
-	return armar(sitio, "Pago recibido · "+formato.Precio(monto), email.Opciones{
+	return armar(sitio, "Pago recibido · "+email.Monto(monto), email.Opciones{
 		Titulo:   "Recibimos tu pago",
-		Adelanto: "Acreditamos " + formato.Precio(monto) + ".",
+		Adelanto: "Acreditamos " + email.Monto(monto) + ".",
 		Saludo:   nombre,
 		Parrafos: []string{parrafo},
 		Datos:    datos,
@@ -225,8 +224,14 @@ func PedidoParaFirmarLaEntrega(sitio, nombre, numero, remito, url string) Correo
 }
 
 // RemitoFirmado es la constancia de lo que se retiró. Las líneas van sin
-// importe: un remito es constancia de entrega, no de venta.
-func RemitoFirmado(sitio, nombre, remito, numero, fecha string, lineas []email.LineaCorreo, pendiente bool) Correo {
+// importe: un remito es constancia de entrega, no de venta. Con el token del
+// pedido, el botón abre el seguimiento sin pedir que entre: quien compró en
+// el mostrador sin cuenta caía en «Ingresar» (vacío: Mi cuenta, como antes).
+func RemitoFirmado(sitio, nombre, remito, numero, token, fecha string, lineas []email.LineaCorreo, pendiente bool) Correo {
+	ver := base(sitio) + "/mi-cuenta/pedidos/" + numero
+	if token != "" {
+		ver = URLDelPedido(sitio, numero, token)
+	}
 	segundo := "Con esto queda entregado el pedido completo."
 	if pendiente {
 		segundo = "Todavía te queda mercadería en acopio. La podés retirar cuando quieras."
@@ -239,6 +244,6 @@ func RemitoFirmado(sitio, nombre, remito, numero, fecha string, lineas []email.L
 		Datos: []email.Bloque{{Etiqueta: "Remito", Valor: remito}, {Etiqueta: "Pedido", Valor: numero},
 			{Etiqueta: "Fecha", Valor: fecha}},
 		Lineas: lineas,
-		CTA:    &email.Enlace{Texto: "Ver el pedido", URL: base(sitio) + "/mi-cuenta/pedidos/" + numero},
+		CTA:    &email.Enlace{Texto: "Ver el pedido", URL: ver},
 	})
 }

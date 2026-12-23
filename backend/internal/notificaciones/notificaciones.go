@@ -11,7 +11,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -229,7 +228,7 @@ func (s *Servicio) Recibo(ctx context.Context, id string) error {
 	nombre := c.nombre
 	s.wa.AvisarPorWhatsapp(ctx, whatsapp.OpcionesAviso{
 		Evento: "recibo_emitido", Telefono: c.telefono, Nombre: &nombre,
-		Valores:      map[string]string{"importe": formato.Importe(r.Total), "recibo": r.Numero, "saldo": formato.Importe(saldo)},
+		Valores:      map[string]string{"importe": formato.Importe(r.Total), "recibo": r.Numero, "saldo": whatsapp.SaldoEnLaPlantilla(saldo)},
 		Entidad:      &whatsapp.Entidad{Tipo: "receipt", ID: id},
 		ConDocumento: true, Documento: &whatsapp.Documento{Contenido: archivo, Nombre: nombreArchivo},
 	})
@@ -237,7 +236,7 @@ func (s *Servicio) Recibo(ctx context.Context, id string) error {
 		return nil
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "recibo_emitido", Para: *c.email, EntidadTipo: "receipt", EntidadID: id,
+		Evento: "recibo_emitido", Para: *c.email, EntidadTipo: "receipt", EntidadID: id, Referencia: r.Numero,
 		Correo:   avisos.ReciboEmitido(s.sitio, primerNombre(c.nombre), r.Numero, r.Total, strings.Join(medios, ", "), r.SaldoDespues),
 		Adjuntos: []email.Adjunto{{Nombre: nombreArchivo, Contenido: archivo, Tipo: "application/pdf"}},
 	})
@@ -288,7 +287,7 @@ func (s *Servicio) ChequeRechazado(ctx context.Context, id string, porElBanco bo
 		sinRecortar = *motivo
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "cheque_rechazado", Para: *correo, EntidadTipo: "cheque", EntidadID: id,
+		Evento: "cheque_rechazado", Para: *correo, EntidadTipo: "cheque", EntidadID: id, Referencia: cheque,
 		Correo:       avisos.ChequeRechazado(s.sitio, primerNombre(nombre), cheque, importe, sinRecortar, porElBanco),
 		AsuntoPropio: !porElBanco,
 	})
@@ -353,14 +352,16 @@ func (s *Servicio) Factura(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	etiqueta := fmt.Sprintf("%s %04d-%08d", strings.ToUpper(c.Tipo), c.PuntoVenta, c.Numero)
+	// «Factura B 0003-00001234», como el renumerado y la baja: decía
+	// «FACTURA_B 0003-00001234», el nombre interno del tipo en mayúsculas.
+	etiqueta := fiscal.NombreComprobante(c.Tipo) + " " + fiscal.NumeroFormateado(c.PuntoVenta, c.Numero)
 	nombre := primerNombre(c.ReceptorNombre)
 	if nombre == "" {
 		nombre = "cliente"
 	}
 	total, _ := strconv.ParseFloat(c.Total, 64)
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "factura_emitida", Para: *cl.email, EntidadTipo: "invoice", EntidadID: id,
+		Evento: "factura_emitida", Para: *cl.email, EntidadTipo: "invoice", EntidadID: id, Referencia: etiqueta,
 		Correo:   avisos.FacturaEmitida(s.sitio, nombre, etiqueta, total, c.Cae != nil && *c.Cae != ""),
 		Adjuntos: []email.Adjunto{{Nombre: nombreArchivo, Contenido: archivo, Tipo: "application/pdf"}},
 	})

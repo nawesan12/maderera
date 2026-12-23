@@ -2,6 +2,7 @@ package conexiones
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"mjbj/internal/avisos"
@@ -60,12 +61,7 @@ func (s *Servicio) AvisarCertificado(ctx context.Context, p *push.Avisador, siti
 		if err != nil {
 			return nil, err
 		}
-		html, texto := email.Envolver(sitio, email.Opciones{
-			Titulo:   titulo,
-			Adelanto: "Vence el " + dia(*vence) + ".",
-			Parrafos: []string{"El certificado digital con el que el sistema factura en ARCA vence el " + dia(*vence) + ".", cuerpo},
-			CTA:      &email.Enlace{Texto: "Cómo renovarlo", URL: sitio + GuiaCertificado},
-		})
+		html, texto := CorreoDelCertificado(sitio, titulo, cuerpo, *vence, d)
 		for _, a := range admins {
 			s.avisos.Despachar(ctx, avisos.Despacho{Evento: "certificado_arca", Para: a, AsuntoPropio: true,
 				Correo: avisos.Correo{Asunto: titulo, HTML: html, Texto: texto}})
@@ -75,6 +71,21 @@ func (s *Servicio) AvisarCertificado(ctx context.Context, p *push.Avisador, siti
 	out["avisado"] = umbral
 	out["correos"] = n
 	return out, nil
+}
+
+// CorreoDelCertificado es el aviso a los admins. Con el certificado ya
+// vencido dice «venció el», no «vence el».
+func CorreoDelCertificado(sitio, titulo, cuerpo string, vence time.Time, dias int) (html, texto string) {
+	verbo, adelanto := "vence el ", "Vence el "
+	if dias < 0 {
+		verbo, adelanto = "venció el ", "Venció el "
+	}
+	return email.Envolver(sitio, email.Opciones{
+		Titulo:   titulo,
+		Adelanto: adelanto + dia(vence) + ".",
+		Parrafos: []string{"El certificado digital con el que el sistema factura en ARCA " + verbo + dia(vence) + ".", cuerpo},
+		CTA:      &email.Enlace{Texto: "Cómo renovarlo", URL: strings.TrimSuffix(sitio, "/") + GuiaCertificado},
+	})
 }
 
 // correosDeAdmins son los correos de los admins activos.

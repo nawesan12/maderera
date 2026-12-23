@@ -160,7 +160,7 @@ func (s *Servicio) cargarAviso(ctx context.Context, evento, tipo, id string) (*b
 			return nil, err
 		}
 		return &baseAviso{nombre: nombre, telefono: tel, valores: map[string]string{"importe": formato.Importe(total), "recibo": numero,
-			"saldo": formato.Importe(saldo), "documento": "el recibo " + numero}, pdf: ptr("/api/recibos/" + id + "/pdf")}, nil
+			"saldo": SaldoEnLaPlantilla(saldo), "documento": "el recibo " + numero}, pdf: ptr("/api/recibos/" + id + "/pdf")}, nil
 	case "cheque":
 		var tipoCheque, numero, desde string
 		var banco, motivo, nombre, tel *string
@@ -201,17 +201,18 @@ func (s *Servicio) cargarAviso(ctx context.Context, evento, tipo, id string) (*b
 		// sin ficha no se podía mandar aunque el pedido tenía el número
 		// (mes simulado, M2S3-043).
 		var pv, n int32
+		var tipo string
 		var nombre, tel, cNombre, cTel *string
-		ok, err := fila(`select f.punto_venta, f.numero, c.nombre, c.telefono, o.contacto_nombre, o.contacto_telefono
+		ok, err := fila(`select f.tipo::text, f.punto_venta, f.numero, c.nombre, c.telefono, o.contacto_nombre, o.contacto_telefono
 			from invoices f left join customers c on c.id = f.customer_id left join orders o on o.id = f.order_id
-			where f.id = $1`, &pv, &n, &nombre, &tel, &cNombre, &cTel)
+			where f.id = $1`, &tipo, &pv, &n, &nombre, &tel, &cNombre, &cTel)
 		if !ok {
 			return nil, err
 		}
 		if vacio(tel) {
 			tel = cTel
 		}
-		return &baseAviso{nombre: primero(nombre, cNombre), telefono: tel, valores: map[string]string{"documento": "la factura " + numeroFormateado(pv, n)},
+		return &baseAviso{nombre: primero(nombre, cNombre), telefono: tel, valores: map[string]string{"documento": DocumentoDelComprobante(tipo, pv, n)},
 			pdf: ptr("/api/comprobantes/" + id + "/pdf")}, nil
 	case "delivery":
 		var numero string

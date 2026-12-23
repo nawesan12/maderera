@@ -130,11 +130,12 @@ func TestPlantillasDePedidosComoElTS(t *testing.T) {
 	}
 	for i, c := range g.Firmados {
 		e := c.Entrada
-		comparar("firmado", i, RemitoFirmado(g.Sitio, e.Nombre, e.Remito, e.Numero, e.Fecha, lineasDe(e.Lineas), e.Pendiente), c.correo)
+		comparar("firmado", i, RemitoFirmado(g.Sitio, e.Nombre, e.Remito, e.Numero, "", e.Fecha, lineasDe(e.Lineas), e.Pendiente), c.correo)
 	}
 }
 
 func TestPlantillasComoElTS(t *testing.T) {
+	email.ComoElTS(t)
 	crudo, err := os.ReadFile("../../testdata/golden/avisos/cobros.json")
 	if err != nil {
 		t.Fatal(err)

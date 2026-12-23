@@ -222,7 +222,11 @@ func TestVolumenElLoteReparteIgual(t *testing.T) {
 func TestVolumenDelCierreSoloElMes(t *testing.T) {
 	s := volumenDelCierre(t)
 	ctx := context.Background()
-	p := PeriodoDelCierre(s.ahora().In(Argentina).AddDate(0, -1, 0).Format("2006-01"), s.ahora())
+	mes := os.Getenv("MJBJ_VOLUMEN_MES")
+	if mes == "" {
+		mes = s.ahora().In(Argentina).AddDate(0, -1, 0).Format("2006-01")
+	}
+	p := PeriodoDelCierre(mes, s.ahora())
 	_, ihasta := instantes(p.Desde, p.Hasta)
 	reparto, err := s.repartoHasta(ctx, ihasta)
 	if err != nil {

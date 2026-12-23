@@ -519,12 +519,17 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 	// (pagosConAlgoDesde): los demás no pueden dejar nada en él. Antes eran
 	// los 23.000 cobros del año, cada uno con sus subconsultas, para el
 	// asiento de un mes (docs/volumen.md).
-	var desdeDelPeriodo *time.Time
+	//
+	// Los candidatos van unidos a payments, no en un IN del WHERE: con el IN
+	// y el orden por created_at, Postgres recorría payments por el índice de
+	// la fecha y buscaba cada pago en la lista entera de candidatos (con tres
+	// años y un mes viejo, más de dos minutos). Sin período (la historia
+	// entera), payments sola.
+	pagos, args := `payments p`, []any{}
 	if idesde.After(time.Date(2000, 1, 2, 0, 0, 0, 0, time.UTC)) {
-		desdeDelPeriodo = &idesde
+		pagos, args = `(`+pagosConAlgoDesde+`) k JOIN payments p ON p.id = k.id`, []any{idesde}
 	}
 	rs, err = s.lectura.Query(ctx, `
-		WITH candidatos AS MATERIALIZED (`+pagosConAlgoDesde+`)
 		SELECT p.id, p.tipo::text, coalesce(p.medio, ''), p.monto, coalesce(p.comision, 0)::float8, p.estado::text, p.updated_at,
 		       coalesce(p.acreditado_at, CASE WHEN p.proveedor = 'mostrador' THEN coalesce(o.cobrada_at, o.created_at) END,
 		                p.conciliado_at, p.created_at),
@@ -555,7 +560,7 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		          WHERE op.order_id = p.order_id AND op.medio::text = p.medio AND op.importe = p.monto AND c.sentido = 'recibido'
 		            AND EXISTS (SELECT 1 FROM account_movements m WHERE m.cheque_id = c.id AND m.tipo = 'nota_debito'))
 		       ELSE '[]'::json END
-		FROM payments p
+		FROM `+pagos+`
 		LEFT JOIN orders o ON o.id = p.order_id
 		LEFT JOIN customers c ON c.id = p.customer_id
 		LEFT JOIN LATERAL (
@@ -569,11 +574,10 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		        OR NOT EXISTS (SELECT 1 FROM invoice_payments ip WHERE ip.invoice_id = f.id AND ip.medio <> 'cuenta_corriente'
 		                          AND ip.receipt_id IS NULL)))
 		    OR (p.tipo = 'deuda' AND p.customer_id IS NOT NULL))
-		  AND ($1::timestamptz IS NULL OR p.id IN (SELECT id FROM candidatos))
 		-- En un orden fijo: dos cobros asentados en el mismo instante (los de
 		-- un pedido que se factura después, con la fecha de la factura)
 		-- salían en el orden físico de la tabla, que cambia con cada UPDATE.
-		ORDER BY p.created_at, p.id`, desdeDelPeriodo)
+		ORDER BY p.created_at, p.id`, args...)
 	if err != nil {
 		return nil, err
 	}

@@ -64,6 +64,12 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 // archivosDelPaquete son las planillas del paquete, en CSV.
 func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, ahora time.Time) ([]archivoDelPaquete, error) {
 	var archivos []archivoDelPaquete
+	// Los asientos reparten hasta el fin del mes y los deudores hasta ahora:
+	// los hechos de las cuentas se leen una sola vez (loteDeEventos).
+	ctx, err := s.conLoteDeEventos(ctx, ahora)
+	if err != nil {
+		return nil, err
+	}
 
 	// El mes en hora argentina, como los asientos y el libro IVA: p viene en
 	// UTC (PeriodoDelCierre), y cortar con él metía en las ventas, los
@@ -246,10 +252,14 @@ func (s *Servicio) existenciasAlCierre(ctx context.Context, hasta time.Time) (st
 		                 WHERE ch.variant_id = v.id AND ch.created_at >= $1
 		                 ORDER BY ch.created_at LIMIT 1), `+catalogo.CostoDeAjuste("v.id")+`)::float8
 		FROM (
-		  SELECT i.variant_id, i.branch_id,
-		         i.qty - coalesce((SELECT sum(m.qty) FROM inventory_movements m
-		                           WHERE m.variant_id = i.variant_id AND m.branch_id = i.branch_id AND m.created_at >= $1), 0) AS cantidad
+		  -- Lo que se movió desde el cierre, sumado de una vez por el índice
+		  -- de la fecha: con una suma por fila de stock, cada medida recorría
+		  -- todos sus movimientos (700 ms con un año, y crecía con los años).
+		  SELECT i.variant_id, i.branch_id, i.qty - coalesce(d.qty, 0) AS cantidad
 		  FROM inventory i
+		  LEFT JOIN (SELECT m.variant_id, m.branch_id, sum(m.qty) AS qty FROM inventory_movements m
+		             WHERE m.created_at >= $1 GROUP BY m.variant_id, m.branch_id) d
+		    ON d.variant_id = i.variant_id AND d.branch_id = i.branch_id
 		) x
 		JOIN product_variants v ON v.id = x.variant_id
 		JOIN products p ON p.id = v.product_id

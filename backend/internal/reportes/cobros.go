@@ -146,9 +146,49 @@ func entre(t, desde, hasta time.Time) bool { return !t.Before(desde) && !t.After
 // CsvDeudores ordena sus propias claves). No se guarda nada después: el que
 // llega cuando terminó reparte de nuevo, con los hechos de ese momento.
 func (s *Servicio) repartoHasta(ctx context.Context, hasta time.Time) (cobros.ResultadoDelReparto, error) {
+	if l, ok := ctx.Value(claveDelLote{}).(*loteDeEventos); ok && !hasta.After(l.hasta) {
+		return cobros.RepartirCobros(l.hastaEl(hasta)), nil
+	}
 	return compartido(ctx, &s.repartos, strconv.FormatInt(hasta.UnixNano(), 10), func(c context.Context) (cobros.ResultadoDelReparto, error) {
 		return s.cargarReparto(c, hasta)
 	})
+}
+
+// loteDeEventos son los hechos de las cuentas leídos una vez para todo un
+// pedido que reparte hasta más de un instante: el paquete del mes reparte
+// hasta el fin del mes (los asientos) y hasta ahora (los deudores). Los
+// eventos hasta un instante anterior son los mismos con fecha hasta ahí
+// (CargarEventos filtra cada rama por la fecha que devuelve, y lo que trae
+// de cada recibo no depende de hasta dónde se lee), y RepartirCobros los
+// ordena por cuenta, fecha, tipo e id: el reparto sale igual que leyéndolos
+// de nuevo, con una ida menos a la base (TestElLoteReparteIgual).
+type loteDeEventos struct {
+	hasta time.Time
+	ev    []cobros.EventoDeCuenta
+}
+
+type claveDelLote struct{}
+
+// hastaEl son los eventos del lote con fecha hasta `hasta`.
+func (l *loteDeEventos) hastaEl(hasta time.Time) []cobros.EventoDeCuenta {
+	out := make([]cobros.EventoDeCuenta, 0, len(l.ev))
+	for _, e := range l.ev {
+		if !e.Fecha.After(hasta) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// conLoteDeEventos lee los eventos hasta `hasta` y los deja en el contexto:
+// desde ahí, repartoHasta de ese instante o de uno anterior reparte con
+// ellos en vez de volver a leerlos.
+func (s *Servicio) conLoteDeEventos(ctx context.Context, hasta time.Time) (context.Context, error) {
+	ev, err := s.cargarEventos(ctx, hasta)
+	if err != nil {
+		return ctx, err
+	}
+	return context.WithValue(ctx, claveDelLote{}, &loteDeEventos{hasta: hasta, ev: ev}), nil
 }
 
 // cargarReparto lee los eventos por el pool de los reportes, en una
@@ -158,6 +198,15 @@ func (s *Servicio) repartoHasta(ctx context.Context, hasta time.Time) (cobros.Re
 // la misma foto de la base. Reparte afuera, con la conexión ya devuelta: el
 // pool de los reportes tiene cuatro.
 func (s *Servicio) cargarReparto(ctx context.Context, hasta time.Time) (cobros.ResultadoDelReparto, error) {
+	ev, err := s.cargarEventos(ctx, hasta)
+	if err != nil {
+		return cobros.ResultadoDelReparto{}, err
+	}
+	return cobros.RepartirCobros(ev), nil
+}
+
+// cargarEventos es la lectura de cargarReparto.
+func (s *Servicio) cargarEventos(ctx context.Context, hasta time.Time) ([]cobros.EventoDeCuenta, error) {
 	var ev []cobros.EventoDeCuenta
 	err := pgx.BeginTxFunc(ctx, s.lectura, pgx.TxOptions{AccessMode: pgx.ReadOnly, IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
 		if _, err := cobros.PlanDelReparto(ctx, tx); err != nil {
@@ -172,10 +221,7 @@ func (s *Servicio) cargarReparto(ctx context.Context, hasta time.Time) (cobros.R
 		ev, err = cobros.CargarEventos(ctx, tx, hasta, "")
 		return err
 	})
-	if err != nil {
-		return cobros.ResultadoDelReparto{}, err
-	}
-	return cobros.RepartirCobros(ev), nil
+	return ev, err
 }
 
 // compartido corre f una sola vez para todos los que piden la misma clave

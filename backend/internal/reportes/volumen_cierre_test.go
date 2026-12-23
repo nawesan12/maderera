@@ -3,6 +3,7 @@ package reportes
 import (
 	"context"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 
@@ -155,6 +156,66 @@ func TestVolumenDelCierreAsientosPorParte(t *testing.T) {
 	})
 	medir(t, "gastosRepetidos", func() error { _, _, err := s.gastosRepetidos(ctx, p.Desde, p.Hasta); return err })
 	medir(t, "deudaSinCae", func() error { _, err := s.deudaSinCae(ctx, reparto); return err })
+}
+
+// Los asientos de cada mes ¿dependen de hasta dónde se repartió? Se arman
+// con el reparto hasta el fin del mes y con el de hoy, y se comparan.
+func TestVolumenAsientosYHastaDelReparto(t *testing.T) {
+	s := volumenDelCierre(t)
+	ctx := context.Background()
+	hoy, err := s.repartoHasta(ctx, s.ahora())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for m := s.ahora().In(Argentina).AddDate(0, -12, 0); m.Before(s.ahora()); m = m.AddDate(0, 1, 0) {
+		p := PeriodoDelCierre(m.Format("2006-01"), s.ahora())
+		_, ihasta := instantes(p.Desde, p.Hasta)
+		alFin, err := s.repartoHasta(ctx, ihasta)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := s.asientosDelPeriodoCon(ctx, p.Desde, p.Hasta, alFin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := s.asientosDelPeriodoCon(ctx, p.Desde, p.Hasta, hoy)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range []string{"blanco", CircuitoNegro} {
+			if x, y := CsvAsientos(a, c), CsvAsientos(b, c); x != y {
+				t.Errorf("%s %s: cambia con el reparto de hoy (%d contra %d bytes)", p.Clave, c, len(x), len(y))
+			}
+		}
+		t.Logf("%s: %d asientos", p.Clave, len(a))
+	}
+}
+
+// El reparto del lote (los eventos leídos una vez hasta hoy) es el mismo que
+// leyéndolos hasta el fin de cada mes, con un año de cuentas.
+func TestVolumenElLoteReparteIgual(t *testing.T) {
+	s := volumenDelCierre(t)
+	ctx := context.Background()
+	l, err := s.conLoteDeEventos(ctx, s.ahora())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for m := s.ahora().In(Argentina).AddDate(0, -12, 0); m.Before(s.ahora()); m = m.AddDate(0, 2, 0) {
+		p := PeriodoDelCierre(m.Format("2006-01"), s.ahora())
+		_, ihasta := instantes(p.Desde, p.Hasta)
+		leido, err := s.repartoHasta(ctx, ihasta)
+		if err != nil {
+			t.Fatal(err)
+		}
+		delLote, err := s.repartoHasta(l, ihasta)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(leido, delLote) {
+			t.Errorf("%s: el reparto del lote no es el leído", p.Clave)
+		}
+		t.Logf("%s: %d recibos, %d aplicaciones, %d pases", p.Clave, len(leido.Recibos), len(leido.Aplicaciones), len(leido.Pases))
+	}
 }
 
 // Solo los asientos del mes, con el reparto ya hecho: para mirar sus planes.

@@ -146,9 +146,18 @@ type saldoGuardado struct {
 // `hasta` y sirve (ver arriba). Si no está guardado, o cambió su huella, lo
 // arma desde el anterior que sirva (o desde el principio) y lo guarda. Sin
 // ningún mes que sirva, ok es falso y se suma desde el principio.
+// usarSaldosGuardados prende el atajo. Apagado el 23/12/2026: una revisión
+// probó que un mes cerrado todavía recibe escrituras que la huella no ve (la
+// venta sin conexión que sincroniza después del cierre, el CAE recuperado con
+// la fecha de ARCA, la nota de crédito que recibe el CAE más tarde), y el
+// saldo guardado quedaba viejo sin aviso. Apagado se suma desde el principio,
+// que es lo de siempre y da bien. Se prende cuando el mes cerrado no reciba
+// nada (docs/volumen.md, «El cierre del contador»).
+var usarSaldosGuardados = false
+
 func (s *Servicio) guardado(ctx context.Context, hasta time.Time, reparto cobros.ResultadoDelReparto, loQueHay bool) (saldoGuardado, bool, error) {
 	binario := huellaDelBinario()
-	if binario == "" {
+	if binario == "" || !usarSaldosGuardados {
 		return saldoGuardado{}, false, nil
 	}
 	cadena, err := s.mesesQueSirven(ctx, hasta)

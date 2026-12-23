@@ -16,6 +16,10 @@ import (
 // que lo mueve: una liquidación cargada después con fecha vieja, un mes
 // reabierto y vuelto a cerrar con algo nuevo, la regla de los depósitos.
 func TestSaldosDeAperturaDanLoMismo(t *testing.T) {
+	// El atajo está apagado en producción; la prueba lo prende para que no se
+	// rompa mientras tanto.
+	usarSaldosGuardados = true
+	t.Cleanup(func() { usarSaldosGuardados = false })
 	e := armar(t)
 	ctx := context.Background()
 	s := e.s

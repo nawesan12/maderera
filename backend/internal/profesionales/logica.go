@@ -336,7 +336,7 @@ func Recordatorio(sitio string, d DatosDelEvento) Correo {
 	}
 	return armarCorreo(sitio, "Mañana te esperamos: "+d.Evento, email.Opciones{
 		Titulo:   "Mañana: " + d.Evento,
-		Adelanto: "Te esperamos " + d.Cuando + ".",
+		Adelanto: "Te esperamos el " + d.Cuando + ".",
 		Saludo:   d.Nombre,
 		Parrafos: []string{"Es mañana. Te dejamos los datos para que no los busques."},
 		Datos:    datos,

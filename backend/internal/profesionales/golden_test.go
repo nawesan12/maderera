@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"mjbj/internal/email"
 	"mjbj/internal/zod"
 )
 
@@ -112,6 +113,7 @@ func TestGoldenFichas(t *testing.T) {
 }
 
 func TestGoldenAvisos(t *testing.T) {
+	email.ComoElTS(t)
 	var casos []struct {
 		Tipo          string  `json:"tipo"`
 		Nombre        string  `json:"nombre"`

@@ -35,6 +35,21 @@ var medios = map[string]string{
 	"cheque":           "Cheque",
 }
 
+// medioLegible es el medio de un pago como lo lee el cliente. El aviso de
+// pago acreditado mandaba la clave de la base: «Medio: mercado_pago».
+func medioLegible(m string) string {
+	if l, ok := medios[m]; ok {
+		return l
+	}
+	switch m {
+	case "debito":
+		return "Tarjeta de débito"
+	case "credito":
+		return "Tarjeta de crédito"
+	}
+	return strings.ReplaceAll(m, "_", " ")
+}
+
 func vacio(p *string) bool { return p == nil || *p == "" }
 
 func (s *Servicio) alPanel(ctx context.Context, a push.Aviso) {
@@ -344,7 +359,7 @@ func (s *Servicio) ResultadoDePago(ctx context.Context, c CargaResultadoDePago) 
 		}
 		m := ""
 		if medio != nil {
-			m = *medio
+			m = medioLegible(*medio)
 		}
 		s.correo.Despachar(ctx, avisos.Despacho{
 			Evento: "pago_acreditado", Para: *correo, EntidadTipo: "order", EntidadID: id,
@@ -374,7 +389,7 @@ func (s *Servicio) ResultadoDePago(ctx context.Context, c CargaResultadoDePago) 
 	}
 	m := ""
 	if medio != nil {
-		m = *medio
+		m = medioLegible(*medio)
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
 		Evento: "pago_acreditado", Para: *cl.email, EntidadTipo: "customer", EntidadID: *c.CustomerID,
@@ -603,7 +618,7 @@ func (s *Servicio) RemitoFirmado(ctx context.Context, id string) error {
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
 		Evento: "remito_firmado", Para: *correo, EntidadTipo: "delivery", EntidadID: id,
-		Correo: avisos.RemitoFirmado(s.sitio, primerNombre(d.Nombre), r.Numero, r.PedidoNumero, pdf.FechaHora(firmado), lineas,
+		Correo: avisos.RemitoFirmado(s.sitio, primerNombre(d.Nombre), r.Numero, r.PedidoNumero, d.PedidoToken, pdf.FechaHora(firmado), lineas,
 			d.EstadoPedido != "entregado"),
 	})
 	return nil

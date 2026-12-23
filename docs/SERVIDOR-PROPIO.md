@@ -43,6 +43,7 @@ alguien tiene que mirar de vez en cuando que sigan andando (ver
 | `Caddyfile` | HTTPS, compresión, fotos, sondas bloqueadas, registro de acceso |
 | `scripts/desplegar.sh` | El reemplazo del push que disparaba el deploy |
 | `scripts/respaldo.sh` | El respaldo diario (lo corre el contenedor `respaldo`) |
+| `scripts/ensayar-restauracion.sh` | Prueba restaurar un respaldo en una base aparte, sin tocar producción ([restaurar un respaldo](restaurar-un-respaldo.md)) |
 | `scripts/mudar-base.sh` | Una vez: trae la base de Neon |
 | `scripts/mudar-subidas.ts` | Una vez: trae los archivos de Vercel Blob |
 | `servidor/fail2ban/` | El filtro y las cárceles de fail2ban |
@@ -411,8 +412,8 @@ falta; si alguna descarga falla, lo dice y la próxima corrida la reintenta.
 clientes, así que no van a `/subidas/` (que Caddy sirve a cualquiera) sino al
 volumen `privado`, y la fila queda como `privado:<nombre>`. El script los muda
 solos, también los que habían quedado en la carpeta pública antes de este
-cambio. **Ese volumen hoy no entra en el respaldo** —tampoco el de subidas—:
-conviene sumarlo a rclone.
+cambio. Los dos volúmenes entran en el respaldo: un `.tar.gz` los domingos y,
+con rclone, una copia diaria (ver [Respaldos](#respaldos)).
 
 **No dar de baja Vercel Blob** hasta que `--probar` diga «No hay URLs de Vercel
 Blob en la base».
@@ -858,12 +859,15 @@ además:
 
 **Si hay que volver la base atrás.** Antes de cada migración queda un volcado
 en `respaldos/antes-de-migrar-<fecha>.dump`. Se pierde lo que se haya escrito
-desde ese momento:
+desde ese momento. El paso a paso, ensayado, está en
+[restaurar un respaldo](restaurar-un-respaldo.md): se restaura en una base
+nueva y se cambian de nombre, en vez de borrar los esquemas de la que está
+(esa receta paraba solo `app` —la API y el worker seguían escribiendo— y
+no borraba el esquema `neon_auth`, que el `pg_restore` vuelve a crear y
+llenar: chocaba con lo que quedaba). Al volver
+la imagen anterior, saltear el paso de migrar:
 
 ```bash
-dc stop app
-dc exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; DROP SCHEMA IF EXISTS drizzle CASCADE; CREATE SCHEMA public;"'
-dc exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' < respaldos/antes-de-migrar-<fecha>.dump
 docker image tag mjbj-app:anterior mjbj-app:latest
 dc up -d --no-deps --no-build app
 ```
@@ -949,8 +953,10 @@ vez cada siete días) el script además lo restaura en una base aparte,
 `mjbj_prueba_restaurar`, cuenta las tablas y la borra. La vigía del worker lo
 lee y avisa si pasan 26 horas sin uno bueno (ver «Lo que avisa solo»).
 
-**Probar una restauración a mano.** Contra una base aparte, sin tocar la de
-verdad:
+**Probar una restauración a mano.** `scripts/ensayar-restauracion.sh` lo hace
+entero: restaura en una base aparte, compara con producción, migra la copia y
+la borra (ver [restaurar un respaldo](restaurar-un-respaldo.md), que también
+tiene el procedimiento de verdad). Lo mínimo, a mano:
 
 ```bash
 dc exec -T db createdb -U mjbj prueba_restauracion

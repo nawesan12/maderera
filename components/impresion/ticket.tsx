@@ -1,10 +1,17 @@
-import { cantidadConUnidad, formatearMonto, telefonoLegible } from "@/lib/formato";
+import { cantidadConUnidad, formatearCuit, formatearMonto, telefonoLegible } from "@/lib/formato";
 import { formatearCantidad } from "@/lib/unidades";
 import { esLineaDelCorte } from "@/lib/mostrador/importes";
 import { fechaDelTicket, type DocumentoTicket } from "@/lib/mostrador/ticket";
 import { BotonImprimir } from "@/app/(impresion)/ticket/[id]/boton";
 import { cortoDe, esPresentacion } from "@/lib/ventas/forma-de-venta";
 import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
+
+/** La condición frente al IVA, con las palabras de la factura. */
+const CONDICIONES_IVA: Record<string, string> = {
+  responsable_inscripto: "IVA Responsable inscripto",
+  monotributista: "Responsable monotributo",
+  exento: "IVA exento",
+};
 
 const MEDIOS: Record<string, string> = {
   efectivo: "Efectivo",
@@ -57,6 +64,17 @@ export function TicketImpreso({ documento }: { documento: DocumentoTicket }) {
       <div className="rollo">
         <header className="cabecera">
           <p className="razon">{documento.emisor.razonSocial}</p>
+          {/* Quién vende, con su CUIT: el papel no es factura, pero el cliente
+              tiene que poder decir a quién le compró (y es lo primero que
+              pregunta el contador cuando lo ve). */}
+          {documento.emisor.cuit && (
+            <p>
+              CUIT {formatearCuit(documento.emisor.cuit)}
+              {documento.emisor.condicionIva && CONDICIONES_IVA[documento.emisor.condicionIva]
+                ? ` · ${CONDICIONES_IVA[documento.emisor.condicionIva]}`
+                : ""}
+            </p>
+          )}
           <p>{documento.sucursal.nombre}</p>
           {documento.sucursal.direccion && <p>{documento.sucursal.direccion}</p>}
           {documento.sucursal.telefono && <p>{documento.sucursal.telefono}</p>}
@@ -92,7 +110,7 @@ export function TicketImpreso({ documento }: { documento: DocumentoTicket }) {
           </p>
         )}
 
-        <p className="linea-datos">
+        <p className="linea-datos cliente">
           <span>Cliente</span>
           <span>{documento.cliente}</span>
         </p>

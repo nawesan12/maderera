@@ -95,9 +95,17 @@ export function PlanoImpreso({
           .plano-sub, .plano-numero .rotulo, .plano-placa h2, .plano-aviso, .plano-tabla, .plano-tabla th, .plano-pie { font-size: 14px; }
           .plano-placa h2 .sello-entera, .plano-placa h2 .sello-corte { font-size: 14px; }
         }
+        .plano-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+        /* Su propio papel, como la hoja de corte: sin esto valía el margen que
+           pusiera cada navegador, y el dibujo iba de borde a borde. */
+        @page { size: A4; margin: 10mm; }
         @media print {
-          .no-imprimir { display: none; }
+          /* Con !important: los botones salían en el papel porque su
+             contenedor llevaba el display en línea (revisión de lo impreso,
+             23/12/2026). */
+          .plano-pagina .no-imprimir { display: none !important; }
           .plano-pagina { padding: 0; }
+          html, body { background: #fff !important; }
         }
         /* En el teléfono nada se sale de la pantalla (H229): los botones
            bajan debajo del título, las cifras de a dos y las tablas se
@@ -146,7 +154,7 @@ export function PlanoImpreso({
             {fechaCorta.format(corte.createdAt)}
           </p>
         </div>
-        <div className="no-imprimir" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="no-imprimir plano-acciones">
           <BotonImprimir corto />
           {/* La secuencia para tipear en la seccionadora, del mismo plano. */}
           {corte.id && (

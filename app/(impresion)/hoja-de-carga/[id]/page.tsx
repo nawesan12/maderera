@@ -86,8 +86,10 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
               <tr className="border-b-2 border-[#1c1a17] text-left">
                 <th className="w-10 py-2" aria-label="Cargado" />
                 <th className="py-2">Producto</th>
-                <th className="py-2 text-right">Paradas</th>
-                <th className="py-2 text-right">Total</th>
+                {/* Con aire entre las dos: «1» y «10 m2» se leían «1 10 m2»
+                    (revisión de lo impreso, 23/12/2026). */}
+                <th className="py-2 pl-4 text-right">Paradas</th>
+                <th className="py-2 pl-6 text-right">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -95,8 +97,8 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
                 <tr key={`${r.descripcion}-${r.unidad}`} className="border-b border-[#e0dcd5]">
                   <td className="py-2 text-[14pt]">☐</td>
                   <td className="py-2">{r.descripcion}</td>
-                  <td className="py-2 text-right tabular-nums">{r.paradas}</td>
-                  <td className="py-2 text-right text-[13pt] font-bold tabular-nums">
+                  <td className="py-2 pl-4 text-right tabular-nums">{r.paradas}</td>
+                  <td className="whitespace-nowrap py-2 pl-6 text-right text-[13pt] font-bold tabular-nums">
                     {cantidadConUnidad(r.cantidad, r.unidad, r.descripcion)}
                   </td>
                 </tr>

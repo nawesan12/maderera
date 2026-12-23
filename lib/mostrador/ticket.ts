@@ -58,7 +58,12 @@ export interface DocumentoTicket {
   /** ISO. */
   fecha: string;
   sucursal: { nombre: string; direccion: string | null; telefono: string | null };
-  emisor: { razonSocial: string; cuit: string | null };
+  /**
+   * Quién vende. La razón social, el CUIT y la condición frente al IVA salen
+   * de la configuración fiscal (la misma fuente que la factura); sin conexión
+   * puede no haberlos, y el ticket sale sin esa línea.
+   */
+  emisor: { razonSocial: string; cuit: string | null; condicionIva?: string | null };
   cliente: string;
   items: LineaDelTicket[];
   subtotal: number;
@@ -97,7 +102,12 @@ export interface DocumentoTicket {
 
 export interface ContextoDelTicket {
   sucursal: { nombre: string; direccion: string | null; telefono: string | null };
-  emisor: { razonSocial: string; cuit: string | null };
+  /**
+   * Quién vende. La razón social, el CUIT y la condición frente al IVA salen
+   * de la configuración fiscal (la misma fuente que la factura); sin conexión
+   * puede no haberlos, y el ticket sale sin esa línea.
+   */
+  emisor: { razonSocial: string; cuit: string | null; condicionIva?: string | null };
   whatsapp: string | null;
 }
 

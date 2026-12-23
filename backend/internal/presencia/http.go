@@ -127,36 +127,43 @@ func (a *API) PedirQueLoConsigamos(ctx context.Context, r presenciaapi.PedirQueL
 		})
 	}
 	if a.envio != nil && a.contacto.Casilla != "" {
-		datos := []email.Bloque{{Etiqueta: "Nombre", Valor: c.Nombre}, {Etiqueta: "Busca", Valor: c.Busqueda}}
-		if c.Telefono != "" {
-			datos = append(datos, email.Bloque{Etiqueta: "WhatsApp", Valor: c.Telefono})
-		}
-		if c.Email != "" {
-			datos = append(datos, email.Bloque{Etiqueta: "Correo", Valor: c.Email})
-		}
-		parrafos := []email.HTML{"Buscó en el sitio y no lo encontró. Está en el panel, en Consultas del sitio."}
-		if c.Mensaje != "" {
-			parrafos = append(parrafos, email.HTML(strings.ReplaceAll(email.Escapar(c.Mensaje), "\n", "<br>")))
-		}
-		sitio := a.contacto.URLDelSitio()
-		html, texto := email.Envolver(sitio, email.Opciones{
-			Titulo:       "Te piden que consigas algo",
-			Adelanto:     c.Nombre + " busca «" + c.Busqueda + "»",
-			Saludo:       "¿Me consiguen…?",
-			ParrafosHTML: parrafos,
-			Datos:        datos,
-			CTA:          &email.Enlace{Texto: "Ver en el panel", URL: sitio + "/admin/consultas"},
-		})
+		asunto, html, texto := CorreoDeConseguir(a.contacto.URLDelSitio(), c)
 		// El correo no frena nada: la consulta ya quedó en la bandeja.
 		go func() {
 			ctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 			defer cancelar()
 			a.envio.Enviar(ctx, email.Mensaje{
-				Para: a.contacto.Casilla, Asunto: "¿Me lo consiguen? — " + c.Nombre, HTML: html, Texto: texto, ResponderA: c.Email,
+				Para: a.contacto.Casilla, Asunto: asunto, HTML: html, Texto: texto, ResponderA: c.Email,
 			})
 		}()
 	}
 	return ok(map[string]int{"numero": numero}), nil
+}
+
+// CorreoDeConseguir es el aviso a la casilla de la maderera de alguien que
+// buscó algo en el sitio y no lo encontró.
+func CorreoDeConseguir(sitio string, c Conseguir) (asunto, html, texto string) {
+	datos := []email.Bloque{{Etiqueta: "Nombre", Valor: c.Nombre}, {Etiqueta: "Busca", Valor: c.Busqueda}}
+	if c.Telefono != "" {
+		datos = append(datos, email.Bloque{Etiqueta: "WhatsApp", Valor: c.Telefono})
+	}
+	if c.Email != "" {
+		datos = append(datos, email.Bloque{Etiqueta: "Correo", Valor: c.Email})
+	}
+	parrafos := []email.HTML{email.HTML(email.Escapar(c.Nombre) + " buscó en el sitio y no lo encontró. Está en el panel, en Consultas del sitio.")}
+	if c.Mensaje != "" {
+		parrafos = append(parrafos, email.HTML(strings.ReplaceAll(email.Escapar(c.Mensaje), "\n", "<br>")))
+	}
+	// Sin saludo: Envolver lo arma como «Hola …,» y el que había
+	// («¿Me consiguen…?») llegaba como «Hola ¿Me consiguen…?,».
+	html, texto = email.Envolver(sitio, email.Opciones{
+		Titulo:       "Te piden que consigas algo",
+		Adelanto:     c.Nombre + " busca «" + c.Busqueda + "»",
+		ParrafosHTML: parrafos,
+		Datos:        datos,
+		CTA:          &email.Enlace{Texto: "Ver en el panel", URL: strings.TrimSuffix(sitio, "/") + "/admin/consultas"},
+	})
+	return "¿Me lo consiguen? — " + c.Nombre, html, texto
 }
 
 func tablero(ctx context.Context) (*auth.Sesion, error) {

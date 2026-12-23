@@ -65,25 +65,7 @@ func (s *Servicio) PedirCatalogo(ctx context.Context, envio email.Proveedor, cfg
 	if _, err := s.pool.Exec(ctx, `INSERT INTO pedidos_del_catalogo (nombre, telefono) VALUES ($1, $2)`, nombre, telefono); err != nil {
 		return "", err
 	}
-	c := Consulta{Nombre: nombre, Telefono: telefono}
-	asunto := "Catálogo Moldava — " + nombre
-	var cta *email.Enlace
-	if enlace := enlaceParaContestar(c); enlace != "" {
-		cta = &email.Enlace{Texto: "Escribirle por WhatsApp", URL: enlace}
-	}
-	html, texto := email.Envolver(cfg.URLDelSitio(), email.Opciones{
-		Titulo:   "Bajaron el catálogo de Moldava",
-		Adelanto: nombre + " bajó el catálogo de Moldava.",
-		Saludo:   "Pidió el catálogo de Moldava",
-		Parrafos: []string{"Lo bajó desde la página de Moldava. Queda en el panel, en Profesionales, hasta que lo marques como atendido."},
-		Datos: []email.Bloque{
-			{Etiqueta: "Nombre", Valor: nombre},
-			{Etiqueta: "WhatsApp", Valor: telefono},
-			{Etiqueta: "Cómo", Valor: "Desde la página de Moldava del sitio"},
-			{Etiqueta: "Cuándo", Valor: time.Now().In(argentina).Format("02/01/2006 a las 15:04")},
-		},
-		CTA: cta,
-	})
+	asunto, html, texto := CorreoDelCatalogo(cfg.URLDelSitio(), nombre, telefono, time.Now())
 	for _, para := range s.mailsDelReporte(ctx, cfg.Casilla) {
 		r := envio.Enviar(ctx, email.Mensaje{Para: para, Asunto: asunto, HTML: html, Texto: texto})
 		if !r.Enviado && !r.Simulado {
@@ -91,6 +73,28 @@ func (s *Servicio) PedirCatalogo(ctx context.Context, envio email.Proveedor, cfg
 		}
 	}
 	return ArchivoDelCatalogo, nil
+}
+
+// CorreoDelCatalogo es el aviso de una descarga del catálogo de Moldava.
+// Sin saludo: Envolver lo escribía «Hola Pidió el catálogo de Moldava,».
+func CorreoDelCatalogo(sitio, nombre, telefono string, cuando time.Time) (asunto, html, texto string) {
+	var cta *email.Enlace
+	if enlace := enlaceParaContestar(Consulta{Nombre: nombre, Telefono: telefono}); enlace != "" {
+		cta = &email.Enlace{Texto: "Escribirle por WhatsApp", URL: enlace}
+	}
+	html, texto = email.Envolver(sitio, email.Opciones{
+		Titulo:   nombre + " bajó el catálogo de Moldava",
+		Adelanto: nombre + " bajó el catálogo de Moldava.",
+		Parrafos: []string{"Lo bajó desde la página de Moldava. Queda en el panel, en Profesionales, hasta que lo marques como atendido."},
+		Datos: []email.Bloque{
+			{Etiqueta: "Nombre", Valor: nombre},
+			{Etiqueta: "WhatsApp", Valor: telefono},
+			{Etiqueta: "Cómo", Valor: "Desde la página de Moldava del sitio"},
+			{Etiqueta: "Cuándo", Valor: cuando.In(argentina).Format("02/01/2006 a las 15:04")},
+		},
+		CTA: cta,
+	})
+	return "Catálogo Moldava — " + nombre, html, texto
 }
 
 // PedidosDelCatalogo son los últimos cien: primero los que faltan atender.

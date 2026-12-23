@@ -195,51 +195,14 @@ func correrAPI() error {
 	sesiones.ConAlVerificar(pedidos.UnirLoDelCorreo(log))
 	apiDeSesion := auth.NuevaAPI(sesiones, lim).ConEnlaces(cfg.Campanas.URLDelSitio(),
 		func(ctx context.Context, tipo, correo, nombre, url string) {
-			evento, asunto := "enlace_ingreso", "Tu link para entrar"
-			opciones := email.Opciones{
-				Titulo:   "Tu link para entrar",
-				Adelanto: "Entrá a tu cuenta sin contraseña.",
-				Saludo:   nombre,
-				Parrafos: []string{"Tocá el botón para entrar. El link sirve una sola vez y vence en 15 minutos."},
-				CTA:      &email.Enlace{Texto: "Entrar a mi cuenta", URL: url},
-				Cierre:   "Si no lo pediste vos, ignorá este correo: nadie puede entrar sin abrirlo.",
-			}
-			if tipo == auth.EnlaceClavePersonal {
-				// «¿Te la olvidaste?» de alguien del personal (casos de la
-				// dueña, 17): no entra con el link, elige una clave nueva.
-				evento, asunto = "clave_personal", "Elegí una contraseña nueva"
-				opciones = email.Opciones{
-					Titulo:   "Elegí una contraseña nueva",
-					Adelanto: "Para volver a entrar al panel de la maderera.",
-					Saludo:   nombre,
-					Parrafos: []string{"Tocá el botón y elegí una contraseña nueva. La de antes deja de servir. El link sirve una vez y vence en una hora."},
-					CTA:      &email.Enlace{Texto: "Elegir mi contraseña", URL: url},
-					Cierre:   "Si no lo pediste vos, ignorá este correo: tu contraseña sigue igual.",
-				}
-			}
-			if tipo == auth.EnlaceVerificar {
-				evento, asunto = "verificar_correo", "Confirmá tu correo"
-				opciones = email.Opciones{
-					Titulo:   "Confirmá tu correo",
-					Adelanto: "Un toque y tu cuenta queda lista.",
-					Saludo:   nombre,
-					Parrafos: []string{
-						"Tocá el botón para confirmar que este correo es tuyo. Si hiciste pedidos sin cuenta con este mismo correo, pasan a tu cuenta.",
-						"El link sirve una sola vez y vence en una semana.",
-					},
-					CTA:    &email.Enlace{Texto: "Confirmar mi correo", URL: url},
-					Cierre: "Si no creaste una cuenta, ignorá este correo: sin abrirlo no pasa nada.",
-				}
-			}
-			html, texto := email.Envolver(cfg.Campanas.URLDelSitio(), opciones)
+			evento, c := correoDeEnlace(cfg.Campanas.URLDelSitio(), tipo, nombre, url)
 			// En segundo plano: si el correo existe, mandarlo tarda cientos de
 			// milisegundos, y responder recién después delataba qué correos
 			// tienen cuenta (la respuesta es la misma, el tiempo no).
 			go func() {
 				ctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 				defer cancelar()
-				avisosDeSesion.Despachar(ctx, avisos.Despacho{Evento: evento, Para: correo,
-					Correo: avisos.Correo{Asunto: asunto, HTML: html, Texto: texto}})
+				avisosDeSesion.Despachar(ctx, avisos.Despacho{Evento: evento, Para: correo, Correo: c})
 			}()
 		})
 	sesionapi.HandlerWithOptions(
@@ -313,36 +276,21 @@ func correrAPI() error {
 			// La invitación al portal de un cliente del panel (M2S1-097): el link
 			// de activación, por el mismo correo de los avisos.
 			ConInvitacion(cfg.Campanas.URLDelSitio(), func(ctx context.Context, correo, nombre, url string) {
-				html, texto := email.Envolver(cfg.Campanas.URLDelSitio(), email.Opciones{
-					Titulo:   "Tu cuenta en la maderera",
-					Adelanto: "Mirá tus pedidos y tu cuenta corriente desde el sitio.",
-					Saludo:   nombre,
-					Parrafos: []string{"Te abrimos una cuenta para que veas tus pedidos, tus presupuestos y tu cuenta corriente. Tocá el botón para entrar; el link vence en 7 días."},
-					CTA:      &email.Enlace{Texto: "Entrar a mi cuenta", URL: url},
-				})
+				c := correoDeInvitacionAlPortal(cfg.Campanas.URLDelSitio(), nombre, url)
 				go func() {
 					ctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 					defer cancelar()
-					avisosDeSesion.Despachar(ctx, avisos.Despacho{Evento: "invitacion_portal", Para: correo,
-						Correo: avisos.Correo{Asunto: "Tu cuenta en la maderera", HTML: html, Texto: texto}})
+					avisosDeSesion.Despachar(ctx, avisos.Despacho{Evento: "invitacion_portal", Para: correo, Correo: c})
 				}()
 			}).
 			// El alta del personal sin contraseña (recorrido, M4-006): el link
 			// para que la elija la persona, que nadie más la conozca.
 			ConClaveDelPersonal(func(ctx context.Context, correo, nombre, url string) {
-				html, texto := email.Envolver(cfg.Campanas.URLDelSitio(), email.Opciones{
-					Titulo:   "Elegí tu contraseña",
-					Adelanto: "Tu usuario del panel de la maderera.",
-					Saludo:   nombre,
-					// Sirve para el alta, la vuelta y el blanqueo: no dice cuál.
-					Parrafos: []string{"Para entrar al panel de la maderera, tocá el botón y elegí tu contraseña. El link sirve una vez y vence en 3 días."},
-					CTA:      &email.Enlace{Texto: "Elegir mi contraseña", URL: url},
-				})
+				c := correoDeClaveDelPersonal(cfg.Campanas.URLDelSitio(), nombre, url)
 				go func() {
 					ctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 					defer cancelar()
-					avisosDeSesion.Despachar(ctx, avisos.Despacho{Evento: "clave_personal", Para: correo,
-						Correo: avisos.Correo{Asunto: "Elegí tu contraseña", HTML: html, Texto: texto}})
+					avisosDeSesion.Despachar(ctx, avisos.Despacho{Evento: "clave_personal", Para: correo, Correo: c})
 				}()
 			}),
 			[]cuentasapi.StrictMiddlewareFunc{plataforma.ConPedido[cuentasapi.StrictHandlerFunc]},

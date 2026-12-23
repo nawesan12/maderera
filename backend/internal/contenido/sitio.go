@@ -384,16 +384,15 @@ func recortar(s string, n int) string {
 	return s
 }
 
-// EnviarConsulta manda la consulta a la casilla de la maderera, con
-// Responder-A de quien escribió si dejó correo y el botón de WhatsApp si dejó
-// teléfono, y la anota en notifications_log.
-func (s *Servicio) EnviarConsulta(ctx context.Context, envio email.Proveedor, cfg ConfigContacto, c Consulta) (ResultadoConsulta, error) {
-	if err := c.validar(); err != nil {
-		return "", err
-	}
+// CorreoDeConsulta es la consulta de /contacto como le llega a la casilla.
+// El motivo va en el título y en los datos: como saludo, Envolver lo
+// escribía «Hola Pedido de presupuesto,».
+func CorreoDeConsulta(sitio string, c Consulta) (asunto, html, texto string) {
 	motivo := Motivos[c.Motivo]
-	asunto := motivo + " — " + c.Nombre
-	datos := []email.Bloque{{Etiqueta: "Nombre", Valor: c.Nombre}}
+	if motivo == "" {
+		motivo = Motivos["otro"]
+	}
+	datos := []email.Bloque{{Etiqueta: "Motivo", Valor: motivo}, {Etiqueta: "Nombre", Valor: c.Nombre}}
 	if c.Telefono != "" {
 		datos = append(datos, email.Bloque{Etiqueta: "WhatsApp", Valor: c.Telefono})
 	}
@@ -406,14 +405,25 @@ func (s *Servicio) EnviarConsulta(ctx context.Context, envio email.Proveedor, cf
 	if enlace := enlaceParaContestar(c); enlace != "" {
 		cta = &email.Enlace{Texto: "Contestar por WhatsApp", URL: enlace}
 	}
-	html, texto := email.Envolver(cfg.URLDelSitio(), email.Opciones{
-		Titulo:       "Consulta desde el sitio",
+	html, texto = email.Envolver(sitio, email.Opciones{
+		Titulo:       motivo + " desde el sitio",
 		Adelanto:     c.Nombre + ": " + recortar(c.Mensaje, 90),
-		Saludo:       motivo,
 		ParrafosHTML: []email.HTML{email.HTML(strings.ReplaceAll(email.Escapar(c.Mensaje), "\n", "<br>"))},
 		Datos:        datos,
 		CTA:          cta,
 	})
+	return motivo + " — " + c.Nombre, html, texto
+}
+
+// EnviarConsulta manda la consulta a la casilla de la maderera, con
+// Responder-A de quien escribió si dejó correo y el botón de WhatsApp si dejó
+// teléfono, y la anota en notifications_log.
+func (s *Servicio) EnviarConsulta(ctx context.Context, envio email.Proveedor, cfg ConfigContacto, c Consulta) (ResultadoConsulta, error) {
+	if err := c.validar(); err != nil {
+		return "", err
+	}
+	motivo := Motivos[c.Motivo]
+	asunto, html, texto := CorreoDeConsulta(cfg.URLDelSitio(), c)
 	// Responder-A es el correo de quien escribió; sin correo queda vacío y el
 	// proveedor pone la casilla de respuestas de siempre (email.go).
 	r := envio.Enviar(ctx, email.Mensaje{Para: cfg.Casilla, Asunto: asunto, HTML: html, Texto: texto, ResponderA: c.Email})

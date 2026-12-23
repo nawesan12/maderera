@@ -71,6 +71,9 @@ const facturadaEntera = `(SELECT coalesce(sum(ff.total), 0) FROM invoices ff WHE
 // acotados si se pidió. Los parámetros empiezan en $1.
 func condiciones(p Periodo, f Filtros) (string, []any) {
 	c := []string{"true"}
+	if esCorto(p, time.Now()) {
+		c[0] = PeriodoCorto + "true"
+	}
 	args := []any{}
 	agregar := func(sql string, v any) {
 		args = append(args, v)
@@ -155,18 +158,18 @@ const (
 	// en negativo, lo que se llevó cada devolución, con el costo congelado
 	// del renglón que vuelve.
 	renglonesVendidos = `(SELECT oi.order_id AS hecho, oi.order_id, oi.variant_id, oi.descripcion, oi.cantidad, oi.subtotal,
-		       oi.costo_unitario, oi.alicuota_iva, false AS devuelto FROM order_items oi
+		       oi.costo_unitario, oi.alicuota_iva, false AS devuelto FROM order_items oi WHERE {VENTA}
 		UNION ALL
 		SELECT di.devolucion_id, oi.order_id, oi.variant_id, oi.descripcion, -di.cantidad, -di.importe,
 		       oi.costo_unitario, oi.alicuota_iva, true
-		FROM devolucion_items di JOIN order_items oi ON oi.id = di.order_item_id
+		FROM devolucion_items di JOIN order_items oi ON oi.id = di.order_item_id WHERE {DEVOLUCION}
 		UNION ALL
-		SELECT ` + hechoDeLaCancelacion + `, oi.order_id, oi.variant_id, oi.descripcion,
+		SELECT {HECHO_CANCELACION}, oi.order_id, oi.variant_id, oi.descripcion,
 		       -(oi.cantidad - coalesce(d.cantidad, 0)), -(oi.subtotal - coalesce(d.importe, 0)), oi.costo_unitario, oi.alicuota_iva, true
-		FROM orders o JOIN order_items oi ON oi.order_id = o.id
+		FROM orders oc JOIN order_items oi ON oi.order_id = oc.id
 		LEFT JOIN LATERAL (SELECT sum(di.cantidad) AS cantidad, sum(di.importe) AS importe FROM devolucion_items di
 		                   WHERE di.order_item_id = oi.id) d ON true
-		WHERE ` + canceladaDespues + `)`
+		WHERE {CANCELADA_DESPUES} AND {CANCELACION})`
 	costoConocido    = `oi.costo_unitario > 0`
 	netoDelRenglon   = `oi.subtotal / (1 + coalesce(oi.alicuota_iva, 21) / 100)`
 	costoDelRenglon  = `oi.cantidad * oi.costo_unitario`
@@ -177,9 +180,84 @@ const (
 		coalesce(sum(` + netoDelRenglon + `) FILTER (WHERE ` + costoConocido + `), 0)`
 	margenPorPedido = `sum(coalesce(margenes.neto, 0)), sum(margenes.costo), coalesce(sum(margenes.sin_costo), 0)::int,
 		coalesce(sum(margenes.neto_costeado), 0)`
-	// deLosRenglones es el FROM de los cortes por renglón.
-	deLosRenglones = renglonesVendidos + ` oi JOIN ` + hechosDeVenta + ` o ON o.hecho = oi.hecho`
 )
+
+// renglonesDelPeriodo es el FROM de los cortes por renglón: los renglones
+// de los hechos que cumplen `where` (sobre el alias o, como el de
+// condiciones), unidos a su hecho `o`. Es el mismo FROM de siempre, con los
+// renglones ya acotados a esos hechos. Quien lo usa repite el where afuera.
+//
+// Con un período corto (PeriodoCorto) el filtro va adentro de cada parte
+// (renglonesDe); con uno largo los renglones van enteros y los acota el
+// join: para un año, repetir la búsqueda de los hechos en cada parte del
+// UNION costaba más de lo que ahorraba (docs/volumen.md: el reporte del
+// año pasaba de 1,5 a 2,2 s).
+func renglonesDelPeriodo(where string) string {
+	if !strings.HasPrefix(where, PeriodoCorto) {
+		return todosLosRenglones + ` oi JOIN ` + hechosDeVenta + ` o ON o.hecho = oi.hecho`
+	}
+	return hechosDeVenta + ` o JOIN LATERAL ` + renglonesDelHecho + ` oi ON true`
+}
+
+// renglonesDelHecho son los renglones del hecho `o` de afuera, buscados por
+// sus índices (en la cancelación, orders_hecho_de_la_cancelacion_idx de la
+// 01140). Con un período corto se va de los hechos a sus renglones de a
+// uno; un filtro por IN adentro del UNION estimaba diez filas con la
+// sucursal elegida y cruzaba 5.000 renglones con 1.500 hechos en un bucle
+// (docs/volumen.md: Sucursales, de 250 ms a 800).
+var renglonesDelHecho = renglonesDe(`{HECHO} = o.hecho`)
+
+// renglonesFiltradosDelPeriodo es renglonesDelPeriodo con el filtro por IN
+// adentro de cada parte del UNION, en vez del LATERAL: para el cruce de lo
+// comprado y lo vendido, que agrupa por medida y lo une a las compras, el
+// LATERAL estimaba nueve filas y lo recorría una vez por cada medida del
+// catálogo (1,2 s); así, 85 ms.
+func renglonesFiltradosDelPeriodo(where string) string {
+	return renglonesDe(`{HECHO} IN (SELECT o.hecho FROM `+hechosDeVenta+` o WHERE `+where+`)`) +
+		` oi JOIN ` + hechosDeVenta + ` o ON o.hecho = oi.hecho`
+}
+
+// PeriodoCorto encabeza el where de un período de cien días o menos (el
+// trimestre de «lo que se mueve» entra; condiciones lo pone, y quien arma el
+// where a mano también). Es un comentario de SQL: no cambia la consulta,
+// solo cómo se arma.
+const PeriodoCorto = "/* corto */ "
+
+// diasDeUnPeriodoCorto es hasta dónde conviene acotar los renglones adentro.
+const diasDeUnPeriodoCorto = 100
+
+// esCorto dice si el período dura diasDeUnPeriodoCorto o menos (sin «hasta»,
+// hasta ahora).
+func esCorto(p Periodo, ahora time.Time) bool {
+	if p.Desde == nil {
+		return false
+	}
+	hasta := ahora
+	if p.Hasta != nil {
+		hasta = *p.Hasta
+	}
+	return hasta.Sub(*p.Desde) <= diasDeUnPeriodoCorto*24*time.Hour
+}
+
+// todosLosRenglones es renglonesVendidos sin filtro: los renglones de todos
+// los hechos.
+var todosLosRenglones = renglonesDe("true")
+
+// renglonesDe es renglonesVendidos con la condición `en` (sobre el hecho,
+// que se escribe «{HECHO}»: «{HECHO} IN (SELECT …)») puesta en cada una de
+// sus tres partes. Hace falta escribirla adentro: Postgres no lleva un
+// filtro de afuera dentro de un UNION ALL con joins, y agrupar los
+// renglones de un día recorría los 100.000 renglones del año
+// (docs/volumen.md: «Ventas» del inicio del dueño, 33 consultas de 35 ms).
+func renglonesDe(en string) string {
+	cond := func(hecho string) string { return strings.ReplaceAll(en, "{HECHO}", hecho) }
+	// La parte de las cancelaciones lee orders como «oc»: así el hecho de
+	// afuera puede seguir llamándose «o» (renglonesDelHecho).
+	enOc := func(f string) string { return strings.ReplaceAll(f, "o.", "oc.") }
+	return strings.NewReplacer("{VENTA}", cond("oi.order_id"), "{DEVOLUCION}", cond("di.devolucion_id"),
+		"{CANCELACION}", cond(enOc(hechoDeLaCancelacion)), "{HECHO_CANCELACION}", enOc(hechoDeLaCancelacion),
+		"{CANCELADA_DESPUES}", enOc(canceladaDespues)).Replace(renglonesVendidos)
+}
 
 // margenesDe es el neto sin IVA y el costo de cada hecho (la venta o la
 // devolución), para unirlo a hechosDeVenta o. Agrupa los renglones **solo
@@ -199,9 +277,18 @@ func margenesDe(where string) string {
 		       sum(` + costoDelRenglon + `) FILTER (WHERE ` + costoConocido + `) AS costo,
 		       count(*) FILTER (WHERE ` + renglonSinCosto + `)::int AS sin_costo,
 		       sum(` + netoDelRenglon + `) FILTER (WHERE ` + costoConocido + `) AS neto_costeado
-		FROM ` + renglonesVendidos + ` oi
-		WHERE oi.hecho IN (SELECT o.hecho FROM ` + hechosDeVenta + ` o WHERE ` + where + `)
+		FROM ` + renglonesDeLosHechos(where) + `
 		GROUP BY oi.hecho) margenes ON margenes.hecho = o.hecho`
+}
+
+// renglonesDeLosHechos son los renglones (alias oi) de los hechos que
+// cumplen `where`: en un período corto, con el filtro adentro de cada parte;
+// en uno largo, como antes, con el filtro afuera (ver renglonesDelPeriodo).
+func renglonesDeLosHechos(where string) string {
+	if !strings.HasPrefix(where, PeriodoCorto) {
+		return todosLosRenglones + ` oi WHERE oi.hecho IN (SELECT o.hecho FROM ` + hechosDeVenta + ` o WHERE ` + where + `)`
+	}
+	return `(SELECT oi.* FROM ` + hechosDeVenta + ` o JOIN LATERAL ` + renglonesDelHecho + ` oi ON true WHERE ` + where + `) oi`
 }
 
 func (s *Servicio) filas(ctx context.Context, sql string, args []any, detalleEnProductos bool) ([]FilaDeReporte, error) {
@@ -328,14 +415,14 @@ func (s *Servicio) totalesDelReporte(ctx context.Context, corte, where string, a
 	}[corte]
 	filas := "0"
 	if grupo != "" {
-		filas = "(SELECT count(DISTINCT " + grupo + `) FROM ` + deLosRenglones + `
+		filas = "(SELECT count(DISTINCT " + grupo + `) FROM ` + renglonesDelPeriodo(where) + `
 			LEFT JOIN product_variants v ON v.id = oi.variant_id LEFT JOIN products p ON p.id = v.product_id
 			LEFT JOIN categories c ON c.id = p.category_id WHERE ` + where + ")"
 	} else if corte == "cliente" {
 		filas = "(SELECT count(DISTINCT coalesce(o.customer_id::text, o.contacto_nombre)) FROM " + hechosDeVenta + " o WHERE " + where + ")"
 	}
-	unidades := "(SELECT coalesce(sum(oi.cantidad), 0) FROM " + deLosRenglones + " WHERE " + where + ")"
-	montoRenglones := "(SELECT coalesce(sum(oi.subtotal), 0) FROM " + deLosRenglones + " WHERE " + where + ")"
+	unidades := "(SELECT coalesce(sum(oi.cantidad), 0) FROM " + renglonesDelPeriodo(where) + " WHERE " + where + ")"
+	montoRenglones := "(SELECT coalesce(sum(oi.subtotal), 0) FROM " + renglonesDelPeriodo(where) + " WHERE " + where + ")"
 	montos, cuantos := "coalesce(sum(o.monto), 0)", "coalesce(sum(o.operaciones), 0)"
 	renglones := montos
 	if porRenglon(corte) {
@@ -410,7 +497,7 @@ func (s *Servicio) filasDelCorte(ctx context.Context, corte, where string, args 
 		return s.filas(ctx, `
 			SELECT coalesce(c.id::text, 'sin-categoria'), coalesce(c.name, 'Sin categoría'), count(DISTINCT p.id)::text,
 			       sum(oi.cantidad), sum(oi.subtotal), `+margenPorRenglon+`
-			FROM `+deLosRenglones+`
+			FROM `+renglonesDelPeriodo(where)+`
 			LEFT JOIN product_variants v ON v.id = oi.variant_id
 			LEFT JOIN products p ON p.id = v.product_id
 			LEFT JOIN categories c ON c.id = p.category_id
@@ -420,7 +507,7 @@ func (s *Servicio) filasDelCorte(ctx context.Context, corte, where string, args 
 			SELECT CASE WHEN coalesce(p.recargo_elaboracion_pct, 0) > 0 THEN 'elaborado' ELSE 'bruto' END,
 			       CASE WHEN coalesce(p.recargo_elaboracion_pct, 0) > 0 THEN 'Se maquina en planta' ELSE 'Se vende como viene' END,
 			       count(DISTINCT p.id)::text, sum(oi.cantidad), sum(oi.subtotal), `+margenPorRenglon+`
-			FROM `+deLosRenglones+`
+			FROM `+renglonesDelPeriodo(where)+`
 			LEFT JOIN product_variants v ON v.id = oi.variant_id
 			LEFT JOIN products p ON p.id = v.product_id
 			WHERE `+where+` GROUP BY 1, 2 ORDER BY sum(oi.subtotal) DESC`, args, true)
@@ -468,7 +555,7 @@ func (s *Servicio) filasDelCorte(ctx context.Context, corte, where string, args 
 	return s.filas(ctx, `
 		SELECT coalesce(v.id::text, p.id::text, oi.descripcion), coalesce(p.name, oi.descripcion), v.label,
 		       sum(oi.cantidad), sum(oi.subtotal), `+margenPorRenglon+`
-		FROM `+deLosRenglones+`
+		FROM `+renglonesDelPeriodo(where)+`
 		LEFT JOIN product_variants v ON v.id = oi.variant_id
 		LEFT JOIN products p ON p.id = v.product_id
 		WHERE `+where+` GROUP BY 1, 2, 3 ORDER BY sum(oi.subtotal) DESC LIMIT 50`, args, false)

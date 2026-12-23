@@ -392,6 +392,18 @@ const DeUnaAnuladaEnElTurno = `(m.order_id IS NOT NULL AND m.tipo IN ('venta', '
 // de la sucursal adonde entró la mercadería, el día que se hicieron, por medio
 // y por quién las hizo. La anulación posterior de esa venta resta lo que ya
 // devolvieron: es lo que de verdad salió en ese turno.
+// MovimientoDelRecibo es la condición de que el movimiento `m` de la caja
+// sea el ingreso del recibo `numero` (una columna o un parámetro de texto):
+// cobros.efectivoALaCaja lo anota «Recibo REC-0007 — …», y no hay otra
+// columna que los ate. El número sacado del motivo va primero para que
+// Postgres use cash_movements_recibo_idx (migración 01140); el LIKE es la
+// regla de siempre. Con el LIKE solo, cada recibo recorría todos los
+// movimientos de caja del año (docs/volumen.md).
+func MovimientoDelRecibo(m, numero string) string {
+	return "(split_part(substr(" + m + ".motivo, 8), ' —', 1) = " + numero + " AND " + m + ".motivo LIKE 'Recibo %' AND " +
+		m + ".motivo LIKE 'Recibo ' || " + numero + " || ' —%')"
+}
+
 func CierresDeTurnos(ctx context.Context, c Consultador, sesiones []string) (map[string][]RenglonDelCierre, error) {
 	por := map[string][]RenglonDelCierre{}
 	if len(sesiones) == 0 {
@@ -447,11 +459,18 @@ func CierresDeTurnos(ctx context.Context, c Consultador, sesiones []string) (map
 		           AND r.created_at >= s.abierta_at AND (s.cerrada_at IS NULL OR r.created_at <= s.cerrada_at) AS del_puesto,
 		         CASE WHEN r.created_by_user_id <> s.abierta_por THEN u.name END AS otro
 		  FROM receipts r LEFT JOIN "user" u ON u.id = r.created_by_user_id
-		  WHERE r.estado <> 'anulado' AND (
-		    (r.origen = 'mostrador' AND r.branch_id = s.branch_id
-		     AND r.created_at >= s.abierta_at AND (s.cerrada_at IS NULL OR r.created_at <= s.cerrada_at))
-		    OR EXISTS (SELECT 1 FROM cash_movements cm WHERE cm.session_id = s.id AND cm.tipo = 'ingreso'
-		               AND cm.motivo LIKE 'Recibo ' || r.numero || ' —%'))
+		  WHERE r.estado <> 'anulado' AND r.id IN (
+		    SELECT rt.id FROM receipts rt
+		    WHERE rt.origen = 'mostrador' AND rt.branch_id = s.branch_id
+		      AND rt.created_at >= s.abierta_at AND (s.cerrada_at IS NULL OR rt.created_at <= s.cerrada_at)
+		    UNION
+		    -- El número sale del motivo para buscarlo por su índice; el LIKE
+		    -- es la regla de siempre. Con un OR y el EXISTS por cada recibo, el
+		    -- historial de turnos cruzaba todos los recibos del año con cada
+		    -- turno (docs/volumen.md: 640 ms por página).
+		    SELECT rc.id FROM cash_movements cm
+		    JOIN receipts rc ON `+MovimientoDelRecibo("cm", "rc.numero")+`
+		    WHERE cm.session_id = s.id AND cm.tipo = 'ingreso')
 		) r ON true
 		JOIN receipt_parts rp ON rp.receipt_id = r.id AND (r.del_puesto OR rp.medio = 'efectivo')
 		WHERE s.id = ANY($1::uuid[])

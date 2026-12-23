@@ -92,7 +92,7 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 		UNION ALL
 		SELECT coalesce('c:' || o.customer_id::text, 'p:' || o.id::text), x.saldo::float8, coalesce(o.vendido_at, o.created_at)
 		FROM orders o CROSS JOIN LATERAL (SELECT `+fragmentos.SinCobrarDeLoQueSalio+` AS saldo) x
-		WHERE `+fragmentos.SalioMercaderia+` AND x.saldo > 0.009
+		WHERE `+fragmentos.PuedeQuedarSinCobrar+` AND `+fragmentos.SalioMercaderia+` AND x.saldo > 0.009
 		  AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada'))`, ahora)
 	if err != nil {
 		return "", err

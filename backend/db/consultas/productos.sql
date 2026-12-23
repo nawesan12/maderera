@@ -239,6 +239,14 @@ WHERE category_id = sqlc.arg(categoria) AND subcategory_id IS NULL
   AND lower(unaccent(subcategory)) = lower(unaccent(sqlc.arg(nombre)::text));
 
 -- name: CandidatosDeBaja :many
+-- La última venta de cada producto sale de una sola pasada por los
+-- renglones: buscarla producto por producto iba a orders una vez por cada
+-- renglón vendido del año (docs/volumen.md: medio segundo con 100.000).
+WITH ventas AS MATERIALIZED (
+  SELECT pv.product_id, max(o.created_at) AS ultima
+  FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN product_variants pv ON pv.id = oi.variant_id
+  GROUP BY pv.product_id
+)
 SELECT p.id, p.name AS nombre, p.slug, c.name AS categoria, p.created_at AS creado, p.a_pedido,
   (SELECT count(*) FROM product_variants v WHERE v.product_id = p.id AND v.active)::int AS variantes,
   coalesce((SELECT sum(greatest(i.qty - i.reservado, 0)) FROM inventory i
@@ -246,8 +254,7 @@ SELECT p.id, p.name AS nombre, p.slug, c.name AS categoria, p.created_at AS crea
             WHERE pv.product_id = p.id AND pv.active), 0)::float8 AS stock,
   (SELECT count(*) FROM product_variants pv WHERE pv.product_id = p.id AND pv.active
      AND NOT EXISTS (SELECT 1 FROM price_list_items pli WHERE pli.variant_id = pv.id AND pli.price > 0))::int AS variantes_sin_precio,
-  (SELECT max(o.created_at) FROM order_items oi JOIN orders o ON o.id = oi.order_id
-     JOIN product_variants pv ON pv.id = oi.variant_id WHERE pv.product_id = p.id)::timestamptz AS ultima_venta,
+  (SELECT ve.ultima FROM ventas ve WHERE ve.product_id = p.id)::timestamptz AS ultima_venta,
   (SELECT max(gr.confirmada_at) FROM goods_receipt_items gi JOIN goods_receipts gr ON gr.id = gi.receipt_id
      JOIN product_variants pv ON pv.id = gi.variant_id
      WHERE pv.product_id = p.id AND gr.estado = 'confirmada')::timestamptz AS ultima_compra

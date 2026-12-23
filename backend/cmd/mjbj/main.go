@@ -50,6 +50,9 @@ func main() {
 		err = correrMoldava(os.Args[2:])
 	case "whatsapp":
 		err = correrWhatsapp(os.Args[2:])
+	case "volumen":
+		// Oculto: llena una base de pruebas con un año de datos (docs/volumen.md).
+		err = correrVolumen()
 	default:
 		uso()
 		os.Exit(2)

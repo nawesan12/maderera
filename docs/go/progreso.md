@@ -3910,3 +3910,27 @@ Sigue la entrega A: capacidades, períodos con dos cerrojos, asientos congelados
   cantidad y el precio de cada renglón y cuántos había. Sin eso, el formulario que manda todo pisa lo
   que otro cambió mientras tanto.
 - Los casos, en `docs/casos-sin-senal-y-a-la-vez.md`.
+
+## 23/12/2026: el sistema con un año de datos (01140)
+
+`mjbj volumen` (oculto) llena una base de pruebas vacía con un año de una maderera de este tamaño
+(28.000 ventas, 21.000 comprobantes, 300.000 filas de bitácora); con ella se cronometraron las ~320
+GET de los contratos. Todo en `docs/volumen.md`. Lo aprendido:
+
+- **El JIT de Postgres, apagado en las conexiones** (`jit=off` en `plataforma.PoolCon`): las
+  consultas con fragmentos de venta pasan el `jit_above_cost` por lo que estima el planificador y
+  compilaban 3,7 s antes de leer una fila («Me deben» del dueño, 4 s → 0,2 s).
+- **Siempre el plan a medida** (`plan_cache_mode=force_custom_plan`): el genérico de los filtros
+  opcionales (`$1 = '' OR …`) estima una fila; Cheques pasaba de 0,1 a 1,5 s a la sexta vez. Cuesta
+  80–160 ms de planificación en las consultas más grandes (tablero, cortes, asientos). El
+  `QueryExecModeExec` del buscador del mostrador ya no hace falta, pero no molesta.
+- **Postgres no lleva un filtro adentro de un UNION ALL con joins**: los renglones vendidos de un
+  período corto se buscan de cada hecho a sus renglones (`reportes.renglonesDelHecho`, LATERAL); en
+  los largos queda como estaba. El LATERAL estima mal: en el cruce comprado/vendido, que agrupa y
+  une, se volvió a un IN adentro de cada parte.
+- **Un `LIKE 'Recibo ' || numero || ' —%'` no usa índice**: `caja.MovimientoDelRecibo` saca el
+  número del motivo, con su índice.
+- **Antes del saldo de un pedido, `fragmentos.PuedeQuedarSinCobrar`**: sin eso, el tablero y «Me
+  deben» calculaban el saldo de todos los pedidos del año.
+- A vigilar: el cierre del contador (paquete, pendientes, asientos, deudores) recorre la historia
+  entera y crece en línea recta con los años (hoy 2–4,5 s con un año).

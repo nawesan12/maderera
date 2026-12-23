@@ -32,7 +32,7 @@ paths:
           in: query
           description: >-
             tablero: lo que está en curso más lo entregado o cancelado en la última semana.
-            historial: lo cerrado, de a 50 (pagina), con desde y hasta. Sin vista, todo (como antes).
+            historial: lo cerrado, de a 50 (pagina), con desde y hasta. Sin vista (la búsqueda), los 300 más nuevos.
           schema: { type: string, enum: [tablero, historial] }
         - { name: desde, in: query, schema: { type: string, format: date } }
         - { name: hasta, in: query, schema: { type: string, format: date } }

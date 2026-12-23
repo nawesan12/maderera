@@ -773,7 +773,7 @@ export interface operations {
                 /** @description Un estado del pedido, o sin-cobrar en el historial (los entregados sin cobrar, el más viejo primero) */
                 estado?: string;
                 sucursal?: string;
-                /** @description tablero: lo que está en curso más lo entregado o cancelado en la última semana. historial: lo cerrado, de a 50 (pagina), con desde y hasta. Sin vista, todo (como antes). */
+                /** @description tablero: lo que está en curso más lo entregado o cancelado en la última semana. historial: lo cerrado, de a 50 (pagina), con desde y hasta. Sin vista (la búsqueda), los 300 más nuevos. */
                 vista?: "tablero" | "historial";
                 desde?: string;
                 hasta?: string;

@@ -310,7 +310,7 @@ func (s *Servicio) MeDeben(ctx context.Context, ahora time.Time) (MeDeben, error
 	var sinCobrar jsmath.Num
 	if err := s.pool.QueryRow(ctx, `
 		SELECT coalesce(sum(saldo), 0), count(*)::int
-		FROM (SELECT `+fragmentos.SinCobrarDeLoQueSalio+` AS saldo FROM orders o WHERE `+fragmentos.SalioMercaderia+`) x
+		FROM (SELECT `+fragmentos.SinCobrarDeLoQueSalio+` AS saldo FROM orders o WHERE `+fragmentos.PuedeQuedarSinCobrar+` AND `+fragmentos.SalioMercaderia+`) x
 		WHERE saldo > 0.009`).Scan(&sinCobrar, &m.PedidosSinCobrar.Cantidad); err != nil {
 		return m, err
 	}
@@ -712,7 +712,7 @@ func (s *Servicio) ResultadoEntre(ctx context.Context, idesde, ihasta, ddesde, d
 	if sinIva {
 		gasto = "CASE WHEN f.total > 0 THEN e.importe * (f.neto + f.exento) / f.total ELSE e.importe END"
 	}
-	const delPeriodo = `o.fecha >= $1 AND o.fecha < $2`
+	const delPeriodo = PeriodoCorto + `o.fecha >= $1 AND o.fecha < $2`
 	err := s.pool.QueryRow(ctx, `
 		SELECT `+ventasNetas(r.ConDescuento, "margenes.neto")+`,
 		  `+ventasNetas(r.ConDescuento, "(margenes.neto - coalesce(margenes.neto_costeado, 0))")+`,

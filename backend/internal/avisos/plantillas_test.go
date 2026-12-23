@@ -110,7 +110,7 @@ func TestPlantillasDePedidosComoElTS(t *testing.T) {
 	}
 	for i, c := range g.Estados {
 		e := c.Entrada
-		comparar("estado", i, PedidoCambioDeEstado(g.Sitio, e.Nombre, e.Numero, e.Token, e.Estado, texto(e.AsuntoPersonalizado), texto(e.EncabezadoPersonalizado)), c.correo)
+		comparar("estado", i, PedidoCambioDeEstado(g.Sitio, e.Nombre, e.Numero, e.Token, e.Estado, texto(e.AsuntoPersonalizado), texto(e.EncabezadoPersonalizado), ""), c.correo)
 	}
 	for i, c := range g.Pagos {
 		e := c.Entrada

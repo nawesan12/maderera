@@ -171,6 +171,32 @@ func (p PedidoBot) dondeRetira(d DatosBot) string {
 	return t
 }
 
+// DondeSeRetira es la sucursal del pedido con su dirección y el horario que
+// cargó la clienta («Casa Central (Av. Juan B. Justo 4153), Lun a Vie…»),
+// para el correo de «Tu pedido está listo». Vacío si el pedido no tiene
+// sucursal o no se pudo leer.
+func (s *Servicio) DondeSeRetira(ctx context.Context, orderID string) string {
+	var slug string
+	if err := s.pool.QueryRow(ctx, `SELECT coalesce(b.slug, '') FROM orders o LEFT JOIN branches b ON b.id = o.branch_id WHERE o.id = $1`,
+		orderID).Scan(&slug); err != nil || slug == "" {
+		return ""
+	}
+	for _, su := range s.sucursalesDelBot(ctx) {
+		if su.Slug != slug {
+			continue
+		}
+		t := su.Nombre
+		if su.Direccion != "" {
+			t += " (" + strings.TrimSuffix(su.Direccion, ", Mar del Plata") + ")"
+		}
+		if su.Horario != "" {
+			t += ", " + su.Horario
+		}
+		return t
+	}
+	return ""
+}
+
 // diaDelReparto: «el martes 29/12».
 func diaDelReparto(f string) string {
 	t, err := time.ParseInLocation("2006-01-02", f, argentina)

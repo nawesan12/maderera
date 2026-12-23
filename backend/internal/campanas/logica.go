@@ -1,6 +1,8 @@
 package campanas
 
 import (
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -237,14 +239,53 @@ func DecodificarCorreo(codificado string) (string, bool) {
 	return e, true
 }
 
-// ParametrosDeBaja son los `e` y `t` del enlace.
+// ParametrosDeBaja son los `e` y `t` del enlace. La dirección va cifrada
+// («c.» + AES-GCM): en base64 se leía de la URL, que queda en el historial,
+// en los registros de los servidores y en lo que se reenvía (revisión del
+// 22/12/2026). El nonce sale de un HMAC de la dirección, así que el enlace
+// de una persona es siempre el mismo.
 func ParametrosDeBaja(correo, secreto string) (e, t string) {
-	return CodificarCorreo(correo), firma(correo, secreto)
+	return cifrarCorreo(correo, secreto), firma(correo, secreto)
 }
 
-// VerificarBaja es la dirección, si el enlace es auténtico.
+func aeadDeBaja(secreto string) cipher.AEAD {
+	k := sha256.Sum256([]byte("bajas-cifrado:" + secreto))
+	b, _ := aes.NewCipher(k[:])
+	g, _ := cipher.NewGCM(b)
+	return g
+}
+
+func cifrarCorreo(correo, secreto string) string {
+	c := NormalizarCorreo(correo)
+	m := hmac.New(sha256.New, []byte("bajas-nonce:"+secreto))
+	m.Write([]byte(c))
+	g := aeadDeBaja(secreto)
+	nonce := m.Sum(nil)[:g.NonceSize()]
+	return "c." + base64.RawURLEncoding.EncodeToString(append(nonce, g.Seal(nil, nonce, []byte(c), nil)...))
+}
+
+func descifrarCorreo(e, secreto string) (string, bool) {
+	crudo, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(e, "c."))
+	g := aeadDeBaja(secreto)
+	if err != nil || len(crudo) < g.NonceSize() {
+		return "", false
+	}
+	plano, err := g.Open(nil, crudo[:g.NonceSize()], crudo[g.NonceSize():], nil)
+	if err != nil {
+		return "", false
+	}
+	return string(plano), true
+}
+
+// VerificarBaja es la dirección, si el enlace es auténtico. Acepta las dos
+// formas: la cifrada y la vieja en base64, que está en correos ya mandados.
 func VerificarBaja(e, t, secreto string) (string, bool) {
-	correo, ok := DecodificarCorreo(e)
+	correo, ok := "", false
+	if strings.HasPrefix(e, "c.") {
+		correo, ok = descifrarCorreo(e, secreto)
+	} else {
+		correo, ok = DecodificarCorreo(e)
+	}
 	if !ok || t == "" {
 		return "", false
 	}

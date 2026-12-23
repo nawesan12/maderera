@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,10 +73,17 @@ func TestGoldenBajas(t *testing.T) {
 		if n := NormalizarCorreo(c.Email); n != c.Normal {
 			t.Fatalf("%d normalizar %q: %q, quería %q", i, c.Email, n, c.Normal)
 		}
-		e, f := ParametrosDeBaja(c.Email, secretoGolden)
-		if e != c.E || f != c.T {
-			t.Fatalf("%d parámetros %q: %s %s, quería %s %s", i, c.Email, e, f, c.E, c.T)
+		// El golden es del TS, con la dirección en base64: esa forma sigue
+		// valiendo (correos ya mandados). Los enlaces nuevos la llevan
+		// cifrada (22/12/2026) y verifican igual.
+		nueva, f := ParametrosDeBaja(c.Email, secretoGolden)
+		if CodificarCorreo(c.Email) != c.E || f != c.T || !strings.HasPrefix(nueva, "c.") || (c.E != "" && strings.Contains(nueva, c.E)) {
+			t.Fatalf("%d parámetros %q: %s %s, quería %s %s", i, c.Email, nueva, f, c.E, c.T)
 		}
+		if got, ok := VerificarBaja(nueva, f, secretoGolden); c.Verifica != nil && (!ok || got != *c.Verifica) {
+			t.Fatalf("%d el enlace cifrado no verifica: %q %v", i, got, ok)
+		}
+		e := c.E
 		_, otra := ParametrosDeBaja(c.Email+"x", secretoGolden)
 		for _, p := range []struct {
 			nombre    string
@@ -150,8 +158,13 @@ func TestGoldenCorreo(t *testing.T) {
 	leerGolden(t, "correos.json", &casos)
 	for i, c := range casos {
 		got := ArmarCorreo(sitioGolden, secretoGolden, c.Campana, c.Destinatario.Email, val(c.Destinatario.Nombre))
-		if !reflect.DeepEqual(got, c.Correo) {
-			t.Fatalf("%d:\n got %#v\nwant %#v", i, got, c.Correo)
+		// El golden lleva la dirección en base64; el correo de ahora, cifrada.
+		vieja, _ := json.Marshal(c.Correo)
+		nueva, _ := ParametrosDeBaja(c.Destinatario.Email, secretoGolden)
+		var want Correo
+		_ = json.Unmarshal([]byte(strings.ReplaceAll(string(vieja), "e="+CodificarCorreo(c.Destinatario.Email), "e="+nueva)), &want)
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("%d:\n got %#v\nwant %#v", i, got, want)
 		}
 	}
 	var nombres []struct{ Nombre, Primero string }

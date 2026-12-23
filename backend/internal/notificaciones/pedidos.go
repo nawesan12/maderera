@@ -260,14 +260,18 @@ func (s *Servicio) CambioDeEstado(ctx context.Context, id, estado string) error 
 	if encabezado != nil {
 		enc = *encabezado
 	}
+	donde := ""
+	if estado == "listo" && tipoEntrega != "envio" && s.wa != nil {
+		donde = s.wa.DondeSeRetira(ctx, id)
+	}
 	despacho := avisos.Despacho{
 		Evento: estado, Para: *correo, EntidadTipo: "order", EntidadID: id, Referencia: numero,
-		Correo: avisos.PedidoCambioDeEstado(s.sitio, primerNombre(nombre), numero, token, plantilla, asunto, enc),
+		Correo: avisos.PedidoCambioDeEstado(s.sitio, primerNombre(nombre), numero, token, plantilla, asunto, enc, donde),
 	}
 	// El listo de un envío no es «para retirar» (M2S1-074): el asunto y el
 	// texto son los del envío, salvo un encabezado escrito a mano.
 	if estado == "listo" && tipoEntrega == "envio" {
-		despacho.Correo = avisos.PedidoCambioDeEstado(s.sitio, primerNombre(nombre), numero, token, "listo-envio", "", enc)
+		despacho.Correo = avisos.PedidoCambioDeEstado(s.sitio, primerNombre(nombre), numero, token, "listo-envio", "", enc, "")
 		despacho.AsuntoPropio = true
 	}
 	s.correo.Despachar(ctx, despacho)

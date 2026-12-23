@@ -86,10 +86,17 @@ var titulosDeEstado = map[string]tituloDeEstado{
 
 // PedidoCambioDeEstado es el aviso de un pedido que avanzó. El asunto y el
 // encabezado editados en /admin/avisos mandan (vacío: el de siempre).
-func PedidoCambioDeEstado(sitio, nombre, numero, token, estado, asuntoPersonalizado, encabezadoPersonalizado string) Correo {
+//
+// dondeRetira es la sucursal con su dirección y horario («Casa Central (Av.
+// Juan B. Justo 4153), Lun a Vie 8:00-16:00 · Sáb 8:00-12:00»): el «listo»
+// decía un horario escrito acá, que no seguía lo que cargara la clienta.
+func PedidoCambioDeEstado(sitio, nombre, numero, token, estado, asuntoPersonalizado, encabezadoPersonalizado, dondeRetira string) Correo {
 	b, ok := titulosDeEstado[estado]
 	if !ok {
 		b = tituloDeEstado{"Novedades de tu pedido " + numero, "Tu pedido pasó a estado " + estado + "."}
+	}
+	if estado == "listo" && dondeRetira != "" {
+		b.texto = "Podés pasar a retirarlo por " + dondeRetira + "."
 	}
 	titulo := encabezadoPersonalizado
 	if titulo == "" {

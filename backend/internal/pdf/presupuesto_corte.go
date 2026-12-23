@@ -8,6 +8,15 @@ import (
 	"time"
 )
 
+// alLocal es «al Aserradero (…)» o «a Casa Central (…)»: decía «traé este
+// presupuesto a Aserradero».
+func alLocal(sucursal string) string {
+	if strings.HasPrefix(strings.ToLower(sucursal), "aserradero") {
+		return "al " + sucursal
+	}
+	return "a " + sucursal
+}
+
 // El presupuesto del corte que arma alguien en el sitio (8/12/2026): en vez
 // de mandarlo por WhatsApp, se lo baja con todo resuelto. Por cada placa, las
 // piezas, qué tiene que comprar (la fracción justa o la entera) con el plano
@@ -327,7 +336,7 @@ func (a *armadoPresupuesto) totalFinal(d DatosPresupuestoDeCorte) {
 	if d.Codigo != "" {
 		texto := "Para pedirlo, traé este presupuesto o pasanos el código " + d.Codigo + "."
 		if d.Sucursal != "" {
-			texto = "Para pedirlo, traé este presupuesto a " + d.Sucursal + " o pasanos el código " + d.Codigo + "."
+			texto = "Para pedirlo, traé este presupuesto " + alLocal(d.Sucursal) + " o pasanos el código " + d.Codigo + "."
 		}
 		notas = append(notas, texto)
 	}

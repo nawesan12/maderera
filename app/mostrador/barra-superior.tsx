@@ -128,7 +128,10 @@ export function BarraSuperior({
           queda para lo que salió mal (comité de T4). */}
       <button
         onClick={onCaja}
-        className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-1 text-sm font-semibold transition-colors ${
+        // En una línea: con «Caja $ 15.299.520» y lo cobrado por otros, a 1280
+        // el botón se partía en dos renglones y aplastaba al vendedor
+        // (recorrido con volumen).
+        className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-1 text-sm font-semibold transition-colors ${
           cajaAbierta
             ? `${deOtroDia ? "estado-espera" : "estado-ok"} bg-[var(--estado-fondo)] text-[var(--estado-tinta)]`
             : "border border-linea bg-card text-foreground hover:bg-hundida"
@@ -150,7 +153,7 @@ export function BarraSuperior({
               >
                 {/* La cifra en la letra de los números; el nombre, en la del texto. */}
                 <span className="tabular">+{formatearMonto(deOtros.monto)}</span>
-                {deOtros.quien && ` de ${deOtros.quien}`}
+                {deOtros.quien && ` de ${quienesCortos(deOtros.quien)}`}
               </span>
             )}
           </>
@@ -178,6 +181,16 @@ export function BarraSuperior({
  * venta a medio cargar y las que están en espera no se pierden: son de esta
  * caja, no de la persona.
  */
+/**
+ * Quiénes cobraron en esta caja, cortito para la barra: con dos o más, «2
+ * personas» (los nombres enteros van en el título). «Volumen vendedor2,
+ * Volumen vendedor3» partía el botón de la caja en dos renglones.
+ */
+export function quienesCortos(quien: string): string {
+  const nombres = quien.split(",").map((n) => n.trim()).filter(Boolean);
+  return nombres.length > 1 ? `${nombres.length} personas` : (nombres[0] ?? quien);
+}
+
 function CambiarDeVendedor({ nombre, sucursal }: { nombre: string; sucursal: string }) {
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
@@ -195,11 +208,11 @@ function CambiarDeVendedor({ nombre, sucursal }: { nombre: string; sucursal: str
         }
       }}
       title="Cerrar tu sesión para que venda otra persona"
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-linea px-3 text-sm font-medium transition-colors hover:bg-hundida disabled:opacity-60"
+      className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-linea px-3 text-sm font-medium transition-colors hover:bg-hundida disabled:opacity-60"
     >
       {saliendo ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserRoundCog className="h-4 w-4" aria-hidden="true" />}
       <span className="max-w-[10rem] truncate">{nombre}</span>
-      <span className="text-muted-foreground">· Cambiar</span>
+      <span className="shrink-0 whitespace-nowrap text-muted-foreground">· Cambiar</span>
     </button>
   );
 }

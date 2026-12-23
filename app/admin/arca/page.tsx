@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { BookOpen, CircleAlert, Settings } from "lucide-react";
+import { CifraGrande } from "@/components/admin/cifra-grande";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { hoyEnArgentina, plural } from "@/lib/formato";
@@ -253,8 +254,8 @@ function Cifra({
   return (
     <div className={destacado ? "tarjeta p-5" : "tarjeta-hundida p-5"}>
       <p className="text-base font-semibold text-texto-2">{titulo}</p>
-      <p className="tabular mt-1 text-[34px] font-bold leading-none tracking-[-0.03em]">
-        {moneda.format(valor)}
+      <p className="mt-1">
+        <CifraGrande className="font-bold tracking-[-0.03em]">{moneda.format(valor)}</CifraGrande>
       </p>
     </div>
   );

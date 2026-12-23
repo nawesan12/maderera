@@ -5,7 +5,7 @@ import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { plural } from "@/components/admin/formato";
 import { listarCortes } from "@/lib/dal/admin/cortes";
 import { BuscadorCortes } from "./buscador";
-import { TableroDeCortes } from "./vista";
+import { TableroDeCortes, terminadosQueSeVen } from "./vista";
 import { avisosManuales } from "@/lib/whatsapp/aviso-manual-datos";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/dal/session";
@@ -43,7 +43,9 @@ export default async function CortesPage({
     ? await avisosManuales(
         "corte_listo",
         "cutting_order",
-        cortes.filter((c) => c.estado === "terminado").map((c) => c.id),
+        // Los que se dibujan: armar el aviso de los 149 terminados para ver
+        // 30 costaba 2 s (docs/recorrido-con-volumen.md).
+        terminadosQueSeVen(cortes).map((c) => c.id),
       )
     : {};
 

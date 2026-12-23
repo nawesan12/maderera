@@ -270,7 +270,9 @@ export default async function ResumenPage() {
               className={`${TARJETA_HOY} ${p.vencido ? "estado-problema" : ""}`}
             >
               <span
-                className={`tabular min-w-[2ch] text-[44px] font-extrabold leading-none tracking-[-0.04em] ${
+                // shrink-0: con tres cifras («437 cheques pasados de fecha»)
+                // el texto le ganaba el lugar y se le montaba encima.
+                className={`tabular min-w-[2ch] shrink-0 text-[44px] font-extrabold leading-none tracking-[-0.04em] ${
                   p.vencido ? "text-[var(--estado-tinta)]" : "text-acento-texto"
                 }`}
               >

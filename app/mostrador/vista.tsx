@@ -1505,6 +1505,10 @@ export function VistaMostrador({
         if (r.error.startsWith("No hay caja abierta")) {
           setTurnoLocal("cerrado");
           router.refresh();
+          // Y se dice: si la pantalla vuelve a ver la caja abierta (un
+          // turno que Go no cuenta para esta hora), el clic en «Cobrar» no
+          // hacía nada visible (recorrido con volumen).
+          setAviso({ tipo: "error", texto: r.error });
           return;
         }
         // Las tarifas de corte se cargaron al abrir la pantalla: si el admin

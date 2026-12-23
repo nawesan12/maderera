@@ -51,6 +51,20 @@ function recientePrimero(a: CorteListado, b: CorteListado) {
   return (b.salioAt?.getTime() ?? b.createdAt.getTime()) - (a.salioAt?.getTime() ?? a.createdAt.getTime());
 }
 
+/**
+ * Cuántas tarjetas de lo cerrado (terminados y retirados) viajan al
+ * navegador. La columna se pliega en el cliente, pero lo plegado igual se
+ * arma y viaja: con un año de datos eran 149 terminados sin retirar y 825 KB
+ * de página para ver tres (docs/recorrido-con-volumen.md). El encabezado
+ * sigue diciendo cuántos son; el resto se encuentra con el buscador.
+ */
+export const TARJETAS_DE_CERRADOS = 30;
+
+/** Los terminados que se dibujan: los más recientes, hasta el tope. */
+export function terminadosQueSeVen(cortes: CorteListado[]): CorteListado[] {
+  return cortes.filter((c) => c.estado === "terminado").sort(recientePrimero).slice(0, TARJETAS_DE_CERRADOS);
+}
+
 export function TableroDeCortes({
   cortes,
   avisos = {},
@@ -145,7 +159,10 @@ export function TableroDeCortes({
             tope={taller && columna.estado === "terminado" ? 3 : undefined}
             secundaria={taller && columna.estado === "terminado"}
           >
-            {enColumna.map((corte, i) => (
+            {(columna.estado === "terminado" || columna.estado === "retirado"
+              ? enColumna.slice(0, TARJETAS_DE_CERRADOS)
+              : enColumna
+            ).map((corte, i) => (
               <TarjetaCorte
                 key={corte.id}
                 corte={corte}
@@ -184,7 +201,8 @@ function TableroDelTaller({
   const de = (estado: string) => cortes.filter((c) => c.estado === estado);
   const cola = de("en-cola");
   const maquina = de("en-proceso");
-  const terminados = de("terminado").sort(recientePrimero);
+  const terminados = de("terminado");
+  const terminadosVisibles = terminadosQueSeVen(cortes);
   const m2 = (lista: CorteListado[]) =>
     lista.length > 0 ? `${formatearDecimal(lista.reduce((s, c) => s + c.metrosCuadrados, 0), 2, { fijo: true })} m²` : undefined;
   const tarjetas = (lista: CorteListado[], enCola = false) =>
@@ -227,7 +245,7 @@ function TableroDelTaller({
       {terminados.length > 0 && (
         <div className="lg:col-start-2">
           <ColumnaTablero titulo="Terminados" cantidad={terminados.length} estado="terminado" tope={3} secundaria largo>
-            {tarjetas(terminados)}
+            {tarjetas(terminadosVisibles)}
           </ColumnaTablero>
         </div>
       )}

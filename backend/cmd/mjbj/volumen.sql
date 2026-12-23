@@ -278,7 +278,11 @@ FROM vol.ventas v JOIN vol.turnos t ON t.dia = (v.at AT TIME ZONE 'America/Argen
 WHERE v.mostrador AND v.medio = 'efectivo' GROUP BY t.id;
 INSERT INTO cash_sessions (id, branch_id, abierta_por, abierta_at, cerrada_por, cerrada_at, contado, estado)
 SELECT t.id, t.sucursal, (SELECT id FROM "user" WHERE email LIKE 'volumen-vendedor%' ORDER BY email LIMIT 1),
-	(t.dia + time '07:55') AT TIME ZONE 'America/Argentina/Buenos_Aires',
+	-- Corrida antes de las 8, el de hoy abría en el futuro: el mostrador lo
+	-- mostraba abierto y Go rechazaba cada venta en efectivo («No hay caja
+	-- abierta»: TurnoQueContiene no lo contiene). Las ventas de hoy quedan
+	-- a dos minutos de ahora (vol.momento): diez antes alcanza.
+	least((t.dia + time '07:55') AT TIME ZONE 'America/Argentina/Buenos_Aires', now() - interval '10 minutes'),
 	CASE WHEN t.dia < hoy THEN (SELECT id FROM "user" WHERE email LIKE 'volumen-vendedor%' ORDER BY email LIMIT 1) END,
 	CASE WHEN t.dia < hoy THEN (t.dia + time '18:40') AT TIME ZONE 'America/Argentina/Buenos_Aires' END,
 	CASE WHEN t.dia < hoy THEN 50000 + coalesce(e.ventas, 0) - floor(coalesce(e.ventas, 0) / 10000) * 10000 END,

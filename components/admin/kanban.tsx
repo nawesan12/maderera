@@ -88,6 +88,9 @@ export function ColumnaTablero({
   const visibles =
     hayDeMas && !expandida ? tarjetas.slice(0, tope) : tarjetas;
   const ocultas = tarjetas.length - visibles.length;
+  // Lo cerrado llega recortado del servidor (cortes: TARJETAS_DE_CERRADOS):
+  // la columna dice cuántos son y, al final, que el resto se busca.
+  const sinTraer = Math.max(cantidad - tarjetas.length, 0);
 
   return (
     // La pizarra del aserradero: el nombre de la etapa y, grande, cuánto hay
@@ -159,6 +162,11 @@ export function ColumnaTablero({
               <ChevronDown className="h-4 w-4" />
               Ver {ocultas} más
             </button>
+          )}
+          {sinTraer > 0 && (!hayDeMas || expandida) && (
+            <p className="px-1 py-2 text-center text-sm text-texto-2">
+              Se ven los {tarjetas.length} más recientes. Los otros {sinTraer}, con el buscador.
+            </p>
           )}
         </div>
       )}

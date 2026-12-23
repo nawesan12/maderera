@@ -5839,6 +5839,7 @@ type Invoice struct {
 	CaeAmbiente          *string           `json:"caeAmbiente"`
 	ReemplazadaPorID     *string           `json:"reemplazadaPorId"`
 	Clave                *string           `json:"clave"`
+	Huella               *string           `json:"huella"`
 }
 
 type InvoiceItem struct {
@@ -6811,6 +6812,7 @@ type StockTraslado struct {
 	AnuladoAt         pgtype.Timestamptz `json:"anuladoAt"`
 	AnuladoPorUserID  *string            `json:"anuladoPorUserId"`
 	Clave             *string            `json:"clave"`
+	Huella            *string            `json:"huella"`
 }
 
 type StockTrasladoItem struct {

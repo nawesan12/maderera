@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accionConSenal, conSenal, SIN_SENAL, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
+import { accionConSenal, conClave, conSenal, SIN_SENAL, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
 import { esSesionCerrada, SESION_CERRADA, tituloDelProblema } from "@/lib/api/mensajes";
 
 /**
@@ -36,6 +36,51 @@ describe("sin señal", () => {
     const redireccion = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/admin;307;" });
     const guardar = accionConSenal<{ error?: string }, []>(() => Promise.reject(redireccion));
     await expect(guardar({})).rejects.toBe(redireccion);
+  });
+});
+
+describe("la clave del formulario que crea algo", () => {
+  type Estado = { error?: string };
+  function armar(respuestas: Estado[]) {
+    const claves: string[] = [];
+    let n = 0;
+    const accion = conClave<Estado>(
+      async (_previo, datos) => {
+        claves.push(String(datos.get("clave")));
+        return respuestas.shift() ?? {};
+      },
+      () => `clave-${++n}`,
+    );
+    return { accion, claves };
+  }
+  const datos = (nombre: string) => {
+    const f = new FormData();
+    f.set("nombre", nombre);
+    return f;
+  };
+
+  it("sin señal, el reintento lleva la misma aunque se corrija un dato", async () => {
+    const { accion, claves } = armar([{ error: SIN_SENAL_CON_CLAVE }, {}]);
+    await accion({}, datos("Juan"));
+    await accion({}, datos("Juan Pérez"));
+    expect(claves).toEqual(["clave-1", "clave-1"]);
+  });
+
+  it("si Go contestó, lo mismo va con la misma y lo cambiado con otra", async () => {
+    const { accion, claves } = armar([{ error: "Esa factura ya salió como Factura B 0003-00000001 con otros datos." }, { error: "x" }, {}]);
+    await accion({}, datos("Ana"));
+    await accion({}, datos("Ana"));
+    await accion({}, datos("Ana Gómez"));
+    expect(claves).toEqual(["clave-1", "clave-1", "clave-2"]);
+  });
+
+  it("la clave que trae el formulario no cuenta para la huella", async () => {
+    const { accion, claves } = armar([{ error: "x" }, {}]);
+    const a = datos("Ana");
+    a.set("clave", "vieja");
+    await accion({}, a);
+    await accion({}, datos("Ana"));
+    expect(claves).toEqual(["clave-1", "clave-1"]);
   });
 });
 

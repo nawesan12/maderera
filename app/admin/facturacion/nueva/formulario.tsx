@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { emitirManual, type EstadoFactura } from "../actions";
-import { accionConSenal, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
+import { accionConSenal, conClave, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
 import { buscarClientes } from "@/app/mostrador/actions";
 import { calcularTotales } from "@/lib/fiscal/impuestos";
 import {
@@ -113,10 +113,12 @@ export function FormularioFacturaManual({
   /** Las sucursales con la caja abierta. */
   cajas: { valor: string; texto: string }[];
 }) {
-  const [estado, accion, pendiente] = useActionState(emitirConSenal, inicial);
   // La clave de la factura: el mismo formulario enviado otra vez (la señal
-  // se cortó después de que salió) devuelve la misma, no otra numerada.
-  const [clave] = useState(() => crypto.randomUUID());
+  // se cortó después de que salió) devuelve la misma, no otra numerada. Si
+  // Go contestó y después cambió algo, va otra: con la misma, otros datos
+  // son «ya salió con otros datos».
+  const [emitir] = useState(() => conClave(emitirConSenal));
+  const [estado, accion, pendiente] = useActionState(emitir, inicial);
 
   const [condicion, setCondicion] = useState<CondicionIva>("consumidor_final");
   const [lineas, setLineas] = useState<Linea[]>([{ ...LINEA_VACIA }]);
@@ -174,7 +176,6 @@ export function FormularioFacturaManual({
 
   return (
     <form ref={formulario} {...sinReiniciar(accion)} className="space-y-4">
-      <input type="hidden" name="clave" value={clave} />
       <Hoja>
         <Seccion titulo="Receptor" icono={UserRound}>
           <div className="md:col-span-2">

@@ -320,6 +320,10 @@ func (s *Servicio) EmitirManual(ctx context.Context, ses *auth.Sesion, c map[str
 	if !plataforma.UUIDValido(clave) {
 		clave = ""
 	}
+	// La huella de lo que se manda: la misma clave con otro receptor, otros
+	// renglones u otra caja no es el reintento (alguien corrigió un dato
+	// después del corte) y no puede devolver en silencio la que salió.
+	huella := huellaDeLaManual(cliente, guardar, nombre, cuit, condicion, domicilio, obs, comoPaga, medio, sucursal, lineas)
 	repetida := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
@@ -327,8 +331,16 @@ func (s *Servicio) EmitirManual(ctx context.Context, ses *auth.Sesion, c map[str
 			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text))`, "factura:"+clave); err != nil {
 				return err
 			}
-			err := tx.QueryRow(ctx, `SELECT id FROM invoices WHERE clave = $1`, clave).Scan(&id)
+			var tipo string
+			var pv, n int64
+			var marca *string
+			err := tx.QueryRow(ctx, `SELECT id, tipo::text, punto_venta, numero, huella FROM invoices WHERE clave = $1`, clave).
+				Scan(&id, &tipo, &pv, &n, &marca)
 			if err == nil {
+				// Lo de antes de la huella (01160) se devuelve como siempre.
+				if marca != nil && *marca != huella {
+					return errEmision("Esa factura ya salió como " + etiqueta(tipo, pv, n) + " con otros datos. Revisala antes de hacer otra.")
+				}
 				repetida = true
 				return nil
 			}
@@ -343,7 +355,7 @@ func (s *Servicio) EmitirManual(ctx context.Context, ses *auth.Sesion, c map[str
 			return err
 		}
 		if clave != "" {
-			if _, err := tx.Exec(ctx, `UPDATE invoices SET clave = $2 WHERE id = $1`, id, clave); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE invoices SET clave = $2, huella = $3 WHERE id = $1`, id, clave, huella); err != nil {
 				return err
 			}
 		}
@@ -405,6 +417,27 @@ func (s *Servicio) EmitirManual(ctx context.Context, ses *auth.Sesion, c map[str
 		}
 	}
 	return id, aviso, nil
+}
+
+// huellaDeLaManual resume lo que manda el formulario de la factura manual,
+// ya validado: el receptor, cómo paga, la caja y cada renglón.
+func huellaDeLaManual(cliente string, guardar bool, nombre, cuit, condicion string, domicilio, obs *string, comoPaga string,
+	medio cobros.Medio, sucursal *string, lineas []Linea) string {
+	de := func(p *string) string {
+		if p == nil {
+			return ""
+		}
+		return *p
+	}
+	partes := []string{cliente, strconv.FormatBool(guardar), nombre, fiscal.SoloDigitos(cuit), condicion, de(domicilio), de(obs),
+		comoPaga, string(medio), de(sucursal)}
+	for _, l := range lineas {
+		partes = append(partes, l.Descripcion, jsmath.Texto(l.Cantidad), jsmath.Texto(l.PrecioFinalUnitario))
+		if l.Alicuota != nil {
+			partes = append(partes, jsmath.Texto(*l.Alicuota))
+		}
+	}
+	return plataforma.Huella(partes...)
 }
 
 // puedeACuenta es el control de crédito de Cobrar, con el mismo mensaje.

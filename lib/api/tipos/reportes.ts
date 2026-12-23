@@ -59,6 +59,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description La pantalla de Reposición, por partes: lo que hay que comprar o traer de a páginas, los 40 que más se venden con stock que alcanza, cuántas medidas no se vendieron y una orden de compra por proveedor. La lista entera (las 4.000 medidas: 2 MB con un año de datos) sale en el archivo. */
         get: operations["ReporteDeReposicion"];
         put?: never;
         post?: never;
@@ -622,7 +623,25 @@ export interface components {
             negativo: boolean;
         };
         Reposicion: {
-            filas: components["schemas"]["ReposicionFila"][];
+            /** @description Lo que hay que comprar o traer de la otra sucursal (y lo que está en negativo), en el orden del reporte, de a páginas */
+            paraComprar: components["schemas"]["ReposicionGrupo"];
+            /** @description Lo que se vendió y el stock alcanza, los 40 más vendidos */
+            seMueven: components["schemas"]["ReposicionGrupo"];
+            /** @description Lo que no se vendió en el período; las filas (las primeras 40) solo con búsqueda */
+            sinVentas: components["schemas"]["ReposicionGrupo"];
+            /** @description Una orden por proveedor habitual de lo que hay que comprar, la de más medidas primero y la sin proveedor al final */
+            ordenes: {
+                proveedorId: string | null;
+                proveedor: string | null;
+                /** @description Cuántas medidas le tocan */
+                cantidad: number;
+                /** @description Las primeras 40, con lo que se compra de cada una */
+                sugeridos: {
+                    variantId: string;
+                    /** Format: double */
+                    cantidad: number;
+                }[];
+            }[];
             porCategoria: {
                 nombre: string;
                 /** Format: double */
@@ -632,6 +651,10 @@ export interface components {
             diasDelPeriodo: number;
             /** Format: double */
             coberturaObjetivo: number;
+        };
+        ReposicionGrupo: {
+            filas: components["schemas"]["ReposicionFila"][];
+            total: number;
         };
         ProductoVendido: {
             variantId: string;
@@ -1357,6 +1380,11 @@ export interface operations {
                 rubro?: components["parameters"]["RubroProducto"];
                 /** @description casa-central */
                 sucursal?: components["parameters"]["SucursalSlug"];
+                /** @description Palabras sueltas */
+                busqueda?: string;
+                /** @description De a cuántas de «Para comprar» (30 si no se dice) */
+                limite?: number;
+                desplazamiento?: number;
             };
             header?: never;
             path?: never;

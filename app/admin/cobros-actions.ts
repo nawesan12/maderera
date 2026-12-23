@@ -131,8 +131,10 @@ export async function cajaDelCobro(pedidoId: string | null): Promise<Pick<Estado
  * cheques quedaban «en revisión» para siempre (M4-065).
  */
 export async function chequesInformadosDe(customerId: string): Promise<{ cantidad: number; total: number }> {
-  const r = await (await api()).GET("/api/v1/admin/cheques", { params: { query: { estado: "vivos" } } });
-  const de = (r.data ?? []).filter((c) => c.estado === "informado" && c.customerId === customerId);
+  // Solo los informados: pedía la cartera viva entera (366 KB con un año de
+  // datos) cada vez que se abría un cobro.
+  const r = await (await api()).GET("/api/v1/admin/cheques", { params: { query: { estado: "informado" } } });
+  const de = (r.data ?? []).filter((c) => c.customerId === customerId);
   return { cantidad: de.length, total: de.reduce((s, c) => s + Number(c.importe), 0) };
 }
 

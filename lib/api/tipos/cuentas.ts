@@ -393,7 +393,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description La cartera entera (vivos y terminados) en CSV o Excel, para el contador (objeciones de los empleados, E-21). El contador, solo la del circuito blanco. */
+        /** @description La cartera entera (vivos y terminados) en CSV o Excel, para el contador (objeciones de los empleados, E-21), o la de un mes de pago. El contador, solo la del circuito blanco. */
         get: operations["PlanillaDeCheques"];
         put?: never;
         post?: never;
@@ -403,14 +403,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/cheques/terminados": {
+    "/api/v1/admin/cheques/buscar": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["ChequesTerminados"];
+        /** @description La cartera de a páginas: los terminados (acreditados, rechazados y anulados, lo último que cambió primero), los quietos (depositados o entregados con la fecha de pago de hace más de 90 días) o todos; por mes de pago y por texto (número, banco, librador, cliente, proveedor o recibo), con el total y la suma de lo que coincide. */
+        get: operations["BuscarCheques"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1788,7 +1789,7 @@ export interface operations {
     ListarCheques: {
         parameters: {
             query?: {
-                /** @description Un estado */
+                /** @description Un estado, «vivos» (los que todavía mueven plata) o «al-dia» (los vivos sin los quietos: depositados o entregados con la fecha de pago de hace más de 90 días). Si falta, «al-dia»: el resto se pide de a páginas en /admin/cheques/buscar */
                 estado?: string;
                 sentido?: string;
             };
@@ -1798,7 +1799,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Los vivos primero, por fecha de pago */
+            /** @description Por fecha de pago */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1840,6 +1841,8 @@ export interface operations {
     PlanillaDeCheques: {
         parameters: {
             query?: {
+                /** @description aaaa-mm */
+                mes?: string;
                 /** @description csv (por omisión) o xlsx */
                 formato?: "csv" | "xlsx";
             };
@@ -1860,9 +1863,13 @@ export interface operations {
             };
         };
     };
-    ChequesTerminados: {
+    BuscarCheques: {
         parameters: {
             query?: {
+                grupo?: "todos" | "terminados" | "quietos";
+                busqueda?: string;
+                /** @description aaaa-mm */
+                mes?: string;
                 limite?: number;
                 desplazamiento?: number;
             };
@@ -1872,7 +1879,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Los acreditados, rechazados y anulados, lo último que cambió primero, con el total para paginar */
+            /** @description Una página, con el total y la suma para paginar */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1881,6 +1888,8 @@ export interface operations {
                     "application/json": {
                         filas: components["schemas"]["ChequeListado"][];
                         total: number;
+                        /** Format: double */
+                        suma: number;
                     };
                 };
             };

@@ -1,5 +1,4 @@
-import { reposicionPdf } from "./ts/reposicion";
-import type { ReporteDeReposicion } from "@/lib/dal/admin/reposicion";
+import { reposicionPdf, type ReporteDeReposicion } from "./ts/reposicion";
 import type { CasoPdf } from "../pdf";
 import { azarCon } from "./_azar";
 

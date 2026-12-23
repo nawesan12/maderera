@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -97,9 +99,10 @@ func leerCheques(filas pgx.Rows) ([]ChequeListado, error) {
 
 // Cheques es listarCheques: los vivos primero (por fecha de pago), después
 // el resto. `estado` «vivos» trae solo los que todavía mueven plata (la
-// pantalla pide los terminados aparte, de a páginas: ChequesTerminados), y
+// pantalla pide los terminados aparte, de a páginas: BuscarCheques), y
 // los rechazados sin cliente que esperan el reclamo: terminaron para el
-// banco, no para la plata.
+// banco, no para la plata. «al-dia» es lo que abre la pantalla: los vivos
+// menos los quietos (ver Quietos).
 //
 // Con soloBlanco (el contador, 17/12/2026) trae solo los del circuito
 // blanco: el contador nunca ve el B (decisión de Nahuel, 25/11).
@@ -111,7 +114,9 @@ func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string, so
 		sentido = ""
 	}
 	filas, err := pool.Query(ctx, columnasDeCheque+`
-		WHERE ($1 = '' OR ch.estado::text = $1 OR ($1 = 'vivos' AND (ch.estado IN `+EstadosVivos+` OR ch.reclamo = 'pendiente')))
+		WHERE ($1 = '' OR ch.estado::text = $1
+		       OR ($1 IN ('vivos', 'al-dia') AND (ch.estado IN `+EstadosVivos+` OR ch.reclamo = 'pendiente')))
+		  AND ($1 <> 'al-dia' OR NOT `+Quietos+`)
 		  AND ($2 = '' OR ch.sentido::text = $2)
 		  AND (NOT $3 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')
 		ORDER BY CASE WHEN ch.estado IN `+EstadosVivos+` THEN 0 ELSE 1 END,
@@ -122,28 +127,131 @@ func Cheques(ctx context.Context, pool *pgxpool.Pool, estado, sentido string, so
 	return leerCheques(filas)
 }
 
+// Quietos son los depositados y los entregados (propios o endosados) cuya
+// fecha de pago pasó hace más de 90 días sin que nadie marcara que se
+// acreditaron, debitaron o rebotaron. Siguen vivos —la plata no se movió en
+// el sistema—, pero no son lo del lunes: con un año de datos eran la mitad
+// de la cartera (316 de 616) y la pantalla viajaba con 366 KB. Van en su
+// grupo, de a páginas. Lo que está en la cartera, lo informado y lo que
+// espera un reclamo nunca es quieto: es plata en la mano o por decidir.
+const Quietos = `(ch.estado IN ('depositado', 'entregado') AND coalesce(ch.reclamo, '') <> 'pendiente'
+		AND ch.fecha_pago < now() - interval '90 days')`
+
+// FiltroDeCheques es lo que se busca en BuscarCheques.
+type FiltroDeCheques struct {
+	// Grupo: «terminados» (acreditados, rechazados y anulados), «quietos»
+	// (Quietos) o «todos» (cualquiera, vivo o no).
+	Grupo string
+	// Busqueda: palabras sueltas, cada una en el número, el banco, el
+	// librador, el cliente (nombre o razón social), el proveedor o el recibo.
+	Busqueda string
+	// Mes (aaaa-mm): los de fecha de pago en ese mes, en hora argentina.
+	Mes                   string
+	Limite, Desplazamiento int
+	SoloBlanco            bool
+}
+
+// MesValido dice si `m` es aaaa-mm.
+func MesValido(m string) bool {
+	if len(m) != 7 {
+		return false
+	}
+	_, err := time.Parse("2006-01", m)
+	return err == nil
+}
+
+// condicionesDeCheques arma el WHERE de BuscarCheques y de la planilla.
+func condicionesDeCheques(f FiltroDeCheques) (string, []any) {
+	cond := []string{}
+	args := []any{}
+	arg := func(v any) string {
+		args = append(args, v)
+		return "$" + strconv.Itoa(len(args))
+	}
+	switch f.Grupo {
+	case "terminados":
+		cond = append(cond, "ch.estado NOT IN "+EstadosVivos+" AND ch.reclamo IS DISTINCT FROM 'pendiente'")
+	case "quietos":
+		cond = append(cond, Quietos)
+	}
+	if MesValido(f.Mes) {
+		p := arg(f.Mes + "-01")
+		cond = append(cond, "ch.fecha_pago >= "+p+"::timestamp AT TIME ZONE 'America/Argentina/Buenos_Aires'",
+			"ch.fecha_pago < ("+p+"::timestamp + interval '1 month') AT TIME ZONE 'America/Argentina/Buenos_Aires'")
+	}
+	terminos := strings.Fields(f.Busqueda)
+	if len(terminos) > 6 {
+		terminos = terminos[:6]
+	}
+	for _, t := range terminos {
+		p := arg("%" + t + "%")
+		var col []string
+		for _, c := range []string{"ch.numero", "ch.banco", "ch.librador", "cu.nombre", "cu.razon_social", "pr.nombre", "r.numero"} {
+			col = append(col, "f_unaccent("+c+") ILIKE f_unaccent("+p+")")
+		}
+		cond = append(cond, "("+strings.Join(col, " OR ")+")")
+	}
+	if f.SoloBlanco {
+		cond = append(cond, fragmentos.CircuitoDelCheque("ch")+" = 'blanco'")
+	}
+	if len(cond) == 0 {
+		return "", args
+	}
+	return " WHERE " + strings.Join(cond, " AND "), args
+}
+
+// BuscarCheques es la cartera de a páginas, con el total y la suma de lo
+// que coincide: los terminados, los quietos o cualquiera, por mes de pago y
+// por texto. Lo terminado va por lo último que cambió; con mes o búsqueda,
+// por fecha de pago (es como los mira el contador).
+func BuscarCheques(ctx context.Context, pool *pgxpool.Pool, f FiltroDeCheques) ([]ChequeListado, int, float64, error) {
+	where, args := condicionesDeCheques(f)
+	desde := strings.Index(columnasDeCheque, "FROM cheques ch")
+	var total int
+	var suma float64
+	if err := pool.QueryRow(ctx, `SELECT count(*)::int, coalesce(sum(ch.importe), 0)::float8 `+columnasDeCheque[desde:]+where, args...).Scan(&total, &suma); err != nil {
+		return nil, 0, 0, err
+	}
+	orden := "ch.updated_at DESC, ch.id"
+	if f.Grupo == "quietos" || MesValido(f.Mes) || strings.TrimSpace(f.Busqueda) != "" {
+		orden = "ch.fecha_pago DESC, ch.id"
+	}
+	limite, desplazamiento := f.Limite, f.Desplazamiento
+	if limite <= 0 || limite > 200 {
+		limite = 30
+	}
+	n := len(args)
+	filas, err := pool.Query(ctx, columnasDeCheque+where+`
+		ORDER BY `+orden+`
+		LIMIT $`+strconv.Itoa(n+1)+` OFFSET $`+strconv.Itoa(n+2), append(args, limite, max(desplazamiento, 0))...)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	out, err := leerCheques(filas)
+	return out, total, suma, err
+}
+
 // ChequesTerminados son los acreditados, rechazados y anulados, lo último
 // que cambió primero, de a `limite`, con cuántos hay. Antes salían todos,
 // sin tope, debajo de la cartera: con los años, la pantalla eran miles. Un
 // rechazado que espera el reclamo no terminó: va con los vivos.
 // Con soloBlanco, como en Cheques: solo los del circuito blanco.
 func ChequesTerminados(ctx context.Context, pool *pgxpool.Pool, limite, desplazamiento int, soloBlanco ...bool) ([]ChequeListado, int, error) {
-	blanco := len(soloBlanco) > 0 && soloBlanco[0]
-	var total int
-	if err := pool.QueryRow(ctx, `SELECT count(*)::int FROM cheques ch WHERE ch.estado NOT IN `+EstadosVivos+
-		` AND ch.reclamo IS DISTINCT FROM 'pendiente' AND (NOT $1 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')`, blanco).Scan(&total); err != nil {
-		return nil, 0, err
-	}
-	filas, err := pool.Query(ctx, columnasDeCheque+`
-		WHERE ch.estado NOT IN `+EstadosVivos+` AND ch.reclamo IS DISTINCT FROM 'pendiente'
-		  AND (NOT $3 OR `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco')
-		ORDER BY ch.updated_at DESC, ch.id
-		LIMIT $1 OFFSET $2`, limite, desplazamiento, blanco)
-	if err != nil {
-		return nil, 0, err
-	}
-	out, err := leerCheques(filas)
+	out, total, _, err := BuscarCheques(ctx, pool, FiltroDeCheques{Grupo: "terminados", Limite: limite, Desplazamiento: desplazamiento,
+		SoloBlanco: len(soloBlanco) > 0 && soloBlanco[0]})
 	return out, total, err
+}
+
+// PlanillaFiltrada es la planilla del contador: todos los cheques o, con
+// `mes`, los de fecha de pago en ese mes; en el orden de Cheques.
+func PlanillaFiltrada(ctx context.Context, pool *pgxpool.Pool, mes string, soloBlanco bool) ([]ChequeListado, error) {
+	where, args := condicionesDeCheques(FiltroDeCheques{Mes: mes, SoloBlanco: soloBlanco})
+	filas, err := pool.Query(ctx, columnasDeCheque+where+`
+		ORDER BY CASE WHEN ch.estado IN `+EstadosVivos+` THEN 0 ELSE 1 END, ch.fecha_pago, ch.created_at DESC`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return leerCheques(filas)
 }
 
 // ChequeEnCartera es uno recibido que se puede entregar a un proveedor.

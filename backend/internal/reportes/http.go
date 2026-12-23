@@ -237,7 +237,17 @@ func (a *API) ReporteDeReposicion(ctx context.Context, r reportesapi.ReporteDeRe
 	}
 	q := r.Params
 	v, err := a.s.Reposicion(ctx, opcionesDeReposicion(q.Dias, q.Objetivo, q.Cat, q.Rubro, q.Sucursal))
-	return ok(v), err
+	if err != nil {
+		return nil, err
+	}
+	limite, desplazamiento := 30, 0
+	if q.Limite != nil {
+		limite = *q.Limite
+	}
+	if q.Desplazamiento != nil {
+		desplazamiento = *q.Desplazamiento
+	}
+	return ok(PantallaReposicion(v, texto(q.Busqueda), limite, desplazamiento)), nil
 }
 
 // ReporteDeReposicionArchivo es app/admin/reportes/reposicion/exportar. El

@@ -1477,7 +1477,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description La cola, primero lo urgente y después por antigüedad */
+            /** @description La cola, primero lo urgente y después por antigüedad. Sin búsqueda ni estado, de lo retirado y lo cancelado solo lo de hoy; buscando o pidiendo esos estados, los 50 que cambiaron último. */
             200: {
                 headers: {
                     [name: string]: unknown;

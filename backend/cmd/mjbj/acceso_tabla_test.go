@@ -339,7 +339,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"UnirPresupuestoAFicha":           "/admin/clientes",                  // POST /api/v1/admin/presupuestos/{id}/ficha
 	"PedidoParaElTaller":              "personal",                         // GET /api/v1/admin/pedidos/{id}/taller
 	"ListarPedidos":                   "/admin/pedidos",                   // GET /api/v1/admin/pedidos
-	"ChequesTerminados":               "/admin/cheques",                   // GET /api/v1/admin/cheques/terminados
+	"BuscarCheques":                   "/admin/cheques",                   // GET /api/v1/admin/cheques/buscar
 	"PlanillaDeCheques":               "/admin/cheques",                   // GET /api/v1/admin/cheques/planilla
 	"CobranzasDelPeriodo":             "/admin/pagos",                     // GET /api/v1/admin/cobranzas
 	"ListarComprobantesPagina":        "/admin/facturacion",               // GET /api/v1/admin/facturacion/comprobantes/pagina

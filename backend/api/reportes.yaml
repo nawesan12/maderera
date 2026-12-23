@@ -66,12 +66,21 @@ paths:
   /api/v1/admin/reportes/reposicion:
     get:
       operationId: ReporteDeReposicion
+      description: >-
+        La pantalla de Reposición, por partes: lo que hay que comprar o traer
+        de a páginas, los 40 que más se venden con stock que alcanza, cuántas
+        medidas no se vendieron y una orden de compra por proveedor. La lista
+        entera (las 4.000 medidas: 2 MB con un año de datos) sale en el
+        archivo.
       parameters:
         - $ref: "#/components/parameters/Dias"
         - $ref: "#/components/parameters/Objetivo"
         - $ref: "#/components/parameters/Categoria"
         - $ref: "#/components/parameters/RubroProducto"
         - $ref: "#/components/parameters/SucursalSlug"
+        - { name: busqueda, in: query, description: Palabras sueltas, cada una en el producto, la medida o el código, schema: { type: string, maxLength: 200 } }
+        - { name: limite, in: query, description: De a cuántas de «Para comprar» (30 si no se dice), schema: { type: integer, minimum: 1, maximum: 200 } }
+        - { name: desplazamiento, in: query, schema: { type: integer, minimum: 0 } }
       responses:
         "200":
           description: El stock de cada medida activa cruzado con lo vendido y lo que convendría comprar
@@ -513,9 +522,36 @@ components:
         negativo: { type: boolean, description: Alguna sucursal tiene la medida en negativo }
     Reposicion:
       type: object
-      required: [filas, porCategoria, diasDelPeriodo, coberturaObjetivo]
+      required: [paraComprar, seMueven, sinVentas, ordenes, porCategoria, diasDelPeriodo, coberturaObjetivo]
       properties:
-        filas: { type: array, items: { $ref: "#/components/schemas/ReposicionFila" } }
+        paraComprar:
+          description: Lo que hay que comprar o traer de la otra sucursal (y lo que está en negativo), en el orden del reporte, de a páginas
+          allOf: [{ $ref: "#/components/schemas/ReposicionGrupo" }]
+        seMueven:
+          description: Lo que se vendió y el stock alcanza, los 40 más vendidos
+          allOf: [{ $ref: "#/components/schemas/ReposicionGrupo" }]
+        sinVentas:
+          description: Lo que no se vendió en el período; las filas (las primeras 40) solo con búsqueda
+          allOf: [{ $ref: "#/components/schemas/ReposicionGrupo" }]
+        ordenes:
+          type: array
+          description: Una orden por proveedor habitual de lo que hay que comprar, la de más medidas primero y la sin proveedor al final
+          items:
+            type: object
+            required: [proveedorId, proveedor, cantidad, sugeridos]
+            properties:
+              proveedorId: { type: string, nullable: true }
+              proveedor: { type: string, nullable: true }
+              cantidad: { type: integer, description: Cuántas medidas le tocan }
+              sugeridos:
+                type: array
+                description: Las primeras 40, con lo que se compra de cada una
+                items:
+                  type: object
+                  required: [variantId, cantidad]
+                  properties:
+                    variantId: { type: string }
+                    cantidad: { type: number, format: double }
         porCategoria:
           type: array
           items:
@@ -526,6 +562,12 @@ components:
               vendido: { type: number, format: double }
         diasDelPeriodo: { type: number, format: double }
         coberturaObjetivo: { type: number, format: double }
+    ReposicionGrupo:
+      type: object
+      required: [filas, total]
+      properties:
+        filas: { type: array, items: { $ref: "#/components/schemas/ReposicionFila" } }
+        total: { type: integer }
     ProductoVendido:
       type: object
       required: [variantId, productId, producto, medida, unidades, total]

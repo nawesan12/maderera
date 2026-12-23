@@ -37,6 +37,8 @@ export function SelectorDeRubro({
     const params = new URLSearchParams(parametros.toString());
     if (valor === "todos") params.delete("rubro");
     else params.set("rubro", valor);
+    // Otro rubro vuelve a la primera página de lo que se pagine.
+    params.delete("pagina");
     const s = params.toString();
     iniciar(() => router.replace(s ? `?${s}` : "?", { scroll: false }));
   }

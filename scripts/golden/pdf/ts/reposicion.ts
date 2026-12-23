@@ -16,7 +16,18 @@ import {
   serializar,
 } from "@/lib/pdf/hoja";
 import { fechaSolaCorta } from "@/lib/formato";
-import type { ReporteDeReposicion } from "@/lib/dal/admin/reposicion";
+import type { FilaDeReposicion } from "@/lib/dal/admin/reposicion";
+
+/**
+ * El reporte entero, como lo arma Go para el archivo (la pantalla recibe
+ * solo una parte: lib/dal/admin/reposicion.ts).
+ */
+export interface ReporteDeReposicion {
+  filas: FilaDeReposicion[];
+  porCategoria: { nombre: string; vendido: number }[];
+  diasDelPeriodo: number;
+  coberturaObjetivo: number;
+}
 
 /**
  * El reporte de reposición en papel: la hoja con la que se sale a comprar.

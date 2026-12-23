@@ -96,12 +96,16 @@ export function PlanoImpreso({
           .plano-placa h2 .sello-entera, .plano-placa h2 .sello-corte { font-size: 14px; }
         }
         .plano-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+        /* Su propio papel, como la hoja de corte: sin esto valía el margen que
+           pusiera cada navegador, y el dibujo iba de borde a borde. */
+        @page { size: A4; margin: 10mm; }
         @media print {
           /* Con !important: los botones salían en el papel porque su
              contenedor llevaba el display en línea (revisión de lo impreso,
              23/12/2026). */
           .plano-pagina .no-imprimir { display: none !important; }
           .plano-pagina { padding: 0; }
+          html, body { background: #fff !important; }
         }
         /* En el teléfono nada se sale de la pantalla (H229): los botones
            bajan debajo del título, las cifras de a dos y las tablas se

@@ -628,6 +628,8 @@ const ESTILOS = `
   @media print {
     .no-imprimir { display: none !important; }
     .hoja-corte { padding: 0; max-width: none; }
+    /* El fondo crema del sitio quedaba debajo de la última hoja. */
+    html, body { background: #fff !important; }
     @page { size: A4; margin: 10mm; }
   }
   /* En el teléfono cada paso es una fila de dos renglones: arriba la casilla,

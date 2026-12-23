@@ -250,9 +250,7 @@ func TestReposicion(t *testing.T) {
 	r2 := e.pedido(t, "R-2", e.central, "cancelado", "mostrador", ahoraDePrueba.Add(-5*24*time.Hour), nil, [4]any{placa, 600.0, 1.0, nil})
 	r3 := e.pedido(t, "R-3", e.central, "entregado", "mostrador", ahoraDePrueba.Add(-40*24*time.Hour), nil, [4]any{tirante, 9.0, 1.0, nil})
 
-	_, b, _ := pedir(t, adm, e.u+"reportes/reposicion?dias=30&objetivo=30")
-	var r ReporteDeReposicion
-	_ = json.Unmarshal([]byte(b), &r)
+	r, b := reposicionPedida(t, e, adm, "dias=30&objetivo=30")
 	if len(r.Filas) != 2 || r.Filas[0].VariantID != placa || r.Filas[0].Disponible != 13 || r.Filas[0].Vendido != 60 ||
 		*r.Filas[0].Cobertura != 7 || r.Filas[0].Sugerido != 47 || r.Filas[1].Vendido != 0 || r.Filas[1].Cobertura != nil {
 		t.Fatalf("reposición: %s", b)
@@ -279,8 +277,7 @@ func TestReposicion(t *testing.T) {
 	devolver(r1, 901, [2]any{15.0, true}, [2]any{5.0, false})
 	devolver(r2, 902, [2]any{100.0, true})
 	devolver(r3, 903, [2]any{9.0, true})
-	_, b, _ = pedir(t, adm, e.u+"reportes/reposicion?dias=30&objetivo=30")
-	_ = json.Unmarshal([]byte(b), &r)
+	r, b = reposicionPedida(t, e, adm, "dias=30&objetivo=30")
 	if len(r.Filas) != 2 || r.Filas[0].Vendido != 40 || r.Filas[0].Sugerido != 27 || r.Filas[1].Vendido != 0 {
 		t.Fatalf("reposición con devoluciones: %s", b)
 	}
@@ -291,8 +288,7 @@ func TestReposicion(t *testing.T) {
 	if len(r.PorCategoria) != 1 || r.PorCategoria[0].Nombre != "Placas" {
 		t.Errorf("por categoría: %+v", r.PorCategoria)
 	}
-	_, b, _ = pedir(t, adm, e.u+"reportes/reposicion?dias=60&sucursal=aserradero&rubro=fenolicos&objetivo=1000")
-	_ = json.Unmarshal([]byte(b), &r)
+	r, b = reposicionPedida(t, e, adm, "dias=60&sucursal=aserradero&rubro=fenolicos&objetivo=1000")
 	if len(r.Filas) != 1 || r.Filas[0].Disponible != 5 || r.Filas[0].Vendido != 0 || r.CoberturaObjetivo != 180 || r.DiasDelPeriodo != 60 {
 		t.Errorf("aserradero y fenólicos: %s", b)
 	}
@@ -302,10 +298,10 @@ func TestReposicion(t *testing.T) {
 	otroSub := e.id(t, `insert into subcategories (category_id, slug, name) values ($1, 'fenolicos', 'Fenólicos') returning id`, otraCat)
 	otroProd := e.id(t, `insert into products (slug, name, category_id, subcategory_id, description, unit) values ('bisagra', 'Bisagra', $1, $2, '', 'unidad') returning id`, otraCat, otroSub)
 	e.exec(t, `insert into product_variants (product_id, sku, label) values ($1, 'BIS', '35 mm')`, otroProd)
-	if _, b, _ = pedir(t, adm, e.u+"reportes/reposicion?rubro=fenolicos"); json.Unmarshal([]byte(b), &r) != nil || len(r.Filas) != 2 {
+	if r, b = reposicionPedida(t, e, adm, "rubro=fenolicos"); len(r.Filas) != 2 {
 		t.Errorf("por slug: %s", b)
 	}
-	if _, b, _ = pedir(t, adm, e.u+"reportes/reposicion?rubro="+otroSub); json.Unmarshal([]byte(b), &r) != nil || len(r.Filas) != 1 || r.Filas[0].Producto != "Bisagra" {
+	if r, b = reposicionPedida(t, e, adm, "rubro="+otroSub); len(r.Filas) != 1 || r.Filas[0].Producto != "Bisagra" {
 		t.Errorf("por id: %s", b)
 	}
 	c, b, h := pedir(t, adm, e.u+"reportes/reposicion/archivo?dias=45")

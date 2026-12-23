@@ -141,9 +141,7 @@ func TestBajoElMinimoEnLasTresPantallas(t *testing.T) {
 	if !strings.Contains(cuerpo, `"clave":"reponer","cantidad":2`) || !strings.Contains(cuerpo, `"href":"/admin/stock?estado=reponer"`) {
 		t.Fatalf("inicio: %s", cuerpo)
 	}
-	_, b, _ := pedir(t, adm, e.u+"reportes/reposicion?dias=30&objetivo=30")
-	var r ReporteDeReposicion
-	_ = json.Unmarshal([]byte(b), &r)
+	r, b := reposicionPedida(t, e, adm, "dias=30&objetivo=30")
 	sugeridos := map[string]float64{}
 	for _, f := range r.Filas {
 		sugeridos[f.VariantID] = f.Sugerido
@@ -179,9 +177,7 @@ func TestBajoElMinimoEnLasTresPantallas(t *testing.T) {
 	// se compra aunque la otra tenga: la chapa con -30 en Central decía «el
 	// stock alcanza» (H062, segunda vuelta).
 	e.exec(t, `update inventory set qty = -30, reservado = 0 where variant_id = $1 and branch_id = $2`, placa, e.aserradero)
-	_, b, _ = pedir(t, adm, e.u+"reportes/reposicion?dias=30&objetivo=30")
-	r = ReporteDeReposicion{}
-	_ = json.Unmarshal([]byte(b), &r)
+	r, b = reposicionPedida(t, e, adm, "dias=30&objetivo=30")
 	for _, f := range r.Filas {
 		if f.VariantID == placa && (f.Sugerido != 13+30 || !f.Negativo || r.Filas[0].VariantID != placa) {
 			t.Fatalf("lo vendido de más: %v %s", f.Sugerido, b)

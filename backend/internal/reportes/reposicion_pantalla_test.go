@@ -1,6 +1,41 @@
 package reportes
 
-import "testing"
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"reflect"
+	"strconv"
+	"testing"
+
+	"mjbj/internal/plataforma"
+)
+
+// reposicionPedida pide la pantalla de Reposición por HTTP y devuelve el
+// reporte entero que la arma, comprobando que lo que viajó es su parte
+// (PantallaReposicion): las pruebas de la cuenta miran las filas de todas
+// las medidas, y la pantalla solo trae las que muestra.
+func reposicionPedida(t *testing.T, e *entorno, c *http.Client, consulta string) (ReporteDeReposicion, string) {
+	t.Helper()
+	_, b, _ := pedir(t, c, e.u+"reportes/reposicion?"+consulta)
+	q, _ := url.ParseQuery(consulta)
+	numero := func(k string) float64 { n, _ := strconv.ParseFloat(q.Get(k), 64); return n }
+	rep, err := e.s.Reposicion(context.Background(), OpcionesDeReposicion{DiasDelPeriodo: LeerDias(numero("dias")),
+		CoberturaObjetivo: LeerObjetivo(numero("objetivo")), Categoria: q.Get("cat"), Rubro: q.Get("rubro"), Sucursal: q.Get("sucursal")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	quiero, _ := json.Marshal(plataforma.SinNulos(PantallaReposicion(rep, "", 30, 0)))
+	var vino, esperado any
+	_ = json.Unmarshal([]byte(b), &vino)
+	_ = json.Unmarshal(quiero, &esperado)
+	if !reflect.DeepEqual(vino, esperado) {
+		t.Fatalf("la pantalla no es la parte del reporte:\n%s\n%s", b, quiero)
+	}
+	todo, _ := json.Marshal(rep)
+	return rep, string(todo)
+}
 
 func TestPantallaReposicion(t *testing.T) {
 	prov := func(s string) *string { return &s }

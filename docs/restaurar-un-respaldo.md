@@ -19,7 +19,7 @@ Todo en `~/maderera/respaldos/`, en el mismo disco que la base.
 | Qué | Archivo | Quién lo hace y cuándo | Cuántos quedan |
 |---|---|---|---|
 | La base, diario | `mjbj-<fecha>.dump` | el contenedor `respaldo`, pasadas las 3:00 (hora argentina) | 14 días |
-| La base, cada hora de 8 a 20 | `por-hora/hora-HH.dump` | el contenedor `respaldo`; cada uno pisa el de la misma hora de ayer (desde el 22/12/2026) | 13 como mucho |
+| La base, cada hora de 8 a 20 | `por-hora/<fecha>-HH.dump` | el contenedor `respaldo`, en punto (desde el 22/12/2026; con la fecha en el nombre desde el 23/12) | las últimas 24 horas: 13 como mucho |
 | La base, antes de cada migración | `antes-de-migrar-<fecha>-<hora>.dump` | `scripts/desplegar.sh`, en cada despliegue | los 10 últimos |
 | Fotos (`subidas`) y adjuntos de WhatsApp y comprobantes (`privado`) | `archivos-<fecha>.tar.gz` | el contenedor `respaldo`, los domingos | los 2 últimos |
 | El correo (Stalwart) | `correo-<fecha>.tar.gz` | el cron de `mjbj`, 23:30 (2:30 UTC) | 14 días |

@@ -201,16 +201,21 @@ respaldar() {
 }
 
 # respaldar_hora: un volcado por hora mientras la maderera atiende (de 8 a
-# 20), en `por-hora/hora-HH.dump`. Cada uno pisa el de la misma hora de
-# ayer, así que nunca hay más de trece y ocupan unos 10 MB. Sin esto, perder
-# el disco a la tarde era perder el día entero de facturas, cobros y cortes
+# 20), en `por-hora/AAAA-MM-DD-HH.dump`. Los de más de 24 horas se borran,
+# así que nunca hay más de trece y ocupan unos 10 MB. Sin esto, perder el
+# disco a la tarde era perder el día entero de facturas, cobros y cortes
 # (ensayo de restauración, 22/12/2026). Tarda un segundo; no se prueba ni se
 # copia afuera: es el puente hasta el diario.
+#
+# La fecha va en el nombre (revisión del 23/12): con `hora-HH.dump`, si una
+# hora se salteaba —el reloj del `sleep` corrido, un reinicio, un volcado que
+# falló— quedaba el de ayer con el nombre de la hora de hoy, y quien
+# restauraba «el de las 15» se llevaba uno de hace un día.
 respaldar_hora() {
   h="$(date +%H)"
   [ "${h#0}" -ge 8 ] && [ "${h#0}" -le 20 ] || return 0
   mkdir -p "$CARPETA/por-hora"
-  destino="$CARPETA/por-hora/hora-$h.dump"
+  destino="$CARPETA/por-hora/$(date +%Y-%m-%d)-$h.dump"
   if pg_dump -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -F c -f "$destino.parcial" 2>"$CARPETA/.volcado-hora.log" &&
     pg_restore --list "$destino.parcial" >/dev/null 2>&1; then
     mv "$destino.parcial" "$destino"
@@ -218,6 +223,18 @@ respaldar_hora() {
     rm -f "$destino.parcial"
     echo "[respaldo] FALLÓ el volcado de las $h: $(tail -n 1 "$CARPETA/.volcado-hora.log")" >&2
   fi
+  # Los de más de 24 horas, y los `hora-HH.dump` de antes de la fecha en el
+  # nombre.
+  find "$CARPETA/por-hora" -name "*.dump" -mmin +1440 -delete
+  rm -f "$CARPETA"/por-hora/hora-*.dump
+}
+
+# hasta_la_hora_en_punto: cuántos segundos faltan para el próximo :00, y
+# cinco más para no despertarse a las :59:59. Con `sleep 3600` cada vuelta
+# sumaba lo que tardaba el volcado, y a los días la hora del respaldo se
+# corría (y podía saltearse una).
+hasta_la_hora_en_punto() {
+  echo $((3600 - $(date +%s) % 3600 + 5))
 }
 
 mkdir -p "$CARPETA"
@@ -228,5 +245,5 @@ while true; do
   if [ ! -f "$CARPETA/mjbj-$(date +%Y-%m-%d).dump" ] && [ "${hora#0}" -ge "$HORA_MINIMA" ]; then
     respaldar
   fi
-  sleep 3600
+  sleep "$(hasta_la_hora_en_punto)"
 done

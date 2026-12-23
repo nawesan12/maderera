@@ -828,6 +828,8 @@ export interface components {
             sinCargo?: boolean;
             /** @description Confirma una placa que el pedido no vende */
             otraPlaca?: boolean;
+            /** @description La clave del formulario contra los reintentos: la misma con los mismos datos devuelve el corte ya cargado */
+            clave?: string;
         };
         PiezaDelCorte: {
             id: string;

@@ -326,7 +326,11 @@ func (a *API) CrearPresupuesto(ctx context.Context, r ventasapi.CrearPresupuesto
 		return nil, err
 	}
 	b := r.Body
-	v, err := a.s.CrearPresupuesto(ctx, ses, b.Cabecera, b.Lineas, b.Convertir != nil && *b.Convertir)
+	clave := ""
+	if b.Clave != nil {
+		clave = *b.Clave
+	}
+	v, err := a.s.CrearPresupuestoConClave(ctx, ses, b.Cabecera, b.Lineas, b.Convertir != nil && *b.Convertir, clave)
 	if err != nil {
 		return nil, err
 	}

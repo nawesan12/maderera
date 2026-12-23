@@ -52,6 +52,10 @@ type FormProducto struct {
 	// ConfirmarPrecios guarda aunque un precio pase a más del triple o a
 	// menos de un tercio (precios.CambioEnorme): la ficha lo pregunta antes.
 	ConfirmarPrecios bool `json:"confirmarPrecios"`
+	// Clave hace repetible el alta (revisión del 23/12): sin señal la ficha
+	// no sabe si se guardó, y el segundo toque creaba otro producto igual.
+	// Solo en el alta; al editar no se mira.
+	Clave string `json:"clave"`
 }
 
 // FormVariante es una medida o presentación, como texto.

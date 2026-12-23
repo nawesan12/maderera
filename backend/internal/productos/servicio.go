@@ -2,9 +2,11 @@ package productos
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"math"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -576,6 +578,17 @@ func (s *Servicio) slugLibre(ctx context.Context, p Producto) (string, error) {
 // El stock se toca con el candado de lib/inventario/locks.ts (el TS de la
 // ficha no lo tomaba: una venta y una edición podían pisarse).
 func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto) (string, error) {
+	// La huella del alta con clave: lo que llegó, sin la clave.
+	var clave, huella string
+	if f.ID == "" && plataforma.UUIDValido(f.Clave) {
+		sin := f
+		sin.Clave = ""
+		crudo, err := json.Marshal(sin)
+		if err != nil {
+			return "", err
+		}
+		clave, huella = f.Clave, plataforma.Huella(string(crudo))
+	}
 	p, e := Validar(f)
 	if e != nil {
 		return "", e
@@ -597,9 +610,28 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 	id := p.ID
 	var nuevas []fotos.Medida
 	var preciosCambiados, bajas []string
+	repetido := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		nuevas, preciosCambiados, bajas = nil, nil, nil
 		q := s.q.WithTx(tx)
+		if clave != "" {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text))`, "producto:"+clave); err != nil {
+				return err
+			}
+			var nombre string
+			var marca *string
+			err := tx.QueryRow(ctx, `SELECT id, name, huella FROM products WHERE clave = $1`, clave).Scan(&id, &nombre, &marca)
+			if err == nil {
+				if marca != nil && *marca != huella {
+					return plataforma.NuevoProblema(http.StatusConflict, "Ese producto ya se creó como «"+nombre+"» con otros datos. Revisalo en Productos antes de cargar otro.")
+				}
+				repetido = true
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 		ls, err := s.listasYSucursales(ctx, q)
 		if err != nil {
 			return err
@@ -620,6 +652,9 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 				AlicuotaIva: jsmath.Num(jsmath.Numero(p.AlicuotaIva)), Imputacion: p.Imputacion,
 				RecargoElaboracionPct: recargo, Featured: p.Featured, APedido: p.APedido, Active: p.Active,
 			})
+			if err == nil && clave != "" {
+				_, err = tx.Exec(ctx, `UPDATE products SET clave = $2, huella = $3 WHERE id = $1`, id, clave, huella)
+			}
 			if err == nil && p.Imagen != "" {
 				err = q.AgregarImagenInicial(ctx, sqlc.AgregarImagenInicialParams{ProductID: id, Url: p.Imagen, Alt: &p.Name})
 			}
@@ -863,6 +898,9 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 	})
 	if err != nil {
 		return "", err
+	}
+	if repetido {
+		return id, nil
 	}
 	// Las fotos de la biblioteca de las medidas nuevas: después del commit y
 	// antes de contestar (la ficha que se vuelve a armar ya las muestra).

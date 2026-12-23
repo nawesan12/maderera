@@ -28,7 +28,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { crearCorte, type EstadoCorte } from "../actions";
-import { accionConSenal } from "@/lib/sin-senal";
+import { accionConSenal, conClave, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
 
 import { buscarClientes, buscarEnMostrador } from "@/app/mostrador/actions";
 import { medidaDePlaca, medidaEnOrden, nombreDeLaMitad, type Mitad } from "@/lib/cortes/placa";
@@ -50,7 +50,7 @@ import {
 import { CampoFecha } from "@/components/ui/campo-fecha";
 
 /** Sin señal, el aviso y el corte cargado en su lugar (casos sin señal y a la vez, 6). */
-const crearConSenal = accionConSenal(crearCorte);
+const crearConSenal = accionConSenal(crearCorte, SIN_SENAL_CON_CLAVE);
 
 /** La placa elegida del catálogo, con lo que el plano necesita saber de ella. */
 export interface PlacaElegida {
@@ -214,8 +214,11 @@ export function FormularioCorte({
   // el corte viejo ya cancelado, el formulario se desmontaba antes de que
   // corriera el efecto y la persona quedaba ahí creyendo que había fallado
   // (mes simulado, H185).
+  // La clave del corte: el envío repetido porque se cortó la señal no manda
+  // otro a la cola del taller.
+  const [crear] = useState(() => conClave(crearConSenal));
   const [estado, accion, pendiente] = useActionState(async (previo: EstadoCorte, datos: FormData) => {
-    const r = await crearConSenal(previo, datos);
+    const r = await crear(previo, datos);
     if (r.ok && r.id) {
       toast.success(r.ok);
       // Arriba de todo a mano: el desplazamiento de Next llevaba la ficha

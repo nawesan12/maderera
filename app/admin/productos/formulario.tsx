@@ -47,7 +47,7 @@ import {
 import { generarSlug } from "@/lib/validation/product";
 import { importeDelCampo, importeParaElCampo } from "@/lib/formato";
 import { guardarProducto, type EstadoFormulario } from "./actions";
-import { accionConSenal } from "@/lib/sin-senal";
+import { accionConSenal, conClave, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
 import { MedidasSacadas } from "./medidas-sacadas";
 import {
   BarraGuardar,
@@ -178,7 +178,7 @@ const estadoInicial: EstadoFormulario = {};
  * Sin señal, el aviso arriba y los veinte campos como estaban (casos sin
  * señal y a la vez, 6): antes la pantalla entera pasaba a «Algo salió mal».
  */
-const guardarConSenal = accionConSenal(guardarProducto);
+const guardarConSenal = accionConSenal(guardarProducto, SIN_SENAL_CON_CLAVE);
 
 export function FormularioProducto({
   inicial,
@@ -213,7 +213,10 @@ export function FormularioProducto({
   /** Quien no entra a Precios no cambia el precio de una medida que ya está. */
   cambiaPrecios?: boolean;
 }) {
-  const [estado, accion, pendiente] = useActionState(guardarConSenal, estadoInicial);
+  // La clave del alta: el mismo envío repetido porque se cortó la señal no
+  // crea otro producto. Al editar Go no la mira.
+  const [guardar] = useState(() => conClave(guardarConSenal));
+  const [estado, accion, pendiente] = useActionState(guardar, estadoInicial);
   const [pestana, setPestana] =
     useState<(typeof PESTANAS)[number]["id"]>(pestanaInicial);
 

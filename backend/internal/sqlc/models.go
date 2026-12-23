@@ -5471,6 +5471,8 @@ type CuttingOrder struct {
 	PasadasPrevias      *int32      `json:"pasadasPrevias"`
 	Fracciones          []string    `json:"fracciones"`
 	MetrosCorte         *jsmath.Num `json:"metrosCorte"`
+	Clave               *string     `json:"clave"`
+	Huella              *string     `json:"huella"`
 }
 
 type CuttingRate struct {
@@ -6316,6 +6318,8 @@ type Product struct {
 	Atributos             []string     `json:"atributos"`
 	AtributoLibre         *string      `json:"atributoLibre"`
 	SoloConsulta          bool         `json:"soloConsulta"`
+	Clave                 *string      `json:"clave"`
+	Huella                *string      `json:"huella"`
 }
 
 type ProductImage struct {
@@ -6542,6 +6546,8 @@ type Quote struct {
 	VinoDe              *string           `json:"vinoDe"`
 	PersonaUserID       *string           `json:"personaUserId"`
 	RespondidoPorUserID *string           `json:"respondidoPorUserId"`
+	Clave               *string           `json:"clave"`
+	Huella              *string           `json:"huella"`
 }
 
 type QuoteItem struct {

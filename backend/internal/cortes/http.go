@@ -153,6 +153,7 @@ func (a *API) CrearCorte(ctx context.Context, r cortesapi.CrearCorteRequestObjec
 		Notas: texto(b.Notas), AcomodoManual: texto(b.AcomodoManual), AnchoSierraMm: texto(b.AnchoSierraMm),
 		Consulta: texto(b.Consulta), ConsultaGrupo: texto(b.ConsultaGrupo),
 		Reemplaza: texto(b.Reemplaza), SinCargo: b.SinCargo != nil && *b.SinCargo, OtraPlaca: b.OtraPlaca != nil && *b.OtraPlaca,
+		Clave: texto(b.Clave),
 	}
 	if f.Reemplaza != "" || f.SinCargo {
 		// Corregir uno que ya está en la cola y regalar una reposición son

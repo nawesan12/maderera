@@ -932,6 +932,7 @@ components:
         reemplaza: { type: string, maxLength: 40, description: El corte que este corrige (se anula) }
         sinCargo: { type: boolean, description: Una reposición de un pedido }
         otraPlaca: { type: boolean, description: Confirma una placa que el pedido no vende }
+        clave: { type: string, maxLength: 40, description: "La clave del formulario contra los reintentos: la misma con los mismos datos devuelve el corte ya cargado" }
     PiezaDelCorte:
       type: object
       required: [id, cuttingOrderId, largoMm, anchoMm, cantidad, respetaVeta, cantoLargo, cantoAncho, aclaracion, etiqueta, orden]

@@ -1242,6 +1242,8 @@ export interface operations {
                     };
                     lineas: unknown[];
                     convertir?: boolean;
+                    /** @description La clave del formulario contra los reintentos: la misma con los mismos datos devuelve el presupuesto ya cargado */
+                    clave?: string;
                 };
             };
         };

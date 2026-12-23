@@ -405,6 +405,7 @@ paths:
                 cabecera: { type: object, additionalProperties: true }
                 lineas: { type: array, maxItems: 500, items: {} }
                 convertir: { type: boolean }
+                clave: { type: string, maxLength: 40, description: "La clave del formulario contra los reintentos: la misma con los mismos datos devuelve el presupuesto ya cargado" }
       responses:
         "200": { $ref: "#/components/responses/Hecho" }
         "401": { $ref: "#/components/responses/Problema" }

@@ -1,0 +1,242 @@
+# El sistema con un año de datos
+
+Hasta diciembre de 2026 ninguna pantalla se había visto con volumen real: la
+base de producción casi no tiene datos. `mjbj volumen` arma, en una base de
+pruebas, un año de una maderera de este tamaño, y con esa base se midió cada
+pantalla del panel. Este documento dice cómo repetirlo, qué se encontró, qué
+se arregló y qué conviene vigilar.
+
+## Cómo generar la base
+
+Es un subcomando oculto del binario (`backend/cmd/mjbj/volumen.go` y
+`volumen.sql`). Solo corre sobre una base **vacía** cuyo nombre diga
+«volumen»: un `DATABASE_URL` equivocado no le mete 28.000 pedidos a nadie.
+
+```sh
+# El Postgres de pruebas (contenedor mjbj-pruebas, puerto 55480).
+CLAVE=$(docker inspect mjbj-pruebas --format '{{range .Config.Env}}{{println .}}{{end}}' | grep ^POSTGRES_PASSWORD= | cut -d= -f2-)
+BASE=postgres://postgres:$CLAVE@127.0.0.1:55480
+psql $BASE/postgres -c 'create database mjbj_volumen'
+cd backend && go build -o /tmp/mjbj ./cmd/mjbj
+DATABASE_URL="$BASE/mjbj_volumen?sslmode=disable" nice /tmp/mjbj volumen
+```
+
+Migra la base, da de alta siete usuarios del personal
+(`volumen-admin@prueba.local`, `volumen-vendedor1..3`, `-deposito`,
+`-aserradero`, `-contador`, todos con la clave `Volumen123`) y corre las
+etapas de `volumen.sql`, cada una en su transacción, las grandes en tandas y
+con una pausa entre tandas. Tarda unos dos minutos. Al terminar:
+`drop database mjbj_volumen`.
+
+Lo que queda, con fechas repartidas en los últimos 360 días (sin domingos,
+de 8 a 18) y colgadas de `now()`, así «hoy», «el mes» y «Para hoy» siempre
+tienen qué mostrar:
+
+| Qué | Cuánto |
+|---|---|
+| Ventas del mostrador (con su clave, 3–4 renglones) | 25.000 |
+| Pedidos (teléfono, tienda, presupuesto; los de las últimas dos semanas en curso) | 3.000 |
+| Renglones de venta | 98.000 |
+| Comprobantes (A a los inscriptos, B al resto, 440 notas de crédito) | 21.000 |
+| Clientes (300 con cuenta corriente: buenos, regulares y morosos) | 1.500 |
+| Productos / medidas | 1.000 / 4.000 |
+| Recibos (cobros de la cuenta por quincena y señas de pedidos) | 7.600 |
+| Cheques (cartera, depositados, acreditados, endosados, rechazados) | 2.000 |
+| Cortes (con su despiece) | 1.500 |
+| Facturas de proveedores (y sus pagos) | 600 |
+| Movimientos de stock | 155.000 |
+| Mensajes de WhatsApp (en 3.000 conversaciones) | 60.000 |
+| Filas de bitácora | 300.000 |
+| Turnos de caja (uno por día y sucursal; el de hoy abierto) | 620 |
+
+Coherente donde importa: los saldos de la cuenta corriente los lleva el
+disparador de `account_movements`, como en producción (el saldo de cada
+cliente es la suma de sus movimientos), el arqueo de cada turno es el fondo
+más el efectivo de ventas y recibos menos el retiro, cada factura suma sus
+renglones con el IVA discriminado, y los números (pedidos, recibos, cortes,
+remitos, presupuestos, facturas por tipo) van en orden de fecha. Todo sale de
+`random()` con semilla fija: dos corridas dan los mismos datos.
+
+## Cómo se midió
+
+1. La API levantada contra `mjbj_volumen` en el puerto 8480, con la sesión
+   de cada rol.
+2. Un script que pide **todas las GET de los contratos** (`backend/api/*.yaml`,
+   unas 280 que se pueden pedir sin datos de un formulario), con ids reales en
+   las rutas, más 36 variantes con los parámetros que usan las pantallas
+   (el tablero de Pedidos, el historial página 1 y 200, una búsqueda, el
+   reporte del año y de hoy…). Cada una cuatro veces; vale la mediana de las
+   tres últimas.
+3. `auto_explain` (con `log_analyze` y `log_buffers`) en esa base sola, para
+   ver el plan de toda consulta de más de 30–100 ms, y `EXPLAIN (ANALYZE,
+   BUFFERS)` a mano para probar cada arreglo.
+
+«Antes» es `main` antes de esta tanda; «después», con los arreglos. La
+columna «con JIT» es la primera medición, con el JIT de Postgres prendido
+como viene en la imagen (y en producción).
+
+## Lo que se encontró y se arregló
+
+### 1. El JIT de Postgres (lo más grande)
+
+`postgres:18-alpine` trae el JIT prendido. Las consultas que arman los
+fragmentos de venta (`fragmentos.SinCobrarDeLoQueSalio` y compañía) tienen un
+costo estimado de millones por el tamaño de la expresión, pasan el
+`jit_above_cost`, y Postgres compila con LLVM cientos de funciones antes de
+leer una fila: «Me deben» del inicio del dueño tardaba 4 s, de los cuales 3,7
+eran de compilar. **Las conexiones de la API y el worker van sin JIT**
+(`plataforma.PoolCon`, `jit=off`). Es el arreglo que más pantallas tocó.
+
+### 2. El plan genérico de las sentencias preparadas
+
+pgx prepara cada consulta, y desde la sexta vez en una conexión Postgres
+puede pasar a un plan genérico. Con los filtros opcionales que se usan en
+todos lados (`$1 = '' OR ch.estado = $1`) el genérico estima una fila y arma
+bucles anidados: la planilla de cheques pasaba de 100 ms a 1,8 s a la cuarta
+descarga. Las conexiones van con
+`plan_cache_mode=force_custom_plan`: cada consulta se planifica con sus
+parámetros. Medido con diez vueltas por pantalla (el genérico aparece desde
+la sexta), sin y con el ajuste:
+
+| Pantalla | Plan genérico | Siempre a medida |
+|---|---:|---:|
+| `/admin/cheques` (Cheques) | 1.502 | 99 |
+| `/admin/cheques/planilla` | 1.510 | 92 |
+| `/admin/reportes/compras-y-ventas` | 918 | 87 |
+| `/admin/cierre/paquete` | 9.134 | 5.879 |
+| `/admin/pedidos?vista=tablero` | 88 | 248 |
+| `/admin/cortes` | 126 | 211 |
+| `/admin/cierre/asientos` | 2.046 | 2.775 |
+
+Tiene su costo: planificar las consultas más grandes (el tablero de Pedidos,
+la cola de cortes, los asientos) lleva de 80 a 160 ms cada vez, que con el
+plan genérico se ahorraban. Se eligió igual: el genérico malo multiplica por
+quince y aparece de golpe, a la sexta vez, sin que nadie lo vea en una
+prueba; el costo de planificar es parejo y chico. Si alguna de esas
+consultas grandes pesa, se la puede adelgazar (menos fragmentos repetidos) o
+dejarle el plan cacheado a ella sola.
+
+### 3. Consultas que recorrían el año entero
+
+| Pantalla | Qué pasaba | Arreglo |
+|---|---|---|
+| Caja → turnos cerrados | Por cada turno de la página, cuatro recorridas de `orders` (ventas bajo lista, fiadas sin autorizar) y el cruce de **todos** los recibos del año con cada turno por un `LIKE 'Recibo ' \|\| numero` | Índices parciales; el recibo se busca por el número sacado del motivo, con índice (`caja.MovimientoDelRecibo`); las ventas del puesto por caja y hora |
+| Caja → efectivo fuera de caja | El mismo `LIKE` por cada recibo del mes | El mismo índice |
+| Inicio del dueño → ventas, Reportes de hoy/semana/mes | El neto y el costo de cada venta agrupaban los 100.000 renglones del año (Postgres no lleva el filtro de afuera dentro del `UNION ALL` de los renglones vendidos) | En períodos de hasta cien días, de cada hecho a sus renglones por índice (`reportes.renglonesDelHecho`); en los largos, como estaba |
+| Pedidos (tablero y búsqueda), «Me deben», deuda del contador | El saldo sin cobrar se calculaba para los 28.000 pedidos | `fragmentos.PuedeQuedarSinCobrar` antes del saldo, con su índice |
+| Pedidos (búsqueda del tablero) | Sin tope: «PED-2» devolvía 11.000 pedidos y 7 MB; sin búsqueda, 19 MB | Los 300 más nuevos (`pedidos.TopeSinVista`); el historial sigue por páginas |
+| Bitácora → filtros | `SELECT DISTINCT entidad` sobre 300.000 filas | Salteando por el índice (CTE recursiva) |
+| Productos → candidatos de baja | La última venta de cada producto, buscada de a un producto por todos sus renglones | Una pasada materializada |
+
+Los índices van en la migración **01140** (`01140_indices_del_volumen.sql`):
+ninguno cambia lo que devuelve una consulta, y ninguno toca columnas, así que
+el espejo drizzle no cambia.
+
+## Los tiempos
+
+En milisegundos, la mediana de cada pantalla, con la base de un año. Están
+las que pasaban de ~120 ms en alguna de las dos mediciones; el resto
+(clientes, ficha con cuenta corriente, cheques en cartera, libro IVA del mes,
+bandeja de WhatsApp, buscador del mostrador, pantalla del mostrador, stock,
+bitácora, facturación) ya andaba por debajo de 100 ms y sigue igual.
+
+| Pantalla (ruta de la API) | Con JIT | Antes | Después | Respuesta |
+|---|---:|---:|---:|---:|
+| `/admin/cierre/paquete` | 21749 | 9942 | 4223 | 1048 KB |
+| `/admin/cierre/pendientes` | 9162 | 8821 | 4558 | 194 KB |
+| `/admin/caja/turnos-cerrados` | 5665 | 6142 | 179 | 313 KB |
+| `/admin/caja/turnos-cerrados?periodo=anio` | — | 4389 | 179 | 313 KB |
+| `/admin/cierre/asientos-csv` | 3549 | 2576 | 2144 | 1317 KB |
+| `/admin/cheques/planilla` | 1756 | 2548 | 94 | 255 KB |
+| `/admin/cierre/asientos` | 3674 | 2522 | 2062 | 1509 KB |
+| `/admin/contador/deudores-csv` | 12390 | 1936 | 1474 | 146 KB |
+| `/admin/reportes/ventas?periodo=anio` | — | 1537 | 1565 | 13 KB |
+| `/admin/facturacion/comprobantes/pagina?desplazamiento=10000` | — | 1190 | 1080 | 18 KB |
+| `/admin/inicio/ventas` | 773 | 1095 | 359 | 3 KB |
+| `/admin/pedidos` (sin vista: antes todo, 19 MB) | 1748 | 827 | 81 | 204 KB |
+| `/admin/productos-candidatos` | 842 | 646 | 201 | 0 KB |
+| `/admin/reportes/productos` | 2781 | 634 | 275 | 24 KB |
+| `/admin/reportes/productos?periodo=anio` | — | 506 | 276 | 24 KB |
+| `/admin/pedidos?busqueda=PED-2` | — | 455 | 96 | 204 KB |
+| `/admin/reportes/reposicion/archivo` | 353 | 446 | 262 | 459 KB |
+| `/admin/inicio/pendientes` | 418 | 437 | 226 | 3 KB |
+| `/admin/reportes/ventas?periodo=hoy` | — | 412 | 32 | 13 KB |
+| `/admin/reportes/ventas/archivo` | 793 | 397 | 196 | 6 KB |
+| `/admin/cierre/resumen` | 515 | 397 | 241 | 1 KB |
+| `/admin/reportes/ventas` | 796 | 383 | 184 | 13 KB |
+| `/admin/bitacora/opciones` | 350 | 378 | 5 | 1 KB |
+| `/admin/inicio/dueno` | 4080 | 355 | 184 | 1 KB |
+| `/admin/reportes/reposicion` | 276 | 338 | 281 | 1990 KB |
+| `/admin/precios` | 947 | 334 | 219 | 24 KB |
+| `/documentos/precios` | 1077 | 327 | 314 | 320 KB |
+| `/admin/reportes/sucursales/archivo` | 175 | 303 | 123 | 1 KB |
+| `/admin/reportes/compras-y-ventas` | 250 | 297 | 93 | 40 KB |
+| `/admin/caja/fuera-de-caja` | 224 | 255 | 9 | 10 KB |
+| `/admin/reportes/sucursales` | 164 | 250 | 130 | 2 KB |
+| `/admin/reportes/clientes-sin-comprar` | 224 | 231 | 245 | 65 KB |
+| `/admin/pedidos?vista=tablero` (ver el plan genérico, arriba) | — | 171 | 245 | 422 KB |
+| `/admin/stock?busqueda=placa` | — | 230 | 213 | 23 KB |
+| `/admin/cortes` (ídem) | 130 | 148 | 215 | 87 KB |
+| `/admin/precios?busqueda=roble` | — | 189 | 149 | 24 KB |
+| `/admin/pedidos?busqueda=gonzalez` | — | 182 | 127 | 210 KB |
+| `/admin/pedidos?vista=historial&pagina=200` | — | 179 | 131 | 34 KB |
+| `/admin/bitacora?buscar=pedido` | — | 179 | 158 | 20 KB |
+| `/mostrador/buscar?q=779000000&sucursal=…` | — | 162 | 146 | 0 KB |
+
+Los inicios de cada rol, después: vendedor 68 ms, depósito 44, aserradero 6
+(el del admin, arriba). La pantalla del mostrador, 35 ms; su buscador, 80.
+
+## Lo que no se pudo medir
+
+- **Next**: se midió la API, que es donde está la base. El render de cada
+  página y el tamaño de lo que viaja al navegador no (no se levantó
+  `next dev` ni `next build`, por la temperatura de la máquina). Las
+  respuestas grandes de la tabla (el tablero de Pedidos con 420 KB, la
+  reposición con 2 MB, los cheques con 1,2 MB) pesan también ahí.
+- **Escrituras**: vender, cobrar, cerrar la caja y facturar con la base llena
+  no se cronometraron una por una (los tests de concurrencia de cada paquete
+  corren contra bases chicas). Lo que una venta lee para validar (precios,
+  stock, cuenta del cliente) está indexado.
+- **Concurrencia**: todo se midió de a una pantalla. Con el mostrador, la caja
+  y el panel a la vez, lo que tarda segundos (el cierre del contador) ocupa
+  una de las cuatro conexiones del pool de reportes durante ese tiempo.
+- **El espejo drizzle** (`scripts/espejo-drizzle.ts`) no se corrió desde esta
+  copia (no tiene `node_modules`); la 01140 solo suma índices, que el espejo
+  no mira.
+
+## Lo que conviene vigilar
+
+- **El cierre del contador lee la historia entera.** `/admin/cierre/paquete`
+  (4 s), `/admin/cierre/pendientes` (4,5 s), los asientos (2 s) y los
+  deudores en CSV (1,5 s) recorren todos los cobros, comprobantes y recibos
+  desde el principio, por diseño (el reparto FIFO y los asientos se
+  recalculan para no mover meses cerrados). Crecen en línea recta con los
+  años: con tres años, el paquete andaría por los 12 s. Es una descarga por
+  mes y va por el pool de reportes (un minuto de tope por consulta), pero si
+  pasa de los 30 s habrá que asentar lo de los meses cerrados (una foto al
+  cerrar) en vez de recalcularlo.
+- **El reporte de ventas del año** (1,6 s) y el de lo más vendido del año
+  agrupan cien mil renglones; es lo esperable, y crece con el volumen del
+  año, no con la historia.
+- **Saltar muy adelante en Facturación** (`desplazamiento=10000`, la página
+  200) tarda 1 s: el saldo de cada comprobante se calcula para todos los que
+  se saltean. Nadie llega ahí a mano; si aparece, paginar primero por id y
+  calcular el saldo después.
+- **Lo que depende del catálogo y no del año**: el control de márgenes del
+  inicio (`/admin/inicio/pendientes`, 230 ms), la grilla de precios (220 ms) y
+  el buscador del mostrador sin resultados (150 ms, prueba tres variantes)
+  recorren las 4.000 medidas. Con un catálogo de 10.000 se duplican.
+- **Respuestas grandes sin paginar**: `/admin/cheques` (1,2 MB, todos los
+  cheques del año), `/admin/cortes?estado=retirado` (680 KB),
+  `/admin/reportes/reposicion` (2 MB). Hoy tardan menos de 300 ms en la API;
+  el costo está en Next y el navegador.
+- **Una consulta nueva con fragmentos de venta**: si arma la expresión de
+  saldos tres veces (como `SinCobrarDeLoQueSalio`), conviene filtrar antes
+  con `PuedeQuedarSinCobrar`, y revisar su plan con un año de datos: el
+  costo estimado enorme despista al planificador (el tablero recorría los
+  1.500 clientes por cada pedido hasta que el cliente se buscó por su clave).
+
+Para volver a medir: generar la base como arriba, levantar la API contra
+ella y recorrer las pantallas; `ALTER DATABASE mjbj_volumen SET
+session_preload_libraries = 'auto_explain'` (con `auto_explain.log_analyze`)
+deja en el log del contenedor el plan de cada consulta lenta.

@@ -256,6 +256,8 @@ export const invoices = pgTable(
     fechaEmisionOriginal: timestamp({ withTimezone: true }),
     /* Migración 01131: la clave de la factura manual contra los reintentos. */
     clave: text(),
+    /* Migración 01180: la fecha del asiento (la de ARCA, o el primer mes abierto si el CAE llegó con su mes cerrado). La pone un trigger. */
+    fechaAsiento: timestamp({ withTimezone: true }).notNull(),
     /* Migración 01160: la huella de lo que se mandó con esa clave. */
     huella: text(),
   },

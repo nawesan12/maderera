@@ -312,7 +312,7 @@ func (s *Servicio) Movimiento(ctx context.Context, ses *auth.Sesion, cliente, ti
 	// Una deuda vieja que se carga hoy lleva su fecha (M3S3-017): entraba
 	// como de hoy, vencía dentro de 15 días y el seguimiento no la contaba
 	// atrasada. Hasta un año para atrás, nunca para adelante; un mes cerrado
-	// lo frena la base (00221).
+	// lo frena la base (mes_cerrado_cuentas, 01180; la 00221 no lo tenía).
 	var cuando pgtype.Timestamptz
 	dia := ""
 	if len(fecha) > 0 {

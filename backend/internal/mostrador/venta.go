@@ -64,6 +64,13 @@ func (s *Servicio) ConAutorizacion(a *autorizacion.Servicio) *Servicio {
 	return s
 }
 
+// ConReloj cambia el reloj del servicio (las pruebas: la venta sin conexión
+// que llega días después).
+func (s *Servicio) ConReloj(ahora func() time.Time) *Servicio {
+	s.ahora = ahora
+	return s
+}
+
 // ConFacturacion le da el servicio de facturación (la devolución parcial).
 func (s *Servicio) ConFacturacion(f *facturacion.Servicio) *Servicio {
 	s.fac = f
@@ -705,6 +712,16 @@ func (s *Servicio) ventaEnTransaccion(ctx context.Context, tx pgx.Tx, v VentaPed
 		}
 		if hay {
 			sesion = &turno
+		}
+	}
+
+	// La venta que llega con su mes ya cerrado (la cola que sincroniza
+	// después del cierre) va al primer mes abierto: el pedido, su historial y
+	// su cobro (payments.asentado_at, 01180). El turno de arriba es el de la
+	// hora de verdad, y cobrada_at la guarda tal cual.
+	if cobrada != nil {
+		if err := tx.QueryRow(ctx, `SELECT primer_instante_abierto($1)`, *cobrada).Scan(cobrada); err != nil {
+			return ResultadoVenta{}, err
 		}
 	}
 

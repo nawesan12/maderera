@@ -35,27 +35,41 @@ import (
 // que dan el mismo centavo: TestSaldosDeAperturaDanLoMismo lo compara contra
 // la suma de toda la historia.
 //
-// Lo guardado vale mientras no cambie nada que mueva esas sumas (la huella):
+// **Por qué sirve: un mes cerrado no cambia** (01180, docs/volumen.md, «Un
+// mes cerrado no cambia»). Lo que se carga a mano con fecha de un mes
+// cerrado no entra (los triggers de la 00221 y la 01180: gastos, compras,
+// pagos, la anulación de un recibo, la liquidación de la tarjeta, el
+// movimiento manual de una cuenta). Lo que llega tarde y no se puede frenar
+// —la venta sin conexión, el CAE recuperado de ARCA, el aviso de Mercado
+// Pago, el movimiento de caja de un turno ya arqueado— va al primer mes
+// abierto. Y cada hecho guarda su fecha de asiento cuando pasa, en vez de
+// recalcularla de columnas que cambian después (invoices.fecha_asiento,
+// payments.asentado_at y reintegrado_at, payment_refunds.asentado_at, y el
+// cheque del mostrador fijado al cerrar el mes con su circuito, cuyo cambio
+// posterior se ajusta en el mes abierto). TestUnMesCerradoNoCambia
+// (internal/cuadre) recorre cada una de esas escrituras sobre un mes cerrado
+// y compara, después de cada una, los asientos armados de nuevo con los
+// congelados y esto contra sumar desde el principio.
+//
+// La huella descarta lo guardado si igual cambia algo que mueva esas sumas:
 //
 //   - **Los meses.** Solo se guarda hasta un mes cerrado, y solo si todos los
-//     meses desde el primero con movimientos también lo están: lo de un mes
-//     cerrado no se puede cargar, cambiar ni anular (los triggers de la 00221).
-//     La huella lleva cuándo se cerró cada uno: el mes reabierto y vuelto a
-//     cerrar es otra huella (y reabrirlo borra lo guardado de ese mes).
-//   - **Lo que se carga después con fecha de antes** y que ningún trigger
-//     frena: la liquidación de la tarjeta (su fecha la elige quien la carga),
-//     el cobro que Mercado Pago acredita con fecha anterior, una factura o un
-//     cobro de factura con fecha vieja (controlesDeLaHistoria).
+//     meses desde el primero con movimientos también lo están. La huella
+//     lleva cuándo se cerró cada uno: el mes reabierto y vuelto a cerrar es
+//     otra huella (y reabrirlo borra lo guardado de ese mes).
 //   - **Las reglas** (site_settings entera) y **el binario**: una regla o un
 //     cambio en cómo se arma un asiento cambian toda la historia.
+//   - **Lo cargado después con fecha de antes** (controlesDeLaHistoria): la
+//     liquidación de la tarjeta, el cobro acreditado o conciliado antes de
+//     su alta, una factura o un cobro de factura con fecha vieja. Con la
+//     01180 no deberían aparecer en un mes cerrado; queda como segunda
+//     línea, por si una escritura nueva se olvida del mes.
 //
-// Lo que no se puede ver desde acá: los asientos de un mes cerrado que
-// dependan de algo posterior al mes. Se arman con el reparto hasta el fin
-// del período que se mira, y el reparto mira cada recibo con lo que pasó
-// hasta su fecha (por eso el mes cerrado no cambia, y por eso se pueden
-// congelar sus asientos): con la base de volumen, los asientos de los doce
-// meses dan lo mismo con el reparto hasta su fin que con el de hoy
-// (TestVolumenAsientosYHastaDelReparto).
+// Lo que no cubre: una escritura nueva que deje una fecha en un mes cerrado
+// sin pasar por esto. Si aparece, TestUnMesCerradoNoCambia es donde se suma.
+// Y los asientos de un mes cerrado que dependen del reparto: se arman con el
+// reparto hasta el fin del período, que mira cada recibo con lo que pasó
+// hasta su fecha (TestVolumenAsientosYHastaDelReparto).
 
 // acumulado son las sumas de la historia hasta un instante.
 type acumulado struct {
@@ -116,15 +130,22 @@ func (s *Servicio) sumar(ctx context.Context, a acumulado, desde, hasta time.Tim
 // reparto ya hecho: lo guardado hasta el último mes cerrado que sirve, y lo
 // que vino después armado de nuevo.
 func (s *Servicio) historia(ctx context.Context, hasta time.Time, reparto cobros.ResultadoDelReparto) (acumulado, error) {
+	return s.historiaCon(ctx, hasta, reparto, usarSaldosGuardados)
+}
+
+// historiaCon es historia con o sin lo guardado (usar).
+func (s *Servicio) historiaCon(ctx context.Context, hasta time.Time, reparto cobros.ResultadoDelReparto, usar bool) (acumulado, error) {
 	v, err := reglas.Valor(ctx, s.pool, reglas.DepositoDeEfectivo)
 	if err != nil {
 		return acumulado{}, err
 	}
 	loQueHay := v == "lo_que_hay"
 	base, desde := acumulado{}, inicioDeLaHistoria
-	g, ok, err := s.guardado(ctx, hasta, reparto, loQueHay)
-	if err != nil {
-		return acumulado{}, err
+	g, ok := saldoGuardado{}, false
+	if usar {
+		if g, ok, err = s.guardado(ctx, hasta, reparto, loQueHay); err != nil {
+			return acumulado{}, err
+		}
 	}
 	if ok {
 		base, desde = g.saldos, g.hasta.Add(time.Microsecond)
@@ -133,6 +154,29 @@ func (s *Servicio) historia(ctx context.Context, hasta time.Time, reparto cobros
 		return base, nil
 	}
 	return s.sumar(ctx, base, desde, hasta, reparto, loQueHay)
+}
+
+// SaldosDeLaHistoria son las sumas de la historia, para compararlas desde
+// afuera del paquete (internal/cuadre).
+type SaldosDeLaHistoria = acumulado
+
+// RevisarElAtajo arma lo acumulado hasta el fin de `mes` (el corte de los
+// días) de las dos formas: con lo guardado hasta el último mes cerrado que
+// sirve (aunque el atajo esté apagado, y lo guarda si falta) y sumando desde
+// el principio. Tienen que dar lo mismo, con los mismos bits: es la garantía
+// del atajo (TestUnMesCerradoNoCambia).
+func (s *Servicio) RevisarElAtajo(ctx context.Context, mes string) (conAtajo, desdeElPrincipio SaldosDeLaHistoria, err error) {
+	hasta := PeriodoDelCierre(mes, s.ahora()).Hasta
+	_, ihasta := instantes(hasta, hasta)
+	reparto, err := s.repartoHasta(ctx, ihasta)
+	if err != nil {
+		return
+	}
+	if conAtajo, err = s.historiaCon(ctx, hasta, reparto, true); err != nil {
+		return
+	}
+	desdeElPrincipio, err = s.historiaCon(ctx, hasta, reparto, false)
+	return
 }
 
 // saldoGuardado es lo acumulado hasta el fin de un mes cerrado.
@@ -146,18 +190,17 @@ type saldoGuardado struct {
 // `hasta` y sirve (ver arriba). Si no está guardado, o cambió su huella, lo
 // arma desde el anterior que sirva (o desde el principio) y lo guarda. Sin
 // ningún mes que sirva, ok es falso y se suma desde el principio.
-// usarSaldosGuardados prende el atajo. Apagado el 23/12/2026: una revisión
-// probó que un mes cerrado todavía recibe escrituras que la huella no ve (la
-// venta sin conexión que sincroniza después del cierre, el CAE recuperado con
-// la fecha de ARCA, la nota de crédito que recibe el CAE más tarde), y el
-// saldo guardado quedaba viejo sin aviso. Apagado se suma desde el principio,
-// que es lo de siempre y da bien. Se prende cuando el mes cerrado no reciba
-// nada (docs/volumen.md, «El cierre del contador»).
-var usarSaldosGuardados = false
+// usarSaldosGuardados prende el atajo. Se apagó el 23/12/2026 porque un mes
+// cerrado todavía recibía escrituras que la huella no veía (la venta sin
+// conexión que sincroniza después del cierre, el CAE recuperado con la fecha
+// de ARCA, la nota de crédito que recibe el CAE más tarde, el reintegro
+// fechado con updated_at). Desde la 01180 un mes cerrado no cambia, y
+// TestUnMesCerradoNoCambia lo garantiza: prendido.
+var usarSaldosGuardados = true
 
 func (s *Servicio) guardado(ctx context.Context, hasta time.Time, reparto cobros.ResultadoDelReparto, loQueHay bool) (saldoGuardado, bool, error) {
 	binario := huellaDelBinario()
-	if binario == "" || !usarSaldosGuardados {
+	if binario == "" {
 		return saldoGuardado{}, false, nil
 	}
 	cadena, err := s.mesesQueSirven(ctx, hasta)

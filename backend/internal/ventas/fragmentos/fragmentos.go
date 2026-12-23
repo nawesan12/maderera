@@ -214,7 +214,19 @@ func ChequeEsperaCAE(ch string) string {
 // depositar acreedor hasta noviembre). Corrido a la misma factura que miran
 // la sección 4 y CircuitoDelCheque, el cobro y el depósito caen juntos. Los
 // demás cheques (sin order_payment_id) llevan la fecha del evento.
+//
+// Al cerrar un mes, la fecha de cada cambio de estado de ese mes (o de
+// antes) queda fijada en cheque_estados.asentado_at (01180): la factura que
+// sale después ya no lo saca del mes cerrado. `at` es «<alias>.at» de una
+// fila de cheque_estados.
 func FechaDelCheque(ch, at string) string {
+	fijada := strings.TrimSuffix(at, ".at") + ".asentado_at"
+	return "coalesce(" + fijada + ", " + FechaDelChequeSinFijar(ch, at) + ")"
+}
+
+// FechaDelChequeSinFijar es FechaDelCheque sin lo fijado al cerrar el mes:
+// la que se fija (la misma fórmula está en la 01180), y la que tendría hoy.
+func FechaDelChequeSinFijar(ch, at string) string {
 	return strings.NewReplacer("ch.", ch+".", "{AT}", at).Replace(`(CASE WHEN ch.order_payment_id IS NULL THEN {AT}
 	  ELSE greatest({AT}, coalesce((SELECT least(cfi.created_at, cfi.fecha_emision) FROM order_payments cop JOIN invoices cfi ON cfi.order_id = cop.order_id
 	               WHERE cop.id = ch.order_payment_id AND cfi.tipo::text LIKE 'factura%' AND cfi.estado <> 'borrador'

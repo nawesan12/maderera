@@ -47,12 +47,19 @@ func TestIndiceInvalidoSeRehace(t *testing.T) {
 		t.Error("el índice sigue inválido después de volver a correr la migración")
 	}
 
-	// Uno que ninguna migración pendiente rehace: error, con el nombre.
+	// Uno que ninguna migración pendiente rehace: error, con el nombre y la
+	// sentencia para rehacerlo a mano (goose ya dio la migración por
+	// aplicada: volver a correrla no lo arregla).
 	if _, err := pool.Exec(ctx, `UPDATE pg_index SET indisvalid = false WHERE indexrelid = 'customers_updated_idx'::regclass`); err != nil {
 		t.Fatal(err)
 	}
 	_, err := migrar.Correr(ctx, base, db.Migraciones, log)
 	if err == nil || !strings.Contains(err.Error(), "customers_updated_idx") {
 		t.Errorf("con un índice inválido, migrar dio %v", err)
+	}
+	if err != nil && (!strings.Contains(err.Error(), "DROP INDEX CONCURRENTLY customers_updated_idx;") ||
+		!strings.Contains(err.Error(), "CREATE INDEX CONCURRENTLY customers_updated_idx ON public.customers") ||
+		strings.Contains(err.Error(), "volvé a correr la migración")) {
+		t.Errorf("el error no dice cómo rehacerlo a mano: %v", err)
 	}
 }

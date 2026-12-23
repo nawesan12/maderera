@@ -100,6 +100,9 @@ export const payments = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     acreditadoAt: timestamp({ withTimezone: true }),
+    /* Migración 01180: la fecha de asiento del cobro y la del reintegro entero. Las pone un trigger. */
+    asentadoAt: timestamp({ withTimezone: true }).notNull(),
+    reintegradoAt: timestamp({ withTimezone: true }),
     /**
      * Migración 00200: lo que Mercado Pago se quedó y lo que acreditó. Nulas
      * en lo de antes, la transferencia, el mostrador y el simulador; el

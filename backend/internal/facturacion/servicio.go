@@ -85,6 +85,13 @@ func (s *Servicio) ConEntorno(e fiscal.Entorno) *Servicio {
 	return &c
 }
 
+// ConReloj usa otro reloj (las pruebas: el CAE que llega días después).
+func (s *Servicio) ConReloj(ahora func() time.Time) *Servicio {
+	c := *s
+	c.ahora = ahora
+	return &c
+}
+
 // ErrNoEsta es un comprobante, pedido o punto de venta que no existe.
 var ErrNoEsta = errors.New("no está")
 

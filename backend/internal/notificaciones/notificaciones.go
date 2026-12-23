@@ -11,7 +11,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -229,7 +228,7 @@ func (s *Servicio) Recibo(ctx context.Context, id string) error {
 	nombre := c.nombre
 	s.wa.AvisarPorWhatsapp(ctx, whatsapp.OpcionesAviso{
 		Evento: "recibo_emitido", Telefono: c.telefono, Nombre: &nombre,
-		Valores:      map[string]string{"importe": formato.Importe(r.Total), "recibo": r.Numero, "saldo": formato.Importe(saldo)},
+		Valores:      map[string]string{"importe": formato.Importe(r.Total), "recibo": r.Numero, "saldo": whatsapp.SaldoEnLaPlantilla(saldo)},
 		Entidad:      &whatsapp.Entidad{Tipo: "receipt", ID: id},
 		ConDocumento: true, Documento: &whatsapp.Documento{Contenido: archivo, Nombre: nombreArchivo},
 	})
@@ -353,7 +352,9 @@ func (s *Servicio) Factura(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	etiqueta := fmt.Sprintf("%s %04d-%08d", strings.ToUpper(c.Tipo), c.PuntoVenta, c.Numero)
+	// «Factura B 0003-00001234», como el renumerado y la baja: decía
+	// «FACTURA_B 0003-00001234», el nombre interno del tipo en mayúsculas.
+	etiqueta := fiscal.NombreComprobante(c.Tipo) + " " + fiscal.NumeroFormateado(c.PuntoVenta, c.Numero)
 	nombre := primerNombre(c.ReceptorNombre)
 	if nombre == "" {
 		nombre = "cliente"

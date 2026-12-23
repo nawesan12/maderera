@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"mjbj/internal/fiscal"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
@@ -808,4 +809,24 @@ func ChequeEnLaPlantilla(tipo string, banco *string, numero string) string {
 		partes = append(partes, strings.TrimSpace(*banco))
 	}
 	return strings.Join(append(partes, "N° "+numero), " ")
+}
+
+// SaldoEnLaPlantilla es el {{saldo}} de «recibo_emitido» («Tu saldo en
+// cuenta corriente quedó en {{saldo}}»). Un saldo a favor salía «-$ 37.600»,
+// que el cliente lee como deuda; ahora es «$ 37.600 a tu favor», como en el
+// correo. Es el valor, no el texto aprobado en Meta: no hay que volver a
+// mandar la plantilla.
+func SaldoEnLaPlantilla(saldo float64) string {
+	if saldo < -0.005 {
+		return formato.Importe(-saldo) + " a tu favor"
+	}
+	return formato.Importe(saldo)
+}
+
+// DocumentoDelComprobante es el {{documento}} de «documento_adjunto» para un
+// comprobante: «la factura B 0003-00001234», «la nota de crédito B …». Decía
+// «la factura 0003-…» también para una nota de crédito.
+func DocumentoDelComprobante(tipo string, pv, n int32) string {
+	nombre := fiscal.NombreComprobante(tipo)
+	return "la " + strings.ToLower(nombre[:1]) + nombre[1:] + " " + numeroFormateado(pv, n)
 }

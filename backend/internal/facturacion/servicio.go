@@ -53,11 +53,29 @@ type Servicio struct {
 	// despuesDelCAE corre entre la respuesta de ARCA y el guardado del CAE
 	// (las pruebas cortan el proceso ahí).
 	despuesDelCAE func(invoiceID string) error
+	// puntosArca guarda unos minutos lo que contestó FEParamGetPtosVenta
+	// (Estado): abrir la pantalla pedía cada vez el ticket y los puntos.
+	puntosArca *puntosCacheados
 }
+
+// puntosCacheados es la última comparación de los puntos de venta con ARCA,
+// por ambiente, CUIT y puntos activos: con un punto nuevo o desactivado se
+// vuelve a preguntar.
+type puntosCacheados struct {
+	mu    sync.Mutex
+	clave string
+	hasta time.Time
+	msj   string
+}
+
+// DuracionPuntosDeArca es cuánto vale lo que ARCA contestó de los puntos de
+// venta. Lo que se arregla en ARCA tarda eso en verse.
+const DuracionPuntosDeArca = 5 * time.Minute
 
 // Nuevo arma el servicio con el entorno del proceso.
 func Nuevo(pool *pgxpool.Pool, log *slog.Logger) *Servicio {
-	return &Servicio{pool: pool, q: sqlc.New(pool), log: log, env: fiscal.DelProceso, ahora: time.Now, cae: &sync.Mutex{}}
+	return &Servicio{pool: pool, q: sqlc.New(pool), log: log, env: fiscal.DelProceso, ahora: time.Now, cae: &sync.Mutex{},
+		puntosArca: &puntosCacheados{}}
 }
 
 // ConEntorno usa otras variables (las pruebas, el simulador).

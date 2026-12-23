@@ -226,15 +226,79 @@ Los inicios de cada rol, después: vendedor 68 ms, depósito 44, aserradero 6
   inicio (`/admin/inicio/pendientes`, 230 ms), la grilla de precios (220 ms) y
   el buscador del mostrador sin resultados (150 ms, prueba tres variantes)
   recorren las 4.000 medidas. Con un catálogo de 10.000 se duplican.
-- **Respuestas grandes sin paginar**: `/admin/cheques` (1,2 MB, todos los
-  cheques del año), `/admin/cortes?estado=retirado` (680 KB),
-  `/admin/reportes/reposicion` (2 MB). Hoy tardan menos de 300 ms en la API;
-  el costo está en Next y el navegador.
+- **Respuestas grandes**: las tres que viajaban enteras (cheques,
+  reposición, cortes cerrados) se paginaron (ver «Las respuestas que crecían»,
+  abajo). Las que quedan grandes lo son por diseño y tienen su techo: el
+  libro IVA (524 KB) y los asientos (1,5 MB) son de un mes; los turnos
+  cerrados (307 KB) van de a 30; «Para reponer» de Compras (216 KB) y la
+  grilla de precios crecen con el catálogo, no con los años. Si un listado
+  nuevo devuelve un arreglo sin `limite`, medirlo con esta base antes de
+  darlo por bueno.
 - **Una consulta nueva con fragmentos de venta**: si arma la expresión de
   saldos tres veces (como `SinCobrarDeLoQueSalio`), conviene filtrar antes
   con `PuedeQuedarSinCobrar`, y revisar su plan con un año de datos: el
   costo estimado enorme despista al planificador (el tablero recorría los
   1.500 clientes por cada pedido hasta que el cliente se buscó por su clave).
+
+## Las respuestas que crecían (23/12/2026)
+
+Con la base de un año se pidieron las 149 GET del panel sin datos en la ruta
+y se miró el tamaño de cada respuesta. Tres viajaban enteras y crecían sin
+techo (cada cheque, cada medida y cada corte retirado de la historia), y se
+cortaron del lado de Go sin cambiar lo que se ve primero. Medido como
+arriba (API en el puerto 8580 contra `mjbj_volumen_pag`, mediana de tres
+después de una de calentamiento):
+
+| Respuesta | Antes | Después |
+|---|---:|---:|
+| `/admin/cheques` (sin estado: era todo) | 160 ms · 1176 KB | 118 ms · 192 KB |
+| `/admin/cheques?estado=vivos` → `al-dia` (lo que abre la pantalla) | 136 ms · 366 KB | 91 ms · 192 KB |
+| `/admin/cheques/terminados` → `/buscar?grupo=terminados` | 111 ms · 17 KB | 105 ms · 17 KB |
+| `/admin/cheques/buscar?grupo=quietos` (nuevo) | — | 88 ms · 18 KB |
+| `/admin/cheques/buscar?busqueda=galicia` (nuevo) | — | 94 ms · 17 KB |
+| `/admin/cheques/buscar?mes=2026-11` (nuevo) | — | 92 ms · 18 KB |
+| `/admin/cheques/planilla` (la cartera entera) | 134 ms · 254 KB | 145 ms · 254 KB |
+| `/admin/cheques/planilla?mes=2026-11` (nuevo) | — | 73 ms · 17 KB |
+| Cheques informados de un cliente, al abrir un cobro | 136 ms · 366 KB | 8 ms · 0 KB |
+| `/admin/reportes/reposicion` | 430 ms · 1989 KB | 455 ms · 38 KB |
+| `/admin/reportes/reposicion?dias=90` | 528 ms · 1991 KB | 537 ms · 38 KB |
+| `/admin/reportes/reposicion?busqueda=fenolico` (nuevo) | — | 355 ms · 55 KB |
+| `/admin/cortes?estado=retirado` | 58 ms · 660 KB | 13 ms · 26 KB |
+| `/admin/cortes?busqueda=CRT` | 449 ms · 788 KB | 332 ms · 116 KB |
+| `/admin/cortes` (el tablero, sin cambios) | 422 ms · 89 KB | 361 ms · 89 KB |
+
+- **Cheques.** La pantalla pedía los vivos enteros: con un año, 616, de los
+  que 316 eran depositados o endosados con la fecha de pago de hace más de
+  90 días que nadie marcó como acreditados (`cobros.Quietos`). Ahora abre
+  con el resto (`estado=al-dia`: lo informado, la cartera entera, lo que
+  espera un reclamo y lo depositado o entregado de los últimos 90 días),
+  con los quietos plegados y de a 30, como los terminados. Un buscador y un
+  selector de mes de pago preguntan a la base (`/admin/cheques/buscar`:
+  número, banco, librador, cliente, proveedor o recibo; el mes en hora
+  argentina) y muestran lo que coincide, vivo o terminado, con la suma: es
+  como mira el contador, por mes. Con un mes elegido, el CSV baja ese mes
+  (`planilla?mes=`). `/admin/cheques` sin estado ya no devuelve todo
+  (era 1,2 MB): devuelve lo de `al-dia`. El cobro pedía la cartera viva para
+  contar los cheques informados de un cliente: ahora pide `estado=informado`.
+- **Reposición.** La cuenta es la misma y el archivo (Excel y PDF) sigue
+  llevando todo, pero a la pantalla le va solo lo que muestra
+  (`reportes.PantallaReposicion`): «Para comprar» de a 30 (911 medidas con
+  un año), los 40 que más se venden, cuántas no se vendieron y una orden de
+  compra por proveedor armada en Go con todo lo que hay que comprar (antes,
+  en Next, con las 4.000 filas). El buscador busca en todas las medidas y,
+  buscando, muestra también las que no se vendieron. El tiempo no baja: es
+  armar el reporte (dos consultas sobre 4.000 medidas y los renglones del
+  período); lo que baja es lo que viaja y lo que Next renderiza.
+- **Cortes.** El tablero ya traía de lo cerrado solo lo de hoy. Buscando o
+  filtrando por retirado o cancelado, trae de lo cerrado los 50 que
+  cambiaron último (`cortes.TopeDeCerrados`); lo que está en la cola o
+  terminado sale siempre entero. Con la columna llena, dice «los más
+  recientes». Un corte viejo se encuentra por su número.
+
+No hizo falta ninguna migración: los filtros nuevos van por índices que ya
+estaban (`cheques_estado_idx`, `cheques_fecha_pago_idx`) o sobre pocas
+filas. Lo visual (las tres pantallas a 375 px) no se miró con el navegador:
+esta tanda no levantó `next dev`.
 
 Para volver a medir: generar la base como arriba, levantar la API contra
 ella y recorrer las pantallas; `ALTER DATABASE mjbj_volumen SET

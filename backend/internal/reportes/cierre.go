@@ -167,10 +167,10 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 	} else if v == "lo_que_hay" {
 		antes := 0.0
 		if inicio := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC); desde.After(inicio) {
-			// Hasta el día anterior al primero del período a las 0, como
-			// siempre (el último día del mes anterior queda afuera: ver
-			// docs/volumen.md, «Lo que queda»).
-			h, err := s.historia(ctx, desde.AddDate(0, 0, -1), reparto)
+			// Hasta el último instante antes del período. Antes era el día
+			// anterior a las 0, y lo del último día del mes anterior quedaba
+			// afuera de la Caja de la que salen los depósitos (23/12/2026).
+			h, err := s.historia(ctx, desde.Add(-time.Microsecond), reparto)
 			if err != nil {
 				return nil, err
 			}

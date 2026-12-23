@@ -404,3 +404,30 @@ func TestLaRetencionSolaEsSaldoAFavor(t *testing.T) {
 		t.Errorf("la retención sola: %v", claves)
 	}
 }
+
+// Con «lo_que_hay», la Caja de antes del mes incluye el último día del mes
+// anterior entero: un fondo que entró el 31/10 a la tarde alcanza para el
+// depósito del 4/11. Antes se cortaba el 31 a las 0 y el depósito salía «a
+// imputar» como si la Caja estuviera vacía (23/12/2026).
+func TestLaCajaDeAntesIncluyeElUltimoDia(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	e.staff(t, "admin@prueba.test", "admin")
+	if err := reglas.Fijar(ctx, e.pool, reglas.DepositoDeEfectivo, "lo_que_hay"); err != nil {
+		t.Fatal(err)
+	}
+	sesion := e.id(t, `insert into cash_sessions (branch_id, abierta_por, abierta_at, estado, cerrada_at, contado) select $1, id, '2026-10-31T18:00:00Z', 'cerrada', '2026-10-31T22:00:00Z', 80000 from "user" limit 1 returning id`, e.central)
+	e.exec(t, `insert into cash_movements (session_id, tipo, monto, motivo, created_at) values ($1, 'apertura', 80000, 'Fondo inicial', '2026-10-31T18:00:00Z')`, sesion)
+	e.exec(t, `insert into caja_fuerte_movimientos (branch_id, tipo, monto, motivo, clave, created_at)
+		values ($1, 'deposito', 50000, 'Al banco', 'cf-31', '2026-11-04T13:00:00Z')`, e.central)
+	blanco := DelCircuito(e.asientosDe(t, "2026-11"), "")
+	if n := cuenta(blanco, Cuentas.Banco); n != 50000 {
+		t.Errorf("Banco: %v", n)
+	}
+	if n := cuenta(blanco, Cuentas.MovimientosAImputar); n != 0 {
+		t.Errorf("el depósito sale de la Caja que había el 31, no a imputar: %v", n)
+	}
+	if n := cuenta(blanco, Cuentas.Caja); n != -50000 {
+		t.Errorf("Caja del estudio en noviembre: %v", n)
+	}
+}

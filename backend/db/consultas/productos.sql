@@ -242,7 +242,7 @@ WHERE category_id = sqlc.arg(categoria) AND subcategory_id IS NULL
 -- La última venta de cada producto sale de una sola pasada por los
 -- renglones: buscarla producto por producto iba a orders una vez por cada
 -- renglón vendido del año (docs/volumen.md: medio segundo con 100.000).
-WITH ventas AS (
+WITH ventas AS MATERIALIZED (
   SELECT pv.product_id, max(o.created_at) AS ultima
   FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN product_variants pv ON pv.id = oi.variant_id
   GROUP BY pv.product_id

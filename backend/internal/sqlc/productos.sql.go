@@ -206,7 +206,7 @@ func (q *Queries) CambiarRubroActivo(ctx context.Context, arg CambiarRubroActivo
 }
 
 const candidatosDeBaja = `-- name: CandidatosDeBaja :many
-WITH ventas AS (
+WITH ventas AS MATERIALIZED (
   SELECT pv.product_id, max(o.created_at) AS ultima
   FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN product_variants pv ON pv.id = oi.variant_id
   GROUP BY pv.product_id

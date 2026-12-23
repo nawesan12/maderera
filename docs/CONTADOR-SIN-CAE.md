@@ -46,6 +46,20 @@ mes lo marca como **«Autorizados fuera de su mes»** para que lo vean.
 
 **A decidir:** si eso es aceptable o si alguno tiene que reemitirse.
 
+Puede pasar también que ARCA haya autorizado un comprobante con la fecha de
+su mes y que el sistema reciba esa autorización después de que ustedes
+cerraron el mes (la respuesta de ARCA se cortó y se recupera más tarde). La
+fecha es la de ARCA, pero el mes cerrado no cambia: el asiento va al primer
+mes abierto y el cierre de ese mes lo marca como **«Autorizados después del
+cierre»**. Lo mismo con lo que llega tarde por otros caminos (una venta del
+mostrador sin conexión, un cobro que Mercado Pago avisa después): va al
+primer mes abierto.
+
+**A decidir:** con el comprobante autorizado con fecha de un mes ya cerrado,
+¿rectifican ese mes (el libro IVA sigue la fecha de ARCA) o les sirve el
+asiento en el mes abierto? ¿Y lo que llega tarde por otros caminos, les
+sirve en el primer mes abierto?
+
 ## El monto desde el que la Factura B identifica al comprador
 
 Desde **$10.000.000** (RG 5700/2025), una Factura B a consumidor final tiene

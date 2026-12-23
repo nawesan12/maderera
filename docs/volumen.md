@@ -438,3 +438,100 @@ algún día, lo guardado seguiría siendo lo que sumaba el cierre al guardarlo.
   depósitos del mes salen de una Caja sin lo cobrado ese día. Ya era así; no
   se tocó para no mover un número. Hay que decidir si se arregla (cambiaría
   los asientos de los meses abiertos con esa regla).
+
+## Un mes cerrado no cambia (23/12/2026)
+
+Lo guardado hasta el último mes cerrado (`saldos_de_apertura`, arriba) solo
+vale si lo de un mes cerrado no cambia. Una revisión probó que sí cambiaba:
+escrituras que llegan después del cierre con fecha de ese mes, o fechas de
+asiento que salían de columnas que cambian después. El atajo se apagó, se
+arreglaron los caminos (01180 y 01181) y se volvió a prender.
+
+La regla es la de la 00320 con la venta: **lo que llega tarde va al primer
+mes abierto, y lo que ya cayó en un mes cerrado se queda ahí**. Contablemente
+es el ajuste en el período siguiente: el estudio ya presentó el mes, y lo que
+falta tiene que aparecer en algún archivo (antes no estaba en ninguno: ni en
+el congelado del mes cerrado ni en el del siguiente).
+
+### Cada camino
+
+| Camino | Qué pasaba | Qué hace ahora |
+|---|---|---|
+| Venta sin conexión que sincroniza después del cierre (`mostrador/venta.go`) | El pedido, su historial y la caja con la hora del mostrador (hasta 7 días atrás) y el cobro con `cobrada_at` (sin acotar): el cobro caía en el mes cerrado y la venta (00320) en el abierto | El pedido y su historial van al primer instante del primer mes abierto; `cobrada_at` guarda la hora de verdad (la caja la usa para el turno). El cobro tiene su fecha de asiento guardada (`payments.asentado_at`, ver abajo) |
+| CAE recuperado de ARCA con la fecha original (`facturacion.recuperar` → `fechaDeArca` → `guardarCAE`) | La factura del mes cerrado recibía CAE con fecha de ese mes y entraba a sus asientos | `invoices.fecha_asiento` (trigger): la de ARCA, salvo el comprobante que recibe el CAE con su mes ya cerrado, que va al primer mes abierto. `fecha_emision` no se toca (libro IVA, QR, PDF). El cierre del mes abierto avisa **Autorizados después del cierre** («Hay un comprobante del mes cerrado que recibió el CAE después: revisalo») |
+| Nota de crédito que recibe el CAE más tarde (`alDia` la pasa a hoy; `cobros.FechaDelTramo`) | El tramo devuelto se asentaba con la fecha de la nota y se mudaba del mes cerrado | `payment_refunds.asentado_at`: cuando la nota cambia de fecha (o se da de baja) con el tramo en un mes cerrado, el tramo se queda; si caería en uno cerrado, va al primer abierto |
+| Reintegro entero fechado con `payments.updated_at` (lo tocan `pedidos/unir.go` y `unir_correo.go`) | Unir un pedido a una ficha mudaba el reintegro a hoy | `payments.reintegrado_at`: la primera vez que pasa a reintegrado (de `updated_at` para lo que ya estaba) |
+| Cobro sin recibo: su fecha salía de `acreditado_at`, `cobrada_at`/`created_at` del pedido, `conciliado_at` o `created_at` | El aviso tardío de Mercado Pago con una acreditación vieja caía en el mes cerrado; una acreditación nueva de un pago ya asentado lo sacaba | `payments.asentado_at` (trigger, y el de `orders` si cambia la fecha del pedido): la misma fórmula, fijada; la de un pago ya asentado en un mes cerrado no se mueve, la que caería en uno cerrado va al primer abierto |
+| Mercado Pago que reaplica un pago reintegrado o rechaza uno aprobado de un mes cerrado (`pagos.Acreditar`, `Decidir`) | El cobro o el reintegro desaparecía del mes cerrado | Frena con el candado del mes (MJ001): es un hecho de hoy que el sistema no sabe asentar, y alguien lo mira |
+| Movimientos de caja de un turno ya arqueado (`venta.go`, `MovimientoDiferido`, `AsignarReciboAlTurno`, `AsignarVentaAlTurno`) | Entraban con la hora de entonces (`created_at` o `declarado_at`) y cambiaban el sobrante o faltante del arqueo de un mes cerrado | Si esa hora cae en un mes cerrado, entran en el primer mes abierto (trigger en `cash_movements`): el arqueo de ese turno queda como se mandó |
+| Liquidación de la tarjeta con fecha elegida (`CargarLiquidacion`) | Entraba con fecha del mes cerrado (la huella la detectaba y descartaba lo guardado, pero el mes cambiaba) | No entra (MJ001), como un gasto |
+| Movimiento manual de la cuenta de un cliente con fecha (`clientes.MovimientoManual`, hasta un año atrás) | El comentario decía que lo frenaba la 00221; no había trigger | No entra (MJ001) |
+| Cheque del mostrador: su cambio de estado se asienta con la fecha de la primera factura del pedido y su circuito pasa al blanco cuando se factura (`fragmentos.FechaDelCheque`, `CircuitoDelCheque`) | Facturar hoy una venta del mes cerrado mudaba el rechazo o la acreditación de su cheque de fecha y de archivo | Al cerrar un mes, la fecha y el circuito de cada cambio de estado hasta ese mes quedan fijados (`cheque_estados.asentado_at`, `asentado_circuito`; reabrir los suelta). Si hoy darían otros, `asientosDeCheques` asienta en esa otra fecha (la de la factura, en el mes abierto) lo fijado al revés y lo de hoy: «Ajuste del mes cerrado» |
+
+Lo que ya frenaba la 00221 sigue igual: gastos, facturas y pagos de
+compras, la anulación de un recibo y la baja de una factura. Lo demás que se
+revisó escribe con `now()` y no puede caer en un mes cerrado (el mes en curso
+no se cierra): los recibos y su anulación, los cobros de factura, los
+cambios de estado de los cheques, los ajustes de stock, los movimientos de
+proveedores, las devoluciones y sus reintegros, la caja fuerte.
+
+### La garantía
+
+`TestUnMesCerradoNoCambia` (`internal/cuadre/mes_cerrado_test.go`): una
+semana de la maderera hecha con los servicios de verdad (ventas fiscales y
+sin factura, a cuenta, con débito y con cheques, una anulada, un cobro a
+cuenta con cheque, una devolución cuya nota queda sin CAE, cobros de
+Mercado Pago aprobados y reintegrados, el arqueo con faltante, una factura
+cuyo CAE se pierde en el camino), corrida entera al último día del mes
+anterior. Se cierra ese mes y, después de cada escritura que llega tarde
+(las de la tabla, más un cheque del mes que rebota hoy, un cobro, una venta
+del mes cerrado que se factura hoy y el paquete del mes abierto):
+
+- los asientos del mes cerrado armados de nuevo son los congelados, los dos
+  circuitos, byte a byte (lo que se le mandó al estudio);
+- lo acumulado hasta el fin del mes cerrado y hasta el fin del mes en curso,
+  con lo guardado, es lo mismo que sumar desde el principio (`==`,
+  `reportes.RevisarElAtajo`).
+
+Con las fechas de asiento neutralizadas (`mes_esta_cerrado` en falso y
+`primer_instante_abierto` como identidad) la prueba falla en la venta sin
+conexión (la Caja del mes cerrado se movía $ 45.980), en el CAE recuperado
+(Deudores se movía $ 145.200) y en la nota con CAE tardío.
+
+### Lo que cambia en los números
+
+- **Meses abiertos: nada**, salvo lo que llega tarde, que ahora aparece en
+  el primer mes abierto en vez de perderse. Las columnas nuevas se llenaron
+  con la misma fórmula que se leía (`asentado_at`, `reintegrado_at` desde
+  `updated_at`), así que lo que ya estaba da lo mismo.
+- **Lo que ya estaba mal en la base**: el comprobante cuyo CAE llegó
+  (`arca_log`) después de cerrado su mes pasa a `fecha_asiento` del primer
+  mes abierto, y el cheque del mostrador de un mes ya cerrado queda fijado
+  como está hoy. En producción no hay CAE todavía (falta el certificado), así
+  que no mueve nada.
+- `TestSaldosDeAperturaDanLoMismo` cargaba una liquidación con fecha de un
+  mes cerrado para ver la huella cambiar: ahora no entra.
+
+### Lo que no se cubrió
+
+- **Rehacer una B como A** (`facturacion/rehacer.go`) pasa a la A los cobros
+  de la B sin recibo (`invoice_payments`, los de antes de los recibos):
+  el asiento de un mes cerrado cambia el nombre del comprobante en el
+  concepto. No cambia importe, cuenta ni fecha: las sumas (y el atajo) dan
+  igual.
+- El cheque de un **recibo** (no del mostrador) no se fija al cerrar: su
+  fecha es la del cambio de estado y su circuito el del reparto guardado, que
+  no cambian.
+- Una escritura nueva que deje una fecha en un mes cerrado sin pasar por
+  esto. La huella de `saldos_de_apertura` sigue mirando lo cargado después
+  con fecha de antes como segunda línea, y la prueba es donde se suma.
+
+### Preguntas para el contador
+
+- El comprobante que ARCA autorizó con fecha de un mes que ya cerraron: el
+  asiento va al mes abierto y el cierre lo avisa. ¿Rectifican el mes (libro
+  IVA y DDJJ, que siguen la fecha de ARCA) o les sirve en el mes abierto?
+- Lo que llega tarde (la venta sin conexión, el cobro que Mercado Pago avisa
+  después, el cheque de una venta del mes cerrado que se factura ahora) va
+  al primer mes abierto como ajuste. ¿Les sirve, o prefieren que se frene y
+  se reabra el mes?

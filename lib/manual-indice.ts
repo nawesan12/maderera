@@ -232,6 +232,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "cruzar-con-arca": ["admin","contador"],
   "cuanto-vendimos-hoy": ["admin"],
   "venta-de-mes-cerrado": ["admin","vendedor"],
+  "llega-despues-del-cierre": ["admin","contador"],
   "que-no-se-vende": ["admin"],
   "comparar-sucursales": ["admin","contador"],
   "contra-el-anio-pasado": ["admin"],

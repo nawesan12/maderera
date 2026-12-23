@@ -1030,6 +1030,13 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   padding-bottom: 1rem;
 }
 
+/* El resumen de cuenta no tiene letra: con las tres columnas, el título caía
+   en la del medio, corrido al centro de la hoja (revisión de lo impreso,
+   23/12/2026). */
+.comprobante-hoja .cabecera.sin-letra {
+  grid-template-columns: 1fr auto;
+}
+
 /* El logo arriba de la razón social. A escala fija: en el papel tiene que
    medir lo mismo en la factura, el remito y el resumen. */
 .comprobante-hoja .logo-emisor {
@@ -1180,6 +1187,15 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   table-layout: fixed;
 }
 
+.comprobante-hoja .detalle .sin-cortar {
+  white-space: nowrap;
+}
+
+/* Separada del saldo: pegada, su título se leía como parte de él. */
+.comprobante-hoja .resumen-antiguedad {
+  margin-top: 1.5rem;
+}
+
 .comprobante-hoja .mono {
   font-family: var(--font-mono), monospace;
   font-variant-numeric: tabular-nums;
@@ -1324,7 +1340,8 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     padding: 1.25rem 1rem;
     box-shadow: none;
   }
-  .comprobante-hoja .cabecera {
+  .comprobante-hoja .cabecera,
+  .comprobante-hoja .cabecera.sin-letra {
     grid-template-columns: 1fr;
     gap: 0.75rem;
   }
@@ -1552,10 +1569,22 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     color: rgb(0 0 0 / 0.08);
   }
 
-  @page {
-    size: A4;
-    margin: 12mm;
+  /* Una página con nombre y no un `@page` suelto: este archivo se carga en
+     todas las pantallas, y un `@page { size: A4 }` acá le imponía la A4 al
+     ticket de 80 mm (la térmica lo achicaba a un tercio), mientras el margen
+     de 4 mm del ticket, que venía después, se lo quedaban la factura y el
+     remito (revisión de lo impreso, 23/12/2026). Va en el `body` y no en la
+     hoja: lo que Next pone después (el anunciador de rutas, los avisos) queda
+     en la página sin nombre, y el cambio de página salía como una hoja en
+     blanco al final. */
+  body:has(.comprobante-hoja) {
+    page: hoja-a4;
   }
+}
+
+@page hoja-a4 {
+  size: A4;
+  margin: 12mm;
 }
 
 /*
@@ -1616,16 +1645,30 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
 }
 
 /* Guiones y no un borde: una térmica los imprime igual y un borde de 1px a
-   veces sale desparejo. */
+   veces sale desparejo. En negro: la térmica no tiene grises, y un #999 lo
+   marca a puntos o no lo marca. */
 .ticket-hoja .separador {
   margin: 3mm 0;
-  border-top: 1px dashed #999;
+  border-top: 1px dashed #1a1a1a;
 }
 
 .ticket-hoja .linea-datos {
   display: flex;
   justify-content: space-between;
   gap: 4mm;
+}
+
+/* El importe entero en un renglón: en el rollo de 58 mm el «−» del descuento
+   quedaba arriba y el número abajo. */
+.ticket-hoja .linea-datos > span:last-child {
+  text-align: right;
+}
+.ticket-hoja .linea-datos > span:last-child:not(:first-child) {
+  white-space: nowrap;
+}
+/* El nombre del cliente sí se parte: es largo y va a la derecha del rótulo. */
+.ticket-hoja .linea-datos.cliente > span:last-child {
+  white-space: normal;
 }
 
 .ticket-hoja .items {
@@ -1638,12 +1681,15 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   vertical-align: top;
 }
 
+/* El detalle se distingue por ir sin negrita, no por gris: en la térmica el
+   gris sale tramado y la cantidad por el precio es lo que se controla. */
 .ticket-hoja .descripcion .detalle {
   display: block;
-  color: #555;
+  color: #1a1a1a;
 }
 
 .ticket-hoja .items .importe {
+  padding-left: 2mm;
   text-align: right;
   white-space: nowrap;
   font-weight: 600;
@@ -1672,6 +1718,10 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   body:has(> .cierre-impreso) > :not(.cierre-impreso) {
     display: none !important;
   }
+  body:has(> .cierre-impreso) {
+    page: ticket;
+    background: #fff;
+  }
   .cierre-impreso {
     display: block;
     width: 100%;
@@ -1688,7 +1738,7 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   }
   .cierre-impreso .separador {
     margin: 3mm 0;
-    border-top: 1px dashed #999;
+    border-top: 1px dashed #1a1a1a;
   }
   .cierre-impreso .linea-datos {
     display: flex;
@@ -1700,7 +1750,7 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   }
   .cierre-impreso .firma {
     margin-top: 12mm;
-    border-top: 1px solid #999;
+    border-top: 1px solid #1a1a1a;
     padding-top: 1mm;
     text-align: center;
   }
@@ -1722,12 +1772,22 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
 .ticket-hoja .legal,
 .ticket-hoja .pie {
   text-align: center;
-  font-size: 10px;
+  /* 12 px son 9 pt: lo mínimo que una térmica de 203 ppp deja leer. Con
+     10 px la leyenda «no válido como factura» —la que pide la ley— era lo
+     más chico del papel. */
+  font-size: 12px;
   line-height: 1.4;
 }
 
 .ticket-hoja .pie {
   margin-top: 3mm;
+  /* Con la leyenda: si el driver corta el rollo en hojas, el WhatsApp no
+     queda solo en un papel aparte. */
+  break-before: avoid;
+}
+
+.ticket-hoja .legal {
+  break-inside: avoid;
 }
 
 @media print {
@@ -1738,20 +1798,30 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     display: none;
   }
   .ticket-hoja .rollo {
-    /* `max-width` y no `width: auto`: si la impresora ignora el `@page` de
-       abajo —muchas térmicas viejas lo hacen— el ticket se estiraría al ancho
-       de la hoja y quedaría una línea de texto por renglón. Con el tope, sale
-       angosto igual. */
+    /* El ancho es el del papel (80 o 58 mm, el que tenga la térmica), con
+       tope en 72 mm: en una A4 sale como una columna angosta, no estirado al
+       ancho de la hoja. */
     width: 100%;
     max-width: 72mm;
     margin: 0;
     padding: 0;
     box-shadow: none;
   }
-  @page {
-    size: 80mm auto;
-    margin: 4mm;
+  body:has(.ticket-hoja) {
+    page: ticket;
+    background: #fff;
   }
+}
+
+/*
+ * La página del ticket (y del cierre de caja): sin `size`. El papel lo pone la
+ * térmica —su driver ya dice 80 o 58 mm y el largo del rollo—; decir uno acá
+ * obliga a todas las demás. Antes decía `size: 80mm auto`, que no es CSS
+ * válido (largo y `auto` no se mezclan): Chrome lo descartaba y el ticket
+ * salía con la A4 de la factura, que la térmica achicaba a un tercio.
+ */
+@page ticket {
+  margin: 4mm;
 }
 
 /*

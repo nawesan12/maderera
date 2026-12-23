@@ -49,7 +49,7 @@ export function ResumenImpreso({
       </div>
 
       <div className="hoja">
-        <header className="cabecera">
+        <header className="cabecera sin-letra">
           <div>
             <LogoEmisor />
             <p className="razon">
@@ -68,7 +68,10 @@ export function ResumenImpreso({
           </div>
         </header>
 
-        <section className="comprobante-datos">
+        {/* El cliente en su recuadro, a la izquierda, como en la factura y el
+            remito: alineado a la derecha bajo la cabecera se leía como parte
+            del encabezado de la maderera. */}
+        <section className="receptor">
           <p className="etiqueta">Cliente</p>
           <p>
             <strong>{cliente.razonSocial ?? cliente.nombre}</strong>
@@ -141,7 +144,7 @@ export function ResumenImpreso({
         </section>
 
         {aging.total > 0 && (
-          <section className="comprobante-datos">
+          <section className="comprobante-datos resumen-antiguedad">
             <p className="etiqueta">Antigüedad de la deuda</p>
 
             <table className="detalle tramos">

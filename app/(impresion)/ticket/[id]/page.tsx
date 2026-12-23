@@ -5,6 +5,7 @@ import { Hoja, MUESTRA_DEL_BUILD } from "../../preparando";
 import { requireStaffRole } from "@/lib/dal/session";
 import { quienEntra } from "@/lib/roles";
 import { obtenerPedido } from "@/lib/dal/admin/ventas";
+import { configuracionFiscalActual } from "@/lib/dal/admin/facturacion";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { ajustesDelSitio } from "@/lib/dal/contenido";
 import { TicketImpreso } from "@/components/impresion/ticket";
@@ -65,10 +66,13 @@ async function Contenido({
   // M2S1-083). La anulada imprime su ticket marcado.
   if (pedido.facturaId && !anulada) redirect(`/comprobante/${pedido.facturaId}`);
 
-  const [sucursales, ajustes, cortes] = await Promise.all([
+  const [sucursales, ajustes, cortes, fiscal] = await Promise.all([
     listarSucursalesPublicas(),
     ajustesDelSitio(),
     cortesDelPedido(id).catch(() => []),
+    // El CUIT y la condición frente al IVA, de la misma fuente que la
+    // factura. Si la configuración no contesta, el ticket sale igual.
+    configuracionFiscalActual().catch(() => null),
   ]);
 
   const sucursal =
@@ -91,7 +95,11 @@ async function Contenido({
       direccion: sucursal?.direccion ?? null,
       telefono: sucursal?.telefono ?? null,
     },
-    emisor: { razonSocial: "Maderera Juan B. Justo", cuit: null },
+    emisor: {
+      razonSocial: fiscal?.razonSocial || "Maderera Juan B. Justo",
+      cuit: fiscal?.cuit || null,
+      condicionIva: fiscal?.condicionIva ?? null,
+    },
     cliente: pedido.empresa || pedido.cliente,
     items: pedido.items.map((item) => ({
       descripcion: item.descripcion,

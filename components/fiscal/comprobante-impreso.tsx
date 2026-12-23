@@ -303,8 +303,9 @@ export async function ComprobanteImpreso({
                   <td>{item.descripcion}</td>
                   {/* data-label: en el teléfono la tabla se apila (globals.css). La
                       unidad suelta no se escribe. */}
-                  <td className="der mono" data-label="Cant.">
-                    {/* Por unidad dice «u.», como la laca o la bisagra: el
+                  <td className="der mono sin-cortar" data-label="Cant.">
+                    {/* Sin cortar: «18,5 m2» salía en dos renglones (revisión
+                        de lo impreso, 23/12/2026). Por unidad dice «u.», como la laca o la bisagra: el
                         perfil salía «30» a secas (M4-019). */}
                     {cantidadConUnidad(cantidad, item.unidad || "unidad", item.descripcion)}
                   </td>

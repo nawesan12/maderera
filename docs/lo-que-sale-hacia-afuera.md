@@ -131,7 +131,7 @@ llevan existen.
 | 3 | La factura llegaba como **«Tu comprobante FACTURA_B 0003-00001234»** | Cliente | «Factura B 0003-00001234», como el renumerado y la baja | `antes/factura-emitida-375-claro.png` → `despues/…` |
 | 4 | Recibo de una cuenta saldada: **«Saldo de tu cuenta: A consultar»** | Cliente | `email.Monto`: «$ 0» | `antes/recibo-saldo-cero-375-claro.png` → `despues/…` |
 | 5 | Los importes de recibos, pagos, cheques y comprobantes se redondeaban a pesos: el recibo de $ 150.000,50 decía «$ 150.001» (el PDF dice lo otro) | Cliente | Con centavos, como el PDF | `despues/recibo-con-saldo-375-claro.png` |
-| 6 | Pago acreditado: **«Medio: mercado_pago»** | Cliente | «Mercado Pago», «Tarjeta de débito»… | — |
+| 6 | Pago acreditado: **«Medio: account_money»** (o «mercado_pago», «credit_card»: la clave de la base o de Mercado Pago) | Cliente | «Mercado Pago», «Tarjeta de crédito»… | — |
 | 7 | La constancia de entrega llevaba a `/mi-cuenta/pedidos/<n>`: a quien compró sin cuenta lo mandaba a ingresar | Cliente del mostrador | Lleva al seguimiento con el token del pedido | `despues/remito-firmado-parcial-*.png` |
 | 8 | Los asuntos sembrados en /admin/avisos no llevan número: **todos los pedidos llegaban como «Recibimos tu pedido»** (Gmail los junta en una sola conversación), los recibos «Tu recibo de pago», las facturas «Tu comprobante» | Cliente | El asunto de /admin/avisos (sembrado o editado) suma el número: «Recibimos tu pedido · PED-1207», «Tu comprobante · Factura B …» | — |
 | 9 | El botón: blanco sobre el naranja de marca, **3,1:1** (no llega a AA para 15 px) | Todos | El naranja de acción del sitio (`--accion`, #CF4700): 4,6:1 | `antes/pedido-recibido-375-claro.png` → `despues/…` |

@@ -26,6 +26,7 @@ import { CajasFisicas } from "./cajas-fisicas";
 import { FondoBase } from "./fondo-base";
 import { FueraDeCaja } from "./fuera-de-caja";
 import { VentasSueltas } from "./ventas-sueltas";
+import { VentasDelTurnoPlegadas } from "./ventas-del-turno";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -415,29 +416,7 @@ export default async function CajaPage({
                         {/* Las ventas del turno, para ir desde la diferencia a
                             lo que se cobró (casos de la dueña, 14). */}
                         {t.ventasDelTurno.length > 0 && (
-                          <details className="mt-2 border-t border-linea pt-2">
-                            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-medium [&::-webkit-details-marker]:hidden">
-                              Ventas del turno · {t.ventasDelTurno.length}
-                              <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                            </summary>
-                            <ul className="space-y-0.5 text-sm">
-                              {t.ventasDelTurno.map((v) => (
-                                <li key={v.id}>
-                                  <Link
-                                    href={`/admin/pedidos/${v.id}`}
-                                    className={`flex min-h-11 items-center justify-between gap-3 rounded-md px-1 hover:bg-hundida/60 ${
-                                      v.anulada ? "text-muted-foreground line-through" : ""
-                                    }`}
-                                  >
-                                    <span className="min-w-0 truncate">
-                                      {v.numero} · {hora.format(new Date(v.fecha))} · {v.medios.map((m) => MEDIOS[m] ?? m).join(" + ")}
-                                    </span>
-                                    <span className="tabular shrink-0">{formatearImporte(v.total)}</span>
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
+                          <VentasDelTurnoPlegadas ventas={t.ventasDelTurno} medios={MEDIOS} />
                         )}
                         {/* Cada ingreso, retiro y gasto, con quién lo cargó si no
                             fue quien abrió: «Otros ingresos $ 164.200» no se

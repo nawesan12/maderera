@@ -80,7 +80,7 @@ func (s *Servicio) ProductosQueSeMueven(ctx context.Context, sucursal string) (P
 	rs, err := s.lectura.Query(ctx, `
 		SELECT coalesce(v.id::text, p.id::text, oi.descripcion), p.id::text, coalesce(p.name, oi.descripcion), v.label,
 		       sum(oi.cantidad), sum(oi.subtotal)
-		FROM `+deLosRenglones+`
+		FROM `+renglonesDelPeriodo(where)+`
 		LEFT JOIN product_variants v ON v.id = oi.variant_id
 		LEFT JOIN products p ON p.id = v.product_id
 		WHERE `+where+` GROUP BY 1, 2, 3, 4 HAVING sum(oi.subtotal) > 0.005
@@ -106,7 +106,7 @@ func (s *Servicio) ProductosQueSeMueven(ctx context.Context, sucursal string) (P
 	// Lo que se vendió en el tramo (en esa sucursal), para dejarlo afuera.
 	var vendidas []string
 	if err := s.lectura.QueryRow(ctx, `SELECT coalesce(array_agg(DISTINCT oi.variant_id::text), '{}')
-		FROM `+deLosRenglones+` WHERE `+where+` AND oi.variant_id IS NOT NULL AND NOT oi.devuelto`, args...).Scan(&vendidas); err != nil {
+		FROM `+renglonesDelPeriodo(where)+` WHERE `+where+` AND oi.variant_id IS NOT NULL AND NOT oi.devuelto`, args...).Scan(&vendidas); err != nil {
 		return out, err
 	}
 

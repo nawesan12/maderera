@@ -792,7 +792,7 @@ func (s *Servicio) asientosDeCosto(ctx context.Context, idesde, ihasta time.Time
 		  (SELECT min(i.fecha_emision) FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado <> 'borrador'
 		     AND i.cae IS NOT NULL AND i.cae_ambiente IS DISTINCT FROM 'homologacion'),
 		  coalesce(sum(`+costoDelRenglon+`) FILTER (WHERE `+costoConocido+`), 0)::float8
-		FROM `+hechosDeVenta+` o JOIN `+renglonesVendidos+` oi ON oi.hecho = o.hecho
+		FROM `+hechosDeVenta+` o JOIN `+todosLosRenglones+` oi ON oi.hecho = o.hecho
 		WHERE o.fecha <= $2 AND (o.fecha >= $1 OR o.id IN (SELECT i.order_id FROM invoices i WHERE i.order_id IS NOT NULL
 		  AND i.fecha_emision >= $1 AND i.fecha_emision <= $2 AND i.cae IS NOT NULL AND i.tipo::text LIKE 'factura%'))
 		GROUP BY o.hecho, o.fecha, o.numero, o.contacto_nombre, o.operaciones, o.id, o.facturado_at
@@ -2128,7 +2128,7 @@ func (s *Servicio) vendidoDelMes(ctx context.Context, idesde, ihasta time.Time) 
 		               AND f.tipo::text NOT LIKE 'nota_credito%') THEN 'sin-cae'
 		             WHEN o.origen = 'mostrador' AND NOT EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id) THEN 'interno'
 		             ELSE 'sin-factura' END AS papel
-		      FROM `+hechosDeVenta+` o WHERE o.fecha >= $1 AND o.fecha < $2) o `+margenesDe("o.fecha >= $1 AND o.fecha < $2"),
+		      FROM `+hechosDeVenta+` o WHERE o.fecha >= $1 AND o.fecha < $2) o `+margenesDe(PeriodoCorto+"o.fecha >= $1 AND o.fecha < $2"),
 		idesde, ihasta).Scan(&total, &sinCosto, &facturado, &v.Facturado.Cantidad, &sinCae, &v.SinCae.Cantidad, &interno, &v.Interno.Cantidad, &v.SinFactura.Cantidad)
 	if err != nil {
 		return v, err

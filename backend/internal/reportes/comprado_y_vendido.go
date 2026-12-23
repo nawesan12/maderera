@@ -73,7 +73,7 @@ func (s *Servicio) CompradoYVendidoDelMes(ctx context.Context, p PeriodoMensual,
 		  SELECT variant_id, sum(cantidad) AS cantidad, sum(costo) AS costo FROM entro GROUP BY 1
 		), vendido AS (
 		  SELECT oi.variant_id, sum(oi.cantidad) AS cantidad, sum(`+netoDelRenglon+`) AS neto
-		  FROM `+deLosRenglones+`
+		  FROM `+renglonesFiltradosDelPeriodo("o.fecha >= $1 AND o.fecha < $2")+`
 		  WHERE o.fecha >= $1 AND o.fecha < $2 AND oi.variant_id IS NOT NULL
 		  GROUP BY 1
 		)
@@ -113,7 +113,7 @@ func (s *Servicio) CompradoYVendidoDelMes(ctx context.Context, p PeriodoMensual,
 		         JOIN product_variants v ON v.id = ri.variant_id JOIN products p ON p.id = v.product_id
 		         WHERE ri.created_at >= $1 AND ri.created_at < $2
 		           AND ($3 = '' OR p.name ILIKE $3 OR v.label ILIKE $3 OR v.sku ILIKE $3 OR (p.name || ' ' || v.label) ILIKE $3)), 0), 2)::float8,
-		       round(coalesce((SELECT sum(`+netoDelRenglon+`) FROM `+deLosRenglones+`
+		       round(coalesce((SELECT sum(`+netoDelRenglon+`) FROM `+renglonesFiltradosDelPeriodo("o.fecha >= $1 AND o.fecha < $2")+`
 		         JOIN product_variants v ON v.id = oi.variant_id JOIN products p ON p.id = v.product_id
 		         WHERE o.fecha >= $1 AND o.fecha < $2
 		           AND ($3 = '' OR p.name ILIKE $3 OR v.label ILIKE $3 OR v.sku ILIKE $3 OR (p.name || ' ' || v.label) ILIKE $3)), 0), 2)::float8`,

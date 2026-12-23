@@ -468,7 +468,17 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 	// facturados, y la deuda pagada antes de los recibos. Qué cae en el
 	// período (el cobro, el reintegro o un tramo) se decide en Go, con la
 	// fecha corrida a la de la factura.
+	//
+	// Solo los pagos con alguna fecha desde el principio del período
+	// (pagosConAlgoDesde): los demás no pueden dejar nada en él. Antes eran
+	// los 23.000 cobros del año, cada uno con sus subconsultas, para el
+	// asiento de un mes (docs/volumen.md).
+	var desdeDelPeriodo *time.Time
+	if idesde.After(time.Date(2000, 1, 2, 0, 0, 0, 0, time.UTC)) {
+		desdeDelPeriodo = &idesde
+	}
 	rs, err = s.lectura.Query(ctx, `
+		WITH candidatos AS MATERIALIZED (`+pagosConAlgoDesde+`)
 		SELECT p.id, p.tipo::text, coalesce(p.medio, ''), p.monto, coalesce(p.comision, 0)::float8, p.estado::text, p.updated_at,
 		       coalesce(p.acreditado_at, CASE WHEN p.proveedor = 'mostrador' THEN coalesce(o.cobrada_at, o.created_at) END,
 		                p.conciliado_at, p.created_at),
@@ -512,7 +522,12 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		  AND ((p.tipo = 'pedido' AND (f.id IS NULL
 		        OR NOT EXISTS (SELECT 1 FROM invoice_payments ip WHERE ip.invoice_id = f.id AND ip.medio <> 'cuenta_corriente'
 		                          AND ip.receipt_id IS NULL)))
-		    OR (p.tipo = 'deuda' AND p.customer_id IS NOT NULL))`)
+		    OR (p.tipo = 'deuda' AND p.customer_id IS NOT NULL))
+		  AND ($1::timestamptz IS NULL OR p.id IN (SELECT id FROM candidatos))
+		-- En un orden fijo: dos cobros asentados en el mismo instante (los de
+		-- un pedido que se factura después, con la fecha de la factura)
+		-- salían en el orden físico de la tabla, que cambia con cada UPDATE.
+		ORDER BY p.created_at, p.id`, desdeDelPeriodo)
 	if err != nil {
 		return nil, err
 	}
@@ -683,6 +698,40 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 	}
 	return asientos, nil
 }
+
+// pagosConAlgoDesde son los cobros sin recibo que tienen alguna fecha desde
+// $1 (nulo: ninguno). Toda fecha con la que asientosDeCobroEn asienta un
+// cobro sale de estas, o es la mayor de dos de ellas:
+//
+//   - el cobro: acreditado_at, cobrada_at o created_at del pedido (del
+//     mostrador), conciliado_at o created_at del pago;
+//   - la factura del pedido (fecha_emision) y la primera emitida
+//     (least(created_at, fecha_emision));
+//   - cada tramo devuelto (fragmentos.FechaDelTramo: su created_at o la
+//     fecha de la nota de crédito de su devolución);
+//   - el reintegro entero (updated_at);
+//   - el rechazo de un cheque del pedido (fragmentos.FechaDelCheque: el
+//     cambio de estado, o la primera factura del pedido).
+//
+// Un pago con todas sus fechas antes de $1 no deja nada en el período, y
+// tampoco marca en alCobro un cheque del período: el rechazo que marcaría
+// tiene su fecha entre las de arriba. Cada rama va por un índice de fecha
+// (01170): el costo es el de lo que pasó desde $1, no el de la historia.
+const pagosConAlgoDesde = `
+  SELECT p.id FROM payments p WHERE p.created_at >= $1 OR p.updated_at >= $1 OR p.acreditado_at >= $1 OR p.conciliado_at >= $1
+  UNION
+  SELECT p.id FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.created_at >= $1 OR o.cobrada_at >= $1
+  UNION
+  SELECT p.id FROM invoices i JOIN payments p ON p.order_id = i.order_id WHERE i.fecha_emision >= $1 OR i.created_at >= $1
+  UNION
+  SELECT t.payment_id FROM payment_refunds t WHERE t.created_at >= $1
+  UNION
+  SELECT t.payment_id FROM invoices dn JOIN devoluciones dd ON dd.nota_id = dn.id JOIN payment_refunds t ON t.devolucion_id = dd.id
+  WHERE dn.fecha_emision >= $1
+  UNION
+  SELECT p.id FROM cheque_estados e JOIN cheques c ON c.id = e.cheque_id JOIN order_payments op ON op.id = c.order_payment_id
+    JOIN payments p ON p.order_id = op.order_id
+  WHERE e.at >= $1`
 
 // asientosDePases son los pases del período (cobros.Pase), con el número
 // del recibo y el nombre de la factura.

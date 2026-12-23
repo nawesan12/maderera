@@ -786,13 +786,21 @@ func (s *Servicio) asientosDeCaja(ctx context.Context, idesde, ihasta time.Time)
 // CAE.
 func (s *Servicio) asientosDeCosto(ctx context.Context, idesde, ihasta time.Time) ([]Asiento, error) {
 	var out []Asiento
+	// En un mes, de cada hecho a sus renglones por índice (renglonesDelHecho,
+	// como los reportes de un período corto): con todos los renglones de la
+	// historia agrupados, el costo de un mes leía los 100.000 del año. En la
+	// historia entera, como estaba.
+	renglones := hechosDeVenta + ` o JOIN ` + todosLosRenglones + ` oi ON oi.hecho = o.hecho`
+	if ihasta.Sub(idesde) <= diasDeUnPeriodoCorto*24*time.Hour {
+		renglones = hechosDeVenta + ` o JOIN LATERAL ` + renglonesDelHecho + ` oi ON true`
+	}
 	rs, err := s.lectura.Query(ctx, `
 		SELECT o.fecha, o.numero, coalesce(nullif(o.contacto_nombre, ''), ''), o.operaciones = 0 AND o.hecho <> o.id,
 		  o.facturado_at IS NOT NULL AND mes_de_instante(o.facturado_at) <= mes_de_instante(o.fecha),
 		  (SELECT min(i.fecha_emision) FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado <> 'borrador'
 		     AND i.cae IS NOT NULL AND i.cae_ambiente IS DISTINCT FROM 'homologacion'),
 		  coalesce(sum(`+costoDelRenglon+`) FILTER (WHERE `+costoConocido+`), 0)::float8
-		FROM `+hechosDeVenta+` o JOIN `+todosLosRenglones+` oi ON oi.hecho = o.hecho
+		FROM `+renglones+`
 		WHERE o.fecha <= $2 AND (o.fecha >= $1 OR o.id IN (SELECT i.order_id FROM invoices i WHERE i.order_id IS NOT NULL
 		  AND i.fecha_emision >= $1 AND i.fecha_emision <= $2 AND i.cae IS NOT NULL AND i.tipo::text LIKE 'factura%'))
 		GROUP BY o.hecho, o.fecha, o.numero, o.contacto_nombre, o.operaciones, o.id, o.facturado_at
@@ -921,7 +929,9 @@ func (s *Servicio) asientosDeInventario(ctx context.Context, idesde, ihasta time
 func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Time, reparto cobros.ResultadoDelReparto, alCobro map[string]bool) ([]Asiento, error) {
 	// El período va sobre la fecha corrida (fragmentos.FechaDelCheque), que
 	// nunca es anterior al evento: por eso el evento ya puede filtrar el
-	// final del período adentro, con el índice.
+	// final del período adentro, con el índice. Y el principio también, salvo
+	// en los cheques del mostrador (los únicos que se corren): con el
+	// cambio de estado de antes del mes, solo esos pueden caer en él.
 	rs, err := s.lectura.Query(ctx, `
 		SELECT * FROM (
 		SELECT `+fragmentos.FechaDelCheque("c", "e.at")+` AS asentado, c.numero, coalesce(c.banco, ''), c.sentido::text, e.desde::text, e.hacia::text,
@@ -931,7 +941,7 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 		  EXISTS (SELECT 1 FROM account_movements m WHERE m.cheque_id = c.id AND m.tipo = 'nota_debito'),
 		  c.order_payment_id IS NOT NULL, c.id::text, coalesce(`+cobros.ReciboDelCheque("c")+`, '')
 		FROM cheque_estados e JOIN cheques c ON c.id = e.cheque_id
-		WHERE e.at <= $2 AND e.hacia IN ('acreditado', 'rechazado')) x
+		WHERE e.at <= $2 AND (e.at >= $1 OR c.order_payment_id IS NOT NULL) AND e.hacia IN ('acreditado', 'rechazado')) x
 		WHERE x.asentado >= $1 AND x.asentado <= $2 ORDER BY x.asentado`, idesde, ihasta)
 	if err != nil {
 		return nil, err

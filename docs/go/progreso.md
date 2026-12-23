@@ -3934,3 +3934,21 @@ GET de los contratos. Todo en `docs/volumen.md`. Lo aprendido:
   deben» calculaban el saldo de todos los pedidos del año.
 - A vigilar: el cierre del contador (paquete, pendientes, asientos, deudores) recorre la historia
   entera y crece en línea recta con los años (hoy 2–4,5 s con un año).
+
+## 23/12/2026: el cierre del contador con años de historia (rama `cierre-por-periodo`, 01170 y 01171)
+
+El paquete, los pendientes, los asientos y los deudores sumaban la historia desde el principio. Con
+tres años (la base de un año copiada dos veces hacia atrás), el paquete pasó de 20,5 a 6,7 s y los
+pendientes de 12,4 a 4,9; todo en `docs/volumen.md`, «El cierre del contador con años de historia».
+Lo aprendido:
+
+- **Lo acumulado hasta un mes cerrado se guarda** (`saldos_de_apertura`, `reportes/saldos.go`), con
+  una huella: binario, reglas, cuándo se cerró cada mes y lo cargado después con fecha de antes que
+  ningún trigger frena. Sirve solo si todos los meses desde el primero con movimientos están
+  cerrados. La suma sigue donde quedó (`plegar`): los mismos `float64`.
+- **Un `IN (SELECT … FROM cte)` con un `ORDER BY` por un índice** hace que Postgres recorra la tabla
+  por ese índice y busque cada fila en la lista: con muchos candidatos, minutos. Unir los candidatos.
+- **La foto del cierre** (`TestVolumenFotoDelCierre`, con `MJBJ_VOLUMEN_CIERRE`) es la prueba de que
+  un cambio de rendimiento no mueve un centavo: sacarla con el código de antes y comparar.
+- Queda: el reparto de los cobros (`cobros.CargarEventos` + `RepartirCobros`) recorre la historia y
+  ahora es casi todo lo que tarda el cierre (3,6 s con tres años).

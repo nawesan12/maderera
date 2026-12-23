@@ -41,13 +41,24 @@ func medioLegible(m string) string {
 	if l, ok := medios[m]; ok {
 		return l
 	}
+	// Los de Mercado Pago (payment_type_id / payment_method_id).
 	switch m {
-	case "debito":
+	case "debito", "debit_card", "prepaid_card":
 		return "Tarjeta de débito"
-	case "credito":
+	case "credito", "credit_card":
 		return "Tarjeta de crédito"
+	case "account_money", "digital_wallet", "digital_currency":
+		return "Mercado Pago"
+	case "bank_transfer":
+		return "Transferencia bancaria"
+	case "ticket", "atm":
+		return "Efectivo"
 	}
-	return strings.ReplaceAll(m, "_", " ")
+	m = strings.TrimSpace(strings.ReplaceAll(m, "_", " "))
+	if m == "" {
+		return ""
+	}
+	return strings.ToUpper(m[:1]) + m[1:]
 }
 
 func vacio(p *string) bool { return p == nil || *p == "" }

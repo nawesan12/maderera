@@ -250,7 +250,10 @@ func TestResultadoDePago(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, asunto, html, _ := e.ultimo(t)
-	if asunto != "Pago recibido · $ 84.501" || !strings.Contains(html, "account_money") || strings.Contains(html, "visa") {
+	// Con centavos, como el recibo, y el medio con su nombre: decía
+	// «$ 84.501» y «account_money».
+	if asunto != "Pago recibido · $\u00a084.500,50" || !strings.Contains(html, "Mercado Pago") || strings.Contains(html, "account_money") ||
+		strings.Contains(html, "visa") {
 		t.Errorf("pago del pedido: %q", asunto)
 	}
 	if r := e.uno(t, `select count(*)::text from notifications_log where canal = 'push' and asunto = 'Pago acreditado · PED-000300'`); r != "1" {

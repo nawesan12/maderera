@@ -18,6 +18,20 @@ CREATE INDEX orders_bajo_lista_caja_idx ON orders ((coalesce(caja_branch_id, bra
 CREATE INDEX orders_credito_sin_autorizar_caja_idx ON orders ((coalesce(caja_branch_id, branch_id)), (coalesce(cobrada_at, created_at)))
 	WHERE credito_sin_autorizar > 0;
 
+-- Las ventas del puesto en cada turno (caja.CierresDeTurnos): por la caja
+-- adonde entró la plata y la hora; y aparte las anuladas, que se buscan sin
+-- fecha de inicio (se anulan en un turno posterior).
+CREATE INDEX orders_venta_del_puesto_idx ON orders ((coalesce(caja_branch_id, branch_id)), created_at)
+	WHERE origen = 'mostrador' AND clave_mostrador IS NOT NULL;
+CREATE INDEX orders_venta_anulada_del_puesto_idx ON orders ((coalesce(caja_branch_id, branch_id)), created_at)
+	WHERE origen = 'mostrador' AND clave_mostrador IS NOT NULL AND estado = 'cancelado';
+
+-- Los pedidos que pueden haber quedado sin cobrar
+-- (fragmentos.PuedeQuedarSinCobrar): el tablero de Pedidos, «Me deben» y la
+-- deuda del contador los buscan entre todos los del año.
+CREATE INDEX orders_puede_quedar_sin_cobrar_idx ON orders (created_at)
+	WHERE estado_pago IN ('pendiente', 'rechazado') AND estado <> 'cancelado';
+
 -- Los renglones de la cancelación de una venta (el hecho que la resta en el
 -- mes en que se canceló) se buscan por el id del hecho, que se calcula
 -- (fragmentos.HechoDeLaCancelacion): reportes.renglonesDelHecho.
@@ -26,6 +40,9 @@ CREATE INDEX orders_hecho_de_la_cancelacion_idx ON orders ((md5('cancelacion:' |
 
 -- +goose Down
 DROP INDEX orders_hecho_de_la_cancelacion_idx;
+DROP INDEX orders_puede_quedar_sin_cobrar_idx;
+DROP INDEX orders_venta_anulada_del_puesto_idx;
+DROP INDEX orders_venta_del_puesto_idx;
 DROP INDEX orders_credito_sin_autorizar_caja_idx;
 DROP INDEX orders_bajo_lista_caja_idx;
 DROP INDEX cash_movements_recibo_idx;

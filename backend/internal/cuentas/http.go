@@ -103,7 +103,7 @@ func mensaje(m string) respuesta { return ok(map[string]string{"ok": m}) }
 func (o respuesta) VisitListarChequesResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitCargarChequeResponse(w http.ResponseWriter) error     { return o.escribir(w) }
 func (o respuesta) VisitChequesEnCarteraResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitChequesTerminadosResponse(w http.ResponseWriter) error {
+func (o respuesta) VisitBuscarChequesResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
 func (o respuesta) VisitRechazarChequeDelClienteResponse(w http.ResponseWriter) error {
@@ -487,29 +487,39 @@ func (a *API) ListarCheques(ctx context.Context, r cuentasapi.ListarChequesReque
 	if err != nil {
 		return nil, err
 	}
-	// El contador mira la cartera, solo la del circuito blanco.
-	v, err := cobros.Cheques(ctx, a.pool, texto(r.Params.Estado), texto(r.Params.Sentido), roles.EsContador(ses.RolStaff))
+	// El contador mira la cartera, solo la del circuito blanco. Sin estado,
+	// lo que abre la pantalla («al-dia»); «todos» de una vez ya no: con un
+	// año eran 2.000 cheques y 1,2 MB (docs/volumen.md). Va por BuscarCheques.
+	estado := texto(r.Params.Estado)
+	if estado == "" || estado == "todos" {
+		estado = "al-dia"
+	}
+	v, err := cobros.Cheques(ctx, a.pool, estado, texto(r.Params.Sentido), roles.EsContador(ses.RolStaff))
 	return ok(v), err
 }
 
-// ChequesTerminados: los que ya no mueven plata, de a páginas.
-func (a *API) ChequesTerminados(ctx context.Context, r cuentasapi.ChequesTerminadosRequestObject) (cuentasapi.ChequesTerminadosResponseObject, error) {
+// BuscarCheques: los terminados, los quietos o cualquiera, de a páginas.
+func (a *API) BuscarCheques(ctx context.Context, r cuentasapi.BuscarChequesRequestObject) (cuentasapi.BuscarChequesResponseObject, error) {
 	ses, err := auth.Exigir(ctx, roles.QuienEntra("/admin/cheques")...)
 	if err != nil {
 		return nil, err
 	}
-	limite, desplazamiento := 30, 0
+	f := cobros.FiltroDeCheques{Grupo: "todos", Busqueda: texto(r.Params.Busqueda), Mes: texto(r.Params.Mes), Limite: 30,
+		SoloBlanco: roles.EsContador(ses.RolStaff)}
+	if r.Params.Grupo != nil {
+		f.Grupo = string(*r.Params.Grupo)
+	}
 	if r.Params.Limite != nil {
-		limite = *r.Params.Limite
+		f.Limite = *r.Params.Limite
 	}
 	if r.Params.Desplazamiento != nil {
-		desplazamiento = *r.Params.Desplazamiento
+		f.Desplazamiento = *r.Params.Desplazamiento
 	}
-	v, total, err := cobros.ChequesTerminados(ctx, a.pool, limite, desplazamiento, roles.EsContador(ses.RolStaff))
+	v, total, suma, err := cobros.BuscarCheques(ctx, a.pool, f)
 	if err != nil {
 		return nil, err
 	}
-	return ok(map[string]any{"filas": v, "total": total}), nil
+	return ok(map[string]any{"filas": v, "total": total, "suma": suma}), nil
 }
 
 func (a *API) ChequesEnCartera(ctx context.Context, _ cuentasapi.ChequesEnCarteraRequestObject) (cuentasapi.ChequesEnCarteraResponseObject, error) {

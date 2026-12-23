@@ -32,7 +32,7 @@ func (a *API) PlanillaDeCheques(ctx context.Context, r cuentasapi.PlanillaDeCheq
 	if err != nil {
 		return nil, err
 	}
-	cs, err := cobros.Cheques(ctx, a.pool, "todos", "todos", roles.EsContador(ses.RolStaff))
+	cs, err := cobros.PlanillaFiltrada(ctx, a.pool, texto(r.Params.Mes), roles.EsContador(ses.RolStaff))
 	if err != nil {
 		return nil, err
 	}

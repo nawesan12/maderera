@@ -390,11 +390,11 @@ paths:
     get:
       operationId: ListarCheques
       parameters:
-        - { name: estado, in: query, description: Un estado, «vivos» (los que todavía mueven plata) o «todos», schema: { type: string } }
-        - { name: sentido, in: query, schema: { type: string } }
+        - { name: estado, in: query, description: "Un estado, «vivos» (los que todavía mueven plata) o «al-dia» (los vivos sin los quietos: depositados o entregados con la fecha de pago de hace más de 90 días). Si falta, «al-dia»: el resto se pide de a páginas en /admin/cheques/buscar", schema: { type: string, maxLength: 20 } }
+        - { name: sentido, in: query, schema: { type: string, maxLength: 20 } }
       responses:
         "200":
-          description: Los vivos primero, por fecha de pago
+          description: Por fecha de pago
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/ChequeListado" } }
@@ -426,9 +426,10 @@ paths:
       operationId: PlanillaDeCheques
       description: >-
         La cartera entera (vivos y terminados) en CSV o Excel, para el
-        contador (objeciones de los empleados, E-21). El contador, solo la del
-        circuito blanco.
+        contador (objeciones de los empleados, E-21), o la de un mes de pago.
+        El contador, solo la del circuito blanco.
       parameters:
+        - { name: mes, in: query, description: aaaa-mm, los de fecha de pago en ese mes, schema: { type: string, maxLength: 7 } }
         - { name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }
       responses:
         "200":
@@ -436,23 +437,33 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
-  /api/v1/admin/cheques/terminados:
+  /api/v1/admin/cheques/buscar:
     get:
-      operationId: ChequesTerminados
+      operationId: BuscarCheques
+      description: >-
+        La cartera de a páginas: los terminados (acreditados, rechazados y
+        anulados, lo último que cambió primero), los quietos (depositados o
+        entregados con la fecha de pago de hace más de 90 días) o todos; por
+        mes de pago y por texto (número, banco, librador, cliente, proveedor
+        o recibo), con el total y la suma de lo que coincide.
       parameters:
+        - { name: grupo, in: query, schema: { type: string, enum: [todos, terminados, quietos] } }
+        - { name: busqueda, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: mes, in: query, description: aaaa-mm, la fecha de pago en hora argentina, schema: { type: string, maxLength: 7 } }
         - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
         - { name: desplazamiento, in: query, schema: { type: integer, minimum: 0 } }
       responses:
         "200":
-          description: Los acreditados, rechazados y anulados, lo último que cambió primero, con el total para paginar
+          description: Una página, con el total y la suma para paginar
           content:
             application/json:
               schema:
                 type: object
-                required: [filas, total]
+                required: [filas, total, suma]
                 properties:
                   filas: { type: array, items: { $ref: "#/components/schemas/ChequeListado" } }
                   total: { type: integer }
+                  suma: { type: number, format: double }
   /api/v1/admin/cheques/cartera:
     get:
       operationId: ChequesEnCartera

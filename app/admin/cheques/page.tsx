@@ -5,7 +5,7 @@ import {
   type AvisoManualListo,
 } from "@/lib/whatsapp/aviso-manual-datos";
 import Link from "next/link";
-import { Banknote, ChevronDown } from "lucide-react";
+import { Banknote, ChevronDown, SearchX } from "lucide-react";
 import { RotuloDelCircuito } from "@/components/admin/circuito";
 import { diasHasta, formatearMonto } from "@/lib/formato";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
@@ -18,11 +18,13 @@ import {
 } from "@/components/admin/paginador";
 import { fechaCorta, plural } from "@/components/admin/formato";
 import {
-  chequesTerminados,
+  buscarCheques,
   listarCheques,
   type ChequeListado,
 } from "@/lib/dal/admin/cheques";
+import { nombreDelMes } from "@/lib/mes";
 import { AccionesDeCheque, AccionesDeReclamo, AltaDeCheque } from "./vista";
+import { BuscadorCheques } from "./buscador";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar, puedeModificar } from "@/lib/roles";
 
@@ -61,14 +63,26 @@ const TRAMOS: { titulo: string; hasta: number }[] = [
  * lados: no se depositan ni se cubren, pero pueden rebotar. Van aparte.
  *
  * Los terminados se piden de a páginas: el backend los traía todos, y con los
- * años eran miles debajo de la cartera.
+ * años eran miles debajo de la cartera. Lo mismo los quietos: depositados o
+ * endosados con la fecha de pago de hace más de 90 días que nadie marcó
+ * (con un año de datos, la mitad de la cartera viva). La pantalla abre con
+ * el resto, que es lo del lunes: 366 KB pasaron a 190.
+ *
+ * Con una búsqueda o un mes de pago, la pantalla es otra: la lista de lo que
+ * coincide en toda la cartera, viva o terminada, de a páginas y con su suma.
+ * Es como la mira el contador: los cheques de noviembre.
  */
 export default async function ChequesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string }>;
+  searchParams: Promise<{ pagina?: string; quietos?: string; buscar?: string; mes?: string }>;
 }) {
-  const pagina = leerPagina((await searchParams).pagina);
+  const params = await searchParams;
+  const pagina = leerPagina(params.pagina);
+  const paginaQuietos = leerPagina(params.quietos);
+  const busqueda = params.buscar?.trim().slice(0, 200) ?? "";
+  const mes = params.mes && /^\d{4}-\d{2}$/.test(params.mes) ? params.mes : "";
+  const filtrando = busqueda !== "" || mes !== "";
   /*
    * El contador mira la cartera del circuito blanco (Go la filtra) y no
    * mueve nada: sin cargar, depositar, rechazar ni reclamar, y sin enlaces a
@@ -80,9 +94,12 @@ export default async function ChequesPage({
     clientes: puedeEntrar("/admin/clientes", rol),
     proveedores: puedeEntrar("/admin/proveedores", rol),
   };
-  const [vivos, terminados] = await Promise.all([
-    listarCheques({ estado: "vivos" }),
-    chequesTerminados(pagina, POR_PAGINA),
+  const sinFilas = { total: 0, suma: 0, filas: [] as ChequeListado[] };
+  const [vivos, quietos, terminados, encontrados] = await Promise.all([
+    filtrando ? Promise.resolve([] as ChequeListado[]) : listarCheques({ estado: "al-dia" }),
+    filtrando ? Promise.resolve(sinFilas) : buscarCheques({ grupo: "quietos" }, paginaQuietos, POR_PAGINA),
+    filtrando ? Promise.resolve(sinFilas) : buscarCheques({ grupo: "terminados" }, pagina, POR_PAGINA),
+    filtrando ? buscarCheques({ grupo: "todos", busqueda, mes }, pagina, POR_PAGINA) : Promise.resolve(sinFilas),
   ]);
 
   // Por día argentino, como la fecha que se muestra (diasHasta).
@@ -122,7 +139,7 @@ export default async function ChequesPage({
   const avisos = !vista.editable ? {} : await avisosManuales(
     "cheque_rechazado",
     "cheque",
-    terminados.filas
+    [...terminados.filas, ...encontrados.filas]
       .filter(
         (c) =>
           c.estado === "rechazado" && c.sentido === "recibido" && c.customerId,
@@ -132,7 +149,8 @@ export default async function ChequesPage({
 
   const total = (lista: ChequeListado[]) =>
     lista.reduce((s, c) => s + c.importe, 0);
-  const vacio = vivos.length === 0 && terminados.total === 0;
+  const vacio = !filtrando && vivos.length === 0 && quietos.total === 0 && terminados.total === 0;
+  const urlCsv = mes ? `/admin/cheques/exportar?mes=${mes}` : "/admin/cheques/exportar";
 
   return (
     <div className="space-y-6">
@@ -140,12 +158,52 @@ export default async function ChequesPage({
         {/* La cartera en la planilla del contador (E-21): era la única
             pantalla suya sin descarga. Al lado del alta, para el admin. */}
         <div className="flex flex-wrap items-center gap-2">
-          {!vacio && <Descarga href="/admin/cheques/exportar" texto="CSV" clase="border border-linea hover:bg-muted" />}
+          {!vacio && <Descarga href={urlCsv} texto={mes ? `CSV de ${nombreDelMes(mes).split(" ")[0]}` : "CSV"} clase="border border-linea hover:bg-muted" />}
           {vista.editable && <AltaDeCheque />}
         </div>
       </EncabezadoPanel>
 
-      {vacio ? (
+      {!vacio && <BuscadorCheques busquedaActual={busqueda} mesActual={mes} />}
+
+      {filtrando ? (
+        encontrados.total === 0 ? (
+          <div className="tarjeta-hundida rounded-xl px-5 py-12 text-center">
+            <SearchX className="mx-auto mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
+            <p className="text-base font-medium">
+              {busqueda ? `Ningún cheque coincide con «${busqueda}»` : "Ningún cheque"}
+              {mes && ` que se pague en ${nombreDelMes(mes)}`}
+            </p>
+            <Link
+              href="/admin/cheques"
+              className="mt-4 inline-flex h-12 items-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+            >
+              Volver a la cartera
+            </Link>
+          </div>
+        ) : (
+          <GrupoListado
+            titulo={`${mes ? `Se pagan en ${nombreDelMes(mes)}` : "Encontrados"} · ${formatearMonto(encontrados.suma)}`}
+            cantidad={encontrados.total}
+          >
+            <Grilla>
+              {encontrados.filas.map((c) => {
+                const vivo = ["informado", "cartera", "depositado", "entregado"].includes(c.estado) || c.reclamo === "pendiente";
+                return (
+                  <Tarjeta
+                    key={c.id}
+                    vista={vista}
+                    cheque={c}
+                    dias={vivo && c.reclamo !== "pendiente" ? enDias(c.fechaPago) : null}
+                    apagado={!vivo && !avisos[c.id]}
+                    aviso={avisos[c.id] ?? null}
+                  />
+                );
+              })}
+            </Grilla>
+            <Paginador pagina={pagina} total={encontrados.total} params={{ buscar: busqueda, mes }} />
+          </GrupoListado>
+        )
+      ) : vacio ? (
         <div className="tarjeta-hundida py-16 text-center">
           <Banknote className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
           <p className="text-base font-medium">La cartera está vacía</p>
@@ -228,6 +286,37 @@ export default async function ChequesPage({
             </GrupoListado>
           )}
 
+          {/* Los quietos, plegados y de a páginas: siguen vivos (hay que
+              marcar que se acreditaron, que el proveedor los cobró o que
+              rebotaron), pero no son lo del lunes. */}
+          {quietos.total > 0 && (
+            <details id="quietos" className="group mt-[22px] scroll-mt-24" open={paginaQuietos > 1 || undefined}>
+              <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2.5 gap-y-1">
+                <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-texto-2">
+                  Sin novedad hace más de 90 días · {formatearMonto(quietos.suma)}
+                </h2>
+                <span className="tabular rounded-full bg-chip px-2.5 py-0.5 text-sm font-semibold text-texto-2">
+                  {quietos.total}
+                </span>
+                <ChevronDown className="h-5 w-5 text-texto-2 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="mt-[11px] space-y-3">
+                <Grilla>
+                  {quietos.filas.map((c) => (
+                    <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
+                  ))}
+                </Grilla>
+                <Paginador
+                  pagina={paginaQuietos}
+                  total={quietos.total}
+                  params={{ pagina: pagina > 1 ? String(pagina) : undefined }}
+                  nombre="quietos"
+                  etiqueta="Páginas de los quietos"
+                />
+              </div>
+            </details>
+          )}
+
           {/* Los terminados, plegados: abiertos, la página llegaba a 9.000
               px en el teléfono y 14.000 en la computadora (M2S4-037,
               M3S4-019). Se abren solos al cambiar de página. */}
@@ -253,7 +342,12 @@ export default async function ChequesPage({
                     />
                   ))}
                 </Grilla>
-                <Paginador pagina={pagina} total={terminados.total} params={{}} />
+                <Paginador
+                  pagina={pagina}
+                  total={terminados.total}
+                  params={{ quietos: paginaQuietos > 1 ? String(paginaQuietos) : undefined }}
+                  etiqueta="Páginas de los terminados"
+                />
               </div>
             </details>
           )}

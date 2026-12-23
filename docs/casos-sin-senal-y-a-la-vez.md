@@ -148,9 +148,10 @@ Cada caso dice qué pasa, qué hacía el sistema (leído en el código y probado
 | Cobrar en el mostrador | clave de la venta | `TestMismaClaveVeinteVecesEsUnaVenta` | bien |
 | Cobrar la cuenta corriente | clave del diálogo | `TestElMismoCobroDiezVecesEsUnRecibo` | bien (prueba nueva) |
 | Facturar un pedido | una factura por pedido | `TestFacturarPedidoUnaSolaVez` | bien |
-| Factura manual | clave del formulario (01131) | `TestLaMismaFacturaManualCincoVecesEsUna` | **arreglado** |
+| Factura manual | clave del formulario (01131) y huella (01160) | `TestLaMismaFacturaManualCincoVecesEsUna`, `TestLaMismaClaveConOtrosDatosNoDevuelveLaVieja` | **arreglado** |
 | Pago a proveedor | clave del formulario (01130) | `TestElMismoPagoCincoVecesEsUnPago` | **arreglado** (caso 7) |
-| Traslado de stock | clave del diálogo (01130) | `TestElMismoTrasladoCincoVecesEsUnTraslado` | **arreglado** (caso 8) |
+| Traslado de stock | clave del diálogo (01130) y huella (01160) | `TestElMismoTrasladoCincoVecesEsUnTraslado` | **arreglado** (caso 8) |
+| Presupuesto, corte y producto nuevos | clave y huella del formulario (01161) | `TestElMismoPresupuestoCincoVecesEsUno`, `TestElMismoCorteCincoVecesEsUno`, `TestElMismoProductoCincoVecesEsUno` | **arreglado** (23/12) |
 | Devolución | clave | `TestDevolucionConLaMismaClave`, `TestDosDevolucionesALaVez` | bien |
 | Comprar en el sitio | el carrito, una vez | `TestConfirmarDosVecesElMismoCarrito` | bien |
 | Retiro de caja, caja fuerte | clave del movimiento | `TestMovimientoDiferidoRepetible` | bien |
@@ -164,6 +165,18 @@ Cada caso dice qué pasa, qué hacía el sistema (leído en el código y probado
 **Estado:** bien.
 
 ---
+
+## La revisión del 23/12
+
+Una revisión de solo lectura de lo de arriba encontró huecos. Lo que se arregló:
+
+- **La clave no comparaba los datos.** La factura manual y el traslado devolvían lo que ya había salido aunque el reintento trajera otro receptor, otros renglones u otra caja. Ahora guardan la huella de lo que se mandó (migración 01160, `invoices.huella` y `stock_traslados.huella`, como `orders.huella_mostrador`): con otra huella dicen «Esa factura ya salió como … con otros datos. Revisala antes de hacer otra.» o «Ese traslado ya salió como TRA-… con otros datos». Pruebas: `TestLaMismaClaveConOtrosDatosNoDevuelveLaVieja`, `TestElMismoTrasladoCincoVecesEsUnTraslado`.
+- **Las pantallas no sabían cuándo renovar la clave.** `conClave` (`lib/sin-senal.ts`) la deja igual sin señal (no se sabe si llegó) y saca otra si Go ya contestó y los datos cambiaron. El diálogo del traslado saca una nueva al abrirse, salvo que el último envío se haya quedado sin señal: antes quedaba trabado en «otros datos» hasta recargar. Pruebas: `tests/sin-senal.test.ts`.
+- **Presupuesto, corte y producto nuevos (caso 6) decían «no se guardó» aunque pudo haber llegado:** un corte duplicado en la cola del taller. Ahora llevan clave y huella de punta a punta (migración 01161, `quotes`, `cutting_orders` y `products`), y sin señal dicen `SIN_SENAL_CON_CLAVE`. El código armado de una medida sin código sale de la clave, así el reintento manda el mismo. Pruebas: `TestElMismoPresupuestoCincoVecesEsUno`, `TestElMismoCorteCincoVecesEsUno`, `TestElMismoProductoCincoVecesEsUno`.
+- **La transferencia «ya cobrada» (caso 13)** decía «devolvele la plata al cliente» cuando casi siempre es la misma transferencia que el vendedor ya cobró con un recibo. Ahora nombra el recibo y pide fijarse primero. Prueba: `TestLaTransferenciaYaCobradaNombraElRecibo`.
+- **La pestaña duplicada (caso 17).** «Duplicar pestaña» copia el sessionStorage y las dos compartían la venta. La copia arranca como navegación del historial (`back_forward`): ahí la pestaña saca número nuevo. La original sigue latiendo, así que la copia arranca vacía; la misma pestaña que vuelve con «Atrás» soltó la suya al irse y la adopta. **Queda:** un navegador que no marque la copia como `back_forward` (Chrome y Edge sí; Safari y Firefox sin probar). Ahí lo sigue frenando la huella del cobro. Pruebas: `tests/venta-en-curso.test.ts`.
+
+Además, fuera de estos casos: el enlace de firma vencido daba 200 con «no encontrado» detrás del Suspense (la existencia no miraba `firmado_at`); la búsqueda de pedidos cortaba en 300 sin avisar; el respaldo por hora podía dejar el de ayer con el nombre de hoy (ahora `por-hora/AAAA-MM-DD-HH.dump` y despierta en punto), y el estado de ARCA pedía ticket y puntos de venta cada vez que se abría la pantalla.
 
 ## En una línea
 

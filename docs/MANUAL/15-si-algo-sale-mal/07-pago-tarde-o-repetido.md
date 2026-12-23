@@ -13,6 +13,8 @@ para: admin
 
 5. Volvé a **Cobranzas** y tocá **Consultar** en ese pago: queda **Reintegrado**.
 
+> Ojo: una transferencia de un pedido que ya se cobró con un recibo dice «ya cobrado con el recibo R-…». Casi siempre es la misma plata: fijate en el banco. Si es la misma, rechazá el comprobante; si es otra, devolvele la plata al cliente.
+
 > Ojo: un pago de un pedido cancelado no se acredita; si el cliente igual quiere la mercadería, hacé un pedido nuevo.
 
 > Ojo: si cambiaste el pedido mientras el cliente pagaba, el pago se acredita por lo que pagó y el pedido queda **Pendiente**: el **Historial** dice cuánto falta cobrar.

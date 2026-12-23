@@ -21,6 +21,8 @@ para: admin, vendedor
 
 > Ojo: si la PC no estaba elegida como caja antes del corte, sin internet no se puede cobrar.
 
-> En el panel, si un pago a proveedor, un traslado o una factura dicen «No hay señal y no sabemos si llegó», volvé a tocar cuando vuelva internet: no se hace dos veces.
+> En el panel, si un pago a proveedor, un traslado, una factura, un presupuesto, un corte o un producto nuevo dicen «No hay señal y no sabemos si llegó», volvé a tocar cuando vuelva internet: no se hace dos veces.
+
+> Ojo: si mientras tanto cambiaste algo y dice «ya salió con otros datos» (o «ya se guardó», «ya se cargó»), el primero sí llegó. Buscalo y revisalo antes de hacer otro.
 
 Ver también: [¿Qué hago si me equivoqué en una venta?](me-equivoque)

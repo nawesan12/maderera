@@ -796,6 +796,12 @@ type VistaDePedidos struct {
 // PorPaginaDeHistorial es cuántos pedidos trae cada página del historial.
 const PorPaginaDeHistorial = 50
 
+// TopeSinVista es cuántos pedidos trae el listado sin vista (la búsqueda del
+// tablero): los más nuevos que coinciden. Sin tope, buscar «PED-2» con un
+// año de datos devolvía 11.000 pedidos y 7 MB, y sin búsqueda, 19 MB
+// (docs/volumen.md). El historial sigue yendo por páginas.
+const TopeSinVista = 300
+
 // ListarPedidos es listarPedidos: lo más nuevo primero.
 func (s *Servicio) ListarPedidos(ctx context.Context, f Filtros) ([]PedidoListado, error) {
 	return s.ListarPedidosEn(ctx, f, VistaDePedidos{})
@@ -842,6 +848,8 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 			pagina = 1
 		}
 		pie = fmt.Sprintf(" LIMIT %d OFFSET %d", PorPaginaDeHistorial+1, (pagina-1)*PorPaginaDeHistorial)
+	case "":
+		pie = fmt.Sprintf(" LIMIT %d", TopeSinVista)
 	}
 	if f.Estado != "" && f.Estado != "todos" && f.Estado != EstadoSinCobrar {
 		cond = append(cond, "o.estado::text = "+a.poner(f.Estado))

@@ -153,17 +153,51 @@ func (s *Servicio) asientosDeDeudores(ctx context.Context, desde, hasta time.Tim
 }
 
 // asientosDelPeriodoCon es AsientosDelPeriodo con el reparto hasta el fin
-// del período ya hecho.
+// del período ya hecho. Con la regla «deposito_de_efectivo» en «lo_que_hay»,
+// cada depósito sale de lo que la Caja tiene en ese momento: la de antes del
+// período es lo acumulado de la historia (historia, desde el último mes
+// cerrado). Antes la recalculaba entera en cada mes que se miraba.
 func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.Time, reparto cobros.ResultadoDelReparto) ([]Asiento, error) {
-	idesde, ihasta := instantes(desde, hasta)
-	asientos, err := s.asientosDeVentas(ctx, idesde, ihasta)
+	asientos, _, err := s.armarAsientos(ctx, desde, hasta, reparto)
 	if err != nil {
 		return nil, err
 	}
+	if v, err := reglas.Valor(ctx, s.pool, reglas.DepositoDeEfectivo); err != nil {
+		return nil, err
+	} else if v == "lo_que_hay" {
+		antes := 0.0
+		if inicio := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC); desde.After(inicio) {
+			// Hasta el día anterior al primero del período a las 0, como
+			// siempre (el último día del mes anterior queda afuera: ver
+			// docs/volumen.md, «Lo que queda»).
+			h, err := s.historia(ctx, desde.AddDate(0, 0, -1), reparto)
+			if err != nil {
+				return nil, err
+			}
+			antes = redondear(h.Caja)
+		}
+		asientos = DepositosConLoQueHay(asientos, antes)
+		OrdenarAsientos(asientos)
+	}
+	return asientos, nil
+}
+
+// armarAsientos son los asientos del período en el orden del diario, sin la
+// regla de los depósitos, y aparte los que pueden tocar Deudores por ventas
+// (los de asientosDeDeudores, en su mismo orden: las ventas, los cobros, los
+// cheques y la deuda sin comprobante). Los dos comparten los asientos: nadie
+// los modifica.
+func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, reparto cobros.ResultadoDelReparto) (asientos, deDeudores []Asiento, err error) {
+	idesde, ihasta := instantes(desde, hasta)
+	ventas, err := s.asientosDeVentas(ctx, idesde, ihasta)
+	if err != nil {
+		return nil, nil, err
+	}
+	asientos = append(asientos, ventas...)
 
 	cobros, alCobro, err := s.asientosDeCobro(ctx, idesde, ihasta, reparto)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	asientos = append(asientos, cobros...)
 
@@ -177,7 +211,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		  AND NOT EXISTS (SELECT 1 FROM expenses e WHERE e.purchase_invoice_id = f.id)
 		ORDER BY f.fecha_emision`, desde, hasta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for rs.Next() {
 		var fecha time.Time
@@ -186,7 +220,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		var neto, i21, i105, i27, perc, total, exento, percIva, percIibb jsmath.Num
 		if err := rs.Scan(&fecha, &tipo, &pv, &nro, &proveedor, &neto, &i21, &i105, &i27, &perc, &total, &exento, &percIva, &percIibb); err != nil {
 			rs.Close()
-			return nil, err
+			return nil, nil, err
 		}
 		asientos = append(asientos, AsientoDeCompra(CompraAAsentar{Fecha: fecha,
 			Comprobante: compras.NombreComprobanteCompra(tipo) + " " + compras.NumeroDeCompra(pv, nro), Proveedor: proveedor,
@@ -196,7 +230,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 	}
 	rs.Close()
 	if err := rs.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// Cada pago con sus partes (con qué salió la plata: el cheque endosado
@@ -213,7 +247,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		WHERE (p.fecha >= $1 AND p.fecha <= $2) OR (p.anulado_at >= $1 AND p.anulado_at <= $2)
 		ORDER BY p.fecha`, idesde, ihasta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for rs.Next() {
 		var fecha time.Time
@@ -230,7 +264,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		var porImpuesto map[string]float64
 		if err := rs.Scan(&fecha, &proveedor, &referencia, &total, &neto, &medio, &anulado, &circuito, &partes, &porImpuesto); err != nil {
 			rs.Close()
-			return nil, err
+			return nil, nil, err
 		}
 		var salidas []SalidaDePago
 		for _, x := range partes {
@@ -261,12 +295,12 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 	}
 	rs.Close()
 	if err := rs.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	cheques, err := s.asientosDeCheques(ctx, idesde, ihasta, reparto, alCobro)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	asientos = append(asientos, cheques...)
 
@@ -279,7 +313,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		WHERE m.tipo = 'retiro' AND m.created_at >= $1 AND m.created_at <= $2 AND `+retiroAlBanco+`
 		ORDER BY m.created_at`, idesde, ihasta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for rs.Next() {
 		var fecha time.Time
@@ -287,7 +321,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		var motivo, sucursal string
 		if err := rs.Scan(&fecha, &importe, &motivo, &sucursal); err != nil {
 			rs.Close()
-			return nil, err
+			return nil, nil, err
 		}
 		if importe < 0 {
 			importe = -importe
@@ -302,22 +336,22 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 	}
 	rs.Close()
 	if err := rs.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	caja, err := s.asientosDeCaja(ctx, idesde, ihasta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	asientos = append(asientos, caja...)
 	costo, err := s.asientosDeCosto(ctx, idesde, ihasta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	asientos = append(asientos, costo...)
 	inventario, err := s.asientosDeInventario(ctx, idesde, ihasta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	asientos = append(asientos, inventario...)
 
@@ -327,7 +361,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		FROM expenses e LEFT JOIN purchase_invoices f ON f.id = e.purchase_invoice_id AND f.anulada_at IS NULL
 		WHERE e.fecha >= $1 AND e.fecha <= $2 AND e.anulado_at IS NULL ORDER BY e.fecha`, desde, hasta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for rs.Next() {
 		var g GastoAAsentar
@@ -335,7 +369,7 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		var circuito, tipo string
 		if err := rs.Scan(&g.Fecha, &g.Descripcion, &g.Categoria, &importe, &g.Medio, &circuito, &tipo, &iva, &percepciones); err != nil {
 			rs.Close()
-			return nil, err
+			return nil, nil, err
 		}
 		g.Importe = importe.F()
 		if tipo != "" && compras.DaCreditoFiscal(tipo) {
@@ -349,43 +383,33 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 	}
 	rs.Close()
 	if err := rs.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	mas, err := s.asientosAImputar(ctx, idesde, ihasta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	asientos = append(asientos, mas...)
 	if mas, err = s.asientosDeAjustesDeProveedores(ctx, idesde, ihasta); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	asientos = append(asientos, mas...)
-	if mas, err = s.asientosDeDeudaSinComprobante(ctx, idesde, ihasta); err != nil {
-		return nil, err
+	deuda, err := s.asientosDeDeudaSinComprobante(ctx, idesde, ihasta)
+	if err != nil {
+		return nil, nil, err
 	}
-	asientos = append(asientos, mas...)
+	asientos = append(asientos, deuda...)
 	if mas, err = s.asientosDeLiquidaciones(ctx, idesde, ihasta); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	asientos = append(asientos, mas...)
-
 	OrdenarAsientos(asientos)
-	if v, err := reglas.Valor(ctx, s.pool, reglas.DepositoDeEfectivo); err != nil {
-		return nil, err
-	} else if v == "lo_que_hay" {
-		antes := 0.0
-		if inicio := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC); desde.After(inicio) {
-			previos, err := s.asientosDelPeriodoCon(ctx, inicio, desde.AddDate(0, 0, -1), reparto)
-			if err != nil {
-				return nil, err
-			}
-			antes = SaldoDeCuenta(DelCircuito(previos, ""), Cuentas.Caja)
-		}
-		asientos = DepositosConLoQueHay(asientos, antes)
-		OrdenarAsientos(asientos)
-	}
-	return asientos, nil
+
+	deDeudores = make([]Asiento, 0, len(ventas)+len(cobros)+len(cheques)+len(deuda))
+	deDeudores = append(append(append(append(deDeudores, ventas...), cobros...), cheques...), deuda...)
+	OrdenarAsientos(deDeudores)
+	return asientos, deDeudores, nil
 }
 
 // asientosAImputar son los movimientos de plata que el sistema no sabe
@@ -786,13 +810,21 @@ func (s *Servicio) asientosDeCaja(ctx context.Context, idesde, ihasta time.Time)
 // CAE.
 func (s *Servicio) asientosDeCosto(ctx context.Context, idesde, ihasta time.Time) ([]Asiento, error) {
 	var out []Asiento
+	// En un mes, de cada hecho a sus renglones por índice (renglonesDelHecho,
+	// como los reportes de un período corto): con todos los renglones de la
+	// historia agrupados, el costo de un mes leía los 100.000 del año. En la
+	// historia entera, como estaba.
+	renglones := hechosDeVenta + ` o JOIN ` + todosLosRenglones + ` oi ON oi.hecho = o.hecho`
+	if ihasta.Sub(idesde) <= diasDeUnPeriodoCorto*24*time.Hour {
+		renglones = hechosDeVenta + ` o JOIN LATERAL ` + renglonesDelHecho + ` oi ON true`
+	}
 	rs, err := s.lectura.Query(ctx, `
 		SELECT o.fecha, o.numero, coalesce(nullif(o.contacto_nombre, ''), ''), o.operaciones = 0 AND o.hecho <> o.id,
 		  o.facturado_at IS NOT NULL AND mes_de_instante(o.facturado_at) <= mes_de_instante(o.fecha),
 		  (SELECT min(i.fecha_emision) FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado <> 'borrador'
 		     AND i.cae IS NOT NULL AND i.cae_ambiente IS DISTINCT FROM 'homologacion'),
 		  coalesce(sum(`+costoDelRenglon+`) FILTER (WHERE `+costoConocido+`), 0)::float8
-		FROM `+hechosDeVenta+` o JOIN `+todosLosRenglones+` oi ON oi.hecho = o.hecho
+		FROM `+renglones+`
 		WHERE o.fecha <= $2 AND (o.fecha >= $1 OR o.id IN (SELECT i.order_id FROM invoices i WHERE i.order_id IS NOT NULL
 		  AND i.fecha_emision >= $1 AND i.fecha_emision <= $2 AND i.cae IS NOT NULL AND i.tipo::text LIKE 'factura%'))
 		GROUP BY o.hecho, o.fecha, o.numero, o.contacto_nombre, o.operaciones, o.id, o.facturado_at
@@ -921,7 +953,9 @@ func (s *Servicio) asientosDeInventario(ctx context.Context, idesde, ihasta time
 func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Time, reparto cobros.ResultadoDelReparto, alCobro map[string]bool) ([]Asiento, error) {
 	// El período va sobre la fecha corrida (fragmentos.FechaDelCheque), que
 	// nunca es anterior al evento: por eso el evento ya puede filtrar el
-	// final del período adentro, con el índice.
+	// final del período adentro, con el índice. Y el principio también, salvo
+	// en los cheques del mostrador (los únicos que se corren): con el
+	// cambio de estado de antes del mes, solo esos pueden caer en él.
 	rs, err := s.lectura.Query(ctx, `
 		SELECT * FROM (
 		SELECT `+fragmentos.FechaDelCheque("c", "e.at")+` AS asentado, c.numero, coalesce(c.banco, ''), c.sentido::text, e.desde::text, e.hacia::text,
@@ -931,7 +965,7 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 		  EXISTS (SELECT 1 FROM account_movements m WHERE m.cheque_id = c.id AND m.tipo = 'nota_debito'),
 		  c.order_payment_id IS NOT NULL, c.id::text, coalesce(`+cobros.ReciboDelCheque("c")+`, '')
 		FROM cheque_estados e JOIN cheques c ON c.id = e.cheque_id
-		WHERE e.at <= $2 AND e.hacia IN ('acreditado', 'rechazado')) x
+		WHERE e.at <= $2 AND (e.at >= $1 OR c.order_payment_id IS NOT NULL) AND e.hacia IN ('acreditado', 'rechazado')) x
 		WHERE x.asentado >= $1 AND x.asentado <= $2 ORDER BY x.asentado`, idesde, ihasta)
 	if err != nil {
 		return nil, err
@@ -1309,12 +1343,14 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 	// El saldo de 1.1.03 hasta el fin del mes reparte hasta el mismo instante
 	// que el de arriba (instantes da el mismo ihasta con cualquier desde):
 	// usa el mismo reparto en vez de repetirlo, y solo los asientos que
-	// pueden tocar Deudores (asientosDeDeudores).
-	todos, err := s.asientosDeDeudores(ctx, time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), hasta, reparto)
+	// pueden tocar Deudores (asientosDeDeudores). Lo de toda la historia,
+	// desde el último mes cerrado (historia): antes se armaba entera dos
+	// veces, una para Deudores y otra para los fondos de abajo.
+	h, err := s.historia(ctx, hasta, reparto)
 	if err != nil {
 		return nil, err
 	}
-	if dif := redondear(SaldoDeCuenta(DelCircuito(todos, "blanco"), Cuentas.Deudores) - listado); dif > 0.01 || dif < -0.01 {
+	if dif := redondear(redondear(h.Deudores) - listado); dif > 0.01 || dif < -0.01 {
 		out = append(out, pendiente("deudores-mayor", "El listado de deudores no da el mayor",
 			"El saldo de Deudores por ventas del archivo difiere en "+formato.Moneda(dif)+" de lo que suman las cuentas.", 1,
 			"/admin/cierre"))
@@ -1323,10 +1359,7 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 	// quedar en negativo: si quedan, algo entró por un archivo y salió por el
 	// otro, o salió sin haber entrado (mes simulado, M3S1-002 y M3S3-001).
 	// Con todo lo asentado hasta el fin del mes, en el renglón de avisos.
-	fondos, err := s.asientosDelPeriodoCon(ctx, time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), hasta, reparto)
-	if err != nil {
-		return nil, err
-	}
+	fondos := map[string]float64{Cuentas.Caja: h.Caja, Cuentas.Banco: h.Banco, Cuentas.ValoresADepositar: h.Valores}
 	// Cada cuenta lleva a la pantalla donde se mira lo que la mueve: la caja,
 	// las cobranzas del banco y la cartera de cheques. «Resolver» llevaba al
 	// mismo cierre (mes 23).
@@ -1341,7 +1374,7 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 	}
 	var enRojo []CasoDelCierre
 	for _, c := range []string{Cuentas.Caja, Cuentas.Banco, Cuentas.ValoresADepositar} {
-		if saldo := SaldoDeCuenta(DelCircuito(fondos, "blanco"), c); saldo < -0.009 {
+		if saldo := redondear(fondos[c]); saldo < -0.009 {
 			x := saldo
 			enRojo = append(enRojo, CasoDelCierre{Nombre: c + " " + nombresDeCuenta[c], Importe: &x, Donde: dondeSeMira[c]})
 		}

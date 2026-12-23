@@ -1244,6 +1244,13 @@ func AsientoDeLiquidacion(fecha time.Time, referencia string, bruto, comision fl
 // «estudio», el de arranque, todo el depósito sale de la Caja del estudio y
 // esa Caja puede quedar en negativo (recorrido M4-095).
 func DepositosConLoQueHay(asientos []Asiento, cajaAntes float64) []Asiento {
+	out, _ := depositosConLoQueHay(asientos, cajaAntes)
+	return out
+}
+
+// depositosConLoQueHay es DepositosConLoQueHay, y además el saldo de la Caja
+// con el que terminó: con él sigue el período que viene (historia).
+func depositosConLoQueHay(asientos []Asiento, cajaAntes float64) ([]Asiento, float64) {
 	out := append([]Asiento(nil), asientos...)
 	orden := make([]int, len(out))
 	for i := range orden {
@@ -1275,5 +1282,5 @@ func DepositosConLoQueHay(asientos []Asiento, cajaAntes float64) []Asiento {
 		}
 		saldo = redondear(saldo + SaldoDeCuenta([]Asiento{a}, Cuentas.Caja))
 	}
-	return out
+	return out, saldo
 }

@@ -206,15 +206,9 @@ Los inicios de cada rol, después: vendedor 68 ms, depósito 44, aserradero 6
 
 ## Lo que conviene vigilar
 
-- **El cierre del contador lee la historia entera.** `/admin/cierre/paquete`
-  (4 s), `/admin/cierre/pendientes` (4,5 s), los asientos (2 s) y los
-  deudores en CSV (1,5 s) recorren todos los cobros, comprobantes y recibos
-  desde el principio, por diseño (el reparto FIFO y los asientos se
-  recalculan para no mover meses cerrados). Crecen en línea recta con los
-  años: con tres años, el paquete andaría por los 12 s. Es una descarga por
-  mes y va por el pool de reportes (un minuto de tope por consulta), pero si
-  pasa de los 30 s habrá que asentar lo de los meses cerrados (una foto al
-  cerrar) en vez de recalcularlo.
+- **El cierre del contador** ya no recorre la historia salvo en el reparto
+  de los cobros (ver «El cierre del contador con años de historia», abajo):
+  con tres años, el paquete tarda 6,7 s y no 20, y casi todo es el reparto.
 - **El reporte de ventas del año** (1,6 s) y el de lo más vendido del año
   agrupan cien mil renglones; es lo esperable, y crece con el volumen del
   año, no con la historia.
@@ -304,3 +298,143 @@ Para volver a medir: generar la base como arriba, levantar la API contra
 ella y recorrer las pantallas; `ALTER DATABASE mjbj_volumen SET
 session_preload_libraries = 'auto_explain'` (con `auto_explain.log_analyze`)
 deja en el log del contenedor el plan de cada consulta lenta.
+
+## El cierre del contador con años de historia (23/12/2026)
+
+Con un año, el paquete del contador, los pendientes, los asientos y los
+deudores tardaban de 1,5 a 4,5 s, y sumaban la historia desde el principio:
+cada año más los hacía crecer en línea recta. Se midió cada etapa, se
+arregló lo que dependía de los años y se dejó dicho lo que todavía depende.
+
+### Cómo se midió
+
+- La base de un año (`mjbj volumen` sobre `mjbj_volumen_cierre`) y una de
+  **tres**: la misma, copiada dos veces hacia atrás (364 y 728 días, el
+  mismo día de la semana) con ids nuevos, números de pedido, recibo y
+  factura corridos y las referencias entre ellos reescritas (84.000 ventas,
+  63.000 comprobantes, 23.000 recibos). La copia se hizo con un script de
+  una vez, fuera del repo: no hace falta para repetir lo de un año.
+- `internal/reportes/volumen_cierre_test.go` (solo con `MJBJ_VOLUMEN_CIERRE`,
+  la URL de la base): cada etapa cronometrada (`TestVolumenDelCierrePorEtapa`),
+  las partes de los asientos del mes y de la historia, y con
+  `MJBJ_VOLUMEN_EXPLICAR=<ms>` el plan de cada consulta lenta en el registro
+  del contenedor (auto_explain).
+- Los tiempos son de Go llamando a cada función, con el pool como el de la
+  API (sin JIT, plan a medida), segunda vuelta, en la misma máquina para el
+  antes y el después. Son más altos que los de la API de arriba (la máquina
+  estaba más cargada); lo que vale es la comparación.
+
+### Los tiempos
+
+En segundos. «Meses cerrados»: todos menos los dos últimos (en la de tres
+años, también con un mes abierto en el medio: ver abajo).
+
+| | 1 año, antes | 1 año, después | 3 años, antes | 3 años, después | 3 años con meses cerrados, antes | después |
+|---|---:|---:|---:|---:|---:|---:|
+| Paquete del mes (noviembre) | 6,6 | 2,8 | 20,5 | 6,8 | 27,0 | 6,7 |
+| Pendientes del cierre | 5,2 | 2,9 | 12,4 | 8,4 | 16,5 | 4,9 |
+| Asientos del mes | 2,4 | 1,4 | 5,5 | 4,0 | 7,3 | 4,3 |
+| Deudores (CSV) | 1,7 | 1,3 | 4,1 | 4,1 | 5,3 | 4,2 |
+| · el reparto de los cobros, adentro de cada uno | 1,4 | 1,1 | 3,6 | 3,6 | 3,8 | 3,8 |
+| · las existencias al cierre (en el paquete) | 0,7 | 0,1 | 10,0 | 0,1 | 12,8 | 0,1 |
+
+Con un mes abierto en el medio de los cerrados, los pendientes suman desde
+ese mes: 7,5 s en vez de 4,9.
+
+### Qué se hizo
+
+1. **Los asientos de un mes leen el mes** (01170). Los cobros sin recibo
+   eran los 23.000 del año con sus subconsultas, para decidir en Go cuáles
+   caían en el mes: ahora solo los que tienen alguna fecha desde el
+   principio del período (`reportes.pagosConAlgoDesde`, una rama por fecha,
+   cada una con su índice), unidos a `payments` (con un `IN` en el `WHERE`,
+   un mes viejo con tres años pasaba los dos minutos). El costo de lo vendido
+   de un mes va de cada hecho a sus renglones por índice, como los reportes
+   de un período corto. Los cheques que no son del mostrador filtran el
+   principio del mes por el índice del cambio de estado.
+2. **Los avisos del cierre suman desde el último mes cerrado** (01171,
+   `reportes/saldos.go`). El mayor de Deudores contra el listado, la Caja,
+   el Banco y los Valores en negativo, y la Caja de antes del mes con la regla
+   «deposito_de_efectivo» en «lo_que_hay», sumaban los asientos desde el año
+   2000: los pendientes armaban la historia dos veces y, con «lo_que_hay»,
+   cada mes la armaba otra vez. Ahora se arma una vez (los de Deudores salen
+   de la misma pasada) y lo acumulado hasta el fin de un mes cerrado queda en
+   `saldos_de_apertura`.
+3. **El paquete lee los hechos de las cuentas una vez** (`loteDeEventos`):
+   repartía hasta el fin del mes para los asientos y hasta ahora para los
+   deudores, cada vez leyendo todo.
+4. **Las existencias al cierre** suman de una vez lo movido desde el cierre,
+   en vez de restar por cada fila de stock todos los movimientos de su
+   medida: era lo que más crecía (de 0,7 s a 10 s con tres años).
+
+### Por qué los números son los mismos
+
+- **La foto del cierre** (`TestVolumenFotoDelCierre`): con el código de
+  antes se sacó todo lo que el cierre le da al estudio —asientos guardados y
+  calculados de los dos circuitos, pendientes, cada planilla del paquete,
+  deudores de los dos listados— para cinco meses (el primero, uno con
+  historia y meses cerrados antes, uno cerrado después de un hueco, el último
+  cerrado y el en curso), y el código nuevo da lo mismo byte a byte. En la
+  base de un año, cuatro escenarios: sin meses cerrados, con «lo_que_hay»,
+  con meses cerrados y un hueco, y las dos cosas; en la de tres, sin y con
+  meses cerrados. Dos diferencias que no son números: los asientos empatados
+  en el mismo día e instante del mes en curso salen en otro orden (los cobros
+  sin recibo salían en el orden físico de la tabla, que cambia con cada
+  UPDATE; ahora van por `created_at, id`), y los deudores empatados ya
+  salían en otro orden de una corrida a otra con el código de antes (vienen
+  de un mapa).
+- **Lo acumulado sigue la misma suma**: `plegar` sigue la de
+  `SaldoDeCuenta` donde quedó, con los mismos `float64` en el mismo orden (los
+  asientos de un mes van todos antes que los del siguiente en el diario).
+  `TestSaldosDeAperturaDanLoMismo` lo compara con `==` contra sumar desde el
+  principio: sin meses cerrados, con un hueco, el mes guardado, uno con
+  historia previa, el mes en curso, una liquidación de tarjeta cargada después
+  con fecha vieja, un mes reabierto con un gasto nuevo y vuelto a cerrar, y la
+  regla cambiada; y que lo guardado de verdad se usa.
+- **El lote reparte igual**: `TestElLoteReparteIgual` (y su versión con un
+  año) compara campo por campo el reparto del lote con el leído de nuevo.
+- `internal/cuadre`, `internal/reportes` y `internal/cobros` pasan enteras.
+
+### Cuándo lo guardado deja de servir
+
+Solo se guarda hasta un mes cerrado y solo si **todos** los meses desde el
+primero con movimientos están cerrados: lo de un mes cerrado no se puede
+cargar, cambiar ni anular (los triggers de la 00221). La huella lleva el
+binario (otro despliegue lo vuelve a armar una vez), todas las reglas
+(`site_settings`), cuándo se cerró cada mes (reabrir borra lo de ese mes por
+el cascade; reabrir y volver a cerrar otro anterior cambia la huella) y lo
+que se puede cargar después con fecha de antes sin que ningún trigger lo
+frene: la liquidación de la tarjeta (su fecha la elige quien la carga), el
+cobro que Mercado Pago acredita con fecha anterior y una factura o un cobro
+de factura con fecha vieja. Si algo cambia, se vuelve a sumar y se guarda de
+nuevo.
+
+Lo que la huella no ve: un asiento de un mes cerrado que cambie por algo
+posterior. Los asientos se arman con el reparto hasta el fin del período que
+se mira, y el reparto mira cada recibo con lo que pasó hasta su fecha: con
+la base de un año, los doce meses dan lo mismo con el reparto hasta su fin
+que con el de hoy (`TestVolumenAsientosYHastaDelReparto`). Si eso cambiara
+algún día, lo guardado seguiría siendo lo que sumaba el cierre al guardarlo.
+
+### Lo que queda
+
+- **El reparto de los cobros sigue recorriendo la historia** (1,1 s con un
+  año, 3,6 s con tres): es el FIFO de cada cuenta desde el primer hecho, y
+  todo lo del cierre lo usa (los asientos del mes, los pendientes, los
+  deudores). Ahora es casi todo lo que tardan. Para que dependa del período
+  habría que guardar el estado de cada cuenta al cierre de un mes (las
+  señas abiertas de cada recibo, lo pasado del B, los movimientos de
+  Deudores) y repartir desde ahí; o, más simple, guardar el resultado de las
+  cuentas que no se movieron desde el último mes cerrado. Su SQL
+  (`cobros.CargarEventos`) es el 80 %: la rama de los cobros sin recibo y la
+  del pase al facturar, con una subconsulta por fila.
+- **Los deudores** son la deuda de hoy: dependen de las cuentas abiertas, no
+  del período. Fuera del reparto tardan 0,2–0,4 s.
+- **Un mes viejo** cuesta más que uno reciente (1,8 s los asientos de un mes
+  de hace tres años): los cobros candidatos son los que tienen alguna fecha
+  desde el principio del mes, y de un mes viejo son casi todos.
+- **Con «lo_que_hay», la Caja de antes del mes deja afuera el último día del
+  mes anterior** (suma hasta el día anterior al primero, a las 0): los
+  depósitos del mes salen de una Caja sin lo cobrado ese día. Ya era así; no
+  se tocó para no mover un número. Hay que decidir si se arregla (cambiaría
+  los asientos de los meses abiertos con esa regla).

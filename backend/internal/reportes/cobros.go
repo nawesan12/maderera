@@ -146,9 +146,49 @@ func entre(t, desde, hasta time.Time) bool { return !t.Before(desde) && !t.After
 // CsvDeudores ordena sus propias claves). No se guarda nada después: el que
 // llega cuando terminó reparte de nuevo, con los hechos de ese momento.
 func (s *Servicio) repartoHasta(ctx context.Context, hasta time.Time) (cobros.ResultadoDelReparto, error) {
+	if l, ok := ctx.Value(claveDelLote{}).(*loteDeEventos); ok && !hasta.After(l.hasta) {
+		return cobros.RepartirCobros(l.hastaEl(hasta)), nil
+	}
 	return compartido(ctx, &s.repartos, strconv.FormatInt(hasta.UnixNano(), 10), func(c context.Context) (cobros.ResultadoDelReparto, error) {
 		return s.cargarReparto(c, hasta)
 	})
+}
+
+// loteDeEventos son los hechos de las cuentas leídos una vez para todo un
+// pedido que reparte hasta más de un instante: el paquete del mes reparte
+// hasta el fin del mes (los asientos) y hasta ahora (los deudores). Los
+// eventos hasta un instante anterior son los mismos con fecha hasta ahí
+// (CargarEventos filtra cada rama por la fecha que devuelve, y lo que trae
+// de cada recibo no depende de hasta dónde se lee), y RepartirCobros los
+// ordena por cuenta, fecha, tipo e id: el reparto sale igual que leyéndolos
+// de nuevo, con una ida menos a la base (TestElLoteReparteIgual).
+type loteDeEventos struct {
+	hasta time.Time
+	ev    []cobros.EventoDeCuenta
+}
+
+type claveDelLote struct{}
+
+// hastaEl son los eventos del lote con fecha hasta `hasta`.
+func (l *loteDeEventos) hastaEl(hasta time.Time) []cobros.EventoDeCuenta {
+	out := make([]cobros.EventoDeCuenta, 0, len(l.ev))
+	for _, e := range l.ev {
+		if !e.Fecha.After(hasta) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// conLoteDeEventos lee los eventos hasta `hasta` y los deja en el contexto:
+// desde ahí, repartoHasta de ese instante o de uno anterior reparte con
+// ellos en vez de volver a leerlos.
+func (s *Servicio) conLoteDeEventos(ctx context.Context, hasta time.Time) (context.Context, error) {
+	ev, err := s.cargarEventos(ctx, hasta)
+	if err != nil {
+		return ctx, err
+	}
+	return context.WithValue(ctx, claveDelLote{}, &loteDeEventos{hasta: hasta, ev: ev}), nil
 }
 
 // cargarReparto lee los eventos por el pool de los reportes, en una
@@ -158,6 +198,15 @@ func (s *Servicio) repartoHasta(ctx context.Context, hasta time.Time) (cobros.Re
 // la misma foto de la base. Reparte afuera, con la conexión ya devuelta: el
 // pool de los reportes tiene cuatro.
 func (s *Servicio) cargarReparto(ctx context.Context, hasta time.Time) (cobros.ResultadoDelReparto, error) {
+	ev, err := s.cargarEventos(ctx, hasta)
+	if err != nil {
+		return cobros.ResultadoDelReparto{}, err
+	}
+	return cobros.RepartirCobros(ev), nil
+}
+
+// cargarEventos es la lectura de cargarReparto.
+func (s *Servicio) cargarEventos(ctx context.Context, hasta time.Time) ([]cobros.EventoDeCuenta, error) {
 	var ev []cobros.EventoDeCuenta
 	err := pgx.BeginTxFunc(ctx, s.lectura, pgx.TxOptions{AccessMode: pgx.ReadOnly, IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
 		if _, err := cobros.PlanDelReparto(ctx, tx); err != nil {
@@ -172,10 +221,7 @@ func (s *Servicio) cargarReparto(ctx context.Context, hasta time.Time) (cobros.R
 		ev, err = cobros.CargarEventos(ctx, tx, hasta, "")
 		return err
 	})
-	if err != nil {
-		return cobros.ResultadoDelReparto{}, err
-	}
-	return cobros.RepartirCobros(ev), nil
+	return ev, err
 }
 
 // compartido corre f una sola vez para todos los que piden la misma clave
@@ -468,6 +514,21 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 	// facturados, y la deuda pagada antes de los recibos. Qué cae en el
 	// período (el cobro, el reintegro o un tramo) se decide en Go, con la
 	// fecha corrida a la de la factura.
+	//
+	// Solo los pagos con alguna fecha desde el principio del período
+	// (pagosConAlgoDesde): los demás no pueden dejar nada en él. Antes eran
+	// los 23.000 cobros del año, cada uno con sus subconsultas, para el
+	// asiento de un mes (docs/volumen.md).
+	//
+	// Los candidatos van unidos a payments, no en un IN del WHERE: con el IN
+	// y el orden por created_at, Postgres recorría payments por el índice de
+	// la fecha y buscaba cada pago en la lista entera de candidatos (con tres
+	// años y un mes viejo, más de dos minutos). Sin período (la historia
+	// entera), payments sola.
+	pagos, args := `payments p`, []any{}
+	if idesde.After(time.Date(2000, 1, 2, 0, 0, 0, 0, time.UTC)) {
+		pagos, args = `(`+pagosConAlgoDesde+`) k JOIN payments p ON p.id = k.id`, []any{idesde}
+	}
 	rs, err = s.lectura.Query(ctx, `
 		SELECT p.id, p.tipo::text, coalesce(p.medio, ''), p.monto, coalesce(p.comision, 0)::float8, p.estado::text, p.updated_at,
 		       coalesce(p.acreditado_at, CASE WHEN p.proveedor = 'mostrador' THEN coalesce(o.cobrada_at, o.created_at) END,
@@ -499,7 +560,7 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		          WHERE op.order_id = p.order_id AND op.medio::text = p.medio AND op.importe = p.monto AND c.sentido = 'recibido'
 		            AND EXISTS (SELECT 1 FROM account_movements m WHERE m.cheque_id = c.id AND m.tipo = 'nota_debito'))
 		       ELSE '[]'::json END
-		FROM payments p
+		FROM `+pagos+`
 		LEFT JOIN orders o ON o.id = p.order_id
 		LEFT JOIN customers c ON c.id = p.customer_id
 		LEFT JOIN LATERAL (
@@ -512,7 +573,11 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		  AND ((p.tipo = 'pedido' AND (f.id IS NULL
 		        OR NOT EXISTS (SELECT 1 FROM invoice_payments ip WHERE ip.invoice_id = f.id AND ip.medio <> 'cuenta_corriente'
 		                          AND ip.receipt_id IS NULL)))
-		    OR (p.tipo = 'deuda' AND p.customer_id IS NOT NULL))`)
+		    OR (p.tipo = 'deuda' AND p.customer_id IS NOT NULL))
+		-- En un orden fijo: dos cobros asentados en el mismo instante (los de
+		-- un pedido que se factura después, con la fecha de la factura)
+		-- salían en el orden físico de la tabla, que cambia con cada UPDATE.
+		ORDER BY p.created_at, p.id`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -683,6 +748,40 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 	}
 	return asientos, nil
 }
+
+// pagosConAlgoDesde son los cobros sin recibo que tienen alguna fecha desde
+// $1 (nulo: ninguno). Toda fecha con la que asientosDeCobroEn asienta un
+// cobro sale de estas, o es la mayor de dos de ellas:
+//
+//   - el cobro: acreditado_at, cobrada_at o created_at del pedido (del
+//     mostrador), conciliado_at o created_at del pago;
+//   - la factura del pedido (fecha_emision) y la primera emitida
+//     (least(created_at, fecha_emision));
+//   - cada tramo devuelto (fragmentos.FechaDelTramo: su created_at o la
+//     fecha de la nota de crédito de su devolución);
+//   - el reintegro entero (updated_at);
+//   - el rechazo de un cheque del pedido (fragmentos.FechaDelCheque: el
+//     cambio de estado, o la primera factura del pedido).
+//
+// Un pago con todas sus fechas antes de $1 no deja nada en el período, y
+// tampoco marca en alCobro un cheque del período: el rechazo que marcaría
+// tiene su fecha entre las de arriba. Cada rama va por un índice de fecha
+// (01170): el costo es el de lo que pasó desde $1, no el de la historia.
+const pagosConAlgoDesde = `
+  SELECT p.id FROM payments p WHERE p.created_at >= $1 OR p.updated_at >= $1 OR p.acreditado_at >= $1 OR p.conciliado_at >= $1
+  UNION
+  SELECT p.id FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.created_at >= $1 OR o.cobrada_at >= $1
+  UNION
+  SELECT p.id FROM invoices i JOIN payments p ON p.order_id = i.order_id WHERE i.fecha_emision >= $1 OR i.created_at >= $1
+  UNION
+  SELECT t.payment_id FROM payment_refunds t WHERE t.created_at >= $1
+  UNION
+  SELECT t.payment_id FROM invoices dn JOIN devoluciones dd ON dd.nota_id = dn.id JOIN payment_refunds t ON t.devolucion_id = dd.id
+  WHERE dn.fecha_emision >= $1
+  UNION
+  SELECT p.id FROM cheque_estados e JOIN cheques c ON c.id = e.cheque_id JOIN order_payments op ON op.id = c.order_payment_id
+    JOIN payments p ON p.order_id = op.order_id
+  WHERE e.at >= $1`
 
 // asientosDePases son los pases del período (cobros.Pase), con el número
 // del recibo y el nombre de la factura.

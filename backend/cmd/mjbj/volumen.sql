@@ -211,10 +211,10 @@ UPDATE vol.ventas v SET total = s.total FROM (SELECT venta, sum(subtotal) total 
 CREATE INDEX ON vol.ventas (n);
 CREATE INDEX ON vol.ventas (cliente);
 
-INSERT INTO orders (id, numero, customer_id, contacto_nombre, contacto_telefono, branch_id, estado, origen, tipo_entrega,
+INSERT INTO orders (id, numero, clave_mostrador, customer_id, contacto_nombre, contacto_telefono, branch_id, estado, origen, tipo_entrega,
 	direccion_entrega, zona_envio, subtotal, total, medio_pago, estado_pago, created_at, updated_at, cobrada_at,
 	seller_id, comprobante, entregado_at, entregar_el, created_by_user_id, efectivo_recibido, caja_branch_id)
-SELECT v.id, v.numero, c.id, coalesce(c.nombre, 'Consumidor final'), c.telefono, v.sucursal, v.estado::estado_pedido,
+SELECT v.id, v.numero, CASE WHEN v.mostrador THEN 'vol-' || v.n END, c.id, coalesce(c.nombre, 'Consumidor final'), c.telefono, v.sucursal, v.estado::estado_pedido,
 	CASE WHEN v.mostrador THEN 'mostrador' ELSE vol.elegir(ARRAY['telefono', 'telefono', 'tienda', 'presupuesto'], v.r3) END::origen_pedido,
 	CASE WHEN v.envio THEN 'envio' ELSE 'retiro' END::tipo_entrega,
 	CASE WHEN v.envio THEN 'Calle ' || (v.n % 500) || ' ' || (v.n % 3000) END,
@@ -392,6 +392,13 @@ FROM vol.cobros r LEFT JOIN vol.clientes c ON c.n = r.cliente;
 INSERT INTO account_movements (id, customer_id, tipo, monto, detalle, referencia, receipt_id, created_at)
 SELECT r.mov, c.id, 'pago', -r.total, 'Recibo ' || r.numero, r.numero, r.id, r.at
 FROM vol.cobros r JOIN vol.clientes c ON c.n = r.cliente WHERE NOT r.sena ORDER BY r.at;
+-- Lo cobrado en efectivo en el mostrador entra al turno del día, con el
+-- motivo con que lo anota cobros.efectivoALaCaja.
+INSERT INTO cash_movements (session_id, tipo, monto, motivo, creado_por, created_at)
+SELECT t.id, 'ingreso', r.total, 'Recibo ' || r.numero || ' — ' || x.recibido_de, x.created_by_user_id, r.at
+FROM vol.cobros r JOIN receipts x ON x.id = r.id
+JOIN vol.turnos t ON t.dia = (r.at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AND t.sucursal = x.branch_id
+WHERE x.origen = 'mostrador' AND r.medio = 'efectivo';
 
 -- etapa: cheques
 -- Los cheques: los de los recibos y los que entraron por el mostrador.

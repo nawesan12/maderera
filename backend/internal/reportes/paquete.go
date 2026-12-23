@@ -36,6 +36,33 @@ type archivoDelPaquete struct {
 // PaqueteDelMes arma el .zip del mes `p`.
 func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte, error) {
 	ahora := s.ahora()
+	archivos, err := s.archivosDelPaquete(ctx, p, ahora)
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	for _, a := range archivos {
+		x, err := planilla.XlsxDesdeCsv(a.csv, a.hoja)
+		if err != nil {
+			return nil, err
+		}
+		w, err := z.CreateHeader(&zip.FileHeader{Name: a.nombre + "-" + p.Clave + ".xlsx", Method: zip.Deflate, Modified: ahora})
+		if err != nil {
+			return nil, err
+		}
+		if _, err := w.Write(x); err != nil {
+			return nil, err
+		}
+	}
+	if err := z.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// archivosDelPaquete son las planillas del paquete, en CSV.
+func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, ahora time.Time) ([]archivoDelPaquete, error) {
 	var archivos []archivoDelPaquete
 
 	// El mes en hora argentina, como los asientos y el libro IVA: p viene en
@@ -109,26 +136,7 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"10-existencias", "Existencias " + p.Clave, existencias})
-
-	var buf bytes.Buffer
-	z := zip.NewWriter(&buf)
-	for _, a := range archivos {
-		x, err := planilla.XlsxDesdeCsv(a.csv, a.hoja)
-		if err != nil {
-			return nil, err
-		}
-		w, err := z.CreateHeader(&zip.FileHeader{Name: a.nombre + "-" + p.Clave + ".xlsx", Method: zip.Deflate, Modified: ahora})
-		if err != nil {
-			return nil, err
-		}
-		if _, err := w.Write(x); err != nil {
-			return nil, err
-		}
-	}
-	if err := z.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return archivos, nil
 }
 
 // sentidos son los nombres del sentido del cheque en la planilla.

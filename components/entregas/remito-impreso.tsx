@@ -201,7 +201,9 @@ export function RemitoImpreso({
             <ul>
               {remito.pendientes.map((p, i) => (
                 <li key={i}>
-                  <span className="mono">{p.pendiente}</span>{" "}
+                  {/* Con coma, como la tabla de arriba: el número crudo salía
+                      «8.5 m2» (revisión de lo impreso, 23/12/2026). */}
+                  <span className="mono">{cantidadLegible(p.pendiente)}</span>{" "}
                   {unidadDe(p.unidad, p.pendiente, p.descripcion)} · {p.descripcion}
                 </li>
               ))}

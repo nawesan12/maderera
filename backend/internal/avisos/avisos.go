@@ -73,6 +73,20 @@ type Despacho struct {
 	// rechazado» (M2S4-017); el envío llevaba el asunto «listo para retirar»
 	// (M2S1-074).
 	AsuntoPropio bool
+	// Referencia es el número de lo que se avisa (el pedido, el recibo, el
+	// comprobante): va al final del asunto de /admin/avisos. Sin ella, todos
+	// los pedidos de un cliente llegaban como «Recibimos tu pedido» —Gmail
+	// los junta en una sola conversación— y las facturas, «Tu comprobante».
+	Referencia string
+}
+
+// AsuntoConReferencia es «Recibimos tu pedido · PED-1207»: el asunto de
+// /admin/avisos con el número de lo que se avisa, si no lo trae ya.
+func AsuntoConReferencia(asunto, referencia string) string {
+	if referencia == "" || strings.Contains(asunto, referencia) {
+		return asunto
+	}
+	return asunto + " · " + referencia
 }
 
 // Reintento es la carga de `email.reintento` (ReintentoDeEmail del TS).
@@ -137,7 +151,7 @@ func (s *Servicio) despachar(ctx context.Context, d Despacho) sqlc.EstadoNotific
 		return sqlc.EstadoNotificacionOmitida
 	}
 	if hayConfig && asuntoConfig != "" && !d.AsuntoPropio {
-		asunto = asuntoConfig
+		asunto = AsuntoConReferencia(asuntoConfig, d.Referencia)
 	}
 	r := s.envio.Enviar(ctx, email.Mensaje{Para: d.Para, Asunto: asunto, HTML: d.Correo.HTML, Texto: d.Correo.Texto, Adjuntos: d.Adjuntos})
 	// Los correos con un link de acceso no se guardan para reintentar: la

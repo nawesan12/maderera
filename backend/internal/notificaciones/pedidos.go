@@ -113,7 +113,7 @@ func (s *Servicio) PedidoRecibido(ctx context.Context, id string) error {
 		}
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "pedido_recibido", Para: *correo, EntidadTipo: "order", EntidadID: id,
+		Evento: "pedido_recibido", Para: *correo, EntidadTipo: "order", EntidadID: id, Referencia: numero,
 		Correo: avisos.PedidoRecibido(s.sitio, primerNombre(nombre), numero, token, jsmath.Numero(total), entrega, medioPago, lineas),
 	})
 	return nil
@@ -250,7 +250,7 @@ func (s *Servicio) CambioDeEstado(ctx context.Context, id, estado string) error 
 		enc = *encabezado
 	}
 	despacho := avisos.Despacho{
-		Evento: estado, Para: *correo, EntidadTipo: "order", EntidadID: id,
+		Evento: estado, Para: *correo, EntidadTipo: "order", EntidadID: id, Referencia: numero,
 		Correo: avisos.PedidoCambioDeEstado(s.sitio, primerNombre(nombre), numero, token, plantilla, asunto, enc),
 	}
 	// El listo de un envío no es «para retirar» (M2S1-074): el asunto y el
@@ -362,7 +362,7 @@ func (s *Servicio) ResultadoDePago(ctx context.Context, c CargaResultadoDePago) 
 			m = medioLegible(*medio)
 		}
 		s.correo.Despachar(ctx, avisos.Despacho{
-			Evento: "pago_acreditado", Para: *correo, EntidadTipo: "order", EntidadID: id,
+			Evento: "pago_acreditado", Para: *correo, EntidadTipo: "order", EntidadID: id, Referencia: numero,
 			Correo: avisos.PagoAcreditado(s.sitio, primerNombre(nombre), jsmath.Numero(*monto), m, numero, token, false),
 		})
 		return nil
@@ -420,7 +420,7 @@ func (s *Servicio) pagoRechazado(ctx context.Context, c CargaResultadoDePago) er
 		motivo = *c.Motivo
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "pago_rechazado", Para: *correo, EntidadTipo: "order", EntidadID: *c.OrderID,
+		Evento: "pago_rechazado", Para: *correo, EntidadTipo: "order", EntidadID: *c.OrderID, Referencia: numero,
 		Correo: avisos.PagoRechazado(s.sitio, primerNombre(nombre), numero, token, motivo),
 	})
 	return nil
@@ -441,7 +441,7 @@ func (s *Servicio) PresupuestoRecibido(ctx context.Context, id string) error {
 		return err
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "presupuesto_recibido", Para: *correo, EntidadTipo: "quote", EntidadID: id,
+		Evento: "presupuesto_recibido", Para: *correo, EntidadTipo: "quote", EntidadID: id, Referencia: numero,
 		Correo: avisos.PresupuestoRecibido(s.sitio, primerNombre(nombre), numero, origen == "express", responde),
 	})
 	return nil
@@ -544,7 +544,7 @@ func (s *Servicio) correoDelPresupuesto(ctx context.Context, p *pedidos.FichaDeP
 		return err
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "presupuesto_listo", Para: *correo, EntidadTipo: "quote", EntidadID: id,
+		Evento: "presupuesto_listo", Para: *correo, EntidadTipo: "quote", EntidadID: id, Referencia: p.Numero,
 		Correo:   avisos.PresupuestoListo(s.sitio, primerNombre(p.Cliente), p.Numero, total, p.ValidoHasta, lineas),
 		Adjuntos: []email.Adjunto{{Nombre: p.Numero + ".pdf", Contenido: archivo, Tipo: "application/pdf"}},
 	})
@@ -570,7 +570,7 @@ func (s *Servicio) RemitoParaFirmar(ctx context.Context, id string) error {
 	}
 	url := strings.TrimSuffix(s.sitio, "/") + "/firmar/" + *d.FirmaToken
 	despacho := avisos.Despacho{
-		Evento: "remito_para_firmar", Para: *d.Email, EntidadTipo: "delivery", EntidadID: id,
+		Evento: "remito_para_firmar", Para: *d.Email, EntidadTipo: "delivery", EntidadID: id, Referencia: d.Numero,
 		Correo: avisos.PedidoParaFirmar(s.sitio, primerNombre(d.Nombre), d.PedidoNumero, d.Numero, url),
 	}
 	if d.Tipo == "envio" {
@@ -617,7 +617,7 @@ func (s *Servicio) RemitoFirmado(ctx context.Context, id string) error {
 		lineas = append(lineas, avisos.LineaDeCorreo(l.Descripcion, l.Cantidad, &unidad, nil))
 	}
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "remito_firmado", Para: *correo, EntidadTipo: "delivery", EntidadID: id,
+		Evento: "remito_firmado", Para: *correo, EntidadTipo: "delivery", EntidadID: id, Referencia: r.Numero,
 		Correo: avisos.RemitoFirmado(s.sitio, primerNombre(d.Nombre), r.Numero, r.PedidoNumero, d.PedidoToken, pdf.FechaHora(firmado), lineas,
 			d.EstadoPedido != "entregado"),
 	})

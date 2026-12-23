@@ -26,7 +26,7 @@ func TestLosCorreosDeUnEnvio(t *testing.T) {
 	if err := e.s.CambioDeEstado(ctx, retiro, "listo"); err != nil {
 		t.Fatal(err)
 	}
-	if _, asunto, _, _ := e.ultimo(t); asunto != "Tu pedido está listo para retirar" {
+	if _, asunto, _, _ := e.ultimo(t); asunto != "Tu pedido está listo para retirar · PED-001036" {
 		t.Errorf("el retiro sigue con el asunto configurado: %q", asunto)
 	}
 

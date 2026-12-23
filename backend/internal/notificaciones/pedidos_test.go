@@ -133,12 +133,13 @@ func TestCambioDeEstado(t *testing.T) {
 	if _, asunto, _, _ := e.ultimo(t); asunto != "Tu pedido está listo · PED-000200" {
 		t.Errorf("asunto: %q", asunto)
 	}
-	// El asunto y el encabezado editados en /admin/avisos mandan.
+	// El asunto y el encabezado editados en /admin/avisos mandan; el asunto,
+	// con el número del pedido al final.
 	e.uno(t, `insert into email_avisos (evento, asunto, encabezado) values ('preparando', 'Ya arrancamos', 'Manos a la obra') returning 'ok'`)
 	if err := e.s.CambioDeEstado(ctx, id, "preparando"); err != nil {
 		t.Fatal(err)
 	}
-	if _, asunto, html, _ := e.ultimo(t); asunto != "Ya arrancamos" || !strings.Contains(html, "<h1 style=\"margin:0 0 16px;font-size:21px;line-height:1.3;color:#1E1A16;\">Manos a la obra</h1>") {
+	if _, asunto, html, _ := e.ultimo(t); asunto != "Ya arrancamos · PED-000200" || !strings.Contains(html, "<h1 style=\"margin:0 0 16px;font-size:21px;line-height:1.3;color:#1E1A16;\">Manos a la obra</h1>") {
 		t.Errorf("personalizado: %q", asunto)
 	}
 	// Apagado: no sale y queda omitida.

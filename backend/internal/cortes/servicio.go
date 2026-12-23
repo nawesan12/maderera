@@ -119,6 +119,18 @@ func condicionBusqueda(texto string, columnas []string, args *[]any) string {
 	return "(" + strings.Join(porTermino, " AND ") + ")"
 }
 
+// TopeDeCerrados es cuántos retirados y cancelados trae Listar al buscar o
+// al pedir esos estados: los más recientes. La pantalla lo dice cuando llega
+// (app/admin/cortes/vista.tsx, TOPE_DE_CERRADOS).
+const TopeDeCerrados = 50
+
+func ternario(si bool, a, b string) string {
+	if si {
+		return a
+	}
+	return b
+}
+
 // Listar es listarCortes: primero lo urgente, después por antigüedad.
 // sucursal (un id) deja solo los de ese taller. Un corte sin sucursal (de
 // antes, o cargado sin elegirla) va al taller de la primera sucursal activa,
@@ -147,6 +159,17 @@ func (s *Servicio) Listar(ctx context.Context, busqueda, estado string, sucursal
 	}
 	where := ""
 	if len(cond) > 0 {
+		where = "WHERE " + strings.Join(cond, " AND ")
+	}
+	if strings.TrimSpace(busqueda) != "" || estado == "retirado" || estado == "cancelado" {
+		// Buscando o pidiendo los retirados, de lo cerrado solo lo último
+		// (TopeDeCerrados): «CRT» traía los 1.500 cortes del año, 790 KB, y
+		// «Retirados» 660 KB (docs/volumen.md). Lo que está en la cola o
+		// terminado sale entero: es trabajo por hacer o por entregar.
+		cerrados := "co.estado IN ('retirado', 'cancelado')"
+		cond = append(cond, `(NOT `+cerrados+` OR co.id IN (SELECT co.id FROM cutting_orders co `+where+
+			ternario(where == "", "WHERE ", " AND ")+cerrados+` ORDER BY co.updated_at DESC, co.id LIMIT `+
+			strconv.Itoa(TopeDeCerrados)+`))`)
 		where = "WHERE " + strings.Join(cond, " AND ")
 	}
 	filas, err := s.pool.Query(ctx, `

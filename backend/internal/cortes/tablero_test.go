@@ -75,3 +75,47 @@ func TestElCorteSinSucursalVaAUnSoloTaller(t *testing.T) {
 		t.Errorf("otra sucursal: %v", dos)
 	}
 }
+
+// Buscando o pidiendo los retirados, de lo cerrado llegan los últimos
+// TopeDeCerrados, y lo que está en la cola sale entero (docs/volumen.md:
+// «CRT» traía los 1.500 cortes del año).
+func TestLoCerradoLlegaConTope(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	if _, err := e.pool.Exec(ctx, `insert into cutting_orders (numero, contacto_nombre, material_descripcion, estado, updated_at)
+		select 'R-' || i, 'Pérez', 'MDF', 'retirado', now() - make_interval(days => i) from generate_series(1, $1::int + 5) i`, TopeDeCerrados); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(ctx, `insert into cutting_orders (numero, contacto_nombre, material_descripcion, estado, updated_at)
+		select 'Q-' || i, 'Pérez', 'MDF', 'en-cola', now() - make_interval(days => 400 + i) from generate_series(1, 3) i`); err != nil {
+		t.Fatal(err)
+	}
+	s := Nuevo(e.pool, silencio)
+	contar := func(busqueda, estado string) (cola, cerrados int, masViejo bool) {
+		cs, err := s.Listar(ctx, busqueda, estado)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range cs {
+			if c.Estado == "retirado" {
+				cerrados++
+				// Los más recientes: R-1 a R-50; R-51 en adelante, no.
+				if c.Numero == "R-51" {
+					masViejo = true
+				}
+			} else {
+				cola++
+			}
+		}
+		return
+	}
+	if cola, cerrados, viejo := contar("perez", ""); cola != 3 || cerrados != TopeDeCerrados || viejo {
+		t.Errorf("buscando: cola %d, cerrados %d, R-51 %v", cola, cerrados, viejo)
+	}
+	if _, cerrados, viejo := contar("", "retirado"); cerrados != TopeDeCerrados || viejo {
+		t.Errorf("retirados: %d, R-51 %v", cerrados, viejo)
+	}
+	if _, cerrados, _ := contar("R-53", ""); cerrados != 1 {
+		t.Errorf("buscando uno viejo por su número: %d", cerrados)
+	}
+}

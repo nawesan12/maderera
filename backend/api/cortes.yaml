@@ -22,7 +22,10 @@ paths:
         - { name: sucursal, in: query, description: El id de una sucursal (los cortes sin sucursal salen en todas), schema: { type: string, maxLength: 40 } }
       responses:
         "200":
-          description: La cola, primero lo urgente y después por antigüedad
+          description: >-
+            La cola, primero lo urgente y después por antigüedad. Sin búsqueda
+            ni estado, de lo retirado y lo cancelado solo lo de hoy; buscando
+            o pidiendo esos estados, los 50 que cambiaron último.
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/CorteListado" } }

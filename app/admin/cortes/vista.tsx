@@ -15,6 +15,13 @@ import { cuandoSale } from "@/lib/cortes/cola";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import type { AvisoManualListo } from "@/lib/whatsapp/aviso-manual-datos";
 
+/**
+ * Buscando, Go trae de lo retirado y lo cancelado solo los 50 que cambiaron
+ * último (cortes.TopeDeCerrados): «CRT» traía los 1.500 del año. Si la
+ * columna llega a ese número, lo dice.
+ */
+const TOPE_DE_CERRADOS = 50;
+
 /** Más de esto en el tablero, el corte se marca como demorado. */
 const DIAS_DE_DEMORA = 3;
 
@@ -130,7 +137,9 @@ export function TableroDeCortes({
             detalle={
               enColumna.length > 0 && columna.estado !== "terminado" && columna.estado !== "retirado"
                 ? `${formatearDecimal(metros, 2, { fijo: true })} m²`
-                : undefined
+                : columna.estado === "retirado" && busqueda && enColumna.length >= TOPE_DE_CERRADOS
+                  ? "los más recientes"
+                  : undefined
             }
             estado={columna.estado}
             tope={taller && columna.estado === "terminado" ? 3 : undefined}

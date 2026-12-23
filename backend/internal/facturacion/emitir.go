@@ -193,7 +193,13 @@ func (s *Servicio) EmitirEnTransaccion(ctx context.Context, tx pgx.Tx, d DatosEm
 	// con DocTipo 80 y se rechazaba (10015) con el número ya tomado; uno de
 	// nueve o diez números salía como consumidor final sin documento, con el
 	// número impreso en el papel y no en ARCA. Se frena antes de numerar.
-	if d.ReceptorCuit != nil && strings.TrimSpace(*d.ReceptorCuit) != "" {
+	//
+	// La nota de crédito o débito sobre un comprobante no pasa por acá: lleva
+	// el documento del original, y ARCA lo recibe igual que lo recibió el
+	// original (fiscal.DocumentoReceptor sobre el mismo receptor_cuit). Una B
+	// de antes de este chequeo, con nueve números o un CUIT raro, salió sin
+	// documento, y frenarla acá dejaba esa factura sin cómo anularse.
+	if d.ComprobanteOrigenID == nil && d.ReceptorCuit != nil && strings.TrimSpace(*d.ReceptorCuit) != "" {
 		if _, m := clientes.LeerDocumento(*d.ReceptorCuit); m != "" {
 			return "", errEmision("El documento del cliente no sirve para facturar: " + m)
 		}

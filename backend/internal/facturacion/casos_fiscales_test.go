@@ -111,6 +111,43 @@ func TestElDocumentoMalNoSeNumera(t *testing.T) {
 	}
 }
 
+// Caso 2 (lo de antes): una B emitida antes de que se frenara el documento
+// raro, con nueve o diez números, salió a ARCA como consumidor final sin
+// documento. Su nota de crédito hereda ese documento y el chequeo nuevo la
+// frenaba: la factura quedaba sin cómo anularse. La nota sale, y a ARCA le
+// llega el documento como le llegó el original.
+func TestLaNotaDeUnaFacturaViejaConDocumentoRaro(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	for _, doc := range []string{"123456789", "1234567890"} {
+		id, err := e.s.EmitirComprobante(ctx, DatosEmision{ReceptorNombre: "Viejo de ISIS", ReceptorCondicionIva: "consumidor_final",
+			Lineas: []Linea{{LineaEntrada: fiscal.LineaEntrada{Descripcion: "Machimbre", Cantidad: 1, PrecioFinalUnitario: 5000}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.s.Autorizar(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+		// Así quedó la de antes: el documento raro guardado en la factura.
+		e.exec(t, `UPDATE invoices SET receptor_cuit = $2 WHERE id = $1`, id, doc)
+		nota, err := e.s.NotaDeCredito(ctx, id, "Anulación", nil, nil, true)
+		if err != nil {
+			t.Fatalf("%s: la nota no salió: %v", doc, Mensaje(err))
+		}
+		if _, err := e.s.Autorizar(ctx, nota); err != nil {
+			t.Fatalf("%s: autorizar la nota: %v", doc, err)
+		}
+		var n, nOrig int64
+		e.uno(t, `SELECT numero FROM invoices WHERE id = $1`, &n, nota)
+		e.uno(t, `SELECT numero FROM invoices WHERE id = $1`, &nOrig, id)
+		orig, _ := e.sim.Emitido(3, 6, nOrig)
+		x, ok := e.sim.Emitido(3, 8, n)
+		if !ok || x.Cae == "" || x.DocTipo != orig.DocTipo || x.DocNro != orig.DocNro || x.DocTipo != fiscal.DocConsumidorFinal {
+			t.Fatalf("%s: a ARCA le llegó %+v (el original, %+v)", doc, x, orig)
+		}
+	}
+}
+
 // Caso 10: el punto de venta mal configurado. El estado de ARCA compara los
 // puntos activos con los que ARCA tiene dados de alta para web service
 // (FEParamGetPtosVenta) y dice cuál no va a autorizar nada, antes de la

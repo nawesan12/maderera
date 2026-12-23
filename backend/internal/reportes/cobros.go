@@ -530,10 +530,10 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		pagos, args = `(`+pagosConAlgoDesde+`) k JOIN payments p ON p.id = k.id`, []any{idesde}
 	}
 	rs, err = s.lectura.Query(ctx, `
-		SELECT p.id, p.tipo::text, coalesce(p.medio, ''), p.monto, coalesce(p.comision, 0)::float8, p.estado::text, p.updated_at,
-		       coalesce(p.acreditado_at, CASE WHEN p.proveedor = 'mostrador' THEN coalesce(o.cobrada_at, o.created_at) END,
-		                p.conciliado_at, p.created_at),
-		       f.fecha_emision, f.tipo, f.punto_venta, f.numero, o.numero,
+		SELECT p.id, p.tipo::text, coalesce(p.medio, ''), p.monto, coalesce(p.comision, 0)::float8, p.estado::text, coalesce(p.reintegrado_at, p.updated_at),
+		       -- La fecha de asiento del cobro, fijada al pasar (01180).
+		       p.asentado_at,
+		       f.fecha_asiento, f.tipo, f.punto_venta, f.numero, o.numero,
 		       coalesce(f.receptor_nombre, nullif(c.razon_social, ''), c.nombre, o.contacto_nombre, ''),
 		       coalesce((SELECT json_agg(json_build_object('fecha', `+cobros.FechaDelTramo("x")+`, 'importe', x.importe::float8,
 		                                           'devolucion', x.devolucion_id IS NOT NULL) ORDER BY x.created_at)
@@ -541,11 +541,10 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		       -- Si el pedido ya estaba facturado (con CAE o esperándolo) cuando
 		       -- se cobró: la venta fiscal del mostrador, o una factura de antes.
 		       coalesce(o.comprobante = 'fiscal', false) OR EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = p.order_id AND i.tipo::text LIKE 'factura%'
-		         AND i.estado <> 'borrador' AND i.created_at <= greatest(coalesce(p.acreditado_at, CASE WHEN p.proveedor = 'mostrador'
-		           THEN coalesce(o.cobrada_at, o.created_at) END, p.conciliado_at, p.created_at), p.created_at)),
+		         AND i.estado <> 'borrador' AND i.created_at <= greatest(p.asentado_at, p.created_at)),
 		       -- Cuándo llegó el CAE de esa factura (arca_log), como el reparto.
 		       coalesce((SELECT max(l.created_at) FROM arca_log l WHERE l.invoice_id = f.id AND l.exito
-		                   AND l.operacion IN ('FECAESolicitar', 'FECompConsultar')), f.fecha_emision),
+		                   AND l.operacion IN ('FECAESolicitar', 'FECompConsultar')), f.fecha_asiento),
 		       -- Cuándo se emitió la primera factura del pedido, con CAE o sin él.
 		       (SELECT least(i.created_at, i.fecha_emision) FROM invoices i WHERE i.order_id = p.order_id AND i.tipo::text LIKE 'factura%'
 		         AND i.estado <> 'borrador' AND i.cae_ambiente IS DISTINCT FROM 'homologacion' ORDER BY i.created_at, i.id LIMIT 1),
@@ -564,10 +563,10 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		LEFT JOIN orders o ON o.id = p.order_id
 		LEFT JOIN customers c ON c.id = p.customer_id
 		LEFT JOIN LATERAL (
-		  SELECT i.id, i.fecha_emision, i.tipo::text AS tipo, i.punto_venta, i.numero, i.receptor_nombre FROM invoices i
+		  SELECT i.id, i.fecha_asiento, i.tipo::text AS tipo, i.punto_venta, i.numero, i.receptor_nombre FROM invoices i
 		  WHERE i.order_id = p.order_id AND i.tipo::text LIKE 'factura%' AND i.estado <> 'borrador' AND i.cae IS NOT NULL
 		    AND i.cae_ambiente IS DISTINCT FROM 'homologacion'
-		  ORDER BY (i.estado = 'anulada'), i.fecha_emision LIMIT 1) f ON true
+		  ORDER BY (i.estado = 'anulada'), i.fecha_asiento LIMIT 1) f ON true
 		WHERE p.estado IN ('aprobado', 'reintegrado')
 		  AND NOT EXISTS (SELECT 1 FROM receipt_parts x WHERE x.payment_id = p.id)
 		  AND ((p.tipo = 'pedido' AND (f.id IS NULL
@@ -753,13 +752,17 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 // $1 (nulo: ninguno). Toda fecha con la que asientosDeCobroEn asienta un
 // cobro sale de estas, o es la mayor de dos de ellas:
 //
-//   - el cobro: acreditado_at, cobrada_at o created_at del pedido (del
+//   - el cobro: asentado_at (01180: acreditado_at, cobrada_at o created_at
+//     del pedido del mostrador, conciliado_at o created_at del pago, corrida
+//     al primer mes abierto si llegó tarde); antes se armaba con ellas, y
+//     sus ramas siguen: acreditado_at, cobrada_at o created_at del pedido (del
 //     mostrador), conciliado_at o created_at del pago;
-//   - la factura del pedido (fecha_emision) y la primera emitida
+//   - la factura del pedido (fecha_asiento, que nunca es anterior a
+//     fecha_emision) y la primera emitida
 //     (least(created_at, fecha_emision));
 //   - cada tramo devuelto (fragmentos.FechaDelTramo: su created_at o la
 //     fecha de la nota de crédito de su devolución);
-//   - el reintegro entero (updated_at);
+//   - el reintegro entero (reintegrado_at; antes updated_at, que se deja);
 //   - el rechazo de un cheque del pedido (fragmentos.FechaDelCheque: el
 //     cambio de estado, o la primera factura del pedido).
 //
@@ -769,10 +772,11 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 // (01170): el costo es el de lo que pasó desde $1, no el de la historia.
 const pagosConAlgoDesde = `
   SELECT p.id FROM payments p WHERE p.created_at >= $1 OR p.updated_at >= $1 OR p.acreditado_at >= $1 OR p.conciliado_at >= $1
+    OR p.asentado_at >= $1 OR p.reintegrado_at >= $1
   UNION
   SELECT p.id FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.created_at >= $1 OR o.cobrada_at >= $1
   UNION
-  SELECT p.id FROM invoices i JOIN payments p ON p.order_id = i.order_id WHERE i.fecha_emision >= $1 OR i.created_at >= $1
+  SELECT p.id FROM invoices i JOIN payments p ON p.order_id = i.order_id WHERE i.fecha_emision >= $1 OR i.created_at >= $1 OR i.fecha_asiento >= $1
   UNION
   SELECT t.payment_id FROM payment_refunds t WHERE t.created_at >= $1
   UNION

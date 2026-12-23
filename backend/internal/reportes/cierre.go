@@ -86,13 +86,15 @@ func (s *Servicio) AsientosDelPeriodo(ctx context.Context, desde, hasta time.Tim
 	return append([]Asiento{}, v...), nil
 }
 
-// asientosDeVentas son las facturas y notas con CAE del período (instantes).
+// asientosDeVentas son las facturas y notas con CAE del período (instantes),
+// por su fecha de asiento: la de ARCA, salvo el CAE que llegó con su mes ya
+// cerrado, que va al primer mes abierto (01180).
 func (s *Servicio) asientosDeVentas(ctx context.Context, idesde, ihasta time.Time) ([]Asiento, error) {
 	asientos := []Asiento{}
 	rs, err := s.lectura.Query(ctx, `
-		SELECT fecha_emision, tipo::text, punto_venta, numero, receptor_nombre, neto, iva21, iva105, iva27, tributos, total, exento
-		FROM invoices WHERE fecha_emision >= $1 AND fecha_emision <= $2 AND `+conCae+`
-		ORDER BY fecha_emision`, idesde, ihasta)
+		SELECT fecha_asiento, tipo::text, punto_venta, numero, receptor_nombre, neto, iva21, iva105, iva27, tributos, total, exento
+		FROM invoices WHERE fecha_asiento >= $1 AND fecha_asiento <= $2 AND `+conCae+`
+		ORDER BY fecha_asiento`, idesde, ihasta)
 	if err != nil {
 		return nil, err
 	}
@@ -643,7 +645,7 @@ func (s *Servicio) TarjetasSinLiquidar(ctx context.Context, hasta time.Time) (fl
 		  coalesce((SELECT sum(x.importe) FROM receipt_parts x JOIN receipts r ON r.id = x.receipt_id
 		            WHERE x.medio IN ('tarjeta_debito', 'tarjeta_credito') AND r.created_at <= $1
 		              AND (r.anulado_at IS NULL OR r.anulado_at > $1)), 0)
-		+ coalesce((SELECT sum(CASE WHEN p.estado = 'reintegrado' AND p.updated_at <= $1 THEN 0
+		+ coalesce((SELECT sum(CASE WHEN p.estado = 'reintegrado' AND p.reintegrado_at <= $1 THEN 0
 		                            ELSE p.monto - coalesce((SELECT sum(x.importe) FROM payment_refunds x
 		                                                     WHERE x.payment_id = p.id AND x.created_at <= $1), 0) END)
 		            FROM payments p WHERE p.medio IN ('tarjeta', 'debito', 'credito', 'tarjeta_debito', 'tarjeta_credito')
@@ -821,12 +823,12 @@ func (s *Servicio) asientosDeCosto(ctx context.Context, idesde, ihasta time.Time
 	rs, err := s.lectura.Query(ctx, `
 		SELECT o.fecha, o.numero, coalesce(nullif(o.contacto_nombre, ''), ''), o.operaciones = 0 AND o.hecho <> o.id,
 		  o.facturado_at IS NOT NULL AND mes_de_instante(o.facturado_at) <= mes_de_instante(o.fecha),
-		  (SELECT min(i.fecha_emision) FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado <> 'borrador'
+		  (SELECT min(i.fecha_asiento) FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado <> 'borrador'
 		     AND i.cae IS NOT NULL AND i.cae_ambiente IS DISTINCT FROM 'homologacion'),
 		  coalesce(sum(`+costoDelRenglon+`) FILTER (WHERE `+costoConocido+`), 0)::float8
 		FROM `+renglones+`
 		WHERE o.fecha <= $2 AND (o.fecha >= $1 OR o.id IN (SELECT i.order_id FROM invoices i WHERE i.order_id IS NOT NULL
-		  AND i.fecha_emision >= $1 AND i.fecha_emision <= $2 AND i.cae IS NOT NULL AND i.tipo::text LIKE 'factura%'))
+		  AND i.fecha_asiento >= $1 AND i.fecha_asiento <= $2 AND i.cae IS NOT NULL AND i.tipo::text LIKE 'factura%'))
 		GROUP BY o.hecho, o.fecha, o.numero, o.contacto_nombre, o.operaciones, o.id, o.facturado_at
 		ORDER BY o.fecha, o.numero`, idesde, ihasta)
 	if err != nil {
@@ -956,17 +958,26 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 	// final del período adentro, con el índice. Y el principio también, salvo
 	// en los cheques del mostrador (los únicos que se corren): con el
 	// cambio de estado de antes del mes, solo esos pueden caer en él.
+	//
+	// **Lo fijado al cerrar un mes** (cheque_estados.asentado_at y
+	// asentado_circuito, 01180) se asienta como estaba: la factura que sale
+	// después ya no lo muda de fecha ni de circuito. Si hoy daría otra fecha u
+	// otro circuito, la diferencia va en esa otra fecha (que es la de la
+	// factura, en un mes abierto): lo fijado al revés y lo de hoy.
 	rs, err := s.lectura.Query(ctx, `
 		SELECT * FROM (
 		SELECT `+fragmentos.FechaDelCheque("c", "e.at")+` AS asentado, c.numero, coalesce(c.banco, ''), c.sentido::text, e.desde::text, e.hacia::text,
-		  c.importe::float8, `+fragmentos.CircuitoDelCheque("c")+`,
+		  c.importe::float8, coalesce(e.asentado_circuito, `+fragmentos.CircuitoDelCheque("c")+`),
 		  c.fecha_pago, (SELECT p.fecha FROM supplier_payment_parts x JOIN supplier_payments p ON p.id = x.payment_id
 		    WHERE x.cheque_id = c.id ORDER BY p.fecha LIMIT 1),
 		  EXISTS (SELECT 1 FROM account_movements m WHERE m.cheque_id = c.id AND m.tipo = 'nota_debito'),
-		  c.order_payment_id IS NOT NULL, c.id::text, coalesce(`+cobros.ReciboDelCheque("c")+`, '')
+		  c.order_payment_id IS NOT NULL, c.id::text, coalesce(`+cobros.ReciboDelCheque("c")+`, ''),
+		  e.asentado_at IS NOT NULL AS fijado,
+		  `+fragmentos.FechaDelChequeSinFijar("c", "e.at")+` AS hoy, `+fragmentos.CircuitoDelCheque("c")+` AS circuito_hoy
 		FROM cheque_estados e JOIN cheques c ON c.id = e.cheque_id
 		WHERE e.at <= $2 AND (e.at >= $1 OR c.order_payment_id IS NOT NULL) AND e.hacia IN ('acreditado', 'rechazado')) x
-		WHERE x.asentado >= $1 AND x.asentado <= $2 ORDER BY x.asentado`, idesde, ihasta)
+		WHERE (x.asentado >= $1 AND x.asentado <= $2) OR (x.fijado AND x.hoy >= $1 AND x.hoy <= $2)
+		ORDER BY x.asentado`, idesde, ihasta)
 	if err != nil {
 		return nil, err
 	}
@@ -976,9 +987,11 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 		var c ChequeAAsentar
 		var vence time.Time
 		var pagado *time.Time
-		var id, recibo string
+		var id, recibo, circuitoHoy string
+		var fijado bool
+		var hoy time.Time
 		if err := rs.Scan(&c.Fecha, &c.Numero, &c.Banco, &c.Sentido, &c.Desde, &c.Hacia, &c.Importe, &c.Circuito, &vence, &pagado,
-			&c.ADeudores, &c.DelMostradorEnB, &id, &recibo); err != nil {
+			&c.ADeudores, &c.DelMostradorEnB, &id, &recibo, &fijado, &hoy, &circuitoHoy); err != nil {
 			return nil, err
 		}
 		if alCobro[id] && c.Hacia == "rechazado" {
@@ -987,11 +1000,28 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 		c.Diferido = c.Sentido == "entregado" && pagado != nil && ChequeDiferido(vence, *pagado)
 		if bl, ok := reparto.ChequesBlanco[id]; ok && recibo != "" && c.Sentido == "recibido" &&
 			(c.Hacia == "acreditado" && c.Desde == "depositado" || c.Hacia == "rechazado" && c.Desde != "entregado") {
-			out = append(out, AsientosDeChequeDeRecibo(c, bl, reparto.Rechazos[id])...)
+			if entre(c.Fecha, idesde, ihasta) {
+				out = append(out, AsientosDeChequeDeRecibo(c, bl, reparto.Rechazos[id])...)
+			}
 			continue
 		}
-		if a, ok := AsientoDeCheque(c); ok {
-			out = append(out, a)
+		if entre(c.Fecha, idesde, ihasta) {
+			if a, ok := AsientoDeCheque(c); ok {
+				out = append(out, a)
+			}
+		}
+		if fijado && (!hoy.Equal(c.Fecha) || circuitoHoy != c.Circuito) && entre(hoy, idesde, ihasta) {
+			// El ajuste en el mes abierto: lo fijado sale y entra lo de hoy.
+			if a, ok := AsientoDeCheque(c); ok {
+				r := asiento(hoy, "Ajuste del mes cerrado · "+a.Concepto, invertir(a.Renglones))
+				r.Circuito, r.Instante = a.Circuito, a.Instante
+				out = append(out, r)
+			}
+			n := c
+			n.Fecha, n.Circuito = hoy, circuitoHoy
+			if a, ok := AsientoDeCheque(n); ok {
+				out = append(out, a)
+			}
 		}
 	}
 	return out, rs.Err()
@@ -1268,6 +1298,10 @@ func PalabrasDelGasto(texto string) map[string]bool {
 //   - **Autorizados fuera de su mes**: un comprobante emitido en un mes y
 //     autorizado en otro sale con la fecha del día (facturacion.alDia), y la
 //     venta pasa a este mes. Es informativo: que el contador lo vea.
+//   - **Autorizados después del cierre**: un comprobante de un mes ya cerrado que
+//     recibió el CAE después (el CAE recuperado de ARCA con la fecha
+//     original). Su asiento va al primer mes abierto (fecha_asiento, 01180):
+//     el mes cerrado no cambia, y el estudio decide si lo rectifica.
 //   - **Pagos en negro de facturas en blanco**: el pago B no entra al CSV
 //     del estudio, y la factura de compra que cancela deja Proveedores
 //     abierto. Cómo se asienta lo decide el contador.
@@ -1282,17 +1316,19 @@ func PalabrasDelGasto(texto string) map[string]bool {
 //     reparto contra el saldo de 1.1.03 del archivo.
 func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta time.Time) ([]PendienteDelCierre, error) {
 	idesde, ihasta := instantes(desde, hasta)
-	var fueraDeMes, pagosB, retencionesB int
+	var fueraDeMes, caeTarde, pagosB, retencionesB int
 	if err := s.lectura.QueryRow(ctx, `
 		SELECT
 		  (SELECT count(*)::int FROM invoices WHERE `+conCae+` AND fecha_emision >= $1 AND fecha_emision <= $2
 		     AND fecha_emision_original < $1),
+		  (SELECT count(*)::int FROM invoices WHERE `+conCae+` AND fecha_asiento >= $1 AND fecha_asiento <= $2
+		     AND fecha_asiento <> fecha_emision),
 		  (SELECT count(*)::int FROM supplier_payments p WHERE p.circuito = 'negro' AND p.anulado_at IS NULL
 		     AND p.fecha >= $1 AND p.fecha <= $2
 		     AND EXISTS (SELECT 1 FROM supplier_payment_allocations a WHERE a.payment_id = p.id)),
 		  (SELECT count(*)::int FROM supplier_payments p WHERE p.circuito = 'negro' AND p.anulado_at IS NULL
 		     AND p.fecha >= $1 AND p.fecha <= $2 AND p.total - p.neto > 0.005)`, idesde, ihasta).
-		Scan(&fueraDeMes, &pagosB, &retencionesB); err != nil {
+		Scan(&fueraDeMes, &caeTarde, &pagosB, &retencionesB); err != nil {
 		return nil, err
 	}
 	reparto, err := s.repartoHasta(ctx, ihasta)
@@ -1311,6 +1347,11 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 	if fueraDeMes > 0 {
 		out = append(out, pendiente("fuera-de-mes", "Autorizados fuera de su mes",
 			"Se emitieron en un mes anterior y ARCA los autorizó con fecha de este.", fueraDeMes, "/admin/facturacion"))
+	}
+	if caeTarde > 0 {
+		out = append(out, pendiente("cae-tarde", "Autorizados después del cierre",
+			"Hay un comprobante del mes cerrado que recibió el CAE después: revisalo. ARCA lo tiene con la fecha de su mes; el asiento va en este.",
+			caeTarde, "/admin/facturacion"))
 	}
 	if pagosB > 0 {
 		out = append(out, pendiente("pagos-b", "Pagos en negro de facturas en blanco",

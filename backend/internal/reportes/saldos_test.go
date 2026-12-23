@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"math"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -13,13 +14,9 @@ import (
 // con los mismos bits, que sumar desde el principio como antes: con meses
 // abiertos, con meses cerrados en el medio de un hueco, para un mes con
 // historia previa y para el mes en curso. Y deja de servir cuando cambia lo
-// que lo mueve: una liquidación cargada después con fecha vieja, un mes
+// que lo mueve (la liquidación con fecha vieja ya no entra), un mes
 // reabierto y vuelto a cerrar con algo nuevo, la regla de los depósitos.
 func TestSaldosDeAperturaDanLoMismo(t *testing.T) {
-	// El atajo está apagado en producción; la prueba lo prende para que no se
-	// rompa mientras tanto.
-	usarSaldosGuardados = true
-	t.Cleanup(func() { usarSaldosGuardados = false })
 	e := armar(t)
 	ctx := context.Background()
 	s := e.s
@@ -157,13 +154,17 @@ func TestSaldosDeAperturaDanLoMismo(t *testing.T) {
 		t.Fatal("con julio cerrado se guarda agosto")
 	}
 
-	// Una liquidación de la tarjeta cargada hoy con fecha de mayo (ningún
-	// trigger la frena): lo guardado deja de servir y la cuenta la incluye.
-	e.exec(t, `insert into liquidaciones_tarjeta (fecha, bruto, comision) values ('2026-05-20T15:00:00Z', 5000, 150)`)
+	// Una liquidación de la tarjeta cargada hoy con fecha de mayo: el mes
+	// está cerrado y no entra (01180, como un gasto); lo guardado sigue
+	// sirviendo.
 	antes := guardados()["2026-08"]
+	if _, err := e.pool.Exec(ctx, `insert into liquidaciones_tarjeta (fecha, bruto, comision) values ('2026-05-20T15:00:00Z', 5000, 150)`); err == nil ||
+		!strings.Contains(err.Error(), "MES_CERRADO 2026-05") {
+		t.Fatalf("la liquidación de un mes cerrado entró: %v", err)
+	}
 	comparar("liquidación con fecha vieja", "2026-09", false)
-	if despues := guardados()["2026-08"]; despues == antes || math.Abs(despues.Banco-antes.Banco-4850) > 0.001 {
-		t.Fatalf("la liquidación de mayo mueve lo guardado: antes %+v, después %+v", antes, despues)
+	if despues := guardados()["2026-08"]; despues != antes {
+		t.Fatalf("lo guardado cambió sin que cambie nada: antes %+v, después %+v", antes, despues)
 	}
 
 	// Julio reabierto, un gasto nuevo y vuelto a cerrar: otra huella.

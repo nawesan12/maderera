@@ -782,14 +782,14 @@ const ramaDelRecibo = `SELECT ` + claveDeRecibo + `, r.created_at, 2, r.id::text
 // no usa (recorteDelRecibo y sinRepartoGuardado).
 var eventosSQL = `
 SELECT * FROM (
-  SELECT ` + claveDeFactura + ` AS clave, i.fecha_emision AS fecha, 0 AS tipo, i.id::text AS id,
+  SELECT ` + claveDeFactura + ` AS clave, i.fecha_asiento AS fecha, 0 AS tipo, i.id::text AS id,
     (CASE WHEN i.tipo::text LIKE 'nota_credito%' THEN -1 ELSE 1 END * i.total)::float8 AS monto, 0::float8 AS retencion,
     0::float8 AS negro, false AS pendiente, NULL::float8 AS rd, NULL::float8 AS ra, NULL::float8 AS rb,
     i.tipo::text AS tipo_cbte, i.punto_venta::bigint AS pv, i.numero::bigint AS nro, i.receptor_nombre AS cliente,
     '{}'::text[] AS destinos, 0::float8 AS por_facturar, coalesce(i.order_id::text, '') AS pedido,
     NULL::json AS partes, ''::text AS pedido_recibo, NULL::json AS reservado, ''::text AS cheque, ''::text AS recibo_cheque,
     NULL::timestamptz AS desde, 0::float8 AS en_cuenta
-  FROM invoices i WHERE i.cae IS NOT NULL AND i.cae_ambiente IS DISTINCT FROM 'homologacion' AND i.estado <> 'borrador' AND i.fecha_emision <= $1 AND {I}
+  FROM invoices i WHERE i.cae IS NOT NULL AND i.cae_ambiente IS DISTINCT FROM 'homologacion' AND i.estado <> 'borrador' AND i.fecha_asiento <= $1 AND {I}
   UNION ALL
   SELECT ` + claveDeFactura + `, p.fecha, 1, p.id::text, p.monto::float8, 0, 0, false, NULL, NULL, NULL,
     '', 0, 0, '', '{}', 0, '', NULL::json, '', NULL::json, '', '', NULL::timestamptz, 0::float8
@@ -799,16 +799,15 @@ SELECT * FROM (
   SELECT x.clave, x.fecha, 1, x.id, x.monto, 0, 0, false, NULL, NULL, NULL, '', 0, 0, '', '{}', 0, '', NULL::json, '', NULL::json, '', '', NULL::timestamptz, 0::float8 FROM (
     SELECT CASE WHEN p.tipo = 'deuda' THEN 'c:' || p.customer_id::text
                 ELSE coalesce('c:' || f.customer_id::text, 'p:' || f.order_id::text, 'f:' || f.id::text) END AS clave,
-      p.id::text AS id, p.monto::float8 AS monto, p.estado::text AS estado, p.updated_at, f.fecha_emision AS factura,
-      greatest(coalesce(p.acreditado_at, CASE WHEN p.proveedor = 'mostrador' THEN coalesce(o.cobrada_at, o.created_at) END,
-               p.conciliado_at, p.created_at), coalesce(f.fecha_emision, '-infinity')) AS fecha
+      p.id::text AS id, p.monto::float8 AS monto, p.estado::text AS estado, p.reintegrado_at, f.fecha_asiento AS factura,
+      greatest(p.asentado_at, coalesce(f.fecha_asiento, '-infinity')) AS fecha
     FROM payments p
     LEFT JOIN orders o ON o.id = p.order_id
     LEFT JOIN LATERAL (
-      SELECT i.id, i.customer_id, i.order_id, i.fecha_emision FROM invoices i
+      SELECT i.id, i.customer_id, i.order_id, i.fecha_asiento FROM invoices i
       WHERE i.order_id = p.order_id AND i.tipo::text LIKE 'factura%' AND i.estado <> 'borrador' AND i.cae IS NOT NULL
         AND i.cae_ambiente IS DISTINCT FROM 'homologacion'
-      ORDER BY (i.estado = 'anulada'), i.fecha_emision LIMIT 1) f ON true
+      ORDER BY (i.estado = 'anulada'), i.fecha_asiento LIMIT 1) f ON true
     WHERE p.estado IN ('aprobado', 'reintegrado') AND {P}
       AND NOT EXISTS (SELECT 1 FROM receipt_parts x WHERE x.payment_id = p.id)
       AND ((p.tipo = 'pedido' AND f.id IS NOT NULL
@@ -821,7 +820,7 @@ SELECT * FROM (
     SELECT y.clave, greatest(` + FechaDelTramo("t") + `, coalesce(y.factura, '-infinity')), y.id || ':tramo:' || t.id::text, -t.importe::float8
     FROM payment_refunds t WHERE t.payment_id = y.id::uuid
     UNION ALL
-    SELECT y.clave, greatest(y.updated_at, coalesce(y.factura, '-infinity')), y.id || ':reintegro',
+    SELECT y.clave, greatest(y.reintegrado_at, coalesce(y.factura, '-infinity')), y.id || ':reintegro',
       -(y.monto - coalesce((SELECT sum(t.importe) FROM payment_refunds t WHERE t.payment_id = y.id::uuid), 0))::float8
     WHERE y.estado = 'reintegrado'
   ) x WHERE x.fecha <= $1 AND abs(x.monto) > 0.005
@@ -856,10 +855,10 @@ SELECT * FROM (
   FROM cheque_estados e JOIN cheques c ON c.id = e.cheque_id
   CROSS JOIN LATERAL (SELECT am.customer_id FROM account_movements am WHERE am.cheque_id = c.id AND am.tipo = 'nota_debito'
                       ORDER BY am.created_at LIMIT 1) m
-  LEFT JOIN LATERAL (SELECT i.fecha_emision AS fecha FROM order_payments op JOIN invoices i ON i.order_id = op.order_id
+  LEFT JOIN LATERAL (SELECT i.fecha_asiento AS fecha FROM order_payments op JOIN invoices i ON i.order_id = op.order_id
                      WHERE op.id = c.order_payment_id AND i.tipo::text LIKE 'factura%' AND i.estado <> 'borrador' AND i.cae IS NOT NULL
                        AND i.cae_ambiente IS DISTINCT FROM 'homologacion'
-                     ORDER BY (i.estado = 'anulada'), i.fecha_emision LIMIT 1) fc ON true
+                     ORDER BY (i.estado = 'anulada'), i.fecha_asiento LIMIT 1) fc ON true
   WHERE c.sentido = 'recibido' AND (` + ReciboDelCheque("c") + ` IS NOT NULL OR ` + fragmentos.CircuitoDelCheque("c") + ` <> 'negro') AND e.hacia = 'rechazado' AND e.desde IN ('cartera', 'depositado', 'entregado')
     AND {M}) rch
   WHERE rch.fecha <= $1
@@ -912,9 +911,13 @@ SELECT * FROM (
 // afuera del 31 a la noche debitaba Deudores en un mes y la nota lo
 // acreditaba en el otro, y el cierre del primero quedaba descuadrado por lo
 // devuelto. El aviso de Mercado Pago no tiene devolución: va con la suya.
+//
+// Si la nota cambió de fecha con el tramo en un mes cerrado, o la nueva caía
+// en uno, el tramo quedó fijado en asentado_at (01180): un mes cerrado no
+// cambia.
 func FechaDelTramo(t string) string {
-	return strings.ReplaceAll(`greatest(t.created_at, coalesce((SELECT dn.fecha_emision FROM devoluciones dd JOIN invoices dn ON dn.id = dd.nota_id
-	  WHERE dd.id = t.devolucion_id), t.created_at))`, "t.", t+".")
+	return strings.ReplaceAll(`coalesce(t.asentado_at, greatest(t.created_at, coalesce((SELECT dn.fecha_emision FROM devoluciones dd JOIN invoices dn ON dn.id = dd.nota_id
+	  WHERE dd.id = t.devolucion_id), t.created_at)))`, "t.", t+".")
 }
 
 // sinRepartoGuardado es la condición con la que CargarEventos deja un recibo

@@ -117,6 +117,9 @@ const SOLO_EN_GO = new Set([
   "technical_document_targets",
   // Los asientos de un mes cerrado, congelados (00471): solo Go.
   "asientos_congelados",
+  // Lo acumulado de la historia hasta un mes cerrado (01171): un atajo del
+  // cierre, solo Go.
+  "saldos_de_apertura",
   // La hoja de ruta del reparto (00470): viajes y sus paradas, solo Go.
   "viajes_de_reparto",
   "paradas_de_reparto",

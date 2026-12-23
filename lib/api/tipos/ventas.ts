@@ -773,7 +773,7 @@ export interface operations {
                 /** @description Un estado del pedido, o sin-cobrar en el historial (los entregados sin cobrar, el más viejo primero) */
                 estado?: string;
                 sucursal?: string;
-                /** @description tablero: lo que está en curso más lo entregado o cancelado en la última semana. historial: lo cerrado, de a 50 (pagina), con desde y hasta. Sin vista (la búsqueda), los 300 más nuevos. */
+                /** @description tablero: lo que está en curso más lo entregado o cancelado en la última semana. historial: lo cerrado, de a 50 (pagina), con desde y hasta. Sin vista (la búsqueda), los 300 más nuevos y uno más para saber si hay más. */
                 vista?: "tablero" | "historial";
                 desde?: string;
                 hasta?: string;
@@ -785,7 +785,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Los pedidos, el más nuevo primero. En el historial vienen hasta 51, para saber si hay más */
+            /** @description Los pedidos, el más nuevo primero. En el historial vienen hasta 51, y en la búsqueda hasta 301, para saber si hay más */
             200: {
                 headers: {
                     [name: string]: unknown;

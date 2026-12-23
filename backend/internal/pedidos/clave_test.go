@@ -58,3 +58,24 @@ func TestElMismoPresupuestoCincoVecesEsUno(t *testing.T) {
 		t.Fatalf("sin clave: %v", q)
 	}
 }
+
+// La búsqueda de pedidos trae los 300 más nuevos y uno más si hay más
+// (revisión del 23/12): antes cortaba en 300 y la pantalla no sabía que
+// quedaban afuera.
+func TestLaBusquedaDePedidosAvisaElTope(t *testing.T) {
+	e := armar(t)
+	if _, err := e.pool.Exec(t.Context(), `insert into orders (numero, contacto_nombre, created_at)
+		select 'PED-' || lpad(n::text, 5, '0'), 'Juan', now() - n * interval '1 minute' from generate_series(1, 305) n`); err != nil {
+		t.Fatal(err)
+	}
+	v, err := e.s.ListarPedidos(t.Context(), Filtros{Busqueda: "PED-"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v) != TopeSinVista+1 || v[0].Numero != "PED-00001" {
+		t.Fatalf("trajo %d, el primero %s", len(v), v[0].Numero)
+	}
+	if v, _ = e.s.ListarPedidos(t.Context(), Filtros{Busqueda: "PED-0000"}); len(v) != 9 {
+		t.Fatalf("con pocos: %d", len(v))
+	}
+}

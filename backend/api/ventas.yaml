@@ -32,14 +32,14 @@ paths:
           in: query
           description: >-
             tablero: lo que está en curso más lo entregado o cancelado en la última semana.
-            historial: lo cerrado, de a 50 (pagina), con desde y hasta. Sin vista (la búsqueda), los 300 más nuevos.
+            historial: lo cerrado, de a 50 (pagina), con desde y hasta. Sin vista (la búsqueda), los 300 más nuevos y uno más para saber si hay más.
           schema: { type: string, enum: [tablero, historial] }
         - { name: desde, in: query, schema: { type: string, format: date } }
         - { name: hasta, in: query, schema: { type: string, format: date } }
         - { name: pagina, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         "200":
-          description: Los pedidos, el más nuevo primero. En el historial vienen hasta 51, para saber si hay más
+          description: Los pedidos, el más nuevo primero. En el historial vienen hasta 51, y en la búsqueda hasta 301, para saber si hay más
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/PedidoListado" } }

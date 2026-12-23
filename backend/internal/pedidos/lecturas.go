@@ -849,7 +849,10 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		}
 		pie = fmt.Sprintf(" LIMIT %d OFFSET %d", PorPaginaDeHistorial+1, (pagina-1)*PorPaginaDeHistorial)
 	case "":
-		pie = fmt.Sprintf(" LIMIT %d", TopeSinVista)
+		// Uno más del tope, como el historial: la pantalla sabe que hay más
+		// y lo dice («Se muestran los 300 más nuevos»), en vez de cortar en
+		// silencio (revisión del 23/12).
+		pie = fmt.Sprintf(" LIMIT %d", TopeSinVista+1)
 	}
 	if f.Estado != "" && f.Estado != "todos" && f.Estado != EstadoSinCobrar {
 		cond = append(cond, "o.estado::text = "+a.poner(f.Estado))

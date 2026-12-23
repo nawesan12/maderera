@@ -106,6 +106,14 @@ func (c ConfigBase) PoolCon(ctx context.Context, t Topes) (*pgxpool.Pool, error)
 	for k, v := range t.parametros() {
 		cfg.ConnConfig.RuntimeParams[k] = v
 	}
+	// **Sin JIT.** Con un año de datos (docs/volumen.md), las consultas que
+	// arman los fragmentos de venta (fragmentos.SinCobrarDeLoQueSalio y
+	// compañía) pasan el jit_above_cost por lo que el planificador estima, y
+	// Postgres compila cientos de funciones con LLVM antes de leer una fila:
+	// «Me deben» del inicio del dueño tardaba 4 s, de los cuales 3,7 eran de
+	// compilar, sobre 28.000 pedidos que se recorren en 20 ms. Acá las
+	// consultas son cortas y muchas; el JIT sirve para análisis de minutos.
+	cfg.ConnConfig.RuntimeParams["jit"] = "off"
 	cfg.MaxConnIdleTime = 30 * time.Second
 	cfg.ConnConfig.ConnectTimeout = 10 * time.Second
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)

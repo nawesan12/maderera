@@ -828,13 +828,13 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		// cliente, y para cobrarlo había que entrar por Clientes (mes
 		// simulado, H367).
 		cond = append(cond, "(o.estado NOT IN ('entregado', 'cancelado') OR o.updated_at >= now() - interval '7 days' OR (o.estado = 'entregado' AND "+
-			fragmentos.SinCobrarDeLoQueSalio+" > 0.009))")
+			fragmentos.PuedeQuedarSinCobrar+" AND "+fragmentos.SinCobrarDeLoQueSalio+" > 0.009))")
 	case "historial":
 		if f.Estado == "" || f.Estado == "todos" {
 			cond = append(cond, "o.estado IN ('entregado', 'cancelado')")
 		}
 		if f.Estado == EstadoSinCobrar {
-			cond = append(cond, fragmentos.SalioMercaderia, fragmentos.SinCobrarDeLoQueSalio+" > 0.009")
+			cond = append(cond, fragmentos.PuedeQuedarSinCobrar, fragmentos.SalioMercaderia, fragmentos.SinCobrarDeLoQueSalio+" > 0.009")
 			orden = "o.created_at ASC"
 		}
 		if v.Desde != "" {
@@ -865,7 +865,7 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 	filas, err := s.pool.Query(ctx, `
 		SELECT o.id, o.numero, o.contacto_nombre, c.razon_social, b.name, b.slug, o.estado::text, o.tipo_entrega::text,
 		       o.direccion_entrega, o.medio_pago::text, o.estado_pago::text, o.total::text, o.created_at,
-		       coalesce(conteo.items, 0), o.customer_id, o.zona_envio, `+columnaSinCobrar+`::float8,
+		       (SELECT count(*)::int FROM order_items oi WHERE oi.order_id = o.id), o.customer_id, o.zona_envio, `+columnaSinCobrar+`::float8,
 		       `+fragmentos.PagoEnRevision+`,
 		       CASE WHEN o.estado = 'entregado' THEN (SELECT max(h.created_at) FROM order_status_history h
 		                                             WHERE h.order_id = o.id AND h.estado = 'entregado') END,
@@ -877,9 +877,13 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		       EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id AND f.estado NOT IN ('anulada', 'borrador') AND f.tipo::text LIKE 'factura%'),
 		       `+sqlAcopio+`, o.a_cuenta::float8, coalesce(nullif(o.contacto_telefono, ''), c.telefono), c.nombre, o.mayorista
 		FROM orders o
-		LEFT JOIN customers c ON c.id = o.customer_id
-		LEFT JOIN branches b ON b.id = o.branch_id
-		LEFT JOIN (SELECT order_id, count(*)::int AS items FROM order_items GROUP BY order_id) conteo ON conteo.order_id = o.id`+
+		-- El cliente de cada pedido, por su clave: con el join común, el
+		-- costo de los saldos del filtro despistaba al planificador, que
+		-- recorría los 1.500 clientes por cada pedido del tablero
+		-- (docs/volumen.md: 120 ms de los 150 de la consulta). El LIMIT
+		-- impide que Postgres lo vuelva a convertir en el join común.
+		LEFT JOIN LATERAL (SELECT cl.razon_social, cl.telefono, cl.nombre FROM customers cl WHERE cl.id = o.customer_id LIMIT 1) c ON true
+		LEFT JOIN branches b ON b.id = o.branch_id`+
 		donde(cond)+`
 		ORDER BY `+orden+pie, a...)
 	if err != nil {

@@ -310,7 +310,7 @@ func (s *Servicio) MeDeben(ctx context.Context, ahora time.Time) (MeDeben, error
 	var sinCobrar jsmath.Num
 	if err := s.pool.QueryRow(ctx, `
 		SELECT coalesce(sum(saldo), 0), count(*)::int
-		FROM (SELECT `+fragmentos.SinCobrarDeLoQueSalio+` AS saldo FROM orders o WHERE `+fragmentos.SalioMercaderia+`) x
+		FROM (SELECT `+fragmentos.SinCobrarDeLoQueSalio+` AS saldo FROM orders o WHERE `+fragmentos.PuedeQuedarSinCobrar+` AND `+fragmentos.SalioMercaderia+`) x
 		WHERE saldo > 0.009`).Scan(&sinCobrar, &m.PedidosSinCobrar.Cantidad); err != nil {
 		return m, err
 	}

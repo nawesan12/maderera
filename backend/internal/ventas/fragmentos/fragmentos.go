@@ -105,6 +105,14 @@ const SinCobrarDeLoQueSalio = `(CASE WHEN o.estado = 'entregado' THEN ` + SinCob
 	  WHERE d.order_id = o.id) / nullif((SELECT sum(oi.subtotal) FROM order_items oi WHERE oi.order_id = o.id), 0), 0)
 	  - ` + CobradoDelPedido + `, 0)) END)`
 
+// PuedeQuedarSinCobrar: lo que SinCobrarDelPedido (y SinCobrarDeLoQueSalio)
+// exigen para dar algo; si no se cumple, dan NULL. No cambia el resultado
+// de un filtro «… > 0.009», pero se evalúa antes y con su índice
+// (orders_puede_quedar_sin_cobrar_idx, 01140): con un año de datos, el
+// tablero de Pedidos y «Me deben» calculaban el saldo de cada uno de los
+// 28.000 pedidos para quedarse con los pocos sin cobrar (docs/volumen.md).
+const PuedeQuedarSinCobrar = `(o.estado_pago IN ('pendiente', 'rechazado') AND o.estado <> 'cancelado')`
+
 // SalioMercaderia: el pedido `o` está entregado, o no está cancelado y tiene
 // algún remito vivo. Son los pedidos en los que SinCobrarDeLoQueSalio mira.
 const SalioMercaderia = `(o.estado = 'entregado'

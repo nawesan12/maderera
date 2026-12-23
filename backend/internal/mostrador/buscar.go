@@ -496,7 +496,7 @@ func (s *Servicio) PedidosSinCobrar(ctx context.Context, cliente string) ([]Pedi
 	filas, err := s.pool.Query(ctx, `
 		SELECT id, numero, monto FROM (
 		  SELECT o.id::text AS id, o.numero, `+fragmentos.SinCobrarDeLoQueSalio+` AS monto, o.created_at
-		  FROM orders o WHERE o.customer_id = $1 AND `+fragmentos.SalioMercaderia+`
+		  FROM orders o WHERE o.customer_id = $1 AND `+fragmentos.PuedeQuedarSinCobrar+` AND `+fragmentos.SalioMercaderia+`
 		) x WHERE monto > 0.009 ORDER BY created_at LIMIT 10`, cliente)
 	if err != nil {
 		return nil, err

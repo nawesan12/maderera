@@ -26,6 +26,9 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Cierre del mes" };
 
+/** Cuántos casos de cada aviso del cierre se listan; el resto se cuenta. */
+const CASOS_A_LA_VISTA = 30;
+
 /**
  * El cierre del mes.
  *
@@ -384,7 +387,11 @@ export default async function CierrePage({
                   {p.detalle && <p className="mt-1 text-sm text-muted-foreground">{p.detalle}</p>}
                   {p.casos && p.casos.length > 0 && (
                     <ul className="mt-2 space-y-0.5">
-                      {p.casos.map((c, i) => (
+                      {/* Los primeros CASOS_A_LA_VISTA: con un año, «ventas
+                          sin facturar» eran 1.400 renglones plegados y la
+                          pantalla tardaba 6 s en armarse. El resto lo
+                          muestra «Resolver». */}
+                      {p.casos.slice(0, CASOS_A_LA_VISTA).map((c, i) => (
                         <li key={`${c.donde}-${i}`}>
                           {/* A donde no entra (el contador), el caso sin enlace. */}
                           {entra(c.donde) ? (
@@ -407,6 +414,11 @@ export default async function CierrePage({
                           )}
                         </li>
                       ))}
+                      {p.casos.length > CASOS_A_LA_VISTA && (
+                        <li className="px-2 py-1.5 text-sm text-muted-foreground">
+                          Y {(p.casos.length - CASOS_A_LA_VISTA).toLocaleString("es-AR")} más.
+                        </li>
+                      )}
                     </ul>
                   )}
                 </details>

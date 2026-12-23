@@ -157,6 +157,7 @@ function claveNueva() {
 
 export function VistaMostrador({
   usuario,
+  datosDelTicket,
   listaGeneral,
   sucursales,
   sucursal,
@@ -191,6 +192,15 @@ export function VistaMostrador({
   listaGeneral: string | null;
   sucursales: Sucursal[];
   sucursal: Sucursal;
+  /** Lo fijo del ticket sin conexión: dirección, teléfono, emisor y WhatsApp. */
+  datosDelTicket?: {
+    direccion: string | null;
+    telefono: string | null;
+    razonSocial: string;
+    cuit: string | null;
+    condicionIva: string | null;
+    whatsapp: string | null;
+  };
   turno: Turno | null;
   cierre: RenglonDelCierre[];
   /** Las tarjetas del turno por lote, para comparar con el cierre del posnet. */
@@ -575,13 +585,17 @@ export function VistaMostrador({
     () => ({
       sucursal: {
         nombre: sucursal.nombre,
-        direccion: null as string | null,
-        telefono: null as string | null,
+        direccion: datosDelTicket?.direccion ?? null,
+        telefono: datosDelTicket?.telefono ?? null,
       },
-      emisor: { razonSocial: "Maderera Juan B. Justo", cuit: null as string | null },
-      whatsapp: null as string | null,
+      emisor: {
+        razonSocial: datosDelTicket?.razonSocial ?? "Maderera Juan B. Justo",
+        cuit: datosDelTicket?.cuit ?? null,
+        condicionIva: datosDelTicket?.condicionIva ?? null,
+      },
+      whatsapp: datosDelTicket?.whatsapp ?? null,
     }),
-    [sucursal.nombre],
+    [sucursal.nombre, datosDelTicket],
   );
 
   const subtotal = useMemo(() => totalDeLaVenta(lineas), [lineas]);

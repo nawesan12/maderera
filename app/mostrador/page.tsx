@@ -1,3 +1,5 @@
+import { degradar } from "@/lib/degradar";
+import { configuracionFiscalActual } from "@/lib/dal/admin/facturacion";
 import type { Metadata } from "next";
 import { ajustesDelPanel, promosVigentes } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
@@ -66,7 +68,7 @@ export default async function MostradorPage({
    * sabe si el cliente compra con precio de profesional, que es de contado) y
    * el cambio que tiene que quedar en el cajón: todo de Go, en un pedido.
    */
-  const [pantalla, tarifas, promos, sierra, escalas, ajustes] = await Promise.all([
+  const [pantalla, tarifas, promos, sierra, escalas, ajustes, fiscal] = await Promise.all([
     (async () =>
       datos(
         await (await api()).GET("/api/v1/mostrador/pantalla", {
@@ -87,6 +89,10 @@ export default async function MostradorPage({
     escalasDePago(),
     // Las reglas que cambian la cuenta (/admin/reglas): las mismas que lee Go.
     ajustesDelPanel(),
+    // Quién vende, para el ticket sin conexión: el mismo CUIT y la misma
+    // condición frente al IVA que el ticket en línea. Si no se puede leer,
+    // el ticket sale sin esa línea.
+    degradar("la configuración fiscal", configuracionFiscalActual, null),
   ]);
   const {
     turno,
@@ -166,6 +172,14 @@ export default async function MostradorPage({
         nombre: s.nombre,
       }))}
       sucursal={{ id: elegida.id, slug: elegida.slug, nombre: elegida.nombre }}
+      datosDelTicket={{
+        direccion: elegida.direccion ?? null,
+        telefono: elegida.telefono ?? null,
+        razonSocial: fiscal?.razonSocial || "Maderera Juan B. Justo",
+        cuit: fiscal?.cuit || null,
+        condicionIva: fiscal?.condicionIva ?? null,
+        whatsapp: ajustes.whatsapp_principal ?? null,
+      }}
       turno={turno ? { ...turno, abiertaAt: new Date(turno.abiertaAt) } : null}
       cierre={cierre}
       lotes={lotes ?? []}

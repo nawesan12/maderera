@@ -174,8 +174,13 @@ respaldar() {
     if rclone copyto "$destino" "$RCLONE_REMOTE/mjbj-$hoy.dump"; then
       copia=ok
       echo "[respaldo] copiado a $RCLONE_REMOTE"
-      if [ -f "$CARPETA/correo-$hoy.tar.gz" ]; then
-        rclone copyto "$CARPETA/correo-$hoy.tar.gz" "$RCLONE_REMOTE/correo-$hoy.tar.gz" ||
+      # El último del correo, no el de `$hoy`: el cron lo hace a las 23:30
+      # (2:30 UTC) y le pone la fecha de ese día, así que a las 3 de la
+      # mañana el de hoy todavía no existe y nunca se subía ninguno. Si ya
+      # estaba allá, rclone no lo vuelve a subir.
+      correo="$(ls -1t "$CARPETA"/correo-*.tar.gz 2>/dev/null | head -n 1)"
+      if [ -n "$correo" ]; then
+        rclone copyto "$correo" "$RCLONE_REMOTE/$(basename "$correo")" ||
           echo "[respaldo] FALLÓ la copia del correo a $RCLONE_REMOTE" >&2
       fi
       rclone delete "$RCLONE_REMOTE" --min-age "${RCLONE_DIAS:-90}d" --include "mjbj-*.dump" --include "correo-*.tar.gz" ||

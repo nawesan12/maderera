@@ -19,6 +19,8 @@ import { rubrosPorCategoria } from "@/lib/dal/admin/products";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { SelectorDeRubro } from "@/components/admin/selector-de-rubro";
 import { Vacio } from "@/components/admin/vacio";
+import { leerPagina, Paginador, POR_PAGINA } from "@/components/admin/paginador";
+import { BuscadorReposicion } from "./buscador";
 
 export const metadata: Metadata = { title: "Reposición" };
 
@@ -43,6 +45,10 @@ function leerDias(crudo: string | undefined): number {
  * pregunta en ese orden: primero lo que hay que reponer ya, después lo que se
  * vendió, al final lo que no se movió —que es la lista de candidatos a no
  * recomprar—.
+ *
+ * Go manda solo lo que se muestra (con el catálogo entero eran 2 MB): «Para
+ * comprar» de a páginas, los 40 que más se venden, cuántas no se vendieron y
+ * una orden por proveedor. El buscador busca en todas las medidas.
  */
 export default async function ReposicionPage({
   searchParams,
@@ -53,6 +59,8 @@ export default async function ReposicionPage({
     cat?: string;
     rubro?: string;
     sucursal?: string;
+    buscar?: string;
+    pagina?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -60,6 +68,8 @@ export default async function ReposicionPage({
   const objetivo = Math.min(Math.max(Number(params.objetivo) || 30, 7), 180);
   const sucursal = params.sucursal ?? "todos";
   const rubro = params.rubro ?? "todos";
+  const busqueda = params.buscar?.trim().slice(0, 200) ?? "";
+  const pagina = leerPagina(params.pagina);
 
   const [reporte, rubros, sucursales] = await Promise.all([
     reporteDeReposicion({
@@ -68,6 +78,9 @@ export default async function ReposicionPage({
       categoria: params.cat,
       rubro,
       sucursal,
+      busqueda,
+      pagina,
+      porPagina: POR_PAGINA,
     }),
     rubrosPorCategoria(),
     listarSucursalesPublicas(),
@@ -79,41 +92,27 @@ export default async function ReposicionPage({
     .filter((g) => g.rubros.length > 0);
 
   // Lo que hay que comprar o traer de la otra sucursal, con lo vendido de
-  // más (en negativo) arriba de todo (M2S4-001).
-  const paraComprar = reporte.filas.filter(
-    (f) => f.sugerido > 0 || f.trasladoACentral > 0 || f.trasladoAAserradero > 0 || f.negativo,
-  );
-  const aComprar = paraComprar.filter((f) => f.sugerido > 0);
+  // más (en negativo) arriba de todo (M2S4-001): esta página.
+  const paraComprar = reporte.paraComprar.filas;
   /*
    * Una orden por proveedor habitual: juntos, la bisagra de Herrajes salía en
    * la orden de Placas del Sur y había que sacarla a mano (simulación del mes,
-   * H377). Con la sucursal elegida en el reporte, la orden nace con esa
+   * H377). Las arma Go con todo lo que hay que comprar, no solo con esta
+   * página. Con la sucursal elegida en el reporte, la orden nace con esa
    * sucursal. Los que no tienen proveedor van en su propia orden, al final.
    */
   const sucursalId = sucursales.find((x) => x.slug === sucursal)?.id;
-  const porProveedor = new Map<string, { nombre: string | null; filas: typeof paraComprar }>();
-  for (const f of aComprar) {
-    const clave = f.proveedorId ?? "";
-    const grupo = porProveedor.get(clave) ?? { nombre: f.proveedor ?? null, filas: [] };
-    grupo.filas.push(f);
-    porProveedor.set(clave, grupo);
-  }
-  const ordenes = [...porProveedor.entries()]
-    .sort(([a, x], [b, y]) => (a === "" ? 1 : b === "" ? -1 : y.filas.length - x.filas.length))
-    .map(([id, g]) => {
-      const q = new URLSearchParams({
-        sugeridos: g.filas
-          .slice(0, 40)
-          .map((f) => `${f.variantId}:${f.sugerido}`)
-          .join(","),
-      });
-      if (id) q.set("proveedor", id);
-      if (sucursalId) q.set("sucursal", sucursalId);
-      return { id, nombre: g.nombre, cantidad: g.filas.length, href: `/admin/compras/ordenes/nueva?${q}` };
+  const ordenes = reporte.ordenes.map((o) => {
+    const q = new URLSearchParams({
+      sugeridos: o.sugeridos.map((x) => `${x.variantId}:${x.cantidad}`).join(","),
     });
-  const enLista = new Set(paraComprar.map((f) => f.variantId));
-  const seMovieron = reporte.filas.filter((f) => !enLista.has(f.variantId) && f.vendido > 0);
-  const sinMovimiento = reporte.filas.filter((f) => !enLista.has(f.variantId) && f.vendido === 0);
+    if (o.proveedorId) q.set("proveedor", o.proveedorId);
+    if (sucursalId) q.set("sucursal", sucursalId);
+    return { id: o.proveedorId ?? "", nombre: o.proveedor, cantidad: o.cantidad, href: `/admin/compras/ordenes/nueva?${q}` };
+  });
+  const seMovieron = reporte.seMueven;
+  const sinMovimiento = reporte.sinVentas;
+  const sinFilas = reporte.paraComprar.total + seMovieron.total + sinMovimiento.total === 0;
   const maxVendidoCategoria = Math.max(
     ...reporte.porCategoria.map((c) => c.vendido),
     1,
@@ -126,6 +125,7 @@ export default async function ReposicionPage({
     if (params.cat) p.set("cat", params.cat);
     if (rubro !== "todos") p.set("rubro", rubro);
     if (sucursal !== "todos") p.set("sucursal", sucursal);
+    if (busqueda) p.set("buscar", busqueda);
     for (const [k, v] of Object.entries(cambios)) {
       if (v === "" || v === "todos" || (k === "dias" && v === "30")) p.delete(k);
       else p.set(k, v);
@@ -214,6 +214,8 @@ export default async function ReposicionPage({
             <SelectorDeRubro actual={rubro} grupos={gruposDeRubros} />
           </div>
         )}
+
+        <BuscadorReposicion busquedaActual={busqueda} />
       </div>
 
       {/* Lo vendido por categoría, como barras. A mano y sin librería, como
@@ -245,17 +247,17 @@ export default async function ReposicionPage({
         </section>
       )}
 
-      {reporte.filas.length === 0 ? (
+      {sinFilas ? (
         <Vacio
           icono={ShoppingCart}
-          titulo="No hay nada con ese filtro"
+          titulo={busqueda ? `Ninguna medida coincide con «${busqueda}»` : "No hay nada con ese filtro"}
           accion={{ texto: "Ver todo", href: "/admin/reportes/reposicion" }}
         />
       ) : (
         <>
           <GrupoListado
             titulo="Para comprar"
-            cantidad={paraComprar.length}
+            cantidad={reporte.paraComprar.total}
             detalle={`Cubrir ${objetivo} días al ritmo de venta del período`}
             destacado
           >
@@ -289,29 +291,49 @@ export default async function ReposicionPage({
               </div>
             )}
             <Tabla filas={paraComprar} conSugerido sucursal={sucursal} />
+            <Paginador
+              pagina={pagina}
+              total={reporte.paraComprar.total}
+              params={{
+                dias: dias !== 30 ? String(dias) : undefined,
+                objetivo: objetivo !== 30 ? String(objetivo) : undefined,
+                cat: params.cat,
+                rubro: rubro !== "todos" ? rubro : undefined,
+                sucursal: sucursal !== "todos" ? sucursal : undefined,
+                buscar: busqueda || undefined,
+              }}
+              etiqueta="Páginas de lo que hay que comprar"
+            />
           </GrupoListado>
 
           <GrupoListado
             titulo="Se venden y el stock alcanza"
-            cantidad={seMovieron.length}
+            cantidad={seMovieron.total}
           >
-            <Tabla filas={seMovieron.slice(0, 40)} sucursal={sucursal} />
-            {seMovieron.length > 40 && (
+            <Tabla filas={seMovieron.filas} sucursal={sucursal} />
+            {seMovieron.total > seMovieron.filas.length && (
               <p className="mt-2 text-sm text-muted-foreground">
-                Se muestran los 40 más vendidos. El resto sale en el CSV.
+                Se muestran los {seMovieron.filas.length} más vendidos. El resto sale en el Excel.
               </p>
             )}
           </GrupoListado>
 
+          {/* Buscando, lo que no se vendió también se ve: se buscó esa medida. */}
+          {busqueda && sinMovimiento.filas.length > 0 && (
+            <GrupoListado titulo="Sin ventas en el período" cantidad={sinMovimiento.total}>
+              <Tabla filas={sinMovimiento.filas} sucursal={sucursal} />
+            </GrupoListado>
+          )}
+
           <section className="tarjeta-hundida p-5">
             <h2 className="text-base font-semibold text-muted-foreground">
               Sin ventas en el período
-              <span className="tabular ml-2">{sinMovimiento.length}</span>
+              <span className="tabular ml-2">{sinMovimiento.total}</span>
             </h2>
             <p className="mt-1 text-base text-muted-foreground">
               {/* Son los candidatos a no recomprar; los que además llevan más de
                   un año así aparecen en candidatos a baja. */}
-              {plural(sinMovimiento.length, "medida")} sin movimiento en {dias}{" "}
+              {plural(sinMovimiento.total, "medida")} sin movimiento en {dias}{" "}
               días · más de un año, en{" "}
               <Link
                 href="/admin/productos/candidatos"

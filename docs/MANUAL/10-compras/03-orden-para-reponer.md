@@ -17,4 +17,6 @@ para: admin
 
 > Ojo: la lista de **Reposición** también avisa «traer del Aserradero»; eso no se compra, se pasa con un traslado.
 
+> Para encontrar una medida, escribila en el buscador de **Reposición**: busca en todo el catálogo. La lista va de a 30; la orden lleva lo de todas las páginas.
+
 Ver también: [¿Cómo hago una orden de compra?](orden-de-compra) · [¿Cómo paso mercadería de una sucursal a otra?](trasladar)

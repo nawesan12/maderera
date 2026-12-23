@@ -12,6 +12,7 @@ import { diasHasta, formatearMonto } from "@/lib/formato";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { Descarga } from "@/components/admin/descarga";
 import { GrupoListado } from "@/components/admin/grupo";
+import { recortar, VerTodo } from "@/components/admin/ver-mas";
 import {
   leerPagina,
   Paginador,
@@ -76,7 +77,7 @@ const TRAMOS: { titulo: string; hasta: number }[] = [
 export default async function ChequesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string; quietos?: string; buscar?: string; mes?: string }>;
+  searchParams: Promise<{ pagina?: string; quietos?: string; buscar?: string; mes?: string; ver?: string }>;
 }) {
   const params = await searchParams;
   const pagina = leerPagina(params.pagina);
@@ -106,6 +107,11 @@ export default async function ChequesPage({
   // Por día argentino, como la fecha que se muestra (diasHasta).
   const ahora = new Date();
   const enDias = (fecha: Date) => diasHasta(fecha, ahora) ?? 0;
+  // Cada grupo de a TOPE_CHEQUES, con «Ver N más» (?ver=<grupo>).
+  const pedido: Pedido = {
+    ver: params.ver ?? "",
+    params: { pagina: params.pagina, quietos: params.quietos },
+  };
 
   /*
    * Lo que informaron los clientes desde Mi cuenta y todavía no se tiene en
@@ -218,11 +224,7 @@ export default async function ChequesPage({
                 cantidad={paraReclamar.length}
                 destacado
               >
-                <Grilla>
-                  {paraReclamar.map((c) => (
-                    <Tarjeta key={c.id} vista={vista} cheque={c} dias={null} />
-                  ))}
-                </Grilla>
+                <TarjetasDelGrupo clave="reclamar" pedido={pedido} vista={vista} cheques={paraReclamar} dias={() => null} />
               </GrupoListado>
             </div>
           )}
@@ -233,11 +235,7 @@ export default async function ChequesPage({
               cantidad={porRecibir.length}
               destacado
             >
-              <Grilla>
-                {porRecibir.map((c) => (
-                  <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
-                ))}
-              </Grilla>
+              <TarjetasDelGrupo clave="por-recibir" pedido={pedido} vista={vista} cheques={porRecibir} dias={(c) => enDias(c.fechaPago)} />
             </GrupoListado>
           )}
 
@@ -259,31 +257,24 @@ export default async function ChequesPage({
             titulo="Para depositar"
             cheques={paraDepositar}
             enDias={enDias}
+            pedido={pedido}
           />
           {enElBanco.length > 0 && (
             <GrupoListado
               titulo={`En el banco · ${formatearMonto(total(enElBanco))}`}
               cantidad={enElBanco.length}
             >
-              <Grilla>
-                {enElBanco.map((c) => (
-                  <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
-                ))}
-              </Grilla>
+              <TarjetasDelGrupo clave="banco" pedido={pedido} vista={vista} cheques={enElBanco} dias={(c) => enDias(c.fechaPago)} />
             </GrupoListado>
           )}
-          <Lado vista={vista} titulo="Para cubrir" cheques={paraCubrir} enDias={enDias} />
+          <Lado vista={vista} titulo="Para cubrir" cheques={paraCubrir} enDias={enDias} pedido={pedido} />
 
           {endosados.length > 0 && (
             <GrupoListado
               titulo="Endosados a proveedores"
               cantidad={endosados.length}
             >
-              <Grilla>
-                {endosados.map((c) => (
-                  <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
-                ))}
-              </Grilla>
+              <TarjetasDelGrupo clave="endosados" pedido={pedido} vista={vista} cheques={endosados} dias={(c) => enDias(c.fechaPago)} />
             </GrupoListado>
           )}
 
@@ -366,6 +357,46 @@ function Grilla({ children }: { children: React.ReactNode }) {
   return <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">{children}</div>;
 }
 
+/**
+ * Cuántas tarjetas de un grupo se dibujan antes del «Ver N más». Con un año
+ * de datos la cartera eran 300 tarjetas vivas en seis grupos: 2 MB de página
+ * y 88.000 px de alto en el teléfono (docs/recorrido-con-volumen.md). El
+ * encabezado del grupo sigue diciendo cuántos son y cuánto suman.
+ */
+const TOPE_CHEQUES = 12;
+
+interface Pedido {
+  /** El grupo abierto entero (`?ver=<clave>`), o «todo». */
+  ver: string;
+  params: Record<string, string | undefined>;
+}
+
+function TarjetasDelGrupo({
+  clave,
+  pedido,
+  vista,
+  cheques,
+  dias,
+}: {
+  clave: string;
+  pedido: Pedido;
+  vista: Vista;
+  cheques: ChequeListado[];
+  dias: (c: ChequeListado) => number | null;
+}) {
+  const { visibles, ocultas } = recortar(cheques, pedido.ver === "todo" || pedido.ver === clave, TOPE_CHEQUES);
+  return (
+    <>
+      <Grilla>
+        {visibles.map((c) => (
+          <Tarjeta key={c.id} vista={vista} cheque={c} dias={dias(c)} />
+        ))}
+      </Grilla>
+      <VerTodo ocultas={ocultas} params={pedido.params} clave={clave} />
+    </>
+  );
+}
+
 /** El total de un lado, grande: es el número que se busca al abrir. */
 function Total({
   titulo,
@@ -395,11 +426,13 @@ function Lado({
   titulo,
   cheques,
   enDias,
+  pedido,
 }: {
   vista: Vista;
   titulo: string;
   cheques: ChequeListado[];
   enDias: (fecha: Date) => number;
+  pedido: Pedido;
 }) {
   if (cheques.length === 0) return null;
   const tramos = TRAMOS.map((t, i) => {
@@ -421,11 +454,13 @@ function Lado({
           cantidad={t.lista.length}
           destacado={t.hasta <= 7}
         >
-          <Grilla>
-            {t.lista.map((c) => (
-              <Tarjeta key={c.id} vista={vista} cheque={c} dias={enDias(c.fechaPago)} />
-            ))}
-          </Grilla>
+          <TarjetasDelGrupo
+            clave={`${titulo}-${t.hasta}`}
+            pedido={pedido}
+            vista={vista}
+            cheques={t.lista}
+            dias={(c) => enDias(c.fechaPago)}
+          />
         </GrupoListado>
       ))}
     </section>
@@ -518,6 +553,7 @@ function Tarjeta({
   aviso?: AvisoManualListo | null;
 }) {
   const vencido = dias !== null && dias < 0;
+  const libradorAparte = c.librador !== null && !(c.cliente && deQuien(c) === "Del cliente");
 
   /*
    * En el teléfono la tarjeta usaba media columna para el banco y el número
@@ -606,14 +642,17 @@ function Tarjeta({
           {/* El propio lo libra la maderera: «Sin librador» no tenía sentido
               ahí, y la nota «Pago a X» repetía al proveedor que ya dice
               «entregado a» (mes simulado, tercera prueba). */}
-          {c.librador
+          {/* Librado por el mismo cliente, el chip ya dice «Del cliente»:
+              «Librado por Ana González · de Ana González» repetía el nombre
+              en cada tarjeta (recorrido con volumen). */}
+          {libradorAparte
             ? `Librado por ${c.librador}`
-            : c.cliente || c.sentido !== "recibido"
+            : c.cliente || c.sentido !== "recibido" || c.librador
               ? ""
               : "Sin librador"}
           {c.cliente && (
             <>
-              {c.librador ? " · de " : "De "}
+              {libradorAparte ? " · de " : "De "}
               {c.customerId && vista.clientes ? (
                 <Link
                   href={`/admin/clientes/${c.customerId}`}

@@ -22,13 +22,17 @@ export const TOPE_GRUPO = 30;
 export function recortar<T>(
   filas: T[],
   verTodo: boolean,
+  /** Las tarjetas altas (un cheque mide 300 px en el teléfono) van de a menos. */
+  tope: number = TOPE_GRUPO,
 ): { visibles: T[]; ocultas: number } {
-  if (verTodo || filas.length <= TOPE_GRUPO) {
+  // Recortar para esconder una sola fila no ahorra nada: el enlace ocupa lo
+  // mismo que la fila.
+  if (verTodo || filas.length <= tope + 1) {
     return { visibles: filas, ocultas: 0 };
   }
   return {
-    visibles: filas.slice(0, TOPE_GRUPO),
-    ocultas: filas.length - TOPE_GRUPO,
+    visibles: filas.slice(0, tope),
+    ocultas: filas.length - tope,
   };
 }
 
@@ -41,17 +45,20 @@ export function recortar<T>(
 export function VerTodo({
   ocultas,
   params,
+  clave = "todo",
 }: {
   ocultas: number;
   /** Los filtros vigentes, para no perderlos al pedir el resto. */
   params: Record<string, string | undefined>;
+  /** Qué grupo se abre (`?ver=<clave>`), cuando la pantalla tiene varios. */
+  clave?: string;
 }) {
   if (ocultas === 0) return null;
 
   const query = new URLSearchParams(
     Object.entries(params).filter(([, v]) => Boolean(v)) as [string, string][],
   );
-  query.set("ver", "todo");
+  query.set("ver", clave);
 
   return (
     <Link

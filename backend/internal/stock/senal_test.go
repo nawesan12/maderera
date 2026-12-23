@@ -61,6 +61,21 @@ func TestElMismoTrasladoCincoVecesEsUnTraslado(t *testing.T) {
 		"renglones": []any{map[string]any{"variantId": e.placa, "cantidad": "1"}}}); c != 422 || !strings.Contains(b, "otros datos") {
 		t.Errorf("misma clave, otro camino: %d %s", c, b)
 	}
+	// Ni con otra cantidad u otra nota (revisión del 23/12): devolvía el
+	// traslado viejo en silencio y lo nuevo no salía.
+	for nombre, cambio := range map[string]map[string]any{
+		"otra cantidad": {"origenId": e.central, "destinoId": e.aserradero, "clave": clave,
+			"renglones": []any{map[string]any{"variantId": e.placa, "cantidad": "2"}}},
+		"otra nota": {"origenId": e.central, "destinoId": e.aserradero, "clave": clave, "nota": "Para la obra",
+			"renglones": []any{map[string]any{"variantId": e.placa, "cantidad": "1"}}},
+	} {
+		if c, b := pedir(t, adm, "POST", u, cambio); c != 422 || !strings.Contains(b, "ya salió como "+codigos[0]+" con otros datos") {
+			t.Errorf("%s: %d %s", nombre, c, b)
+		}
+	}
+	if q := e.qty(t, e.placa, e.central); q != antes-1 {
+		t.Errorf("con otros datos, el origen bajó a %v", q)
+	}
 
 	// Sin clave, como antes: cada envío es otro traslado.
 	sin := map[string]any{"origenId": e.central, "destinoId": e.aserradero,

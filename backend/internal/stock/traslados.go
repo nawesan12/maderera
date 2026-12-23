@@ -139,6 +139,13 @@ func (s *Servicio) CrearTraslado(ctx context.Context, ses *auth.Sesion, f FormTr
 	if nota != "" {
 		notaP = &nota
 	}
+	// La huella de lo que se manda (revisión del 23/12): con la misma clave y
+	// otros renglones se devolvía en silencio el traslado viejo.
+	partes := []string{f.OrigenID, f.DestinoID, nota}
+	for _, r := range renglones {
+		partes = append(partes, r.variante, jsmath.Texto(r.cantidad))
+	}
+	huella := plataforma.Huella(partes...)
 	var numero int32
 	var repetido bool
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -148,11 +155,14 @@ func (s *Servicio) CrearTraslado(ctx context.Context, ses *auth.Sesion, f FormTr
 				return err
 			}
 			var origenYa, destinoYa string
-			err := tx.QueryRow(ctx, `SELECT id, numero, origen_id, destino_id FROM stock_traslados WHERE clave = $1`, f.Clave).
-				Scan(&out.ID, &numero, &origenYa, &destinoYa)
+			var marca *string
+			err := tx.QueryRow(ctx, `SELECT id, numero, origen_id, destino_id, huella FROM stock_traslados WHERE clave = $1`, f.Clave).
+				Scan(&out.ID, &numero, &origenYa, &destinoYa, &marca)
 			if err == nil {
-				if origenYa != f.OrigenID || destinoYa != f.DestinoID {
-					return plataforma.NuevoProblema(http.StatusUnprocessableEntity, "Ese traslado ya se registró con otros datos. Cerrá el diálogo y volvé a abrirlo.")
+				// Lo de antes de la huella (01160) se compara como antes.
+				if origenYa != f.OrigenID || destinoYa != f.DestinoID || (marca != nil && *marca != huella) {
+					return plataforma.NuevoProblema(http.StatusUnprocessableEntity, "Ese traslado ya salió como "+CodigoDeTraslado(numero)+
+						" con otros datos. Revisalo en Traslados antes de mandar otro.")
 				}
 				out.Codigo = CodigoDeTraslado(numero)
 				repetido = true
@@ -196,8 +206,12 @@ func (s *Servicio) CrearTraslado(ctx context.Context, ses *auth.Sesion, f FormTr
 		if f.Clave != "" {
 			clave = &f.Clave
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO stock_traslados (origen_id, destino_id, nota, created_by_user_id, clave)
-			VALUES ($1, $2, $3, $4, $5) RETURNING id, numero`, f.OrigenID, f.DestinoID, notaP, ses.UserID, clave).Scan(&out.ID, &numero); err != nil {
+		var huellaP *string
+		if clave != nil {
+			huellaP = &huella
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO stock_traslados (origen_id, destino_id, nota, created_by_user_id, clave, huella)
+			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, numero`, f.OrigenID, f.DestinoID, notaP, ses.UserID, clave, huellaP).Scan(&out.ID, &numero); err != nil {
 			return err
 		}
 		out.Codigo = CodigoDeTraslado(numero)

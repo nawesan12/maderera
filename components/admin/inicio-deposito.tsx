@@ -8,6 +8,7 @@ import { listarCortes } from "@/lib/dal/admin/cortes";
 import { listarPedidos } from "@/lib/dal/admin/ventas";
 import { paraEntregar, paraPreparar } from "@/lib/inicio";
 import { formatearDecimal } from "@/lib/unidades";
+import { plural } from "@/lib/formato";
 
 /** Cuántos renglones muestra cada lista antes del «Ver los N». */
 const TOPE = 5;
@@ -79,6 +80,14 @@ export async function InicioDelDeposito() {
         titulo="Para entregar"
         total={totalEntregar}
         href={entregar.total >= terminados.length ? "/admin/pedidos?estado=listo" : "/admin/cortes"}
+        partes={
+          entregar.total > 0 && terminados.length > 0
+            ? [
+                { href: "/admin/pedidos?estado=listo", texto: plural(entregar.total, "pedido") },
+                { href: "/admin/cortes", texto: plural(terminados.length, "corte") },
+              ]
+            : undefined
+        }
       >
         {totalEntregar === 0 && entregar.enAcopio === 0 ? (
           <div className="tarjeta"><Vacio titulo="Nada para entregar" /></div>
@@ -298,16 +307,22 @@ function Lista({
   titulo,
   total,
   href,
+  partes,
   children,
 }: {
   titulo: string;
   total: number;
   href: string;
+  /**
+   * Cuando la cifra junta dos pantallas: «Ver los 183» llevaba a Pedidos,
+   * que mostraba 34, y los otros 149 eran cortes (recorrido con volumen).
+   */
+  partes?: { href: string; texto: string }[];
   children: React.ReactNode;
 }) {
   return (
     <section>
-      <div className="mb-3.5 flex items-center justify-between gap-3">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3">
         {/* La cifra va acá y no en «Para hoy»: la misma cuenta dos veces,
             una arriba de la otra, era medio scroll de más en el teléfono.
             El título es como los de las otras secciones del inicio («Para
@@ -317,19 +332,24 @@ function Lista({
           <span className="wood-divider w-8 shrink-0" aria-hidden="true" />
           {/* El título y la cifra en un solo span: sueltos, el gap del h2 los
               separaba y el «·» quedaba lejos del título y pegado a la cifra. */}
-          <span>
+          <span className="whitespace-nowrap">
             {titulo}
             {total > 0 && <span className="font-semibold tabular-nums text-texto-2"> · {total}</span>}
           </span>
         </h2>
         {/* Con más de cinco se dice cuántos son: si no, parece que hay cinco. */}
         {total > TOPE && (
-          <Link
-            href={href}
-            className="tabular inline-flex min-h-11 items-center text-base font-medium text-acento-texto hover:underline"
-          >
-            Ver los {total}
-          </Link>
+          <span className="flex flex-wrap justify-end gap-x-4">
+            {(partes ?? [{ href, texto: `Ver los ${total}` }]).map((p) => (
+              <Link
+                key={p.href}
+                href={p.href}
+                className="tabular inline-flex min-h-11 items-center text-base font-medium text-acento-texto hover:underline"
+              >
+                {p.texto}
+              </Link>
+            ))}
+          </span>
         )}
       </div>
       <div>{children}</div>

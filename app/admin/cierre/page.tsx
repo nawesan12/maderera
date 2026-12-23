@@ -1,3 +1,4 @@
+import { degradar } from "@/lib/degradar";
 import { AlertTriangle, ChevronDown, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -55,7 +56,8 @@ export default async function CierrePage({
     pendientesDelCierre(periodo.clave),
     asientosDelPeriodo(periodo.clave),
     esContador ? Promise.resolve([]) : asientosDelPeriodo(periodo.clave, "negro"),
-    nombreDelCircuito(),
+    // Que el circuito no se pueda leer no tira la pantalla del contador.
+    degradar("el nombre del circuito", nombreDelCircuito, "b" as const),
   ]);
 
   const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(

@@ -174,9 +174,12 @@ func (a *API) Ajustes(ctx context.Context, _ contenidoapi.AjustesRequestObject) 
 	return ok(SoloPublicos(v)), nil
 }
 
-// AjustesDelPanel son todos, para el personal.
+// AjustesDelPanel son todos, para el personal, contador incluido: su Inicio
+// (/admin/cierre) lee la etiqueta del circuito. Con ExigirStaff, que lo deja
+// afuera, el contador no podía abrir su pantalla (revisión del 23/12/2026).
+// Es lectura y site_settings no guarda secretos.
 func (a *API) AjustesDelPanel(ctx context.Context, _ contenidoapi.AjustesDelPanelRequestObject) (contenidoapi.AjustesDelPanelResponseObject, error) {
-	if _, err := auth.ExigirStaff(ctx); err != nil {
+	if _, err := auth.Exigir(ctx, roles.TodoElPersonal...); err != nil {
 		return nil, err
 	}
 	v, err := a.s.Ajustes(ctx)

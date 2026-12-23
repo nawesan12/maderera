@@ -92,7 +92,7 @@ func armarCon(t *testing.T, google ConfigGoogle) *entorno {
 func (e *entorno) cliente(t *testing.T, correo string, rol string) *http.Client {
 	t.Helper()
 	ctx := context.Background()
-	if rol == "admin" || rol == "deposito" {
+	if rol == "admin" || rol == "deposito" || rol == "contador" {
 		if _, err := e.ses.AltaDeStaff(ctx, correo, "una clave larga", "Persona", sqlc.StaffRole(rol)); err != nil {
 			t.Fatal(err)
 		}
@@ -263,6 +263,10 @@ func TestAjustesYResenas(t *testing.T) {
 	_, _ = e.pool.Exec(ctx, `insert into site_settings (clave, valor) values ('telefono', '223 000')`)
 	if c, _ := pedir(t, adm, "PUT", u+"admin/contenido/ajustes/telefono", map[string]string{"valor": "223 590-3118"}); c != 204 {
 		t.Fatal("guardar ajuste")
+	}
+	// El contador también: su Inicio lee la etiqueta del circuito.
+	if c, _ := pedir(t, e.cliente(t, "contador@prueba.test", "contador"), "GET", u+"panel/ajustes", nil); c != 200 {
+		t.Errorf("ajustes del panel para el contador: %d", c)
 	}
 	// El personal ve todos; la consulta pública, solo los que usa el sitio.
 	if _, b := pedir(t, adm, "GET", u+"panel/ajustes", nil); !strings.Contains(string(b), `"telefono":"223 590-3118"`) {

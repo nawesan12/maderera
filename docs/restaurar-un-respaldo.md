@@ -19,6 +19,7 @@ Todo en `~/maderera/respaldos/`, en el mismo disco que la base.
 | Qué | Archivo | Quién lo hace y cuándo | Cuántos quedan |
 |---|---|---|---|
 | La base, diario | `mjbj-<fecha>.dump` | el contenedor `respaldo`, pasadas las 3:00 (hora argentina) | 14 días |
+| La base, cada hora de 8 a 20 | `por-hora/hora-HH.dump` | el contenedor `respaldo`; cada uno pisa el de la misma hora de ayer (desde el 22/12/2026) | 13 como mucho |
 | La base, antes de cada migración | `antes-de-migrar-<fecha>-<hora>.dump` | `scripts/desplegar.sh`, en cada despliegue | los 10 últimos |
 | Fotos (`subidas`) y adjuntos de WhatsApp y comprobantes (`privado`) | `archivos-<fecha>.tar.gz` | el contenedor `respaldo`, los domingos | los 2 últimos |
 | El correo (Stalwart) | `correo-<fecha>.tar.gz` | el cron de `mjbj`, 23:30 (2:30 UTC) | 14 días |
@@ -44,12 +45,13 @@ Todo en `~/maderera/respaldos/`, en el mismo disco que la base.
 |---|---|
 | Una migración rompió algo | el `antes-de-migrar-*` de ese despliegue: es de un minuto antes |
 | Se borró o se pisó algo a mano, o un error de código escribió mal | el más nuevo de antes del daño (`ls -lt respaldos/`); si es solo un dato, **no restaurar todo**: restaurarlo aparte y copiar esas filas (ver «Recuperar unas filas») |
-| La base no arranca, el volumen se corrompió | el más nuevo de todos |
+| La base no arranca, el volumen se corrompió | el más nuevo de todos: mirá también `por-hora/` (`ls -lt respaldos/por-hora/`), que es de hace menos de una hora |
 | Se perdió el disco o el servidor | hoy no hay de dónde: los respaldos estaban en ese disco. Con rclone, se bajan de allá |
 
 ## Qué se pierde
 
-Todo lo escrito después del respaldo elegido. Con el diario, hasta 24 horas:
+Todo lo escrito después del respaldo elegido. En horario de atención, con el
+de `por-hora/`, menos de una hora. Con el diario solo, hasta 24 horas:
 pedidos, ventas del mostrador, cobros, facturas, mensajes de WhatsApp,
 movimientos de stock y de caja, sesiones. Si hubo un despliegue en el medio,
 el `antes-de-migrar` acorta la pérdida.

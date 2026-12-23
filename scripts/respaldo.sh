@@ -200,9 +200,30 @@ respaldar() {
   anotar true "$(basename "$destino")" "$bytes" "$detalle" "$copia" "$restauracion"
 }
 
+# respaldar_hora: un volcado por hora mientras la maderera atiende (de 8 a
+# 20), en `por-hora/hora-HH.dump`. Cada uno pisa el de la misma hora de
+# ayer, así que nunca hay más de trece y ocupan unos 10 MB. Sin esto, perder
+# el disco a la tarde era perder el día entero de facturas, cobros y cortes
+# (ensayo de restauración, 22/12/2026). Tarda un segundo; no se prueba ni se
+# copia afuera: es el puente hasta el diario.
+respaldar_hora() {
+  h="$(date +%H)"
+  [ "${h#0}" -ge 8 ] && [ "${h#0}" -le 20 ] || return 0
+  mkdir -p "$CARPETA/por-hora"
+  destino="$CARPETA/por-hora/hora-$h.dump"
+  if pg_dump -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -F c -f "$destino.parcial" 2>"$CARPETA/.volcado-hora.log" &&
+    pg_restore --list "$destino.parcial" >/dev/null 2>&1; then
+    mv "$destino.parcial" "$destino"
+  else
+    rm -f "$destino.parcial"
+    echo "[respaldo] FALLÓ el volcado de las $h: $(tail -n 1 "$CARPETA/.volcado-hora.log")" >&2
+  fi
+}
+
 mkdir -p "$CARPETA"
 
 while true; do
+  respaldar_hora
   hora="$(date +%H)"
   if [ ! -f "$CARPETA/mjbj-$(date +%Y-%m-%d).dump" ] && [ "${hora#0}" -ge "$HORA_MINIMA" ]; then
     respaldar

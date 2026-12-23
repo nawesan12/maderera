@@ -152,7 +152,7 @@ func (p *Panel) AsignarReciboAlTurno(ctx context.Context, ses *auth.Sesion, reci
 			return problema("Ese recibo no se cobró en efectivo: no va a la caja.")
 		}
 		var ya bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM cash_movements m WHERE m.motivo LIKE 'Recibo ' || $1 || ' —%')`, numero).Scan(&ya); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM cash_movements m WHERE `+MovimientoDelRecibo("m", "$1::text")+`)`, numero).Scan(&ya); err != nil {
 			return err
 		}
 		if ya {

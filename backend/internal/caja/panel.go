@@ -682,7 +682,7 @@ func (p *Panel) EfectivoFueraDeCaja(ctx context.Context, desde, hasta time.Time)
 		  JOIN receipt_parts rp ON rp.receipt_id = r.id AND rp.medio = 'efectivo'
 		  LEFT JOIN branches b ON b.id = r.branch_id
 		  WHERE r.estado <> 'anulado' AND r.created_at >= $1 AND r.created_at <= $2
-		    AND NOT EXISTS (SELECT 1 FROM cash_movements m WHERE m.motivo LIKE 'Recibo ' || r.numero || ' —%')
+		    AND NOT EXISTS (SELECT 1 FROM cash_movements m WHERE `+MovimientoDelRecibo("m", "r.numero")+`)
 		  GROUP BY r.id, r.numero, r.recibido_de, b.name, r.branch_id, r.created_at
 		  UNION ALL
 		  SELECT 'gasto', e.id::text, e.descripcion, b.name, e.branch_id::text, -e.importe, e.fecha

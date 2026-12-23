@@ -99,6 +99,43 @@ describe("la venta en curso, por pestaña", () => {
     expect(local.getItem("mjbj:mostrador:venta:vieja")).toBeNull();
   });
 
+  it("la pestaña duplicada no comparte la venta de la original", () => {
+    // «Duplicar pestaña» copia el sessionStorage, con el número de pestaña.
+    const original = new Almacen();
+    pestanas.a = original;
+    en("a");
+    guardarVentaEnCurso("dup", { cliente: "Gómez", clave: "k1" });
+    const copia = new Almacen();
+    for (let i = 0; i < original.length; i++) {
+      const k = original.key(i)!;
+      copia.setItem(k, original.getItem(k)!);
+    }
+    pestanas.b = copia;
+    en("b");
+    vi.stubGlobal("performance", { getEntriesByType: () => [{ type: "back_forward" }] });
+    expect(leerVentaEnCurso("dup")).toBeNull();
+    guardarVentaEnCurso("dup", { cliente: "Pérez", clave: "k2" });
+    vi.stubGlobal("performance", { getEntriesByType: () => [{ type: "reload" }] });
+    en("a");
+    expect(leerVentaEnCurso("dup")).toEqual({ cliente: "Gómez", clave: "k1" });
+    en("b");
+    expect(leerVentaEnCurso("dup")).toEqual({ cliente: "Pérez", clave: "k2" });
+  });
+
+  it("la misma pestaña que vuelve con «Atrás» recupera su venta", () => {
+    pestanas.a = new Almacen();
+    en("a");
+    guardarVentaEnCurso("atras", { cliente: "Ruiz" });
+    soltarVentaEnCurso("atras");
+    // Mismo sessionStorage, documento nuevo que llega por el historial.
+    const misma = new Almacen();
+    misma.setItem("mjbj:mostrador:pestana", pestanas.a.getItem("mjbj:mostrador:pestana")!);
+    pestanas.a = misma;
+    en("a");
+    vi.stubGlobal("performance", { getEntriesByType: () => [{ type: "back_forward" }] });
+    expect(leerVentaEnCurso("atras")).toEqual({ cliente: "Ruiz" });
+  });
+
   it("la de ayer no vuelve", () => {
     pestanas.a = new Almacen();
     en("a");

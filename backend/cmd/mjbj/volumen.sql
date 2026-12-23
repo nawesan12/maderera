@@ -399,6 +399,9 @@ SELECT t.id, 'ingreso', r.total, 'Recibo ' || r.numero || ' — ' || x.recibido_
 FROM vol.cobros r JOIN receipts x ON x.id = r.id
 JOIN vol.turnos t ON t.dia = (r.at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AND t.sucursal = x.branch_id
 WHERE x.origen = 'mostrador' AND r.medio = 'efectivo';
+UPDATE cash_sessions s SET contado = s.contado + i.monto
+FROM (SELECT session_id, sum(monto) AS monto FROM cash_movements WHERE tipo = 'ingreso' GROUP BY 1) i
+WHERE i.session_id = s.id AND s.estado = 'cerrada';
 
 -- etapa: cheques
 -- Los cheques: los de los recibos y los que entraron por el mostrador.

@@ -341,10 +341,41 @@ func (s *Servicio) AvisoManual(ctx context.Context, evento, tipo, id string, ext
 	if !plataforma.UUIDValido(id) {
 		return nil, nil
 	}
-	am, ok := AvisosManuales[evento]
-	if !ok || !contiene(TiposEntidad, tipo) {
+	if _, ok := AvisosManuales[evento]; !ok || !contiene(TiposEntidad, tipo) {
 		return nil, nil
 	}
+	comun, err := s.comunDelAviso(ctx, evento)
+	if err != nil {
+		return nil, err
+	}
+	return s.avisoManualCon(ctx, comun, evento, tipo, id, extra)
+}
+
+// comunDelAviso es lo que no depende de la entidad: si el automático está
+// prendido y lo que cuesta. Un tablero lo lee una vez y no por tarjeta.
+type comunDelAviso struct {
+	activo bool
+	cfg    ConfigDeGasto
+}
+
+func (s *Servicio) comunDelAviso(ctx context.Context, evento string) (comunDelAviso, error) {
+	var c comunDelAviso
+	if err := s.pool.QueryRow(ctx, `select activo from whatsapp_avisos where evento = $1 limit 1`, evento).Scan(&c.activo); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return c, err
+	}
+	cfg, err := s.ConfigDeGasto(ctx)
+	if err != nil {
+		return c, err
+	}
+	c.cfg = cfg
+	return c, nil
+}
+
+func (s *Servicio) avisoManualCon(ctx context.Context, comun comunDelAviso, evento, tipo, id string, extra map[string]string) (*AvisoManualListo, error) {
+	if !plataforma.UUIDValido(id) {
+		return nil, nil
+	}
+	am := AvisosManuales[evento]
 	datos, err := s.cargarAviso(ctx, evento, tipo, id)
 	if err != nil || datos == nil {
 		return nil, err
@@ -353,14 +384,7 @@ func (s *Servicio) AvisoManual(ctx context.Context, evento, tipo, id string, ext
 	if err != nil {
 		return nil, err
 	}
-	var activo bool
-	if err := s.pool.QueryRow(ctx, `select activo from whatsapp_avisos where evento = $1 limit 1`, evento).Scan(&activo); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, err
-	}
-	cfg, err := s.ConfigDeGasto(ctx)
-	if err != nil {
-		return nil, err
-	}
+	activo, cfg := comun.activo, comun.cfg
 	valores := map[string]string{}
 	for k, v := range datos.valores {
 		valores[k] = v
@@ -384,8 +408,16 @@ func (s *Servicio) AvisoManual(ctx context.Context, evento, tipo, id string, ext
 // AvisosManualesDe es para un tablero: los que no existen se descartan.
 func (s *Servicio) AvisosManualesDe(ctx context.Context, evento, tipo string, ids []string) (map[string]*AvisoManualListo, error) {
 	out := map[string]*AvisoManualListo{}
+	if _, ok := AvisosManuales[evento]; !ok || !contiene(TiposEntidad, tipo) || len(ids) == 0 {
+		return out, nil
+	}
+	// Lo común una vez: con 149 cortes terminados eran 298 consultas de más.
+	comun, err := s.comunDelAviso(ctx, evento)
+	if err != nil {
+		return nil, err
+	}
 	for _, id := range ids {
-		a, err := s.AvisoManual(ctx, evento, tipo, id, nil)
+		a, err := s.avisoManualCon(ctx, comun, evento, tipo, id, nil)
 		if err != nil {
 			return nil, err
 		}

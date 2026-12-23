@@ -602,6 +602,15 @@ func (s *Servicio) ProcesarAviso(ctx context.Context, c CargaAviso) (ResultadoAv
 		return ResultadoAviso{Resultado: "error", Detalle: err.Error()}, nil
 	}
 	r, err := s.Acreditar(ctx, pago, remoto)
+	// Un cambio sobre un pago de un mes cerrado (des-reintegrarlo, rechazar
+	// uno aprobado) lo frena la base: reintentarlo no lo arregla. Queda
+	// anotado en el aviso para resolverlo a mano, sin reintentos.
+	if mes, cerrado := plataforma.MesCerrado(err); cerrado {
+		msg := "El pago es de " + mes + ", un mes cerrado: Mercado Pago lo cambió después del cierre. Revisalo a mano (reabrir el mes o asentar el ajuste)."
+		marcar(&msg)
+		s.log.Warn("pagos.webhook: mes cerrado", "evento", aviso.EventoID, "pago", pago, "mes", mes)
+		return ResultadoAviso{Resultado: "mes_cerrado", Detalle: msg}, nil
+	}
 	if err != nil {
 		marcar(texto(err.Error()))
 		s.log.Error("pagos.webhook", "evento", aviso.EventoID, "error", err)

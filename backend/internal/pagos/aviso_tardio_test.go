@@ -103,3 +103,47 @@ func TestAvisoTardioDeUnPedidoVivo(t *testing.T) {
 		t.Fatalf("%v avisos al cliente", n)
 	}
 }
+
+// Un aviso que vuelve a aprobar un pago ya reintegrado de un mes cerrado lo frena la
+// base (MJ001): queda anotado en el aviso para resolver a mano y no se
+// reintenta, que no lo arreglaría (23/12/2026).
+func TestAvisoSobreUnMesCerradoNoSeReintenta(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	_, token := e.pedido(t, "PED-1041")
+	abierto, err := e.s.PagarPedido(ctx, "PED-1041", token, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.mp.pago("4141", "approved", "accredited", 204732, abierto.PagoID)
+	e.avisarEvento(t, "4141", "req-41a", claveMP, 411)
+	if _, err := e.cola.Procesar(ctx, 20); err != nil {
+		t.Fatal(err)
+	}
+	e.mp.pago("4141", "refunded", "refunded", 204732, abierto.PagoID)
+	e.avisarEvento(t, "4141", "req-41r", claveMP, 413)
+	if _, err := e.cola.Procesar(ctx, 20); err != nil {
+		t.Fatal(err)
+	}
+	if est := e.texto(t, `select estado::text from payments where id = $1`, abierto.PagoID); est != "reintegrado" {
+		t.Fatalf("pago %s", est)
+	}
+	if _, err := e.pool.Exec(ctx, `insert into meses_cerrados (mes) select mes_de_instante(asentado_at) from payments where id = $1`, abierto.PagoID); err != nil {
+		t.Fatal(err)
+	}
+	// Mercado Pago lo vuelve a dar por aprobado (des-reintegra) después del cierre.
+	e.mp.pago("4141", "approved", "accredited", 204732, abierto.PagoID)
+	e.avisarEvento(t, "4141", "req-41b", claveMP, 412)
+	if _, err := e.cola.Procesar(ctx, 20); err != nil {
+		t.Fatal(err)
+	}
+	if est := e.texto(t, `select estado::text from payments where id = $1`, abierto.PagoID); est != "reintegrado" {
+		t.Fatalf("el pago del mes cerrado cambió: %s", est)
+	}
+	if m := e.texto(t, `select coalesce(string_agg(error, ' '), '') from payment_events`); !strings.Contains(m, "mes cerrado") {
+		t.Fatalf("el aviso no dice por qué: %q", m)
+	}
+	if n := e.numero(t, `select count(*) from trabajos where tipo = 'pago.aviso' and estado <> 'hecho'`); n != 0 {
+		t.Fatalf("%v avisos quedaron para reintentar", n)
+	}
+}

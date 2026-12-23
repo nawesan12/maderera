@@ -56,28 +56,46 @@ func Correr(ctx context.Context, base *sql.DB, migraciones fs.FS, log *slog.Logg
 // y nada lo dice (goose ve la migración aplicada, o el IF NOT EXISTS lo
 // saltea al volver a correrla). Las pruebas con EXPLAIN miran la plantilla,
 // no producción: este es el único lugar donde se ve.
+//
+// Volver a correr la migración no sirve: goose ya la anotó como aplicada.
+// El error trae, por cada índice, las dos sentencias para rehacerlo a mano
+// (la definición sale del catálogo, con CONCURRENTLY para no frenar la
+// tabla).
 func sinIndicesInvalidos(ctx context.Context, base *sql.DB) error {
-	filas, err := base.QueryContext(ctx, `SELECT indexrelid::regclass::text FROM pg_index WHERE NOT indisvalid ORDER BY 1`)
+	filas, err := base.QueryContext(ctx, `SELECT indexrelid::regclass::text, pg_get_indexdef(indexrelid) FROM pg_index WHERE NOT indisvalid ORDER BY 1`)
 	if err != nil {
 		return err
 	}
 	defer filas.Close()
-	var rotos []string
+	var rotos, rehacer []string
 	for filas.Next() {
-		var nombre string
-		if err := filas.Scan(&nombre); err != nil {
+		var nombre, definicion string
+		if err := filas.Scan(&nombre, &definicion); err != nil {
 			return err
 		}
 		rotos = append(rotos, nombre)
+		rehacer = append(rehacer, "DROP INDEX CONCURRENTLY "+nombre+"; "+indiceConcurrente(definicion)+";")
 	}
 	if err := filas.Err(); err != nil {
 		return err
 	}
 	if len(rotos) > 0 {
-		return fmt.Errorf("hay índices inválidos (un CREATE INDEX CONCURRENTLY cortado a mitad): %s; "+
-			"borralos con DROP INDEX CONCURRENTLY y volvé a correr la migración que los crea", strings.Join(rotos, ", "))
+		return fmt.Errorf("hay índices inválidos (un CREATE INDEX CONCURRENTLY cortado a mitad): %s. "+
+			"Goose ya dio la migración por aplicada, así que volver a correrla no los arregla: rehacelos a mano, "+
+			"fuera de una transacción: %s", strings.Join(rotos, ", "), strings.Join(rehacer, " "))
 	}
 	return nil
+}
+
+// indiceConcurrente pasa la definición de pg_get_indexdef («CREATE [UNIQUE]
+// INDEX nombre ON ...») a la misma con CONCURRENTLY.
+func indiceConcurrente(definicion string) string {
+	for _, p := range []string{"CREATE UNIQUE INDEX ", "CREATE INDEX "} {
+		if strings.HasPrefix(definicion, p) {
+			return p + "CONCURRENTLY " + strings.TrimPrefix(definicion, p)
+		}
+	}
+	return definicion
 }
 
 // adoptar pasa a goose una base que migraba drizzle-kit: anota en la tabla de

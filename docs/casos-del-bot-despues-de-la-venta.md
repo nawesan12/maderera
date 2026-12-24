@@ -49,8 +49,8 @@ por `Responder` y por el webhook. El código: `backend/internal/whatsapp/postven
 | 06 | «sacá el MDF» (con el carrito ya cerrado) | Lo mismo: el cambio lo hace una persona, que le confirma el total nuevo. |
 | 07 | «me equivoqué de dirección, es Alem 3400» | Pasa a una persona («Pide un cambio de entrega») y le pide la dirección completa. |
 | 08 | «cancelalo» (sin pagar) | «No lo pagues: alguien del mostrador da de baja el pedido». Si ya estaba pago, le dice que le contestan con la devolución. Si ya estaba entregado, es una devolución. |
-| 09 | «el link no me anda, ¿se venció?» | Le manda de nuevo el enlace, le dice que no vence, y que si no abre lo copie entero en el navegador o escriba *persona*. |
-| 10 | «¿me hacen factura A?» y después el CUIT | Le pide el CUIT y la condición frente al IVA. Con el CUIT, lo anota (como siempre) y pasa a una persona con el pedido en el motivo. |
+| 09 | «el link no me anda, ¿se venció?» | Le manda de nuevo el enlace, le dice que es el mismo y que, sin pagar, el pedido se cancela solo a las 48 h (`PEDIDOS_VENCEN_HORAS`; hasta el 23/12/2026 decía «no vence», y vence desde el 22/12), y que si no abre lo copie entero en el navegador o escriba *persona*. |
+| 10 | «¿me hacen factura A?» y después el CUIT | Le pide el CUIT y la condición frente al IVA. Con el CUIT, lo anota (como siempre) y pasa a una persona con el pedido en el motivo. Con el carrito todavía abierto (antes del «listo»), el CUIT se anota en el carrito y va a las notas del pedido, sin cortar la compra. |
 | 11 | «lo va a retirar mi hermano» | Sí: que diga el número del pedido en la sucursal (dirección y horario) y firme el retiro. Si falta pagarlo, le manda el enlace. Con envío, lo puede recibir otra persona. |
 | 12 | «¿puedo pagar en efectivo cuando lo retiro?» | Sí, se puede pagar en el mostrador. Pasa a una persona, que le cambia la forma de pago y le confirma el total, porque con otro medio puede cambiar. |
 | 13 | «¿cuánto era?» | Los renglones, el total y, si falta pagarlo, el enlace. |

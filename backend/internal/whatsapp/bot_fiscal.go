@@ -95,7 +95,9 @@ func responderFiscal(texto string, est EstadoBot) *RespuestaBot {
 	if c == "" {
 		return nil
 	}
-	r := RespuestaBot{Entendio: asistente.Factura, Estado: EstadoBot{Consulta: est.Consulta}}
+	// «¿Me hacen factura A?» / «CUIT 30-…» en la misma ráfaga: la pregunta
+	// por el CUIT ya está contestada.
+	r := RespuestaBot{Entendio: asistente.Factura, Estado: EstadoBot{Consulta: est.Consulta}, CompletaPendiente: true}
 	if !valido {
 		r.Texto = "El CUIT " + cuit.FormatearLargo(c) + " no da: revisalo, son 11 números (el último es el verificador)."
 		return &r
@@ -113,15 +115,32 @@ func responderFiscal(texto string, est EstadoBot) *RespuestaBot {
 	return &r
 }
 
+// nota es cómo queda anotado: «Factura A: CUIT 30-…, responsable inscripto».
+func (df DatosFiscalesBot) nota() string {
+	if df.Condicion != "" {
+		return "Factura " + letraDe(df.Condicion) + ": CUIT " + df.Cuit + ", " + nombreDeCondicion[df.Condicion]
+	}
+	return "Factura: CUIT " + df.Cuit
+}
+
+// conElCarrito: mandó el CUIT con el carrito abierto (banco del 23/12/2026:
+// el pase a una persona cortaba la compra y el bot ya no contestaba). Se
+// anota en el carrito, va al pedido y el carrito sigue: la factura la hace
+// quien cobra, con los datos en el pedido.
+func (df DatosFiscalesBot) conElCarrito(c *CarritoBot) string {
+	c.Factura, c.Cuit, c.ConCondicion = df.nota(), df.Cuit, df.Condicion != ""
+	if df.Condicion == "" {
+		return "Anotado el CUIT " + df.Cuit + " para la factura: va con el pedido. ¿Sos responsable inscripto o monotributista?"
+	}
+	return "Anotado: CUIT " + df.Cuit + ", " + nombreDeCondicion[df.Condicion] + ". Va con el pedido y la factura sale " + letraDe(df.Condicion) + "."
+}
+
 // anotarDatosFiscales deja el CUIT en el presupuesto del bot de esta
 // conversación (el último, en revisión o mandado) y, si la conversación
 // tiene ficha y la ficha todavía no tiene CUIT, en la ficha: la factura toma
 // la letra de ahí. Una ficha con CUIT no se pisa: lo resuelve una persona.
 func (s *Servicio) anotarDatosFiscales(ctx context.Context, convID, waJid string, df DatosFiscalesBot) error {
-	nota := "Factura: CUIT " + df.Cuit
-	if df.Condicion != "" {
-		nota = "Factura " + letraDe(df.Condicion) + ": CUIT " + df.Cuit + ", " + nombreDeCondicion[df.Condicion]
-	}
+	nota := df.nota()
 	tel := ""
 	if n := soloDigitos(WaIdDeJid(waJid)); len(n) >= 10 && len(n) <= 15 {
 		tel = "+" + n

@@ -222,6 +222,9 @@ type DatosBot struct {
 	// NombreCliente es el nombre que ya se sabe (la ficha o el perfil de
 	// WhatsApp): el pedido del carrito no lo pregunta. Vacío, lo pregunta.
 	NombreCliente string
+	// HorasParaPagar es el plazo para pagar un pedido del bot antes de que
+	// se cancele solo (Config.HorasParaPagar). 0: no se dice cuánto.
+	HorasParaPagar int
 }
 
 // ZonaBot es una zona de envío como la carga el panel (shipping_zones): el
@@ -777,6 +780,8 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 		r.Texto = "Las capacitaciones y charlas están en la agenda:\n" + sitio + "/eventos"
 	case asistente.Factura:
 		r.Texto = "Facturamos A o B según tu condición frente al IVA. Para la A, pasame acá tu CUIT y si sos responsable inscripto o monotributista, y lo dejo anotado para tu factura."
+		// Pide el CUIT: si viene en la misma ráfaga, la pregunta sobra.
+		r.Pregunta = true
 		if reConsumidorFinal.MatchString(asistente.Normalizar(texto)) {
 			// «Consumidor final nomás»: no se le pide el CUIT que no tiene.
 			r.Texto = "Facturamos A o B según tu condición frente al IVA. Como consumidor final te corresponde la B y no hace falta CUIT."
@@ -2381,10 +2386,19 @@ func (s *Servicio) resolverSinCarrito(ctx context.Context, convID, waJid, entran
 		}
 		p.aviso, p.pasaAPersona = aviso, true
 	}
+	// El CUIT con el carrito abierto: se anota y la compra sigue.
+	if r.DatosFiscales != nil && c.abierto() {
+		if err := s.anotarDatosFiscales(ctx, convID, waJid, *r.DatosFiscales); err != nil {
+			return p, err
+		}
+		r.Texto, r.DatosFiscales, r.Motivo, r.Carrito = r.DatosFiscales.conElCarrito(c), nil, "", true
+		p.r, p.tocado = r, true
+		return p, nil
+	}
 	// Con la cantidad dicha (o el carrito abierto), al carrito: se paga por
 	// el enlace sin pasar por una persona.
 	if rc, ok := alCarrito(&fuenteDeProduccion{ctx: ctx, s: s}, d, r, c); ok {
-		p.r, p.tocado = rc, true
+		p.r, p.tocado = rc, rc.Carrito
 		return p, nil
 	}
 	if r.Presupuestar != nil && yaPresupuesto {
@@ -2915,7 +2929,8 @@ func porEtiqueta(vs []VarianteBot, eleccion, producto string) []VarianteBot {
 		c.sobran = numerosDeLaEtiqueta - c.puntos/10
 		if c.puntos == 0 {
 			for _, w := range palabras {
-				if tiene[w] {
+				// En plural también: «bisagras rectas» es la «Recta».
+				if tiene[w] || tiene[strings.TrimSuffix(w, "s")] || tiene[strings.TrimSuffix(w, "es")] {
 					c.puntos++
 				}
 			}

@@ -174,12 +174,17 @@ func (cp *ConversacionSimulada) resolverSinCarrito(texto string, yaPresupuesto b
 	if r.CorteArmado != "" {
 		cp.pasaAPersona = true
 	}
+	if r.DatosFiscales != nil && cp.Carrito.abierto() {
+		r.Texto, r.DatosFiscales, r.Motivo, r.Carrito = r.DatosFiscales.conElCarrito(cp.Carrito), nil, "", true
+		cp.tocado = true
+		return r, nil
+	}
 	if r.DatosFiscales != nil {
 		cp.pasaAPersona = true
 	}
 	// Con la cantidad dicha (o el carrito abierto), al carrito.
 	if rc, ok := alCarrito(cp.Fuente, d, r, cp.Carrito); ok {
-		cp.tocado = true
+		cp.tocado = cp.tocado || rc.Carrito
 		return rc, nil
 	}
 	if r.Presupuestar != nil && yaPresupuesto {

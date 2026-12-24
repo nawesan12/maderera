@@ -207,17 +207,31 @@ contesta, sin base), `pedido_del_bot.go` (crea el pedido) y
   única). Con el carrito abierto, todo lo que pida con la medida clara también
   va. La pregunta de precio **sin cantidad** («¿cuánto sale el fenólico de
   18?») y la de stock («¿tienen 30 placas de OSB?») siguen siendo el
-  presupuesto en revisión de siempre.
+  presupuesto en revisión de siempre; con el carrito abierto, la de precio
+  dice el precio y pregunta cuántas («dame 2» lo suma), sin anotar nada solo.
+  «Un par» son dos, «una docena» doce y «media docena» seis; «3 placas y
+  media» son tres enteras y una media (si la media no se vende, lo arma una
+  persona).
 - **Cada respuesta** dice el renglón con su subtotal, el carrito con el
   total, y «¿Algo más? Si ya está, decime *listo* y te paso el link para
   pagar». Se corrige («mejor 12», «no perdón, la melamina de 15», «del MDF
-  poné 2»), se saca («sacá el MDF»), se mira («¿qué llevo?») y se vacía
-  («vaciá el carrito»).
+  poné 2», «mejor la de 18, no la de 15», «no perdón, negra», «sumale 2 más
+  de OSB»), se saca («sacá el MDF», «sacame uno de los tirantes»), se mira
+  («¿qué llevo?», «¿cuánto me va dando todo?») y se vacía («vaciá el
+  carrito»).
+- **El CUIT con el carrito abierto** (23/12/2026) se valida y se anota en el
+  carrito, y la compra sigue: va a las notas del pedido («Factura A: CUIT …»)
+  y al aviso del panel, y a la ficha si no tenía. Si no dijo la condición
+  frente al IVA, se la pregunta. Antes pasaba a una persona y el bot dejaba de
+  contestar a mitad de la compra.
 - **El cierre:** con «listo», «nada más», «eso es todo», «no, gracias» o
   «pasame el link», pregunta lo mínimo: si lo retira (y en qué sucursal) o se
   lo envían (la localidad o el barrio, y la dirección), y el nombre solo si no
   lo tiene (la ficha del cliente o el perfil de WhatsApp). Si en el medio
   pregunta otra cosa («¿a qué hora abren?»), contesta y vuelve a preguntar.
+  Si dice la dirección con la zona («mandámelo a Alem 3200, Mar del Plata»)
+  no se la vuelve a pedir, y si dijo «retiro» y después «mejor mandámelo»,
+  pasa al envío.
 - **El pedido** se crea solo, como la compra del sitio: precios de la base,
   costo congelado, la mercadería reservada y, si retira, la sucursal tiene que
   tener lo que lleva (si no, se lo dice y le pregunta otra sucursal o el
@@ -226,7 +240,9 @@ contesta, sin base), `pedido_del_bot.go` (crea el pedido) y
   detalle, el total y el enlace con el token (`/pedido/<número>?t=…`), que
   anda con la tienda apagada: ahí paga con Mercado Pago si está conectado o,
   si no, ve los datos para transferir y sube el comprobante. Al panel le llega
-  el aviso **Pedido por WhatsApp · PED-…**.
+  el aviso **Pedido por WhatsApp · PED-…**. El mensaje dice el plazo para
+  pagarlo: sin pagar, se cancela solo a las `PEDIDOS_VENCEN_HORAS` (48 h,
+  `pedidos.VencerSinPagar`); el bot lee la misma variable.
 - **Pasa a una persona**, con el motivo y lo que tenía en el carrito: un
   producto sin precio, una fracción que no se vende, un corte, un envío a una
   zona que se cotiza (o que no está entre las zonas), y todo lo que ya pasaba
@@ -238,7 +254,8 @@ contesta, sin base), `pedido_del_bot.go` (crea el pedido) y
   «listo» sale el texto que se mandaría, con un pedido y un enlace de ejemplo
   (`PED-EJEMPLO`): no se crea nada. El detalle de cada turno muestra el
   carrito.
-- **En el banco**, las `car-` (`car-01` a `car-10`): armar, corregir, sacar,
+- **En el banco**, las `car-` (`car-01` a `car-13`) y las `car2-` (`car2-01`
+  a `car2-21`, 23/12/2026): armar, corregir, sacar,
   vaciar, retirar, el envío con flete y el que se cotiza, el ítem sin precio y
   la sucursal sin stock (`car-10`, solo por el webhook: `soloWebhook`). Las
   esperas nuevas son `carrito` (el renglón está en el carrito) y `pedido` (se
@@ -260,20 +277,31 @@ contesta, sin base), `pedido_del_bot.go` (crea el pedido) y
 
 El cliente que pidió por el bot vuelve a escribir sobre su pedido. Los 20
 casos están en [casos-del-bot-despues-de-la-venta.md](casos-del-bot-despues-de-la-venta.md),
-y en el banco como `post-01` a `post-20`. El código está en
+y en el banco como `post-01` a `post-20`; los de `post2-01` a `post2-19`
+(23/12/2026) suman el pedido de otra persona, el vencido, el reparto, la
+factura de un pedido viejo y el audio con varias preguntas. El código está en
 `backend/internal/whatsapp/postventa.go`.
 
 - **De qué pedido habla:** el de la conversación. Es el que armó el bot, o el
   que vinculó la bandeja (`whatsapp_conversaciones.order_id`), y siempre de
   ese teléfono o de la ficha. Si nombra un número que no es suyo, no se dice
-  nada de ese pedido.
+  nada de ese pedido. Si pregunta por el pedido de otra persona («el de
+  Ricardo Fernández», «el de mi marido»), tampoco se contesta con el suyo:
+  pasa a una persona.
 - **Lo contesta el bot:** si llegó el pago (acreditado, comprobante en
   revisión, rechazado o todavía no), en qué está y cuándo lo retira o se lo
-  llevan, el total con los renglones, el enlace de nuevo (no vence), quién
-  puede retirarlo y la factura (le pide el CUIT).
+  llevan (con el día del reparto si ya tiene), el total con los renglones,
+  el enlace de nuevo (el mismo, con el plazo para pagarlo antes de que se
+  cancele solo), quién puede retirarlo y la factura (le pide el CUIT). Si el
+  pedido venció sin pagar, se lo dice y le ofrece armar otro. Si pregunta
+  varias cosas a la vez (un audio largo), contesta cada una, con el enlace
+  una sola vez.
 - **Pasa a una persona por este número,** con el motivo y el pedido en una
-  línea: sumar o sacar algo, la dirección, pagar en efectivo al retirar,
-  cancelarlo y los reclamos. Si está sin pagar, le pide que no lo pague
+  línea: sumar o sacar algo, la dirección o la sucursal, pagar en efectivo al
+  retirar o por transferencia (si no hay datos bancarios cargados; si hay, se
+  le dice que la elija en el enlace), cancelarlo, por qué se canceló (si no
+  venció), la factura de un pedido ya pago y los reclamos («me llegaron 2 y
+  eran 3»). Si está sin pagar, le pide que no lo pague
   todavía. No se rehace el enlace: cancelar un pedido con la mercadería
   reservada y el pago quizás en camino lo tiene que ver alguien.
 - **La foto con un pedido sin pagar** pasa a una persona como siempre, con el

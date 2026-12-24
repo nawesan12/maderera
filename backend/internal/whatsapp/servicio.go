@@ -55,6 +55,11 @@ type Config struct {
 	// WhisperURL es el servidor de whisper.cpp que transcribe los audios
 	// (servicio `whisper` del compose). Vacío: los audios no se transcriben.
 	WhisperURL string `env:"WHISPER_URL"`
+	// HorasParaPagar es lo que dura sin pagar un pedido del bot antes de
+	// cancelarse solo: la misma variable que lee el worker
+	// (pedidos.ConfigVencimiento). El bot lo dice para no prometer que el
+	// enlace sirve para siempre. 0: no se dice el plazo.
+	HorasParaPagar int `env:"PEDIDOS_VENCEN_HORAS" envDefault:"48"`
 }
 
 // limpia recorta los espacios, como el TS (`?.trim()`).

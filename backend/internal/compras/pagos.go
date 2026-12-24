@@ -907,11 +907,17 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 				}
 				if !hay {
 					out.Aviso = "No había caja abierta en ese momento: el efectivo no salió de ningún turno."
-				} else if _, err := tx.Exec(ctx, `
-					INSERT INTO cash_movements (session_id, tipo, monto, motivo, supplier_payment_id, creado_por, created_at)
-					VALUES ($1, 'gasto', $2::numeric, $3, $4, $5, $6)`,
-					turno, jsmath.Fijo2(-efectivo), "Pago a "+nombre, pagoID, ses.UserID, momento); err != nil {
-					return err
+				} else {
+					creado, declarado, err := horasEnElTurno(ctx, tx, turno, momento)
+					if err != nil {
+						return err
+					}
+					if _, err := tx.Exec(ctx, `
+						INSERT INTO cash_movements (session_id, tipo, monto, motivo, supplier_payment_id, creado_por, created_at, declarado_at)
+						VALUES ($1, 'gasto', $2::numeric, $3, $4, $5, $6, $7)`,
+						turno, jsmath.Fijo2(-efectivo), "Pago a "+nombre, pagoID, ses.UserID, creado, declarado); err != nil {
+						return err
+					}
 				}
 			}
 		}

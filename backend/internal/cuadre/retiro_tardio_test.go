@@ -115,3 +115,57 @@ func TestElRetiroTardioSeCuentaUnaVez(t *testing.T) {
 	}
 }
 
+// El gasto en efectivo que se carga después desde Gastos con la fecha de un
+// turno ya arqueado (el flete que se pagó del cajón y nadie anotó): sale de
+// ese turno, pero no cambia su arqueo, como el retiro de la cola. Antes
+// entraba con la hora del turno y borraba el faltante de una caja ya
+// contada. Los libros lo cuentan una vez: el gasto, y el faltante dado
+// vuelta.
+func TestElGastoTardioNoCambiaElArqueo(t *testing.T) {
+	const gasto = 12000.0
+	s := armarSemana(t)
+	turno := s.abrir(t, s.ana, s.central, 20000, "")
+	s.vender(t, s.ana, mostrador.VentaPedida{MedioPago: ventas.Efectivo, Lineas: []ventas.LineaDeVenta{s.placas(1)}})
+	esp := s.esperadoDelTurno(t, turno)
+	contado := r2(esp - gasto)
+	if _, err := s.mos.CerrarCaja(s.ctx, s.ana, turno, contado, "faltan, se pagó un flete", &esp); err != nil {
+		fallo(t, err)
+	}
+	// El turno fue ayer.
+	s.exec(t, `update cash_sessions set abierta_at = abierta_at - interval '26 hours', cerrada_at = cerrada_at - interval '26 hours' where id = $1`, turno)
+	s.exec(t, `update cash_movements set created_at = created_at - interval '26 hours' where session_id = $1`, turno)
+	ayer := s.id(t, `select to_char(cerrada_at at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') from cash_sessions where id = $1`, turno)
+
+	if _, _, err := s.com.CargarGasto(s.ctx, s.admin, mapa(t, map[string]any{"fecha": ayer, "categoria": "flete", "descripcion": "Flete pagado del cajón",
+		"importe": gasto, "medio": "efectivo", "branchId": s.central})); err != nil {
+		fallo(t, err)
+	}
+	if n := s.num(t, `select count(*)::float8 from cash_movements where session_id = $1 and tipo = 'gasto'`, turno); n != 1 {
+		t.Fatalf("el gasto sale del turno de ayer: %v", n)
+	}
+
+	ts, _, err := s.pan.TurnosCerrados(s.ctx, time.Now().AddDate(0, 0, -3), time.Now().Add(time.Hour), 10, 0, "")
+	if err != nil || len(ts) != 1 {
+		t.Fatalf("turnos: %v %v", ts, err)
+	}
+	if d := r2(contado - ts[0].Esperado); d != -gasto || ts[0].Gastos != 0 || ts[0].Tardios != 1 {
+		t.Errorf("el arqueo cambió: diferencia %v, gastos %v, %d tarde", d, ts[0].Gastos, ts[0].Tardios)
+	}
+
+	todos, err := s.rep.AsientosDelPeriodo(s.ctx, time.Date(2000, 1, 1, 0, 0, 0, 0, reportes.Argentina), time.Now().Add(24*time.Hour))
+	if err != nil {
+		fallo(t, err)
+	}
+	saldo := map[string]float64{}
+	for _, a := range todos {
+		for _, x := range a.Renglones {
+			saldo[x.Cuenta] = r2(saldo[x.Cuenta] + x.Debe - x.Haber)
+		}
+	}
+	if c := saldo[reportes.Cuentas.Caja]; !cerca(c, contado) {
+		t.Errorf("la Caja de los libros es %v y en el cajón hay %v", c, contado)
+	}
+	if dc := saldo[reportes.Cuentas.DiferenciasDeCaja]; !cerca(dc, 0) {
+		t.Errorf("Diferencias de caja es %v: el faltante lo explica el gasto", dc)
+	}
+}

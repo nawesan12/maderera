@@ -154,13 +154,21 @@ var estadosDeCheque = map[string]string{"informado": "Informado", "cartera": "En
 
 // chequesDelMes son los cheques del circuito blanco que entraron o salieron
 // en el mes, o que se cobraban en el mes.
+//
+// **Como estaban al terminar el mes** (01190): el circuito
+// (fragmentos.CircuitoDelChequeAl: el cheque de una venta del mostrador que
+// se facturó después era del B ese mes) y el estado (el último cambio de
+// antes de `hasta`). El paquete de un mes cerrado, armado de nuevo, es el
+// mismo que se le mandó al estudio.
 func (s *Servicio) chequesDelMes(ctx context.Context, desde, hasta time.Time) (string, error) {
 	filas, err := s.lectura.Query(ctx, `
-		SELECT ch.sentido::text, ch.numero, ch.banco, ch.librador, ch.emision, ch.fecha_pago, ch.importe::float8, ch.estado::text,
+		SELECT ch.sentido::text, ch.numero, ch.banco, ch.librador, ch.emision, ch.fecha_pago, ch.importe::float8,
+		       coalesce((SELECT e.hacia::text FROM cheque_estados e WHERE e.cheque_id = ch.id AND e.at < $2 ORDER BY e.at DESC, e.id DESC LIMIT 1),
+		                (SELECT e.desde::text FROM cheque_estados e WHERE e.cheque_id = ch.id ORDER BY e.at, e.id LIMIT 1), ch.estado::text),
 		       coalesce(nullif(cu.razon_social, ''), cu.nombre)
 		FROM cheques ch LEFT JOIN customers cu ON cu.id = ch.customer_id
-		WHERE `+fragmentos.CircuitoDelCheque("ch")+` = 'blanco'
-		  AND ((ch.created_at >= $1 AND ch.created_at < $2) OR (ch.fecha_pago >= $1 AND ch.fecha_pago < $2))
+		WHERE `+fragmentos.CircuitoDelChequeAl("ch", "$2")+` = 'blanco'
+		  AND ch.created_at < $2 AND ((ch.created_at >= $1 AND ch.created_at < $2) OR (ch.fecha_pago >= $1 AND ch.fecha_pago < $2))
 		ORDER BY ch.fecha_pago, ch.numero`, desde, hasta)
 	if err != nil {
 		return "", err

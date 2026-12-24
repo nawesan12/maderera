@@ -1006,9 +1006,12 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 	//
 	// **Lo fijado al cerrar un mes** (cheque_estados.asentado_at y
 	// asentado_circuito, 01180) se asienta como estaba: la factura que sale
-	// después ya no lo muda de fecha ni de circuito. Si hoy daría otra fecha u
-	// otro circuito, la diferencia va en esa otra fecha (que es la de la
-	// factura, en un mes abierto): lo fijado al revés y lo de hoy.
+	// después ya no lo muda de fecha ni de circuito. Si hoy da otro circuito,
+	// la diferencia va en la fecha de hoy (FechaDelChequeSinFijar, que nunca
+	// cae en un mes cerrado): lo fijado al revés y lo de hoy. Al cerrar el
+	// mes de ese ajuste queda fijado (ajustes_fijados, 01190), y el siguiente
+	// sale del último fijado. Una fecha distinta con el mismo circuito no
+	// mueve nada: lo fijado ya está en un mes cerrado.
 	rs, err := s.lectura.Query(ctx, `
 		SELECT * FROM (
 		SELECT `+fragmentos.FechaDelCheque("c", "e.at")+` AS asentado, c.numero, coalesce(c.banco, ''), c.sentido::text, e.desde::text, e.hacia::text,
@@ -1018,10 +1021,13 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 		  EXISTS (SELECT 1 FROM account_movements m WHERE m.cheque_id = c.id AND m.tipo = 'nota_debito'),
 		  c.order_payment_id IS NOT NULL, c.id::text, coalesce(`+cobros.ReciboDelCheque("c")+`, ''),
 		  e.asentado_at IS NOT NULL AS fijado,
-		  `+fragmentos.FechaDelChequeSinFijar("c", "e.at")+` AS hoy, `+fragmentos.CircuitoDelCheque("c")+` AS circuito_hoy
+		  `+fragmentos.FechaDelChequeSinFijar("c", "e.at")+` AS hoy, `+fragmentos.CircuitoDelCheque("c")+` AS circuito_hoy,
+		  coalesce((SELECT json_agg(json_build_object('at', a ->> 'at', 'circuito', a ->> 'circuito') ORDER BY n)
+		            FROM jsonb_array_elements(e.ajustes_fijados) WITH ORDINALITY y(a, n)), '[]'::json) AS ajustes
 		FROM cheque_estados e JOIN cheques c ON c.id = e.cheque_id
 		WHERE e.at <= $2 AND (e.at >= $1 OR c.order_payment_id IS NOT NULL) AND e.hacia IN ('acreditado', 'rechazado')) x
 		WHERE (x.asentado >= $1 AND x.asentado <= $2) OR (x.fijado AND x.hoy >= $1 AND x.hoy <= $2)
+		  OR EXISTS (SELECT 1 FROM json_array_elements(x.ajustes) a WHERE (a ->> 'at')::timestamptz >= $1 AND (a ->> 'at')::timestamptz <= $2)
 		ORDER BY x.asentado`, idesde, ihasta)
 	if err != nil {
 		return nil, err
@@ -1035,8 +1041,9 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 		var id, recibo, circuitoHoy string
 		var fijado bool
 		var hoy time.Time
+		var ajustes []ajusteFijado
 		if err := rs.Scan(&c.Fecha, &c.Numero, &c.Banco, &c.Sentido, &c.Desde, &c.Hacia, &c.Importe, &c.Circuito, &vence, &pagado,
-			&c.ADeudores, &c.DelMostradorEnB, &id, &recibo, &fijado, &hoy, &circuitoHoy); err != nil {
+			&c.ADeudores, &c.DelMostradorEnB, &id, &recibo, &fijado, &hoy, &circuitoHoy, &ajustes); err != nil {
 			return nil, err
 		}
 		if alCobro[id] && c.Hacia == "rechazado" {
@@ -1055,21 +1062,43 @@ func (s *Servicio) asientosDeCheques(ctx context.Context, idesde, ihasta time.Ti
 				out = append(out, a)
 			}
 		}
-		if fijado && (!hoy.Equal(c.Fecha) || circuitoHoy != c.Circuito) && entre(hoy, idesde, ihasta) {
-			// El ajuste en el mes abierto: lo fijado sale y entra lo de hoy.
-			if a, ok := AsientoDeCheque(c); ok {
-				r := asiento(hoy, "Ajuste del mes cerrado · "+a.Concepto, invertir(a.Renglones))
+		if !fijado {
+			continue
+		}
+		// Cada ajuste: lo que estaba (lo fijado al cerrar, o el ajuste
+		// anterior) sale y entra el circuito nuevo, en la fecha del ajuste.
+		ajustar := func(antes ChequeAAsentar, fecha time.Time, circuito string) ChequeAAsentar {
+			n := antes
+			n.Fecha, n.Circuito = fecha, circuito
+			if !entre(fecha, idesde, ihasta) {
+				return n
+			}
+			if a, ok := AsientoDeCheque(antes); ok {
+				r := asiento(fecha, "Ajuste del mes cerrado · "+a.Concepto, invertir(a.Renglones))
 				r.Circuito, r.Instante = a.Circuito, a.Instante
 				out = append(out, r)
 			}
-			n := c
-			n.Fecha, n.Circuito = hoy, circuitoHoy
 			if a, ok := AsientoDeCheque(n); ok {
 				out = append(out, a)
 			}
+			return n
+		}
+		vigente := c
+		for _, f := range ajustes {
+			vigente = ajustar(vigente, f.At, f.Circuito)
+		}
+		if circuitoHoy != vigente.Circuito {
+			ajustar(vigente, hoy, circuitoHoy)
 		}
 	}
 	return out, rs.Err()
+}
+
+// ajusteFijado es un ajuste de un cheque fijado que quedó fijado al cerrar
+// su mes (cheque_estados.ajustes_fijados, 01190).
+type ajusteFijado struct {
+	At       time.Time `json:"at"`
+	Circuito string    `json:"circuito"`
 }
 
 // PendienteDelCierre es PendienteDelCierre.

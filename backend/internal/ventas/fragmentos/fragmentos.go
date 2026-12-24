@@ -225,13 +225,30 @@ func FechaDelCheque(ch, at string) string {
 }
 
 // FechaDelChequeSinFijar es FechaDelCheque sin lo fijado al cerrar el mes:
-// la que se fija (la misma fórmula está en la 01180), y la que tendría hoy.
+// la que se fija (la misma fórmula está en fecha_viva_del_cheque, 01190), y
+// la que tendría hoy.
+//
+// **Nunca cae en un mes cerrado** (01190): la del cheque del mostrador va al
+// primer instante abierto. Lo que cayó en un mes cuando se cerró quedó fijado
+// en él; lo que no, porque su factura era de después, y vuelve a un mes
+// cerrado (la factura sin CAE que se da de baja) entra en el primer mes
+// abierto, no en el cerrado.
 func FechaDelChequeSinFijar(ch, at string) string {
 	return strings.NewReplacer("ch.", ch+".", "{AT}", at).Replace(`(CASE WHEN ch.order_payment_id IS NULL THEN {AT}
-	  ELSE greatest({AT}, coalesce((SELECT least(cfi.created_at, cfi.fecha_emision) FROM order_payments cop JOIN invoices cfi ON cfi.order_id = cop.order_id
+	  ELSE primer_instante_abierto(greatest({AT}, coalesce((SELECT least(cfi.created_at, cfi.fecha_emision) FROM order_payments cop JOIN invoices cfi ON cfi.order_id = cop.order_id
 	               WHERE cop.id = ch.order_payment_id AND cfi.tipo::text LIKE 'factura%' AND cfi.estado <> 'borrador'
 	                 AND cfi.cae_ambiente IS DISTINCT FROM 'homologacion'
-	               ORDER BY cfi.created_at, cfi.id LIMIT 1), {AT})) END)`)
+	               ORDER BY cfi.created_at, cfi.id LIMIT 1), {AT}))) END)`)
+}
+
+// CircuitoDelChequeAl es CircuitoDelCheque como estaba al terminar el mes
+// que termina en `hasta` (un parámetro, «$2»): el cheque del mostrador es
+// blanco si su pedido ya tenía una factura emitida entonces. El paquete de
+// un mes cerrado, armado de nuevo, lista los mismos cheques aunque la venta
+// se haya facturado después (01190).
+func CircuitoDelChequeAl(ch, hasta string) string {
+	return strings.Replace(CircuitoDelCheque(ch), "AND cfi.cae_ambiente IS DISTINCT FROM 'homologacion')",
+		"AND cfi.cae_ambiente IS DISTINCT FROM 'homologacion' AND cfi.created_at < "+hasta+")", 1)
 }
 
 // Los hechos de venta de los reportes (ver internal/reportes/ventas.go): la

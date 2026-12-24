@@ -451,6 +451,8 @@ func datosDelCaso(c ConversacionDelBanco) DatosBot {
 		}
 	}
 	d.Ahorro = c.Ahorro
+	// El plazo para pagar un pedido del bot, el de producción.
+	d.HorasParaPagar = 48
 	if !c.SinNombre {
 		d.NombreCliente = "Cliente " + c.ID
 	}

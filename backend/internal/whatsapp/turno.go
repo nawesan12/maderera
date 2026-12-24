@@ -269,7 +269,7 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	}
 	d := DatosBot{Ahora: s.ahora(), Sitio: s.cfg.URLBase, NumeroHumano: est.ajustes.numeroHumano, StockVisible: est.ajustes.stockVisible, Ahorro: uso.Ahorro,
 		Sucursales: s.sucursalesDelBot(ctx), Cupon: est.ajustes.cupon, TarifaCorte: s.tarifaDelBot(ctx, est.ajustes), Promos: s.promosDelBot(ctx),
-		NombreCliente: est.nombre}
+		NombreCliente: est.nombre, HorasParaPagar: s.cfg.HorasParaPagar}
 	// El carrito del bot (carrito_bot.go): cambia con cada parte del turno y
 	// se guarda al final.
 	carrito := est.carrito

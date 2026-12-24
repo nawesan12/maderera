@@ -373,7 +373,7 @@ func (s *Servicio) turnoDelSimulador(w http.ResponseWriter, r *http.Request) {
 	cp.Fuente = &fuenteDeProduccion{ctx: ctx, s: s}
 	cp.D = DatosBot{Ahora: ahora, Sitio: s.cfg.URLBase, NumeroHumano: aj.numeroHumano, StockVisible: aj.stockVisible,
 		Sucursales: s.sucursalesDelBot(ctx), Cupon: aj.cupon, TarifaCorte: s.tarifaDelBot(ctx, aj), Promos: s.promosDelBot(ctx),
-		EnlaceHumano: enlace}
+		EnlaceHumano: enlace, HorasParaPagar: s.cfg.HorasParaPagar}
 	if cp.D.NumeroHumano == "" {
 		// Sin número cargado el bot dice «te contesta por acá»; para probar
 		// el pase con el enlace, uno de ejemplo.

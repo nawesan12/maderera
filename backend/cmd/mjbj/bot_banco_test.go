@@ -102,6 +102,19 @@ func sembrarPedidosDelBanco(t *testing.T, ctx context.Context, pool *pgxpool.Poo
 				t.Fatal(err)
 			}
 		}
+		// El día del reparto (un viaje con su parada) y el vencido (se
+		// canceló solo, sin pagar), como los dejan el panel y el worker.
+		if p.RepartoEl != "" {
+			if _, err := pool.Exec(ctx, `with v as (insert into viajes_de_reparto (fecha) values ($2::date) returning id)
+				insert into paradas_de_reparto (viaje_id, order_id, orden) select v.id, $1::uuid, 1 from v`, id, p.RepartoEl); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if p.Vencido {
+			if _, err := pool.Exec(ctx, `update orders set vencido_at = now() where id = $1`, id); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if p.EnRevision {
 			if _, err := pool.Exec(ctx, `insert into payments (order_id, tipo, proveedor, monto, estado) values ($1, 'pedido', 'transferencia', $2, 'en_revision')`,
 				id, p.Total); err != nil {
@@ -334,7 +347,7 @@ func TestBancoDeConversacionesPorElWebhook(t *testing.T) {
 	var reloj time.Time
 	var mu sync.Mutex
 	wa := whatsapp.Nuevo(pool, whatsapp.Config{URLBase: "https://mjbj.test", AppSecret: secretoDelBanco, WhisperURL: srvWhisper.URL,
-		CarpetaPrivada: t.TempDir(), CarpetaSubidas: t.TempDir()}, nil, log)
+		CarpetaPrivada: t.TempDir(), CarpetaSubidas: t.TempDir(), HorasParaPagar: 48}, nil, log)
 	wa.ConBuscador(buscadorDelBot(pool), fichaDelBot(pool)).ConCortes(corteadorDelBot(pool, log)).ConPedidos(pedidorDelBot(pool, log)).
 		ConEsperaRafaga(time.Millisecond).ConProveedor(&demoConArchivos{}).
 		ConReloj(func() time.Time {

@@ -830,8 +830,46 @@ func (s *Servicio) asientosDeCaja(ctx context.Context, idesde, ihasta time.Time)
 	}); err != nil {
 		return nil, err
 	}
+	// El retiro sin conexión que llegó con el turno ya arqueado
+	// (mostrador.MovimientoDiferido): el arqueo no lo cuenta (T3, hallazgo
+	// 9: un retiro con fecha vieja no borra un faltante), así que el
+	// faltante del turno es esa plata, que salió del cajón antes de contar.
+	// Su propio asiento la saca de Caja (al banco, a Movimientos a imputar)
+	// o la deja (la caja fuerte es la misma Caja): sin esto salía dos veces,
+	// o una de más. Se da vuelta la parte del faltante que explica, en la
+	// fecha de asiento del retiro, la misma que su asiento.
+	rs, err = s.lectura.Query(ctx, `SELECT coalesce(m.asentado_at, m.created_at), coalesce(b.name, ''), sum(m.monto)::float8
+		FROM cash_movements m JOIN cash_sessions s ON s.id = m.session_id LEFT JOIN branches b ON b.id = s.branch_id
+		WHERE coalesce(m.asentado_at, m.created_at) >= $1 AND coalesce(m.asentado_at, m.created_at) <= $2
+		  AND s.estado = 'cerrada' AND s.contado IS NOT NULL AND `+salioAntesDelArqueo+`
+		GROUP BY s.id, coalesce(m.asentado_at, m.created_at), b.name ORDER BY 1, s.id`, idesde, ihasta)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := pgx.ForEachRow(rs, []any{&fecha, &sucursal, &diferencia}, func() error {
+		diferencia = jsmath.Redondear2(-diferencia)
+		if math.Abs(diferencia) < toleranciaAsiento {
+			return nil
+		}
+		concepto := "Ajuste del arqueo: retiro que llegó después de cerrar"
+		if sucursal != "" {
+			concepto += " de " + sucursal
+		}
+		a := AsientoDeDiferenciaDeCaja(fecha, concepto, diferencia)
+		a.Instante = true
+		out = append(out, a)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
+
+// salioAntesDelArqueo es que el movimiento `m` sacó plata del cajón antes de
+// que se contara el turno `s` pero llegó después (el retiro de la cola sin
+// conexión: created_at es cuando llegó, declarado_at cuando pasó). El arqueo
+// no lo cuenta (cuentaEnElArqueo), y su faltante es esa plata.
+const salioAntesDelArqueo = `(m.monto < 0 AND m.created_at > s.cerrada_at AND m.declarado_at IS NOT NULL AND m.declarado_at <= s.cerrada_at)`
 
 // cuentaEnElArqueo es que el movimiento `m` estaba en el cajón cuando se
 // contó el turno `s` (caja.consultaDeTurnos): entró antes del cierre, o es

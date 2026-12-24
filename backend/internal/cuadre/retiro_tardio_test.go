@@ -1,0 +1,117 @@
+package cuadre
+
+import (
+	"testing"
+	"time"
+
+	"mjbj/internal/mostrador"
+	"mjbj/internal/reportes"
+	"mjbj/internal/ventas"
+)
+
+// **El retiro sin conexión que llega con su turno ya arqueado se cuenta una
+// sola vez** (docs/volumen.md, «Un mes cerrado no cambia», lo que no se
+// cubrió). El turno abre, vende en efectivo y saca plata sin conexión (al
+// banco, a la caja fuerte u «otro»); se cierra contando lo que de verdad hay
+// en el cajón, sin el retiro todavía en el servidor, y después la cola lo
+// sincroniza. El arqueo no cambia (T3, hallazgo 9: un retiro con fecha vieja
+// no borra un faltante), pero el faltante que muestra lo explica el retiro:
+// los libros no pueden sacarlo de Caja dos veces (el faltante y su asiento),
+// ni una vez cuando fue a la caja fuerte (que es la misma Caja).
+func TestElRetiroTardioSeCuentaUnaVez(t *testing.T) {
+	const retiro = 30000.0
+	for _, destino := range []string{"banco", "caja_fuerte", "otro"} {
+		t.Run(destino, func(t *testing.T) {
+			s := armarSemana(t)
+			turno := s.abrir(t, s.ana, s.central, 20000, "")
+			s.vender(t, s.ana, mostrador.VentaPedida{MedioPago: ventas.Efectivo, Lineas: []ventas.LineaDeVenta{s.placas(1)}})
+			hecho := time.Now()
+			esp := s.esperadoDelTurno(t, turno)
+			// Lo contado es lo que quedó: la plata del retiro ya no está.
+			contado := r2(esp - retiro)
+			time.Sleep(10 * time.Millisecond)
+			if _, err := s.mos.CerrarCaja(s.ctx, s.ana, turno, contado, "faltan, hubo un retiro sin conexión", &esp); err != nil {
+				fallo(t, err)
+			}
+
+			// La cola sincroniza el retiro.
+			d := destino
+			r, err := s.mos.MovimientoDiferido(s.ctx, s.ana, mostrador.MovimientoDiferido{Clave: clave(), BranchID: s.central,
+				Tipo: "retiro", Monto: retiro, Motivo: "Retiro sin conexión", HechoAt: hecho, Destino: &d})
+			if err != nil || r["sessionId"] != turno {
+				t.Fatalf("el retiro sin conexión: %v %v", r, err)
+			}
+
+			// La pantalla de Caja: el arqueo como se contó, con el retiro aparte.
+			ts, _, err := s.pan.TurnosCerrados(s.ctx, time.Now().AddDate(0, 0, -1), time.Now().Add(time.Hour), 10, 0, "")
+			if err != nil || len(ts) != 1 {
+				t.Fatalf("turnos: %v %v", ts, err)
+			}
+			pantalla := r2(contado - ts[0].Esperado)
+			if pantalla != -retiro || ts[0].Tardios != 1 || ts[0].TardiosMonto != -retiro {
+				t.Errorf("el arqueo en la pantalla: diferencia %v, %d tarde por %v", pantalla, ts[0].Tardios, ts[0].TardiosMonto)
+			}
+			llego := 0
+			for _, m := range ts[0].Movimientos {
+				if m.LlegoDespues && m.Monto == -retiro {
+					llego++
+				}
+			}
+			if llego != 1 {
+				t.Errorf("la pantalla tiene que decir que el retiro llegó después de cerrar: %+v", ts[0].Movimientos)
+			}
+
+			// La caja fuerte lo recibe una vez (si fue ahí).
+			fuerte, err := s.pan.CajasFuertes(s.ctx)
+			if err != nil {
+				fallo(t, err)
+			}
+			enLaFuerte := 0.0
+			for _, f := range fuerte {
+				if f.BranchID == s.central {
+					enLaFuerte = f.Saldo
+				}
+			}
+			quiere := 0.0
+			if destino == "caja_fuerte" {
+				quiere = retiro
+			}
+			if enLaFuerte != quiere {
+				t.Errorf("la caja fuerte tiene %v y tendría que tener %v", enLaFuerte, quiere)
+			}
+
+			// Los libros, los dos circuitos desde el principio.
+			todos, err := s.rep.AsientosDelPeriodo(s.ctx, time.Date(2000, 1, 1, 0, 0, 0, 0, reportes.Argentina), time.Now().Add(24*time.Hour))
+			if err != nil {
+				fallo(t, err)
+			}
+			saldo := map[string]float64{}
+			for _, a := range todos {
+				for _, x := range a.Renglones {
+					saldo[x.Cuenta] = r2(saldo[x.Cuenta] + x.Debe - x.Haber)
+				}
+			}
+			banco := 0.0
+			aImputar := 0.0
+			switch destino {
+			case "banco":
+				banco = retiro
+			case "otro":
+				aImputar = retiro
+			}
+			if c := saldo[reportes.Cuentas.Caja]; !cerca(c, r2(contado+enLaFuerte)) {
+				t.Errorf("la Caja de los libros es %v y hay %v (contado %v + caja fuerte %v)", c, r2(contado+enLaFuerte), contado, enLaFuerte)
+			}
+			if b := saldo[reportes.Cuentas.Banco]; !cerca(b, banco) {
+				t.Errorf("el Banco de los libros es %v y tendría que ser %v", b, banco)
+			}
+			if m := saldo[reportes.Cuentas.MovimientosAImputar]; !cerca(m, aImputar) {
+				t.Errorf("Movimientos a imputar es %v y tendría que ser %v", m, aImputar)
+			}
+			if dc := saldo[reportes.Cuentas.DiferenciasDeCaja]; !cerca(dc, 0) {
+				t.Errorf("Diferencias de caja es %v: el faltante lo explica el retiro", dc)
+			}
+		})
+	}
+}
+

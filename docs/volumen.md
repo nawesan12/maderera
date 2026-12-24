@@ -554,12 +554,8 @@ conexión (la Caja del mes cerrado se movía $ 45.980), en el CAE recuperado
   la regla de la 00320 no lo vuelve a mirar. Su cobro sí vuelve. Tampoco
   `payments.reintegrado_at`: la fecha de verdad del reintegro no se guarda
   aparte (es `now()`, que nunca cae en un mes cerrado).
-- **El retiro sin conexión de un turno ya arqueado** entra como tardío y no
-  cambia el arqueo (T3, hallazgo 9: un retiro con fecha vieja no borra un
-  faltante). Leyendo el código (sin prueba): si fue a Movimientos a imputar,
-  al banco o es un gasto, su asiento saca de Caja otra vez lo que el
-  faltante del arqueo ya sacó. Pasa igual sin cerrar ningún mes: no es de
-  esta tanda, y la prueba no lo carga.
+- ~~**El retiro sin conexión de un turno ya arqueado**~~ (resuelto, ver
+  abajo, «El retiro que llega con el turno ya contado»).
 
 - **Rehacer una B como A** (`facturacion/rehacer.go`) pasa a la A los cobros
   de la B sin recibo (`invoice_payments`, los de antes de los recibos):
@@ -572,6 +568,53 @@ conexión (la Caja del mes cerrado se movía $ 45.980), en el CAE recuperado
 - Una escritura nueva que deje una fecha en un mes cerrado sin pasar por
   esto. La huella de `saldos_de_apertura` sigue mirando lo cargado después
   con fecha de antes como segunda línea, y la prueba es donde se suma.
+
+### El retiro que llega con el turno ya contado (23/12/2026, sin migración)
+
+Una revisión lo anotó leyendo el código y la prueba lo confirmó
+(`TestElRetiroTardioSeCuentaUnaVez`, `internal/cuadre/retiro_tardio_test.go`):
+turno con fondo de $ 20.000 y una venta de $ 45.980 en efectivo, un retiro
+de $ 30.000 sin conexión, el cierre contando $ 35.980 (lo que de verdad
+quedó) y después la cola sincroniza el retiro. El arqueo no lo cuenta (T3,
+hallazgo 9), así que su faltante de $ 30.000 es esa plata, y además:
+
+| Destino | Caja de los libros | Lo de verdad | Diferencias de caja |
+|---|---|---|---|
+| Al banco | $ 5.980 (el faltante y el asiento Banco a Caja) | $ 35.980 | $ 30.000 de pérdida |
+| A la caja fuerte | $ 35.980 (el faltante; la caja fuerte es la misma Caja) | $ 65.980 | $ 30.000 |
+| Otro (Movimientos a imputar) | $ 5.980 | $ 35.980 | $ 30.000 |
+
+La caja fuerte lo recibía bien, una vez. No dependía del cierre del mes.
+
+Ahora, como el ingreso que llega tarde a un turno de un mes cerrado (01190),
+el arqueo no cambia (la pantalla lo muestra como se contó) y
+`reportes.asientosDeCaja` asienta un **Ajuste del arqueo: retiro que llegó
+después de cerrar** por el retiro (Caja contra Diferencias de caja), en la
+misma fecha que el asiento del retiro (`coalesce(asentado_at, created_at)`:
+si el turno es de un mes cerrado, los dos van al primer mes abierto, y al
+reabrirlo vuelven juntos). Lo reconoce `salioAntesDelArqueo`: monto
+negativo, `created_at` después del cierre y `declarado_at` antes. La
+pantalla de Caja dice **Llegó después de cerrar: retiro de $ 30.000**
+(`Movimiento.llegoDespues`).
+
+Los otros caminos que llegan tarde a un turno arqueado:
+
+- **El gasto o el pago a un proveedor en efectivo cargado desde el panel
+  con la fecha de un turno ya cerrado** (`compras.turnoDelGasto`): los
+  libros cuadraban, pero entraba con la hora del turno y borraba el
+  faltante de una caja ya contada (`TestElGastoTardioNoCambiaElArqueo`: el
+  faltante de $ 12.000 pasaba a cero). Ahora entra como el retiro de la
+  cola (`compras.horasEnElTurno`: la hora en que llega y la del turno en
+  `declarado_at`), y el mismo ajuste lo cuenta una vez. Con el mes cerrado
+  ya no entraba (MJ001).
+- **El gasto sin conexión** no existe: la cola del mostrador solo manda
+  ventas, ingresos y retiros (el retiro «otro» es lo de Movimientos a
+  imputar).
+- **El cambio de fondo** («entre turnos» al abrir) entra en el turno nuevo,
+  abierto; **Se contó mal** corrige el contado del último turno y por eso
+  cambia su arqueo a propósito (no se puede con su mes cerrado).
+- El ingreso tardío y la venta de la cola ya los contaba el arqueo por su
+  hora de verdad (01190).
 
 ### Preguntas para el contador
 

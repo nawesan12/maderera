@@ -433,6 +433,8 @@ export interface components {
             destino: string | null;
             anulado: boolean;
             otroPuesto: boolean;
+            /** @description entró con el turno ya arqueado (la cola sin conexión, un gasto cargado después): no cambia la diferencia del cierre */
+            llegoDespues: boolean;
         };
         CajaFuerte: {
             branchId: string;

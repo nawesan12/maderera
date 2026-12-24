@@ -25,4 +25,6 @@ para: admin
 
 > Ojo: la **Diferencia** en rojo es plata que faltó; en verde, plata que sobró.
 
+> Si dice **Llegó después de cerrar**, ese retiro o gasto pasó en el turno pero se cargó con la caja ya contada. La diferencia queda como se contó y los libros no lo cuentan dos veces.
+
 Ver también: [¿Qué hago si falta o sobra plata?](falta-o-sobra)

@@ -72,6 +72,14 @@ const MEDIOS: Record<string, string> = {
   mercado_pago: "Mercado Pago",
 };
 
+/** Cómo se lee lo que llegó con el turno ya arqueado. */
+const QUE_LLEGO: Record<string, string> = {
+  retiro: "retiro",
+  gasto: "gasto",
+  ingreso: "ingreso",
+  devolucion: "devolución",
+};
+
 export default async function CajaPage({
   searchParams,
 }: {
@@ -300,6 +308,14 @@ export default async function CajaPage({
               // mismo turno (M2S3-097).
               const cuadra = diferencia !== null && Math.abs(diferencia) <= TOLERANCIA_ARQUEO;
               const deOtros = t.movimientos.filter((m) => m.otroPuesto && m.monto > 0);
+              // Lo que llegó con el turno ya arqueado (el retiro de la cola
+              // sin conexión, el gasto cargado después): no cambia la
+              // diferencia, y el faltante de un retiro así es esa plata. Las
+              // ventas que llegaron tarde no están en los movimientos: van
+              // en la cuenta de abajo.
+              const despues = t.movimientos.filter((m) => m.llegoDespues);
+              const otrosTarde = t.tardios - despues.length;
+              const otrosTardeMonto = t.tardiosMonto - despues.reduce((s, m) => s + m.monto, 0);
               const cuenta: [string, number][] = (
                 [
                   ["Fondo", t.fondo],
@@ -357,7 +373,7 @@ export default async function CajaPage({
                       {/* Lo que llegó de la cola después del arqueo y las
                           ventas sin conexión que pasaron lo libre o el límite
                           sin PIN: se ven sin desplegar. */}
-                      {(t.tardios > 0 || t.bajoLista > 0 || t.creditoSinAutorizar > 0 || deOtros.length > 0) && (
+                      {(t.tardios > 0 || despues.length > 0 || t.bajoLista > 0 || t.creditoSinAutorizar > 0 || deOtros.length > 0) && (
                         <span className="col-span-full flex flex-wrap gap-x-4 text-sm">
                           {/* Lo que cobró otra persona y entró a este cajón: la
                               diferencia se explica sin preguntar (M2S2-041). */}
@@ -369,9 +385,15 @@ export default async function CajaPage({
                               <span className="tabular whitespace-nowrap">{formatearImporte(m.monto)}</span>
                             </span>
                           ))}
-                          {t.tardios > 0 && (
-                            <span className={`tabular ${t.tardiosMonto < 0 ? "text-saldo-debe" : "text-muted-foreground"}`}>
-                              {t.tardios} tarde · {formatearImporte(t.tardiosMonto)}
+                          {despues.map((m) => (
+                            <span key={m.id} className="text-muted-foreground">
+                              Llegó después de cerrar: {QUE_LLEGO[m.tipo] ?? "movimiento"} de{" "}
+                              <span className="tabular whitespace-nowrap">{formatearImporte(Math.abs(m.monto))}</span>
+                            </span>
+                          ))}
+                          {otrosTarde > 0 && (
+                            <span className={`tabular ${otrosTardeMonto < 0 ? "text-saldo-debe" : "text-muted-foreground"}`}>
+                              {otrosTarde} tarde · {formatearImporte(otrosTardeMonto)}
                             </span>
                           )}
                           {t.bajoLista > 0 && (

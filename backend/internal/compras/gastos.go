@@ -108,12 +108,16 @@ func (s *Servicio) CargarGasto(ctx context.Context, ses *auth.Sesion, m map[stri
 			return err
 		}
 		var base, enCaja jsmath.Num
+		var cerrado bool
 		if err := tx.QueryRow(ctx, `
-			SELECT b.fondo_base, coalesce((SELECT sum(m.monto) FROM cash_movements m WHERE m.session_id = s.id), 0)
-			FROM cash_sessions s JOIN branches b ON b.id = s.branch_id WHERE s.id = $1`, turno).Scan(&base, &enCaja); err != nil {
+			SELECT b.fondo_base, coalesce((SELECT sum(m.monto) FROM cash_movements m WHERE m.session_id = s.id), 0), s.cerrada_at IS NOT NULL
+			FROM cash_sessions s JOIN branches b ON b.id = s.branch_id WHERE s.id = $1`, turno).Scan(&base, &enCaja, &cerrado); err != nil {
 			return err
 		}
-		if ok, motivo := AlcanzaElCajon(enCaja.F(), base.F(), d.Importe); !ok {
+		// Un turno ya contado no tiene cajón que cuidar: la plata ya se contó
+		// (y lo del cierre pasó a la caja fuerte, así que la suma da casi
+		// cero y frenaba un gasto verdadero con «no alcanza»).
+		if ok, motivo := AlcanzaElCajon(enCaja.F(), base.F(), d.Importe); !cerrado && !ok {
 			return fallo(motivo)
 		}
 		creado, declarado, err := horasEnElTurno(ctx, tx, turno, momento)

@@ -169,3 +169,30 @@ func TestElGastoTardioNoCambiaElArqueo(t *testing.T) {
 		t.Errorf("Diferencias de caja es %v: el faltante lo explica el gasto", dc)
 	}
 }
+
+// El gasto de un turno ya contado no lo frena «no alcanza el cajón»: al
+// cerrar, la plata pasó a la caja fuerte y la suma del turno da casi cero,
+// pero ese gasto ya se había pagado del cajón antes de contar (23/12/2026).
+func TestElGastoDeUnTurnoContadoNoLoFrenaElCajon(t *testing.T) {
+	const gasto = 12000.0
+	s := armarSemana(t)
+	turno := s.abrir(t, s.ana, s.central, 20000, "")
+	s.vender(t, s.ana, mostrador.VentaPedida{MedioPago: ventas.Efectivo, Lineas: []ventas.LineaDeVenta{s.placas(1)}})
+	esp := s.esperadoDelTurno(t, turno)
+	// Todo lo del cajón a la caja fuerte antes de contar.
+	s.exec(t, `insert into cash_movements (session_id, tipo, monto, motivo, destino) values ($1, 'retiro', $2::numeric, 'A la caja fuerte', 'caja_fuerte')`, turno, -esp)
+	cero := 0.0
+	if _, err := s.mos.CerrarCaja(s.ctx, s.ana, turno, 0, "", &cero); err != nil {
+		fallo(t, err)
+	}
+	s.exec(t, `update cash_sessions set abierta_at = abierta_at - interval '26 hours', cerrada_at = cerrada_at - interval '26 hours' where id = $1`, turno)
+	s.exec(t, `update cash_movements set created_at = created_at - interval '26 hours' where session_id = $1`, turno)
+	ayer := s.id(t, `select to_char(cerrada_at at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') from cash_sessions where id = $1`, turno)
+	if _, motivo, err := s.com.CargarGasto(s.ctx, s.admin, mapa(t, map[string]any{"fecha": ayer, "categoria": "flete", "descripcion": "Flete pagado del cajón",
+		"importe": gasto, "medio": "efectivo", "branchId": s.central})); err != nil || motivo != "" {
+		t.Fatalf("el gasto del turno contado se frenó: %v %q", err, motivo)
+	}
+	if n := s.num(t, `select count(*)::float8 from cash_movements where session_id = $1 and tipo = 'gasto'`, turno); n != 1 {
+		t.Fatalf("el gasto sale del turno de ayer: %v", n)
+	}
+}

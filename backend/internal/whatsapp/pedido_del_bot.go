@@ -68,6 +68,13 @@ func (s *Servicio) pedidoDelCarrito(ctx context.Context, convID, waJid, entrante
 		p.r = r
 		return p, nil
 	}
+	if c.Factura != "" {
+		// El CUIT que dio en la charla: quien factura lo ve en el pedido.
+		if _, err := s.pool.Exec(ctx, `update orders set notas = trim(both from coalesce(notas, '') || E'\n' || $2), updated_at = now()
+			where id = $1 and position($2 in coalesce(notas, '')) = 0`, armado.ID, c.Factura+" (lo dio por WhatsApp)."); err != nil {
+			s.log.Warn("el bot no pudo anotar el CUIT en el pedido", "error", err, "pedido", armado.Numero)
+		}
+	}
 	enlace := strings.TrimRight(d.Sitio, "/") + "/pedido/" + url.PathEscape(armado.Numero) + "?t=" + armado.Token
 	t := textoDelPedido(c, d, armado, enlace, zonaDelCarrito(&fuenteDeProduccion{ctx: ctx, s: s}, c))
 	como := "retira en " + c.Sucursal
@@ -78,6 +85,9 @@ func (s *Servicio) pedidoDelCarrito(ctx context.Context, convID, waJid, entrante
 	}
 	if c.Entrega == "envio" {
 		como = "envío a " + c.Direccion + " (" + c.Zona + ")"
+	}
+	if c.Factura != "" {
+		como += ". " + c.Factura
 	}
 	aviso := &push.Aviso{Titulo: "Pedido por WhatsApp · " + armado.Numero,
 		Cuerpo: cortarJS(c.Nombre+" · "+importe(armado.Total)+" · "+como+". Lo armó el bot: lo paga por el enlace.", 200),

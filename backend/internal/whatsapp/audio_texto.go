@@ -32,8 +32,36 @@ var (
 	reDeAudio          = regexp.MustCompile(`(?i)\b(uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|diecis[eé]is|diecisiete|dieciocho|diecinueve|veinte|veinti\w+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|mil[ií]metros?|cent[ií]metros?|por|ese|efe)\b`)
 )
 
+// Las cantidades que se dicen con palabras (banco del 23/12/2026): «un par
+// de bisagras» son dos, «una docena de tirantes» doce, «media docena» seis.
+var (
+	reUnPar       = regexp.MustCompile(`(?i)\bun par de\b`)
+	reMediaDocena = regexp.MustCompile(`(?i)\bmedia docena\b`)
+	reDocenas     = regexp.MustCompile(`(?i)\b(?:(\d{1,2}|dos|tres|cuatro|cinco)\s+docenas|(?:una\s+)?docena)\b`)
+)
+
+// cantidadesDichas pasa «un par de», «una docena de» y «media docena de» a
+// números («la de» queda: «12 de tirantes» es la cantidad del producto).
+func cantidadesDichas(t string) string {
+	t = reUnPar.ReplaceAllString(t, "2")
+	t = reMediaDocena.ReplaceAllString(t, "6")
+	return reDocenas.ReplaceAllStringFunc(t, func(m string) string {
+		g := reDocenas.FindStringSubmatch(m)
+		n := 1
+		if g[1] != "" {
+			if v, err := strconv.Atoi(g[1]); err == nil {
+				n = v
+			} else {
+				n = numerosEnPalabras[strings.ToLower(g[1])]
+			}
+		}
+		return strconv.Itoa(12 * n)
+	})
+}
+
 // comoSeEscribe pasa lo dicho en un audio a como se tipea.
 func comoSeEscribe(texto string) string {
+	texto = cantidadesDichas(texto)
 	if !reDeAudio.MatchString(texto) {
 		return texto
 	}

@@ -127,7 +127,7 @@ func numeroEquivocado(texto string) bool {
 // sirva, y contestar el catálogo («Esto tenemos: Deck…») a quien le faltó una
 // tabla es peor que no contestar. Pasa a una persona con el porqué.
 var (
-	reReclamo = regexp.MustCompile(`\b(reclamo|reclamar|queja|quejarme|me falto|me faltaron|faltaron|falto una|falto un|faltante|faltan|vino mal|vinieron mal|me cobraron|cobraron de mas|cobraron mal|no me llego|nunca llego|no llego|defectuos[oa]s?|en mal estado|devolver|devolucion|(?:mandaron|entregaron|trajeron|dieron|cortaron|hicieron|cobraron|facturaron|cargaron) mal|(?:corte|cortes|medida|medidas) (?:salio|salieron|vino|vinieron|esta|estan) mal|pedi \d+ y (?:me )?(?:trajeron|mandaron|llegaron|vinieron|entregaron|dieron|cargaron)|falta(?:n|ba|ban)? (?:una|un|dos|tres|\d+) (?:placas?|tirantes?|piezas?|tablas?|listones?|unidades|bultos?) (?:en|del|de mi|de la) (?:el |mi |la )?(?:pedido|entrega|envio|compra)|(?:vino|vinieron|llego|llegaron|esta|estan|salio|salieron|dieron|vendieron|entregaron|trajeron|recibi|recibimos|dejo|dejaron|bajaron|descargaron)\s+(?:[a-z0-9]+\s+){0,3}(?:rot[oa]s?|rayad[oa]s?|fallad[oa]s?|golpead[oa]s?|partid[oa]s?|quebrad[oa]s?|manchad[oa]s?|danad[oa]s?|astillad[oa]s?|mojad[oa]s?|hinchad[oa]s?|torcid[oa]s?|combad[oa]s?|doblad[oa]s?|despegad[oa]s?|picad[oa]s?|con fallas?|con una falla|con un golpe))\b`)
+	reReclamo = regexp.MustCompile(`\b(reclamo|reclamar|queja|quejarme|me falto|me faltaron|faltaron|falto una|falto un|faltante|faltan|vino mal|vinieron mal|me cobraron|cobraron de mas|cobraron mal|no me llego|nunca llego|no llego|defectuos[oa]s?|en mal estado|devolver|devolucion|(?:mandaron|entregaron|trajeron|dieron|cortaron|hicieron|cobraron|facturaron|cargaron) mal|(?:corte|cortes|medida|medidas) (?:salio|salieron|vino|vinieron|esta|estan) mal|pedi \d+ y (?:me )?(?:trajeron|mandaron|llegaron|vinieron|entregaron|dieron|cargaron)|(?:me )?(?:llego|llegaron|vino|vinieron|trajeron|mandaron|entregaron|dejaron|dieron|cargaron)\s+(?:solo\s+|nada mas\s+|solamente\s+)?\d+\b.{0,40}\by\s+(?:eran|era|pedi|habia pedido|habiamos pedido|compre|compramos|tenian que ser|son)\s+\d+|(?:eran|pedi|compre|compramos)\s+\d+\b.{0,40}\by\s+(?:me\s+)?(?:llegaron|vinieron|trajeron|mandaron|dieron|entregaron)\s+(?:solo\s+)?\d+|falta(?:n|ba|ban)? (?:una|un|dos|tres|\d+) (?:placas?|tirantes?|piezas?|tablas?|listones?|unidades|bultos?) (?:en|del|de mi|de la) (?:el |mi |la )?(?:pedido|entrega|envio|compra)|(?:vino|vinieron|llego|llegaron|esta|estan|salio|salieron|dieron|vendieron|entregaron|trajeron|recibi|recibimos|dejo|dejaron|bajaron|descargaron)\s+(?:[a-z0-9]+\s+){0,3}(?:rot[oa]s?|rayad[oa]s?|fallad[oa]s?|golpead[oa]s?|partid[oa]s?|quebrad[oa]s?|manchad[oa]s?|danad[oa]s?|astillad[oa]s?|mojad[oa]s?|hinchad[oa]s?|torcid[oa]s?|combad[oa]s?|doblad[oa]s?|despegad[oa]s?|picad[oa]s?|con fallas?|con una falla|con un golpe))\b`)
 	reCuenta  = regexp.MustCompile(`\b(tengo cuenta(?: corriente)?|(?:anotan|anotas|anotalo|anotamelo|cargan|cargas|cargalo|cargamelo|pasalo|ponelo|mandalo) (?:en|a) (?:la|mi) cuenta|a cuenta corriente|en mi cuenta|cheque|cheques|echeq|echeqs|e cheq|rechazaron|rechazado|rechazada|mi cuenta|mi saldo|cuanto debo|lo que debo|deuda|estado de cuenta|resumen de cuenta|mail raro|correo raro|nota de credito|factura mal|mi factura|mis facturas|la factura de|copia de la factura|(?:mandas|mandan|pasas|pasan|envias|envian|mandame|pasame|necesito|quiero) (?:la|mi|una copia de la) factura|el remito|mi remito|mi recibo|el recibo)\b`)
 	// Un reclamo dicho con bronca, sin decir qué se rompió (banco de
 	// conversaciones, 17/12/2026): «una vergüenza, nadie me contesta».
@@ -650,7 +650,7 @@ var (
 	// Estacionar o cargar en la puerta: lo sabe el mostrador.
 	reEstacionar    = regexp.MustCompile(`\b(estacionamiento|estacionar|estaciono|donde dejo el auto|donde dejo la camioneta|lugar para cargar|playa de carga|playon)\b`)
 	reDelAserradero = regexp.MustCompile(`\b(lena|aserrin|viruta|virutas|pallets?|palets?|tarimas?|costaneros?)\b`)
-	reRegateo       = regexp.MustCompile(`\b(mas barat[oa]s?|mas economic[oa]s?|descuentos?|descuentit[oa]s?|rebajita|rebaja|rebajar|precio (?:especial|por cantidad|x cantidad|por mayor)|mejor precio|lo mejor que|regate\w*|me (?:lo |la |los |las )?(?:haces|hacen|dejas|dejan|das|dan) (?:un |algun |mas |a )?(?:precio|descuento|mejor|barat\w*))\b`)
+	reRegateo       = regexp.MustCompile(`\b(mas barat[oa]s?|mas economic[oa]s?|descuentos?|descuentit[oa]s?|rebajita|rebaja|rebajar|precio (?:especial|por cantidad|x cantidad|por mayor)|mejor precio|lo mejor que|regate\w*|precio (?:de )?amig[oa]s?|precio de conocid[oa]|me (?:dijo|dijeron|habia dicho|prometio|prometieron)\b.{0,30}\bque me (?:hac\w*|har\w*|dej\w*|dab\w*|da|dan)\b|un \d{1,2} (?:por ciento |porciento )?(?:en todo|de descuento|off|menos)|me (?:lo |la |los |las )?(?:haces|hacen|dejas|dejan|das|dan) (?:un |algun |mas |a )?(?:precio|descuento|mejor|barat\w*))\b`)
 	reDelRubro      = regexp.MustCompile(`\b(profesional\w*|carpinter\w*|arquitect\w*|constructor\w*|cuenta corriente|mayorista\w*|revend\w*|cupon\w*|codigo)\b`)
 	reMinimo        = regexp.MustCompile(`\b(?:pedido|compra|monto|cantidad) minim[oa]\b`)
 	reMayorista     = regexp.MustCompile(`\b(mayorista|mayoristas|por mayor|al por mayor|revender|reventa|revendedor|revendedores)\b`)
@@ -827,12 +827,32 @@ func esGenerica(consulta string) bool {
 // número con su unidad, y las muletillas de la corrección.
 var reSeguimiento = regexp.MustCompile(`^((?:(?:y|no|perdon|perdona|ah|uh|bueno|dale|mejor|entonces|corrijo|me equivoque|quise decir|en realidad|mas bien|era|eran|son|sean|que|serian|seria|pasame|pasa|haceme|cotizame|precio|presupuesto|por favor|x favor|de|en|el|la|los|las|con)\s+)*)(\d{1,4}(?:[.,]\d{1,2})?)\s*(mm|m2|m|metros?|mts|placas?|unidades|u|tiras?|tirantes?|piezas?)?(?:\s+(?:placas?|mejor|nomas|por favor|x favor|entonces|de espesor))?$`)
 
+// La corrección que además dice lo que no era: «mejor la de 18, no la de
+// 15», «son 3 no 2», «en vez de la de 15, la de 18» (banco del 23/12/2026:
+// con los dos números no se entendía ninguno). Lo negado se saca y queda lo
+// que sí.
+var (
+	reNegadoAlFinal     = regexp.MustCompile(`\s+(?:y\s+)?(?:no|en vez de|en lugar de)\s+(?:(?:el|la|los|las)\s+)?(?:de\s+)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*(?:mm|placas?|unidades))?$`)
+	reNegadoAlPrincipio = regexp.MustCompile(`^(?:(?:no|perdon|mejor)\s+)*(?:en vez de|en lugar de)\s+(?:(?:el|la|los|las)\s+)?(?:de\s+)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*(?:mm|placas?|unidades))?\s+`)
+)
+
+func sinLoQueNiega(t string) string {
+	for _, re := range []*regexp.Regexp{reNegadoAlFinal, reNegadoAlPrincipio} {
+		// Solo si queda otro número: «no, 18» es la corrección entera.
+		if x := re.ReplaceAllString(t, " "); x != t && strings.ContainsAny(x, "0123456789") {
+			t = strings.TrimSpace(x)
+		}
+	}
+	return t
+}
+
 // seguirPresupuesto es el último presupuesto corregido con lo que dijo, o
 // nil si el texto no lo corrige.
 func seguirPresupuesto(texto string, u Presupuestar) *Presupuestar {
 	t := strings.Trim(asistente.Corregir(asistente.Normalizar(texto)), " ?!.,")
 	// «no perdón, de 15»: la coma de la muletilla no corta la corrección.
 	t = strings.Join(strings.Fields(strings.ReplaceAll(t, ",", " ")), " ")
+	t = sinLoQueNiega(t)
 	g := reSeguimiento.FindStringSubmatch(t)
 	if g == nil {
 		return nil

@@ -49,6 +49,12 @@ type CarritoBot struct {
 	Zona      string `json:"zona,omitempty"`
 	Direccion string `json:"direccion,omitempty"`
 	Nombre    string `json:"nombre,omitempty"`
+	// Factura es el CUIT que dio para la factura («Factura A: CUIT …»): va
+	// a las notas del pedido. Cuit, el número; ConCondicion, si dijo la
+	// condición frente al IVA (si no, se le preguntó).
+	Factura      string `json:"factura,omitempty"`
+	Cuit         string `json:"cuit,omitempty"`
+	ConCondicion bool   `json:"conCondicion,omitempty"`
 }
 
 // ItemCarritoBot es un renglón del carrito.
@@ -248,7 +254,33 @@ func alCarrito(f FuenteDelSimulador, d DatosBot, r RespuestaBot, c *CarritoBot) 
 	if !ok {
 		return r, false
 	}
+	// «¿Y cuánto sale el MDF de 18?» con el carrito abierto: el precio, sin
+	// anotarlo (banco del 23/12/2026: lo sumaba solo, de a uno). Con
+	// «dame 2» después, va al carrito: queda como lo que se le mostró.
+	if p == r.Presupuestar && p.Unidad == "" && len(r.Ademas) == 0 && preguntaPrecio(p.Texto) {
+		visto := *p
+		visto.Visto, visto.Hecho, visto.Cantidad, visto.Unidad = true, false, 0, ""
+		r.Texto = "*" + it.Descripcion + "*: " + importe(it.Precio) + " " + porUnidadDeVenta(it.Unidad) + ". " + cuantosTeAnoto(it.Unidad) +
+			" Si no, decime *listo* y te paso el link para pagar."
+		r.Presupuestar, r.Ademas, r.Carrito, r.Pregunta = nil, nil, false, true
+		r.Entendio = asistente.Precio
+		r.Estado.Pendiente, r.Estado.Ultimo, r.Estado.VistoAntes, r.Estado.Eligiendo, r.Estado.Opciones = nil, nil, nil, false, nil
+		r.Estado.Visto = &visto
+		return r, true
+	}
 	items := []ItemCarritoBot{it}
+	// «3 placas y media»: tres enteras y una media (banco del 23/12/2026:
+	// anotaba las tres y la media se perdía). Si la media no se vende, no
+	// va solo: lo arma una persona.
+	if it.Presentacion == "" && it.Unidad == "placa" && reYMedia.MatchString(asistente.Normalizar(p.Texto)) {
+		q := *p
+		q.Fraccion, q.Cantidad, q.Unidad = "1/2", 1, "u"
+		media, ok := itemDeLaDecision(q, decidirPresupuesto(*fi, q))
+		if !ok || media.Presentacion == "" {
+			return r, false
+		}
+		items = append(items, media)
+	}
 	aclaracion := aclaracionDeLaConversion(dec.Cantidad)
 	for _, x := range r.Ademas {
 		otro, ok := renglonAlCarrito(f, d, x)
@@ -292,6 +324,35 @@ func alCarrito(f FuenteDelSimulador, d DatosBot, r RespuestaBot, c *CarritoBot) 
 	return r, true
 }
 
+// porUnidadDeVenta: «la placa», «el metro», «c/u».
+func porUnidadDeVenta(unidad string) string {
+	switch unidad {
+	case "placa":
+		return "la placa"
+	case "tira":
+		return "la tira"
+	case "metro_lineal":
+		return "el metro"
+	case "metro_cuadrado":
+		return "el m²"
+	case "kg":
+		return "el kilo"
+	}
+	return "c/u"
+}
+
+func cuantosTeAnoto(unidad string) string {
+	switch unidad {
+	case "metro_lineal":
+		return "¿Cuántos metros te anoto?"
+	case "metro_cuadrado":
+		return "¿Cuántos m² te anoto?"
+	case "kg":
+		return "¿Cuántos kilos te anoto?"
+	}
+	return "¿Cuántas te anoto?"
+}
+
 // renglonAlCarrito resuelve otro renglón del mismo mensaje («y 2 de
 // melamina blanca de 18»), con el catálogo, como si lo hubiera pedido solo.
 func renglonAlCarrito(f FuenteDelSimulador, d DatosBot, texto string) (ItemCarritoBot, bool) {
@@ -318,6 +379,9 @@ func renglonAlCarrito(f FuenteDelSimulador, d DatosBot, texto string) (ItemCarri
 	return itemDeLaDecision(p, decidirPresupuesto(*fi, p))
 }
 
+// reYMedia: «3 placas y media», «dos y media de MDF».
+var reYMedia = regexp.MustCompile(`\b\d{1,3}\s+(?:placas?\s+)?y\s+media\b`)
+
 var reCantidadDelRenglon = regexp.MustCompile(`^(?:y\s+|mas\s+)?(\d{1,3})\s+(?:de|del)\b`)
 
 // reSumaAlCarrito: con el carrito abierto, «y 3 de MDF», «sumame 2
@@ -328,7 +392,7 @@ var reSumaAlCarrito = regexp.MustCompile(`^(?:(?:y|mas|tambien|ademas|agrega(?:m
 // conElCarritoEnContexto: con el carrito abierto, lo que pide con cantidad
 // es un pedido (Responder lo arma como un pedido de precio).
 func conElCarritoEnContexto(texto string, est EstadoBot, c *CarritoBot) EstadoBot {
-	if c.abierto() && reSumaAlCarrito.MatchString(asistente.Corregir(asistente.Normalizar(texto))) {
+	if c.abierto() && reSumaAlCarrito.MatchString(asistente.Corregir(asistente.Normalizar(cantidadesDichas(texto)))) {
 		est.PidioPrecio = true
 	}
 	return est
@@ -339,7 +403,7 @@ func conElCarritoEnContexto(texto string, est EstadoBot, c *CarritoBot) EstadoBo
 // limpiarParaElCarrito deja el texto como se compara: sin tildes, sin
 // signos y sin las muletillas de cortesía.
 func limpiarParaElCarrito(texto string) string {
-	t := asistente.Corregir(asistente.Normalizar(texto))
+	t := asistente.Corregir(asistente.Normalizar(cantidadesDichas(texto)))
 	t = strings.NewReplacer(",", " ", ".", " ", "!", " ", "?", " ", ";", " ").Replace(t)
 	t = strings.Join(strings.Fields(t), " ")
 	t = reCortesiaCarrito.ReplaceAllString(t, "")
@@ -360,7 +424,7 @@ func diceListo(texto string) bool {
 }
 
 // reVerCarrito: quiere ver lo que lleva.
-var reVerCarrito = regexp.MustCompile(`\b(?:que llevo|que tengo(?: en el (?:carrito|pedido))?|que (?:hay|va) en el (?:carrito|pedido)|que (?:me )?anotaste|que pedi|como (?:va|viene|queda|quedo) (?:el|mi) (?:carrito|pedido)|(?:ver|mostrame|pasame|decime|repetime) (?:el|mi) (?:carrito|pedido|total)|(?:el|mi) carrito|cuanto (?:es|seria|da|va|sale|queda)(?: el)? (?:total|todo)|cuanto (?:va|llevo|vamos)|el total|total)\b`)
+var reVerCarrito = regexp.MustCompile(`\b(?:que llevo|que tengo(?: en el (?:carrito|pedido))?|que (?:hay|va) en el (?:carrito|pedido)|que (?:me )?anotaste|que pedi|como (?:va|viene|queda|quedo) (?:el|mi) (?:carrito|pedido)|(?:ver|mostrame|pasame|decime|repetime) (?:el|mi) (?:carrito|pedido|total)|(?:el|mi) carrito|cuanto (?:es|seria|da|va|sale|queda)(?: el)? (?:total|todo)|cuanto (?:va|llevo|vamos)|el total|total)\b|\bcuanto\b.*\b(?:todo|hasta ahora|hasta aca|en total|va dando|me va|vamos|llevo|seria|serian|queda|da)\b`)
 
 // reVaciar: quiere empezar de cero.
 var reVaciar = regexp.MustCompile(`\b(?:vacia(?:r|lo|me)?(?: el (?:carrito|pedido))?|borra(?:r|me)? todo|saca(?:r|me)? todo|quita(?:r|me)? todo|empez(?:ar|emos) de (?:nuevo|cero)|arranc(?:ar|emos|amos) de (?:nuevo|cero)|olvidate de todo|cancela(?:r|lo)? (?:el (?:carrito|pedido)|todo)|no quiero nada)\b`)
@@ -458,6 +522,14 @@ func responderCarrito(f FuenteDelSimulador, texto string, c *CarritoBot, est Est
 		return respuestaCarrito{}
 	}
 	pregunta := strings.Contains(texto, "?")
+	// Dio el CUIT sin la condición y se le preguntó: «responsable
+	// inscripto», «monotributo».
+	if c.Cuit != "" && !c.ConCondicion && len(strings.Fields(t)) <= 6 && !pregunta {
+		if cond := condicionDicha(texto); cond != "" {
+			df := DatosFiscalesBot{Cuit: c.Cuit, Condicion: cond}
+			return respuestaCarrito{accion: carritoContesta, texto: df.conElCarrito(c), pie: true}
+		}
+	}
 	// Lo que se le preguntó para cerrar va primero: «Casa Central», «Alem
 	// 3200», «Marta».
 	if c.Paso != "" {
@@ -474,6 +546,15 @@ func responderCarrito(f FuenteDelSimulador, texto string, c *CarritoBot, est Est
 	}
 	if g := reSacar.FindStringSubmatch(t); g != nil && !pregunta {
 		que := strings.TrimSpace(g[1])
+		// «Sacame uno de los tirantes», «sacale 2 al MDF»: unos menos, no
+		// el renglón entero (banco del 23/12/2026: decía «No tengo eso»).
+		if h := reUnosDe.FindStringSubmatch(que); h != nil {
+			if n := numeroDicho(h[1]); n > 0 {
+				if ks := itemsNombrados(c, h[2]); len(ks) == 1 {
+					return cambiarCantidad(f, c, ks[0], c.Items[ks[0]].Cantidad-n)
+				}
+			}
+		}
 		ks := itemsNombrados(c, que)
 		switch {
 		case len(ks) == 1:
@@ -537,6 +618,34 @@ func responderCarrito(f FuenteDelSimulador, texto string, c *CarritoBot, est Est
 			}
 		}
 	}
+	// «Sumale 2 más de OSB», «y 3 más», «otra más»: a lo que ya está.
+	if g := reMasDeLoMismo.FindStringSubmatch(t); g != nil && !pregunta && (g[2] != "" || !esperaOtra) {
+		if n := numeroDicho(g[1]); n > 0 {
+			k := c.Ultimo
+			if g[2] != "" {
+				ks := itemsNombrados(c, g[2])
+				if len(ks) != 1 {
+					k = -1
+				} else {
+					k = ks[0]
+				}
+			}
+			if k >= 0 && k < len(c.Items) {
+				return cambiarCantidad(f, c, k, c.Items[k].Cantidad+n)
+			}
+		}
+	}
+	// «No perdón, negra», «mejor el fenólico»: otro producto en lugar del
+	// último, con la misma cantidad (banco del 23/12/2026: «No lo encontré»).
+	if g := reCorrigeMedida.FindStringSubmatch(t); g != nil && !pregunta && !esperaOtra && !reEmpiezaConNumero.MatchString(g[1]) {
+		if k := c.Ultimo; k >= 0 && k < len(c.Items) && len(itemsNombrados(c, g[1])) == 0 && nombraAlgo(g[1]) {
+			if nuevo, ok := otroEnLugarDe(f, d, c.Items[k], g[1]); ok && !nuevo.mismo(c.Items[k]) {
+				c.Items[k] = nuevo
+				c.Paso = ""
+				return respuestaCarrito{accion: carritoContesta, texto: "Cambiado: *" + nuevo.renglon() + "* (" + importe(nuevo.subtotal()) + ").", pie: true}
+			}
+		}
+	}
 	if n, ks, ok := cantidadNueva(t, c); ok && !pregunta && (len(ks) > 0 || !esperaOtra) {
 		if len(ks) > 1 {
 			var rs []string
@@ -577,11 +686,91 @@ func responderCarrito(f FuenteDelSimulador, texto string, c *CarritoBot, est Est
 	return respuestaCarrito{}
 }
 
+var (
+	// reUnosDe: «uno de los tirantes», «2 del MDF», «una de la melamina».
+	reUnosDe = regexp.MustCompile(`^(\d{1,3}|un|una|uno|dos|tres|cuatro|cinco)\s+(?:de\s+(?:los|las|el|la)|del|de|al|a\s+(?:la|los|las))\s+(.+)$`)
+	// reMasDeLoMismo: «sumale 2 más de OSB», «y 3 más», «otra más».
+	reMasDeLoMismo = regexp.MustCompile(`^(?:(?:y|suma(?:me|le)?|agrega(?:me|le)?|anota(?:me|le)?|pone(?:me|le)?|dame|quiero|necesito)\s+)*(\d{1,3}|un|una|uno|otra|otro|dos|tres|cuatro|cinco)\s+mas(?:\s+(?:de|del|de la|de los|de las)\s+(.+))?$`)
+)
+
+// numeroDicho es «3», «una», «otra», «dos».
+func numeroDicho(w string) float64 {
+	switch w {
+	case "un", "una", "uno", "otra", "otro":
+		return 1
+	}
+	if n, ok := numerosEnPalabras[w]; ok {
+		return float64(n)
+	}
+	return asistente.Numero(w)
+}
+
+// cambiarCantidad deja el renglón k con n (lo saca si queda en cero).
+func cambiarCantidad(f FuenteDelSimulador, c *CarritoBot, k int, n float64) respuestaCarrito {
+	it := c.Items[k]
+	if n <= 0 {
+		c.Items = append(c.Items[:k], c.Items[k+1:]...)
+		c.Ultimo, c.Paso = max(0, len(c.Items)-1), ""
+		return respuestaCarrito{accion: carritoContesta, texto: "Saqué *" + it.renglon() + "*.", pie: true}
+	}
+	p := it.Pedido
+	p.Cantidad = n
+	if p.Unidad == "" {
+		p.Unidad = "u"
+	}
+	fi := f.Ficha(it.Slug)
+	if fi == nil {
+		return respuestaCarrito{}
+	}
+	dec := decidirPresupuesto(*fi, p)
+	nuevo, ok := itemDeLaDecision(p, dec)
+	if !ok {
+		return respuestaCarrito{accion: carritoPersona, motivo: "Quiso cambiar a " + formato.Decimal(n, 2) + " el " + it.Descripcion + " y no salió solo." + nombreDelMotivo(dec)}
+	}
+	if !c.cabe(ItemCarritoBot{Slug: nuevo.Slug, VarianteID: nuevo.VarianteID, Presentacion: nuevo.Presentacion, Unidad: nuevo.Unidad, Cantidad: nuevo.Cantidad - it.Cantidad}) && nuevo.Cantidad > it.Cantidad {
+		return respuestaCarrito{accion: carritoPersona, motivo: motivoDelTope(nuevo)}
+	}
+	c.Items[k] = nuevo
+	c.Ultimo, c.Paso = k, ""
+	como := "Cambiado"
+	switch {
+	case nuevo.Cantidad > it.Cantidad:
+		como = "Sumé " + formato.Decimal(nuevo.Cantidad-it.Cantidad, 2) + ", ahora van"
+	case nuevo.Cantidad < it.Cantidad:
+		como = "Saqué " + formato.Decimal(it.Cantidad-nuevo.Cantidad, 2) + ", quedan"
+	}
+	return respuestaCarrito{accion: carritoContesta, texto: como + ": *" + nuevo.renglon() + "* (" + importe(nuevo.subtotal()) + ")." + aclaracionDeLaConversion(dec.Cantidad), pie: true}
+}
+
 func nombreDelMotivo(dec decisionPresupuesto) string {
 	if dec.Motivo != "" {
 		return " " + dec.Motivo
 	}
 	return ""
+}
+
+var reEmpiezaConNumero = regexp.MustCompile(`^\d`)
+
+// otroEnLugarDe es el renglón con lo que nombró en lugar de it («negra» en
+// vez de la blanca): lo que dijo, o con el nombre del producto delante
+// («melamina negra»), con la cantidad y, si no dijo otra, la medida de it.
+func otroEnLugarDe(f FuenteDelSimulador, d DatosBot, it ItemCarritoBot, que string) (ItemCarritoBot, bool) {
+	var candidatos []string
+	if nombraProducto(que) {
+		candidatos = append(candidatos, que)
+	}
+	if w := strings.Fields(asistente.Normalizar(it.Descripcion)); len(w) > 0 && !strings.Contains(" "+que+" ", " "+w[0]+" ") {
+		candidatos = append(candidatos, w[0]+" "+que)
+	}
+	for _, x := range candidatos {
+		if !strings.ContainsAny(x, "0123456789") && it.Pedido.Medida.EspesorMm > 0 {
+			x += " de " + strconv.Itoa(it.Pedido.Medida.EspesorMm)
+		}
+		if nuevo, ok := renglonAlCarrito(f, d, formato.Decimal(it.Cantidad, 2)+" de "+x); ok && nuevo.Cantidad == it.Cantidad {
+			return nuevo, true
+		}
+	}
+	return ItemCarritoBot{}, false
 }
 
 // cantidadNueva lee «mejor 3» y «del MDF poné 2»: la cantidad y, si nombró
@@ -739,7 +928,9 @@ func contestarPaso(f FuenteDelSimulador, texto, t string, c *CarritoBot, d Datos
 			c.Entrega, c.Sucursal = "retiro", s.Slug
 			return cerrarCarrito(f, c, d, nombre), true
 		}
-		if c.Paso == "sucursal" {
+		// «¿En qué sucursal?» / «no, mejor mandámelo»: cambia a envío
+		// (banco del 23/12/2026: volvía a preguntar la sucursal).
+		if c.Paso == "sucursal" && !reEnvio.MatchString(t) {
 			return respuestaCarrito{}, false
 		}
 		zs := f.Zonas()
@@ -759,7 +950,7 @@ func contestarPaso(f FuenteDelSimulador, texto, t string, c *CarritoBot, d Datos
 				}
 				return cerrarCarrito(f, c, d, nombre), true
 			}
-			return elegirZona(f, c, d, nombre, *z), true
+			return elegirZona(f, c, d, nombre, *z, texto), true
 		}
 		return respuestaCarrito{}, false
 	case "cotizar":
@@ -787,7 +978,7 @@ func contestarPaso(f FuenteDelSimulador, texto, t string, c *CarritoBot, d Datos
 		}
 		zs := f.Zonas()
 		if z := zonaNombrada(t, zs); z != nil {
-			return elegirZona(f, c, d, nombre, *z), true
+			return elegirZona(f, c, d, nombre, *z, texto), true
 		}
 		if reRetiro.MatchString(t) {
 			c.Entrega, c.Zona = "retiro", ""
@@ -826,7 +1017,7 @@ var reQuiereCotizar = regexp.MustCompile(`^(?:si|dale|ok|bueno|cotiza\w*|que me 
 
 // elegirZona anota la zona del envío; si el flete se cotiza, pasa a una
 // persona: el pedido no se paga sin saber cuánto sale llevarlo.
-func elegirZona(f FuenteDelSimulador, c *CarritoBot, d DatosBot, nombre string, z ZonaBot) respuestaCarrito {
+func elegirZona(f FuenteDelSimulador, c *CarritoBot, d DatosBot, nombre string, z ZonaBot, texto string) respuestaCarrito {
 	if !z.conFlete() {
 		// El flete se cotiza (en producción, las tres zonas): antes de pasar
 		// a una persona se ofrece retirar, que sale solo con el link
@@ -846,8 +1037,30 @@ func elegirZona(f FuenteDelSimulador, c *CarritoBot, d DatosBot, nombre string, 
 		}
 		return respuestaCarrito{accion: carritoPersona, motivo: "Quiere el pedido con envío a " + z.Nombre + ": el flete se cotiza."}
 	}
-	c.Entrega, c.Zona = "envio", z.Nombre
+	c.Entrega, c.Zona, c.Sucursal = "envio", z.Nombre, ""
+	// «Mandámelo a Alem 3200, Mar del Plata»: la dirección vino con la
+	// zona y no se vuelve a preguntar.
+	if c.Direccion == "" {
+		c.Direccion = direccionDicha(texto)
+	}
 	return cerrarCarrito(f, c, d, nombre)
+}
+
+// reAntesDeLaDireccion es el «mandámelo a» que va antes de la dirección.
+var reAntesDeLaDireccion = regexp.MustCompile(`(?i)^.*?\b(?:(?:me\s+)?(?:lo|la|los|las)\s+(?:mandan|env[ií]an|traen|llevan)|mand[aá]mel[oa]s?|mand[aá]l[oa]s?|env[ií]amel[oa]s?|env[ií]al[oa]s?|tr[aá]emel[oa]s?|ll[eé]vamel[oa]s?|ll[eé]val[oa]s?|env[ií]o|enviar|mandar|llevar|traer)\s+(?:a|al|en|para|hasta)\s+`)
+
+// direccionDicha es la calle con la altura que vino en el mensaje («Alem
+// 3200 entre Brown y Rawson»), o vacío si no trae una.
+func direccionDicha(texto string) string {
+	x := strings.TrimSpace(texto)
+	if loc := reAntesDeLaDireccion.FindStringIndex(x); loc != nil {
+		x = x[loc[1]:]
+	}
+	x = strings.Trim(x, " .,!;")
+	if len(strings.Fields(x)) < 2 || !strings.ContainsAny(x, "0123456789") || !pareceDireccion(x) {
+		return ""
+	}
+	return cortarJS(x, 200)
 }
 
 // sucursalPorLugar: «la primera», «1», «la de Canosa».
@@ -970,6 +1183,11 @@ func textoDelPedido(c *CarritoBot, d DatosBot, a PedidoArmado, enlace string, zo
 		b.WriteString(".")
 	}
 	fmt.Fprintf(&b, "\n\nAcá lo ves y lo pagás:\n%s\n\nCuando se acredite el pago lo preparamos y te avisamos por acá.", enlace)
+	// El pedido sin pagar se cancela solo (pedidos.VencerSinPagar): se
+	// dice el plazo, para que no lo deje para la semana que viene.
+	if d.HorasParaPagar > 0 {
+		fmt.Fprintf(&b, " Tenés %d h para pagarlo: después se cancela solo.", d.HorasParaPagar)
+	}
 	return b.String()
 }
 

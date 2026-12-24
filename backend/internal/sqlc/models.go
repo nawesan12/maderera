@@ -5116,6 +5116,7 @@ type CashMovement struct {
 	DeclaradoAt       pgtype.Timestamptz `json:"declaradoAt"`
 	BajoLaBase        bool               `json:"bajoLaBase"`
 	Destino           *string            `json:"destino"`
+	AsentadoAt        pgtype.Timestamptz `json:"asentadoAt"`
 }
 
 type CashSession struct {
@@ -5176,12 +5177,15 @@ type Cheque struct {
 }
 
 type ChequeEstado struct {
-	ID              string             `json:"id"`
-	ChequeID        string             `json:"chequeId"`
-	Desde           EstadoCheque       `json:"desde"`
-	Hacia           EstadoCheque       `json:"hacia"`
-	At              pgtype.Timestamptz `json:"at"`
-	CreatedByUserID *string            `json:"createdByUserId"`
+	ID               string             `json:"id"`
+	ChequeID         string             `json:"chequeId"`
+	Desde            EstadoCheque       `json:"desde"`
+	Hacia            EstadoCheque       `json:"hacia"`
+	At               pgtype.Timestamptz `json:"at"`
+	CreatedByUserID  *string            `json:"createdByUserId"`
+	AsentadoAt       pgtype.Timestamptz `json:"asentadoAt"`
+	AsentadoCircuito *string            `json:"asentadoCircuito"`
+	AjustesFijados   json.RawMessage    `json:"ajustesFijados"`
 }
 
 type CierresDelLocal struct {
@@ -5806,42 +5810,43 @@ type InventoryMovement struct {
 }
 
 type Invoice struct {
-	ID                   string            `json:"id"`
-	Tipo                 TipoComprobante   `json:"tipo"`
-	PuntoVentaID         *string           `json:"puntoVentaId"`
-	PuntoVenta           int32             `json:"puntoVenta"`
-	Numero               int32             `json:"numero"`
-	Estado               EstadoComprobante `json:"estado"`
-	CustomerID           *string           `json:"customerId"`
-	OrderID              *string           `json:"orderId"`
-	ReceptorNombre       string            `json:"receptorNombre"`
-	ReceptorCuit         *string           `json:"receptorCuit"`
-	ReceptorCondicionIva CondicionIva      `json:"receptorCondicionIva"`
-	ReceptorDomicilio    *string           `json:"receptorDomicilio"`
-	Neto                 jsmath.Num        `json:"neto"`
-	Iva21                jsmath.Num        `json:"iva21"`
-	Iva105               jsmath.Num        `json:"iva105"`
-	Exento               jsmath.Num        `json:"exento"`
-	Tributos             jsmath.Num        `json:"tributos"`
-	Total                jsmath.Num        `json:"total"`
-	Cae                  *string           `json:"cae"`
-	CaeVencimiento       *time.Time        `json:"caeVencimiento"`
-	ObservacionesArca    *string           `json:"observacionesArca"`
-	ComprobanteOrigenID  *string           `json:"comprobanteOrigenId"`
-	FechaEmision         time.Time         `json:"fechaEmision"`
-	FechaVencimiento     *time.Time        `json:"fechaVencimiento"`
-	Observaciones        *string           `json:"observaciones"`
-	CreatedByUserID      *string           `json:"createdByUserId"`
-	CreatedAt            time.Time         `json:"createdAt"`
-	UpdatedAt            time.Time         `json:"updatedAt"`
-	Iva27                jsmath.Num        `json:"iva27"`
-	Acreditado           jsmath.Num        `json:"acreditado"`
-	Debitado             jsmath.Num        `json:"debitado"`
-	FechaEmisionOriginal *time.Time        `json:"fechaEmisionOriginal"`
-	CaeAmbiente          *string           `json:"caeAmbiente"`
-	ReemplazadaPorID     *string           `json:"reemplazadaPorId"`
-	Clave                *string           `json:"clave"`
-	Huella               *string           `json:"huella"`
+	ID                   string             `json:"id"`
+	Tipo                 TipoComprobante    `json:"tipo"`
+	PuntoVentaID         *string            `json:"puntoVentaId"`
+	PuntoVenta           int32              `json:"puntoVenta"`
+	Numero               int32              `json:"numero"`
+	Estado               EstadoComprobante  `json:"estado"`
+	CustomerID           *string            `json:"customerId"`
+	OrderID              *string            `json:"orderId"`
+	ReceptorNombre       string             `json:"receptorNombre"`
+	ReceptorCuit         *string            `json:"receptorCuit"`
+	ReceptorCondicionIva CondicionIva       `json:"receptorCondicionIva"`
+	ReceptorDomicilio    *string            `json:"receptorDomicilio"`
+	Neto                 jsmath.Num         `json:"neto"`
+	Iva21                jsmath.Num         `json:"iva21"`
+	Iva105               jsmath.Num         `json:"iva105"`
+	Exento               jsmath.Num         `json:"exento"`
+	Tributos             jsmath.Num         `json:"tributos"`
+	Total                jsmath.Num         `json:"total"`
+	Cae                  *string            `json:"cae"`
+	CaeVencimiento       *time.Time         `json:"caeVencimiento"`
+	ObservacionesArca    *string            `json:"observacionesArca"`
+	ComprobanteOrigenID  *string            `json:"comprobanteOrigenId"`
+	FechaEmision         time.Time          `json:"fechaEmision"`
+	FechaVencimiento     *time.Time         `json:"fechaVencimiento"`
+	Observaciones        *string            `json:"observaciones"`
+	CreatedByUserID      *string            `json:"createdByUserId"`
+	CreatedAt            time.Time          `json:"createdAt"`
+	UpdatedAt            time.Time          `json:"updatedAt"`
+	Iva27                jsmath.Num         `json:"iva27"`
+	Acreditado           jsmath.Num         `json:"acreditado"`
+	Debitado             jsmath.Num         `json:"debitado"`
+	FechaEmisionOriginal *time.Time         `json:"fechaEmisionOriginal"`
+	CaeAmbiente          *string            `json:"caeAmbiente"`
+	ReemplazadaPorID     *string            `json:"reemplazadaPorId"`
+	Clave                *string            `json:"clave"`
+	Huella               *string            `json:"huella"`
+	FechaAsiento         pgtype.Timestamptz `json:"fechaAsiento"`
 }
 
 type InvoiceItem struct {
@@ -6164,30 +6169,32 @@ type ParadasDeReparto struct {
 }
 
 type Payment struct {
-	ID                 string          `json:"id"`
-	OrderID            *string         `json:"orderId"`
-	CustomerID         *string         `json:"customerId"`
-	Tipo               TipoPago        `json:"tipo"`
-	Proveedor          ProveedorPago   `json:"proveedor"`
-	PreferenciaID      *string         `json:"preferenciaId"`
-	ProveedorPaymentID *string         `json:"proveedorPaymentId"`
-	Medio              *string         `json:"medio"`
-	Monto              jsmath.Num      `json:"monto"`
-	Estado             EstadoCobro     `json:"estado"`
-	ComprobanteUrl     *string         `json:"comprobanteUrl"`
-	ConciliadoPor      *string         `json:"conciliadoPor"`
-	ConciliadoAt       *time.Time      `json:"conciliadoAt"`
-	AccountMovementID  *string         `json:"accountMovementId"`
-	Detalle            json.RawMessage `json:"detalle"`
-	MotivoRechazo      *string         `json:"motivoRechazo"`
-	CreatedByUserID    *string         `json:"createdByUserId"`
-	CreatedAt          time.Time       `json:"createdAt"`
-	UpdatedAt          time.Time       `json:"updatedAt"`
-	AcreditadoAt       *time.Time      `json:"acreditadoAt"`
-	Comision           *jsmath.Num     `json:"comision"`
-	NetoAcreditado     *jsmath.Num     `json:"netoAcreditado"`
-	PersonaUserID      *string         `json:"personaUserId"`
-	WhatsappMensajeID  *string         `json:"whatsappMensajeId"`
+	ID                 string             `json:"id"`
+	OrderID            *string            `json:"orderId"`
+	CustomerID         *string            `json:"customerId"`
+	Tipo               TipoPago           `json:"tipo"`
+	Proveedor          ProveedorPago      `json:"proveedor"`
+	PreferenciaID      *string            `json:"preferenciaId"`
+	ProveedorPaymentID *string            `json:"proveedorPaymentId"`
+	Medio              *string            `json:"medio"`
+	Monto              jsmath.Num         `json:"monto"`
+	Estado             EstadoCobro        `json:"estado"`
+	ComprobanteUrl     *string            `json:"comprobanteUrl"`
+	ConciliadoPor      *string            `json:"conciliadoPor"`
+	ConciliadoAt       *time.Time         `json:"conciliadoAt"`
+	AccountMovementID  *string            `json:"accountMovementId"`
+	Detalle            json.RawMessage    `json:"detalle"`
+	MotivoRechazo      *string            `json:"motivoRechazo"`
+	CreatedByUserID    *string            `json:"createdByUserId"`
+	CreatedAt          time.Time          `json:"createdAt"`
+	UpdatedAt          time.Time          `json:"updatedAt"`
+	AcreditadoAt       *time.Time         `json:"acreditadoAt"`
+	Comision           *jsmath.Num        `json:"comision"`
+	NetoAcreditado     *jsmath.Num        `json:"netoAcreditado"`
+	PersonaUserID      *string            `json:"personaUserId"`
+	WhatsappMensajeID  *string            `json:"whatsappMensajeId"`
+	AsentadoAt         pgtype.Timestamptz `json:"asentadoAt"`
+	ReintegradoAt      pgtype.Timestamptz `json:"reintegradoAt"`
 }
 
 type PaymentDiscount struct {
@@ -6221,6 +6228,7 @@ type PaymentRefund struct {
 	AccountMovementID *string            `json:"accountMovementId"`
 	CreatedAt         pgtype.Timestamptz `json:"createdAt"`
 	DevolucionID      *string            `json:"devolucionId"`
+	AsentadoAt        pgtype.Timestamptz `json:"asentadoAt"`
 }
 
 type PedidoSolicitude struct {
@@ -6711,6 +6719,13 @@ type RetencionesSufrida struct {
 	CreatedAt       time.Time          `json:"createdAt"`
 	ReceiptID       *string            `json:"receiptId"`
 	AnuladaAt       pgtype.Timestamptz `json:"anuladaAt"`
+}
+
+type SaldosDeApertura struct {
+	Mes       string             `json:"mes"`
+	Huella    string             `json:"huella"`
+	Saldos    []byte             `json:"saldos"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
 type SaldosDeBanco struct {

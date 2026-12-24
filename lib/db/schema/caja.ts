@@ -160,6 +160,8 @@ export const cashMovements = pgTable(
     supplierPaymentId: uuid(),
     /** A dónde fue un retiro: banco, caja_fuerte u otro (00310). */
     destino: text(),
+    /* Migración 01190: la fecha con la que entra a los asientos el movimiento que llegó con su mes ya cerrado. La pone un trigger. */
+    asentadoAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     index("cash_movements_sesion_idx").on(t.sessionId),

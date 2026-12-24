@@ -3,6 +3,7 @@ package cuadre
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -50,6 +51,15 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 	// ---- Lo que pasó ese día, hecho hoy.
 	s.exec(t, `update inventory set qty = 100 where variant_id = $1 and branch_id = $2`, s.placa, s.central)
 	s.exec(t, `insert into variant_costs (variant_id, cantidad_base, costo_promedio) values ($1, 100, 25000)`, s.placa)
+	// Una venta de la cola con la hora de antes de abrir la caja: no cae en
+	// ningún turno (la plata está en el cajón y el arqueo la ve de más) hasta
+	// que alguien la asigna al turno (AsignarVentaAlTurno).
+	antesDeAbrir := time.Now().Add(-time.Minute)
+	sinTurno := s.vender(t, s.ana, mostrador.VentaPedida{MedioPago: ventas.Efectivo, ContactoNombre: "Sin turno", CobradaAt: &antesDeAbrir,
+		NumeroProvisorio: ptr("P-0002"), Lineas: []ventas.LineaDeVenta{s.placas(1)}})
+	if n := s.num(t, `select count(*)::float8 from cash_movements where order_id = $1`, sinTurno.pedido); n != 0 {
+		t.Fatalf("la venta sin turno no tiene movimiento de caja: %v", n)
+	}
 	turno := s.abrir(t, s.ana, s.central, 20000, "")
 	s.vender(t, s.ana, mostrador.VentaPedida{MedioPago: ventas.Efectivo, Comprobante: "fiscal", Lineas: []ventas.LineaDeVenta{s.placas(2)}})
 	debito := s.vender(t, s.ana, mostrador.VentaPedida{MedioPago: ventas.Debito, Comprobante: "fiscal", Lineas: []ventas.LineaDeVenta{s.placas(1)}})
@@ -110,10 +120,39 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 	if n := s.num(t, `select count(*)::float8 from payment_refunds t join devoluciones d on d.id = t.devolucion_id where d.nota_id = $1`, nota); n != 1 {
 		t.Fatalf("la devolución por afuera deja su tramo: %v", n)
 	}
-	esperado := s.esperadoDelTurno(t, turno)
-	if _, err := s.mos.CerrarCaja(ctx, s.ana, turno, esperado-300, "faltan 300", &esperado); err != nil {
+	// Y una tercera, a Obra Norte, cuyo cheque se acredita ese día: su venta
+	// se factura sin CAE antes del cierre y la factura se da de baja después.
+	conBaja := s.vender(t, s.ana, mostrador.VentaPedida{MedioPago: ventas.Cheque, CustomerID: &obra, ContactoNombre: "Obra Norte",
+		Lineas: []ventas.LineaDeVenta{s.placas(2)}, Pagos: []ventas.PagoDeVenta{{Medio: ventas.Cheque, Importe: 96800,
+			Cheque: &ventas.ChequeDePago{Tipo: "fisico", Numero: "00077703", Banco: "Galicia", FechaPago: ahora.Format("2006-01-02")}}}})
+	chequeBaja := s.id(t, `select id::text from cheques where numero = '00077703'`)
+	for _, e := range []string{"depositado", "acreditado"} {
+		if _, err := s.cob.CambiarEstado(ctx, s.admin, chequeBaja, e, ""); err != nil {
+			fallo(t, err)
+		}
+	}
+	// Un cobro en efectivo de Constructora Sur cuyo efectivo no entró a
+	// ningún turno (un recibo de antes de H132, o migrado): la plata está en
+	// el cajón hasta que se asigna al turno (AsignarReciboAlTurno).
+	if _, err := s.cob.CobrarACliente(ctx, s.admin, s.sur, "", "Pago a cuenta", partes(t,
+		map[string]any{"medio": "efectivo", "importe": "10000"}), clave()); err != nil {
 		fallo(t, err)
 	}
+	recibo := s.id(t, `select r.id::text from receipts r join receipt_parts x on x.receipt_id = r.id where x.medio = 'efectivo'`)
+	s.exec(t, `delete from cash_movements where session_id = $1 and motivo like 'Recibo %'`, turno)
+	// El arqueo: lo que el cajón tiene de verdad. La venta de la cola que
+	// sincroniza después del cierre, el ingreso sin conexión, la venta sin
+	// turno y el recibo están en el cajón; faltan 300.
+	ventaDeLaCola, ingresoSinConexion, efectivoDelRecibo := sinTurno.total, 3000.0, 10000.0
+	esperado := s.esperadoDelTurno(t, turno)
+	contado := esperado - 300 + ventaDeLaCola + ingresoSinConexion + sinTurno.total + efectivoDelRecibo
+	if _, err := s.mos.CerrarCaja(ctx, s.ana, turno, contado, "faltan 300", &esperado); err != nil {
+		fallo(t, err)
+	}
+	// Mientras la venta sin turno y el recibo no están en el turno, su
+	// efectivo está dos veces en los libros (el cobro y el sobrante del
+	// arqueo): es lo que el panel muestra como sobrante.
+	enDosLados := sinTurno.total + efectivoDelRecibo
 	// Un cobro de Mercado Pago aprobado (sin recibo, de la tienda) y otro
 	// reintegrado.
 	pedidoMP := s.id(t, `insert into orders (numero, estado, origen, tipo_entrega, subtotal, total, branch_id, contacto_nombre)
@@ -124,7 +163,15 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 		values ('W-9002', 'pendiente', 'tienda', 'retiro', 700, 700, $1, 'Tienda') returning id::text`, s.central)
 	mpReintegrado := s.id(t, `insert into payments (order_id, tipo, proveedor, medio, monto, estado, acreditado_at)
 		values ($1, 'pedido', 'mercado_pago', 'visa', 700, 'reintegrado', now()) returning id::text`, pedidoMP2)
-	for _, p := range []string{pedidoMP, pedidoMP2} {
+	// Y uno que se reintegra y Mercado Pago vuelve a aprobar ese mismo día
+	// (reintegrado_at quedaba con la fecha del primer reintegro).
+	pedidoMP3 := s.id(t, `insert into orders (numero, estado, origen, tipo_entrega, subtotal, total, branch_id, contacto_nombre)
+		values ('W-9003', 'pendiente', 'tienda', 'retiro', 1000, 1000, $1, 'Tienda') returning id::text`, s.central)
+	mpCiclo := s.id(t, `insert into payments (order_id, tipo, proveedor, medio, monto, estado, acreditado_at)
+		values ($1, 'pedido', 'mercado_pago', 'visa', 1000, 'aprobado', now()) returning id::text`, pedidoMP3)
+	s.exec(t, `update payments set estado = 'reintegrado' where id = $1`, mpCiclo)
+	s.exec(t, `update payments set estado = 'aprobado' where id = $1`, mpCiclo)
+	for _, p := range []string{pedidoMP, pedidoMP2, pedidoMP3} {
 		f, err := s.fac.EmitirParaLaVenta(ctx, facturacion.PedidoDeComprobante{OrderID: p, ReceptorNombre: "Tienda",
 			Lineas: []facturacion.LineaDeVenta{{Descripcion: "Fenólico 18 mm", Unidad: "placa", Cantidad: 1, PrecioUnitario: 1000}}, UsuarioID: s.admin.UserID})
 		if err != nil || !f.Autorizado {
@@ -170,9 +217,85 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 	s.sim.AntesDeResponder(func(string) {})
 	s.sim.Ahora = time.Now
 
+	// La venta con el tercer cheque se factura hoy, antes del cierre, y ARCA
+	// está caído: la factura queda sin CAE (y el cheque, en el blanco).
+	s.sim.Caer(true)
+	fb, err := s.fac.EmitirParaLaVenta(ctx, facturacion.PedidoDeComprobante{OrderID: conBaja.pedido, CustomerID: &obra, ReceptorNombre: "Obra Norte S.R.L.",
+		Cuit: ptr("30698765433"), Lineas: []facturacion.LineaDeVenta{{Descripcion: "Fenólico 18 mm", Unidad: "placa", Cantidad: 2, PrecioUnitario: 48400}},
+		UsuarioID: s.admin.UserID})
+	s.sim.Caer(false)
+	if err != nil || fb.InvoiceID == nil || fb.Autorizado {
+		t.Fatalf("la factura sin CAE de la venta con cheque: %v %+v", err, fb)
+	}
+	facturaSinCAE := *fb.InvoiceID
+
 	// ---- El contador cierra el mes.
 	if _, err := s.rep.CerrarElMes(ctx, cerrado, true, s.admin.UserID, "Marta"); err != nil {
 		fallo(t, err)
+	}
+	paqueteCerrado := func() [][]string {
+		t.Helper()
+		paq, err := s.paquete(t, reportes.PeriodoDelCierre(cerrado, time.Now()))
+		if err != nil {
+			fallo(t, err)
+		}
+		return paq["4-cheques"]
+	}
+	chequesDelCierre := paqueteCerrado()
+	if len(chequesDelCierre) == 0 {
+		t.Fatal("el paquete del mes cerrado tiene su planilla de cheques")
+	}
+	// Al cerrar se fija lo que cae en el mes: los cheques de las ventas sin
+	// factura, sí; el de la venta facturada hoy (su fecha es la de la
+	// factura, en este mes), no.
+	if n := s.num(t, `select count(*)::float8 from cheque_estados e join cheques c on c.id = e.cheque_id
+		where c.numero in ('00077701', '00077702') and e.asentado_at is not null`); n != 4 {
+		t.Errorf("los cambios de estado de los cheques del mes cerrado quedan fijados: %v", n)
+	}
+	if n := s.num(t, `select count(*)::float8 from cheque_estados e join cheques c on c.id = e.cheque_id
+		where c.numero = '00077703' and e.asentado_at is not null`); n != 0 {
+		t.Errorf("el cheque cuya fecha cae en este mes no se fija: %v", n)
+	}
+	// El mes abierto también cuadra con lo de verdad: la Caja de los libros
+	// (los dos circuitos, desde el principio) es lo que hay en el cajón (lo
+	// contado, más lo que todavía está en dos lados), y Deudores es lo que el
+	// listado de clientes dice que deben.
+	elAbierto := func(paso string) {
+		t.Helper()
+		todos, err := s.rep.AsientosDelPeriodo(ctx, time.Date(2000, 1, 1, 0, 0, 0, 0, reportes.Argentina), reportes.PeriodoDelCierre(este, time.Now()).Hasta)
+		if err != nil {
+			fallo(t, err)
+		}
+		caja, deudores := 0.0, 0.0
+		for _, a := range todos {
+			for _, r := range a.Renglones {
+				switch {
+				case r.Cuenta == reportes.Cuentas.Caja:
+					caja = r2(caja + r.Debe - r.Haber)
+				case r.Cuenta == reportes.Cuentas.Deudores && a.Circuito != reportes.CircuitoNegro:
+					deudores = r2(deudores + r.Debe - r.Haber)
+				}
+			}
+		}
+		enElCajon := s.num(t, `select coalesce(sum(coalesce(contado_corregido, contado)), 0)::float8 from cash_sessions where estado = 'cerrada'`)
+		if !cerca(caja, r2(enElCajon+enDosLados)) {
+			t.Errorf("%s: la Caja de los libros es %v y en el cajón hay %v (más %v en dos lados)", paso, caja, enElCajon, enDosLados)
+		}
+		// El listado de deudores del contador (el del paquete): su columna
+		// «Con CAE (1.1.03)», en el renglón del total.
+		csv, err := s.rep.CsvDeudores(ctx, time.Now(), true)
+		if err != nil {
+			fallo(t, err)
+		}
+		renglones := strings.Split(strings.TrimSpace(csv), "\r\n")
+		total := strings.Split(renglones[len(renglones)-1], ";")
+		listado, err := strconv.ParseFloat(strings.Replace(total[5], ",", ".", 1), 64)
+		if err != nil {
+			t.Fatalf("%s: el total del listado de deudores: %q %v", paso, total, err)
+		}
+		if !cerca(deudores, listado) {
+			t.Errorf("%s: Deudores en los libros es %v y el listado de deudores dice %v", paso, deudores, listado)
+		}
 	}
 	verificar := func(paso string) {
 		t.Helper()
@@ -199,6 +322,7 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 				t.Errorf("%s: hasta %s, con lo guardado %+v y desde el principio %+v", paso, mes, con, sin)
 			}
 		}
+		elAbierto(paso)
 	}
 	verificar("al cerrar")
 	if n := s.num(t, `select count(*)::float8 from saldos_de_apertura where mes = $1`, cerrado); n != 1 {
@@ -243,6 +367,51 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 	}
 	if f := s.id(t, `select mes_de_instante(cobrada_at) from orders where id = $1`, r.OrderID); f != cerrado {
 		t.Errorf("cobrada_at guarda la hora de verdad: %s", f)
+	}
+	if f := s.id(t, `select coalesce(mes_de_instante(declarado_at), '') from cash_movements where order_id = $1`, r.OrderID); f != cerrado {
+		t.Errorf("el movimiento de la caja guarda la hora de verdad: %q", f)
+	}
+
+	// El ingreso sin conexión de ese turno (el cambio que trajo alguien), que
+	// llega con la caja ya arqueada.
+	if res, err := mosTarde.MovimientoDiferido(ctx, s.ana, mostrador.MovimientoDiferido{Clave: clave(), BranchID: s.central, Tipo: "ingreso",
+		Monto: ingresoSinConexion, Motivo: "Cambio", HechoAt: cuando, Destino: ptr("otro")}); err != nil || res["ok"] != true {
+		t.Fatalf("el ingreso sin conexión: %v %v", err, res)
+	}
+	verificar("ingreso sin conexión")
+
+	// La venta sin turno y el recibo se asignan al turno arqueado.
+	if _, err := s.pan.AsignarVentaAlTurno(ctx, s.admin, sinTurno.pedido, turno); err != nil {
+		fallo(t, err)
+	}
+	enDosLados = r2(enDosLados - sinTurno.total)
+	verificar("venta asignada al turno")
+	if _, err := s.pan.AsignarReciboAlTurno(ctx, s.admin, recibo, turno); err != nil {
+		fallo(t, err)
+	}
+	enDosLados = r2(enDosLados - efectivoDelRecibo)
+	verificar("recibo asignado al turno")
+	// La pantalla de la caja muestra el turno como se contó: con todo lo que
+	// estaba en el cajón, faltan 300.
+	ts, _, err := s.pan.TurnosCerrados(ctx, abierta.Add(-time.Hour), time.Now().Add(time.Hour), 10, 0, "")
+	if err != nil || len(ts) != 1 || ts[0].Contado == nil {
+		t.Fatalf("los turnos: %v %+v", err, ts)
+	}
+	if d := r2(*ts[0].Contado - ts[0].Esperado); d != -300 {
+		t.Errorf("el turno arqueado: contado %v, esperado %v (diferencia %v, tiene que ser -300)", *ts[0].Contado, ts[0].Esperado, d)
+	}
+	// Y en este mes, el ajuste del arqueo da vuelta lo que el sobrante del
+	// mes cerrado tenía de esos cuatro.
+	sale := 0.0
+	for _, a := range conConcepto(asientosDeEste(), "Ajuste del arqueo de un mes cerrado") {
+		for _, x := range a.Renglones {
+			if x.Cuenta == reportes.Cuentas.Caja {
+				sale = r2(sale + x.Haber - x.Debe)
+			}
+		}
+	}
+	if want := r2(ventaDeLaCola + ingresoSinConexion + sinTurno.total + efectivoDelRecibo); sale != want {
+		t.Errorf("el ajuste del arqueo del mes cerrado saca de Caja %v (tiene que ser %v)", sale, want)
 	}
 
 	// 2. El CAE recuperado de ARCA, con la fecha de ARCA (del mes cerrado).
@@ -319,6 +488,21 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 		t.Errorf("el aviso tardío de Mercado Pago va a este mes: %s", m)
 	}
 	verificar("aviso tardío de Mercado Pago")
+	// El que se reintegró y se volvió a aprobar ese día se reintegra hoy: el
+	// reintegro es de hoy, no del primero.
+	s.exec(t, `update payments set estado = 'reintegrado' where id = $1`, mpCiclo)
+	if m := s.id(t, `select coalesce(mes_de_instante(reintegrado_at), '') from payments where id = $1`, mpCiclo); m != este {
+		t.Errorf("el segundo reintegro va a este mes: %q", m)
+	}
+	verificar("reintegrado otra vez")
+
+	// La factura sin CAE de la venta con el tercer cheque se da de baja: el
+	// cheque vuelve al B, y su fecha a la del cambio de estado (del mes
+	// cerrado).
+	if _, err := s.fac.DarDeBaja(ctx, s.admin, facturaSinCAE, "Se cargó mal", nil); err != nil {
+		fallo(t, err)
+	}
+	verificar("baja de la factura sin CAE de la venta con cheque")
 
 	// 6. Lo que se carga a mano con fecha del mes cerrado no entra.
 	if err := s.rep.CargarLiquidacion(ctx, reportes.Liquidacion{Fecha: pasado, Bruto: 5000, Comision: 150}, s.admin.UserID); err == nil ||
@@ -372,6 +556,11 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 		t.Fatalf("la factura de hoy de la venta con el cheque acreditado: %v %+v", err, f)
 	}
 	verificar("factura de hoy de la venta con el cheque acreditado")
+	// El paquete del mes cerrado, armado de nuevo, lista los mismos cheques
+	// (paquete.chequesDelMes miraba el circuito de hoy).
+	if a, b := fmt.Sprint(chequesDelCierre), fmt.Sprint(paqueteCerrado()); a != b {
+		t.Errorf("los cheques del paquete del mes cerrado cambiaron:\n%s\n%s", a, b)
+	}
 	// La acreditación queda en el B del mes cerrado, y en este mes sale del
 	// B y entra al archivo del estudio.
 	ajuste := conConcepto(asientosDeEste(), "Ajuste del mes cerrado · Cheque N° 00077702")
@@ -385,6 +574,37 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 		fallo(t, err)
 	}
 	verificar("el paquete de este mes")
+
+	// 9. El contador reabre el mes: lo que se corrió al mes abierto por
+	// haber llegado tarde vuelve a su fecha (rectificar el mes es reabrirlo,
+	// sin tocar la base a mano), y al volver a cerrarlo queda como está.
+	if _, err := s.rep.CerrarElMes(ctx, cerrado, false, s.admin.UserID, "Marta"); err != nil {
+		fallo(t, err)
+	}
+	for _, c := range []struct{ que, sql, mes string }{
+		{"la factura del CAE recuperado", `select mes_de_instante(fecha_asiento) from invoices where id = '` + perdida + `'`, cerrado},
+		{"el cobro de la venta de la cola", `select mes_de_instante(asentado_at) from payments where order_id = '` + r.OrderID + `'`, cerrado},
+		{"el aviso tardío de Mercado Pago", `select mes_de_instante(asentado_at) from payments where id = '` + tarde + `'`, cerrado},
+		{"la acreditación nueva del pago aprobado", `select mes_de_instante(asentado_at) from payments where id = '` + mpAprobado + `'`, este},
+		{"el tramo de la nota con CAE tardío", `select mes_de_instante(coalesce(t.asentado_at, greatest(t.created_at, n.fecha_emision))) from payment_refunds t
+			join devoluciones d on d.id = t.devolucion_id join invoices n on n.id = d.nota_id where n.id = '` + nota + `'`, este},
+		{"los movimientos de la caja", `select coalesce(string_agg(distinct mes_de_instante(asentado_at), ','), 'ninguno') from cash_movements where asentado_at is not null`, "ninguno"},
+	} {
+		if m := s.id(t, c.sql); m != c.mes {
+			t.Errorf("al reabrir, %s: en %s (tiene que ser %s)", c.que, m, c.mes)
+		}
+	}
+	elAbierto("reabierto")
+	if _, err := s.rep.CerrarElMes(ctx, cerrado, true, s.admin.UserID, "Marta"); err != nil {
+		fallo(t, err)
+	}
+	verificar("cerrado otra vez")
+	// Y lo de después del segundo cierre sigue sin cambiarlo.
+	if _, err := s.cob.CobrarACliente(ctx, s.admin, s.sur, "", "Pago a cuenta", partes(t,
+		map[string]any{"medio": "transferencia", "importe": "5000", "referencia": "TR-3"}), clave()); err != nil {
+		fallo(t, err)
+	}
+	verificar("después del segundo cierre")
 }
 
 // correrLaBase pasa toda la base `d` para atrás: cada fecha de cada tabla

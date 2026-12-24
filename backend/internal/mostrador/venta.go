@@ -718,11 +718,17 @@ func (s *Servicio) ventaEnTransaccion(ctx context.Context, tx pgx.Tx, v VentaPed
 	// La venta que llega con su mes ya cerrado (la cola que sincroniza
 	// después del cierre) va al primer mes abierto: el pedido, su historial y
 	// su cobro (payments.asentado_at, 01180). El turno de arriba es el de la
-	// hora de verdad, y cobrada_at la guarda tal cual.
+	// hora de verdad, y cobrada_at la guarda tal cual. El movimiento de la
+	// caja también va con la hora de verdad (el arqueo la usa: la plata
+	// estaba en el cajón); su fecha de asiento la pone la base
+	// (cash_movements.asentado_at, 01190).
+	horaDeVerdad := cobrada
 	if cobrada != nil {
-		if err := tx.QueryRow(ctx, `SELECT primer_instante_abierto($1)`, *cobrada).Scan(cobrada); err != nil {
+		corrida := *cobrada
+		if err := tx.QueryRow(ctx, `SELECT primer_instante_abierto($1)`, *cobrada).Scan(&corrida); err != nil {
 			return ResultadoVenta{}, err
 		}
+		cobrada = &corrida
 	}
 
 	// El número provisorio lo pone el navegador y la venta ya pasó: si otro
@@ -947,9 +953,9 @@ func (s *Servicio) ventaEnTransaccion(ctx context.Context, tx pgx.Tx, v VentaPed
 
 	if sesion != nil && c.parteEfectivo > 0 {
 		// Al cajón entra solo la parte en efectivo, con la fecha de la venta.
-		creado, declarado := cobrada, (*time.Time)(nil)
+		creado, declarado := horaDeVerdad, (*time.Time)(nil)
 		if turnoCerrado {
-			creado, declarado = nil, cobrada
+			creado, declarado = nil, horaDeVerdad
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO cash_movements (session_id, tipo, monto, motivo, order_id, creado_por, created_at, declarado_at)

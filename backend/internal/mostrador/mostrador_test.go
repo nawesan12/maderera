@@ -656,6 +656,10 @@ func TestVentasACuentaSimultaneasRespetanElLimite(t *testing.T) {
 		v := e.venta("cuenta_corriente", map[string]any{"variantId": nil, "descripcion": "Flete", "unidad": "unidad", "cantidad": 1, "precioUnitario": 300})
 		v["customerId"] = e.cliente
 		v["contactoNombre"] = "Ana Gómez"
+		// Las diez son iguales a propósito: lo que se mide es el límite de
+		// crédito, no el freno de «venta repetida», que saltaba cuando una
+		// terminaba antes de que otra llegara a la revisión (1 de cada 3).
+		v["repetidaOk"] = true
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

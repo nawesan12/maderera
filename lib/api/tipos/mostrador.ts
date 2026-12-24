@@ -670,6 +670,8 @@ export interface components {
             anulado?: boolean;
             /** @description lo cargó alguien que no es quien está en la terminal (sin terminal, quien abrió el turno) */
             otroPuesto?: boolean;
+            /** @description entró con el turno ya arqueado: no cambia la diferencia del cierre */
+            llegoDespues?: boolean;
         };
         MostradorVentaDeHoy: {
             id: string;

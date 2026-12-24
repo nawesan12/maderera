@@ -353,7 +353,7 @@ components:
         corregidoAt: { type: string, format: date-time, nullable: true }
     CajaMovimiento:
       type: object
-      required: [id, tipo, monto, motivo, orderId, createdAt, quien, destino, anulado, otroPuesto]
+      required: [id, tipo, monto, motivo, orderId, createdAt, quien, destino, anulado, otroPuesto, llegoDespues]
       properties:
         id: { type: string }
         tipo: { type: string }
@@ -365,6 +365,7 @@ components:
         destino: { type: string, nullable: true }
         anulado: { type: boolean }
         otroPuesto: { type: boolean }
+        llegoDespues: { type: boolean, description: "entró con el turno ya arqueado (la cola sin conexión, un gasto cargado después): no cambia la diferencia del cierre" }
     CajaFuerte:
       type: object
       required: [branchId, sucursal, saldo, ultimoDeposito]

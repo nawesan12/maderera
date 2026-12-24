@@ -162,6 +162,10 @@ type Movimiento struct {
 	// vendedor de un turno que abrió el admin veía sus propias ventas como
 	// cargadas por otro (mes 23, Casa Central).
 	OtroPuesto bool `json:"otroPuesto"`
+	// LlegoDespues: entró con el turno ya arqueado (la cola sin conexión que
+	// sincronizó tarde). No cambia la diferencia del cierre; la pantalla dice
+	// «Llegó después de cerrar».
+	LlegoDespues bool `json:"llegoDespues"`
 }
 
 // consultaDeMovimientos son los renglones de los turnos de $1, del más nuevo
@@ -169,7 +173,8 @@ type Movimiento struct {
 const consultaDeMovimientos = `
 		SELECT m.session_id::text, m.id, m.tipo::text, m.monto, m.motivo, m.order_id, m.created_at, u.name, m.destino,
 		       coalesce(e.anulado_at IS NOT NULL, false) OR coalesce(sp.anulado_at IS NOT NULL, false) OR ` + DeUnaAnuladaEnElTurno + `,
-		       coalesce(m.tipo <> 'apertura' AND m.creado_por <> coalesce($2::text, s.abierta_por), false)
+		       coalesce(m.tipo <> 'apertura' AND m.creado_por <> coalesce($2::text, s.abierta_por), false),
+		       coalesce(m.created_at > s.cerrada_at, false)
 		FROM cash_movements m
 		JOIN cash_sessions s ON s.id = m.session_id
 		LEFT JOIN "user" u ON u.id = m.creado_por
@@ -192,7 +197,7 @@ func movimientos(ctx context.Context, c Consultador, sesiones []string, filtro s
 		var sesion string
 		var m Movimiento
 		var monto jsmath.Num
-		if err := filas.Scan(&sesion, &m.ID, &m.Tipo, &monto, &m.Motivo, &m.OrderID, &m.CreatedAt, &m.Quien, &m.Destino, &m.Anulado, &m.OtroPuesto); err != nil {
+		if err := filas.Scan(&sesion, &m.ID, &m.Tipo, &monto, &m.Motivo, &m.OrderID, &m.CreatedAt, &m.Quien, &m.Destino, &m.Anulado, &m.OtroPuesto, &m.LlegoDespues); err != nil {
 			return nil, err
 		}
 		m.Monto = monto.F()

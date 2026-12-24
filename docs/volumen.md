@@ -463,10 +463,12 @@ el congelado del mes cerrado ni en el del siguiente).
 | Reintegro entero fechado con `payments.updated_at` (lo tocan `pedidos/unir.go` y `unir_correo.go`) | Unir un pedido a una ficha mudaba el reintegro a hoy | `payments.reintegrado_at`: la primera vez que pasa a reintegrado (de `updated_at` para lo que ya estaba) |
 | Cobro sin recibo: su fecha salía de `acreditado_at`, `cobrada_at`/`created_at` del pedido, `conciliado_at` o `created_at` | El aviso tardío de Mercado Pago con una acreditación vieja caía en el mes cerrado; una acreditación nueva de un pago ya asentado lo sacaba | `payments.asentado_at` (trigger, y el de `orders` si cambia la fecha del pedido): la misma fórmula, fijada; la de un pago ya asentado en un mes cerrado no se mueve, la que caería en uno cerrado va al primer abierto |
 | Mercado Pago que reaplica un pago reintegrado o rechaza uno aprobado de un mes cerrado (`pagos.Acreditar`, `Decidir`) | El cobro o el reintegro desaparecía del mes cerrado | Frena con el candado del mes (MJ001): es un hecho de hoy que el sistema no sabe asentar, y alguien lo mira |
-| Movimientos de caja de un turno ya arqueado (`venta.go`, `MovimientoDiferido`, `AsignarReciboAlTurno`, `AsignarVentaAlTurno`) | Entraban con la hora de entonces (`created_at` o `declarado_at`) y cambiaban el sobrante o faltante del arqueo de un mes cerrado | Si esa hora cae en un mes cerrado, entran en el primer mes abierto (trigger en `cash_movements`): el arqueo de ese turno queda como se mandó |
+| Movimientos de caja de un turno ya arqueado (`venta.go`, `MovimientoDiferido`, `AsignarReciboAlTurno`, `AsignarVentaAlTurno`) | Entraban con la hora de entonces (`created_at` o `declarado_at`) y cambiaban el sobrante o faltante del arqueo de un mes cerrado | `created_at` y `declarado_at` guardan la hora de verdad (la pantalla de Caja muestra el turno como se contó). Si esa hora cae en un mes cerrado, `cash_movements.asentado_at` (trigger, 01190) es el primer instante abierto: el arqueo del turno no lo cuenta en los asientos (queda como se mandó) y en esa fecha va un **Ajuste del arqueo de un mes cerrado** por lo que el movimiento explica del sobrante o faltante (`reportes.asientosDeCaja`). Los asientos que salen de un movimiento (el retiro al banco, la extracción, lo de Movimientos a imputar) van con `coalesce(asentado_at, created_at)` |
 | Liquidación de la tarjeta con fecha elegida (`CargarLiquidacion`) | Entraba con fecha del mes cerrado (la huella la detectaba y descartaba lo guardado, pero el mes cambiaba) | No entra (MJ001), como un gasto |
 | Movimiento manual de la cuenta de un cliente con fecha (`clientes.MovimientoManual`, hasta un año atrás) | El comentario decía que lo frenaba la 00221; no había trigger | No entra (MJ001) |
-| Cheque del mostrador: su cambio de estado se asienta con la fecha de la primera factura del pedido y su circuito pasa al blanco cuando se factura (`fragmentos.FechaDelCheque`, `CircuitoDelCheque`) | Facturar hoy una venta del mes cerrado mudaba el rechazo o la acreditación de su cheque de fecha y de archivo | Al cerrar un mes, la fecha y el circuito de cada cambio de estado hasta ese mes quedan fijados (`cheque_estados.asentado_at`, `asentado_circuito`; reabrir los suelta). Si hoy darían otros, `asientosDeCheques` asienta en esa otra fecha (la de la factura, en el mes abierto) lo fijado al revés y lo de hoy: «Ajuste del mes cerrado» |
+| Cheque del mostrador: su cambio de estado se asienta con la fecha de la primera factura del pedido y su circuito pasa al blanco cuando se factura (`fragmentos.FechaDelCheque`, `CircuitoDelCheque`) | Facturar hoy una venta del mes cerrado mudaba el rechazo o la acreditación de su cheque de fecha y de archivo | Al cerrar un mes se fijan la fecha y el circuito de cada cambio de estado que **hoy cae en ese mes** (`cheque_estados.asentado_at`, `asentado_circuito`); lo que cae después (su factura es de un mes abierto) sigue vivo, y su fecha de hoy nunca cae en un mes cerrado (`FechaDelChequeSinFijar` la corre al primer instante abierto: la factura sin CAE que se da de baja la devolvía al mes cerrado). Si hoy da otro circuito, `asientosDeCheques` asienta en la fecha de hoy lo fijado al revés y lo de hoy: «Ajuste del mes cerrado». Al cerrar el mes de ese ajuste, queda fijado (`cheque_estados.ajustes_fijados`) y el próximo sale del último. Reabrir un mes suelta lo fijado en él |
+| Reintegro: `payments.reintegrado_at` se fijaba la primera vez y no se borraba al volver a aprobado | El pago reintegrado, reaplicado y reintegrado de nuevo quedaba con la fecha del primero, de un mes ya cerrado | Al salir de reintegrado se borra; al entrar se fija de nuevo, en el primer mes abierto (01190) |
+| El paquete de un mes cerrado, armado de nuevo (`paquete.chequesDelMes`) | Listaba los cheques con el circuito y el estado de hoy: la venta facturada después metía su cheque en el listado del mes cerrado | Lista los cheques como estaban al terminar el mes: el circuito con las facturas emitidas hasta entonces (`fragmentos.CircuitoDelChequeAl`), el estado del último cambio de antes y solo los que ya existían |
 
 Lo que ya frenaba la 00221 sigue igual: gastos, facturas y pagos de
 compras, la anulación de un recibo y la baja de una factura. Lo demás que se
@@ -474,6 +476,19 @@ revisó escribe con `now()` y no puede caer en un mes cerrado (el mes en curso
 no se cierra): los recibos y su anulación, los cobros de factura, los
 cambios de estado de los cheques, los ajustes de stock, los movimientos de
 proveedores, las devoluciones y sus reintegros, la caja fuerte.
+
+### Reabrir el mes
+
+Reabrir un mes (`CerrarElMes` con `cerrar` en falso) es lo que hace el
+contador para rectificarlo. Desde la 01190 devuelve lo que se corrió: las
+facturas (`fecha_asiento`), los cobros sin recibo (`asentado_at`), los
+tramos de las devoluciones y los movimientos de caja cuya fecha de verdad
+cae en ese mes, y lo que se quedó en él con su fecha ya en otro, vuelven a
+la fecha que tendrían sin el cierre (trigger `meses_cerrados_al_reabrir`,
+con `mjbj.recalcular_asiento` para que los triggers de las fechas lo
+dejen). Lo que ya cayó en otro mes cerrado se queda. Así las dos respuestas
+del contador (rectificar el mes o asentar en el abierto) salen sin tocar la
+base a mano.
 
 ### La garantía
 
@@ -491,7 +506,28 @@ del mes cerrado que se factura hoy y el paquete del mes abierto):
   circuitos, byte a byte (lo que se le mandó al estudio);
 - lo acumulado hasta el fin del mes cerrado y hasta el fin del mes en curso,
   con lo guardado, es lo mismo que sumar desde el principio (`==`,
-  `reportes.RevisarElAtajo`).
+  `reportes.RevisarElAtajo`);
+- el mes abierto cuadra con lo de verdad: la Caja de los libros (los dos
+  circuitos, desde el principio) es lo contado en el cajón, y Deudores
+  (1.1.03) es la columna «Con CAE» del listado de deudores del contador
+  (`CsvDeudores`). Un mes cerrado quieto no alcanza: la 01180 lo dejaba
+  quieto contando dos veces en el abierto el efectivo que llegaba tarde a un
+  turno arqueado.
+
+Desde la 01190 la semana también trae una venta de la cola sin turno, un
+recibo en efectivo que no entró a ningún turno, un ingreso sin conexión, un
+pago de Mercado Pago reintegrado y reaplicado ese día, y una venta con
+cheque facturada sin CAE antes del cierre; después del cierre se asignan al
+turno arqueado la venta y el recibo, el pago se reintegra de nuevo y la
+factura sin CAE se da de baja. El paquete del mes cerrado armado de nuevo
+tiene que listar los mismos cheques. Al final el contador reabre el mes
+(lo corrido vuelve a su fecha), lo cierra otra vez y todo sigue igual.
+Antes de la 01190 fallaba en la Caja del abierto ($ 45.980 de más con la
+venta de la cola, $ 104.960 con las cuatro), en la pantalla de Caja (el
+turno con un sobrante de $ 104.660 en vez del faltante de $ 300), en el
+segundo reintegro (el mes cerrado cambiaba), en la baja de la factura sin
+CAE (el ajuste del cheque entraba en el mes cerrado), en los cheques del
+paquete y al reabrir.
 
 Con las fechas de asiento neutralizadas (`mes_esta_cerrado` en falso y
 `primer_instante_abierto` como identidad) la prueba falla en la venta sin
@@ -513,6 +549,17 @@ conexión (la Caja del mes cerrado se movía $ 45.980), en el CAE recuperado
   mes cerrado para ver la huella cambiar: ahora no entra.
 
 ### Lo que no se cubrió
+- **Reabrir no devuelve la venta** de la cola que llegó con su mes cerrado:
+  el pedido nace con `created_at` en el primer mes abierto (`venta.go`) y
+  la regla de la 00320 no lo vuelve a mirar. Su cobro sí vuelve. Tampoco
+  `payments.reintegrado_at`: la fecha de verdad del reintegro no se guarda
+  aparte (es `now()`, que nunca cae en un mes cerrado).
+- **El retiro sin conexión de un turno ya arqueado** entra como tardío y no
+  cambia el arqueo (T3, hallazgo 9: un retiro con fecha vieja no borra un
+  faltante). Leyendo el código (sin prueba): si fue a Movimientos a imputar,
+  al banco o es un gasto, su asiento saca de Caja otra vez lo que el
+  faltante del arqueo ya sacó. Pasa igual sin cerrar ningún mes: no es de
+  esta tanda, y la prueba no lo carga.
 
 - **Rehacer una B como A** (`facturacion/rehacer.go`) pasa a la A los cobros
   de la B sin recibo (`invoice_payments`, los de antes de los recibos):

@@ -310,10 +310,10 @@ func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, re
 	// a Banco. Sin esto el mayor de Caja y el de Banco no se podían conciliar
 	// con los arqueos ni con el extracto (simulación del mes, H160). Los que
 	// van a la caja fuerte no mueven cuentas (es la misma Caja).
-	rs, err = s.lectura.Query(ctx, `SELECT m.created_at, -m.monto::float8, coalesce(m.motivo, ''), coalesce(b.name, '')
+	rs, err = s.lectura.Query(ctx, `SELECT coalesce(m.asentado_at, m.created_at), -m.monto::float8, coalesce(m.motivo, ''), coalesce(b.name, '')
 		FROM cash_movements m JOIN cash_sessions cs ON cs.id = m.session_id LEFT JOIN branches b ON b.id = cs.branch_id
-		WHERE m.tipo = 'retiro' AND m.created_at >= $1 AND m.created_at <= $2 AND `+retiroAlBanco+`
-		ORDER BY m.created_at`, idesde, ihasta)
+		WHERE m.tipo = 'retiro' AND coalesce(m.asentado_at, m.created_at) >= $1 AND coalesce(m.asentado_at, m.created_at) <= $2 AND `+retiroAlBanco+`
+		ORDER BY coalesce(m.asentado_at, m.created_at)`, idesde, ihasta)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -426,10 +426,10 @@ func (s *Servicio) asientosAImputar(ctx context.Context, idesde, ihasta time.Tim
 	// El ingreso «otro» (00350: el cambio que trajo alguien) es lo mismo al
 	// revés: plata que entró al cajón sin saber de dónde (M3S1-005,
 	// M3S3-014). Un solo asiento por movimiento: asientosDeCaja no los toma.
-	rs, err := s.lectura.Query(ctx, `SELECT m.created_at, m.monto::float8, coalesce(m.motivo, ''), coalesce(b.name, '')
+	rs, err := s.lectura.Query(ctx, `SELECT coalesce(m.asentado_at, m.created_at), m.monto::float8, coalesce(m.motivo, ''), coalesce(b.name, '')
 		FROM cash_movements m JOIN cash_sessions cs ON cs.id = m.session_id LEFT JOIN branches b ON b.id = cs.branch_id
-		WHERE m.tipo IN ('ingreso', 'retiro') AND m.destino = 'otro' AND m.created_at >= $1 AND m.created_at <= $2
-		ORDER BY m.created_at`, idesde, ihasta)
+		WHERE m.tipo IN ('ingreso', 'retiro') AND m.destino = 'otro' AND coalesce(m.asentado_at, m.created_at) >= $1 AND coalesce(m.asentado_at, m.created_at) <= $2
+		ORDER BY coalesce(m.asentado_at, m.created_at)`, idesde, ihasta)
 	if err != nil {
 		return nil, err
 	}
@@ -700,11 +700,11 @@ func (s *Servicio) asientosDeCaja(ctx context.Context, idesde, ihasta time.Time)
 	// que es la única plata que aparece sin un movimiento detrás. Sin esto la
 	// Caja del archivo quedaba $ 80.000 por debajo del efectivo y el cierre
 	// la marcaba en negativo (recorrido M4-095).
-	rs, err := s.lectura.Query(ctx, `SELECT m.created_at, m.monto::float8, coalesce(b.name, '')
+	rs, err := s.lectura.Query(ctx, `SELECT coalesce(m.asentado_at, m.created_at), m.monto::float8, coalesce(b.name, '')
 		FROM cash_movements m JOIN cash_sessions cs ON cs.id = m.session_id LEFT JOIN branches b ON b.id = cs.branch_id
-		WHERE m.tipo = 'apertura' AND m.monto > 0 AND m.created_at >= $1 AND m.created_at <= $2
+		WHERE m.tipo = 'apertura' AND m.monto > 0 AND coalesce(m.asentado_at, m.created_at) >= $1 AND coalesce(m.asentado_at, m.created_at) <= $2
 		  AND NOT EXISTS (SELECT 1 FROM cash_sessions p WHERE p.branch_id = cs.branch_id AND (p.abierta_at, p.id) < (cs.abierta_at, cs.id))
-		ORDER BY m.created_at`, idesde, ihasta)
+		ORDER BY coalesce(m.asentado_at, m.created_at)`, idesde, ihasta)
 	if err != nil {
 		return nil, err
 	}
@@ -723,10 +723,10 @@ func (s *Servicio) asientosDeCaja(ctx context.Context, idesde, ihasta time.Time)
 	}); err != nil {
 		return nil, err
 	}
-	rs, err = s.lectura.Query(ctx, `SELECT m.created_at, m.monto::float8, coalesce(b.name, '')
+	rs, err = s.lectura.Query(ctx, `SELECT coalesce(m.asentado_at, m.created_at), m.monto::float8, coalesce(b.name, '')
 		FROM cash_movements m JOIN cash_sessions cs ON cs.id = m.session_id LEFT JOIN branches b ON b.id = cs.branch_id
-		WHERE m.tipo = 'ingreso' AND m.monto > 0 AND m.created_at >= $1 AND m.created_at <= $2 AND `+ingresoDelBanco+`
-		ORDER BY m.created_at`, idesde, ihasta)
+		WHERE m.tipo = 'ingreso' AND m.monto > 0 AND coalesce(m.asentado_at, m.created_at) >= $1 AND coalesce(m.asentado_at, m.created_at) <= $2 AND `+ingresoDelBanco+`
+		ORDER BY coalesce(m.asentado_at, m.created_at)`, idesde, ihasta)
 	if err != nil {
 		return nil, err
 	}
@@ -767,8 +767,13 @@ func (s *Servicio) asientosDeCaja(ctx context.Context, idesde, ihasta time.Time)
 	}); err != nil {
 		return nil, err
 	}
-	rs, err = s.lectura.Query(ctx, `SELECT s.cerrada_at, coalesce(b.name, ''), (coalesce(s.contado_corregido, s.contado) - coalesce(sum(m.monto) FILTER (WHERE m.created_at <= s.cerrada_at
-		  OR (m.monto > 0 AND m.declarado_at IS NOT NULL AND m.declarado_at <= s.cerrada_at)), 0))::float8
+	// El arqueo cuenta lo que había en el cajón (como el panel), salvo lo que
+	// llegó con el mes del turno ya cerrado (cash_movements.asentado_at,
+	// 01190): así el arqueo del mes cerrado queda como se le mandó al
+	// estudio, y lo que ese movimiento explica de su diferencia se ajusta en
+	// el mes abierto (abajo).
+	rs, err = s.lectura.Query(ctx, `SELECT s.cerrada_at, coalesce(b.name, ''), (coalesce(s.contado_corregido, s.contado) - coalesce(sum(m.monto) FILTER (WHERE `+cuentaEnElArqueo+`
+		  AND NOT `+llegoConElMesCerrado+`), 0))::float8
 		FROM cash_sessions s LEFT JOIN branches b ON b.id = s.branch_id LEFT JOIN cash_movements m ON m.session_id = s.id
 		WHERE s.estado = 'cerrada' AND s.contado IS NOT NULL AND s.cerrada_at >= $1 AND s.cerrada_at <= $2
 		GROUP BY s.id, s.cerrada_at, b.name, s.contado, s.contado_corregido ORDER BY s.cerrada_at`, idesde, ihasta)
@@ -795,8 +800,48 @@ func (s *Servicio) asientosDeCaja(ctx context.Context, idesde, ihasta time.Time)
 	}); err != nil {
 		return nil, err
 	}
+	// El ajuste del arqueo de un mes cerrado: el movimiento que llegó tarde
+	// al turno ya arqueado, con el mes ya cerrado, y que el arqueo cuenta por
+	// su hora de verdad (la venta de la cola, el ingreso sin conexión, la
+	// venta o el recibo asignados al turno). El sobrante del mes cerrado lo
+	// incluía y su cobro entra ahora: se da vuelta esa parte, en la fecha de
+	// asiento del movimiento.
+	rs, err = s.lectura.Query(ctx, `SELECT m.asentado_at, coalesce(b.name, ''), sum(m.monto)::float8
+		FROM cash_movements m JOIN cash_sessions s ON s.id = m.session_id LEFT JOIN branches b ON b.id = s.branch_id
+		WHERE m.asentado_at >= $1 AND m.asentado_at <= $2 AND s.estado = 'cerrada' AND s.contado IS NOT NULL
+		  AND `+cuentaEnElArqueo+` AND `+llegoConElMesCerrado+`
+		GROUP BY s.id, m.asentado_at, b.name ORDER BY m.asentado_at, s.id`, idesde, ihasta)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := pgx.ForEachRow(rs, []any{&fecha, &sucursal, &diferencia}, func() error {
+		diferencia = jsmath.Redondear2(-diferencia)
+		if math.Abs(diferencia) < toleranciaAsiento {
+			return nil
+		}
+		concepto := "Ajuste del arqueo de un mes cerrado"
+		if sucursal != "" {
+			concepto += " de " + sucursal
+		}
+		a := AsientoDeDiferenciaDeCaja(fecha, concepto, diferencia)
+		a.Instante = true
+		out = append(out, a)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
+
+// cuentaEnElArqueo es que el movimiento `m` estaba en el cajón cuando se
+// contó el turno `s` (caja.consultaDeTurnos): entró antes del cierre, o es
+// un ingreso tardío con la hora de verdad de antes del cierre.
+const cuentaEnElArqueo = `(m.created_at <= s.cerrada_at OR (m.monto > 0 AND m.declarado_at IS NOT NULL AND m.declarado_at <= s.cerrada_at))`
+
+// llegoConElMesCerrado es que el movimiento `m` llegó al turno `s` con el
+// mes de su hora ya cerrado y entra a los asientos después del arqueo
+// (cash_movements.asentado_at, 01190).
+const llegoConElMesCerrado = `(m.asentado_at IS NOT NULL AND m.asentado_at > s.cerrada_at)`
 
 // asientosDeCosto son el costo de lo vendido de cada hecho de venta (H160):
 // la venta en la fecha de la regla, la devolución y la cancelación en la
@@ -1165,7 +1210,7 @@ func (s *Servicio) PendientesDelCierre(ctx context.Context, desde, hasta time.Ti
 	var montoAImputar float64
 	idesde, _ := instantes(desde, hasta)
 	if err := s.lectura.QueryRow(ctx, `SELECT count(*)::int, coalesce(sum(x.importe), 0)::float8 FROM (
-		  SELECT -m.monto AS importe FROM cash_movements m WHERE m.tipo = 'retiro' AND m.destino = 'otro' AND m.created_at >= $1 AND m.created_at <= $2
+		  SELECT -m.monto AS importe FROM cash_movements m WHERE m.tipo = 'retiro' AND m.destino = 'otro' AND coalesce(m.asentado_at, m.created_at) >= $1 AND coalesce(m.asentado_at, m.created_at) <= $2
 		  UNION ALL
 		  SELECT c.importe FROM cheques c WHERE c.sentido = 'recibido' AND c.order_payment_id IS NULL AND `+cobros.ReciboDelCheque("c")+` IS NULL
 		    AND c.created_at >= $1 AND c.created_at <= $2 AND c.estado::text NOT IN ('informado', 'anulado')

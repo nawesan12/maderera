@@ -102,7 +102,7 @@ func (s *Servicio) asientosDeVentas(ctx context.Context, idesde, ihasta time.Tim
 	rs, err := s.lectura.Query(ctx, `
 		SELECT fecha_asiento, tipo::text, punto_venta, numero, receptor_nombre, neto, iva21, iva105, iva27, tributos, total, exento
 		FROM invoices WHERE fecha_asiento >= $1 AND fecha_asiento <= $2 AND `+conCae+`
-		ORDER BY fecha_asiento`, idesde, ihasta)
+		ORDER BY fecha_asiento, numero, id`, idesde, ihasta)
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +219,7 @@ func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, re
 		  -- La factura de un gasto pagado en el acto va con el asiento del
 		  -- gasto (gasto e IVA contra la caja), no contra Proveedores.
 		  AND NOT EXISTS (SELECT 1 FROM expenses e WHERE e.purchase_invoice_id = f.id)
-		ORDER BY f.fecha_emision`, desde, hasta)
+		ORDER BY f.fecha_emision, f.created_at, f.id`, desde, hasta)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -255,7 +255,7 @@ func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, re
 		    FROM retenciones_practicadas WHERE payment_id = p.id GROUP BY impuesto) r), '{}'::json)
 		FROM supplier_payments p JOIN suppliers s ON s.id = p.supplier_id
 		WHERE (p.fecha >= $1 AND p.fecha <= $2) OR (p.anulado_at >= $1 AND p.anulado_at <= $2)
-		ORDER BY p.fecha`, idesde, ihasta)
+		ORDER BY p.fecha, p.id`, idesde, ihasta)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -369,7 +369,7 @@ func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, re
 		SELECT e.fecha, e.descripcion, e.categoria::text, e.importe, e.medio::text, e.circuito::text,
 		  coalesce(f.tipo::text, ''), coalesce(f.iva21 + f.iva105 + f.iva27, 0), coalesce(f.percepciones, 0)
 		FROM expenses e LEFT JOIN purchase_invoices f ON f.id = e.purchase_invoice_id AND f.anulada_at IS NULL
-		WHERE e.fecha >= $1 AND e.fecha <= $2 AND e.anulado_at IS NULL ORDER BY e.fecha`, desde, hasta)
+		WHERE e.fecha >= $1 AND e.fecha <= $2 AND e.anulado_at IS NULL ORDER BY e.fecha, e.created_at, e.id`, desde, hasta)
 	if err != nil {
 		return nil, nil, err
 	}

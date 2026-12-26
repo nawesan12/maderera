@@ -6,14 +6,16 @@ import { avisarPedidoNuevo } from "@/lib/dal/existencia";
 import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 import { enlaceDeSeguimiento } from "@/lib/seguimiento";
 import { ETIQUETAS } from "@/lib/cache-publico";
+import { ORDEN_DE_LOS_CAMPOS, type CampoDeLaCompra } from "@/lib/checkout/validar";
 
 export interface EstadoDeCompra {
   error?: string;
   /**
-   * El campo del error, si es de uno: el retiro en una sucursal sin stock
-   * se muestra junto al selector de la sucursal.
+   * El campo del error, si es de uno: se muestra al lado de ese campo (el
+   * retiro en una sucursal sin stock, junto al selector; un correo mal
+   * escrito, bajo el correo).
    */
-  campo?: "sucursalId";
+  campo?: CampoDeLaCompra;
   /**
    * Lo tipeado, para volver a ponerlo: React vacía el formulario al terminar
    * la acción, y con el rechazo de la sucursal había que escribir todo de
@@ -67,9 +69,9 @@ export async function confirmarCompra(
       direccion: campo("direccion"),
       notas: campo("notas"),
     };
-    const enLaSucursal = problema?.errores?.sucursalId;
     const intento = Date.now();
-    if (enLaSucursal) return { error: enLaSucursal, campo: "sucursalId", datos, intento };
+    const conError = ORDEN_DE_LOS_CAMPOS.find((c) => problema?.errores?.[c]);
+    if (conError) return { error: problema!.errores![conError], campo: conError, datos, intento };
     return { error: mensajeDe(problema, "Revisá los datos."), datos, intento };
   }
 

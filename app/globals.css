@@ -2559,3 +2559,17 @@ html:has(.panel[data-taller]) [data-slot="dialog-content"] :is(button, a[href], 
 html:has(.panel[data-taller]) [data-slot="dialog-content"] :is(button, a[href]):not([data-slot="switch"]) {
   min-width: 3.5rem;
 }
+
+/* La compra (rediseño del checkout, 26/12/2026): en la opción elegida el
+   título toma el acento y el detalle (dirección, horario) queda en el gris
+   de lectura; todo en naranja se leía como un aviso. */
+.opcion-detalle {
+  color: var(--texto-2);
+}
+.ficha-opcion:has(:checked) .opcion-detalle {
+  color: color-mix(in oklab, var(--acento-sobre-claro) 35%, var(--texto-2));
+}
+.ficha-opcion:has(:disabled) {
+  transform: none;
+  box-shadow: none;
+}

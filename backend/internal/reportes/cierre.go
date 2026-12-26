@@ -36,7 +36,15 @@ import (
 
 // PeriodoDelCierre es el mes del cierre en UTC (el de los días); los
 // instantes salen de instantes().
+//
+// Sin mes pedido, el de hoy en la Argentina (tres meses simulados): «hoy»
+// en UTC son las 21 del último día del mes, y de 21 a 24 el Cierre, la
+// Ganancia y la posición de IVA abrían en el mes siguiente, vacío, mientras
+// Facturación abría en el de hoy.
 func PeriodoDelCierre(valor string, ahora time.Time) PeriodoMensual {
+	if valor == "" {
+		valor = ahora.In(Argentina).Format("2006-01")
+	}
 	return LeerPeriodoMensual(valor, ahora, time.UTC)
 }
 

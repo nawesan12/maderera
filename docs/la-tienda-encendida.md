@@ -161,6 +161,37 @@ claro y oscuro).
 - Todos los textos nuevos nacen editables en «Textos y fotos del sitio ›
   Compra y pedido» y «Seguimiento del pedido».
 
+## La revisión del checkout (26/12/2026)
+
+Una revisión de solo lectura del rediseño encontró siete cosas; todas
+arregladas con su prueba salvo el plazo de Mercado Pago, que es una decisión
+(punto 9 de abajo).
+
+- **El borrador de la compra era de cualquiera** (fuga de datos en una compu
+  compartida, como el mostrador): ahora lleva el id de la sesión (o «anon»),
+  vence a las 24 h y se borra al cerrar la sesión y al entrar. Lo que trae la
+  sesión (nombre, teléfono, correo) nunca se pisa con lo guardado
+  (`lib/checkout/borrador.ts`, `tests/borrador-de-la-compra.test.ts`).
+- **Un medio de pago apagado volvía desde el borrador** con su descuento en
+  el resumen, y Go lo aceptaba: ahora solo se restaura un medio que se
+  ofrece, y `Confirmar` rechaza el que Textos y fotos del sitio apagó
+  («Ese medio de pago ya no está disponible: elegí otro»), con la misma regla
+  de la pantalla: si están todos apagados se ofrecen igual
+  (`checkout/medio_apagado_test.go`).
+- **El error de una dirección guardada no se veía**: el texto armado con la
+  nota podía pasar los 240 caracteres de Go, que contestaba sobre un campo
+  que no estaba dibujado. Ahora el texto nunca pasa el tope (sin la nota, o
+  recortado) y el error va en el grupo de direcciones guardadas.
+- **El corte se mostraba con un total y se cobraba con otro**: el carrito
+  devolvía el total guardado al armarlo; ahora `Obtener` lo cotiza con la
+  lista y las tarifas vigentes, como los productos (también al entrar como
+  profesional), y la compra cobra exactamente eso
+  (`checkout/corte_vigente_test.go`).
+- **Un pedido vencido con el pago rechazado seguía ofreciendo «Pagar»** y el
+  comprobante: ya no, y el bloque de pago dice que está cancelado.
+- **Un error sin campo no se veía en el teléfono** (la franja queda arriba y
+  la barra fija abajo): ahora se la lleva a la vista con el foco.
+
 ## Lo que hace falta para prenderla en producción
 
 Depende de la clienta (o de Nahuel con ella):
@@ -182,3 +213,13 @@ Depende de la clienta (o de Nahuel con ella):
    pedido y el link mágico.
 8. Recién entonces `tienda_activa = si` y `stock_visible = si` desde
    Configuración.
+9. **El plazo para pagar, si se ofrece efectivo en Rapipago o Pago Fácil**:
+   el pedido sin pagar vence a las 48 h (`PEDIDOS_VENCEN_HORAS`) y el link
+   de Mercado Pago vence con él (`date_of_expiration`). Mercado Pago
+   Argentina recomienda **al menos 3 días** para los medios en efectivo: con
+   48 h, quien saca el cupón un viernes a la noche puede no llegar a pagarlo.
+   El link no puede durar más que el pedido (un pago tarde se devuelve), así
+   que la decisión es del plazo del pedido: subir `PEDIDOS_VENCEN_HORAS` a
+   `72` en `.env.produccion` (lo leen el api y el worker, los dos) si se
+   quiere ofrecer efectivo, a costa de tener la mercadería reservada un día
+   más. A decidir con la clienta al prenderla.

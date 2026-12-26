@@ -208,7 +208,7 @@ export const CAMBIOS = {
 export const OPINAR = {
   titulo: c("opinar.titulo", "Título", "¿Qué te pareció?"),
   placeholder: c("opinar.placeholder", "Dentro del campo de texto", "Cómo llegó, si era lo que esperabas…"),
-  boton: c("opinar.boton", "Botón", "Publicar reseña"),
+  boton: c("opinar.boton", "Botón", "Enviar reseña"),
   enviada: c("opinar.enviada", "Ya opinó", "Enviada"),
 } satisfies Record<string, CampoEditable>;
 

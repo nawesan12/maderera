@@ -86,7 +86,10 @@ func (s *Servicio) Placas(ctx context.Context, l catalogo.Lista) ([]PlacaCortabl
 		p.Descripcion = producto + " — " + MedidaEnOrden(medida, largo, ancho)
 		p.LargoMm, p.AnchoMm, p.Precio, p.PrecioMediaPct = float64(largo), float64(ancho), precio.F(), pct.F()
 		p.AdmiteMedia = forma == "entera_o_media"
-		if p.Fracciones == nil {
+		// Las fracciones valen solo si la placa se vende partida: la
+		// calculadora del sitio las tomaba igual y cotizaba un cuarto que el
+		// carrito (cotizar) cobraba entero (la tienda encendida, 26/12/2026).
+		if p.Fracciones == nil || !p.AdmiteMedia {
 			p.Fracciones = []string{}
 		}
 		p.PrecioPorPasada, p.PrecioPorMetroCanto = t.PrecioPorPasada, t.PrecioPorMetroCanto

@@ -22,13 +22,20 @@ import (
 func correoDeInvitacion(sitio string, inv portal.Invitacion) avisos.Correo {
 	quien, cuenta := enUnRenglon(inv.InvitadoPor), enUnRenglon(inv.Cuenta)
 	url := strings.TrimSuffix(sitio, "/") + "/entrar/" + inv.Token
-	asunto := quien + " te invitó a la cuenta de " + cuenta
+	// El titular que es una persona tiene la cuenta a su nombre: decía
+	// «Carlos Carpintero te invitó a la cuenta de Carlos Carpintero» (la
+	// tienda encendida, 26/12/2026).
+	laCuenta, susPedidos := "la cuenta de "+cuenta, "los pedidos de "+cuenta
+	if strings.EqualFold(quien, cuenta) {
+		laCuenta, susPedidos = "su cuenta", "sus pedidos"
+	}
+	asunto := quien + " te invitó a " + laCuenta + " en Maderera Juan B. Justo"
 	html, texto := email.Envolver(sitio, email.Opciones{
 		Titulo:   asunto,
-		Adelanto: "Aceptá la invitación para seguir los pedidos de " + cuenta + ".",
+		Adelanto: "Aceptá la invitación para seguir " + susPedidos + ".",
 		Saludo:   inv.Nombre,
 		Parrafos: []string{
-			quien + " te invitó a sumarte a la cuenta de " + cuenta + " en la maderera. Si aceptás, vas a ver sus pedidos y lo que te haya dejado hacer.",
+			quien + " te invitó a sumarte a " + laCuenta + " en la maderera. Si aceptás, vas a ver sus pedidos y lo que te haya dejado hacer.",
 			"Tocá el botón para aceptar y entrar: hasta que no lo toques no quedás sumado a la cuenta. El link sirve una sola vez y vence en 7 días; después entrás con «Mandame un link» y este correo.",
 		},
 		CTA:    &email.Enlace{Texto: "Aceptar y entrar", URL: url},

@@ -367,7 +367,7 @@ func (s *Servicio) CsvCuentasAPagarAl(ctx context.Context, ahora time.Time, cort
 		FROM purchase_invoices f JOIN suppliers s ON s.id = f.supplier_id
 		WHERE s.active AND f.anulada_at IS NULL AND f.tipo::text NOT LIKE 'nota_credito%' AND `+saldoDeCompraAl+` > 0.009
 		  AND ($1::timestamptz IS NULL OR f.created_at <= $1)
-		ORDER BY f.fecha_vencimiento NULLS LAST, f.fecha_emision`, corte)
+		ORDER BY f.fecha_vencimiento NULLS LAST, f.fecha_emision, f.created_at, f.id`, corte)
 	if err != nil {
 		return "", err
 	}
@@ -426,7 +426,7 @@ func (s *Servicio) CsvCuentasAPagarAl(ctx context.Context, ahora time.Time, cort
 		SELECT m.supplier_id::text, coalesce(nullif(m.detalle, ''), 'Ajuste'),
 		  ((m.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)::timestamp AT TIME ZONE 'UTC', m.monto::float8
 		FROM supplier_movements m WHERE `+AjusteDeProveedor+` AND m.monto <> 0 AND ($1::timestamptz IS NULL OR m.created_at <= $1)
-		ORDER BY 1, 3`, corte)
+		ORDER BY 1, 3, 2, 4`, corte)
 	if err != nil {
 		return "", err
 	}

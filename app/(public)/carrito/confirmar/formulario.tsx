@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { cloneElement, useActionState, useEffect, useId, useRef, useState } from "react";
 import {
   AlertCircle,
   Banknote,
@@ -698,11 +698,16 @@ export function FormularioDeCompra({
       </div>
 
       {/* El resumen: a la derecha en la compu, siempre a la vista. */}
+      {/* Nunca más alto que la pantalla, y terminando por encima del
+          WhatsApp flotante: en una notebook (768 px) o con muchos renglones,
+          «Confirmar pedido» quedaba abajo del borde, fijo, sin forma de
+          llegar, y la letra chica quedaba debajo de la píldora. El detalle
+          se desplaza adentro; el botón va último, siempre a la vista. */}
       <aside className="hidden lg:sticky lg:top-[96px] lg:block" aria-label={tx.tuPedido}>
-        <div className="superficie rounded-[16px] px-6 py-6">
-          {resumen}
-          <div className="mt-6">{boton}</div>
-          <p className="mt-3 text-[13.5px] leading-relaxed text-texto-2">{letraChica}</p>
+        <div className="superficie flex max-h-[calc(100dvh-96px-112px)] flex-col rounded-[16px] px-6 py-6">
+          {cloneElement(resumen, { listaConScroll: true })}
+          <p className="mt-4 text-[13.5px] leading-relaxed text-texto-2">{letraChica}</p>
+          <div className="mt-3">{boton}</div>
         </div>
       </aside>
 
@@ -750,6 +755,7 @@ function ResumenDelPedido({
   escala,
   envio,
   cuando,
+  listaConScroll = false,
 }: {
   tx: TextosDelFormulario;
   items: ItemResumen[];
@@ -759,12 +765,15 @@ function ResumenDelPedido({
   escala: { etiqueta: string; monto: number } | null;
   envio: { texto: string; importe: boolean };
   cuando: { donde: string; texto: string; icono: React.ElementType } | null;
+  /** En la columna fija de la compu: solo la lista se desplaza; el total,
+   *  el envío y cuándo se retira quedan siempre a la vista. */
+  listaConScroll?: boolean;
 }) {
   const Icono = cuando?.icono;
   return (
-    <div>
+    <div className={listaConScroll ? "flex min-h-0 flex-1 flex-col" : undefined}>
       <h2 className="text-[17px] font-bold tracking-[-0.01em]">{tx.tuPedido}</h2>
-      <ul className="mt-3 space-y-3">
+      <ul className={listaConScroll ? "-mx-2 mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto px-2" : "mt-3 space-y-3"}>
         {items.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-3 text-[15px]">
             <span className="flex min-w-0 items-start gap-2">

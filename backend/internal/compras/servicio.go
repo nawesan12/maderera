@@ -17,6 +17,7 @@ package compras
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -29,11 +30,19 @@ type Servicio struct {
 	pool *pgxpool.Pool
 	q    *sqlc.Queries
 	log  *slog.Logger
+	// ahora es el reloj (las pruebas de muchos días lo corren).
+	ahora func() time.Time
 }
 
 // Nuevo arma el servicio.
 func Nuevo(pool *pgxpool.Pool, log *slog.Logger) *Servicio {
-	return &Servicio{pool: pool, q: sqlc.New(pool), log: log}
+	return &Servicio{pool: pool, q: sqlc.New(pool), log: log, ahora: time.Now}
+}
+
+// ConReloj cambia el reloj del servicio (las pruebas: tres meses simulados).
+func (s *Servicio) ConReloj(ahora func() time.Time) *Servicio {
+	s.ahora = ahora
+	return s
 }
 
 // fallo es un problema para mostrar tal cual (el { error } de las acciones).

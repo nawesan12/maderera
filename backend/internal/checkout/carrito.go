@@ -72,6 +72,12 @@ func Nuevo(pool *pgxpool.Pool, log *slog.Logger) *Servicio {
 	return &Servicio{pool: pool, cat: catalogo.Nuevo(pool), cortes: cortes.Nuevo(pool, log), lim: limites.Nuevo(sqlc.New(pool), log), log: log, ahora: time.Now}
 }
 
+// ConReloj cambia el reloj del servicio (las pruebas: tres meses simulados).
+func (s *Servicio) ConReloj(ahora func() time.Time) *Servicio {
+	s.ahora = ahora
+	return s
+}
+
 // Quien es quien pide: la sesión (o nil) y el token de la cookie.
 type Quien struct {
 	Ses   *auth.Sesion

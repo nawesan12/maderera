@@ -642,7 +642,7 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 			return out, fallo(fmt.Sprintf("La base de una retención (%s) no puede ser mayor al pago (%s).", Monto(r.Base), Monto(d.Total)))
 		}
 	}
-	ahora := time.Now()
+	ahora := s.ahora()
 	fecha, err := fechaDelPago(d.Fecha, ahora)
 	if err != nil {
 		return out, err
@@ -908,7 +908,7 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 				if !hay {
 					out.Aviso = "No había caja abierta en ese momento: el efectivo no salió de ningún turno."
 				} else {
-					creado, declarado, err := horasEnElTurno(ctx, tx, turno, momento)
+					creado, declarado, err := horasEnElTurno(ctx, tx, turno, momento, ahora)
 					if err != nil {
 						return err
 					}
@@ -1134,7 +1134,7 @@ func (s *Servicio) SimularRetenciones(ctx context.Context, proveedor string, dia
 	if !plataforma.UUIDValido(proveedor) {
 		return out, nil
 	}
-	fecha, err := fechaDelPago(dia, time.Now())
+	fecha, err := fechaDelPago(dia, s.ahora())
 	if err != nil {
 		return nil, err
 	}

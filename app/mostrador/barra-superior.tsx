@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Banknote, Loader2, UserRoundCog, WifiOff } from "lucide-react";
 import { cerrarSesion } from "@/lib/api/salir";
+import { olvidarBorrador } from "@/lib/checkout/borrador";
 import { diaCorto, formatearMonto, hoyEnArgentina } from "@/lib/formato";
 import type { EstadoCola } from "@/lib/mostrador/offline/use-cola";
 import type { EstadoConexion } from "@/lib/mostrador/offline/use-conexion";
@@ -203,6 +204,8 @@ function CambiarDeVendedor({ nombre, sucursal }: { nombre: string; sucursal: str
         try {
           await cerrarSesion();
         } finally {
+          // Lo que la persona anterior tipeó en la tienda no pasa a la siguiente.
+          olvidarBorrador();
           router.push(`/ingresar?cambio=1&volver=${encodeURIComponent(`/mostrador?sucursal=${sucursal}`)}`);
           router.refresh();
         }

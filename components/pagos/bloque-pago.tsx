@@ -12,6 +12,7 @@ import {
   CreditCard,
   Loader2,
   Upload,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -115,6 +116,22 @@ export function BloquePago({
               {rellenar(tx.recibimos, { monto: formatearPrecio(cobro?.estado === "aprobado" ? cobro.monto : total) })}
               {enCurso && ` ${tx.preparando}`}
             </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Un pedido cancelado (lo venció el plazo, o lo canceló la casa) no se
+  // paga: con un pago rechazado seguía ofreciendo «Pagar» y el comprobante.
+  if (estadoPedido === "cancelado") {
+    return (
+      <Card className="border-0 shadow-sm">
+        <CardContent className="flex items-start gap-3 p-5">
+          <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <div className="text-[15px]">
+            <p className="font-semibold">{tx.cancelado}</p>
+            <p className="text-muted-foreground">{tx.canceladoTexto}</p>
           </div>
         </CardContent>
       </Card>

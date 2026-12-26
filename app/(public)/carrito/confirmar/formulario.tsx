@@ -35,7 +35,13 @@ import {
   type ErroresDeLaCompra,
 } from "@/lib/checkout/validar";
 import { confirmarCompra, type EstadoDeCompra } from "./actions";
-import { guardarBorrador, leerBorrador, type Borrador } from "@/lib/checkout/borrador";
+import {
+  guardarBorrador,
+  leerBorrador,
+  restaurarBorrador,
+  textoDeDireccion,
+  type Borrador,
+} from "@/lib/checkout/borrador";
 import type { ZonaEnvio } from "@/lib/dal/envios";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import type { TextosDe } from "@/lib/sitio/editables/catalogo";
@@ -86,6 +92,8 @@ const ID_DE_CAMPO: Record<CampoDeLaCompra, string> = {
   direccion: "direccion",
   medioPago: "medio-elegido",
 };
+/** Con una dirección guardada elegida, el error de la dirección va en ese grupo. */
+const ID_DIRECCIONES_GUARDADAS = "direcciones-guardadas";
 
 export function FormularioDeCompra({
   items,
@@ -105,6 +113,7 @@ export function FormularioDeCompra({
   pagoOnline,
   hayDatosBancarios,
   reglas,
+  duenio,
 }: {
   items: ItemResumen[];
   subtotal: number;
@@ -148,14 +157,26 @@ export function FormularioDeCompra({
   hayDatosBancarios: boolean;
   /** Las reglas de /admin/reglas que Go aplica al confirmar (M3S2-013, M3S3-020). */
   reglas: { alFlete: boolean; sinEscalaConLista: boolean };
+  /**
+   * De quién es el borrador guardado en el navegador: el id de la sesión o
+   * «anon». Lo de otra persona no se restaura (compu compartida).
+   */
+  duenio: string;
 }) {
   const [estado, accion, pendiente] = useActionState(confirmarCompra, {} as EstadoDeCompra);
 
   const noAlcanza = (id: string) => retiro.find((r) => r.sucursalId === id && !r.alcanza);
   const sucursalQueTiene = sucursales.find((s) => !noAlcanza(s.id))?.id ?? sucursales[0]?.id ?? "";
   const predeterminada = direcciones.find((d) => d.predeterminada) ?? direcciones[0];
-  const textoDe = (d: DireccionElegible | undefined) =>
-    d ? `${d.calle}, ${d.localidad}${d.notas ? ` (${d.notas})` : ""}` : "";
+  // Nunca más largo que lo que acepta Go: con una nota larga, la compra se
+  // rechazaba sobre un campo que no se ve.
+  const textoDe = (d: DireccionElegible | undefined) => (d ? textoDeDireccion(d) : "");
+
+  const posibles = mediosHabilitados(mediosDe(tx), precioMayorista).filter(
+    (m) => (m.valor !== "mercado_pago" || pagoOnline) && (m.valor !== "transferencia" || hayDatosBancarios),
+  );
+  const prendidos = posibles.filter((m) => m.mostrar !== "no");
+  const medios = prendidos.length > 0 ? prendidos : posibles;
 
   const [b, setB] = useState<Borrador>({
     entrega: "retiro",
@@ -177,33 +198,28 @@ export function FormularioDeCompra({
   // doble de React en desarrollo) pisaba lo guardado con lo de arranque.
   const [restaurado, setRestaurado] = useState(false);
   // Lo guardado vuelve después de hidratar (el servidor no lo conoce). Lo que
-  // ya no existe —una sucursal, una zona, un medio apagado— no se restaura.
+  // ya no existe —una sucursal, una zona, un medio apagado— no se restaura,
+  // y lo que trae la sesión (nombre, teléfono, correo) no se pisa.
   useEffect(() => {
-    const g = leerBorrador();
+    const g = leerBorrador(duenio);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- idem: marca que ya se leyó lo guardado
     setRestaurado(true);
     if (Object.keys(g).length === 0) return;
-    setB((v) => ({
-      ...v,
-      ...(g.entrega === "retiro" || g.entrega === "envio" ? { entrega: g.entrega } : {}),
-      ...(g.sucursalId && sucursales.some((s) => s.id === g.sucursalId) ? { sucursalId: g.sucursalId } : {}),
-      ...(g.zonaId && zonas.some((z) => z.id === g.zonaId) ? { zonaId: g.zonaId } : {}),
-      ...(g.direccionId !== undefined && (g.direccionId === "" || direcciones.some((d) => d.id === g.direccionId))
-        ? { direccionId: g.direccionId }
-        : {}),
-      ...(g.direccion ? { direccion: g.direccion } : {}),
-      ...(g.medioPago ? { medioPago: g.medioPago } : {}),
-      ...(g.nombre ? { nombre: g.nombre } : {}),
-      ...(g.telefono ? { telefono: g.telefono } : {}),
-      ...(g.email ? { email: g.email } : {}),
-      ...(g.notas ? { notas: g.notas } : {}),
-    }));
+    setB((v) =>
+      restaurarBorrador(v, g, {
+        sucursales: sucursales.map((s) => s.id),
+        zonas: zonas.map((z) => z.id),
+        direcciones: direcciones.map((d) => ({ id: d.id, texto: textoDe(d) })),
+        medios: [...medios.map((m) => m.valor), ...(cuentaCorriente.habilitado ? ["cuenta_corriente"] : [])],
+        sesion: datosIniciales,
+      }),
+    );
     // Solo al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (restaurado) guardarBorrador(b);
-  }, [b, restaurado]);
+    if (restaurado) guardarBorrador(b, duenio);
+  }, [b, restaurado, duenio]);
   const poner = <K extends keyof Borrador>(k: K, v: Borrador[K]) => {
     setB((x) => ({ ...x, [k]: v }));
     setErrores((e) => {
@@ -224,10 +240,27 @@ export function FormularioDeCompra({
     if (estado.campo && estado.error) setErrores({ [estado.campo]: estado.error });
   }
   const errorGeneral = estado.error && !estado.campo && estado.intento === intentoVisto ? estado.error : undefined;
+  // Con una dirección guardada elegida no hay campo de dirección: su error
+  // (de Go) va en el grupo de las guardadas.
+  const conGuardada = b.entrega === "envio" && direcciones.length > 0 && b.direccionId !== "";
+  const idDeCampo = (c: CampoDeLaCompra) =>
+    c === "direccion" && conGuardada ? ID_DIRECCIONES_GUARDADAS : ID_DE_CAMPO[c];
   useEffect(() => {
     const c = primerError(errores);
-    if (c && estado.campo === c) document.getElementById(ID_DE_CAMPO[c])?.focus();
+    if (!c || estado.campo !== c) return;
+    const el = document.getElementById(idDeCampo(c));
+    el?.focus();
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando llega un error nuevo
   }, [errores, estado.campo]);
+  // El error sin campo va en la franja de arriba: en el teléfono, con la
+  // barra fija abajo, nadie la veía. Se la lleva a la vista y se le da el foco.
+  const franjaDeError = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!errorGeneral) return;
+    franjaDeError.current?.focus();
+    franjaDeError.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [errorGeneral, estado.intento]);
 
   // Con todos los datos ya conocidos (sesión con teléfono), la tarjeta los
   // muestra en un renglón y se abren solo si hay que cambiarlos.
@@ -248,11 +281,6 @@ export function FormularioDeCompra({
     setEstimado(rellenar(tx.listoDesde, { dia: nombreDelDia(e), hora: e.hora }));
   }, [tx.listoDesde]);
 
-  const posibles = mediosHabilitados(mediosDe(tx), precioMayorista).filter(
-    (m) => (m.valor !== "mercado_pago" || pagoOnline) && (m.valor !== "transferencia" || hayDatosBancarios),
-  );
-  const prendidos = posibles.filter((m) => m.mostrar !== "no");
-  const medios = prendidos.length > 0 ? prendidos : posibles;
   // Pasado el límite, la cuenta corriente se ve apagada con su motivo en vez
   // de desaparecer (M3S1-031).
   const cuentaApagada = !cuentaCorriente.habilitado && cuentaCorriente.limiteCredito > 0 && cuentaCorriente.motivo !== null;
@@ -362,7 +390,7 @@ export function FormularioDeCompra({
           if (primero === "nombre" || primero === "telefono" || primero === "email") setEditarDatos(true);
           // Después de pintar: el campo puede estar recién abierto.
           requestAnimationFrame(() => {
-            const el = document.getElementById(ID_DE_CAMPO[primero]);
+            const el = document.getElementById(idDeCampo(primero));
             el?.focus();
             el?.scrollIntoView({ behavior: "smooth", block: "center" });
           });
@@ -388,8 +416,10 @@ export function FormularioDeCompra({
       <div className="min-w-0 space-y-5">
         {(errorGeneral || Object.keys(errores).length > 1) && (
           <p
+            ref={franjaDeError}
             role="alert"
-            className="flex items-start gap-2.5 rounded-[12px] bg-destructive/8 px-4 py-3 text-[15px] font-medium text-destructive"
+            tabIndex={-1}
+            className="flex scroll-mt-24 items-start gap-2.5 rounded-[12px] bg-destructive/8 px-4 py-3 text-[15px] font-medium text-destructive outline-none"
           >
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             {errorGeneral ?? tx.revisa}
@@ -485,35 +515,41 @@ export function FormularioDeCompra({
               {/* Direcciones guardadas: para quien ya compró, elegir una es
                   un toque en vez de volver a escribir la obra entera. */}
               {direcciones.length > 0 && (
-                <div role="radiogroup" aria-label={tx.direcciones} className="space-y-2.5">
+                <div className="space-y-2.5">
                   <p className="text-[15px] font-semibold">{tx.direcciones}</p>
-                  {direcciones.map((d) => (
+                  <Grupo
+                    id={ID_DIRECCIONES_GUARDADAS}
+                    etiqueta={tx.direcciones}
+                    error={b.direccionId !== "" ? errores.direccion : undefined}
+                  >
+                    {direcciones.map((d) => (
+                      <Opcion
+                        key={d.id}
+                        nombre="direccion-opcion"
+                        valor={d.id}
+                        elegida={b.direccionId === d.id}
+                        onElegir={() => {
+                          poner("direccionId", d.id);
+                          poner("direccion", textoDe(d));
+                        }}
+                        titulo={d.etiqueta}
+                        lineas={[`${d.calle}, ${d.localidad}`]}
+                        icono={MapPin}
+                      />
+                    ))}
                     <Opcion
-                      key={d.id}
                       nombre="direccion-opcion"
-                      valor={d.id}
-                      elegida={b.direccionId === d.id}
+                      valor=""
+                      elegida={b.direccionId === ""}
                       onElegir={() => {
-                        poner("direccionId", d.id);
-                        poner("direccion", textoDe(d));
+                        poner("direccionId", "");
+                        poner("direccion", "");
                       }}
-                      titulo={d.etiqueta}
-                      lineas={[`${d.calle}, ${d.localidad}`]}
-                      icono={MapPin}
+                      titulo={tx.otraDireccion}
+                      lineas={[]}
+                      icono={Plus}
                     />
-                  ))}
-                  <Opcion
-                    nombre="direccion-opcion"
-                    valor=""
-                    elegida={b.direccionId === ""}
-                    onElegir={() => {
-                      poner("direccionId", "");
-                      poner("direccion", "");
-                    }}
-                    titulo={tx.otraDireccion}
-                    lineas={[]}
-                    icono={Plus}
-                  />
+                  </Grupo>
                 </div>
               )}
 

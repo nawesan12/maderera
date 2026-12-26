@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ingresar, type EstadoIngreso } from "./actions";
+import { olvidarBorrador } from "@/lib/checkout/borrador";
 import { PedirLink } from "./pedir-link";
 import type { TextosDe } from "@/lib/sitio/editables/catalogo";
 import type { INGRESO } from "@/lib/sitio/editables/acceso";
@@ -37,7 +38,9 @@ export function FormularioIngreso({
 
   return (
     <>
-    <form action={accion} className="space-y-4">
+    {/* Quien entra no hereda la compra a medio hacer de otro (compu
+        compartida): el borrador del checkout se olvida. */}
+    <form action={accion} onSubmit={() => olvidarBorrador()} className="space-y-4">
       {volver && <input type="hidden" name="volver" value={volver} />}
 
       <div className="space-y-2">

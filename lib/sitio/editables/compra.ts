@@ -206,6 +206,12 @@ export const PAGO = {
     "Mercado Pago todavía no lo acreditó. Si elegiste pagar en efectivo, se acredita cuando lo abonás. Esta página se actualiza sola.",
   ),
   otraForma: c("pago.otra-forma", "Pago rechazado: botón para transferir", "Pagar con transferencia"),
+  cancelado: c("pago.cancelado", "Pedido cancelado: título", "Este pedido está cancelado"),
+  canceladoTexto: c(
+    "pago.cancelado-texto",
+    "Pedido cancelado: texto",
+    "No hay nada que pagar. Si todavía lo querés, armá el carrito de nuevo o escribinos.",
+  ),
 } satisfies Record<string, CampoEditable>;
 
 /** Cambiar la dirección o cancelar un pedido que no salió (casos, 30). */

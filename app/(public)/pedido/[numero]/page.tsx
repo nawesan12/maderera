@@ -125,14 +125,16 @@ async function Seguimiento({
   const cobro = estadoDelCobro?.cobro ?? null;
   // El pago va arriba de todo cuando es lo que falta: rechazado, o Mercado
   // Pago sin pagar todavía (el botón de pagar quedaba abajo del detalle).
+  // Un pedido cancelado (vencido) ya no se paga: no se lo pone arriba.
   const rechazado =
-    cobro?.estado === "rechazado" ||
+    pedido.estado !== "cancelado" &&
+    (cobro?.estado === "rechazado" ||
     (pedido.medioPago === "mercado_pago" &&
       pedido.estadoPago !== "pagado" &&
       pedido.estado === "pendiente" &&
       !pedido.sinPrecios &&
       cobro?.estado !== "pendiente" &&
-      cobro?.estado !== "aprobado");
+      cobro?.estado !== "aprobado"));
   const cabecera = cabeceraDelEstado(pedido, txSeguimiento, cobro?.estado ?? null);
   const Icono = cabecera.icono;
 

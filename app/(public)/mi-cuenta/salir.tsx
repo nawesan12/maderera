@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import { cerrarSesion as salirDeLaApi } from "@/lib/api/salir";
 import { SENAL_ESTADO } from "@/lib/senal-navegador";
 import { olvidarEstado } from "@/lib/estado-context";
+import { olvidarBorrador } from "@/lib/checkout/borrador";
 
 export function BotonSalir({ textos }: { textos: { salir: string; saliendo: string } }) {
   const router = useRouter();
@@ -25,6 +26,9 @@ export function BotonSalir({ textos }: { textos: { salir: string; saliendo: stri
     // tocarlos —ya no quedan guardados en la pestaña: cada página los trae
     // del servidor con la sesión del momento—.
     olvidarEstado();
+    // La compra a medio hacer (nombre, teléfono, correo, dirección) no queda
+    // para el próximo que use esta compu.
+    olvidarBorrador();
 
     router.push("/");
     router.refresh();

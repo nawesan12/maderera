@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cerrarSesion as salirDeLaApi } from "@/lib/api/salir";
+import { olvidarBorrador } from "@/lib/checkout/borrador";
 import { DialogoDestrabar } from "./dialogo-destrabar";
 import { DialogoPin } from "./dialogo-pin";
 
@@ -34,6 +35,7 @@ export function MenuUsuario({
   async function cerrarSesion() {
     setSaliendo(true);
     await salirDeLaApi();
+    olvidarBorrador();
     router.push("/ingresar");
     router.refresh();
   }

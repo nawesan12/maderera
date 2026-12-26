@@ -25,6 +25,7 @@ import { RETIRO } from "@/lib/sitio/editables/compra";
 import { COTIZAR, FORMULARIO_COMPRA } from "@/lib/sitio/editables/carrito";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { descripcionConPresentacion } from "@/lib/ventas/forma-de-venta";
+import { ANONIMO } from "@/lib/checkout/borrador";
 import { FormularioDeCompra } from "./formulario";
 import { ACotizar } from "./a-cotizar";
 
@@ -233,6 +234,9 @@ async function Compra() {
           alFlete: valorDeRegla(ajustes, "descuento_al_flete") === "si",
           sinEscalaConLista: valorDeRegla(ajustes, "escala_con_lista") === "no",
         }}
+        // El borrador del navegador es de quien lo escribió: en una compu
+        // compartida, el siguiente no hereda los datos del anterior.
+        duenio={sesion?.userId ?? ANONIMO}
         zonas={zonas}
         sucursales={sucursales}
         // Qué sucursal no tiene todo para retirar: el selector lo dice

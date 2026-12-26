@@ -271,7 +271,9 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 	if v := s.lim.PorAmbos(ctx, limites.Comprar, ip, "correo", d.Email); !v.Permitido {
 		return nil, espera(v)
 	}
-	carrito, err := s.Obtener(ctx, q)
+	// El carrito con los cortes ya resueltos con la lista vigente: lo que
+	// mostró la pantalla es lo que se cobra.
+	carrito, lista, resueltos, msg, err := s.obtener(ctx, q)
 	if err != nil {
 		return nil, err
 	}
@@ -279,13 +281,10 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		return nil, fallo(MsjVacio)
 	}
 	cartID := *carrito.ID
-	lista, err := s.cat.Vigente(ctx, q.Ses)
-	if err != nil {
+	if ok, err := s.medioDisponible(ctx, d.MedioPago, lista.EsDiferenciada); err != nil {
 		return nil, err
-	}
-	resueltos, msg, err := s.cortes.ResolverCarrito(ctx, lista, cartID)
-	if err != nil {
-		return nil, err
+	} else if !ok {
+		return nil, falloDeFormulario(&ErrorDeFormulario{Campo: "medioPago", Mensaje: MsjMedioApagado})
 	}
 	if msg != "" {
 		return nil, fallo(msg)

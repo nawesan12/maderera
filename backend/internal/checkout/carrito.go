@@ -16,6 +16,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -65,6 +67,90 @@ func HayDatosParaTransferir(ctx context.Context, c interface {
 	var hay bool
 	err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM datos_bancarios WHERE coalesce(cbu, '') <> '' OR coalesce(alias, '') <> '')`).Scan(&hay)
 	return hay, err
+}
+
+// MsjMedioApagado: la clienta apagó ese medio en Textos y fotos del sitio
+// después de que el formulario se abrió (o el borrador lo guardó de antes).
+const MsjMedioApagado = "Ese medio de pago ya no está disponible: elegí otro."
+
+// mediosDeLaTienda son los que la compra ofrece en la lista, en el orden de
+// la pantalla (formulario.tsx, mediosDe). La cuenta corriente va aparte: la
+// decide el crédito.
+var mediosDeLaTienda = []string{"mercado_pago", "transferencia", "debito", "efectivo"}
+
+// claveMostrar es el interruptor del medio en Textos y fotos del sitio
+// (lib/sitio/editables/carrito.ts, compra.pago.<medio>.mostrar).
+func claveMostrar(medio string) string {
+	return "compra.pago." + strings.ReplaceAll(medio, "_", "-") + ".mostrar"
+}
+
+// MedioOfrecido espeja lo que la pantalla ofrece: de los medios posibles
+// (los que tienen con qué cobrarse y pagan el precio que se mostró), los que
+// la clienta no apagó; si los apagó todos, se ofrecen igual (un pedido sin
+// forma de pago no se puede confirmar). Un medio que no es de la lista o no
+// es posible dice que sí: lo frenan sus propios controles, con su mensaje.
+// Antes Go no miraba el interruptor: un «efectivo» guardado en el borrador
+// del navegador pasaba con su descuento aunque ya no se ofreciera.
+func MedioOfrecido(medio string, posibles []string, apagados map[string]bool) bool {
+	if !apagados[medio] || !slices.Contains(posibles, medio) {
+		return true
+	}
+	for _, p := range posibles {
+		if !apagados[p] {
+			return false
+		}
+	}
+	return true
+}
+
+// mediosApagados son los que la clienta apagó, por medio.
+func mediosApagados(ctx context.Context, c interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}) (map[string]bool, error) {
+	claves := make([]string, len(mediosDeLaTienda))
+	for i, m := range mediosDeLaTienda {
+		claves[i] = claveMostrar(m)
+	}
+	filas, err := c.Query(ctx, `SELECT clave FROM textos_del_sitio WHERE clave = ANY($1) AND valor = 'no'`, claves)
+	if err != nil {
+		return nil, err
+	}
+	apagadas, err := pgx.CollectRows(filas, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, m := range mediosDeLaTienda {
+		out[m] = slices.Contains(apagadas, claveMostrar(m))
+	}
+	return out, nil
+}
+
+// medioDisponible dice si la compra puede pagarse con ese medio según lo
+// que la tienda ofrece hoy.
+func (s *Servicio) medioDisponible(ctx context.Context, medio string, diferenciada bool) (bool, error) {
+	if !slices.Contains(mediosDeLaTienda, medio) {
+		return true, nil
+	}
+	apagados, err := mediosApagados(ctx, s.pool)
+	if err != nil || !apagados[medio] {
+		return true, err
+	}
+	hayBanco, err := HayDatosParaTransferir(ctx, s.pool)
+	if err != nil {
+		return false, err
+	}
+	var posibles []string
+	for _, m := range mediosDeLaTienda {
+		switch {
+		case !ventas.MedioPermitido(m, diferenciada):
+		case m == "mercado_pago" && s.PagoOnline != nil && !s.PagoOnline():
+		case m == "transferencia" && !hayBanco:
+		default:
+			posibles = append(posibles, m)
+		}
+	}
+	return MedioOfrecido(medio, posibles, apagados), nil
 }
 
 // Nuevo arma el servicio.
@@ -249,16 +335,61 @@ func (s *Servicio) Adoptar(ctx context.Context, userID, token string) error {
 
 // Obtener es obtenerCarrito: los renglones con el precio de la lista de
 // quien mira, los descuentos por volumen y los cortes. No crea nada.
+//
+// Los cortes salen cotizados con la lista y las tarifas de hoy, como los
+// productos: antes salían con el total guardado al armarlos, que nada
+// actualizaba, y la compra cobraba el recalculado (otro número, y otro más
+// al entrar como profesional).
 func (s *Servicio) Obtener(ctx context.Context, q Quien) (Carrito, error) {
+	c, _, _, _, err := s.obtener(ctx, q)
+	return c, err
+}
+
+// obtener es Obtener con lo que la compra vuelve a usar: la lista vigente y
+// los cortes resueltos (o el mensaje de por qué uno no se puede comprar; con
+// mensaje, los cortes quedan con su total guardado y la compra se frena).
+func (s *Servicio) obtener(ctx context.Context, q Quien) (Carrito, catalogo.Lista, []cortes.CorteResuelto, string, error) {
 	id, err := idDelCarrito(ctx, s.pool, q)
 	if err != nil || id == "" {
-		return CarritoVacio(), err
+		return CarritoVacio(), catalogo.Lista{}, nil, "", err
 	}
 	lista, err := s.cat.Vigente(ctx, q.Ses)
 	if err != nil {
-		return Carrito{}, err
+		return Carrito{}, lista, nil, "", err
 	}
-	return s.leer(ctx, s.pool, id, lista)
+	c, err := s.leer(ctx, s.pool, id, lista)
+	if err != nil || len(c.Cortes) == 0 {
+		return c, lista, []cortes.CorteResuelto{}, "", err
+	}
+	resueltos, msg, err := s.cortes.ResolverCarrito(ctx, lista, id)
+	if err != nil {
+		return Carrito{}, lista, nil, "", err
+	}
+	if msg == "" {
+		c = CortesAlPrecioVigente(c, resueltos)
+	}
+	return c, lista, resueltos, msg, nil
+}
+
+// CortesAlPrecioVigente pone en cada corte del carrito lo que cuesta hoy (lo
+// mismo que cobra la compra) y rehace el subtotal.
+func CortesAlPrecioVigente(c Carrito, resueltos []cortes.CorteResuelto) Carrito {
+	porID := make(map[string]cortes.CorteResuelto, len(resueltos))
+	for _, r := range resueltos {
+		porID[r.ID] = r
+	}
+	subtotal := 0.0
+	for _, i := range c.Items {
+		subtotal += i.Subtotal
+	}
+	for i, x := range c.Cortes {
+		if r, ok := porID[x.ID]; ok {
+			c.Cortes[i].Total, c.Cortes[i].Placas, c.Cortes[i].Pasadas = r.Cuenta.Total, r.Placas, r.Pasadas
+		}
+		subtotal += c.Cortes[i].Total
+	}
+	c.Subtotal = subtotal
+	return c
 }
 
 type lector interface {

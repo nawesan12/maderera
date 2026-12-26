@@ -90,6 +90,18 @@ type Resultado struct {
 
 func fallo(m string) error { return plataforma.NuevoProblema(http.StatusUnprocessableEntity, m) }
 
+// falloDeFormulario es el 422 de un dato mal cargado, con el campo: la
+// pantalla de la compra lo muestra al lado de ese campo (el rediseño del
+// checkout, 26/12/2026). Sin campo, el mismo 422 de siempre.
+func falloDeFormulario(e *ErrorDeFormulario) error {
+	if e.Campo == "" {
+		return fallo(e.Mensaje)
+	}
+	p := plataforma.Invalido(map[string]string{e.Campo: e.Mensaje})
+	p.Detalle = e.Mensaje
+	return p
+}
+
 func uuid() string {
 	var b [16]byte
 	_, _ = rand.Read(b[:])

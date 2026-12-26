@@ -123,6 +123,20 @@ func TestImporteDelCorreoConCentavos(t *testing.T) {
 	}
 }
 
+// La cantidad del renglón concuerda con su unidad (la tienda encendida,
+// 26/12/2026): el pedido recibido decía «(5 pasada)».
+func TestUnidadDelCorreoConcuerda(t *testing.T) {
+	casos := []struct{ u, cant, quiere string }{
+		{"pasada", "5", "cortes"}, {"pasada", "1", "corte"}, {"placa", "2", "placas"}, {"placa", "1", "placa"},
+		{"unidad", "3", "unidades"}, {"metro_lineal", "12.5", "m"}, {"rollo", "2", "rollos"}, {"u.", "4", "u."},
+	}
+	for _, c := range casos {
+		if got := UnidadDelCorreo(c.u, c.cant); got != c.quiere {
+			t.Errorf("UnidadDelCorreo(%q, %q) = %q, quiere %q", c.u, c.cant, got, c.quiere)
+		}
+	}
+}
+
 // comoHTML: en el TS los párrafos y el cierre eran HTML; el golden los
 // compara como tales.
 func comoHTML(xs []string) []HTML {

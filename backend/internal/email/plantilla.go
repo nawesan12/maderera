@@ -170,9 +170,42 @@ func filaDato(b Bloque) string {
 
 func cantidadDe(l LineaCorreo) string {
 	if l.Unidad != "" {
-		return l.Cantidad + " " + l.Unidad
+		return l.Cantidad + " " + UnidadDelCorreo(l.Unidad, l.Cantidad)
 	}
 	return l.Cantidad
+}
+
+// unidadesDelCorreo son las unidades de order_items dichas como en el resto
+// de lo que lee el cliente: el corte se cobra por pasada y se dice «cortes»
+// (como el remito y el mostrador), y lo abreviado no se pluraliza.
+var unidadesDelCorreo = map[string][2]string{
+	"pasada":         {"corte", "cortes"},
+	"metro_lineal":   {"m", "m"},
+	"metro_cuadrado": {"m²", "m²"},
+	"litro":          {"l", "l"},
+	"kg":             {"kg", "kg"},
+	"media_placa":    {"media placa", "medias placas"},
+}
+
+// UnidadDelCorreo concuerda la unidad con la cantidad: el pedido recibido
+// decía «Corte a medida · 4 piezas (5 pasada)» (la tienda encendida,
+// 26/12/2026). La cantidad llega ya escrita («5», «2.5»).
+func UnidadDelCorreo(u, cantidad string) string {
+	uno := cantidad == "1"
+	if par, ok := unidadesDelCorreo[u]; ok {
+		if uno {
+			return par[0]
+		}
+		return par[1]
+	}
+	u = strings.ReplaceAll(u, "_", " ")
+	if uno || u == "" || strings.HasSuffix(u, "s") || strings.ContainsAny(u, ". ²") || len([]rune(u)) <= 2 {
+		return u
+	}
+	if strings.ContainsAny(u[len(u)-1:], "aeiou") {
+		return u + "s"
+	}
+	return u + "es"
 }
 
 func filaLinea(l LineaCorreo) string {

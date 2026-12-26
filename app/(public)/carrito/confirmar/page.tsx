@@ -10,7 +10,9 @@ import {
   clienteDeLaSesion,
   creditoDisponible,
   misDirecciones,
+  permisosDe,
 } from "@/lib/dal/cuenta";
+import { Lock } from "lucide-react";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
 import { listaVigente } from "@/lib/dal/precios-sesion";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
@@ -132,6 +134,33 @@ async function Compra() {
       textos(),
     ]);
 
+  // Una persona invitada sin permiso de pedir llegaba al final del formulario
+  // para enterarse (la tienda encendida, 26/12/2026): se le dice antes.
+  const persona = cliente !== null && cliente.titular === false;
+  if (persona && !permisosDe(cliente).pedidos) {
+    return (
+      <div className="contenedor pb-[70px] pt-6">
+        <div className="superficie mx-auto flex max-w-[560px] items-start gap-4 rounded-[16px] px-6 py-6 lg:mx-0">
+          <span className="ficha-icono flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-[19px] font-bold tracking-[-0.02em]">{tx.t("compra.sin-permiso.titulo")}</h2>
+            <p className="mt-1.5 text-[15.5px] text-texto-2">
+              {rellenar(tx.t("compra.sin-permiso.texto"), { cuenta: cliente.nombre })}
+            </p>
+            <Link
+              href="/carrito"
+              className="mt-4 inline-flex h-11 items-center rounded-[10px] px-1 text-[15px] font-semibold text-acento-texto hover:underline"
+            >
+              {tx.t("compra.volver")}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const enlaceCotizacion =
     aCotizar.length > 0
       ? await enlaceWhatsapp(
@@ -188,9 +217,12 @@ async function Compra() {
             unidad: "trabajo",
             cantidad: 1,
             subtotal: c.total,
+            esCorte: true,
           })),
         ]}
         subtotal={carrito.subtotal}
+        ahorroPorVolumen={carrito.ahorroPorVolumen}
+        hayCortes={carrito.cortes.length > 0}
         escalasDePago={await escalasDePago()}
         // El precio mayorista es de contado: con una lista diferenciada no se
         // ofrecen ni crédito ni Mercado Pago.
@@ -208,11 +240,17 @@ async function Compra() {
         retiro={retiro}
         textosRetiro={resolver(tx.t, RETIRO)}
         textos={{ ...resolver(tx.t, FORMULARIO_COMPRA), subtotal: tx.t("compra.pedido.subtotal") }}
-        datosIniciales={{
-          nombre: cliente?.nombre ?? sesion?.name ?? "",
-          email: cliente?.email ?? sesion?.email ?? "",
-          telefono: cliente?.telefono ?? "",
-        }}
+        // Quien compra para una cuenta ajena es él, no el titular: el
+        // formulario le ponía el nombre del dueño de la cuenta.
+        datosIniciales={
+          persona
+            ? { nombre: sesion?.name ?? "", email: sesion?.email ?? "", telefono: "" }
+            : {
+                nombre: cliente?.nombre ?? sesion?.name ?? "",
+                email: cliente?.email ?? sesion?.email ?? "",
+                telefono: cliente?.telefono ?? "",
+              }
+        }
         cuentaCorriente={{
           habilitado: credito.habilitado,
           disponible: credito.disponible,

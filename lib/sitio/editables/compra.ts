@@ -97,6 +97,28 @@ export const SEGUIMIENTO = {
     "Venció sin pagar: debajo",
     "No se acreditó el pago a tiempo y liberamos la mercadería. Si todavía lo querés, armalo de nuevo desde el catálogo o escribinos por WhatsApp y te lo preparamos.",
   ),
+  // Lo que falta pagar o no se aprobó (la tienda encendida, 26/12/2026): la
+  // cabecera decía «Listo, recibimos tu pedido» con el tilde verde a un
+  // pago rechazado.
+  faltaPagar: c("pedido.estado.falta-pagar", "Falta pagar: título", "Falta el pago"),
+  faltaPagarBajada: c(
+    "pedido.estado.falta-pagar-bajada",
+    "Falta pagar: debajo",
+    "Pedido {numero}. Lo reservamos hasta que se acredite.",
+    "{numero} es el del pedido.",
+  ),
+  pagoRechazado: c("pedido.estado.pago-rechazado", "Pago no aprobado: título", "El pago no se aprobó"),
+  pagoRechazadoBajada: c(
+    "pedido.estado.pago-rechazado-bajada",
+    "Pago no aprobado: debajo",
+    "Pedido {numero}. Probá de nuevo con otra tarjeta o medio.",
+    "{numero} es el del pedido.",
+  ),
+  pagoTarde: c(
+    "pedido.estado.pago-tarde-bajada",
+    "Pagó después de que venció: debajo",
+    "Tu pago llegó después de que el pedido venció. Te lo devolvemos por el mismo medio, o escribinos por WhatsApp si lo querés igual.",
+  ),
   descuento: c("pedido.descuento", "Renglón del descuento", "Descuento"),
   descuentoTransferencia: c(
     "pedido.descuento-transferencia",
@@ -208,7 +230,7 @@ export const CAMBIOS = {
 export const OPINAR = {
   titulo: c("opinar.titulo", "Título", "¿Qué te pareció?"),
   placeholder: c("opinar.placeholder", "Dentro del campo de texto", "Cómo llegó, si era lo que esperabas…"),
-  boton: c("opinar.boton", "Botón", "Publicar reseña"),
+  boton: c("opinar.boton", "Botón", "Enviar reseña"),
   enviada: c("opinar.enviada", "Ya opinó", "Enviada"),
 } satisfies Record<string, CampoEditable>;
 

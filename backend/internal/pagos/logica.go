@@ -172,6 +172,9 @@ type SolicitudPreferencia struct {
 	Pagador     *Pagador          `json:"pagador"`
 	URLRetorno  string            `json:"urlRetorno"`
 	URLWebhook  string            `json:"urlWebhook"`
+	// Vence: hasta cuándo se puede pagar (el pedido de la tienda vence sin
+	// pagar). Nil: sin plazo.
+	Vence *time.Time `json:"vence,omitempty"`
 }
 
 type itemMP struct {
@@ -196,7 +199,16 @@ type CuerpoPreferencia struct {
 	NotificationURL     string            `json:"notification_url"`
 	BackURLs            map[string]string `json:"back_urls"`
 	AutoReturn          string            `json:"auto_return"`
+	// El plazo del link y de los cupones en efectivo (Rapipago, Pago
+	// Fácil): con el pedido vencido no se puede empezar a pagar.
+	Expires          bool   `json:"expires,omitempty"`
+	ExpirationDateTo string `json:"expiration_date_to,omitempty"`
+	DateOfExpiration string `json:"date_of_expiration,omitempty"`
 }
+
+// formatoMP es la fecha como la pide Mercado Pago: ISO 8601 con milisegundos
+// y el huso.
+const formatoMP = "2006-01-02T15:04:05.000-07:00"
 
 // cortarUTF16 es .slice(0, n) de JS: cuenta unidades UTF-16.
 func cortarUTF16(s string, n int) string {
@@ -220,12 +232,17 @@ func ArmarPreferencia(s SolicitudPreferencia) CuerpoPreferencia {
 	if s.Pagador != nil && s.Pagador.Email != nil && *s.Pagador.Email != "" {
 		payer = &payerMP{Name: s.Pagador.Nombre, Email: *s.Pagador.Email}
 	}
-	return CuerpoPreferencia{
+	c := CuerpoPreferencia{
 		Items: items, Payer: payer, ExternalReference: s.Referencia, StatementDescriptor: "MADERERA JBJ",
 		NotificationURL: s.URLWebhook,
 		BackURLs:        map[string]string{"success": s.URLRetorno, "pending": s.URLRetorno, "failure": s.URLRetorno},
 		AutoReturn:      "approved",
 	}
+	if s.Vence != nil {
+		v := s.Vence.Format(formatoMP)
+		c.Expires, c.ExpirationDateTo, c.DateOfExpiration = true, v, v
+	}
+	return c
 }
 
 // PagoRemoto es lo que el proveedor dice de un pago.

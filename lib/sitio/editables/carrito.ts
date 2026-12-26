@@ -198,18 +198,18 @@ export const COTIZAR = {
 export const FINALIZAR = {
   volver: c("compra.volver", "Enlace para volver", "Volver al carrito"),
   titulo: c("compra.titulo", "Título", "Finalizar compra"),
-  bajada: c("compra.bajada", "Debajo del título", "Tus datos, cómo lo recibís y cómo pagás. Nada más."),
+  bajada: c("compra.bajada", "Debajo del título", "Cómo lo recibís, tus datos y cómo pagás."),
 } satisfies Record<string, CampoEditable>;
 
 /** Los textos del formulario de la compra (componente de cliente). */
 export const FORMULARIO_COMPRA = {
-  pasoDatos: c("compra.datos.titulo", "Paso 1: título", "Tus datos"),
+  pasoDatos: c("compra.datos.titulo", "Paso 2: título", "Tus datos"),
   nombre: c("compra.datos.nombre", "Campo nombre", "Nombre y apellido"),
   telefono: c("compra.datos.telefono", "Campo teléfono", "Teléfono"),
   telefonoEjemplo: c("compra.datos.telefono-ejemplo", "Ejemplo de teléfono", "223 555-1234"),
   correo: c("compra.datos.correo", "Campo correo", "Correo"),
   correoAyuda: c("compra.datos.correo-ayuda", "Debajo del correo", "Te mandamos ahí la confirmación del pedido."),
-  pasoEntrega: c("compra.entrega.titulo", "Paso 2: título", "Cómo lo recibís"),
+  pasoEntrega: c("compra.entrega.titulo", "Paso 1: título", "Cómo lo recibís"),
   retiro: c("compra.entrega.retiro", "Retiro: título", "Retiro en sucursal"),
   retiroDetalle: c("compra.entrega.retiro-detalle", "Retiro: detalle", "Sin costo"),
   envio: c("compra.entrega.envio", "Envío: título", "Envío a domicilio"),
@@ -266,6 +266,40 @@ export const FORMULARIO_COMPRA = {
     "Letra chica",
     "Al confirmar te contactamos para coordinar el pago y la entrega. No se cobra nada en este paso.",
   ),
+  // El rediseño del checkout (26/12/2026).
+  letraChicaMercadoPago: c(
+    "compra.resumen.letra-chica-mp.parrafo",
+    "Letra chica, si paga con Mercado Pago",
+    "Al confirmar te llevamos a pagar. El pedido queda reservado hasta que se acredite.",
+  ),
+  stockTodo: c("compra.entrega.stock-todo", "Sucursal con todo", "Tiene todo"),
+  listoDesde: c(
+    "compra.entrega.listo-desde",
+    "Cuándo está listo para retirar",
+    "Listo {dia} desde las {hora} h",
+    "{dia} es «hoy», «mañana» o «el lunes»; {hora}, la hora en punto.",
+  ),
+  conCorte: c("compra.entrega.con-corte", "Con un corte en el carrito", "El corte se hace por turno: te avisamos cuando esté"),
+  fleteExplicado: c(
+    "compra.entrega.flete-explicado",
+    "Zona a cotizar: explicación",
+    "El flete depende del volumen y la distancia. Te pasamos el costo antes de despachar.",
+  ),
+  envioCoordinamos: c("compra.entrega.coordinamos", "Envío: cuándo", "Coordinamos el día de entrega por WhatsApp"),
+  agregarNota: c("compra.notas.agregar", "Botón para sumar una nota", "Agregar una nota"),
+  sacarNota: c("compra.notas.sacar", "Botón para sacar la nota", "Sin nota"),
+  cambiarDatos: c("compra.datos.cambiar", "Botón para cambiar los datos", "Cambiar"),
+  verDetalle: c("compra.resumen.ver", "Teléfono: abrir el detalle", "Ver detalle"),
+  ocultarDetalle: c("compra.resumen.ocultar", "Teléfono: cerrar el detalle", "Ocultar detalle"),
+  ahorroVolumen: c("compra.resumen.ahorro", "Ahorro por cantidad", "Incluye {monto} de ahorro por cantidad", "{monto} es lo que ahorra."),
+  revisa: c("compra.errores.revisa", "Arriba de todo, si falta algo", "Revisá lo marcado para seguir."),
+  sinPermisoTitulo: c("compra.sin-permiso.titulo", "Persona sin permiso para pedir: título", "Para comprar te falta un permiso"),
+  sinPermisoTexto: c(
+    "compra.sin-permiso.texto",
+    "Persona sin permiso para pedir: texto",
+    "Estás en la cuenta de {cuenta} y todavía no te dejó hacer pedidos. Pedíselo desde «Personas con acceso».",
+    "{cuenta} es el titular.",
+  ),
 } satisfies Record<string, CampoEditable>;
 
 const F = FORMULARIO_COMPRA;
@@ -274,10 +308,10 @@ const F = FORMULARIO_COMPRA;
 export const SECCIONES_DE_LA_COMPRA = [
   { id: "encabezado", titulo: "Encabezado", campos: Object.values(FINALIZAR) },
   { id: "cotizar", titulo: "Productos que se cotizan", campos: Object.values(COTIZAR) },
-  { id: "datos", titulo: "Paso 1: tus datos", campos: [F.pasoDatos, F.nombre, F.telefono, F.telefonoEjemplo, F.correo, F.correoAyuda] },
+  { id: "datos", titulo: "Paso 2: tus datos", campos: [F.pasoDatos, F.nombre, F.telefono, F.telefonoEjemplo, F.correo, F.correoAyuda] },
   {
     id: "entrega",
-    titulo: "Paso 2: cómo lo recibís",
+    titulo: "Paso 1: cómo lo recibís",
     campos: [
       F.pasoEntrega,
       F.retiro,
@@ -321,10 +355,32 @@ export const SECCIONES_DE_LA_COMPRA = [
       F.faltaMedio,
     ],
   },
-  { id: "notas", titulo: "Paso 4: notas", campos: [F.pasoNotas, F.notasEjemplo] },
+  { id: "notas", titulo: "Notas", campos: [F.pasoNotas, F.notasEjemplo, F.agregarNota, F.sacarNota] },
   {
     id: "resumen",
     titulo: "Resumen y confirmar",
-    campos: [F.tuPedido, F.envioResumen, F.retirasVos, F.total, F.confirmar, F.confirmando, F.letraChica],
+    campos: [
+      F.tuPedido,
+      F.envioResumen,
+      F.retirasVos,
+      F.total,
+      F.ahorroVolumen,
+      F.verDetalle,
+      F.ocultarDetalle,
+      F.confirmar,
+      F.confirmando,
+      F.letraChica,
+      F.letraChicaMercadoPago,
+    ],
+  },
+  {
+    id: "cuando",
+    titulo: "Cuándo lo tenés",
+    campos: [F.stockTodo, F.listoDesde, F.conCorte, F.fleteExplicado, F.envioCoordinamos],
+  },
+  {
+    id: "avisos",
+    titulo: "Avisos y errores",
+    campos: [F.cambiarDatos, F.revisa, F.sinPermisoTitulo, F.sinPermisoTexto],
   },
 ];

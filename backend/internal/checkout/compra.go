@@ -250,7 +250,7 @@ func RepartirDescuento(lineas []lineaDePedido, cu Cuentas) ([]lineaDePedido, Cue
 func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[string]any) (*Compra, error) {
 	d, e := LeerDatosDeCompra(m)
 	if e != nil {
-		return nil, fallo(e.Mensaje)
+		return nil, falloDeFormulario(e)
 	}
 	// Mercado Pago sin con qué cobrar, o transferencia sin los datos para
 	// transferir: la tienda ya no los ofrece, y si llegan igual no se crea un

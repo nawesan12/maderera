@@ -152,7 +152,7 @@ export function VistaDelCarrito({
     <div className="min-h-screen bg-sitio-alt">
       <Encabezado productos={items.length} cortes={cortes.length} tx={tx} />
 
-      <div className="contenedor pb-[70px] pt-6">
+      <div className="contenedor pb-[150px] pt-6 lg:pb-[70px]">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_344px] lg:items-start">
           {/* Ítems */}
           <div>
@@ -203,7 +203,7 @@ export function VistaDelCarrito({
                 piezas tiene. Se quitan enteros; para cambiar una medida se
                 arma de nuevo, que es más rápido que editar renglones. */}
             {cortes.length > 0 && (
-              <Card className="overflow-hidden rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
+              <Card className="superficie overflow-hidden rounded-[16px] border-0">
                 <CardContent className="p-0">
                   <ul className="divide-y divide-linea-tenue">
                     {cortes.map((corte) => (
@@ -265,7 +265,7 @@ export function VistaDelCarrito({
             )}
 
             {items.length > 0 && (
-            <Card className="overflow-hidden rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
+            <Card className="superficie overflow-hidden rounded-[16px] border-0">
               <CardContent className="p-0">
                 <ul className="divide-y divide-linea-tenue">
                   {items.map((item) => {
@@ -420,9 +420,9 @@ export function VistaDelCarrito({
 
           {/* Resumen */}
           <aside className="flex flex-col gap-3 lg:sticky lg:top-[92px] lg:self-start">
-            <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
-              <CardContent className="p-5">
-                <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-texto-3">
+            <Card className="superficie rounded-[16px] border-0">
+              <CardContent className="p-6">
+                <h2 className="text-[17px] font-bold tracking-[-0.01em]">
                   {tx.resumen}
                 </h2>
 
@@ -536,6 +536,26 @@ export function VistaDelCarrito({
               </section>
             )}
           </aside>
+        </div>
+      </div>
+
+      {/* En el teléfono, el total y el paso siguiente quedan fijos abajo,
+          como en la compra: el resumen está al final de la lista y el
+          WhatsApp flotante tapaba el total (el rediseño del checkout,
+          26/12/2026). El flotante sube encima de la barra. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden" data-sin-flotantes>
+        <div className="superficie flex items-center gap-3 rounded-t-[18px] px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(60_50_40_/_0.45)]">
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] text-texto-2">{tx.total}</p>
+            <p className="tabular text-[20px] font-bold leading-tight">{formatearPrecio(String(totalGeneral))}</p>
+          </div>
+          <Link
+            href="/carrito/confirmar"
+            className="boton-accion inline-flex h-[52px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[12px] px-4 text-[15px] font-semibold"
+          >
+            {tx.continuar}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </div>

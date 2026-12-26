@@ -16,6 +16,8 @@ import {
   Truck,
   UserRound,
   XCircle,
+  CreditCard,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +36,7 @@ import { OpinarDelPedido } from "@/components/pedidos/opinar-del-pedido";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { ZonaSinFlotante } from "@/components/whatsapp/zona-sin-flotante";
+import { OlvidarBorrador } from "./olvidar-borrador";
 
 /*
  * El título se resuelve consultando, y no como constante, porque esta ruta cae
@@ -120,8 +123,17 @@ async function Seguimiento({
     pedido.sucursalSlug ? sucursalDelSitio(pedido.sucursalSlug) : undefined,
   ]);
   const cobro = estadoDelCobro?.cobro ?? null;
-  const rechazado = cobro?.estado === "rechazado";
-  const cabecera = cabeceraDelEstado(pedido, txSeguimiento);
+  // El pago va arriba de todo cuando es lo que falta: rechazado, o Mercado
+  // Pago sin pagar todavía (el botón de pagar quedaba abajo del detalle).
+  const rechazado =
+    cobro?.estado === "rechazado" ||
+    (pedido.medioPago === "mercado_pago" &&
+      pedido.estadoPago !== "pagado" &&
+      pedido.estado === "pendiente" &&
+      !pedido.sinPrecios &&
+      cobro?.estado !== "pendiente" &&
+      cobro?.estado !== "aprobado");
+  const cabecera = cabeceraDelEstado(pedido, txSeguimiento, cobro?.estado ?? null);
   const Icono = cabecera.icono;
 
   const sumaRenglones = items.reduce((s, i) => s + Number(i.subtotal), 0);
@@ -176,6 +188,7 @@ async function Seguimiento({
         {/* La cabecera dice en qué está el pedido: decía «Listo, recibimos
             tu pedido» y «Ya estamos preparando» a un pedido retirado y
             firmado (M2S1-103, M3S4-043). */}
+        <OlvidarBorrador />
         <div className="mb-8 text-center">
           <div className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full ${cabecera.fondo}`}>
             <Icono className="h-8 w-8 text-white" strokeWidth={2.5} />
@@ -396,6 +409,7 @@ type PedidoSeguido = NonNullable<Awaited<ReturnType<typeof pedidoParaSeguimiento
 function cabeceraDelEstado(
   p: PedidoSeguido,
   tx: TextosDe<typeof SEGUIMIENTO>,
+  cobro: string | null,
 ): {
   titulo: string;
   bajada?: React.ReactNode;
@@ -408,8 +422,16 @@ function cabeceraDelEstado(
     case "cancelado":
       // Se canceló solo porque nadie lo pagó a tiempo: que diga eso y cómo
       // volver a pedirlo (abajo están el catálogo y el WhatsApp).
+      // Un pago que llegó después de vencer queda en revisión para
+      // devolverlo: decía «No se acreditó el pago a tiempo» a quien acababa
+      // de pagar (la tienda encendida, 26/12/2026).
       return p.vencidoAt
-        ? { titulo: tx.vencido, bajada: tx.vencidoBajada, icono: XCircle, fondo: "bg-muted-foreground" }
+        ? {
+            titulo: tx.vencido,
+            bajada: cobro === "en_revision" || cobro === "aprobado" ? tx.pagoTarde : tx.vencidoBajada,
+            icono: XCircle,
+            fondo: "bg-muted-foreground",
+          }
         : { titulo: tx.cancelado, icono: XCircle, fondo: "bg-muted-foreground" };
     case "entregado": {
       const dia = p.entregadoAt ? ` el ${fechaCorta.format(new Date(p.entregadoAt))}` : "";
@@ -432,6 +454,14 @@ function cabeceraDelEstado(
     case "preparando":
       return { titulo: tx.preparando, icono: Package, fondo: naranja };
     default:
+      // Se paga antes de preparar y todavía no se pagó: el tilde verde y
+      // «Listo, recibimos tu pedido» se leían como una compra cerrada, aun
+      // con el pago rechazado (la tienda encendida, 26/12/2026).
+      if (p.medioPago === "mercado_pago" && p.estadoPago !== "pagado" && cobro !== "pendiente" && cobro !== "aprobado") {
+        return cobro === "rechazado"
+          ? { titulo: tx.pagoRechazado, bajada: rellenar(tx.pagoRechazadoBajada, { numero: p.numero }), icono: AlertTriangle, fondo: naranja }
+          : { titulo: tx.faltaPagar, bajada: rellenar(tx.faltaPagarBajada, { numero: p.numero }), icono: CreditCard, fondo: naranja };
+      }
       return {
         titulo: tx.recibido,
         bajada: rellenar(tx.recibidoBajada, { numero: p.numero }),

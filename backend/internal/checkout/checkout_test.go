@@ -272,6 +272,12 @@ func TestConfirmarCompra(t *testing.T) {
 		!strings.Contains(b, "Para el envío necesitamos la zona y la dirección.") {
 		t.Fatalf("envío: %d %s", code, b)
 	}
+	// Un dato mal cargado viene con su campo: la pantalla lo muestra al
+	// lado (el rediseño del checkout, 26/12/2026).
+	if code, b := pedir(t, c, "POST", u+"/confirmar", e.compra(map[string]any{"email": "juan@"})); code != 422 ||
+		!strings.Contains(b, `"email":"Revisá el correo."`) {
+		t.Fatalf("correo mal: %d %s", code, b)
+	}
 	if code, b := pedir(t, c, "POST", u+"/confirmar", e.compra(map[string]any{"medioPago": "cuenta_corriente"})); code != 422 ||
 		!strings.Contains(b, "Necesitás iniciar sesión con tu cuenta.") {
 		t.Fatalf("cuenta corriente sin sesión: %d %s", code, b)

@@ -108,7 +108,7 @@ export function FormularioResena({ item }: { item: ProductoResenable }) {
             className="mt-3 inline-flex h-11 items-center gap-2 rounded-[10px] bg-accion px-5 text-[15px] font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
-            Publicar reseña
+            Enviar reseña
           </button>
         </>
       )}

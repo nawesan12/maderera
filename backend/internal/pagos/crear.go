@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -87,12 +88,20 @@ func (s *Servicio) abrir(ctx context.Context, insertar func(prov string) (string
 
 // IniciarPagoDePedido es iniciarPagoDePedido: el checkout de un pedido.
 func (s *Servicio) IniciarPagoDePedido(ctx context.Context, pedido string, usuario *string) (*CobroAbierto, error) {
-	var numero, token, estadoPago string
+	var numero, token, estadoPago, estado string
 	var total jsmath.Num
 	var cliente, nombre, email *string
+	var vence *time.Time
+	// El plazo del pedido de la tienda que vence sin pagar
+	// (pedidos.candidatosAVencer): el link de Mercado Pago vence con él. Lo
+	// que cargó el personal, lo mayorista y lo que no es de la tienda no
+	// vence (la tienda encendida, 26/12/2026).
 	err := s.pool.QueryRow(ctx, `
-		SELECT numero, public_token, total, estado_pago::text, customer_id, contacto_nombre, contacto_email
-		FROM orders WHERE id = $1`, pedido).Scan(&numero, &token, &total, &estadoPago, &cliente, &nombre, &email)
+		SELECT o.numero, o.public_token, o.total, o.estado_pago::text, o.estado::text, o.customer_id, o.contacto_nombre, o.contacto_email,
+		       CASE WHEN o.origen = 'tienda' AND NOT o.mayorista AND $2 > 0
+		              AND NOT EXISTS (SELECT 1 FROM profiles pr WHERE pr.user_id = o.created_by_user_id AND pr.role = 'staff')
+		            THEN o.created_at + make_interval(hours => $2) END
+		FROM orders o WHERE o.id = $1`, pedido, s.cfg.VencenHoras).Scan(&numero, &token, &total, &estadoPago, &estado, &cliente, &nombre, &email, &vence)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fallo("El pedido no existe.")
 	}
@@ -101,6 +110,17 @@ func (s *Servicio) IniciarPagoDePedido(ctx context.Context, pedido string, usuar
 	}
 	if estadoPago == "pagado" {
 		return nil, fallo("Este pedido ya está pagado.")
+	}
+	// Vencido o cancelado: un pago ahora no tiene a dónde ir y habría que
+	// devolverlo (la tienda encendida, 26/12/2026).
+	if estado == "cancelado" {
+		return nil, fallo(MsjPedidoCancelado)
+	}
+	// Faltando menos de un cuarto de hora no se pone plazo: Mercado Pago
+	// rechaza uno que ya pasó, y el pedido vence en la próxima vuelta del
+	// worker.
+	if vence != nil && vence.Before(s.ahora().Add(15*time.Minute)) {
+		vence = nil
 	}
 	monto := float64(total)
 	if !(monto > 0) {
@@ -133,9 +153,13 @@ func (s *Servicio) IniciarPagoDePedido(ctx context.Context, pedido string, usuar
 			Pagador: &Pagador{Nombre: nombre, Email: email},
 			// Con token: quien vuelve de Mercado Pago puede no tener sesión.
 			URLRetorno: s.cfg.URLBase() + EnlaceDeSeguimiento(numero, token), URLWebhook: s.cfg.URLWebhook(),
+			Vence: vence,
 		}
 	})
 }
+
+// MsjPedidoCancelado: el pedido venció o se canceló antes de pagarlo.
+const MsjPedidoCancelado = "Este pedido ya no está vigente: venció o se canceló. Armalo de nuevo desde el catálogo o escribinos por WhatsApp."
 
 // IniciarPagoDeInscripcion es iniciarPagoDeInscripcion: la inscripción ya
 // está reservada (ocupa lugar) y se confirma cuando se acredita el pago.

@@ -1,22 +1,23 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
   AlertCircle,
   Banknote,
+  ChevronUp,
+  Clock,
   CreditCard,
   Loader2,
   MapPin,
+  PenLine,
   Plus,
   Receipt,
+  Scissors,
   Store,
   Truck,
   Wallet,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatearPrecio, medidasEnMetros, horarioParaLeer } from "@/lib/formato";
 import { PrecioSecundario } from "@/components/precio";
@@ -26,7 +27,15 @@ import {
   montoDelDescuentoDePago,
   type EscalaDePago,
 } from "@/lib/precios/medio-pago";
+import { listoParaRetirar, nombreDelDia } from "@/lib/checkout/estimado";
+import {
+  primerError,
+  validarCompra,
+  type CampoDeLaCompra,
+  type ErroresDeLaCompra,
+} from "@/lib/checkout/validar";
 import { confirmarCompra, type EstadoDeCompra } from "./actions";
+import { guardarBorrador, leerBorrador, type Borrador } from "@/lib/checkout/borrador";
 import type { ZonaEnvio } from "@/lib/dal/envios";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import type { TextosDe } from "@/lib/sitio/editables/catalogo";
@@ -40,6 +49,8 @@ interface ItemResumen {
   unidad: string;
   cantidad: number;
   subtotal: number;
+  /** Un corte a medida: va con su ícono, no es un producto con cantidad. */
+  esCorte?: boolean;
 }
 
 export interface DireccionElegible {
@@ -66,9 +77,21 @@ function mediosDe(tx: TextosDelFormulario) {
   ] as const;
 }
 
+const ID_DE_CAMPO: Record<CampoDeLaCompra, string> = {
+  nombre: "nombre",
+  telefono: "telefono",
+  email: "email",
+  sucursalId: "sucursal-elegida",
+  zonaId: "zona-elegida",
+  direccion: "direccion",
+  medioPago: "medio-elegido",
+};
+
 export function FormularioDeCompra({
   items,
   subtotal,
+  ahorroPorVolumen = 0,
+  hayCortes = false,
   zonas,
   sucursales,
   retiro = [],
@@ -85,6 +108,10 @@ export function FormularioDeCompra({
 }: {
   items: ItemResumen[];
   subtotal: number;
+  /** Lo que ya descontó la escala por cantidad (está adentro del subtotal). */
+  ahorroPorVolumen?: number;
+  /** Hay un corte a medida: el retiro espera al taller. */
+  hayCortes?: boolean;
   zonas: ZonaEnvio[];
   sucursales: { id: string; nombre: string; direccion: string; horario: string | null }[];
   /**
@@ -110,10 +137,9 @@ export function FormularioDeCompra({
   /** Descuentos por forma de pago. El servidor los vuelve a calcular al confirmar. */
   escalasDePago: EscalaDePago[];
   /**
-   * Si los precios que se están mostrando son los de una lista diferenciada.
-   *
-   * Cuando lo son, la tarjeta de crédito y Mercado Pago no se ofrecen: el
-   * precio mayorista es de contado. `confirmarCompra` lo vuelve a verificar.
+   * Si los precios que se están mostrando son los de una lista diferenciada:
+   * la tarjeta de crédito y Mercado Pago no se ofrecen, el precio mayorista
+   * es de contado. Go lo vuelve a verificar.
    */
   precioMayorista: boolean;
   /** Hay con qué cobrar en línea: sin eso Mercado Pago no se ofrece (M2S2-002). */
@@ -123,626 +149,902 @@ export function FormularioDeCompra({
   /** Las reglas de /admin/reglas que Go aplica al confirmar (M3S2-013, M3S3-020). */
   reglas: { alFlete: boolean; sinEscalaConLista: boolean };
 }) {
-  const [estado, accion, pendiente] = useActionState(
-    confirmarCompra,
-    {} as EstadoDeCompra,
-  );
+  const [estado, accion, pendiente] = useActionState(confirmarCompra, {} as EstadoDeCompra);
 
-  const [entrega, setEntrega] = useState<"retiro" | "envio">("retiro");
   const noAlcanza = (id: string) => retiro.find((r) => r.sucursalId === id && !r.alcanza);
-  // Arranca en la primera sucursal que tiene todo: elegir por defecto una
-  // que no tiene era mandar al cliente al rechazo.
-  const [sucursalId, setSucursalIdElegida] = useState(
-    sucursales.find((s) => !noAlcanza(s.id))?.id ?? sucursales[0]?.id ?? "",
-  );
-  // El rechazo de la sucursal se muestra junto al selector, hasta que se
-  // elige otra o se vuelve a confirmar.
-  const [errorVisto, setErrorVisto] = useState<EstadoDeCompra | null>(null);
-  const errorDeSucursal = estado.campo === "sucursalId" && errorVisto !== estado ? estado.error : undefined;
-  const setSucursalId = (id: string) => {
-    setSucursalIdElegida(id);
-    setErrorVisto(estado);
-  };
-  // El botón de confirmar queda lejos del selector (en el teléfono, abajo de
-  // todo): sin llevar la vista al aviso, el rechazo no se veía.
+  const sucursalQueTiene = sucursales.find((s) => !noAlcanza(s.id))?.id ?? sucursales[0]?.id ?? "";
+  const predeterminada = direcciones.find((d) => d.predeterminada) ?? direcciones[0];
+  const textoDe = (d: DireccionElegible | undefined) =>
+    d ? `${d.calle}, ${d.localidad}${d.notas ? ` (${d.notas})` : ""}` : "";
+
+  const [b, setB] = useState<Borrador>({
+    entrega: "retiro",
+    // Arranca en la primera sucursal que tiene todo: elegir por defecto una
+    // que no tiene era mandar al cliente al rechazo.
+    sucursalId: sucursalQueTiene,
+    zonaId: zonas[0]?.id ?? "",
+    direccionId: predeterminada?.id ?? "",
+    direccion: textoDe(predeterminada),
+    // Arranca sin elegir: quedaba marcado Mercado Pago y, sin cuenta
+    // corriente a la vista, salía un pedido que no se podía pagar (M3S1-031).
+    medioPago: "",
+    nombre: datosIniciales.nombre,
+    telefono: datosIniciales.telefono,
+    email: datosIniciales.email,
+    notas: "",
+  });
+  // Recién se guarda después de restaurar: si no, la primera pasada (y la
+  // doble de React en desarrollo) pisaba lo guardado con lo de arranque.
+  const [restaurado, setRestaurado] = useState(false);
+  // Lo guardado vuelve después de hidratar (el servidor no lo conoce). Lo que
+  // ya no existe —una sucursal, una zona, un medio apagado— no se restaura.
   useEffect(() => {
-    if (errorDeSucursal) document.getElementById("error-sucursal")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [errorDeSucursal]);
-  const [zonaId, setZonaId] = useState(zonas[0]?.id ?? "");
+    const g = leerBorrador();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- idem: marca que ya se leyó lo guardado
+    setRestaurado(true);
+    if (Object.keys(g).length === 0) return;
+    setB((v) => ({
+      ...v,
+      ...(g.entrega === "retiro" || g.entrega === "envio" ? { entrega: g.entrega } : {}),
+      ...(g.sucursalId && sucursales.some((s) => s.id === g.sucursalId) ? { sucursalId: g.sucursalId } : {}),
+      ...(g.zonaId && zonas.some((z) => z.id === g.zonaId) ? { zonaId: g.zonaId } : {}),
+      ...(g.direccionId !== undefined && (g.direccionId === "" || direcciones.some((d) => d.id === g.direccionId))
+        ? { direccionId: g.direccionId }
+        : {}),
+      ...(g.direccion ? { direccion: g.direccion } : {}),
+      ...(g.medioPago ? { medioPago: g.medioPago } : {}),
+      ...(g.nombre ? { nombre: g.nombre } : {}),
+      ...(g.telefono ? { telefono: g.telefono } : {}),
+      ...(g.email ? { email: g.email } : {}),
+      ...(g.notas ? { notas: g.notas } : {}),
+    }));
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (restaurado) guardarBorrador(b);
+  }, [b, restaurado]);
+  const poner = <K extends keyof Borrador>(k: K, v: Borrador[K]) => {
+    setB((x) => ({ ...x, [k]: v }));
+    setErrores((e) => {
+      const campo = (k === "direccionId" ? "direccion" : k) as CampoDeLaCompra;
+      if (!e[campo]) return e;
+      const n = { ...e };
+      delete n[campo];
+      return n;
+    });
+  };
+
+  // Los errores, al lado de cada campo. Los de Go (estado.campo) se suman a
+  // los de la pantalla hasta que se toca ese campo o se vuelve a confirmar.
+  const [errores, setErrores] = useState<ErroresDeLaCompra>({});
+  const [intentoVisto, setIntentoVisto] = useState<number | undefined>(undefined);
+  if (estado.intento !== intentoVisto) {
+    setIntentoVisto(estado.intento);
+    if (estado.campo && estado.error) setErrores({ [estado.campo]: estado.error });
+  }
+  const errorGeneral = estado.error && !estado.campo && estado.intento === intentoVisto ? estado.error : undefined;
+  useEffect(() => {
+    const c = primerError(errores);
+    if (c && estado.campo === c) document.getElementById(ID_DE_CAMPO[c])?.focus();
+  }, [errores, estado.campo]);
+
+  // Con todos los datos ya conocidos (sesión con teléfono), la tarjeta los
+  // muestra en un renglón y se abren solo si hay que cambiarlos.
+  const conocidos =
+    datosIniciales.nombre.trim().length >= 2 && datosIniciales.telefono.trim().length >= 6 && datosIniciales.email.includes("@");
+  const [editarDatos, setEditarDatos] = useState(!conocidos);
+  const datosAbiertos = editarDatos || Boolean(errores.nombre || errores.telefono || errores.email);
+
+  const [conNota, setConNota] = useState(false);
+  const notaAbierta = conNota || b.notas.length > 0;
+
+  // El estimado se calcula en el navegador: es la hora de quien compra, y el
+  // servidor corre en UTC.
+  const [estimado, setEstimado] = useState<string | null>(null);
+  useEffect(() => {
+    const e = listoParaRetirar(new Date());
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la hora del navegador, no la del servidor (UTC)
+    setEstimado(rellenar(tx.listoDesde, { dia: nombreDelDia(e), hora: e.hora }));
+  }, [tx.listoDesde]);
+
   const posibles = mediosHabilitados(mediosDe(tx), precioMayorista).filter(
-    (m) =>
-      (m.valor !== "mercado_pago" || pagoOnline) &&
-      (m.valor !== "transferencia" || hayDatosBancarios),
+    (m) => (m.valor !== "mercado_pago" || pagoOnline) && (m.valor !== "transferencia" || hayDatosBancarios),
   );
   const prendidos = posibles.filter((m) => m.mostrar !== "no");
   const medios = prendidos.length > 0 ? prendidos : posibles;
-  // Tipado como string y no como la unión de `MEDIOS`: la cuenta corriente es
-  // una opción más de esta pantalla y no sale de esa lista. Arranca sin
-  // elegir: quedaba marcado Mercado Pago y, sin cuenta corriente a la vista,
-  // salía un pedido que no se podía pagar (mes simulado, M3S1-031).
-  const [medioPago, setMedioPago] = useState<string>("");
-  const [faltaMedio, setFaltaMedio] = useState(false);
-  const elegirMedio = (m: string) => {
-    setMedioPago(m);
-    setFaltaMedio(false);
-  };
   // Pasado el límite, la cuenta corriente se ve apagada con su motivo en vez
   // de desaparecer (M3S1-031).
-  const cuentaApagada =
-    !cuentaCorriente.habilitado && cuentaCorriente.limiteCredito > 0 && cuentaCorriente.motivo !== null;
+  const cuentaApagada = !cuentaCorriente.habilitado && cuentaCorriente.limiteCredito > 0 && cuentaCorriente.motivo !== null;
 
-  // Dirección guardada elegida. Arranca en la predeterminada, que es el caso
-  // habitual: se compra para el mismo lugar de siempre.
-  const [direccionId, setDireccionId] = useState(
-    direcciones.find((d) => d.predeterminada)?.id ?? direcciones[0]?.id ?? "",
-  );
-  const guardada = direcciones.find((d) => d.id === direccionId);
-
-  const zona = zonas.find((z) => z.id === zonaId);
-  const envioGratis =
-    zona !== undefined &&
-    zona.envioGratisDesde > 0 &&
-    subtotal >= zona.envioGratisDesde;
+  const zona = zonas.find((z) => z.id === b.zonaId);
+  const envioGratis = zona !== undefined && zona.envioGratisDesde > 0 && subtotal >= zona.envioGratisDesde;
   // Espeja `calcularEnvio`, que es lo que se cobra de verdad al confirmar.
-  const costoEnvio =
-    entrega === "envio" && zona && !zona.aCotizar
-      ? envioGratis
-        ? 0
-        : zona.costo
-      : 0;
+  const costoEnvio = b.entrega === "envio" && zona && !zona.aCotizar ? (envioGratis ? 0 : zona.costo) : 0;
 
   // El descuento va sobre la mercadería, y sobre el flete con la regla
-  // descuento_al_flete. Es el mismo cálculo que hace `confirmarCompra`
-  // (CuentasDeLaCompraCon); acá solo se muestra.
+  // descuento_al_flete. Es el mismo cálculo de Go (CuentasDeLaCompraCon);
+  // acá solo se muestra.
   const baseEscala = subtotal + (reglas.alFlete ? costoEnvio : 0);
-  const escala =
-    precioMayorista && reglas.sinEscalaConLista
-      ? null
-      : descuentoPorMedioDePago(escalasDePago, medioPago, baseEscala);
-  const descuento = escala
-    ? montoDelDescuentoDePago(baseEscala, escala.porcentaje)
-    : 0;
-
+  const escalaDe = (medio: string) =>
+    precioMayorista && reglas.sinEscalaConLista ? null : descuentoPorMedioDePago(escalasDePago, medio, baseEscala);
+  const escala = escalaDe(b.medioPago);
+  const descuento = escala ? montoDelDescuentoDePago(baseEscala, escala.porcentaje) : 0;
   const total = subtotal - descuento + costoEnvio;
+
+  const enviando = useRef(false);
+  useEffect(() => {
+    if (!pendiente) enviando.current = false;
+  }, [pendiente]);
+
+  const sucursal = sucursales.find((s) => s.id === b.sucursalId);
+  const faltaEnLaElegida = b.entrega === "retiro" ? noAlcanza(b.sucursalId) : undefined;
+  const cuando =
+    b.entrega === "retiro"
+      ? hayCortes
+        ? tx.conCorte
+        : faltaEnLaElegida
+          ? null
+          : estimado
+      : zona?.demoraEstimada && !zona.aCotizar
+        ? zona.demoraEstimada
+        : tx.envioCoordinamos;
+
+  const [detalleAbierto, setDetalleAbierto] = useState(false);
+  const idDetalle = useId();
+  const cantidadDeRenglones = items.length;
+
+  const resumen = (
+    <ResumenDelPedido
+      tx={tx}
+      items={items}
+      subtotal={subtotal}
+      total={total}
+      ahorroPorVolumen={ahorroPorVolumen}
+      escala={escala && descuento > 0 ? { etiqueta: escala.etiqueta || `Descuento ${escala.porcentaje}%`, monto: descuento } : null}
+      envio={
+        b.entrega === "retiro"
+          ? { texto: tx.retirasVos, importe: false }
+          : zona?.aCotizar
+            ? { texto: tx.aCotizar, importe: false }
+            : envioGratis
+              ? { texto: tx.sinCargo, importe: false }
+              : { texto: formatearPrecio(String(costoEnvio)), importe: true }
+      }
+      cuando={
+        cuando
+          ? {
+              donde: b.entrega === "retiro" ? (sucursal?.nombre ?? "") : (zona?.nombre ?? ""),
+              texto: cuando,
+              icono: b.entrega === "retiro" ? (hayCortes ? Scissors : Store) : Truck,
+            }
+          : null
+      }
+    />
+  );
+
+  const boton = (
+    <button
+      type="submit"
+      disabled={pendiente}
+      aria-disabled={pendiente}
+      className="boton-accion inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[12px] px-5 text-[16.5px] font-semibold disabled:opacity-80"
+    >
+      {pendiente ? (
+        <>
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          {tx.confirmando}
+        </>
+      ) : (
+        tx.confirmar
+      )}
+    </button>
+  );
+  const letraChica = b.medioPago === "mercado_pago" ? tx.letraChicaMercadoPago : tx.letraChica;
 
   return (
     <form
       action={accion}
+      noValidate
       onSubmit={(e) => {
-        if (medioPago) return;
-        e.preventDefault();
-        setFaltaMedio(true);
-        document.getElementById("como-pagas")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        // El botón de confirmar no se toca dos veces: el segundo envío se
+        // frena acá antes de que `pendiente` llegue a apagar el botón, y Go
+        // además bloquea el carrito (dos clics hacen un pedido).
+        if (enviando.current) {
+          e.preventDefault();
+          return;
+        }
+        const encontrados = validarCompra(b, { faltaMedio: tx.faltaMedio });
+        const primero = primerError(encontrados);
+        if (primero) {
+          e.preventDefault();
+          setErrores(encontrados);
+          if (primero === "nombre" || primero === "telefono" || primero === "email") setEditarDatos(true);
+          // Después de pintar: el campo puede estar recién abierto.
+          requestAnimationFrame(() => {
+            const el = document.getElementById(ID_DE_CAMPO[primero]);
+            el?.focus();
+            el?.scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+          return;
+        }
+        enviando.current = true;
+        setErrores({});
       }}
-      className="grid gap-6 lg:grid-cols-[1fr_360px]"
+      className="grid gap-6 pb-36 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 lg:pb-0"
     >
-      <input type="hidden" name="entrega" value={entrega} />
-      <input type="hidden" name="sucursalId" value={sucursalId} />
-      <input type="hidden" name="zonaId" value={entrega === "envio" ? zonaId : ""} />
-      <input type="hidden" name="medioPago" value={medioPago} />
+      <input type="hidden" name="entrega" value={b.entrega} />
+      <input type="hidden" name="sucursalId" value={b.entrega === "retiro" ? b.sucursalId : ""} />
+      <input type="hidden" name="zonaId" value={b.entrega === "envio" ? b.zonaId : ""} />
+      <input type="hidden" name="medioPago" value={b.medioPago} />
+      {!datosAbiertos && (
+        <>
+          <input type="hidden" name="nombre" value={b.nombre} />
+          <input type="hidden" name="telefono" value={b.telefono} />
+          <input type="hidden" name="email" value={b.email} />
+        </>
+      )}
 
-      <div className="space-y-4">
-        {estado.error && estado.campo !== "sucursalId" && (
+      <div className="min-w-0 space-y-5">
+        {(errorGeneral || Object.keys(errores).length > 1) && (
           <p
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            className="flex items-start gap-2.5 rounded-[12px] bg-destructive/8 px-4 py-3 text-[15px] font-medium text-destructive"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            {estado.error}
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            {errorGeneral ?? tx.revisa}
           </p>
         )}
 
-        {/* Datos */}
-        <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
-          <CardContent className="px-6 py-[22px]">
-            <TituloPaso numero={1}>{tx.pasoDatos}</TituloPaso>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="nombre">{tx.nombre}</Label>
-                <Input
-                  className="h-12"
-                  id="nombre"
-                  name="nombre"
-                  key={`nombre-${estado.intento ?? 0}`}
-                  defaultValue={estado.datos?.nombre ?? datosIniciales.nombre}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="telefono">{tx.telefono}</Label>
-                <Input
-                  className="h-12"
-                  id="telefono"
-                  name="telefono"
-                  inputMode="tel"
-                  key={`telefono-${estado.intento ?? 0}`}
-                  defaultValue={estado.datos?.telefono ?? datosIniciales.telefono}
-                  placeholder={tx.telefonoEjemplo}
-                  required
-                />
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="email">{tx.correo}</Label>
-                <Input
-                  className="h-12"
-                  id="email"
-                  name="email"
-                  type="email"
-                  key={`email-${estado.intento ?? 0}`}
-                  defaultValue={estado.datos?.email ?? datosIniciales.email}
-                  required
-                />
-                <p className="text-xs text-muted-foreground">
-                  {tx.correoAyuda}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {/* 1. Cómo lo recibís */}
+        <Seccion numero={1} titulo={tx.pasoEntrega} id="como-lo-recibis">
+          <div role="radiogroup" aria-label={tx.pasoEntrega} className="grid grid-cols-2 gap-3">
+            <OpcionGrande
+              nombre="entrega-opcion"
+              valor="retiro"
+              elegida={b.entrega === "retiro"}
+              onElegir={() => poner("entrega", "retiro")}
+              icono={Store}
+              titulo={tx.retiro}
+              detalle={tx.retiroDetalle}
+            />
+            <OpcionGrande
+              nombre="entrega-opcion"
+              valor="envio"
+              elegida={b.entrega === "envio"}
+              onElegir={() => poner("entrega", "envio")}
+              icono={Truck}
+              titulo={tx.envio}
+              detalle={tx.envioDetalle}
+            />
+          </div>
 
-        {/* Entrega */}
-        <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
-          <CardContent className="px-6 py-[22px]">
-            <TituloPaso numero={2}>{tx.pasoEntrega}</TituloPaso>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <OpcionGrande
-                activa={entrega === "retiro"}
-                onClick={() => setEntrega("retiro")}
-                icono={Store}
-                titulo={tx.retiro}
-                detalle={tx.retiroDetalle}
-              />
-              <OpcionGrande
-                activa={entrega === "envio"}
-                onClick={() => setEntrega("envio")}
-                icono={Truck}
-                titulo={tx.envio}
-                detalle={tx.envioDetalle}
-              />
-            </div>
-
-            {entrega === "retiro" ? (
-              <div className="mt-4 space-y-2">
-                {sucursales.map((s) => {
-                  const falta = noAlcanza(s.id);
-                  return (
-                    <OpcionLista
-                      key={s.id}
-                      activa={sucursalId === s.id}
-                      onClick={() => setSucursalId(s.id)}
-                      titulo={s.nombre}
-                      detalle={s.direccion}
-                      extra={s.horario ? horarioParaLeer(s.horario) : undefined}
-                      aviso={
-                        falta
-                          ? falta.faltan.length > 0
-                            ? `${textosRetiro.noTieneTodo} · ${rellenar(textosRetiro.falta, { productos: falta.faltan.join(", ") })}`
-                            : textosRetiro.noTieneTodo
+          {b.entrega === "retiro" ? (
+            <Grupo id={ID_DE_CAMPO.sucursalId} etiqueta={tx.retiro} error={errores.sucursalId} className="mt-4">
+              {sucursales.map((s) => {
+                const falta = noAlcanza(s.id);
+                return (
+                  <Opcion
+                    key={s.id}
+                    nombre="sucursal-opcion"
+                    valor={s.id}
+                    elegida={b.sucursalId === s.id}
+                    onElegir={() => poner("sucursalId", s.id)}
+                    titulo={s.nombre}
+                    lineas={[s.direccion, s.horario ? horarioParaLeer(s.horario) : null]}
+                    estado={
+                      falta
+                        ? {
+                            tono: "aviso",
+                            texto:
+                              falta.faltan.length > 0
+                                ? `${textosRetiro.noTieneTodo} · ${rellenar(textosRetiro.falta, { productos: falta.faltan.join(", ") })}`
+                                : textosRetiro.noTieneTodo,
+                          }
+                        : retiro.length > 0
+                          ? { tono: "bien", texto: tx.stockTodo }
                           : undefined
-                      }
+                    }
+                  />
+                );
+              })}
+            </Grupo>
+          ) : (
+            <div className="mt-4 space-y-4">
+              <Grupo id={ID_DE_CAMPO.zonaId} etiqueta={tx.envio} error={errores.zonaId}>
+                {zonas.map((z) => {
+                  const gratis = z.envioGratisDesde > 0 && subtotal >= z.envioGratisDesde;
+                  return (
+                    <Opcion
+                      key={z.id}
+                      nombre="zona-opcion"
+                      valor={z.id}
+                      elegida={b.zonaId === z.id}
+                      onElegir={() => poner("zonaId", z.id)}
+                      titulo={z.nombre}
+                      lineas={[
+                        z.demoraEstimada ?? null,
+                        !z.aCotizar && !gratis && z.envioGratisDesde > 0
+                          ? rellenar(tx.gratisDesde, { monto: formatearPrecio(String(z.envioGratisDesde)) })
+                          : null,
+                      ]}
+                      valorDerecha={z.aCotizar ? tx.aCotizar : gratis ? tx.sinCargo : formatearPrecio(String(z.costo))}
                     />
                   );
                 })}
-                {errorDeSucursal && (
-                  <p
-                    id="error-sucursal"
-                    role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-                  >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    {errorDeSucursal}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="mt-4 space-y-4">
-                <div className="space-y-2">
-                  {zonas.map((z) => {
-                    const gratis =
-                      z.envioGratisDesde > 0 && subtotal >= z.envioGratisDesde;
-                    return (
-                      <OpcionLista
-                        key={z.id}
-                        activa={zonaId === z.id}
-                        onClick={() => setZonaId(z.id)}
-                        titulo={z.nombre}
-                        detalle={z.demoraEstimada ?? ""}
-                        valor={
-                          z.aCotizar
-                            ? tx.aCotizar
-                            : gratis
-                              ? tx.sinCargo
-                              : formatearPrecio(String(z.costo))
-                        }
-                        nota={
-                          !z.aCotizar && !gratis && z.envioGratisDesde > 0
-                            ? rellenar(tx.gratisDesde, { monto: formatearPrecio(String(z.envioGratisDesde)) })
-                            : undefined
-                        }
-                      />
-                    );
-                  })}
-                  {/* Una sola vez para todas las zonas a cotizar, no en
-                      cada tarjeta (M2S2-112), y solo con una de ellas
-                      elegida: con la de tarifa fija el resumen ya suma el
-                      envío (M4-055). */}
-                  {zona?.aCotizar && (
-                    <p className="px-1 text-[13.5px] text-acento-texto">
-                      {tx.fleteAlConfirmar}
-                    </p>
-                  )}
+              </Grupo>
+              {/* Una sola vez y solo con una zona a cotizar elegida: con la
+                  de tarifa fija el resumen ya suma el envío (M4-055). */}
+              {zona?.aCotizar && (
+                <p className="tarjeta-hundida flex items-start gap-3 rounded-[12px] px-4 py-3.5 text-[15px] text-texto-2">
+                  <Truck className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" aria-hidden="true" />
+                  {tx.fleteExplicado}
+                </p>
+              )}
+
+              {/* Direcciones guardadas: para quien ya compró, elegir una es
+                  un toque en vez de volver a escribir la obra entera. */}
+              {direcciones.length > 0 && (
+                <div role="radiogroup" aria-label={tx.direcciones} className="space-y-2.5">
+                  <p className="text-[15px] font-semibold">{tx.direcciones}</p>
+                  {direcciones.map((d) => (
+                    <Opcion
+                      key={d.id}
+                      nombre="direccion-opcion"
+                      valor={d.id}
+                      elegida={b.direccionId === d.id}
+                      onElegir={() => {
+                        poner("direccionId", d.id);
+                        poner("direccion", textoDe(d));
+                      }}
+                      titulo={d.etiqueta}
+                      lineas={[`${d.calle}, ${d.localidad}`]}
+                      icono={MapPin}
+                    />
+                  ))}
+                  <Opcion
+                    nombre="direccion-opcion"
+                    valor=""
+                    elegida={b.direccionId === ""}
+                    onElegir={() => {
+                      poner("direccionId", "");
+                      poner("direccion", "");
+                    }}
+                    titulo={tx.otraDireccion}
+                    lineas={[]}
+                    icono={Plus}
+                  />
                 </div>
+              )}
 
-                {/* Direcciones guardadas: para quien ya compró, elegir una es
-                    un click en vez de volver a escribir la obra entera. */}
-                {direcciones.length > 0 && (
-                  <div className="space-y-2">
-                    <Label>{tx.direcciones}</Label>
-                    <div className="space-y-2">
-                      {direcciones.map((d) => (
-                        <OpcionLista
-                          key={d.id}
-                          activa={direccionId === d.id}
-                          onClick={() => setDireccionId(d.id)}
-                          titulo={d.etiqueta}
-                          detalle={`${d.calle}, ${d.localidad}`}
-                          icono={MapPin}
-                        />
-                      ))}
-                      <OpcionLista
-                        activa={direccionId === ""}
-                        onClick={() => setDireccionId("")}
-                        titulo={tx.otraDireccion}
-                        detalle={tx.otraDireccionDetalle}
-                        icono={Plus}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <Label htmlFor="direccion">{tx.direccion}</Label>
+              {(direcciones.length === 0 || b.direccionId === "") && (
+                <Campo id="direccion" etiqueta={tx.direccion} error={errores.direccion}>
                   <Input
                     id="direccion"
                     name="direccion"
-                    // `key` fuerza a React a rehacer el campo cuando cambia la
-                    // dirección elegida: sin eso, el `defaultValue` nuevo no se
-                    // refleja y el pedido sale con la dirección anterior.
-                    key={`${direccionId}-${estado.intento ?? 0}`}
-                    defaultValue={
-                      estado.datos?.direccion
-                        ? estado.datos.direccion
-                        : guardada
-                        ? `${guardada.calle}, ${guardada.localidad}${
-                            guardada.notas ? ` (${guardada.notas})` : ""
-                          }`
-                        : ""
-                    }
+                    autoComplete="street-address"
+                    value={b.direccion}
+                    onChange={(e) => poner("direccion", e.target.value)}
                     placeholder={tx.direccionEjemplo}
-                    required={entrega === "envio"}
+                    maxLength={240}
+                    className="h-12 text-base"
+                    aria-invalid={errores.direccion ? true : undefined}
+                    aria-describedby={errores.direccion ? "direccion-error" : undefined}
                   />
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Pago */}
-        <Card id="como-pagas" className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
-          <CardContent className="px-6 py-[22px]">
-            <TituloPaso numero={3}>{tx.pasoPago}</TituloPaso>
-            {/* El aviso del precio de profesional nombraba cuotas que no se
-                ofrecen y callaba la cuenta corriente: los medios que se ven
-                ya son los que valen (M3S2-058). */}
-            <div className="mt-4 space-y-2">
-              {medios.map((m) => (
-                <OpcionLista
-                  key={m.valor}
-                  activa={medioPago === m.valor}
-                  onClick={() => elegirMedio(m.valor)}
-                  titulo={m.titulo}
-                  detalle={m.detalle}
-                  icono={m.icono}
-                />
-              ))}
-              {/* La cuenta corriente se ofrece solo a quien la tiene
-                  habilitada, y con el margen que le queda a la vista. La
-                  acción lo vuelve a verificar al confirmar. */}
-              {cuentaCorriente.habilitado && (
-                <OpcionLista
-                  activa={medioPago === "cuenta_corriente"}
-                  onClick={() => elegirMedio("cuenta_corriente")}
-                  titulo={cuentaCorriente.soloSaldoAFavor ? tx.saldoAFavor : tx.cuentaCorriente}
-                  detalle={rellenar(cuentaCorriente.soloSaldoAFavor ? tx.saldoDisponible : tx.cuentaDisponible, {
-                    monto: formatearPrecio(cuentaCorriente.disponible),
-                  })}
-                  icono={Receipt}
-                />
+                </Campo>
               )}
-              {cuentaApagada && (
-                <OpcionLista
-                  activa={false}
-                  deshabilitada
-                  onClick={() => {}}
-                  titulo={tx.cuentaCorriente}
-                  detalle={cuentaCorriente.motivo ?? ""}
-                  icono={Receipt}
-                />
-              )}
+              {direcciones.length > 0 && b.direccionId !== "" && <input type="hidden" name="direccion" value={b.direccion} />}
             </div>
-            {faltaMedio && (
-              <p role="alert" className="mt-3 flex items-center gap-2 text-sm font-medium text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {tx.faltaMedio}
-              </p>
+          )}
+
+          {/* La nota es para pocos: abierta solo a pedido (menos campos). */}
+          <div className="mt-4">
+            {notaAbierta ? (
+              <Campo id="notas" etiqueta={tx.pasoNotas}>
+                <Textarea
+                  id="notas"
+                  name="notas"
+                  value={b.notas}
+                  onChange={(e) => poner("notas", e.target.value)}
+                  rows={3}
+                  maxLength={600}
+                  className="min-h-24 text-base"
+                  placeholder={tx.notasEjemplo}
+                  autoFocus={conNota && b.notas === ""}
+                />
+              </Campo>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConNota(true)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-1 text-[15px] font-semibold text-acento-texto hover:underline"
+              >
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                {tx.agregarNota}
+              </button>
             )}
+          </div>
+        </Seccion>
 
-            {/* El saldo a favor que no alcanza no se esconde sin decir nada:
-                el cliente sabe que lo tiene y lo va a buscar. */}
-            {!cuentaCorriente.habilitado &&
-              cuentaCorriente.soloSaldoAFavor &&
-              cuentaCorriente.disponible > 0 && (
-                <p className="mt-3 rounded-lg bg-sitio-alt px-3.5 py-2.5 text-sm text-texto-2">
-                  {rellenar(tx.saldoNoAlcanza, { monto: formatearPrecio(cuentaCorriente.disponible) })}
-                </p>
-              )}
+        {/* 2. Tus datos */}
+        <Seccion numero={2} titulo={tx.pasoDatos} id="tus-datos">
+          {datosAbiertos ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo id="nombre" etiqueta={tx.nombre} error={errores.nombre} className="sm:col-span-2">
+                <Input
+                  id="nombre"
+                  name="nombre"
+                  autoComplete="name"
+                  value={b.nombre}
+                  onChange={(e) => poner("nombre", e.target.value)}
+                  maxLength={120}
+                  className="h-12 text-base"
+                  aria-invalid={errores.nombre ? true : undefined}
+                  aria-describedby={errores.nombre ? "nombre-error" : undefined}
+                />
+              </Campo>
+              <Campo id="telefono" etiqueta={tx.telefono} error={errores.telefono}>
+                <Input
+                  id="telefono"
+                  name="telefono"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={b.telefono}
+                  onChange={(e) => poner("telefono", e.target.value)}
+                  placeholder={tx.telefonoEjemplo}
+                  maxLength={40}
+                  className="h-12 text-base"
+                  aria-invalid={errores.telefono ? true : undefined}
+                  aria-describedby={errores.telefono ? "telefono-error" : undefined}
+                />
+              </Campo>
+              <Campo id="email" etiqueta={tx.correo} error={errores.email} ayuda={tx.correoAyuda}>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={b.email}
+                  onChange={(e) => poner("email", e.target.value)}
+                  className="h-12 text-base"
+                  aria-invalid={errores.email ? true : undefined}
+                  aria-describedby={errores.email ? "email-error" : "email-ayuda"}
+                />
+              </Campo>
+            </div>
+          ) : (
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 text-[15.5px] leading-relaxed">
+                <p className="font-semibold">{b.nombre}</p>
+                <p className="tabular text-texto-2">{b.telefono}</p>
+                <p className="break-all text-texto-2">{b.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditarDatos(true)}
+                className="inline-flex h-11 shrink-0 items-center rounded-[10px] px-3 text-[15px] font-semibold text-acento-texto hover:bg-sitio-alt"
+              >
+                {tx.cambiarDatos}
+              </button>
+            </div>
+          )}
+        </Seccion>
 
-            {medioPago === "cuenta_corriente" &&
-              cuentaCorriente.habilitado &&
-              total > cuentaCorriente.disponible && (
-                <p
-                  role="alert"
-                  className="mt-3 rounded-lg bg-brand-red/10 px-3.5 py-2.5 text-sm text-brand-red"
-                >
-                  {rellenar(tx.superaCredito, { monto: formatearPrecio(total - cuentaCorriente.disponible) })}
-                </p>
-              )}
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
-          <CardContent className="px-6 py-[22px]">
-            <TituloPaso numero={4}>{tx.pasoNotas}</TituloPaso>
-            <Textarea
-              id="notas"
-              name="notas"
-              // Lo tipeado vuelve después de un rechazo (ver EstadoDeCompra.datos).
-              key={`notas-${estado.intento ?? 0}`}
-              defaultValue={estado.datos?.notas ?? ""}
-              rows={3}
-              className="mt-4 min-h-24"
-              placeholder={tx.notasEjemplo}
-            />
-          </CardContent>
-        </Card>
+        {/* 3. Cómo pagás */}
+        <Seccion numero={3} titulo={tx.pasoPago} id="como-pagas">
+          {/* El aviso del precio de profesional nombraba cuotas que no se
+              ofrecen: los medios que se ven ya son los que valen (M3S2-058). */}
+          <Grupo id={ID_DE_CAMPO.medioPago} etiqueta={tx.pasoPago} error={errores.medioPago}>
+            {medios.map((m) => {
+              const e = escalaDe(m.valor);
+              return (
+                <Opcion
+                  key={m.valor}
+                  nombre="medio-opcion"
+                  valor={m.valor}
+                  elegida={b.medioPago === m.valor}
+                  onElegir={() => poner("medioPago", m.valor)}
+                  titulo={m.titulo}
+                  lineas={[m.detalle]}
+                  icono={m.icono}
+                  insignia={e && e.porcentaje > 0 ? `−${e.porcentaje}%` : undefined}
+                />
+              );
+            })}
+            {/* La cuenta corriente, solo a quien la tiene, con el margen a la
+                vista. Go lo vuelve a verificar al confirmar. */}
+            {cuentaCorriente.habilitado && (
+              <Opcion
+                nombre="medio-opcion"
+                valor="cuenta_corriente"
+                elegida={b.medioPago === "cuenta_corriente"}
+                onElegir={() => poner("medioPago", "cuenta_corriente")}
+                titulo={cuentaCorriente.soloSaldoAFavor ? tx.saldoAFavor : tx.cuentaCorriente}
+                lineas={[
+                  rellenar(cuentaCorriente.soloSaldoAFavor ? tx.saldoDisponible : tx.cuentaDisponible, {
+                    monto: formatearPrecio(cuentaCorriente.disponible),
+                  }),
+                ]}
+                icono={Receipt}
+                estado={
+                  b.medioPago === "cuenta_corriente" && total > cuentaCorriente.disponible
+                    ? { tono: "error", texto: rellenar(tx.superaCredito, { monto: formatearPrecio(total - cuentaCorriente.disponible) }) }
+                    : undefined
+                }
+              />
+            )}
+            {cuentaApagada && (
+              <Opcion
+                nombre="medio-opcion"
+                valor="cuenta_corriente"
+                elegida={false}
+                deshabilitada
+                onElegir={() => {}}
+                titulo={tx.cuentaCorriente}
+                lineas={[cuentaCorriente.motivo ?? ""]}
+                icono={Receipt}
+              />
+            )}
+          </Grupo>
+          {/* El saldo a favor que no alcanza no se esconde sin decir nada. */}
+          {!cuentaCorriente.habilitado && cuentaCorriente.soloSaldoAFavor && cuentaCorriente.disponible > 0 && (
+            <p className="tarjeta-hundida mt-3 rounded-[12px] px-4 py-3 text-[15px] text-texto-2">
+              {rellenar(tx.saldoNoAlcanza, { monto: formatearPrecio(cuentaCorriente.disponible) })}
+            </p>
+          )}
+        </Seccion>
       </div>
 
-      {/* Resumen */}
-      <aside className="lg:sticky lg:top-[92px] lg:self-start">
-        <Card className="rounded-[14px] border border-linea shadow-[0_1px_2px_rgb(60_50_40_/_0.05)]">
-          <CardContent className="px-6 py-[22px]">
-            <h2 className="mb-4 text-xs font-bold uppercase tracking-[0.1em] text-texto-3">
-              {tx.tuPedido}
-            </h2>
-
-            <ul className="space-y-2.5 border-b pb-4">
-              {items.map((item) => (
-                <li key={item.id} className="flex justify-between gap-3 text-sm">
-                  <span className="min-w-0">
-                    <span className="tabular text-muted-foreground">
-                      {item.cantidad}×
-                    </span>{" "}
-                    {medidasEnMetros(item.descripcion)}
-                  </span>
-                  <span className="tabular shrink-0">
-                    {formatearPrecio(String(item.subtotal))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            <dl className="space-y-2 py-4 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{tx.subtotal}</dt>
-                <dd className="tabular">{formatearPrecio(String(subtotal))}</dd>
-              </div>
-              {/* Es plata a favor: en el color del saldo a favor, no en el
-                  rojo de las deudas y los errores (M3S3-047). */}
-              {escala && descuento > 0 && (
-                <div className="flex justify-between font-medium text-saldo-favor">
-                  <dt>{escala.etiqueta || `Descuento ${escala.porcentaje}%`}</dt>
-                  <dd className="tabular">
-                    − {formatearPrecio(String(descuento))}
-                  </dd>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{tx.envioResumen}</dt>
-                {/* La letra de los números solo para el importe: «Retirás
-                    vos» en monoespaciada parecía código (M3S3-047). */}
-                <dd className={entrega === "envio" && !zona?.aCotizar && !envioGratis ? "tabular" : ""}>
-                  {entrega === "retiro"
-                    ? tx.retirasVos
-                    : zona?.aCotizar
-                      ? tx.aCotizar
-                      : envioGratis
-                        ? tx.sinCargo
-                        : formatearPrecio(String(costoEnvio))}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="flex items-baseline justify-between border-t pt-4">
-              <span className="font-semibold">{tx.total}</span>
-              <span className="tabular text-2xl font-bold">
-                {formatearPrecio(String(total))}
-              </span>
-            </div>
-
-            {/* Ley 27.743: se informa el neto junto al precio final, que es el
-                que efectivamente se cobra. */}
-            <PrecioSecundario precioFinal={total} className="mt-1 text-right" />
-
-            <Button
-              type="submit"
-              size="lg"
-              disabled={pendiente}
-              className="mt-6 w-full boton-accion"
-            >
-              {pendiente ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {tx.confirmando}
-                </>
-              ) : (
-                tx.confirmar
-              )}
-            </Button>
-
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              {tx.letraChica}
-            </p>
-          </CardContent>
-        </Card>
+      {/* El resumen: a la derecha en la compu, siempre a la vista. */}
+      <aside className="hidden lg:sticky lg:top-[96px] lg:block" aria-label={tx.tuPedido}>
+        <div className="superficie rounded-[16px] px-6 py-6">
+          {resumen}
+          <div className="mt-6">{boton}</div>
+          <p className="mt-3 text-[13.5px] leading-relaxed text-texto-2">{letraChica}</p>
+        </div>
       </aside>
+
+      {/* En el teléfono: el total y el botón abajo, siempre a mano, y el
+          detalle se despliega hacia arriba. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden" data-sin-flotantes>
+        <div className="superficie rounded-t-[18px] px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(60_50_40_/_0.45)]">
+          {detalleAbierto && (
+            <div id={idDetalle} className="mb-3 max-h-[55vh] overflow-y-auto overscroll-contain border-b border-linea-suave pb-4">
+              {resumen}
+            </div>
+          )}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setDetalleAbierto((v) => !v)}
+              aria-expanded={detalleAbierto}
+              aria-controls={idDetalle}
+              className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-[10px] text-left"
+            >
+              <span className="tabular text-[20px] font-bold leading-tight">{formatearPrecio(String(total))}</span>
+              <span className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-acento-texto">
+                {detalleAbierto ? tx.ocultarDetalle : `${tx.verDetalle} · ${cantidadDeRenglones}`}
+                <ChevronUp
+                  className={`h-4 w-4 transition-transform motion-reduce:transition-none ${detalleAbierto ? "" : "rotate-180"}`}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+            <div className="w-[56%] max-w-[240px] shrink-0">{boton}</div>
+          </div>
+        </div>
+      </div>
     </form>
   );
 }
 
-/**
- * Título de sección con su número.
- *
- * Confirmar la compra son cuatro pasos, y numerarlos dice cuántos faltan sin una barra
- * de progreso aparte. El número va en monoespaciada como el resto de las
- * cifras del sitio.
- */
-function TituloPaso({
-  numero,
-  children,
+/** Lo que se lleva y cuánto sale: el mismo bloque en la compu y en el teléfono. */
+function ResumenDelPedido({
+  tx,
+  items,
+  subtotal,
+  total,
+  ahorroPorVolumen,
+  escala,
+  envio,
+  cuando,
 }: {
-  numero: number;
-  children: React.ReactNode;
+  tx: TextosDelFormulario;
+  items: ItemResumen[];
+  subtotal: number;
+  total: number;
+  ahorroPorVolumen: number;
+  escala: { etiqueta: string; monto: number } | null;
+  envio: { texto: string; importe: boolean };
+  cuando: { donde: string; texto: string; icono: React.ElementType } | null;
 }) {
+  const Icono = cuando?.icono;
   return (
-    <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.02em]">
-      <span
-        className="tabular flex h-[26px] w-[26px] items-center justify-center rounded-full bg-oscuro-marca text-[13px] text-white"
-        aria-hidden="true"
-      >
-        {numero}
-      </span>
-      {children}
-    </h2>
+    <div>
+      <h2 className="text-[17px] font-bold tracking-[-0.01em]">{tx.tuPedido}</h2>
+      <ul className="mt-3 space-y-3">
+        {items.map((item) => (
+          <li key={item.id} className="flex items-start justify-between gap-3 text-[15px]">
+            <span className="flex min-w-0 items-start gap-2">
+              {item.esCorte ? (
+                <Scissors className="mt-1 h-4 w-4 shrink-0 text-acento-texto" aria-hidden="true" />
+              ) : (
+                <span className="tabular mt-px shrink-0 text-texto-2">{item.cantidad}×</span>
+              )}
+              <span className="min-w-0 leading-snug">{medidasEnMetros(item.descripcion)}</span>
+            </span>
+            <span className="tabular shrink-0">{formatearPrecio(String(item.subtotal))}</span>
+          </li>
+        ))}
+      </ul>
+
+      <dl className="mt-4 space-y-2 border-t border-linea-suave pt-4 text-[15px]">
+        <div className="flex justify-between gap-3">
+          <dt className="text-texto-2">{tx.subtotal}</dt>
+          <dd className="tabular">{formatearPrecio(String(subtotal))}</dd>
+        </div>
+        {ahorroPorVolumen > 0 && (
+          <p className="text-[13.5px] text-saldo-favor">
+            {rellenar(tx.ahorroVolumen, { monto: formatearPrecio(String(ahorroPorVolumen)) })}
+          </p>
+        )}
+        {/* Plata a favor: en el color del saldo a favor, no en el rojo de
+            las deudas (M3S3-047). */}
+        {escala && (
+          <div className="flex justify-between gap-3 font-medium text-saldo-favor">
+            <dt>{escala.etiqueta}</dt>
+            <dd className="tabular">− {formatearPrecio(String(escala.monto))}</dd>
+          </div>
+        )}
+        <div className="flex justify-between gap-3">
+          <dt className="text-texto-2">{tx.envioResumen}</dt>
+          {/* La letra de los números solo para el importe (M3S3-047). */}
+          <dd className={envio.importe ? "tabular" : ""}>{envio.texto}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-linea-suave pt-4">
+        <span className="text-[16px] font-semibold">{tx.total}</span>
+        <span className="tabular text-[28px] font-bold tracking-[-0.02em]" aria-live="polite">
+          {formatearPrecio(String(total))}
+        </span>
+      </div>
+      {/* Ley 27.743: el neto junto al precio final, que es el que se cobra. */}
+      <PrecioSecundario precioFinal={total} className="mt-0.5 text-right" />
+
+      {cuando && Icono && (
+        <p className="tarjeta-hundida mt-4 flex items-start gap-3 rounded-[12px] px-3.5 py-3 text-[14.5px]">
+          <Icono className="mt-0.5 h-[18px] w-[18px] shrink-0 text-acento-texto" aria-hidden="true" />
+          <span>
+            {cuando.donde && <span className="block font-semibold">{cuando.donde}</span>}
+            <span className="text-texto-2">{cuando.texto}</span>
+          </span>
+        </p>
+      )}
+    </div>
   );
 }
 
+/** Una sección del formulario con su número: son tres pasos, en orden. */
+function Seccion({
+  numero,
+  titulo,
+  id,
+  children,
+}: {
+  numero: number;
+  titulo: string;
+  id: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={`${id}-titulo`} className="superficie rounded-[16px] px-5 py-6 sm:px-7">
+      <h2 id={`${id}-titulo`} className="mb-4 flex items-center gap-3 text-[20px] font-bold tracking-[-0.02em]">
+        <span
+          className="tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-oscuro-marca text-[14px] text-white"
+          aria-hidden="true"
+        >
+          {numero}
+        </span>
+        {titulo}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** Un grupo de opciones (radio) con su error al pie. El id recibe el foco. */
+function Grupo({
+  id,
+  etiqueta,
+  error,
+  className = "",
+  children,
+}: {
+  id: string;
+  etiqueta: string;
+  error?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <div
+        id={id}
+        role="radiogroup"
+        aria-label={etiqueta}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        tabIndex={-1}
+        className="space-y-2.5 rounded-[14px] outline-none"
+      >
+        {children}
+      </div>
+      {error && <ErrorDeCampo id={`${id}-error`}>{error}</ErrorDeCampo>}
+    </div>
+  );
+}
+
+function Campo({
+  id,
+  etiqueta,
+  error,
+  ayuda,
+  className = "",
+  children,
+}: {
+  id: string;
+  etiqueta: string;
+  error?: string;
+  ayuda?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`space-y-2 ${className}`}>
+      <label htmlFor={id} className="block text-[15px] font-semibold">
+        {etiqueta}
+      </label>
+      {children}
+      {error ? (
+        <ErrorDeCampo id={`${id}-error`}>{error}</ErrorDeCampo>
+      ) : (
+        ayuda && (
+          <p id={`${id}-ayuda`} className="text-[13.5px] text-texto-2">
+            {ayuda}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
+function ErrorDeCampo({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <p id={id} className="mt-2 flex items-start gap-1.5 text-[14.5px] font-medium text-destructive">
+      <AlertCircle className="mt-[3px] h-4 w-4 shrink-0" aria-hidden="true" />
+      {children}
+    </p>
+  );
+}
+
+/** Retiro o envío: dos tarjetas grandes, radio de verdad (teclado y lector). */
 function OpcionGrande({
-  activa,
-  onClick,
+  nombre,
+  valor,
+  elegida,
+  onElegir,
   icono: Icono,
   titulo,
   detalle,
 }: {
-  activa: boolean;
-  onClick: () => void;
+  nombre: string;
+  valor: string;
+  elegida: boolean;
+  onElegir: () => void;
   icono: React.ElementType;
   titulo: string;
   detalle: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={activa}
-      className={`flex items-center gap-3 rounded-xl p-4 text-left transition-colors ${
-        activa
-          ? "border-[1.5px] border-accion bg-naranja-tenue"
-          : "border border-linea hover:border-accion/40"
-      }`}
-    >
-      <Icono
-        className={`h-6 w-6 shrink-0 ${activa ? "text-acento-texto" : "text-texto-3"}`}
-      />
-      <span>
-        <span className="block font-medium">{titulo}</span>
-        <span className="block text-[13.5px] text-texto-2">{detalle}</span>
+    <label className="ficha-opcion relative flex min-h-[104px] cursor-pointer flex-col justify-between gap-3 rounded-[14px] p-4">
+      <input type="radio" name={nombre} value={valor} checked={elegida} onChange={onElegir} className="sr-only" />
+      <span className="ficha-icono flex h-10 w-10 items-center justify-center rounded-[10px]">
+        <Icono className="h-5 w-5" aria-hidden="true" />
       </span>
-    </button>
+      <span>
+        <span className="block text-[16px] font-semibold leading-tight">{titulo}</span>
+        <span className="opcion-detalle mt-0.5 block text-[14px]">{detalle}</span>
+      </span>
+    </label>
   );
 }
 
-function OpcionLista({
-  activa,
-  deshabilitada = false,
-  onClick,
-  titulo,
-  detalle,
+/** Una opción de una lista (sucursal, zona, dirección, medio de pago). */
+function Opcion({
+  nombre,
   valor,
-  nota,
-  extra,
-  aviso,
+  elegida,
+  deshabilitada = false,
+  onElegir,
+  titulo,
+  lineas,
   icono: Icono,
+  valorDerecha,
+  insignia,
+  estado,
 }: {
-  activa: boolean;
+  nombre: string;
+  valor: string;
+  elegida: boolean;
   deshabilitada?: boolean;
-  onClick: () => void;
+  onElegir: () => void;
   titulo: string;
-  detalle: string;
-  valor?: string;
-  nota?: string;
-  extra?: string;
-  /** Algo que conviene saber antes de elegirla (la sucursal que no tiene todo). */
-  aviso?: string;
+  lineas: (string | null)[];
   icono?: React.ElementType;
+  valorDerecha?: string;
+  /** El descuento del medio («−10%»). */
+  insignia?: string;
+  estado?: { tono: "bien" | "aviso" | "error"; texto: string };
 }) {
+  const visibles = lineas.filter((l): l is string => Boolean(l));
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={activa}
-      disabled={deshabilitada}
-      className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors ${
-        activa
-          ? "border-[1.5px] border-accion bg-naranja-tenue"
-          : deshabilitada
-            ? "cursor-not-allowed border border-dashed border-linea opacity-70"
-            : "border border-linea hover:border-accion/40"
+    <label
+      className={`ficha-opcion flex min-h-[60px] items-start gap-3 rounded-[12px] px-4 py-3.5 ${
+        deshabilitada ? "cursor-not-allowed opacity-60" : "cursor-pointer"
       }`}
     >
-      <span
-        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${
-          activa
-            ? "border-[5px] border-accion"
-            : "border-2 border-texto-3/50"
-        }`}
-        aria-hidden="true"
+      <input
+        type="radio"
+        name={nombre}
+        value={valor}
+        checked={elegida}
+        disabled={deshabilitada}
+        onChange={onElegir}
+        className="sr-only"
       />
-
-      {Icono && <Icono className="h-5 w-5 shrink-0 text-texto-3" />}
-
+      <span
+        aria-hidden="true"
+        className={`mt-1 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${
+          elegida ? "border-[5px] border-accion bg-white" : "border-2 border-texto-3/60"
+        }`}
+      />
+      {Icono && <Icono className="mt-0.5 h-5 w-5 shrink-0 opacity-70" aria-hidden="true" />}
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">{titulo}</span>
-        {detalle && (
-          <span className="block text-[13.5px] text-texto-2">{detalle}</span>
-        )}
-        {extra && (
-          <span className="block text-[13.5px] text-texto-2">{extra}</span>
-        )}
-        {nota && (
-          <span className="block text-[13.5px] text-acento-texto">{nota}</span>
-        )}
-        {aviso && (
-          <span className="mt-0.5 flex items-start gap-1.5 text-[13.5px] font-medium text-brand-orange-dark">
-            <AlertCircle className="mt-[3px] h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {aviso}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-[16px] font-semibold leading-snug">{titulo}</span>
+          {insignia && (
+            <span className="tabular rounded-full bg-saldo-favor/12 px-2 py-0.5 text-[13px] font-bold text-saldo-favor">{insignia}</span>
+          )}
+        </span>
+        {visibles.map((l) => (
+          <span key={l} className="opcion-detalle block text-[14px] leading-snug">
+            {l}
+          </span>
+        ))}
+        {estado && (
+          <span
+            className={`mt-1 flex items-start gap-1.5 text-[14px] font-medium ${
+              estado.tono === "bien" ? "text-saldo-favor" : estado.tono === "aviso" ? "text-brand-orange-dark" : "text-destructive"
+            }`}
+          >
+            {estado.tono === "bien" ? (
+              <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-current" aria-hidden="true" />
+            ) : estado.tono === "aviso" ? (
+              <Clock className="mt-[3px] h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="mt-[3px] h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            {estado.texto}
           </span>
         )}
       </span>
-
-      {valor && (
-        <span className="tabular shrink-0 text-sm font-medium">{valor}</span>
+      {/* Las cifras en la letra de los números; «A cotizar» no (M3S3-047). */}
+      {valorDerecha && (
+        <span className={`shrink-0 text-[15px] font-semibold ${/\d/.test(valorDerecha) ? "tabular" : ""}`}>{valorDerecha}</span>
       )}
-    </button>
+    </label>
   );
 }

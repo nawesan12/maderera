@@ -346,12 +346,28 @@ func (s *Servicio) deudaSinCae(ctx context.Context, reparto cobros.ResultadoDelR
 // $ 40 M de remitos sin aviso y la nota de crédito de Herrajes no restaba
 // (simulación del mes, H161/H418).
 func (s *Servicio) CsvCuentasAPagar(ctx context.Context, ahora time.Time) (string, error) {
+	return s.CsvCuentasAPagarAl(ctx, ahora, nil)
+}
+
+// saldoDeCompraAl es saldoDeCompra con lo cargado hasta $1 (nulo: todo).
+const saldoDeCompraAl = `(f.total - (coalesce((SELECT sum(a.importe) FROM supplier_payment_allocations a JOIN supplier_payments p ON p.id = a.payment_id
+	    WHERE a.purchase_invoice_id = f.id AND ($1::timestamptz IS NULL OR p.created_at <= $1)), 0)
+	  + coalesce((SELECT sum(n.total) FROM purchase_invoices n WHERE n.aplica_a_id = f.id AND n.anulada_at IS NULL AND ($1::timestamptz IS NULL OR n.created_at <= $1)), 0)
+	  + coalesce((SELECT sum(-m.monto) FROM supplier_movements m WHERE m.aplica_a_id = f.id AND ($1::timestamptz IS NULL OR m.created_at <= $1)), 0)
+	  + CASE WHEN EXISTS (SELECT 1 FROM expenses e WHERE e.purchase_invoice_id = f.id) THEN f.total ELSE 0 END))`
+
+// CsvCuentasAPagarAl es CsvCuentasAPagar con lo cargado hasta `corte` (el
+// cierre del mes del paquete; nil: todo). Armado de nuevo, el paquete de un
+// mes cerrado listaba las facturas de los meses siguientes y no las que ya
+// se pagaron después (tres meses simulados).
+func (s *Servicio) CsvCuentasAPagarAl(ctx context.Context, ahora time.Time, corte *time.Time) (string, error) {
 	rs, err := s.lectura.Query(ctx, `
 		SELECT s.id::text, s.nombre, coalesce(s.cuit, ''), f.tipo::text, f.punto_venta, f.numero, f.fecha_emision, f.fecha_vencimiento, f.total,
-		       `+saldoDeCompra+` AS saldo
+		       `+saldoDeCompraAl+` AS saldo
 		FROM purchase_invoices f JOIN suppliers s ON s.id = f.supplier_id
-		WHERE s.active AND f.anulada_at IS NULL AND f.tipo::text NOT LIKE 'nota_credito%' AND `+saldoDeCompra+` > 0.009
-		ORDER BY f.fecha_vencimiento NULLS LAST, f.fecha_emision`)
+		WHERE s.active AND f.anulada_at IS NULL AND f.tipo::text NOT LIKE 'nota_credito%' AND `+saldoDeCompraAl+` > 0.009
+		  AND ($1::timestamptz IS NULL OR f.created_at <= $1)
+		ORDER BY f.fecha_vencimiento NULLS LAST, f.fecha_emision`, corte)
 	if err != nil {
 		return "", err
 	}
@@ -402,13 +418,15 @@ func (s *Servicio) CsvCuentasAPagar(ctx context.Context, ahora time.Time) (strin
 		  -- del 27/11 la fecha UTC ya es el 28 (mes 23).
 		  ((g.fecha AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)::timestamp AT TIME ZONE 'UTC', sum(m.monto)::float8
 		FROM supplier_movements m JOIN goods_receipts g ON g.id = m.goods_receipt_id LEFT JOIN purchase_orders o ON o.id = g.purchase_order_id
-		WHERE g.estado = 'confirmada' AND `+RecepcionSinFactura+`
+		WHERE g.estado = 'confirmada' AND ($1::timestamptz IS NULL OR m.created_at <= $1)
+		  AND NOT EXISTS (SELECT 1 FROM purchase_invoices f WHERE f.anulada_at IS NULL AND ($1::timestamptz IS NULL OR f.created_at <= $1)
+		    AND (f.receipt_id = g.id OR EXISTS (SELECT 1 FROM purchase_invoice_receipts x WHERE x.purchase_invoice_id = f.id AND x.goods_receipt_id = g.id)))
 		GROUP BY m.supplier_id, g.id, g.numero_remito, o.numero, g.fecha HAVING abs(sum(m.monto)) > 0.009
 		UNION ALL
 		SELECT m.supplier_id::text, coalesce(nullif(m.detalle, ''), 'Ajuste'),
 		  ((m.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)::timestamp AT TIME ZONE 'UTC', m.monto::float8
-		FROM supplier_movements m WHERE `+AjusteDeProveedor+` AND m.monto <> 0
-		ORDER BY 1, 3`)
+		FROM supplier_movements m WHERE `+AjusteDeProveedor+` AND m.monto <> 0 AND ($1::timestamptz IS NULL OR m.created_at <= $1)
+		ORDER BY 1, 3`, corte)
 	if err != nil {
 		return "", err
 	}
@@ -422,7 +440,8 @@ func (s *Servicio) CsvCuentasAPagar(ctx context.Context, ahora time.Time) (strin
 		return "", err
 	}
 	rs, err = s.lectura.Query(ctx, `SELECT s.id::text, s.nombre, coalesce(s.cuit, ''), coalesce(sum(m.monto), 0)::float8
-		FROM suppliers s LEFT JOIN supplier_movements m ON m.supplier_id = s.id WHERE s.active GROUP BY s.id ORDER BY s.nombre`)
+		FROM suppliers s LEFT JOIN supplier_movements m ON m.supplier_id = s.id AND ($1::timestamptz IS NULL OR m.created_at <= $1)
+		WHERE s.active GROUP BY s.id ORDER BY s.nombre`, corte)
 	if err != nil {
 		return "", err
 	}

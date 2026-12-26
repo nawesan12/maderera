@@ -133,7 +133,11 @@ func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, aho
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"7-deudores", "Deudores", deudores})
-	aPagar, err := s.CsvCuentasAPagar(ctx, ahora)
+	var corte *time.Time
+	if hastaDelMes.Before(ahora) {
+		corte = &hastaDelMes
+	}
+	aPagar, err := s.CsvCuentasAPagarAl(ctx, alCierre, corte)
 	if err != nil {
 		return nil, err
 	}

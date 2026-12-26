@@ -50,3 +50,51 @@ func TestElPaqueteDeUnMesTerminadoLlevaLosDeudoresAlCierre(t *testing.T) {
 	}
 	t.Fatal("el paquete no tiene deudores")
 }
+
+// Lo mismo con las cuentas a pagar: la factura de noviembre que se pagó en
+// diciembre sigue en el paquete de noviembre, y la de diciembre no está.
+func TestElPaqueteDeUnMesTerminadoLlevaLasCuentasAPagarAlCierre(t *testing.T) {
+	pool := pruebas.Base(t)
+	ctx := context.Background()
+	s := Nuevo(pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s.ahora = func() time.Time { return time.Date(2026, 12, 20, 15, 0, 0, 0, time.UTC) }
+	var prov, nov, pago string
+	if err := pool.QueryRow(ctx, `INSERT INTO suppliers (nombre, cuit) VALUES ('Tableros', '30711112223') RETURNING id`).Scan(&prov); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO purchase_invoices (supplier_id, tipo, punto_venta, numero, fecha_emision, neto, iva21, total, created_at)
+		VALUES ($1, 'factura_a', 4, 111, '2026-11-10', 1000, 210, 1210, '2026-11-10 15:00:00+00') RETURNING id`, prov).Scan(&nov); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO purchase_invoices (supplier_id, tipo, punto_venta, numero, fecha_emision, neto, iva21, total, created_at)
+		VALUES ($1, 'factura_a', 4, 222, '2026-12-05', 1000, 210, 1210, '2026-12-05 15:00:00+00')`, prov); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO supplier_movements (supplier_id, tipo, monto, created_at) VALUES ($1, 'factura', 1210, '2026-11-10 15:00:00+00'),
+		($1, 'factura', 1210, '2026-12-05 15:00:00+00'), ($1, 'pago', -1210, '2026-12-10 15:00:00+00')`, prov); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO supplier_payments (supplier_id, total, neto, fecha, created_at) VALUES ($1, 1210, 1210, '2026-12-10 15:00:00+00', '2026-12-10 15:00:00+00') RETURNING id`, prov).Scan(&pago); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO supplier_payment_allocations (payment_id, purchase_invoice_id, importe) VALUES ($1, $2, 1210)`, pago, nov); err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.PaqueteDelMes(ctx, LeerPeriodoMensual("2026-11", s.ahora(), Argentina))
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range z.File {
+		if strings.HasPrefix(f.Name, "8-cuentas-a-pagar") {
+			if d := textoDelXlsx(t, f); !strings.Contains(d, "00000111") || strings.Contains(d, "00000222") {
+				t.Errorf("las cuentas a pagar de noviembre:\n%s", d)
+			}
+			return
+		}
+	}
+	t.Fatal("el paquete no tiene cuentas a pagar")
+}

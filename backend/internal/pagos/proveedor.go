@@ -37,6 +37,11 @@ type Config struct {
 	OAuthDePrueba bool   `env:"MP_OAUTH_PRUEBA"`
 	AuthURL       string `env:"MP_AUTH_URL" envDefault:"https://auth.mercadopago.com.ar"`
 
+	// VencenHoras es el plazo de un pedido de la tienda sin pagar (el mismo
+	// PEDIDOS_VENCEN_HORAS del worker, pedidos.ConfigVencimiento): el link
+	// de Mercado Pago vence con el pedido.
+	VencenHoras int `env:"PEDIDOS_VENCEN_HORAS" envDefault:"48"`
+
 	conexion *Conexion
 }
 

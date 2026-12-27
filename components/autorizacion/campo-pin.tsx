@@ -202,6 +202,15 @@ export function CampoPin({
               if (e.key === "Enter") {
                 e.preventDefault();
                 e.stopPropagation();
+                /*
+                 * Sin nada escrito, Enter lo pide al celular: el vendedor no
+                 * sabe la contraseña y el botón quedaba a dos Tab (la jornada
+                 * del vendedor, 27/12). Con algo escrito, autoriza.
+                 */
+                if (pin.length === 0 && aDistancia && aDistancia.estado !== "esperando") {
+                  aDistancia.onPedir();
+                  return;
+                }
                 mandar();
               }
             }}
@@ -256,6 +265,9 @@ export function CampoPin({
                 >
                   <Smartphone className="h-5 w-5" aria-hidden="true" />
                   {aDistancia.estado === "nada" ? "Pedirlo al celular de un admin" : "Pedirlo de nuevo"}
+                  {pin.length === 0 && (
+                    <kbd className="rounded border border-linea px-1.5 py-0.5 text-xs text-muted-foreground">Enter</kbd>
+                  )}
                 </button>
               </>
             )}

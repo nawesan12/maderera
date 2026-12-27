@@ -264,6 +264,14 @@ export function CobroDeCuenta({
         <form
           action={accion}
           onKeyDown={(e) => {
+            // Ctrl + Enter cobra desde cualquier campo, como en la venta y en
+            // el corte: con el cheque a medio cargar no hacía nada (la
+            // jornada del vendedor, 27/12).
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              e.currentTarget.requestSubmit();
+              return;
+            }
             // Enter avanza de campo en campo; en el último, cobra.
             if (e.key !== "Enter" || e.target instanceof HTMLButtonElement) return;
             const campos = Array.from(
@@ -299,6 +307,9 @@ export function CobroDeCuenta({
             {excede > 0.005 && confirmaExceso === excede
               ? `Cobrar igual: quedan ${formatearMonto(excede)} a favor`
               : "Cobrar e imprimir el recibo"}
+            {!pendiente && (
+              <kbd className="whitespace-nowrap rounded border border-current px-1.5 py-0.5 text-xs">Ctrl + Enter</kbd>
+            )}
           </button>
         </form>
       </DialogContent>

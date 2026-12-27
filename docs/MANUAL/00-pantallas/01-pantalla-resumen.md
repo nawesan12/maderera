@@ -8,9 +8,9 @@ Lo primero que se ve al entrar: qué hacer, lo que está esperando y, para admin
 
 ![](/manual/pantalla-resumen-1.jpg)
 
-- **¿Qué querés hacer?**: los cuatro botones grandes de tu puesto, como **Nueva venta** o **Nuevo presupuesto**.
-- **Lo que te espera hoy** (en administración, **Necesita tu decisión**): cada tarjeta es algo pendiente; tocala y te lleva a resolverlo. Lo atrasado sale en rojo.
-- **Ventas**: lo vendido hoy (contra el mismo día de la semana pasada), esta semana y este mes, por sucursal.
+- **Ventas** (administración, arriba de todo): lo vendido hoy (contra el mismo día de la semana pasada), esta semana y este mes, por sucursal.
+- **Lo que te espera hoy** (en administración, **Necesita tu decisión**): cada tarjeta es algo pendiente; tocala y te lleva a resolverlo. Lo atrasado sale en rojo; **Ver más** muestra el resto.
+- **¿Qué querés hacer?**: los botones grandes de tu puesto. En administración: **Quién me debe**, **Cheques**, **La caja**, **WhatsApp**, **Precios** y **Cerrar el mes**, entre otros.
 - **Por sucursal** y **Por vendedor**: abren el detalle en Reportes, con el mismo número.
 - **Los números**: cuánto te deben, cuánto debés, la plata de hoy y la ganancia.
 - **Buscar**: arriba de todo, encuentra un cliente, un pedido o una factura desde cualquier pantalla.

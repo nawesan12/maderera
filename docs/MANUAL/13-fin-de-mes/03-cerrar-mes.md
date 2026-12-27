@@ -3,11 +3,11 @@ pregunta: ¿Cómo cierro el mes?
 para: admin, contador
 ---
 
-1. En el menú, tocá **Números del negocio** y después **Cierre del mes**.
+1. En el **Inicio**, tocá **Cerrar el mes** (o en el menú, **Números del negocio** y **Cierre del mes**).
 
    ![](/manual/cerrar-mes-1.jpg)
 
-2. Elegí el mes que terminó en el selector de arriba.
+2. Si el mes que terminó sigue abierto, arriba aparece **Cerrar** con su nombre: tocalo. Si no, elegilo en el selector.
 
    ![](/manual/cerrar-mes-2.jpg)
 

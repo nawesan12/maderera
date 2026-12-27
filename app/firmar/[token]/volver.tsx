@@ -14,16 +14,25 @@ import { ArrowLeft } from "lucide-react";
  */
 export function VolverAlPedido() {
   const volver = useSearchParams().get("volver");
-  // También la ficha del corte: la reposición sin cargo se firma desde ahí (H321).
-  const volverA = volver && /^\/admin\/(pedidos|cortes)\/[0-9a-f-]{36}$/.test(volver) ? volver : null;
+  // También la ficha del corte: la reposición sin cargo se firma desde ahí
+  // (H321). Y la gira del camión: el chofer firmaba y quedaba en la
+  // constancia sin botón para ir a la parada siguiente (la jornada del
+  // depósito, 27/12).
+  const volverA =
+    volver && /^\/admin\/(pedidos|cortes|reparto\/viaje)\/[0-9a-f-]{36}$/.test(volver) ? volver : null;
   if (!volverA) return null;
+  const texto = volverA.startsWith("/admin/cortes/")
+    ? "Volver al corte"
+    : volverA.startsWith("/admin/reparto/")
+      ? "Volver a la gira"
+      : "Volver al pedido";
   return (
     <Link
       href={volverA}
       className="boton-accion mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg text-base font-medium"
     >
       <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-      {volverA.startsWith("/admin/cortes/") ? "Volver al corte" : "Volver al pedido"}
+      {texto}
     </Link>
   );
 }

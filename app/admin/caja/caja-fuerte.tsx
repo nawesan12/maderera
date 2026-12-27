@@ -19,7 +19,8 @@ export function CajaFuerte({ branchId, saldo }: { branchId: string; saldo: numbe
   const [aviso, setAviso] = useState<string | null>(null);
   const [enCurso, empezar] = useTransition();
 
-  if (saldo <= 0 && !aviso) return null;
+  // En cero también se ve: escondida, «¿cuánto hay en la caja fuerte?» no
+  // tenía respuesta y no se sabía si existía (la tarde de la dueña).
 
   const monto = importeDelCampo(texto);
   const puede = !enCurso && !importeIlegible(texto) && monto > 0 && monto <= saldo + 0.005;

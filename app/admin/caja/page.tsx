@@ -110,6 +110,17 @@ export default async function CajaPage({
   const emitido = emitidoDelMes.filas;
   const resumenEmitido = emitidoDelMes.resumen;
   const saldoFuerte = new Map(fuertes.map((f) => [f.branchId, f.saldo]));
+  // El último turno cerrado de cada sucursal (Go los da del más nuevo al más
+  // viejo), solo en la primera página y sin filtro por persona: con otro
+  // corte, el primero que aparece no es el último cierre.
+  const ultimoCierre = new Map<string, { contado: number; cerradaAt: string }>();
+  if (pagina === 1 && !persona) {
+    for (const t of turnosDelMes.filas) {
+      if (t.cerradaAt && t.contado != null && !ultimoCierre.has(t.sucursal)) {
+        ultimoCierre.set(t.sucursal, { contado: t.contado, cerradaAt: t.cerradaAt });
+      }
+    }
+  }
 
   /*
    * Los turnos a los que se puede mandar una venta suelta. Se piden solo para
@@ -197,6 +208,17 @@ export default async function CajaPage({
                   {formatearImporte(s.esperado)}
                   <span className="ml-2 whitespace-nowrap font-sans text-base font-medium tracking-normal text-muted-foreground">
                     en efectivo
+                  </span>
+                </p>
+              )}
+              {/* Sin turno abierto, «¿cuánta plata hay?» no tenía respuesta
+                  (la tarde de la dueña, un domingo): lo que se contó al
+                  cerrar el último turno de la sucursal en este mes. */}
+              {s.esperado == null && ultimoCierre.get(s.nombre) && (
+                <p className="tabular text-2xl font-bold leading-tight">
+                  {formatearImporte(ultimoCierre.get(s.nombre)!.contado)}
+                  <span className="ml-2 font-sans text-base font-medium tracking-normal text-muted-foreground">
+                    al cerrar el {diaCorto.format(new Date(ultimoCierre.get(s.nombre)!.cerradaAt))}
                   </span>
                 </p>
               )}

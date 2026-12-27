@@ -16,4 +16,14 @@ func TestElCierreAbreEnElMesDeHoy(t *testing.T) {
 	if p := PeriodoDelCierre("2026-09", noche); p.Clave != "2026-09" {
 		t.Errorf("el mes pedido manda: %s", p.Clave)
 	}
+	// Un valor a medias o malo completa con el mes argentino, no el de UTC.
+	for _, v := range []string{"2026", "2026-xx", "xx", "2026-"} {
+		if p := PeriodoDelCierre(v, noche); p.Clave != "2026-08" {
+			t.Errorf("con %q, el cierre de las 22 del 31/8 abre en %s", v, p.Clave)
+		}
+	}
+	// Y el año: a las 22 del 31/12 en UTC ya es el año siguiente.
+	if p := PeriodoDelCierre("xx", time.Date(2026, 12, 31, 22, 0, 0, 0, Argentina)); p.Clave != "2026-12" {
+		t.Errorf("el 31/12 a las 22 abre en %s", p.Clave)
+	}
 }

@@ -41,11 +41,19 @@ import (
 // en UTC son las 21 del último día del mes, y de 21 a 24 el Cierre, la
 // Ganancia y la posición de IVA abrían en el mes siguiente, vacío, mientras
 // Facturación abría en el de hoy.
+//
+// Lo mismo con un valor a medias o malo («2026», «2026-xx»): lo que falta
+// sale del mes argentino. Antes, de las 21 a las 24 del último día, del de
+// UTC (revisión del 27/12/2026).
 func PeriodoDelCierre(valor string, ahora time.Time) PeriodoMensual {
 	if valor == "" {
 		valor = ahora.In(Argentina).Format("2006-01")
 	}
-	return LeerPeriodoMensual(valor, ahora, time.UTC)
+	// LeerPeriodoMensual completa con `ahora` en la zona que recibe: la
+	// misma hora de pared argentina, en UTC.
+	a := ahora.In(Argentina)
+	enUTC := time.Date(a.Year(), a.Month(), a.Day(), a.Hour(), a.Minute(), a.Second(), a.Nanosecond(), time.UTC)
+	return LeerPeriodoMensual(valor, enUTC, time.UTC)
 }
 
 // instantes pasa el mes en UTC al mismo mes en hora argentina.

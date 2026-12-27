@@ -519,18 +519,20 @@ func (s *Servicio) PlataHoy(ctx context.Context, ahora time.Time) (PlataHoy, err
 	// contado en su último cierre, sea del día que sea: es lo que quedó en el
 	// cajón (tres meses simulados: el domingo, o el lunes antes de abrir, las
 	// cajas daban $ 0 con el fondo adentro, y el total de la plata y la Caja
-	// de los libros no daban lo mismo). Las abiertas primero.
+	// de los libros no daban lo mismo). Las abiertas primero. Las sucursales
+	// dadas de baja no, como la caja fuerte: su último cierre quedaba sumado
+	// para siempre (revisión del 27/12/2026).
 	rs, err := s.pool.Query(ctx, `
 		SELECT x.id, x.name, x.monto, x.cerrada FROM (
 		  SELECT b.id, b.name, b.sort_order, coalesce(sum(m.monto), 0) AS monto, false AS cerrada
 		  FROM cash_sessions s JOIN branches b ON b.id = s.branch_id
 		  LEFT JOIN cash_movements m ON m.session_id = s.id
-		  WHERE s.estado = 'abierta'
+		  WHERE s.estado = 'abierta' AND b.active
 		  GROUP BY b.id, b.name, b.sort_order
 		  UNION ALL
 		  (SELECT DISTINCT ON (b.id) b.id, b.name, b.sort_order, coalesce(s.contado_corregido, s.contado, 0), true
 		  FROM cash_sessions s JOIN branches b ON b.id = s.branch_id
-		  WHERE s.estado = 'cerrada' AND s.cerrada_at < $1
+		  WHERE s.estado = 'cerrada' AND s.cerrada_at < $1 AND b.active
 		    AND NOT EXISTS (SELECT 1 FROM cash_sessions a WHERE a.branch_id = s.branch_id AND a.estado = 'abierta')
 		  ORDER BY b.id, s.cerrada_at DESC)
 		) x ORDER BY x.cerrada, x.sort_order, x.name`, manana)

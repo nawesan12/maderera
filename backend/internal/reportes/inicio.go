@@ -642,7 +642,7 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 		"presupuesto pasado del plazo de respuesta", "presupuestos pasados del plazo de respuesta"),
 		Href: "/admin/presupuestos?estado=abiertos", Urgente: true, Vencido: true})
 	agregar(o.pedidosAtrasados, Pendiente{Clave: "pedidos-atrasados", Texto: uno(o.pedidosAtrasados, "pedido atrasado", "pedidos atrasados"),
-		Href: "/admin/pedidos", Urgente: true, Vencido: true})
+		Href: "/admin/pedidos?estado=atrasados", Urgente: true, Vencido: true})
 	agregar(o.cortesSinRetirar, Pendiente{Clave: "cortes-sin-retirar", Texto: uno(o.cortesSinRetirar, "corte terminado sin retirar", "cortes terminados sin retirar"),
 		Href: "/admin/cortes"})
 	agregar(o.clientesConVencido, Pendiente{Clave: "deuda-vencida", Texto: uno(o.clientesConVencido, "cliente con deuda vencida", "clientes con deuda vencida"),

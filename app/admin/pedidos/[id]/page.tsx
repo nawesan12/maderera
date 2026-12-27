@@ -1,4 +1,5 @@
-import { cantidadConUnidad, telefonoLegible, whatsappDestino } from "@/lib/formato";
+import { cantidadConUnidad, enlaceDeWhatsapp, telefonoLegible, telefonoParaMarcar, whatsappDestino } from "@/lib/formato";
+import { diaCortoDeEntrega, estaAtrasado, mensajeDeDemora } from "@/lib/entregas/atraso";
 import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
 import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
@@ -195,6 +196,18 @@ export default async function FichaPedidoPage({
     ? `/firmar/${remitoEnLaCalle.firmaToken}?volver=${encodeURIComponent(`/admin/pedidos/${pedido.id}`)}`
     : null;
   const cortesSinTerminar = cortes.filter((c) => c.estado === "en-cola" || c.estado === "en-proceso").map((c) => c.numero);
+  // Un retiro listo que no vinieron a buscar no está demorado por la
+  // maderera: para eso está el aviso de «listo para retirar».
+  const demora =
+    pedido.entregarEl && estaAtrasado(pedido) && !(pedido.estado === "listo" && pedido.tipoEntrega === "retiro")
+      ? {
+          dia: pedido.entregarEl,
+          whatsapp:
+            pedido.telefono && puedeEntrar("/admin/whatsapp", usuario.staffRole)
+              ? enlaceDeWhatsapp(pedido.telefono, mensajeDeDemora(pedido.cliente, pedido.numero, pedido.tipoEntrega === "retiro"))
+              : null,
+        }
+      : null;
   const interno = pedido.comprobante === "interno" && !facturado;
   // El mismo nombre que eligió la dueña en /admin/reglas (decía «Interno»
   // con la regla en «B», mes simulado 2).
@@ -548,9 +561,56 @@ export default async function FichaPedidoPage({
         pagado={pedido.estadoPago === "pagado"}
       />
 
+      {/* Atrasado: era para un día que ya pasó (la tarde de la dueña). Lo
+          decía «Se entrega el · atrasado» al pie de la columna, y el aviso
+          de arriba le ofrecía «pedido recibido». Arriba, qué lo frena y lo
+          que se hace: avisarle la demora, llamarlo o cambiar el día. */}
+      {demora && (
+        <section className="tarjeta-atencion space-y-3 p-5" aria-labelledby="titulo-atraso">
+          <h2 id="titulo-atraso" className="estado-problema text-xl font-bold text-[var(--estado-tinta)]">
+            Atrasado: era para el {diaCortoDeEntrega(demora.dia)}
+          </h2>
+          <p className="flex flex-wrap items-center gap-2 text-base text-texto-2">
+            Sigue
+            <EtiquetaEstado estado={pedido.estado} contexto="pedido" retiro={pedido.tipoEntrega === "retiro"} />
+            {cortesSinTerminar.length > 0 && <span>· espera el corte {cortesSinTerminar.join(", ")}</span>}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {demora.whatsapp && (
+              <a
+                href={demora.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="boton-accion inline-flex h-11 items-center gap-2 rounded-lg px-4 text-base font-semibold"
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                Avisarle la demora
+              </a>
+            )}
+            {pedido.telefono && (
+              <a
+                href={`tel:${telefonoParaMarcar(pedido.telefono)}`}
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+              >
+                <Phone className="h-5 w-5" aria-hidden="true" />
+                Llamar
+              </a>
+            )}
+            <a
+              href="#entrega"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+            >
+              Cambiar el día
+            </a>
+          </div>
+        </section>
+      )}
+
       {/* Avisarle al cliente, gratis, desde WhatsApp Business. Lo que pide una
-          decisión —listo o en camino y todavía sin avisar— va con borde de acento. */}
-      {aviso && (
+          decisión —listo o en camino y todavía sin avisar— va con borde de acento.
+          Atrasado y sin preparar, lo que se le avisa es la demora (arriba): el
+          «pedido recibido» al lado confundía. */}
+      {aviso && !(demora && ["pendiente", "preparando"].includes(pedido.estado)) && (
         <section
           className={
             (pedido.estado === "listo" || pedido.estado === "en-camino") && !aviso.yaAvisado
@@ -731,7 +791,7 @@ export default async function FichaPedidoPage({
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <section className="tarjeta p-5">
+          <section id="entrega" className="tarjeta scroll-mt-24 p-5">
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               Entrega
             </h2>

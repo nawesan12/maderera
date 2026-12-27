@@ -70,7 +70,6 @@ export default async function PedidosPage({
   // cuáles eran (la tarde de la dueña): con `estado=atrasados` quedan solos,
   // en sus columnas.
   const soloAtrasados = params.estado === "atrasados";
-  const hoy = hoyEnArgentina();
   const soloColumnas = params.estado ? COLUMNAS_DEL_FILTRO[params.estado] : undefined;
   const columnas = soloColumnas ? COLUMNAS.filter((c) => soloColumnas.includes(c.estado)) : COLUMNAS;
   const [encontrados, sucursales] = await Promise.all([
@@ -86,6 +85,9 @@ export default async function PedidosPage({
   // va en la tarjeta, sin entrar al pedido.
   // Solo para quien atiende el WhatsApp de la maderera (no depósito).
   const { staffRole: rol } = await requireStaff();
+  // Después de la sesión: leer la hora antes de algo dinámico hacía que
+  // Next avisara «new Date() while prerendering» en cada visita.
+  const hoy = hoyEnArgentina();
   const atiende = puedeEntrar("/admin/whatsapp", rol);
   // El depósito abre el tablero pero no cobra (MANEJAN_PLATA).
   const cobra = rol != null && MANEJAN_PLATA.includes(rol);

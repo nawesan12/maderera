@@ -363,7 +363,11 @@ func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (str
 		}
 		libros := ""
 		if contado != nil {
-			d := *contado - t.Esperado
+			// Lo contado contra lo que el arqueo cuenta, sin lo que llegó con
+			// el mes ya cerrado (el panel lo suma al esperado): así la
+			// planilla de un mes cerrado no cambia cuando la cola
+			// sincroniza tarde una venta de ese turno (tres meses simulados).
+			d := enLosLibros[t.ID]
 			suma += d
 			dif = csvexcel.NumeroCsv(d, 2)
 			l := enLosLibros[t.ID]

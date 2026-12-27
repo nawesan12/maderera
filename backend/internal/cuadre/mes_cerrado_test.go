@@ -242,6 +242,15 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 		return paq["4-cheques"]
 	}
 	chequesDelCierre := paqueteCerrado()
+	cajasDelMes := func() string {
+		t.Helper()
+		paq, err := s.paquete(t, reportes.PeriodoDelCierre(cerrado, time.Now()))
+		if err != nil {
+			fallo(t, err)
+		}
+		return fmt.Sprint(paq["5-cajas"])
+	}
+	cajasDelCierre := cajasDelMes()
 	if len(chequesDelCierre) == 0 {
 		t.Fatal("el paquete del mes cerrado tiene su planilla de cheques")
 	}
@@ -558,6 +567,12 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 	verificar("factura de hoy de la venta con el cheque acreditado")
 	// El paquete del mes cerrado, armado de nuevo, lista los mismos cheques
 	// (paquete.chequesDelMes miraba el circuito de hoy).
+	// Y la planilla de cajas, con la venta de la cola y el ingreso sin
+	// conexión que llegaron después del cierre (tres meses simulados: el
+	// panel los suma al esperado y el sobrante del mes cerrado cambiaba).
+	if a, b := cajasDelCierre, cajasDelMes(); a != b {
+		t.Errorf("las cajas del paquete del mes cerrado cambiaron:\n%s\n%s", a, b)
+	}
 	if a, b := fmt.Sprint(chequesDelCierre), fmt.Sprint(paqueteCerrado()); a != b {
 		t.Errorf("los cheques del paquete del mes cerrado cambiaron:\n%s\n%s", a, b)
 	}

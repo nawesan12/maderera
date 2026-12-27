@@ -32,6 +32,13 @@ func TestElPaqueteDeUnMesTerminadoLlevaLosDeudoresAlCierre(t *testing.T) {
 		($1, 'nota_debito', 1000, 'Saldo', '2026-11-10 15:00:00+00'), ($2, 'nota_debito', 7000, 'Saldo', '2026-12-05 15:00:00+00')`, noviembre, diciembre); err != nil {
 		t.Fatal(err)
 	}
+	// Y una factura que se hizo el 2/12 con fecha del 28/11 y espera el CAE
+	// (la de un pedido de noviembre): al cierre de noviembre no existía.
+	if _, err := pool.Exec(ctx, `insert into invoices (tipo, punto_venta, numero, receptor_nombre, neto, iva21, iva105, iva27, tributos, total, estado,
+		fecha_emision, customer_id, created_at) values ('factura_a', 3, 99, 'Debe de Noviembre SA', 30578.51, 6421.49, 0, 0, 0, 37000, 'emitida',
+		'2026-11-28 15:00:00+00', $1, '2026-12-02 15:00:00+00')`, noviembre); err != nil {
+		t.Fatal(err)
+	}
 	b, err := s.PaqueteDelMes(ctx, LeerPeriodoMensual("2026-11", s.ahora(), Argentina))
 	if err != nil {
 		t.Fatal(err)
@@ -42,7 +49,7 @@ func TestElPaqueteDeUnMesTerminadoLlevaLosDeudoresAlCierre(t *testing.T) {
 	}
 	for _, f := range z.File {
 		if strings.HasPrefix(f.Name, "7-deudores") {
-			if d := textoDelXlsx(t, f); strings.Contains(d, "Compra en Diciembre") {
+			if d := textoDelXlsx(t, f); strings.Contains(d, "Compra en Diciembre") || strings.Contains(d, "37000") || strings.Contains(d, "38000") {
 				t.Errorf("el paquete de noviembre lista lo de diciembre:\n%s", d)
 			}
 			return

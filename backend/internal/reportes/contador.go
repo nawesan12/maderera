@@ -57,7 +57,7 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 	if err != nil {
 		return "", err
 	}
-	sinCae, err := s.deudaSinCae(ctx, reparto)
+	sinCae, err := s.deudaSinCae(ctx, reparto, ahora)
 	if err != nil {
 		return "", err
 	}
@@ -86,7 +86,7 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 		  (`+facturacion.SaldoDeFactura+`)::float8, i.fecha_emision
 		FROM invoices i LEFT JOIN `+facturacion.CobrosDeFacturas+` c ON c.invoice_id = i.id
 		LEFT JOIN orders o ON o.id = i.order_id
-		WHERE i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada') AND i.fecha_emision <= $1
+		WHERE i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada') AND i.fecha_emision <= $1 AND i.created_at <= $1
 		  AND (o.id IS NULL OR o.estado <> 'cancelado') AND NOT `+facturacion.EnCuentaDeFactura+`
 		  AND (`+facturacion.SaldoDeFactura+`) > 0.009
 		UNION ALL
@@ -303,7 +303,11 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 // De la factura de un pedido, lo que el pedido debe (SaldoDeFactura); de la
 // que va a cuenta corriente, su total, menos lo que quedó en Anticipos de
 // esa cuenta esperándola (las bolsas del reparto).
-func (s *Servicio) deudaSinCae(ctx context.Context, reparto cobros.ResultadoDelReparto) (map[string]float64, error) {
+//
+// Solo las que ya existían en `ahora`: el paquete de un mes cerrado, armado
+// de nuevo, sumaba la factura hecha después del cierre con fecha de ese mes
+// (tres meses simulados).
+func (s *Servicio) deudaSinCae(ctx context.Context, reparto cobros.ResultadoDelReparto, ahora time.Time) (map[string]float64, error) {
 	rs, err := s.lectura.Query(ctx, `
 		SELECT CASE WHEN i.customer_id IS NOT NULL THEN 'c:' || i.customer_id::text
 		            WHEN i.order_id IS NOT NULL THEN 'p:' || i.order_id::text ELSE 'f:' || i.id::text END,
@@ -311,7 +315,7 @@ func (s *Servicio) deudaSinCae(ctx context.Context, reparto cobros.ResultadoDelR
 		FROM invoices i LEFT JOIN `+facturacion.CobrosDeFacturas+` c ON c.invoice_id = i.id
 		LEFT JOIN orders o ON o.id = i.order_id
 		WHERE i.cae IS NULL AND i.estado IN ('emitida', 'rechazada') AND i.tipo::text LIKE 'factura%'
-		  AND (o.id IS NULL OR o.estado <> 'cancelado')`)
+		  AND (o.id IS NULL OR o.estado <> 'cancelado') AND i.created_at <= $1`, ahora)
 	if err != nil {
 		return nil, err
 	}

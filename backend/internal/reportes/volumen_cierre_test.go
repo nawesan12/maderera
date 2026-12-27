@@ -155,7 +155,7 @@ func TestVolumenDelCierreAsientosPorParte(t *testing.T) {
 		return err
 	})
 	medir(t, "gastosRepetidos", func() error { _, _, err := s.gastosRepetidos(ctx, p.Desde, p.Hasta); return err })
-	medir(t, "deudaSinCae", func() error { _, err := s.deudaSinCae(ctx, reparto); return err })
+	medir(t, "deudaSinCae", func() error { _, err := s.deudaSinCae(ctx, reparto, time.Now()); return err })
 }
 
 // Los asientos de cada mes ¿dependen de hasta dónde se repartió? Se arman

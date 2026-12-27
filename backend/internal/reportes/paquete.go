@@ -109,6 +109,13 @@ func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, aho
 	}
 	archivos = append(archivos, archivoDelPaquete{"4-cheques", "Cheques " + p.Clave, cheques})
 
+	// Cuándo se cerró el mes (nil si está abierto): del mes cerrado, los
+	// deudores y las cuentas a pagar llevan lo cargado hasta el cierre, y
+	// armado de nuevo el paquete es el que se le mandó al estudio.
+	var cerrado *time.Time
+	if err := s.lectura.QueryRow(ctx, `SELECT max(cerrado_at) FROM meses_cerrados WHERE mes = $1`, p.Clave).Scan(&cerrado); err != nil {
+		return nil, err
+	}
 	cajas, err := s.cajasDelMes(ctx, desde, hastaDelMes)
 	if err != nil {
 		return nil, err
@@ -120,27 +127,31 @@ func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, aho
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"6-asientos", "Asientos " + p.Clave, CsvAsientos(asientos, "blanco")})
-	// Los deudores al cierre del mes (o hoy, si el mes no terminó): armado
-	// de nuevo, el paquete de un mes cerrado listaba lo que se debía el día
-	// en que se bajaba, con las ventas de los meses siguientes (tres meses
-	// simulados).
-	alCierre := ahora
+	// Los deudores y las cuentas a pagar al cierre del mes (o hoy, si el mes
+	// no terminó), por la fecha de cada documento como los asientos, y del
+	// mes cerrado solo lo cargado hasta el cierre (CorteDelMes): armado de
+	// nuevo, el paquete de un mes cerrado listaba lo que se debía el día en
+	// que se bajaba (tres meses simulados), y cortado por cuándo se cargó
+	// cada cosa no daba los asientos del mismo paquete (revisión del
+	// 27/12/2026).
+	var deudores, aPagar string
 	if hastaDelMes.Before(ahora) {
-		alCierre = hastaDelMes
-	}
-	deudores, err := s.CsvDeudores(ctx, alCierre, true)
-	if err != nil {
-		return nil, err
+		corte := CorteDelMes{Instante: hastaDelMes, Dia: p.Hasta, Cerrado: cerrado}
+		if deudores, err = s.CsvDeudoresAlCierre(ctx, corte, true); err != nil {
+			return nil, err
+		}
+		if aPagar, err = s.CsvCuentasAPagarAl(ctx, hastaDelMes, &corte); err != nil {
+			return nil, err
+		}
+	} else {
+		if deudores, err = s.CsvDeudores(ctx, ahora, true); err != nil {
+			return nil, err
+		}
+		if aPagar, err = s.CsvCuentasAPagar(ctx, ahora); err != nil {
+			return nil, err
+		}
 	}
 	archivos = append(archivos, archivoDelPaquete{"7-deudores", "Deudores", deudores})
-	var corte *time.Time
-	if hastaDelMes.Before(ahora) {
-		corte = &hastaDelMes
-	}
-	aPagar, err := s.CsvCuentasAPagarAl(ctx, alCierre, corte)
-	if err != nil {
-		return nil, err
-	}
 	archivos = append(archivos, archivoDelPaquete{"8-cuentas-a-pagar", "Cuentas a pagar", aPagar})
 	// Casos, 42: las retenciones que sufrimos (Ingresos Brutos, Ganancias,
 	// IVA, SUSS) son crédito fiscal del mes: el estudio las computa en la DDJJ

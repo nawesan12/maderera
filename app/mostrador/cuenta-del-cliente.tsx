@@ -82,7 +82,11 @@ export function SaldoDelCliente({
     ) : null;
   const pasaElLimite =
     pasa > 0 ? (
-      <span className="tabular estado-problema whitespace-nowrap font-semibold">pasa {formatearMonto(pasa)} · PIN</span>
+      // «pasa $ 3.918.240» al lado de «Debe» se leía como que la deuda pasaba
+      // algo (la jornada del vendedor, 27/12): dice de qué.
+      <span className="tabular estado-problema whitespace-nowrap font-semibold">
+        {formatearMonto(pasa)} sobre el límite · PIN
+      </span>
     ) : null;
   // La cuenta bloqueada se ve al elegir al cliente, no recién al cobrar
   // (M3S3-050); la que no tiene cuenta, también (M2S4-061).

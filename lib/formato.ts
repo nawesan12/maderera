@@ -319,6 +319,19 @@ export const hora = new Intl.DateTimeFormat("es-AR", {
   hour12: false,
 });
 
+/**
+ * Lo hecho en la última media hora: encabeza la lista de presupuestos que
+ * esperan y se marca «Recién hecho». Es `MinutosDeRecienHecho` de Go
+ * (backend/internal/pedidos/lecturas.go), que ordena.
+ */
+export const MINUTOS_DE_RECIEN_HECHO = 30;
+
+export function esRecienHecho(fecha: Date | null, ahora: number = Date.now()): boolean {
+  if (!fecha) return false;
+  const minutos = (ahora - fecha.getTime()) / 60000;
+  return minutos >= -1 && minutos < MINUTOS_DE_RECIEN_HECHO;
+}
+
 /** "hace 3 días", para listados donde la fecha exacta no aporta. */
 export function haceCuanto(fecha: Date | null): string {
   if (!fecha) return "—";

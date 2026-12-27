@@ -1,5 +1,5 @@
 import { degradar } from "@/lib/degradar";
-import { AlertTriangle, ChevronDown, Download } from "lucide-react";
+import { AlertTriangle, ChevronDown, Download, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaffRole } from "@/lib/dal/session";
@@ -55,14 +55,25 @@ export default async function CierrePage({
   // curso, su inicio era todo en cero (panel sin objeciones, 17/12/2026).
   const periodo = leerPeriodoMensual(crudo ?? (esContador ? mesADeclarar() : undefined), new Date());
 
-  const [resumen, pendientes, asientos, asientosB, circuito] = await Promise.all([
+  /*
+   * La dueña entra por «Ganancia del mes» y ve el mes en curso, que no se
+   * cierra: «Cerrar noviembre» no estaba en ningún lado hasta elegir
+   * noviembre en el selector (la tarde de la dueña). Si el mes anterior
+   * sigue abierto, se ofrece ir a cerrarlo.
+   */
+  const aCerrar = !esContador && !crudo ? mesADeclarar() : null;
+  const [resumen, pendientes, asientos, asientosB, circuito, anterior] = await Promise.all([
     resumenDelMes(periodo.clave),
     pendientesDelCierre(periodo.clave),
     asientosDelPeriodo(periodo.clave),
     esContador ? Promise.resolve([]) : asientosDelPeriodo(periodo.clave, "negro"),
     // Que el circuito no se pueda leer no tira la pantalla del contador.
     degradar("el nombre del circuito", nombreDelCircuito, "b" as const),
+    aCerrar ? degradar("el cierre del mes anterior", () => resumenDelMes(aCerrar), null) : Promise.resolve(null),
   ]);
+  const anteriorAbierto = aCerrar && anterior && !anterior.cerrado.cerrado ? aCerrar : null;
+  // Un mes terminado y abierto: el botón naranja es «Cerrar <mes>».
+  const cerrable = !resumen.cerrado.cerrado && periodo.clave < hoyEnArgentina().slice(0, 7);
 
   const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
     "es-AR",
@@ -96,9 +107,20 @@ export default async function CierrePage({
 
           {/* «El contador me pide todo el mes» (casos de la dueña, 20): un
               .zip con las planillas de Excel, en un toque. */}
+          {anteriorAbierto && (
+            <Link
+              href={`/admin/cierre?periodo=${anteriorAbierto}`}
+              className="boton-accion inline-flex h-11 items-center gap-1.5 rounded-lg px-4 text-base font-semibold"
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              Cerrar {nombreDelMes(anteriorAbierto)}
+            </Link>
+          )}
           <a
             href={`/admin/cierre/paquete?periodo=${periodo.clave}`}
-            className="boton-accion inline-flex h-11 items-center gap-1.5 rounded-lg px-4 text-base font-semibold"
+            className={`${
+              anteriorAbierto || cerrable ? "tarjeta-hundida rounded-xl" : "boton-accion rounded-lg"
+            } inline-flex h-11 items-center gap-1.5 px-4 text-base font-semibold`}
             data-paquete-del-mes
           >
             <Download className="h-4 w-4" aria-hidden="true" />
@@ -121,7 +143,9 @@ export default async function CierrePage({
           <ExportarAsientos
             periodo={periodo.clave}
             rotos={rotos.length}
-            secundario={!resumen.cerrado.cerrado && periodo.clave < hoyEnArgentina().slice(0, 7)}
+            // Un solo botón naranja: el principal es «Todo el mes para el
+            // contador» (o cerrar el mes), y el .zip ya lleva los asientos.
+            secundario
           />
           {/* Lo que pide el contador además de los asientos: quién debe y
               desde cuándo, y a quién se le debe. Son de hoy, no del mes. */}
@@ -658,4 +682,10 @@ function Linea({
       <dd className="tabular font-medium">{formatearMonto(valor)}</dd>
     </div>
   );
+}
+
+/** «noviembre» de «2026-11». */
+function nombreDelMes(clave: string): string {
+  const [anio, mes] = clave.split("-").map(Number);
+  return new Date(anio, mes - 1, 1).toLocaleDateString("es-AR", { month: "long" });
 }

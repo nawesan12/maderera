@@ -113,11 +113,11 @@ export default async function CajaPage({
   // El último turno cerrado de cada sucursal (Go los da del más nuevo al más
   // viejo), solo en la primera página y sin filtro por persona: con otro
   // corte, el primero que aparece no es el último cierre.
-  const ultimoCierre = new Map<string, { contado: number; cerradaAt: string }>();
+  const ultimoCierre = new Map<string, { contado: number; cerradaAt: Date }>();
   if (pagina === 1 && !persona) {
     for (const t of turnosDelMes.filas) {
       if (t.cerradaAt && t.contado != null && !ultimoCierre.has(t.sucursal)) {
-        ultimoCierre.set(t.sucursal, { contado: t.contado, cerradaAt: t.cerradaAt });
+        ultimoCierre.set(t.sucursal, { contado: t.contado, cerradaAt: new Date(t.cerradaAt) });
       }
     }
   }

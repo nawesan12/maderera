@@ -23,6 +23,17 @@ $$;
 CREATE FUNCTION vol.elegir(a text[], r double precision) RETURNS text LANGUAGE sql IMMUTABLE AS $$
 	SELECT a[1 + floor(r * array_length(a, 1))::int]
 $$;
+-- Un CUIT con su dígito verificador (la regla de internal/cuit): con el
+-- dígito inventado, las 260 facturas A del mes salían «CUIT del cliente que
+-- no es válido» y el Libro IVA Digital no se podía bajar (la jornada del
+-- contador, 27/12).
+CREATE FUNCTION vol.cuit(diez text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+	SELECT diez || CASE r WHEN 0 THEN 0 WHEN 1 THEN CASE WHEN diez LIKE '2%' THEN 9 ELSE 4 END ELSE 11 - r END
+	FROM (SELECT (substr(diez, 1, 1)::int * 5 + substr(diez, 2, 1)::int * 4 + substr(diez, 3, 1)::int * 3
+		+ substr(diez, 4, 1)::int * 2 + substr(diez, 5, 1)::int * 7 + substr(diez, 6, 1)::int * 6
+		+ substr(diez, 7, 1)::int * 5 + substr(diez, 8, 1)::int * 4 + substr(diez, 9, 1)::int * 3
+		+ substr(diez, 10, 1)::int * 2) % 11 AS r) d
+$$;
 -- Los disparadores en vivo avisan a las pantallas abiertas: con cien mil
 -- filas de una no le sirven a nadie.
 ALTER TABLE orders DISABLE TRIGGER mjbj_vivo_pedidos;
@@ -38,6 +49,12 @@ SELECT setseed(0.11);
 INSERT INTO puntos_venta (numero, nombre, branch_id, modalidad, numero_inicial)
 SELECT 3, 'Mostrador Casa Central', id, 'webservice', 1 FROM branches WHERE slug = 'casa-central'
 ON CONFLICT DO NOTHING;
+-- El emisor con su CUIT: sin él, una devolución o una factura del mostrador
+-- en la base de prueba decía «Falta cargar el CUIT de la empresa».
+INSERT INTO configuracion_fiscal (cuit, domicilio, inicio_actividades)
+SELECT vol.cuit('3071234567'), 'Av. Juan B. Justo 1234', '2010-01-01'
+WHERE NOT EXISTS (SELECT 1 FROM configuracion_fiscal);
+UPDATE configuracion_fiscal SET cuit = vol.cuit('3071234567') WHERE coalesce(cuit, '') = '';
 INSERT INTO sellers (nombre, tipo)
 SELECT n, CASE WHEN n LIKE 'Calle%' THEN 'calle' ELSE 'salon' END::tipo_vendedor
 FROM unnest(ARRAY['Marcela', 'Julián', 'Rocío', 'Diego', 'Calle Norte', 'Calle Sur']) n;
@@ -137,7 +154,7 @@ WITH alta AS (
 	INSERT INTO customers (nombre, razon_social, cuit, condicion_iva, email, telefono, direccion, rubro, tipo,
 		limite_credito, dias_credito, price_list_id, codigo_legacy, created_at, updated_at, estado)
 	SELECT c.nombre, CASE WHEN c.ri THEN c.nombre || ' S.R.L.' END,
-		CASE WHEN c.ri THEN '30' || lpad((50000000 + c.n)::text, 8, '0') || (c.n % 10)::text END,
+		CASE WHEN c.ri THEN vol.cuit('30' || lpad((50000000 + c.n)::text, 8, '0')) END,
 		CASE WHEN c.ri THEN 'responsable_inscripto' WHEN c.n % 7 = 0 THEN 'monotributista' ELSE 'consumidor_final' END::condicion_iva,
 		CASE WHEN c.n % 3 <> 0 THEN 'cliente' || c.n || '@ejemplo.com' END,
 		c.telefono, 'Calle ' || (c.n % 300) || ' ' || (100 + c.n % 4000) || ', Lomas de Zamora',
@@ -157,7 +174,7 @@ CREATE INDEX ON vol.clientes (id);
 
 INSERT INTO suppliers (nombre, razon_social, cuit, condicion_iva, email, telefono, rubro, dias_pago, codigo_legacy, condicion_ganancias)
 SELECT 'Proveedor ' || vol.elegir(ARRAY['Maderas', 'Placas', 'Herrajes', 'Química', 'Fletes', 'Aserradero'], (n % 6) / 6.0) || ' ' || n,
-	'Proveedor ' || n || ' S.A.', '30' || lpad((70000000 + n)::text, 8, '0') || (n % 10)::text,
+	'Proveedor ' || n || ' S.A.', vol.cuit('30' || lpad((70000000 + n)::text, 8, '0')),
 	'responsable_inscripto', 'proveedor' || n || '@ejemplo.com', '11' || lpad((30000000 + n)::text, 8, '0'),
 	vol.elegir(ARRAY['maderas', 'placas', 'herrajes', 'química', 'fletes', 'aserradero'], (n % 6) / 6.0),
 	30 + (n % 3) * 15, 'VOLP' || n, 'inscripto'

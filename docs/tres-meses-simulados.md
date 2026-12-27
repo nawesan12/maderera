@@ -150,6 +150,43 @@ no cambiaron y el paquete de cada uno es el exportado.
 8. **Las cuentas a pagar del mismo día** salían en cualquier orden (mismo
    caso que el 3).
 
+Una revisión del paquete del contador (27/12/2026) encontró que el arreglo
+del 5 y el 7 cortaba por cuándo se cargó cada cosa, y no por su fecha:
+
+9. **La deuda de un pedido a cuenta facturado después desaparecía**
+   (`reportes/contador.go`): el pedido a cuenta del 20/11 sin entregar, que
+   el 2/12 se facturaba con fecha del 28/11 (o se entregaba en diciembre),
+   salía del paquete de noviembre: la factura no existía al fin del mes y el
+   pedido, mirado con el estado de hoy, ya no estaba «sin entregar ni
+   facturar». Ahora todo va por la fecha del documento (`CorteDelMes`): la
+   factura y la entrega, si eran de hasta el fin del mes; lo sin CAE, si a
+   esa fecha no estaba en Deudores por ventas (`fecha_asiento`); y del mes
+   cerrado, solo lo cargado hasta el cierre (después los triggers no dejan
+   cargar nada con fecha del mes). Prueba:
+   `TestElPaqueteDeUnMesTerminadoNoPierdeElPedidoACuenta`.
+10. **Las cuentas a pagar no daban los asientos del mismo paquete**: el pago
+    con fecha 30/11 cargado el 2/12 y la factura del 25/11 que el contador
+    carga en el cierre estaban en los asientos y en el libro IVA compras y no
+    en las cuentas a pagar. Ahora cada movimiento del libro va por la fecha
+    de su documento (la emisión de la factura o la nota, la del pago, la del
+    remito; lo demás, cuando se cargó). Prueba:
+    `TestLasCuentasAPagarDelPaqueteDanLosAsientos`; y en la simulación,
+    cada cierre: «Con CAE» de los deudores = Deudores (1.1.03) y las cuentas
+    a pagar = Proveedores (2.1.01) más los remitos sin factura.
+11. **La planilla de cajas tenía dos columnas con el mismo número**:
+    «Sobrante o faltante» es ahora la de la pantalla de Caja
+    (`caja.DiferenciaDelTurno`), como se veía al cerrar el mes, y «En los
+    libros» la de los asientos; los ajustes van con su concepto y su fecha en
+    dos columnas nuevas a la derecha, sin ocupar «Abrió» ni «Cerró el».
+    Prueba: `TestLaPlanillaDeCajasSeparaLosAjustes`.
+12. **«Plata hoy» sumaba el último cierre de una sucursal dada de baja**, y
+    **`PeriodoDelCierre` con un mes a medias** («2026», «2026-xx») completaba
+    con el de UTC. Pruebas: `TestPlataHoySinLasSucursalesDadasDeBaja`,
+    `TestElCierreAbreEnElMesDeHoy`.
+
+Con los arreglos 9 a 12, la simulación entera: `ok mjbj/internal/cuadre
+607.454s` (27/12/2026).
+
 Lo que parecía un error y era de la simulación: la venta a cuenta pasada del
 límite (o con deuda vencida) pide la contraseña de un administrador, y la
 prueba la cobra por transferencia; el carrito del sitio frena muchas compras

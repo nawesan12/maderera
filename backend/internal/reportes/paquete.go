@@ -109,6 +109,13 @@ func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, aho
 	}
 	archivos = append(archivos, archivoDelPaquete{"4-cheques", "Cheques " + p.Clave, cheques})
 
+	// Cuándo se cerró el mes (nil si está abierto): del mes cerrado, los
+	// deudores y las cuentas a pagar llevan lo cargado hasta el cierre, y
+	// armado de nuevo el paquete es el que se le mandó al estudio.
+	var cerrado *time.Time
+	if err := s.lectura.QueryRow(ctx, `SELECT max(cerrado_at) FROM meses_cerrados WHERE mes = $1`, p.Clave).Scan(&cerrado); err != nil {
+		return nil, err
+	}
 	cajas, err := s.cajasDelMes(ctx, desde, hastaDelMes)
 	if err != nil {
 		return nil, err
@@ -120,27 +127,31 @@ func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, aho
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"6-asientos", "Asientos " + p.Clave, CsvAsientos(asientos, "blanco")})
-	// Los deudores al cierre del mes (o hoy, si el mes no terminó): armado
-	// de nuevo, el paquete de un mes cerrado listaba lo que se debía el día
-	// en que se bajaba, con las ventas de los meses siguientes (tres meses
-	// simulados).
-	alCierre := ahora
+	// Los deudores y las cuentas a pagar al cierre del mes (o hoy, si el mes
+	// no terminó), por la fecha de cada documento como los asientos, y del
+	// mes cerrado solo lo cargado hasta el cierre (CorteDelMes): armado de
+	// nuevo, el paquete de un mes cerrado listaba lo que se debía el día en
+	// que se bajaba (tres meses simulados), y cortado por cuándo se cargó
+	// cada cosa no daba los asientos del mismo paquete (revisión del
+	// 27/12/2026).
+	var deudores, aPagar string
 	if hastaDelMes.Before(ahora) {
-		alCierre = hastaDelMes
-	}
-	deudores, err := s.CsvDeudores(ctx, alCierre, true)
-	if err != nil {
-		return nil, err
+		corte := CorteDelMes{Instante: hastaDelMes, Dia: p.Hasta, Cerrado: cerrado}
+		if deudores, err = s.CsvDeudoresAlCierre(ctx, corte, true); err != nil {
+			return nil, err
+		}
+		if aPagar, err = s.CsvCuentasAPagarAl(ctx, hastaDelMes, &corte); err != nil {
+			return nil, err
+		}
+	} else {
+		if deudores, err = s.CsvDeudores(ctx, ahora, true); err != nil {
+			return nil, err
+		}
+		if aPagar, err = s.CsvCuentasAPagar(ctx, ahora); err != nil {
+			return nil, err
+		}
 	}
 	archivos = append(archivos, archivoDelPaquete{"7-deudores", "Deudores", deudores})
-	var corte *time.Time
-	if hastaDelMes.Before(ahora) {
-		corte = &hastaDelMes
-	}
-	aPagar, err := s.CsvCuentasAPagarAl(ctx, alCierre, corte)
-	if err != nil {
-		return nil, err
-	}
 	archivos = append(archivos, archivoDelPaquete{"8-cuentas-a-pagar", "Cuentas a pagar", aPagar})
 	// Casos, 42: las retenciones que sufrimos (Ingresos Brutos, Ganancias,
 	// IVA, SUSS) son crédito fiscal del mes: el estudio las computa en la DDJJ
@@ -322,22 +333,37 @@ func (s *Servicio) existenciasAlCierre(ctx context.Context, hasta time.Time) (st
 // cajasDelMes son los turnos cerrados del mes con su diferencia: lo que
 // sobró o faltó al contar, que es lo que va a Diferencias de caja.
 //
-// «En los libros» es lo que el turno lleva a Diferencias de caja en los
-// asientos del mes (asientosDeCaja): lo contado menos lo que el arqueo
-// cuenta, sin lo que llegó con el mes ya cerrado; y abajo, los ajustes del
-// mes por lo que llegó después de contar (el gasto o el retiro cargado
-// tarde, que explica un faltante; la venta de la cola de un mes cerrado).
-// La columna de lo contado sola no daba la cuenta del archivo de asientos
-// del mismo paquete, y armada de nuevo cambiaba con lo que llegaba después
-// del cierre (tres meses simulados).
+// Dos columnas por turno, en el orden de siempre (el estudio puede estar
+// importándolas):
+//
+//   - «Sobrante o faltante» es la diferencia de la pantalla de Caja
+//     (caja.DiferenciaDelTurno: lo contado menos lo esperado), como se veía
+//     al cerrar el mes: sin lo que llegó al turno con el mes ya cerrado
+//     (cash_movements.asentado_at; su created_at es la hora de verdad), así
+//     la planilla de un mes cerrado no cambia cuando la cola sincroniza tarde
+//     una venta de ese turno (tres meses simulados). Por eso da lo mismo que
+//     la de los libros turno por turno: lo que las separa es lo que llegó
+//     tarde y no explica la diferencia, que va en los ajustes de abajo.
+//   - «En los libros» es lo que el turno lleva a Diferencias de caja en los
+//     asientos del mes (asientosDeCaja): lo contado menos lo que el arqueo
+//     cuenta, sin lo que llegó con el mes ya cerrado.
+//
+// Abajo, los ajustes del mes por lo que llegó después de contar (el gasto o
+// el retiro cargado tarde, que explica un faltante; la venta de la cola de
+// un mes cerrado), con su concepto y su fecha en columnas propias, a la
+// derecha: no van en las de los turnos (antes el concepto iba en «Abrió» y
+// la fecha en «Cerró el», y quien importaba la planilla los mezclaba con
+// turnos). Su importe va en «En los libros», y el total de esa columna es
+// Diferencias de caja del archivo de asientos del mismo paquete.
 func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (string, error) {
 	turnos, _, err := caja.NuevoPanel(s.lectura, s.log).TurnosCerrados(ctx, desde, hasta, 10000, 0, "")
 	if err != nil {
 		return "", err
 	}
-	enLosLibros := map[string]float64{}
+	enLosLibros, despuesDelCierre := map[string]float64{}, map[string]float64{}
 	rs, err := s.lectura.Query(ctx, `SELECT s.id::text, (coalesce(s.contado_corregido, s.contado) - coalesce(sum(m.monto) FILTER (WHERE `+cuentaEnElArqueo+`
-		  AND NOT `+llegoConElMesCerrado+`), 0))::float8
+		  AND NOT `+llegoConElMesCerrado+`), 0))::float8,
+		  coalesce(sum(m.monto) FILTER (WHERE `+cuentaEnElArqueo+` AND `+llegoConElMesCerrado+`), 0)::float8
 		FROM cash_sessions s LEFT JOIN cash_movements m ON m.session_id = s.id
 		WHERE s.estado = 'cerrada' AND s.contado IS NOT NULL AND s.cerrada_at >= $1 AND s.cerrada_at <= $2
 		GROUP BY s.id`, desde, hasta)
@@ -345,9 +371,9 @@ func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (str
 		return "", err
 	}
 	var id string
-	var dif float64
-	if _, err := pgx.ForEachRow(rs, []any{&id, &dif}, func() error {
-		enLosLibros[id] = jsmath.Redondear2(dif)
+	var dif, tarde float64
+	if _, err := pgx.ForEachRow(rs, []any{&id, &dif, &tarde}, func() error {
+		enLosLibros[id], despuesDelCierre[id] = jsmath.Redondear2(dif), tarde
 		return nil
 	}); err != nil {
 		return "", err
@@ -356,27 +382,20 @@ func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (str
 	suma, sumaLibros := 0.0, 0.0
 	for i := len(turnos) - 1; i >= 0; i-- {
 		t := turnos[i]
-		dif := ""
-		contado := t.Contado
-		if t.ContadoCorregido != nil {
-			contado = t.ContadoCorregido
-		}
-		libros := ""
-		if contado != nil {
-			// Lo contado contra lo que el arqueo cuenta, sin lo que llegó con
-			// el mes ya cerrado (el panel lo suma al esperado): así la
-			// planilla de un mes cerrado no cambia cuando la cola
-			// sincroniza tarde una venta de ese turno (tres meses simulados).
-			d := enLosLibros[t.ID]
-			suma += d
-			dif = csvexcel.NumeroCsv(d, 2)
+		dif, libros := "", ""
+		if d := caja.DiferenciaDelTurno(t); d != nil {
+			// Lo que la pantalla espera menos lo que llegó con el mes ya
+			// cerrado: lo esperado como se veía al cerrarlo.
+			v := jsmath.Redondear2(*d + despuesDelCierre[t.ID])
+			suma += v
+			dif = csvexcel.NumeroCsv(v, 2)
 			l := enLosLibros[t.ID]
 			sumaLibros += l
 			libros = csvexcel.NumeroCsv(l, 2)
 		}
 		abierta := t.AbiertaAt
 		out = append(out, []string{csvexcel.Texto(t.Sucursal), csvexcel.FechaCsv(&abierta), csvexcel.Texto(t.AbiertaPor),
-			csvexcel.FechaCsv(t.CerradaAt), csvexcel.TextoCsv(t.CerradaPor), dif, libros})
+			csvexcel.FechaCsv(t.CerradaAt), csvexcel.TextoCsv(t.CerradaPor), dif, libros, "", ""})
 	}
 	// Los ajustes del mes, como los asienta asientosDeCaja.
 	rs, err = s.lectura.Query(ctx, `
@@ -404,13 +423,14 @@ func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (str
 			return nil
 		}
 		sumaLibros += dif
-		out = append(out, []string{csvexcel.Texto(sucursal), "", csvexcel.Texto("Ajuste: " + concepto), csvexcel.FechaCsv(&fecha), "", "", csvexcel.NumeroCsv(dif, 2)})
+		out = append(out, []string{csvexcel.Texto(sucursal), "", "", "", "", "", csvexcel.NumeroCsv(dif, 2),
+			csvexcel.Texto("Ajuste: " + concepto), csvexcel.FechaCsv(&fecha)})
 		return nil
 	}); err != nil {
 		return "", err
 	}
-	return csvexcel.ArmarCsv([]string{"Sucursal", "Abrió el", "Abrió", "Cerró el", "Cerró", "Sobrante o faltante", "En los libros"},
-		out, []string{csvexcel.Texto("Total"), "", "", "", "", csvexcel.NumeroCsv(suma, 2), csvexcel.NumeroCsv(jsmath.Redondear2(sumaLibros), 2)}), nil
+	return csvexcel.ArmarCsv([]string{"Sucursal", "Abrió el", "Abrió", "Cerró el", "Cerró", "Sobrante o faltante", "En los libros", "Concepto", "Fecha del ajuste"},
+		out, []string{csvexcel.Texto("Total"), "", "", "", "", csvexcel.NumeroCsv(jsmath.Redondear2(suma), 2), csvexcel.NumeroCsv(jsmath.Redondear2(sumaLibros), 2), "", ""}), nil
 }
 
 func nombreDe(m map[string]string, v string) string {

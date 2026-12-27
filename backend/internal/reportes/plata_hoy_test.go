@@ -32,6 +32,28 @@ func TestPlataHoyConLasCajasCerradasDesdeAyer(t *testing.T) {
 	}
 }
 
+// Una sucursal dada de baja no suma su último cierre (ni su caja abierta)
+// a la plata de hoy, como no suma su caja fuerte.
+func TestPlataHoySinLasSucursalesDadasDeBaja(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	usuario := e.id(t, `select id from "user" limit 1`)
+	e.exec(t, `insert into cash_sessions (branch_id, abierta_por, abierta_at, cerrada_at, estado, contado) values
+		($1, $3, '2026-10-14T11:00:00Z', '2026-10-14T20:00:00Z', 'cerrada', 20000),
+		($2, $3, '2026-10-14T11:00:00Z', '2026-10-14T20:00:00Z', 'cerrada', 7000)`, e.central, e.aserradero, usuario)
+	vieja := e.id(t, `insert into branches (name, slug, active) values ('Depósito viejo', 'deposito-viejo', false) returning id`)
+	e.exec(t, `insert into cash_sessions (branch_id, abierta_por, abierta_at, cerrada_at, estado, contado) values
+		($1, $2, '2026-09-01T11:00:00Z', '2026-09-01T20:00:00Z', 'cerrada', 5000)`, vieja, usuario)
+	_, cuerpo, _ := pedir(t, adm, e.u+"inicio/dueno")
+	var n NumerosDelDueno
+	if err := json.Unmarshal([]byte(cuerpo), &n); err != nil {
+		t.Fatal(cuerpo)
+	}
+	if p := n.PlataHoy; p.Efectivo != 27000 || len(p.Cajas) != 2 {
+		t.Errorf("con una sucursal dada de baja, en los cajones hay %v: %+v", p.Efectivo, p.Cajas)
+	}
+}
+
 func TestPlataHoyEntraYSale(t *testing.T) {
 	e := armar(t)
 	adm := e.staff(t, "admin@prueba.test", "admin")

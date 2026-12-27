@@ -2,6 +2,7 @@ package reportes
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"sort"
 	"strconv"
@@ -53,11 +54,68 @@ import (
 // la columna del circuito B ni lo que se debe de él, y tampoco la
 // antigüedad, que sale de la cuenta entera y lo mezcla.
 func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco bool) (string, error) {
+	return s.csvDeudores(ctx, ahora, soloBlanco, nil)
+}
+
+// CorteDelMes es hasta dónde miran los listados del paquete de un mes ya
+// terminado (los deudores y las cuentas a pagar): lo que pasó hasta el fin
+// del mes **por la fecha del documento**, como los asientos (la del pago, la
+// emisión de la factura, el remito o la entrega, la del ajuste), y, si el mes
+// está cerrado, solo lo cargado hasta el cierre. Después del cierre los
+// triggers no dejan cargar nada con fecha del mes, así que el listado queda
+// como se le mandó al estudio.
+//
+// Antes cortaban por cuándo se cargó cada cosa y miraban el estado de hoy:
+// el pedido a cuenta de noviembre que se facturaba en diciembre con fecha de
+// noviembre desaparecía del paquete de noviembre (la factura no existía al
+// fin del mes y el pedido ya no estaba «sin facturar»), y el pago con fecha
+// 30/11 cargado el 2/12 o la factura del 25/11 cargada en el cierre (el flujo
+// normal) estaban en los asientos y el libro IVA del mismo paquete y no en
+// las cuentas a pagar (revisión del paquete del contador, 27/12/2026).
+type CorteDelMes struct {
+	// Instante es el fin del mes en hora argentina (los cobros, las
+	// facturas de venta, los pagos, los remitos).
+	Instante time.Time
+	// Dia es el fin del mes en UTC, para lo que se guarda como día (las
+	// facturas de compra, compras.LeerFecha).
+	Dia time.Time
+	// Cerrado es cuándo se cerró el mes; nil si todavía está abierto.
+	Cerrado *time.Time
+}
+
+// CsvDeudoresAlCierre es CsvDeudores al fin de un mes terminado (CorteDelMes).
+func (s *Servicio) CsvDeudoresAlCierre(ctx context.Context, c CorteDelMes, soloBlanco bool) (string, error) {
+	return s.csvDeudores(ctx, c.Instante, soloBlanco, &c)
+}
+
+// Los predicados de los deudores al corte ($1 el fin del mes, $2 el cierre
+// o nulo), sobre el pedido `o`.
+const (
+	// facturadoAlCorte: el pedido tenía una factura emitida al fin del mes.
+	facturadoAlCorte = `EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada')
+		  AND i.fecha_emision <= $1 AND ($2::timestamptz IS NULL OR i.created_at <= $2))`
+	// salioAlCorte es fragmentos.SalioMercaderia al fin del mes: entregado
+	// hasta entonces, o con un remito hecho hasta entonces.
+	salioAlCorte = `((o.estado = 'entregado' AND coalesce(o.entregado_at, o.created_at) <= $1)
+		OR ((o.estado <> 'cancelado' OR o.cancelado_at > $1) AND EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.estado <> 'anulada'
+		  AND d.created_at <= $1 AND ($2::timestamptz IS NULL OR d.created_at <= $2))))`
+	// noCanceladoAlCorte: el pedido no estaba cancelado al fin del mes.
+	noCanceladoAlCorte = `(o.estado <> 'cancelado' OR o.cancelado_at > $1)`
+)
+
+func (s *Servicio) csvDeudores(ctx context.Context, ahora time.Time, soloBlanco bool, corte *CorteDelMes) (string, error) {
+	// Sin corte, lo cargado hasta ahora y el estado de hoy: $2 es ahora.
+	creado := &ahora
+	salio, facturado, noCancelado := fragmentos.SalioMercaderia, `EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada'))`, `o.estado <> 'cancelado'`
+	if corte != nil {
+		creado = corte.Cerrado
+		salio, facturado, noCancelado = salioAlCorte, facturadoAlCorte, noCanceladoAlCorte
+	}
 	reparto, err := s.repartoHasta(ctx, ahora)
 	if err != nil {
 		return "", err
 	}
-	sinCae, err := s.deudaSinCae(ctx, reparto, ahora)
+	sinCae, err := s.deudaSinCae(ctx, reparto, ahora, corte)
 	if err != nil {
 		return "", err
 	}
@@ -86,14 +144,15 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 		  (`+facturacion.SaldoDeFactura+`)::float8, i.fecha_emision
 		FROM invoices i LEFT JOIN `+facturacion.CobrosDeFacturas+` c ON c.invoice_id = i.id
 		LEFT JOIN orders o ON o.id = i.order_id
-		WHERE i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada') AND i.fecha_emision <= $1 AND i.created_at <= $1
+		WHERE i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada') AND i.fecha_emision <= $1
+		  AND ($2::timestamptz IS NULL OR i.created_at <= $2)
 		  AND (o.id IS NULL OR o.estado <> 'cancelado') AND NOT `+facturacion.EnCuentaDeFactura+`
 		  AND (`+facturacion.SaldoDeFactura+`) > 0.009
 		UNION ALL
 		SELECT coalesce('c:' || o.customer_id::text, 'p:' || o.id::text), x.saldo::float8, coalesce(o.vendido_at, o.created_at)
 		FROM orders o CROSS JOIN LATERAL (SELECT `+fragmentos.SinCobrarDeLoQueSalio+` AS saldo) x
-		WHERE `+fragmentos.PuedeQuedarSinCobrar+` AND `+fragmentos.SalioMercaderia+` AND x.saldo > 0.009
-		  AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada'))`, ahora)
+		WHERE `+fragmentos.PuedeQuedarSinCobrar+` AND `+salio+` AND x.saldo > 0.009
+		  AND NOT `+facturado, ahora, creado)
 	if err != nil {
 		return "", err
 	}
@@ -107,12 +166,15 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 	// cuenta corriente y sin entregar ni facturar. No es deuda del B: va en
 	// su columna (recorrido M4-100 y M4-116).
 	porFacturar := map[string]float64{}
+	argsDelCorte := []any{ahora}
+	if corte != nil {
+		argsDelCorte = append(argsDelCorte, creado)
+	}
 	rs, err = s.lectura.Query(ctx, `
 		SELECT 'c:' || am.customer_id::text, sum(am.monto)::float8
 		FROM account_movements am JOIN orders o ON o.numero = am.referencia AND o.customer_id = am.customer_id
-		WHERE am.tipo = 'compra' AND am.created_at <= $1 AND o.estado <> 'cancelado' AND NOT `+fragmentos.SalioMercaderia+`
-		  AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id AND i.tipo::text LIKE 'factura%' AND i.estado IN ('emitida', 'autorizada', 'rechazada'))
-		GROUP BY am.customer_id`, ahora)
+		WHERE am.tipo = 'compra' AND am.created_at <= $1 AND `+noCancelado+` AND NOT `+salio+` AND NOT `+facturado+`
+		GROUP BY am.customer_id`, argsDelCorte...)
 	if err != nil {
 		return "", err
 	}
@@ -306,16 +368,25 @@ func (s *Servicio) CsvDeudores(ctx context.Context, ahora time.Time, soloBlanco 
 //
 // Solo las que ya existían en `ahora`: el paquete de un mes cerrado, armado
 // de nuevo, sumaba la factura hecha después del cierre con fecha de ese mes
-// (tres meses simulados).
-func (s *Servicio) deudaSinCae(ctx context.Context, reparto cobros.ResultadoDelReparto, ahora time.Time) (map[string]float64, error) {
+// (tres meses simulados). Con un corte (CorteDelMes), las emitidas hasta el
+// fin del mes (y cargadas hasta el cierre) que **a esa fecha** no estaban en
+// Deudores por ventas: sin CAE, o con un CAE que se asentó después
+// (invoices.fecha_asiento). La factura del 28/11 que recibía el CAE en
+// diciembre desaparecía del paquete de noviembre.
+func (s *Servicio) deudaSinCae(ctx context.Context, reparto cobros.ResultadoDelReparto, ahora time.Time, corte *CorteDelMes) (map[string]float64, error) {
+	donde, args := `i.cae IS NULL AND i.estado IN ('emitida', 'rechazada') AND (o.id IS NULL OR o.estado <> 'cancelado') AND i.created_at <= $1`, []any{ahora}
+	if corte != nil {
+		donde = `i.estado IN ('emitida', 'autorizada', 'rechazada') AND NOT (i.cae IS NOT NULL AND i.fecha_asiento <= $1)
+		  AND (o.id IS NULL OR ` + noCanceladoAlCorte + `) AND i.fecha_emision <= $1 AND ($2::timestamptz IS NULL OR i.created_at <= $2)`
+		args = append(args, corte.Cerrado)
+	}
 	rs, err := s.lectura.Query(ctx, `
 		SELECT CASE WHEN i.customer_id IS NOT NULL THEN 'c:' || i.customer_id::text
 		            WHEN i.order_id IS NOT NULL THEN 'p:' || i.order_id::text ELSE 'f:' || i.id::text END,
 		  (CASE WHEN `+facturacion.EnCuentaDeFactura+` THEN i.total ELSE `+facturacion.SaldoDeFactura+` END)::float8
 		FROM invoices i LEFT JOIN `+facturacion.CobrosDeFacturas+` c ON c.invoice_id = i.id
 		LEFT JOIN orders o ON o.id = i.order_id
-		WHERE i.cae IS NULL AND i.estado IN ('emitida', 'rechazada') AND i.tipo::text LIKE 'factura%'
-		  AND (o.id IS NULL OR o.estado <> 'cancelado') AND i.created_at <= $1`, ahora)
+		WHERE i.tipo::text LIKE 'factura%' AND `+donde, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -353,25 +424,53 @@ func (s *Servicio) CsvCuentasAPagar(ctx context.Context, ahora time.Time) (strin
 	return s.CsvCuentasAPagarAl(ctx, ahora, nil)
 }
 
-// saldoDeCompraAl es saldoDeCompra con lo cargado hasta $1 (nulo: todo).
-const saldoDeCompraAl = `(f.total - (coalesce((SELECT sum(a.importe) FROM supplier_payment_allocations a JOIN supplier_payments p ON p.id = a.payment_id
-	    WHERE a.purchase_invoice_id = f.id AND ($1::timestamptz IS NULL OR p.created_at <= $1)), 0)
-	  + coalesce((SELECT sum(n.total) FROM purchase_invoices n WHERE n.aplica_a_id = f.id AND n.anulada_at IS NULL AND ($1::timestamptz IS NULL OR n.created_at <= $1)), 0)
-	  + coalesce((SELECT sum(-m.monto) FROM supplier_movements m WHERE m.aplica_a_id = f.id AND ($1::timestamptz IS NULL OR m.created_at <= $1)), 0)
+// Los cortes de las cuentas a pagar ($1 el fin del mes en UTC, para lo que
+// se guarda como día; $2 el fin del mes argentino; $3 el cierre del mes).
+// Sin corte los tres son nulos: todo lo cargado.
+const (
+	// compraAlCorte: el comprobante de compra `x` (factura o nota) tiene
+	// fecha hasta el fin del mes y se cargó hasta el cierre.
+	compraAlCorte = `($1::timestamptz IS NULL OR %[1]s.fecha_emision <= $1::timestamptz) AND ($3::timestamptz IS NULL OR %[1]s.created_at <= $3::timestamptz)`
+	// movimientoAlCorte: el movimiento `m` del libro de un proveedor es de
+	// hasta el fin del mes por la fecha de su documento, como los asientos:
+	// el de una factura o una nota, su emisión (también su corrección o su
+	// anulación, que los asientos no separan de ella); el de un pago, la
+	// fecha del pago; la deuda que nace con el remito, la del remito; lo
+	// demás (la anulación de un pago, un cheque rechazado, un ajuste), cuando
+	// se cargó. Y cargado hasta el cierre.
+	movimientoAlCorte = `($2::timestamptz IS NULL OR CASE
+		  WHEN m.purchase_invoice_id IS NOT NULL THEN EXISTS (SELECT 1 FROM purchase_invoices fm WHERE fm.id = m.purchase_invoice_id AND fm.fecha_emision <= $1::timestamptz)
+		  WHEN m.supplier_payment_id IS NOT NULL AND m.tipo = 'pago' THEN EXISTS (SELECT 1 FROM supplier_payments pm WHERE pm.id = m.supplier_payment_id AND pm.fecha <= $2::timestamptz)
+		  WHEN m.goods_receipt_id IS NOT NULL AND m.monto > 0 THEN EXISTS (SELECT 1 FROM goods_receipts gm WHERE gm.id = m.goods_receipt_id AND gm.fecha <= $2::timestamptz)
+		  ELSE m.created_at <= $2::timestamptz END) AND ($3::timestamptz IS NULL OR m.created_at <= $3::timestamptz)`
+)
+
+// saldoDeCompraAl es saldoDeCompra al corte: los pagos con fecha hasta el
+// fin del mes, las notas de crédito emitidas hasta entonces y los ajustes
+// cargados hasta entonces (y todo cargado hasta el cierre).
+var saldoDeCompraAl = `(f.total - (coalesce((SELECT sum(a.importe) FROM supplier_payment_allocations a JOIN supplier_payments p ON p.id = a.payment_id
+	    WHERE a.purchase_invoice_id = f.id AND ($2::timestamptz IS NULL OR p.fecha <= $2::timestamptz) AND ($3::timestamptz IS NULL OR p.created_at <= $3::timestamptz)), 0)
+	  + coalesce((SELECT sum(n.total) FROM purchase_invoices n WHERE n.aplica_a_id = f.id AND n.anulada_at IS NULL AND ` + fmt.Sprintf(compraAlCorte, "n") + `), 0)
+	  + coalesce((SELECT sum(-m.monto) FROM supplier_movements m WHERE m.aplica_a_id = f.id AND ($2::timestamptz IS NULL OR m.created_at <= $2::timestamptz)
+	      AND ($3::timestamptz IS NULL OR m.created_at <= $3::timestamptz)), 0)
 	  + CASE WHEN EXISTS (SELECT 1 FROM expenses e WHERE e.purchase_invoice_id = f.id) THEN f.total ELSE 0 END))`
 
-// CsvCuentasAPagarAl es CsvCuentasAPagar con lo cargado hasta `corte` (el
-// cierre del mes del paquete; nil: todo). Armado de nuevo, el paquete de un
-// mes cerrado listaba las facturas de los meses siguientes y no las que ya
-// se pagaron después (tres meses simulados).
-func (s *Servicio) CsvCuentasAPagarAl(ctx context.Context, ahora time.Time, corte *time.Time) (string, error) {
+// CsvCuentasAPagarAl es CsvCuentasAPagar al fin de un mes terminado
+// (CorteDelMes; nil: todo lo cargado). El total es el de los asientos del
+// mismo paquete: Proveedores (2.1.01) más lo recibido con remito y sin
+// factura, que todavía no tiene asiento (compras.LaDeudaNaceConElRemito).
+func (s *Servicio) CsvCuentasAPagarAl(ctx context.Context, ahora time.Time, corte *CorteDelMes) (string, error) {
+	var finDia, instante, cerrado *time.Time
+	if corte != nil {
+		finDia, instante, cerrado = &corte.Dia, &corte.Instante, corte.Cerrado
+	}
 	rs, err := s.lectura.Query(ctx, `
 		SELECT s.id::text, s.nombre, coalesce(s.cuit, ''), f.tipo::text, f.punto_venta, f.numero, f.fecha_emision, f.fecha_vencimiento, f.total,
 		       `+saldoDeCompraAl+` AS saldo
 		FROM purchase_invoices f JOIN suppliers s ON s.id = f.supplier_id
 		WHERE s.active AND f.anulada_at IS NULL AND f.tipo::text NOT LIKE 'nota_credito%' AND `+saldoDeCompraAl+` > 0.009
-		  AND ($1::timestamptz IS NULL OR f.created_at <= $1)
-		ORDER BY f.fecha_vencimiento NULLS LAST, f.fecha_emision, f.created_at, f.id`, corte)
+		  AND `+fmt.Sprintf(compraAlCorte, "f")+`
+		ORDER BY f.fecha_vencimiento NULLS LAST, f.fecha_emision, f.created_at, f.id`, finDia, instante, cerrado)
 	if err != nil {
 		return "", err
 	}
@@ -422,15 +521,15 @@ func (s *Servicio) CsvCuentasAPagarAl(ctx context.Context, ahora time.Time, cort
 		  -- del 27/11 la fecha UTC ya es el 28 (mes 23).
 		  ((g.fecha AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)::timestamp AT TIME ZONE 'UTC', sum(m.monto)::float8
 		FROM supplier_movements m JOIN goods_receipts g ON g.id = m.goods_receipt_id LEFT JOIN purchase_orders o ON o.id = g.purchase_order_id
-		WHERE g.estado = 'confirmada' AND ($1::timestamptz IS NULL OR m.created_at <= $1)
-		  AND NOT EXISTS (SELECT 1 FROM purchase_invoices f WHERE f.anulada_at IS NULL AND ($1::timestamptz IS NULL OR f.created_at <= $1)
+		WHERE g.estado = 'confirmada' AND `+movimientoAlCorte+`
+		  AND NOT EXISTS (SELECT 1 FROM purchase_invoices f WHERE f.anulada_at IS NULL AND `+fmt.Sprintf(compraAlCorte, "f")+`
 		    AND (f.receipt_id = g.id OR EXISTS (SELECT 1 FROM purchase_invoice_receipts x WHERE x.purchase_invoice_id = f.id AND x.goods_receipt_id = g.id)))
 		GROUP BY m.supplier_id, g.id, g.numero_remito, o.numero, g.fecha HAVING abs(sum(m.monto)) > 0.009
 		UNION ALL
 		SELECT m.supplier_id::text, coalesce(nullif(m.detalle, ''), 'Ajuste'),
 		  ((m.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)::timestamp AT TIME ZONE 'UTC', m.monto::float8
-		FROM supplier_movements m WHERE `+AjusteDeProveedor+` AND m.monto <> 0 AND ($1::timestamptz IS NULL OR m.created_at <= $1)
-		ORDER BY 1, 3, 2, 4`, corte)
+		FROM supplier_movements m WHERE `+AjusteDeProveedor+` AND m.monto <> 0 AND `+movimientoAlCorte+`
+		ORDER BY 1, 3, 2, 4`, finDia, instante, cerrado)
 	if err != nil {
 		return "", err
 	}
@@ -444,8 +543,8 @@ func (s *Servicio) CsvCuentasAPagarAl(ctx context.Context, ahora time.Time, cort
 		return "", err
 	}
 	rs, err = s.lectura.Query(ctx, `SELECT s.id::text, s.nombre, coalesce(s.cuit, ''), coalesce(sum(m.monto), 0)::float8
-		FROM suppliers s LEFT JOIN supplier_movements m ON m.supplier_id = s.id AND ($1::timestamptz IS NULL OR m.created_at <= $1)
-		WHERE s.active GROUP BY s.id ORDER BY s.nombre`, corte)
+		FROM suppliers s LEFT JOIN supplier_movements m ON m.supplier_id = s.id AND `+movimientoAlCorte+`
+		WHERE s.active GROUP BY s.id ORDER BY s.nombre`, finDia, instante, cerrado)
 	if err != nil {
 		return "", err
 	}

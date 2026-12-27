@@ -33,7 +33,12 @@ func TestElPaqueteDeUnMesTerminadoLlevaLosDeudoresAlCierre(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Y una factura que se hizo el 2/12 con fecha del 28/11 y espera el CAE
-	// (la de un pedido de noviembre): al cierre de noviembre no existía.
+	// (la de un pedido de noviembre): noviembre se cerró el 1/12, y al
+	// cierre no existía. Con el mes abierto, cuenta (va por su fecha, como en
+	// los asientos: TestElPaqueteDeUnMesTerminadoNoPierdeElPedidoACuenta).
+	if _, err := pool.Exec(ctx, `INSERT INTO meses_cerrados (mes, cerrado_at) VALUES ('2026-11', '2026-12-01 18:00:00+00')`); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := pool.Exec(ctx, `insert into invoices (tipo, punto_venta, numero, receptor_nombre, neto, iva21, iva105, iva27, tributos, total, estado,
 		fecha_emision, customer_id, created_at) values ('factura_a', 3, 99, 'Debe de Noviembre SA', 30578.51, 6421.49, 0, 0, 0, 37000, 'emitida',
 		'2026-11-28 15:00:00+00', $1, '2026-12-02 15:00:00+00')`, noviembre); err != nil {

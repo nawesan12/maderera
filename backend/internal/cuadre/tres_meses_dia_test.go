@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -871,5 +872,48 @@ func (m *tresMeses) cerrarElMes(t *testing.T, dia time.Time, mes string) {
 	if err != nil || !congelado {
 		t.Fatalf("los asientos de %s: %v congelados %v", mes, err, congelado)
 	}
+	m.paqueteDaSusAsientos(t, mes, p, paq)
 	m.congelados[mes] = mesCongelado{blanco: reportes.CsvAsientos(as, "blanco"), negro: reportes.CsvAsientos(as, reportes.CircuitoNegro), paquete: paq}
+}
+
+// paqueteDaSusAsientos: los deudores y las cuentas a pagar del paquete de un
+// mes cerrado son los de sus asientos (revisión del paquete del contador,
+// 27/12/2026): «Con CAE» es Deudores por ventas (1.1.03) al fin del mes, y
+// las cuentas a pagar, Proveedores (2.1.01) más lo recibido con remito y sin
+// factura, que todavía no tiene asiento (compras.LaDeudaNaceConElRemito).
+// Antes las cuentas a pagar cortaban por cuándo se cargó cada cosa, y las
+// facturas de compra que el contador carga en el cierre con fecha del mes
+// estaban en los asientos y el libro IVA compras y no en ellas.
+func (m *tresMeses) paqueteDaSusAsientos(t *testing.T, mes string, p reportes.PeriodoMensual, paq map[string][][]string) {
+	t.Helper()
+	_, blanco := m.saldosHasta(t, p.Hasta)
+	columna := func(filas [][]string, nombre string) int {
+		for i, c := range filas[0] {
+			if c == nombre {
+				return i
+			}
+		}
+		t.Fatalf("cierre de %s: no hay columna %q en %v", mes, nombre, filas[0])
+		return -1
+	}
+	numero := func(c string) float64 {
+		v, _ := strconv.ParseFloat(c, 64)
+		return v
+	}
+	deudores := paq["7-deudores"]
+	if c := numero(deudores[len(deudores)-1][columna(deudores, "Con CAE (1.1.03)")]); !cerca(c, blanco[reportes.Cuentas.Deudores]) {
+		t.Errorf("cierre de %s: los deudores con CAE del paquete suman %v y Deudores de los asientos %v", mes, c, blanco[reportes.Cuentas.Deudores])
+	}
+	aPagar := paq["8-cuentas-a-pagar"]
+	saldo, comprobante := columna(aPagar, "Saldo"), columna(aPagar, "Comprobante")
+	remitos := 0.0
+	for _, f := range aPagar[1 : len(aPagar)-1] {
+		if strings.HasPrefix(f[comprobante], "Remito ") {
+			remitos = r2(remitos + numero(f[saldo]))
+		}
+	}
+	if total := numero(aPagar[len(aPagar)-1][saldo]); !cerca(r2(total-remitos), -blanco[reportes.Cuentas.Proveedores]) {
+		t.Errorf("cierre de %s: las cuentas a pagar del paquete suman %v (%v de remitos sin factura) y Proveedores de los asientos %v",
+			mes, total, remitos, -blanco[reportes.Cuentas.Proveedores])
+	}
 }

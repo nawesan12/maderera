@@ -53,7 +53,7 @@ func TestDevolucionDeUnPedidoCobradoSinFormaDePago(t *testing.T) {
 		// Cuánto y por dónde vuelve (jornada del vendedor, 8).
 		t.Errorf("el aviso: %s", b)
 	}
-	importe :=e.numero(t, `select importe from devoluciones where order_id = $1`, pedido)
+	importe := e.numero(t, `select importe from devoluciones where order_id = $1`, pedido)
 	if n := e.numero(t, `select coalesce(sum(importe), 0) from receipt_refunds`); n != importe || importe <= 0 {
 		t.Errorf("tramo del recibo: %v, devuelto %v", n, importe)
 	}

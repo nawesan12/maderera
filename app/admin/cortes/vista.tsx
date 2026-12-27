@@ -387,7 +387,9 @@ function TarjetaCorte({
         <div className="mt-2.5 flex flex-wrap gap-2">
           <Link
             href={`/hoja-de-corte/${corte.id}`}
-            target="_blank"
+            // El aserradero la abre en la misma pestaña y vuelve con «Volver
+            // al taller»; en la tablet las pestañas se le acumulaban.
+            target={soloMaquina ? undefined : "_blank"}
             className="inline-flex h-12 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
           >
             <ListChecks className="h-5 w-5 shrink-0" />

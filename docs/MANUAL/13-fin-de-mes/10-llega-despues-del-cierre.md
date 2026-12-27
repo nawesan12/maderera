@@ -5,7 +5,7 @@ para: admin, contador
 
 1. Lo que llega tarde va al primer mes abierto: una venta sin conexión, un cobro que Mercado Pago avisa tarde, un comprobante que ARCA autoriza después. El mes cerrado no cambia.
 
-2. Si ARCA autorizó un comprobante con fecha del mes cerrado, el cierre del mes abierto muestra **Autorizados después del cierre**. Revisalo con el estudio.
+2. Si ARCA autorizó un comprobante con fecha del mes cerrado, el cierre del mes abierto muestra **Facturas del mes cerrado autorizadas después**. Revisalo con el estudio.
 
 3. Si se factura ahora una venta del mes cerrado cobrada con cheque, los asientos del mes abierto traen un **Ajuste del mes cerrado** con ese cheque.
 

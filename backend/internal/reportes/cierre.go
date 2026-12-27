@@ -1198,20 +1198,20 @@ func (s *Servicio) PendientesDelCierre(ctx context.Context, desde, hasta time.Ti
 	}
 	out := []PendienteDelCierre{}
 	if borradores > 0 {
-		out = append(out, pendiente("recepciones", "Recepciones en borrador",
-			"Mercadería que entró y todavía no movió stock ni costo. El margen del mes sale incompleto.", borradores, "/admin/recepciones"))
+		out = append(out, pendiente("recepciones", "Mercadería recibida sin confirmar",
+			"Entró al depósito pero la recepción quedó a medio cargar: no sumó al stock ni al costo, y la ganancia del mes sale incompleta.", borradores, "/admin/recepciones"))
 	}
 	if cajas > 0 {
 		out = append(out, pendiente("caja", "Turnos de caja sin cerrar",
-			"Efectivo sin arquear: la diferencia del mes no se puede calcular.", cajas, "/admin/caja"))
+			"Falta contar el efectivo del turno: sin eso no se sabe si sobró o faltó plata en el mes.", cajas, "/admin/caja"))
 	}
 	// Las recepciones sin factura cuentan hasta el fin del mes, también las
 	// de meses anteriores: el crédito fiscal sigue sin computarse, y el
 	// inicio y la lista las cuentan todas. El cierre de noviembre decía 1 y
 	// el inicio 2, con la del 18/08 afuera (M2S2-043, mes 23).
 	if sinFactura > 0 {
-		p := pendiente("facturas", "Recepciones sin factura de compra",
-			"Entró la mercadería pero falta el papel: ese IVA todavía no se computa como crédito.", sinFactura, "/admin/recepciones")
+		p := pendiente("facturas", "Mercadería recibida sin la factura del proveedor",
+			"Entró la mercadería pero falta su factura: ese IVA todavía no se puede descontar.", sinFactura, "/admin/recepciones")
 		// Una por una, con su remito y su proveedor (mes simulado, M3S2-042):
 		// llevaba a las facturas de compra, donde las recepciones no están.
 		rs, err := s.lectura.Query(ctx, `SELECT g.id::text, coalesce('Remito ' || nullif(g.numero_remito, ''), 'Recepción'), coalesce(s.nombre, ''),
@@ -1242,8 +1242,8 @@ func (s *Servicio) PendientesDelCierre(ctx context.Context, desde, hasta time.Ti
 	// ventas: su débito se debe aunque la venta ya no exista
 	// (mostrador.Anular no toca el comprobante, lo avisa).
 	if facturasVivas > 0 {
-		out = append(out, pendiente("facturas-vivas", "Ventas anuladas con factura viva",
-			"Falta la nota de crédito, o la baja si no tiene CAE.", facturasVivas, "/admin/facturacion?estado="+facturacion.EstadoAnuladaViva))
+		out = append(out, pendiente("facturas-vivas", "Ventas anuladas con la factura sin anular",
+			"Falta hacerle la nota de crédito (o darla de baja, si ARCA todavía no la autorizó).", facturasVivas, "/admin/facturacion?estado="+facturacion.EstadoAnuladaViva))
 	}
 	// Los emitidos hasta el fin del mes (argentino) que ARCA todavía no
 	// autorizó: no están en el libro ni en el CSV, y si se autorizan el mes
@@ -1258,8 +1258,8 @@ func (s *Servicio) PendientesDelCierre(ctx context.Context, desde, hasta time.Ti
 		return nil, err
 	}
 	if sinCAE > 0 {
-		out = append(out, pendiente("sin-cae", "Comprobantes sin CAE",
-			"Emitidos y sin autorizar: no entran al libro IVA hasta que ARCA los autorice.", sinCAE, "/admin/facturacion"))
+		out = append(out, pendiente("sin-cae", "Facturas que ARCA todavía no autorizó",
+			"Se hicieron pero ARCA no les dio el CAE: no entran al libro de IVA hasta que lo haga.", sinCAE, "/admin/facturacion"))
 	}
 	// La percepción de IIBB sale del padrón de ARBA, que es mensual. Con la
 	// percepción encendida y el padrón vencido no se le percibe a nadie (la
@@ -1276,16 +1276,16 @@ func (s *Servicio) PendientesDelCierre(ctx context.Context, desde, hasta time.Ti
 	// La posición de IVA sin el arranque de la última DDJJ es una cuenta que
 	// no coincide con nada presentado (PosicionDeIvaDelMes).
 	if sinArranque {
-		out = append(out, pendiente("iva-arranque", "Saldos de IVA de arranque",
-			"Falta el mes y los saldos de la última DDJJ presentada: el «A depositar» no parte de lo declarado.", 1, "/admin/arca/configuracion"))
+		out = append(out, pendiente("iva-arranque", "Falta el IVA de la última declaración jurada",
+			"Falta cargar el mes y los saldos de la última declaración de IVA presentada: sin eso, lo que queda por pagar no arranca de lo declarado. Lo carga administración en ARCA › Configuración.", 1, "/admin/arca/configuracion"))
 	}
 	if percibe && !vigente {
-		out = append(out, pendiente("padron-iibb", "Padrón IIBB vencido",
-			"La percepción está encendida y no hay padrón de ARBA vigente: no se le percibe a nadie.", 1, "/admin/arca"))
+		out = append(out, pendiente("padron-iibb", "El padrón de Ingresos Brutos está vencido",
+			"La percepción de Ingresos Brutos está prendida pero no hay padrón de ARBA del mes: no se le está cobrando a nadie.", 1, "/admin/arca"))
 	}
 	if apagada {
-		out = append(out, pendiente("percepcion-apagada", "Percepción de IIBB apagada",
-			"Se apagó hasta cargar el padrón de ARBA: la alícuota única ya no se usa.", 1, "/admin/arca"))
+		out = append(out, pendiente("percepcion-apagada", "La percepción de Ingresos Brutos está apagada",
+			"Se apagó hasta que se cargue el padrón de ARBA: ya no se cobra el porcentaje único.", 1, "/admin/arca"))
 	}
 	// Lo que fue a Movimientos a imputar (asientosAImputar y la devolución
 	// «por otro medio»): el estudio tiene que decir a qué cuenta va.
@@ -1304,15 +1304,15 @@ func (s *Servicio) PendientesDelCierre(ctx context.Context, desde, hasta time.Ti
 		return nil, err
 	}
 	if aImputar > 0 {
-		out = append(out, pendiente("a-imputar", "Movimientos de fondos a imputar",
-			formato.Moneda(jsmath.Redondear2(montoAImputar))+" en la cuenta 2.1.13: retiros de caja sin destino, cheques sin cobro y devoluciones por otro medio.",
+		out = append(out, pendiente("a-imputar", "Plata que entró o salió sin saber a qué cuenta va",
+			formato.Moneda(jsmath.Redondear2(montoAImputar))+" en la cuenta 2.1.13 (a imputar): retiros de caja sin destino, cheques sin cobrar y devoluciones por otro medio.",
 			aImputar, "/admin/caja"))
 	}
 	// Los ajustes de stock que no tienen con qué costearse (ni promedio ni
 	// lista de proveedor, catalogo.CostoDeAjuste): sin costo no entran en
 	// asientosDeInventario y el ajuste no se veía en ningún lado (un conteo
 	// del yeso RH, mes simulado). Uno por producto, con lo que movió.
-	sinCosto := pendiente("ajustes-sin-costo", "Ajustes de stock sin costo", "", 0, "/admin/stock")
+	sinCosto := pendiente("ajustes-sin-costo", "Ajustes de stock de productos sin costo", "", 0, "/admin/stock")
 	rsc, err := s.lectura.Query(ctx, `
 		SELECT p.id::text, p.name || ' ' || v.label, count(*)::int
 		FROM inventory_movements m
@@ -1473,25 +1473,25 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 	}
 	out := []PendienteDelCierre{}
 	if fueraDeMes > 0 {
-		out = append(out, pendiente("fuera-de-mes", "Autorizados fuera de su mes",
-			"Se emitieron en un mes anterior y ARCA los autorizó con fecha de este.", fueraDeMes, "/admin/facturacion"))
+		out = append(out, pendiente("fuera-de-mes", "Facturas de un mes anterior autorizadas en este",
+			"Se hicieron en un mes anterior y ARCA las autorizó con fecha de este.", fueraDeMes, "/admin/facturacion"))
 	}
 	if caeTarde > 0 {
-		out = append(out, pendiente("cae-tarde", "Autorizados después del cierre",
-			"Hay un comprobante del mes cerrado que recibió el CAE después: revisalo. ARCA lo tiene con la fecha de su mes; el asiento va en este.",
+		out = append(out, pendiente("cae-tarde", "Facturas del mes cerrado autorizadas después",
+			"Una factura del mes ya cerrado recibió la autorización de ARCA después del cierre: revisala. ARCA la tiene en su mes; en la contabilidad va en este.",
 			caeTarde, "/admin/facturacion"))
 	}
 	if pagosB > 0 {
-		out = append(out, pendiente("pagos-b", "Pagos en negro de facturas en blanco",
-			"No van al archivo del estudio y la factura de compra queda abierta en Proveedores.", pagosB, "/admin/compras/pagos"))
+		out = append(out, pendiente("pagos-b", "Facturas de proveedor pagadas por el circuito B",
+			"Ese pago no va al archivo del estudio, y la factura sigue figurando impaga en Proveedores.", pagosB, "/admin/compras/pagos"))
 	}
 	if retencionesB > 0 {
 		out = append(out, pendiente("retenciones-b", "Pagos del circuito B con retención",
-			"La retención va al archivo del estudio y el pago al del circuito B: Proveedores queda partido.", retencionesB, "/admin/compras/pagos"))
+			"La retención va al archivo del estudio y el pago al del circuito B: la cuenta del proveedor queda partida en dos.", retencionesB, "/admin/compras/pagos"))
 	}
 	if negativos > 0 {
-		p := pendiente("deudores", "Clientes con Deudores en negativo",
-			"Cobros o notas de crédito sin factura con CAE detrás.", negativos, "/admin/clientes")
+		p := pendiente("deudores", "Clientes con saldo negativo en el archivo del estudio",
+			"Se les cargó un cobro o una nota de crédito sin una factura autorizada por ARCA detrás.", negativos, "/admin/clientes")
 		if p.Casos, err = s.casosDeCuentas(ctx, enNegativo); err != nil {
 			return nil, err
 		}
@@ -1520,8 +1520,8 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 		return nil, err
 	}
 	if dif := redondear(redondear(h.Deudores) - listado); dif > 0.01 || dif < -0.01 {
-		out = append(out, pendiente("deudores-mayor", "El listado de deudores no da el mayor",
-			"El saldo de Deudores por ventas del archivo difiere en "+formato.Moneda(dif)+" de lo que suman las cuentas.", 1,
+		out = append(out, pendiente("deudores-mayor", "Lo que deben los clientes no coincide con la contabilidad",
+			"En el archivo, la cuenta Deudores por ventas difiere en "+formato.Moneda(dif)+" de lo que suman las cuentas de los clientes.", 1,
 			"/admin/cierre"))
 	}
 	// Caja, Banco y Valores a depositar del archivo del estudio nunca pueden
@@ -1549,8 +1549,8 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 		}
 	}
 	if len(enRojo) > 0 {
-		p := pendiente("fondos-negativos", "Caja o Banco en negativo en el archivo del estudio",
-			"Salió más de lo que entró: revisar qué cobro o depósito quedó en el otro archivo.", len(enRojo), enRojo[0].Donde)
+		p := pendiente("fondos-negativos", "Caja o banco en negativo en el archivo del estudio",
+			"Salió más plata de la que entró: fijate qué cobro o depósito quedó en el otro archivo.", len(enRojo), enRojo[0].Donde)
 		p.Casos = enRojo
 		out = append(out, p)
 	}
@@ -1576,8 +1576,8 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 		return nil, err
 	}
 	if len(casos) > 0 {
-		p := pendiente("proveedores-mayor", "Los libros de proveedores no dan el mayor",
-			"Proveedores del archivo difiere en "+formato.Moneda(jsmath.Redondear2(difProveedores))+" de lo que suman los libros sin los remitos sin factura.",
+		p := pendiente("proveedores-mayor", "Lo que se les debe a los proveedores no coincide con la contabilidad",
+			"En el archivo, la cuenta Proveedores difiere en "+formato.Moneda(jsmath.Redondear2(difProveedores))+" de lo que suman las cuentas de los proveedores (sin los remitos que no tienen factura).",
 			len(casos), "/admin/compras/pagos")
 		p.Casos = casos
 		p.Donde = dondeDeLosCasos(p)
@@ -1796,7 +1796,7 @@ func (s *Servicio) pendientesDeAnticiposYBanco(ctx context.Context, desde, hasta
 	}
 	if recibosDelMes > 0 {
 		p := pendiente("senas-del-mes", "Señas del mes sin factura",
-			formato.Moneda(jsmath.Redondear2(delMes))+" en Anticipos de clientes. Si congelan precio, el IVA es de este mes.", recibosDelMes,
+			formato.Moneda(jsmath.Redondear2(delMes))+" cobrados como seña (Anticipos de clientes). Si congelan el precio, el IVA es de este mes.", recibosDelMes,
 			fichaOClientes(clientesDeSenas))
 		var err error
 		if p.Casos, err = s.casosDeCuentas(ctx, montoSenas); err != nil {
@@ -1805,8 +1805,8 @@ func (s *Servicio) pendientesDeAnticiposYBanco(ctx context.Context, desde, hasta
 		out = append(out, p)
 	}
 	if recibosDeFacturas > 0 {
-		p := pendiente("cobros-sin-cae", "Cobros de facturas sin CAE",
-			formato.Moneda(jsmath.Redondear2(deFacturas))+" en Anticipos de clientes hasta que ARCA autorice sus facturas.", recibosDeFacturas,
+		p := pendiente("cobros-sin-cae", "Cobros de facturas que ARCA no autorizó",
+			formato.Moneda(jsmath.Redondear2(deFacturas))+" quedan como anticipo de clientes hasta que ARCA autorice esas facturas.", recibosDeFacturas,
 			"/admin/facturacion?estado=emitida")
 		var err error
 		if p.Casos, err = s.casosDeCuentas(ctx, montoFacturas); err != nil {
@@ -1872,8 +1872,8 @@ func (s *Servicio) pendientesDeAnticiposYBanco(ctx context.Context, desde, hasta
 		}
 	}
 	if len(clientes) > 0 {
-		p := pendiente("anticipos-sin-aplicar", "Anticipos sin aplicar",
-			formato.Moneda(jsmath.Redondear2(varados))+" de pedidos entregados o cancelados sin factura con CAE.", len(clientes),
+		p := pendiente("anticipos-sin-aplicar", "Señas de pedidos que ya terminaron",
+			formato.Moneda(jsmath.Redondear2(varados))+" de pedidos entregados o cancelados siguen como anticipo, sin una factura autorizada que los use.", len(clientes),
 			fichaOClientes(clientes))
 		var err error
 		if p.Casos, err = s.casosDeCuentas(ctx, montoVarados); err != nil {
@@ -1882,8 +1882,8 @@ func (s *Servicio) pendientesDeAnticiposYBanco(ctx context.Context, desde, hasta
 		out = append(out, p)
 	}
 	if len(conSaldo) > 0 {
-		p := pendiente("saldos-a-favor", "Saldos a favor en Anticipos",
-			formato.Moneda(jsmath.Redondear2(aFavor))+" cobrados de más, a imputar a la próxima factura.", len(conSaldo),
+		p := pendiente("saldos-a-favor", "Clientes que pagaron de más",
+			formato.Moneda(jsmath.Redondear2(aFavor))+" cobrados de más: se descuentan de la próxima factura.", len(conSaldo),
 			fichaOClientes(conSaldo))
 		var err error
 		if p.Casos, err = s.casosDeCuentas(ctx, montoAFavor); err != nil {
@@ -1979,8 +1979,8 @@ func (s *Servicio) pendientesDeAnticiposYBanco(ctx context.Context, desde, hasta
 		if cuantos > 0 && idesde.Equal(InicioDeMes(s.ahora(), 1)) {
 			donde += "?periodo=mes-pasado"
 		}
-		out = append(out, pendiente("banco-b", "Movimientos bancarios en el circuito B",
-			formato.Moneda(total)+" por banco o Mercado Pago van al archivo B: el extracto no va a conciliar.", cuantos+nPagos, donde))
+		out = append(out, pendiente("banco-b", "Movimientos de banco en el circuito B",
+			formato.Moneda(total)+" por banco o Mercado Pago van al archivo B: el resumen del banco no va a coincidir.", cuantos+nPagos, donde))
 	}
 	return out, nil
 }
@@ -2043,7 +2043,7 @@ func (s *Servicio) pendientesDeRecibosEnB(ctx context.Context, idesde, ihasta ti
 	}
 	out := []PendienteDelCierre{}
 	if nFacturadas > 0 {
-		p := pendiente("b-facturadas-despues", "Cobros en el B de ventas facturadas después",
+		p := pendiente("b-facturadas-despues", "Ventas cobradas en el circuito B y facturadas después",
 			formato.Moneda(jsmath.Redondear2(facturadoDespues))+" en el archivo B: la factura queda en el del estudio sin su cobro.", nFacturadas,
 			fichaOClientes(deFacturadas))
 		var err error
@@ -2053,7 +2053,7 @@ func (s *Servicio) pendientesDeRecibosEnB(ctx context.Context, idesde, ihasta ti
 		out = append(out, p)
 	}
 	if nPartidos > 0 {
-		p := pendiente("recibos-partidos", "Recibos partidos entre los dos archivos",
+		p := pendiente("recibos-partidos", "Recibos cobrados una parte en cada archivo",
 			formato.Moneda(jsmath.Redondear2(partido))+" de esos recibos van al archivo B.", nPartidos,
 			fichaOClientes(partidos))
 		var err error

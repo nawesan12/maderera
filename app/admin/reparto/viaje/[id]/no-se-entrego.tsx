@@ -49,7 +49,8 @@ export function NoSeEntrego({
         toast.error(r.error === SIN_SENAL ? SIN_SENAL : r.error);
         return;
       }
-      toast.success(r.ok ?? "Listo.");
+      // Arriba: abajo tapa los botones de la parada siguiente (jornada, 5).
+      toast.success(r.ok ?? "Listo.", { position: "top-center" });
       setAbierto(false);
       setOtro("");
       router.refresh();

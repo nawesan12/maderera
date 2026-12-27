@@ -105,6 +105,9 @@ type Devolucion struct {
 	Importe float64 `json:"importe"`
 	// Repetida: la clave ya se había usado; no se hizo nada nuevo.
 	Repetida bool `json:"repetida"`
+	// Ok es el aviso para la pantalla (TextoDeLaDevolucion): cuánto, de
+	// dónde sale la plata y la nota. Lo arma la devolución desde el pedido.
+	Ok string `json:"ok,omitempty"`
 }
 
 // Destinos de la plata de una devolución. «deuda» no mueve plata: lo

@@ -40,7 +40,7 @@ export default function HojaDeCortePage({
 }
 
 async function Contenido({ params }: { params: Promise<{ id: string }> }) {
-  await requireStaff();
+  const usuario = await requireStaff();
 
   const { id } = await params;
   // La hoja la arma Go (backend/internal/cortes/secuencia.go) del plano del
@@ -51,6 +51,8 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <HojaDeCorteImpresa
+      // El aserradero no tiene panel: vuelve a su taller.
+      volver={usuario.staffRole === "aserradero" ? { href: "/taller", texto: "Volver al taller" } : null}
       hoja={hoja}
       corte={{
         id: corte.id,

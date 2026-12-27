@@ -391,10 +391,8 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 			return err
 		}
 		out.Importe = total
-		out.Ok = "Devolución registrada: " + formato.Importe(total) + "."
-		if aFavor {
-			out.Ok = "Devolución registrada: " + formato.Importe(total) + " quedan a favor en su cuenta."
-		}
+		// Cuánto y de dónde sale la plata (jornada del vendedor, 8).
+		out.Ok = facturacion.TextoDeLaDevolucion(total, comoVolvio, "")
 		return nil
 	})
 	if err != nil {

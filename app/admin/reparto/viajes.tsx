@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { borrarViaje, guardarViaje, type ViajeParaGuardar } from "./actions";
 import { comoLlegar, recorridoEnMaps } from "@/lib/recorrido";
 import { FleteDelViaje, type FleteDelViaje as Flete } from "./flete";
+import { agruparSueltos } from "@/lib/reparto/sueltos";
 
 export interface ViajeDeLaPantalla extends Flete {
   id: string;
@@ -135,6 +136,7 @@ function Viaje({
 
   const porId = new Map(pedidos.map((p) => [p.id, p]));
   const paradas = actual.pedidos.map((id) => porId.get(id)).filter((p): p is ParadaPosible => Boolean(p));
+  const grupos = agruparSueltos(sueltos);
 
   function guardar(cambio: Partial<ViajeParaGuardar>) {
     const nuevo = { ...actual, ...cambio };
@@ -298,13 +300,31 @@ function Viaje({
             onChange={(e) => e.target.value && guardar({ pedidos: [...actual.pedidos, e.target.value] })}
             className={campo}
           >
-            <option value="">+ Sumar un pedido…</option>
-            {sueltos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.numero} · {p.cliente} · {p.zona}
-                {p.entregarEl ? ` · ${dia(p.entregarEl)}` : ""}
-              </option>
-            ))}
+            <option value="">
+              + Sumar un pedido…{grupos.listos.length > 0 ? ` (${grupos.listos.length} listos para cargar)` : ""}
+            </option>
+            {/* Los listos primero y marcados: el depósito arma el viaje con
+                lo que ya se puede cargar (jornada del depósito, 4). */}
+            {grupos.listos.length > 0 && (
+              <optgroup label="Listos para cargar">
+                {grupos.listos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    ✓ {p.numero} · {p.cliente} · {p.zona}
+                    {p.entregarEl ? ` · ${dia(p.entregarEl)}` : ""}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {grupos.resto.length > 0 && (
+              <optgroup label="Todavía no están listos">
+                {grupos.resto.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.numero} · {p.cliente} · {p.zona}
+                    {p.entregarEl ? ` · ${dia(p.entregarEl)}` : ""} · {ESTADO_DE_LA_PARADA[p.estado] ?? p.estado}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
       )}

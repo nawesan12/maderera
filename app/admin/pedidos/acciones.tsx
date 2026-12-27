@@ -171,7 +171,10 @@ export function AccionesPedido({
       else {
         setConfirmando(false);
         setPidePin(null);
-        toast.success(resultado.ok ?? "Listo.");
+        // Arriba también en el teléfono: abajo tapaba el botón que sigue
+        // («Despachar» → «Marcar entregado») mientras el dedo estaba encima,
+        // y el aviso no se iba (jornada del depósito, 5). El diálogo ya cerró.
+        toast.success(resultado.ok ?? "Listo.", { position: "top-center" });
         // En un retiro el cliente está ahí: lo que sigue es la firma, en la
         // misma pantalla (mes simulado 2: quedaba «Sin firmar» y se olvidaba).
         if (entregaUnRetiro && resultado.firmaToken) {

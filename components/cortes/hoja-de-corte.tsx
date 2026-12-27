@@ -50,7 +50,13 @@ function textoDelCanto(c: CantoDePieza | undefined): string | null {
 export function HojaDeCorteImpresa({
   hoja,
   corte,
+  volver,
 }: {
+  /**
+   * Adónde vuelve quien la abrió: el aserradero, a su taller (jornada del
+   * aserradero, 3: se volvía cerrando la pestaña).
+   */
+  volver?: { href: string; texto: string } | null;
   hoja: HojaDeCorte;
   corte: {
     id: string;
@@ -108,6 +114,11 @@ export function HojaDeCorteImpresa({
           </p>
         </div>
         <div className="no-imprimir hc-acciones">
+          {volver && (
+            <Link href={volver.href} className="hc-boton">
+              ← {volver.texto}
+            </Link>
+          )}
           <BotonImprimir corto />
           <a href={`/api/cortes/${corte.id}/hoja`} className="hc-boton">
             Bajar en PDF

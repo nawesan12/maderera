@@ -302,7 +302,9 @@ export async function devolverPedidoFacturado(
   revalidatePath("/admin/facturacion");
   if (destino === "caja" || destino === "favor") revalidatePath("/admin/caja");
   return {
-    ok: destino === "favor" ? "Devolución registrada: queda a favor en su cuenta." : "Devolución registrada.",
+    // Cuánto, de dónde sale la plata y la nota, armado en Go
+    // (facturacion.TextoDeLaDevolucion; jornada del vendedor, 8).
+    ok: r.data.ok || (destino === "favor" ? "Devolución registrada: queda a favor en su cuenta." : "Devolución registrada."),
     notaId: r.data.notaId || undefined,
   };
 }

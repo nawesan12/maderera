@@ -532,7 +532,12 @@ func (a *API) DevolucionDeMostrador(ctx context.Context, r mostradorapi.Devoluci
 		}
 		a.s.anotar(ctx, ses, sqlc.AccionAuditoriaCrear, "factura", factura, desc, map[string]any{"devolucionId": d.ID, "notaDeCreditoId": d.NotaID})
 	}
-	return ok(map[string]any{"ok": "Devolución de " + formato.Importe(d.Importe) + " hecha.", "notaId": d.NotaID}), nil
+	// Cuánto, de dónde sale la plata y la nota (jornada del vendedor, 8).
+	como := facturacion.ComoVuelveLaPlata(p.Destino)
+	if p.Destino == facturacion.DevolverPorAfuera {
+		como = "por " + a.porDondeVuelve(ctx, d.ID, p.Destino)
+	}
+	return ok(map[string]any{"ok": facturacion.TextoDeLaDevolucion(d.Importe, como, a.s.fac.EtiquetaDeLaNota(ctx, d.NotaID)), "notaId": d.NotaID}), nil
 }
 
 // porDondeVuelve es el medio en palabras de una devolución: la bitácora decía

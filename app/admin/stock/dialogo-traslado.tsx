@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { unidadConcordada } from "@/lib/formato";
 import { admiteDecimales, formatearCantidad, leerCantidad } from "@/lib/unidades";
 import { conSenal, SIN_SENAL_CON_CLAVE } from "@/lib/sin-senal";
+import { urlSinParametro } from "@/lib/url-sin-parametro";
 import { buscarMedidas, crearTraslado, type MedidaEncontrada } from "./actions";
 
 interface Renglon {
@@ -51,6 +52,15 @@ export function DialogoTraslado({
   // se haya quedado sin señal: no se sabe si llegó, y la misma clave lo frena.
   const [clave, setClave] = useState(() => crypto.randomUUID());
   const sinSaber = useRef(false);
+
+  // Abierto por `?trasladar=1` (la pastilla del inicio), el parámetro se saca
+  // de la dirección: recargar después de cerrarlo lo volvía a abrir
+  // (jornada del depósito, 7). replaceState no navega ni agrega historia.
+  useEffect(() => {
+    if (!abiertoAlEntrar) return;
+    const limpia = urlSinParametro(window.location.href, "trasladar");
+    if (limpia) window.history.replaceState(window.history.state, "", limpia);
+  }, [abiertoAlEntrar]);
 
   function abrir(si: boolean) {
     if (si && !sinSaber.current) setClave(crypto.randomUUID());

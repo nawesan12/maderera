@@ -20,6 +20,7 @@ import {
   haceCuanto,
   plural,
 } from "@/components/admin/formato";
+import { esRecienHecho } from "@/lib/formato";
 import {
   listarPresupuestos,
   type PresupuestoListado,
@@ -287,6 +288,13 @@ function Tarjeta({ presupuesto: p }: { presupuesto: PresupuestoListado }) {
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="text-lg font-medium">{p.cliente}</h3>
             <EtiquetaEstado estado={p.estado} />
+            {/* El que se acaba de emitir encabeza la lista (Go) y se marca:
+                el vendedor lo buscaba entre los aceptados (jornada, 6). */}
+            {esRecienHecho(p.createdAt) && (
+              <span className="estado-info rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-semibold text-[var(--estado-tinta)]">
+                Recién hecho
+              </span>
+            )}
             {p.vencido && (
               <span className="rounded-full bg-muted px-2.5 py-1 text-sm font-medium text-muted-foreground">
                 Vencido

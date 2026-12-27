@@ -104,6 +104,11 @@ type PresupuestoListado struct {
 // PresupuestosPorPagina es el tope de una página de presupuestos.
 const PresupuestosPorPagina = 30
 
+// MinutosDeRecienHecho: cuánto tiempo un presupuesto nuevo encabeza la lista
+// de los que esperan (y la pantalla lo marca «Recién hecho»,
+// app/admin/presupuestos/page.tsx).
+const MinutosDeRecienHecho = 30
+
 // estadosAbiertos son los tres que todavía esperan algo.
 var estadosAbiertos = []string{"pendiente", "revision", "enviado"}
 
@@ -194,12 +199,17 @@ func (s *Servicio) ListarPresupuestos(ctx context.Context, f Filtros, limite, de
 	if out.Total == 0 || desplazamiento >= out.Total {
 		return out, nil
 	}
-	// Los aceptados sin pedido primero: es trabajo que ya está ganado.
-	orden := `CASE WHEN q.estado = 'aceptado' THEN 0 ELSE 1 END,
+	// Lo recién hecho arriba de todo (los últimos MinutosDeRecienHecho): el
+	// vendedor que acaba de emitir uno lo buscaba entre los aceptados
+	// (jornada del vendedor, 6). Después, los aceptados sin pedido: es
+	// trabajo que ya está ganado.
+	orden := `q.created_at DESC, q.id DESC`
+	if !cerrados {
+		reciente := a.poner(s.ahora().Add(-MinutosDeRecienHecho * time.Minute))
+		orden = `CASE WHEN q.created_at >= ` + reciente + `::timestamptz THEN q.created_at END DESC NULLS LAST,
+		         CASE WHEN q.estado = 'aceptado' THEN 0 ELSE 1 END,
 		         CASE WHEN q.responde_hasta IS NULL THEN 1 ELSE 0 END, q.responde_hasta ASC NULLS LAST,
 		         q.necesita_para ASC NULLS LAST, q.created_at DESC, q.id DESC`
-	if cerrados {
-		orden = `q.created_at DESC, q.id DESC`
 	}
 	// Los renglones y el pedido se cuentan con subconsultas en la lista: se
 	// calculan solo para las filas de la página (antes se agrupaba
@@ -343,7 +353,10 @@ type RefPedidoCancelado struct {
 func (s *Servicio) Presupuesto(ctx context.Context, id string) (*FichaDePresupuesto, error) {
 	var p FichaDePresupuesto
 	err := s.pool.QueryRow(ctx, `
-		SELECT q.id, q.numero, q.contacto_nombre, q.contacto_email, q.contacto_telefono, c.razon_social, q.customer_id,
+		-- Sin teléfono propio, el de la ficha del cliente, como el pedido y
+		-- el aviso por WhatsApp: decía «Teléfono —» aunque el cliente tenía
+		-- (jornada del vendedor, 6).
+		SELECT q.id, q.numero, q.contacto_nombre, q.contacto_email, coalesce(nullif(q.contacto_telefono, ''), c.telefono), c.razon_social, q.customer_id,
 		       c.codigo_legacy, c.cuit, c.condicion_iva::text, c.direccion, b.name, b.slug, v.nombre,
 		       q.estado::text, q.origen::text, q.subtotal::text, q.total::text, q.notas, q.asesor, q.valido_hasta, q.created_at,
 		       (SELECT o.id FROM orders o WHERE o.quote_id = q.id AND o.estado <> 'cancelado' ORDER BY o.created_at LIMIT 1),

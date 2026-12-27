@@ -452,19 +452,49 @@ Libro IVA Digital no se bajaba. Probado con una base nueva.
   visita (de ayer): la hora se lee después de la sesión
   (`app/admin/pedidos/page.tsx`).
 
-## Lo que quedó (documentado, no cambiado)
+## Lo que quedó, y cómo se arregló (27/12)
 
-- **Un faltante desde el pedido** (depósito, 3): hoy es corregir el stock y
-  avisar a mano.
-- **«Sumar un pedido…» del viaje** no dice cuáles están listos.
-- **El aviso verde que tapa el botón de abajo** en la gira, mientras el dedo
-  está encima.
-- **La hoja de corte sin «Volver al taller»** (se abre en otra pestaña).
-- **«Clientes con Deudores en negativo»** y los textos de los avisos del
-  cierre: `internal/reportes`.
-- **La lista de Presupuestos** no pone arriba el recién hecho, y su ficha dice
-  «Teléfono —» aunque el cliente tenga.
-- **«Devolución registrada.»** no dice cuánto ni de dónde sale la plata.
+- **«Sumar un pedido…» del viaje**: los listos para cargar van primero, con
+  ✓, en su grupo; los demás dicen «Sin preparar» o «Preparando»
+  (`lib/reparto/sueltos.ts`, `app/admin/reparto/viajes.tsx`).
+- **El aviso verde que tapaba «Marcar entregado»** en la gira: los avisos de
+  avance del pedido y de «No se entregó» salen arriba también en el teléfono
+  (`app/admin/pedidos/acciones.tsx`, `no-se-entrego.tsx`).
+- **La hoja de corte sin «Volver al taller»**: para el aserradero la hoja se
+  abre en la misma pestaña y trae **← Volver al taller**
+  (`components/cortes/hoja-de-corte.tsx`).
+- **Los avisos del cierre**: títulos y detalles en castellano llano («Clientes
+  con saldo negativo en el archivo del estudio», «Falta el IVA de la última
+  declaración jurada», …), con las mismas claves (`internal/reportes/cierre.go`).
+- **La lista de Presupuestos**: lo hecho en la última media hora va arriba de
+  todo, marcado **Recién hecho** (`ListarPresupuestos`); la ficha toma el
+  teléfono del cliente si el presupuesto no tiene.
+- **«Devolución registrada.»**: ahora «Devolución registrada: $ 1.640 en
+  efectivo de la caja, con la Nota de crédito B 0003-…», armado en Go
+  (`facturacion.TextoDeLaDevolucion`), en el panel y en el mostrador.
+- **El traslado desde el inicio**: abierto con `?trasladar=1`, el parámetro se
+  saca de la dirección; recargar ya no lo vuelve a abrir.
+
+### Lo que sigue sin hacer: el faltante desde el pedido
+
+No es un botón sobre lo que ya existe. Cuando el depósito descubre al
+preparar que falta algo, ese stock está **reservado para el mismo pedido**, y
+el ajuste con motivo «Faltante» no deja bajar el físico por debajo de lo
+reservado (`AjustarCon`, `internal/stock/stock.go`): el botón fallaría justo
+en el caso para el que está. Hacerlo bien es un proceso nuevo:
+
+1. Bajar el físico y, a la vez, la reserva del renglón del pedido (o dejarla
+   esperando reposición), en una sola transacción.
+2. Dejar el pedido en un estado o marca «espera mercadería» con qué falta, que
+   lo saque de «Listo para cargar» y del armado del viaje.
+3. Avisarle al vendedor que lo hizo (y quizás al cliente), y sumarlo a lo que
+   hay que comprar.
+4. Resolverlo cuando entra la mercadería (recepción o traslado) o cambiando el
+   pedido.
+
+Mientras tanto: el depósito cuenta la medida con **Conteo** (que sí puede
+dejar lo disponible por debajo de lo reservado, y el faltante queda a la
+vista para reponerlo) y le avisa al vendedor.
 
 ## Pruebas
 

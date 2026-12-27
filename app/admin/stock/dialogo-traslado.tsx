@@ -29,9 +29,15 @@ interface Renglon {
  * lo que hay para mover en el origen, y al mandarlo se abre el comprobante
  * para que lo firme quien recibe.
  */
-export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name: string }[] }) {
+export function DialogoTraslado({
+  sucursales,
+  abiertoAlEntrar = false,
+}: {
+  sucursales: { id: string; name: string }[];
+  abiertoAlEntrar?: boolean;
+}) {
   const router = useRouter();
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(abiertoAlEntrar);
   const [pendiente, startTransition] = useTransition();
   const [origen, setOrigen] = useState(sucursales[0]?.id ?? "");
   const [destino, setDestino] = useState(sucursales[1]?.id ?? "");
@@ -52,6 +58,21 @@ export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name
   }
   const cantidades = useRef(new Map<string, HTMLInputElement>());
   const buscador = useRef<HTMLInputElement>(null);
+  /*
+   * La medida recién elegida, para llevar el cursor a su cantidad cuando el
+   * renglón ya está en pantalla. Con un requestAnimationFrame el campo
+   * todavía no existía y el foco quedaba en el diálogo: con el teléfono en la
+   * mano había que tocar el campo (la jornada del depósito, 27/12).
+   */
+  const [aEnfocar, setAEnfocar] = useState<{ id: string } | null>(null);
+  useEffect(() => {
+    if (!aEnfocar) return;
+    const campo = cantidades.current.get(aEnfocar.id);
+    if (!campo) return;
+    campo.focus();
+    campo.select();
+    setAEnfocar(null);
+  }, [aEnfocar, renglones]);
 
   const nombres = Object.fromEntries(sucursales.map((s) => [s.id, s.name]));
   const origenNombre = nombres[origen] ?? "";
@@ -62,7 +83,7 @@ export function DialogoTraslado({ sucursales }: { sucursales: { id: string; name
     if (!renglones.some((r) => r.medida.id === m.id)) {
       setRenglones((rs) => [...rs, { medida: m, cantidad: "" }]);
     }
-    requestAnimationFrame(() => cantidades.current.get(m.id)?.focus());
+    setAEnfocar({ id: m.id });
   }
 
   function cambiar(id: string, cantidad: string) {
@@ -415,6 +436,10 @@ export function BuscadorDeMedida({
             <li key={v.id} role="option" aria-selected={i === resaltada}>
               <button
                 type="button"
+                // El foco se queda en el campo: si se iba al botón, que
+                // desaparece al elegir, el diálogo lo tomaba y la cantidad
+                // quedaba sin cursor.
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => elegir(v)}
                 className={`flex w-full items-baseline justify-between gap-3 px-3 py-2.5 text-left text-base hover:bg-muted ${
                   i === resaltada ? "bg-muted" : ""

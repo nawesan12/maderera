@@ -6,6 +6,7 @@ import { AvisoDelSistema } from "@/components/admin/servicios-del-sistema";
 import { avisosDeConexion, serviciosDelSistema } from "@/lib/dal/admin/conexiones";
 import {
   ChevronRight,
+  ArrowLeftRight,
   Banknote,
   BellRing,
   CalendarCheck,
@@ -103,6 +104,9 @@ const ACCIONES = [
   { href: "/admin/cortes/nuevo", icon: Scissors, label: "Tomar un corte" },
   { href: "/admin/clientes?nuevo=1", icon: Users, label: "Nuevo cliente" },
   { href: "/admin/stock", icon: Warehouse, label: "Ajustar stock" },
+  // El traslado estaba adentro de Stock, en un botón del encabezado: el
+  // depósito lo hace todas las semanas (la jornada del depósito, 27/12).
+  { href: "/admin/stock?trasladar=1", icon: ArrowLeftRight, label: "Pasar a la otra sucursal" },
   { href: "/admin/caja", icon: Banknote, label: "Abrir la caja" },
   { href: "/admin/compras/ordenes/nueva", icon: ClipboardList, label: "Nueva orden de compra" },
   { href: "/admin/recepciones/nueva", icon: PackageCheck, label: "Recibir mercadería" },

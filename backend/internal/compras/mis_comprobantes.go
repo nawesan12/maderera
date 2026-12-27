@@ -185,14 +185,18 @@ func (s *Servicio) CruzarMisComprobantes(ctx context.Context, archivo []byte) (C
 	if len(enArca) == 0 {
 		return vacio("El archivo no tiene facturas ni notas para cruzar.")
 	}
+	// Hasta el final del último día y no hasta su medianoche: con «<= hasta»
+	// las facturas cargadas ese día con hora quedaban afuera y el cruce las
+	// daba como «En ARCA, falta cargar acá» estando cargadas (la jornada del
+	// contador, 27/12).
 	out := CruceMisComprobantes{Desde: desde.Format("2006-01-02"), Hasta: hasta.Format("2006-01-02"),
 		FaltanAca: []ComprobanteDeArca{}, NoEstanEnArca: []ComprobanteCargado{}, DistintoTotal: []ComprobanteCargado{}}
 
 	filas, err := s.pool.Query(ctx, `
 		SELECT f.id, f.fecha_emision, f.tipo::text, f.punto_venta, f.numero, s.nombre, coalesce(s.cuit, ''), f.total::float8
 		FROM purchase_invoices f JOIN suppliers s ON s.id = f.supplier_id
-		WHERE f.anulada_at IS NULL AND f.fecha_emision >= $1 AND f.fecha_emision <= $2 AND f.tipo::text NOT LIKE 'interno%'
-		ORDER BY f.fecha_emision, f.numero`, desde, hasta)
+		WHERE f.anulada_at IS NULL AND f.fecha_emision >= $1 AND f.fecha_emision < $2 AND f.tipo::text NOT LIKE 'interno%'
+		ORDER BY f.fecha_emision, f.numero`, desde, hasta.AddDate(0, 0, 1))
 	if err != nil {
 		return out, err
 	}

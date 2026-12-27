@@ -44,3 +44,25 @@ func TestCruzarMisComprobantes(t *testing.T) {
 		t.Fatal("un archivo que no es de ARCA tiene que decirlo")
 	}
 }
+
+// La factura del último día del archivo, cargada con hora, coincide: con
+// «fecha_emision <= hasta» (la medianoche de ese día) quedaba afuera y el
+// cruce la daba como «falta cargar acá» (la jornada del contador, 27/12).
+func TestCruzarMisComprobantesIncluyeElUltimoDia(t *testing.T) {
+	e := armar(t)
+	e.exec(t, `insert into purchase_invoices (supplier_id, tipo, punto_venta, numero, neto, iva21, iva105, iva27, percepciones, total, fecha_emision, fecha_vencimiento)
+		values ($1, 'factura_a', 4, 8820, 100000, 21000, 0, 0, 0, 121000, '2026-10-12 16:35:00+00', '2026-11-12')`, e.proveedor)
+	csv := "Fecha;Tipo;Punto de Venta;Número Desde;Número Hasta;Cód. Autorización;Tipo Doc. Emisor;Nro. Doc. Emisor;Denominación Emisor;Imp. Total\n" +
+		"10/10/2026;1 - Factura A;4;8819;8819;76000000000001;80;30123456789;MADERAS DEL SUR SA;10.000,00\n" +
+		"12/10/2026;1 - Factura A;4;8820;8820;76000000000002;80;30123456789;MADERAS DEL SUR SA;121.000,00\n"
+	c, err := Nuevo(e.pool, silencio).CruzarMisComprobantes(context.Background(), []byte(csv))
+	if err != nil || c.Error != "" {
+		t.Fatalf("cruce: %v %q", err, c.Error)
+	}
+	if c.Coinciden != 1 || len(c.NoEstanEnArca) != 0 {
+		t.Fatalf("coinciden %d, no están en ARCA %+v", c.Coinciden, c.NoEstanEnArca)
+	}
+	if len(c.FaltanAca) != 1 || c.FaltanAca[0].Numero != "0004-00008819" {
+		t.Fatalf("faltan acá: %+v", c.FaltanAca)
+	}
+}

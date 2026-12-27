@@ -15,9 +15,11 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/catalogo"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/reservas"
 	"mjbj/internal/sqlc"
 )
 
@@ -481,6 +483,15 @@ func (s *Servicio) RecibirTraslado(ctx context.Context, ses *auth.Sesion, id str
 			o := FaltanteAlOrigen
 			falta = &o
 		}
+		// Lo que llegó (y lo que volvió al origen) es primero de los pedidos
+		// que esperan esas medidas ahí (faltantes).
+		entraron := make([]reservas.Stock, len(candados))
+		for i, c := range candados {
+			entraron[i] = reservas.Stock{Variante: c.Variante, Sucursal: c.Sucursal}
+		}
+		if _, err := faltantes.Reponer(ctx, tx, entraron, &ses.UserID, "el traslado "+codigo); err != nil {
+			return err
+		}
 		_, err = tx.Exec(ctx, `UPDATE stock_traslados SET estado = 'recibido', recibido_at = now(), recibido_por_user_id = $2, faltante = $3 WHERE id = $1`,
 			id, ses.UserID, falta)
 		return err
@@ -546,6 +557,13 @@ func (s *Servicio) AnularTraslado(ctx context.Context, ses *auth.Sesion, id stri
 				TransferGroup: &id}); err != nil {
 				return err
 			}
+		}
+		volvieron := make([]reservas.Stock, len(candados))
+		for i, v := range candados {
+			volvieron[i] = reservas.Stock{Variante: v, Sucursal: origenID}
+		}
+		if _, err := faltantes.Reponer(ctx, tx, volvieron, &ses.UserID, "la anulación del traslado "+codigo); err != nil {
+			return err
 		}
 		_, err = tx.Exec(ctx, `UPDATE stock_traslados SET estado = 'anulado', anulado_at = now(), anulado_por_user_id = $2 WHERE id = $1`, id, ses.UserID)
 		return err

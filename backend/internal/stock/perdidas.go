@@ -57,6 +57,9 @@ type PerdidasDelAnio struct {
 const motivoDePerdida = `CASE
 	WHEN m.note LIKE 'Rotura desde Stock%' THEN 'Rotura'
 	WHEN m.note LIKE 'Rotura en el taller%' THEN 'Rotura'
+	WHEN m.note LIKE 'Rotura en el pedido%' THEN 'Rotura'
+	WHEN m.note LIKE 'Faltante en el pedido%' THEN 'Faltante'
+	WHEN m.note LIKE 'Conteo en el pedido%' THEN 'Diferencia al contar'
 	WHEN m.note LIKE 'Robo desde Stock%' THEN 'Robo'
 	WHEN m.note LIKE 'Faltante desde Stock%' THEN 'Faltante'
 	WHEN m.note LIKE 'Conteo desde Stock%' THEN 'Diferencia al contar'

@@ -12,6 +12,7 @@ import (
 	"mjbj/internal/caja"
 	"mjbj/internal/entregas"
 	"mjbj/internal/facturacion"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
@@ -192,6 +193,7 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 			orderItem, variante             string
 			cantidad, delAcopio, importe    float64
 			unidadesAcopio, unidadesTraidas float64
+			factor                          float64
 			descripcion, unidad             string
 		}
 		var vueltas []vuelta
@@ -217,6 +219,7 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 				importe: importeDeLaVuelta(netos[r.OrderItemID], x.cantidad, x.devuelto, x.yaDevuelto, r.Cantidad)}
 			if x.variante != nil {
 				v.variante = *x.variante
+				v.factor = x.factor
 				v.unidadesAcopio = ventas.UnidadesDeStock(delAcopio, x.factor)
 				v.unidadesTraidas = ventas.UnidadesDeStock(traido, x.factor)
 				if v.unidadesAcopio > 0 {
@@ -225,6 +228,11 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 						return err
 					}
 					candados = append(candados, enReserva...)
+					enFalta, err := faltantes.Stocks(ctx, tx, v.orderItem)
+					if err != nil {
+						return err
+					}
+					candados = append(candados, enFalta...)
 				}
 				if v.unidadesTraidas > 0 {
 					if sucursal == nil {
@@ -304,13 +312,25 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 				continue
 			}
 			traidas := v.unidadesTraidas
-			if v.unidadesAcopio > 0 {
-				bajo, _, err := reservas.ReducirReserva(ctx, tx, v.orderItem, v.unidadesAcopio)
+			// Lo que el depósito anotó que falta se devuelve primero: no
+			// tiene reserva ni está en el galpón (faltantes).
+			acopio := v.unidadesAcopio
+			if v.delAcopio > 0 {
+				faltaba, err := faltantes.Consumir(ctx, tx, v.orderItem, v.delAcopio, faltantes.Sacado, "Se devolvió: "+motivo)
+				if err != nil {
+					return err
+				}
+				if faltaba > 0 {
+					acopio = math.Max(0, ventas.CantidadDeStock(acopio-ventas.UnidadesDeStock(faltaba, v.factor)))
+				}
+			}
+			if acopio > 0 {
+				bajo, _, err := reservas.ReducirReserva(ctx, tx, v.orderItem, acopio)
 				if err != nil {
 					return err
 				}
 				// Lo que no alcanzó a bajar (un redondeo) es lo que se llevó.
-				traidas = ventas.CantidadDeStock(traidas + math.Max(0, v.unidadesAcopio-bajo))
+				traidas = ventas.CantidadDeStock(traidas + math.Max(0, acopio-bajo))
 			}
 			if traidas <= 0 || sucursal == nil {
 				continue

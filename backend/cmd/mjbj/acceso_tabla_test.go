@@ -326,6 +326,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"SaldoDeAcopio":                   "/admin/pedidos",                   // GET /api/v1/admin/pedidos/{id}/acopio
 	"AvanzarPedido":                   "/admin/pedidos",                   // POST /api/v1/admin/pedidos/{id}/avanzar
 	"CancelarPedido":                  "/admin/pedidos",                   // POST /api/v1/admin/pedidos/{id}/cancelar
+	"AnotarFaltanteDelPedido":         "/admin/pedidos",                   // POST /api/v1/admin/pedidos/{id}/faltante
 	"CobrarPedido":                    "plata",                            // POST /api/v1/admin/pedidos/{id}/cobro
 	"CajaDelCobro":                    "plata",                            // GET /api/v1/admin/pedidos/{id}/cobro
 	"CajaDelCobroACuenta":             "plata",                            // GET /api/v1/admin/cobros/caja

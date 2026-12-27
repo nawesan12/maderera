@@ -10,6 +10,7 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/autorizacion"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
@@ -463,6 +464,23 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 				return err
 			}
 		}
+		// Lo que el depósito anotó que falta (faltantes) es lo primero que
+		// se va al bajar un renglón: no tiene reserva. Con renglones nuevos,
+		// se cambió por otra cosa; si no, se sacó.
+		comoSeResuelve, resolucion := faltantes.Sacado, "Se sacó con la corrección: "+c.Motivo
+		if len(nuevos) > 0 {
+			comoSeResuelve, resolucion = faltantes.Cambiado, "Se cambió con la corrección: "+c.Motivo
+		}
+		consumidoDe := map[string]float64{}
+		for _, ch := range cambiados {
+			if ch.antes.variante != nil && ch.cantidad < ch.antes.cantidad {
+				n, err := faltantes.Consumir(ctx, tx, ch.id, ventas.CantidadDeStock(ch.antes.cantidad-ch.cantidad), comoSeResuelve, resolucion)
+				if err != nil {
+					return err
+				}
+				consumidoDe[ch.id] = n
+			}
+		}
 		for _, ch := range cambiados {
 			if ch.cantidad == 0 {
 				// Se quita: primero vuelve lo reservado, después el renglón.
@@ -492,6 +510,13 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 			}
 			delta := ventas.UnidadesDeStock(ch.cantidad-ch.antes.cantidad, ch.antes.factor)
 			if delta < 0 {
+				// La parte que faltaba ya no tenía reserva (se consumió arriba).
+				if faltaba := consumidoDe[ch.id]; faltaba > 0 {
+					delta = math.Min(0, ventas.CantidadDeStock(delta+ventas.UnidadesDeStock(faltaba, ch.antes.factor)))
+					if delta == 0 {
+						continue
+					}
+				}
 				enReserva, err := reservas.ReservasDelRenglon(ctx, tx, ch.id)
 				if err != nil {
 					return err

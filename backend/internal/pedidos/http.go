@@ -10,6 +10,7 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/cobros"
 	"mjbj/internal/entregas"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
@@ -509,6 +510,25 @@ func (a *API) CambiarEntregaDelPedido(ctx context.Context, r ventasapi.CambiarEn
 		return nil, err
 	}
 	v, err := a.s.CambiarEntrega(ctx, ses, r.Id.String(), r.Body.EntregarEl)
+	if err != nil {
+		return nil, err
+	}
+	return ok(v), nil
+}
+
+func (o respuesta) VisitAnotarFaltanteDelPedidoResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+
+// AnotarFaltanteDelPedido: quien entra a /admin/pedidos (el depósito lo
+// anota preparando; faltantes.Anotar).
+func (a *API) AnotarFaltanteDelPedido(ctx context.Context, r ventasapi.AnotarFaltanteDelPedidoRequestObject) (ventasapi.AnotarFaltanteDelPedidoResponseObject, error) {
+	ses, err := pedidos(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v, err := faltantes.Nuevo(a.s.pool, a.s.log).Anotar(ctx, ses, r.Id.String(), faltantes.Pedido{
+		OrderItemID: r.Body.OrderItemId.String(), Cantidad: r.Body.Cantidad, Motivo: string(r.Body.Motivo), Nota: texto(r.Body.Nota)})
 	if err != nil {
 		return nil, err
 	}

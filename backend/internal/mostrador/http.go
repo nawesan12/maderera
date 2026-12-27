@@ -543,6 +543,18 @@ func (a *API) DevolucionDeMostrador(ctx context.Context, r mostradorapi.Devoluci
 // porDondeVuelve es el medio en palabras de una devolución: la bitácora decía
 // «por afuera» de una que volvió por transferencia (mes simulado, M3S1-060).
 func (a *API) porDondeVuelve(ctx context.Context, devolucion, destino string) string {
+	// Repartida entre varios medios, los nombra a todos con su importe.
+	if tramos, err := caja.TramosDeLaDevolucion(ctx, a.s.pool, devolucion); err == nil && len(tramos) > 1 {
+		partes := make([]string, len(tramos))
+		for i, t := range tramos {
+			n, ok := nombreDelMedio[t.Medio]
+			if !ok {
+				n = strings.ReplaceAll(t.Medio, "_", " ")
+			}
+			partes[i] = n + " (" + formato.Importe(t.Importe) + ")"
+		}
+		return strings.Join(partes[:len(partes)-1], ", ") + " y " + partes[len(partes)-1]
+	}
 	var medio string
 	if err := a.s.pool.QueryRow(ctx, `SELECT `+caja.MedioDeLaDevolucion+` FROM devoluciones d WHERE d.id::text = $1`, devolucion).Scan(&medio); err != nil {
 		return destino

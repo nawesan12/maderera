@@ -207,6 +207,10 @@ export function CampoPin({
                  * sabe la contraseña y el botón quedaba a dos Tab (la jornada
                  * del vendedor, 27/12). Con algo escrito, autoriza.
                  */
+                // Un Enter que viene de tener la tecla apretada (el de agregar
+                // el renglón que sigue) no le manda un pedido al celular de
+                // todos los admins (revisión del 27/12).
+                if (e.repeat) return;
                 if (pin.length === 0 && aDistancia && aDistancia.estado !== "esperando") {
                   aDistancia.onPedir();
                   return;

@@ -380,6 +380,16 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 				return err
 			}
 			comoVolvio = "por " + medioDeLaVuelta(medio)
+			// Repartida entre varios medios: todos, con su importe.
+			if tramos, err := caja.TramosDeLaDevolucion(ctx, tx, out.ID); err != nil {
+				return err
+			} else if len(tramos) > 1 {
+				partes := make([]string, len(tramos))
+				for i, t := range tramos {
+					partes[i] = medioDeLaVuelta(t.Medio) + " (" + formato.Importe(t.Importe) + ")"
+				}
+				comoVolvio = "por " + strings.Join(partes[:len(partes)-1], ", ") + " y " + partes[len(partes)-1]
+			}
 		case "cuenta":
 			renglon += " · A la cuenta corriente"
 			comoVolvio = "a la cuenta corriente"

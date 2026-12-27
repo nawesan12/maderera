@@ -339,7 +339,9 @@ export function Buscador({
 
             // El número de una venta la abre (para devolver o anular). Sin
             // encontrarla todavía, Enter espera: no la carga a mano.
-            if (e.key === "Enter" && esVenta) {
+            // Ctrl/Cmd+Enter sigue siendo cobrar, aunque haya un número de
+            // venta escrito (revisión del 27/12).
+            if (e.key === "Enter" && esVenta && !e.ctrlKey && !e.metaKey) {
               e.preventDefault();
               abrirVenta();
               return;

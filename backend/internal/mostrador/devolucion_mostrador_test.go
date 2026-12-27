@@ -47,3 +47,26 @@ func TestDevolucionDesdeElMostrador(t *testing.T) {
 		t.Errorf("devoluciones: %v", n)
 	}
 }
+
+// Una venta cobrada con dos medios que no son efectivo vuelve «por afuera»
+// por los dos: el aviso los nombra a todos con su importe, en vez de decir el
+// importe entero por el medio más grande (revisión del 27/12/2026).
+func TestLaDevolucionRepartidaNombraTodosLosMedios(t *testing.T) {
+	e := armar(t)
+	ven := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
+	c := e.vendidaYFacturada(t, "admin@prueba.test", VentaPedida{MedioPago: ventas.Debito, Lineas: placas(e, 4, 1000),
+		Pagos: []ventas.PagoDeVenta{{Medio: ventas.Debito, Importe: 2400}, {Medio: ventas.Transferencia, Importe: 1600}}})
+	e.svc.ConFacturacion(c.fac)
+	e.conPIN(t)
+	u := e.u + "/api/v1/mostrador/ventas/" + c.pedido + "/devolucion"
+	renglones := []map[string]any{{"itemId": c.renglon, "cantidad": 4, "alStock": true}}
+	pedido := map[string]any{"clave": claveDeDevolucion(), "destino": "afuera", "motivo": "No era la medida", "importe": 4000, "renglones": renglones, "pin": pinDeLaDuena}
+	st, m, b := pedir(t, ven, "POST", u, pedido)
+	if st != 200 || m["ok"] == nil {
+		t.Fatalf("devolución: %d %s", st, b)
+	}
+	ok, _ := m["ok"].(string)
+	if !strings.Contains(ok, "débito ("+formato.Importe(2400)+")") || !strings.Contains(ok, "transferencia ("+formato.Importe(1600)+")") {
+		t.Errorf("el aviso no nombra los dos medios: %q", ok)
+	}
+}

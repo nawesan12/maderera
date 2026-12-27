@@ -362,6 +362,33 @@ const MedioDeLaDevolucion = `CASE d.destino WHEN 'caja' THEN 'efectivo' WHEN 'af
 		   ORDER BY op.importe DESC LIMIT 1),
 		  (SELECT o2.medio_pago::text FROM orders o2 WHERE o2.id = d.order_id)) ELSE 'cuenta_corriente' END`
 
+// TramoDeLaDevolucion es lo que volvió por un medio en una devolución «por
+// afuera».
+type TramoDeLaDevolucion struct {
+	Medio   string
+	Importe float64
+}
+
+// TramosDeLaDevolucion son los medios por los que volvió una devolución «por
+// afuera», con su importe, de mayor a menor. Una venta cobrada con débito y
+// transferencia devuelve por los dos: el aviso decía «$ 80.000 por débito»
+// con $ 20.000 que volvían por transferencia (revisión del 27/12/2026).
+func TramosDeLaDevolucion(ctx context.Context, q Consultador, devolucion string) ([]TramoDeLaDevolucion, error) {
+	filas, err := q.Query(ctx, `
+		SELECT medio, sum(importe)::float8 FROM (
+		  SELECT p.medio::text AS medio, pr.importe FROM payment_refunds pr JOIN payments p ON p.id = pr.payment_id WHERE pr.devolucion_id::text = $1
+		  UNION ALL
+		  SELECT rr.medio::text, rr.importe FROM receipt_refunds rr WHERE rr.devolucion_id::text = $1
+		) t GROUP BY medio ORDER BY 2 DESC, 1`, devolucion)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(filas, func(f pgx.CollectableRow) (TramoDeLaDevolucion, error) {
+		var t TramoDeLaDevolucion
+		return t, f.Scan(&t.Medio, &t.Importe)
+	})
+}
+
 // anuladaEnElTurno es, sobre la venta `o` y el turno `s`, la venta del
 // mostrador vendida y anulada en el mismo turno: no se cobró nada ni se
 // devolvió nada, y el Z no la cuenta de ningún lado (M4-109: «Efectivo (4)»

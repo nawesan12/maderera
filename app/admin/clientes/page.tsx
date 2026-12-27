@@ -11,11 +11,12 @@ import {
   Eye,
   MessageCircle,
   MessageSquareText,
+  Phone,
   Printer,
   Users,
 } from "lucide-react";
 import { AccionesRapidas } from "@/components/admin/acciones-rapidas";
-import { enlaceDeWhatsapp } from "@/lib/formato";
+import { enlaceDeWhatsapp, telefonoLegible, telefonoParaMarcar } from "@/lib/formato";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { GrupoListado } from "@/components/admin/grupo";
@@ -314,6 +315,12 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
                 href: `/admin/clientes/${cliente.id}`,
               },
               {
+                texto: cliente.telefono ? `Llamar al ${telefonoLegible(cliente.telefono)}` : "Llamar",
+                icono: <Phone className="h-4 w-4" aria-hidden="true" />,
+                href: cliente.telefono ? `tel:${telefonoParaMarcar(cliente.telefono)}` : undefined,
+                deshabilitada: !cliente.telefono,
+              },
+              {
                 texto: "Nuevo presupuesto",
                 icono: <ClipboardList className="h-4 w-4" aria-hidden="true" />,
                 href: `/admin/presupuestos/nuevo?cliente=${cliente.id}`,
@@ -378,6 +385,18 @@ function TarjetaCliente({ cliente }: { cliente: ClienteListado }) {
               · {deuda.prioridad.diasVencida}{" "}
               {deuda.prioridad.diasVencida === 1 ? "día" : "días"} de atraso
             </span>
+          )}
+          {/* «Llamar hoy» con el teléfono a un toque (la tarde de la dueña):
+              estaba dos pantallas más abajo, en los datos de la ficha. Por
+              encima del enlace que cubre la tarjeta. */}
+          {cliente.telefono && (
+            <a
+              href={`tel:${telefonoParaMarcar(cliente.telefono)}`}
+              className="relative z-10 ml-auto inline-flex min-h-10 items-center gap-1.5 self-center rounded-lg bg-card px-3 text-base font-semibold text-foreground shadow-[var(--sombra-hoja)] hover:bg-hundida"
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              Llamar
+            </a>
           )}
         </p>
       )}

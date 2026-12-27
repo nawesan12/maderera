@@ -20,7 +20,7 @@ import (
 // recorrerla cada vez (docs/volumen.md, «El cierre del contador»).
 //
 // Tres números miran todo lo asentado desde el principio: el mayor de
-// Deudores por ventas (el aviso «El listado de deudores no da el mayor»), la
+// Deudores por ventas (el aviso «Lo que deben los clientes no coincide con la contabilidad»), la
 // Caja, el Banco y los Valores a depositar del archivo del estudio (el aviso
 // de los fondos en negativo), y, con la regla «deposito_de_efectivo» en
 // «lo_que_hay», la Caja de antes del período, de la que sale cada depósito.

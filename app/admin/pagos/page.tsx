@@ -189,12 +189,15 @@ export default async function PagosPage({
             <p className="text-base text-texto-2">Sin cobros en el período.</p>
           ) : (
             cobranzas.porMedio.map((m) => (
-              <div key={m.medio}>
+              <div key={m.medio} className="min-w-0">
                 <p className="text-base text-texto-2">
                   {MEDIOS[m.medio] ?? m.medio}
                 </p>
-                <p className="tabular text-xl font-semibold">
-                  {formatearImporte(m.total)}
+                {/* «$ 399.662.467,60» no entraba en media columna a 375. */}
+                <p>
+                  <CifraGrande tope={20} className="font-semibold">
+                    {formatearImporte(m.total)}
+                  </CifraGrande>
                 </p>
               </div>
             ))

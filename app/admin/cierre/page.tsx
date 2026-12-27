@@ -590,16 +590,15 @@ function Tarjeta({
   const cuerpo = (
     <>
       <p className="text-sm text-muted-foreground">{titulo}</p>
-      <p
-        className={`tabular mt-0.5 text-2xl font-bold ${
-          destacado
-            ? valor >= 0
-              ? "text-saldo-debe"
-              : "text-saldo-favor"
-            : ""
-        }`}
-      >
-        {formatearMonto(valor)}
+      {/* Con un año de datos, «$ 3.981.616.620,00» en 24 px se salía de la
+          cuarta tarjeta y daba scroll lateral a 1280 (la tarde de la dueña). */}
+      <p className="mt-0.5">
+        <CifraGrande
+          tope={24}
+          className={`font-bold ${destacado ? (valor >= 0 ? "text-saldo-debe" : "text-saldo-favor") : ""}`}
+        >
+          {formatearMonto(valor)}
+        </CifraGrande>
       </p>
       <p className="text-sm text-muted-foreground">{detalle}</p>
     </>

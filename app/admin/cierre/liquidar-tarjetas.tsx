@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { cargarLiquidacion, type EstadoDelCierre } from "./actions";
 import { formatearMontoContable } from "@/lib/formato";
+import { CifraGrande } from "@/components/admin/cifra-grande";
 
 /**
  * Lo cobrado con tarjeta que todavía no liquidó, y la forma de anotar la
@@ -24,7 +25,12 @@ export function LiquidarTarjetas({ saldo, hoy }: { saldo: number; hoy: string })
   return (
     <article className="tarjeta p-4">
       <p className="text-sm text-muted-foreground">Tarjetas a acreditar</p>
-      <p className="tabular mt-0.5 text-2xl font-bold">{formatearMontoContable(saldo)}</p>
+      {/* «$ 3.981.616.620,00» no entraba en la cuarta columna a 1280. */}
+      <p className="mt-0.5">
+        <CifraGrande tope={24} className="font-bold">
+          {formatearMontoContable(saldo)}
+        </CifraGrande>
+      </p>
       {!abierto ? (
         <button
           type="button"

@@ -1604,7 +1604,7 @@ export function VistaMostrador({
         setAviso({ tipo: "error", texto: r.error });
         return;
       }
-      setAviso({ tipo: "ok", texto: r.ok ?? "Presupuesto emitido." });
+      setAviso({ tipo: "ok", texto: r.ok ?? "Presupuesto emitido.", whatsapp: r.whatsapp });
       if (r.quoteId) {
         const url = `/api/presupuestos/${r.quoteId}/pdf`;
         if (pestana) pestana.location.href = url;

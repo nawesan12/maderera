@@ -12,6 +12,7 @@ import { hayVentaja } from "@/lib/mostrador/ventaja";
 import { avisoDeVentaHecha } from "@/lib/mostrador/aviso-de-venta";
 import type { LineaDeVenta, MedioDeMostrador, PagoDeVenta } from "@/lib/mostrador/importes";
 import type { Autorizacion } from "@/components/autorizacion/campo-pin";
+import { avisoManual, type AvisoManualListo } from "@/lib/whatsapp/aviso-manual-datos";
 
 /*
  * Las acciones del mostrador. La venta, la anulación, la caja, el buscador,
@@ -300,6 +301,24 @@ export async function presupuestoParaLaVenta(
 }
 
 /**
+ * Una venta por su número («PED-28994», del ticket que trae el cliente):
+ * adónde se abre, para devolver algo o anularla. Tipeado en el buscador
+ * decía «No hay nada en el catálogo» y ofrecía cargarlo a mano (la jornada
+ * del vendedor, 27/12). Con el buscador del panel, que ya resuelve números.
+ */
+export async function ventaPorNumero(
+  numero: string,
+): Promise<{ numero: string; titulo: string; detalle: string; href: string } | null> {
+  const digitos = numero.replace(/\D/g, "");
+  if (!digitos) return null;
+  const buscado = `PED-${digitos}`;
+  const r = await (await api()).GET("/api/v1/admin/buscar", { params: { query: { q: buscado } } });
+  const x = r.data?.find((e) => e.tipo === "Pedido" && e.titulo.startsWith(`${buscado} `));
+  if (!x || !x.href.startsWith("/admin/pedidos/")) return null;
+  return { numero: buscado, titulo: x.titulo, detalle: x.detalle, href: x.href };
+}
+
+/**
  * El retazo escaneado o tipeado en el buscador («R-12», «R12»): lo que va en
  * el renglón a mano (casos de la cuarta tanda, 76). Vendida la venta, Go lo
  * saca de la lista de retazos.
@@ -385,11 +404,16 @@ export async function emitirPresupuestoDeMostrador(presupuesto: {
   notas?: string | null;
   /** Una por carrito: el segundo toque devuelve el mismo (M3S2-050). */
   clave?: string;
-}): Promise<EstadoMostrador & { quoteId?: string }> {
+}): Promise<EstadoMostrador & { quoteId?: string; whatsapp?: AvisoManualListo }> {
   const r = await (await api()).POST("/api/v1/mostrador/presupuestos", { body: presupuesto as never });
   if (!r.data) return error(r);
   revalidatePath("/admin/presupuestos");
-  return { ok: r.data.ok, quoteId: r.data.quoteId };
+  // «Avisar por WhatsApp» ahí mismo, con el enlace al PDF: si falla, el
+  // presupuesto está igual y se manda desde su ficha.
+  const whatsapp = r.data.quoteId
+    ? await avisoManual("presupuesto_listo", { tipo: "quote", id: r.data.quoteId }).catch(() => undefined)
+    : undefined;
+  return { ok: r.data.ok, quoteId: r.data.quoteId, whatsapp: whatsapp?.href ? whatsapp : undefined };
 }
 
 /**

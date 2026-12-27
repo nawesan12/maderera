@@ -233,9 +233,8 @@ Bien: los atrasados dicen «Atrasado · era para el 25/12».
 no entraba en ningún lado; ahora vuelve a la cantidad
 (`app/admin/stock/ajuste-rapido.tsx`).
 
-**Quedó:** el pedido no se entera del faltante. Si no hay, el depósito corrige
-el stock y le avisa a quien vendió; un «falta esto» desde el pedido mismo
-(que avise al vendedor y deje el pedido esperando) es un proceso nuevo.
+**Después:** se hizo «Falta algo» desde el pedido mismo (ver «Hecho después:
+el faltante desde el pedido», abajo).
 
 ### 4. Un pedido para envío y la hoja de ruta
 
@@ -475,26 +474,35 @@ Libro IVA Digital no se bajaba. Probado con una base nueva.
 - **El traslado desde el inicio**: abierto con `?trasladar=1`, el parámetro se
   saca de la dirección; recargar ya no lo vuelve a abrir.
 
-### Lo que sigue sin hacer: el faltante desde el pedido
+### Hecho después: el faltante desde el pedido
 
-No es un botón sobre lo que ya existe. Cuando el depósito descubre al
-preparar que falta algo, ese stock está **reservado para el mismo pedido**, y
-el ajuste con motivo «Faltante» no deja bajar el físico por debajo de lo
-reservado (`AjustarCon`, `internal/stock/stock.go`): el botón fallaría justo
-en el caso para el que está. Hacerlo bien es un proceso nuevo:
+No era un botón sobre lo que ya existía: lo que falta está **reservado para el
+mismo pedido**, y el ajuste «Faltante» no deja bajar el físico por debajo de
+lo reservado. Se construyó como un proceso (migración 01220,
+`backend/internal/faltantes`):
 
-1. Bajar el físico y, a la vez, la reserva del renglón del pedido (o dejarla
-   esperando reposición), en una sola transacción.
-2. Dejar el pedido en un estado o marca «espera mercadería» con qué falta, que
-   lo saque de «Listo para cargar» y del armado del viaje.
-3. Avisarle al vendedor que lo hizo (y quizás al cliente), y sumarlo a lo que
-   hay que comprar.
-4. Resolverlo cuando entra la mercadería (recepción o traslado) o cambiando el
-   pedido.
+1. **Falta algo**, en cada renglón de «Qué lleva» mientras se prepara: cuánto
+   (− y + grandes) y por qué (rota, no está, se contó mal, se vendió sin
+   stock). Una transacción baja juntos el físico y la reserva del renglón
+   (lo vendido sin stock no baja el físico), deja el movimiento con su motivo
+   (entra en «¿Cuánto se perdió?») y la bitácora.
+2. El pedido queda **Espera mercadería**: uno listo vuelve a preparando; no se
+   marca listo, el tablero no ofrece el botón y el remito no deja salir lo que
+   falta (lo demás sí).
+3. Aviso al teléfono de quien lo vendió y de administración, y en «Para hoy»;
+   la ficha trae el WhatsApp para el cliente ya escrito. Nada sale solo.
+4. Se resuelve solo cuando entra mercadería en esa sucursal (recepción,
+   traslado, ajuste que suma, otro pedido que se cancela), el faltante más
+   viejo primero, con aviso al depósito; o a mano: **Traer de** la otra
+   sucursal (un traslado), **Cambiar o sacar** (la corrección) o **Sacar lo que
+   falta** si ya estaba cobrado (la devolución, que devuelve la plata).
+5. Reponer dice «lo esperan N pedidos» y lo suma a lo que propone pedir.
 
-Mientras tanto: el depósito cuenta la medida con **Conteo** (que sí puede
-dejar lo disponible por debajo de lo reservado, y el faltante queda a la
-vista para reponerlo) y le avisa al vendedor.
+«Le faltó algo» (después de que salió) contaba lo pedido en vez de lo
+llevado y tomaba un remito anulado como salida: con un remito de 3 sobre 8
+ofrecía reponer 5 que no salieron. Ahora es lo pedido menos lo que queda por
+entregar y lo devuelto (`lib/pedidos/faltantes.ts`). Los dos botones miran
+cantidades distintas del mismo renglón y no se pisan.
 
 ## Pruebas
 

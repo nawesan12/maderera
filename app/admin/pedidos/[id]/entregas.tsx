@@ -11,6 +11,7 @@ import {
   Download,
   FileText,
   Loader2,
+  PackageX,
   PenLine,
   Printer,
   Scissors,
@@ -67,6 +68,7 @@ export function Entregas({
   avisos = {},
   sinCobrar = null,
   cobro = null,
+  faltan = {},
 }: {
   orderId: string;
   tipoEntrega: string;
@@ -93,6 +95,8 @@ export function Entregas({
   sinCobrar?: { numero: string; monto: number } | null;
   /** Para cobrar ahí mismo; sin esto (el depósito) solo se entrega o no. */
   cobro?: { numero: string; aCobrar: number; customerId: string | null; nombre: string; medio?: MedioDeCobro } | null;
+  /** Lo que el depósito anotó que falta de cada renglón (faltantes): no sale hasta que llegue. */
+  faltan?: Record<string, number>;
 }) {
   const cancelado = estado === "cancelado";
   const envio = tipoEntrega === "envio";
@@ -116,7 +120,7 @@ export function Entregas({
   // Lo que espera un corte en la cola o en la máquina no sale: el remito
   // ofrece el resto del renglón y, si no queda nada, no se ofrece (M2S3-020).
   const salen = conSaldo.flatMap((p) => {
-    const libre = Math.round((p.pendiente - (p.enCorteCantidad ?? 0)) * 1000) / 1000;
+    const libre = Math.round((p.pendiente - (p.enCorteCantidad ?? 0) - (faltan[p.orderItemId] ?? 0)) * 1000) / 1000;
     return libre > 0.0005 ? [{ ...p, pendiente: libre }] : [];
   });
   const cortesQueFaltan = [...new Set(conSaldo.flatMap((p) => (p.enCorte ? p.enCorte.split(", ") : [])))];
@@ -179,10 +183,17 @@ export function Entregas({
 
       {hayAcopio && salen.length === 0 && (
         <div className="px-5 py-4">
-          <span className="inline-flex h-11 items-center gap-2 rounded-lg bg-hundida px-4 text-base font-medium text-muted-foreground">
-            <Scissors className="h-5 w-5 shrink-0" aria-hidden="true" />
-            {cortesQueFaltan.join(", ")}
-          </span>
+          {cortesQueFaltan.length > 0 ? (
+            <span className="inline-flex h-11 items-center gap-2 rounded-lg bg-hundida px-4 text-base font-medium text-muted-foreground">
+              <Scissors className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {cortesQueFaltan.join(", ")}
+            </span>
+          ) : (
+            <span className="estado-problema inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--estado-fondo)] px-4 text-base font-medium text-[var(--estado-tinta)]">
+              <PackageX className="h-5 w-5 shrink-0" aria-hidden="true" />
+              Espera mercadería
+            </span>
+          )}
         </div>
       )}
 

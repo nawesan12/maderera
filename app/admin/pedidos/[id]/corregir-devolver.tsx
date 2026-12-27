@@ -50,11 +50,17 @@ export function DevolverPedido({
   numero,
   renglones,
   datos,
+  etiqueta = "Devolver",
+  inicial,
 }: {
   id: string;
   numero: string;
   renglones: RenglonDelPedido[];
   datos: DatosDeDevolucion | null;
+  /** El texto del botón: «Sacar el renglón» desde lo que espera mercadería. */
+  etiqueta?: string;
+  /** Lo que se abre puesto, por renglón: lo que falta (faltantes). */
+  inicial?: Record<string, number>;
 }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
@@ -127,7 +133,9 @@ export function DevolverPedido({
     if (v && !abierto) {
       // Una clave por intento: el doble clic devuelve la misma devolución.
       setClave(crypto.randomUUID());
-      setCantidades({});
+      setCantidades(
+        Object.fromEntries(Object.entries(inicial ?? {}).map(([k, n]) => [k, String(n).replace(".", ",")])),
+      );
       setMotivo("");
       setDestino(null);
     }
@@ -159,7 +167,7 @@ export function DevolverPedido({
     <>
       <button type="button" onClick={() => abrir(true)} className={claseQuieta}>
         <Undo2 className="h-5 w-5" aria-hidden="true" />
-        Devolver
+        {etiqueta}
       </button>
       <Dialog open={abierto} onOpenChange={(v) => !pendiente && abrir(v)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
@@ -237,6 +245,8 @@ export function CorregirPedido({
   porMedio = null,
   branchId = null,
   customerId = null,
+  etiqueta = "Corregir",
+  inicial,
 }: {
   id: string;
   numero: string;
@@ -251,6 +261,10 @@ export function CorregirPedido({
   porMedio?: { medio: string; escalas: EscalaDePago[]; alFlete: boolean } | null;
   branchId?: string | null;
   customerId?: string | null;
+  /** El texto del botón: «Cambiar por otro» desde lo que espera mercadería. */
+  etiqueta?: string;
+  /** Cantidades con que se abre, por renglón: sin lo que falta (faltantes). */
+  inicial?: Record<string, number>;
 }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
@@ -271,7 +285,10 @@ export function CorregirPedido({
     if (v && !abierto) {
       setValores(
         Object.fromEntries(
-          renglones.map((r) => [r.id, { cantidad: String(r.cantidad).replace(".", ","), precio: importeParaElCampo(r.precioUnitario) }]),
+          renglones.map((r) => [
+            r.id,
+            { cantidad: String(inicial?.[r.id] ?? r.cantidad).replace(".", ","), precio: importeParaElCampo(r.precioUnitario) },
+          ]),
         ),
       );
       setFlete(importeParaElCampo(costoEnvio));
@@ -385,7 +402,7 @@ export function CorregirPedido({
     <>
       <button type="button" onClick={() => abrir(true)} className={claseQuieta}>
         <PencilLine className="h-5 w-5" aria-hidden="true" />
-        Corregir
+        {etiqueta}
       </button>
       <Dialog open={abierto} onOpenChange={(v) => !pendiente && abrir(v)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl" aria-describedby={undefined}>

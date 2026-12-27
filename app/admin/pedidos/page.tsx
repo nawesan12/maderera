@@ -54,6 +54,8 @@ const COLUMNAS = [
 const COLUMNAS_DEL_FILTRO: Record<string, readonly string[]> = {
   "por-preparar": ["pendiente", "preparando"],
   listo: ["listo"],
+  // «N pedidos esperan mercadería» (faltantes): solo esos.
+  "espera-mercaderia": ["pendiente", "preparando"],
 };
 
 /** Cuántos trae la búsqueda (pedidos.TopeSinVista en Go). */
@@ -70,6 +72,7 @@ export default async function PedidosPage({
   // cuáles eran (la tarde de la dueña): con `estado=atrasados` quedan solos,
   // en sus columnas.
   const soloAtrasados = params.estado === "atrasados";
+  const soloEspera = params.estado === "espera-mercaderia";
   const soloColumnas = params.estado ? COLUMNAS_DEL_FILTRO[params.estado] : undefined;
   const columnas = soloColumnas ? COLUMNAS.filter((c) => soloColumnas.includes(c.estado)) : COLUMNAS;
   const [encontrados, sucursales] = await Promise.all([
@@ -118,7 +121,13 @@ export default async function PedidosPage({
   // lo cobrado; con lo entregado sin cobrar, que también se cobra desde acá
   // (decía $ 836.680 con $ 481.900 más abajo, mes simulado 2).
   const enLaColumna = (estado: string) =>
-    pedidos.filter((p) => p.estado === estado && !enAcopio.includes(p) && (!soloAtrasados || estaAtrasado(p, hoy)));
+    pedidos.filter(
+      (p) =>
+        p.estado === estado &&
+        !enAcopio.includes(p) &&
+        (!soloAtrasados || estaAtrasado(p, hoy)) &&
+        (!soloEspera || (p.esperaMercaderia?.length ?? 0) > 0),
+    );
   const atrasados = soloAtrasados ? activos.filter((p) => estaAtrasado(p, hoy)) : [];
   const conAcopio = Boolean(soloColumnas?.includes("listo")) && enAcopio.length > 0;
   const columnasVisibles = conAcopio ? columnas.filter((c) => enLaColumna(c.estado).length > 0) : columnas;
@@ -560,6 +569,16 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
         </p>
       )}
 
+      {/* Lo que el depósito anotó que falta (faltantes). */}
+      {(pedido.esperaMercaderia?.length ?? 0) > 0 && (
+        <p className="estado-problema mt-1.5 inline-flex self-start rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-semibold text-[var(--estado-tinta)]">
+          Espera mercadería · falta{" "}
+          {(pedido.esperaMercaderia ?? [])
+            .map((r) => `${cantidadConUnidad(r.pendiente, r.unidad, r.descripcion)} ${r.descripcion}`)
+            .join(", ")}
+        </p>
+      )}
+
       {pedido.tipoEntrega === "envio" ? (
         <p className="mt-2 flex items-start gap-1.5 rounded-md bg-muted/60 px-2 py-1.5 text-sm text-muted-foreground">
           <Truck className="mt-0.5 h-4 w-4 shrink-0" />
@@ -612,6 +631,7 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
           cobro={cobra ? cobroDelPedido(pedido) : null}
           sinCobrar={pedido.sinCobrar ? { numero: pedido.numero, monto: pedido.sinCobrar } : null}
           cortesSinTerminar={pedido.cortesSinTerminar}
+          esperaMercaderia={(pedido.esperaMercaderia?.length ?? 0) > 0}
           acopio={pedido.acopio}
           porLlevar={pedido.porEntregar.length > 0}
           compacto

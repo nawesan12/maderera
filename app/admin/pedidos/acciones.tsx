@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRight, Ban, FileText, Loader2, PenLine, Scissors } from "lucide-react";
+import { ArrowRight, Ban, FileText, Loader2, PackageX, PenLine, Scissors } from "lucide-react";
 import { avanzarPedido, cancelarPedido } from "@/app/admin/ventas-actions";
 import { DialogoCobro } from "@/components/cobros/dialogo-cobro";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -36,6 +36,7 @@ export function AccionesPedido({
   sinCobrar,
   pedido,
   cortesSinTerminar = [],
+  esperaMercaderia = false,
   acopio = false,
   enLaFicha = false,
   porLlevar = false,
@@ -83,6 +84,11 @@ export function AccionesPedido({
    * corte que espera (mes simulado: se marcaba listo con el corte en cola).
    */
   cortesSinTerminar?: string[];
+  /**
+   * El depósito anotó que falta algo (faltantes): no se marca listo ni sale
+   * entero hasta que llegue. En el lugar del botón, lo dice.
+   */
+  esperaMercaderia?: boolean;
   /**
    * Un acopio en curso: lo que se hace en cada visita es un remito con lo
    * que se lleva, no «Marcar entregado», que se lleva todo lo que queda.
@@ -190,6 +196,7 @@ export function AccionesPedido({
 
   const esperaCorte =
     cortesSinTerminar.length > 0 && ["Marcar listo", "Despachar", "Marcar entregado"].includes(etiqueta ?? "");
+  const esperaFaltante = esperaMercaderia && ["Marcar listo", "Despachar", "Marcar entregado"].includes(etiqueta ?? "");
   // Un acopio que ya empezó a salir se atiende de a remitos, esté como esté
   // el pedido: «Preparar» o «Marcar entregado» se llevaban todo lo que
   // queda (mes simulado, H104). Preparando, no: «Marcar listo» no se lleva
@@ -260,6 +267,13 @@ export function AccionesPedido({
             Firmar
           </Link>
         ) : null
+      ) : esperaFaltante ? (
+        <span
+          className={`estado-problema inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[var(--estado-fondo)] px-3 text-base font-medium text-[var(--estado-tinta)] ${ancho}`}
+        >
+          <PackageX className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="truncate">Espera mercadería</span>
+        </span>
       ) : esperaCorte ? (
         <span
           className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-hundida px-3 text-base font-medium text-muted-foreground ${ancho}`}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -191,6 +192,7 @@ func (s *Servicio) DevolverDesdeElPedidoPor(ctx context.Context, userID, pedido,
 	}
 	if d, err := porClave(ctx, s.pool, clave); err != nil || d != nil {
 		if d != nil {
+			d.Ok = TextoDeLaDevolucion(d.Importe, "", "")
 			return *d, nil
 		}
 		return Devolucion{}, err
@@ -233,17 +235,18 @@ func (s *Servicio) DevolverDesdeElPedidoPor(ctx context.Context, userID, pedido,
 	if err != nil {
 		return Devolucion{}, err
 	}
+	out.Ok = TextoDeLaDevolucion(out.Importe, "", "")
 	if !out.Repetida {
 		// En el historial del pedido, como la devolución sin factura, con el
 		// número de la nota (M3S2-049: no se sabía qué nota salió).
 		nota := "Devolución con nota de crédito"
-		if out.NotaID != "" {
-			var tipo string
-			var pv, n int64
-			if err := s.pool.QueryRow(ctx, `SELECT tipo::text, punto_venta, numero FROM invoices WHERE id = $1`, out.NotaID).Scan(&tipo, &pv, &n); err == nil {
-				nota = "Devolución · " + etiqueta(tipo, pv, n)
-			}
+		etiquetaNota := s.EtiquetaDeLaNota(ctx, out.NotaID)
+		if etiquetaNota != "" {
+			nota = "Devolución · " + etiquetaNota
 		}
+		// El aviso dice cuánto, de dónde sale la plata y la nota (jornada
+		// del vendedor, 8: decía solo «Devolución registrada.»).
+		out.Ok = TextoDeLaDevolucion(out.Importe, ComoVuelveLaPlata(destino), etiquetaNota)
 		nota += " · " + formato.Importe(out.Importe) + " · " + motivo
 		switch destino {
 		case DevolverPorCaja:
@@ -302,5 +305,8 @@ func (s *Servicio) devolverAFavor(ctx context.Context, userID, pedido, clave, mo
 	if err != nil {
 		return Devolucion{}, err
 	}
+	// Salió por la caja y volvió a entrar a cuenta: para quien la hizo, queda
+	// a favor (el aviso de la caja diría que se le dio el efectivo).
+	out.Ok = strings.Replace(out.Ok, ComoVuelveLaPlata(DevolverPorCaja), ComoVuelveLaPlata(DevolverAFavor), 1)
 	return out, nil
 }

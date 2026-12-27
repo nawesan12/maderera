@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"mjbj/internal/formato"
 	"mjbj/internal/sqlc"
 )
 
@@ -64,6 +65,10 @@ func TestDevolucionDeUnPedidoFacturado(t *testing.T) {
 		t.Fatalf("devolver: %d %s", st, b)
 	}
 	hecha := leerJSON[Devolucion](t, b)
+	// El aviso dice cuánto, de dónde sale y la nota (jornada del vendedor, 8).
+	if !strings.HasPrefix(hecha.Ok, "Devolución registrada: "+formato.Importe(12100)+" descontados de lo que falta cobrar, con la Nota de crédito ") {
+		t.Errorf("el aviso: %q", hecha.Ok)
+	}
 	// El doble clic es la misma.
 	if _, b2 := pedir(t, vendedora, "POST", u, cuerpo); !strings.Contains(string(b2), hecha.ID) || !strings.Contains(string(b2), `"repetida":true`) {
 		t.Fatalf("repetida: %s", b2)
@@ -111,6 +116,8 @@ func TestDevolucionDeUnPedidoFacturado(t *testing.T) {
 	}
 	if st, b := pedir(t, vendedora, "POST", u, map[string]any{"clave": "k4", "motivo": "Otra", "renglones": renglones, "destino": "afuera"}); st != 200 {
 		t.Fatalf("por afuera: %d %s", st, b)
+	} else if d := leerJSON[Devolucion](t, b); !strings.Contains(d.Ok, " por el banco o el posnet, con la Nota de crédito ") {
+		t.Errorf("el aviso por afuera: %q", d.Ok)
 	}
 	e.uno(t, `SELECT count(*)::int FROM order_status_history WHERE order_id = $1 AND nota LIKE 'Devolución · Nota de crédito % · Vuelve por el banco'`, &historial, pedido)
 	if historial != 1 {

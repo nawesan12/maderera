@@ -577,6 +577,7 @@ paths:
                   notaId: { type: string }
                   importe: { type: number, format: double }
                   repetida: { type: boolean }
+                  ok: { type: string, description: "el aviso: cuánto, de dónde sale la plata y la nota de crédito" }
         "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/facturacion/pedidos/{id}/devolucion/calculo:
     parameters:

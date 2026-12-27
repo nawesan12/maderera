@@ -2073,6 +2073,8 @@ export interface operations {
                         /** Format: double */
                         importe: number;
                         repetida: boolean;
+                        /** @description el aviso: cuánto, de dónde sale la plata y la nota de crédito */
+                        ok?: string;
                     };
                 };
             };

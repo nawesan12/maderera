@@ -1,8 +1,10 @@
 package mostrador
 
 import (
+	"strings"
 	"testing"
 
+	"mjbj/internal/formato"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/ventas"
 )
@@ -36,6 +38,10 @@ func TestDevolucionDesdeElMostrador(t *testing.T) {
 	pedido["pin"] = pinDeLaDuena
 	if st, m, b := pedir(t, ven, "POST", u, pedido); st != 200 || m["ok"] == nil {
 		t.Fatalf("con PIN: %d %s", st, b)
+	} else if ok, _ := m["ok"].(string); !strings.HasPrefix(ok, "Devolución registrada: "+formato.Importe(1000)+" por ") ||
+		!strings.Contains(ok, ", con la Nota de crédito ") {
+		// Cuánto, por dónde y la nota (jornada del vendedor, 8).
+		t.Errorf("el aviso: %q", ok)
 	}
 	if n := e.num(t, `select count(*)::float8 from devoluciones where order_id = $1`, c.pedido); n != 1 {
 		t.Errorf("devoluciones: %v", n)

@@ -63,6 +63,7 @@ export function DialogoAjuste({
   rubros = [],
   proveedores = [],
   marcas = [],
+  marcaActual = "todas",
 }: {
   categorias: { slug: string; name: string }[];
   categoriaActual: string;
@@ -70,6 +71,8 @@ export function DialogoAjuste({
   /** El aumento llega por proveedor: se acota a lo que trae. */
   proveedores?: { id: string; nombre: string }[];
   marcas?: string[];
+  /** La marca del filtro de la pantalla: el ajuste arranca con ella. */
+  marcaActual?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [, accion, pendiente] = useAccionDeDialogo(
@@ -87,7 +90,14 @@ export function DialogoAjuste({
   const [lista, setLista] = useState("ambas");
   const [redondeo, setRedondeo] = useState("centena");
   const [proveedor, setProveedor] = useState("todos");
-  const [marca, setMarca] = useState("");
+  /*
+   * Una de las marcas cargadas, elegida de la lista: era un campo para
+   * escribirla, y la pantalla no le pasaba las marcas, así que no sugería
+   * ninguna (la tarde de la dueña: «subir toda Masisa un 8 %» había que
+   * saber cómo estaba escrita). Arranca con la del filtro de la pantalla.
+   */
+  const [marca, setMarca] = useState(() => (marcas.includes(marcaActual) ? marcaActual : "todas"));
+  const marcaElegida = marca === "todas" ? "" : marca;
   // Ahora o con fecha (casos, 56): el aumento del 1.º se carga con tiempo.
   const [cuando, setCuando] = useState<"ahora" | "programar">("ahora");
   const [para, setPara] = useState(primeroDelMesQueViene);
@@ -131,8 +141,8 @@ export function DialogoAjuste({
   const alcanceProveedor = proveedor !== "todos" ? proveedores.find((p) => p.id === proveedor)?.nombre : undefined;
   const alcance = alcanceProveedor
     ? `lo de ${alcanceProveedor}`
-    : marca.trim()
-      ? `la marca ${marca.trim()}`
+    : marcaElegida
+      ? `la marca ${marcaElegida}`
       : categoria === "todos"
       ? "todo el catálogo"
       : rubroValido !== "todos"
@@ -155,6 +165,7 @@ export function DialogoAjuste({
 
         <form ref={formulario} action={accion} className="space-y-4">
           <input type="hidden" name="proveedor" value={proveedor} />
+          <input type="hidden" name="marca" value={marcaElegida} />
           <input type="hidden" name="categoria" value={categoria} />
           <input type="hidden" name="rubro" value={rubroValido} />
           <input type="hidden" name="base" value={base} />
@@ -289,19 +300,23 @@ export function DialogoAjuste({
             </div>
             <div className="min-w-0 space-y-2">
               <Label htmlFor="ajuste-marca">Qué marca</Label>
-              <Input
-                id="ajuste-marca"
-                name="marca"
-                list="ajuste-marcas"
+              <Select
                 value={marca}
-                onChange={(e) => setMarca(e.target.value)}
-                placeholder="Todas"
-              />
-              <datalist id="ajuste-marcas">
-                {marcas.map((m) => (
-                  <option key={m} value={m} />
-                ))}
-              </datalist>
+                onValueChange={(v) => setMarca(v ?? "todas")}
+                items={{ todas: "Todas", ...Object.fromEntries(marcas.map((m) => [m, m])) }}
+              >
+                <SelectTrigger id="ajuste-marca" className="h-11 w-full text-base" disabled={marcas.length === 0}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todas">Todas</SelectItem>
+                  {marcas.map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {m}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

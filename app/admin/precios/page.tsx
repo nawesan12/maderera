@@ -186,6 +186,8 @@ export default async function PreciosPage({
             categoriaActual={params.cat ?? "todos"}
             rubros={rubros}
             proveedores={proveedores.map((p) => ({ id: p.id, nombre: p.nombre }))}
+            marcas={marcas}
+            marcaActual={params.marca ?? "todas"}
           />
         </div>
       </EncabezadoPanel>

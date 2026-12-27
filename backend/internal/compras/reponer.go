@@ -31,6 +31,11 @@ type RenglonParaReponer struct {
 	// no llegó: no se vuelve a pedir.
 	PorLlegar float64 `json:"porLlegar"`
 	Propuesta float64 `json:"propuesta"`
+	// Esperan es cuántos pedidos esperan esta medida en esta sucursal (el
+	// depósito anotó que falta, faltantes), y Esperado cuánto, en la unidad
+	// de stock: se suma a lo que hay que pedir.
+	Esperan  int     `json:"esperan"`
+	Esperado float64 `json:"esperado"`
 	// Costo es el neto de la última lista del proveedor del grupo, si la
 	// mandó; MasBarato, otro proveedor activo cuya última lista lo trae más
 	// barato (casos de compras, proveedores y precios, 5): el habitual es el
@@ -126,12 +131,18 @@ func (s *Servicio) ParaReponer(ctx context.Context) ([]GrupoParaReponer, error) 
 		                 JOIN suppliers sa ON sa.id = gr.supplier_id AND sa.estado = 'activo'
 		                 WHERE gi.variant_id = v.id AND gr.estado = 'confirmada' ORDER BY gr.fecha DESC, gr.created_at DESC LIMIT 1),
 		                (SELECT sc.supplier_id::text FROM supplier_variant_codes sc JOIN suppliers sa ON sa.id = sc.supplier_id AND sa.estado = 'activo'
-		                 WHERE sc.variant_id = v.id ORDER BY sc.created_at DESC LIMIT 1))
+		                 WHERE sc.variant_id = v.id ORDER BY sc.created_at DESC LIMIT 1)),
+		       (SELECT count(DISTINCT f.order_id)::int FROM pedido_faltantes f
+		        WHERE f.variant_id = v.id AND f.branch_id = i.branch_id AND f.estado = 'abierto'),
+		       coalesce((SELECT sum((f.cantidad - f.repuesto) * coalesce(oi.stock_por_unidad, 1)) FROM pedido_faltantes f
+		        LEFT JOIN order_items oi ON oi.id = f.order_item_id
+		        WHERE f.variant_id = v.id AND f.branch_id = i.branch_id AND f.estado = 'abierto'), 0)::float8
 		FROM inventory i
 		JOIN branches b ON b.id = i.branch_id AND b.active
 		JOIN product_variants v ON v.id = i.variant_id AND v.active
 		JOIN products p ON p.id = v.product_id AND p.active
-		WHERE `+catalogo.ReponerEnFila+`
+		WHERE (`+catalogo.ReponerEnFila+`
+		  OR EXISTS (SELECT 1 FROM pedido_faltantes f WHERE f.variant_id = v.id AND f.branch_id = i.branch_id AND f.estado = 'abierto'))
 		ORDER BY b.sort_order, p.name, v.sort_order
 		LIMIT 2000`)
 	if err != nil {
@@ -140,8 +151,9 @@ func (s *Servicio) ParaReponer(ctx context.Context) ([]GrupoParaReponer, error) 
 	lista, err := pgx.CollectRows(filas, func(f pgx.CollectableRow) (filaParaReponer, error) {
 		var x filaParaReponer
 		err := f.Scan(&x.r.VariantID, &x.r.Descripcion, &x.r.Sku, &x.r.Unidad, &x.r.Disponible, &x.r.Minimo, &x.r.PorLlegar,
-			&x.branch, &x.sucursal, &x.proveedor)
-		x.r.Propuesta = CantidadPropuesta(x.r.Disponible, x.r.Minimo, x.r.PorLlegar)
+			&x.branch, &x.sucursal, &x.proveedor, &x.r.Esperan, &x.r.Esperado)
+		// Lo que esperan los pedidos es como si ya se hubiera vendido.
+		x.r.Propuesta = CantidadPropuesta(x.r.Disponible-x.r.Esperado, x.r.Minimo, x.r.PorLlegar)
 		return x, err
 	})
 	if err != nil {

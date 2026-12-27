@@ -28,6 +28,7 @@ import (
 	"mjbj/internal/email"
 	"mjbj/internal/entregas"
 	"mjbj/internal/facturacion"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/formato"
 	"mjbj/internal/pagos"
@@ -85,6 +86,8 @@ func (s *Servicio) Registrar(c *cola.Cola) {
 	c.Registrar(pedidos.TrabajoPresupuestoPorCorreo, porID("quoteId", s.PresupuestoPorCorreo))
 	c.Registrar(entregas.TrabajoRemitoParaFirmar, porID("deliveryId", s.RemitoParaFirmar))
 	c.Registrar(entregas.TrabajoRemitoFirmado, porID("deliveryId", s.RemitoFirmado))
+	c.Registrar(faltantes.TrabajoAnotado, porID("faltanteId", s.FaltanteAnotado))
+	c.Registrar(faltantes.TrabajoRepuesto, porID("orderId", s.PedidoRepuesto))
 	c.Registrar(pedidos.TrabajoCambioDeEstado, s.manejador(func(ctx context.Context, crudo json.RawMessage) error {
 		var carga struct {
 			OrderID string `json:"orderId"`

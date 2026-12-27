@@ -635,12 +635,15 @@ const ESTILOS = `
   /* En el teléfono cada paso es una fila de dos renglones: arriba la casilla,
      el número, la medida y las veces; abajo, de borde a borde, qué sale. Era
      una columna de tres palabras por renglón (H125). */
-  /* En pantalla (la tablet del aserradero) nada baja de 14 px y la casilla
-     de cada paso se toca con guantes: 44 px. En papel siguen los pt de arriba. */
+  /* En pantalla (la tablet del aserradero) nada baja de 14 px y lo que se
+     toca con guantes mide 56 px, como en /taller: la casilla de cada paso y
+     los botones de arriba medían 44 (la jornada del aserradero, 27/12). En
+     papel siguen los pt de arriba. */
   @media screen {
     .hc-rotulo, .hc-pie, .hc-sin-corte, .hc-tanda-titulo { font-size: 14px; }
-    .hc-casilla input { width: 44px; height: 44px; }
-    .hc-casilla { width: 52px; }
+    .hc-casilla input { width: 56px; height: 56px; }
+    .hc-casilla { width: 64px; }
+    .hc-boton, .hoja-corte .boton-imprimir { min-height: 56px; padding: 0 18px; }
   }
   @media screen and (max-width: 640px) {
     .hoja-corte { padding: 16px; font-size: 16px; }
@@ -651,7 +654,7 @@ const ESTILOS = `
     .hc-acciones > * { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
     .hc-numeros { gap: 12px 20px; }
     .hc-pasos, .hc-pasos tbody { display: block; }
-    .hc-pasos tr { display: grid; grid-template-columns: 48px 40px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid #e3e0dc; }
+    .hc-pasos tr { display: grid; grid-template-columns: 60px 40px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid #e3e0dc; }
     .hc-pasos td { display: block; width: auto; padding: 0; border: 0; }
     .hc-medida { text-align: left; font-size: 24px; }
     .hc-veces { font-size: 18px; }

@@ -782,6 +782,15 @@ components:
         precioMediaPct: { type: number, format: double }
         piso: { type: number, format: double, nullable: true, description: "el precio final que apenas cubre el costo (sin costo cargado, null)" }
         precioAnterior: { type: number, format: double, nullable: true, description: "en oferta vigente: el precio de antes, para tacharlo" }
+        enOtras:
+          type: array
+          description: lo disponible en las otras sucursales activas, solo donde hay
+          items:
+            type: object
+            required: [sucursal, disponible]
+            properties:
+              sucursal: { type: string }
+              disponible: { type: number, format: double }
     MostradorPresupuesto:
       type: object
       required: [id, numero, customerId, contactoNombre, contactoTelefono, vencido, lineas]

@@ -540,6 +540,7 @@ function FilaDeResultado({
     precio: number;
     precioAnterior?: number | null;
     stock: number;
+    enOtras?: { sucursal: string; disponible: number }[];
   };
   elegido: boolean;
   sePuedeCortar: boolean;
@@ -565,6 +566,13 @@ function FilaDeResultado({
             </span>
             <span className="block text-sm text-muted-foreground">
               {r.sku} · {r.stock > 0 ? `${formatearCantidad(r.stock)} ${r.stock === 1 ? "disponible" : "disponibles"} acá` : "sin stock acá"}
+              {/* Y en la otra sucursal, sin salir del mostrador (la jornada
+                  del vendedor, 27/12): «¿hay en la otra?» era ir al panel. */}
+              {(r.enOtras ?? []).map((o) => (
+                <span key={o.sucursal} className={r.stock > 0 ? undefined : "font-medium text-foreground"}>
+                  {` · ${formatearCantidad(o.disponible)} en ${o.sucursal}`}
+                </span>
+              ))}
             </span>
           </span>
           <span className="tabular shrink-0 text-right text-lg font-semibold">

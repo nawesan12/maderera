@@ -55,6 +55,8 @@ export interface ResultadoDeMostrador {
   precioMediaPct?: number;
   /** El de antes de una oferta vigente, para tacharlo. */
   precioAnterior?: number | null;
+  /** Lo disponible en las otras sucursales, solo donde hay (la copia local no lo tiene). */
+  enOtras?: { sucursal: string; disponible: number }[];
 }
 
 /** Una fila del cierre Z: cuánto entró por cada medio. */

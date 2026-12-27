@@ -94,7 +94,11 @@ export interface ResultadoLocal {
  * castellano deja de verificar que no se llamen dentro de un `if`. Es de las
  * pocas veces que conviene el inglés.
  */
-export function useCopiaLocal(branchId: string): CopiaLista {
+export function useCopiaLocal(
+  branchId: string,
+  /** Las otras sucursales, para decir cuánto hay en cada una (sin ellas, nada). */
+  otras: readonly { id: string; nombre: string }[] = [],
+): CopiaLista {
   const [listo, setListo] = useState(false);
   /*
    * Cuántas variantes hay, en estado y no derivado del ref.
@@ -286,6 +290,11 @@ export function useCopiaLocal(branchId: string): CopiaLista {
           (stock.get(`${branchId}:${v.variantId}`) ?? 0) - (apartado.get(v.variantId) ?? 0),
           0,
         ),
+        // Lo de las otras sucursales, como lo dice Go (la jornada del
+        // vendedor, 27/12): solo donde hay.
+        enOtras: otras
+          .map((o) => ({ sucursal: o.nombre, disponible: Math.max(stock.get(`${o.id}:${v.variantId}`) ?? 0, 0) }))
+          .filter((o) => o.disponible > 0),
         largoMm: v.largoMm ?? null,
         anchoMm: v.anchoMm ?? null,
         categoria: v.categoria ?? null,
@@ -293,7 +302,7 @@ export function useCopiaLocal(branchId: string): CopiaLista {
         precioMediaPct: v.precioMediaPct ?? 50,
       }));
     },
-    [branchId],
+    [branchId, otras],
   );
 
   const buscarCliente = useCallback(

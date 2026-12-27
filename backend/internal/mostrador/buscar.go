@@ -2,6 +2,7 @@ package mostrador
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"mjbj/internal/busqueda"
@@ -44,6 +45,16 @@ type ResultadoDeMostrador struct {
 	// PrecioAnterior es el de antes de una oferta vigente, para tacharlo en
 	// el buscador y en el renglón (M2S2-030); nil sin oferta.
 	PrecioAnterior *float64 `json:"precioAnterior"`
+	// EnOtras es lo disponible en las otras sucursales, solo donde hay: con
+	// «sin stock acá» el vendedor no sabía si mandar al cliente a la otra o
+	// pedir un traslado (la jornada del vendedor, 27/12).
+	EnOtras []StockEnOtra `json:"enOtras"`
+}
+
+// StockEnOtra es lo disponible de una variante en otra sucursal.
+type StockEnOtra struct {
+	Sucursal   string  `json:"sucursal"`
+	Disponible float64 `json:"disponible"`
 }
 
 // args junta los parámetros de una consulta armada a mano.
@@ -257,7 +268,14 @@ func (s *Servicio) buscar(ctx context.Context, texto, sucursal string, cliente *
 		       -- el mismo reservado que Stock, la ficha y el sitio
 		       -- (inventory.reservado): sumando las reservas por su cuenta, el
 		       -- mostrador decía «16 disponibles» donde Stock decía 13.
-		       greatest(coalesce(i.qty, 0) - coalesce(i.reservado, 0), 0)
+		       greatest(coalesce(i.qty, 0) - coalesce(i.reservado, 0), 0),
+		       -- Lo disponible en las otras sucursales activas, con el mismo
+		       -- criterio, solo donde hay algo.
+		       (SELECT coalesce(json_agg(json_build_object('sucursal', b.name,
+		                 'disponible', greatest(o.qty - coalesce(o.reservado, 0), 0)) ORDER BY b.sort_order, b.name), '[]')
+		          FROM inventory o JOIN branches b ON b.id = o.branch_id
+		         WHERE o.variant_id = v.id AND o.branch_id <> ` + suc + `::uuid AND b.active
+		           AND o.qty - coalesce(o.reservado, 0) > 0)
 		FROM product_variants v
 		JOIN products p ON p.id = v.product_id
 		JOIN categories c ON c.id = p.category_id
@@ -279,8 +297,13 @@ func (s *Servicio) buscar(ctx context.Context, texto, sucursal string, cliente *
 		var cat string
 		var pct, stock jsmath.Num
 		var pre, ant *jsmath.Num
+		var otras []byte
 		if err := filas.Scan(&r.VariantID, &r.Sku, &r.Producto, &r.Medida, &r.LargoMm, &r.AnchoMm, &r.Color, &cat, &r.Unidad,
-			&r.FormaDeVenta, &pct, &pre, &ant, &stock); err != nil {
+			&r.FormaDeVenta, &pct, &pre, &ant, &stock, &otras); err != nil {
+			return nil, err
+		}
+		r.EnOtras = []StockEnOtra{}
+		if err := json.Unmarshal(otras, &r.EnOtras); err != nil {
 			return nil, err
 		}
 		if ant != nil && pre != nil && ant.F() > pre.F() {

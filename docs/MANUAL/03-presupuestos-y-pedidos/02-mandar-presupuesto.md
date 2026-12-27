@@ -9,7 +9,7 @@ para: admin, vendedor
 
    ![](/manual/mandar-presupuesto-1.jpg)
 
-3. Para avisarle por WhatsApp, tocá **Avisar por WhatsApp** y enviá el mensaje que se abre.
+3. Para avisarle por WhatsApp, tocá **Avisar por WhatsApp** y enviá el mensaje que se abre. En el mostrador el botón aparece apenas lo emitís (**Alt + W**).
 
    ![](/manual/mandar-presupuesto-2.jpg)
 

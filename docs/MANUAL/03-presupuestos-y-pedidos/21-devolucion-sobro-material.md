@@ -3,7 +3,7 @@ pregunta: ¿Qué hago si el cliente devuelve material que le sobró?
 para: admin, vendedor
 ---
 
-1. Abrí el pedido y tocá **Devolver**.
+1. Abrí el pedido y tocá **Devolver**. En el mostrador, escribí el número del ticket (PED-…) en el buscador y apretá **Enter**.
 
 2. Escribí cuánto devuelve de cada renglón y por qué.
 

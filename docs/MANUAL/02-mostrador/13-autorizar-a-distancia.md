@@ -3,7 +3,7 @@ pregunta: ¿Qué hago si pide el PIN y no hay nadie de administración?
 para: admin, vendedor
 ---
 
-1. Donde dice **PIN**, tocá **Pedirlo al celular de un admin**.
+1. Donde dice **PIN**, tocá **Pedirlo al celular de un admin** (o apretá **Enter** con el campo vacío).
 
 2. Al celular de administración le llega el aviso. Abajo dice **Esperando la respuesta en el celular…**; seguí atendiendo.
 

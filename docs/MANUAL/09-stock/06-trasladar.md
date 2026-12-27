@@ -3,7 +3,7 @@ pregunta: ¿Cómo paso mercadería de una sucursal a otra?
 para: admin, vendedor, deposito
 ---
 
-1. En **Stock**, tocá **Trasladar**.
+1. En el **Inicio**, tocá **Pasar a la otra sucursal**, o en **Stock**, **Trasladar**.
 
    ![](/manual/trasladar-1.jpg)
 

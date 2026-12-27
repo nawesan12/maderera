@@ -244,7 +244,11 @@ export default async function FichaPedidoPage({
   const corregible = !mesCerrado && tocable && pedido.origen !== "mostrador" && pedido.cobrado < 0.005 && pedido.estado !== "entregado";
   // «Le faltó algo»: la reposición sin cargo es un ajuste del Stock, de quien
   // entra ahí (M3S3-021).
-  const reponible = !cancelado && puedeEntrar("/admin/stock", usuario.staffRole);
+  // Y solo si algo ya se llevó: en un pedido sin preparar decía «se llevó 8»
+  // y el depósito, buscando cómo anotar un faltante, lo reponía sin cargo
+  // (la jornada del depósito, 27/12).
+  const algoSeLlevo = ["en-camino", "entregado"].includes(pedido.estado) || remitos.length > 0;
+  const reponible = !cancelado && algoSeLlevo && puedeEntrar("/admin/stock", usuario.staffRole);
   const sucursalSlug = reponible
     ? ((await listarSucursalesPublicas()).find((s) => s.id === pedido.branchId)?.slug ?? null)
     : null;
@@ -642,15 +646,28 @@ export default async function FichaPedidoPage({
               <tr className="border-b text-left">
                 <th className="px-5 py-3 text-sm font-medium text-muted-foreground">Producto</th>
                 <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Cantidad</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Unitario</th>
-                <th className="px-5 py-3 text-right text-sm font-medium text-muted-foreground">Subtotal</th>
+                {/* El depósito y el aserradero no manejan plata: para
+                    preparar, el renglón es qué y cuánto. Con el unitario y
+                    el subtotal, cada renglón eran tres líneas en el teléfono
+                    (la jornada del depósito, 27/12). El total y el cobro
+                    siguen: el chofer cobra contra entrega. */}
+                {manejaPlata && (
+                  <>
+                    <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Unitario</th>
+                    <th className="px-5 py-3 text-right text-sm font-medium text-muted-foreground">Subtotal</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
               {pedido.items.map((item) => (
                 <tr key={item.id} className="border-b last:border-0">
                   <td className="px-5 py-3.5 text-base">{item.descripcion}</td>
-                  <td className="tabular px-4 py-3.5 text-right text-base text-muted-foreground">
+                  <td
+                    className={`tabular px-4 py-3.5 text-right ${
+                      manejaPlata ? "text-base text-muted-foreground" : "text-lg font-semibold"
+                    }`}
+                  >
                     {cantidadConUnidad(Number(item.cantidad), item.unidad, item.descripcion)}
                     {(item.devuelto ?? 0) > 0 && (
                       <span className="estado-espera block text-sm font-medium text-[var(--estado-tinta)]">
@@ -659,10 +676,14 @@ export default async function FichaPedidoPage({
                       </span>
                     )}
                   </td>
-                  <td className="tabular px-4 py-3.5 text-right text-base text-muted-foreground">
-                    {formatearMonto(Number(item.precioUnitario))}
-                  </td>
-                  <td className="tabular px-5 py-3.5 text-right text-base">{formatearMonto(Number(item.subtotal))}</td>
+                  {manejaPlata && (
+                    <>
+                      <td className="tabular px-4 py-3.5 text-right text-base text-muted-foreground">
+                        {formatearMonto(Number(item.precioUnitario))}
+                      </td>
+                      <td className="tabular px-5 py-3.5 text-right text-base">{formatearMonto(Number(item.subtotal))}</td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>

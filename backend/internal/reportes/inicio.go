@@ -632,7 +632,8 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 	agregar(o.whatsapp, Pendiente{Clave: "whatsapp", Texto: uno(o.whatsapp, "conversación de WhatsApp sin contestar", "conversaciones de WhatsApp sin contestar"),
 		Href: "/admin/whatsapp?filtro=sin-leer", Urgente: true})
 	agregar(o.whatsappSinAsignar, Pendiente{Clave: "whatsapp-sin-asignar", Texto: uno(o.whatsappSinAsignar,
-		"conversación derivada sin asignar", "conversaciones derivadas sin asignar"), Href: "/admin/whatsapp?filtro=derivadas", Urgente: true})
+		// «Derivada» era la palabra del bot (la tarde de la dueña).
+		"cliente pide hablar con una persona", "clientes piden hablar con una persona"), Href: "/admin/whatsapp?filtro=derivadas", Urgente: true})
 	// El pedido de presupuesto que entró (de la web, del bot, del teléfono) y
 	// todavía está en plazo: es lo primero de quien vende, y ni «Para hoy» ni
 	// la campana lo decían hasta que se vencía (mes simulado, M2S1-191).

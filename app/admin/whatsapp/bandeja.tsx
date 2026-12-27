@@ -33,7 +33,9 @@ const FILTROS: { valor: FiltroBandeja; texto: string; contador?: Contador }[] = 
   { valor: "sin-leer", texto: "Sin leer", contador: "sinLeer" },
   { valor: "mias", texto: "Mías", contador: "mias" },
   { valor: "sin-asignar", texto: "Sin asignar", contador: "sinAsignar" },
-  { valor: "derivadas", texto: "Derivadas" },
+  // «Derivadas» era la palabra del bot: son las que pidieron hablar con una
+  // persona (la tarde de la dueña).
+  { valor: "derivadas", texto: "Piden una persona" },
   { valor: "resueltas", texto: "Resueltas" },
 ];
 
@@ -230,7 +232,9 @@ export function Bandeja({
               className={`text-sm ${gasto.alcanzado ? "estado-problema font-medium text-[var(--estado-tinta)]" : gasto.proporcion >= 0.8 ? "estado-espera font-medium text-[var(--estado-tinta)]" : "text-muted-foreground"}`}
               data-gasto-whatsapp
             >
-              Meta este mes: <span className="tabular">{dolares(gasto.usd)}</span> de{" "}
+              {/* «Meta este mes» se leía como un objetivo: es lo que cobra
+                  Meta (la empresa de WhatsApp) por contestar desde acá. */}
+              WhatsApp cobró este mes <span className="tabular">{dolares(gasto.usd)}</span> de{" "}
               <span className="tabular">{dolares(gasto.tope)}</span>
               {gasto.alcanzado ? " · tope alcanzado: contestá desde el teléfono" : " · desde el teléfono es gratis"}
             </p>

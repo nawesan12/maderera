@@ -9,7 +9,7 @@ para: admin, vendedor
 
 3. Elegí qué pasa con la plata: **De la caja**, **Por el banco** o **A favor en su cuenta**.
 
-4. Tocá **Devolver**. La mercadería vuelve al stock y, si estaba facturado, sale la nota de crédito.
+4. Tocá **Devolver**. La mercadería vuelve al stock y, si estaba facturado, sale la nota de crédito. El aviso dice cuánto, de dónde sale la plata y qué nota salió.
 
 > Ojo: **A favor en su cuenta** aparece si el pedido tiene cliente y se cobró en efectivo, con la caja abierta.
 

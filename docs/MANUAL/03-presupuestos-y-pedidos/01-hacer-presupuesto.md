@@ -23,7 +23,7 @@ para: admin, vendedor
 
    ![](/manual/hacer-presupuesto-5.jpg)
 
-6. Listo: se abre el presupuesto con su número, listo para mandárselo al cliente.
+6. Listo: se abre el presupuesto con su número, listo para mandárselo al cliente. En **Presupuestos** queda arriba, marcado **Recién hecho**, durante media hora.
 
 > Ojo: el presupuesto vale 15 días. Si hace falta más tiempo, cambiá **Validez (días)** antes de guardar.
 

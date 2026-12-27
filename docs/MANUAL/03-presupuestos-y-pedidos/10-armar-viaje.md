@@ -11,7 +11,7 @@ para: admin, vendedor, deposito
 
    ![](/manual/armar-viaje-2.jpg)
 
-3. En **Sumar un pedido**, elegí cada envío que va en el viaje.
+3. En **Sumar un pedido**, elegí cada envío que va en el viaje. Arriba, con ✓, los **Listos para cargar**; abajo, los que todavía se preparan.
 
    ![](/manual/armar-viaje-3.jpg)
 

@@ -15,7 +15,7 @@ para: aserradero
 
    ![](/manual/taller-ver-3.jpg)
 
-4. Listo: la hoja muestra cada pasada en orden y qué pieza sale de cada una.
+4. Listo: la hoja muestra cada pasada en orden y qué pieza sale de cada una. **Volver al taller** te lleva de nuevo a la cola.
 
    ![](/manual/taller-ver-4.jpg)
 

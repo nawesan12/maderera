@@ -390,7 +390,15 @@ export default async function CierrePage({
         <details className="tarjeta group/pendientes overflow-hidden border-[var(--estado-borde)]">
           <summary className="estado-espera flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-[var(--estado-fondo)] px-5 py-3 [&::-webkit-details-marker]:hidden">
             <h2 className="text-base font-semibold">
-              {pendientes.length === 1 ? "1 aviso antes de cerrar" : `${pendientes.length} avisos antes de cerrar`}
+              {/* Cerrado, «antes de cerrar» ya no es: son los que quedaron
+                  (la jornada del contador, 27/12). */}
+              {resumen.cerrado.cerrado
+                ? pendientes.length === 1
+                  ? "1 aviso quedó al cerrar"
+                  : `${pendientes.length} avisos quedaron al cerrar`
+                : pendientes.length === 1
+                  ? "1 aviso antes de cerrar"
+                  : `${pendientes.length} avisos antes de cerrar`}
             </h2>
             <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open/pendientes:rotate-180" aria-hidden />
           </summary>
@@ -455,6 +463,11 @@ export default async function CierrePage({
                   >
                     Resolver
                   </Link>
+                )}
+                {/* El contador mira y no cambia: sin «Resolver», el aviso no
+                    decía quién lo arregla (la jornada del contador, 27/12). */}
+                {esContador && p.donde.split("?")[0] !== "/admin/cierre" && !entra(p.donde) && (
+                  <span className="mt-3 shrink-0 text-sm text-muted-foreground">Lo arregla administración</span>
                 )}
               </li>
             ))}

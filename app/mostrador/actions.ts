@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { api, datos, mensajeDe, type Problema } from "@/lib/api/servidor";
 import type { Esquemas } from "@/lib/api/tipos";
 import { requireStaff } from "@/lib/dal/session";
-import { fichaDeCorte } from "@/lib/dal/admin/cortes";
+import { cortesDelPedido, fichaDeCorte } from "@/lib/dal/admin/cortes";
 import { avisarPedidoNuevo } from "@/lib/dal/existencia";
 import { emitirParaLaVenta, letraQueSaldria } from "@/lib/mostrador/comprobante";
 import type { CorteDeMostrador, ResultadoDeMostrador } from "@/lib/mostrador/tipos";
@@ -220,15 +220,29 @@ export async function cobrarVenta(venta: VentaDelMostrador): Promise<EstadoMostr
     invoiceId = fiscal.invoiceId;
   }
 
+  /*
+   * El corte que se vendió, con su número: el aviso decía solo «cobrada» y el
+   * vendedor no tenía qué decirle al cliente para retirarlo (la jornada del
+   * vendedor, 27/12). Si no se puede leer, la venta está igual.
+   */
+  let delTaller = "";
+  if (resultado.nueva && resultado.orderId && (venta.cortes?.length ?? 0) > 0) {
+    const cortes = await cortesDelPedido(resultado.orderId).catch(() => []);
+    const numeros = cortes.map((c) => c.numero);
+    if (numeros.length === 1) delTaller = ` El corte ${numeros[0]} quedó en la cola del taller.`;
+    else if (numeros.length > 1) delTaller = ` Los cortes ${numeros.join(", ")} quedaron en la cola del taller.`;
+  }
+
   refrescar();
   return {
-    ok: avisoDeVentaHecha({
-      numero: resultado.numero!,
-      total: resultado.total,
-      nueva: resultado.nueva,
-      pagos: venta.pagos ?? [{ medio: venta.medioPago, importe: resultado.total }],
-      cliente: venta.contactoNombre ?? "el cliente",
-    }),
+    ok:
+      avisoDeVentaHecha({
+        numero: resultado.numero!,
+        total: resultado.total,
+        nueva: resultado.nueva,
+        pagos: venta.pagos ?? [{ medio: venta.medioPago, importe: resultado.total }],
+        cliente: venta.contactoNombre ?? "el cliente",
+      }) + delTaller,
     numero: resultado.numero,
     orderId: resultado.orderId,
     invoiceId,

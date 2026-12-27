@@ -246,7 +246,8 @@ export function VistaMostrador({
    * hace que el buscador conteste en el acto, sin los 180 ms de espera más la
    * ida y vuelta, y lo que permite seguir vendiendo cuando se corta.
    */
-  const copia = useCopiaLocal(sucursal.id);
+  const otrasSucursales = useMemo(() => sucursales.filter((s) => s.id !== sucursal.id), [sucursales, sucursal.id]);
+  const copia = useCopiaLocal(sucursal.id, otrasSucursales);
   const buscarClienteLocal = useCallback(
     (texto: string): Cliente[] =>
       copia.buscarCliente(texto).map((c) => ({ ...c, estado: c.estado ?? "activo" })),
@@ -1604,7 +1605,7 @@ export function VistaMostrador({
         setAviso({ tipo: "error", texto: r.error });
         return;
       }
-      setAviso({ tipo: "ok", texto: r.ok ?? "Presupuesto emitido." });
+      setAviso({ tipo: "ok", texto: r.ok ?? "Presupuesto emitido.", whatsapp: r.whatsapp });
       if (r.quoteId) {
         const url = `/api/presupuestos/${r.quoteId}/pdf`;
         if (pestana) pestana.location.href = url;

@@ -88,8 +88,19 @@ export default async function RecepcionesPage({
             <div className="px-5 py-14 text-center">
               <PackagePlus className="mx-auto h-8 w-8 text-muted-foreground" />
               <p className="mt-3 text-base text-muted-foreground">
-                {sinFactura ? "Todas las recepciones tienen su factura." : "Todavía no se cargó ninguna recepción."}
+                {sinFactura
+                  ? "Todas las recepciones tienen su factura."
+                  : esperadas.length === 0
+                    ? "No se espera ningún camión."
+                    : "Todavía no se cargó ninguna recepción."}
               </p>
+              {/* Sin órdenes enviadas, el depósito llegaba desde «Recibir
+                  mercadería» a una pantalla vacía sin decir qué hacer (la
+                  jornada del depósito, 27/12): lo que llega sin orden lo
+                  carga administración. */}
+              {!sinFactura && esperadas.length === 0 && !veCostos && (
+                <p className="mt-1 text-base text-muted-foreground">Si llegó uno sin orden, avisale a administración.</p>
+              )}
             </div>
           ) : (
             <Lista recepciones={vivas} veCostos={veCostos} />

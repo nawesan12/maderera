@@ -21,6 +21,8 @@ import { PromosDelBanco } from "./promos";
 import { type Cliente, type UltimaVenta, papelDeLaVenta } from "./tipos";
 import { cuentaSinConexion } from "@/lib/mostrador/cuenta-sin-conexion";
 import { CampoPin, type ADistancia, type Autorizacion } from "@/components/autorizacion/campo-pin";
+import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
+import type { AvisoManualListo } from "@/lib/whatsapp/aviso-manual-datos";
 
 export function Cobro({
   cheque,
@@ -174,7 +176,7 @@ export function Cobro({
   onCancelarPin: () => void;
   /** Pedir la autorización al teléfono de los admins (casos del mostrador, 9 y 10). */
   aDistancia?: ADistancia;
-  aviso: { tipo: "ok" | "error"; texto: string; pendiente?: string; vuelto?: number } | null;
+  aviso: { tipo: "ok" | "error"; texto: string; pendiente?: string; vuelto?: number; whatsapp?: AvisoManualListo } | null;
   ultima: UltimaVenta | null;
   /** Ya empezó otra venta: el papel de la anterior queda en un botón. */
   ultimaCompacta: boolean;
@@ -643,7 +645,7 @@ export function Cobro({
           nadie lee. */}
       {aviso && (
         <div role="status"
-          className={`flex items-baseline justify-between gap-3 border-t border-linea px-4 py-3 text-base ${
+          className={`flex flex-wrap items-baseline justify-between gap-3 border-t border-linea px-4 py-3 text-base ${
             aviso.tipo === "ok" ? "estado-ok" : "estado-problema"
           } bg-[var(--estado-fondo)] text-[var(--estado-tinta)]`}
         >
@@ -655,6 +657,12 @@ export function Cobro({
               </span>
             )}
           </p>
+          {/* El presupuesto recién emitido se manda desde acá (Alt + W). */}
+          {aviso.whatsapp && (
+            <div className="w-full">
+              <AvisarPorWhatsapp aviso={aviso.whatsapp} atajo compacto />
+            </div>
+          )}
           {/* El vuelto, grande y hasta la próxima venta: es lo que se cuenta
               con el cliente delante (mes simulado, M2S1-176). */}
           {aviso.vuelto !== undefined && (

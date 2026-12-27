@@ -188,7 +188,15 @@ async function PanelConSesion({
   ]);
 
   return (
-    <div className="panel flex min-h-screen bg-background text-foreground" data-letra={letra}>
+    <div
+      className="panel flex min-h-screen bg-background text-foreground"
+      data-letra={letra}
+      // El aserradero entra al panel solo a la ficha de un corte y a la ayuda,
+      // desde la tablet y con guantes: ahí también todo lo que se toca mide
+      // 56 px, como en /taller. En la ficha, «Marcar terminado» y «Se falló
+      // una placa» medían 48 y su confirmación 44 (la jornada del aserradero).
+      data-taller={usuario.staffRole === "aserradero" ? "" : undefined}
+    >
       <SaltarAlContenido />
       {/* Enter pasa al campo siguiente en todas las pantallas de carga. Va
           una vez acá y no formulario por formulario: la regla es la misma en

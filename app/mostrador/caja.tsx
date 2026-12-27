@@ -357,8 +357,11 @@ export function PanelDeCaja({
                 <input
                   type="text"
                   inputMode="decimal"
-                  // Se abre para cargar el fondo: el cursor arranca acá.
-                  autoFocus
+                  // Se abre para cargar el fondo: el cursor arranca acá. Recién
+                  // cerrada no: el cursor quedaba en el fondo del turno nuevo y
+                  // el Enter de costumbre volvía a abrir la caja a la noche (la
+                  // jornada del vendedor, 27/12). Ahí va a «Imprimir el cierre».
+                  autoFocus={!cerrado}
                   value={fondo}
                   aria-invalid={importeIlegible(fondo) || undefined}
                   onChange={(e) => setFondo(e.target.value)}

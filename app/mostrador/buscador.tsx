@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, PenLine, Search, Scissors } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2, PenLine, ReceiptText, Search, Scissors } from "lucide-react";
 import { formatearMonto } from "@/lib/formato";
 import { enterDelBuscador } from "@/lib/mostrador/atajos";
 import { leerTipeo, vaSinDecimales, type LineaDeVenta } from "@/lib/mostrador/importes";
@@ -20,10 +21,13 @@ import {
   type ProductoQueSeVende,
 } from "@/lib/ventas/forma-de-venta";
 import { BotonEscanear } from "@/components/escanear-codigo";
-import { buscarEnMostrador, presupuestoParaLaVenta, retazoParaLaVenta } from "./actions";
+import { buscarEnMostrador, presupuestoParaLaVenta, retazoParaLaVenta, ventaPorNumero } from "./actions";
 
 /** «P-2026-0020», «p-2026-20» o «P2026-20»: el número de un presupuesto. */
 const ES_PRESUPUESTO = /^\s*p-?\d{4}-\d{1,6}\s*$/i;
+
+/** «PED-28994», «ped28994»: el número de una venta, del ticket que trae el cliente. */
+const ES_VENTA = /^\s*ped[-\s]?\d{1,8}\s*$/i;
 
 /**
  * «R-12», «R12» o «R'12» (el lector con el teclado en español): la etiqueta
@@ -118,6 +122,45 @@ export function Buscador({
       clearTimeout(t);
     };
   }, [esPresupuesto, texto]);
+
+  /*
+   * El número de una venta abre la venta, para devolver algo o anularla:
+   * decía «No hay nada en el catálogo» y ofrecía cargarlo a mano (la jornada
+   * del vendedor, 27/12). Como el presupuesto, se dice qué es mientras se
+   * tipea.
+   */
+  const router = useRouter();
+  const esVenta = !sinConexion && ES_VENTA.test(texto);
+  const [venta, setVenta] = useState<{ numero: string; titulo: string; detalle: string; href: string } | null>(null);
+  const [ventaBuscada, setVentaBuscada] = useState("");
+  useEffect(() => {
+    if (!esVenta) return;
+    let vigente = true;
+    const numero = texto.trim();
+    const t = setTimeout(async () => {
+      try {
+        const r = await ventaPorNumero(numero);
+        if (!vigente) return;
+        setVenta(r);
+        setVentaBuscada(numero);
+      } catch {
+        if (vigente) {
+          setVenta(null);
+          setVentaBuscada(numero);
+        }
+      }
+    }, 250);
+    return () => {
+      vigente = false;
+      clearTimeout(t);
+    };
+  }, [esVenta, texto]);
+  const ventaDeEsteTexto = esVenta && venta && ventaBuscada === texto.trim() ? venta : null;
+  function abrirVenta() {
+    if (!ventaDeEsteTexto) return;
+    router.push(ventaDeEsteTexto.href);
+    setTexto("");
+  }
 
   // El foco arranca acá y vuelve acá después de cada ítem: en el mostrador se
   // tipea sin mirar, y un cursor que se va obliga a soltar el teclado.
@@ -294,6 +337,14 @@ export function Buscador({
               return;
             }
 
+            // El número de una venta la abre (para devolver o anular). Sin
+            // encontrarla todavía, Enter espera: no la carga a mano.
+            if (e.key === "Enter" && esVenta) {
+              e.preventDefault();
+              abrirVenta();
+              return;
+            }
+
             // El número de un presupuesto trae sus renglones y su cliente
             // (mes simulado: no había forma de cobrarlo desde acá).
             if (e.key === "Enter" && onPresupuesto && !sinConexion && ES_PRESUPUESTO.test(texto)) {
@@ -394,7 +445,35 @@ export function Buscador({
         </button>
       )}
 
-      {!esPresupuesto && resuelto && visibles.length === 0 && (
+      {esVenta && (
+        <div className="absolute inset-x-0 top-full z-20 mt-1.5 rounded-xl border border-linea bg-popover shadow-lg">
+          {ventaDeEsteTexto ? (
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                abrirVenta();
+              }}
+              className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-hundida"
+            >
+              <ReceiptText className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-base font-semibold">{ventaDeEsteTexto.titulo}</span>
+                <span className="block truncate text-sm text-muted-foreground">
+                  Abrir para devolver o anular · {ventaDeEsteTexto.detalle}
+                </span>
+              </span>
+              <kbd className="shrink-0 rounded border border-linea px-1.5 py-0.5 text-xs text-muted-foreground">Enter</kbd>
+            </button>
+          ) : (
+            <p className="px-4 py-3 text-base text-muted-foreground">
+              {ventaBuscada === texto.trim() ? `No hay ninguna venta ${texto.trim().toUpperCase()}.` : "Buscando la venta…"}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!esPresupuesto && !esVenta && resuelto && visibles.length === 0 && (
         <div className="absolute inset-x-0 top-full z-20 mt-1.5 rounded-xl border border-linea bg-popover p-4 shadow-lg">
 
           <p className="text-base text-muted-foreground">
@@ -416,7 +495,7 @@ export function Buscador({
         </div>
       )}
 
-      {visibles.length > 0 && (
+      {!esVenta && visibles.length > 0 && (
         <ul className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-[420px] overflow-y-auto rounded-xl border border-linea bg-popover shadow-lg">
           {visibles.map((r, i) => (
             <FilaDeResultado
@@ -461,6 +540,7 @@ function FilaDeResultado({
     precio: number;
     precioAnterior?: number | null;
     stock: number;
+    enOtras?: { sucursal: string; disponible: number }[];
   };
   elegido: boolean;
   sePuedeCortar: boolean;
@@ -486,6 +566,13 @@ function FilaDeResultado({
             </span>
             <span className="block text-sm text-muted-foreground">
               {r.sku} · {r.stock > 0 ? `${formatearCantidad(r.stock)} ${r.stock === 1 ? "disponible" : "disponibles"} acá` : "sin stock acá"}
+              {/* Y en la otra sucursal, sin salir del mostrador (la jornada
+                  del vendedor, 27/12): «¿hay en la otra?» era ir al panel. */}
+              {(r.enOtras ?? []).map((o) => (
+                <span key={o.sucursal} className={r.stock > 0 ? undefined : "font-medium text-foreground"}>
+                  {` · ${formatearCantidad(o.disponible)} en ${o.sucursal}`}
+                </span>
+              ))}
             </span>
           </span>
           <span className="tabular shrink-0 text-right text-lg font-semibold">

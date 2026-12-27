@@ -198,6 +198,7 @@ function CargaPorMedida({
   // «A cliente» pide el número del pedido antes de restar.
   const [pedido, setPedido] = useState<string | null>(null);
   const campoPedido = useRef<HTMLInputElement>(null);
+  const campoCantidad = useRef<HTMLInputElement>(null);
   // «Robo» ofrece anotar la denuncia; se puede anotar sin ella.
   const [denuncia, setDenuncia] = useState<string | null>(null);
   const campoDenuncia = useRef<HTMLInputElement>(null);
@@ -254,6 +255,9 @@ function CargaPorMedida({
   function cambiarModo(m: ModoDelAjuste) {
     setModo(m);
     setPedido(null);
+    // El cursor vuelve a la cantidad: al tocar «Restar» quedaba en el botón y
+    // lo tipeado no entraba en ningún lado (la jornada del depósito, 27/12).
+    campoCantidad.current?.focus();
   }
 
   const etiquetaDelCampo =
@@ -329,6 +333,7 @@ function CargaPorMedida({
           <label className="block text-sm text-muted-foreground">
             {etiquetaDelCampo}
             <input
+              ref={campoCantidad}
               autoFocus
               inputMode="decimal"
               value={texto}

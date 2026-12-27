@@ -82,7 +82,11 @@ export function SaldoDelCliente({
     ) : null;
   const pasaElLimite =
     pasa > 0 ? (
-      <span className="tabular estado-problema whitespace-nowrap font-semibold">pasa {formatearMonto(pasa)} · PIN</span>
+      // «pasa $ 3.918.240» al lado de «Debe» se leía como que la deuda pasaba
+      // algo (la jornada del vendedor, 27/12): dice de qué.
+      <span className="tabular estado-problema whitespace-nowrap font-semibold">
+        {formatearMonto(pasa)} sobre el límite · PIN
+      </span>
     ) : null;
   // La cuenta bloqueada se ve al elegir al cliente, no recién al cobrar
   // (M3S3-050); la que no tiene cuenta, también (M2S4-061).
@@ -264,6 +268,14 @@ export function CobroDeCuenta({
         <form
           action={accion}
           onKeyDown={(e) => {
+            // Ctrl + Enter cobra desde cualquier campo, como en la venta y en
+            // el corte: con el cheque a medio cargar no hacía nada (la
+            // jornada del vendedor, 27/12).
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              e.currentTarget.requestSubmit();
+              return;
+            }
             // Enter avanza de campo en campo; en el último, cobra.
             if (e.key !== "Enter" || e.target instanceof HTMLButtonElement) return;
             const campos = Array.from(
@@ -299,6 +311,9 @@ export function CobroDeCuenta({
             {excede > 0.005 && confirmaExceso === excede
               ? `Cobrar igual: quedan ${formatearMonto(excede)} a favor`
               : "Cobrar e imprimir el recibo"}
+            {!pendiente && (
+              <kbd className="whitespace-nowrap rounded border border-current px-1.5 py-0.5 text-xs">Ctrl + Enter</kbd>
+            )}
           </button>
         </form>
       </DialogContent>

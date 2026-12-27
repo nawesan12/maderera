@@ -38,6 +38,8 @@ type Params = {
   /** Los grupos de una sola sucursal (su slug). */
   suc?: string;
   pagina?: string;
+  /** Desde el inicio: «Pasar a la otra sucursal» abre el traslado. */
+  trasladar?: string;
 };
 
 /** Los botones secundarios del encabezado: en el teléfono, solo el ícono. */
@@ -165,7 +167,10 @@ export default async function AdminStockPage({
             <span className="hidden sm:inline">Cargar desde Excel</span>
           </Link>
         )}
-        <DialogoTraslado sucursales={sucursales.map((s) => ({ id: s.id, name: s.nombre }))} />
+        <DialogoTraslado
+          sucursales={sucursales.map((s) => ({ id: s.id, name: s.nombre }))}
+          abiertoAlEntrar={params.trasladar === "1"}
+        />
       </EncabezadoPanel>
 
       {/* Los grupos no se pisan y suman «Todas»: lo que hay que reponer

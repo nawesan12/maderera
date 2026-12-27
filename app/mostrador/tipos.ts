@@ -1,3 +1,4 @@
+import type { AvisoManualListo } from "@/lib/whatsapp/aviso-manual-datos";
 import type { RenglonDelCierre } from "@/lib/mostrador/tipos";
 
 
@@ -145,5 +146,11 @@ export interface Aviso {
    * cuando entra el próximo renglón, porque ya no es de lo que está cargado.
    */
   delBuscador?: boolean;
+  /**
+   * El presupuesto recién emitido, para mandárselo por WhatsApp desde acá:
+   * había que ir al panel, buscarlo entre los 546 y abrirlo (la jornada del
+   * vendedor, 27/12).
+   */
+  whatsapp?: AvisoManualListo;
 }
 

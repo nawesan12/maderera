@@ -21,6 +21,8 @@ para: admin, vendedor, deposito
 
    ![](/manual/ver-cuanto-hay-4.jpg)
 
+6. En el mostrador, al buscar, cada producto dice cuánto hay acá y cuánto en la otra sucursal.
+
 > Ojo: si dice «en el galpón» y «sin retirar», hay mercadería vendida que el cliente todavía no se llevó; esa no se puede volver a vender.
 
 Ver también: [¿Cómo corrijo lo que hay?](corregir-stock) · [¿Cómo sé qué tengo que reponer?](que-reponer)

@@ -558,6 +558,12 @@ export interface components {
              * @description en oferta vigente: el precio de antes, para tacharlo
              */
             precioAnterior?: number | null;
+            /** @description lo disponible en las otras sucursales activas, solo donde hay */
+            enOtras?: {
+                sucursal: string;
+                /** Format: double */
+                disponible: number;
+            }[];
         };
         MostradorPresupuesto: {
             id: string;

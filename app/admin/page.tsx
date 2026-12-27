@@ -5,19 +5,25 @@ import { AvisosDeConexion } from "@/components/admin/aviso-de-conexion";
 import { AvisoDelSistema } from "@/components/admin/servicios-del-sistema";
 import { avisosDeConexion, serviciosDelSistema } from "@/lib/dal/admin/conexiones";
 import {
-  BarChart3,
   ChevronRight,
   Banknote,
   BellRing,
+  CalendarCheck,
+  Clock,
+  CreditCard,
   Truck,
   Boxes,
   ClipboardList,
   FileText,
   HandCoins,
+  IdCard,
+  Image as ImageIcon,
+  MessageCircle,
   PackageCheck,
   ReceiptText,
   Scissors,
   Store,
+  Tags,
   Users,
   Wallet,
   Warehouse,
@@ -60,9 +66,10 @@ export const metadata: Metadata = { title: "Inicio" };
  * y los números llegan después, adentro de un `<Suspense>`.
  *
  * **El orden depende de quién abre** (mes simulado, H298): la dueña abre el
- * panel para saber qué atender y cómo está la plata, así que después de «Para
- * hoy» van los números y los botones quedan al final (en el teléfono, «Los
- * números» arrancaba a 1.400 px). Quien vende o prepara viene a empezar algo:
+ * panel para saber qué atender y cómo está la plata: primero las ventas, después
+ * lo que necesita su decisión (las seis primeras), sus botones y los números
+ * (la tarde de la dueña, 27/12/2026: con un año de datos, las ventas
+ * arrancaban a 2.300 px en el teléfono). Quien vende o prepara viene a empezar algo:
  * para ellos los botones siguen arriba de lo que espera sin apuro.
  *
  * **Todo se acota por rol**, con la misma lista que usan el menú y las páginas.
@@ -107,6 +114,11 @@ const ACCIONES = [
   { href: "/admin/compras/pagos", icon: HandCoins, label: "Pagar a un proveedor" },
   { href: "/admin/compras/gastos", icon: Wallet, label: "Anotar un gasto" },
   { href: "/admin/productos/nuevo", icon: Boxes, label: "Nuevo producto" },
+  // Lo que la dueña toca de vez en cuando y estaba solo adentro de
+  // Configuración (la tarde de la dueña).
+  { href: "/admin/personal", icon: IdCard, label: "Alta o baja de un empleado" },
+  { href: "/admin/contenido/contacto", icon: Clock, label: "Horarios y teléfonos" },
+  { href: "/admin/contenido/textos", icon: ImageIcon, label: "Fotos y textos del sitio" },
 ] as const;
 
 /**
@@ -119,11 +131,23 @@ const ACCIONES = [
  * `soloPantallaGrande`): ahí el naranja pasa al siguiente.
  */
 const PRINCIPALES: Partial<Record<string, { href: string; icon: LucideIcon; label: string; texto: string; soloPantallaGrande?: boolean }[]>> = {
+  /*
+   * La dueña (la tarde de la dueña, 27/12/2026): con un año de datos, lo que
+   * viene a hacer —ver quién le debe, depositar un cheque, mirar la caja,
+   * subir precios, contestar el WhatsApp, cerrar el mes— no estaba en ningún
+   * botón del inicio, y cada cosa eran dos o tres toques de menú y
+   * pestañas. «Ver cómo va el mes» se fue: las ventas ya están arriba, y
+   * «Cargar una compra» pasó a las pastillas de abajo.
+   */
   admin: [
     { href: "/mostrador", icon: Store, label: "Nueva venta", texto: "Abre el mostrador", soloPantallaGrande: true },
     { href: "/admin/presupuestos/nuevo", icon: FileText, label: "Nuevo presupuesto", texto: "Para mandar por WhatsApp" },
-    { href: "/admin/compras/facturas", icon: ReceiptText, label: "Cargar una compra", texto: "La factura del proveedor" },
-    { href: "/admin/reportes", icon: BarChart3, label: "Ver cómo va el mes", texto: "Ventas, cobros y gastos" },
+    { href: "/admin/clientes", icon: HandCoins, label: "Quién me debe", texto: "Llamar y cobrar" },
+    { href: "/admin/cheques", icon: CreditCard, label: "Cheques", texto: "Los que vencen y depositar" },
+    { href: "/admin/caja", icon: Banknote, label: "La caja", texto: "Cuánta plata hay" },
+    { href: "/admin/whatsapp", icon: MessageCircle, label: "WhatsApp", texto: "Contestar a los clientes" },
+    { href: "/admin/precios", icon: Tags, label: "Precios", texto: "Subir una marca o un rubro" },
+    { href: "/admin/cierre", icon: CalendarCheck, label: "Cerrar el mes", texto: "Para el contador" },
   ],
   vendedor: [
     { href: "/mostrador", icon: Store, label: "Nueva venta", texto: "Abre el mostrador", soloPantallaGrande: true },
@@ -253,14 +277,15 @@ export default async function ResumenPage() {
     </section>
   );
 
-  const seccionParaHoy = paraHoy.length > 0 && (
-    <section>
-      <Encabezado titulo={staffRole === "admin" ? "Necesita tu decisión" : "Lo que te espera hoy"} />
-      {/* El rojo queda para lo vencido (Go lo marca), así sigue diciendo
-          algo: con «3 pedidos por preparar» también en rojo, el inicio era
-          una alarma todas las mañanas. */}
-      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-        {paraHoy.map((p) =>
+  /*
+   * Con un año de datos la dueña tenía dieciséis tarjetas rojas antes de ver
+   * cuánto había vendido (la tarde de la dueña): 2.300 px en el teléfono.
+   * Van las primeras seis —Go ya pone lo vencido y lo grande primero— y el
+   * resto se abre en el lugar. El número dice cuántas quedan: no se esconde
+   * la magnitud, se ordena.
+   */
+  const VISIBLES_PARA_HOY = 6;
+  const tarjetaParaHoy = (p: (typeof paraHoy)[number]) =>
           p.clave === "pin" ? (
             <CeldaPin key={p.clave} texto={p.texto} tieneClave={tieneClave} className={TARJETA_HOY} />
           ) : (
@@ -291,9 +316,30 @@ export default async function ResumenPage() {
                 aria-hidden="true"
               />
             </Link>
-          ),
-        )}
-      </div>
+          );
+  const GRILLA_PARA_HOY = "grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3";
+  // Esconder una sola no ahorra nada: el botón ocupa lo mismo que la tarjeta.
+  const recortarParaHoy = paraHoy.length > VISIBLES_PARA_HOY + 1;
+  const paraHoyVisibles = recortarParaHoy ? paraHoy.slice(0, VISIBLES_PARA_HOY) : paraHoy;
+  const paraHoyResto = recortarParaHoy ? paraHoy.slice(VISIBLES_PARA_HOY) : [];
+
+  const seccionParaHoy = paraHoy.length > 0 && (
+    <section>
+      <Encabezado titulo={staffRole === "admin" ? "Necesita tu decisión" : "Lo que te espera hoy"} />
+      {/* El rojo queda para lo vencido (Go lo marca), así sigue diciendo
+          algo: con «3 pedidos por preparar» también en rojo, el inicio era
+          una alarma todas las mañanas. */}
+      <div className={GRILLA_PARA_HOY}>{paraHoyVisibles.map(tarjetaParaHoy)}</div>
+      {paraHoyResto.length > 0 && (
+        <details className="group/resto mt-3 sm:mt-4">
+          <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-full border border-linea bg-card px-5 text-base font-semibold transition-colors hover:bg-hundida/60 [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="h-5 w-5 text-acento-texto transition-transform group-open/resto:rotate-90" aria-hidden="true" />
+            <span className="group-open/resto:hidden">Ver {paraHoyResto.length} más</span>
+            <span className="hidden group-open/resto:inline">Ver menos</span>
+          </summary>
+          <div className={`${GRILLA_PARA_HOY} mt-3 sm:mt-4`}>{paraHoyResto.map(tarjetaParaHoy)}</div>
+        </details>
+      )}
     </section>
   );
 
@@ -374,15 +420,17 @@ export default async function ResumenPage() {
          * números (mes simulado, H298).
          */
         <>
-          {seccionParaHoy}
           {/* Lo que vendió hoy, en la semana y en el mes, contra lo mismo de
-              antes (casos de la dueña, 8). */}
+              antes (casos de la dueña, 8). Primero: «¿cuánto vendimos hoy?»
+              es la pregunta con la que abre el panel, y con un año de datos
+              quedaba debajo de dieciséis tarjetas (la tarde de la dueña). */}
           <section>
             <Encabezado titulo="Ventas" />
             <Suspense fallback={<VentasDelDiaCargando />}>
               <VentasDelDia />
             </Suspense>
           </section>
+          {seccionParaHoy}
           {seccionHacer}
           <section>
             <Encabezado titulo="Los números" />

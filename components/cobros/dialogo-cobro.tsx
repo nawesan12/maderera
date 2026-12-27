@@ -190,7 +190,11 @@ export function DialogoCobro({
    */
   // Lo que contestó el último «Registrar» manda; antes, lo que se supo al
   // abrir, si el cobro lleva efectivo.
-  const respondio = Boolean(estado.sinCaja || estado.sucursales);
+  // Si después de ese «sin caja» se pasó a transferencia, la caja ya no
+  // importa: el cuadro de abrirla y el error quedaban colgados (la tarde de
+  // la dueña: «Abrí la caja para cobrar en efectivo» con una transferencia).
+  const respondio = conEfectivo && Boolean(estado.sinCaja || estado.sucursales);
+  const errorVigente = estado.error && !((estado.sinCaja || estado.sucursales) && !conEfectivo) ? estado.error : null;
   const caja = respondio ? estado : conEfectivo ? previa : {};
   const opciones = caja.sucursales ?? [];
   // Sin elegir, la primera caja abierta: el efectivo entra ahí sin abrir
@@ -297,9 +301,9 @@ export function DialogoCobro({
             </label>
           )}
 
-          {estado.error && !(abierta && abierta === dondeAbrir) && !(opciones.length > 0 && sucursalVista) && (
+          {errorVigente && !(abierta && abierta === dondeAbrir) && !(opciones.length > 0 && sucursalVista) && (
             <p role="alert" className="estado-problema text-base font-medium">
-              {estado.error}
+              {errorVigente}
             </p>
           )}
 

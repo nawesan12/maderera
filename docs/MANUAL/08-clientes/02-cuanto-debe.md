@@ -11,11 +11,15 @@ para: admin, vendedor
 
    ![](/manual/cuanto-debe-2.jpg)
 
-3. Tocá el cliente: en **Cuenta corriente** está lo que debe y su límite.
+3. Para llamarlo, tocá **Llamar** en su tarjeta o en su ficha.
+
+   ![](/manual/llamar-al-que-debe-1.jpg)
+
+4. Tocá el cliente: en **Cuenta corriente** está lo que debe y su límite.
 
    ![](/manual/cuanto-debe-3.jpg)
 
-4. En **Movimientos** están las compras y los pagos, uno por uno.
+5. En **Movimientos** están las compras y los pagos, uno por uno.
 
    ![](/manual/cuanto-debe-4.jpg)
 

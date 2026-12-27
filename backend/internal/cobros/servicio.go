@@ -778,7 +778,18 @@ func (s *Servicio) CambiarEstado(ctx context.Context, ses *auth.Sesion, id, nuev
 	case hacia == "rechazado" && cheque.Sentido == sqlc.SentidoChequeRecibido:
 		return ResultadoDeCobro{Ok: "Rechazado. La cuenta del cliente no cambió y se le avisó."}, nil
 	}
-	return ResultadoDeCobro{Ok: "Estado actualizado."}, nil
+	// Lo que pasó, con el número del cheque: «Estado actualizado.» no decía
+	// qué se había hecho ni con cuál (la tarde de la dueña).
+	nombre := "El cheque " + cheque.Numero
+	switch hacia {
+	case "depositado":
+		return ResultadoDeCobro{Ok: nombre + " quedó depositado. Falta que el banco lo acredite."}, nil
+	case "acreditado":
+		return ResultadoDeCobro{Ok: nombre + " quedó acreditado."}, nil
+	case "cartera":
+		return ResultadoDeCobro{Ok: nombre + " volvió a la cartera."}, nil
+	}
+	return ResultadoDeCobro{Ok: nombre + " quedó como " + strings.ReplaceAll(string(hacia), "_", " ") + "."}, nil
 }
 
 // conceptoDeRetenciones es «Retención de IIBB · certificado 123» cuando todas

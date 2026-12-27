@@ -7,10 +7,10 @@ import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import { avisoDelUltimoRecibo, avisoManual } from "@/lib/whatsapp/aviso-manual-datos";
 import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
-import { ArrowLeft, CalendarClock, ClipboardList, Download, MessageCircle, MessageSquareText, Printer, Scissors, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CalendarClock, ClipboardList, Download, MessageCircle, MessageSquareText, Phone, Printer, Scissors, ShieldCheck } from "lucide-react";
 import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
-import { enlaceDeWhatsapp, fechaSolaCorta, telefonoLegible } from "@/lib/formato";
+import { enlaceDeWhatsapp, fechaSolaCorta, telefonoLegible, telefonoParaMarcar } from "@/lib/formato";
 import {
   fechaCorta,
   formatearCuit,
@@ -172,6 +172,18 @@ export default async function FichaClientePage({
             cliente={cliente}
             daCredito={esAdmin}
           />
+          {/* «Llamar al que más debe» (la tarde de la dueña): el teléfono
+              estaba en «Datos», más abajo y sin poder tocarse. Va con el
+              número a la vista: en la compu no marca, pero se lee. */}
+          {cliente.telefono && (
+            <a
+              href={`tel:${telefonoParaMarcar(cliente.telefono)}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            >
+              <Phone className="h-5 w-5" aria-hidden="true" />
+              Llamar <span className="tabular font-normal text-muted-foreground">{telefonoLegible(cliente.telefono)}</span>
+            </a>
+          )}
           {whatsapp && (
             <a
               href={whatsapp}
@@ -382,7 +394,7 @@ export default async function FichaClientePage({
                     : undefined
                 }
               />
-              <Dato etiqueta="Teléfono" valor={cliente.telefono ? telefonoLegible(cliente.telefono) : "—"} tabular />
+              <Dato etiqueta="Teléfono" valor={cliente.telefono ? telefonoLegible(cliente.telefono) : "—"} href={cliente.telefono ? `tel:${telefonoParaMarcar(cliente.telefono)}` : undefined} tabular />
               <Dato etiqueta="Domicilio" valor={cliente.direccion ?? "—"} />
               <PrecioDelCliente
                 customerId={cliente.id}
@@ -641,7 +653,11 @@ function Dato({
           problema ? "estado-problema font-medium text-[var(--estado-tinta)]" : ""
         }`}
       >
-        {href ? (
+        {href?.startsWith("tel:") ? (
+          <a href={href} className="hover:text-acento-texto hover:underline">
+            {valor}
+          </a>
+        ) : href ? (
           <Link href={href} className="hover:text-acento-texto hover:underline">
             {valor}
           </Link>

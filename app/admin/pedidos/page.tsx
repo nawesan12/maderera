@@ -8,7 +8,8 @@ import {
 } from "@/components/admin/kanban";
 import { formatearMonto, haceCuanto, plural } from "@/components/admin/formato";
 import { cantidadConUnidad } from "@/lib/formato";
-import { diasDesde } from "@/lib/formato";
+import { diasDesde, hoyEnArgentina } from "@/lib/formato";
+import { diaCortoDeEntrega, estaAtrasado } from "@/lib/entregas/atraso";
 import { BuscadorPedidos } from "./buscador";
 import { listarPedidos, type PedidoListado } from "@/lib/dal/admin/ventas";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
@@ -65,6 +66,11 @@ export default async function PedidosPage({
 }) {
   const params = await searchParams;
   if (params.ver === "historial") return <Historial params={params} />;
+  // «31 pedidos atrasados» del inicio abría el tablero entero, sin decir
+  // cuáles eran (la tarde de la dueña): con `estado=atrasados` quedan solos,
+  // en sus columnas.
+  const soloAtrasados = params.estado === "atrasados";
+  const hoy = hoyEnArgentina();
   const soloColumnas = params.estado ? COLUMNAS_DEL_FILTRO[params.estado] : undefined;
   const columnas = soloColumnas ? COLUMNAS.filter((c) => soloColumnas.includes(c.estado)) : COLUMNAS;
   const [encontrados, sucursales] = await Promise.all([
@@ -109,7 +115,9 @@ export default async function PedidosPage({
   // los pedidos a cuenta corriente, que ya están en la cuenta, y descontando
   // lo cobrado; con lo entregado sin cobrar, que también se cobra desde acá
   // (decía $ 836.680 con $ 481.900 más abajo, mes simulado 2).
-  const enLaColumna = (estado: string) => pedidos.filter((p) => p.estado === estado && !enAcopio.includes(p));
+  const enLaColumna = (estado: string) =>
+    pedidos.filter((p) => p.estado === estado && !enAcopio.includes(p) && (!soloAtrasados || estaAtrasado(p, hoy)));
+  const atrasados = soloAtrasados ? activos.filter((p) => estaAtrasado(p, hoy)) : [];
   const conAcopio = Boolean(soloColumnas?.includes("listo")) && enAcopio.length > 0;
   const columnasVisibles = conAcopio ? columnas.filter((c) => enLaColumna(c.estado).length > 0) : columnas;
   const porCobrar = [...activos, ...entregadosSinCobrar].reduce((s, p) => s + (p.sinCobrar ?? 0), 0);
@@ -145,6 +153,17 @@ export default async function PedidosPage({
           nombre: s.nombre,
         }))}
       />
+
+      {soloAtrasados && (
+        <p role="status" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-base">
+          <span className="estado-problema rounded-full bg-[var(--estado-fondo)] px-3 py-1 font-semibold text-[var(--estado-tinta)]">
+            {plural(atrasados.length, "pedido atrasado", "pedidos atrasados")}
+          </span>
+          <Link href="/admin/pedidos" className="inline-flex min-h-11 items-center font-medium text-acento-texto hover:underline">
+            Ver todos los pedidos
+          </Link>
+        </p>
+      )}
 
       {topada && (
         <p role="status" className="mt-3 text-base text-muted-foreground">
@@ -187,7 +206,7 @@ export default async function PedidosPage({
             </Tablero>
           )}
 
-          {(!soloColumnas || soloColumnas.includes("listo")) && enAcopio.length > 0 && (
+          {!soloAtrasados && (!soloColumnas || soloColumnas.includes("listo")) && enAcopio.length > 0 && (
             <section id="acopio" className="mt-8 scroll-mt-24">
               <h2 className="mb-2.5 text-base font-semibold text-muted-foreground">
                 En acopio <span className="tabular font-normal">{enAcopio.length}</span>
@@ -200,7 +219,7 @@ export default async function PedidosPage({
             </section>
           )}
 
-          {!soloColumnas && entregadosSinCobrar.length > 0 && (
+          {!soloColumnas && !soloAtrasados && entregadosSinCobrar.length > 0 && (
             <section className="mt-8">
               <h2 className="mb-2.5 text-base font-semibold">
                 Entregados sin cobrar{" "}
@@ -216,7 +235,7 @@ export default async function PedidosPage({
             </section>
           )}
 
-          {!soloColumnas && entregados.length > 0 && (
+          {!soloColumnas && !soloAtrasados && entregados.length > 0 && (
             <section className="mt-8">
               <h2 className="mb-2.5 text-base font-semibold text-muted-foreground">
                 Cerrados esta semana
@@ -489,9 +508,10 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
   // Un pedido que lleva más de dos días sin prepararse avisa solo.
   const demorado =
     ["pendiente", "preparando"].includes(pedido.estado) && diasDesde(pedido.createdAt) > 2;
+  const atrasado = estaAtrasado(pedido);
 
   return (
-    <TarjetaTablero destacada={(sinCobrar && pedido.estado === "listo") || demorado}>
+    <TarjetaTablero destacada={(sinCobrar && pedido.estado === "listo") || demorado || atrasado}>
       <div className="flex items-start justify-between gap-2">
         <Link
           href={`/admin/pedidos/${pedido.id}`}
@@ -524,6 +544,19 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
         <span aria-hidden="true">·</span>
         <span className={demorado ? "estado-problema font-medium" : ""}>{haceCuanto(pedido.createdAt)}</span>
       </p>
+
+      {/* El día que se le prometió: atrasado, en rojo y primero (la tarde de
+          la dueña: la tarjeta no decía cuál de los 85 era el atrasado). */}
+      {pedido.entregarEl && !["entregado", "cancelado"].includes(pedido.estado) && (
+        <p
+          className={`mt-1.5 inline-flex self-start rounded-full px-2.5 py-0.5 text-sm font-medium ${
+            atrasado ? "estado-problema bg-[var(--estado-fondo)] text-[var(--estado-tinta)]" : "bg-hundida text-muted-foreground"
+          }`}
+        >
+          {atrasado ? "Atrasado · era para el " : "Para el "}
+          {diaCortoDeEntrega(pedido.entregarEl)}
+        </p>
+      )}
 
       {pedido.tipoEntrega === "envio" ? (
         <p className="mt-2 flex items-start gap-1.5 rounded-md bg-muted/60 px-2 py-1.5 text-sm text-muted-foreground">

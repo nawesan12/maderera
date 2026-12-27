@@ -47,12 +47,19 @@ export function AutorizacionesPedidas() {
   }, []);
 
   function resolver(id: string, autorizar: boolean) {
+    const pedida = pedidas.find((p) => p.id === id);
     setResolviendo(id);
     empezar(async () => {
       const r = await resolverAutorizacion(id, autorizar);
       setResolviendo(null);
-      setAviso(r.error ?? r.ok ?? null);
+      // Qué se autorizó y a quién, no solo «Autorizado.»: con dos pedidos
+      // seguidos no se sabía cuál era (la tarde de la dueña). Se va solo.
+      setAviso(
+        r.error ??
+          (pedida ? `${autorizar ? "Autorizado" : "No autorizado"}: ${pedida.queSeAutoriza} · ${pedida.quien}` : (r.ok ?? null)),
+      );
       setPedidas((l) => l.filter((p) => p.id !== id));
+      if (!r.error) window.setTimeout(() => setAviso(null), 8000);
     });
   }
 

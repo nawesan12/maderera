@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronRight, Minus } from "lucide-react"
 import { api, datos } from "@/lib/api/servidor";
 import { formatearImporte } from "@/lib/formato";
 import { plural } from "@/components/admin/formato";
+import { CifraGrande } from "@/components/admin/cifra-grande";
 import type { components } from "@/lib/api/tipos/reportes";
 
 /**
@@ -65,12 +66,15 @@ function TarjetaDeTramo({ tramo: t }: { tramo: Tramo }) {
           <span className="text-[15px] font-normal [font-variant-numeric:tabular-nums]">{plural(t.operaciones, "venta")}</span>
         )}
       </h3>
-      <p
-        className={`tabular font-bold leading-none tracking-[-0.03em] ${
-          t.total === 0 ? "text-[28px] text-texto-3" : "text-[34px] text-foreground"
-        }`}
-      >
-        {formatearImporte(t.total)}
+      {/* Con un año de datos, «$ 1.126.876.650» en 34 px se salía de la
+          tarjeta del mes a 1280 (la tarde de la dueña): va con CifraGrande. */}
+      <p>
+        <CifraGrande
+          tope={t.total === 0 ? 28 : 34}
+          className={`font-bold tracking-[-0.03em] ${t.total === 0 ? "text-texto-3" : "text-foreground"}`}
+        >
+          {formatearImporte(t.total)}
+        </CifraGrande>
       </p>
       <p className="flex items-start gap-1.5 text-base text-texto-2">
         <Flecha
@@ -104,17 +108,17 @@ function TarjetaDeTramo({ tramo: t }: { tramo: Tramo }) {
           ))}
         </ul>
       )}
-      <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
+      <div className="mt-auto grid grid-cols-2 gap-2 pt-1 lg:grid-cols-1 2xl:grid-cols-2">
         <Link
           href={enlace("sucursal")}
-          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2 text-[15px] font-medium transition-colors hover:bg-hundida/60"
+          className="inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-[15px] font-medium transition-colors hover:bg-hundida/60"
         >
           Por sucursal
           <ChevronRight className="h-4 w-4 text-texto-3" aria-hidden="true" />
         </Link>
         <Link
           href={enlace("vendedor")}
-          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2 text-[15px] font-medium transition-colors hover:bg-hundida/60"
+          className="inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-[15px] font-medium transition-colors hover:bg-hundida/60"
         >
           Por vendedor
           <ChevronRight className="h-4 w-4 text-texto-3" aria-hidden="true" />

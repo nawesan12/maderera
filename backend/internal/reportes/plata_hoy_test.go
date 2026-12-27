@@ -10,6 +10,28 @@ import (
 // entrar al banco, lo retirado a la caja fuerte desaparecía y, con las cajas
 // cerradas, el efectivo también. Ahora cada pase entre lugares deja el total
 // igual y lo que sale por el banco lo baja; las tarjetas quedan afuera.
+// Sin turno cerrado hoy (el domingo, el lunes antes de abrir), lo que hay
+// en el cajón es lo contado en el último cierre: el fondo que quedó adentro
+// (tres meses simulados). Con lo contado corregido, lo corregido.
+func TestPlataHoyConLasCajasCerradasDesdeAyer(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	usuario := e.id(t, `select id from "user" limit 1`)
+	e.exec(t, `insert into cash_sessions (branch_id, abierta_por, abierta_at, cerrada_at, estado, contado) values
+		($1, $2, '2026-10-13T11:00:00Z', '2026-10-13T20:00:00Z', 'cerrada', 9999),
+		($1, $2, '2026-10-14T11:00:00Z', '2026-10-14T20:00:00Z', 'cerrada', 20000)`, e.central, usuario)
+	e.exec(t, `insert into cash_sessions (branch_id, abierta_por, abierta_at, cerrada_at, estado, contado, contado_corregido) values
+		($1, $2, '2026-10-14T11:00:00Z', '2026-10-14T20:00:00Z', 'cerrada', 10000, 10500)`, e.aserradero, usuario)
+	_, cuerpo, _ := pedir(t, adm, e.u+"inicio/dueno")
+	var n NumerosDelDueno
+	if err := json.Unmarshal([]byte(cuerpo), &n); err != nil {
+		t.Fatal(cuerpo)
+	}
+	if p := n.PlataHoy; p.Efectivo != 30500 || len(p.Cajas) != 2 {
+		t.Errorf("con las cajas cerradas desde ayer, en los cajones hay %v: %+v", p.Efectivo, p.Cajas)
+	}
+}
+
 func TestPlataHoyEntraYSale(t *testing.T) {
 	e := armar(t)
 	adm := e.staff(t, "admin@prueba.test", "admin")

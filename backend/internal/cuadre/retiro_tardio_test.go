@@ -168,6 +168,18 @@ func TestElGastoTardioNoCambiaElArqueo(t *testing.T) {
 	if dc := saldo[reportes.Cuentas.DiferenciasDeCaja]; !cerca(dc, 0) {
 		t.Errorf("Diferencias de caja es %v: el faltante lo explica el gasto", dc)
 	}
+	// Y el paquete del contador dice lo mismo que sus asientos: el turno con
+	// su faltante como se contó, y en los libros, explicado (tres meses
+	// simulados: la planilla de cajas no daba Diferencias de caja).
+	paq, err := s.paquete(t, reportes.PeriodoDelCierre("", time.Now()))
+	if err != nil {
+		fallo(t, err)
+	}
+	cajas := paq["5-cajas"]
+	total := cajas[len(cajas)-1]
+	if len(total) < 7 || total[5] != "-12000" || total[6] != "0" {
+		t.Errorf("la planilla de cajas: %v", cajas)
+	}
 }
 
 // El gasto de un turno ya contado no lo frena «no alcanza el cajón»: al

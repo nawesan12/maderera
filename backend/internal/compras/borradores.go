@@ -241,7 +241,7 @@ func (s *Servicio) EditarOrden(ctx context.Context, ses *auth.Sesion, id string,
 	if err != nil {
 		return "", err
 	}
-	prometida, err := fechaPrometidaDe(o.FechaPrometida, time.Now())
+	prometida, err := fechaPrometidaDe(o.FechaPrometida, s.ahora())
 	if err != nil {
 		return "", err
 	}

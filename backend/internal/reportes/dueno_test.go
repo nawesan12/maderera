@@ -120,7 +120,10 @@ func TestNumerosDelDueno(t *testing.T) {
 		t.Errorf("cheques: %+v", n.Cheques)
 	}
 	p := n.PlataHoy
-	if len(p.Cajas) != 1 || p.Cajas[0].Sucursal != "Casa Central" || p.Cajas[0].Esperado != 1300 || p.Efectivo != 1300 ||
+	// El Aserradero cerró ayer sin contar nada: está, cerrado, con $ 0 (lo que
+	// quedó en su cajón, tres meses simulados).
+	if len(p.Cajas) != 2 || p.Cajas[0].Sucursal != "Casa Central" || p.Cajas[0].Esperado != 1300 || p.Efectivo != 1300 ||
+		!p.Cajas[1].Cerrada || p.Cajas[1].Esperado != 0 ||
 		p.Banco != 120 || p.MercadoPago != 80 || p.Tarjetas != 80 || p.Cheques != (Monto{500, 2}) ||
 		// El depositado sin acreditar sigue siendo plata de la casa (H406).
 		// Lo movido hoy en el banco (120) no suma sin un saldo cargado (M2S2-100).

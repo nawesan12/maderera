@@ -41,6 +41,12 @@ func Nuevo(pool *pgxpool.Pool, log *slog.Logger) *Servicio {
 	return &Servicio{pool: pool, q: sqlc.New(pool), log: log, ahora: time.Now, aut: autorizacion.Nuevo(pool, log, "")}
 }
 
+// ConReloj cambia el reloj del servicio (las pruebas: tres meses simulados).
+func (s *Servicio) ConReloj(ahora func() time.Time) *Servicio {
+	s.ahora = ahora
+	return s
+}
+
 // ConAutorizacion le da el servicio del PIN compartido con el mostrador.
 func (s *Servicio) ConAutorizacion(a *autorizacion.Servicio) *Servicio {
 	s.aut = a

@@ -4,7 +4,10 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"math"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/caja"
 	"mjbj/internal/catalogo"
@@ -117,12 +120,24 @@ func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, aho
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"6-asientos", "Asientos " + p.Clave, CsvAsientos(asientos, "blanco")})
-	deudores, err := s.CsvDeudores(ctx, ahora, true)
+	// Los deudores al cierre del mes (o hoy, si el mes no terminó): armado
+	// de nuevo, el paquete de un mes cerrado listaba lo que se debía el día
+	// en que se bajaba, con las ventas de los meses siguientes (tres meses
+	// simulados).
+	alCierre := ahora
+	if hastaDelMes.Before(ahora) {
+		alCierre = hastaDelMes
+	}
+	deudores, err := s.CsvDeudores(ctx, alCierre, true)
 	if err != nil {
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"7-deudores", "Deudores", deudores})
-	aPagar, err := s.CsvCuentasAPagar(ctx, ahora)
+	var corte *time.Time
+	if hastaDelMes.Before(ahora) {
+		corte = &hastaDelMes
+	}
+	aPagar, err := s.CsvCuentasAPagarAl(ctx, alCierre, corte)
 	if err != nil {
 		return nil, err
 	}
@@ -306,13 +321,39 @@ func (s *Servicio) existenciasAlCierre(ctx context.Context, hasta time.Time) (st
 
 // cajasDelMes son los turnos cerrados del mes con su diferencia: lo que
 // sobró o faltó al contar, que es lo que va a Diferencias de caja.
+//
+// «En los libros» es lo que el turno lleva a Diferencias de caja en los
+// asientos del mes (asientosDeCaja): lo contado menos lo que el arqueo
+// cuenta, sin lo que llegó con el mes ya cerrado; y abajo, los ajustes del
+// mes por lo que llegó después de contar (el gasto o el retiro cargado
+// tarde, que explica un faltante; la venta de la cola de un mes cerrado).
+// La columna de lo contado sola no daba la cuenta del archivo de asientos
+// del mismo paquete, y armada de nuevo cambiaba con lo que llegaba después
+// del cierre (tres meses simulados).
 func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (string, error) {
 	turnos, _, err := caja.NuevoPanel(s.lectura, s.log).TurnosCerrados(ctx, desde, hasta, 10000, 0, "")
 	if err != nil {
 		return "", err
 	}
+	enLosLibros := map[string]float64{}
+	rs, err := s.lectura.Query(ctx, `SELECT s.id::text, (coalesce(s.contado_corregido, s.contado) - coalesce(sum(m.monto) FILTER (WHERE `+cuentaEnElArqueo+`
+		  AND NOT `+llegoConElMesCerrado+`), 0))::float8
+		FROM cash_sessions s LEFT JOIN cash_movements m ON m.session_id = s.id
+		WHERE s.estado = 'cerrada' AND s.contado IS NOT NULL AND s.cerrada_at >= $1 AND s.cerrada_at <= $2
+		GROUP BY s.id`, desde, hasta)
+	if err != nil {
+		return "", err
+	}
+	var id string
+	var dif float64
+	if _, err := pgx.ForEachRow(rs, []any{&id, &dif}, func() error {
+		enLosLibros[id] = jsmath.Redondear2(dif)
+		return nil
+	}); err != nil {
+		return "", err
+	}
 	var out [][]string
-	suma := 0.0
+	suma, sumaLibros := 0.0, 0.0
 	for i := len(turnos) - 1; i >= 0; i-- {
 		t := turnos[i]
 		dif := ""
@@ -320,17 +361,56 @@ func (s *Servicio) cajasDelMes(ctx context.Context, desde, hasta time.Time) (str
 		if t.ContadoCorregido != nil {
 			contado = t.ContadoCorregido
 		}
+		libros := ""
 		if contado != nil {
-			d := *contado - t.Esperado
+			// Lo contado contra lo que el arqueo cuenta, sin lo que llegó con
+			// el mes ya cerrado (el panel lo suma al esperado): así la
+			// planilla de un mes cerrado no cambia cuando la cola
+			// sincroniza tarde una venta de ese turno (tres meses simulados).
+			d := enLosLibros[t.ID]
 			suma += d
 			dif = csvexcel.NumeroCsv(d, 2)
+			l := enLosLibros[t.ID]
+			sumaLibros += l
+			libros = csvexcel.NumeroCsv(l, 2)
 		}
 		abierta := t.AbiertaAt
 		out = append(out, []string{csvexcel.Texto(t.Sucursal), csvexcel.FechaCsv(&abierta), csvexcel.Texto(t.AbiertaPor),
-			csvexcel.FechaCsv(t.CerradaAt), csvexcel.TextoCsv(t.CerradaPor), dif})
+			csvexcel.FechaCsv(t.CerradaAt), csvexcel.TextoCsv(t.CerradaPor), dif, libros})
 	}
-	return csvexcel.ArmarCsv([]string{"Sucursal", "Abrió el", "Abrió", "Cerró el", "Cerró", "Sobrante o faltante"},
-		out, []string{csvexcel.Texto("Total"), "", "", "", "", csvexcel.NumeroCsv(suma, 2)}), nil
+	// Los ajustes del mes, como los asienta asientosDeCaja.
+	rs, err = s.lectura.Query(ctx, `
+		SELECT x.fecha, x.sucursal, x.concepto, x.monto FROM (
+		  SELECT m.asentado_at AS fecha, coalesce(b.name, '') AS sucursal, 'Llegó con el mes del turno cerrado' AS concepto, -sum(m.monto)::float8 AS monto
+		  FROM cash_movements m JOIN cash_sessions s ON s.id = m.session_id LEFT JOIN branches b ON b.id = s.branch_id
+		  WHERE m.asentado_at >= $1 AND m.asentado_at <= $2 AND s.estado = 'cerrada' AND s.contado IS NOT NULL
+		    AND `+cuentaEnElArqueo+` AND `+llegoConElMesCerrado+`
+		  GROUP BY s.id, m.asentado_at, b.name
+		  UNION ALL
+		  SELECT coalesce(m.asentado_at, m.created_at), coalesce(b.name, ''), 'Salió antes de contar y llegó después', -sum(m.monto)::float8
+		  FROM cash_movements m JOIN cash_sessions s ON s.id = m.session_id LEFT JOIN branches b ON b.id = s.branch_id
+		  WHERE coalesce(m.asentado_at, m.created_at) >= $1 AND coalesce(m.asentado_at, m.created_at) <= $2
+		    AND s.estado = 'cerrada' AND s.contado IS NOT NULL AND `+salioAntesDelArqueo+`
+		  GROUP BY s.id, coalesce(m.asentado_at, m.created_at), b.name
+		) x ORDER BY x.fecha, x.sucursal`, desde, hasta)
+	if err != nil {
+		return "", err
+	}
+	var fecha time.Time
+	var sucursal, concepto string
+	if _, err := pgx.ForEachRow(rs, []any{&fecha, &sucursal, &concepto, &dif}, func() error {
+		dif = jsmath.Redondear2(dif)
+		if math.Abs(dif) < toleranciaAsiento {
+			return nil
+		}
+		sumaLibros += dif
+		out = append(out, []string{csvexcel.Texto(sucursal), "", csvexcel.Texto("Ajuste: " + concepto), csvexcel.FechaCsv(&fecha), "", "", csvexcel.NumeroCsv(dif, 2)})
+		return nil
+	}); err != nil {
+		return "", err
+	}
+	return csvexcel.ArmarCsv([]string{"Sucursal", "Abrió el", "Abrió", "Cerró el", "Cerró", "Sobrante o faltante", "En los libros"},
+		out, []string{csvexcel.Texto("Total"), "", "", "", "", csvexcel.NumeroCsv(suma, 2), csvexcel.NumeroCsv(jsmath.Redondear2(sumaLibros), 2)}), nil
 }
 
 func nombreDe(m map[string]string, v string) string {

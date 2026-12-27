@@ -173,7 +173,7 @@ func (p *Panel) AsignarReciboAlTurno(ctx context.Context, ses *auth.Sesion, reci
 		}
 		// Con la hora del recibo si cae en el turno; si no, la de ahora (un
 		// turno ya contado no cambia su arqueo: entra como tardío).
-		momento := time.Now()
+		momento := p.ahora()
 		if !fecha.Before(abierta) && (cerrada == nil || !fecha.After(*cerrada)) {
 			momento = fecha
 		}

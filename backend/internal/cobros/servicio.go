@@ -33,11 +33,19 @@ type Servicio struct {
 	q    *sqlc.Queries
 	log  *slog.Logger
 	aut  *autorizacion.Servicio
+	// ahora es el reloj (las pruebas de muchos días lo corren).
+	ahora func() time.Time
 }
 
 // Nuevo arma el servicio.
 func Nuevo(pool *pgxpool.Pool, log *slog.Logger) *Servicio {
-	return &Servicio{pool: pool, q: sqlc.New(pool), log: log, aut: autorizacion.Nuevo(pool, log, "")}
+	return &Servicio{pool: pool, q: sqlc.New(pool), log: log, aut: autorizacion.Nuevo(pool, log, ""), ahora: time.Now}
+}
+
+// ConReloj cambia el reloj del servicio (las pruebas: tres meses simulados).
+func (s *Servicio) ConReloj(ahora func() time.Time) *Servicio {
+	s.ahora = ahora
+	return s
 }
 
 // ConAutorizacion le da el servicio del PIN compartido con el mostrador (la
@@ -205,7 +213,7 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 			if _, err := tx.Exec(ctx, `INSERT INTO retenciones_sufridas
 				(customer_id, numero, impuesto, base, importe, fecha, created_by_user_id, receipt_id)
 				VALUES ($1, $2, $3, 0, $4::numeric, $5, $6, $7)`,
-				cliente, *p.Referencia, p.Impuesto, jsmath.Fijo2(p.Importe), time.Now().In(argentina).Format("2006-01-02"), ses.UserID, r.ReceiptID); err != nil {
+				cliente, *p.Referencia, p.Impuesto, jsmath.Fijo2(p.Importe), s.ahora().In(argentina).Format("2006-01-02"), ses.UserID, r.ReceiptID); err != nil {
 				if strings.Contains(err.Error(), "retenciones_sufridas_numero_idx") {
 					return errCobro("El certificado " + *p.Referencia + " ya está cargado para este cliente.")
 				}
@@ -444,7 +452,7 @@ func (s *Servicio) CargarCheque(ctx context.Context, ses *auth.Sesion, f FormChe
 	if !ok {
 		return mal("fechaPago", "Esa fecha no existe.")
 	}
-	if m := RevisarFechaDeCheque(fecha, time.Now()); m != "" {
+	if m := RevisarFechaDeCheque(fecha, s.ahora()); m != "" {
 		return mal("fechaPago", m)
 	}
 	if f.Sentido == "recibido" {
@@ -651,7 +659,7 @@ func (s *Servicio) CambiarEstado(ctx context.Context, ses *auth.Sesion, id, nuev
 		// (mes simulado, H405: el 55500901 del 20/12 se depositó y acreditó
 		// el 26/11 con dos clics).
 		if hacia == "depositado" {
-			if m := RevisarDeposito(cheque.FechaPago, time.Now()); m != "" {
+			if m := RevisarDeposito(cheque.FechaPago, s.ahora()); m != "" {
 				return errCobro(m)
 			}
 		}

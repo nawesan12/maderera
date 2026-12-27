@@ -87,7 +87,7 @@ func (s *Servicio) CargarGasto(ctx context.Context, ses *auth.Sesion, m map[stri
 		if d.Medio != "efectivo" {
 			return nil
 		}
-		turno, momento, hay, err := turnoDelGasto(ctx, tx, *d.BranchID, d.Fecha, time.Now())
+		turno, momento, hay, err := turnoDelGasto(ctx, tx, *d.BranchID, d.Fecha, s.ahora())
 		if err != nil {
 			return err
 		}
@@ -120,7 +120,7 @@ func (s *Servicio) CargarGasto(ctx context.Context, ses *auth.Sesion, m map[stri
 		if ok, motivo := AlcanzaElCajon(enCaja.F(), base.F(), d.Importe); !cerrado && !ok {
 			return fallo(motivo)
 		}
-		creado, declarado, err := horasEnElTurno(ctx, tx, turno, momento)
+		creado, declarado, err := horasEnElTurno(ctx, tx, turno, momento, s.ahora())
 		if err != nil {
 			return err
 		}
@@ -192,7 +192,7 @@ func facturaDelGasto(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, d FormGas
 // contada), la pantalla de Caja dice que llegó después de cerrar, y los
 // asientos dan vuelta la parte del faltante que explica
 // (reportes.asientosDeCaja).
-func horasEnElTurno(ctx context.Context, tx pgx.Tx, turno string, momento time.Time) (time.Time, *time.Time, error) {
+func horasEnElTurno(ctx context.Context, tx pgx.Tx, turno string, momento, ahora time.Time) (time.Time, *time.Time, error) {
 	var arqueado bool
 	if err := tx.QueryRow(ctx, `SELECT estado <> 'abierta' FROM cash_sessions WHERE id = $1`, turno).Scan(&arqueado); err != nil {
 		return time.Time{}, nil, err
@@ -200,7 +200,7 @@ func horasEnElTurno(ctx context.Context, tx pgx.Tx, turno string, momento time.T
 	if !arqueado {
 		return momento, nil, nil
 	}
-	return time.Now(), &momento, nil
+	return ahora, &momento, nil
 }
 
 // turnoDelGasto es el turno de la sucursal del que sale un gasto en efectivo

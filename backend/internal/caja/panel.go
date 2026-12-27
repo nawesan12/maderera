@@ -38,11 +38,19 @@ type Panel struct {
 	pool *pgxpool.Pool
 	q    *sqlc.Queries
 	log  *slog.Logger
+	// ahora es el reloj (las pruebas de muchos días lo corren).
+	ahora func() time.Time
 }
 
 // NuevoPanel arma el servicio.
 func NuevoPanel(pool *pgxpool.Pool, log *slog.Logger) *Panel {
-	return &Panel{pool: pool, q: sqlc.New(pool), log: log}
+	return &Panel{pool: pool, q: sqlc.New(pool), log: log, ahora: time.Now}
+}
+
+// ConReloj cambia el reloj del panel (las pruebas: tres meses simulados).
+func (p *Panel) ConReloj(ahora func() time.Time) *Panel {
+	p.ahora = ahora
+	return p
 }
 
 // SucursalConCaja es una sucursal activa con su turno abierto, si hay.
@@ -1032,7 +1040,7 @@ func (p *Panel) AsignarVentaAlTurno(ctx context.Context, ses *auth.Sesion, order
 	if branch == nil || *branch != turnoBranch {
 		return "", problema("Ese turno es de otra sucursal.")
 	}
-	momento := time.Now()
+	momento := p.ahora()
 	if cobrada != nil {
 		momento = *cobrada
 	}

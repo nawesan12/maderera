@@ -68,6 +68,12 @@ func Nuevo(pool *pgxpool.Pool, cfg Config, log *slog.Logger) *Servicio {
 	return &Servicio{pool: pool, cfg: cfg, log: log, ahora: time.Now}
 }
 
+// ConReloj cambia el reloj del servicio (las pruebas: tres meses simulados).
+func (s *Servicio) ConReloj(ahora func() time.Time) *Servicio {
+	s.ahora = ahora
+	return s
+}
+
 func (s *Servicio) elegido() Proveedor { return s.cfg.Elegir() }
 
 func (s *Servicio) porNombre(n string) Proveedor {

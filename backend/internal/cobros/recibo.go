@@ -120,8 +120,14 @@ func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error
 		return ReciboEmitido{}, errCobro(strings.Replace(p, "circuito B", reglas.Circuito(ctx, tx), 1))
 	}
 	// Aparte de Revisar, que es el revisarPartes del TS con su golden: la
-	// fecha depende de hoy.
-	if p := RevisarFechasDeCheques(c.Partes, time.Now()); p != "" {
+	// fecha depende de hoy: el de la base, el mismo reloj que fecha el
+	// recibo (con el de la máquina, un reloj corrido de la base frenaba
+	// cheques que la base daba por buenos).
+	var hoy time.Time
+	if err := tx.QueryRow(ctx, `SELECT now()`).Scan(&hoy); err != nil {
+		return ReciboEmitido{}, err
+	}
+	if p := RevisarFechasDeCheques(c.Partes, hoy); p != "" {
 		return ReciboEmitido{}, errCobro(p)
 	}
 	total := TotalDePartes(importes(c.Partes))

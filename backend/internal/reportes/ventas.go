@@ -41,6 +41,12 @@ func Nuevo(pool *pgxpool.Pool, log *slog.Logger) *Servicio {
 	return &Servicio{pool: pool, lectura: pool, log: log, ahora: time.Now}
 }
 
+// ConReloj cambia el reloj del servicio (las pruebas: tres meses simulados).
+func (s *Servicio) ConReloj(ahora func() time.Time) *Servicio {
+	s.ahora = ahora
+	return s
+}
+
 // ConLectura manda los reportes pesados por su propio pool.
 func (s *Servicio) ConLectura(p *pgxpool.Pool) *Servicio {
 	s.lectura = p

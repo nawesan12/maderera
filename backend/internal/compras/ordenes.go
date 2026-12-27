@@ -209,7 +209,7 @@ func (s *Servicio) CrearOrden(ctx context.Context, ses *auth.Sesion, m map[strin
 	if err != nil {
 		return "", err
 	}
-	prometida, err := fechaPrometidaDe(o.FechaPrometida, time.Now())
+	prometida, err := fechaPrometidaDe(o.FechaPrometida, s.ahora())
 	if err != nil {
 		return "", err
 	}
@@ -356,7 +356,7 @@ func (s *Servicio) CambiarFechaPrometida(ctx context.Context, ses *auth.Sesion, 
 	}
 	var prometida *time.Time
 	if f := trimJS(fecha); f != "" {
-		p, err := fechaPrometidaDe(&f, time.Now())
+		p, err := fechaPrometidaDe(&f, s.ahora())
 		if err != nil {
 			return "", err
 		}

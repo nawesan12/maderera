@@ -653,9 +653,11 @@ type Periodo struct {
 	Clave     string
 }
 
-// LeerPeriodoMensual lee «aaaa-mm».
+// LeerPeriodoMensual lee «aaaa-mm». Sin mes, el de hoy en la Argentina
+// (tres meses simulados): en UTC, de 21 a 24 del último día del mes, el
+// libro IVA compras abría en el mes siguiente y el de ventas en el de hoy.
 func LeerPeriodoMensual(valor string, ahora time.Time) Periodo {
-	ahora = ahora.In(time.UTC)
+	ahora = ahora.In(fiscal.Argentina)
 	anioTexto, mesTexto, _ := strings.Cut(valor, "-")
 	if i := strings.Index(mesTexto, "-"); i >= 0 {
 		mesTexto = mesTexto[:i]

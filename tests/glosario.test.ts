@@ -38,6 +38,9 @@ const DESCARTADOS: { palabra: RegExp; usar: string }[] = [
 
 /** Las plantillas aprobadas en Meta: no se cambian desde acá. */
 const AFUERA = [
+  // El recibo en PDF sigue con «Tarjeta de débito» hasta rehacer su golden
+  // (ver el comentario en el archivo).
+  "backend/internal/pdf/recibo_partes.go",
   // La guía de cómo se escribe el manual nombra lo que no se dice.
   "docs/MANUAL/LEEME.md",
   "lib/whatsapp/plantillas-base.ts",

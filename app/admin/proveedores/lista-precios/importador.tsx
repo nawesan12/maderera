@@ -16,6 +16,7 @@ import {
 } from "./actions";
 import { buscarParaPedir } from "@/app/admin/compras/ordenes/actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoLista = {};
 
 /** Una fila apareada que no cambia ni el costo ni el precio. */
@@ -181,7 +182,7 @@ export function ImportadorDeLista({
           <button
             type="button"
             onClick={() => setDeshaciendo(true)}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border bg-card px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Undo2 className="h-4 w-4" aria-hidden />
             Deshacer la lista
@@ -397,7 +398,7 @@ export function ImportadorDeLista({
           <button
             type="submit"
             disabled={mirando}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             {mirando ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -778,7 +779,7 @@ function SinAparear({
             type="button"
             onClick={() => setAbierto((a) => !a)}
             aria-expanded={abierto}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border bg-card px-3 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Link2 className="h-4 w-4" aria-hidden />
             Es…

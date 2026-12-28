@@ -15,6 +15,7 @@ import {
 import { Hoja, Interruptor, Seccion } from "@/components/admin/formulario";
 import { crearEvento, type EstadoEvento } from "./actions";
 
+import { boton as estiloBoton } from "@/components/ui/boton";
 const inicial: EstadoEvento = {};
 
 /**
@@ -81,7 +82,7 @@ export function CrearEvento({ evento }: { evento?: EventoEditable } = {}) {
           setAviso(null);
           setAbierto(true);
         }}
-        className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+        className={estiloBoton({ tono: "secundario" })}
       >
         <Pencil className="h-4 w-4" />
         Editar
@@ -93,7 +94,7 @@ export function CrearEvento({ evento }: { evento?: EventoEditable } = {}) {
           setAviso(null);
           setAbierto(true);
         }}
-        className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark"
+        className={estiloBoton({})}
       >
         <Plus className="h-5 w-5" />
         Nuevo evento
@@ -188,7 +189,7 @@ export function CrearEvento({ evento }: { evento?: EventoEditable } = {}) {
           <button
             type="submit"
             disabled={creando}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+            className={estiloBoton({})}
           >
             {creando && <Loader2 className="h-4 w-4 animate-spin" />}
             {evento ? "Guardar" : "Crear"}
@@ -196,7 +197,7 @@ export function CrearEvento({ evento }: { evento?: EventoEditable } = {}) {
           <button
             type="button"
             onClick={() => setAbierto(false)}
-            className="inline-flex h-10 items-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={estiloBoton({ tono: "secundario" })}
           >
             Cancelar
           </button>

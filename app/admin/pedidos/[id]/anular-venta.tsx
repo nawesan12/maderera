@@ -14,6 +14,7 @@ import {
   type ResultadoAnulacion,
 } from "./anular-actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * «Anular» en la ficha de una venta del mostrador (casos de la dueña, 13).
  *
@@ -87,7 +88,7 @@ export function AnularVenta({ id, numero }: { id: string; numero: string }) {
       <button
         type="button"
         onClick={abrir}
-        className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted max-sm:h-11"
+        className={boton({ tono: "secundario" }, "max-sm:h-11")}
       >
         <Ban className="h-5 w-5" aria-hidden="true" />
         Anular venta

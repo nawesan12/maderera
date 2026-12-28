@@ -11,6 +11,7 @@ import { compararSucursales } from "@/lib/dal/admin/crecer";
 import { leerPeriodo, resolverPeriodo } from "@/lib/periodos";
 import { formatearMonto, formatearPorcentaje } from "@/components/admin/formato";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -67,7 +68,7 @@ export default async function SucursalesLadoALadoPage({ searchParams }: { search
         <a
           href={excel}
           title="Bajar en planilla de Excel"
-          className="inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           <Download className="h-5 w-5" aria-hidden="true" />
           Excel

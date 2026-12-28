@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { AlertCircle, Check, Link2, Loader2 } from "lucide-react";
 import { vincularCuentaWeb, type EstadoCliente } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 const estadoInicial: EstadoCliente = {};
 
 /**
@@ -57,7 +58,7 @@ export function AvisoCuentaWeb({
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({})}
         >
           {pendiente ? (
             <Loader2 className="h-5 w-5 animate-spin" />

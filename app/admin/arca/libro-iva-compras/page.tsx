@@ -14,6 +14,7 @@ import {
   numeroDeCompra,
 } from "@/lib/fiscal/comprobantes-compra";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -102,7 +103,7 @@ export default async function LibroIvaComprasPage({
             {/* El mismo .zip que el libro de ventas: la RG 4597 lleva los dos. */}
             <a
               href={`/admin/arca/libro-iva/digital?periodo=${periodo.clave}`}
-              className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               <Download className="h-4 w-4" />
               Libro IVA Digital

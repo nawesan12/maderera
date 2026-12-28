@@ -25,6 +25,7 @@ import {
 } from "@/lib/stock-ajuste";
 import { ajustarStock, type MotivoDeAjuste } from "./ajuste-actions";
 
+import { boton } from "@/components/ui/boton";
 type Extra = { contado?: number; motivo?: MotivoDeAjuste; pedido?: string; denuncia?: string };
 
 /**
@@ -136,7 +137,7 @@ export function AjusteRapido({
       <button
         onClick={() => ajustar(paso)}
         disabled={pendiente}
-        className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-md border px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+        className={boton({ tono: "secundario", tamano: "grande" }, "flex min-w-11 px-3 text-muted-foreground")}
         aria-label={`Sumar ${nombrePaso} de ${nombre} en ${sucursal}`}
       >
         {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
@@ -274,7 +275,7 @@ function CargaPorMedida({
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="flex h-11 items-center gap-1.5 rounded-md border px-3 text-base text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className={boton({ tono: "secundario", tamano: "grande" }, "flex text-muted-foreground")}
         aria-label={`Cargar una cantidad de ${nombre} en ${sucursal}`}
       >
         <Ruler className="h-4 w-4" aria-hidden="true" />
@@ -416,7 +417,7 @@ function CargaPorMedida({
                   <button
                     type="submit"
                     disabled={!sePuedeMover}
-                    className="h-11 shrink-0 rounded-md bg-accion px-4 text-base font-medium text-white hover:bg-brand-orange-dark disabled:opacity-40"
+                    className={boton({ tamano: "grande" })}
                   >
                     {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : "Anotar el robo"}
                   </button>
@@ -444,7 +445,7 @@ function CargaPorMedida({
                   <button
                     type="submit"
                     disabled={!sePuedeMover || pedido.trim() === ""}
-                    className="h-11 shrink-0 rounded-md bg-accion px-4 text-base font-medium text-white hover:bg-brand-orange-dark disabled:opacity-40"
+                    className={boton({ tamano: "grande" })}
                   >
                     {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : "Reponer"}
                   </button>

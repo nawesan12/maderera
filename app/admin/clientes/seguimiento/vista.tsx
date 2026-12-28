@@ -14,6 +14,7 @@ import { crearGestion, moverGestion } from "./actions";
 import { fechaCorta, formatearMonto, plural } from "@/lib/formato";
 import { CampoFecha } from "@/components/ui/campo-fecha";
 
+import { boton } from "@/components/ui/boton";
 /** Las cuatro etapas, con el color de estado que les corresponde. */
 const ETAPAS = [
   {
@@ -254,7 +255,7 @@ function Tarjeta({ gestion, deuda }: { gestion: GestionListada; deuda: Deudor | 
                 type="button"
                 disabled={trabajando || faltaFecha(e.valor)}
                 onClick={() => mover(e.valor)}
-                className="h-9 rounded-lg border border-linea px-2.5 text-sm font-medium transition-colors hover:bg-hundida disabled:opacity-50"
+                className={boton({ tono: "secundario", tamano: "chico" })}
               >
                 {e.titulo}
               </button>

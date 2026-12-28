@@ -34,6 +34,7 @@ import {
   type EstadoPersonal,
 } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const PUESTOS = Object.entries(ETIQUETA_ROL) as [RolStaff, string][];
 
 const CAMPO = "mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base";
@@ -331,7 +332,7 @@ function HastaCuando({
                 type="button"
                 disabled={guardando}
                 onClick={() => hacer("")}
-                className="inline-flex h-11 items-center rounded-lg border px-4 text-base font-medium hover:bg-muted disabled:opacity-60"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 Sacar la fecha
               </button>
@@ -433,7 +434,7 @@ export function FilaDeBaja({ persona }: { persona: ExPersona }) {
         <div className="flex flex-wrap gap-2">
         <Link
           href={enlaceALoQueHizo(persona.id)}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-base font-medium hover:bg-hundida"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           <History className="h-4 w-4" />
           Ver lo que hizo
@@ -451,7 +452,7 @@ export function FilaDeBaja({ persona }: { persona: ExPersona }) {
               }
             })
           }
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-base font-medium hover:bg-hundida disabled:opacity-60"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           {cambiando ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
           Volver a dar de alta
@@ -582,7 +583,7 @@ function LinkDeClave({ url, nombre, alCerrar }: { url: string; nombre: string; a
           void navigator.clipboard.writeText(url);
           setCopiado(true);
         }}
-        className="inline-flex h-11 items-center gap-2 rounded-lg border bg-background px-3.5 text-base font-medium transition-colors hover:bg-muted"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         {copiado ? "Copiado" : "Copiar link"}

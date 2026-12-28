@@ -25,6 +25,7 @@ import {
 import { guardarDatosEmisor, type EstadoFactura } from "../facturacion/actions";
 import { CampoFecha } from "@/components/ui/campo-fecha";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoFactura = {};
 
 export interface DatosEmisor {
@@ -233,7 +234,7 @@ export function FormularioEmisor({ emisor }: { emisor: DatosEmisor }) {
       <button
         type="submit"
         disabled={pendiente}
-        className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+        className={boton({})}
       >
         {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
         Guardar datos fiscales

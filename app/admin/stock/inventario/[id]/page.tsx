@@ -9,6 +9,7 @@ import { formatearCantidad } from "@/lib/unidades";
 import { esUuid } from "@/lib/uuid";
 import { CerrarInventario, SumarSector } from "./acciones";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -137,7 +138,7 @@ export default async function InventarioDetallePage({ params }: { params: Promis
       {inv.estado === "cerrado" && (
         <Link
           href="/admin/stock"
-          className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           Ver el stock
         </Link>

@@ -8,6 +8,7 @@ import { formatearMonto, plural } from "@/lib/formato";
 import { resumenDeMisPedidos } from "@/lib/cuenta/portal";
 import { puede } from "../sin-permiso";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
 export const instant = false;
 
@@ -41,7 +42,7 @@ export default async function MisPedidosPage({ searchParams }: { searchParams: P
         </p>
         <Link
           href="/catalogo"
-          className="mt-5 inline-flex h-11 items-center rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
+          className={boton({ tamano: "grande" }, "mt-5")}
         >
           {tx.t("cuenta.ver-catalogo")}
         </Link>

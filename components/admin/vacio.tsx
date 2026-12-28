@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
+import { boton } from "@/components/ui/boton";
 /**
  * El estado vacío de una lista del panel.
  *
@@ -46,7 +47,7 @@ export function Vacio({
         (esEnlace ? (
           <Link
             href={(accion as { href: string }).href}
-            className="inline-flex h-11 items-center rounded-lg bg-accion px-4 text-base font-medium text-white transition-opacity hover:opacity-90"
+            className={boton({ tamano: "grande" })}
           >
             {(accion as { texto: string }).texto}
           </Link>

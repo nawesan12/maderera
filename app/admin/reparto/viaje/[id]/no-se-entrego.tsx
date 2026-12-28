@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 import { noSeEntrego } from "../../actions";
 
+import { boton } from "@/components/ui/boton";
 /** Los de Go (entregas.MotivosDeNoEntrega), en el orden en que pasan. */
 const MOTIVOS_PARADA = ["No había nadie", "La dirección estaba mal", "No llegamos a tiempo"];
 const MOTIVOS_VIAJE = ["El camión no pudo seguir", "No llegamos a tiempo"];
@@ -66,7 +67,7 @@ export function NoSeEntrego({
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-linea px-3.5 text-base font-medium hover:bg-muted"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         <Undo2 className="h-4 w-4" aria-hidden="true" />
         {pedido ? "No se entregó" : "Volver con lo que falta"}
@@ -86,7 +87,7 @@ export function NoSeEntrego({
                 type="button"
                 disabled={pendiente}
                 onClick={() => elegir(m)}
-                className="flex h-12 items-center justify-between rounded-[10px] border border-linea px-4 text-left text-base font-medium hover:bg-muted disabled:opacity-60"
+                className={boton({ tono: "secundario", tamano: "grande" }, "flex justify-between text-left")}
               >
                 {m}
                 {pendiente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

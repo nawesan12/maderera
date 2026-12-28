@@ -9,7 +9,7 @@ import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import { avisoManual } from "@/lib/whatsapp/aviso-manual-datos";
 import { AlertTriangle, FileDown } from "lucide-react";
 import { EncabezadoFicha } from "@/components/admin/encabezado-ficha";
-import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
+import { EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { fechaCorta, formatearMonto } from "@/components/admin/formato";
 import { cantidadConUnidad, telefonoLegible } from "@/lib/formato";
 import { obtenerPresupuesto } from "@/lib/dal/admin/ventas";
@@ -86,7 +86,7 @@ export default async function FichaPresupuestoPage({
             {p.vencido && p.estado !== "vencido" && <EtiquetaEstado estado="vencido" />}
             {/* El motivo como etiqueta, junto al estado (M3S2-051). */}
             {p.motivoRechazo && (
-              <span className="estado-cerrado rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-semibold text-[var(--estado-tinta)]">
+              <span className={pastilla("cerrado")}>
                 {p.motivoRechazo}
               </span>
             )}

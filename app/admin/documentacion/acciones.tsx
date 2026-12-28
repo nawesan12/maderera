@@ -11,6 +11,7 @@ import {
   type EstadoDocumento,
 } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoDocumento = {};
 
 /** Cambiar quién ve el documento, o darlo de baja. */
@@ -43,7 +44,7 @@ export function AccionesDocumento({
           <button
             type="submit"
             disabled={cambiando}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             {cambiando ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -127,7 +128,7 @@ export function RestaurarDocumento({ id }: { id: string }) {
       <button
         type="submit"
         disabled={restaurando}
-        className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-linea px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         {restaurando ? (
           <Loader2 className="h-4 w-4 animate-spin" />

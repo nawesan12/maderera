@@ -17,6 +17,7 @@ import { Opciones, Seccion } from "@/components/admin/formulario";
 import { guardarProveedor, type EstadoProveedor } from "./actions";
 import { CampoFecha } from "@/components/ui/campo-fecha";
 
+import { boton } from "@/components/ui/boton";
 export interface FichaProveedor {
   id?: string;
   nombre: string;
@@ -283,7 +284,7 @@ export function FormularioProveedor({
         type="button"
         onClick={guardar}
         disabled={enCurso || !datos.nombre.trim()}
-        className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        className={boton({ tamano: "grande" })}
       >
         {enCurso && <Loader2 className="h-4 w-4 animate-spin" />}
         Guardar

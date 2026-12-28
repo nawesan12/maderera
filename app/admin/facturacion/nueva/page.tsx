@@ -9,6 +9,7 @@ import { valorDeRegla } from "@/lib/reglas";
 import type { CondicionIva } from "@/lib/fiscal/comprobantes";
 import { FormularioFacturaManual } from "./formulario";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -46,7 +47,7 @@ export default async function NuevaFacturaPage() {
           <h2 className="text-base font-medium">Falta cargar el CUIT</h2>
           <Link
             href="/admin/arca/configuracion"
-            className="mt-3 inline-flex h-10 items-center rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark"
+            className={boton({}, "mt-3")}
           >
             Cargar datos fiscales
           </Link>

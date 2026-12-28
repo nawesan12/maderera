@@ -35,6 +35,7 @@ import {
   subirFotoDeNosotros,
 } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 export interface Marca {
   id: string;
   nombre: string;
@@ -100,7 +101,7 @@ export function EditorDeNosotros({
         <Link
           href="/nosotros"
           target="_blank"
-          className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-border px-4 font-semibold transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           Ver la página
           <ExternalLink className="h-4 w-4" aria-hidden />

@@ -7,6 +7,7 @@ import {
   type EstadoAccion,
 } from "@/app/(public)/mi-cuenta/actions";
 
+import { boton } from "@/components/ui/boton";
 const estadoInicial: EstadoAccion = {};
 
 /**
@@ -77,7 +78,7 @@ export function RespuestaPresupuesto({
               name="respuesta"
               value="rechazado"
               disabled={pendiente}
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 font-medium text-white transition-colors hover:bg-destructive/90 disabled:opacity-60"
+              className={boton({ tono: "peligro", tamano: "grande" })}
             >
               {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
               Rechazar {numero}
@@ -104,7 +105,7 @@ export function RespuestaPresupuesto({
             // El naranja de la acción principal y no el verde de WhatsApp:
             // aceptar no abre WhatsApp, y el verde quedó solo para eso
             // (hallazgo 27; comité final).
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
+            className={boton({ tamano: "grande" })}
           >
             {pendiente ? (
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -8,6 +8,8 @@ import {
   type EstadoResena,
 } from "../resenas-actions";
 
+import { boton } from "@/components/ui/boton";
+import { pastilla } from "@/components/admin/etiqueta-estado";
 const inicial: EstadoResena = {};
 
 /**
@@ -32,7 +34,7 @@ export function FormularioResena({ item }: { item: ProductoResenable }) {
           {item.nombre}
           {item.medida && <span> · {item.medida}</span>}
         </span>
-        <span className="estado-espera inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+        <span className={pastilla("espera")}>
           <Check className="h-3.5 w-3.5" />
           Enviada
         </span>
@@ -105,7 +107,7 @@ export function FormularioResena({ item }: { item: ProductoResenable }) {
           <button
             type="submit"
             disabled={enviando}
-            className="mt-3 inline-flex h-11 items-center gap-2 rounded-[10px] bg-accion px-5 text-[15px] font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
+            className={boton({ tamano: "grande" }, "mt-3")}
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Enviar reseña

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Confirmar } from "@/components/admin/confirmar";
 import { darDeBajaProveedor, reactivarProveedor } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Dar de baja al proveedor, al pie de «Editar la ficha» y en rojo, como en
  * clientes (M2S1-038, M3S3-007): la acción existía y ninguna pantalla la
@@ -75,7 +76,7 @@ export function ReactivarProveedor({ id }: { id: string }) {
           }
         })
       }
-      className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+      className={boton({ tono: "secundario", tamano: "grande" }, "mt-2")}
     >
       <RotateCcw className="h-4 w-4" aria-hidden="true" />
       Volver a activarlo

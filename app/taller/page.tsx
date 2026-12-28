@@ -18,6 +18,7 @@ import { AvisoSinAcceso } from "@/components/admin/aviso-sin-acceso";
 import { PantallaPrendida } from "@/components/pantalla-prendida";
 import { miTamanoDeLetra } from "@/lib/dal/admin/letra";
 
+import { boton } from "@/components/ui/boton";
 export const metadata: Metadata = {
   title: "Taller · Cola de corte",
   robots: { index: false, follow: false },
@@ -117,7 +118,7 @@ export default async function TallerPage({
           <Link
             href="/admin/ayuda/pantalla-taller"
             aria-label="Cómo se usa"
-            className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
+            className={boton({ tono: "secundario", tamano: "grande" }, "min-w-11 px-3")}
           >
             <CircleHelp className="h-5 w-5" />
             <span className="hidden whitespace-nowrap xl:inline">Cómo se usa</span>
@@ -127,7 +128,7 @@ export default async function TallerPage({
             <Link
               href="/admin/cortes/mantenimiento"
               aria-label="Mantenimiento"
-              className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" }, "min-w-11 px-3")}
             >
               <Wrench className="h-5 w-5" />
               <span className="hidden whitespace-nowrap xl:inline">Mantenimiento</span>
@@ -138,7 +139,7 @@ export default async function TallerPage({
             <Link
               href="/admin/cortes"
               aria-label="Volver a Cortes"
-              className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[9px] border border-linea bg-card px-3 text-base font-medium transition-colors hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" }, "min-w-11 px-3")}
             >
               <LayoutDashboard className="h-5 w-5" />
               <span className="hidden whitespace-nowrap xl:inline">Volver a Cortes</span>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { cambiarAnchoDeSierra } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * El disco del trabajo, editable mientras no pasó por la máquina.
  *
@@ -67,7 +68,7 @@ export function SierraDelTrabajo({
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+          className={boton({ tono: "secundario", tamano: "chico" })}
         >
           {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
           Rehacer el plano

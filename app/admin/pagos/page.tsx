@@ -7,8 +7,7 @@ import { FiltroPeriodo } from "@/components/admin/filtro-periodo";
 import { leerPeriodo, resolverPeriodo } from "@/lib/periodos";
 import {
   AcentoEstado,
-  EtiquetaEstado,
-} from "@/components/admin/etiqueta-estado";
+  EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { fechaHora, formatearImporte, formatearMonto, plural } from "@/lib/formato";
 import {
   cobranzasDelPeriodo,
@@ -435,7 +434,7 @@ function Grupo({
               {pago.estado === "en_revision" && (pago.saldoCliente !== null || pago.duplicado) && (
                 <p className="mt-1 flex flex-wrap gap-1.5">
                   {pago.duplicado && (
-                    <span className="estado-problema rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-semibold">
+                    <span className={pastilla("problema")}>
                       Repetido
                     </span>
                   )}

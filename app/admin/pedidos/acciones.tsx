@@ -16,6 +16,8 @@ import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin
 import { revisarDocumentoDeRetiro } from "@/lib/entregas/documento";
 import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 
+import { boton } from "@/components/ui/boton";
+import { pastilla } from "@/components/admin/etiqueta-estado";
 type ResultadoDeAvance = { ok?: string; error?: string; autorizacion?: Autorizacion; firmaToken?: string; campo?: string };
 
 const SIGUIENTE: Record<string, string> = {
@@ -424,7 +426,7 @@ export function AccionesPedido({
                   </div>
                 )}
                 {avisaFlete && (
-                  <span className="estado-problema inline-block rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+                  <span className={pastilla("problema", "inline-block")}>
                     Flete sin cotizar
                   </span>
                 )}
@@ -572,7 +574,7 @@ export function CancelarPedido({ id, numero, cobrado }: { id: string; numero: st
               type="button"
               disabled={pendiente}
               onClick={cancelar}
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white disabled:opacity-50"
+              className={boton({ tono: "peligro", tamano: "grande" })}
             >
               {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
               Cancelar el pedido

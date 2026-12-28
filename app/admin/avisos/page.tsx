@@ -12,6 +12,7 @@ import {
 import { FilaAvisoEmail } from "./fila";
 import { Vacio } from "@/components/admin/vacio";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -50,7 +51,7 @@ export default async function AvisosPage() {
       >
         <Link
           href="/admin/whatsapp/configuracion"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <MessageCircle className="h-5 w-5" />
           Avisos de WhatsApp

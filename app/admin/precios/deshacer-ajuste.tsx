@@ -7,6 +7,7 @@ import { Undo2 } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
 import { deshacerUltimoAjuste } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Deshacer el último ajuste masivo. Un porcentaje mal tipeado (100 en vez de
  * 10) cambiaba miles de precios sin vuelta atrás; ahora vuelven al anterior,
@@ -30,7 +31,7 @@ export function DeshacerAjuste({
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+        className={boton({ tono: "secundario" })}
       >
         <Undo2 className="h-5 w-5" />
         Deshacer el último ajuste

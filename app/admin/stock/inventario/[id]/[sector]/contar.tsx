@@ -11,6 +11,7 @@ import { unidadConcordada } from "@/lib/formato";
 import { formatearCantidad } from "@/lib/unidades";
 import { contar, terminarSector } from "../../actions";
 
+import { boton } from "@/components/ui/boton";
 interface Contado {
   variantId: string;
   producto: string;
@@ -169,7 +170,7 @@ export function ContarSector({
                     type="button"
                     disabled={pendiente}
                     onClick={() => anotar(null)}
-                    className="inline-flex h-12 items-center justify-center rounded-lg border px-4 text-base font-medium hover:bg-muted"
+                    className={boton({ tono: "secundario", tamano: "grande" })}
                   >
                     Sacar de este sector
                   </button>
@@ -269,7 +270,7 @@ export function ContarSector({
           type="button"
           disabled={pendiente}
           onClick={() => marcar(!terminado)}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border px-5 text-base font-semibold hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" }, "w-full")}
         >
           {!terminado && <Check className="h-5 w-5 text-brand-green" aria-hidden="true" />}
           {terminado ? "Volver a abrir este sector" : "Terminé este sector"}

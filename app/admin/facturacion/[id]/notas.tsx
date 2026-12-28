@@ -9,6 +9,7 @@ import { acreditarParcial, debitar, type EstadoFactura } from "../actions";
 import { Confirmar } from "@/components/admin/confirmar";
 import { Devolucion } from "./devolucion";
 
+import { boton } from "@/components/ui/boton";
 interface Renglon {
   id: string;
   descripcion: string;
@@ -91,7 +92,7 @@ export function NotasSobreElComprobante({
             <button
               type="button"
               onClick={() => setModo("credito")}
-              className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-linea px-3.5 text-base font-medium hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               {devolucion ? <Undo2 className="h-4 w-4" /> : <MinusCircle className="h-4 w-4" />}
               {devolucion ? "Devolución" : reverso}
@@ -101,7 +102,7 @@ export function NotasSobreElComprobante({
             <button
               type="button"
               onClick={() => setModo("debito")}
-              className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-linea px-3.5 text-base font-medium hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               <PlusCircle className="h-4 w-4" />
               Nota de débito
@@ -262,7 +263,7 @@ export function NotasSobreElComprobante({
             algunaMala ||
             importeDeLaNota <= 0
           }
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className={boton({ tamano: "grande" })}
         >
           {enCurso && <Loader2 className="h-4 w-4 animate-spin" />}
           Emitir

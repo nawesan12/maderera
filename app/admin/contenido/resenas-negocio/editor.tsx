@@ -30,6 +30,7 @@ import {
 } from "@/components/admin/formulario";
 import { CampoFecha } from "@/components/ui/campo-fecha";
 
+import { boton } from "@/components/ui/boton";
 /** `vuelta` cuenta las guardadas: el formulario se arma de nuevo, vacío. */
 type EstadoDelEditor = EstadoResena & { vuelta: number };
 
@@ -112,7 +113,7 @@ export function EditorDeResenas({
                 setAviso(r.error ?? r.ok ?? null);
               })
             }
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+            className={boton({ tono: "secundario" })}
           >
             {trayendo ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -163,7 +164,7 @@ export function EditorDeResenas({
           <button
             type="submit"
             disabled={guardando}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+            className={boton({})}
           >
             {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
             Guardar
@@ -367,7 +368,7 @@ function EditarResena({ resena, alTerminar }: { resena: ResenaEditable; alTermin
         <button
           type="submit"
           disabled={guardando}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({})}
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           Guardar
@@ -375,7 +376,7 @@ function EditarResena({ resena, alTerminar }: { resena: ResenaEditable; alTermin
         <button
           type="button"
           onClick={alTerminar}
-          className="h-10 rounded-lg border border-linea px-3.5 text-base font-medium transition-colors hover:bg-hundida"
+          className={boton({ tono: "secundario" })}
         >
           Cancelar
         </button>

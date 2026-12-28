@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Clock, Loader2, MapPin, MessageCircle, Phone, type LucideIcon } from "lucide-react";
 import { guardarContacto } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 interface Sucursal {
   slug: string;
   nombre: string;
@@ -150,7 +151,7 @@ export function EditorDeContacto({ whatsapp, sucursales }: { whatsapp: string; s
             type="button"
             onClick={guardar}
             disabled={pendiente || cuantos === 0}
-            className="inline-flex h-12 items-center gap-2 rounded-lg bg-accion px-6 text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
+            className={boton({ tamano: "grande" })}
           >
             {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
             Guardar

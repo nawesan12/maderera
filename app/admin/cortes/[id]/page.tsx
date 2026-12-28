@@ -29,6 +29,7 @@ import { api, datos } from "@/lib/api/servidor";
 import { RetazosDelCorte } from "./retazos";
 import type { Metadata } from "next";
 
+import { boton } from "@/components/ui/boton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Corte" };
 
@@ -283,7 +284,7 @@ export default async function FichaCortePage({
               <Link
                 href={`/hoja-de-corte/${corte.id}`}
                 target="_blank"
-                className="inline-flex h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-base font-medium transition-colors hover:bg-muted sm:flex-none sm:gap-1.5 sm:px-3"
+                className={boton({ tono: "secundario", tamano: "grande" }, "flex-auto whitespace-nowrap sm:flex-none sm:gap-1.5 sm:px-3")}
               >
                 <ListChecks className="h-5 w-5 shrink-0" />
                 Hoja de corte
@@ -291,7 +292,7 @@ export default async function FichaCortePage({
               <Link
                 href={`/plano/${corte.id}`}
                 target="_blank"
-                className="inline-flex h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-base font-medium transition-colors hover:bg-muted sm:flex-none sm:gap-1.5 sm:px-3"
+                className={boton({ tono: "secundario", tamano: "grande" }, "flex-auto whitespace-nowrap sm:flex-none sm:gap-1.5 sm:px-3")}
               >
                 <Map className="h-5 w-5 shrink-0" />
                 Plano

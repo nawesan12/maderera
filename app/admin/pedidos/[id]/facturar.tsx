@@ -7,6 +7,7 @@ import { facturarPedido, type EstadoFactura } from "@/app/admin/facturacion/acti
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatearCuit, formatearMonto } from "@/lib/formato";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoFactura = {};
 
 /** Lo que se va a emitir, para confirmarlo antes (la letra, a quién y cuánto). */
@@ -56,7 +57,7 @@ export function BotonFacturar({
     return (
       <Link
         href={`/admin/facturacion/${comprobante.id}`}
-        className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+        className={boton({ tono: "secundario" })}
       >
         <ReceiptText className="h-5 w-5" />
         Ver comprobante

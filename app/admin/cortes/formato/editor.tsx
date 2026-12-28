@@ -36,6 +36,7 @@ import {
   sinReiniciar,
 } from "@/components/admin/formulario";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoPerfil = {};
 
 /**
@@ -106,7 +107,7 @@ export function EditorDeFormato({
               <button
                 type="button"
                 onClick={() => setEditando(editando === p.id ? null : p.id)}
-                className="h-9 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+                className={boton({ tono: "secundario", tamano: "chico" })}
               >
                 {editando === p.id ? "Cerrar" : "Editar"}
               </button>
@@ -125,7 +126,7 @@ export function EditorDeFormato({
         <button
           type="button"
           onClick={() => setEditando("nuevo")}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Plus className="h-4 w-4" />
           {perfiles.length === 0
@@ -363,7 +364,7 @@ function Formulario({ perfil }: { perfil?: CuttingExportProfile }) {
                         { clave, encabezado: COLUMNAS[clave] },
                       ])
                     }
-                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+                    className={boton({ tono: "secundario", tamano: "grande" })}
                   >
                     <Plus className="h-3.5 w-3.5" />
                     {COLUMNAS[clave]}
@@ -397,7 +398,7 @@ function Formulario({ perfil }: { perfil?: CuttingExportProfile }) {
         <button
           type="submit"
           disabled={guardando}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({})}
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           Guardar

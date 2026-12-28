@@ -59,6 +59,7 @@ import { PanelCliente } from "./panel-cliente";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatearMonto, formatearPeso } from "@/lib/formato";
 
+import { boton } from "@/components/ui/boton";
 const estadoInicial: EstadoWhatsapp = {};
 
 /** Las reacciones que se usan de verdad para contestar sin escribir. */
@@ -476,7 +477,7 @@ export function Hilo({
                   type="button"
                   onClick={() => setModo("documento")}
                   aria-label="Documento"
-                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-base transition-colors hover:bg-muted sm:px-3"
+                  className={boton({ tono: "secundario", tamano: "grande" }, "min-w-11 px-3 sm:px-3")}
                   title="Mandar un presupuesto, una factura, un remito, un recibo o el resumen de cuenta"
                 >
                   <FileText className="h-5 w-5" />
@@ -487,7 +488,7 @@ export function Hilo({
                   onClick={() => setModo("plantilla")}
                   aria-label="Mensaje preparado"
                   title="Mensaje preparado"
-                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-base transition-colors hover:bg-muted sm:px-3"
+                  className={boton({ tono: "secundario", tamano: "grande" }, "min-w-11 px-3 sm:px-3")}
                 >
                   <MessageSquareText className="h-5 w-5" />
                   <span className="hidden @2xl:inline">Preparado</span>
@@ -804,7 +805,7 @@ function Adjunto({ mensaje }: { mensaje: MensajeDeLaBandeja }) {
                 setError(r.error ?? null);
               })
             }
-            className="mt-1.5 inline-flex h-9 items-center gap-1.5 rounded-lg border bg-background px-2.5 font-medium text-foreground hover:bg-muted disabled:opacity-60"
+            className={boton({ tono: "secundario", tamano: "chico" }, "mt-1.5")}
           >
             {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
             Volver a intentar
@@ -1013,7 +1014,7 @@ function FormularioEstado({ conversacionId, estado }: { conversacionId: string; 
       <button
         type="submit"
         disabled={pendiente}
-        className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60 sm:h-10"
+        className={boton({ tono: "secundario", tamano: "grande" }, "sm:h-10")}
       >
         {pendiente ? (
           <Loader2 className="h-5 w-5 animate-spin" />

@@ -23,6 +23,7 @@ import {
 import { BotonEscanear } from "@/components/escanear-codigo";
 import { buscarEnMostrador, presupuestoParaLaVenta, retazoParaLaVenta, ventaPorNumero } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 /** «P-2026-0020», «p-2026-20» o «P2026-20»: el número de un presupuesto. */
 const ES_PRESUPUESTO = /^\s*p-?\d{4}-\d{1,6}\s*$/i;
 
@@ -486,7 +487,7 @@ export function Buscador({
               onSuelta(consulta);
               setTexto("");
             }}
-            className="mt-2.5 inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+            className={boton({ tono: "secundario", tamano: "grande" }, "mt-2.5")}
           >
             <PenLine className="h-4 w-4" />
             Cargarlo a mano

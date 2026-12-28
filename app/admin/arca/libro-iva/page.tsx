@@ -10,6 +10,7 @@ import { nombreComprobante, numeroFormateado } from "@/lib/fiscal/comprobantes";
 import { requireStaffRole } from "@/lib/dal/session";
 import { Descarga } from "@/components/admin/descarga";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -93,7 +94,7 @@ export default async function LibroIvaPage({
         {listo ? (
           <a
             href={`/admin/arca/libro-iva/digital?periodo=${actual}`}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Download className="h-5 w-5" />
             {/* Sin ventas autorizadas, el archivo trae solo las compras

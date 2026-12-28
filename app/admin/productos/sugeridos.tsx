@@ -11,6 +11,7 @@ import {
 } from "./sugeridos-actions";
 import type { SugeridoCargado } from "@/lib/dal/admin/products";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoSugeridos = {};
 
 interface Candidato {
@@ -185,7 +186,7 @@ function Lista({
           <button
             type="submit"
             disabled={!elegido || agregando}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-50"
+            className={boton({ tono: "secundario" })}
           >
             {agregando ? (
               <Loader2 className="h-4 w-4 animate-spin" />

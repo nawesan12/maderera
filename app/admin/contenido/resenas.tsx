@@ -6,6 +6,7 @@ import type { ResenaParaModerar } from "@/lib/dal/admin/contenido";
 import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
 import { moderarResena, type EstadoContenido } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoContenido = {};
 
 /**
@@ -75,7 +76,7 @@ export function Resenas({ resenas }: { resenas: ResenaParaModerar[] }) {
                         type="submit"
                         name="estado"
                         value="publicada"
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+                        className={boton({ tono: "secundario", tamano: "grande" })}
                       >
                         <Check className="h-4 w-4 text-verde-texto" />
                         Publicar
@@ -84,7 +85,7 @@ export function Resenas({ resenas }: { resenas: ResenaParaModerar[] }) {
                         type="submit"
                         name="estado"
                         value="rechazada"
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+                        className={boton({ tono: "secundario", tamano: "grande" })}
                       >
                         <X className="h-4 w-4 text-destructive" />
                         Rechazar

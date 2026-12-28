@@ -24,6 +24,7 @@ import {
 import { NOMBRE_DEL_MEDIO } from "./medios";
 import type { VentaDeHoy } from "./tipos";
 
+import { boton } from "@/components/ui/boton";
 /** Lo que vuelve con «Rehacer» además de los renglones. */
 export interface DatosParaRehacer {
   customerId: string | null;
@@ -381,7 +382,7 @@ export function VentasDeHoy({
                   <button
                     disabled={trabajando || !motivo.trim()}
                     onClick={() => anular(undefined, false)}
-                    className="inline-flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-accion text-lg font-bold text-white transition-colors hover:bg-accion-hover disabled:opacity-40"
+                    className={boton({ tamano: "enorme" }, "min-w-0 flex-1")}
                   >
                     <Undo2 className="h-5 w-5" />
                     Anular la venta
@@ -393,7 +394,7 @@ export function VentasDeHoy({
                       type="button"
                       disabled={trabajando || !motivo.trim()}
                       onClick={() => anular(undefined, true)}
-                      className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl border border-linea px-4 text-base font-semibold transition-colors hover:bg-hundida disabled:opacity-40"
+                      className={boton({ tono: "secundario", tamano: "enorme" })}
                     >
                       <RotateCcw className="h-4 w-4" />
                       Rehacer
@@ -551,7 +552,7 @@ function DevolucionSinFactura({
             type="button"
             disabled={!puede}
             onClick={() => devolver()}
-            className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-accion text-lg font-bold text-white transition-colors hover:bg-accion-hover disabled:opacity-40"
+            className={boton({ tamano: "enorme" }, "w-full")}
           >
             {enCurso && <Loader2 className="h-5 w-5 animate-spin" />}
             Devolver {importe > 0 ? formatearImporte(importe) : ""}

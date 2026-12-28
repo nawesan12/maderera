@@ -16,6 +16,7 @@ import { cantidadDelRenglon, esLineaDelCorte, type LineaDeVenta } from "@/lib/mo
 import { enfocar } from "./atajos";
 import { cortoDe, parteDe, type Presentacion } from "@/lib/ventas/forma-de-venta";
 
+import { boton } from "@/components/ui/boton";
 /** «media placa», «medias placas», «× ¼ en cruz». */
 function cantidadDeFraccion(cantidad: number, p: Exclude<Presentacion, null>): string {
   if (p.startsWith("media")) return cantidad === 1 ? "media placa" : "medias placas";
@@ -175,7 +176,7 @@ export function Lineas({
                     <button
                       type="button"
                       onClick={() => onEditarCorte(corteId)}
-                      className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-linea px-3 text-base font-medium transition-colors hover:bg-hundida"
+                      className={boton({ tono: "secundario", tamano: "grande" })}
                     >
                       <Scissors className="h-4 w-4" />
                       Corregir
@@ -275,7 +276,7 @@ export function Lineas({
               <button
                 type="button"
                 onClick={() => onEditarCorte(c.id)}
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-linea px-3 text-base font-medium transition-colors hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 <Scissors className="h-4 w-4" />
                 Corregir
@@ -398,7 +399,7 @@ function Vaciar({ onVaciar, onNoVaciar }: { onVaciar: () => void; onNoVaciar: ()
           setArmado(false);
           onVaciar();
         }}
-        className="h-10 rounded-lg bg-destructive px-4 text-base font-semibold text-white transition-colors hover:bg-destructive/90"
+        className={boton({ tono: "peligro" })}
       >
         Vaciar
       </button>
@@ -408,7 +409,7 @@ function Vaciar({ onVaciar, onNoVaciar }: { onVaciar: () => void; onNoVaciar: ()
         autoFocus
         onMouseDown={(e) => e.preventDefault()}
         onClick={no}
-        className="h-10 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+        className={boton({ tono: "secundario" })}
       >
         No
       </button>

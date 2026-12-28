@@ -13,6 +13,7 @@ import { puedeEntrar } from "@/lib/roles";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
 import type { Metadata } from "next";
 
+import { boton } from "@/components/ui/boton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Cortes" };
 
@@ -81,7 +82,7 @@ export default async function CortesPage({
           <>
             <Link
               href="/admin/cortes/formato"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               <Settings2 className="h-5 w-5" />
               Formato para la máquina
@@ -89,7 +90,7 @@ export default async function CortesPage({
 
             <Link
               href="/admin/cortes/tarifas"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               <DollarSign className="h-5 w-5" />
               Tarifas
@@ -103,7 +104,7 @@ export default async function CortesPage({
             hacia `/atencion`. */}
         <Link
           href="/taller"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Maximize2 className="h-5 w-5" />
           Abrir la pantalla del taller

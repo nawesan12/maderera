@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import { esVersionVieja, recargarUnaVez, reintentar } from "@/lib/version-nueva";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Algo se rompió en el panel.
  *
@@ -60,7 +61,7 @@ export default function ErrorPanel({
           </button>
           <Link
             href="/admin"
-            className="flex h-11 items-center rounded-lg border border-linea px-5 text-base font-medium transition-colors hover:bg-hundida"
+            className={boton({ tono: "secundario", tamano: "grande" }, "flex")}
           >
             Ir al resumen
           </Link>

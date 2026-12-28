@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { boton } from "@/components/ui/boton";
 /**
  * El botón que baja los asientos para el estudio.
  *
@@ -86,7 +87,7 @@ export function ExportarAsientos({
             <button
               type="button"
               onClick={() => setAbierto(false)}
-              className="h-11 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               Mejor los reviso
             </button>

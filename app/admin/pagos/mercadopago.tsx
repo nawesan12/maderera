@@ -12,6 +12,7 @@ import { CreditCard, FlaskConical, Link2, Unlink } from "lucide-react";
 import { fechaCorta } from "@/lib/formato";
 import type { CuentaMercadoPago } from "@/lib/dal/admin/pagos";
 
+import { pastilla } from "@/components/admin/etiqueta-estado";
 /*
  * La cuenta de Mercado Pago con la que cobra la tienda (backend/internal/pagos
  * conexion.go). Conectar es un enlace y no una acción: termina en la pantalla
@@ -57,7 +58,7 @@ export function ConexionMercadoPago({
         <CreditCard className="h-5 w-5" />
         Mercado Pago
         {cuenta.vencida && (
-          <span className="estado-problema rounded-full bg-[var(--estado-fondo)] px-2 text-sm text-[var(--estado-tinta)]">
+          <span className={pastilla("problema")}>
             vencida
           </span>
         )}

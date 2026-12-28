@@ -8,6 +8,7 @@ import { leerMedida, medidaDeRetazo } from "@/lib/retazos";
 import { esUuid } from "@/lib/uuid";
 import { GuardarRetazo, ListaDeRetazos } from "./lista";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -58,7 +59,7 @@ export default async function RetazosPage({
           <a
             href={`/etiquetas-de-retazos?r=${retazos.map((r) => r.id).join(",")}`}
             target="_blank"
-            className="inline-flex h-11 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Barcode className="h-5 w-5" aria-hidden="true" />
             {retazos.length === 1 ? "Imprimir la etiqueta" : `Imprimir las ${retazos.length} etiquetas`}

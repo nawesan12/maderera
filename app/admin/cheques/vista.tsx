@@ -44,6 +44,7 @@ import {
 } from "./actions";
 import { CampoFecha } from "@/components/ui/campo-fecha";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoCheque = {};
 
 /**
@@ -321,7 +322,7 @@ export function AccionesDeCheque({
                     type="button"
                     onClick={() => setMotivo(m)}
                     aria-pressed={motivo === m}
-                    className="h-11 rounded-lg border border-linea px-3.5 text-base font-medium transition-colors hover:bg-hundida aria-pressed:border-foreground aria-pressed:bg-hundida"
+                    className={boton({ tono: "secundario", tamano: "grande" }, "aria-pressed:border-foreground aria-pressed:bg-hundida")}
                   >
                     {m}
                   </button>
@@ -349,14 +350,14 @@ export function AccionesDeCheque({
               <button
                 type="button"
                 onClick={() => setRechazando(false)}
-                className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 Volver
               </button>
               <button
                 type="submit"
                 disabled={pendiente || !motivo.trim()}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white disabled:opacity-50"
+                className={boton({ tono: "peligro", tamano: "grande" })}
               >
                 {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
                 {estado === "cartera" ? "Devolver" : "Rechazar"}
@@ -684,7 +685,7 @@ export function AccionesDeReclamo({ id, numero, importe }: { id: string; numero:
       <button
         type="button"
         onClick={() => setResultado("perdido")}
-        className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida sm:flex-none"
+        className={boton({ tono: "secundario", tamano: "grande" }, "flex-1 sm:flex-none")}
       >
         Se perdió
       </button>
@@ -731,7 +732,7 @@ export function AccionesDeReclamo({ id, numero, importe }: { id: string; numero:
               <button
                 type="button"
                 onClick={cerrar}
-                className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 Volver
               </button>

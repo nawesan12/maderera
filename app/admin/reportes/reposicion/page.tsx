@@ -22,6 +22,7 @@ import { Vacio } from "@/components/admin/vacio";
 import { leerPagina, Paginador, POR_PAGINA } from "@/components/admin/paginador";
 import { BuscadorReposicion } from "./buscador";
 
+import { boton } from "@/components/ui/boton";
 export const metadata: Metadata = { title: "Reposición" };
 
 const PERIODOS = [30, 60, 90] as const;
@@ -156,7 +157,7 @@ export default async function ReposicionPage({
       >
         <a
           href={`${urlExportar}&formato=xlsx`}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Download className="h-5 w-5" />
           Excel
@@ -165,7 +166,7 @@ export default async function ReposicionPage({
           href={`${urlExportar}&formato=pdf`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <FileText className="h-5 w-5" />
           PDF

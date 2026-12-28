@@ -15,6 +15,7 @@ import {
   type EstadoAccionPago,
 } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoAccionPago = {};
 
 /**
@@ -88,7 +89,7 @@ export function AccionesCobro({
           href={comprobanteUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "chico" })}
         >
           <ExternalLink className="h-4 w-4" />
           Comprobante
@@ -121,7 +122,7 @@ export function AccionesCobro({
             <button
               type="submit"
               disabled={conciliando}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accion px-3 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+              className={boton({ tamano: "chico" })}
             >
               {conciliando ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -181,7 +182,7 @@ export function AccionesCobro({
                   <button
                     type="submit"
                     disabled={conciliando || !motivo.trim()}
-                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white disabled:opacity-50"
+                    className={boton({ tono: "peligro", tamano: "grande" })}
                   >
                     {conciliando && <Loader2 className="h-4 w-4 animate-spin" />}
                     Rechazar
@@ -200,7 +201,7 @@ export function AccionesCobro({
             <button
               type="submit"
               disabled={consultando}
-              className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               {consultando ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

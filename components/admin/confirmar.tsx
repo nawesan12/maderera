@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { boton } from "@/components/ui/boton";
 
 /**
  * "¿Seguro?", una sola vez y para todo el panel.
@@ -65,7 +66,7 @@ export function Confirmar({
           <button
             type="button"
             onClick={alCerrar}
-            className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             {cancelar}
           </button>
@@ -73,9 +74,7 @@ export function Confirmar({
             type="button"
             disabled={pendiente}
             onClick={alConfirmar}
-            className={`inline-flex h-11 items-center gap-2 rounded-lg px-4 text-base font-medium transition-opacity disabled:opacity-50 ${
-              peligro ? "bg-destructive text-white" : "boton-accion"
-            }`}
+            className={boton({ tono: peligro ? "peligro" : "principal", tamano: "grande" })}
           >
             {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
             {confirmar}

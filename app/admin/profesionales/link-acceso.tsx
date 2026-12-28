@@ -5,6 +5,7 @@ import { Check, Copy, KeyRound, Loader2, MessageCircle } from "lucide-react";
 import { linkDeAcceso } from "./actions";
 import { enlaceWaMe } from "@/lib/whatsapp/aviso-manual";
 
+import { boton } from "@/components/ui/boton";
 /**
  * El link de acceso de un profesional aprobado que no tiene clave: se genera
  * uno nuevo cada vez (la base guarda solo su huella) y se copia o se manda
@@ -29,7 +30,7 @@ export function LinkDeAcceso({ id }: { id: string }) {
               else setError(r.error ?? "No se pudo generar el link.");
             })
           }
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+          className={boton({ tono: "secundario" })}
         >
           {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
           Link de acceso
@@ -48,7 +49,7 @@ export function LinkDeAcceso({ id }: { id: string }) {
           void navigator.clipboard.writeText(link.url);
           setCopiado(true);
         }}
-        className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+        className={boton({ tono: "secundario" })}
       >
         {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         {copiado ? "Copiado" : "Copiar link"}

@@ -12,6 +12,7 @@ import {
 } from "./medios";
 import { CampoFecha } from "@/components/ui/campo-fecha";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Los datos de un cheque en el mostrador: banco, número y fecha de pago.
  *
@@ -305,7 +306,7 @@ export function PagoPartido({
               <button
                 type="button"
                 onClick={() => onPartes(partes.filter((_, j) => j !== i))}
-                className="h-11 shrink-0 rounded-lg border border-linea px-3 text-base font-medium text-muted-foreground hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" }, "text-muted-foreground")}
               >
                 Sacar
               </button>
@@ -429,7 +430,7 @@ export function PagoPartido({
                   },
                 ])
               }
-              className="inline-flex h-11 items-center rounded-lg border border-linea px-3.5 text-base font-medium text-muted-foreground hover:bg-hundida hover:text-foreground"
+              className={boton({ tono: "secundario", tamano: "grande" }, "text-muted-foreground")}
             >
               + Otro pago
             </button>
@@ -443,7 +444,7 @@ export function PagoPartido({
                 const [a, b] = mitadYMitad(total);
                 onPartes(partes.map((p, j) => ({ ...p, importe: importeParaElCampo(j === 0 ? a : b) })));
               }}
-              className="inline-flex h-11 items-center rounded-lg border border-linea px-3.5 text-base font-medium text-muted-foreground hover:bg-hundida hover:text-foreground"
+              className={boton({ tono: "secundario", tamano: "grande" }, "text-muted-foreground")}
             >
               Mitad y mitad
             </button>
@@ -451,7 +452,7 @@ export function PagoPartido({
           <button
             type="button"
             onClick={() => onPartes(null)}
-            className="inline-flex h-11 items-center rounded-lg border border-linea px-3.5 text-base font-medium text-muted-foreground hover:bg-hundida hover:text-foreground"
+            className={boton({ tono: "secundario", tamano: "grande" }, "text-muted-foreground")}
           >
             Un solo medio
           </button>

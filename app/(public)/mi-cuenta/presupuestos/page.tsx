@@ -17,6 +17,7 @@ import { mensajeDeConsulta } from "@/lib/cuenta/portal";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { puede, SinPermiso } from "../sin-permiso";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
 export const instant = false;
 
@@ -77,7 +78,7 @@ export default async function MisPresupuestosPage() {
           )}
           <Link
             href="/catalogo"
-            className="inline-flex h-11 items-center rounded-lg border bg-card px-5 font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             {tx.t("cuenta.ver-catalogo")}
           </Link>
@@ -93,7 +94,7 @@ export default async function MisPresupuestosPage() {
         {laTienda.activa ? (
           <Link
             href="/catalogo"
-            className="inline-flex h-11 items-center rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
+            className={boton({ tamano: "grande" })}
           >
             {tx.t("cuenta.presupuestos.otro")}
           </Link>

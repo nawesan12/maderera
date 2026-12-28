@@ -20,6 +20,7 @@ import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin
 import { CampoFecha } from "@/components/ui/campo-fecha";
 import { descuentoPorMedioDePago, montoDelDescuentoDePago, type EscalaDePago } from "@/lib/precios/medio-pago";
 
+import { boton } from "@/components/ui/boton";
 export interface ZonaParaPedido {
   nombre: string;
   costo: number;
@@ -255,7 +256,7 @@ export function AccionesPresupuesto({
                   type="button"
                   disabled={!motivo || pendiente}
                   onClick={() => motivo && cambiar("rechazado", motivo, () => setRechazando(false))}
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white disabled:opacity-50"
+                  className={boton({ tono: "peligro", tamano: "grande" })}
                 >
                   {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
                   Rechazar

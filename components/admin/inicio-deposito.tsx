@@ -10,6 +10,7 @@ import { paraEntregar, paraPreparar } from "@/lib/inicio";
 import { formatearDecimal } from "@/lib/unidades";
 import { plural } from "@/lib/formato";
 
+import { pastilla } from "@/components/admin/etiqueta-estado";
 /** Cuántos renglones muestra cada lista antes del «Ver los N». */
 const TOPE = 5;
 
@@ -297,7 +298,7 @@ function Pedido({
 
 function ChipSinCobrar() {
   return (
-    <span className="estado-espera inline-flex rounded-full bg-[var(--estado-fondo)] px-2 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+    <span className={pastilla("espera")}>
       Sin cobrar
     </span>
   );

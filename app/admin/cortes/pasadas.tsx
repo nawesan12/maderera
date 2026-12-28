@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { cargarPasadas } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * El número de pasadas, que es lo que hace cobrable el trabajo.
  *
@@ -64,7 +65,7 @@ export function CargarPasadas({
       <button
         type="submit"
         disabled={pendiente}
-        className="inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
         Guardar

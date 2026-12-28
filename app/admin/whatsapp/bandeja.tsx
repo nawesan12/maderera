@@ -194,7 +194,7 @@ export function Bandeja({
           {/* Pastillas con fondo, no texto gris suelto: no se veía que se
               pudieran tocar, y la elegida en naranja claro no llegaba al
               contraste en oscuro. */}
-          <nav className="flex flex-wrap gap-1.5" aria-label="Filtrar conversaciones">
+          <nav className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar conversaciones">
             {FILTROS.map((f) => {
               const cantidad = f.contador ? contadores[f.contador] : 0;
               return (

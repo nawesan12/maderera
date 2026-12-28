@@ -11,6 +11,7 @@ import { puedeEntrar } from "@/lib/roles";
 import { compradoYVendido } from "@/lib/dal/admin/crecer";
 import { cantidadConUnidad, formatearMonto } from "@/lib/formato";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -63,7 +64,7 @@ export default async function CompradoYVendidoPage({
           />
           <button
             type="submit"
-            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Search className="h-4 w-4" aria-hidden />
             Buscar

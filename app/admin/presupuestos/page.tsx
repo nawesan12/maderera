@@ -5,8 +5,7 @@ import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { Button } from "@/components/ui/button";
 import {
   AcentoEstado,
-  EtiquetaEstado,
-} from "@/components/admin/etiqueta-estado";
+  EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { FiltroEstado } from "@/components/admin/filtro-estado";
 import { GrupoListado } from "@/components/admin/grupo";
 import {
@@ -291,7 +290,7 @@ function Tarjeta({ presupuesto: p }: { presupuesto: PresupuestoListado }) {
             {/* El que se acaba de emitir encabeza la lista (Go) y se marca:
                 el vendedor lo buscaba entre los aceptados (jornada, 6). */}
             {esRecienHecho(p.createdAt) && (
-              <span className="estado-info rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-semibold text-[var(--estado-tinta)]">
+              <span className={pastilla("info")}>
                 Recién hecho
               </span>
             )}

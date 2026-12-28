@@ -24,6 +24,7 @@ import { CampoPin, type ADistancia, type Autorizacion } from "@/components/autor
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import type { AvisoManualListo } from "@/lib/whatsapp/aviso-manual-datos";
 
+import { boton } from "@/components/ui/boton";
 export function Cobro({
   cheque,
   onCheque,
@@ -701,7 +702,7 @@ export function Cobro({
             <Link
               href={`/admin/facturacion?pedido=${ultima.orderId}`}
               target="_blank"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               <Plus className="h-4 w-4 shrink-0" />
               Facturar
@@ -716,7 +717,7 @@ export function Cobro({
               <Link
                 href={`/admin/pedidos/${ultima.orderId}`}
                 target="_blank"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 <FileText className="h-4 w-4" />
                 Registrar retiro
@@ -725,7 +726,7 @@ export function Cobro({
               <Link
                 href={`/remito/${ultima.remitoId}`}
                 target="_blank"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 <Printer className="h-4 w-4" />
                 Remito
@@ -735,7 +736,7 @@ export function Cobro({
                 type="button"
                 onClick={onRemito}
                 disabled={enviando}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida disabled:opacity-50"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 <FileText className="h-4 w-4 shrink-0" />
                 Remito

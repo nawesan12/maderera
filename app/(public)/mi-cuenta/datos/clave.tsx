@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { KeyRound, Loader2 } from "lucide-react";
 import { cambiarClave, type EstadoAccion } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * La clave, en Mis datos (revisión del 10/11/2026: la cuenta que creó la
  * aprobación no tenía cómo ponerse clave, y quien la olvidaba entraba con el
@@ -27,7 +28,7 @@ export function Clave({ tieneClave, sinLaActual }: { tieneClave: boolean; sinLaA
           <button
             type="submit"
             disabled={guardando}
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-accion px-5 font-semibold text-white disabled:opacity-60"
+            className={boton({ tamano: "grande" })}
           >
             {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
             Guardar la clave

@@ -13,6 +13,7 @@ import {
 import { CobroMultimedio } from "@/components/cobros/cobro-multimedio";
 import { formatearCuit, importeParaElCampo } from "@/lib/formato";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoFactura = {};
 
 /**
@@ -44,7 +45,7 @@ export function BotonAutorizar({
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({})}
         >
           {pendiente ? (
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -178,7 +179,7 @@ export function CorregirReceptor({
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({})}
         >
           {pendiente ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
           {rechazado ? "Corregir y reenviar a ARCA" : "Corregir"}
@@ -186,7 +187,7 @@ export function CorregirReceptor({
         <button
           type="button"
           onClick={() => setAbierto(false)}
-          className="inline-flex h-10 items-center rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           Cancelar
         </button>
@@ -387,7 +388,7 @@ export function AnularComprobante({
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white transition-colors hover:bg-destructive/90 disabled:opacity-60"
+          className={boton({ tono: "peligro" })}
         >
           {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
           Emitir {nota}
@@ -395,7 +396,7 @@ export function AnularComprobante({
         <button
           type="button"
           onClick={() => setAbierto(false)}
-          className="inline-flex h-10 items-center rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           Cancelar
         </button>

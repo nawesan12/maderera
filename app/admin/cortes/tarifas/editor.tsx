@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { guardarTarifaDeCorte, type EstadoTarifa } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoTarifa = {};
 
 export interface TarifaEditable {
@@ -196,7 +197,7 @@ function TarifaNueva({ listas }: { listas: { id: string; nombre: string; esGener
         <button
           type="submit"
           disabled={guardando}
-          className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           Agregar tarifa

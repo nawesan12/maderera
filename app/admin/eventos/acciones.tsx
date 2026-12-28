@@ -11,6 +11,7 @@ import {
   type EstadoEvento,
 } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoEvento = {};
 
 /**
@@ -198,7 +199,7 @@ function BotonRecordar({
           type="button"
           onClick={() => setConfirmando(true)}
           disabled={mandando}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+          className={boton({ tono: "secundario" })}
         >
           {mandando ? (
             <Loader2 className="h-5 w-5 animate-spin" />

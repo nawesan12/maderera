@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
 import { FileText, Printer, Receipt } from "lucide-react";
-import { estiloDeEstado } from "@/components/admin/etiqueta-estado";
+import { estiloDeEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { clienteDeLaSesion, miCuentaCorriente, misComprobantes } from "@/lib/dal/cuenta";
 import { nombreComprobante, numeroFormateado, type TipoComprobante } from "@/lib/fiscal/comprobantes";
 import { datosParaTransferir } from "@/lib/dal/pagos";
@@ -273,7 +273,7 @@ export default async function CuentaCorrientePage({
                 <div className="min-w-0 flex-1">
                   <p className="tabular text-sm text-muted-foreground">{fechaCorta.format(m.fecha)}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-2">
-                    <span className="estado-espera rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+                    <span className={pastilla("espera")}>
                       {m.clase === "cheque_por_recibir" ? "Cheque por recibir" : "En revisión"}
                     </span>
                     <span className="text-sm">{m.titulo}</span>

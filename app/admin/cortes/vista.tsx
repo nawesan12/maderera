@@ -15,6 +15,7 @@ import { cuandoSale } from "@/lib/cortes/cola";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import type { AvisoManualListo } from "@/lib/whatsapp/aviso-manual-datos";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Buscando, Go trae de lo retirado y lo cancelado solo los 50 que cambiaron
  * último (cortes.TopeDeCerrados): «CRT» traía los 1.500 del año. Si la
@@ -99,7 +100,7 @@ export function TableroDeCortes({
         {limpiar && (
           <Link
             href={limpiar}
-            className="mt-4 inline-flex h-12 items-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" }, "mt-4")}
           >
             Limpiar la búsqueda
           </Link>
@@ -390,7 +391,7 @@ function TarjetaCorte({
             // El aserradero la abre en la misma pestaña y vuelve con «Volver
             // al taller»; en la tablet las pestañas se le acumulaban.
             target={soloMaquina ? undefined : "_blank"}
-            className="inline-flex h-12 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" }, "flex-auto whitespace-nowrap")}
           >
             <ListChecks className="h-5 w-5 shrink-0" />
             Hoja de corte
@@ -399,7 +400,7 @@ function TarjetaCorte({
             href={`/api/cortes/${corte.id}/lista`}
             title="Archivo para la máquina"
             aria-label="Archivo para la máquina"
-            className="inline-flex h-12 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" }, "flex-auto whitespace-nowrap")}
           >
             <Download className="h-5 w-5 shrink-0" />
             Archivo

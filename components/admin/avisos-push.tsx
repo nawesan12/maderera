@@ -9,6 +9,7 @@ import {
   probarAviso,
 } from "@/app/admin/avisos/push-actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Prender los avisos del panel en **este** dispositivo.
  *
@@ -201,7 +202,7 @@ export function AvisosPush({ soloSiFaltan = false }: { soloSiFaltan?: boolean } 
             type="button"
             onClick={() => empezar(async () => void (await apagar()))}
             disabled={trabajando}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+            className={boton({ tono: "secundario" })}
           >
             <BellOff className="h-4 w-4" />
             Apagarlos acá
@@ -215,7 +216,7 @@ export function AvisosPush({ soloSiFaltan = false }: { soloSiFaltan?: boolean } 
               })
             }
             disabled={trabajando}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+            className={boton({ tono: "secundario" })}
           >
             {trabajando && <Loader2 className="h-4 w-4 animate-spin" />}
             Probar
@@ -226,7 +227,7 @@ export function AvisosPush({ soloSiFaltan = false }: { soloSiFaltan?: boolean } 
           type="button"
           onClick={() => empezar(async () => void (await prender()))}
           disabled={trabajando}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-3.5 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({})}
         >
           {trabajando ? (
             <Loader2 className="h-4 w-4 animate-spin" />

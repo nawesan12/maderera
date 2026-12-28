@@ -16,6 +16,7 @@ import {
 import type { DetalleConversacion } from "@/lib/dal/admin/whatsapp";
 import { jidCorto } from "./formato-wa";
 
+import { boton } from "@/components/ui/boton";
 const estadoInicial: EstadoWhatsapp = {};
 
 /**
@@ -199,7 +200,7 @@ function Avisos({ detalle }: { detalle: DetalleConversacion }) {
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border bg-background px-3 text-base transition-colors hover:bg-muted disabled:opacity-60"
+          className={boton({ tono: "secundario" })}
         >
           {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
           {baja ? "Volver a mandarle avisos" : "No mandarle más avisos"}
@@ -275,7 +276,7 @@ function SinFicha({ detalle }: { detalle: DetalleConversacion }) {
                 <button
                   type="submit"
                   disabled={vinculando}
-                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-sm font-medium hover:bg-muted disabled:opacity-60"
+                  className={boton({ tono: "secundario", tamano: "chico" })}
                 >
                   <Link2 className="h-4 w-4" />
                   Vincular

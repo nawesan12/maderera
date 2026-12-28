@@ -23,8 +23,7 @@ import {
 } from "lucide-react";
 import {
   EtiquetaEstado,
-  claseDeFamilia,
-} from "@/components/admin/etiqueta-estado";
+  claseDeFamilia, pastilla } from "@/components/admin/etiqueta-estado";
 import { ETAPAS_PEDIDO, ETAPAS_RETIRO, Pasos } from "@/components/admin/pasos";
 import { clienteDeLaSesion, miPedido, permisosDe } from "@/lib/dal/cuenta";
 import { cobroDelPedido, datosParaTransferir, pagoOnlineDisponible } from "@/lib/dal/pagos";
@@ -48,6 +47,7 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { CompartirSeguimiento } from "@/components/cuenta/compartir-seguimiento";
 import { InformarTransferencia } from "@/components/cuenta/informar-transferencia";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
 export const instant = false;
 
@@ -385,7 +385,7 @@ export default async function DetallePedidoPage({
                             : ""}
                         </span>
                         {paraFirmar && (
-                          <span className="estado-espera rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+                          <span className={pastilla("espera")}>
                             Para firmar
                           </span>
                         )}
@@ -394,7 +394,7 @@ export default async function DetallePedidoPage({
                           {paraFirmar && entrega.firmaToken && (
                             <Link
                               href={`/firmar/${entrega.firmaToken}`}
-                              className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-sm font-semibold text-white transition-colors hover:bg-accion-hover"
+                              className={boton({ tamano: "grande" })}
                             >
                               <PenLine className="h-4 w-4" />
                               Firmar
@@ -585,7 +585,7 @@ export default async function DetallePedidoPage({
               {pagarEnLinea && (
                 <Link
                   href={pedido.publicToken ? `/pedido/${pedido.numero}?t=${pedido.publicToken}` : `/pedido/${pedido.numero}`}
-                  className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark"
+                  className={boton({ tamano: "grande" }, "mt-3 w-full")}
                 >
                   {intento === "rechazado" ? "Reintentar o pagar de otra forma" : `Pagar ${formatearMonto(pago.falta ?? Number(pedido.total))}`}
                 </Link>

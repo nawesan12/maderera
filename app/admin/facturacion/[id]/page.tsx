@@ -36,6 +36,7 @@ import { AnularRecibo } from "@/components/cobros/anular-recibo";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar, puedeModificar } from "@/lib/roles";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -201,14 +202,14 @@ export default async function FichaComprobantePage({
           <Link
             href={`/comprobante/${comprobante.id}`}
             target="_blank"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Printer className="h-5 w-5" />
             Imprimir
           </Link>
           <a
             href={`/api/comprobantes/${comprobante.id}/pdf`}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Download className="h-5 w-5" />
             PDF
@@ -283,7 +284,7 @@ export default async function FichaComprobantePage({
             <div className="mt-3">
               <Link
                 href="/admin/arca/configuracion"
-                className="inline-flex h-10 items-center rounded-lg border border-linea px-3.5 text-base font-medium hover:bg-hundida"
+                className={boton({ tono: "secundario" })}
               >
                 Cargar el certificado de ARCA
               </Link>

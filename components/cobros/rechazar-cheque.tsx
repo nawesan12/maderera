@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { rechazarChequeDesdeLaFicha } from "@/app/admin/cobros-actions";
 import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin";
 
+import { boton } from "@/components/ui/boton";
 const PESOS = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2 });
 
 /**
@@ -144,7 +145,7 @@ export function RechazarCheque({
               <button
                 type="button"
                 onClick={cerrar}
-                className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 Mejor no
               </button>
@@ -154,7 +155,7 @@ export function RechazarCheque({
                 <button
                   type="submit"
                   disabled={pendiente}
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white transition-opacity disabled:opacity-50"
+                  className={boton({ tono: "peligro", tamano: "grande" })}
                 >
                   {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
                   {devolver ? "Registrar la devolución" : "Registrar el rechazo"}

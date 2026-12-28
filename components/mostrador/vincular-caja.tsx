@@ -14,6 +14,7 @@ import {
 import type { CajaDelServidor } from "@/lib/mostrador/offline/use-caja";
 import { desvincularTerminal } from "@/app/mostrador/actions";
 
+import { boton } from "@/components/ui/boton";
 interface CajaDisponible {
   id: string;
   codigo: string;
@@ -224,7 +225,7 @@ export function VincularCaja({
                   setSoltando(false);
                   setError(null);
                 }}
-                className="h-11 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 Mejor no
               </button>
@@ -294,7 +295,7 @@ export function VincularCaja({
           autoFocus
           disabled={enCurso}
           onClick={() => setElegida(null)}
-          className="h-9 rounded-lg border border-linea px-3 font-medium hover:bg-hundida"
+          className={boton({ tono: "secundario", tamano: "chico" })}
         >
           No
         </button>

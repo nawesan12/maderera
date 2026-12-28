@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Loader2, Send } from "lucide-react";
 import { reenviarCorreo } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * «Reenviar» manda el mismo correo a la misma dirección; «A otra dirección»
  * deja corregirla antes (la del cliente estaba mal escrita).
@@ -69,7 +70,7 @@ export function Reenviar({ id, para }: { id: string; para: string }) {
         type="button"
         disabled={mandando}
         onClick={() => mandar("")}
-        className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-semibold transition-colors hover:bg-muted disabled:opacity-60"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         {mandando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
         Reenviar

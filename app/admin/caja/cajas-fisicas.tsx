@@ -12,6 +12,7 @@ import {
 import { Confirmar } from "@/components/admin/confirmar";
 import { crearCaja, darDeBajaCaja, type EstadoCajas } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 interface CajaFisica {
   id: string;
   codigo: string;
@@ -165,7 +166,7 @@ export function CajasFisicas({
         <button
           type="button"
           onClick={() => setAbierto((v) => !v)}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-linea px-3.5 text-sm font-medium transition-colors hover:bg-hundida"
+          className={boton({ tono: "secundario" })}
         >
           <Plus className="h-4 w-4" />
           Agregar
@@ -215,7 +216,7 @@ export function CajasFisicas({
             type="button"
             onClick={guardar}
             disabled={enCurso}
-            className="mt-3 inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            className={boton({ tamano: "grande" }, "mt-3")}
           >
             {enCurso && <Loader2 className="h-4 w-4 animate-spin" />}
             Crear la caja

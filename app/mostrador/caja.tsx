@@ -15,6 +15,8 @@ import { NOMBRE_DEL_MEDIO } from "./medios";
 import type { Sucursal, Turno, Movimiento, TurnoCerradoDelMostrador, VentaDeHoy } from "./tipos";
 import { VentasDeHoy, type DatosParaRehacer } from "./ventas-de-hoy";
 
+import { boton } from "@/components/ui/boton";
+import { pastilla } from "@/components/admin/etiqueta-estado";
 /**
  * Abrir, cerrar y mover la caja van en línea. Si la red se corta entre un
  * latido y el clic (todavía figura «en línea»), la acción del servidor tira
@@ -446,7 +448,7 @@ export function PanelDeCaja({
               <button
                 disabled={!puedeAbrir}
                 onClick={abrir}
-                className="mt-4 inline-flex h-14 w-full items-center justify-center rounded-xl bg-accion text-lg font-bold text-white transition-colors hover:bg-accion-hover disabled:opacity-40"
+                className={boton({ tamano: "enorme" }, "mt-4 w-full")}
               >
                 Abrir la caja
               </button>
@@ -578,7 +580,7 @@ export function PanelDeCaja({
                       <button
                         type="button"
                         onClick={() => setPorMover(null)}
-                        className="h-11 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+                        className={boton({ tono: "secundario", tamano: "grande" })}
                       >
                         Cancelar
                       </button>
@@ -760,7 +762,7 @@ export function PanelDeCaja({
                         {/* Lo que cargó otra persona (un recibo cobrado desde el
                             panel), con su nombre: entraba en silencio (M2S2-063). */}
                         {m.otroPuesto && m.quien && (
-                          <span className="estado-info shrink-0 rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm text-[var(--estado-tinta)]">
+                          <span className={pastilla("info")}>
                             {m.quien}
                           </span>
                         )}
@@ -960,7 +962,7 @@ function ResumenDelCierre({ cerrado }: { cerrado: TurnoCerrado }) {
           type="button"
           autoFocus={Boolean(mensaje)}
           onClick={() => window.print()}
-          className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea bg-background px-4 text-base font-medium transition-colors hover:bg-hundida"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           <Printer className="h-4 w-4" />
           Imprimir el cierre

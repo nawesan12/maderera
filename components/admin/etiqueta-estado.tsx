@@ -17,7 +17,7 @@
  * franja de las familias que no piden atención es deliberadamente tenue.
  */
 
-type Familia =
+export type Familia =
   /** Alguien tiene que hacer algo. */
   | "espera"
   /** Está avanzando y no hace falta intervenir. */
@@ -140,6 +140,19 @@ const PREDETERMINADO: Estilo = {
   abierto: false,
 };
 
+/**
+ * La pastilla de un estado: el fondo y la tinta de la familia, redondeada.
+ *
+ * Es la forma de `EtiquetaEstado` para lo que no es un estado del mapa
+ * («Recién hecho», «Sin CAE», «Vencido hace 3 días»). Había 55 escritas a
+ * mano, con dos altos (py-0.5 y py-1) y dos pesos: la misma «Sin cobrar» se
+ * veía más gorda en el pedido que en el tablero (consistencia visual,
+ * 28/12/2026). `extra` es para la ubicación, no para el aspecto.
+ */
+export function pastilla(familia: Familia, extra = ""): string {
+  return `estado-${familia} inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium text-[var(--estado-tinta)]${extra ? ` ${extra}` : ""}`;
+}
+
 /** Clase que define las tres variables de color de la familia. */
 export function claseDeFamilia(estado: string): string {
   return `estado-${estiloDeEstado(estado).familia}`;
@@ -188,7 +201,7 @@ export function EtiquetaEstado({
 
   return (
     <span
-      className={`${claseDeFamilia(estado)} inline-flex shrink-0 items-center rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium text-[var(--estado-tinta)]`}
+      className={pastilla(estiloDeEstado(estado).familia)}
     >
       {etiqueta}
     </span>

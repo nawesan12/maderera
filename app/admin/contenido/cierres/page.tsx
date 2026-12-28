@@ -8,6 +8,7 @@ import { textos } from "@/lib/sitio/textos";
 import { SUCURSALES } from "@/lib/sucursales";
 import { CargarCierre, ListaDeCierres } from "./editor";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -48,7 +49,7 @@ export default async function CierresPage() {
           href="/sucursales"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           Ver en el sitio
           <ExternalLink className="h-4 w-4" />

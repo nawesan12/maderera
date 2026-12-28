@@ -21,6 +21,7 @@ import { proveedoresParaElegir } from "@/lib/dal/admin/proveedores";
 import { BuscadorProductos } from "./buscador";
 import type { Metadata } from "next";
 
+import { boton } from "@/components/ui/boton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Productos" };
 
@@ -85,14 +86,14 @@ export default async function AdminProductosPage({
             veces). «Categorías» no va acá: es la pestaña de al lado. */}
         <Link
           href="/admin/migracion?que=productos"
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
           Cargar desde Excel
         </Link>
         <Link
           href="/admin/stock/etiquetas"
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Barcode className="h-5 w-5" aria-hidden="true" />
           Etiquetas
@@ -101,7 +102,7 @@ export default async function AdminProductosPage({
             la misma forma que los otros: sin fondo parecía texto suelto. */}
         <Link
           href="/admin/productos/candidatos"
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <PackageX className="h-5 w-5" aria-hidden="true" />
           Candidatos a baja

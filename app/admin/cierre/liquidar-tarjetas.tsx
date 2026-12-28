@@ -7,6 +7,7 @@ import { cargarLiquidacion, type EstadoDelCierre } from "./actions";
 import { formatearMontoContable } from "@/lib/formato";
 import { CifraGrande } from "@/components/admin/cifra-grande";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Lo cobrado con tarjeta que todavía no liquidó, y la forma de anotar la
  * liquidación cuando llega al banco (mes simulado, M2S1-058): pasa de
@@ -65,7 +66,7 @@ export function LiquidarTarjetas({ saldo, hoy }: { saldo: number; hoy: string })
             <button
               type="button"
               onClick={() => setAbierto(false)}
-              className="inline-flex h-11 items-center rounded-lg border border-linea px-3.5 text-base font-medium hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               Cancelar
             </button>

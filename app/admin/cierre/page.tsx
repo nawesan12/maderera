@@ -21,6 +21,7 @@ import { LiquidarTarjetas } from "./liquidar-tarjetas";
 import { nombreDelCircuito } from "@/lib/dal/circuito";
 import { etiquetasDelCircuito, rotuloDelCircuito } from "@/lib/circuito";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -459,7 +460,7 @@ export default async function CierrePage({
                 {p.donde.split("?")[0] !== "/admin/cierre" && entra(p.donde) && (
                   <Link
                     href={p.donde}
-                    className="inline-flex h-10 shrink-0 items-center rounded-lg border border-linea px-3.5 text-sm font-medium hover:bg-hundida"
+                    className={boton({ tono: "secundario" })}
                   >
                     Resolver
                   </Link>

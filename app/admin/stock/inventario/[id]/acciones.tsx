@@ -7,6 +7,7 @@ import { Loader2, Plus } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
 import { anularInventario, cerrarInventario, sumarSector } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 /** Sumar un sector que faltó al abrir. */
 export function SumarSector({ id }: { id: string }) {
   const router = useRouter();
@@ -38,7 +39,7 @@ export function SumarSector({ id }: { id: string }) {
       <button
         type="submit"
         disabled={pendiente || !nombre.trim()}
-        className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-4 text-base font-medium hover:bg-muted disabled:opacity-50"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         {pendiente ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
         Sumar sector

@@ -14,6 +14,7 @@ import {
 import { enfocar } from "./atajos";
 import type { Cliente } from "./tipos";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Lo que debe el cliente elegido, y cobrárselo ahí mismo.
  *
@@ -117,7 +118,7 @@ export function SaldoDelCliente({
               href={`/admin/pedidos/${p.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center rounded-lg border border-linea px-3 text-sm font-medium transition-colors hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "chico" })}
             >
               Cobrar
             </a>
@@ -177,7 +178,7 @@ export function SaldoDelCliente({
         type="button"
         data-foco="recibo"
         onClick={() => setAbierto(true)}
-        className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-linea px-3 text-sm font-medium transition-colors hover:bg-hundida"
+        className={boton({ tono: "secundario", tamano: "chico" }, "whitespace-nowrap")}
       >
         Cobrar su cuenta
         <kbd className="rounded border border-linea px-1 text-xs text-muted-foreground">Alt + R</kbd>

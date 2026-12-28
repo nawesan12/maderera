@@ -10,6 +10,7 @@ import { clientesSinComprar } from "@/lib/dal/admin/crecer";
 import { enlaceDeWhatsapp, fechaCorta, formatearMonto, plural, primerNombre } from "@/lib/formato";
 import { RUBROS_CLIENTE } from "@/lib/rubros-cliente";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -71,7 +72,7 @@ export default async function SinComprarPage({ searchParams }: { searchParams: P
         {puedeEntrar("/admin/campanas", usuario.staffRole) && clientes.length > 0 && (
           <Link
             href={`/admin/campanas/nueva?sinComprar=${Math.round(dias / 30)}`}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Mail className="h-5 w-5" aria-hidden="true" />
             Mandarles una oferta por correo

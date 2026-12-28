@@ -7,6 +7,7 @@ import type { Esquemas } from "@/lib/api/tipos";
 import { fechaSolaCorta } from "@/lib/formato";
 import { sacarAccesoDePersona } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 type Persona = Esquemas["PersonaConAcceso"];
 
 const PERMISOS: { clave: keyof Persona["permisos"]; texto: string }[] = [
@@ -79,7 +80,7 @@ function Fila({ customerId, titular, persona: p }: { customerId: string; titular
                 }
               })
             }
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-sm font-semibold text-white disabled:opacity-60"
+            className={boton({ tono: "peligro", tamano: "grande" })}
           >
             {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
             Sacar acceso

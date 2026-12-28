@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { CalendarRange, X } from "lucide-react";
 import { aIso, aPantalla, conBarras } from "@/lib/fecha-texto";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Un rango de fechas libre, además de los períodos armados.
  *
@@ -53,7 +54,7 @@ export function FiltroRango({
         <button
           type="button"
           onClick={() => cambiar({ desde: "", hasta: "" })}
-          className="inline-flex h-10 items-center gap-1 rounded-lg border border-linea px-2.5 text-sm text-texto-2 transition-colors hover:bg-hundida"
+          className={boton({ tono: "secundario" }, "text-texto-2")}
         >
           <X className="h-4 w-4" />
           Quitar fechas

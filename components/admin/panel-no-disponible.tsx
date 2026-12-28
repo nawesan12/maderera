@@ -1,5 +1,6 @@
 import { DatabaseZap } from "lucide-react";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Lo que se ve cuando el panel no puede resolver quién entró.
  *
@@ -38,7 +39,7 @@ export function PanelNoDisponible() {
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a
         href="/"
-        className="inline-flex h-12 items-center rounded-xl border border-linea px-6 text-base font-semibold transition-colors hover:bg-hundida"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         Ir al sitio
       </a>

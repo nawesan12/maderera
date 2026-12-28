@@ -10,6 +10,7 @@ import { admiteDecimales, formatearCantidad, leerCantidad } from "@/lib/unidades
 import { anularTraslado, recibirTraslado, type MedidaEncontrada } from "../../actions";
 import { BuscadorDeMedida } from "../../dialogo-traslado";
 
+import { boton } from "@/components/ui/boton";
 /** Un renglón del comprobante, como lo necesita la recepción. */
 export interface RenglonARecibir {
   variantId: string;
@@ -68,7 +69,7 @@ export function AccionesDelTraslado({
           <button
             type="button"
             onClick={() => setRecibiendo(true)}
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white hover:bg-brand-orange-dark"
+            className={boton({ tamano: "grande" })}
           >
             <PackageCheck className="h-4 w-4" aria-hidden="true" />
             Recibir en {destino}
@@ -77,7 +78,7 @@ export function AccionesDelTraslado({
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           <Printer className="h-4 w-4" aria-hidden="true" />
           Imprimir
@@ -121,7 +122,7 @@ export function AccionesDelTraslado({
               type="button"
               onClick={anular}
               disabled={pendiente}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white disabled:opacity-50"
+              className={boton({ tono: "peligro", tamano: "grande" })}
             >
               {pendiente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               Anular el traslado

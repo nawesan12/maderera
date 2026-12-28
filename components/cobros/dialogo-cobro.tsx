@@ -25,6 +25,7 @@ import { abrirCaja } from "@/app/mostrador/actions";
 import { claveAlAbrir } from "@/lib/cobros/clave";
 import type { MedioDeCobro } from "@/lib/cobros/partes";
 
+import { boton } from "@/components/ui/boton";
 const MEDIOS_CON_RETENCION: MedioDeCobro[] = [
   "efectivo",
   "transferencia",
@@ -369,7 +370,7 @@ export function DialogoCobro({
                 type="button"
                 onClick={abrirLaCaja}
                 disabled={abriendo}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium hover:bg-muted disabled:opacity-50"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 {abriendo && <Loader2 className="h-4 w-4 animate-spin" />}
                 Abrir caja

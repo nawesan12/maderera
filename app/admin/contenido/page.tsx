@@ -14,6 +14,7 @@ import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { leerCuponDeSalida } from "@/lib/cupon-de-salida";
 import { TarjetaCuponDeSalida } from "./cupon";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -65,14 +66,14 @@ export default async function ContenidoPage() {
       >
         <Link
           href="/admin/contenido/banners"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Megaphone className="h-5 w-5" />
           Avisos y promociones
         </Link>
         <Link
           href="/admin/contenido/promociones"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Landmark className="h-5 w-5" />
           Promociones bancarias
@@ -82,7 +83,7 @@ export default async function ContenidoPage() {
             portada. */}
         <Link
           href="/admin/contenido/resenas-negocio"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Star className="h-5 w-5" />
           Reseñas del negocio
@@ -91,7 +92,7 @@ export default async function ContenidoPage() {
             que trabaja la maderera (17/12/2026). */}
         <Link
           href="/admin/contenido/nosotros"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Users className="h-5 w-5" />
           Nosotros y marcas

@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { formatearMonto, importeDelCampo, importeParaElCampo, importeIlegible } from "@/lib/formato";
 import { guardarFondoBase } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * El cambio que tiene que quedar en el cajón de cada sucursal.
  *
@@ -63,7 +64,7 @@ export function FondoBase({
               setAviso(r.error ?? r.ok ?? null);
             })
           }
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accion px-3.5 text-sm font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({})}
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           Guardar

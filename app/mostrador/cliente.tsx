@@ -24,6 +24,7 @@ import type { Cliente } from "./tipos";
 import { documentoConTipo, moneda } from "@/lib/formato";
 import { MONTO_IDENTIFICAR_CONSUMIDOR_FINAL } from "@/lib/fiscal/umbral";
 
+import { boton } from "@/components/ui/boton";
 export function BuscadorDeCliente({
   cliente,
   onCliente,
@@ -595,7 +596,7 @@ export function AltaRapidaDeCliente({
             <button
               type="button"
               onClick={onCerrar}
-              className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               Volver
             </button>

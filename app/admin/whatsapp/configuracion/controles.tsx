@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { diagnosticar, guardarTopes, mensajeDePrueba, sincronizar, type EstadoAviso } from "./acciones";
 import { CATEGORIAS_COBRO, NOMBRE_CATEGORIA, type CategoriaCobro } from "@/lib/whatsapp/costos";
 
+import { boton } from "@/components/ui/boton";
 function Resultado({ estado }: { estado: EstadoAviso }) {
   if (estado.error) {
     return (
@@ -45,7 +46,7 @@ export function BotonAccion({
         type="button"
         disabled={pendiente}
         onClick={() => iniciar(async () => setEstado(await correr()))}
-        className="inline-flex h-10 items-center gap-2 rounded-lg border bg-background px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+        className={boton({ tono: "secundario" })}
       >
         {pendiente ? <Loader2 className="h-5 w-5 animate-spin" /> : icono}
         {texto}
@@ -190,7 +191,7 @@ export function TopeDelMes({
           <button
             type="submit"
             disabled={pendiente}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white disabled:opacity-60"
+            className={boton({})}
           >
             {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
             Guardar topes

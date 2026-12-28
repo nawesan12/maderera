@@ -7,6 +7,7 @@ import { CalendarClock, Check, TriangleAlert, X } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
 import { cancelarAjusteProgramado } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 export interface AjusteProgramadoFila {
   id: string;
   texto: string;
@@ -59,7 +60,7 @@ export function AjustesProgramados({ filas }: { filas: AjusteProgramadoFila[] })
               <button
                 type="button"
                 onClick={() => setCancelando(f)}
-                className="inline-flex h-11 items-center justify-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 Cancelar
               </button>

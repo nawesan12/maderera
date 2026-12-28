@@ -9,6 +9,7 @@ import { CampoArchivo } from "@/components/campo-archivo";
 import { sinRomper } from "@/lib/acciones/sin-romper";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoPago = {};
 const subir = sinRomper(subirComprobante);
 
@@ -91,7 +92,7 @@ export function InformarTransferencia({
         <button
           type="submit"
           disabled={enviando}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({ tamano: "grande" }, "w-full")}
         >
           {enviando ? (
             <Loader2 className="h-4 w-4 animate-spin" />

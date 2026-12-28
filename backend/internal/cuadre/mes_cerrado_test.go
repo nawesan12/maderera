@@ -443,7 +443,9 @@ func TestUnMesCerradoNoCambia(t *testing.T) {
 	}
 	avisa := false
 	for _, p := range pend {
-		if p.Clave == "cae-tarde" && p.Cantidad == 1 && strings.Contains(p.Detalle, "recibió el CAE después: revisalo") {
+		// Por la clave y la cantidad, no por la redacción: los textos del
+		// cierre se reescribieron en castellano llano (27/12/2026).
+		if p.Clave == "cae-tarde" && p.Cantidad == 1 && strings.Contains(p.Detalle, "revisala") {
 			avisa = true
 		}
 	}

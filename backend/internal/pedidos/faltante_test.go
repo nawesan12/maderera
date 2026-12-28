@@ -66,7 +66,7 @@ func TestFaltanteYLaRecepcionLoResuelve(t *testing.T) {
 		!strings.Contains(n, "(5 → 3) · golpeada") {
 		t.Errorf("movimiento: %s", n)
 	}
-	if concepto, ref := stock.ConceptoDe("egreso", e.texto(t, `select note from inventory_movements where variant_id = $1 and type = 'egreso'`, e.placa), "pedido"); concepto != "Rotura" || !strings.HasPrefix(ref, "PED-") {
+	if concepto, ref := stock.ConceptoDe("egreso", e.texto(t, `select note from inventory_movements where variant_id = $1 and type = 'egreso'`, e.placa), "faltante"); concepto != "Rotura" || !strings.HasPrefix(ref, "PED-") {
 		t.Errorf("concepto: %s %s", concepto, ref)
 	}
 	// Listo ya no está: vuelve a preparando, con su renglón en el historial.

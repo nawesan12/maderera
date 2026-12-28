@@ -14,7 +14,10 @@
 // | Se cambia o se saca a mano   | no cambia     | no cambia           | se cierra     |
 //
 // Disponible = físico − reservado queda igual al anotar: lo que baja de un
-// lado baja del otro, y nada queda negativo. Mientras haya un faltante
+// lado baja del otro (cada sucursal lo suyo), y nada queda negativo. Si en
+// el estante de esa sucursal hay libre, se le aparta al renglón en el acto
+// (físico 10, dos reservadas, una rota: se aparta otra y no falta nada); el
+// faltante es solo por lo que no hay. Mientras haya un faltante
 // abierto el pedido «espera mercadería»: no se marca listo y ese renglón no
 // sale con un remito (lo demás sí, si se retira de a partes).
 //
@@ -113,7 +116,18 @@ type Anotado struct {
 	ID     string `json:"id"`
 	Numero string `json:"numero"`
 	Estado string `json:"estado"`
+	// Falta es lo que quedó faltando (en la unidad del renglón); Aparto, lo
+	// que se tomó del estante en su lugar. Sin falta no nace faltante (ID
+	// vacío) ni sale aviso.
+	Falta  float64 `json:"-"`
+	Aparto float64 `json:"-"`
 }
+
+// DocumentoDelMovimiento es el documento_tipo del movimiento de stock de un
+// faltante: una pérdida (rotura, faltante, conteo), que el cierre asienta
+// contra Diferencias de inventario con su texto. «pedido» es la reposición
+// sin cargo a un cliente (stock.AjustarCon), que va a Costo de ventas.
+const DocumentoDelMovimiento = "faltante"
 
 // cuanto es «2 placas · MDF 18 mm», como lo dice el remito.
 func cuanto(cantidad float64, unidad, descripcion string) string {
@@ -190,12 +204,12 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 			WHERE order_item_id = $1 AND estado = 'abierto'`, p.OrderItemID).Scan(&abierto); err != nil {
 			return err
 		}
-		libre := ventas.CantidadDeStock(pendiente - abierto)
-		if cantidad > libre+0.0005 {
-			if libre <= 0.0005 {
+		porAnotar := ventas.CantidadDeStock(pendiente - abierto)
+		if cantidad > porAnotar+0.0005 {
+			if porAnotar <= 0.0005 {
 				return fallo("De " + descripcion + " ya está anotado todo lo que falta entregar.")
 			}
-			return plataforma.Invalido(map[string]string{"cantidad": "De " + descripcion + " quedan " + formato.Cantidad(libre) +
+			return plataforma.Invalido(map[string]string{"cantidad": "De " + descripcion + " quedan " + formato.Cantidad(porAnotar) +
 				" por entregar: no pueden faltar más."})
 		}
 		enStock := ventas.UnidadesDeStock(cantidad, factor)
@@ -222,41 +236,105 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 		if err := reservas.BloquearEnOrden(ctx, tx, append(enReserva, reservas.Stock{Variante: *variante, Sucursal: sucursal})); err != nil {
 			return err
 		}
-		if _, _, err := reservas.ReducirReserva(ctx, tx, p.OrderItemID, enStock); err != nil {
+		bajoDeReserva, bajadas, err := reservas.ReducirReserva(ctx, tx, p.OrderItemID, enStock)
+		if err != nil {
 			return err
 		}
 
 		// El físico: lo que se rompió, no está o se contó de más deja de
-		// estar. Nunca por debajo de cero (lo vendido sin stock ya estaba en
-		// cero o menos), y nada si se vendió sin stock.
-		var previo float64
-		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT qty FROM inventory WHERE variant_id = $1 AND branch_id = $2), 0)::float8`,
-			*variante, sucursal).Scan(&previo); err != nil {
-			return err
+		// estar, en la sucursal donde estaba apartado (cada Bajada de la
+		// reserva, en la suya). Lo del renglón que no tenía reserva (lo que
+		// «Sumar al pedido» agrega desde un corte, cortes/sumar.go) también
+		// estaba en el estante de la sucursal de salida: baja de ahí. Nunca
+		// por debajo de cero, y nada si se vendió sin stock.
+		bajas := map[string]float64{}
+		var ordenBajas []string
+		sumar := func(suc string, q float64) {
+			if _, ok := bajas[suc]; !ok {
+				ordenBajas = append(ordenBajas, suc)
+			}
+			bajas[suc] = ventas.CantidadDeStock(bajas[suc] + q)
 		}
-		baja := 0.0
-		if p.Motivo != "sin_stock" {
-			baja = ventas.CantidadDeStock(math.Min(enStock, math.Max(previo, 0)))
+		for _, b := range bajadas {
+			sumar(b.Sucursal, b.Cantidad)
+		}
+		if resto := ventas.CantidadDeStock(enStock - bajoDeReserva); resto > 0.0005 {
+			sumar(sucursal, resto)
 		}
 		var nombreSucursal string
 		if err := tx.QueryRow(ctx, `SELECT name FROM branches WHERE id = $1`, sucursal).Scan(&nombreSucursal); err != nil {
 			return err
 		}
-		if baja > 0 {
-			nuevo := ventas.CantidadDeStock(previo - baja)
-			if _, err := tx.Exec(ctx, `UPDATE inventory SET qty = $3::numeric, updated_at = now() WHERE variant_id = $1 AND branch_id = $2`,
-				*variante, sucursal, jsmath.Texto(nuevo)); err != nil {
+		baja := 0.0
+		if p.Motivo != "sin_stock" {
+			for _, suc := range ordenBajas {
+				var previo float64
+				if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT qty FROM inventory WHERE variant_id = $1 AND branch_id = $2), 0)::float8`,
+					*variante, suc).Scan(&previo); err != nil {
+					return err
+				}
+				b := ventas.CantidadDeStock(math.Min(bajas[suc], math.Max(previo, 0)))
+				if b <= 0 {
+					continue
+				}
+				nuevo := ventas.CantidadDeStock(previo - b)
+				if _, err := tx.Exec(ctx, `UPDATE inventory SET qty = $3::numeric, updated_at = now() WHERE variant_id = $1 AND branch_id = $2`,
+					*variante, suc, jsmath.Texto(nuevo)); err != nil {
+					return err
+				}
+				nota := notaDelMovimiento[p.Motivo] + " " + out.Numero + " (" + formato.Cantidad(previo) + " → " + formato.Cantidad(nuevo) + ")"
+				if p.Nota != "" {
+					nota += " · " + p.Nota
+				}
+				// documento_tipo «faltante» (no «pedido»): el cierre lo asienta
+				// como pérdida, contra Diferencias de inventario, y no como la
+				// reposición sin cargo a un cliente (reportes.asientosDeInventario).
+				if _, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id, documento_tipo, documento_id, costo_unitario)
+					VALUES ($1, $2, 'egreso', $3::numeric, $4, $5, '`+DocumentoDelMovimiento+`', $6, `+catalogo.CostoDeAjuste("$1")+`)`,
+					*variante, suc, jsmath.Texto(-b), nota, ses.UserID, pedido); err != nil {
+					return err
+				}
+				baja = ventas.CantidadDeStock(baja + b)
+			}
+		}
+
+		// Lo que hay libre en el estante de esa sucursal (físico − reservado,
+		// ya con la baja) se le aparta al renglón: con 8 libres y una rota,
+		// el pedido no espera mercadería. Faltante, solo por lo que no hay.
+		var libre float64
+		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT qty - reservado FROM inventory WHERE variant_id = $1 AND branch_id = $2), 0)::float8`,
+			*variante, sucursal).Scan(&libre); err != nil {
+			return err
+		}
+		cubre := ventas.CantidadDeStock(math.Min(math.Max(libre, 0), enStock))
+		if cubre > 0.0005 {
+			if err := reservas.VolverAReservar(ctx, tx, []reservas.ReservaDeVuelta{{OrderID: pedido, OrderItemID: p.OrderItemID,
+				VariantID: *variante, BranchID: sucursal, Cantidad: cubre}}); err != nil {
 				return err
 			}
-			nota := notaDelMovimiento[p.Motivo] + " " + out.Numero + " (" + formato.Cantidad(previo) + " → " + formato.Cantidad(nuevo) + ")"
+		}
+		falta := 0.0
+		if cubre < enStock-0.0005 {
+			falta = ventas.CantidadDeStock(float64(enStock-cubre) / factor)
+			if falta <= 0 {
+				falta = 0.001
+			}
+		}
+		out.Falta, out.Aparto = falta, ventas.CantidadDeStock(cantidad-falta)
+		if out.Aparto < 0 {
+			out.Aparto = 0
+		}
+		out.Estado = estado
+		if falta == 0 {
+			// No falta nada: se dio de baja lo roto y quedó apartado otro.
+			historia := "Se dio de baja " + cuanto(cantidad, unidad, descripcion) + " (" + motivoCorto[p.Motivo] + ", " + nombreSucursal +
+				"): se apartó otro igual del estante"
 			if p.Nota != "" {
-				nota += " · " + p.Nota
+				historia += " · " + p.Nota
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id, documento_tipo, documento_id, costo_unitario)
-				VALUES ($1, $2, 'egreso', $3::numeric, $4, $5, 'pedido', $6, `+catalogo.CostoDeAjuste("$1")+`)`,
-				*variante, sucursal, jsmath.Texto(-baja), nota, ses.UserID, pedido); err != nil {
-				return err
-			}
+			_, err := tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id) VALUES ($1, $2::estado_pedido, $3, $4)`,
+				pedido, out.Estado, historia, ses.UserID)
+			return err
 		}
 		var nota *string
 		if p.Nota != "" {
@@ -265,18 +343,20 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 		if err := tx.QueryRow(ctx, `INSERT INTO pedido_faltantes (order_id, order_item_id, variant_id, branch_id, descripcion, unidad, cantidad,
 			bajo_del_fisico, motivo, nota, created_by_user_id)
 			VALUES ($1, $2, $3, $4, $5, $6, $7::numeric, $8::numeric, $9, $10, $11) RETURNING id::text`,
-			pedido, p.OrderItemID, *variante, sucursal, descripcion, unidad, jsmath.Texto(cantidad), jsmath.Texto(baja), p.Motivo, nota, ses.UserID).
+			pedido, p.OrderItemID, *variante, sucursal, descripcion, unidad, jsmath.Texto(falta), jsmath.Texto(baja), p.Motivo, nota, ses.UserID).
 			Scan(&out.ID); err != nil {
 			return err
 		}
-		out.Estado = estado
 		if estado == "listo" {
 			out.Estado = "preparando"
 			if _, err := tx.Exec(ctx, `UPDATE orders SET estado = 'preparando', updated_at = now() WHERE id = $1`, pedido); err != nil {
 				return err
 			}
 		}
-		historia := "Espera mercadería: falta " + cuanto(cantidad, unidad, descripcion) + " (" + motivoCorto[p.Motivo] + ", " + nombreSucursal + ")"
+		historia := "Espera mercadería: falta " + cuanto(falta, unidad, descripcion) + " (" + motivoCorto[p.Motivo] + ", " + nombreSucursal + ")"
+		if out.Aparto > 0 {
+			historia += " · se apartó " + formato.Cantidad(out.Aparto) + " del estante"
+		}
 		if p.Nota != "" {
 			historia += " · " + p.Nota
 		}
@@ -291,9 +371,20 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 		return nil, err
 	}
 	que := cuanto(cantidad, unidad, descripcion)
+	if out.Falta == 0 {
+		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "pedido", pedido,
+			out.Numero+": se dio de baja "+que+" ("+motivoCorto[p.Motivo]+") y se apartó otro del estante", map[string]any{"motivo": p.Motivo})
+		out.Ok = "Se dio de baja " + que + " y se apartó otro igual del estante: " + out.Numero + " no espera nada."
+		return &out, nil
+	}
+	falta := cuanto(out.Falta, unidad, descripcion)
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "pedido", pedido,
-		out.Numero+": falta "+que+" ("+motivoCorto[p.Motivo]+")", map[string]any{"faltanteId": out.ID, "motivo": p.Motivo})
-	out.Ok = out.Numero + " espera mercadería: falta " + que + ". Se les avisó a quien lo vendió y a administración."
+		out.Numero+": falta "+falta+" ("+motivoCorto[p.Motivo]+")", map[string]any{"faltanteId": out.ID, "motivo": p.Motivo})
+	out.Ok = out.Numero + " espera mercadería: falta " + falta + "."
+	if out.Aparto > 0 {
+		out.Ok += " Se apartó " + formato.Cantidad(out.Aparto) + " del estante."
+	}
+	out.Ok += " Se les avisó a quien lo vendió y a administración."
 	return &out, nil
 }
 

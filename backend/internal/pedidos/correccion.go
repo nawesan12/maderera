@@ -481,6 +481,9 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 				consumidoDe[ch.id] = n
 			}
 		}
+		// Lo que deja de estar apartado es primero de los pedidos que esperan
+		// esa medida (faltantes), el más viejo primero.
+		var liberados []reservas.Stock
 		for _, ch := range cambiados {
 			if ch.cantidad == 0 {
 				// Se quita: primero vuelve lo reservado, después el renglón.
@@ -492,8 +495,12 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 					if err := reservas.BloquearEnOrden(ctx, tx, enReserva); err != nil {
 						return err
 					}
-					if _, _, err := reservas.ReducirReserva(ctx, tx, ch.id, ventas.UnidadesDeStock(ch.antes.cantidad, ch.antes.factor)); err != nil {
+					_, bajadas, err := reservas.ReducirReserva(ctx, tx, ch.id, ventas.UnidadesDeStock(ch.antes.cantidad, ch.antes.factor))
+					if err != nil {
 						return err
+					}
+					for _, b := range bajadas {
+						liberados = append(liberados, b.Stock)
 					}
 				}
 				if _, err := tx.Exec(ctx, `DELETE FROM order_items WHERE id = $1`, ch.id); err != nil {
@@ -524,8 +531,12 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 				if err := reservas.BloquearEnOrden(ctx, tx, enReserva); err != nil {
 					return err
 				}
-				if _, _, err := reservas.ReducirReserva(ctx, tx, ch.id, -delta); err != nil {
+				_, bajadas, err := reservas.ReducirReserva(ctx, tx, ch.id, -delta)
+				if err != nil {
 					return err
+				}
+				for _, b := range bajadas {
+					liberados = append(liberados, b.Stock)
 				}
 				continue
 			}
@@ -539,6 +550,9 @@ func (s *Servicio) Corregir(ctx context.Context, ses *auth.Sesion, pedido string
 					return err
 				}
 			}
+		}
+		if _, err := faltantes.Reponer(ctx, tx, liberados, &ses.UserID, "la corrección de "+p.numero); err != nil {
+			return err
 		}
 		if porMedio && medio != nil {
 			esc, err := s.q.WithTx(tx).EscalasDePago(ctx)

@@ -9,11 +9,11 @@ para: admin, vendedor
 
 3. Tocá **Avisarle al cliente**: el WhatsApp sale escrito, revisalo y mandalo. O tocá **Llamar**.
 
-4. Si espera, no hagas nada: cuando entra la mercadería, el pedido la recibe solo.
+4. Si espera, no hagas nada: cuando vuelve mercadería al galpón (una compra, un traslado, una devolución, otro pedido que se achica o se cancela), el pedido la recibe solo.
 
 5. Si hay en la otra sucursal, tocá **Traer … de** esa sucursal: sale un traslado para este pedido.
 
-6. Si prefiere otra cosa, tocá **Cambiar o sacar**, sumá el producto nuevo y guardá. Si ya estaba cobrado, tocá **Sacar lo que falta**: la plata vuelve como en cualquier devolución.
+6. Si prefiere otra cosa, tocá **Cambiar o sacar**, sumá el producto nuevo y guardá. Si ya estaba cobrado, con factura o sin, tocá **Sacar lo que falta**: viene cargado y la plata vuelve como en cualquier devolución.
 
 > Ojo: al cliente no le sale nada solo. Hasta que lo avises, no sabe que falta.
 

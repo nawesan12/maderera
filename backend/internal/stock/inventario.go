@@ -15,6 +15,7 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/catalogo"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
@@ -517,6 +518,7 @@ func (s *Servicio) CerrarInventario(ctx context.Context, ses *auth.Sesion, inven
 			return err
 		}
 		q := s.q.WithTx(tx)
+		var subieron []reservas.Stock
 		for _, c := range lista {
 			var previo, reparto float64
 			if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT qty FROM inventory WHERE variant_id = $1 AND branch_id = $2), 0)::float8, `+
@@ -546,6 +548,14 @@ func (s *Servicio) CerrarInventario(ctx context.Context, ses *auth.Sesion, inven
 				return err
 			}
 			ajustes++
+			if delta > 0 {
+				subieron = append(subieron, reservas.Stock{Variante: c.variante, Sucursal: sucursal})
+			}
+		}
+		// Lo que apareció al contar es primero de los pedidos que lo esperan
+		// (faltantes).
+		if _, err := faltantes.Reponer(ctx, tx, subieron, &ses.UserID, "el inventario "+numero); err != nil {
+			return err
 		}
 		_, err = tx.Exec(ctx, `UPDATE inventarios SET estado = 'cerrado', cerrado_por = $2, cerrado_at = now(), ajustes = $3 WHERE id = $1`,
 			inventario, ses.UserID, ajustes)

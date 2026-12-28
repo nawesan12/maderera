@@ -982,7 +982,10 @@ func (s *Servicio) Transferir(ctx context.Context, ses *auth.Sesion, f FormTrans
 				return err
 			}
 		}
-		return nil
+		// Lo que llega es primero de los pedidos que lo esperan en el
+		// destino (faltantes).
+		_, err := faltantes.Reponer(ctx, tx, []reservas.Stock{{Variante: f.VariantID, Sucursal: f.DestinoID}}, &ses.UserID, "una transferencia entre sucursales")
+		return err
 	})
 	if err != nil {
 		return err

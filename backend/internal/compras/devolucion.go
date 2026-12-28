@@ -9,8 +9,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/auth"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
+	"mjbj/internal/reservas"
 )
 
 // La devolución de mercadería al proveedor, con su nota de crédito
@@ -215,10 +217,16 @@ func deshacerDevolucion(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, factur
 	if err != nil || len(renglones) == 0 {
 		return err
 	}
+	// Los candados juntos y en orden: de a uno, en el orden de la nota, se
+	// cruzaban con otro que tomara los mismos al revés.
+	vuelven := make([]reservas.Stock, len(renglones))
+	for i, r := range renglones {
+		vuelven[i] = reservas.Stock{Variante: r.variante, Sucursal: r.sucursal}
+	}
+	if err := reservas.BloquearEnOrden(ctx, tx, vuelven); err != nil {
+		return err
+	}
 	for _, r := range renglones {
-		if err := bloquearStock(ctx, tx, r.sucursal, []string{r.variante}); err != nil {
-			return err
-		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO inventory (variant_id, branch_id, qty) VALUES ($1, $2, $3::numeric)
 			ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = inventory.qty + $3::numeric, updated_at = now()`,
@@ -232,5 +240,8 @@ func deshacerDevolucion(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, factur
 			return err
 		}
 	}
-	return nil
+	// Lo que vuelve es primero de los pedidos que esperan esas medidas
+	// (faltantes), el más viejo primero.
+	_, err = faltantes.Reponer(ctx, tx, vuelven, &ses.UserID, "la anulación de una nota de crédito del proveedor")
+	return err
 }

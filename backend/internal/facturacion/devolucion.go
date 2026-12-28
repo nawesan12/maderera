@@ -134,6 +134,9 @@ type RenglonDevolvible struct {
 	// EnAcopio es cuánto de Queda sigue apartado (en la unidad de la
 	// factura); el resto ya se lo llevó el cliente.
 	EnAcopio float64 `json:"enAcopio"`
+	// OrderItemID es el renglón del pedido detrás: con él, «Sacar lo que
+	// falta» trae cargado lo que el depósito anotó que falta (faltantes).
+	OrderItemID *string `json:"orderItemId"`
 }
 
 // SucursalDeDevolucion es una sucursal a la que puede entrar la mercadería.
@@ -441,7 +444,8 @@ func (s *Servicio) ParaDevolver(ctx context.Context, invoiceID string) (*DatosDe
 		}
 		queda := jsmath.Redondear2(math.Max(0, i.Cantidad-acreditadas[i.ID].cantidad))
 		d.Renglones = append(d.Renglones, RenglonDevolvible{ItemID: i.ID, Descripcion: i.Descripcion, Unidad: i.Unidad, Cantidad: i.Cantidad,
-			Queda: queda, Unitario: unitario, AlStock: stock[i.ID].variante != nil, EnAcopio: stock[i.ID].enAcopio(queda)})
+			Queda: queda, Unitario: unitario, AlStock: stock[i.ID].variante != nil, EnAcopio: stock[i.ID].enAcopio(queda),
+			OrderItemID: stock[i.ID].orderItem})
 	}
 	filas, err := s.pool.Query(ctx, `SELECT b.id, b.name, exists(SELECT 1 FROM cash_sessions c WHERE c.branch_id = b.id AND c.estado = 'abierta')
 		FROM branches b WHERE b.active ORDER BY b.sort_order, b.name`)
@@ -779,7 +783,9 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 			}
 			candados = append(candados, enFalta...)
 		}
-		if v.traidas > 0 {
+		// Con acopio también: lo que no alcanza a bajar de la reserva (un
+		// redondeo) entra a esa sucursal.
+		if v.traidas > 0 || (v.acopio > 0 && v.variante != "" && sucursal != "") {
 			candados = append(candados, reservas.Stock{Variante: v.variante, Sucursal: sucursal})
 		}
 	}
@@ -927,6 +933,9 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 			variante, sucursal, jsmath.Texto(delta))
 		return err
 	}
+	// Lo que vuelve al stock (o deja de estar apartado en el galpón) es
+	// primero de los pedidos que esperan esa medida (faltantes).
+	var liberados []reservas.Stock
 	for _, v := range vueltas {
 		if v.variante == "" {
 			continue
@@ -957,7 +966,11 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 				}
 				traidas = ventas.CantidadDeStock(traidas + falta)
 			}
-			if !v.alStock {
+			if v.alStock {
+				for _, b := range bajadas {
+					liberados = append(liberados, b.Stock)
+				}
+			} else {
 				for _, b := range bajadas {
 					if err := fisico(b.Variante, b.Sucursal, -b.Cantidad); err != nil {
 						return Devolucion{}, err
@@ -978,9 +991,14 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 			if err := fisico(v.variante, sucursal, traidas); err != nil {
 				return Devolucion{}, err
 			}
+			liberados = append(liberados, reservas.Stock{Variante: v.variante, Sucursal: sucursal})
 		} else if err := movimiento(v.variante, sucursal, "ajuste", -traidas, nombre+": no vuelve al stock ("+p.SinStock+")"); err != nil {
 			return Devolucion{}, err
 		}
+	}
+
+	if _, err := faltantes.Reponer(ctx, tx, liberados, &userID, "la devolución de "+venta.numero); err != nil {
+		return Devolucion{}, err
 	}
 
 	// La plata.

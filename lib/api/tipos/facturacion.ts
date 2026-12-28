@@ -723,6 +723,7 @@ export interface components {
             alStock: boolean;
             /** Format: double */
             enAcopio: number;
+            orderItemId: string | null;
         }[];
         DatosDeDevolucion: {
             pedido: string;

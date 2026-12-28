@@ -19,12 +19,14 @@ import (
 	"mjbj/internal/atributos"
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/fotos"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/listado"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
+	"mjbj/internal/reservas"
 	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
@@ -884,6 +886,14 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 						VariantID: vid, BranchID: *st.suc, Type: sqlc.MovementTypeAjuste,
 						Qty: jsmath.Num(jsmath.Round(float64(nuevo-anterior)*1000) / 1000), Note: &nota, CreatedByUserID: &ses.UserID,
 					}); err != nil {
+						return err
+					}
+				}
+				// Lo que se carga es primero de los pedidos que lo esperan
+				// (faltantes), el más viejo primero.
+				if nuevo > anterior {
+					if _, err := faltantes.Reponer(ctx, tx, []reservas.Stock{{Variante: vid, Sucursal: *st.suc}}, &ses.UserID,
+						"la carga del stock en la ficha del producto"); err != nil {
 						return err
 					}
 				}

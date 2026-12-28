@@ -15,9 +15,11 @@ import (
 
 	"mjbj/internal/catalogo"
 	"mjbj/internal/cuit"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/fotos"
 	"mjbj/internal/productos"
+	"mjbj/internal/reservas"
 	"mjbj/internal/sqlc"
 )
 
@@ -583,6 +585,18 @@ func aplicarStock(ctx context.Context, tx pgx.Tx, filas []Fila, res *Resultado, 
 			if _, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id)
 				VALUES ($1, $2, 'ajuste', $3, 'Existencia inicial migrada del sistema anterior', $4)`,
 				variante, suc.id, diferencia, op.UserID); err != nil {
+				return err
+			}
+		}
+		// Lo que el archivo suma es primero de los pedidos que esperan esa
+		// medida (faltantes), el más viejo primero.
+		if cantidad > anterior {
+			var usuario *string
+			if op.UserID != "" {
+				usuario = &op.UserID
+			}
+			if _, err := faltantes.Reponer(ctx, tx, []reservas.Stock{{Variante: variante, Sucursal: suc.id}}, usuario,
+				"la existencia migrada del sistema anterior"); err != nil {
 				return err
 			}
 		}

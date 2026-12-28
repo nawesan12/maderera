@@ -232,6 +232,7 @@ paths:
                 destinoId: { type: string }
                 nota: { type: string, maxLength: 300 }
                 clave: { type: string, maxLength: 64, description: La del diálogo; la misma clave devuelve el traslado que ya salió }
+                pedidoId: { type: string, description: "El pedido que espera esa mercadería («Traer de otra sucursal»): al recibirlo, va primero a él" }
                 renglones:
                   type: array
                   maxItems: 100

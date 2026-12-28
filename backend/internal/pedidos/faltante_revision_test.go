@@ -1,10 +1,12 @@
 package pedidos
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"mjbj/internal/sqlc"
+	"mjbj/internal/stock"
 )
 
 // La revisión del faltante desde el pedido (27/12/2026).
@@ -100,6 +102,37 @@ func TestElFisicoBajaDondeBajoLaReserva(t *testing.T) {
 	}
 	if n := e.numero(t, `select bajo_del_fisico from pedido_faltantes where order_id = $1`, pedido); n != 3 {
 		t.Errorf("bajó del físico: %v", n)
+	}
+}
+
+// «Traer de otra sucursal» promete «queda para PED-…»: el traslado lleva el
+// pedido, y al recibirlo lo que llega va a ese, aunque otro pedido espere
+// la misma medida desde antes.
+func TestElTrasladoParaUnPedidoVaAEse(t *testing.T) {
+	e := armar(t)
+	dep, ses := e.staff(t, "deposito@prueba.test", sqlc.StaffRoleDeposito)
+	_, admin := e.staff(t, "admin@prueba.test", sqlc.StaffRoleAdmin)
+	aserradero := e.id(t, `insert into branches (slug, name, sort_order) values ('aserradero', 'Aserradero', 2) returning id`)
+	e.exec(t, `insert into inventory (variant_id, branch_id, qty) values ($1, $2, 1)`, e.placa, aserradero)
+	viejo := e.pedido(t, ses, 1)
+	nuevo := e.pedido(t, ses, 1)
+	e.exec(t, `update inventory set qty = 2 where variant_id = $1 and branch_id = $2`, e.placa, e.sucursal)
+	e.anotarFalta(t, dep, viejo, 1)
+	e.anotarFalta(t, dep, nuevo, 1)
+	st := stock.Nuevo(e.pool, silencio)
+	tr, err := st.CrearTraslado(context.Background(), admin, stock.FormTraslado{OrigenID: aserradero, DestinoID: e.sucursal,
+		Nota: "Para el nuevo", PedidoID: nuevo, Renglones: []stock.RenglonDeTraslado{{VariantID: e.placa, Cantidad: "1"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.RecibirTraslado(context.Background(), admin, tr.ID, stock.RecepcionDeTraslado{}); err != nil {
+		t.Fatal(err)
+	}
+	if s := e.estadoDelFaltante(t, nuevo); s != "repuesto 0.000" {
+		t.Errorf("el pedido del traslado: %s", s)
+	}
+	if s := e.estadoDelFaltante(t, viejo); s != "abierto 1.000" {
+		t.Errorf("el más viejo: %s", s)
 	}
 }
 

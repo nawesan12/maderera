@@ -674,6 +674,7 @@ export default async function FichaPedidoPage({
                     {f.enOtras.map((o) => (
                       <TraerDeOtraSucursal
                         key={o.branchId}
+                        pedidoId={pedido.id}
                         numero={pedido.numero}
                         variantId={f.variantId}
                         destinoId={f.branchId}

@@ -498,6 +498,20 @@ lo reservado. Se construyó como un proceso (migración 01220,
    falta** si ya estaba cobrado (la devolución, que devuelve la plata).
 5. Reponer dice «lo esperan N pedidos» y lo suma a lo que propone pedir.
 
+Después (27/12): **todo lo que vuelve al galpón pasa por la misma
+asignación** (`faltantes.Reponer`, en la transacción de cada uno): además de
+la recepción, el traslado, el ajuste y la cancelación, ahora la devolución
+con la mercadería al stock (del pedido sin factura, con factura y desde el
+mostrador; también lo que deja de estar apartado en un acopio), la
+corrección que baja una cantidad o saca un renglón, la anulación de la venta
+del mostrador (que cierra sus propios faltantes), el remito anulado de un
+pedido cancelado, la transferencia directa, el inventario que suma, la carga
+en la ficha del producto, la existencia migrada de ISIS, la placa que vuelve
+a la máquina y la nota de crédito del proveedor que se anula. Un pedido
+**facturado y cobrado** tiene su **Sacar lo que falta** en la tarjeta
+(antes había que ir a «Devolución» del encabezado y tipearlo): abre la
+devolución sobre la factura con lo que falta ya cargado.
+
 «Le faltó algo» (después de que salió) contaba lo pedido en vez de lo
 llevado y tomaba un remito anulado como salida: con un remito de 3 sobre 8
 ofrecía reponer 5 que no salieron. Ahora es lo pedido menos lo que queda por

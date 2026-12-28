@@ -111,7 +111,7 @@ export async function engancharSubcategoria(id: string): Promise<Resultado> {
   const r = await (await api()).POST("/api/v1/admin/rubros/{id}/enganchar", {
     params: { path: { id: texto(id, 40) } },
   });
-  if (!r.data) return { error: "Esa subcategoría ya no existe." };
+  if (!r.data) return { error: "Esa subcategoría ya no existe: recargá la pantalla." };
   refrescar();
   return { ok: r.data.ok };
 }

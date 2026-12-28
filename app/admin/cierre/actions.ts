@@ -14,7 +14,7 @@ export interface EstadoDelCierre {
  */
 export async function cerrarElMes(_previo: EstadoDelCierre, formData: FormData): Promise<EstadoDelCierre> {
   const periodo = String(formData.get("periodo") ?? "");
-  if (!/^\d{4}-\d{2}$/.test(periodo)) return { error: "No entendimos el mes." };
+  if (!/^\d{4}-\d{2}$/.test(periodo)) return { error: "No entendimos el mes: elegilo de nuevo en la lista." };
   const cerrado = formData.get("cerrado") === "si";
   const motivo = String(formData.get("motivo") ?? "").trim();
   if (!cerrado && !motivo) return { error: "Escribí por qué se reabre el mes." };

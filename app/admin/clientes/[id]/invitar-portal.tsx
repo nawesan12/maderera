@@ -20,7 +20,7 @@ export function InvitarAlPortal({ customerId }: { customerId: string }) {
         empezar(async () => {
           const r = await invitarAlPortal(customerId);
           if (r.ok) toast.success(r.ok);
-          else toast.error(r.error ?? "No se pudo mandar la invitación.");
+          else toast.error(r.error ?? "No se pudo mandar la invitación. Probá de nuevo en un momento.");
         })
       }
       className="-my-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 text-base font-medium text-acento-texto transition-colors hover:bg-hundida disabled:opacity-60"

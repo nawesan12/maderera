@@ -61,7 +61,7 @@ export function CronicaDelEvento({
         const r = await conVersion(() => subirFotoDeEvento(datos), { error: "No se pudo subir. Probá de nuevo." });
         return r.foto ? { foto: { url: r.foto.url, alt: r.foto.alt } } : { error: r.error };
       } catch {
-        return { error: "No se pudo leer esa foto." };
+        return { error: "No se pudo leer esa foto: probá con otra, en JPG o PNG." };
       }
     },
     [conVersion, eventId],

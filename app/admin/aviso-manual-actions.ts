@@ -19,6 +19,6 @@ export async function registrarAvisoManual(datos: {
   const r = await (await api()).POST("/api/v1/admin/whatsapp/avisos-manuales/registro", {
     body: { evento: datos.evento, entidadTipo: datos.entidadTipo, entidadId: datos.entidadId, telefono: datos.telefono },
   });
-  if (!r.response.ok || r.data?.error) return { error: r.data?.error ?? "No se pudo registrar el aviso." };
+  if (!r.response.ok || r.data?.error) return { error: r.data?.error ?? "No se pudo registrar el aviso. Probá de nuevo en un momento." };
   return { ok: true };
 }

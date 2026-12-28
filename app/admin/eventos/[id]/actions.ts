@@ -30,7 +30,7 @@ export async function subirFotoDeEvento(formData: FormData): Promise<ResultadoFo
   const archivo = formData.get("archivo");
   const eventId = formData.get("eventId");
   if (!(archivo instanceof File)) return { error: "Elegí una imagen." };
-  if (typeof eventId !== "string" || !eventId) return { error: "Falta el evento." };
+  if (typeof eventId !== "string" || !eventId) return { error: "Falta el evento: recargá la pantalla y probá de nuevo." };
   const datos = new FormData();
   datos.append("archivo", archivo);
   const r = await (await api()).POST("/api/v1/admin/eventos/{id}/fotos", {

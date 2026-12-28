@@ -21,7 +21,7 @@ export function Reenviar({ id, para }: { id: string; para: string }) {
       if (r.ok) {
         toast.success(r.ok);
         setOtra(false);
-      } else toast.error(r.error ?? "No se pudo reenviar.");
+      } else toast.error(r.error ?? "No se pudo reenviar. Probá de nuevo en un momento.");
     });
   }
 

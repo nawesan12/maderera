@@ -916,7 +916,7 @@ function AdjuntarArchivo({ conversacionId, citado }: { conversacionId: string; c
         setError(json.error ?? null);
         return;
       }
-      if (!res.ok) setError(json.error ?? "No se pudo mandar el archivo.");
+      if (!res.ok) setError(json.error ?? "No se pudo mandar el archivo. Probá de nuevo en un momento.");
       router.refresh();
     } catch {
       setError("No se pudo mandar el archivo. Revisá la conexión.");

@@ -44,7 +44,7 @@ export async function pagarPedido(_previo: EstadoPago, formData: FormData): Prom
  */
 export async function pagarDeuda(): Promise<EstadoPago> {
   return {
-    error: "La cuenta corriente se paga con transferencia, depósito o cheque.",
+    error: "La cuenta corriente se paga con transferencia, depósito bancario o cheque: elegí uno de esos.",
   };
 }
 

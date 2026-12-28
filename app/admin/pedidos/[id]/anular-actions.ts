@@ -33,7 +33,7 @@ export type Prevista = {
 };
 
 export async function preverAnulacion(id: string): Promise<Prevista | { error: string }> {
-  if (!esUuid(id)) return { error: "No encontramos la venta." };
+  if (!esUuid(id)) return { error: "No encontramos la venta: recargá la pantalla y buscala de nuevo." };
   const r = await (await api()).GET("/api/v1/mostrador/ventas/{id}/anular", { params: { path: { id } } });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined) };
   return r.data;
@@ -55,7 +55,7 @@ export async function anularVentaDesdeElPedido(
   conNota: boolean,
   pin?: string,
 ): Promise<ResultadoAnulacion> {
-  if (!esUuid(id)) return { error: "No encontramos la venta." };
+  if (!esUuid(id)) return { error: "No encontramos la venta: recargá la pantalla y buscala de nuevo." };
   const cliente = await api();
   const r = await cliente.POST("/api/v1/mostrador/ventas/{id}/anular", {
     params: { path: { id } },

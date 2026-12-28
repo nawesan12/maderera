@@ -226,8 +226,8 @@ export async function pedirBorrarMisDatos(): Promise<{ ok?: string; error?: stri
 export async function cambiarClave(_previo: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
   const actual = String(formData.get("actual") ?? "");
   const nueva = String(formData.get("nueva") ?? "");
-  if (nueva.length < 8) return { error: "La contraseña necesita 8 caracteres o más." };
-  if (nueva !== String(formData.get("repetida") ?? "")) return { error: "Las dos contraseñas no coinciden." };
+  if (nueva.length < 8) return { error: "La contraseña necesita 8 caracteres o más: elegí una más larga." };
+  if (nueva !== String(formData.get("repetida") ?? "")) return { error: "Las dos contraseñas no coinciden: escribí la misma en los dos campos." };
   try {
     const r = await (await api()).PUT("/api/v1/sesion/clave", { body: { nueva, ...(actual ? { actual } : {}) } });
     if (!r.response.ok) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos guardar la contraseña.") };

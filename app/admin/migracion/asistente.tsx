@@ -204,7 +204,7 @@ export function AsistenteMigracion({
     });
 
     if (inicio.error || !inicio.runId) {
-      toast.error(inicio.error ?? "No se pudo iniciar la migración.");
+      toast.error(inicio.error ?? "No se pudo iniciar la migración. Probá de nuevo en un momento.");
       setPaso("previa");
       return;
     }

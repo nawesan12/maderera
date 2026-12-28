@@ -37,7 +37,7 @@ export async function registrarse(
   const valores = { nombre: texto("nombre"), email: texto("email"), telefono: texto("telefono"), novedades };
   // Que las dos coincidan es cosa del formulario: Go recibe una sola.
   if (clave !== texto("repetir")) {
-    return { error: "Las dos contraseñas tienen que coincidir.", valores };
+    return { error: "Las dos contraseñas no coinciden: escribí la misma en los dos campos.", valores };
   }
 
   let respuesta;

@@ -124,7 +124,7 @@ export function VincularCaja({
       const datos = await respuesta.json();
 
       if (!respuesta.ok || datos.error) {
-        setError(datos.error ?? "No se pudo vincular.");
+        setError(datos.error ?? "No se pudo vincular. Probá de nuevo en un momento.");
         return;
       }
 

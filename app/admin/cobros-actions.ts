@@ -64,7 +64,7 @@ const campo = (formData: FormData, nombre: string) => (formData.get(nombre) as s
  */
 export async function registrarCobroDeCliente(_previo: EstadoCobro, formData: FormData): Promise<EstadoCobro> {
   const customerId = campo(formData, "customerId");
-  if (!customerId) return { error: "Falta el cliente." };
+  if (!customerId) return { error: "Falta el cliente: elegilo y probá de nuevo." };
   const r = await (await api()).POST("/api/v1/admin/clientes/{id}/cobros", {
     params: { path: { id: customerId } },
     body: {
@@ -214,6 +214,6 @@ export async function rechazarChequeDesdeLaFicha(chequeId: string, motivo: strin
 /** `anularReciboDesdeElPanel` desde un formulario (useActionState). */
 export async function anularRecibo(_previo: EstadoCobro, formData: FormData): Promise<EstadoCobro> {
   const id = campo(formData, "receiptId");
-  if (!id) return { error: "Falta el recibo." };
+  if (!id) return { error: "Falta el recibo: recargá la pantalla y probá de nuevo." };
   return anularReciboDesdeElPanel(id, (formData.get("motivo") as string | null) ?? "");
 }

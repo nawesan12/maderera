@@ -35,7 +35,7 @@ export async function quitarSugerido(_previo: EstadoSugeridos, formData: FormDat
   if (r.response.status === 400) {
     return { error: "No pudimos encontrar ese producto sugerido. Recargá la pantalla y probá de nuevo." };
   }
-  if (!r.response.ok) return { error: "Esa relación ya no estaba." };
+  if (!r.response.ok) return { error: "Esa relación ya no estaba: recargá la pantalla." };
   refrescar(productId);
   return { ok: "Listo." };
 }

@@ -154,7 +154,7 @@ export function DialogoTraslado({
       );
       sinSaber.current = r.error === SIN_SENAL_CON_CLAVE;
       if (r.error || !r.id) {
-        setError(r.error ?? "No se pudo registrar el traslado.");
+        setError(r.error ?? "No se pudo registrar el traslado. Probá de nuevo en un momento.");
         return;
       }
       toast.success(`${r.codigo} en camino a ${nombres[destino]}`);

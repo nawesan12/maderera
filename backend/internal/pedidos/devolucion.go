@@ -307,6 +307,9 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 			return err
 		}
 		nota := "Devolución " + p.numero
+		// Lo que vuelve al galpón o deja de estar apartado es primero de los
+		// pedidos que esperan esa medida (faltantes), el más viejo primero.
+		var liberados []reservas.Stock
 		for _, v := range vueltas {
 			if v.variante == "" {
 				continue
@@ -325,9 +328,12 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 				}
 			}
 			if acopio > 0 {
-				bajo, _, err := reservas.ReducirReserva(ctx, tx, v.orderItem, acopio)
+				bajo, bajadas, err := reservas.ReducirReserva(ctx, tx, v.orderItem, acopio)
 				if err != nil {
 					return err
+				}
+				for _, b := range bajadas {
+					liberados = append(liberados, b.Stock)
 				}
 				// Lo que no alcanzó a bajar (un redondeo) es lo que se llevó.
 				traidas = ventas.CantidadDeStock(traidas + math.Max(0, acopio-bajo))
@@ -344,6 +350,10 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 				VALUES ($1, $2, 'devolucion', $3::numeric, $4, $5, 'devolucion', $6)`, v.variante, *sucursal, jsmath.Texto(traidas), nota, ses.UserID, out.ID); err != nil {
 				return err
 			}
+			liberados = append(liberados, reservas.Stock{Variante: v.variante, Sucursal: *sucursal})
+		}
+		if _, err := faltantes.Reponer(ctx, tx, liberados, &ses.UserID, "la devolución de "+p.numero); err != nil {
+			return err
 		}
 
 		// La plata.

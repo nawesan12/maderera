@@ -779,7 +779,9 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 			}
 			candados = append(candados, enFalta...)
 		}
-		if v.traidas > 0 {
+		// Con acopio también: lo que no alcanza a bajar de la reserva (un
+		// redondeo) entra a esa sucursal.
+		if v.traidas > 0 || (v.acopio > 0 && v.variante != "" && sucursal != "") {
 			candados = append(candados, reservas.Stock{Variante: v.variante, Sucursal: sucursal})
 		}
 	}
@@ -927,6 +929,9 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 			variante, sucursal, jsmath.Texto(delta))
 		return err
 	}
+	// Lo que vuelve al stock (o deja de estar apartado en el galpón) es
+	// primero de los pedidos que esperan esa medida (faltantes).
+	var liberados []reservas.Stock
 	for _, v := range vueltas {
 		if v.variante == "" {
 			continue
@@ -957,7 +962,11 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 				}
 				traidas = ventas.CantidadDeStock(traidas + falta)
 			}
-			if !v.alStock {
+			if v.alStock {
+				for _, b := range bajadas {
+					liberados = append(liberados, b.Stock)
+				}
+			} else {
 				for _, b := range bajadas {
 					if err := fisico(b.Variante, b.Sucursal, -b.Cantidad); err != nil {
 						return Devolucion{}, err
@@ -978,9 +987,14 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 			if err := fisico(v.variante, sucursal, traidas); err != nil {
 				return Devolucion{}, err
 			}
+			liberados = append(liberados, reservas.Stock{Variante: v.variante, Sucursal: sucursal})
 		} else if err := movimiento(v.variante, sucursal, "ajuste", -traidas, nombre+": no vuelve al stock ("+p.SinStock+")"); err != nil {
 			return Devolucion{}, err
 		}
+	}
+
+	if _, err := faltantes.Reponer(ctx, tx, liberados, &userID, "la devolución de "+venta.numero); err != nil {
+		return Devolucion{}, err
 	}
 
 	// La plata.

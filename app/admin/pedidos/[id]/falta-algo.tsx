@@ -108,7 +108,7 @@ export function FaltaAlgo({
               )}
             </p>
 
-            <fieldset className="space-y-2">
+            <fieldset className="min-w-0 space-y-2">
               <legend className="mb-2 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">Cuántas faltan</legend>
               <div className="flex items-stretch gap-2">
                 <button
@@ -132,7 +132,7 @@ export function FaltaAlgo({
                   }}
                   aria-label={`Cuánto falta de ${descripcion}`}
                   aria-invalid={cantidad !== "" && !valida}
-                  className="tabular h-14 min-w-0 flex-1 rounded-xl border border-linea bg-hundida px-3 text-center text-2xl font-bold aria-[invalid=true]:border-[var(--estado-tinta)]"
+                  className="tabular h-14 w-full min-w-0 flex-1 rounded-xl border border-linea bg-hundida px-3 text-center text-2xl font-bold aria-[invalid=true]:border-[var(--estado-tinta)]"
                 />
                 <button
                   type="button"
@@ -145,7 +145,7 @@ export function FaltaAlgo({
               </div>
             </fieldset>
 
-            <fieldset>
+            <fieldset className="min-w-0">
               <legend className="mb-2 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">Por qué</legend>
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Por qué falta">
                 {MOTIVOS_DE_FALTANTE.map((m) => (

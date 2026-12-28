@@ -793,24 +793,28 @@ export default async function FichaPedidoPage({
               {pedido.items.map((item) => (
                 <tr key={item.id} className="border-b last:border-0">
                   <td className="px-5 py-3.5 text-base">
-                    {item.descripcion}
-                    {(faltaDe.get(item.id) ?? 0) > 0 && (
-                      <span className="estado-problema mt-1 flex w-fit rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-semibold text-[var(--estado-tinta)]">
-                        Falta {cantidadConUnidad(faltaDe.get(item.id) ?? 0, item.unidad, item.descripcion)}
-                      </span>
-                    )}
-                    {anotaFaltantes && item.variantId && saldoDe.get(item.id) && (
-                      <span className="mt-2 block">
-                        <FaltaAlgo
-                          pedidoId={pedido.id}
-                          orderItemId={item.id}
-                          descripcion={item.descripcion}
-                          unidad={item.unidad}
-                          pendiente={porPreparar(saldoDe.get(item.id)?.pendiente ?? 0, faltaDe.get(item.id) ?? 0)}
-                          enElGalpon={saldoDe.get(item.id)?.enElGalpon ?? null}
-                        />
-                      </span>
-                    )}
+                    {/* Un solo hijo: apilada en el teléfono, la celda es una
+                        fila flexible y el botón se iba de costado. */}
+                    <div className="min-w-0">
+                      {item.descripcion}
+                      {(faltaDe.get(item.id) ?? 0) > 0 && (
+                        <span className="estado-problema mt-1 flex w-fit rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-semibold text-[var(--estado-tinta)]">
+                          Falta {cantidadConUnidad(faltaDe.get(item.id) ?? 0, item.unidad, item.descripcion)}
+                        </span>
+                      )}
+                      {anotaFaltantes && item.variantId && saldoDe.get(item.id) && (
+                        <span className="mt-2 block">
+                          <FaltaAlgo
+                            pedidoId={pedido.id}
+                            orderItemId={item.id}
+                            descripcion={item.descripcion}
+                            unidad={item.unidad}
+                            pendiente={porPreparar(saldoDe.get(item.id)?.pendiente ?? 0, faltaDe.get(item.id) ?? 0)}
+                            enElGalpon={saldoDe.get(item.id)?.enElGalpon ?? null}
+                          />
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td
                     className={`tabular px-4 py-3.5 text-right ${

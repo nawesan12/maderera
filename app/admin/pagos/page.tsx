@@ -344,7 +344,7 @@ function Comprobante({ c }: { c: Cobranza }) {
       ) : (
         "En línea"
       )}
-      {c.anulado && <span className="estado-problema text-sm font-medium">Anulado</span>}
+      {c.anulado && <span className="estado-cerrado text-sm font-medium">Anulado</span>}
     </span>
   );
 }

@@ -31,14 +31,14 @@ export type Familia =
   /** Terminado o dado de baja: no tiene que llamar la atención. */
   | "cerrado";
 
-interface Estilo {
+export interface Estilo {
   etiqueta: string;
   familia: Familia;
   /** Si el estado todavía espera que alguien haga algo. */
   abierto: boolean;
 }
 
-const ESTADOS: Record<string, Estilo> = {
+export const ESTADOS: Readonly<Record<string, Estilo>> = {
   // Presupuestos
   pendiente: { etiqueta: "Pendiente", familia: "espera", abierto: true },
   revision: { etiqueta: "En revisión", familia: "info", abierto: true },

@@ -667,7 +667,7 @@ export default async function CajaPage({
                       )}
                       {v.anulada && (
                         <span className="block text-sm">
-                          <span className="estado-problema font-semibold">Anulada</span>
+                          <span className="estado-cerrado font-semibold">Anulada</span>
                           {[
                             v.anuladaPor,
                             // Con fecha si no es del día de la venta: una del

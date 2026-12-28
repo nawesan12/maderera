@@ -217,7 +217,7 @@ function Fila({
             </a>
           )}
           {m.recibo?.anulado && (
-            <span className={pastilla("problema")}>
+            <span className={pastilla("cerrado")}>
               Anulado
             </span>
           )}

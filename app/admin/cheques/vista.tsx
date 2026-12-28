@@ -415,11 +415,7 @@ export function AccionesDeCheque({
         abierto={confirmando}
         alCerrar={() => setConfirmando(false)}
         titulo={`Anular el cheque ${numero}`}
-        detalle={`Son ${importe.toLocaleString("es-AR", {
-          style: "currency",
-          currency: "ARS",
-          maximumFractionDigits: 0,
-        })}. Un cheque anulado no vuelve a la cartera ni se puede depositar después: queda así para siempre.`}
+        detalle={`Son ${formatearMonto(importe)}. Un cheque anulado no vuelve a la cartera ni se puede depositar después: queda así para siempre.`}
         confirmar="Sí, anularlo"
         cancelar="No, dejarlo como está"
         peligro

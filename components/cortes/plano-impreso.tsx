@@ -588,7 +588,7 @@ function TablaDeSobrantes({ plano, sierra, quien }: { plano: PlanoDeCorte; sierr
         {/* Sin «de lo comprado»: el que paga el corte no compró la placa
             (M2S2-107). */}
         El {Math.round(plano.aprovechadoTotal * 100)}% sale en piezas. La sierra se
-        come {(sierra / 1_000_000).toFixed(2).replace(".", ",")} m² en{" "}
+        come {formatearDecimal(sierra / 1_000_000, 2, { fijo: true })} m² en{" "}
         {plano.pasadas} {plano.pasadas === 1 ? "pasada" : "pasadas"} de{" "}
         {formatearSierra(plano.anchoSierra)}, y el resto queda en los sobrantes de la tabla.
       </p>

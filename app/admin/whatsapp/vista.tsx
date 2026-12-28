@@ -47,7 +47,10 @@ export async function VistaWhatsapp({
           con una conversación abierta en demostración, ni eso: el renglón
           del simulador (el frasco, al pie del chat) ya dice que es de
           prueba, y el cartel era un renglón menos de mensajes (H048). */}
-      <div className={pantallaCompleta && detalle && estado.proveedor === "demo" ? "contents max-sm:hidden" : "contents"}>
+      {/* Un bloque que se esconde vacío, no «contents»: con «contents» el
+          margen de abajo se perdía y el cartel quedaba pegado a la franja
+          del bot. */}
+      <div className={pantallaCompleta && detalle && estado.proveedor === "demo" ? "empty:hidden max-sm:hidden" : "empty:hidden"}>
         <AvisoConexion estado={estado} compacto={pantallaCompleta} esAdmin={usuario.staffRole === "admin"} />
       </div>
 

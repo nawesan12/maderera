@@ -39,7 +39,7 @@ function TarjetaDelBot({ resumen: r }: { resumen: ResumenDelBot }) {
     <section className="tarjeta flex flex-col gap-5 p-5 sm:p-6" aria-label="El bot de WhatsApp hoy" data-resumen-del-bot>
       <p className="flex items-start gap-3 text-[24px] font-bold leading-tight tracking-tight sm:text-[28px]">
         <Bot className="mt-0.5 h-8 w-8 shrink-0 text-acento-texto" aria-hidden="true" />
-        <span className="tabular">{titularDelDia(hoy)}</span>
+        <span>{titularDelDia(hoy)}</span>
       </p>
 
       {partes.length > 0 && (
@@ -59,7 +59,7 @@ function TarjetaDelBot({ resumen: r }: { resumen: ResumenDelBot }) {
               {d}
             </p>
           ))}
-          {semana && <p className="tabular">{semana}</p>}
+          {semana && <p>{semana}</p>}
         </div>
       )}
 
@@ -120,9 +120,9 @@ export function FranjaDelBot({ resumen: r }: { resumen: ResumenDelBot }) {
   return (
     <section className="tarjeta p-3.5 sm:p-4" aria-label="Qué hizo el bot hoy" data-franja-del-bot>
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:gap-5">
-        <p className="flex items-center gap-2.5 text-xl font-bold leading-tight tracking-tight">
+        <p className="flex items-center gap-2.5 text-xl font-bold leading-tight tracking-tight xl:shrink-0">
           <Bot className="h-6 w-6 shrink-0 text-acento-texto" aria-hidden="true" />
-          <span className="tabular">{titularDelDia(hoy)}</span>
+          <span>{titularDelDia(hoy)}</span>
         </p>
         {partes.length > 0 && (
           <ul className="flex flex-wrap gap-2">
@@ -174,7 +174,7 @@ export function FranjaDelBot({ resumen: r }: { resumen: ResumenDelBot }) {
                 {ventasDelDia(hoy) && (
                   <p className="flex items-start gap-2">
                     <ShoppingCart className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" aria-hidden="true" />
-                    <span className="tabular">{ventasDelDia(hoy)}</span>
+                    <span>{ventasDelDia(hoy)}</span>
                   </p>
                 )}
                 {armadoDelDia(hoy) && (
@@ -183,7 +183,7 @@ export function FranjaDelBot({ resumen: r }: { resumen: ResumenDelBot }) {
                     <span>{armadoDelDia(hoy)}</span>
                   </p>
                 )}
-                {semana && <p className="tabular pt-1 text-texto-2">{semana}</p>}
+                {semana && <p className="pt-1 text-texto-2">{semana}</p>}
               </div>
             )}
           </div>

@@ -114,7 +114,10 @@ func TestResumenDelBot(t *testing.T) {
 	derivo(c11, en("10:01"), "pidió un descuento", viaPanel, `terminada_at = '2026-12-23 11:00Z', terminada_como = 'resuelta'`)
 	// Derivó dos veces por lo mismo (la primera se la devolvieron al bot):
 	// es una persona. La segunda la pasó a la bandeja y nadie la tomó:
-	// espera, aunque lo último sea el pase del bot.
+	// esperaba mientras la ventana de 24 h estuvo abierta, aunque lo último
+	// fuera el pase del bot. La ventana se mide con el reloj de la base, y
+	// esto es del 23/12: ya cerró y no espera (revisión del 27/12; lo de la
+	// ventana abierta lo prueba TestLaDerivacionSinTomarVenceConLaVentana).
 	derivada12 := en("11:00")
 	c12 := conv("5492231000012", "derivada", &derivada12, false,
 		ent(en("10:29"), "buenas"), bot(en("10:30")), ent(en("10:59"), "hola"), bot(en("11:00")))
@@ -169,11 +172,11 @@ func TestResumenDelBot(t *testing.T) {
 	if want := time.Date(2026, 12, 17, 3, 0, 0, 0, time.UTC); !r.SemanaDesde.Equal(want) {
 		t.Errorf("la semana empieza %v, quería %v", r.SemanaDesde, want)
 	}
-	hoy := CifrasDelBot{Personas: 9, Solo: 2, ConPersona: 4, Esperan: 3, Presupuestos: 1, CarritosAbiertos: 1, Links: 2, Pagados: 1, Cobrado: 150000.5}
+	hoy := CifrasDelBot{Personas: 9, Solo: 2, ConPersona: 4, Esperan: 2, Presupuestos: 1, CarritosAbiertos: 1, Links: 2, Pagados: 1, Cobrado: 150000.5}
 	if r.Hoy != hoy {
 		t.Errorf("hoy:\n got %+v\nwant %+v", r.Hoy, hoy)
 	}
-	semana := CifrasDelBot{Personas: 11, Solo: 4, ConPersona: 5, Esperan: 3, Presupuestos: 2, CarritosAbiertos: 1, Links: 3, Pagados: 2, Cobrado: 151000.5}
+	semana := CifrasDelBot{Personas: 11, Solo: 4, ConPersona: 5, Esperan: 2, Presupuestos: 2, CarritosAbiertos: 1, Links: 3, Pagados: 2, Cobrado: 151000.5}
 	if r.Semana != semana {
 		t.Errorf("semana:\n got %+v\nwant %+v", r.Semana, semana)
 	}
@@ -187,7 +190,7 @@ func TestResumenDelBot(t *testing.T) {
 	for _, c := range pc {
 		esperan = append(esperan, c.WaJid)
 	}
-	if want := []string{"5492231000013", "5492231000012", "5492231000004"}; !slices.Equal(esperan, want) {
+	if want := []string{"5492231000013", "5492231000004"}; !slices.Equal(esperan, want) {
 		t.Errorf("para contestar: %v, quería %v", esperan, want)
 	}
 	// Por qué pidieron una persona: contando personas, el más frecuente

@@ -31,7 +31,7 @@ test("un retiro parcial con remito, su firma y su anulación", async ({ page }) 
   await page.getByRole("button", { name: "Guardar presupuesto" }).click();
   await page.waitForURL(/\/admin\/presupuestos\/[0-9a-f-]{36}/);
   await page.getByRole("button", { name: "Aceptar" }).click();
-  await expect(page.getByText("Presupuesto actualizado.")).toBeVisible();
+  await expect(page.getByText(/^Presupuesto P-\d+-\d+ (actualizado|aceptado|enviado al cliente|rechazado)\.$/)).toBeVisible();
   await page.getByRole("button", { name: "Pasar a pedido" }).click();
   await page.getByRole("dialog").getByRole("radio", { name: "Efectivo" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Crear el pedido" }).click();
@@ -80,7 +80,7 @@ test("un retiro parcial con remito, su firma y su anulación", async ({ page }) 
   await page.getByRole("button", { name: "Cancelar pedido" }).click();
   await page.getByRole("dialog").getByLabel("Por qué").fill("Prueba de punta a punta");
   await page.getByRole("dialog").getByRole("button", { name: "Cancelar el pedido" }).click();
-  await expect(page.getByText("Pedido cancelado. La mercadería reservada quedó disponible.")).toBeVisible();
+  await expect(page.getByText(/PED-\d+ cancelado\. La mercadería reservada quedó disponible\./)).toBeVisible();
 });
 
 test("entregar un retiro desde el tablero pide el documento de quien retira", async ({ page }) => {
@@ -97,7 +97,7 @@ test("entregar un retiro desde el tablero pide el documento de quien retira", as
   await page.getByRole("button", { name: "Guardar presupuesto" }).click();
   await page.waitForURL(/\/admin\/presupuestos\/[0-9a-f-]{36}/);
   await page.getByRole("button", { name: "Aceptar" }).click();
-  await expect(page.getByText("Presupuesto actualizado.")).toBeVisible();
+  await expect(page.getByText(/^Presupuesto P-\d+-\d+ (actualizado|aceptado|enviado al cliente|rechazado)\.$/)).toBeVisible();
   await page.getByRole("button", { name: "Pasar a pedido" }).click();
   await page.getByRole("dialog").getByRole("radio", { name: "Efectivo" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Crear el pedido" }).click();

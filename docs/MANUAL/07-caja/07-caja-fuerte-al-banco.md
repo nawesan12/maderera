@@ -3,7 +3,7 @@ pregunta: ¿Cómo paso el efectivo a la caja fuerte o al banco?
 para: admin
 ---
 
-1. En el mostrador, abrí **Caja**, escribí monto y motivo, tocá **A caja fuerte** (o **Al banco**) y después **Confirmar**.
+1. En el mostrador, abrí **Caja**, escribí monto y motivo, tocá **A la caja fuerte** (o **Al banco**) y después **Confirmar**.
 
    ![](/manual/caja-fuerte-al-banco-1.jpg)
 

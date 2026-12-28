@@ -181,7 +181,7 @@ type Compra struct {
 // Mensajes de confirmarCompra.
 const (
 	MsjVacio        = "El carrito está vacío."
-	MsjSinPrecio    = "Hay productos sin precio cargado. Pedilos por WhatsApp y te pasamos la cotización."
+	MsjSinPrecio    = "Hay productos sin precio cargado. Pedilos por WhatsApp y te pasamos el presupuesto."
 	MsjYaConfirmado = "Este carrito ya se confirmó. Revisá tu correo: ahí está el pedido."
 )
 

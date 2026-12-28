@@ -1247,7 +1247,7 @@ func (s *Servicio) registrarParte(ctx context.Context, tx pgx.Tx, ses *auth.Sesi
 			if delCheque == "negro" {
 				return "", fallo("Ese cheque es del " + reglas.Circuito(ctx, tx) + " y el pago no: endosalo en un pago del " + reglas.Circuito(ctx, tx) + ".")
 			}
-			return "", fallo("Ese cheque es del circuito blanco y el pago va por el " + reglas.Circuito(ctx, tx) + ": endosalo en un pago blanco.")
+			return "", fallo("Ese cheque es de una venta con factura y el pago va por el " + reglas.Circuito(ctx, tx) + ": endosalo en un pago con factura.")
 		}
 		// Con la regla «endoso_espera_cae» en «al_cae», el cheque de una
 		// venta con su factura esperando el CAE queda en la cartera hasta

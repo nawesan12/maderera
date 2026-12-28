@@ -306,7 +306,7 @@ export const SELECTOR = {
   agregar: c("ficha.selector.agregar", "Botón para comprar", "Agregar al carrito"),
   consultarWhatsapp: c("ficha.selector.consultar-whatsapp", "Botón de WhatsApp", "Consultar por WhatsApp"),
   consultarPrecio: c("ficha.selector.consultar-precio", "Botón sin precio (tienda apagada)", "Consultar precio"),
-  pedirCotizacion: c("ficha.selector.pedir-cotizacion", "Botón sin precio (tienda prendida)", "Pedir cotización"),
+  pedirCotizacion: c("ficha.selector.pedir-cotizacion", "Botón sin precio (tienda prendida)", "Pedir presupuesto"),
   consultarDisponibilidad: c("ficha.selector.consultar-disponibilidad", "Botón sin stock", "Consultar disponibilidad"),
   aPedido: c(
     "ficha.selector.a-pedido.parrafo",

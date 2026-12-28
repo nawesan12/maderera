@@ -131,7 +131,7 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
                   ) : p.estadoPago === "pagado" ? (
                     <p className="font-semibold">Pagado</p>
                   ) : p.medioPago === "cuenta_corriente" ? (
-                    <p className="font-semibold">A cuenta</p>
+                    <p className="font-semibold">Cuenta corriente</p>
                   ) : null}
                 </div>
               </div>

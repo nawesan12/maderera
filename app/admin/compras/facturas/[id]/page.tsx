@@ -125,7 +125,7 @@ export default async function FacturaDeCompraPage({
                   href={`/admin/compras/facturas/${n.id}`}
                   className="tarjeta-hundida inline-flex h-11 items-center gap-2 rounded-xl px-4 text-base font-medium"
                 >
-                  <span className="tabular whitespace-nowrap">NC {n.numero}</span>
+                  <span className="tabular whitespace-nowrap">Nota de crédito {n.numero}</span>
                   <span className="tabular text-saldo-favor">−{formatearMonto(n.saldo)}</span>
                 </Link>
               ))}

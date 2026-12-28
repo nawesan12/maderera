@@ -923,7 +923,7 @@ function Sucursales({
                 <div className="relative h-48 sm:h-56">
                   <Image
                     src={s.imagenUrl}
-                    alt={`El local de ${s.nombre}`}
+                    alt={`La sucursal ${s.nombre}`}
                     fill
                     className="object-cover"
                     sizes="(max-width: 768px) 100vw, 50vw"

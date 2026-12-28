@@ -31,7 +31,7 @@ func TestUmbralDeLaB(t *testing.T) {
 			t.Errorf("%s por %v con %v: %q", c.tipo, c.total, c.doc, m)
 		}
 	}
-	if m := FaltaIdentificarComprador("factura_b", umbral, nil, hoy); m != "Desde $\u00a010.000.000 hay que cargar el DNI o CUIT del comprador." {
+	if m := FaltaIdentificarComprador("factura_b", umbral, nil, hoy); m != "Desde $\u00a010.000.000 hay que cargar el DNI o CUIT del cliente." {
 		t.Errorf("mensaje: %q", m)
 	}
 }
@@ -50,7 +50,7 @@ func TestParsearUmbral(t *testing.T) {
 			t.Errorf("%q se aceptó", mal)
 		}
 	}
-	if m := FaltaIdentificarDesde("factura_b", 8_000_000, nil, 8_000_000); m != "Desde $\u00a08.000.000 hay que cargar el DNI o CUIT del comprador." {
+	if m := FaltaIdentificarDesde("factura_b", 8_000_000, nil, 8_000_000); m != "Desde $\u00a08.000.000 hay que cargar el DNI o CUIT del cliente." {
 		t.Errorf("con otro umbral: %q", m)
 	}
 }

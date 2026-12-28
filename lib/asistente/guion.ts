@@ -176,7 +176,7 @@ const PASOS: PasoDelGuion[] = [
   },
   {
     id: "sucursales",
-    mensaje: "Tenemos dos locales:",
+    mensaje: "Tenemos dos sucursales:",
     accion: { tipo: "dato", cual: "sucursales" },
     opciones: [],
   },

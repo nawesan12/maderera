@@ -90,7 +90,7 @@ func TestPedidoRecibido(t *testing.T) {
 	}
 	para, asunto, html, texto := e.ultimo(t)
 	if para != "juan@prueba.test" || asunto != "Pedido PED-000123 recibido" ||
-		!strings.Contains(html, "Envío · Zona Sur") || !strings.Contains(html, "Transferencia bancaria") ||
+		!strings.Contains(html, "Envío · Zona Sur") || !strings.Contains(html, "Transferencia") ||
 		!strings.Contains(html, "https://mjbj.com.ar/pedido/PED-000123?t="+token) {
 		t.Errorf("acuse: %s %s", para, asunto)
 	}

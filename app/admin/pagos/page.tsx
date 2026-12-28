@@ -43,7 +43,7 @@ const TIPOS: Record<string, string> = {
 const MEDIOS: Record<string, string> = {
   efectivo: "Efectivo",
   transferencia: "Transferencia",
-  deposito: "Depósito",
+  deposito: "Depósito bancario",
   cheque: "Cheque",
   echeq: "e-Cheq",
   tarjeta_debito: "Débito",
@@ -333,7 +333,7 @@ function Comprobante({ c }: { c: Cobranza }) {
       ) : c.tipo === "devolucion" ? (
         c.numero ? (
           <Link href={`/admin/facturacion/${c.id}`} className="codigo whitespace-nowrap font-medium hover:text-acento-texto hover:underline">
-            NC {c.numero}
+            Nota de crédito {c.numero}
           </Link>
         ) : (
           "Devolución"

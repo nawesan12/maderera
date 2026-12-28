@@ -116,6 +116,7 @@ const ESTADOS: Record<string, Estilo> = {
   cerrado: { etiqueta: "Cerrado", familia: "cerrado", abierto: false },
 
   // Cheques, en los dos sentidos.
+  informado: { etiqueta: "Por recibir", familia: "espera", abierto: true },
   cartera: { etiqueta: "En cartera", familia: "espera", abierto: true },
   depositado: { etiqueta: "Depositado", familia: "info", abierto: true },
   acreditado: { etiqueta: "Acreditado", familia: "ok", abierto: false },
@@ -184,7 +185,10 @@ export function EtiquetaEstado({
   const etiqueta =
     retiro && estado === "entregado"
       ? "Retirado"
-      : ((contexto && EN_CONTEXTO[contexto][estado]) ?? estiloDeEstado(estado).etiqueta);
+      : retiro && estado === "listo"
+        ? // Como el paso del pedido, el aviso al cliente y el manual.
+          "Listo para retirar"
+        : ((contexto && EN_CONTEXTO[contexto][estado]) ?? estiloDeEstado(estado).etiqueta);
 
   return (
     <span

@@ -906,7 +906,7 @@ export default async function FichaPedidoPage({
             <div className="border-t bg-muted/40 px-5 py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <div>
-                  <p className="text-base font-medium">Margen de esta venta</p>
+                  <p className="text-base font-medium">Margen de este pedido</p>
                   <p className="text-sm text-muted-foreground">
                     {moneda.format(margen.neto)} netos menos{" "}
                     {moneda.format(margen.costo)} de costo
@@ -1023,7 +1023,7 @@ export default async function FichaPedidoPage({
             ) : (
               <p className="flex items-center gap-2 text-base">
                 <Store className="h-5 w-5 shrink-0 text-muted-foreground" />
-                {pedido.sucursal ? `Retira en ${pedido.sucursal}` : "Retira en el local"}
+                {pedido.sucursal ? `Retira en ${pedido.sucursal}` : "Retiro en sucursal"}
               </p>
             )}
             {!["entregado", "cancelado"].includes(pedido.estado) && (

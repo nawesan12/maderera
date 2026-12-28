@@ -588,7 +588,7 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
         </p>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">
-          {pedido.sucursal ? `Retira en ${pedido.sucursal}` : "Retira en el local"}
+          {pedido.sucursal ? `Retira en ${pedido.sucursal}` : "Retiro en sucursal"}
         </p>
       )}
 

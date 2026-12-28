@@ -79,7 +79,7 @@ export function PagarDeuda({
             Transferencia
           </Pestana>
           <Pestana activa={forma === "deposito"} onClick={() => setForma("deposito")} icono={Landmark}>
-            Depósito
+            Depósito bancario
           </Pestana>
           <Pestana activa={forma === "cheques"} onClick={() => setForma("cheques")} icono={ScrollText}>
             Cheques

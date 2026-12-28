@@ -175,8 +175,8 @@ func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, aho
 var sentidos = map[string]string{"recibido": "Recibido", "entregado": "Entregado"}
 
 // estadosDeCheque son los de la pantalla de Cheques.
-var estadosDeCheque = map[string]string{"informado": "Informado", "cartera": "En cartera", "depositado": "Depositado",
-	"acreditado": "Acreditado", "entregado": "Entregado", "rechazado": "Rechazado", "anulado": "Anulado"}
+var estadosDeCheque = map[string]string{"informado": "Por recibir", "cartera": "En cartera", "depositado": "Depositado",
+	"acreditado": "Acreditado", "entregado": "Entregado", "rechazado": "Rechazado", "anulado": "Anulado", "cancelado": "Cancelado"}
 
 // chequesDelMes son los cheques del circuito blanco que entraron o salieron
 // en el mes, o que se cobraban en el mes.

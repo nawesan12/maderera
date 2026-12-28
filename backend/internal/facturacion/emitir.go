@@ -178,7 +178,7 @@ func (s *Servicio) EmitirEnTransaccion(ctx context.Context, tx pgx.Tx, d DatosEm
 			return "", err
 		}
 		if numero != nil {
-			return "", errEmision("El cheque N° " + *numero + " de esta venta ya se endosó en un pago del " + reglas.Circuito(ctx, tx) + ": con la factura quedaría en el blanco. Anulá ese pago antes de facturar.")
+			return "", errEmision("El cheque N° " + *numero + " de esta venta ya se endosó en un pago del " + reglas.Circuito(ctx, tx) + ": al facturarla pasaría al lado de las facturas. Anulá ese pago antes de facturar.")
 		}
 	}
 	// Una A sin CUIT válido del receptor no llega a numerarse: venga de un

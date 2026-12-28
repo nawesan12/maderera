@@ -54,10 +54,10 @@ func TestLaManualCobradaConDebito(t *testing.T) {
 func TestLaCondicionDeVentaDiceLasCuotas(t *testing.T) {
 	naranja := "Naranja"
 	c := &Completo{CobrosDelPedido: []CobroDelPedido{{Medio: "credito", Tarjeta: &naranja, Cuotas: 6}, {Medio: "efectivo", Cuotas: 1}}}
-	if got := condicionDeVenta(c); got != "Contado · Tarjeta de crédito · Naranja · 6 cuotas, Efectivo" {
+	if got := condicionDeVenta(c); got != "Contado · Crédito · Naranja · 6 cuotas, Efectivo" {
 		t.Errorf("%q", got)
 	}
-	if got := condicionDeVenta(&Completo{CobrosDelPedido: []CobroDelPedido{{Medio: "debito", Cuotas: 1}}}); got != "Contado · Tarjeta de débito" {
+	if got := condicionDeVenta(&Completo{CobrosDelPedido: []CobroDelPedido{{Medio: "debito", Cuotas: 1}}}); got != "Contado · Débito" {
 		t.Errorf("%q", got)
 	}
 }

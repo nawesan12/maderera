@@ -357,7 +357,7 @@ func TestLaBDesdeElUmbral(t *testing.T) {
 		return e.s.EmitirComprobante(ctx, DatosEmision{ReceptorNombre: "CF", ReceptorCondicionIva: "consumidor_final", ReceptorCuit: cuit,
 			Lineas: []Linea{{LineaEntrada: fiscal.LineaEntrada{Descripcion: "Galpón", Cantidad: 1, PrecioFinalUnitario: umbral}}}})
 	}
-	if _, err := venta(nil); !strings.Contains(Mensaje(err), "hay que cargar el DNI o CUIT del comprador") {
+	if _, err := venta(nil); !strings.Contains(Mensaje(err), "hay que cargar el DNI o CUIT del cliente") {
 		t.Fatalf("sin documento: %v", err)
 	}
 	var numerados int

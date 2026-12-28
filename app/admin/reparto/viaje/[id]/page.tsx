@@ -214,7 +214,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                     </p>
                   ) : (
                     <p className="mr-auto text-base text-muted-foreground">
-                      {entregada ? "Entregado y cobrado" : p?.medioPago === "cuenta_corriente" ? "A cuenta" : "Pagado"}
+                      {entregada ? "Entregado y cobrado" : p?.medioPago === "cuenta_corriente" ? "Cuenta corriente" : "Pagado"}
                     </p>
                   )}
                   {direccion && !entregada && (

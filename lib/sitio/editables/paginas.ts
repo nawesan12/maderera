@@ -860,7 +860,7 @@ export const SUCURSALES_PAGINA: PaginaEditable = {
         {
           clave: "sucursales.encabezado.bajada",
           etiqueta: "Bajada",
-          porDefecto: "{cantidad} locales en Mar del Plata.",
+          porDefecto: "{cantidad} sucursales en Mar del Plata.",
           ayuda: "{cantidad} es cuántas sucursales hay publicadas.",
         },
         {

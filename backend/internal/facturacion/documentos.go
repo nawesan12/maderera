@@ -103,9 +103,9 @@ func (s *Servicio) Pdf(ctx context.Context, c *Completo) ([]byte, string, error)
 }
 
 var mediosImpresos = map[string]string{
-	"efectivo": "Efectivo", "transferencia": "Transferencia", "deposito": "Depósito", "mercado_pago": "Mercado Pago",
-	"tarjeta": "Tarjeta", "debito": "Tarjeta de débito", "credito": "Tarjeta de crédito", "tarjeta_debito": "Tarjeta de débito",
-	"tarjeta_credito": "Tarjeta de crédito", "cheque": "Cheque", "echeq": "e-Cheq", "retencion": "Retención",
+	"efectivo": "Efectivo", "transferencia": "Transferencia", "deposito": "Depósito bancario", "mercado_pago": "Mercado Pago",
+	"tarjeta": "Tarjeta", "debito": "Débito", "credito": "Crédito", "tarjeta_debito": "Débito",
+	"tarjeta_credito": "Crédito", "cheque": "Cheque", "echeq": "e-Cheq", "retencion": "Retención",
 }
 
 // MedioConCuotas es el medio del cobro de la caja con la marca y las cuotas

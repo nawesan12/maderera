@@ -207,7 +207,7 @@ func topeDeLaCuenta(ctx context.Context, tx pgx.Tx, falta float64, fuera bool, c
 func topeDelCobro(numero string, falta, total float64, conCliente, enLaCuenta bool) error {
 	if falta < 0.005 {
 		if conCliente {
-			return errCobro(numero + " ya está cobrado. Si el cliente deja plata a cuenta, cobrala desde su ficha.")
+			return errCobro(numero + " ya está cobrado. Si el cliente quiere dejar plata a favor, cobrala desde su ficha.")
 		}
 		return errCobro(numero + " ya está cobrado.")
 	}

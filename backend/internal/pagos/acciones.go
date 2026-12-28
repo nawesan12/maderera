@@ -406,7 +406,7 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 		return Resultado{}, fallo("Este cobro ya estaba acreditado.")
 	}
 	aprueba := decision == "aprobar"
-	medio := "Transferencia bancaria"
+	medio := "Transferencia"
 	remoto := &PagoRemoto{ID: "manual-" + pagoID, Estado: Rechazado, Medio: &medio, Referencia: &pagoID}
 	if aprueba {
 		remoto.Estado = Aprobado
@@ -547,7 +547,7 @@ func palabraDelEstado(e string) string {
 	case "en_revision":
 		return "a verificar"
 	case Reintegrado:
-		return "devuelto"
+		return "reintegrado"
 	case "iniciado":
 		return "sin pagar"
 	}

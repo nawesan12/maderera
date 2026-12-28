@@ -23,7 +23,7 @@ var Medios = []Medio{"efectivo", "transferencia", "deposito", "cheque", "echeq",
 // NombreDelMedio es cómo se dice en el recibo.
 var NombreDelMedio = map[Medio]string{
 	"efectivo": "Efectivo", "transferencia": "Transferencia", "deposito": "Depósito bancario", "cheque": "Cheque",
-	"echeq": "e-Cheq", "tarjeta_debito": "Tarjeta de débito", "tarjeta_credito": "Tarjeta de crédito",
+	"echeq": "e-Cheq", "tarjeta_debito": "Débito", "tarjeta_credito": "Crédito",
 	"mercado_pago": "Mercado Pago", "retencion": "Retención",
 }
 

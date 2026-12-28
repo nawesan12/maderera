@@ -137,7 +137,7 @@ func TestFichaDelRemitente(t *testing.T) {
 		t.Errorf("cheques por vencer: %+v", f.Cheques)
 	}
 	avisos := fmt.Sprint(f.Avisos)
-	for _, quiero := range []string{"remito R-0091 (pedido 4836) entregado sin firmar", "pedido 4790 está listo para retirar"} {
+	for _, quiero := range []string{"remito R-0091 (pedido PED-4836) entregado sin firmar", "pedido PED-4790 está listo para retirar"} {
 		if !strings.Contains(avisos, quiero) {
 			t.Errorf("los avisos no dicen %q: %s", quiero, avisos)
 		}

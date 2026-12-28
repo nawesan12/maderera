@@ -497,7 +497,7 @@ export default async function CajaPage({
                                       ? "Cobro de pedido · "
                                       : "Cobro de cuenta · "
                                     : r.medioPago === "cuenta_corriente"
-                                      ? "A cuenta · "
+                                      ? "Cuenta corriente · "
                                       : ""}
                                 {MEDIOS[r.medioPago] ?? r.medioPago}
                                 {r.pedidos && ` · ${r.pedidos}`}

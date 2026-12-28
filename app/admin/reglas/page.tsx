@@ -85,7 +85,7 @@ const SECCIONES: { titulo: string; reglas: Pregunta[] }[] = [
         clave: "endoso_espera_cae",
         pregunta: "El cheque de una factura sin CAE se endosa",
         opciones: [
-          { valor: "si", texto: "Sí, como blanco" },
+          { valor: "si", texto: "Sí, como uno con factura" },
           { valor: "al_cae", texto: "Recién con el CAE" },
         ],
       },

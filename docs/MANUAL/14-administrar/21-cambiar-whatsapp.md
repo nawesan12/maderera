@@ -7,7 +7,7 @@ para: admin
 
 2. Escribí el número nuevo en **WhatsApp del sitio**, como se dicta: **223 590-3118**.
 
-3. Para un local, cambiá su **Teléfono**, **Horario** o **Dirección**.
+3. Para una sucursal, cambiá su **Teléfono**, **Horario** o **Dirección**.
 
 4. Tocá **Guardar**, abajo.
 

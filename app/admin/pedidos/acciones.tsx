@@ -63,7 +63,7 @@ export function AccionesPedido({
    * sin recibo ni caja. Sin esto (el depósito, que no mueve plata), el botón
    * no aparece.
    */
-  cobro?: { numero: string; aCobrar: number; customerId: string | null; nombre: string; medio?: MedioDeCobro } | null;
+  cobro?: { numero: string; aCobrar: number; customerId: string | null; nombre: string; medio?: MedioDeCobro; aFavor?: boolean } | null;
   /**
    * Lo que falta cobrar fuera de la cuenta corriente (`sinCobrar` del
    * pedido, la misma regla que «Me deben»). Con algo, «Marcar entregado»
@@ -244,6 +244,7 @@ export function AccionesPedido({
           aCobrar={cobro.aCobrar}
           medio={cobro.medio}
           pedido={{ id, numero: cobro.numero }}
+          aFavor={cobro.aFavor}
           etiqueta="Cobrar"
           claseBoton={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted ${ancho}`}
         />

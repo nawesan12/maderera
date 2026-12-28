@@ -340,4 +340,25 @@ func TestDosComprobantesDelMismoPedidoALaVez(t *testing.T) {
 	if m := e.numero(t, `select monto::float8 from payments where order_id = $1`, pedido); m != 200000 {
 		t.Errorf("el comprobante del portal va por %v, no por lo que falta", m)
 	}
+
+	// Una transferencia rechazada antes no frena la nueva (revisión del
+	// 28/12): no está en revisión, y la nueva va por todo lo que falta.
+	pedido, token = e.pedido(t, "PED-2102")
+	if _, err := e.pool.Exec(ctx, `insert into payments (order_id, tipo, proveedor, medio, monto, estado)
+		values ($1, 'pedido', 'transferencia', 'transferencia', 204732, 'rechazado')`, pedido); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(ctx, `update orders set estado_pago = 'rechazado' where id = $1`, pedido); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.s.SubirComprobante(ctx, x, "PED-2102", token, nil, &Archivo{Datos: []byte("%PDF-1.4 otra vez"), Tipo: "application/pdf"}); err != nil {
+		t.Fatalf("después de una rechazada: %v", err)
+	}
+	if m := e.numero(t, `select monto::float8 from payments where order_id = $1 and estado = 'en_revision'`, pedido); m != 204732 {
+		t.Errorf("después de una rechazada, el comprobante va por %v", m)
+	}
+	// Y con esa en revisión, otra dice qué pasa.
+	if _, err := e.s.SubirComprobante(ctx, x, "PED-2102", token, nil, &Archivo{Datos: []byte("%PDF-1.4 tercera"), Tipo: "application/pdf"}); !strings.Contains(textoDelError(err), "lo estamos verificando") {
+		t.Errorf("con una en revisión: %v", textoDelError(err))
+	}
 }

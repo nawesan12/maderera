@@ -168,22 +168,26 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 					return err
 				}
 			}
+			//
+			// Lo de más va a la cuenta si el pedido es a cuenta corriente,
+			// como antes del 27/12 (topeDelCobro).
 			if !yaEsta {
-				var cancelado bool
+				var cancelado, fuera bool
 				var falta float64
 				if err := tx.QueryRow(ctx, `SELECT o.estado = 'cancelado',
-					greatest(`+fragmentos.ACobrarFueraDeLaCuenta+` - `+fragmentos.CobradoDelPedido+`, 0)::float8
-					FROM orders o WHERE o.id = $1`, pedido).Scan(&cancelado, &falta); err != nil {
+					greatest(`+fragmentos.ACobrarFueraDeLaCuenta+` - `+fragmentos.CobradoDelPedido+`, 0)::float8,
+					`+fragmentos.DeudaFueraDeLaCuenta+`
+					FROM orders o WHERE o.id = $1`, pedido).Scan(&cancelado, &falta, &fuera); err != nil {
 					return err
 				}
 				if cancelado {
 					return errCobro("El pedido " + p.Numero + " está cancelado.")
 				}
-				if falta < 0.005 {
-					return errCobro(p.Numero + " ya está cobrado.")
+				if falta, err = topeDeLaCuenta(ctx, tx, falta, fuera, &cliente); err != nil {
+					return err
 				}
-				if TotalDePartes(importes(partes)) > falta+0.005 {
-					return errCobro("A " + p.Numero + " le faltan " + formato.Importe(falta) + ": no se puede cobrar más que eso.")
+				if err := topeDelCobro(p.Numero, falta, TotalDePartes(importes(partes)), true, !fuera); err != nil {
+					return err
 				}
 			}
 		}

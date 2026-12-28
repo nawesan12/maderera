@@ -111,20 +111,8 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 		if p.estado == "cancelado" {
 			return errCobro("El pedido está cancelado.")
 		}
-		// El pedido a cuenta corriente se paga por la cuenta: un recibo desde
-		// la ficha del cliente lo salda sin estar atado al pedido. Sin este
-		// tope, la ficha del pedido seguía ofreciendo «Cobrar $ 804.000» con
-		// la cuenta en cero, y cobrarlo dejaba un saldo a favor que nadie
-		// había pagado de más (recorrido de ventas, 17/12).
-		if !p.fuera && p.cliente != nil {
-			var deuda float64
-			if err := tx.QueryRow(ctx, `SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1`,
-				*p.cliente).Scan(&deuda); err != nil {
-				return err
-			}
-			if deuda < p.saldo {
-				p.saldo = max(jsmath.Redondear2(deuda), 0)
-			}
+		if p.saldo, err = topeDeLaCuenta(ctx, tx, p.saldo, p.fuera, p.cliente); err != nil {
+			return err
 		}
 		// Un reintento con la misma clave pasa antes del tope: el saldo ya
 		// incluye ese recibo.
@@ -136,11 +124,8 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 			}
 		}
 		if !yaEsta {
-			if p.saldo < 0.005 {
-				return errCobro(p.numero + " ya está cobrado.")
-			}
-			if total > p.saldo+0.005 {
-				return errCobro("A " + p.numero + " le faltan " + formato.Importe(p.saldo) + ": no se puede cobrar más que eso.")
+			if err := topeDelCobro(p.numero, p.saldo, total, p.cliente != nil, !p.fuera); err != nil {
+				return err
 			}
 		}
 		var c *Caja
@@ -183,6 +168,59 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 			"Cobró "+numero+" con el recibo "+r.Numero+" por "+formato.Importe(r.Total), map[string]any{"receiptId": r.ReceiptID})
 	}
 	return ResultadoDeCobro{Ok: "Recibo " + r.Numero + " emitido.", Aviso: r.Aviso, ReceiptID: &r.ReceiptID}, nil
+}
+
+// topeDeLaCuenta es lo que falta de un pedido a cuenta corriente (`fuera`
+// falso): no más de lo que el cliente debe en la cuenta. Ese pedido se paga
+// por la cuenta, y un recibo desde la ficha del cliente lo salda sin estar
+// atado al pedido. Sin este tope, la ficha del pedido seguía ofreciendo
+// «Cobrar $ 804.000» con la cuenta en cero, y cobrarlo dejaba un saldo a
+// favor que nadie había pagado de más (recorrido de ventas, 17/12).
+func topeDeLaCuenta(ctx context.Context, tx pgx.Tx, falta float64, fuera bool, cliente *string) (float64, error) {
+	if fuera || cliente == nil {
+		return falta, nil
+	}
+	var deuda float64
+	if err := tx.QueryRow(ctx, `SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1`,
+		*cliente).Scan(&deuda); err != nil {
+		return 0, err
+	}
+	if deuda < falta {
+		return max(jsmath.Redondear2(deuda), 0), nil
+	}
+	return falta, nil
+}
+
+// topeDelCobro frena el cobro de un pedido que ya está cobrado y el que
+// pasa lo que falta, con lo que hay que hacer en cada caso. Lo usan el cobro
+// desde el pedido (CobrarPedido) y el de la cuenta atado a un pedido
+// (CobrarAClienteEn), con el pedido ya tomado: el segundo de dos cobros a la
+// vez ve el primero y para acá (revisión del 27/12).
+//
+// Lo de más solo pasa cuando el recibo va a la cuenta del cliente
+// (`enLaCuenta`: un pedido a cuenta corriente, con cliente): sobra en la
+// cuenta y le queda a favor, o paga una deuda vieja, como el pago a cuenta
+// desde la ficha. El diálogo lo ofrece («Dejar $ X a favor») y el pedido lo
+// rechazaba (revisión del 28/12). El recibo de un pedido de contado no toca
+// la cuenta (Cobro.FueraDeLaCuenta): lo de más no quedaría en ningún lado,
+// y se cobra aparte, desde la ficha del cliente.
+func topeDelCobro(numero string, falta, total float64, conCliente, enLaCuenta bool) error {
+	if falta < 0.005 {
+		if conCliente {
+			return errCobro(numero + " ya está cobrado. Si el cliente deja plata a cuenta, cobrala desde su ficha.")
+		}
+		return errCobro(numero + " ya está cobrado.")
+	}
+	if total <= falta+0.005 || (conCliente && enLaCuenta) {
+		return nil
+	}
+	m := "A " + numero + " le faltan " + formato.Importe(falta) + ": no se puede cobrar más que eso."
+	if conCliente {
+		m += " Cobrá eso acá, y lo de más desde la ficha del cliente: le queda a favor."
+	} else {
+		m += " El pedido no tiene cliente para dejarle lo de más a favor: devolvé la diferencia."
+	}
+	return errCobro(m)
 }
 
 // turnoParaElEfectivo es el turno donde entra el efectivo de un pedido de

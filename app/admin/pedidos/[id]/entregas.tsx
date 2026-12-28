@@ -94,7 +94,7 @@ export function Entregas({
    */
   sinCobrar?: { numero: string; monto: number } | null;
   /** Para cobrar ahí mismo; sin esto (el depósito) solo se entrega o no. */
-  cobro?: { numero: string; aCobrar: number; customerId: string | null; nombre: string; medio?: MedioDeCobro } | null;
+  cobro?: { numero: string; aCobrar: number; customerId: string | null; nombre: string; medio?: MedioDeCobro; aFavor?: boolean } | null;
   /** Lo que el depósito anotó que falta de cada renglón (faltantes): no sale hasta que llegue. */
   faltan?: Record<string, number>;
 }) {
@@ -334,7 +334,7 @@ function FormularioDeRemito({
   otros: OtroAcopio[];
   receptor: string;
   sinCobrar: { numero: string; monto: number } | null;
-  cobro: { numero: string; aCobrar: number; customerId: string | null; nombre: string; medio?: MedioDeCobro } | null;
+  cobro: { numero: string; aCobrar: number; customerId: string | null; nombre: string; medio?: MedioDeCobro; aFavor?: boolean } | null;
   alCerrar: () => void;
   alGenerar: (numero: string) => void;
 }) {

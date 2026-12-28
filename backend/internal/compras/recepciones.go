@@ -11,10 +11,12 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
+	"mjbj/internal/reservas"
 	"mjbj/internal/sqlc"
 )
 
@@ -570,6 +572,19 @@ func (s *Servicio) ConfirmarRecepcion(ctx context.Context, ses *auth.Sesion, id 
 				return nil
 			})
 		if err != nil {
+			return err
+		}
+		// Lo que entró es primero de los pedidos que lo esperan (faltantes),
+		// el más viejo primero: vuelven a preparar.
+		entraron := make([]reservas.Stock, 0, len(variantes))
+		for _, v := range variantes {
+			entraron = append(entraron, reservas.Stock{Variante: v, Sucursal: c.branch})
+		}
+		por := "la recepción"
+		if c.remito != nil && *c.remito != "" {
+			por = "el remito " + *c.remito
+		}
+		if _, err := faltantes.Reponer(ctx, tx, entraron, &ses.UserID, por); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE goods_receipts SET estado = 'confirmada', confirmada_at = now(), confirmada_por = $2 WHERE id = $1`, id, ses.UserID); err != nil {

@@ -125,6 +125,35 @@ paths:
         "404": { $ref: "#/components/responses/Problema" }
         "409": { $ref: "#/components/responses/Problema" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/pedidos/{id}/faltante:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      operationId: AnotarFaltanteDelPedido
+      summary: El depósito anota que falta algo de un renglón al prepararlo
+      description: >-
+        Baja juntos el físico y la reserva del renglón por lo que falta (lo
+        vendido sin stock no baja el físico), deja el pedido esperando
+        mercadería (uno listo vuelve a preparando) y le avisa a quien lo
+        vendió y a administración. Quien entra a /admin/pedidos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderItemId, cantidad, motivo]
+              additionalProperties: false
+              properties:
+                orderItemId: { type: string, format: uuid }
+                cantidad: { type: number, format: double, description: en la unidad del renglón }
+                motivo: { type: string, enum: [rota, no_esta, mal_contado, sin_stock] }
+                nota: { type: string, maxLength: 300 }
+      responses:
+        "200": { $ref: "#/components/responses/Hecho" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/pedidos/{id}/cancelar:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     post:
@@ -696,6 +725,10 @@ components:
       properties:
         receptorSugerido: { type: string, description: "a quién propone «Quién retira»: una persona, nunca la empresa (vacío si no hay)" }
         mayorista: { type: boolean, description: Lo pidió un revendedor con su lista mayorista }
+        esperaMercaderia:
+          type: array
+          description: Lo que el depósito anotó que falta preparando el pedido; mientras haya algo, no se marca listo
+          items: { $ref: "#/components/schemas/PorEntregar" }
         aCuenta: { type: number, format: double, nullable: true, description: "lo que un pedido partido cargó a la cuenta corriente (H047)" }
         acopio: { type: boolean, description: Se retira de a partes (ya salió algo, o es la venta del mostrador en acopio) }
         entregarEl: { type: string, nullable: true, description: AAAA-MM-DD }
@@ -741,6 +774,37 @@ components:
         sinCobrar: { $ref: "#/components/schemas/SinCobrar" }
         pagoEnRevision: { type: boolean, description: Una transferencia informada que nadie verificó todavía }
         entregadoAt: { type: string, format: date-time, nullable: true, description: El último paso a entregado del historial }
+    FaltanteDelPedido:
+      type: object
+      required: [id, orderItemId, variantId, branchId, sucursal, descripcion, unidad, cantidad, anotado, motivo, motivoTexto, nota, quien,
+        createdAt, enOtras, stockPorUnidad]
+      properties:
+        id: { type: string }
+        orderItemId: { type: string, nullable: true }
+        variantId: { type: string }
+        branchId: { type: string }
+        sucursal: { type: string, description: de dónde iba a salir }
+        descripcion: { type: string }
+        unidad: { type: string }
+        cantidad: { type: number, format: double, description: "lo que falta todavía, en la unidad del renglón" }
+        anotado: { type: number, format: double, description: lo que se anotó al principio }
+        motivo: { type: string, enum: [rota, no_esta, mal_contado, sin_stock] }
+        motivoTexto: { type: string }
+        nota: { type: string, nullable: true }
+        quien: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        stockPorUnidad: { type: number, format: double, description: cuánto stock es cada unidad del renglón }
+        enOtras:
+          type: array
+          description: Lo libre de esa medida en las otras sucursales, para traerlo con un traslado
+          items:
+            type: object
+            required: [branchId, sucursal, disponible, enStock]
+            properties:
+              branchId: { type: string }
+              sucursal: { type: string }
+              disponible: { type: number, format: double, description: en la unidad del renglón }
+              enStock: { type: number, format: double, description: en la unidad de stock (lo que pide el traslado) }
     PorEntregar:
       type: object
       required: [descripcion, unidad, pendiente]
@@ -897,6 +961,11 @@ components:
         devoluciones: { type: array, items: { $ref: "#/components/schemas/DevolucionEnLaFicha" } }
         comprobantes: { type: array, items: { $ref: "#/components/schemas/ComprobanteDelPedido" } }
         mesCerrado: { type: string, nullable: true, description: "el pedido es de un mes cerrado: por qué no se anula ni se corrige, y el camino (casos, 43)" }
+        faltantes:
+          type: array
+          description: Lo que el depósito anotó que falta y todavía no llegó, el más viejo primero
+          items: { $ref: "#/components/schemas/FaltanteDelPedido" }
+        mensajeFaltante: { type: string, nullable: true, description: "el WhatsApp para avisarle al cliente lo que falta, ya armado (lo manda una persona)" }
         acopio: { type: boolean, description: Se retira de a partes (ya salió algo, o es la venta del mostrador en acopio) }
         cobrado: { type: number, format: double, description: Lo cobrado con recibos y en línea }
         aCobrar: { type: number, format: double, description: El total menos lo devuelto contra la deuda }

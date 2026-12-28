@@ -129,6 +129,9 @@ const SOLO_EN_GO = new Set([
   "fotos_de_pagina",
   "marcas_partners",
   "textos_del_sitio",
+  // El faltante desde el pedido (01220): lo anota el depósito y lo resuelve
+  // la entrada de mercadería, todo por Go.
+  "pedido_faltantes",
 ]);
 
 function espejo(): Map<string, Set<string>> {

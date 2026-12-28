@@ -17,6 +17,7 @@ import (
 	"mjbj/internal/cobros"
 	"mjbj/internal/cola"
 	"mjbj/internal/entregas"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
@@ -195,6 +196,11 @@ func (s *Servicio) Avanzar(ctx context.Context, ses *auth.Sesion, id, desde stri
 		// marcaba listo y el depósito lo despachaba sin las piezas.
 		if siguiente == "listo" || siguiente == "en-camino" || siguiente == "entregado" {
 			if err := entregas.FaltaElCorte(ctx, tx, id); err != nil {
+				return err
+			}
+			// Lo que el depósito anotó que falta (faltantes): no se arma ni
+			// sale entero hasta que llegue o se cambie ese renglón.
+			if err := faltantes.EsperaMercaderia(ctx, tx, id); err != nil {
 				return err
 			}
 		}
@@ -526,7 +532,20 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 				return err
 			}
 		}
-		return reservas.LiberarReservas(ctx, tx, id)
+		// Lo que esperaba mercadería ya no espera nada; y lo que se libera
+		// es de los pedidos que esperan esas medidas, el más viejo primero.
+		if err := faltantes.CerrarDelPedido(ctx, tx, id, "Se canceló el pedido"); err != nil {
+			return err
+		}
+		liberados, err := reservasActivas(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if err := reservas.LiberarReservas(ctx, tx, id); err != nil {
+			return err
+		}
+		_, err = faltantes.Reponer(ctx, tx, liberados, usuario, "lo que liberó "+p.numero+" al cancelarse")
+		return err
 	}()
 	return devuelto, err
 }
@@ -1311,4 +1330,17 @@ func fijo2ONulo(p *float64) *string {
 	}
 	s := jsmath.Fijo2(*p)
 	return &s
+}
+
+// reservasActivas son los stocks de las reservas activas de un pedido.
+func reservasActivas(ctx context.Context, tx pgx.Tx, pedido string) ([]reservas.Stock, error) {
+	filas, err := tx.Query(ctx, `SELECT DISTINCT variant_id::text, branch_id::text FROM stock_reservations WHERE order_id = $1 AND estado = 'activa'`, pedido)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(filas, func(r pgx.CollectableRow) (reservas.Stock, error) {
+		var s reservas.Stock
+		err := r.Scan(&s.Variante, &s.Sucursal)
+		return s, err
+	})
 }

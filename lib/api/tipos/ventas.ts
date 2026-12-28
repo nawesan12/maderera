@@ -95,6 +95,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/pedidos/{id}/faltante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * El depósito anota que falta algo de un renglón al prepararlo
+         * @description Baja juntos el físico y la reserva del renglón por lo que falta (lo vendido sin stock no baja el físico), deja el pedido esperando mercadería (uno listo vuelve a preparando) y le avisa a quien lo vendió y a administración. Quien entra a /admin/pedidos.
+         */
+        post: operations["AnotarFaltanteDelPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/pedidos/{id}/cancelar": {
         parameters: {
             query?: never;
@@ -463,6 +485,8 @@ export interface components {
             receptorSugerido: string;
             /** @description Lo pidió un revendedor con su lista mayorista */
             mayorista?: boolean;
+            /** @description Lo que el depósito anotó que falta preparando el pedido; mientras haya algo, no se marca listo */
+            esperaMercaderia?: components["schemas"]["PorEntregar"][];
             /**
              * Format: double
              * @description lo que un pedido partido cargó a la cuenta corriente (H047)
@@ -521,6 +545,53 @@ export interface components {
              * @description El último paso a entregado del historial
              */
             entregadoAt: string | null;
+        };
+        FaltanteDelPedido: {
+            id: string;
+            orderItemId: string | null;
+            variantId: string;
+            branchId: string;
+            /** @description de dónde iba a salir */
+            sucursal: string;
+            descripcion: string;
+            unidad: string;
+            /**
+             * Format: double
+             * @description lo que falta todavía, en la unidad del renglón
+             */
+            cantidad: number;
+            /**
+             * Format: double
+             * @description lo que se anotó al principio
+             */
+            anotado: number;
+            /** @enum {string} */
+            motivo: "rota" | "no_esta" | "mal_contado" | "sin_stock";
+            motivoTexto: string;
+            nota: string | null;
+            quien: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: double
+             * @description cuánto stock es cada unidad del renglón
+             */
+            stockPorUnidad: number;
+            /** @description Lo libre de esa medida en las otras sucursales, para traerlo con un traslado */
+            enOtras: {
+                branchId: string;
+                sucursal: string;
+                /**
+                 * Format: double
+                 * @description en la unidad del renglón
+                 */
+                disponible: number;
+                /**
+                 * Format: double
+                 * @description en la unidad de stock (lo que pide el traslado)
+                 */
+                enStock: number;
+            }[];
         };
         PorEntregar: {
             descripcion: string;
@@ -675,6 +746,10 @@ export interface components {
             comprobantes: components["schemas"]["ComprobanteDelPedido"][];
             /** @description el pedido es de un mes cerrado: por qué no se anula ni se corrige, y el camino (casos, 43) */
             mesCerrado?: string | null;
+            /** @description Lo que el depósito anotó que falta y todavía no llegó, el más viejo primero */
+            faltantes?: components["schemas"]["FaltanteDelPedido"][];
+            /** @description el WhatsApp para avisarle al cliente lo que falta, ya armado (lo manda una persona) */
+            mensajeFaltante?: string | null;
             /** @description Se retira de a partes (ya salió algo */
             acopio: boolean;
             /**
@@ -901,6 +976,39 @@ export interface operations {
             403: components["responses"]["Problema"];
             404: components["responses"]["Problema"];
             409: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    AnotarFaltanteDelPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    orderItemId: string;
+                    /**
+                     * Format: double
+                     * @description en la unidad del renglón
+                     */
+                    cantidad: number;
+                    /** @enum {string} */
+                    motivo: "rota" | "no_esta" | "mal_contado" | "sin_stock";
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Hecho"];
+            401: components["responses"]["Problema"];
+            403: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
             422: components["responses"]["Problema"];
         };
     };

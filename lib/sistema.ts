@@ -19,6 +19,8 @@ const TRABAJOS: Record<string, string> = {
   "presupuesto.correo": "Presupuesto por correo",
   "remito.firmado": "Remito firmado al cliente",
   "remito.para-firmar": "Remito para firmar",
+  "pedido.faltante": "Aviso de mercadería que falta en un pedido",
+  "pedido.repuesto": "Aviso de un pedido que ya tiene lo que faltaba",
   "factura.aviso": "Factura al cliente",
   "factura.baja": "Aviso de factura anulada",
   "factura.renumerada": "Aviso de factura renumerada",

@@ -486,6 +486,8 @@ paths:
                           minimo: { type: number, format: double }
                           porLlegar: { type: number, format: double }
                           propuesta: { type: number, format: double }
+                          esperan: { type: integer, description: "cuántos pedidos esperan esta medida en esta sucursal (el depósito anotó que falta)" }
+                          esperado: { type: number, format: double, description: "cuánto esperan, en la unidad de stock: va sumado en la propuesta" }
                           costo: { type: number, format: double, nullable: true, description: "neto, de la última lista del proveedor del grupo" }
                           masBarato:
                             type: object

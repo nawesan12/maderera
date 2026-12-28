@@ -10,6 +10,7 @@ import (
 
 	"mjbj/internal/autorizacion"
 	"mjbj/internal/catalogo"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/migracion"
 	"mjbj/internal/precios"
@@ -375,7 +376,9 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 		    AND `+saldoDeCompra+` > 0.01
 		    AND (SELECT coalesce(sum(m.monto), 0) FROM supplier_movements m WHERE m.supplier_id = f.supplier_id) > 0.005)
 		SELECT
-		  CASE WHEN $1 THEN (SELECT count(*) FILTER (WHERE estado IN ('pendiente', 'preparando'))::int FROM orders) ELSE 0 END,
+		  -- Lo que espera mercadería no se puede preparar: va en su renglón.
+		  CASE WHEN $1 THEN (SELECT count(*) FILTER (WHERE estado IN ('pendiente', 'preparando') AND NOT `+faltantes.CondicionEspera+`)::int
+		                     FROM orders o) ELSE 0 END,
 		  CASE WHEN $1 THEN (SELECT count(*) FILTER (WHERE estado = 'listo')::int FROM orders) ELSE 0 END,
 		  CASE WHEN $2 THEN (SELECT count(*)::int FROM cutting_orders WHERE estado = 'en-cola') ELSE 0 END,
 		  -- «Venció y sigue en cartera»: solo los de la cartera. Contaba además
@@ -491,6 +494,22 @@ func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]
 	// a armarse» decía 2 con uno ya en «Preparando» en el tablero.
 	agregar(c.porPreparar, Pendiente{Clave: "preparar", Texto: uno(c.porPreparar, "pedido por preparar", "pedidos por preparar"),
 		Detalle: detalle("Todavía no están listos para entregar"), Href: "/admin/pedidos?estado=por-preparar", Urgente: true})
+	// Lo que el depósito anotó que falta (faltantes): a quien vende le toca
+	// avisarle al cliente, y decidir si se espera, se cambia o se saca.
+	if ve("/admin/pedidos") {
+		var esperan int
+		var unico *string
+		if err := s.pool.QueryRow(ctx, `SELECT count(*)::int, min(o.id::text) FROM orders o
+			WHERE o.estado NOT IN ('entregado', 'cancelado') AND `+faltantes.CondicionEspera).Scan(&esperan, &unico); err != nil {
+			return nil, err
+		}
+		href := "/admin/pedidos?estado=espera-mercaderia"
+		if esperan == 1 && unico != nil {
+			href = "/admin/pedidos/" + *unico
+		}
+		agregar(esperan, Pendiente{Clave: "espera-mercaderia", Texto: uno(esperan, "pedido espera mercadería", "pedidos esperan mercadería"),
+			Detalle: detalle("Falta algo que se vendió: avisale al cliente"), Href: href, Urgente: rol != sqlc.StaffRoleDeposito})
+	}
 	// Solo los listos: los que están en camino ya salieron, y Pedidos, a
 	// donde lleva, los muestra en otra columna (H102, H323). Para el
 	// depósito es el trabajo del día: entregar y despachar (H396).

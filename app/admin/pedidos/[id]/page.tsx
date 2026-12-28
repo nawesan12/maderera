@@ -28,6 +28,8 @@ import { BotonFacturar } from "./facturar";
 import { api } from "@/lib/api/servidor";
 import { CorregirPedido, DevolverPedido } from "./corregir-devolver";
 import { FaltoAlgo } from "./falto-algo";
+import { FaltaAlgo, TraerDeOtraSucursal } from "./falta-algo";
+import { loQueSeLlevo, porPreparar, seLlevoAlgo } from "@/lib/pedidos/faltantes";
 import { AnularVenta } from "./anular-venta";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { DevolverFacturado } from "./devolver-facturado";
@@ -242,12 +244,28 @@ export default async function FichaPedidoPage({
   // Entregado no se corrige: lo que falta va en otro pedido y lo que vuelve,
   // con una devolución (mes simulado 2).
   const corregible = !mesCerrado && tocable && pedido.origen !== "mostrador" && pedido.cobrado < 0.005 && pedido.estado !== "entregado";
+  const [zonasDelPedido, descuentoPorMedio] = corregible
+    ? await Promise.all([zonasParaPedido(), descuentoDelMedio(pedido)])
+    : [[], null];
+
+  // Lo que el depósito anotó que falta preparando (backend/internal/faltantes):
+  // el pedido espera mercadería. «Falta algo» va en cada renglón mientras se
+  // prepara; «Le faltó algo» (arriba) es después de que salió.
+  const faltantes = cancelado ? [] : (pedido.faltantes ?? []);
+  const faltaDe = new Map<string, number>();
+  for (const f of faltantes) if (f.orderItemId) faltaDe.set(f.orderItemId, (faltaDe.get(f.orderItemId) ?? 0) + f.cantidad);
+  const anotaFaltantes =
+    puedeEntrar("/admin/pedidos", usuario.staffRole) && ["pendiente", "preparando", "listo"].includes(pedido.estado);
+  const saldoDe = new Map(pendientes.map((p) => [p.orderItemId, p]));
+  const trasladaStock = puedeEntrar("/admin/stock", usuario.staffRole);
   // «Le faltó algo»: la reposición sin cargo es un ajuste del Stock, de quien
   // entra ahí (M3S3-021).
   // Y solo si algo ya se llevó: en un pedido sin preparar decía «se llevó 8»
   // y el depósito, buscando cómo anotar un faltante, lo reponía sin cargo
   // (la jornada del depósito, 27/12).
-  const algoSeLlevo = ["en-camino", "entregado"].includes(pedido.estado) || remitos.length > 0;
+  // Un remito anulado no cuenta: la mercadería volvió al galpón (con el
+  // único remito anulado aparecía «se llevó 8»).
+  const algoSeLlevo = seLlevoAlgo(pedido.estado, remitos);
   const reponible = !cancelado && algoSeLlevo && puedeEntrar("/admin/stock", usuario.staffRole);
   const sucursalSlug = reponible
     ? ((await listarSucursalesPublicas()).find((s) => s.id === pedido.branchId)?.slug ?? null)
@@ -306,6 +324,7 @@ export default async function FichaPedidoPage({
       abrir={abrirRemito === "1" && !cancelado}
       sinCobrar={pedido.sinCobrar ? { numero: pedido.numero, monto: pedido.sinCobrar } : null}
       cobro={manejaPlata ? cobroDelPedido(pedido) : null}
+      faltan={Object.fromEntries(faltaDe)}
     />
   );
 
@@ -445,8 +464,8 @@ export default async function FichaPedidoPage({
                         zona: pedido.zonaEnvio ?? "",
                       }
                 }
-                zonas={corregible ? await zonasParaPedido() : []}
-                porMedio={corregible ? await descuentoDelMedio(pedido) : null}
+                zonas={zonasDelPedido}
+                porMedio={descuentoPorMedio}
                 branchId={pedido.branchId}
                 customerId={pedido.customerId}
               />
@@ -457,12 +476,14 @@ export default async function FichaPedidoPage({
                 numero={pedido.numero}
                 sucursal={sucursalSlug}
                 abiertoAlEntrar={falto === "1"}
-                // Lo que se llevó: sin lo que ya devolvió («se llevó 6»
-                // con 2 devueltos, mes 23).
-                renglones={pedido.items.flatMap((i) => {
-                  const llevo = Math.round((Number(i.cantidad) - (i.devuelto ?? 0)) * 1000) / 1000;
-                  return i.variantId && llevo > 0 ? [{ variantId: i.variantId, descripcion: i.descripcion, cantidad: llevo }] : [];
-                })}
+                // Lo que se llevó: lo pedido menos lo que queda por entregar
+                // y lo devuelto («se llevó 6» con 2 devueltos, mes 23; con un
+                // remito de 3 sobre 8 ofrecía reponer 5 que no salieron).
+                renglones={loQueSeLlevo(
+                  pedido.items.map((i) => ({ ...i, cantidad: Number(i.cantidad) })),
+                  pendientes,
+                  seLoLlevoEnElMomento && !remitos.some((r) => r.estado !== "anulada"),
+                )}
               />
             )}
             <a
@@ -526,6 +547,7 @@ export default async function FichaPedidoPage({
               cobro={manejaPlata ? cobroDelPedido(pedido) : null}
               sinCobrar={pedido.sinCobrar ? { numero: pedido.numero, monto: pedido.sinCobrar } : null}
               cortesSinTerminar={cortesSinTerminar}
+              esperaMercaderia={faltantes.length > 0}
               acopio={acopioEnCurso}
               sinAvance={remitoArriba && !listoEnAcopio}
               secundario={listoEnAcopio}
@@ -629,6 +651,114 @@ export default async function FichaPedidoPage({
         </section>
       )}
 
+      {/* Espera mercadería: lo que el depósito anotó que falta. Arriba, qué
+          falta y lo que se hace: avisarle al cliente (nada sale solo),
+          traerlo de otra sucursal, o cambiarlo o sacarlo. Cuando llega, la
+          reserva vuelve sola al pedido más viejo. */}
+      {faltantes.length > 0 && (
+        <section className="tarjeta-atencion space-y-4 p-5" aria-labelledby="titulo-espera" data-espera-mercaderia>
+          <h2 id="titulo-espera" className="estado-problema text-xl font-bold text-[var(--estado-tinta)]">
+            Espera mercadería
+          </h2>
+          <ul className="space-y-3">
+            {faltantes.map((f) => (
+              <li key={f.id} className="space-y-2">
+                <p className="text-lg font-semibold">
+                  Falta <span className="tabular">{cantidadConUnidad(f.cantidad, f.unidad, f.descripcion)}</span> · {f.descripcion}
+                </p>
+                <p className="text-base text-texto-2">
+                  {[f.motivoTexto, f.sucursal, f.quien ? `anotó ${f.quien}` : null, f.nota].filter(Boolean).join(" · ")}
+                </p>
+                {trasladaStock && f.enOtras.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {f.enOtras.map((o) => (
+                      <TraerDeOtraSucursal
+                        key={o.branchId}
+                        numero={pedido.numero}
+                        variantId={f.variantId}
+                        destinoId={f.branchId}
+                        origenId={o.branchId}
+                        sucursal={o.sucursal}
+                        cantidad={Math.min(f.cantidad, o.disponible)}
+                        enStock={Math.min(Math.round(f.cantidad * f.stockPorUnidad * 1000) / 1000, o.enStock)}
+                        unidad={f.unidad}
+                        descripcion={f.descripcion}
+                      />
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            {pedido.mensajeFaltante && pedido.telefono && puedeEntrar("/admin/whatsapp", usuario.staffRole) && (
+              <a
+                href={enlaceDeWhatsapp(pedido.telefono, pedido.mensajeFaltante)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="boton-accion inline-flex h-11 items-center gap-2 rounded-lg px-4 text-base font-semibold"
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                Avisarle al cliente
+              </a>
+            )}
+            {pedido.telefono && manejaPlata && (
+              <a
+                href={`tel:${telefonoParaMarcar(pedido.telefono)}`}
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+              >
+                <Phone className="h-5 w-5" aria-hidden="true" />
+                Llamar
+              </a>
+            )}
+            {/* Cambiarlo o sacarlo, por los caminos de siempre: sin cobrar,
+                la corrección (con lo que falta ya restado); cobrado, la
+                devolución de lo que falta, que devuelve la plata. */}
+            {corregible ? (
+              <CorregirPedido
+                etiqueta="Cambiar o sacar"
+                inicial={Object.fromEntries(
+                  [...faltaDe].map(([item, falta]) => {
+                    const r = renglones.find((x) => x.id === item);
+                    return [item, Math.max(0, Math.round(((r?.cantidad ?? 0) - falta) * 1000) / 1000)];
+                  }),
+                )}
+                id={pedido.id}
+                numero={pedido.numero}
+                renglones={renglones}
+                costoEnvio={Number(pedido.costoEnvio)}
+                conEnvio={pedido.tipoEntrega === "envio"}
+                descuento={Number(pedido.descuento)}
+                entrega={
+                  remitos.some((r) => r.estado !== "anulada") || pedido.estado === "en-camino"
+                    ? null
+                    : {
+                        tipo: pedido.tipoEntrega === "envio" ? "envio" : "retiro",
+                        direccion: pedido.direccionEntrega ?? "",
+                        zona: pedido.zonaEnvio ?? "",
+                      }
+                }
+                zonas={zonasDelPedido}
+                porMedio={descuentoPorMedio}
+                branchId={pedido.branchId}
+                customerId={pedido.customerId}
+              />
+            ) : (
+              devolvible && (
+                <DevolverPedido
+                  etiqueta="Sacar lo que falta"
+                  inicial={Object.fromEntries(faltaDe)}
+                  id={pedido.id}
+                  numero={pedido.numero}
+                  renglones={renglones}
+                  datos={paraDevolver}
+                />
+              )
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Dos columnas que corren solas: con la grilla de filas, «Qué lleva» y
           la columna de la derecha compartían la primera fila y entre «Qué
           lleva» y lo que seguía quedaban unos 400 px vacíos (mes simulado). */}
@@ -662,7 +792,30 @@ export default async function FichaPedidoPage({
             <tbody>
               {pedido.items.map((item) => (
                 <tr key={item.id} className="border-b last:border-0">
-                  <td className="px-5 py-3.5 text-base">{item.descripcion}</td>
+                  <td className="px-5 py-3.5 text-base">
+                    {/* Un solo hijo: apilada en el teléfono, la celda es una
+                        fila flexible y el botón se iba de costado. */}
+                    <div className="min-w-0">
+                      {item.descripcion}
+                      {(faltaDe.get(item.id) ?? 0) > 0 && (
+                        <span className="estado-problema mt-1 flex w-fit rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-semibold text-[var(--estado-tinta)]">
+                          Falta {cantidadConUnidad(faltaDe.get(item.id) ?? 0, item.unidad, item.descripcion)}
+                        </span>
+                      )}
+                      {anotaFaltantes && item.variantId && saldoDe.get(item.id) && (
+                        <span className="mt-2 block">
+                          <FaltaAlgo
+                            pedidoId={pedido.id}
+                            orderItemId={item.id}
+                            descripcion={item.descripcion}
+                            unidad={item.unidad}
+                            pendiente={porPreparar(saldoDe.get(item.id)?.pendiente ?? 0, faltaDe.get(item.id) ?? 0)}
+                            enElGalpon={saldoDe.get(item.id)?.enElGalpon ?? null}
+                          />
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td
                     className={`tabular px-4 py-3.5 text-right ${
                       manejaPlata ? "text-base text-muted-foreground" : "text-lg font-semibold"

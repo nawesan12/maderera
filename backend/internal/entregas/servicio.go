@@ -36,6 +36,7 @@ import (
 	"mjbj/internal/autorizacion"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/cola"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
@@ -570,6 +571,24 @@ func crearEnTransaccion(ctx context.Context, tx pgx.Tx, f FormRemito, usuario, v
 			return nil, nil, ErrorDeEntrega(r.Descripcion + " espera el corte " + r.EnCorte + ".")
 		}
 	}
+	// Lo que el depósito anotó que falta no sale: no está (faltantes). Lo
+	// demás del renglón, y los otros renglones, sí.
+	faltan, err := faltantes.PorRenglon(ctx, tx, f.OrderID)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, r := range pendientes {
+		if falta := faltan[r.OrderItemID]; falta > 0 && lleva[r.OrderItemID] > r.Pendiente-falta+0.0005 {
+			puede := math.Max(0, r.Pendiente-falta)
+			m := r.Descripcion + " espera mercadería: faltan " + formato.Cantidad(falta)
+			if puede > 0.0005 {
+				m += "; ahora pueden salir " + formato.Cantidad(puede) + "."
+			} else {
+				m += "; sale cuando llegue."
+			}
+			return nil, nil, ErrorDeEntrega(m)
+		}
+	}
 	pedido, err := pedidoBloqueado(ctx, tx, f.OrderID)
 	if err != nil {
 		return nil, nil, err
@@ -711,6 +730,9 @@ func RemitoPorLoQueQueda(ctx context.Context, tx pgx.Tx, pedidoID string, sucurs
 	lineas := LineasDeConstancia(pendientes)
 	if len(lineas) == 0 {
 		return nil, nil
+	}
+	if err := faltantes.EsperaMercaderia(ctx, tx, pedidoID); err != nil {
+		return nil, err
 	}
 	if tipo != "envio" {
 		if campo, msj := quien.Revisar(); msj != "" {

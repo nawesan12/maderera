@@ -50,6 +50,14 @@ export function GrupoParaReponer({ grupo }: { grupo: Grupo }) {
                 {r.minimo > 0 ? ` · mínimo ${cantidadConUnidad(r.minimo, r.unidad, r.descripcion)}` : ""}
                 {r.porLlegar > 0 ? ` · ya vienen ${cantidadConUnidad(r.porLlegar, r.unidad, r.descripcion)}` : ""}
               </p>
+              {/* Lo que el depósito anotó que falta en pedidos ya vendidos
+                  (faltantes): va sumado en lo que se propone pedir. */}
+              {(r.esperan ?? 0) > 0 && (
+                <p className="estado-problema mt-1 text-sm font-semibold">
+                  {r.esperan === 1 ? "Lo espera 1 pedido" : `Lo esperan ${r.esperan} pedidos`} ·{" "}
+                  {cantidadConUnidad(r.esperado ?? 0, r.unidad, r.descripcion)}
+                </p>
+              )}
               {/* El habitual es el de la última compra, no el más barato
                   (casos de compras, 5): si otro lo trae más barato en su
                   última lista, se dice acá, con la diferencia. */}

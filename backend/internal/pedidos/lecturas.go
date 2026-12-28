@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/entregas"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
@@ -664,6 +665,9 @@ type PedidoListado struct {
 	FleteACotizar bool `json:"fleteACotizar,omitempty"`
 	// Mayorista: lo pidió un revendedor con su lista mayorista (casos, 66).
 	Mayorista bool `json:"mayorista,omitempty"`
+	// EsperaMercaderia: lo que el depósito anotó que falta (faltantes). Un
+	// pedido así no se marca listo hasta que llegue.
+	EsperaMercaderia []PorEntregar `json:"esperaMercaderia,omitempty"`
 }
 
 // RemitoEnElCamion es un remito de envío que salió y no se firmó.
@@ -696,6 +700,9 @@ func (s *Servicio) completarListado(ctx context.Context, out []PedidoListado, en
 	if err := s.completarEnvios(ctx, out); err != nil {
 		return err
 	}
+	if err := s.completarFaltantes(ctx, out); err != nil {
+		return err
+	}
 	for i := range out {
 		out[i].PorEntregar = []PorEntregar{}
 		if !enParte[out[i].ID] {
@@ -717,6 +724,41 @@ func (s *Servicio) completarListado(ctx context.Context, out []PedidoListado, en
 	}
 	return nil
 }
+
+// completarFaltantes suma lo que espera mercadería a cada pedido en curso.
+func (s *Servicio) completarFaltantes(ctx context.Context, out []PedidoListado) error {
+	donde := map[string]int{}
+	var ids []string
+	for i, p := range out {
+		if p.Estado != "entregado" && p.Estado != "cancelado" {
+			ids = append(ids, p.ID)
+			donde[p.ID] = i
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	filas, err := s.pool.Query(ctx, `SELECT order_id::text, descripcion, unidad, (cantidad - repuesto)::float8 FROM pedido_faltantes
+		WHERE order_id = ANY($1::uuid[]) AND estado = 'abierto' ORDER BY created_at, id`, ids)
+	if err != nil {
+		return err
+	}
+	defer filas.Close()
+	for filas.Next() {
+		var id string
+		var l PorEntregar
+		if err := filas.Scan(&id, &l.Descripcion, &l.Unidad, &l.Pendiente); err != nil {
+			return err
+		}
+		i := donde[id]
+		out[i].EsperaMercaderia = append(out[i].EsperaMercaderia, l)
+	}
+	return filas.Err()
+}
+
+// EstadoEsperaMercaderia es el filtro de los pedidos que esperan mercadería
+// (el renglón de «Para hoy»).
+const EstadoEsperaMercaderia = "espera-mercaderia"
 
 // completarEnvios suma a cada envío sin entregar lo que falta llevar, lo
 // que va en el camión y si el flete está por cotizar (el reparto).
@@ -867,7 +909,10 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		// silencio (revisión del 23/12).
 		pie = fmt.Sprintf(" LIMIT %d", TopeSinVista+1)
 	}
-	if f.Estado != "" && f.Estado != "todos" && f.Estado != EstadoSinCobrar {
+	switch {
+	case f.Estado == EstadoEsperaMercaderia:
+		cond = append(cond, "o.estado NOT IN ('entregado', 'cancelado')", faltantes.CondicionEspera)
+	case f.Estado != "" && f.Estado != "todos" && f.Estado != EstadoSinCobrar:
 		cond = append(cond, "o.estado::text = "+a.poner(f.Estado))
 	}
 	if f.Sucursal != "" && f.Sucursal != "todas" {
@@ -1085,6 +1130,11 @@ type FichaDePedido struct {
 	// 43). La ficha no ofrece anular ni corregir: dice por qué y ofrece la
 	// devolución, con nota de crédito de hoy. Nil si el mes está abierto.
 	MesCerrado *string `json:"mesCerrado"`
+	// Faltantes: lo que el depósito anotó que falta preparando el pedido y
+	// todavía no llegó (faltantes); MensajeFaltante, el WhatsApp para el
+	// cliente, armado para que lo mande quien atiende.
+	Faltantes       []faltantes.Faltante `json:"faltantes"`
+	MensajeFaltante *string              `json:"mensajeFaltante"`
 }
 
 // CobroEnLinea es un pago en línea del pedido, con su estado real.
@@ -1394,6 +1444,13 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 				DevueltoCantidad: d.cantidad, DevueltoImporte: d.importe}
 		}
 		p.Margen = MargenDelPedido(lineas)
+	}
+	if p.Faltantes, err = faltantes.Abiertos(ctx, s.pool, id); err != nil {
+		return nil, err
+	}
+	if len(p.Faltantes) > 0 {
+		m := faltantes.Mensaje(p.Cliente, p.Numero, p.Faltantes)
+		p.MensajeFaltante = &m
 	}
 	return &p, nil
 }

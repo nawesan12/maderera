@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { avisarPedidoNuevo } from "@/lib/dal/existencia";
 import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 import type { Autorizacion } from "@/components/autorizacion/campo-pin";
+import type { MotivoDeFaltante } from "@/lib/pedidos/faltantes";
 
 /**
  * Pedidos y presupuestos del panel. Lo hace la API de Go
@@ -82,6 +83,27 @@ export async function avanzarPedido(
   revalidatePath("/admin/reparto");
 
   return { ok: r.data.ok, firmaToken: r.data.firmaToken };
+}
+
+/**
+ * El depósito, preparando, anota que falta algo de un renglón: Go baja el
+ * físico y la reserva juntos, deja el pedido esperando mercadería y le avisa
+ * a quien lo vendió y a administración.
+ */
+export async function anotarFaltante(
+  id: string,
+  faltante: { orderItemId: string; cantidad: number; motivo: MotivoDeFaltante; nota?: string },
+): Promise<EstadoVenta> {
+  const nota = faltante.nota?.trim().slice(0, 300);
+  const r = await (await api()).POST("/api/v1/admin/pedidos/{id}/faltante", {
+    params: { path: { id } },
+    body: { orderItemId: faltante.orderItemId, cantidad: faltante.cantidad, motivo: faltante.motivo, ...(nota ? { nota } : {}) },
+  });
+  if (!r.data) return fallo(r);
+  refrescar();
+  revalidatePath(`/admin/pedidos/${id}`);
+  revalidatePath("/admin/stock");
+  return { ok: r.data.ok };
 }
 
 export async function cancelarPedido(id: string, motivo?: string): Promise<EstadoVenta> {

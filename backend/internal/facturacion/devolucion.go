@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"mjbj/internal/faltantes"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
@@ -351,7 +352,10 @@ type renglonDeStock struct {
 
 func renglonesDeStock(ctx context.Context, c consultor, invoiceID string) (map[string]renglonDeStock, error) {
 	filas, err := c.Query(ctx, `SELECT ii.id, ii.descripcion, ii.order_item_id, oi.variant_id, coalesce(oi.stock_por_unidad, 1)::float8,
-		coalesce((SELECT sum(r.cantidad) FROM stock_reservations r WHERE r.order_item_id = oi.id AND r.estado = 'activa'), 0)::float8
+		(coalesce((SELECT sum(r.cantidad) FROM stock_reservations r WHERE r.order_item_id = oi.id AND r.estado = 'activa'), 0)
+		 -- Lo que el depósito anotó que falta sigue en el acopio: no salió (faltantes).
+		 + coalesce((SELECT sum(f.cantidad - f.repuesto) FROM pedido_faltantes f WHERE f.order_item_id = oi.id AND f.estado = 'abierto'), 0)
+		   * coalesce(oi.stock_por_unidad, 1))::float8
 		FROM invoice_items ii LEFT JOIN order_items oi ON oi.id = ii.order_item_id WHERE ii.invoice_id = $1`, invoiceID)
 	if err != nil {
 		return nil, err
@@ -769,6 +773,11 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 				return Devolucion{}, err
 			}
 			candados = append(candados, enReserva...)
+			enFalta, err := faltantes.Stocks(ctx, tx, v.orderItem)
+			if err != nil {
+				return Devolucion{}, err
+			}
+			candados = append(candados, enFalta...)
 		}
 		if v.traidas > 0 {
 			candados = append(candados, reservas.Stock{Variante: v.variante, Sucursal: sucursal})
@@ -923,14 +932,26 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 			continue
 		}
 		traidas := v.traidas
-		if v.acopio > 0 {
-			bajo, bajadas, err := reservas.ReducirReserva(ctx, tx, v.orderItem, v.acopio)
+		// Lo que faltaba se devuelve primero: no tiene reserva ni está en
+		// el galpón (faltantes).
+		acopio := v.acopio
+		if v.delAcopio > 0 {
+			faltaba, err := faltantes.Consumir(ctx, tx, v.orderItem, v.delAcopio, faltantes.Sacado, "Se devolvió con "+nombre)
+			if err != nil {
+				return Devolucion{}, err
+			}
+			if faltaba > 0 && v.delAcopio > 0 {
+				acopio = math.Max(0, ventas.CantidadDeStock(acopio-acopio*faltaba/v.delAcopio))
+			}
+		}
+		if acopio > 0 {
+			bajo, bajadas, err := reservas.ReducirReserva(ctx, tx, v.orderItem, acopio)
 			if err != nil {
 				return Devolucion{}, err
 			}
 			// Lo que no alcanzó a bajar (un redondeo de la unidad de stock)
 			// es lo que se llevó.
-			if falta := ventas.CantidadDeStock(v.acopio - bajo); falta > 0 {
+			if falta := ventas.CantidadDeStock(acopio - bajo); falta > 0 {
 				if sucursal == "" {
 					return Devolucion{}, errEmision("Elegí la sucursal a la que entra.")
 				}

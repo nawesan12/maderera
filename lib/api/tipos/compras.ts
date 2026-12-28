@@ -2461,6 +2461,13 @@ export interface operations {
                             porLlegar: number;
                             /** Format: double */
                             propuesta: number;
+                            /** @description cuántos pedidos esperan esta medida en esta sucursal (el depósito anotó que falta) */
+                            esperan?: number;
+                            /**
+                             * Format: double
+                             * @description cuánto esperan, en la unidad de stock: va sumado en la propuesta
+                             */
+                            esperado?: number;
                             /**
                              * Format: double
                              * @description neto, de la última lista del proveedor del grupo

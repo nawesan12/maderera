@@ -25,12 +25,14 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/catalogo"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/listado"
 	"mjbj/internal/pdf"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/productos"
+	"mjbj/internal/reservas"
 	"mjbj/internal/sqlc"
 )
 
@@ -587,6 +589,13 @@ func ConceptoDe(tipo, nota, documento string) (concepto, referencia string) {
 		return "Ajuste en la ficha", ""
 	case strings.HasPrefix(nota, "Existencia inicial"):
 		return "Existencia inicial", ""
+	case strings.HasPrefix(nota, "Rotura en el pedido"):
+		// Lo que el depósito encontró roto preparando un pedido (faltantes).
+		return "Rotura", ref
+	case strings.HasPrefix(nota, "Faltante en el pedido"):
+		return "Faltante", ref
+	case strings.HasPrefix(nota, "Conteo en el pedido"):
+		return "Conteo", ref
 	case strings.HasPrefix(nota, "Rotura en el taller"):
 		// La placa fallada en la máquina (cortes.PlacaFallada): con el corte.
 		return "Rotura en el taller", ref
@@ -857,6 +866,13 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 		_, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id, documento_tipo, documento_id, costo_unitario)
 			VALUES ($1, $2, $3, $4::numeric, $5, $6, $7, $8, `+catalogo.CostoDeAjuste("$1")+`)`,
 			variante, suc.ID, tipo, jsmath.Texto(cantidad), nota, ses.UserID, docTipo, docID)
+		if err != nil || cantidad <= 0 {
+			return err
+		}
+		// Lo que aparece es primero de los pedidos que esperan esa medida
+		// (faltantes), el más viejo primero.
+		_, err = faltantes.Reponer(ctx, tx, []reservas.Stock{{Variante: variante, Sucursal: suc.ID}}, &ses.UserID,
+			"un ajuste del stock ("+strings.ToLower(MotivosDeAjuste[motivoOConteo(motivo)])+")")
 		return err
 	})
 	// Toda baja o alta a mano (rotura, faltante, conteo) queda en la
@@ -978,6 +994,14 @@ func (s *Servicio) Transferir(ctx context.Context, ses *auth.Sesion, f FormTrans
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "stock", f.VariantID, desc,
 		map[string]any{"variantId": f.VariantID, "origenId": f.OrigenID, "destinoId": f.DestinoID, "cantidad": cantidad})
 	return nil
+}
+
+// motivoOConteo: sin motivo es el ajuste rápido («Ajuste»).
+func motivoOConteo(m string) string {
+	if m == "" {
+		return "otro"
+	}
+	return m
 }
 
 func plural(n float64) string {

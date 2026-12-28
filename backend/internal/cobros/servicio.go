@@ -141,6 +141,16 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 		q := s.q.WithTx(tx)
 		var p *sqlc.PedidoParaCobrarRow
 		if pedido != "" {
+			// El pedido tomado primero y leído después, en otra consulta,
+			// como CobrarPedido y Acreditar (casos sin señal y a la vez, 13):
+			// sin el candado, el cobro desde el pedido, Mercado Pago o la
+			// transferencia conciliada pasaban a la vez que este y el pedido
+			// quedaba cobrado dos veces (revisión del 27/12). Lo frenaba de
+			// rebote el FOR UPDATE de los otros, que la clave foránea del
+			// recibo esperaba; con FOR NO KEY UPDATE ya no.
+			if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR NO KEY UPDATE`, pedido); err != nil {
+				return err
+			}
 			fila, err := q.PedidoParaCobrar(ctx, pedido)
 			if errors.Is(err, pgx.ErrNoRows) || (err == nil && (fila.CustomerID == nil || *fila.CustomerID != cliente)) {
 				return errCobro("El pedido no es de este cliente.")
@@ -149,6 +159,33 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 				return err
 			}
 			p = &fila
+			// Lo ya cobrado no se cobra otra vez, ni más de lo que falta:
+			// el recibo atado al pedido lo cuenta como cobrado (el reintento
+			// con la misma clave pasa antes, como en CobrarPedido).
+			yaEsta := false
+			if clave != "" {
+				if err := tx.QueryRow(ctx, `SELECT exists(SELECT 1 FROM receipts WHERE clave = $1)`, clave).Scan(&yaEsta); err != nil {
+					return err
+				}
+			}
+			if !yaEsta {
+				var cancelado bool
+				var falta float64
+				if err := tx.QueryRow(ctx, `SELECT o.estado = 'cancelado',
+					greatest(`+fragmentos.ACobrarFueraDeLaCuenta+` - `+fragmentos.CobradoDelPedido+`, 0)::float8
+					FROM orders o WHERE o.id = $1`, pedido).Scan(&cancelado, &falta); err != nil {
+					return err
+				}
+				if cancelado {
+					return errCobro("El pedido " + p.Numero + " está cancelado.")
+				}
+				if falta < 0.005 {
+					return errCobro(p.Numero + " ya está cobrado.")
+				}
+				if TotalDePartes(importes(partes)) > falta+0.005 {
+					return errCobro("A " + p.Numero + " le faltan " + formato.Importe(falta) + ": no se puede cobrar más que eso.")
+				}
+			}
 		}
 		c := Cobro{CustomerID: &cliente, Origen: "panel", Partes: partes, Caja: &Caja{Buscar: true}, UsuarioID: &ses.UserID, Clave: clave}
 		if hayEfectivo(partes) {

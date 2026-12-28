@@ -234,7 +234,8 @@ export function AnularVenta({ id, numero }: { id: string; numero: string }) {
                     onClick={() => setAbierto(false)}
                     className="h-12 rounded-xl border text-base font-medium hover:bg-hundida"
                   >
-                    Volver                  </button>
+                    Volver
+                  </button>
                   <button
                     type="button"
                     disabled={trabajando || !motivo.trim()}

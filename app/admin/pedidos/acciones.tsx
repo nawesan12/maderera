@@ -441,7 +441,8 @@ export function AccionesPedido({
                       onClick={() => setConfirmando(false)}
                       className="inline-flex h-11 items-center rounded-lg px-4 text-base font-medium hover:bg-hundida"
                     >
-                      Volver                    </button>
+                      Volver
+                    </button>
                   )}
                   {debe ? (
                     <button

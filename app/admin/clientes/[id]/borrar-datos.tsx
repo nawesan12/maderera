@@ -96,7 +96,8 @@ export function BorrarDatosPersonales({ customerId, nombre }: { customerId: stri
                 disabled={pendiente}
                 className="inline-flex h-11 items-center justify-center rounded-lg border px-4 text-base font-medium hover:bg-muted"
               >
-                Volver              </button>
+                Volver
+              </button>
               <button
                 type="submit"
                 disabled={!listo || pendiente}

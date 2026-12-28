@@ -560,7 +560,8 @@ function FormularioDeRemito({
                   onClick={() => setPreguntando(false)}
                   className="inline-flex h-11 items-center rounded-lg px-4 text-base font-medium hover:bg-hundida"
                 >
-                  Volver                </button>
+                  Volver
+                </button>
               )}
               <button
                 type="button"

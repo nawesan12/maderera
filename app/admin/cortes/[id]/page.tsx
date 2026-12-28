@@ -146,7 +146,7 @@ export default async function FichaCortePage({
             <h1 className="text-2xl font-semibold tracking-tight">
               {corte.cliente}
             </h1>
-            <EtiquetaEstado estado={corte.estado} />
+            <EtiquetaEstado estado={corte.estado} contexto="corte" />
             {/* Terminado ya no apura: en el taller la marca desaparece y acá
                 también. */}
             {corte.urgente && (corte.estado === "en-cola" || corte.estado === "en-proceso") && (

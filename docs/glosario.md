@@ -88,14 +88,15 @@ Go (`backend/internal/buscador`) y las planillas usan los mismos.
 | Pago del pedido | Sin cobrar · Pagado · Pago parcial · Rechazado · Reintegrado |
 | Cobro online | Sin pagar · A verificar · Acreditado · Rechazado · Reintegrado · Cancelado |
 | Cheque (panel) | Por recibir · En cartera · Entregado · Depositado · Acreditado · Rechazado · Anulado · Cancelado |
-| Corte | En cola · En la máquina · Terminado · Retirado · Cancelado |
+| Corte | En cola · En la máquina · Terminado · Retirado · Anulado (se guarda como `cancelado`) |
 | Factura | Borrador · Sin autorizar · Autorizada · Anulada · Rechazada por ARCA |
 | Remito | Preparado · Entregado · Anulado (en la ficha del pedido: Sin firmar · Firmado) |
 | Recibo | Emitido · Anulado |
 
 «Anular» es para lo que tiene número fiscal o de caja (factura, recibo, remito,
-cheque, venta del mostrador, inventario, traslado); «Cancelar» es para lo que
-todavía no pasó (pedido, corte, envío de una campaña, ajuste programado).
+cheque, venta del mostrador, inventario, traslado, el corte cargado mal);
+«Cancelar» es para lo que todavía no pasó (pedido, envío de una campaña,
+ajuste programado).
 
 Lo que lee el cliente usa sus palabras, a propósito: «Aceptado» y «Endosado»
 para sus cheques (no sabe qué es la cartera), «Estamos preparando tu pedido»,

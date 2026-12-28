@@ -192,7 +192,7 @@ var estados = map[string]map[string]string{
 	"presupuesto": {"pendiente": "Pendiente", "revision": "En revisión", "enviado": "Enviado", "aceptado": "Aceptado",
 		"rechazado": "Rechazado", "vencido": "Vencido"},
 	"corte": {"en-cola": "En cola", "en-proceso": "En la máquina", "terminado": "Terminado", "retirado": "Retirado",
-		"cancelado": "Cancelado"},
+		"cancelado": "Anulado"},
 	"remito": {"preparada": "Preparado", "en_camino": "En camino", "entregada": "Entregado", "anulada": "Anulado"},
 	"cheque": {"informado": "Por recibir", "cartera": "En cartera", "depositado": "Depositado", "acreditado": "Acreditado",
 		"entregado": "Entregado", "rechazado": "Rechazado", "anulado": "Anulado", "cancelado": "Cancelado"},

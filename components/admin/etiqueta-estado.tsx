@@ -170,6 +170,9 @@ export function estiloDeEstado(estado: string): Estilo {
 const EN_CONTEXTO: Record<string, Record<string, string>> = {
   pedido: { pendiente: "Sin preparar" },
   pago: { pendiente: "Sin cobrar" },
+  // Un corte cargado mal se anula (el botón dice «Anular el corte» y Go,
+  // «CRT-12 quedó anulado»); el estado se guarda como `cancelado`.
+  corte: { cancelado: "Anulado" },
 };
 
 export function EtiquetaEstado({
@@ -178,7 +181,7 @@ export function EtiquetaEstado({
   retiro = false,
 }: {
   estado: string;
-  contexto?: "pedido" | "pago";
+  contexto?: "pedido" | "pago" | "corte";
   /** Un retiro entregado dice «Retirado», como su paso (M4-070, M4-081). */
   retiro?: boolean;
 }) {

@@ -760,8 +760,12 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 		pedido = &p
 	}
 	var ok, anotado string
+	cantidadPedida, motivoPedido := cantidad, motivo
 	err = plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
-		anotado = ""
+		// Un reintento (40P01, 55P03) arranca de cero: el conteo cambia la
+		// cantidad y el motivo vacío pasa a «conteo».
+		ok, anotado = "", ""
+		cantidad, motivo = cantidadPedida, motivoPedido
 		q := s.q.WithTx(tx)
 		if err := q.BloquearStock(ctx, sqlc.BloquearStockParams{Variante: variante, Sucursal: suc.ID}); err != nil {
 			return err

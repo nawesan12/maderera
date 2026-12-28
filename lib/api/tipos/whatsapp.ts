@@ -761,6 +761,37 @@ export interface components {
              * @description Con «reciente», cuándo vuelve a contestar solo
              */
             botVuelveAt: string | null;
+            /** @description Las últimas cinco veces que el bot la pasó a una persona, la más nueva primero (whatsapp_derivaciones) */
+            derivaciones: {
+                /** Format: date-time */
+                at: string;
+                /** @description El porqué en pocas palabras: «pidió un descuento» */
+                razon: string;
+                /**
+                 * @description «enlace»: le mandó el enlace al número humano
+                 * @enum {string}
+                 */
+                via: "panel" | "enlace";
+                motivo: string | null;
+                /**
+                 * Format: date-time
+                 * @description Cuándo tocó el enlace al número humano
+                 */
+                enlaceAbiertoAt: string | null;
+                /** Format: date-time */
+                tomadaAt: string | null;
+                /** @description Quién la tomó; null desde el teléfono */
+                tomadaPor: string | null;
+                /** @enum {string|null} */
+                tomadaComo: "panel" | "telefono" | "atiendo" | "asignada" | null;
+                /** Format: date-time */
+                terminadaAt: string | null;
+                /**
+                 * @description «bot»: se la devolvieron al bot
+                 * @enum {string|null}
+                 */
+                terminadaComo: "resuelta" | "bot" | null;
+            }[];
             /** @description Los presupuestos que armó el bot y esperan que una persona los mande */
             enRevision: {
                 id: string;
@@ -851,9 +882,9 @@ export interface components {
             personas: number;
             /** @description Las contestó el bot sin que interviniera una persona */
             solo: number;
-            /** @description Pidieron una persona o el bot se las pasó */
+            /** @description Las que el bot pasó a una persona en el período (el registro de derivaciones) */
             conPersona: number;
-            /** @description De esas, las que esperan respuesta de una persona ahora */
+            /** @description Las que esperan respuesta de una persona ahora: las del filtro «Para contestar» */
             esperan: number;
             presupuestos: number;
             carritosAbiertos: number;
@@ -878,6 +909,11 @@ export interface components {
             temas: {
                 tema: string;
                 titulo: string;
+                personas: number;
+            }[];
+            /** @description Por qué pidieron una persona hoy, los cinco más frecuentes, contando personas */
+            motivos: {
+                razon: string;
                 personas: number;
             }[];
             gasto: components["schemas"]["GastoChico"];

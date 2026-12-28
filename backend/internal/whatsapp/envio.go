@@ -188,6 +188,12 @@ func (s *Servicio) reservarSaliente(ctx context.Context, o Envio, cuerpo string,
 			crudo, o.EnviadoPor, ahora, o.Origen).Scan(&mensajeID); err != nil {
 			return err
 		}
+		if o.Origen == "panel" {
+			// Le escribió una persona: lo que el bot derivó ya está tomado.
+			if err := tomarDerivaciones(ctx, tx, o.ConversacionID, o.EnviadoPor, tomadaPanel, ahora); err != nil {
+				return err
+			}
+		}
 		tipoResumen := "text"
 		if m != nil {
 			tipoResumen = m.Tipo

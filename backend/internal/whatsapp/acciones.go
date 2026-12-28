@@ -462,6 +462,10 @@ func (s *Servicio) Asignar(ctx context.Context, ses *auth.Sesion, convID, usuari
 		return Resultado{}, err
 	}
 	if u != nil {
+		// Asignarla es tomarla: lo que el bot derivó ya tiene quién lo atienda.
+		if err := tomarDerivaciones(ctx, s.pool, c.ID, u, tomadaAsignada, s.ahora()); err != nil {
+			return Resultado{}, err
+		}
 		return Resultado{Ok: "Asignada."}, nil
 	}
 	return Resultado{Ok: "Quedó sin asignar."}, nil
@@ -495,6 +499,9 @@ func (s *Servicio) CambiarEstado(ctx context.Context, ses *auth.Sesion, convID, 
 		return Resultado{}, err
 	}
 	if resuelta {
+		if err := terminarDerivaciones(ctx, s.pool, convID, terminadaResuelta, s.ahora()); err != nil {
+			return Resultado{}, err
+		}
 		return Resultado{Ok: "Conversación resuelta."}, nil
 	}
 	return Resultado{Ok: "Conversación reabierta."}, nil

@@ -434,6 +434,8 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	if motivoArchivo != "" {
 		motivos = append(motivos, motivoArchivo)
 	}
+	// El porqué corto, para el registro: sin el resumen del carrito.
+	razon := razonDelTurno(strings.Join(motivos, " · "), rs, archivos)
 	if derivada && carrito.abierto() {
 		// Quien sigue la charla ve lo que tenía en el carrito.
 		motivos = append(motivos, resumenDelCarrito(carrito))
@@ -444,10 +446,18 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	if derivada {
 		motivo := strings.Join(motivos, " · ")
 		if noSalio != nil {
-			motivo = MotivoNoSalio(noSalio)
+			motivo, razon = MotivoNoSalio(noSalio), ""
 		}
-		_, err = s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_fallos = 0, bot_pendiente = null,
-			bot_motivo = nullif($2, '') where id = $1`, convID, motivo)
+		// Con el número humano, el pase lleva el enlace (derivar): la charla
+		// sigue en el otro teléfono.
+		der := derivacionDelBot{convID: convID, motivo: motivo, razon: razon, via: viaPanel}
+		if t.Derivar && d.NumeroHumano != "" && texto != "" && noSalio == nil {
+			der.via = viaEnlace
+			if tokenDerivacion != "" {
+				der.token = tokenDerivacion
+			}
+		}
+		err = s.pasarAPersona(ctx, der)
 		if err == nil && t.Derivar && tokenDerivacion != "" && texto != "" {
 			// Lo que escribió en la última hora, para que el número humano
 			// lo reciba entero: el «persona» solo perdía el reclamo de antes.
@@ -543,8 +553,7 @@ func MotivoNoSalio(e *ErrorDeEnvio) string {
 // botNoPudoContestar deriva la conversación y avisa: una respuesta del bot
 // que no salió y ya no se reintenta (rechazo, reintentos agotados, tope).
 func (s *Servicio) botNoPudoContestar(ctx context.Context, convID string, e *ErrorDeEnvio) error {
-	if _, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_fallos = 0, bot_pendiente = null,
-		bot_motivo = $2 where id = $1`, convID, MotivoNoSalio(e)); err != nil {
+	if err := s.pasarAPersona(ctx, derivacionDelBot{convID: convID, motivo: MotivoNoSalio(e), via: viaPanel, noSalio: true}); err != nil {
 		return err
 	}
 	s.avisar(ctx, avisoNoSalio(convID, e))

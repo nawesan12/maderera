@@ -132,6 +132,9 @@ const SOLO_EN_GO = new Set([
   // El faltante desde el pedido (01220): lo anota el depósito y lo resuelve
   // la entrada de mercadería, todo por Go.
   "pedido_faltantes",
+  // Cada vez que el bot pasa una charla a una persona (01240): la escribe y
+  // la lee Go (el bot, la bandeja y el resumen del bot).
+  "whatsapp_derivaciones",
 ]);
 
 function espejo(): Map<string, Set<string>> {

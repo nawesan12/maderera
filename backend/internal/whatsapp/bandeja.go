@@ -55,12 +55,18 @@ type ConversacionListada struct {
 }
 
 // paraContestarSQL es «lo último es del cliente y el bot no contesta»: la
-// misma condición de botPuedeHablar (bot.go), sobre la fila c.
-const paraContestarSQL = `(c.estado = 'abierta' and c.ultimo_entrante_at is not null and c.ultimo_entrante_at >= coalesce(c.ultimo_mensaje_at, c.ultimo_entrante_at)
+// misma condición de botPuedeHablar (bot.go), sobre la fila c. O el bot la
+// pasó a la bandeja («te contesta una persona por acá») y nadie la tomó: lo
+// último es el pase del bot, pero el cliente espera (registro de
+// derivaciones, 01240). Con el enlace al número humano, la charla sigue en
+// el otro teléfono: no espera acá.
+const paraContestarSQL = `(c.estado = 'abierta' and ((c.ultimo_entrante_at is not null and c.ultimo_entrante_at >= coalesce(c.ultimo_mensaje_at, c.ultimo_entrante_at)
 		         and (c.bot_estado <> 'activo' or c.asignado_a_user_id is not null or exists (
 		           select 1 from whatsapp_mensajes m where m.conversacion_id = c.id and m.direccion = 'saliente'
 		             and coalesce(m.origen, '') in ('panel', 'telefono', 'aviso') and m.ocurrido_at > now() - interval '12 hours'
-		             and m.ocurrido_at > coalesce(c.bot_devuelto_at, '-infinity'::timestamptz))))`
+		             and m.ocurrido_at > coalesce(c.bot_devuelto_at, '-infinity'::timestamptz))))
+		       or (c.bot_estado = 'derivada' and exists (select 1 from whatsapp_derivaciones d where d.conversacion_id = c.id
+		             and d.terminada_at is null and d.tomada_at is null and d.via = 'panel'))))`
 
 // ListarConversaciones son las 150 más recientes del filtro.
 func (s *Servicio) ListarConversaciones(ctx context.Context, filtro, usuarioID string) ([]ConversacionListada, error) {
@@ -247,6 +253,9 @@ type DetalleConversacion struct {
 	BotCalla string `json:"botCalla"`
 	// BotVuelveAt es cuándo vuelve a contestar solo, con «reciente».
 	BotVuelveAt *time.Time `json:"botVuelveAt"`
+	// Derivaciones son las últimas veces que el bot la pasó a una persona,
+	// la más nueva primero: la ficha dice cuándo y por qué, y qué pasó.
+	Derivaciones []DerivacionDeLaConversacion `json:"derivaciones"`
 	// EnRevision son los presupuestos que armó el bot y esperan que una
 	// persona los mire y los mande (bandeja, caso 2).
 	EnRevision []PresupuestoEnRevision `json:"enRevision"`
@@ -365,6 +374,9 @@ func (s *Servicio) ObtenerConversacion(ctx context.Context, id string) (*Detalle
 		return nil, err
 	}
 	if d.CortesEnRevision, err = s.cortesEnRevision(ctx, id); err != nil {
+		return nil, err
+	}
+	if d.Derivaciones, err = s.derivacionesDe(ctx, id); err != nil {
 		return nil, err
 	}
 	// Solo si mandó una foto o un PDF: es para el botón de esas burbujas.

@@ -2197,8 +2197,7 @@ func (s *Servicio) botPuedeHablar(ctx context.Context, convID string) (*estadoPa
 		// Con el tope del mes el bot no contesta: la conversación pasa a una
 		// persona, a la vista en la bandeja, y se avisa. Antes el cliente
 		// quedaba sin respuesta y nadie se enteraba.
-		if _, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_pendiente = null,
-			bot_motivo = 'Se llegó al tope de WhatsApp del mes.' where id = $1`, convID); err != nil {
+		if err := s.pasarAPersona(ctx, derivacionDelBot{convID: convID, motivo: "Se llegó al tope de WhatsApp del mes.", via: viaPanel}); err != nil {
 			return nil, "", err
 		}
 		s.avisar(ctx, push.Aviso{Titulo: "WhatsApp: el bot no contesta (tope del mes)", Cuerpo: "Se llegó al tope de WhatsApp del mes. Contestale vos.",
@@ -2210,8 +2209,7 @@ func (s *Servicio) botPuedeHablar(ctx context.Context, convID string) (*estadoPa
 		topeHora, topeDiez = TopeBotPorHoraConCarrito, TopeBotDiezMinutosConCarrito
 	}
 	if deLaHora >= topeHora || deDiezMinutos >= topeDiez {
-		if _, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_pendiente = null,
-			bot_motivo = 'El bot contestó demasiadas veces seguidas.' where id = $1`, convID); err != nil {
+		if err := s.pasarAPersona(ctx, derivacionDelBot{convID: convID, motivo: "El bot contestó demasiadas veces seguidas.", via: viaPanel}); err != nil {
 			return nil, "", err
 		}
 		cuerpo := fmt.Sprintf("Contestó %d veces en una hora en la misma conversación. Sigue una persona.", deLaHora)
@@ -2462,7 +2460,10 @@ func (s *Servicio) ReactivarBot(ctx context.Context, convID string) error {
 	// El carrito se suelta: lo que tenía lo resolvió la persona.
 	_, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'activo', bot_fallos = 0, bot_derivada_at = null, bot_pendiente = null,
 		bot_motivo = null, bot_devuelto_at = now(), asignado_a_user_id = null, bot_carrito = null where id = $1`, convID)
-	return err
+	if err != nil {
+		return err
+	}
+	return terminarDerivaciones(ctx, s.pool, convID, terminadaBot, s.ahora())
 }
 
 // AtiendeUnaPersona es «Atiendo yo» (casos de la dueña, 19): la conversación
@@ -2473,7 +2474,12 @@ func (s *Servicio) AtiendeUnaPersona(ctx context.Context, convID, userID, nombre
 	t, err := s.pool.Exec(ctx, `update whatsapp_conversaciones set bot_estado = 'derivada', bot_derivada_at = now(), bot_fallos = 0,
 		bot_pendiente = null, bot_motivo = $2, asignado_a_user_id = coalesce(asignado_a_user_id, $3) where id = $1`,
 		convID, "Atiende "+primerNombre(nombre)+".", userID)
-	return t.RowsAffected() > 0, err
+	if err != nil || t.RowsAffected() == 0 {
+		return false, err
+	}
+	// Lo que el bot había derivado y nadie tomó, lo toma esta persona. No es
+	// una derivación: el cliente no pidió a nadie.
+	return true, tomarDerivaciones(ctx, s.pool, convID, &userID, tomadaAtiendo, s.ahora())
 }
 
 // primerNombre es el nombre de pila: «Atiende Marta.», no el nombre completo.

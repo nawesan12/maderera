@@ -313,9 +313,12 @@ func (s *Servicio) RegistrarEco(ctx context.Context, m MensajeMeta, waJidDestino
 	if err != nil {
 		return "", err
 	}
-	_, err = s.pool.Exec(ctx, `update whatsapp_conversaciones set ultimo_mensaje_at = greatest(ultimo_mensaje_at, $2),
-		ultimo_mensaje_preview = $3, no_leidos = 0, updated_at = now() where id = $1`, conv.ID, ocurrido, Resumen(cuerpo, m.Tipo))
-	return id, err
+	if _, err = s.pool.Exec(ctx, `update whatsapp_conversaciones set ultimo_mensaje_at = greatest(ultimo_mensaje_at, $2),
+		ultimo_mensaje_preview = $3, no_leidos = 0, updated_at = now() where id = $1`, conv.ID, ocurrido, Resumen(cuerpo, m.Tipo)); err != nil {
+		return id, err
+	}
+	// Le contestaron desde el teléfono: lo que el bot derivó ya está tomado.
+	return id, tomarDerivaciones(ctx, s.pool, conv.ID, nil, tomadaTelefono, ocurrido)
 }
 
 // AplicarCambioDeEco cambia la burbuja de un mensaje del teléfono que se

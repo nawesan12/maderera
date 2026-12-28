@@ -338,8 +338,12 @@ func (s *Servicio) RecibirTraslado(ctx context.Context, ses *auth.Sesion, id str
 	}
 	var codigo string
 	var diferencias []string
+	llegadoPedido, ordenPedido := llegado, ordenLlegado
 	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
-		diferencias = nil // reintento (40P01): de cero
+		// Reintento (40P01): de cero. Sin renglones, lo que llegó es lo que
+		// se mandó, y se vuelve a leer en este intento.
+		diferencias = nil
+		llegado, ordenLlegado = llegadoPedido, ordenPedido
 		q := s.q.WithTx(tx)
 		var numero int32
 		var origenID, destino, origen, destinoNombre, estado, para string

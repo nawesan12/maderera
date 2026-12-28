@@ -374,7 +374,7 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 			// Una transferencia por menos de lo que falta (el comprobante
 			// que llegó por WhatsApp, con el importe que confirmó quien lo
 			// cargó) no lo deja pagado: el resto se sigue debiendo. La del
-			// portal va por el total y no cambia nada.
+			// portal va por lo que falta y no cambia nada.
 			//
 			// Y lo mismo con Mercado Pago (casos sin señal y a la vez, 16):
 			// el cliente abrió el pago con el precio de antes y el vendedor

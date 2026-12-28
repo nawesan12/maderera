@@ -29,14 +29,24 @@ describe("el resumen del bot, en palabras", () => {
     expect(partesDelDia(hoy).map((p) => `${p.cantidad} ${p.texto}`)).toEqual([
       "28 las resolvió solo",
       "6 pidieron una persona",
-      "2 esperan respuesta",
+      "2 en Para contestar",
+    ]);
+  });
+
+  it("las que esperan nombran la lista: pueden ser más que las que pidieron una persona hoy", () => {
+    // Pidieron ayer y escribieron hoy, o las tiene alguien asignadas.
+    const hoy = { ...cero, personas: 5, solo: 1, conPersona: 1, esperan: 3 };
+    expect(partesDelDia(hoy).map((p) => `${p.cantidad} ${p.texto}`)).toEqual([
+      "1 la resolvió solo",
+      "1 pidió una persona",
+      "3 en Para contestar",
     ]);
   });
 
   it("concuerda en singular", () => {
     const hoy = { ...cero, personas: 1, solo: 0, conPersona: 1, esperan: 1 };
     expect(titularDelDia(hoy)).toBe("Hoy el bot atendió 1 persona");
-    expect(partesDelDia(hoy).map((p) => p.texto)).toEqual(["las resolvió solo", "pidió una persona", "espera respuesta"]);
+    expect(partesDelDia(hoy).map((p) => p.texto)).toEqual(["las resolvió solo", "pidió una persona", "en Para contestar"]);
   });
 
   it("sin nadie lo dice y no muestra cifras; sin pedidos de una persona, no dice «0 esperan»", () => {

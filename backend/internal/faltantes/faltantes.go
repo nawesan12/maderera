@@ -180,6 +180,7 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 	var out Anotado
 	var descripcion, unidad, cliente string
 	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
+		out = Anotado{} // reintento (40P01, 55P03): de cero
 		var estado string
 		var sucursalPedido *string
 		err := tx.QueryRow(ctx, `SELECT o.numero, o.estado::text, o.branch_id::text, coalesce(c.nombre, o.contacto_nombre, '')

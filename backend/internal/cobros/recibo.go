@@ -114,6 +114,16 @@ func huella(c Cobro) string {
 //  4. si hay efectivo y se pidió, lo entra a la caja.
 func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error) {
 	q := sqlc.New(tx)
+	// El recibo de un pedido toma el pedido: todos los que cobran un pedido
+	// (el recibo, Mercado Pago, la transferencia conciliada) lo bloquean y
+	// recién después cuentan lo cobrado. Quien ya lo tiene lo vuelve a
+	// pedir sin trabarse; el que no, deja de colarse (revisión del 27/12:
+	// el cobro a cuenta atado a un pedido no lo tomaba).
+	if c.OrderID != nil {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR NO KEY UPDATE`, *c.OrderID); err != nil {
+			return ReciboEmitido{}, err
+		}
+	}
 	if p := Revisar(c.Partes, c.Circuito); p != "" {
 		// Revisar es puro (golden del TS): el nombre del circuito lo pone la
 		// regla etiqueta_del_circuito.

@@ -59,18 +59,12 @@ func (s *Servicio) Cobrar(ctx context.Context, ses *auth.Sesion, id, modo, monto
 	// cobrado con un recibo o el que se debe en la cuenta corriente tienen
 	// saldo cero (SaldoDeFactura). Antes la factura ofrecía cobrar el total
 	// de nuevo (simulación del mes, H130).
-	var saldo jsmath.Num
-	var anulado, enCuenta bool
-	if err := s.pool.QueryRow(ctx, `SELECT `+SaldoDeFactura+`, coalesce(o.estado = 'cancelado', false), `+EnCuentaDeFactura+`
-		FROM invoices i LEFT JOIN `+CobrosDeFacturas+` c ON c.invoice_id = i.id
-		LEFT JOIN orders o ON o.id = i.order_id WHERE i.id = $1`, c.id).Scan(&saldo, &anulado, &enCuenta); err != nil {
+	//
+	// Se lee acá para no abrir una transacción en vano, y otra vez adentro,
+	// con el pedido y la factura tomados (saldoTomado).
+	enCuenta, err := saldoParaCobrar(ctx, s.pool, c.id)
+	if err != nil {
 		return ResultadoDeCobro{}, err
-	}
-	if anulado {
-		return ResultadoDeCobro{}, errEmision("La venta de esta factura se anuló: no hay nada que cobrar.")
-	}
-	if saldo.F() < 0.01 {
-		return ResultadoDeCobro{}, errEmision("Esta factura ya está cobrada.")
 	}
 	et := etiqueta(c.tipo, c.pv, c.numero)
 
@@ -98,8 +92,19 @@ func (s *Servicio) Cobrar(ctx context.Context, ses *auth.Sesion, id, modo, monto
 			}
 			return ResultadoDeCobro{}, errEmision(motivo + " Cobralo de otra forma o revisá la ficha del cliente.")
 		}
-		if _, err := s.pool.Exec(ctx, `INSERT INTO invoice_payments (invoice_id, medio, monto, created_by_user_id)
-			VALUES ($1, 'cuenta_corriente', $2::numeric, $3)`, c.id, jsmath.Fijo2(monto), ses.UserID); err != nil {
+		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			enCuenta, err := saldoTomado(ctx, tx, c.id, c.pedido)
+			if err != nil {
+				return err
+			}
+			if enCuenta {
+				return errEmision("Esta factura ya está en la cuenta corriente.")
+			}
+			_, err = tx.Exec(ctx, `INSERT INTO invoice_payments (invoice_id, medio, monto, created_by_user_id)
+				VALUES ($1, 'cuenta_corriente', $2::numeric, $3)`, c.id, jsmath.Fijo2(monto), ses.UserID)
+			return err
+		})
+		if err != nil {
 			return ResultadoDeCobro{}, err
 		}
 		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCobrar, "factura", c.id,
@@ -113,7 +118,10 @@ func (s *Servicio) Cobrar(ctx context.Context, ses *auth.Sesion, id, modo, monto
 	}
 	var r cobros.ReciboEmitido
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
+		enCuenta, err := saldoTomado(ctx, tx, c.id, c.pedido)
+		if err != nil {
+			return err
+		}
 		// La factura de un pedido de contado: la deuda no está en la cuenta,
 		// y el pago tampoco (dejaba un saldo a favor igual a lo cobrado y el
 		// pedido «Sin cobrar», mes simulado 2, M2S2-010).
@@ -184,4 +192,42 @@ func cobrarConRecibo(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, factura s
 	// El aviso al cliente sale solo si el cobro se confirma.
 	_, err = cola.Encolar(ctx, sqlc.New(tx), cobros.TrabajoAvisoDeRecibo, map[string]string{"receiptId": r.ReceiptID}, time.Time{})
 	return r, err
+}
+
+// saldoParaCobrar lee si la factura `id` todavía se cobra: su venta no se
+// anuló y le queda saldo (SaldoDeFactura). Devuelve si se debe en la cuenta
+// corriente (EnCuentaDeFactura).
+func saldoParaCobrar(ctx context.Context, c consultor, id string) (enCuenta bool, err error) {
+	var saldo jsmath.Num
+	var anulado bool
+	if err := c.QueryRow(ctx, `SELECT `+SaldoDeFactura+`, coalesce(o.estado = 'cancelado', false), `+EnCuentaDeFactura+`
+		FROM invoices i LEFT JOIN `+CobrosDeFacturas+` c ON c.invoice_id = i.id
+		LEFT JOIN orders o ON o.id = i.order_id WHERE i.id = $1`, id).Scan(&saldo, &anulado, &enCuenta); err != nil {
+		return false, err
+	}
+	if anulado {
+		return false, errEmision("La venta de esta factura se anuló: no hay nada que cobrar.")
+	}
+	if saldo.F() < 0.01 {
+		return false, errEmision("Esta factura ya está cobrada.")
+	}
+	return enCuenta, nil
+}
+
+// saldoTomado es saldoParaCobrar con el pedido de la factura y la factura
+// tomados, en ese orden (el de CobrarPedido, que toma el pedido antes que la
+// caja y la numeración). El recibo de Facturación no lleva el pedido, pero
+// lo cobra (recibosDelPedido): leído antes de la transacción y sin candado,
+// la factura cobrada a la vez que el pedido, o dos veces a la vez, sacaba
+// dos recibos por el total (revisión del 27/12).
+func saldoTomado(ctx context.Context, tx pgx.Tx, id string, pedido *string) (enCuenta bool, err error) {
+	if pedido != nil {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR NO KEY UPDATE`, *pedido); err != nil {
+			return false, err
+		}
+	}
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text))`, "cobro-factura:"+id); err != nil {
+		return false, err
+	}
+	return saldoParaCobrar(ctx, tx, id)
 }

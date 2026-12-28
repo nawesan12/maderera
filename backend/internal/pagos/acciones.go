@@ -23,6 +23,7 @@ import (
 	"mjbj/internal/push"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
+	"mjbj/internal/ventas/fragmentos"
 	"mjbj/internal/zodjs"
 )
 
@@ -135,16 +136,39 @@ func (s *Servicio) SubirComprobante(ctx context.Context, x Extras, numero, token
 		return Resultado{}, err
 	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// El pedido tomado primero y leído después (revisión del 27/12): el
+		// comprobante del portal y el que llega por WhatsApp
+		// (CargarComprobanteRecibido) a la vez dejaban dos transferencias
+		// «verificando» por el mismo pedido. El segundo ve el primero.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR NO KEY UPDATE`, p.ID); err != nil {
+			return err
+		}
+		var estadoPago string
+		var falta float64
+		if err := tx.QueryRow(ctx, `SELECT o.estado_pago::text, (`+fragmentos.FaltaPagarPorTransferencia+`)::float8
+			FROM orders o WHERE o.id = $1`, p.ID).Scan(&estadoPago, &falta); err != nil {
+			return err
+		}
+		if estadoPago == "pagado" {
+			return fallo("Este pedido ya está pagado.")
+		}
+		if falta < 0.01 {
+			return fallo("Ya recibimos un comprobante de este pedido: lo estamos verificando y te confirmamos el pago.")
+		}
+		// Lo que falta, no el total: una seña cobrada con un recibo ya no
+		// se paga otra vez por transferencia.
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO payments (order_id, customer_id, tipo, proveedor, medio, monto, estado, comprobante_url, persona_user_id)
 			VALUES ($1, $2, 'pedido', 'transferencia', 'transferencia', $3::numeric, 'en_revision', $4, `+PersonaSQL("$2", "$5")+`)`,
-			p.ID, p.CustomerID, jsmath.Fijo2(p.Total), url, usuarioDe(ses)); err != nil {
+			p.ID, p.CustomerID, jsmath.Fijo2(falta), url, usuarioDe(ses)); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `UPDATE orders SET estado_pago = 'pendiente', updated_at = now() WHERE id = $1`, p.ID)
 		return err
 	})
 	if err != nil {
+		// El archivo ya no lo usa nadie.
+		_ = x.Disco.Borrar(url)
 		return Resultado{}, err
 	}
 	return Resultado{Ok: "Recibimos tu comprobante. Lo verificamos y te confirmamos el pago."}, nil

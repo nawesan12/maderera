@@ -178,6 +178,16 @@ Una revisión de solo lectura de lo de arriba encontró huecos. Lo que se arregl
 
 Además, fuera de estos casos: el enlace de firma vencido daba 200 con «no encontrado» detrás del Suspense (la existencia no miraba `firmado_at`); la búsqueda de pedidos cortaba en 300 sin avisar; el respaldo por hora podía dejar el de ayer con el nombre de hoy (ahora `por-hora/AAAA-MM-DD-HH.dump` y despierta en punto), y el estado de ARCA pedía ticket y puntos de venta cada vez que se abría la pantalla.
 
+## La revisión del 27/12
+
+El 26/12 la fila de `orders` pasó de `FOR UPDATE` a `FOR NO KEY UPDATE` (para que `faltantes.Reponer` no se trabe). Eso deja de frenar la clave foránea de un hijo del pedido, y había caminos que cobraban sin tomar el pedido y dependían de ese freno de rebote:
+
+- **El cobro a cuenta atado a un pedido** (`CobrarAClienteEn` con pedido) leía el pedido sin candado y no miraba lo cobrado: con el cobro desde el pedido salían dos recibos por el total; con Mercado Pago, el pago aprobado y el recibo. Ahora toma el pedido, lee en otra consulta y no cobra lo ya cobrado ni más de lo que falta. `EmitirRecibo` toma el pedido siempre que el cobro lleva uno. Prueba: `TestElCobroACuentaDelPedidoALaVez` (también la transferencia conciliada más el resto a cuenta, que queda pagado).
+- **La factura de un pedido cobrada desde Facturación** leía el saldo antes de la transacción: con el cobro del pedido, o la misma factura dos veces a la vez, dos recibos (8 de 8). Ahora toma el pedido y la factura y relee. Prueba: `TestLaFacturaYElPedidoCobradosALaVez`.
+- **El comprobante del portal** no tomaba el pedido: con el de WhatsApp a la vez, dos transferencias en revisión. Ahora lo toma, ve la otra y va por lo que falta. Prueba: `TestDosComprobantesDelMismoPedidoALaVez`.
+- Los demás hijos que mueven plata o stock ya toman el pedido antes (el recibo del pedido, Mercado Pago, el comprobante de WhatsApp, la devolución, la factura, el remito, la caja, la anulación). El pago «iniciado» de Mercado Pago no es plata: la toma `Acreditar`. Historial, reseñas, paradas y solicitudes no mueven plata.
+- **Los reintentos** de `EnTransaccion` arrancan de cero también en el alta del producto (el id del primer intento rompía el reintento con 23503, `TestElAltaDeUnProductoSobreviveAlReintento`), el ajuste por conteo, el traslado recibido y el faltante.
+
 ## En una línea
 
 | # | Caso | Estado | Qué |

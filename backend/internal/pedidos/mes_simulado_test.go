@@ -38,13 +38,13 @@ func TestPresupuestosDelMesSimulado(t *testing.T) {
 
 	// H193: cada acción dice qué pasó, y el rechazo guarda el motivo.
 	p := nuevo()
-	if _, b := pedir(t, ven, "POST", u+"presupuestos/"+p+"/estado", map[string]any{"estado": "aceptado"}); !strings.Contains(b, "Presupuesto aceptado.") {
+	if _, b := pedir(t, ven, "POST", u+"presupuestos/"+p+"/estado", map[string]any{"estado": "aceptado"}); !strings.Contains(b, " aceptado.") {
 		t.Errorf("aceptar: %s", b)
 	}
 	if c, b := pedir(t, ven, "POST", u+"presupuestos/"+p+"/estado", map[string]any{"estado": "rechazado", "motivo": "Cualquiera"}); c != 422 {
 		t.Errorf("motivo inventado: %d %s", c, b)
 	}
-	if _, b := pedir(t, ven, "POST", u+"presupuestos/"+p+"/estado", map[string]any{"estado": "rechazado", "motivo": "Precio"}); !strings.Contains(b, "Presupuesto rechazado.") {
+	if _, b := pedir(t, ven, "POST", u+"presupuestos/"+p+"/estado", map[string]any{"estado": "rechazado", "motivo": "Precio"}); !strings.Contains(b, " rechazado.") {
 		t.Errorf("rechazar: %s", b)
 	}
 	if m := e.texto(t, `select coalesce(motivo_rechazo, '') from quotes where id = $1`, p); m != "Precio" {

@@ -4,7 +4,7 @@ ruta: /admin/sucursales
 para: admin
 ---
 
-Cómo viene el día en cada local, uno al lado del otro.
+Cómo viene el día en cada sucursal, uno al lado del otro.
 
 ![](/manual/pantalla-sucursales-1.jpg)
 

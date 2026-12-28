@@ -493,7 +493,7 @@ export function FormularioFacturaManual({
         <Confirmar
           abierto={confirmando}
           alCerrar={() => setConfirmando(false)}
-          titulo={`Factura ${letra} por ${moneda.format(totales.total)} a ${receptor.nombre.trim() || "consumidor final"}`}
+          titulo={`¿Emitir la factura ${letra} por ${moneda.format(totales.total)} a ${receptor.nombre.trim() || "consumidor final"}?`}
           detalle={`${
             comoPaga === "cuenta_corriente"
               ? "Se carga a su cuenta corriente."

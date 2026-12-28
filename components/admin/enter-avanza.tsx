@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { avanzaConEnter, siguienteCampo } from "@/lib/teclado/avance";
+import { avanzaConEnter, enviaConCtrlEnter, siguienteCampo } from "@/lib/teclado/avance";
 
 /** Lo que puede recibir el foco dentro de un formulario, en orden de tabulación. */
 const FOCUSABLES =
@@ -64,8 +64,19 @@ export function EnterAvanza() {
   useEffect(() => {
     function alTeclear(evento: KeyboardEvent) {
       if (evento.key !== "Enter") return;
+      // Ctrl + Enter envía el formulario, como cobra en el mostrador.
+      if (enviaConCtrlEnter(evento)) {
+        const destino = evento.target instanceof HTMLElement ? evento.target.closest("form") : null;
+        // Un botón de enviar apagado no se saltea: requestSubmit mandaría igual.
+        const boton = destino?.querySelector<HTMLButtonElement>("button[type=submit], button:not([type])");
+        if (destino && boton && !boton.disabled) {
+          evento.preventDefault();
+          destino.requestSubmit(boton);
+        }
+        return;
+      }
       if (evento.defaultPrevented) return;
-      // Ctrl+Enter y compañía son atajos de envío en varias pantallas.
+      // Alt + Enter y Mayús + Enter son de cada pantalla (la media placa).
       if (evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey) {
         return;
       }

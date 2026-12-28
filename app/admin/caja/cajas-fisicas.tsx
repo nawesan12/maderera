@@ -258,9 +258,9 @@ export function CajasFisicas({
       <Confirmar
         abierto={porDarDeBaja !== null}
         alCerrar={() => setPorDarDeBaja(null)}
-        titulo={`Dar de baja ${porDarDeBaja?.codigo ?? ""}`}
+        titulo={`¿Dar de baja ${porDarDeBaja?.codigo ?? ""}?`}
         detalle="Deja de estar en servicio y no va a poder cobrar más. Sus ventas viejas siguen guardadas y sus tickets se pueden reimprimir."
-        confirmar="Sí, darla de baja"
+        confirmar="Dar de baja"
         peligro
         pendiente={enCurso}
         alConfirmar={() => {

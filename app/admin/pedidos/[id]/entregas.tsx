@@ -561,7 +561,7 @@ function FormularioDeRemito({
                   onClick={() => setPreguntando(false)}
                   className="inline-flex h-11 items-center rounded-lg px-4 text-base font-medium hover:bg-hundida"
                 >
-                  Mejor no
+                  Volver
                 </button>
               )}
               <button
@@ -830,7 +830,7 @@ function AnularRemito({ remito, orderId }: { remito: RemitoListado; orderId: str
         <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
-              Anular el remito <span className="tabular whitespace-nowrap">{remito.numero}</span>
+              ¿Anular el remito <span className="tabular whitespace-nowrap">{remito.numero}</span>?
             </DialogTitle>
           </DialogHeader>
           {/* El motivo siempre: queda en el historial del pedido. */}

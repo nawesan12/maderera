@@ -71,10 +71,9 @@ export function AjustesProgramados({ filas }: { filas: AjusteProgramadoFila[] })
       <Confirmar
         abierto={cancelando !== null}
         alCerrar={() => setCancelando(null)}
-        titulo={cancelando ? `Cancelar «${cancelando.texto}»` : ""}
+        titulo={cancelando ? `¿Cancelar «${cancelando.texto}»?` : ""}
         detalle={cancelando ? `Era para el ${cancelando.cuando}. Los precios quedan como están.` : ""}
         confirmar="Cancelar el ajuste"
-        cancelar="Volver"
         pendiente={pendiente}
         alConfirmar={() =>
           empezar(async () => {

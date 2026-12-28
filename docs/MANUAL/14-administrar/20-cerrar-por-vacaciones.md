@@ -7,7 +7,7 @@ para: admin
 
 2. Elegí el primer día en **Cerramos desde** y el último en **Hasta**.
 
-3. En **Qué local**, dejá **Los dos** o tocá el que cierra.
+3. En **Qué sucursal**, dejá **Las dos** o tocá el que cierra.
 
 4. En **Por qué**, tocá **Vacaciones**, **Feriado** o escribí el motivo.
 

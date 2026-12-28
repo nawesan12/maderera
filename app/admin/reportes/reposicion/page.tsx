@@ -29,7 +29,7 @@ const PERIODOS = [30, 60, 90] as const;
 // Cortas, para que las tres entren en un renglón a 375 px (M2S3-057).
 const SUCURSALES = {
   todos: "Las dos",
-  "casa-central": "Central",
+  "casa-central": "Casa Central",
   aserradero: "Aserradero",
 };
 
@@ -423,7 +423,7 @@ function Tabla({
               <div className="min-w-0 space-y-0.5 text-base">
                 {verCentral && (
                   <p>
-                    <span className="text-sm text-muted-foreground">Central </span>
+                    <span className="text-sm text-muted-foreground">Casa Central </span>
                     <span className="font-medium">
                       <Stock n={f.disponibleCentral} />
                     </span>
@@ -436,7 +436,7 @@ function Tabla({
                     <span className="font-medium">
                       <Stock n={f.disponibleAserradero} />
                     </span>
-                    {conSugerido && <Movimiento f={f} comprar={f.comprarAserradero} traer={f.trasladoAAserradero} desde="de Central" />}
+                    {conSugerido && <Movimiento f={f} comprar={f.comprarAserradero} traer={f.trasladoAAserradero} desde="de Casa Central" />}
                   </p>
                 )}
               </div>
@@ -461,7 +461,7 @@ function Tabla({
             <tr className="border-b text-left">
               <th className="px-5 py-3 text-sm font-medium text-muted-foreground">Producto</th>
               <th className="px-4 py-3 text-sm font-medium text-muted-foreground">Subcategoría</th>
-              {verCentral && <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Central</th>}
+              {verCentral && <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Casa Central</th>}
               {verAserradero && <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Aserradero</th>}
               <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Vendido</th>
               <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">Cobertura</th>
@@ -493,7 +493,7 @@ function Tabla({
                 {verAserradero && (
                   <td className="px-4 py-3 text-right text-base">
                     <Stock n={f.disponibleAserradero} />
-                    {conSugerido && <Movimiento f={f} comprar={f.comprarAserradero} traer={f.trasladoAAserradero} desde="de Central" />}
+                    {conSugerido && <Movimiento f={f} comprar={f.comprarAserradero} traer={f.trasladoAAserradero} desde="de Casa Central" />}
                   </td>
                 )}
                 <td className="tabular px-4 py-3 text-right text-base">{cantidad(f.vendido)}</td>

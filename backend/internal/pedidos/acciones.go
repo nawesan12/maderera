@@ -391,9 +391,14 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 		desc += ": " + *motivo
 	}
 	s.anotar(ctx, ses, sqlc.AccionAuditoriaAnular, "pedido", id, desc, nil)
-	ok := "Pedido cancelado. La mercadería reservada quedó disponible."
+	// Qué pasó y con qué número, como todos los avisos (docs/glosario.md).
+	cancelado := "Pedido cancelado."
+	if numero != "" {
+		cancelado = numero + " cancelado."
+	}
+	ok := cancelado + " La mercadería reservada quedó disponible."
 	if devuelto > 0 {
-		ok = "Pedido cancelado. La mercadería reservada quedó disponible y la deuda del pedido salió de la cuenta corriente."
+		ok = cancelado + " La mercadería reservada quedó disponible y la deuda del pedido salió de la cuenta corriente."
 	}
 	return &Resultado{Ok: ok, Estado: "cancelado"}, nil
 }
@@ -604,11 +609,12 @@ func (s *Servicio) CambiarEstadoPresupuesto(ctx context.Context, ses *auth.Sesio
 var MotivosDeRechazo = []string{"Precio", "Se lo llevó otro", "No contestó", "Ya no lo necesita", "Otro"}
 
 // mensajeDelEstado es lo que dice el aviso: antes todo era «Presupuesto
-// actualizado.», enviar, aceptar o rechazar.
+// actualizado.», enviar, aceptar o rechazar. Lleva el número, como todos los
+// avisos de éxito (docs/glosario.md): «Presupuesto P-2026-0001 aceptado.».
 var mensajeDelEstado = map[string]string{
-	"enviado":   "Presupuesto enviado al cliente.",
-	"aceptado":  "Presupuesto aceptado.",
-	"rechazado": "Presupuesto rechazado.",
+	"enviado":   "enviado al cliente",
+	"aceptado":  "aceptado",
+	"rechazado": "rechazado",
 }
 
 // CambiarEstadoPresupuestoConMotivo es CambiarEstadoPresupuesto con el
@@ -640,9 +646,10 @@ func (s *Servicio) CambiarEstadoPresupuestoConMotivo(ctx context.Context, ses *a
 	// clics seguidos en «enviado» dan un solo aviso (el segundo espera al
 	// primero y ya lo encuentra enviado).
 	soloCorreo, yaSalio := false, false
+	numero := ""
 	err := s.enTransaccion(ctx, func(tx pgx.Tx) error {
 		var anterior string
-		err := tx.QueryRow(ctx, `SELECT estado::text FROM quotes WHERE id = $1 FOR UPDATE`, id).Scan(&anterior)
+		err := tx.QueryRow(ctx, `SELECT estado::text, numero FROM quotes WHERE id = $1 FOR UPDATE`, id).Scan(&anterior, &numero)
 		// El TS contestaba «actualizado» aunque el presupuesto no existiera.
 		if errors.Is(err, pgx.ErrNoRows) {
 			return noEsta("No se encontró el presupuesto.")
@@ -704,11 +711,11 @@ func (s *Servicio) CambiarEstadoPresupuestoConMotivo(ctx context.Context, ses *a
 		desc += " (" + *motivoRechazo + ")"
 	}
 	s.anotar(ctx, ses, sqlc.AccionAuditoriaCambiarEstado, "presupuesto", id, desc, nil)
-	ok := mensajeDelEstado[estado]
-	if ok == "" {
-		ok = "Presupuesto actualizado."
+	que := mensajeDelEstado[estado]
+	if que == "" {
+		que = "actualizado"
 	}
-	return &Resultado{Ok: ok, Estado: estado}, nil
+	return &Resultado{Ok: strings.TrimSpace("Presupuesto "+numero) + " " + que + ".", Estado: estado}, nil
 }
 
 // EstadoReabrir es lo que pide «Volver a abrir» en un presupuesto

@@ -113,7 +113,7 @@ export function MandarPorCorreo({ clienteId, email }: { clienteId: string; email
         empezar(async () => {
           const r = await mandarMoldavaPorCorreo(clienteId);
           if (r.ok) toast.success(r.ok);
-          else toast.error(r.error ?? "No se pudo mandar.");
+          else toast.error(r.error ?? "No se pudo mandar. Probá de nuevo en un momento.");
         })
       }
       className={boton({ tono: "secundario", tamano: "grande" })}

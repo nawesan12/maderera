@@ -250,7 +250,7 @@ export function AccionesPresupuesto({
                   onClick={() => setRechazando(false)}
                   className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
                 >
-                  Mejor no
+                  Volver
                 </button>
                 <button
                   type="button"
@@ -737,7 +737,7 @@ function PasarAPedido({
                 onClick={() => setAbierto(false)}
                 className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
               >
-                Mejor no
+                Volver
               </button>
               <button
                 type="button"

@@ -57,7 +57,7 @@ export async function volverCambioDePrecio(id: string): Promise<EstadoPrecios> {
 /** Pone un precio en oferta hasta un día (M2S2-030). «70.000» son setenta mil. */
 export async function ofertarPrecio(variantId: string, priceListId: string, precio: string, hasta: string): Promise<EstadoPrecios> {
   const n = parsearImporte(precio);
-  if (!Number.isFinite(n) || n <= 0) return { error: "Ese precio no es válido." };
+  if (!Number.isFinite(n) || n <= 0) return { error: "Ese precio no es válido: escribí solo el número, por ejemplo 12500." };
   const r = await (await api()).POST("/api/v1/admin/precios/oferta", {
     body: { variantId, priceListId, precio: String(n), hasta },
   });
@@ -172,7 +172,7 @@ export async function previsualizarImportacion(formData: FormData): Promise<Vist
 
 export async function confirmarImportacion(_previo: EstadoPrecios, formData: FormData): Promise<EstadoPrecios> {
   const crudo = formData.get("cambios");
-  if (typeof crudo !== "string" || crudo.length === 0) return { error: "No hay cambios para aplicar." };
+  if (typeof crudo !== "string" || crudo.length === 0) return { error: "No hay cambios para aplicar: cambiá algún precio primero." };
   let cambios: {
     sku: string;
     generalNuevo?: string;
@@ -183,9 +183,9 @@ export async function confirmarImportacion(_previo: EstadoPrecios, formData: For
   try {
     cambios = JSON.parse(crudo);
   } catch {
-    return { error: "No hay cambios para aplicar." };
+    return { error: "No hay cambios para aplicar: cambiá algún precio primero." };
   }
-  if (!Array.isArray(cambios) || cambios.length === 0) return { error: "No hay cambios para aplicar." };
+  if (!Array.isArray(cambios) || cambios.length === 0) return { error: "No hay cambios para aplicar: cambiá algún precio primero." };
   const r = await (await api()).POST("/api/v1/admin/precios/importar", { body: { cambios } });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No hay cambios para aplicar.") };
   refrescar();

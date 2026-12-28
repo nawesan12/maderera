@@ -53,6 +53,7 @@ import type { PlantillaDisponible } from "@/lib/dal/admin/whatsapp";
 import { restanteLegible } from "@/lib/whatsapp/ventana";
 import { fraseDeLaDerivacion } from "@/lib/whatsapp/derivaciones";
 import { enlaceWaMe } from "@/lib/whatsapp/aviso-manual";
+import { Confirmar } from "@/components/admin/confirmar";
 import { ConfirmarTope } from "./confirmar-tope";
 import { ComprobanteDelPedido } from "./comprobante-del-pedido";
 import { PanelCliente } from "./panel-cliente";
@@ -899,6 +900,7 @@ function AdjuntarArchivo({ conversacionId, citado }: { conversacionId: string; c
   const entrada = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [porConfirmar, setPorConfirmar] = useState<{ archivo: File; texto: string } | null>(null);
 
   async function mandar(archivo: File, confirmarTope = false) {
     setSubiendo(true);
@@ -912,12 +914,12 @@ function AdjuntarArchivo({ conversacionId, citado }: { conversacionId: string; c
       const res = await fetch("/api/whatsapp/enviar-archivo", { method: "POST", body: form });
       const json = (await res.json().catch(() => ({}))) as { error?: string; requiereConfirmacionTope?: boolean };
       // Con el tope del mes pasado se pregunta antes de pagar.
+      // Con el diálogo de todo el panel, no con el `confirm` del navegador.
       if (json.requiereConfirmacionTope && !confirmarTope) {
-        if (window.confirm(`${json.error}\n\n¿Mandarlo igual? Se paga aparte.`)) return void (await mandar(archivo, true));
-        setError(json.error ?? null);
+        setPorConfirmar({ archivo, texto: json.error ?? "" });
         return;
       }
-      if (!res.ok) setError(json.error ?? "No se pudo mandar el archivo.");
+      if (!res.ok) setError(json.error ?? "No se pudo mandar el archivo. Probá de nuevo en un momento.");
       router.refresh();
     } catch {
       setError("No se pudo mandar el archivo. Revisá la conexión.");
@@ -929,6 +931,21 @@ function AdjuntarArchivo({ conversacionId, citado }: { conversacionId: string; c
 
   return (
     <div className="relative">
+      <Confirmar
+        abierto={porConfirmar !== null}
+        alCerrar={() => {
+          setError(porConfirmar?.texto || null);
+          setPorConfirmar(null);
+        }}
+        titulo="¿Mandarlo igual?"
+        detalle={`${porConfirmar?.texto ?? ""} Se paga aparte.`.trim()}
+        confirmar="Mandar"
+        alConfirmar={() => {
+          const p = porConfirmar;
+          setPorConfirmar(null);
+          if (p) void mandar(p.archivo, true);
+        }}
+      />
       <input
         ref={entrada}
         type="file"

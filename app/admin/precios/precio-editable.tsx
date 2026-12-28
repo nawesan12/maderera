@@ -62,7 +62,7 @@ export function PrecioEditable({
     }
 
     if (Number.isNaN(nuevo)) {
-      toast.error("Ese precio no es válido.");
+      toast.error("Ese precio no es válido: escribí solo el número, por ejemplo 12500.");
       setTexto(textoParaEditar(valor));
       setEditando(false);
       return;
@@ -108,7 +108,7 @@ export function PrecioEditable({
       }}
       titulo={pregunta ? `¿El precio es ${formatearMonto(pregunta.nuevo)}?` : ""}
       detalle={pregunta?.texto ?? ""}
-      confirmar="Sí, guardar"
+      confirmar="Guardar"
       cancelar="Corregir"
       pendiente={guardando}
       alConfirmar={() => {

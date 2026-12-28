@@ -121,10 +121,9 @@ export function CondicionesDelProveedor({
         <Confirmar
           abierto={aBorrar !== null}
           alCerrar={() => setABorrar(null)}
-          titulo={aBorrar ? `Borrar «${describir(aBorrar)}»` : ""}
+          titulo={aBorrar ? `¿Borrar «${describir(aBorrar)}»?` : ""}
           detalle="La condición deja de figurar en la ficha."
           confirmar="Borrar"
-          cancelar="Volver"
           peligro
           pendiente={borrando}
           alConfirmar={() =>

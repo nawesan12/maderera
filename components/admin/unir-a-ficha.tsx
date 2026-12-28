@@ -135,7 +135,7 @@ export function UnirAFicha({
               onClick={() => setAbierto(false)}
               className={boton({ tono: "secundario", tamano: "grande" })}
             >
-              Mejor no
+              Volver
             </button>
             <button
               type="button"

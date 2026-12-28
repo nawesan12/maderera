@@ -13,7 +13,7 @@ export async function cambiarPrecioDelCliente(
   customerId: string,
   eleccion: { lista: string | null } | { porcentaje: number },
 ): Promise<{ ok?: string; error?: string }> {
-  if (!esUuid(customerId)) return { error: "Esa ficha ya no está." };
+  if (!esUuid(customerId)) return { error: "Esa ficha ya no está: recargá la pantalla." };
   const r = await (await api()).PUT("/api/v1/admin/clientes/{id}/precio", {
     params: { path: { id: customerId } },
     body: "porcentaje" in eleccion ? { porcentaje: eleccion.porcentaje } : { lista: eleccion.lista },

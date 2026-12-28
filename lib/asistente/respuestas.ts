@@ -109,7 +109,7 @@ export function responderLocal(
 
     case "horarios":
       return {
-        texto: "Estos son los locales, con horarios y teléfono:",
+        texto: "Estas son las sucursales, con horarios y teléfono:",
         datos: equipaje.sucursales,
       };
 

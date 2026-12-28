@@ -99,7 +99,7 @@ export function InterruptoresDeTienda({ tienda }: { tienda: Tienda }) {
         <Confirmar
           abierto
           alCerrar={() => setPreguntando(null)}
-          titulo={`${encendido ? "Apagar" : "Encender"}: ${preguntando.titulo.toLowerCase()}`}
+          titulo={`¿${encendido ? "Apagar" : "Encender"} ${preguntando.titulo.toLowerCase()}?`}
           detalle={encendido ? preguntando.alApagar : preguntando.alEncender}
           confirmar={encendido ? "Apagar" : "Encender"}
           pendiente={pendiente}

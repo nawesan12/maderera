@@ -29,7 +29,7 @@ func TestElEndosoNoCruzaDeCircuito(t *testing.T) {
 	if c, b := pagar("blanco", negro); c != 422 || !strings.Contains(b, "circuito B") {
 		t.Errorf("el cheque B en un pago blanco: %d %s", c, b)
 	}
-	if c, b := pagar("negro", blanco); c != 422 || !strings.Contains(b, "circuito blanco") {
+	if c, b := pagar("negro", blanco); c != 422 || !strings.Contains(b, "pago con factura") {
 		t.Errorf("el cheque blanco en un pago B: %d %s", c, b)
 	}
 	if c, b := pagar("negro", negro); c != 200 {

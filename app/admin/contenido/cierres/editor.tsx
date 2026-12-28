@@ -166,10 +166,10 @@ export function CargarCierre({
       )}
 
       <div className="space-y-2">
-        <p className="text-base font-medium">Qué local</p>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Qué local cierra">
+        <p className="text-base font-medium">Qué sucursal</p>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Qué sucursal cierra">
           <button type="button" role="radio" aria-checked={sucursal === null} onClick={() => setSucursal(null)} className={opcion(sucursal === null)}>
-            Los dos
+            Las dos
           </button>
           {sucursales.map((s) => (
             <button
@@ -250,7 +250,7 @@ export function ListaDeCierres({ cierres }: { cierres: CierreDelLocal[] }) {
               {c.desde === c.hasta ? diaDicho(c.desde) : `${diaDicho(c.desde)} al ${diaDicho(c.hasta)}`}
             </p>
             <p className="text-base text-muted-foreground">
-              {[c.cierraA ? `Hasta las ${horaDicha(c.cierraA)}` : null, c.sucursalNombre ?? "Los dos locales", c.motivo]
+              {[c.cierraA ? `Hasta las ${horaDicha(c.cierraA)}` : null, c.sucursalNombre ?? "Las dos sucursales", c.motivo]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
@@ -277,7 +277,7 @@ export function ListaDeCierres({ cierres }: { cierres: CierreDelLocal[] }) {
       <Confirmar
         abierto={borrar !== null}
         alCerrar={() => setBorrar(null)}
-        titulo={borrar ? `Borrar el cierre del ${diaDicho(borrar.desde)}` : ""}
+        titulo={borrar ? `¿Borrar el cierre del ${diaDicho(borrar.desde)}?` : ""}
         detalle="El sitio y el bot vuelven al horario de siempre para esos días."
         confirmar="Borrar"
         peligro

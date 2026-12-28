@@ -190,12 +190,11 @@ export function ImportadorDeLista({
           <Confirmar
             abierto={deshaciendo}
             alCerrar={() => setDeshaciendo(false)}
-            titulo={`Deshacer la lista del ${ultima.cuando}`}
+            titulo={`¿Deshacer la lista del ${ultima.cuando}?`}
             detalle={`${
               ultima.deshacibles === 1 ? "1 precio vuelve" : `${ultima.deshacibles} precios vuelven`
             } al de antes y los costos quedan como estaban. Lo que se corrigió a mano después no se toca.`}
             confirmar="Deshacer"
-            cancelar="Volver"
             pendiente={pendienteDeshacer}
             alConfirmar={() =>
               deshacer(async () => {
@@ -632,7 +631,6 @@ export function ImportadorDeLista({
                     : `Cambia la lista general. ${aAplicar.filter((f) => f.cambio === "baja").length > 0 ? "Hay precios que bajan." : ""}`.trim()
                 }
                 confirmar={textoAplicar}
-                cancelar="Volver"
                 pendiente={aplicando}
                 alConfirmar={() => formAplicar.current?.requestSubmit()}
               />

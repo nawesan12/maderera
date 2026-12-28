@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertCircle, Check, ExternalLink, ImagePlus, Loader2, RotateCcw, Type, Upload } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
@@ -102,6 +103,9 @@ export function EditorDelCarrusel({
   const [duplicando, setDuplicando] = useState(false);
   const [aBorrar, setABorrar] = useState<Diapositiva | null>(null);
   const [deshacer, setDeshacer] = useState<{ id: string; nombre: string } | null>(null);
+  // Adónde iba quien tocó un enlace con cambios sin guardar.
+  const [salirA, setSalirA] = useState<string | null>(null);
+  const router = useRouter();
   const [alguna, setAlguna] = useState(false);
   /** Órdenes, interruptores y borrados en camino: también son «Guardando…». */
   const [enCamino, setEnCamino] = useState(0);
@@ -345,7 +349,7 @@ export function EditorDelCarrusel({
     const r = await llamar(() => guardarDiapositiva(datos));
     setCreando(false);
     if (r.error || !r.id) {
-      toast.error(r.error ?? "No se pudo crear.");
+      toast.error(r.error ?? "No se pudo crear. Probá de nuevo en un momento.");
       return;
     }
     setAlguna(true);
@@ -362,7 +366,7 @@ export function EditorDelCarrusel({
     const r = await llamar(() => duplicarDiapositiva(id));
     setDuplicando(false);
     if (r.error || !r.id) {
-      toast.error(r.error ?? "No se pudo duplicar.");
+      toast.error(r.error ?? "No se pudo duplicar. Probá de nuevo en un momento.");
       return;
     }
     tomar(r.diapositivas, false);
@@ -462,10 +466,11 @@ export function EditorDelCarrusel({
     const alTocar = (e: MouseEvent) => {
       const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.target === "_blank" || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return;
-      if (!window.confirm("Hay cambios que todavía no se guardaron. ¿Salir igual?")) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      // Con el diálogo de todo el panel, no con el `confirm` del navegador.
+      e.preventDefault();
+      e.stopPropagation();
+      const u = new URL(a.href, window.location.href);
+      setSalirA(u.origin === window.location.origin ? u.pathname + u.search + u.hash : u.href);
     };
     window.addEventListener("beforeunload", alSalir);
     document.addEventListener("click", alTocar, true);
@@ -617,11 +622,27 @@ export function EditorDelCarrusel({
         </>
       )}
 
+      <Confirmar
+        abierto={salirA !== null}
+        alCerrar={() => setSalirA(null)}
+        titulo="¿Salir sin guardar?"
+        detalle="Hay cambios que todavía no se guardaron."
+        confirmar="Salir"
+        peligro
+        alConfirmar={() => {
+          const destino = salirA;
+          setSalirA(null);
+          if (!destino) return;
+          if (destino.startsWith("/")) router.push(destino);
+          else window.location.assign(destino);
+        }}
+      />
+
       {aBorrar && (
         <Confirmar
           abierto
           alCerrar={() => setABorrar(null)}
-          titulo={`Borrar «${nombreDe(aBorrar, Math.max(0, lista.findIndex((y) => y.id === aBorrar.id)))}»`}
+          titulo={`¿Borrar «${nombreDe(aBorrar, Math.max(0, lista.findIndex((y) => y.id === aBorrar.id)))}»?`}
           detalle="Sale del carrusel. Vas a tener unos segundos para deshacerlo."
           confirmar="Borrar la diapositiva"
           peligro

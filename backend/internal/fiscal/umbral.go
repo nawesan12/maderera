@@ -111,5 +111,5 @@ func FaltaIdentificarDesde(tipo string, total float64, cuit *string, umbral floa
 	if tipoDoc, _ := DocumentoReceptor(cuit); tipoDoc != DocConsumidorFinal {
 		return ""
 	}
-	return "Desde " + formato.MonedaEntera(umbral) + " hay que cargar el DNI o CUIT del comprador."
+	return "Desde " + formato.MonedaEntera(umbral) + " hay que cargar el DNI o CUIT del cliente."
 }

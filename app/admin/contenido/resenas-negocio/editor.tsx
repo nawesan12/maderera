@@ -255,10 +255,10 @@ function Fila({ resena }: { resena: ResenaEditable }) {
           <Confirmar
             abierto={confirmarBorrado}
             alCerrar={() => setConfirmarBorrado(false)}
-            titulo={`Borrar la reseña de ${resena.autor}`}
-            detalle="Sale del sitio y no se puede recuperar."
+            titulo={`¿Borrar la reseña de ${resena.autor}?`}
+            detalle="Sale del sitio."
+            irreversible
             confirmar="Borrar la reseña"
-            peligro
             alConfirmar={() => {
               setConfirmarBorrado(false);
               empezar(async () => {

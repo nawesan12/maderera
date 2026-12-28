@@ -147,7 +147,7 @@ export function RechazarCheque({
                 onClick={cerrar}
                 className={boton({ tono: "secundario", tamano: "grande" })}
               >
-                Mejor no
+                Volver
               </button>
               {/* Con el PIN pedido, el botón final es «Autorizar» del PIN: dos
                   botones (uno gris) confundían (M2S3-069). */}

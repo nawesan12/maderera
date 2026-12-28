@@ -94,9 +94,9 @@ export function AccionesDocumento({
       <Confirmar
         abierto={confirmando}
         alCerrar={() => setConfirmando(false)}
-        titulo={`Dar de baja «${titulo}»`}
+        titulo={`¿Dar de baja «${titulo}»?`}
         detalle="Deja de aparecer en el sitio. El archivo sigue existiendo y se puede volver a poner en línea desde la lista de dados de baja."
-        confirmar="Sí, darlo de baja"
+        confirmar="Dar de baja"
         peligro
         pendiente={borrando}
         alConfirmar={() => {

@@ -372,12 +372,11 @@ export function AccionesDeCheque({
         alCerrar={() => setCobrando(false)}
         titulo={
           sentido === "recibido"
-            ? `${proveedor ?? "El proveedor"} cobró el cheque ${numero} por ${pesos(importe)}`
-            : `Se debitó el cheque ${numero} por ${pesos(importe)}`
+            ? `¿${proveedor ?? "El proveedor"} cobró el cheque ${numero} por ${pesos(importe)}?`
+            : `¿Se debitó el cheque ${numero} por ${pesos(importe)}?`
         }
         detalle="Pasa a terminados: si después rebota, ya no se puede marcar."
-        confirmar={sentido === "recibido" ? "Sí, lo cobró" : "Sí, se debitó"}
-        cancelar="Volver"
+        confirmar={sentido === "recibido" ? "Lo cobró" : "Se debitó"}
         pendiente={pendiente}
         alConfirmar={() => cambiar("acreditado", undefined, true)}
       />
@@ -385,10 +384,9 @@ export function AccionesDeCheque({
       <Confirmar
         abierto={depositando}
         alCerrar={() => setDepositando(false)}
-        titulo={`Depositar el cheque ${numero} por ${pesos(importe)}`}
+        titulo={`¿Depositar el cheque ${numero} por ${pesos(importe)}?`}
         detalle="Queda depositado, esperando que el banco lo acredite."
-        confirmar="Sí, lo deposité"
-        cancelar="Volver"
+        confirmar="Lo deposité"
         pendiente={pendiente}
         alConfirmar={() => cambiar("depositado", undefined, true)}
       />
@@ -396,7 +394,7 @@ export function AccionesDeCheque({
       <Confirmar
         abierto={aceptando}
         alCerrar={() => setAceptando(false)}
-        titulo={`Aceptar el cheque ${numero} por ${pesos(importe)}`}
+        titulo={`¿Aceptar el cheque ${numero} por ${pesos(importe)}?`}
         detalle={
           saldoCliente === null
             ? "Se emite el recibo y baja la deuda del cliente."
@@ -404,8 +402,7 @@ export function AccionesDeCheque({
               ? `${cliente ?? "El cliente"} no tiene deuda: aceptarlo le deja ${pesos(importe)} a favor.`
               : `${cliente ?? "El cliente"} debe ${pesos(saldoCliente)}. Se emite el recibo y la deuda baja ${pesos(Math.min(importe, saldoCliente))}.`
         }
-        confirmar="Sí, aceptarlo"
-        cancelar="Todavía no"
+        confirmar="Aceptar el cheque"
         peligro={saldoCliente !== null && saldoCliente <= 0.005}
         pendiente={pendiente}
         alConfirmar={() => cambiar("cartera", undefined, true)}
@@ -414,11 +411,10 @@ export function AccionesDeCheque({
       <Confirmar
         abierto={confirmando}
         alCerrar={() => setConfirmando(false)}
-        titulo={`Anular el cheque ${numero}`}
-        detalle={`Son ${formatearMonto(importe)}. Un cheque anulado no vuelve a la cartera ni se puede depositar después: queda así para siempre.`}
-        confirmar="Sí, anularlo"
-        cancelar="No, dejarlo como está"
-        peligro
+        titulo={`¿Anular el cheque ${numero}?`}
+        detalle={`Son ${formatearMonto(importe)}. Un cheque anulado no vuelve a la cartera ni se puede depositar después.`}
+        irreversible
+        confirmar="Anular"
         pendiente={pendiente}
         alConfirmar={() => cambiar("anulado")}
       />

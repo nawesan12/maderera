@@ -451,7 +451,7 @@ function cabeceraDelEstado(
       return { titulo: tx.enCamino, icono: Truck, fondo: naranja };
     case "listo":
       return p.tipoEntrega === "retiro"
-        ? { titulo: tx.listoRetiro, bajada: rellenar(tx.listoRetiroBajada, { sucursal: p.sucursal ?? "el local" }), icono: Store, fondo: verde }
+        ? { titulo: tx.listoRetiro, bajada: rellenar(tx.listoRetiroBajada, { sucursal: p.sucursal ?? "la sucursal" }), icono: Store, fondo: verde }
         : { titulo: tx.listoEnvio, icono: Truck, fondo: verde };
     case "preparando":
       return { titulo: tx.preparando, icono: Package, fondo: naranja };

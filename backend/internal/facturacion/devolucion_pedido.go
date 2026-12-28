@@ -209,7 +209,7 @@ func (s *Servicio) DevolverDesdeElPedidoPor(ctx context.Context, userID, pedido,
 		return Devolucion{}, err
 	}
 	if d == nil || d.VentaAnulada {
-		return Devolucion{}, errEmision("La venta está anulada: ya se devolvió todo.")
+		return Devolucion{}, errEmision("El pedido está anulado: ya se devolvió todo.")
 	}
 	rs, err := renglonesDesdeElPedido(d, renglones)
 	if err != nil {
@@ -224,7 +224,7 @@ func (s *Servicio) DevolverDesdeElPedidoPor(ctx context.Context, userID, pedido,
 	}
 	if importe != nil && *importe > tope+0.005 {
 		if destino == DevolverPorCuenta {
-			return Devolucion{}, errEmision("A la cuenta vuelve hasta " + formato.Moneda(tope) + ": lo que esta venta le cargó.")
+			return Devolucion{}, errEmision("A la cuenta vuelve hasta " + formato.Moneda(tope) + ": lo que este pedido le cargó.")
 		}
 		return Devolucion{}, errEmision("Lo devuelto (" + formato.Moneda(*importe) + ") pasa lo que falta cobrar (" + formato.Moneda(tope) + "). Lo cobrado vuelve desde la factura.")
 	}

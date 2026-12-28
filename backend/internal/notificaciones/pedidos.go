@@ -29,7 +29,7 @@ import (
 // débito no estaba: sale «A coordinar», como en el TS).
 var medios = map[string]string{
 	"mercado_pago":     "Mercado Pago",
-	"transferencia":    "Transferencia bancaria",
+	"transferencia":    "Transferencia",
 	"efectivo":         "Efectivo",
 	"cuenta_corriente": "Cuenta corriente",
 	"cheque":           "Cheque",
@@ -44,13 +44,13 @@ func medioLegible(m string) string {
 	// Los de Mercado Pago (payment_type_id / payment_method_id).
 	switch m {
 	case "debito", "debit_card", "prepaid_card":
-		return "Tarjeta de débito"
+		return "Débito"
 	case "credito", "credit_card":
-		return "Tarjeta de crédito"
+		return "Crédito"
 	case "account_money", "digital_wallet", "digital_currency":
 		return "Mercado Pago"
 	case "bank_transfer":
-		return "Transferencia bancaria"
+		return "Transferencia"
 	case "ticket", "atm":
 		return "Efectivo"
 	}

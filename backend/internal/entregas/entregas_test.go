@@ -450,7 +450,7 @@ func TestRemitoDeConstanciaYSuAnulacion(t *testing.T) {
 	if c != 200 || emitido["remitoNumero"] != "REM-0001" || emitido["ok"] != "Remito REM-0001 emitido." {
 		t.Fatalf("constancia: %d %s", c, b)
 	}
-	if c, b := pedir(t, ven, "POST", u+vendido+"/remito", nil); c != 422 || !strings.Contains(b, "Esta venta ya tiene su remito emitido.") {
+	if c, b := pedir(t, ven, "POST", u+vendido+"/remito", nil); c != 422 || !strings.Contains(b, "Este pedido ya tiene su remito emitido.") {
 		t.Errorf("segunda constancia: %d %s", c, b)
 	}
 	var bitacora int

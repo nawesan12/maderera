@@ -101,7 +101,7 @@ func (s *Servicio) ModoDemo() bool { return s.cfg.ModoDemo() }
 // sinPagoOnline es lo que ve quien quiere pagar con Mercado Pago cuando no
 // hay token ni demo: un error claro, nunca un cobro que se apruebe solo.
 func sinPagoOnline() error {
-	return plataforma.NuevoProblema(http.StatusServiceUnavailable, "El pago online no está disponible. Podés pagar por transferencia o en el local.")
+	return plataforma.NuevoProblema(http.StatusServiceUnavailable, "El pago online no está disponible. Podés pagar por transferencia o en la sucursal.")
 }
 
 func fallo(m string) error { return plataforma.NuevoProblema(http.StatusUnprocessableEntity, m) }

@@ -93,7 +93,7 @@ export async function enviarPlantilla(_previo: EstadoWhatsapp, formData: FormDat
   const elegido = texto(formData, "documento");
   if (elegido) {
     const [tipo, id] = elegido.split(":");
-    if (!(await conPdf(form, { tipo, id }, false))) return { error: "No encontramos ese documento." };
+    if (!(await conPdf(form, { tipo, id }, false))) return { error: "No encontramos ese documento: recargá la pantalla y elegilo de nuevo." };
   }
   const r = await (await api()).POST("/api/v1/admin/whatsapp/conversaciones/{id}/plantilla", {
     params: { path: { id: texto(formData, "conversacionId") || "-" } },
@@ -140,7 +140,7 @@ export async function enviarDocumentoAlCliente(
   await requireBandeja();
   const tipo = texto(formData, "tipo");
   const id = texto(formData, "id");
-  if (!esTipoDeDocumento(tipo)) return { error: "Documento desconocido." };
+  if (!esTipoDeDocumento(tipo)) return { error: "No encontramos ese documento: recargá la pantalla y elegilo de nuevo." };
   const form = new FormData();
   form.append("tipo", tipo);
   form.append("id", id);
@@ -148,7 +148,7 @@ export async function enviarDocumentoAlCliente(
   if (formData.has("epigrafe")) form.append("epigrafe", texto(formData, "epigrafe"));
   if (formData.get("confirmarTope") === "si") form.append("confirmarTope", "si");
   const pdf = await conPdf(form, { tipo, id });
-  if (!pdf) return { error: "No encontramos ese documento." };
+  if (!pdf) return { error: "No encontramos ese documento: recargá la pantalla y elegilo de nuevo." };
   if (pdf.customerId) form.append("customerId", pdf.customerId);
   if (pdf.telefono) form.append("telefonoDelDocumento", pdf.telefono);
   if (pdf.contacto) form.append("contacto", pdf.contacto);

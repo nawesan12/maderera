@@ -118,7 +118,7 @@ export async function darDeBajaAlCliente(
 }
 
 export async function cambiarPlazoDePago(customerId: string, dias: number): Promise<EstadoCliente> {
-  if (!Number.isFinite(dias)) return { error: "El plazo va en días, de 0 a 365." };
+  if (!Number.isFinite(dias)) return { error: "El plazo va en días: escribí un número de 0 a 365." };
   const r = await (await api()).PUT("/api/v1/admin/clientes/{id}/plazo", {
     params: { path: { id: customerId } },
     body: { dias },

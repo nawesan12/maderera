@@ -374,7 +374,7 @@ export function CuitSuelto({
       <label className="block">
         <span className={obligatorio ? "text-base font-medium" : "text-base text-muted-foreground"}>
           {obligatorio
-            ? `Desde ${moneda.format(desde)}, DNI o CUIT del comprador`
+            ? `Desde ${moneda.format(desde)}, DNI o CUIT del cliente`
             : "CUIT, si lo quiere a nombre de una empresa"}
         </span>
         <input

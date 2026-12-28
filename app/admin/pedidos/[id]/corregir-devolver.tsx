@@ -209,7 +209,7 @@ export function DevolverPedido({
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button type="button" onClick={() => setAbierto(false)} className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida">
-              Mejor no
+              Volver
             </button>
             <button
               type="button"
@@ -564,7 +564,7 @@ export function CorregirPedido({
           ) : (
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button type="button" onClick={() => setAbierto(false)} className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida">
-                Mejor no
+                Volver
               </button>
               <button
                 type="button"

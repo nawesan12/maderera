@@ -111,7 +111,7 @@ export function AccionesDelTraslado({
       <Dialog open={anulando} onOpenChange={(v) => !pendiente && setAnulando(v)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Anular {codigo}</DialogTitle>
+            <DialogTitle>¿Anular {codigo}?</DialogTitle>
           </DialogHeader>
           <p className="text-base">
             Vuelve todo a <strong>{origen}</strong>.

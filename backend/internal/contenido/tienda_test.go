@@ -266,7 +266,7 @@ func TestReglaDelEndosoQueEsperaElCAE(t *testing.T) {
 		descs = append(descs, d)
 	}
 	rs.Close()
-	if strings.Join(descs, "|") != "El cheque de una factura sin CAE se endosa: Sí, como blanco → Recién con el CAE|El cheque de una factura sin CAE se endosa: Recién con el CAE → Sí, como blanco" {
+	if strings.Join(descs, "|") != "El cheque de una factura sin CAE se endosa: Sí, como uno con factura → Recién con el CAE|El cheque de una factura sin CAE se endosa: Recién con el CAE → Sí, como uno con factura" {
 		t.Errorf("bitácora: %q", descs)
 	}
 }

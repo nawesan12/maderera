@@ -27,7 +27,7 @@ export function LinkDeAcceso({ id }: { id: string }) {
             empezar(async () => {
               const r = await linkDeAcceso(id);
               if (r.url && r.nombre !== undefined && r.telefono !== undefined) setLink({ url: r.url, nombre: r.nombre, telefono: r.telefono });
-              else setError(r.error ?? "No se pudo generar el link.");
+              else setError(r.error ?? "No se pudo generar el link. Probá de nuevo en un momento.");
             })
           }
           className={boton({ tono: "secundario" })}

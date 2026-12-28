@@ -12,7 +12,11 @@ import (
 // importeEnLetras son de lib/cobros/partes.ts (commit 9a17128). La pesos()
 // que repetían los dos documentos es Moneda2, en formato.go.
 
-// nombreDelMedio es NOMBRE_DEL_MEDIO de lib/cobros/partes.ts.
+// nombreDelMedio es NOMBRE_DEL_MEDIO de lib/cobros/partes.ts, salvo las
+// tarjetas: el glosario (docs/glosario.md) dice «Débito» y «Crédito», pero el
+// golden del recibo es el PDF que armaba el TS (testdata/golden/pdf/recibo)
+// y dice «Tarjeta de débito». Se cambian juntos cuando se rehaga ese golden:
+// regenerarlo hoy arrastra otras diferencias del TS viejo.
 var nombreDelMedio = map[string]string{
 	"efectivo":        "Efectivo",
 	"transferencia":   "Transferencia",

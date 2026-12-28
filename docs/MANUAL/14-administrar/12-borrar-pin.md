@@ -9,7 +9,7 @@ para: admin
 
    ![](/manual/borrar-pin-1.jpg)
 
-3. Tocá **Sí, borrar el PIN**. Hasta que cargue uno nuevo, no puede autorizar en el mostrador.
+3. Tocá **Borrar el PIN**. Hasta que cargue uno nuevo, no puede autorizar en el mostrador.
 
 > Ojo: el PIN no se puede ver, ni siquiera desde acá: si alguien lo olvidó o lo sabe otra persona, se borra y su dueño carga uno nuevo.
 

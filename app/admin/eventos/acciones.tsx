@@ -97,7 +97,7 @@ export function AccionesEvento({
       <Confirmar
         abierto={confirmando === "borrador"}
         alCerrar={() => setConfirmando(null)}
-        titulo={`Pasar «${titulo}» a borrador`}
+        titulo={`¿Pasar «${titulo}» a borrador?`}
         detalle={`Deja de verse en el sitio. ${anotados === 1 ? "Hay 1 anotado" : `Hay ${anotados} anotados`}.`}
         confirmar="Volver a borrador"
         alConfirmar={() => {
@@ -108,10 +108,10 @@ export function AccionesEvento({
       <Confirmar
         abierto={confirmando === "borrar"}
         alCerrar={() => setConfirmando(null)}
-        titulo={`Borrar «${titulo}»`}
-        detalle="No se puede deshacer."
+        titulo={`¿Borrar «${titulo}»?`}
+        detalle=""
+        irreversible
         confirmar="Borrar"
-        peligro
         alConfirmar={() => {
           setConfirmando(null);
           const datos = new FormData();

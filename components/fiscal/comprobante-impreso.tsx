@@ -34,12 +34,12 @@ const fechaArgentina = new Intl.DateTimeFormat("es-AR", {
 
 /**
  * El medio en la condición de venta; la tarjeta de la caja con su marca y
- * sus cuotas, en el mismo renglón: «Tarjeta de crédito · Naranja · 6 cuotas»
+ * sus cuotas, en el mismo renglón: «Crédito · Naranja · 6 cuotas»
  * (M4-020). Gemelo de facturacion.MedioConCuotas en Go.
  */
 function medioImpreso(c: { medio: string; tarjeta?: string | null; cuotas?: number }): string | undefined {
   const nombre = MEDIOS[c.medio];
-  if (!nombre || !nombre.startsWith("Tarjeta")) return nombre;
+  if (!nombre || !/^(Tarjeta|Débito|Crédito)/.test(nombre)) return nombre;
   return [nombre, c.tarjeta || null, (c.cuotas ?? 1) > 1 ? `${c.cuotas} cuotas` : null].filter(Boolean).join(" · ");
 }
 
@@ -47,13 +47,13 @@ const MEDIOS: Record<string, string> = {
   efectivo: "Efectivo",
   transferencia: "Transferencia",
   // El depósito y el e-Cheq con su nombre, como el recibo (M3S2-039).
-  deposito: "Depósito",
+  deposito: "Depósito bancario",
   mercado_pago: "Mercado Pago",
   tarjeta: "Tarjeta",
-  debito: "Tarjeta de débito",
-  credito: "Tarjeta de crédito",
-  tarjeta_debito: "Tarjeta de débito",
-  tarjeta_credito: "Tarjeta de crédito",
+  debito: "Débito",
+  credito: "Crédito",
+  tarjeta_debito: "Débito",
+  tarjeta_credito: "Crédito",
   cheque: "Cheque",
   echeq: "e-Cheq",
   retencion: "Retención",

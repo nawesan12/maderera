@@ -147,7 +147,7 @@ export function Asistentes({ asistentes, empezo }: { asistentes: Asistente[]; em
       <Confirmar
         abierto={quitando !== null}
         alCerrar={() => setQuitando(null)}
-        titulo={quitando ? `Quitar a ${quitando.nombre}` : "Quitar"}
+        titulo={quitando ? `¿Quitar a ${quitando.nombre}?` : "¿Quitar?"}
         detalle="Libera su lugar. Si pagó, la devolución va aparte."
         confirmar="Quitar"
         peligro

@@ -130,7 +130,7 @@ const POR_ESTADO: Record<number, string> = {
 /** Le suma «probá de nuevo» a un mensaje que no dice qué hacer. */
 export function conPasoASeguir(texto: string): string {
   if (
-    /prob[áa]|revis[áa]|avis[áa]|volv[ée]|esper[áa]|recarg[áa]|ped[íi]|eleg[íi]|carg[áa]|cambi[áa]|llam[áa]|entr[áa]|abr[íi]|complet[áa]|agreg[áa]|sac[áa]|pon[ée]|us[áa]|ingres[áa]|escrib[íi]|fijate|tiene que|no puede/i.test(
+    /prob[áa]|intent[áa]|toc[áa]|sub[íi]|solt[áa]|arrastr[áa]|revis[áa]|avis[áa]|volv[ée]|esper[áa]|recarg[áa]|ped[íi]|eleg[íi]|carg[áa]|cambi[áa]|llam[áa]|entr[áa]|abr[íi]|complet[áa]|agreg[áa]|sac[áa]|pon[ée]|us[áa]|ingres[áa]|escrib[íi]|fijate|tiene que|no puede/i.test(
       texto,
     )
   ) {

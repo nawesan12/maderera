@@ -121,7 +121,7 @@ export function ElegirSubcategoria({
     empezar(async () => {
       const r = await crearSubcategoria(categoriaId, limpio);
       if (!r.id) {
-        setError(r.error ?? "No se pudo crear.");
+        setError(r.error ?? "No se pudo crear. Probá de nuevo en un momento.");
         campo.current?.focus();
         return;
       }

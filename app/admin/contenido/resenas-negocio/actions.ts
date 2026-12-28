@@ -53,14 +53,14 @@ export async function publicarResena(id: string, publicada: boolean): Promise<Es
     params: { path: { id } },
     body: { publicada },
   });
-  if (r.error) return { error: "No se pudo actualizar." };
+  if (r.error) return { error: "No se pudo actualizar. Probá de nuevo en un momento." };
   refrescar();
   return { ok: publicada ? "Publicada." : "Sacada del sitio." };
 }
 
 export async function borrarResenaDelNegocio(id: string): Promise<EstadoResena> {
   const r = await (await api()).DELETE("/api/v1/admin/contenido/negocio/{id}", { params: { path: { id } } });
-  if (!r.response.ok) return { error: "No se pudo borrar." };
+  if (!r.response.ok) return { error: "No se pudo borrar. Probá de nuevo en un momento." };
   refrescar();
   return { ok: "Borrada." };
 }

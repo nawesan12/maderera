@@ -179,7 +179,7 @@ func celdaReposicion(t string) string {
 
 // CsvReposicion es el CSV de la reposición (sin CRLF al final, como el TS).
 func CsvReposicion(r ReporteDeReposicion) string {
-	lineas := []string{"Producto;Medida;Código;Categoría;Subcategoría;Central;Aserradero;Vendido;Cobertura (días);Comprar"}
+	lineas := []string{"Producto;Medida;Código;Categoría;Subcategoría;Casa Central;Aserradero;Vendido;Cobertura (días);Comprar"}
 	de := func(p *string) string {
 		if p == nil {
 			return ""
@@ -210,7 +210,7 @@ func CsvReposicion(r ReporteDeReposicion) string {
 // trasladar en vez de comprar. Las medidas en negativo van arriba.
 func CsvReposicionPorSucursal(r ReporteDeReposicion) string {
 	base := strings.Split(strings.TrimPrefix(CsvReposicion(r), "\ufeff"), "\r\n")
-	base[0] += ";Comprar en Central;Comprar en Aserradero;Traer al Central;Traer al Aserradero"
+	base[0] += ";Comprar en Casa Central;Comprar en Aserradero;Traer a Casa Central;Traer al Aserradero"
 	for i, f := range r.Filas {
 		base[i+1] += ";" + strings.Join([]string{jsmath.Texto(f.ComprarCentral), jsmath.Texto(f.ComprarAserradero),
 			jsmath.Texto(f.TrasladoACentral), jsmath.Texto(f.TrasladoAAserradero)}, ";")

@@ -368,9 +368,9 @@ export function PlacaFallada({ id, material }: { id: string; material: string })
       <Confirmar
         abierto={abierto}
         alCerrar={() => setAbierto(false)}
-        titulo="Una placa fallada"
+        titulo="¿Anotar una placa fallada?"
         detalle={`Sale una de ${material} del stock, como rotura. El corte sigue: bajá otra.`}
-        confirmar="Sí, anotar"
+        confirmar="Anotar"
         pendiente={pendiente}
         alConfirmar={() =>
           startTransition(async () => {

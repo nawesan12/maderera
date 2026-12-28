@@ -32,10 +32,9 @@ export function BajaDelProveedor({ id, nombre }: { id: string; nombre: string })
       <Confirmar
         abierto={abierto}
         alCerrar={() => setAbierto(false)}
-        titulo={`Dar de baja a ${nombre}`}
+        titulo={`¿Dar de baja a ${nombre}?`}
         detalle="Sale de los selectores de órdenes, facturas y gastos. Lo que se le debe se le sigue pagando, y se puede volver a activar."
         confirmar="Dar de baja"
-        cancelar="Volver"
         peligro
         pendiente={enCurso}
         alConfirmar={() =>

@@ -75,7 +75,7 @@ export function AnularRecibo({
         setPidePin(r.autorizacion);
         setError(null);
       } else {
-        setError(r.error ?? "No se pudo anular.");
+        setError(r.error ?? "No se pudo anular. Probá de nuevo en un momento.");
       }
     });
   }
@@ -107,7 +107,7 @@ export function AnularRecibo({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              Anular <span className="tabular whitespace-nowrap">{numero}</span>
+              ¿Anular <span className="tabular whitespace-nowrap">{numero}</span>?
             </DialogTitle>
             <DialogDescription className="text-base">{consecuencia}</DialogDescription>
           </DialogHeader>
@@ -153,7 +153,7 @@ export function AnularRecibo({
                 onClick={cerrar}
                 className={boton({ tono: "secundario", tamano: "grande" })}
               >
-                Mejor no
+                Volver
               </button>
               <button
                 type="submit"

@@ -330,20 +330,19 @@ var argentina = func() *time.Location {
 // tiene que saber («tiene un remito sin firmar», «su pedido está listo»).
 func avisosDe(f *Ficha, remitos []sqlc.RemitosDeClienteRow, ahora time.Time) []AvisoFicha {
 	out := []AvisoFicha{}
-	numero := func(n string) string { return strings.TrimPrefix(n, "PED-") }
 	for _, r := range remitos {
 		if r.Estado == "entregada" {
-			out = append(out, AvisoFicha{Texto: "Tiene el remito " + r.Numero + " (pedido " + numero(r.Pedido) + ") entregado sin firmar.", Familia: "esp"})
+			out = append(out, AvisoFicha{Texto: "Tiene el remito " + r.Numero + " (pedido " + r.Pedido + ") entregado sin firmar.", Familia: "esp"})
 		} else if r.Tipo == "retiro" {
-			out = append(out, AvisoFicha{Texto: "El remito " + r.Numero + " (pedido " + numero(r.Pedido) + ") está preparado: espera que lo retire.", Familia: "inf"})
+			out = append(out, AvisoFicha{Texto: "El remito " + r.Numero + " (pedido " + r.Pedido + ") está preparado: espera que lo retire.", Familia: "inf"})
 		}
 	}
 	for _, p := range f.Pedidos {
 		switch p.Estado {
 		case "listo":
-			out = append(out, AvisoFicha{Texto: "Su pedido " + numero(p.Numero) + " está listo para retirar.", Familia: "ok", Enlace: p.Enlace})
+			out = append(out, AvisoFicha{Texto: "Su pedido " + p.Numero + " está listo para retirar.", Familia: "ok", Enlace: p.Enlace})
 		case "en-camino":
-			out = append(out, AvisoFicha{Texto: "Su pedido " + numero(p.Numero) + " está en camino.", Familia: "inf", Enlace: p.Enlace})
+			out = append(out, AvisoFicha{Texto: "Su pedido " + p.Numero + " está en camino.", Familia: "inf", Enlace: p.Enlace})
 		}
 	}
 	hoy := time.Date(ahora.Year(), ahora.Month(), ahora.Day(), 0, 0, 0, 0, ahora.Location())

@@ -117,7 +117,7 @@ export async function anularRemito(
   const deliveryId = String(formData.get("deliveryId") ?? "");
   const orderId = String(formData.get("orderId") ?? "");
 
-  if (!deliveryId) return { error: "Falta el remito." };
+  if (!deliveryId) return { error: "Falta el remito: recargá la pantalla y probá de nuevo." };
 
   // Un remito firmado pide por qué y el PIN de un admin (Go, entregas).
   const motivo = String(formData.get("motivo") ?? "").trim();

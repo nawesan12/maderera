@@ -300,7 +300,7 @@ export function VentasDeHoy({
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="text-xl font-bold tracking-tight">
-                Anular {anulando.numero}
+                ¿Anular {anulando.numero}?
               </DialogTitle>
             </DialogHeader>
 

@@ -39,7 +39,7 @@ func PlanillaDeCheques(cs []ChequeListado) string {
 		}
 		tipo := "Papel"
 		if c.Tipo == "echeq" {
-			tipo = "eCheq"
+			tipo = "e-Cheq"
 		}
 		fecha := c.FechaPago
 		filas = append(filas, []string{

@@ -375,7 +375,7 @@ const (
 )
 
 // textoPagos son los medios de pago (lib/medios-de-pago.ts).
-const textoPagos = "Se puede pagar con:\n• Efectivo\n• Transferencia\n• Mercado Pago\n• Débito y crédito\n• Cuenta corriente, si sos cliente profesional aprobado"
+const textoPagos = "Se puede pagar con:\n• Efectivo\n• Transferencia\n• Mercado Pago\n• Débito y crédito\n• Cuenta corriente, si tenés cuenta profesional aprobada"
 
 // pieDerivar es el pase al número humano (el enlace abre otro chat de
 // WhatsApp). Antes decía «Te paso con una persona. Escribile acá y seguís con

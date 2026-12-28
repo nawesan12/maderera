@@ -868,9 +868,9 @@ func (s *Servicio) RemitoDeConstancia(ctx context.Context, ses *auth.Sesion, ped
 				return err
 			}
 			if !conRemito {
-				return ErrorDeEntrega("Esta venta no lleva mercadería: no hay remito que emitir.")
+				return ErrorDeEntrega("Este pedido no lleva mercadería: no hay remito que emitir.")
 			}
-			return ErrorDeEntrega("Esta venta ya tiene su remito emitido.")
+			return ErrorDeEntrega("Este pedido ya tiene su remito emitido.")
 		}
 		numero, err := numeracion.Remito(ctx, tx)
 		if err != nil {

@@ -54,13 +54,13 @@ const ORIGEN: Record<Destino, string> = {
  * el motivo. Una fila para lo que entra y otra para lo que sale.
  */
 const ENTRA: { destino: Destino; texto: string }[] = [
-  { destino: "caja_fuerte", texto: "De caja fuerte" },
+  { destino: "caja_fuerte", texto: "De la caja fuerte" },
   { destino: "banco", texto: "Del banco" },
   { destino: "otro", texto: "Otro ingreso" },
 ];
 const SALE: { destino: Destino; texto: string }[] = [
   { destino: "banco", texto: "Al banco" },
-  { destino: "caja_fuerte", texto: "A caja fuerte" },
+  { destino: "caja_fuerte", texto: "A la caja fuerte" },
   { destino: "otro", texto: "Otro retiro" },
 ];
 
@@ -813,7 +813,7 @@ export function CuentaDelTurno({
   const recuadros: [string, number][] = [
     ["Fondo inicial", turno.fondoInicial],
     ["Ventas en efectivo", turno.ventasEnEfectivo],
-    ...(turno.cobros ? ([["Cobros", turno.cobros]] as [string, number][]) : []),
+    ...(turno.cobros ? ([["Cobranzas", turno.cobros]] as [string, number][]) : []),
     ["Otros ingresos", turno.otrosIngresos],
     ["Retiros", turno.retiros],
   ];
@@ -891,7 +891,7 @@ function CierreZ({ cierre }: { cierre: RenglonDelCierre[] }) {
     // figuraba acá (M2S2-130).
     ["Cobros de pedidos", cierre.filter((r) => r.cobranza && r.dePedido)],
     ["Cobros de cuenta", cierre.filter((r) => r.cobranza && !r.dePedido)],
-    ["Vendido a cuenta", cierre.filter((r) => !r.devolucion && !r.cobranza && r.medioPago === "cuenta_corriente")],
+    ["Vendido en cuenta corriente", cierre.filter((r) => !r.devolucion && !r.cobranza && r.medioPago === "cuenta_corriente")],
     ["Devoluciones", cierre.filter((r) => r.devolucion)],
   ];
   return (
@@ -980,7 +980,7 @@ function ResumenDelCierre({ cerrado }: { cerrado: TurnoCerrado }) {
               [
                 ["Fondo inicial", turno.fondoInicial],
                 ["Ventas en efectivo", turno.ventasEnEfectivo],
-                ["Cobros", turno.cobros ?? 0],
+                ["Cobranzas", turno.cobros ?? 0],
                 ["Otros ingresos", turno.otrosIngresos],
                 ["Retiros", turno.retiros],
                 ["Devoluciones", turno.devoluciones],
@@ -993,7 +993,7 @@ function ResumenDelCierre({ cerrado }: { cerrado: TurnoCerrado }) {
                   porDestino.map((g) => (
                     <div key={g.destino}>
                       <p className="linea-datos">
-                        <span>{g.destino === "banco" ? "Al banco" : g.destino === "caja_fuerte" ? "A caja fuerte" : "Otros retiros"}</span>
+                        <span>{g.destino === "banco" ? "Al banco" : g.destino === "caja_fuerte" ? "A la caja fuerte" : "Otros retiros"}</span>
                         <span>{formatearImporte(g.filas.reduce((s, m) => s + m.monto, 0))}</span>
                       </p>
                       {/* Cada retiro con su motivo, también los del banco y
@@ -1039,7 +1039,7 @@ function ResumenDelCierre({ cerrado }: { cerrado: TurnoCerrado }) {
                         ? "Cobro de pedido · "
                         : "Cobro de cuenta · "
                       : r.medioPago === "cuenta_corriente"
-                        ? "A cuenta · "
+                        ? "Cuenta corriente · "
                         : ""}
                   {NOMBRE_DEL_MEDIO[r.medioPago] ?? r.medioPago}
                   {r.pedidos && ` · ${r.pedidos}`}

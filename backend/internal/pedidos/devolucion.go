@@ -450,9 +450,9 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 // bitácora.
 func medioDeLaVuelta(medio string) string {
 	if n, ok := map[string]string{
-		"efectivo": "efectivo", "transferencia": "transferencia", "deposito": "depósito", "cheque": "cheque", "echeq": "e-Cheq",
-		"debito": "tarjeta de débito", "credito": "tarjeta de crédito", "tarjeta_debito": "tarjeta de débito",
-		"tarjeta_credito": "tarjeta de crédito", "mercado_pago": "Mercado Pago", "cuenta_corriente": "cuenta corriente",
+		"efectivo": "efectivo", "transferencia": "transferencia", "deposito": "depósito bancario", "cheque": "cheque", "echeq": "e-Cheq",
+		"debito": "débito", "credito": "crédito", "tarjeta_debito": "débito",
+		"tarjeta_credito": "crédito", "mercado_pago": "Mercado Pago", "cuenta_corriente": "cuenta corriente",
 	}[medio]; ok {
 		return n
 	}

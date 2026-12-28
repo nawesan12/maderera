@@ -97,24 +97,23 @@ export function CerrarInventario({
       <Confirmar
         abierto={abierto === "cerrar"}
         alCerrar={() => setAbierto(null)}
-        titulo={`${texto} y cerrar ${numero}`}
+        titulo={`¿${texto} y cerrar ${numero}?`}
         detalle={
           faltanSectores > 0
             ? `Quedan ${faltanSectores === 1 ? "1 sector" : `${faltanSectores} sectores`} sin marcar como terminados. Lo que no se contó queda como está.`
             : "Lo que no se contó queda como está."
         }
         confirmar={texto}
-        cancelar="Volver"
         pendiente={pendiente}
         alConfirmar={() => hacer("cerrar")}
       />
       <Confirmar
         abierto={abierto === "anular"}
         alCerrar={() => setAbierto(null)}
-        titulo={`Anular ${numero}`}
+        titulo={`¿Anular ${numero}?`}
         detalle="Se descarta lo contado y el stock queda como está."
+        irreversible
         confirmar="Anular"
-        peligro
         pendiente={pendiente}
         alConfirmar={() => hacer("anular")}
       />

@@ -157,7 +157,7 @@ func (p PedidoBot) nombreDeSucursal(d DatosBot) string {
 		return s.Nombre
 	}
 	if p.Sucursal == "" {
-		return "el local"
+		return "la sucursal"
 	}
 	return p.Sucursal
 }
@@ -364,7 +364,7 @@ func responderPostventa(texto string, pedidos []PedidoBot, est EstadoBot, d Dato
 			return contesta("El pedido " + n + " ya está pago: no tenés que pagar nada al retirarlo.")
 		}
 		return persona("Sí, se puede pagar en efectivo en el mostrador. Alguien del mostrador le cambia la forma de pago al pedido "+n+" y te confirma por acá el total y cuándo pasar.",
-			"Quiere pagar al retirar (efectivo o en el local), no por el enlace.")
+			"Quiere pagar al retirar (efectivo o en la sucursal), no por el enlace.")
 	case p.abierto() && (reCambioDeEntrega.MatchString(t) || otraSucursal(t, *p, d)):
 		x := "Le paso el cambio del pedido " + n + " a alguien del mostrador, que te confirma por acá."
 		if strings.Contains(t, "direccion") || strings.Contains(t, "domicilio") || strings.Contains(t, "calle") {

@@ -216,7 +216,7 @@ export const PORTADA: PaginaEditable = {
           ayuda: SIN_TIENDA,
         },
         { clave: "portada.como.paso3.titulo", etiqueta: "Paso 3: título", porDefecto: "Retirá o te lo llevamos" },
-        { clave: "portada.como.paso3.texto", etiqueta: "Paso 3: texto", porDefecto: "En el local o en tu obra." },
+        { clave: "portada.como.paso3.texto", etiqueta: "Paso 3: texto", porDefecto: "En la sucursal o en tu obra." },
       ],
     },
     {

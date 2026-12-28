@@ -173,7 +173,7 @@ var tituloDelLibro = map[string]string{"compra": "Compra a cuenta", "pago": "Pag
 // estadoDelCheque es cómo se dice el estado de un cheque que ya se tomó.
 var estadoDelCheque = map[string]string{"cartera": "En cartera", "entregado": "Endosado", "depositado": "Depositado", "acreditado": "Acreditado"}
 
-var medioInformado = map[string]string{"transferencia": "Transferencia", "deposito": "Depósito"}
+var medioInformado = map[string]string{"transferencia": "Transferencia", "deposito": "Depósito bancario"}
 
 func f64(v float64) *float64 { return &v }
 

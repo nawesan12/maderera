@@ -11,7 +11,7 @@ para: admin, vendedor
 
    ![](/manual/sacar-plata-2.jpg)
 
-3. En la fila **Sale**, tocá adónde va la plata: **Al banco**, **A caja fuerte** u **Otro retiro**.
+3. En la fila **Sale**, tocá adónde va la plata: **Al banco**, **A la caja fuerte** u **Otro retiro**.
 
    ![](/manual/sacar-plata-3.jpg)
 

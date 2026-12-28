@@ -169,7 +169,7 @@ export function DialogoBorrar({
     <Dialog open={rubro !== null} onOpenChange={(v) => !v && salir()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Borrar «{rubro?.name}»</DialogTitle>
+          <DialogTitle>¿Borrar «{rubro?.name}»?</DialogTitle>
           <DialogDescription className="text-base">
             {cuantos > 0
               ? `Tiene ${plural(cuantos, "producto")}. Elegí a qué subcategoría pasan.`

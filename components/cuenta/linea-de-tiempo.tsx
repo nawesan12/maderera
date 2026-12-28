@@ -30,7 +30,7 @@ const ESTILO: Record<ClaseDeMovimiento, { etiqueta: string; familia: string }> =
   nota_debito: { etiqueta: "Nota de débito", familia: "estado-problema" },
   ajuste: { etiqueta: "Ajuste", familia: "estado-cerrado" },
   compra_contado: { etiqueta: "Compra", familia: "estado-cerrado" },
-  pago_en_revision: { etiqueta: "En revisión", familia: "estado-espera" },
+  pago_en_revision: { etiqueta: "A verificar", familia: "estado-espera" },
   pago_rechazado: { etiqueta: "No acreditado", familia: "estado-problema" },
   cheque_por_recibir: { etiqueta: "Cheque por recibir", familia: "estado-espera" },
   cheque: { etiqueta: "Cheque", familia: "estado-cerrado" },

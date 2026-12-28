@@ -357,7 +357,7 @@ function VistaDeCorte({
       const r = await guardarConsultaDeCorte({ sucursal, grupos: listos.map(pedidoDe) });
       if (!r.token) {
         ventana?.close();
-        setAviso(r.error ?? "No se pudo guardar el corte.");
+        setAviso(r.error ?? "No se pudo guardar el corte. Probá de nuevo en un momento.");
         return;
       }
       setEnviado(r.token);
@@ -381,7 +381,7 @@ function VistaDeCorte({
     empezar(async () => {
       const r = await guardarConsultaDeCorte({ sucursal, grupos: listos.map(pedidoDe) });
       if (!r.token) {
-        setAviso(r.error ?? "No se pudo guardar el corte.");
+        setAviso(r.error ?? "No se pudo guardar el corte. Probá de nuevo en un momento.");
         return;
       }
       setAviso(null);

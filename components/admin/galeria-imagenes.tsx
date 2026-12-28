@@ -226,7 +226,7 @@ export function GaleriaImagenes({
       <Confirmar
         abierto={aBorrar !== null}
         alCerrar={() => setABorrar(null)}
-        titulo="Sacar esta foto"
+        titulo="¿Sacar esta foto?"
         detalle="Sale del producto y del sitio. Se puede recuperar durante treinta días."
         confirmar="Sacar la foto"
         alConfirmar={() => {

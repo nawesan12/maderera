@@ -23,7 +23,7 @@ export async function subirImagen(formData: FormData): Promise<ResultadoImagen> 
   const archivo = formData.get("archivo");
   const productId = formData.get("productId");
   if (!(archivo instanceof File)) return { error: "Elegí una imagen." };
-  if (typeof productId !== "string" || !productId) return { error: "Falta el producto." };
+  if (typeof productId !== "string" || !productId) return { error: "Falta el producto: recargá la pantalla y probá de nuevo." };
   const datos = new FormData();
   datos.append("archivo", archivo);
   const r = await (await api()).POST("/api/v1/admin/productos/{id}/imagenes", {

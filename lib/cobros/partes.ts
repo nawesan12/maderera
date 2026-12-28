@@ -27,8 +27,8 @@ export const NOMBRE_DEL_MEDIO: Record<MedioDeCobro, string> = {
   deposito: "Depósito bancario",
   cheque: "Cheque",
   echeq: "e-Cheq",
-  tarjeta_debito: "Tarjeta de débito",
-  tarjeta_credito: "Tarjeta de crédito",
+  tarjeta_debito: "Débito",
+  tarjeta_credito: "Crédito",
   mercado_pago: "Mercado Pago",
   retencion: "Retención",
 };

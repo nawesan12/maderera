@@ -47,7 +47,7 @@ test("un presupuesto pasa a pedido, avanza y se cancela", async ({ page }) => {
   expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
 
   await page.getByRole("button", { name: "Aceptar" }).click();
-  await expect(page.getByText("Presupuesto actualizado.")).toBeVisible();
+  await expect(page.getByText(/^Presupuesto P-\d+-\d+ (actualizado|aceptado|enviado al cliente|rechazado)\.$/)).toBeVisible();
   // Pasar a pedido pregunta la entrega y el pago, y lleva a su ficha.
   await page.getByRole("button", { name: "Pasar a pedido" }).click();
   const dialogo = page.getByRole("dialog");
@@ -65,7 +65,7 @@ test("un presupuesto pasa a pedido, avanza y se cancela", async ({ page }) => {
   await page.getByRole("button", { name: "Cancelar pedido" }).click();
   await page.getByRole("dialog").getByLabel("Por qué").fill("Prueba de punta a punta");
   await page.getByRole("dialog").getByRole("button", { name: "Cancelar el pedido" }).click();
-  await expect(page.getByText("Pedido cancelado. La mercadería reservada quedó disponible.")).toBeVisible();
+  await expect(page.getByText(/PED-\d+ cancelado\. La mercadería reservada quedó disponible\./)).toBeVisible();
   const otra = await page.request.post(`/api/v1/admin/pedidos/${pedidoId}/cancelar`, { data: {} });
   expect(otra.status()).toBe(422);
   await page.reload();
@@ -81,7 +81,7 @@ test("un presupuesto se rechaza", async ({ page }) => {
   await expect(page.getByRole("heading", { name: numero })).toBeVisible();
   await page.getByRole("button", { name: "Rechazar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Rechazar" }).click();
-  await expect(page.getByText("Presupuesto actualizado.")).toBeVisible();
+  await expect(page.getByText(/^Presupuesto P-\d+-\d+ (actualizado|aceptado|enviado al cliente|rechazado)\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Pasar a pedido" })).toHaveCount(0);
 });
 

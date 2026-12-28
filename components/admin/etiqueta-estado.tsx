@@ -116,6 +116,7 @@ export const ESTADOS: Readonly<Record<string, Estilo>> = {
   cerrado: { etiqueta: "Cerrado", familia: "cerrado", abierto: false },
 
   // Cheques, en los dos sentidos.
+  informado: { etiqueta: "Por recibir", familia: "espera", abierto: true },
   cartera: { etiqueta: "En cartera", familia: "espera", abierto: true },
   depositado: { etiqueta: "Depositado", familia: "info", abierto: true },
   acreditado: { etiqueta: "Acreditado", familia: "ok", abierto: false },
@@ -182,6 +183,9 @@ export function estiloDeEstado(estado: string): Estilo {
 const EN_CONTEXTO: Record<string, Record<string, string>> = {
   pedido: { pendiente: "Sin preparar" },
   pago: { pendiente: "Sin cobrar" },
+  // Un corte cargado mal se anula (el botón dice «Anular el corte» y Go,
+  // «CRT-12 quedó anulado»); el estado se guarda como `cancelado`.
+  corte: { cancelado: "Anulado" },
 };
 
 export function EtiquetaEstado({
@@ -190,14 +194,17 @@ export function EtiquetaEstado({
   retiro = false,
 }: {
   estado: string;
-  contexto?: "pedido" | "pago";
+  contexto?: "pedido" | "pago" | "corte";
   /** Un retiro entregado dice «Retirado», como su paso (M4-070, M4-081). */
   retiro?: boolean;
 }) {
   const etiqueta =
     retiro && estado === "entregado"
       ? "Retirado"
-      : ((contexto && EN_CONTEXTO[contexto][estado]) ?? estiloDeEstado(estado).etiqueta);
+      : retiro && estado === "listo"
+        ? // Como el paso del pedido, el aviso al cliente y el manual.
+          "Listo para retirar"
+        : ((contexto && EN_CONTEXTO[contexto][estado]) ?? estiloDeEstado(estado).etiqueta);
 
   return (
     <span

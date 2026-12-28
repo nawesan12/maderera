@@ -7,7 +7,7 @@ para: admin, vendedor, deposito, aserradero
 
 2. Tocá **Se falló una placa**.
 
-3. Tocá **Sí, anotar**.
+3. Tocá **Anotar**.
 
 4. Listo: la placa sale del stock como rotura, el corte lo dice en sus notas y sigue en la máquina. Bajá otra placa y seguí.
 

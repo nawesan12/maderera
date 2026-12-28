@@ -22,7 +22,7 @@ func TestPlanillaDeCheques(t *testing.T) {
 	if want := `"Recibido";"Papel";"00012345";"Galicia";"";"RF Construcciones SRL";30/12/2026;150000,50;"En cartera";"";""`; filas[1] != want {
 		t.Errorf("fila 1:\n%s\n%s", filas[1], want)
 	}
-	if !strings.Contains(filas[2], `"Entregado";"eCheq";"778"`) || !strings.Contains(filas[2], `"Maderas del Sur"`) {
+	if !strings.Contains(filas[2], `"Entregado";"e-Cheq";"778"`) || !strings.Contains(filas[2], `"Maderas del Sur"`) {
 		t.Errorf("fila 2: %q", filas[2])
 	}
 	if !strings.HasPrefix(filas[3], `"Total"`) || !strings.Contains(filas[3], "200000,00") {

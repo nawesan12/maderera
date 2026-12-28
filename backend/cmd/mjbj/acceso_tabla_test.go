@@ -547,6 +547,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"SincronizarPlantillas":           "/admin/whatsapp/configuracion",    // POST /api/v1/admin/whatsapp/plantillas/sincronizar
 	"MensajeDePrueba":                 "/admin/whatsapp/configuracion",    // POST /api/v1/admin/whatsapp/prueba
 	"ConversacionesSinLeer":           "/admin/whatsapp",                  // GET /api/v1/admin/whatsapp/sin-leer
+	"ResumenDelBot":                   "/admin/whatsapp",                  // GET /api/v1/admin/whatsapp/resumen-del-bot
 	"GuardarTope":                     "/admin/whatsapp/configuracion",    // POST /api/v1/admin/whatsapp/tope
 	"LeerBaja":                        "publico",                          // GET /api/v1/bajas
 	"CampanaAbierta":                  "publico",                          // GET /api/v1/campanas/{id}/abierto

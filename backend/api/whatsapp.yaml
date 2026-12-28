@@ -40,6 +40,16 @@ paths:
           content:
             application/json:
               schema: { type: object, required: [total], properties: { total: { type: integer } } }
+  /api/v1/admin/whatsapp/resumen-del-bot:
+    get:
+      operationId: ResumenDelBot
+      description: Qué hizo el bot hoy (hora argentina) y en los últimos siete días, para comparar. Solo lee.
+      responses:
+        "200":
+          description: El resumen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResumenDelBot" }
   /api/v1/admin/whatsapp/clientes:
     get:
       operationId: BuscarClientesParaVincular
@@ -788,6 +798,40 @@ components:
         ahorro: { type: boolean, description: "Desde el 80 %: el bot contesta lo justo" }
         alcanzado: { type: boolean, description: "El bot y los avisos automáticos no mandan" }
         reinicio: { type: string, format: date-time }
+    CifrasDelBot:
+      type: object
+      required: [personas, solo, conPersona, esperan, presupuestos, carritosAbiertos, links, pagados, cobrado]
+      properties:
+        personas: { type: integer, description: "Conversaciones en las que el cliente escribió" }
+        solo: { type: integer, description: "Las contestó el bot sin que interviniera una persona" }
+        conPersona: { type: integer, description: "Pidieron una persona o el bot se las pasó" }
+        esperan: { type: integer, description: "De esas, las que esperan respuesta de una persona ahora" }
+        presupuestos: { type: integer }
+        carritosAbiertos: { type: integer }
+        links: { type: integer, description: "Pedidos que armó el bot, cada uno con su link para pagar" }
+        pagados: { type: integer }
+        cobrado: { type: number, format: double }
+    ResumenDelBot:
+      type: object
+      required: [botPrendido, desde, hoy, semanaDesde, semana, temas, gasto, mensajes]
+      properties:
+        botPrendido: { type: boolean }
+        desde: { type: string, format: date-time, description: "La medianoche argentina de hoy" }
+        hoy: { $ref: "#/components/schemas/CifrasDelBot" }
+        semanaDesde: { type: string, format: date-time }
+        semana: { $ref: "#/components/schemas/CifrasDelBot" }
+        temas:
+          type: array
+          description: Los seis temas más preguntados hoy, contando personas
+          items:
+            type: object
+            required: [tema, titulo, personas]
+            properties:
+              tema: { type: string }
+              titulo: { type: string }
+              personas: { type: integer }
+        gasto: { $ref: "#/components/schemas/GastoChico" }
+        mensajes: { $ref: "#/components/schemas/UsoMensajes" }
     Bandeja:
       type: object
       required: [filtro, conversaciones, contadores, estado, plantillas, personal, gasto, mensajes, detalle]

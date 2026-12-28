@@ -37,6 +37,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/whatsapp/resumen-del-bot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Qué hizo el bot hoy (hora argentina) y en los últimos siete días, para comparar. Solo lee. */
+        get: operations["ResumenDelBot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/whatsapp/clientes": {
         parameters: {
             query?: never;
@@ -829,6 +846,43 @@ export interface components {
             /** Format: date-time */
             reinicio: string;
         };
+        CifrasDelBot: {
+            /** @description Conversaciones en las que el cliente escribió */
+            personas: number;
+            /** @description Las contestó el bot sin que interviniera una persona */
+            solo: number;
+            /** @description Pidieron una persona o el bot se las pasó */
+            conPersona: number;
+            /** @description De esas, las que esperan respuesta de una persona ahora */
+            esperan: number;
+            presupuestos: number;
+            carritosAbiertos: number;
+            /** @description Pedidos que armó el bot, cada uno con su link para pagar */
+            links: number;
+            pagados: number;
+            /** Format: double */
+            cobrado: number;
+        };
+        ResumenDelBot: {
+            botPrendido: boolean;
+            /**
+             * Format: date-time
+             * @description La medianoche argentina de hoy
+             */
+            desde: string;
+            hoy: components["schemas"]["CifrasDelBot"];
+            /** Format: date-time */
+            semanaDesde: string;
+            semana: components["schemas"]["CifrasDelBot"];
+            /** @description Los seis temas más preguntados hoy, contando personas */
+            temas: {
+                tema: string;
+                titulo: string;
+                personas: number;
+            }[];
+            gasto: components["schemas"]["GastoChico"];
+            mensajes: components["schemas"]["UsoMensajes"];
+        };
         Bandeja: {
             /** @enum {string} */
             filtro: "todas" | "para-contestar" | "sin-leer" | "mias" | "sin-asignar" | "derivadas" | "resueltas";
@@ -1078,6 +1132,26 @@ export interface operations {
                     "application/json": {
                         total: number;
                     };
+                };
+            };
+        };
+    };
+    ResumenDelBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El resumen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenDelBot"];
                 };
             };
         };

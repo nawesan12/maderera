@@ -614,6 +614,11 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 	var preciosCambiados, bajas []string
 	repetido := false
 	err = plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
+		// Un reintento (40P01, 55P03) arranca de cero: el primer intento pudo
+		// asignar el id del producto nuevo, que se deshizo con su
+		// transacción. Con ese id, el reintento editaba un producto que no
+		// existe y fallaba con 23503.
+		id, repetido = p.ID, false
 		nuevas, preciosCambiados, bajas = nil, nil, nil
 		q := s.q.WithTx(tx)
 		if clave != "" {

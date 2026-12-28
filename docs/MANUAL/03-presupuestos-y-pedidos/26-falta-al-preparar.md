@@ -9,11 +9,11 @@ para: admin, vendedor, deposito
 
 3. Tocá por qué: **Está rota**, **No está**, **Se contó mal** o **Se vendió sin stock**.
 
-4. Tocá **Anotar que faltan**. Se descuenta del stock y el pedido queda **Espera mercadería**.
+4. Tocá **Anotar que faltan**. Se descuenta del stock. Si en el estante hay otra igual, queda apartada para el pedido y no falta nada; si no hay, el pedido queda **Espera mercadería**.
 
-5. Listo: le llega un aviso a quien lo vendió y a administración. Lo demás del pedido se puede seguir preparando.
+5. Listo: si quedó faltando algo, le llega un aviso a quien lo vendió y a administración. Lo demás del pedido se puede seguir preparando.
 
-6. Cuando entra la mercadería (un camión, un traslado), el pedido la recibe solo y te llega **Llegó lo que faltaba**: ya se puede marcar listo.
+6. Cuando entra la mercadería (un camión, un traslado), el pedido la recibe solo y te llega **Llegó lo que faltaba**: ya se puede marcar listo. Si la pediste con **Traer de** otra sucursal, ese traslado es para este pedido.
 
 > Ojo: **Falta algo** es antes de que salga. Si el cliente ya se lo llevó y reclama, es **Le faltó algo**, que repone sin cargo.
 

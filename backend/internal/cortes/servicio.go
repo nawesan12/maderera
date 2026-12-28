@@ -23,6 +23,7 @@ import (
 	"mjbj/internal/catalogo"
 	"mjbj/internal/cola"
 	"mjbj/internal/entregas"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
 	"mjbj/internal/plataforma"
@@ -745,7 +746,7 @@ func (s *Servicio) listoConElCorte(ctx context.Context, ses *auth.Sesion, corte,
 		var pedido, origen, estado string
 		err := tx.QueryRow(ctx, `
 			SELECT o.id::text, o.origen::text, o.estado::text FROM cutting_orders c JOIN orders o ON o.id = c.order_id
-			WHERE c.id = $1 FOR UPDATE OF o`, corte).Scan(&pedido, &origen, &estado)
+			WHERE c.id = $1 FOR NO KEY UPDATE OF o`, corte).Scan(&pedido, &origen, &estado)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -772,10 +773,20 @@ func (s *Servicio) listoConElCorte(ctx context.Context, ses *auth.Sesion, corte,
 			pedido).Scan(&soloElCorte); err != nil {
 			return err
 		}
-		if faltan > 0 || (origen != "mostrador" && !todos && !soloElCorte) {
+		// Con algo que espera mercadería (faltantes) no está listo: el
+		// cliente recibía «listo para retirar» con una placa que no está.
+		var espera bool
+		if err := tx.QueryRow(ctx, `SELECT `+faltantes.CondicionEspera+` FROM orders o WHERE o.id = $1`, pedido).Scan(&espera); err != nil {
+			return err
+		}
+		if faltan > 0 || espera || (origen != "mostrador" && !todos && !soloElCorte) {
 			// Sigue en su estado, con el renglón en el historial.
+			nota := "Corte " + numero + " terminado"
+			if espera && faltan == 0 {
+				nota += " · espera mercadería"
+			}
 			_, err := tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id) VALUES ($1, $2::estado_pedido, $3, $4)`,
-				pedido, estado, "Corte "+numero+" terminado", usuario)
+				pedido, estado, nota, usuario)
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE orders SET estado = 'listo', updated_at = now() WHERE id = $1`, pedido); err != nil {
@@ -800,7 +811,7 @@ func (s *Servicio) noEstaListoSinElCorte(ctx context.Context, ses *auth.Sesion, 
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var pedido, estado string
 		err := tx.QueryRow(ctx, `SELECT o.id::text, o.estado::text FROM cutting_orders c JOIN orders o ON o.id = c.order_id
-			WHERE c.id = $1 FOR UPDATE OF o`, corte).Scan(&pedido, &estado)
+			WHERE c.id = $1 FOR NO KEY UPDATE OF o`, corte).Scan(&pedido, &estado)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -845,7 +856,7 @@ func (s *Servicio) entregadoConElCorte(ctx context.Context, ses *auth.Sesion, co
 		var pedido, estado string
 		var sucursal *string
 		err := tx.QueryRow(ctx, `SELECT o.id::text, o.estado::text, o.branch_id::text FROM cutting_orders c JOIN orders o ON o.id = c.order_id
-			WHERE c.id = $1 FOR UPDATE OF o`, corte).Scan(&pedido, &estado, &sucursal)
+			WHERE c.id = $1 FOR NO KEY UPDATE OF o`, corte).Scan(&pedido, &estado, &sucursal)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

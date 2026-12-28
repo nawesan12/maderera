@@ -209,7 +209,7 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 			// El candado primero y la cuenta después, en otra consulta: la
 			// que espera el candado lee los cobros con la foto de antes de
 			// esperar, y no vería el recibo que acaba de entrar.
-			if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR UPDATE`, *p.orderID); err != nil {
+			if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR NO KEY UPDATE`, *p.orderID); err != nil {
 				return err
 			}
 			if err := tx.QueryRow(ctx, `SELECT o.estado::text, o.numero,

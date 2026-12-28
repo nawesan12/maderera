@@ -613,7 +613,7 @@ func (s *Servicio) Guardar(ctx context.Context, ses *auth.Sesion, f FormProducto
 	var nuevas []fotos.Medida
 	var preciosCambiados, bajas []string
 	repetido := false
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		nuevas, preciosCambiados, bajas = nil, nil, nil
 		q := s.q.WithTx(tx)
 		if clave != "" {

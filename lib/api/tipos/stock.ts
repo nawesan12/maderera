@@ -860,6 +860,8 @@ export interface operations {
                     nota?: string;
                     /** @description La del diálogo; la misma clave devuelve el traslado que ya salió */
                     clave?: string;
+                    /** @description El pedido que espera esa mercadería («Traer de otra sucursal»): al recibirlo, va primero a él */
+                    pedidoId?: string;
                     renglones: {
                         variantId: string;
                         cantidad: string;

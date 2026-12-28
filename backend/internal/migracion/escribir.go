@@ -18,6 +18,7 @@ import (
 	"mjbj/internal/faltantes"
 	"mjbj/internal/formato"
 	"mjbj/internal/fotos"
+	"mjbj/internal/plataforma"
 	"mjbj/internal/productos"
 	"mjbj/internal/reservas"
 	"mjbj/internal/sqlc"
@@ -154,7 +155,9 @@ func AplicarLote(ctx context.Context, pool *pgxpool.Pool, entidad string, filas 
 		return res, nil
 	}
 
-	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+	antes := res
+	err := plataforma.EnTransaccion(ctx, pool, func(tx pgx.Tx) error {
+		res = antes // reintento (40P01): de cero
 		switch entidad {
 		case "clientes":
 			return aplicarClientes(ctx, tx, buenas, &res)

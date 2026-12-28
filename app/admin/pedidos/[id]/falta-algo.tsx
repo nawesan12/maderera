@@ -187,9 +187,11 @@ export function FaltaAlgo({
 
 /**
  * «Traer de …»: lo libre de esa medida en otra sucursal sale en un traslado
- * hacia la sucursal del pedido; al recibirlo, se le da al pedido que espera.
+ * hacia la sucursal del pedido, a nombre del pedido: al recibirlo, va primero
+ * a él (aunque otro espere esa medida desde antes).
  */
 export function TraerDeOtraSucursal({
+  pedidoId,
   numero,
   variantId,
   destinoId,
@@ -200,6 +202,7 @@ export function TraerDeOtraSucursal({
   unidad,
   descripcion,
 }: {
+  pedidoId: string;
   numero: string;
   variantId: string;
   destinoId: string;
@@ -223,6 +226,7 @@ export function TraerDeOtraSucursal({
         origenId,
         destinoId,
         nota: `Para ${numero}`,
+        pedidoId,
         renglones: [{ variantId, cantidad: String(enStock) }],
       });
       if (r.error) {

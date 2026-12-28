@@ -988,13 +988,14 @@ func (s *Servicio) asientosDeCosto(ctx context.Context, idesde, ihasta time.Time
 // (los ajustes de Stock: rotura, faltante, conteo, consumo del taller,
 // reposición sin cargo, ingreso suelto), cada una al costo que se congeló al
 // hacerla (M3S3-013). Sin esto, Mercaderías del archivo quedaba por encima
-// del stock real con cada rotura. La reposición a un cliente es mercadería
-// que se le entregó: va a Costo de mercaderías vendidas; el resto, a
-// Diferencias de inventario.
+// del stock real con cada rotura. La reposición a un cliente (documento
+// «pedido») es mercadería que se le entregó: va a Costo de mercaderías
+// vendidas; el resto —también la rotura o el faltante que el depósito anota
+// en un pedido (documento «faltante»)—, a Diferencias de inventario.
 func (s *Servicio) asientosDeInventario(ctx context.Context, idesde, ihasta time.Time) ([]Asiento, error) {
 	var out []Asiento
 	rs, err := s.lectura.Query(ctx, `
-		SELECT m.created_at, m.note, p.name || ' ' || v.label, b.name, (m.qty * m.costo_unitario)::float8, m.documento_tipo = 'pedido'
+		SELECT m.created_at, m.note, p.name || ' ' || v.label, b.name, (m.qty * m.costo_unitario)::float8, coalesce(m.documento_tipo, '')
 		FROM inventory_movements m
 		JOIN product_variants v ON v.id = m.variant_id JOIN products p ON p.id = v.product_id
 		JOIN branches b ON b.id = m.branch_id
@@ -1008,8 +1009,8 @@ func (s *Servicio) asientosDeInventario(ctx context.Context, idesde, ihasta time
 	var nota *string
 	var producto, sucursal string
 	var importe float64
-	var reposicion *bool
-	if _, err := pgx.ForEachRow(rs, []any{&fecha, &nota, &producto, &sucursal, &importe, &reposicion}, func() error {
+	var documento string
+	if _, err := pgx.ForEachRow(rs, []any{&fecha, &nota, &producto, &sucursal, &importe, &documento}, func() error {
 		importe = jsmath.Redondear2(importe)
 		if math.Abs(importe) < toleranciaAsiento {
 			return nil
@@ -1018,10 +1019,20 @@ func (s *Servicio) asientosDeInventario(ctx context.Context, idesde, ihasta time
 		if nota != nil {
 			if antes, _, ok := strings.Cut(*nota, " desde Stock"); ok && antes != "" {
 				que = antes
+			} else if documento == "faltante" {
+				// Lo que el depósito encontró roto, que no estaba o contado de
+				// más preparando un pedido (faltantes.Anotar): «Rotura en el
+				// pedido PED-1234 (5 → 3) · golpeada» → «Rotura en el pedido
+				// PED-1234». Es una pérdida, no mercadería que se entregó.
+				if antes, _, ok := strings.Cut(*nota, " ("); ok && antes != "" {
+					que = antes
+				}
 			}
 		}
 		cuenta := Cuentas.DiferenciasDeInventario
-		if reposicion != nil && *reposicion {
+		if documento == "pedido" {
+			// La reposición sin cargo a un cliente (stock.AjustarCon, motivo
+			// «reposicion»): mercadería que se le entregó.
 			cuenta = Cuentas.CostoDeVentas
 		}
 		a := AsientoDeInventario(fecha, que+" · "+producto+" · "+sucursal, cuenta, importe)

@@ -598,7 +598,7 @@ func (s *Servicio) DevolucionParcial(ctx context.Context, userID string, p Pedid
 		return Devolucion{}, errEmision("Ese comprobante no es de una venta: usá Nota de crédito.")
 	}
 	var out Devolucion
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 		out, err = s.devolverEnTransaccion(ctx, tx, *pedido, userID, p)
 		return err
@@ -641,7 +641,7 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 		total          float64
 	}
 	if err := tx.QueryRow(ctx, `SELECT numero, estado::text, medio_pago::text, branch_id, customer_id, total::float8
-		FROM orders WHERE id = $1 FOR UPDATE`, pedido).Scan(&venta.numero, &venta.estado, &venta.medio, &venta.sucursal, &venta.cliente, &venta.total); err != nil {
+		FROM orders WHERE id = $1 FOR NO KEY UPDATE`, pedido).Scan(&venta.numero, &venta.estado, &venta.medio, &venta.sucursal, &venta.cliente, &venta.total); err != nil {
 		return Devolucion{}, err
 	}
 	if venta.estado == "cancelado" {

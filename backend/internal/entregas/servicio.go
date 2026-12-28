@@ -327,7 +327,7 @@ func pedidoBloqueado(ctx context.Context, tx pgx.Tx, id string) (*pedidoDelRemit
 		return nil, nil
 	}
 	var p pedidoDelRemito
-	err := tx.QueryRow(ctx, `SELECT branch_id, estado::text, customer_id::text, tipo_entrega::text FROM orders WHERE id = $1 FOR UPDATE`, id).
+	err := tx.QueryRow(ctx, `SELECT branch_id, estado::text, customer_id::text, tipo_entrega::text FROM orders WHERE id = $1 FOR NO KEY UPDATE`, id).
 		Scan(&p.sucursal, &p.estado, &p.cliente, &p.tipoEntrega)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -431,7 +431,7 @@ func (s *Servicio) CrearEntrega(ctx context.Context, ses *auth.Sesion, f FormRem
 		return nil, ErrorDeEntrega("Lo de otros pedidos sale junto solo en un retiro.")
 	}
 	var out *EntregaCreada
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := numeracion.BloquearRemitos(ctx, tx); err != nil {
 			return err
 		}
@@ -545,6 +545,19 @@ func conAlgo(ls []LineaAEntregar) bool {
 // crearEnTransaccion es un remito de CrearEntrega: quien llama tiene el
 // candado de la serie. Devuelve también el cliente del pedido.
 func crearEnTransaccion(ctx context.Context, tx pgx.Tx, f FormRemito, usuario, visitaDe *string) (*EntregaCreada, *string, error) {
+	// La fila del pedido antes de leer nada (el saldo, lo que falta): un
+	// faltante que se anota a la vez (faltantes.Anotar, que tiene esta fila)
+	// ya bajó el físico y la reserva de lo que no está. Leído antes, el
+	// remito se llevaba eso también: el físico bajaba dos veces y quedaba
+	// una reserva que nadie consumía. El orden es el de siempre: la serie de
+	// remitos, el pedido, el stock.
+	pedido, err := pedidoBloqueado(ctx, tx, f.OrderID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if pedido == nil {
+		return nil, nil, ErrorDeEntrega("El pedido no existe.")
+	}
 	pendientes, err := SaldoDeAcopio(ctx, tx, f.OrderID)
 	if err != nil {
 		return nil, nil, err
@@ -588,13 +601,6 @@ func crearEnTransaccion(ctx context.Context, tx pgx.Tx, f FormRemito, usuario, v
 			}
 			return nil, nil, ErrorDeEntrega(m)
 		}
-	}
-	pedido, err := pedidoBloqueado(ctx, tx, f.OrderID)
-	if err != nil {
-		return nil, nil, err
-	}
-	if pedido == nil {
-		return nil, nil, ErrorDeEntrega("El pedido no existe.")
 	}
 	if pedido.estado == "cancelado" {
 		return nil, nil, ErrorDeEntrega("El pedido está cancelado.")
@@ -690,13 +696,19 @@ func crearEnTransaccion(ctx context.Context, tx pgx.Tx, f FormRemito, usuario, v
 		if err != nil {
 			return nil, nil, err
 		}
-		if len(cortes) == 0 {
+		// Lo que queda espera mercadería (faltantes): tampoco está listo,
+		// como no lo deja «Marcar listo».
+		var espera bool
+		if err := tx.QueryRow(ctx, `SELECT `+faltantes.CondicionEspera+` FROM orders o WHERE o.id = $1`, f.OrderID).Scan(&espera); err != nil {
+			return nil, nil, err
+		}
+		if len(cortes) == 0 && !espera {
 			if err := pasarA(ctx, tx, f.OrderID, "listo", "Remito "+numero+": se retiró una parte", usuario, false); err != nil {
 				return nil, nil, err
 			}
 		} else if pedido.estado == "pendiente" {
 			// Pero ya no está «Sin preparar»: salió una parte y lo que
-			// queda espera el corte (mes simulado, PED-1153: quedaba «Sin
+			// queda espera el corte o la mercadería (mes simulado, PED-1153: quedaba «Sin
 			// preparar», con una entrega firmada y sin «Preparar»).
 			if err := pasarA(ctx, tx, f.OrderID, "preparando", "Remito "+numero+": se retiró una parte", usuario, false); err != nil {
 				return nil, nil, err
@@ -1089,7 +1101,7 @@ func (s *Servicio) AnularEntregaCon(ctx context.Context, ses *auth.Sesion, id st
 			return err
 		}
 	}
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		// El mismo orden que CrearEntrega: la serie, el remito, el pedido.
 		// Con la serie, nadie lee el saldo del pedido a mitad de la anulación.
 		if err := numeracion.BloquearRemitos(ctx, tx); err != nil {

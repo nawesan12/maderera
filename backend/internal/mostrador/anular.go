@@ -212,7 +212,7 @@ func anularEnTransaccion(ctx context.Context, tx pgx.Tx, id, motivo, usuario str
 	}
 	err := tx.QueryRow(ctx, `
 		SELECT numero, origen::text, estado::text, total, medio_pago::text, coalesce(caja_branch_id, branch_id), customer_id, notas
-		FROM orders WHERE id::text = $1 LIMIT 1 FOR UPDATE`, id).
+		FROM orders WHERE id::text = $1 LIMIT 1 FOR NO KEY UPDATE`, id).
 		Scan(&p.numero, &p.origen, &p.estado, &p.total, &p.medio, &p.sucursal, &p.cliente, &p.notas)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return no("No encontramos la venta.")
@@ -545,8 +545,13 @@ func devolverLoQueSalio(ctx context.Context, tx pgx.Tx, pedido, numero, usuario 
 		return err
 	}
 	// Todos los candados juntos y en orden: liberar y devolver por separado
-	// los tomarían en dos tandas.
-	if err := reservas.BloquearEnOrden(ctx, tx, stocks); err != nil {
+	// los tomarían en dos tandas. También los de lo que esperaba (sus
+	// faltantes): se cierran recién con el stock tomado, como Reponer.
+	esperaba, err := faltantes.StocksDelPedido(ctx, tx, pedido)
+	if err != nil {
+		return err
+	}
+	if err := reservas.BloquearEnOrden(ctx, tx, append(append([]reservas.Stock(nil), stocks...), esperaba...)); err != nil {
 		return err
 	}
 	// La venta anulada ya no espera nada; lo que libera y lo que vuelve es

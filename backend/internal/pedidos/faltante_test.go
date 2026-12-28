@@ -66,7 +66,7 @@ func TestFaltanteYLaRecepcionLoResuelve(t *testing.T) {
 		!strings.Contains(n, "(5 → 3) · golpeada") {
 		t.Errorf("movimiento: %s", n)
 	}
-	if concepto, ref := stock.ConceptoDe("egreso", e.texto(t, `select note from inventory_movements where variant_id = $1 and type = 'egreso'`, e.placa), "pedido"); concepto != "Rotura" || !strings.HasPrefix(ref, "PED-") {
+	if concepto, ref := stock.ConceptoDe("egreso", e.texto(t, `select note from inventory_movements where variant_id = $1 and type = 'egreso'`, e.placa), "faltante"); concepto != "Rotura" || !strings.HasPrefix(ref, "PED-") {
 		t.Errorf("concepto: %s %s", concepto, ref)
 	}
 	// Listo ya no está: vuelve a preparando, con su renglón en el historial.
@@ -270,6 +270,10 @@ func TestFaltaParcialSaleLoQueHay(t *testing.T) {
 	}
 	if err := remito(3); err != nil {
 		t.Fatalf("3 de 5: %v", err)
+	}
+	// Lo que queda es lo que falta: no está listo para retirar.
+	if st := e.texto(t, `select estado::text from orders where id = $1`, pedido); st != "preparando" {
+		t.Errorf("después de retirar lo que había: %s", st)
 	}
 	if f, r := e.fisico(t, e.placa), e.reservado(t, e.placa); f != 0 || r != 0 {
 		t.Errorf("después del remito: físico %v, reservado %v", f, r)

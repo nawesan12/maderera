@@ -1006,7 +1006,7 @@ func (p *Panel) AsignarVentaAlTurno(ctx context.Context, ses *auth.Sesion, order
 	}
 	defer tx.Rollback(ctx)
 	if !sinCandadoDeAsignacion {
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR UPDATE`, orderID); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR NO KEY UPDATE`, orderID); err != nil {
 			return "", err
 		}
 	}

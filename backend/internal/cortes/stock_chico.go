@@ -10,6 +10,7 @@ import (
 	"mjbj/internal/catalogo"
 	"mjbj/internal/faltantes"
 	"mjbj/internal/jsmath"
+	"mjbj/internal/plataforma"
 	"mjbj/internal/reglas"
 	"mjbj/internal/reservas"
 	"mjbj/internal/sqlc"
@@ -43,7 +44,7 @@ func (s *Servicio) StockDeLaPlacaChica(ctx context.Context, ses *auth.Sesion, id
 		FROM cutting_orders WHERE id = $1`, id).Scan(&sucursal); err != nil || sucursal == nil {
 		return err
 	}
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if err := q.BloquearStock(ctx, sqlc.BloquearStockParams{Variante: *c.VariantID, Sucursal: *sucursal}); err != nil {
 			return err

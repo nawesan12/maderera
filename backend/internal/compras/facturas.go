@@ -1066,7 +1066,7 @@ func (s *Servicio) AnularFactura(ctx context.Context, ses *auth.Sesion, id, moti
 	}
 	var f facturaBloqueada
 	var cargado float64
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 		f, err = bloquearFactura(ctx, tx, id)
 		if err != nil {

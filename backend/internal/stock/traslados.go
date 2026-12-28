@@ -50,6 +50,9 @@ type FormTraslado struct {
 	// genera el diálogo al abrirse, y la misma clave devuelve el traslado
 	// que ya salió en vez de bajar el origen otra vez.
 	Clave string
+	// PedidoID es el pedido que espera esa mercadería («Traer de otra
+	// sucursal», faltantes): al recibirlo, lo que llega va primero a él.
+	PedidoID string
 }
 
 // MaxRenglonesDeTraslado: un camión, no el inventario entero.
@@ -147,6 +150,20 @@ func (s *Servicio) CrearTraslado(ctx context.Context, ses *auth.Sesion, f FormTr
 	for _, r := range renglones {
 		partes = append(partes, r.variante, jsmath.Texto(r.cantidad))
 	}
+	var para *string
+	if f.PedidoID != "" {
+		var ok bool
+		if plataforma.UUIDValido(f.PedidoID) {
+			if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE id = $1 AND estado <> 'cancelado')`, f.PedidoID).Scan(&ok); err != nil {
+				return out, err
+			}
+		}
+		if !ok {
+			return out, plataforma.Invalido(map[string]string{"pedidoId": "No se encontró el pedido."})
+		}
+		para = &f.PedidoID
+		partes = append(partes, "para", f.PedidoID)
+	}
 	huella := plataforma.Huella(partes...)
 	var numero int32
 	var repetido bool
@@ -212,8 +229,8 @@ func (s *Servicio) CrearTraslado(ctx context.Context, ses *auth.Sesion, f FormTr
 		if clave != nil {
 			huellaP = &huella
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO stock_traslados (origen_id, destino_id, nota, created_by_user_id, clave, huella)
-			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, numero`, f.OrigenID, f.DestinoID, notaP, ses.UserID, clave, huellaP).Scan(&out.ID, &numero); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO stock_traslados (origen_id, destino_id, nota, created_by_user_id, clave, huella, para_order_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, numero`, f.OrigenID, f.DestinoID, notaP, ses.UserID, clave, huellaP, para).Scan(&out.ID, &numero); err != nil {
 			return err
 		}
 		out.Codigo = CodigoDeTraslado(numero)
@@ -321,13 +338,14 @@ func (s *Servicio) RecibirTraslado(ctx context.Context, ses *auth.Sesion, id str
 	}
 	var codigo string
 	var diferencias []string
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
+		diferencias = nil // reintento (40P01): de cero
 		q := s.q.WithTx(tx)
 		var numero int32
-		var origenID, destino, origen, destinoNombre, estado string
-		err := tx.QueryRow(ctx, `SELECT t.numero, t.origen_id, t.destino_id, b.name, d.name, t.estado FROM stock_traslados t
+		var origenID, destino, origen, destinoNombre, estado, para string
+		err := tx.QueryRow(ctx, `SELECT t.numero, t.origen_id, t.destino_id, b.name, d.name, t.estado, coalesce(t.para_order_id::text, '') FROM stock_traslados t
 			JOIN branches b ON b.id = t.origen_id JOIN branches d ON d.id = t.destino_id
-			WHERE t.id = $1 FOR UPDATE OF t`, id).Scan(&numero, &origenID, &destino, &origen, &destinoNombre, &estado)
+			WHERE t.id = $1 FOR UPDATE OF t`, id).Scan(&numero, &origenID, &destino, &origen, &destinoNombre, &estado, &para)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return plataforma.NuevoProblema(http.StatusNotFound, "No se encontró el traslado.")
 		}
@@ -484,12 +502,13 @@ func (s *Servicio) RecibirTraslado(ctx context.Context, ses *auth.Sesion, id str
 			falta = &o
 		}
 		// Lo que llegó (y lo que volvió al origen) es primero de los pedidos
-		// que esperan esas medidas ahí (faltantes).
+		// que esperan esas medidas ahí (faltantes): del pedido para el que
+		// se pidió el traslado, si se pidió para uno, y después el más viejo.
 		entraron := make([]reservas.Stock, len(candados))
 		for i, c := range candados {
 			entraron[i] = reservas.Stock{Variante: c.Variante, Sucursal: c.Sucursal}
 		}
-		if _, err := faltantes.Reponer(ctx, tx, entraron, &ses.UserID, "el traslado "+codigo); err != nil {
+		if _, err := faltantes.ReponerPrimero(ctx, tx, entraron, &ses.UserID, "el traslado "+codigo, para); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `UPDATE stock_traslados SET estado = 'recibido', recibido_at = now(), recibido_por_user_id = $2, faltante = $3 WHERE id = $1`,
@@ -515,7 +534,7 @@ func (s *Servicio) AnularTraslado(ctx context.Context, ses *auth.Sesion, id stri
 		return plataforma.NuevoProblema(http.StatusNotFound, "No se encontró el traslado.")
 	}
 	var codigo string
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		var numero int32
 		var origenID, estado string

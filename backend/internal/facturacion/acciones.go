@@ -167,7 +167,7 @@ func (s *Servicio) FacturarPedido(ctx context.Context, ses *auth.Sesion, orderID
 		// Una venta anulada no se factura: el pedido cancelado que perdió su
 		// comprobante en una baja no vuelve a la cola de facturar.
 		var estadoPedido string
-		if err := tx.QueryRow(ctx, `SELECT estado::text FROM orders WHERE id = $1 FOR UPDATE`, orderID).Scan(&estadoPedido); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT estado::text FROM orders WHERE id = $1 FOR NO KEY UPDATE`, orderID).Scan(&estadoPedido); err != nil {
 			return err
 		}
 		if estadoPedido == "cancelado" {

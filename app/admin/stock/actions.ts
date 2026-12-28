@@ -37,6 +37,8 @@ export async function crearTraslado(datos: {
   origenId: string;
   destinoId: string;
   nota?: string;
+  /** El pedido que espera esa mercadería: al recibirlo, va primero a él. */
+  pedidoId?: string;
   renglones: RenglonDeTraslado[];
 }): Promise<EstadoTraslado> {
   const nota = datos.nota?.trim();
@@ -47,6 +49,7 @@ export async function crearTraslado(datos: {
       renglones: datos.renglones.slice(0, 100),
       ...(nota ? { nota: nota.slice(0, 300) } : {}),
       ...(datos.clave ? { clave: datos.clave } : {}),
+      ...(datos.pedidoId ? { pedidoId: datos.pedidoId } : {}),
     },
   });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No se pudo registrar el traslado.") };

@@ -14,14 +14,34 @@
 // | Se cambia o se saca a mano   | no cambia     | no cambia           | se cierra     |
 //
 // Disponible = físico − reservado queda igual al anotar: lo que baja de un
-// lado baja del otro, y nada queda negativo. Mientras haya un faltante
+// lado baja del otro (cada sucursal lo suyo), y nada queda negativo. Si en
+// el estante de esa sucursal hay libre, se le aparta al renglón en el acto
+// (físico 10, dos reservadas, una rota: se aparta otra y no falta nada); el
+// faltante es solo por lo que no hay. Mientras haya un faltante
 // abierto el pedido «espera mercadería»: no se marca listo y ese renglón no
 // sale con un remito (lo demás sí, si se retira de a partes).
 //
 // Los candados, en el orden de siempre: la fila del pedido, después el stock
 // (reservas.Bloquear) y recién después las filas de pedido_faltantes. Quien
 // repone mercadería (una recepción, un traslado) ya tiene el candado del
-// stock y toma las filas de los faltantes después: el mismo orden.
+// stock y toma las filas de los faltantes después: el mismo orden. Quien
+// cierra los faltantes de un pedido (cancelar, anular) toma antes el stock
+// de esos faltantes (StocksDelPedido).
+//
+// Reponer, con el stock tomado, escribe en otros pedidos (su historial, su
+// reserva): la clave foránea de esas escrituras pide FOR KEY SHARE sobre la
+// fila de orders. Por eso la fila del pedido se bloquea en todo el backend
+// con FOR NO KEY UPDATE, que ordena a los que escriben el pedido entre sí
+// pero no frena una clave foránea: con FOR UPDATE, el remito, el faltante,
+// la corrección o la cancelación de ese pedido (con la fila tomada,
+// esperando el stock) y Reponer (con el stock, esperando la fila) se
+// trababan (40P01). Tomar la fila del pedido dentro de Reponer no lo
+// arregla: ya tiene el stock, y sería el orden al revés. Mandar la
+// asignación a la cola, después del commit, tampoco hacía falta: la dejaba
+// asíncrona (la ficha seguiría «esperando» un rato después de la recepción)
+// y abría una ventana en la que lo que entró lo toma otra venta. No se
+// borra ningún pedido con la fila tomada, así que FOR UPDATE no protegía
+// nada más.
 //
 // Nada sale solo al cliente: el aviso es al vendedor que tomó el pedido y a
 // administración (pedido.faltante), y la ficha le arma el WhatsApp para que
@@ -113,7 +133,18 @@ type Anotado struct {
 	ID     string `json:"id"`
 	Numero string `json:"numero"`
 	Estado string `json:"estado"`
+	// Falta es lo que quedó faltando (en la unidad del renglón); Aparto, lo
+	// que se tomó del estante en su lugar. Sin falta no nace faltante (ID
+	// vacío) ni sale aviso.
+	Falta  float64 `json:"-"`
+	Aparto float64 `json:"-"`
 }
+
+// DocumentoDelMovimiento es el documento_tipo del movimiento de stock de un
+// faltante: una pérdida (rotura, faltante, conteo), que el cierre asienta
+// contra Diferencias de inventario con su texto. «pedido» es la reposición
+// sin cargo a un cliente (stock.AjustarCon), que va a Costo de ventas.
+const DocumentoDelMovimiento = "faltante"
 
 // cuanto es «2 placas · MDF 18 mm», como lo dice el remito.
 func cuanto(cantidad float64, unidad, descripcion string) string {
@@ -152,7 +183,7 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 		var estado string
 		var sucursalPedido *string
 		err := tx.QueryRow(ctx, `SELECT o.numero, o.estado::text, o.branch_id::text, coalesce(c.nombre, o.contacto_nombre, '')
-			FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = $1 FOR UPDATE OF o`, pedido).
+			FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = $1 FOR NO KEY UPDATE OF o`, pedido).
 			Scan(&out.Numero, &estado, &sucursalPedido, &cliente)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return plataforma.NuevoProblema(http.StatusNotFound, "No se encontró el pedido.")
@@ -190,12 +221,12 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 			WHERE order_item_id = $1 AND estado = 'abierto'`, p.OrderItemID).Scan(&abierto); err != nil {
 			return err
 		}
-		libre := ventas.CantidadDeStock(pendiente - abierto)
-		if cantidad > libre+0.0005 {
-			if libre <= 0.0005 {
+		porAnotar := ventas.CantidadDeStock(pendiente - abierto)
+		if cantidad > porAnotar+0.0005 {
+			if porAnotar <= 0.0005 {
 				return fallo("De " + descripcion + " ya está anotado todo lo que falta entregar.")
 			}
-			return plataforma.Invalido(map[string]string{"cantidad": "De " + descripcion + " quedan " + formato.Cantidad(libre) +
+			return plataforma.Invalido(map[string]string{"cantidad": "De " + descripcion + " quedan " + formato.Cantidad(porAnotar) +
 				" por entregar: no pueden faltar más."})
 		}
 		enStock := ventas.UnidadesDeStock(cantidad, factor)
@@ -222,41 +253,105 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 		if err := reservas.BloquearEnOrden(ctx, tx, append(enReserva, reservas.Stock{Variante: *variante, Sucursal: sucursal})); err != nil {
 			return err
 		}
-		if _, _, err := reservas.ReducirReserva(ctx, tx, p.OrderItemID, enStock); err != nil {
+		bajoDeReserva, bajadas, err := reservas.ReducirReserva(ctx, tx, p.OrderItemID, enStock)
+		if err != nil {
 			return err
 		}
 
 		// El físico: lo que se rompió, no está o se contó de más deja de
-		// estar. Nunca por debajo de cero (lo vendido sin stock ya estaba en
-		// cero o menos), y nada si se vendió sin stock.
-		var previo float64
-		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT qty FROM inventory WHERE variant_id = $1 AND branch_id = $2), 0)::float8`,
-			*variante, sucursal).Scan(&previo); err != nil {
-			return err
+		// estar, en la sucursal donde estaba apartado (cada Bajada de la
+		// reserva, en la suya). Lo del renglón que no tenía reserva (lo que
+		// «Sumar al pedido» agrega desde un corte, cortes/sumar.go) también
+		// estaba en el estante de la sucursal de salida: baja de ahí. Nunca
+		// por debajo de cero, y nada si se vendió sin stock.
+		bajas := map[string]float64{}
+		var ordenBajas []string
+		sumar := func(suc string, q float64) {
+			if _, ok := bajas[suc]; !ok {
+				ordenBajas = append(ordenBajas, suc)
+			}
+			bajas[suc] = ventas.CantidadDeStock(bajas[suc] + q)
 		}
-		baja := 0.0
-		if p.Motivo != "sin_stock" {
-			baja = ventas.CantidadDeStock(math.Min(enStock, math.Max(previo, 0)))
+		for _, b := range bajadas {
+			sumar(b.Sucursal, b.Cantidad)
+		}
+		if resto := ventas.CantidadDeStock(enStock - bajoDeReserva); resto > 0.0005 {
+			sumar(sucursal, resto)
 		}
 		var nombreSucursal string
 		if err := tx.QueryRow(ctx, `SELECT name FROM branches WHERE id = $1`, sucursal).Scan(&nombreSucursal); err != nil {
 			return err
 		}
-		if baja > 0 {
-			nuevo := ventas.CantidadDeStock(previo - baja)
-			if _, err := tx.Exec(ctx, `UPDATE inventory SET qty = $3::numeric, updated_at = now() WHERE variant_id = $1 AND branch_id = $2`,
-				*variante, sucursal, jsmath.Texto(nuevo)); err != nil {
+		baja := 0.0
+		if p.Motivo != "sin_stock" {
+			for _, suc := range ordenBajas {
+				var previo float64
+				if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT qty FROM inventory WHERE variant_id = $1 AND branch_id = $2), 0)::float8`,
+					*variante, suc).Scan(&previo); err != nil {
+					return err
+				}
+				b := ventas.CantidadDeStock(math.Min(bajas[suc], math.Max(previo, 0)))
+				if b <= 0 {
+					continue
+				}
+				nuevo := ventas.CantidadDeStock(previo - b)
+				if _, err := tx.Exec(ctx, `UPDATE inventory SET qty = $3::numeric, updated_at = now() WHERE variant_id = $1 AND branch_id = $2`,
+					*variante, suc, jsmath.Texto(nuevo)); err != nil {
+					return err
+				}
+				nota := notaDelMovimiento[p.Motivo] + " " + out.Numero + " (" + formato.Cantidad(previo) + " → " + formato.Cantidad(nuevo) + ")"
+				if p.Nota != "" {
+					nota += " · " + p.Nota
+				}
+				// documento_tipo «faltante» (no «pedido»): el cierre lo asienta
+				// como pérdida, contra Diferencias de inventario, y no como la
+				// reposición sin cargo a un cliente (reportes.asientosDeInventario).
+				if _, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id, documento_tipo, documento_id, costo_unitario)
+					VALUES ($1, $2, 'egreso', $3::numeric, $4, $5, '`+DocumentoDelMovimiento+`', $6, `+catalogo.CostoDeAjuste("$1")+`)`,
+					*variante, suc, jsmath.Texto(-b), nota, ses.UserID, pedido); err != nil {
+					return err
+				}
+				baja = ventas.CantidadDeStock(baja + b)
+			}
+		}
+
+		// Lo que hay libre en el estante de esa sucursal (físico − reservado,
+		// ya con la baja) se le aparta al renglón: con 8 libres y una rota,
+		// el pedido no espera mercadería. Faltante, solo por lo que no hay.
+		var libre float64
+		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT qty - reservado FROM inventory WHERE variant_id = $1 AND branch_id = $2), 0)::float8`,
+			*variante, sucursal).Scan(&libre); err != nil {
+			return err
+		}
+		cubre := ventas.CantidadDeStock(math.Min(math.Max(libre, 0), enStock))
+		if cubre > 0.0005 {
+			if err := reservas.VolverAReservar(ctx, tx, []reservas.ReservaDeVuelta{{OrderID: pedido, OrderItemID: p.OrderItemID,
+				VariantID: *variante, BranchID: sucursal, Cantidad: cubre}}); err != nil {
 				return err
 			}
-			nota := notaDelMovimiento[p.Motivo] + " " + out.Numero + " (" + formato.Cantidad(previo) + " → " + formato.Cantidad(nuevo) + ")"
+		}
+		falta := 0.0
+		if cubre < enStock-0.0005 {
+			falta = ventas.CantidadDeStock(float64(enStock-cubre) / factor)
+			if falta <= 0 {
+				falta = 0.001
+			}
+		}
+		out.Falta, out.Aparto = falta, ventas.CantidadDeStock(cantidad-falta)
+		if out.Aparto < 0 {
+			out.Aparto = 0
+		}
+		out.Estado = estado
+		if falta == 0 {
+			// No falta nada: se dio de baja lo roto y quedó apartado otro.
+			historia := "Se dio de baja " + cuanto(cantidad, unidad, descripcion) + " (" + motivoCorto[p.Motivo] + ", " + nombreSucursal +
+				"): se apartó otro igual del estante"
 			if p.Nota != "" {
-				nota += " · " + p.Nota
+				historia += " · " + p.Nota
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id, documento_tipo, documento_id, costo_unitario)
-				VALUES ($1, $2, 'egreso', $3::numeric, $4, $5, 'pedido', $6, `+catalogo.CostoDeAjuste("$1")+`)`,
-				*variante, sucursal, jsmath.Texto(-baja), nota, ses.UserID, pedido); err != nil {
-				return err
-			}
+			_, err := tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id) VALUES ($1, $2::estado_pedido, $3, $4)`,
+				pedido, out.Estado, historia, ses.UserID)
+			return err
 		}
 		var nota *string
 		if p.Nota != "" {
@@ -265,18 +360,20 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 		if err := tx.QueryRow(ctx, `INSERT INTO pedido_faltantes (order_id, order_item_id, variant_id, branch_id, descripcion, unidad, cantidad,
 			bajo_del_fisico, motivo, nota, created_by_user_id)
 			VALUES ($1, $2, $3, $4, $5, $6, $7::numeric, $8::numeric, $9, $10, $11) RETURNING id::text`,
-			pedido, p.OrderItemID, *variante, sucursal, descripcion, unidad, jsmath.Texto(cantidad), jsmath.Texto(baja), p.Motivo, nota, ses.UserID).
+			pedido, p.OrderItemID, *variante, sucursal, descripcion, unidad, jsmath.Texto(falta), jsmath.Texto(baja), p.Motivo, nota, ses.UserID).
 			Scan(&out.ID); err != nil {
 			return err
 		}
-		out.Estado = estado
 		if estado == "listo" {
 			out.Estado = "preparando"
 			if _, err := tx.Exec(ctx, `UPDATE orders SET estado = 'preparando', updated_at = now() WHERE id = $1`, pedido); err != nil {
 				return err
 			}
 		}
-		historia := "Espera mercadería: falta " + cuanto(cantidad, unidad, descripcion) + " (" + motivoCorto[p.Motivo] + ", " + nombreSucursal + ")"
+		historia := "Espera mercadería: falta " + cuanto(falta, unidad, descripcion) + " (" + motivoCorto[p.Motivo] + ", " + nombreSucursal + ")"
+		if out.Aparto > 0 {
+			historia += " · se apartó " + formato.Cantidad(out.Aparto) + " del estante"
+		}
 		if p.Nota != "" {
 			historia += " · " + p.Nota
 		}
@@ -291,9 +388,20 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 		return nil, err
 	}
 	que := cuanto(cantidad, unidad, descripcion)
+	if out.Falta == 0 {
+		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "pedido", pedido,
+			out.Numero+": se dio de baja "+que+" ("+motivoCorto[p.Motivo]+") y se apartó otro del estante", map[string]any{"motivo": p.Motivo})
+		out.Ok = "Se dio de baja " + que + " y se apartó otro igual del estante: " + out.Numero + " no espera nada."
+		return &out, nil
+	}
+	falta := cuanto(out.Falta, unidad, descripcion)
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "pedido", pedido,
-		out.Numero+": falta "+que+" ("+motivoCorto[p.Motivo]+")", map[string]any{"faltanteId": out.ID, "motivo": p.Motivo})
-	out.Ok = out.Numero + " espera mercadería: falta " + que + ". Se les avisó a quien lo vendió y a administración."
+		out.Numero+": falta "+falta+" ("+motivoCorto[p.Motivo]+")", map[string]any{"faltanteId": out.ID, "motivo": p.Motivo})
+	out.Ok = out.Numero + " espera mercadería: falta " + falta + "."
+	if out.Aparto > 0 {
+		out.Ok += " Se apartó " + formato.Cantidad(out.Aparto) + " del estante."
+	}
+	out.Ok += " Se les avisó a quien lo vendió y a administración."
 	return &out, nil
 }
 
@@ -486,6 +594,13 @@ type Repuesto struct {
 // Devuelve los pedidos que recibieron algo. Al que ya no le falta nada le
 // deja el aviso al depósito en la cola (pedido.repuesto).
 func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *string, por string) ([]Repuesto, error) {
+	return ReponerPrimero(ctx, tx, stocks, usuario, por, "")
+}
+
+// ReponerPrimero es Reponer, pero lo que entra va primero a los faltantes de
+// `pedido` (el traslado que se pidió para él, «Traer de otra sucursal») y
+// después, lo que sobre, a los demás, el más viejo primero.
+func ReponerPrimero(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *string, por, pedido string) ([]Repuesto, error) {
 	if len(stocks) == 0 {
 		return nil, nil
 	}
@@ -541,8 +656,8 @@ func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *s
 			FROM pedido_faltantes f JOIN orders o ON o.id = f.order_id
 			LEFT JOIN order_items oi ON oi.id = f.order_item_id
 			WHERE f.variant_id = $1 AND f.branch_id = $2 AND f.estado = 'abierto'
-			ORDER BY f.created_at, f.id
-			FOR UPDATE OF f`, s.Variante, s.Sucursal)
+			ORDER BY f.order_id::text = $3 DESC, f.created_at, f.id
+			FOR UPDATE OF f`, s.Variante, s.Sucursal, pedido)
 		if err != nil {
 			return nil, err
 		}
@@ -576,24 +691,42 @@ func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *s
 				break
 			}
 			faltaEnStock := ventas.UnidadesDeStock(a.falta, a.factor)
-			darEnStock := math.Min(libre, faltaEnStock)
+			// De defensa: nunca más de lo que el renglón tiene sin apartar
+			// (lo pendiente menos lo ya reservado). Si un remito se llevó lo
+			// que faltaba (la carrera del 27/12), el faltante sobra y una
+			// reserva de más quedaba activa para siempre.
+			var pendiente, reservado float64
+			if err := tx.QueryRow(ctx, `SELECT (`+pendienteDelRenglon+`)::float8,
+				coalesce((SELECT sum(r.cantidad) FROM stock_reservations r WHERE r.order_item_id = oi.id AND r.estado = 'activa'), 0)::float8
+				FROM order_items oi WHERE oi.id = $1`, *a.item).Scan(&pendiente, &reservado); err != nil {
+				return nil, err
+			}
+			tope := math.Max(0, ventas.CantidadDeStock(ventas.UnidadesDeStock(pendiente, a.factor)-reservado))
+			necesita := math.Min(faltaEnStock, tope)
+			darEnStock := ventas.CantidadDeStock(math.Min(libre, necesita))
 			// En la unidad del renglón; si se completa, exacto (sin restos
 			// de redondeo que lo dejen abierto por 0,001).
 			dar := ventas.CantidadDeStock(darEnStock / a.factor)
-			completo := darEnStock >= faltaEnStock-0.0005
+			completo := darEnStock >= necesita-0.0005
 			if completo {
 				dar = a.falta
 			}
 			if !(dar > 0) {
 				continue
 			}
-			if err := reservas.VolverAReservar(ctx, tx, []reservas.ReservaDeVuelta{{OrderID: a.pedido, OrderItemID: *a.item,
-				VariantID: s.Variante, BranchID: s.Sucursal, Cantidad: darEnStock}}); err != nil {
-				return nil, err
+			if darEnStock > 0 {
+				if err := reservas.VolverAReservar(ctx, tx, []reservas.ReservaDeVuelta{{OrderID: a.pedido, OrderItemID: *a.item,
+					VariantID: s.Variante, BranchID: s.Sucursal, Cantidad: darEnStock}}); err != nil {
+					return nil, err
+				}
+			}
+			resolucion := "Llegó con " + por
+			if necesita < faltaEnStock-0.0005 {
+				resolucion = "Ya estaba apartado (" + por + ")"
 			}
 			if completo {
 				_, err = tx.Exec(ctx, `UPDATE pedido_faltantes SET repuesto = cantidad, estado = 'repuesto', resuelto_at = now(), resolucion = $2
-					WHERE id = $1`, a.id, "Llegó con "+por)
+					WHERE id = $1`, a.id, resolucion)
 			} else {
 				_, err = tx.Exec(ctx, `UPDATE pedido_faltantes SET repuesto = least(repuesto + $2::numeric, cantidad) WHERE id = $1`,
 					a.id, jsmath.Texto(dar))
@@ -602,6 +735,9 @@ func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *s
 				return nil, err
 			}
 			nota := "Llegó " + cuanto(dar, a.unidad, a.descripcion) + " con " + por
+			if darEnStock <= 0 {
+				nota = "Ya no falta " + cuanto(dar, a.unidad, a.descripcion) + ": estaba apartado"
+			}
 			if !completo {
 				nota += " · faltan " + formato.Cantidad(ventas.CantidadDeStock(a.falta-dar))
 			}
@@ -640,8 +776,21 @@ func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *s
 // Stocks son los stocks (variante, sucursal) de los faltantes abiertos de un
 // renglón: quien los va a consumir los suma a sus candados.
 func Stocks(ctx context.Context, db Consultor, orderItemID string) ([]reservas.Stock, error) {
+	return stocksDe(ctx, db, `order_item_id = $1`, orderItemID)
+}
+
+// StocksDelPedido son los stocks de todos los faltantes abiertos del pedido:
+// quien los cierra (CerrarDelPedido) toma antes esos candados, en el orden de
+// siempre (pedido → stock → filas de pedido_faltantes). Cerrarlos primero y
+// pedir el stock después se trababa con Reponer, que tiene el stock y quiere
+// esas filas (40P01).
+func StocksDelPedido(ctx context.Context, db Consultor, pedido string) ([]reservas.Stock, error) {
+	return stocksDe(ctx, db, `order_id = $1`, pedido)
+}
+
+func stocksDe(ctx context.Context, db Consultor, donde, id string) ([]reservas.Stock, error) {
 	filas, err := db.Query(ctx, `SELECT DISTINCT variant_id::text, branch_id::text FROM pedido_faltantes
-		WHERE order_item_id = $1 AND estado = 'abierto'`, orderItemID)
+		WHERE `+donde+` AND estado = 'abierto'`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -727,7 +876,8 @@ func Consumir(ctx context.Context, tx pgx.Tx, orderItemID string, cantidad float
 }
 
 // CerrarDelPedido da por anulados los faltantes abiertos de un pedido que se
-// cancela: ya no espera nada.
+// cancela: ya no espera nada. Quien llama ya tomó los candados de
+// StocksDelPedido (y la fila del pedido).
 func CerrarDelPedido(ctx context.Context, tx pgx.Tx, pedido, resolucion string) error {
 	_, err := tx.Exec(ctx, `UPDATE pedido_faltantes SET estado = 'anulado', resuelto_at = now(), resolucion = $2
 		WHERE order_id = $1 AND estado = 'abierto'`, pedido, resolucion)

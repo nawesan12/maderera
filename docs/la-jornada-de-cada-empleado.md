@@ -518,6 +518,30 @@ ofrecía reponer 5 que no salieron. Ahora es lo pedido menos lo que queda por
 entregar y lo devuelto (`lib/pedidos/faltantes.ts`). Los dos botones miran
 cantidades distintas del mismo renglón y no se pisan.
 
+Revisión del 27/12 (de solo lectura, comprobada con pruebas):
+
+- **Lo libre de la sucursal se aparta en el acto**: físico 10, dos
+  reservadas y una rota dejaba el pedido «esperando» con ocho en el estante
+  y avisaba al vendedor. Ahora se da de baja la rota y se aparta otra; el
+  faltante (y el aviso) es solo por lo que no hay.
+- **El físico baja donde bajó la reserva** (cada sucursal lo suyo); lo del
+  renglón sin reserva (lo que suma un corte) baja de la sucursal de salida.
+- **La rotura no es costo de ventas**: el movimiento lleva documento
+  «faltante» y el cierre lo asienta contra Diferencias de inventario con su
+  texto («Rotura en el pedido PED-…»); la 01250 corrige los ya grabados.
+- **Candados**: la fila del pedido se bloquea con `FOR NO KEY UPDATE` en
+  todo el backend (con `FOR UPDATE`, Reponer —con el stock, escribiendo en
+  el pedido que esperaba— y el remito, el faltante o la cancelación de ese
+  pedido se trababan, 40P01); la cancelación y la anulación toman el stock
+  de sus faltantes antes de cerrarlos; los que reponen reintentan
+  (`plataforma.EnTransaccion`).
+- **El remito toma el pedido antes de leer** lo que falta, y Reponer nunca
+  aparta más que lo pendiente menos lo reservado.
+- **El corte terminado y el retiro de una parte** no dejan «listo» (ni le
+  avisan al cliente) un pedido que espera mercadería.
+- **Traer de otra sucursal** manda el traslado a nombre del pedido (01251):
+  al recibirlo, va a ese y no al más viejo de la medida.
+
 ## Pruebas
 
 - `nice npx tsc --noEmit`: sin errores.

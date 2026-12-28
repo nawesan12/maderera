@@ -35,3 +35,31 @@ func TestAjustesDeStockEnLosAsientos(t *testing.T) {
 		t.Errorf("el alta: %+v", x)
 	}
 }
+
+// La rotura que el depósito anota preparando un pedido (faltantes.Anotar,
+// documento «faltante») es una pérdida: va a Diferencias de inventario con
+// su texto, no a Costo de ventas como la reposición sin cargo ni como
+// «Ajuste de stock».
+func TestLaRoturaDelPedidoEsDiferenciaDeInventario(t *testing.T) {
+	e := armar(t)
+	placa, _ := e.catalogo(t)
+	pedido := e.id(t, `insert into orders (numero, contacto_nombre, branch_id, estado, total) values ('PED-1400', 'Lucía Sim', $1, 'preparando', 1) returning id`, e.central)
+	e.exec(t, `insert into inventory_movements (variant_id, branch_id, type, qty, note, costo_unitario, created_at, documento_tipo, documento_id) values
+		($1, $2, 'egreso', -2, 'Rotura en el pedido PED-1400 (5 → 3) · golpeada', 6619.30, '2026-11-10T15:00:00Z', 'faltante', $3),
+		($1, $2, 'egreso', -1, 'Faltante en el pedido PED-1400 (3 → 2)', 6619.30, '2026-11-11T15:00:00Z', 'faltante', $3)`,
+		placa, e.central, pedido)
+	a := DelCircuito(e.asientosDe(t, "2026-11"), "")
+	if n := cuenta(a, Cuentas.CostoDeVentas); n != 0 {
+		t.Errorf("costo de ventas: %v (una rotura no es mercadería entregada)", n)
+	}
+	if n := cuenta(a, Cuentas.DiferenciasDeInventario); n != 19857.90 {
+		t.Errorf("diferencias de inventario: %v", n)
+	}
+	if x := buscarAsiento(a, "Rotura en el pedido PED-1400 · Fenólico 18 mm · Casa Central"); x == nil ||
+		cuenta([]Asiento{*x}, Cuentas.DiferenciasDeInventario) != 13238.60 || cuenta([]Asiento{*x}, Cuentas.Mercaderias) != -13238.60 {
+		t.Errorf("la rotura: %+v", x)
+	}
+	if x := buscarAsiento(a, "Faltante en el pedido PED-1400 · Fenólico 18 mm · Casa Central"); x == nil || !x.Balancea {
+		t.Errorf("el faltante: %+v", x)
+	}
+}

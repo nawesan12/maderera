@@ -9,7 +9,7 @@ para: admin
 
    ![](/manual/olvido-la-contrasena-1.jpg)
 
-3. Tocá **Sí, blanquear**: la contraseña vieja deja de servir y se le cierra el panel.
+3. Tocá **Blanquear**: la contraseña vieja deja de servir y se le cierra el panel.
 
 4. Le llega un correo con un link para elegir una nueva. Si no le llega, tocá **Mandar por WhatsApp**.
 

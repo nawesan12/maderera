@@ -13,7 +13,7 @@ para: admin
 
    ![](/manual/puesto-o-baja-2.jpg)
 
-4. Tocá **Sí, dar de baja**: deja de entrar al panel y al mostrador en ese mismo momento, y su PIN deja de servir.
+4. Tocá **Dar de baja** en la ventanita: deja de entrar al panel y al mostrador en ese mismo momento, y su PIN deja de servir.
 
    ![](/manual/puesto-o-baja-3.jpg)
 

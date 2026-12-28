@@ -11,7 +11,7 @@ para: admin
 
    ![](/manual/cheques-que-vencen-2.jpg)
 
-3. Cuando llevás uno al banco, tocá **Depositar** y después **Sí, lo deposité**.
+3. Cuando llevás uno al banco, tocá **Depositar** y después **Lo deposité**.
 
    ![](/manual/cheques-que-vencen-3.jpg)
 

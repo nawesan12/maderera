@@ -271,6 +271,10 @@ func TestFaltaParcialSaleLoQueHay(t *testing.T) {
 	if err := remito(3); err != nil {
 		t.Fatalf("3 de 5: %v", err)
 	}
+	// Lo que queda es lo que falta: no está listo para retirar.
+	if st := e.texto(t, `select estado::text from orders where id = $1`, pedido); st != "preparando" {
+		t.Errorf("después de retirar lo que había: %s", st)
+	}
 	if f, r := e.fisico(t, e.placa), e.reservado(t, e.placa); f != 0 || r != 0 {
 		t.Errorf("después del remito: físico %v, reservado %v", f, r)
 	}

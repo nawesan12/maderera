@@ -23,6 +23,7 @@ import (
 	"mjbj/internal/catalogo"
 	"mjbj/internal/cola"
 	"mjbj/internal/entregas"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
 	"mjbj/internal/plataforma"
@@ -772,10 +773,20 @@ func (s *Servicio) listoConElCorte(ctx context.Context, ses *auth.Sesion, corte,
 			pedido).Scan(&soloElCorte); err != nil {
 			return err
 		}
-		if faltan > 0 || (origen != "mostrador" && !todos && !soloElCorte) {
+		// Con algo que espera mercadería (faltantes) no está listo: el
+		// cliente recibía «listo para retirar» con una placa que no está.
+		var espera bool
+		if err := tx.QueryRow(ctx, `SELECT `+faltantes.CondicionEspera+` FROM orders o WHERE o.id = $1`, pedido).Scan(&espera); err != nil {
+			return err
+		}
+		if faltan > 0 || espera || (origen != "mostrador" && !todos && !soloElCorte) {
 			// Sigue en su estado, con el renglón en el historial.
+			nota := "Corte " + numero + " terminado"
+			if espera && faltan == 0 {
+				nota += " · espera mercadería"
+			}
 			_, err := tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id) VALUES ($1, $2::estado_pedido, $3, $4)`,
-				pedido, estado, "Corte "+numero+" terminado", usuario)
+				pedido, estado, nota, usuario)
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE orders SET estado = 'listo', updated_at = now() WHERE id = $1`, pedido); err != nil {

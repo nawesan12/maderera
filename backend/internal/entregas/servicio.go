@@ -696,13 +696,19 @@ func crearEnTransaccion(ctx context.Context, tx pgx.Tx, f FormRemito, usuario, v
 		if err != nil {
 			return nil, nil, err
 		}
-		if len(cortes) == 0 {
+		// Lo que queda espera mercadería (faltantes): tampoco está listo,
+		// como no lo deja «Marcar listo».
+		var espera bool
+		if err := tx.QueryRow(ctx, `SELECT `+faltantes.CondicionEspera+` FROM orders o WHERE o.id = $1`, f.OrderID).Scan(&espera); err != nil {
+			return nil, nil, err
+		}
+		if len(cortes) == 0 && !espera {
 			if err := pasarA(ctx, tx, f.OrderID, "listo", "Remito "+numero+": se retiró una parte", usuario, false); err != nil {
 				return nil, nil, err
 			}
 		} else if pedido.estado == "pendiente" {
 			// Pero ya no está «Sin preparar»: salió una parte y lo que
-			// queda espera el corte (mes simulado, PED-1153: quedaba «Sin
+			// queda espera el corte o la mercadería (mes simulado, PED-1153: quedaba «Sin
 			// preparar», con una entrega firmada y sin «Preparar»).
 			if err := pasarA(ctx, tx, f.OrderID, "preparando", "Remito "+numero+": se retiró una parte", usuario, false); err != nil {
 				return nil, nil, err

@@ -8,7 +8,7 @@ import { PLANTILLAS_BASE } from "@/lib/whatsapp/plantillas-base";
 import { leerPlantilla, marcadores, nombreParaMostrar } from "@/lib/whatsapp/plantillas";
 import { numeroLegible } from "@/lib/whatsapp/numeros";
 import { urlBase } from "@/lib/pagos/config";
-import { fechaCorta, fechaHora } from "@/lib/formato";
+import { fechaCorta, fechaHora, formatearDecimal } from "@/lib/formato";
 import { CATEGORIAS_COBRO, dolares, NOMBRE_CATEGORIA, tarifaLegible } from "@/lib/whatsapp/costos";
 import { FilaAviso } from "./aviso";
 import { ConfiguracionDelBot } from "./bot";
@@ -206,7 +206,7 @@ export default async function ConfiguracionWhatsappPage() {
                       {d.cobrados}
                       {d.estimados > 0 && <span className="text-muted-foreground"> + {d.estimados}</span>}
                     </td>
-                    <td className="tabular px-4 py-2 text-right">{d.usd.toFixed(2).replace(".", ",")}</td>
+                    <td className="tabular px-4 py-2 text-right">{formatearDecimal(d.usd, 2)}</td>
                   </tr>
                 );
               })}
@@ -214,7 +214,7 @@ export default async function ConfiguracionWhatsappPage() {
                 <td className="px-4 py-2" colSpan={3}>
                   Total estimado <span className="font-normal text-muted-foreground">(sin impuestos)</span>
                 </td>
-                <td className="tabular px-4 py-2 text-right">{gasto.usd.toFixed(2).replace(".", ",")}</td>
+                <td className="tabular px-4 py-2 text-right">{formatearDecimal(gasto.usd, 2)}</td>
               </tr>
             </tbody>
           </table>

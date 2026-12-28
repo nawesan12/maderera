@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { darDeBajaAlCliente } from "../actions";
 
 import { boton } from "@/components/ui/boton";
+import { fechaCorta } from "@/lib/formato";
 const MOTIVOS = [
   { valor: "cerro", texto: "Cerró" },
   { valor: "fallecio", texto: "Falleció" },
@@ -100,7 +101,7 @@ export function AvisoDeBaja({
 }) {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
-  const dia = new Date(fecha).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
+  const dia = fechaCorta.format(new Date(fecha));
   return (
     <div className="tarjeta-hundida flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-base" data-baja>
       <UserMinus className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />

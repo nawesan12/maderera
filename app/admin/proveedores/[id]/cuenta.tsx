@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, SlidersHorizontal } from "lucide-react";
-import { formatearMonto, importeDelCampo, importeIlegible } from "@/lib/formato";
+import { formatearMonto, importeDelCampo, importeIlegible, fechaCorta } from "@/lib/formato";
 import { Opciones } from "@/components/admin/formulario";
 import {
   registrarMovimientoDeProveedor,
@@ -91,13 +91,7 @@ function nombreDelMovimiento(m: Movimiento): { titulo: string; numero: string | 
   return { titulo: TIPOS[m.tipo] ?? m.tipo, numero: m.referencia };
 }
 
-const fechaDelRenglon = (d: Date) =>
-  new Date(d).toLocaleDateString("es-AR", {
-    timeZone: "America/Argentina/Buenos_Aires",
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-  });
+const fechaDelRenglon = (d: Date) => fechaCorta.format(new Date(d));
 
 /**
  * El libro de la cuenta, con el saldo de cada renglón.

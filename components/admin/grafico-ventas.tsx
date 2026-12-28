@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { moneda, montoAbreviado } from "@/lib/formato";
 
 /**
  * Ventas por sucursal, mes a mes.
@@ -53,19 +54,8 @@ function seriesDe(datos: Punto[]) {
 
 const totalDe = (p: Punto, i: number) => p.sucursales[i]?.total ?? 0;
 
-const moneda = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
-
-/** En los ejes los importes van cortos: "$9,2 M" en vez de "$9.200.000". */
-function abreviar(valor: number) {
-  if (valor >= 1_000_000)
-    return `$${(valor / 1_000_000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} M`;
-  if (valor >= 1_000) return `$${Math.round(valor / 1_000)} mil`;
-  return `$${valor}`;
-}
+/** En los ejes los importes van cortos: «$ 9,2 M» en vez de «$ 9.200.000». */
+const abreviar = montoAbreviado;
 
 /*
  * Coordenadas del dibujo. El ancho del viewBox es el ancho medido de la

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CalendarClock, Check, Copy, History, KeyRound, Loader2, MessageCircle, MonitorSmartphone, MoreHorizontal, UserMinus, UserPlus, X } from "lucide-react";
 import { CampoFecha } from "@/components/ui/campo-fecha";
 import { aPantalla } from "@/lib/fecha-texto";
-import { hoyEnArgentina } from "@/lib/formato";
+import { hoyEnArgentina, fechaLarga } from "@/lib/formato";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SesionesAbiertas } from "@/components/admin/sesiones-abiertas";
 import {
@@ -415,12 +415,7 @@ interface ExPersona {
 export function FilaDeBaja({ persona }: { persona: ExPersona }) {
   const [cambiando, empezar] = useTransition();
   const [link, setLink] = useState<{ url: string; nombre: string } | null>(null);
-  const fecha = new Date(persona.baja).toLocaleDateString("es-AR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "America/Argentina/Buenos_Aires",
-  });
+  const fecha = fechaLarga.format(new Date(persona.baja));
   return (
     <li className="px-4 py-4 sm:px-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

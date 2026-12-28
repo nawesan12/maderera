@@ -318,7 +318,7 @@ export function Escenario({
                   onPointerCancel={() => setArrastre(null)}
                   onKeyDown={moverConTeclado}
                   aria-label={`Mover el texto. Ahora: ${nombreDePosicion(d.posicionTexto)}. Arrastralo o usá las flechas.`}
-                  className={`absolute z-30 inline-flex h-11 touch-none items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-[#2c2621] shadow-[0_4px_14px_-4px_rgb(0_0_0/0.5)] transition-transform select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accion ${
+                  className={`absolute z-30 inline-flex h-11 touch-none items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-oscuro-marca shadow-[0_4px_14px_-4px_rgb(0_0_0/0.5)] transition-transform select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accion ${
                     arrastre ? "cursor-grabbing scale-105" : "cursor-grab hover:scale-105"
                   }`}
                   style={{
@@ -333,7 +333,7 @@ export function Escenario({
               )}
 
               {soltando && (
-                <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#2c2621]/70 text-white backdrop-blur-[2px]">
+                <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-oscuro-marca/70 text-white backdrop-blur-[2px]">
                   <Upload className="h-8 w-8" aria-hidden />
                   <span className="px-4 text-center text-base font-semibold">Soltala para cambiar {nombreImagen}</span>
                 </div>
@@ -369,7 +369,7 @@ export function Escenario({
             diapositivas y eligen la que se edita. */}
         {total > 1 && (
           <div className="mt-3 flex items-center justify-center">
-            <div className="flex items-center gap-1 rounded-full bg-[#2c2621]/85 px-1.5 py-1 text-white shadow-sm">
+            <div className="flex items-center gap-1 rounded-full bg-oscuro-marca/85 px-1.5 py-1 text-white shadow-sm">
               <button
                 type="button"
                 onClick={() => alElegir((indice - 1 + total) % total)}

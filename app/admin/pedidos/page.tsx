@@ -7,7 +7,7 @@ import {
   Tablero,
 } from "@/components/admin/kanban";
 import { formatearMonto, haceCuanto, plural } from "@/components/admin/formato";
-import { cantidadConUnidad } from "@/lib/formato";
+import { cantidadConUnidad, fechaCorta } from "@/lib/formato";
 import { diasDesde, hoyEnArgentina } from "@/lib/formato";
 import { diaCortoDeEntrega, estaAtrasado } from "@/lib/entregas/atraso";
 import { BuscadorPedidos } from "./buscador";
@@ -425,7 +425,7 @@ async function Historial({
               fecha={
                 sinCobrar && p.entregadoAt
                   ? haceCuanto(p.entregadoAt)
-                  : p.createdAt.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })
+                  : fechaCorta.format(p.createdAt)
               }
               urgente={sinCobrar && Boolean(p.entregadoAt)}
               monto={estado === "sin-cobrar" && p.sinCobrar != null ? p.sinCobrar : undefined}

@@ -192,7 +192,7 @@ export function Campo({
       data-campo={campo.clave}
       onFocus={() => alEnfocar(campo.clave)}
       onPointerDown={() => alEnfocar(campo.clave)}
-      className={`-mx-3 scroll-mt-28 space-y-2 rounded-xl px-3 py-3 transition-colors ${activo ? "bg-naranja-tenue ring-2 ring-[#ec7d38]/60" : ""}`}
+      className={`-mx-3 scroll-mt-28 space-y-2 rounded-xl px-3 py-3 transition-colors ${activo ? "bg-naranja-tenue ring-2 ring-marca-naranja/60" : ""}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">

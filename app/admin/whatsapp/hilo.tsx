@@ -887,7 +887,7 @@ function EstadoEntrega({ estado }: { estado: string }) {
 
   return (
     <CheckCheck
-      className={`h-4 w-4 ${estado === "leido" ? "text-blue-600" : ""}`}
+      className={`h-4 w-4 ${estado === "leido" ? "estado-info text-[var(--estado-tinta)]" : ""}`}
       aria-label={estado === "leido" ? "Leído" : "Entregado"}
     />
   );

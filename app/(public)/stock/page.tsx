@@ -31,7 +31,7 @@ const estilo: Record<StockLevel, { clase: string; texto: keyof typeof DISPONIBIL
   // Las palabras se editan en el panel (Catálogo › Disponibilidad).
   alto: { clase: "bg-brand-green/15 text-verde-whatsapp", texto: "hay" },
   medio: { clase: "bg-brand-green/15 text-verde-whatsapp", texto: "hay" },
-  bajo: { clase: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-300", texto: "pocas" },
+  bajo: { clase: "estado-espera bg-[var(--estado-fondo)] text-[var(--estado-tinta)]", texto: "pocas" },
   "sin-stock": { clase: "bg-muted text-muted-foreground", texto: "sinStock" },
 };
 

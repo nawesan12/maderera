@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Ban, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import { formatearMontoContable } from "@/lib/formato";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,6 @@ import { rechazarChequeDesdeLaFicha } from "@/app/admin/cobros-actions";
 import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin";
 
 import { boton } from "@/components/ui/boton";
-const PESOS = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2 });
 
 /**
  * «Rechazado»: el banco devolvió un cheque que entregó el cliente (H272). Lo
@@ -97,7 +97,7 @@ export function RechazarCheque({
               {nombre}, {devolver ? "devuelto al cliente" : "rechazado"}
             </DialogTitle>
             <DialogDescription className="text-base">
-              {PESOS.format(importe)} vuelven a la cuenta{cliente ? ` de ${cliente}` : ""} con una nota de débito.
+              {formatearMontoContable(importe)} vuelven a la cuenta{cliente ? ` de ${cliente}` : ""} con una nota de débito.
             </DialogDescription>
           </DialogHeader>
 

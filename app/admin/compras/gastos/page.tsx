@@ -19,6 +19,7 @@ import { fechaCorta, formatearMonto } from "@/lib/formato";
 import { CargarGasto } from "./cargar";
 import { AnularGasto } from "./anular";
 
+import { nombreDelMesDe } from "@/lib/mes";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -70,10 +71,7 @@ export default async function GastosPage({
   const gastos =
     circuito === "todos" ? todos : todos.filter((g) => g.circuito === circuito);
 
-  const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
-    "es-AR",
-    { month: "long", year: "numeric" },
-  );
+  const etiqueta = nombreDelMesDe(periodo.anio, periodo.mes);
   const total = porCategoria.reduce((s, c) => s + Number(c.total), 0);
 
   return (

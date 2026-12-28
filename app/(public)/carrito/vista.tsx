@@ -170,8 +170,8 @@ export function VistaDelCarrito({
             )}
 
             {conPrecioDesactualizado > 0 && (
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                <p className="flex items-start gap-2 text-sm text-amber-900">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 estado-espera rounded-xl bg-[var(--estado-fondo)] px-4 py-3">
+                <p className="flex items-start gap-2 text-sm text-[var(--estado-tinta)]">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   {conPrecioDesactualizado === 1
                     ? tx.precioCambio

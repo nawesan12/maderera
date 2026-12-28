@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { moneda, montoAbreviado } from "@/lib/formato";
 
 /**
  * Lo vendido mes a mes.
@@ -29,19 +30,8 @@ export interface PuntoMensual {
   total: number;
 }
 
-const moneda = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
-
-/** En el eje los importes van cortos: "$9,2 M" en vez de "$9.200.000". */
-function abreviar(valor: number): string {
-  if (valor >= 1_000_000)
-    return `$${(valor / 1_000_000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} M`;
-  if (valor >= 1_000) return `$${Math.round(valor / 1_000)} mil`;
-  return `$${Math.round(valor)}`;
-}
+/** En los ejes los importes van cortos: «$ 9,2 M» en vez de «$ 9.200.000». */
+const abreviar = montoAbreviado;
 
 const ANCHO = 720;
 const ALTO = 230;

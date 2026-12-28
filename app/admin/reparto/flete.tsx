@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Check, Loader2, Receipt } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CampoImporte } from "@/components/admin/campo-importe";
-import { formatearMonto, importeDelCampo, importeIlegible, importeParaElCampo } from "@/lib/formato";
+import { formatearMonto, importeDelCampo, importeIlegible, importeParaElCampo, diaCorto } from "@/lib/formato";
 import { cargarGasto } from "@/app/admin/compras/gastos/actions";
 
 export interface FleteDelViaje {
@@ -170,7 +170,7 @@ function AnotarGasto({
   const [medio, setMedio] = useState<(typeof MEDIOS)[number]["valor"]>("transferencia");
   const [sucursal, setSucursal] = useState(sucursales[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
-  const dia = new Date(`${fecha}T00:00:00Z`).toLocaleDateString("es-AR", { day: "numeric", month: "numeric", timeZone: "UTC" });
+  const dia = diaCorto.format(new Date(`${fecha}T00:00:00Z`));
 
   function anotar() {
     empezar(async () => {

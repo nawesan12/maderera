@@ -542,7 +542,7 @@ export function EditorDelCarrusel({
       {deshacer && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#2c2621] px-4 py-3 text-white shadow-lg dark:bg-card dark:text-foreground"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-oscuro-marca px-4 py-3 text-white shadow-lg dark:bg-card dark:text-foreground"
         >
           <p className="min-w-0 text-[15px]">
             Borraste <span className="font-semibold">«{deshacer.nombre}»</span>.

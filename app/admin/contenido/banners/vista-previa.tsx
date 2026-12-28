@@ -108,7 +108,7 @@ export function VistaPrevia({
       {/* El escenario: el aviso va sobre el sitio oscurecido, como se abre. */}
       <div
         className={`overflow-hidden rounded-2xl p-3 sm:p-5 ${
-          ubicacion === "franja" ? "bg-[#2c2621]/80" : "bg-muted/70"
+          ubicacion === "franja" ? "bg-oscuro-marca/80" : "bg-muted/70"
         }`}
       >
         <Escalado

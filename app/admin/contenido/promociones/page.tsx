@@ -7,6 +7,7 @@ import { requireStaff } from "@/lib/dal/session";
 import { fechaParaInput, listarPromosDelPanel } from "@/lib/dal/admin/contenido";
 import { EditorDePromo } from "./editor";
 
+import { diaCorto } from "@/lib/formato";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -130,5 +131,5 @@ export default async function PromocionesPage() {
 }
 
 function dia(f: Date): string {
-  return f.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+  return diaCorto.format(f);
 }

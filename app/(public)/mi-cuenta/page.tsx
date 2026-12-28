@@ -329,7 +329,7 @@ function MedidorCredito({
             excedido
               ? "bg-destructive"
               : porcentaje > 80
-                ? "bg-amber-500"
+                ? "estado-espera bg-[var(--estado-acento)]"
                 : "bg-brand-orange"
           }`}
           style={{ width: `${Math.max(porcentaje, usado > 0 ? 3 : 0)}%` }}

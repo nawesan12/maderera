@@ -7,7 +7,7 @@ import { MisComprobantes } from "./mis-comprobantes";
 import { libroIvaCompras } from "@/lib/dal/admin/compras-fiscal";
 import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
-import { fechaCorta } from "@/lib/formato";
+import { fechaCorta, formatearMontoContable } from "@/lib/formato";
 import {
   daCreditoFiscal,
   nombreComprobanteCompra,
@@ -15,15 +15,11 @@ import {
 } from "@/lib/fiscal/comprobantes-compra";
 
 import { boton } from "@/components/ui/boton";
+import { nombreDelMesDe } from "@/lib/mes";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
 export const metadata: Metadata = { title: "Libro IVA compras" };
-
-const moneda = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-});
 
 /** Las columnas de importes; las que no son «siempre» salen si el mes tiene algo. */
 const COLUMNAS = [
@@ -55,10 +51,7 @@ export default async function LibroIvaComprasPage({
   const { periodo: crudo } = await searchParams;
   // Sin mes elegido, el que se declara (el anterior), como ARCA.
   const periodo = leerPeriodoMensual(crudo ?? mesADeclarar(), new Date());
-  const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
-    "es-AR",
-    { month: "long", year: "numeric" },
-  );
+  const etiqueta = nombreDelMesDe(periodo.anio, periodo.mes);
 
   const libro = await libroIvaCompras(periodo.desde, periodo.hasta);
   const columnas = COLUMNAS.filter((c) => c.siempre || libro.filas.some((f) => f[c.clave] !== 0));
@@ -120,17 +113,17 @@ export default async function LibroIvaComprasPage({
         <article className="tarjeta p-4">
           <p className="text-sm text-muted-foreground">Neto de compras</p>
           <p className="tabular mt-0.5 text-2xl font-bold">
-            {moneda.format(libro.totales.neto)}
+            {formatearMontoContable(libro.totales.neto)}
           </p>
         </article>
         <article className="tarjeta p-4">
           <p className="text-sm text-muted-foreground">IVA crédito computable</p>
           <p className="tabular mt-0.5 text-2xl font-bold">
-            {moneda.format(computable)}
+            {formatearMontoContable(computable)}
           </p>
           {Math.abs(total - computable) >= 0.01 && (
             <p className="mt-1 text-sm text-muted-foreground">
-              {moneda.format(total - computable)} en comprobantes que no
+              {formatearMontoContable(total - computable)} en comprobantes que no
               discriminan IVA: no se computa.
             </p>
           )}
@@ -138,7 +131,7 @@ export default async function LibroIvaComprasPage({
         <article className="tarjeta p-4">
           <p className="text-sm text-muted-foreground">Percepciones sufridas</p>
           <p className="tabular mt-0.5 text-2xl font-bold">
-            {moneda.format(libro.totales.percepciones)}
+            {formatearMontoContable(libro.totales.percepciones)}
           </p>
         </article>
       </section>
@@ -170,11 +163,11 @@ export default async function LibroIvaComprasPage({
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="tabular text-base font-medium">{moneda.format(f.total)}</p>
-                  <p className="tabular text-sm text-muted-foreground">neto {moneda.format(f.neto)}</p>
-                  {iva !== 0 && <p className="tabular text-sm text-muted-foreground">IVA {moneda.format(iva)}</p>}
+                  <p className="tabular text-base font-medium">{formatearMontoContable(f.total)}</p>
+                  <p className="tabular text-sm text-muted-foreground">neto {formatearMontoContable(f.neto)}</p>
+                  {iva !== 0 && <p className="tabular text-sm text-muted-foreground">IVA {formatearMontoContable(iva)}</p>}
                   {f.percepciones !== 0 && (
-                    <p className="tabular text-sm text-muted-foreground">perc. {moneda.format(f.percepciones)}</p>
+                    <p className="tabular text-sm text-muted-foreground">perc. {formatearMontoContable(f.percepciones)}</p>
                   )}
                 </div>
               </li>
@@ -222,7 +215,7 @@ export default async function LibroIvaComprasPage({
                     <Importe key={c.clave} valor={f[c.clave]} />
                   ))}
                   <td className="tabular whitespace-nowrap px-3 py-3 text-right font-medium">
-                    {moneda.format(f.total)}
+                    {formatearMontoContable(f.total)}
                   </td>
                 </tr>
               ))}
@@ -236,7 +229,7 @@ export default async function LibroIvaComprasPage({
                   <Importe key={c.clave} valor={libro.totales[c.clave]} />
                 ))}
                 <td className="tabular whitespace-nowrap px-3 py-3.5 text-right">
-                  {moneda.format(libro.totales.total)}
+                  {formatearMontoContable(libro.totales.total)}
                 </td>
               </tr>
             </tfoot>
@@ -263,7 +256,7 @@ function Importe({ valor }: { valor: number }) {
       {valor === 0 ? (
         <span className="text-muted-foreground">—</span>
       ) : (
-        moneda.format(valor)
+        formatearMontoContable(valor)
       )}
     </td>
   );

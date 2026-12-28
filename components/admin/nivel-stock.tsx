@@ -17,7 +17,7 @@ const BARRA_DEL_ESTADO: Record<EstadoEnSucursal, string> = {
   faltante: "bg-destructive",
   "sin-stock": "bg-border",
   reponer: "bg-brand-orange",
-  "va-bajando": "bg-amber-400",
+  "va-bajando": "estado-espera bg-[var(--estado-acento)]",
   bien: "bg-saldo-favor",
 };
 

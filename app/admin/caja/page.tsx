@@ -13,7 +13,7 @@ import {
   turnosParaAsignar,
   ventasSinCaja,
 } from "@/lib/dal/admin/cajas-fisicas";
-import { diaCorto, fechaHora, formatearImporte, formatearMonto, haceCuanto, hora, hoyEnArgentina, plural } from "@/lib/formato";
+import { diaCorto, fechaHora, formatearImporte, formatearMonto, haceCuanto, hora, hoyEnArgentina, plural, fechaCorta } from "@/lib/formato";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { Vacio } from "@/components/admin/vacio";
@@ -631,7 +631,7 @@ export default async function CajaPage({
                   // factura que sigue viva.
                   <tr key={v.orderId} className={v.anulada ? "bg-hundida/60 text-muted-foreground" : ""}>
                     <td className="tabular px-5 py-3 text-muted-foreground">
-                      {v.createdAt.toLocaleDateString("es-AR", { timeZone: ZONA })}
+                      {fechaCorta.format(v.createdAt)}
                       <span className="block text-sm">
                         {/* En 24 h, como todo el panel (lib/formato): el
                             `toLocaleTimeString` de antes decía «12:16 a. m.». */}
@@ -724,11 +724,7 @@ export default async function CajaPage({
                     {/* Con el día: la lista es del mes entero, y la hora sola
                         no ubica una venta del 3 frente a una del 17. */}
                     <span className="tabular">
-                      {v.createdAt.toLocaleDateString("es-AR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        timeZone: ZONA,
-                      })}{" "}
+                      {diaCorto.format(v.createdAt)}{" "}
                       {hora.format(v.createdAt)}
                     </span>
                     {" · "}

@@ -109,11 +109,11 @@ var mediosImpresos = map[string]string{
 }
 
 // MedioConCuotas es el medio del cobro de la caja con la marca y las cuotas
-// de la tarjeta («Tarjeta de crédito · Naranja · 6 cuotas»); los demás, la
-// clave del medio (recorrido M4-020).
+// de la tarjeta («Crédito · Naranja · 6 cuotas»); los demás, la clave del
+// medio (recorrido M4-020).
 func MedioConCuotas(p CobroDelPedido) string {
 	n, ok := mediosImpresos[p.Medio]
-	if !ok || !strings.HasPrefix(n, "Tarjeta") || (p.Tarjeta == nil && p.Cuotas <= 1) {
+	if !ok || !esTarjeta(n) || (p.Tarjeta == nil && p.Cuotas <= 1) {
 		return p.Medio
 	}
 	if p.Tarjeta != nil {
@@ -123,6 +123,18 @@ func MedioConCuotas(p CobroDelPedido) string {
 		n += " · " + strconv.Itoa(p.Cuotas) + " cuotas"
 	}
 	return n
+}
+
+// esTarjeta dice si el nombre impreso es el de una tarjeta, solo o con su
+// marca y cuotas («Crédito · Naranja · 6 cuotas»). Desde el glosario
+// (docs/glosario.md) las tarjetas se dicen «Débito» y «Crédito».
+func esTarjeta(nombre string) bool {
+	for _, p := range []string{"Tarjeta", "Débito", "Crédito"} {
+		if strings.HasPrefix(nombre, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // condicionDeVenta es lo que va en «Condición de venta» del papel: cuenta
@@ -136,7 +148,7 @@ func condicionDeVenta(c *Completo) string {
 	visto := map[string]bool{}
 	sumar := func(m string) {
 		n, ok := mediosImpresos[m]
-		if !ok && strings.HasPrefix(m, "Tarjeta") {
+		if !ok && esTarjeta(m) {
 			n, ok = m, true
 		}
 		if ok && !visto[n] {

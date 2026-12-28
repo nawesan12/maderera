@@ -34,12 +34,12 @@ const fechaArgentina = new Intl.DateTimeFormat("es-AR", {
 
 /**
  * El medio en la condición de venta; la tarjeta de la caja con su marca y
- * sus cuotas, en el mismo renglón: «Tarjeta de crédito · Naranja · 6 cuotas»
+ * sus cuotas, en el mismo renglón: «Crédito · Naranja · 6 cuotas»
  * (M4-020). Gemelo de facturacion.MedioConCuotas en Go.
  */
 function medioImpreso(c: { medio: string; tarjeta?: string | null; cuotas?: number }): string | undefined {
   const nombre = MEDIOS[c.medio];
-  if (!nombre || !nombre.startsWith("Tarjeta")) return nombre;
+  if (!nombre || !/^(Tarjeta|Débito|Crédito)/.test(nombre)) return nombre;
   return [nombre, c.tarjeta || null, (c.cuotas ?? 1) > 1 ? `${c.cuotas} cuotas` : null].filter(Boolean).join(" · ");
 }
 

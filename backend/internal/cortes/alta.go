@@ -374,6 +374,24 @@ func (s *Servicio) Alta(ctx context.Context, ses *auth.Sesion, f FormCorte) (str
 				return err
 			}
 		}
+		// El pedido, tomado antes que nada (el orden de Cancelar, que lo toma
+		// primero): la clave foránea del corte solo pide FOR KEY SHARE, que
+		// el FOR NO KEY UPDATE de la cancelación no frena, y el corte de un
+		// pedido que se cancelaba a la vez quedaba en la cola de la máquina
+		// (revisión del 28/12). El segundo ve lo que hizo el primero.
+		if f.OrderID != "" {
+			var pedido, estado string
+			err := tx.QueryRow(ctx, `SELECT numero, estado::text FROM orders WHERE id = $1 FOR NO KEY UPDATE`, f.OrderID).Scan(&pedido, &estado)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return error422("No encontramos el pedido del corte.")
+			}
+			if err != nil {
+				return err
+			}
+			if estado == "cancelado" {
+				return error422("El pedido " + pedido + " está cancelado: el corte no se carga. Si lo sigue queriendo, cargalo suelto o en un pedido nuevo.")
+			}
+		}
 		// La consulta primero, con candado: dos altas de la misma consulta a
 		// la vez daban dos órdenes de corte.
 		if f.Consulta != "" {

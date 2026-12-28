@@ -234,11 +234,21 @@ por la página («Portada») y cada campo tiene «Ver dónde está». No se toc�
 Bien: con el tope alcanzado, antes de mandar avisa que se cobra y ofrece
 «Contestar desde el teléfono (gratis)».
 
-**Quedó:** «¿qué pasó con el bot hoy?» no tiene respuesta en ninguna
-pantalla: no hay un resumen del día del bot (cuántas atendió, cuántas pasó
-a una persona, qué pidieron). Es una lectura nueva en `internal/whatsapp`.
-También queda el chip «Ventana abierta» (la ventana de 24 h de WhatsApp), que
-es jerga.
+**Hecho después (27/12):** «¿qué pasó con el bot hoy?» tiene respuesta:
+`internal/whatsapp/resumen_del_bot.go` (GET `/api/v1/admin/whatsapp/resumen-del-bot`)
+cuenta, en hora argentina, cuántas personas escribieron, cuántas resolvió el
+bot solo, cuántas pidieron una persona y cuántas esperan («Para contestar»),
+los presupuestos, carritos, links de pago y lo cobrado, y los temas más
+preguntados; con los últimos siete días para comparar. Va en una tarjeta del
+inicio de administración (solo con el bot prendido, con «Contestar a los N
+que esperan») y en una franja arriba de la bandeja. El chip «Ventana
+abierta» ahora dice «Se le puede escribir hasta las 18:40» (o «hasta mañana
+a las …»).
+
+No hay un registro de derivaciones: «pidió una persona» se lee de lo que
+queda (derivada hoy, sigue derivada o asignada, le escribió una persona hoy,
+o espera ahora). Una derivada que se resolvió sin contestarle desde el panel
+ni desde el teléfono cuenta como del bot.
 
 ### 11. Cerrar el mes para el contador
 
@@ -266,7 +276,6 @@ pantalla del contador también y no se tocó.
 
 ## Lo que quedó (documentado, no cambiado)
 
-- **El resumen del día del bot** (tarea 10).
 - **Las tres tarjetas de cheques del inicio** y sus cifras (tarea 3), de
   `internal/reportes`.
 - **«Llamar al que más debe»**: la lista ordena por atraso, no por monto

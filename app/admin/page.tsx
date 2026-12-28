@@ -34,6 +34,7 @@ import { BuscadorGlobal } from "@/components/admin/buscador-global";
 import { NumerosDelNegocio } from "@/components/admin/numeros-del-negocio";
 import { VentasDelDia, VentasDelDiaCargando } from "@/components/admin/ventas-del-dia";
 import { CeldaPin } from "@/components/admin/aviso-sin-pin";
+import { ResumenDelBotDelInicio } from "@/components/admin/resumen-del-bot";
 import { AvisosPush } from "@/components/admin/avisos-push";
 import { AutorizacionesPedidas } from "@/components/admin/autorizaciones-pedidas";
 import { trabajoPendiente } from "@/lib/dal/admin/pendientes";
@@ -434,6 +435,12 @@ export default async function ResumenPage() {
               <VentasDelDia />
             </Suspense>
           </section>
+          {/* «¿Qué hizo el bot hoy?» (la tarde de la dueña, tarea 10): solo
+              con el bot prendido; llega después, como las ventas, y si no
+              hay nada que contar no deja un hueco. */}
+          <Suspense fallback={null}>
+            <SeccionDelBot />
+          </Suspense>
           {seccionParaHoy}
           {seccionHacer}
           <section>
@@ -506,6 +513,18 @@ function Encabezado({
         {titulo}
       </h2>
     </div>
+  );
+}
+
+/** La tarjeta del bot con su título; nada si el bot está apagado. */
+async function SeccionDelBot() {
+  const tarjeta = await ResumenDelBotDelInicio();
+  if (!tarjeta) return null;
+  return (
+    <section>
+      <Encabezado titulo="WhatsApp" />
+      {tarjeta}
+    </section>
   );
 }
 

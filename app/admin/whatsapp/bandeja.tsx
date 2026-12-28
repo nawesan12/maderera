@@ -14,6 +14,7 @@ import type { ConversacionListada, DetalleConversacion, FiltroBandeja } from "@/
 import type { PlantillaDisponible } from "@/lib/dal/admin/whatsapp";
 import { useEnVivo } from "@/lib/vivo/use-en-vivo";
 import { dolares } from "@/lib/whatsapp/costos";
+import { contestarHasta } from "@/lib/whatsapp/ventana";
 
 export interface Persona {
   id: string;
@@ -349,7 +350,10 @@ export function Bandeja({
                         {c.asignadoAUserId && (
                           <Pildora>{c.asignadoAUserId === usuarioId ? "La atendés vos" : c.asignadoNombre}</Pildora>
                         )}
-                        {c.ventanaAbierta && <Pildora verde>Ventana abierta</Pildora>}
+                        {/* «Ventana abierta» era jerga de Meta: lo que importa
+                            es hasta cuándo se le puede escribir un mensaje
+                            común (la tarde de la dueña, tarea 10). */}
+                        {c.ventanaAbierta && <HastaCuando ultimoEntranteAt={c.ultimoEntranteAt} />}
                         {c.baja && (
                           <Pildora>
                             <BellOff className="h-3.5 w-3.5" /> Sin avisos
@@ -418,6 +422,22 @@ function Pildora({
       }`}
     >
       {children}
+    </span>
+  );
+}
+
+/** «Se le puede escribir hasta las 18:40»: la ventana de 24 h, dicha con la hora. */
+function HastaCuando({ ultimoEntranteAt }: { ultimoEntranteAt: Date | null }) {
+  const texto = contestarHasta(ultimoEntranteAt);
+  if (!texto) return null;
+  return (
+    // El «hoy o mañana» se calcula con el reloj de cada lado.
+    <span
+      suppressHydrationWarning
+      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm text-saldo-favor ring-1 ring-inset ring-saldo-favor/30"
+      data-se-puede-escribir
+    >
+      {texto}
     </span>
   );
 }

@@ -100,6 +100,7 @@ func (o respuesta) VisitMensajeDePruebaResponse(w http.ResponseWriter) error { r
 func (o respuesta) VisitConversacionesSinLeerResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
+func (o respuesta) VisitResumenDelBotResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitGuardarTopeResponse(w http.ResponseWriter) error     { return o.escribir(w) }
 func (o respuesta) VisitAvisoAutomaticoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitAvisoDePedidoResponse(w http.ResponseWriter) error   { return o.escribir(w) }
@@ -223,6 +224,18 @@ func (a *API) ConversacionesSinLeer(ctx context.Context, _ whatsappapi.Conversac
 	}
 	n, err := a.s.ConversacionesSinLeer(ctx)
 	return ok(map[string]int{"total": n}), err
+}
+
+// ResumenDelBot es «¿qué hizo el bot hoy?»: lo ve quien entra a la bandeja.
+func (a *API) ResumenDelBot(ctx context.Context, _ whatsappapi.ResumenDelBotRequestObject) (whatsappapi.ResumenDelBotResponseObject, error) {
+	if _, err := bandeja(ctx); err != nil {
+		return nil, err
+	}
+	r, err := a.s.ResumenDelBot(ctx, a.s.ahora())
+	if err != nil {
+		return nil, err
+	}
+	return ok(r), nil
 }
 
 func (a *API) BuscarClientesParaVincular(ctx context.Context, r whatsappapi.BuscarClientesParaVincularRequestObject) (whatsappapi.BuscarClientesParaVincularResponseObject, error) {

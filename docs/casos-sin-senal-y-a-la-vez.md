@@ -188,6 +188,14 @@ El 26/12 la fila de `orders` pasó de `FOR UPDATE` a `FOR NO KEY UPDATE` (para q
 - Los demás hijos que mueven plata o stock ya toman el pedido antes (el recibo del pedido, Mercado Pago, el comprobante de WhatsApp, la devolución, la factura, el remito, la caja, la anulación). El pago «iniciado» de Mercado Pago no es plata: la toma `Acreditar`. Historial, reseñas, paradas y solicitudes no mueven plata.
 - **Los reintentos** de `EnTransaccion` arrancan de cero también en el alta del producto (el id del primer intento rompía el reintento con 23503, `TestElAltaDeUnProductoSobreviveAlReintento`), el ajuste por conteo, el traslado recibido y el faltante.
 
+## La revisión del 28/12
+
+Que el freno del 27/12 no trabe lo legítimo:
+
+- **Lo de más.** El diálogo ofrecía «Dejar $ X a favor» desde un pedido y el pedido lo rechazaba siempre (desde T3; desde el 27/12, también el cobro de la cuenta atado a un pedido). Ahora un solo tope (`topeDelCobro`): el pedido **a cuenta corriente** con cliente cobra de más, y lo de más queda a favor o paga una deuda vieja; el **de contado** lo sigue frenando (su recibo no toca la cuenta: lo de más no quedaría en ningún lado), con qué hacer, y el diálogo no lo ofrece. Prueba: `TestElClienteQuePagaDeMas`.
+- **El comprobante del portal** va por lo que falta; una transferencia rechazada antes no lo frena. Prueba: en `TestDosComprobantesDelMismoPedidoALaVez`.
+- **El corte de un pedido que se cancela a la vez** quedaba en la cola: el alta ahora toma el pedido. Prueba: `TestElCorteDeUnPedidoQueSeCancela`.
+
 ## En una línea
 
 | # | Caso | Estado | Qué |

@@ -545,6 +545,19 @@ func conAlgo(ls []LineaAEntregar) bool {
 // crearEnTransaccion es un remito de CrearEntrega: quien llama tiene el
 // candado de la serie. Devuelve también el cliente del pedido.
 func crearEnTransaccion(ctx context.Context, tx pgx.Tx, f FormRemito, usuario, visitaDe *string) (*EntregaCreada, *string, error) {
+	// La fila del pedido antes de leer nada (el saldo, lo que falta): un
+	// faltante que se anota a la vez (faltantes.Anotar, que tiene esta fila)
+	// ya bajó el físico y la reserva de lo que no está. Leído antes, el
+	// remito se llevaba eso también: el físico bajaba dos veces y quedaba
+	// una reserva que nadie consumía. El orden es el de siempre: la serie de
+	// remitos, el pedido, el stock.
+	pedido, err := pedidoBloqueado(ctx, tx, f.OrderID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if pedido == nil {
+		return nil, nil, ErrorDeEntrega("El pedido no existe.")
+	}
 	pendientes, err := SaldoDeAcopio(ctx, tx, f.OrderID)
 	if err != nil {
 		return nil, nil, err
@@ -588,13 +601,6 @@ func crearEnTransaccion(ctx context.Context, tx pgx.Tx, f FormRemito, usuario, v
 			}
 			return nil, nil, ErrorDeEntrega(m)
 		}
-	}
-	pedido, err := pedidoBloqueado(ctx, tx, f.OrderID)
-	if err != nil {
-		return nil, nil, err
-	}
-	if pedido == nil {
-		return nil, nil, ErrorDeEntrega("El pedido no existe.")
 	}
 	if pedido.estado == "cancelado" {
 		return nil, nil, ErrorDeEntrega("El pedido está cancelado.")

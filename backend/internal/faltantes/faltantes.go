@@ -594,6 +594,13 @@ type Repuesto struct {
 // Devuelve los pedidos que recibieron algo. Al que ya no le falta nada le
 // deja el aviso al depósito en la cola (pedido.repuesto).
 func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *string, por string) ([]Repuesto, error) {
+	return ReponerPrimero(ctx, tx, stocks, usuario, por, "")
+}
+
+// ReponerPrimero es Reponer, pero lo que entra va primero a los faltantes de
+// `pedido` (el traslado que se pidió para él, «Traer de otra sucursal») y
+// después, lo que sobre, a los demás, el más viejo primero.
+func ReponerPrimero(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *string, por, pedido string) ([]Repuesto, error) {
 	if len(stocks) == 0 {
 		return nil, nil
 	}
@@ -649,8 +656,8 @@ func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *s
 			FROM pedido_faltantes f JOIN orders o ON o.id = f.order_id
 			LEFT JOIN order_items oi ON oi.id = f.order_item_id
 			WHERE f.variant_id = $1 AND f.branch_id = $2 AND f.estado = 'abierto'
-			ORDER BY f.created_at, f.id
-			FOR UPDATE OF f`, s.Variante, s.Sucursal)
+			ORDER BY f.order_id::text = $3 DESC, f.created_at, f.id
+			FOR UPDATE OF f`, s.Variante, s.Sucursal, pedido)
 		if err != nil {
 			return nil, err
 		}
@@ -684,24 +691,42 @@ func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *s
 				break
 			}
 			faltaEnStock := ventas.UnidadesDeStock(a.falta, a.factor)
-			darEnStock := math.Min(libre, faltaEnStock)
+			// De defensa: nunca más de lo que el renglón tiene sin apartar
+			// (lo pendiente menos lo ya reservado). Si un remito se llevó lo
+			// que faltaba (la carrera del 27/12), el faltante sobra y una
+			// reserva de más quedaba activa para siempre.
+			var pendiente, reservado float64
+			if err := tx.QueryRow(ctx, `SELECT (`+pendienteDelRenglon+`)::float8,
+				coalesce((SELECT sum(r.cantidad) FROM stock_reservations r WHERE r.order_item_id = oi.id AND r.estado = 'activa'), 0)::float8
+				FROM order_items oi WHERE oi.id = $1`, *a.item).Scan(&pendiente, &reservado); err != nil {
+				return nil, err
+			}
+			tope := math.Max(0, ventas.CantidadDeStock(ventas.UnidadesDeStock(pendiente, a.factor)-reservado))
+			necesita := math.Min(faltaEnStock, tope)
+			darEnStock := ventas.CantidadDeStock(math.Min(libre, necesita))
 			// En la unidad del renglón; si se completa, exacto (sin restos
 			// de redondeo que lo dejen abierto por 0,001).
 			dar := ventas.CantidadDeStock(darEnStock / a.factor)
-			completo := darEnStock >= faltaEnStock-0.0005
+			completo := darEnStock >= necesita-0.0005
 			if completo {
 				dar = a.falta
 			}
 			if !(dar > 0) {
 				continue
 			}
-			if err := reservas.VolverAReservar(ctx, tx, []reservas.ReservaDeVuelta{{OrderID: a.pedido, OrderItemID: *a.item,
-				VariantID: s.Variante, BranchID: s.Sucursal, Cantidad: darEnStock}}); err != nil {
-				return nil, err
+			if darEnStock > 0 {
+				if err := reservas.VolverAReservar(ctx, tx, []reservas.ReservaDeVuelta{{OrderID: a.pedido, OrderItemID: *a.item,
+					VariantID: s.Variante, BranchID: s.Sucursal, Cantidad: darEnStock}}); err != nil {
+					return nil, err
+				}
+			}
+			resolucion := "Llegó con " + por
+			if necesita < faltaEnStock-0.0005 {
+				resolucion = "Ya estaba apartado (" + por + ")"
 			}
 			if completo {
 				_, err = tx.Exec(ctx, `UPDATE pedido_faltantes SET repuesto = cantidad, estado = 'repuesto', resuelto_at = now(), resolucion = $2
-					WHERE id = $1`, a.id, "Llegó con "+por)
+					WHERE id = $1`, a.id, resolucion)
 			} else {
 				_, err = tx.Exec(ctx, `UPDATE pedido_faltantes SET repuesto = least(repuesto + $2::numeric, cantidad) WHERE id = $1`,
 					a.id, jsmath.Texto(dar))
@@ -710,6 +735,9 @@ func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *s
 				return nil, err
 			}
 			nota := "Llegó " + cuanto(dar, a.unidad, a.descripcion) + " con " + por
+			if darEnStock <= 0 {
+				nota = "Ya no falta " + cuanto(dar, a.unidad, a.descripcion) + ": estaba apartado"
+			}
 			if !completo {
 				nota += " · faltan " + formato.Cantidad(ventas.CantidadDeStock(a.falta-dar))
 			}

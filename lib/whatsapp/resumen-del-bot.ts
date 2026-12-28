@@ -52,6 +52,11 @@ export function armadoDelDia(c: CifrasDelBot): string | null {
   return frase[0].toUpperCase() + frase.slice(1);
 }
 
+/** «pidió un descuento» → «Pidió un descuento»: las razones del bot vienen en minúscula. */
+export function conMayuscula(texto: string): string {
+  return texto ? texto[0].toUpperCase() + texto.slice(1) : texto;
+}
+
 /** «En los últimos 7 días: 180 personas, 150 resueltas por el bot». */
 export function fraseDeLaSemana(s: CifrasDelBot): string | null {
   if (s.personas === 0) return null;

@@ -327,7 +327,7 @@ func pedidoBloqueado(ctx context.Context, tx pgx.Tx, id string) (*pedidoDelRemit
 		return nil, nil
 	}
 	var p pedidoDelRemito
-	err := tx.QueryRow(ctx, `SELECT branch_id, estado::text, customer_id::text, tipo_entrega::text FROM orders WHERE id = $1 FOR UPDATE`, id).
+	err := tx.QueryRow(ctx, `SELECT branch_id, estado::text, customer_id::text, tipo_entrega::text FROM orders WHERE id = $1 FOR NO KEY UPDATE`, id).
 		Scan(&p.sucursal, &p.estado, &p.cliente, &p.tipoEntrega)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -431,7 +431,7 @@ func (s *Servicio) CrearEntrega(ctx context.Context, ses *auth.Sesion, f FormRem
 		return nil, ErrorDeEntrega("Lo de otros pedidos sale junto solo en un retiro.")
 	}
 	var out *EntregaCreada
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := numeracion.BloquearRemitos(ctx, tx); err != nil {
 			return err
 		}
@@ -1089,7 +1089,7 @@ func (s *Servicio) AnularEntregaCon(ctx context.Context, ses *auth.Sesion, id st
 			return err
 		}
 	}
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		// El mismo orden que CrearEntrega: la serie, el remito, el pedido.
 		// Con la serie, nadie lee el saldo del pedido a mitad de la anulación.
 		if err := numeracion.BloquearRemitos(ctx, tx); err != nil {

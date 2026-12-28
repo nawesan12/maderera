@@ -122,7 +122,7 @@ func bloquearPedido(ctx context.Context, tx pgx.Tx, id string) (*filaDePedido, e
 	var p filaDePedido
 	err := tx.QueryRow(ctx, `
 		SELECT numero, estado::text, tipo_entrega::text, estado_pago::text, total::text, origen::text, medio_pago::text, customer_id
-		FROM orders WHERE id = $1 FOR UPDATE`, id).Scan(&p.numero, &p.estado, &p.tipoEntrega, &p.estadoPago, &p.total, &p.origen, &p.medioPago, &p.customerID)
+		FROM orders WHERE id = $1 FOR NO KEY UPDATE`, id).Scan(&p.numero, &p.estado, &p.tipoEntrega, &p.estadoPago, &p.total, &p.origen, &p.medioPago, &p.customerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, noEsta("No se encontró el pedido.")
 	}
@@ -534,11 +534,20 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 		}
 		// Lo que esperaba mercadería ya no espera nada; y lo que se libera
 		// es de los pedidos que esperan esas medidas, el más viejo primero.
-		if err := faltantes.CerrarDelPedido(ctx, tx, id, "Se canceló el pedido"); err != nil {
-			return err
-		}
+		// Los candados del stock (lo reservado y lo que esperaba) van antes
+		// de cerrar los faltantes: Reponer tiene el stock y quiere esas filas.
 		liberados, err := reservasActivas(ctx, tx, id)
 		if err != nil {
+			return err
+		}
+		esperaba, err := faltantes.StocksDelPedido(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if err := reservas.BloquearEnOrden(ctx, tx, append(append([]reservas.Stock(nil), liberados...), esperaba...)); err != nil {
+			return err
+		}
+		if err := faltantes.CerrarDelPedido(ctx, tx, id, "Se canceló el pedido"); err != nil {
 			return err
 		}
 		if err := reservas.LiberarReservas(ctx, tx, id); err != nil {

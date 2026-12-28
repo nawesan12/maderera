@@ -131,7 +131,7 @@ func (s *Servicio) SumarAlPedido(ctx context.Context, ses *auth.Sesion, id strin
 			return error422(c.Numero + " no es de un pedido: pasalo a pedido.")
 		}
 		original := *orden
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR UPDATE`, original); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR NO KEY UPDATE`, original); err != nil {
 			return err
 		}
 		num, motivo, cancelado, err := porQueAparte(ctx, tx, original)

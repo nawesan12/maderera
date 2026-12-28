@@ -745,7 +745,7 @@ func (s *Servicio) listoConElCorte(ctx context.Context, ses *auth.Sesion, corte,
 		var pedido, origen, estado string
 		err := tx.QueryRow(ctx, `
 			SELECT o.id::text, o.origen::text, o.estado::text FROM cutting_orders c JOIN orders o ON o.id = c.order_id
-			WHERE c.id = $1 FOR UPDATE OF o`, corte).Scan(&pedido, &origen, &estado)
+			WHERE c.id = $1 FOR NO KEY UPDATE OF o`, corte).Scan(&pedido, &origen, &estado)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -800,7 +800,7 @@ func (s *Servicio) noEstaListoSinElCorte(ctx context.Context, ses *auth.Sesion, 
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var pedido, estado string
 		err := tx.QueryRow(ctx, `SELECT o.id::text, o.estado::text FROM cutting_orders c JOIN orders o ON o.id = c.order_id
-			WHERE c.id = $1 FOR UPDATE OF o`, corte).Scan(&pedido, &estado)
+			WHERE c.id = $1 FOR NO KEY UPDATE OF o`, corte).Scan(&pedido, &estado)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -845,7 +845,7 @@ func (s *Servicio) entregadoConElCorte(ctx context.Context, ses *auth.Sesion, co
 		var pedido, estado string
 		var sucursal *string
 		err := tx.QueryRow(ctx, `SELECT o.id::text, o.estado::text, o.branch_id::text FROM cutting_orders c JOIN orders o ON o.id = c.order_id
-			WHERE c.id = $1 FOR UPDATE OF o`, corte).Scan(&pedido, &estado, &sucursal)
+			WHERE c.id = $1 FOR NO KEY UPDATE OF o`, corte).Scan(&pedido, &estado, &sucursal)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

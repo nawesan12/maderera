@@ -24,7 +24,24 @@
 // Los candados, en el orden de siempre: la fila del pedido, después el stock
 // (reservas.Bloquear) y recién después las filas de pedido_faltantes. Quien
 // repone mercadería (una recepción, un traslado) ya tiene el candado del
-// stock y toma las filas de los faltantes después: el mismo orden.
+// stock y toma las filas de los faltantes después: el mismo orden. Quien
+// cierra los faltantes de un pedido (cancelar, anular) toma antes el stock
+// de esos faltantes (StocksDelPedido).
+//
+// Reponer, con el stock tomado, escribe en otros pedidos (su historial, su
+// reserva): la clave foránea de esas escrituras pide FOR KEY SHARE sobre la
+// fila de orders. Por eso la fila del pedido se bloquea en todo el backend
+// con FOR NO KEY UPDATE, que ordena a los que escriben el pedido entre sí
+// pero no frena una clave foránea: con FOR UPDATE, el remito, el faltante,
+// la corrección o la cancelación de ese pedido (con la fila tomada,
+// esperando el stock) y Reponer (con el stock, esperando la fila) se
+// trababan (40P01). Tomar la fila del pedido dentro de Reponer no lo
+// arregla: ya tiene el stock, y sería el orden al revés. Mandar la
+// asignación a la cola, después del commit, tampoco hacía falta: la dejaba
+// asíncrona (la ficha seguiría «esperando» un rato después de la recepción)
+// y abría una ventana en la que lo que entró lo toma otra venta. No se
+// borra ningún pedido con la fila tomada, así que FOR UPDATE no protegía
+// nada más.
 //
 // Nada sale solo al cliente: el aviso es al vendedor que tomó el pedido y a
 // administración (pedido.faltante), y la ficha le arma el WhatsApp para que
@@ -166,7 +183,7 @@ func (s *Servicio) Anotar(ctx context.Context, ses *auth.Sesion, pedido string, 
 		var estado string
 		var sucursalPedido *string
 		err := tx.QueryRow(ctx, `SELECT o.numero, o.estado::text, o.branch_id::text, coalesce(c.nombre, o.contacto_nombre, '')
-			FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = $1 FOR UPDATE OF o`, pedido).
+			FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = $1 FOR NO KEY UPDATE OF o`, pedido).
 			Scan(&out.Numero, &estado, &sucursalPedido, &cliente)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return plataforma.NuevoProblema(http.StatusNotFound, "No se encontró el pedido.")
@@ -731,8 +748,21 @@ func Reponer(ctx context.Context, tx pgx.Tx, stocks []reservas.Stock, usuario *s
 // Stocks son los stocks (variante, sucursal) de los faltantes abiertos de un
 // renglón: quien los va a consumir los suma a sus candados.
 func Stocks(ctx context.Context, db Consultor, orderItemID string) ([]reservas.Stock, error) {
+	return stocksDe(ctx, db, `order_item_id = $1`, orderItemID)
+}
+
+// StocksDelPedido son los stocks de todos los faltantes abiertos del pedido:
+// quien los cierra (CerrarDelPedido) toma antes esos candados, en el orden de
+// siempre (pedido → stock → filas de pedido_faltantes). Cerrarlos primero y
+// pedir el stock después se trababa con Reponer, que tiene el stock y quiere
+// esas filas (40P01).
+func StocksDelPedido(ctx context.Context, db Consultor, pedido string) ([]reservas.Stock, error) {
+	return stocksDe(ctx, db, `order_id = $1`, pedido)
+}
+
+func stocksDe(ctx context.Context, db Consultor, donde, id string) ([]reservas.Stock, error) {
 	filas, err := db.Query(ctx, `SELECT DISTINCT variant_id::text, branch_id::text FROM pedido_faltantes
-		WHERE order_item_id = $1 AND estado = 'abierto'`, orderItemID)
+		WHERE `+donde+` AND estado = 'abierto'`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -818,7 +848,8 @@ func Consumir(ctx context.Context, tx pgx.Tx, orderItemID string, cantidad float
 }
 
 // CerrarDelPedido da por anulados los faltantes abiertos de un pedido que se
-// cancela: ya no espera nada.
+// cancela: ya no espera nada. Quien llama ya tomó los candados de
+// StocksDelPedido (y la fila del pedido).
 func CerrarDelPedido(ctx context.Context, tx pgx.Tx, pedido, resolucion string) error {
 	_, err := tx.Exec(ctx, `UPDATE pedido_faltantes SET estado = 'anulado', resuelto_at = now(), resolucion = $2
 		WHERE order_id = $1 AND estado = 'abierto'`, pedido, resolucion)

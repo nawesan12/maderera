@@ -321,7 +321,8 @@ func (s *Servicio) RecibirTraslado(ctx context.Context, ses *auth.Sesion, id str
 	}
 	var codigo string
 	var diferencias []string
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
+		diferencias = nil // reintento (40P01): de cero
 		q := s.q.WithTx(tx)
 		var numero int32
 		var origenID, destino, origen, destinoNombre, estado string
@@ -515,7 +516,7 @@ func (s *Servicio) AnularTraslado(ctx context.Context, ses *auth.Sesion, id stri
 		return plataforma.NuevoProblema(http.StatusNotFound, "No se encontró el traslado.")
 	}
 	var codigo string
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		var numero int32
 		var origenID, estado string

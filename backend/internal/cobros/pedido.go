@@ -92,7 +92,7 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 		// la que esperaba el candado leía los cobros con la foto de antes de
 		// esperar. Mercado Pago acreditaba el pedido mientras tanto y este
 		// cobro no lo veía: quedaba cobrado dos veces.
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR UPDATE`, pedido); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id = $1 FOR NO KEY UPDATE`, pedido); err != nil {
 			return err
 		}
 		err := tx.QueryRow(ctx, `

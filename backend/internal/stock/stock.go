@@ -760,7 +760,7 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 		pedido = &p
 	}
 	var ok, anotado string
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		anotado = ""
 		q := s.q.WithTx(tx)
 		if err := q.BloquearStock(ctx, sqlc.BloquearStockParams{Variante: variante, Sucursal: suc.ID}); err != nil {
@@ -944,7 +944,7 @@ func (s *Servicio) Transferir(ctx context.Context, ses *auth.Sesion, f FormTrans
 		notaP = &nota
 	}
 	grupo := uuid()
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		sucursales := []string{f.OrigenID, f.DestinoID}
 		sort.Strings(sucursales)

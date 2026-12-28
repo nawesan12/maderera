@@ -56,7 +56,7 @@ func (s *Servicio) CargarComprobanteRecibido(ctx context.Context, x Extras, c Co
 		var falta float64
 		// El pedido bloqueado: dos comprobantes a la vez no pasan los dos el
 		// tope de lo que falta.
-		err := tx.QueryRow(ctx, `SELECT o.numero, o.customer_id FROM orders o WHERE o.id = $1 FOR UPDATE`, c.Pedido).Scan(&numero, &cliente)
+		err := tx.QueryRow(ctx, `SELECT o.numero, o.customer_id FROM orders o WHERE o.id = $1 FOR NO KEY UPDATE`, c.Pedido).Scan(&numero, &cliente)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fallo("No encontramos ese pedido.")
 		}

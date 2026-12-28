@@ -480,7 +480,8 @@ func (s *Servicio) CerrarInventario(ctx context.Context, ses *auth.Sesion, inven
 	var numero, sucursal, nombreSucursal string
 	ajustes, medidas := 0, 0
 	var subio, bajo float64
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
+		ajustes, medidas, subio, bajo = 0, 0, 0, 0 // reintento (40P01): de cero
 		var err error
 		if numero, err = abierto(ctx, tx, inventario, "FOR UPDATE"); err != nil {
 			return err

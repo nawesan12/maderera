@@ -460,7 +460,7 @@ var antesDeMezclar = func(string) {}
 func (s *Servicio) ConfirmarRecepcion(ctx context.Context, ses *auth.Sesion, id string) (int, float64, error) {
 	var lineas int
 	var neto float64
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		c, err := leerCabecera(ctx, tx, id)
 		if err != nil {
 			return err

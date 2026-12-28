@@ -64,7 +64,7 @@ func UnirLoDelCorreo(log *slog.Logger) auth.AlVerificar {
 			WHERE o.customer_id IS NULL AND o.contacto_email IS NOT NULL AND lower(trim(o.contacto_email)) = lower($1)
 			  AND NOT EXISTS (SELECT 1 FROM receipts r WHERE r.order_id = o.id)
 			  AND NOT EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id)
-			ORDER BY o.created_at FOR UPDATE OF o`, "orders"); err != nil {
+			ORDER BY o.created_at FOR NO KEY UPDATE OF o`, "orders"); err != nil {
 			return err
 		}
 		if err := leer(`SELECT q.id, q.numero FROM quotes q

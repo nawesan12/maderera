@@ -60,13 +60,22 @@ type ConversacionListada struct {
 // último es el pase del bot, pero el cliente espera (registro de
 // derivaciones, 01240). Con el enlace al número humano, la charla sigue en
 // el otro teléfono: no espera acá.
+//
+// El pase espera mientras se le puede contestar: con la ventana de 24 h
+// cerrada (o un envío que Meta rechazó por la ventana después del pase), la
+// derivación que nadie tomó ya no se contesta desde acá con texto libre, y
+// quedaba para siempre en «Para contestar» y en el contador (revisión del
+// 27/12). Si el cliente vuelve a escribir, entra por la primera condición.
 const paraContestarSQL = `(c.estado = 'abierta' and ((c.ultimo_entrante_at is not null and c.ultimo_entrante_at >= coalesce(c.ultimo_mensaje_at, c.ultimo_entrante_at)
 		         and (c.bot_estado <> 'activo' or c.asignado_a_user_id is not null or exists (
 		           select 1 from whatsapp_mensajes m where m.conversacion_id = c.id and m.direccion = 'saliente'
 		             and coalesce(m.origen, '') in ('panel', 'telefono', 'aviso') and m.ocurrido_at > now() - interval '12 hours'
 		             and m.ocurrido_at > coalesce(c.bot_devuelto_at, '-infinity'::timestamptz))))
-		       or (c.bot_estado = 'derivada' and exists (select 1 from whatsapp_derivaciones d where d.conversacion_id = c.id
-		             and d.terminada_at is null and d.tomada_at is null and d.via = 'panel'))))`
+		       or (c.bot_estado = 'derivada' and c.ultimo_entrante_at > now() - interval '24 hours'
+		           and exists (select 1 from whatsapp_derivaciones d where d.conversacion_id = c.id
+		             and d.terminada_at is null and d.tomada_at is null and d.via = 'panel'
+		             and not exists (select 1 from whatsapp_mensajes f where f.conversacion_id = c.id and f.direccion = 'saliente'
+		               and f.estado = 'fallido' and f.error_codigo in (131047, 470) and coalesce(f.estado_at, f.ocurrido_at) >= d.at)))))`
 
 // ListarConversaciones son las 150 más recientes del filtro.
 func (s *Servicio) ListarConversaciones(ctx context.Context, filtro, usuarioID string) ([]ConversacionListada, error) {

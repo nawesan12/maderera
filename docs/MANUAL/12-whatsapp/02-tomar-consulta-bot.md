@@ -19,6 +19,8 @@ para: admin, vendedor
 
 5. Cuando termines, tocá **Resuelta**. Lo que el cliente escriba después lo vuelve a atender el bot.
 
+> Si el bot la pasó y nadie la tomó, sale de **Para contestar** a las 24 horas del último mensaje del cliente. Si la atendiste por teléfono, tocá **Resuelta**.
+
 > Ojo: mientras no la devuelvas o la resuelvas, el bot no contesta más en esa conversación. Para que vuelva a atender, tocá **Devolver al bot**.
 
 > Si arriba de **Escribí tu respuesta…** dice **Marina le contestó hace 5 min** o **La atiende Marina**, la está atendiendo ella: hablalo antes de contestar.

@@ -267,6 +267,66 @@ func TestDerivacionesSinRespuesta(t *testing.T) {
 	}
 }
 
+// **La derivación que nadie tomó no espera para siempre (revisión del
+// 27/12).** El pase a la bandeja sin tomar no tenía corte: si se resolvió
+// por afuera o pasaron las 24 h de Meta, seguía en «Para contestar» y en el
+// contador. Ahora espera mientras la ventana está abierta y hasta que Meta
+// rechaza un envío por la ventana; si el cliente vuelve a escribir, vuelve.
+func TestLaDerivacionSinTomarVenceConLaVentana(t *testing.T) {
+	b := armarBot(t)
+	if _, err := b.pool.Exec(b.ctx, `delete from site_settings where clave = 'whatsapp_numero_humano'`); err != nil {
+		t.Fatal(err)
+	}
+	contador := func() int {
+		r, err := b.wa.ContarBandeja(b.ctx, "")
+		if err != nil {
+			b.t.Fatal(err)
+		}
+		return r.ParaContestar
+	}
+
+	jid := "5492235550505"
+	b.texto(jid, "quiero hablar con una persona")
+	if d := b.derivaciones(jid); len(d) != 1 || d[0].via != viaPanel || d[0].tomada {
+		t.Fatalf("la derivación: %+v", d)
+	}
+	if !b.paraContestar(jid) || contador() != 1 {
+		t.Fatalf("recién pasada espera: %v, contador %d", b.paraContestar(jid), contador())
+	}
+	// Pasaron 25 horas sin que nadie la tome ni el cliente escriba.
+	id := b.idDe(jid)
+	if _, err := b.pool.Exec(b.ctx, `update whatsapp_conversaciones set ultimo_entrante_at = ultimo_entrante_at - interval '25 hours',
+		ultimo_mensaje_at = ultimo_mensaje_at - interval '25 hours' where id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.pool.Exec(b.ctx, `update whatsapp_derivaciones set at = at - interval '25 hours' where conversacion_id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if b.paraContestar(jid) || contador() != 0 {
+		t.Errorf("con la ventana cerrada sigue esperando: contador %d", contador())
+	}
+	// Vuelve a escribir: espera por lo que escribió.
+	b.texto(jid, "hola? sigo esperando")
+	if !b.paraContestar(jid) {
+		t.Error("el cliente volvió a escribir y no espera")
+	}
+
+	// Otra: Meta rechazó un envío por la ventana después del pase.
+	jid = "5492235550506"
+	b.texto(jid, "quiero hablar con una persona")
+	id = b.idDe(jid)
+	if !b.paraContestar(jid) {
+		t.Fatal("recién pasada espera")
+	}
+	if _, err := b.pool.Exec(b.ctx, `insert into whatsapp_mensajes (conversacion_id, direccion, cuerpo, estado, estado_at, error_codigo, ocurrido_at, origen)
+		values ($1, 'saliente', 'Hola', 'fallido', now() + interval '1 second', 131047, now(), 'panel')`, id); err != nil {
+		t.Fatal(err)
+	}
+	if b.paraContestar(jid) {
+		t.Error("Meta dijo que la ventana cerró y sigue esperando")
+	}
+}
+
 func TestRazonDelMotivo(t *testing.T) {
 	for motivo, quiero := range map[string]string{
 		"":               "",

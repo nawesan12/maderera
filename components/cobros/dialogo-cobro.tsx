@@ -64,6 +64,7 @@ export function DialogoCobro({
   sinBoton = false,
   medio = "efectivo",
   conRetencion = false,
+  aFavor = false,
 }: {
   customerId?: string | null;
   nombre: string;
@@ -89,6 +90,12 @@ export function DialogoCobro({
   medio?: MedioDeCobro;
   /** Ofrece la retención sufrida como un medio más (regla retencion_en_el_cobro). */
   conRetencion?: boolean;
+  /**
+   * Con un pedido: lo de más puede quedar a favor. Solo el pedido a cuenta
+   * corriente con cliente, cuyo recibo va a la cuenta (Go, topeDelCobro); el
+   * de contado no lo cobra, y el botón ofrecía «Dejar $ X a favor» igual.
+   */
+  aFavor?: boolean;
 }) {
   const router = useRouter();
   const [abiertoAdentro, setAbiertoAdentro] = useState(false);
@@ -226,7 +233,10 @@ export function DialogoCobro({
     });
   }
 
-  const aFavor = aCobrar > 0 ? Math.round((suma - aCobrar) * 100) / 100 : 0;
+  const deMas = aCobrar > 0 ? Math.round((suma - aCobrar) * 100) / 100 : 0;
+  // Desde la ficha, lo de más queda a favor; desde un pedido, solo si su
+  // recibo va a la cuenta. Si no, no se cobra: se cobra lo que falta.
+  const sobra = deMas > 0 && (pedido != null || orderId != null) && !aFavor;
 
   const titulo = pedido
     ? `Cobrar ${pedido.numero}`
@@ -367,13 +377,26 @@ export function DialogoCobro({
             </div>
           )}
 
+          {sobra && (
+            <p id={`de-mas-${clave}`} className="estado-problema text-base font-medium">
+              {customerId
+                ? "Cobrá lo que falta. Lo de más, desde la ficha del cliente: le queda a favor."
+                : "Cobrá lo que falta y devolvé la diferencia."}
+            </p>
+          )}
+
           <button
             type="submit"
-            disabled={pendiente}
+            disabled={pendiente || sobra}
+            aria-describedby={sobra ? `de-mas-${clave}` : undefined}
             className="boton-accion inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg text-base font-semibold disabled:opacity-60"
           >
             {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
-            {aFavor > 0 ? `Dejar ${formatearMonto(aFavor)} a favor y emitir recibo` : "Registrar y emitir recibo"}
+            {sobra
+              ? `Son ${formatearMonto(deMas)} de más`
+              : deMas > 0
+                ? `Dejar ${formatearMonto(deMas)} a favor y emitir recibo`
+                : "Registrar y emitir recibo"}
           </button>
         </form>
       </DialogContent>

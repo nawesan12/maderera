@@ -50,5 +50,8 @@ export function cobroDelPedido(p: {
     customerId: p.customerId ?? null,
     nombre: p.cliente ?? p.contactoNombre ?? "",
     medio: (p.medioPago && MEDIO_DEL_COBRO[p.medioPago]) || ("efectivo" as MedioDeCobro),
+    // Lo de más queda a favor: el pedido a cuenta corriente, cuyo recibo va
+    // a la cuenta del cliente (Go, topeDelCobro). El de contado no lo cobra.
+    aFavor: aCuenta && p.customerId != null,
   };
 }

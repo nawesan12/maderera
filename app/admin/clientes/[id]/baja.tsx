@@ -55,7 +55,7 @@ export function DarDeBaja({ customerId, nombre }: { customerId: string; nombre: 
       <Dialog open={abierto} onOpenChange={(v) => !pendiente && setAbierto(v)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Dar de baja a {nombre}</DialogTitle>
+            <DialogTitle>¿Dar de baja a {nombre}?</DialogTitle>
             <DialogDescription className="text-base">
               Sus compras, facturas y su cuenta quedan. No se le vende más a cuenta ni le llegan campañas.
             </DialogDescription>

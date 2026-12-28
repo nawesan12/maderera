@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { EditorDeBloques } from "@/components/bloques/editor";
+import { Confirmar } from "@/components/admin/confirmar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -316,13 +317,16 @@ function Relato({
       setFotos((previas) => [nueva, ...previas]);
       return { foto: { url: nueva.url, alt: nueva.alt || null } };
     } catch {
-      return { error: "No se pudo leer esa foto." };
+      return { error: "No se pudo leer esa foto: probá con otra, en JPG o PNG." };
     }
   }, []);
 
+  // Con el diálogo de todo el panel, no con el `confirm` del navegador.
+  const [fotoABorrar, setFotoABorrar] = useState<FotoSubida | null>(null);
+
   async function borrar(f: FotoSubida) {
-    if (!window.confirm("¿Borrar esta foto? Si está en el texto, deja de verse en el sitio.")) return;
-    const r = await conVersion(() => borrarFotoDeNosotros(f.id), { error: "No se pudo borrar." });
+    setFotoABorrar(null);
+    const r = await conVersion(() => borrarFotoDeNosotros(f.id), { error: "No se pudo borrar. Probá de nuevo en un momento." });
     if (r.error) {
       toast.error(r.error);
       return;
@@ -333,6 +337,15 @@ function Relato({
 
   return (
     <section className="tarjeta space-y-4 p-5" aria-labelledby="relato-titulo">
+      <Confirmar
+        abierto={fotoABorrar !== null}
+        alCerrar={() => setFotoABorrar(null)}
+        titulo="¿Borrar esta foto?"
+        detalle="Si está en el texto, deja de verse en el sitio."
+        confirmar="Borrar la foto"
+        irreversible
+        alConfirmar={() => fotoABorrar && void borrar(fotoABorrar)}
+      />
       <div>
         <h2 id="relato-titulo" className="text-base font-semibold">
           El texto de la página
@@ -361,7 +374,7 @@ function Relato({
                 <img src={f.url} alt={f.alt} className="h-full w-full object-cover" />
                 <button
                   type="button"
-                  onClick={() => void borrar(f)}
+                  onClick={() => setFotoABorrar(f)}
                   className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                   aria-label="Borrar la foto"
                 >
@@ -387,7 +400,7 @@ function Marcas({ inicial }: { inicial: Marca[] }) {
   const router = useRouter();
 
   async function guardarOrden(nuevas: Marca[], previas: Marca[]) {
-    const r = await conVersion(() => ordenarPartners(nuevas.map((m) => m.id)), { error: "No se pudo guardar el orden." });
+    const r = await conVersion(() => ordenarPartners(nuevas.map((m) => m.id)), { error: "No se pudo guardar el orden. Probá de nuevo en un momento." });
     if (r.error) {
       toast.error(r.error);
       setMarcas(previas);
@@ -450,18 +463,20 @@ function Marcas({ inicial }: { inicial: Marca[] }) {
     datos.set("nombre", m.nombre);
     datos.set("enlace", m.enlace ?? "");
     if (activa) datos.set("activa", "on");
-    const r = await conVersion(() => guardarPartner(datos), { error: "No se pudo guardar." });
+    const r = await conVersion(() => guardarPartner(datos), { error: "No se pudo guardar. Probá de nuevo en un momento." });
     if (r.error) {
       toast.error(r.error);
       setMarcas((xs) => xs.map((x) => (x.id === m.id ? { ...x, activa: !activa } : x)));
     }
   }
 
+  const [marcaASacar, setMarcaASacar] = useState<Marca | null>(null);
+
   async function borrar(m: Marca) {
-    if (!window.confirm(`¿Sacar ${m.nombre} de las marcas?`)) return;
+    setMarcaASacar(null);
     const previas = marcas;
     setMarcas((xs) => xs.filter((x) => x.id !== m.id));
-    const r = await conVersion(() => borrarPartner(m.id), { error: "No se pudo borrar." });
+    const r = await conVersion(() => borrarPartner(m.id), { error: "No se pudo borrar. Probá de nuevo en un momento." });
     if (r.error) {
       toast.error(r.error);
       setMarcas(previas);
@@ -478,6 +493,15 @@ function Marcas({ inicial }: { inicial: Marca[] }) {
 
   return (
     <section className="tarjeta space-y-4 p-5" aria-labelledby="marcas-titulo">
+      <Confirmar
+        abierto={marcaASacar !== null}
+        alCerrar={() => setMarcaASacar(null)}
+        titulo={`¿Sacar ${marcaASacar?.nombre ?? ""} de las marcas?`}
+        detalle="Deja de verse en el sitio."
+        confirmar="Sacar"
+        peligro
+        alConfirmar={() => marcaASacar && void borrar(marcaASacar)}
+      />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="marcas-titulo" className="text-base font-semibold">
@@ -570,7 +594,7 @@ function Marcas({ inicial }: { inicial: Marca[] }) {
                 <Button type="button" size="icon" variant="ghost" onClick={() => setEditando(m.id)} aria-label={`Editar ${m.nombre}`}>
                   <Pencil className="h-4 w-4" aria-hidden />
                 </Button>
-                <Button type="button" size="icon" variant="ghost" onClick={() => void borrar(m)} aria-label={`Sacar ${m.nombre}`}>
+                <Button type="button" size="icon" variant="ghost" onClick={() => setMarcaASacar(m)} aria-label={`Sacar ${m.nombre}`}>
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </Button>
               </li>
@@ -613,7 +637,7 @@ function FormMarca({
       if (quitar) datos.set("quitarLogo", "on");
       const r = await conVersion(() => guardarPartner(datos), { error: "No se pudo guardar. Revisá la conexión." });
       if (r.error || !r.id) {
-        setError({ campo: r.campo, texto: r.error ?? "No se pudo guardar." });
+        setError({ campo: r.campo, texto: r.error ?? "No se pudo guardar. Probá de nuevo en un momento." });
         return;
       }
       alGuardar({

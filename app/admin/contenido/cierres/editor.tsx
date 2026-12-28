@@ -276,7 +276,7 @@ export function ListaDeCierres({ cierres }: { cierres: CierreDelLocal[] }) {
       <Confirmar
         abierto={borrar !== null}
         alCerrar={() => setBorrar(null)}
-        titulo={borrar ? `Borrar el cierre del ${diaDicho(borrar.desde)}` : ""}
+        titulo={borrar ? `¿Borrar el cierre del ${diaDicho(borrar.desde)}?` : ""}
         detalle="El sitio y el bot vuelven al horario de siempre para esos días."
         confirmar="Borrar"
         peligro

@@ -412,10 +412,10 @@ export function EditorDeBanner({
           <Confirmar
             abierto
             alCerrar={() => setConfirmarBorrado(false)}
-            titulo="Borrar este aviso"
-            detalle="Sale de la portada. No se puede recuperar."
+            titulo="¿Borrar este aviso?"
+            detalle="Sale de la portada."
+            irreversible
             confirmar="Borrar el aviso"
-            peligro
             alConfirmar={() => {
               setConfirmarBorrado(false);
               empezarBorrado(async () => {

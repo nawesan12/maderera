@@ -40,7 +40,7 @@ export function VolverCambio({
       <Confirmar
         abierto={abierto}
         alCerrar={() => setAbierto(false)}
-        titulo={`Volver ${producto} a ${antes}`}
+        titulo={`¿Volver ${producto} a ${antes}?`}
         detalle={`Ahora está a ${ahora}. Queda en el historial y se puede volver a cambiar.`}
         confirmar={`Volver a ${antes}`}
         pendiente={pendiente}

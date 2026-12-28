@@ -8,6 +8,8 @@ import { ArrowRight, Ban, FileText, Loader2, PackageX, PenLine, Scissors } from 
 import { avanzarPedido, cancelarPedido } from "@/app/admin/ventas-actions";
 import { DialogoCobro } from "@/components/cobros/dialogo-cobro";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Confirmar } from "@/components/admin/confirmar";
+import { hecho, pregunta } from "@/lib/confirmacion";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatearMonto } from "@/components/admin/formato";
@@ -522,7 +524,7 @@ export function CancelarPedido({ id, numero, cobrado }: { id: string; numero: st
       const r = await conSenal(() => cancelarPedido(id, motivo.trim() || undefined));
       if (r.error) toast.error(r.error);
       else {
-        toast.success(r.ok ?? "Pedido cancelado.");
+        toast.success(r.ok ?? hecho(numero, "cancelado"));
         setAbierto(false);
         router.refresh();
       }
@@ -539,45 +541,32 @@ export function CancelarPedido({ id, numero, cobrado }: { id: string; numero: st
         <Ban className="h-5 w-5" />
         Cancelar pedido
       </button>
-      <Dialog open={abierto} onOpenChange={setAbierto}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cancelar el pedido {numero}</DialogTitle>
-          </DialogHeader>
-          {cobrado && (
-            <p className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
-              Ya está cobrado: la plata no vuelve sola, hay que devolvérsela.
-            </p>
-          )}
-          <label htmlFor="motivo-cancelacion" className="text-base font-medium">
-            Por qué
-          </label>
-          <Textarea
-            id="motivo-cancelacion"
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            maxLength={500}
-            rows={3}
-          />
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setAbierto(false)}
-              className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
-            >
-              Volver            </button>
-            <button
-              type="button"
-              disabled={pendiente}
-              onClick={cancelar}
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white disabled:opacity-50"
-            >
-              {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
-              Cancelar el pedido
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <Confirmar
+        abierto={abierto}
+        alCerrar={() => setAbierto(false)}
+        titulo={pregunta("cancelar", numero)}
+        detalle="Lo reservado vuelve al stock y, si cargó deuda, se descuenta."
+        confirmar="Cancelar el pedido"
+        irreversible
+        pendiente={pendiente}
+        alConfirmar={cancelar}
+      >
+        {cobrado && (
+          <p className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
+            Ya está cobrado: la plata no vuelve sola, hay que devolvérsela.
+          </p>
+        )}
+        <label htmlFor="motivo-cancelacion" className="text-base font-medium">
+          Por qué
+        </label>
+        <Textarea
+          id="motivo-cancelacion"
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          maxLength={500}
+          rows={3}
+        />
+      </Confirmar>
     </>
   );
 }

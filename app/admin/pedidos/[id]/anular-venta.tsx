@@ -96,8 +96,9 @@ export function AnularVenta({ id, numero }: { id: string; numero: string }) {
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className="text-xl font-bold tracking-tight">
-              {hecho ? "Venta anulada" : "Anular"} <span className="tabular whitespace-nowrap">{numero}</span>
+              {hecho ? "Venta anulada" : "¿Anular"} <span className="tabular whitespace-nowrap">{numero}</span>
               {p && !hecho && <span className="tabular whitespace-nowrap"> · {formatearImporte(p.total)}</span>}
+              {!hecho && "?"}
             </DialogTitle>
           </DialogHeader>
 

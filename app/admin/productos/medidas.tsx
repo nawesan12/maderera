@@ -741,7 +741,7 @@ export function EditorDeVariantes({
       <Confirmar
         abierto={aQuitar !== null}
         alCerrar={() => setAQuitar(null)}
-        titulo={`Quitar ${aQuitar !== null && variantes[aQuitar] ? nombreFila(variantes[aQuitar], aQuitar) : ""}`}
+        titulo={`¿Quitar ${aQuitar !== null && variantes[aQuitar] ? nombreFila(variantes[aQuitar], aQuitar) : ""}?`}
         detalle="Al guardar, sale del catálogo. Se vuelve a poner desde «Medidas sacadas», con su precio y su stock."
         confirmar="Quitar la variante"
         alConfirmar={() => {

@@ -2,23 +2,17 @@
 
 import { startTransition, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, Loader2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Ban } from "lucide-react";
+import { Confirmar } from "@/components/admin/confirmar";
+import { comoPregunta } from "@/lib/confirmacion";
 
 /**
  * Anular un pago o una factura de compra: un botón que abre la confirmación
  * con el motivo.
  *
- * Sigue las dos reglas de components/admin/confirmar.tsx —el título nombra la
- * cosa con su monto, el detalle dice qué no tiene vuelta— pero tiene su
- * propio diálogo porque pide un dato: el motivo, que queda en la bitácora y
- * en la ficha. Es la excepción que ese componente anota.
+ * Es el diálogo de components/admin/confirmar.tsx —el título pregunta
+ * nombrando la cosa con su monto, el detalle dice qué no tiene vuelta—, con
+ * el motivo adentro: queda en la bitácora y en la ficha.
  *
  * Antes la anulación del pago vivía en un desplegable metido en la celda de
  * la fecha del listado, con tres renglones de explicación: se abría sin
@@ -72,65 +66,45 @@ export function AnularConMotivo({
         </button>
       )}
 
-      <Dialog open={abierto} onOpenChange={(v) => !v && setAbierto(false)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{titulo}</DialogTitle>
-            <DialogDescription className="text-base">{detalle}</DialogDescription>
-          </DialogHeader>
-
-          <label className="block">
-            <span className="text-base font-medium">Motivo</span>
-            <input
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              autoFocus
-              className="mt-1 h-11 w-full rounded-lg border border-linea bg-card px-3 text-base"
-            />
-          </label>
-          {error && (
-            <p className="text-base text-saldo-debe" role="alert">
-              {error}
-            </p>
-          )}
-
-          <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setAbierto(false)}
-              className="tarjeta-hundida h-11 rounded-lg px-4 text-base font-medium"
-            >
-              Volver
-            </button>
-            <button
-              type="button"
-              disabled={enCurso || motivo.trim() === ""}
-              onClick={() =>
-                empezar(async () => {
-                  const r = await anular(motivo);
-                  if (r.error) {
-                    setError(r.error);
-                    return;
-                  }
-                  // En la misma transición que la página revalidada: el
-                  // diálogo se cerraba antes y en el teléfono la ficha
-                  // seguía «En cola» un par de segundos (mes 23).
-                  startTransition(() => {
-                    setAbierto(false);
-                    setMotivo("");
-                    router.refresh();
-                    alTerminar?.(r.ok ?? "");
-                  });
-                })
-              }
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white disabled:opacity-50"
-            >
-              {enCurso && <Loader2 className="h-4 w-4 animate-spin" />}
-              {confirmar}
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <Confirmar
+        abierto={abierto}
+        alCerrar={() => setAbierto(false)}
+        titulo={comoPregunta(titulo)}
+        detalle={detalle}
+        confirmar={confirmar}
+        irreversible
+        pendiente={enCurso}
+        deshabilitado={motivo.trim() === ""}
+        error={error}
+        alConfirmar={() =>
+          empezar(async () => {
+            const r = await anular(motivo);
+            if (r.error) {
+              setError(r.error);
+              return;
+            }
+            // En la misma transición que la página revalidada: el diálogo se
+            // cerraba antes y en el teléfono la ficha seguía «En cola» un par
+            // de segundos (mes 23).
+            startTransition(() => {
+              setAbierto(false);
+              setMotivo("");
+              router.refresh();
+              alTerminar?.(r.ok ?? "");
+            });
+          })
+        }
+      >
+        <label className="block">
+          <span className="text-base font-medium">Motivo</span>
+          <input
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            autoFocus
+            className="mt-1 h-11 w-full rounded-lg border border-linea bg-card px-3 text-base"
+          />
+        </label>
+      </Confirmar>
     </>
   );
 }

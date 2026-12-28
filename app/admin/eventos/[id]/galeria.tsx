@@ -321,7 +321,7 @@ export function GaleriaDelEvento({ eventId, fotos: delServidor }: { eventId: str
       <Confirmar
         abierto={aBorrar !== null}
         alCerrar={() => setABorrar(null)}
-        titulo="Borrar esta foto"
+        titulo="¿Borrar esta foto?"
         detalle="Sale de la galería y del sitio, también de la crónica si estaba en ella."
         confirmar="Borrar la foto"
         peligro

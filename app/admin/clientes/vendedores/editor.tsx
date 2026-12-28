@@ -177,7 +177,7 @@ export function FilaDeVendedor({
       <Confirmar
         abierto={confirmando}
         alCerrar={() => setConfirmando(false)}
-        titulo={`Desactivar a ${vendedor.nombre}`}
+        titulo={`¿Desactivar a ${vendedor.nombre}?`}
         detalle={
           vendedor.clientes > 0
             ? `Deja de ofrecerse al asignar clientes y al armar papeles. Sus ${vendedor.clientes} ${
@@ -185,7 +185,7 @@ export function FilaDeVendedor({
               } a él, y los presupuestos y pedidos viejos lo siguen mostrando. Se puede reactivar cuando quieras.`
             : "Deja de ofrecerse al asignar clientes y al armar papeles. Se puede reactivar cuando quieras."
         }
-        confirmar="Sí, desactivarlo"
+        confirmar="Desactivar"
         pendiente={cambiando}
         alConfirmar={alternar}
       />

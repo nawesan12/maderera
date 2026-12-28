@@ -38,7 +38,7 @@ export function AlternarBaja({ id, nombre, stock }: { id: string; nombre: string
       <Confirmar
         abierto={confirmando}
         alCerrar={() => setConfirmando(false)}
-        titulo={`Dar de baja «${nombre}»`}
+        titulo={`¿Dar de baja «${nombre}»?`}
         detalle={
           // Con stock se dice: lo recibido esa semana se proponía de baja a un
           // clic sin advertirlo (mes simulado, M2S1-124).
@@ -46,7 +46,7 @@ export function AlternarBaja({ id, nombre, stock }: { id: string; nombre: string
             ? `Tiene ${stock} en stock. Deja de aparecer en el catálogo y en el mostrador ahora mismo; se vuelve a activar desde la ficha.`
             : "Deja de aparecer en el catálogo y en el mostrador ahora mismo. No se borra: se vuelve a activar desde la ficha."
         }
-        confirmar="Sí, darlo de baja"
+        confirmar="Dar de baja"
         peligro
         pendiente={pendiente}
         alConfirmar={() => {

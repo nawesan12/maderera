@@ -344,7 +344,7 @@ export function EditorDelCarrusel({
     const r = await llamar(() => guardarDiapositiva(datos));
     setCreando(false);
     if (r.error || !r.id) {
-      toast.error(r.error ?? "No se pudo crear.");
+      toast.error(r.error ?? "No se pudo crear. Probá de nuevo en un momento.");
       return;
     }
     setAlguna(true);
@@ -361,7 +361,7 @@ export function EditorDelCarrusel({
     const r = await llamar(() => duplicarDiapositiva(id));
     setDuplicando(false);
     if (r.error || !r.id) {
-      toast.error(r.error ?? "No se pudo duplicar.");
+      toast.error(r.error ?? "No se pudo duplicar. Probá de nuevo en un momento.");
       return;
     }
     tomar(r.diapositivas, false);
@@ -620,7 +620,7 @@ export function EditorDelCarrusel({
         <Confirmar
           abierto
           alCerrar={() => setABorrar(null)}
-          titulo={`Borrar «${nombreDe(aBorrar, Math.max(0, lista.findIndex((y) => y.id === aBorrar.id)))}»`}
+          titulo={`¿Borrar «${nombreDe(aBorrar, Math.max(0, lista.findIndex((y) => y.id === aBorrar.id)))}»?`}
           detalle="Sale del carrusel. Vas a tener unos segundos para deshacerlo."
           confirmar="Borrar la diapositiva"
           peligro

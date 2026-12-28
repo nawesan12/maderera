@@ -195,8 +195,8 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
         alCerrar={() => setPuestoAConfirmar(null)}
         titulo={
           puestoAConfirmar === "admin"
-            ? `Pasar a ${persona.nombre} a ${ETIQUETA_ROL.admin}`
-            : `Sacar a ${persona.nombre} de ${ETIQUETA_ROL.admin}`
+            ? `¿Pasar a ${persona.nombre} a ${ETIQUETA_ROL.admin}?`
+            : `¿Sacar a ${persona.nombre} de ${ETIQUETA_ROL.admin}?`
         }
         detalle={
           puestoAConfirmar === "admin"
@@ -205,7 +205,7 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
               ? `Pasa a ${ETIQUETA_ROL[puestoAConfirmar]}: ${QUE_VE_EL_ROL[puestoAConfirmar].toLowerCase()}`
               : ""
         }
-        confirmar={puestoAConfirmar ? `Sí, ${ETIQUETA_ROL[puestoAConfirmar]}` : "Sí"}
+        confirmar={puestoAConfirmar ? `Pasar a ${ETIQUETA_ROL[puestoAConfirmar]}` : "Cambiar"}
         pendiente={cambiando}
         alConfirmar={() => {
           const rol = puestoAConfirmar;
@@ -226,27 +226,27 @@ export function FilaDePersona({ persona, esVos }: { persona: Persona; esVos: boo
       <Confirmar
         abierto={accion === "clave"}
         alCerrar={() => setAccion(null)}
-        titulo={`Blanquear la contraseña de ${persona.nombre}`}
+        titulo={`¿Blanquear la contraseña de ${persona.nombre}?`}
         detalle="La que tiene deja de servir y se le cierra el panel. Elige una nueva con un link que le llega al correo y que también podés mandarle por WhatsApp."
-        confirmar="Sí, blanquear"
+        confirmar="Blanquear"
         pendiente={cambiando}
         alConfirmar={() => hacer(() => blanquearClave(persona.id))}
       />
       <Confirmar
         abierto={accion === "pin"}
         alCerrar={() => setAccion(null)}
-        titulo={`Borrar el PIN de ${persona.nombre}`}
+        titulo={`¿Borrar el PIN de ${persona.nombre}?`}
         detalle="Deja de poder autorizar en el mostrador hasta que cargue uno nuevo desde su nombre, arriba a la derecha."
-        confirmar="Sí, borrar el PIN"
+        confirmar="Borrar el PIN"
         pendiente={cambiando}
         alConfirmar={() => hacer(() => borrarPin(persona.id))}
       />
       <Confirmar
         abierto={accion === "baja"}
         alCerrar={() => setAccion(null)}
-        titulo={`Dar de baja a ${persona.nombre}`}
+        titulo={`¿Dar de baja a ${persona.nombre}?`}
         detalle="Deja de entrar al panel y al mostrador ahora mismo, y su PIN deja de servir. Lo que cargó sigue a su nombre, y si vuelve, lo habilitás desde «Dados de baja»."
-        confirmar="Sí, dar de baja"
+        confirmar="Dar de baja"
         peligro
         pendiente={cambiando}
         alConfirmar={() => hacer(() => darDeBaja(persona.id))}
@@ -366,7 +366,7 @@ function SesionesDePersona({
       if (Array.isArray(r)) {
         setSesiones(r);
         setError(null);
-      } else setError(r.error ?? "No se pudieron leer.");
+      } else setError(r.error ?? "No se pudieron leer. Probá de nuevo en un momento.");
     });
 
   useEffect(() => {

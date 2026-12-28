@@ -117,7 +117,7 @@ test("un documento publicado sale en /documentacion, y dado de baja se va", asyn
     .filter({ has: page.getByRole("button", { name: "Dar de baja" }) })
     .last();
   await fila.getByRole("button", { name: "Dar de baja" }).click();
-  await page.getByRole("button", { name: "Sí, darlo de baja" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Dar de baja" }).click();
 
   // La pantalla no confirma la baja con un texto; se ve en el sitio.
   await expect

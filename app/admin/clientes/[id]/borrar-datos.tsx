@@ -46,7 +46,7 @@ export function BorrarDatosPersonales({ customerId, nombre }: { customerId: stri
       <Dialog open={abierto} onOpenChange={(v) => !pendiente && setAbierto(v)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Borrar los datos de {nombre}</DialogTitle>
+            <DialogTitle>¿Borrar los datos de {nombre}?</DialogTitle>
             <DialogDescription className="text-base">
               Se borran su nombre, CUIT, teléfono, correo, direcciones, conversaciones de WhatsApp y su cuenta web. Las
               facturas, recibos y remitos quedan, como pide la ley. No se puede deshacer.

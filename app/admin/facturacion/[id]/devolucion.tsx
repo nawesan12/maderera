@@ -378,7 +378,7 @@ export function Devolucion({
         <Confirmar
           abierto={confirmando && importe !== null}
           alCerrar={() => setConfirmando(false)}
-          titulo={`Devolución de ${datos.pedido} por ${formatearMonto(importe ?? 0)}`}
+          titulo={`¿Hacer la devolución de ${datos.pedido} por ${formatearMonto(importe ?? 0)}?`}
           detalle={`${resumen}.`}
           confirmar="Devolver"
           pendiente={enCurso}

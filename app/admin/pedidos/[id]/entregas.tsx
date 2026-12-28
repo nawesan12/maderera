@@ -828,7 +828,7 @@ function AnularRemito({ remito, orderId }: { remito: RemitoListado; orderId: str
         <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
-              Anular el remito <span className="tabular whitespace-nowrap">{remito.numero}</span>
+              ¿Anular el remito <span className="tabular whitespace-nowrap">{remito.numero}</span>?
             </DialogTitle>
           </DialogHeader>
           {/* El motivo siempre: queda en el historial del pedido. */}

@@ -55,7 +55,6 @@ export function AccionesDeCampana({ id, estado }: { id: string; estado: string }
         titulo="¿Cancelar el envío?"
         detalle="Lo que ya salió, salió. Al resto no le va a llegar."
         confirmar="Cancelar el envío"
-        cancelar="Seguir enviando"
         peligro
         pendiente={pendiente}
         alConfirmar={() => correr(() => cancelarEnvio(id))}

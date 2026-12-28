@@ -224,7 +224,7 @@ export function NotasSobreElComprobante({
         <Confirmar
           abierto={confirmando}
           alCerrar={() => setConfirmando(false)}
-          titulo={`${modo === "credito" ? reverso : "Nota de débito"} por ${formatearMonto(importeDeLaNota)}`}
+          titulo={`¿${modo === "credito" ? reverso : "Nota de débito"} por ${formatearMonto(importeDeLaNota)}?`}
           detalle="Va a ARCA y no se borra. Para revertirla hay que emitir la nota contraria."
           confirmar="Emitir"
           alConfirmar={() => {

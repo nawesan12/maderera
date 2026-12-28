@@ -215,10 +215,10 @@ export function EditorDePromo({ promo }: { promo: PromoEditable | null }) {
           <Confirmar
             abierto
             alCerrar={() => setConfirmarBorrado(false)}
-            titulo="Borrar esta promoción"
-            detalle="Deja de aplicarse en el mostrador y sale del sitio. No se puede recuperar."
+            titulo="¿Borrar esta promoción?"
+            detalle="Deja de aplicarse en el mostrador y sale del sitio."
+            irreversible
             confirmar="Borrar la promoción"
-            peligro
             alConfirmar={() => {
               setConfirmarBorrado(false);
               empezarBorrado(async () => {

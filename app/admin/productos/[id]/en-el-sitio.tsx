@@ -85,7 +85,7 @@ export function EnElSitioDeLaFicha({ id, nombre, inicial }: { id: string; nombre
       <Confirmar
         abierto={preguntar}
         alCerrar={() => setPreguntar(false)}
-        titulo={`Ocultar «${nombre}»`}
+        titulo={`¿Ocultar «${nombre}»?`}
         detalle="Sale del sitio y del mostrador. Se vuelve a mostrar desde acá."
         confirmar="Ocultar"
         pendiente={pendiente}

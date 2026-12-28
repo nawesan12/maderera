@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Undo2 } from "lucide-react";
 import { Confirmar } from "@/components/admin/confirmar";
+import { pregunta } from "@/lib/confirmacion";
 import { deshacerUltimoAjuste } from "./actions";
 
 /**
@@ -38,7 +39,7 @@ export function DeshacerAjuste({
       <Confirmar
         abierto={abierto}
         alCerrar={() => setAbierto(false)}
-        titulo={`Deshacer ${motivo ? `«${motivo}»` : "el ajuste"} del ${cuando}`}
+        titulo={pregunta("deshacer", `${motivo ? `«${motivo}»` : "el ajuste"} del ${cuando}`)}
         detalle={`${deshacibles} ${deshacibles === 1 ? "precio vuelve" : "precios vuelven"} al que tenían antes. Los que se corrigieron a mano después quedan como están.`}
         confirmar="Deshacer"
         pendiente={pendiente}

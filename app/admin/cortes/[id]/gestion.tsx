@@ -177,7 +177,7 @@ export function SumarAlPedido({
       <Confirmar
         abierto={abierto}
         alCerrar={() => setAbierto(false)}
-        titulo={aparte ? `${formatearMonto(total)} en un pedido aparte` : `Sumar ${formatearMonto(total)} a ${numero}`}
+        titulo={aparte ? `¿Hacer un pedido aparte por ${formatearMonto(total)}?` : `¿Sumar ${formatearMonto(total)} a ${numero}?`}
         detalle={aparte ? motivo : `${numero} queda con eso por cobrar.`}
         confirmar={aparte ? "Hacer el pedido" : "Sumar"}
         pendiente={enCurso}

@@ -694,7 +694,7 @@ components:
     DetalleConversacion:
       type: object
       required: [id, waJid, displayName, customerId, orderId, estado, notas, ultimoEntranteAt, noLeidos, asignadoAUserId, bajaAt, bajaDetalle,
-        resueltaAt, botEstado, botMotivo, botCalla, botVuelveAt, enRevision, cortesEnRevision, clienteNombre, clienteTipo, clienteLista, clienteTelefono, clienteEmail, clienteLimite, clienteEstado, clienteBloqueado, conocidos, nombre, sinNumero,
+        resueltaAt, botEstado, botMotivo, botCalla, botVuelveAt, derivaciones, enRevision, cortesEnRevision, clienteNombre, clienteTipo, clienteLista, clienteTelefono, clienteEmail, clienteLimite, clienteEstado, clienteBloqueado, conocidos, nombre, sinNumero,
         ventanaAbierta, mensajes, saldo, limiteCredito, pedidos, documentos]
       properties:
         id: { type: string }
@@ -716,6 +716,23 @@ components:
           type: string
           description: "«asignada», «reciente» o vacío. Por qué calla el bot aunque esté activo: alguien la tomó, o le escribieron desde el panel o el teléfono hace menos de 12 horas"
         botVuelveAt: { type: string, format: date-time, nullable: true, description: "Con «reciente», cuándo vuelve a contestar solo" }
+        derivaciones:
+          type: array
+          description: "Las últimas cinco veces que el bot la pasó a una persona, la más nueva primero (whatsapp_derivaciones)"
+          items:
+            type: object
+            required: [at, razon, via, motivo, enlaceAbiertoAt, tomadaAt, tomadaPor, tomadaComo, terminadaAt, terminadaComo]
+            properties:
+              at: { type: string, format: date-time }
+              razon: { type: string, description: "El porqué en pocas palabras: «pidió un descuento»" }
+              via: { type: string, enum: [panel, enlace], description: "«enlace»: le mandó el enlace al número humano" }
+              motivo: { type: string, nullable: true }
+              enlaceAbiertoAt: { type: string, format: date-time, nullable: true, description: "Cuándo tocó el enlace al número humano" }
+              tomadaAt: { type: string, format: date-time, nullable: true }
+              tomadaPor: { type: string, nullable: true, description: "Quién la tomó; null desde el teléfono" }
+              tomadaComo: { type: string, nullable: true, enum: [panel, telefono, atiendo, asignada, null] }
+              terminadaAt: { type: string, format: date-time, nullable: true }
+              terminadaComo: { type: string, nullable: true, enum: [resuelta, bot, null], description: "«bot»: se la devolvieron al bot" }
         enRevision:
           type: array
           description: Los presupuestos que armó el bot y esperan que una persona los mande
@@ -804,8 +821,8 @@ components:
       properties:
         personas: { type: integer, description: "Conversaciones en las que el cliente escribió" }
         solo: { type: integer, description: "Las contestó el bot sin que interviniera una persona" }
-        conPersona: { type: integer, description: "Pidieron una persona o el bot se las pasó" }
-        esperan: { type: integer, description: "De esas, las que esperan respuesta de una persona ahora" }
+        conPersona: { type: integer, description: "Las que el bot pasó a una persona en el período (el registro de derivaciones)" }
+        esperan: { type: integer, description: "Las que esperan respuesta de una persona ahora: las del filtro «Para contestar»" }
         presupuestos: { type: integer }
         carritosAbiertos: { type: integer }
         links: { type: integer, description: "Pedidos que armó el bot, cada uno con su link para pagar" }
@@ -813,7 +830,7 @@ components:
         cobrado: { type: number, format: double }
     ResumenDelBot:
       type: object
-      required: [botPrendido, desde, hoy, semanaDesde, semana, temas, gasto, mensajes]
+      required: [botPrendido, desde, hoy, semanaDesde, semana, temas, motivos, gasto, mensajes]
       properties:
         botPrendido: { type: boolean }
         desde: { type: string, format: date-time, description: "La medianoche argentina de hoy" }
@@ -829,6 +846,15 @@ components:
             properties:
               tema: { type: string }
               titulo: { type: string }
+              personas: { type: integer }
+        motivos:
+          type: array
+          description: Por qué pidieron una persona hoy, los cinco más frecuentes, contando personas
+          items:
+            type: object
+            required: [razon, personas]
+            properties:
+              razon: { type: string }
               personas: { type: integer }
         gasto: { $ref: "#/components/schemas/GastoChico" }
         mensajes: { $ref: "#/components/schemas/UsoMensajes" }

@@ -51,6 +51,16 @@ func (s *Servicio) guardarDerivacion(ctx context.Context, convID, token string) 
 	return err
 }
 
+// esVistaPrevia: el pedido lo hace WhatsApp o Facebook para armar la vista
+// previa del enlace, no el cliente al tocarlo.
+func esVistaPrevia(r *http.Request) bool {
+	if r.Method == http.MethodHead {
+		return true
+	}
+	ua := strings.ToLower(r.UserAgent())
+	return ua == "" || strings.Contains(ua, "whatsapp/") || strings.Contains(ua, "facebookexternalhit") || strings.Contains(ua, "facebot")
+}
+
 // Hablar es el enlace de la derivación: lleva al WhatsApp del número humano
 // con el texto escrito. Un token que no existe (viejo o inventado) lleva a
 // Contacto; sin número humano, al sitio.
@@ -73,8 +83,17 @@ func (s *Servicio) Hablar(w http.ResponseWriter, r *http.Request) {
 	// viejo o inventado lleva a la página de contacto, que tiene el número
 	// público.
 	var texto string
+	token := cortarJS(r.PathValue("token"), 40)
 	err = s.pool.QueryRow(ctx, `select coalesce(bot_derivacion_texto, '') from whatsapp_conversaciones where bot_derivacion_token = $1`,
-		cortarJS(r.PathValue("token"), 40)).Scan(&texto)
+		token).Scan(&texto)
+	if err == nil && !esVistaPrevia(r) {
+		// Abrió el enlace: la charla siguió en el número humano. La vista
+		// previa que arma WhatsApp (preview_url) no es que lo abrió.
+		if _, e := s.pool.Exec(ctx, `update whatsapp_derivaciones set enlace_abierto_at = $2
+			 where token = $1 and enlace_abierto_at is null`, token, s.ahora()); e != nil {
+			s.log.Warn("whatsapp: no se pudo anotar el enlace abierto", "error", e)
+		}
+	}
 	switch {
 	case err == nil && texto != "":
 		http.Redirect(w, r, enlaceConTexto(aj.numeroHumano, texto), http.StatusFound)

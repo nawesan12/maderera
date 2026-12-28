@@ -3,6 +3,7 @@ import { Bot, ChevronRight, FileText, ShoppingCart } from "lucide-react";
 import { api } from "@/lib/api/servidor";
 import {
   armadoDelDia,
+  conMayuscula,
   fraseDeLaSemana,
   partesDelDia,
   titularDelDia,
@@ -116,7 +117,8 @@ export function FranjaDelBot({ resumen: r }: { resumen: ResumenDelBot }) {
   const ventas = [ventasDelDia(hoy), armadoDelDia(hoy)].filter((x): x is string => x !== null);
   const semana = fraseDeLaSemana(r.semana);
   const masPreguntado = r.temas[0]?.personas ?? 0;
-  const hayDetalle = r.temas.length > 0 || ventas.length > 0 || semana !== null;
+  const motivos = r.motivos ?? [];
+  const hayDetalle = r.temas.length > 0 || motivos.length > 0 || ventas.length > 0 || semana !== null;
   return (
     <section className="tarjeta p-3.5 sm:p-4" aria-label="Qué hizo el bot hoy" data-franja-del-bot>
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:gap-5">
@@ -163,6 +165,19 @@ export function FranjaDelBot({ resumen: r }: { resumen: ResumenDelBot }) {
                         />
                       </span>
                       <span className="tabular text-right font-semibold">{t.personas}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {motivos.length > 0 && (
+              <div data-motivos-del-dia>
+                <h3 className="mb-2 text-base font-semibold text-texto-2">Por qué pidieron una persona</h3>
+                <ul className="space-y-1.5 text-base leading-snug">
+                  {motivos.map((m) => (
+                    <li key={m.razon} className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0">{conMayuscula(m.razon)}</span>
+                      <span className="tabular shrink-0 font-semibold">{m.personas}</span>
                     </li>
                   ))}
                 </ul>

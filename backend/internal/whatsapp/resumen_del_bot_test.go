@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"slices"
 	"testing"
 	"time"
 
@@ -85,17 +86,45 @@ func TestResumenDelBot(t *testing.T) {
 	conv("5492231000002", "activo", nil, false, ent(en("03:05"), "a qué hora abren el sábado?"), bot(en("03:06")))
 	// Ayer a las 23:55 de Buenos Aires (02:55 UTC de hoy): es de ayer.
 	conv("5492231000003", "activo", nil, false, ent(en("02:55"), "tienen tirantes de 3x3?"), bot(en("02:56")))
-	// Pidió una persona, el bot se la pasó y el cliente volvió a escribir:
-	// espera.
+	// El registro de derivaciones: es lo que cuenta «pidió una persona».
+	derivo := func(id string, at time.Time, razon, via string, extra string) {
+		t.Helper()
+		exec(`insert into whatsapp_derivaciones (conversacion_id, at, razon, via) values ($1, $2, $3, $4)`, id, at, razon, via)
+		if extra != "" {
+			exec(`update whatsapp_derivaciones set `+extra+` where conversacion_id = $1 and at = $2`, id, at)
+		}
+	}
+	// Pidió una persona, el bot le mandó el enlace al número humano y el
+	// cliente volvió a escribir: espera.
 	derivada := en("13:31")
-	conv("5492231000004", "derivada", &derivada, false,
+	c4 := conv("5492231000004", "derivada", &derivada, false,
 		ent(en("13:30"), "quiero hablar con una persona"), bot(en("13:31")), ent(en("14:00"), "hola??"))
+	derivo(c4, derivada, razonPersona, viaEnlace, "")
 	// Un reclamo que el bot pasó y una persona ya contestó desde el panel.
 	derivada2 := en("15:01")
-	conv("5492231000005", "derivada", &derivada2, false, ent(en("15:00"), "me llegaron 3 placas rotas"), bot(en("15:01")), panel(en("15:10")))
-	// La atendió una persona y se la devolvió al bot: sigue contando como
-	// atendida por una persona (le escribió hoy).
+	c5 := conv("5492231000005", "derivada", &derivada2, false, ent(en("15:00"), "me llegaron 3 placas rotas"), bot(en("15:01")), panel(en("15:10")))
+	derivo(c5, derivada2, "hizo un reclamo", viaPanel, `tomada_at = '2026-12-23 15:10Z', tomada_como = 'panel'`)
+	// La atendió una persona sin que el bot la derivara y se la devolvió al
+	// bot: no pidió una persona, pero tampoco la resolvió el bot solo.
 	conv("5492231000006", "activo", nil, false, ent(en("16:00"), "cuánto sale el flete a Mar del Plata?"), panel(en("16:05")), bot(en("16:30")))
+	// Pidió un descuento, el bot la pasó y se resolvió sin que nadie le
+	// escribiera: antes del registro contaba como del bot.
+	c11 := conv("5492231000011", "activo", nil, false, ent(en("10:00"), "hola"), bot(en("10:01")))
+	exec(`update whatsapp_conversaciones set estado = 'cerrada' where id = $1`, c11)
+	derivo(c11, en("10:01"), "pidió un descuento", viaPanel, `terminada_at = '2026-12-23 11:00Z', terminada_como = 'resuelta'`)
+	// Derivó dos veces por lo mismo (la primera se la devolvieron al bot):
+	// es una persona. La segunda la pasó a la bandeja y nadie la tomó:
+	// espera, aunque lo último sea el pase del bot.
+	derivada12 := en("11:00")
+	c12 := conv("5492231000012", "derivada", &derivada12, false,
+		ent(en("10:29"), "buenas"), bot(en("10:30")), ent(en("10:59"), "hola"), bot(en("11:00")))
+	derivo(c12, en("10:30"), "pidió un descuento", viaPanel, `terminada_at = '2026-12-23 10:45Z', terminada_como = 'bot'`)
+	derivo(c12, derivada12, "pidió un descuento", viaPanel, "")
+	// El borde del día: derivada a las 23:59 de ayer (02:59 UTC) y vuelve a
+	// escribir a las 0:01 de hoy. Espera, pero pidió la persona ayer.
+	derivada13 := en("02:59")
+	c13 := conv("5492231000013", "derivada", &derivada13, false, ent(en("02:58"), "quiero hablar con alguien"), ent(en("03:01"), "hola?"))
+	derivo(c13, derivada13, razonPersona, viaPanel, "")
 	// Un «gracias» que nadie contestó: escribió, pero ni el bot ni una persona.
 	conv("5492231000007", "activo", nil, false, ent(en("17:00"), "gracias"))
 	// El historial importado del teléfono no es de hoy aunque tenga la fecha.
@@ -140,13 +169,32 @@ func TestResumenDelBot(t *testing.T) {
 	if want := time.Date(2026, 12, 17, 3, 0, 0, 0, time.UTC); !r.SemanaDesde.Equal(want) {
 		t.Errorf("la semana empieza %v, quería %v", r.SemanaDesde, want)
 	}
-	hoy := CifrasDelBot{Personas: 6, Solo: 2, ConPersona: 3, Esperan: 1, Presupuestos: 1, CarritosAbiertos: 1, Links: 2, Pagados: 1, Cobrado: 150000.5}
+	hoy := CifrasDelBot{Personas: 9, Solo: 2, ConPersona: 4, Esperan: 3, Presupuestos: 1, CarritosAbiertos: 1, Links: 2, Pagados: 1, Cobrado: 150000.5}
 	if r.Hoy != hoy {
 		t.Errorf("hoy:\n got %+v\nwant %+v", r.Hoy, hoy)
 	}
-	semana := CifrasDelBot{Personas: 8, Solo: 4, ConPersona: 3, Esperan: 1, Presupuestos: 2, CarritosAbiertos: 1, Links: 3, Pagados: 2, Cobrado: 151000.5}
+	semana := CifrasDelBot{Personas: 11, Solo: 4, ConPersona: 5, Esperan: 3, Presupuestos: 2, CarritosAbiertos: 1, Links: 3, Pagados: 2, Cobrado: 151000.5}
 	if r.Semana != semana {
 		t.Errorf("semana:\n got %+v\nwant %+v", r.Semana, semana)
+	}
+	// «Esperan» son las de «Para contestar» que escribieron hoy: el botón
+	// lleva ahí y tienen que estar todas.
+	pc, err := s.ListarConversaciones(ctx, "para-contestar", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var esperan []string
+	for _, c := range pc {
+		esperan = append(esperan, c.WaJid)
+	}
+	if want := []string{"5492231000013", "5492231000012", "5492231000004"}; !slices.Equal(esperan, want) {
+		t.Errorf("para contestar: %v, quería %v", esperan, want)
+	}
+	// Por qué pidieron una persona: contando personas, el más frecuente
+	// primero; lo de ayer no.
+	motivos := []MotivoDelDia{{"pidió un descuento", 2}, {razonPersona, 1}, {"hizo un reclamo", 1}}
+	if !slices.Equal(r.Motivos, motivos) {
+		t.Errorf("motivos: %+v, quería %+v", r.Motivos, motivos)
 	}
 	temas := map[string]int{}
 	for _, x := range r.Temas {
@@ -177,7 +225,7 @@ func TestResumenDelBotVacio(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.BotPrendido || r.Hoy != (CifrasDelBot{}) || len(r.Temas) != 0 {
+	if r.BotPrendido || r.Hoy != (CifrasDelBot{}) || len(r.Temas) != 0 || r.Motivos == nil || len(r.Motivos) != 0 {
 		t.Errorf("vacío: %+v", r)
 	}
 	// Las 23:59 del 23 en Buenos Aires siguen siendo el 23.

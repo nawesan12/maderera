@@ -16,6 +16,7 @@ import {
   Clock,
   FileText,
   FlaskConical,
+  History,
   IdCard,
   Loader2,
   MapPin,
@@ -50,6 +51,7 @@ import type { Persona } from "./bandeja";
 import type { DetalleConversacion, MensajeDeLaBandeja } from "@/lib/dal/admin/whatsapp";
 import type { PlantillaDisponible } from "@/lib/dal/admin/whatsapp";
 import { restanteLegible } from "@/lib/whatsapp/ventana";
+import { fraseDeLaDerivacion } from "@/lib/whatsapp/derivaciones";
 import { enlaceWaMe } from "@/lib/whatsapp/aviso-manual";
 import { ConfirmarTope } from "./confirmar-tope";
 import { ComprobanteDelPedido } from "./comprobante-del-pedido";
@@ -261,6 +263,8 @@ export function Hilo({
           asignadoA={personal.find((p) => p.id === detalle.asignadoAUserId)?.nombre ?? null}
         />
       )}
+
+      {detalle.derivaciones.length > 0 && <HistorialDeDerivaciones derivaciones={detalle.derivaciones} />}
 
       {detalle.enRevision.length > 0 && (
         <PresupuestosEnRevision conversacionId={detalle.id} presupuestos={detalle.enRevision} gratis={gratis} />
@@ -1059,6 +1063,36 @@ function SimuladorEntrante({ conversacionId }: { conversacionId: string }) {
         Simular
       </button>
     </form>
+  );
+}
+
+/**
+ * Las veces que el bot la pasó a una persona, en una línea chica: cuándo,
+ * por qué y qué pasó después (la tarde de la dueña, tarea 10). La más nueva
+ * a la vista; las anteriores, al abrir.
+ */
+function HistorialDeDerivaciones({ derivaciones }: { derivaciones: DetalleConversacion["derivaciones"] }) {
+  const [ultima, ...antes] = derivaciones;
+  return (
+    <div className="border-b bg-card px-4 py-1.5 text-sm text-texto-2" data-derivaciones>
+      <p className="flex items-start gap-2">
+        <History className="mt-0.5 h-4 w-4 shrink-0 text-texto-3" aria-hidden="true" />
+        <span className="min-w-0">{fraseDeLaDerivacion(ultima)}</span>
+      </p>
+      {antes.length > 0 && (
+        <details className="group/der pl-6">
+          <summary className="inline-flex min-h-9 cursor-pointer list-none items-center font-medium text-acento-texto [&::-webkit-details-marker]:hidden">
+            <span className="group-open/der:hidden">{antes.length === 1 ? "Ver la vez anterior" : `Ver las ${antes.length} veces anteriores`}</span>
+            <span className="hidden group-open/der:inline">Ocultar</span>
+          </summary>
+          <ul className="space-y-1 pb-1">
+            {antes.map((d) => (
+              <li key={`${d.at}-${d.razon}`}>{fraseDeLaDerivacion(d)}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }
 

@@ -245,10 +245,23 @@ que esperan») y en una franja arriba de la bandeja. El chip «Ventana
 abierta» ahora dice «Se le puede escribir hasta las 18:40» (o «hasta mañana
 a las …»).
 
-No hay un registro de derivaciones: «pidió una persona» se lee de lo que
-queda (derivada hoy, sigue derivada o asignada, le escribió una persona hoy,
-o espera ahora). Una derivada que se resolvió sin contestarle desde el panel
-ni desde el teléfono cuenta como del bot.
+**El registro de derivaciones (27/12):** cada vez que el bot pasa una charla
+a una persona queda una fila en `whatsapp_derivaciones` (migración 01240,
+`internal/whatsapp/derivaciones.go`): cuándo, el motivo y la razón corta
+(«pidió un descuento»), si siguió por la bandeja o con el enlace al WhatsApp
+de la persona (y si lo abrió), cuándo la tomó alguien (escribió desde el
+panel o el teléfono, «Atiendo yo», asignada) y cuándo terminó (resuelta o
+devuelta al bot). Una sola función deriva (`pasarAPersona`).
+
+- «Pidieron una persona» cuenta las conversaciones derivadas en el día por el
+  registro: la que se resolvió sin escribirle ya no cuenta como del bot.
+- «Esperan» son las de «Para contestar», que ahora también muestra la que el
+  bot pasó a la bandeja y nadie tomó aunque lo último sea el pase del bot
+  (con el enlace, la charla sigue en el otro teléfono y no espera acá).
+- La franja suma **Por qué pidieron una persona** (las cinco razones más
+  frecuentes, por persona) y la ficha de la conversación una línea con la
+  última derivación y qué pasó después.
+- La migración carga las que siguen derivadas de la última semana.
 
 ### 11. Cerrar el mes para el contador
 

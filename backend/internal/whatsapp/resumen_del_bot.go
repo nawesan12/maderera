@@ -15,13 +15,13 @@ import (
 // escribieron, cuántas atendió el bot solo y cuántas pasaron a una persona
 // (y de esas, cuántas siguen esperando), qué vendió y de qué preguntaron.
 //
-// No hay un registro de derivaciones: la conversación guarda solo su estado
-// de ahora (bot_estado, bot_derivada_at), y resolverla o devolverla al bot lo
-// borra. Por eso «pasó a una persona» se lee de las huellas que quedan: la
-// derivó en el período, sigue derivada o asignada, le escribió una persona
-// (desde el panel o el teléfono) en el período, o espera a una persona
-// ahora. Lo que no deja huella —derivada y resuelta sin contestarle— cuenta
-// como del bot.
+// «Pidió una persona» sale del registro de derivaciones
+// (whatsapp_derivaciones): las conversaciones que el bot pasó a una persona
+// en el período, aunque después se hayan resuelto o vuelto al bot. «Esperan»
+// son las de «Para contestar» (paraContestarSQL): lo último lo escribió el
+// cliente y el bot calla, o el bot la pasó a la bandeja y nadie la tomó.
+// «Solo» son las que contestó el bot sin derivar y sin que nadie
+// interviniera (asignarla, escribirle desde el panel o el teléfono).
 //
 // Todo en hora argentina: «hoy» empieza a las 0:00 de Buenos Aires (las
 // 3:00 UTC). No manda nada: no toca el tope de mensajes, solo lo muestra.
@@ -32,10 +32,11 @@ type CifrasDelBot struct {
 	Personas int `json:"personas"`
 	// Solo: las contestó el bot y ninguna persona tuvo que intervenir.
 	Solo int `json:"solo"`
-	// ConPersona: pidieron una persona o el bot se las pasó.
+	// ConPersona: el bot las pasó a una persona (el registro de
+	// derivaciones), por pedido del cliente o porque no podía seguir.
 	ConPersona int `json:"conPersona"`
-	// Esperan: de las ConPersona, las que ahora esperan respuesta de una
-	// persona (lo último lo escribió el cliente). Lo urgente.
+	// Esperan: las que ahora esperan respuesta de una persona, las mismas
+	// del filtro «Para contestar». Lo urgente.
 	Esperan int `json:"esperan"`
 	// Presupuestos que armó el bot (quedan en revisión).
 	Presupuestos int `json:"presupuestos"`
@@ -55,6 +56,13 @@ type TemaDelDia struct {
 	Personas int    `json:"personas"`
 }
 
+// MotivoDelDia es por qué el bot pasó conversaciones a una persona, con
+// cuántas personas.
+type MotivoDelDia struct {
+	Razon    string `json:"razon"`
+	Personas int    `json:"personas"`
+}
+
 // ResumenDelBot es lo de hoy y lo de los últimos siete días, para comparar.
 type ResumenDelBot struct {
 	BotPrendido bool         `json:"botPrendido"`
@@ -62,10 +70,12 @@ type ResumenDelBot struct {
 	Hoy         CifrasDelBot `json:"hoy"`
 	SemanaDesde time.Time    `json:"semanaDesde"`
 	// Semana son los últimos siete días, hoy incluido.
-	Semana   CifrasDelBot `json:"semana"`
-	Temas    []TemaDelDia `json:"temas"`
-	Gasto    GastoChico   `json:"gasto"`
-	Mensajes UsoDelMes    `json:"mensajes"`
+	Semana CifrasDelBot `json:"semana"`
+	Temas  []TemaDelDia `json:"temas"`
+	// Motivos: por qué pidieron una persona hoy, los cinco más frecuentes.
+	Motivos  []MotivoDelDia `json:"motivos"`
+	Gasto    GastoChico     `json:"gasto"`
+	Mensajes UsoDelMes      `json:"mensajes"`
 }
 
 // InicioDelDiaArgentino es la medianoche de Buenos Aires del día de t.
@@ -78,7 +88,7 @@ func InicioDelDiaArgentino(t time.Time) time.Time {
 func (s *Servicio) ResumenDelBot(ctx context.Context, ahora time.Time) (*ResumenDelBot, error) {
 	hoy := InicioDelDiaArgentino(ahora)
 	semana := InicioDelDiaArgentino(hoy.Add(-6*24*time.Hour + time.Hour))
-	r := &ResumenDelBot{Desde: hoy, SemanaDesde: semana, Temas: []TemaDelDia{}}
+	r := &ResumenDelBot{Desde: hoy, SemanaDesde: semana, Temas: []TemaDelDia{}, Motivos: []MotivoDelDia{}}
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error {
 		aj, err := s.ajustesBot(gctx)
@@ -88,6 +98,7 @@ func (s *Servicio) ResumenDelBot(ctx context.Context, ahora time.Time) (*Resumen
 	g.Go(func() (err error) { r.Hoy, err = s.cifrasDelBot(gctx, hoy, ahora); return })
 	g.Go(func() (err error) { r.Semana, err = s.cifrasDelBot(gctx, semana, ahora); return })
 	g.Go(func() (err error) { r.Temas, err = s.temasDelDia(gctx, hoy, ahora); return })
+	g.Go(func() (err error) { r.Motivos, err = s.motivosDelDia(gctx, hoy, ahora); return })
 	g.Go(func() error {
 		gasto, err := s.GastoDelMes(gctx, ahora)
 		r.Gasto = GastoChico{gasto.USD, gasto.Tope, gasto.Proporcion, gasto.Alcanzado}
@@ -107,7 +118,8 @@ func (s *Servicio) cifrasDelBot(ctx context.Context, desde, hasta time.Time) (Ci
 	err := s.pool.QueryRow(ctx, `
 		with conv as (
 			select c.id,
-			       (coalesce(c.bot_derivada_at >= $1, false) or c.bot_estado = 'derivada' or c.asignado_a_user_id is not null
+			       exists (select 1 from whatsapp_derivaciones d where d.conversacion_id = c.id and d.at >= $1 and d.at < $2) as derivada,
+			       (c.asignado_a_user_id is not null
 			        or exists (select 1 from whatsapp_mensajes m where m.conversacion_id = c.id and m.direccion = 'saliente'
 			                     and coalesce(m.origen, '') in ('panel', 'telefono') and m.ocurrido_at >= $1 and m.ocurrido_at < $2)) as persona,
 			       exists (select 1 from whatsapp_mensajes m where m.conversacion_id = c.id and m.direccion = 'saliente'
@@ -120,8 +132,8 @@ func (s *Servicio) cifrasDelBot(ctx context.Context, desde, hasta time.Time) (Ci
 			                 and not m.importado and m.ocurrido_at >= $1 and m.ocurrido_at < $2)
 		)
 		select count(*)::int,
-		       count(*) filter (where bot and not persona and not espera)::int,
-		       count(*) filter (where persona or espera)::int,
+		       count(*) filter (where bot and not derivada and not persona and not espera)::int,
+		       count(*) filter (where derivada)::int,
 		       count(*) filter (where espera)::int,
 		       count(*) filter (where carrito)::int,
 		       (select count(*)::int from quotes q where q.origen = 'whatsapp' and q.asesor = 'Bot de WhatsApp'
@@ -253,4 +265,30 @@ func (s *Servicio) temasDelDia(ctx context.Context, desde, hasta time.Time) ([]T
 		out = out[:6]
 	}
 	return out, nil
+}
+
+// motivosDelDia agrupa las derivaciones del período por razón, contando
+// personas (la que derivó dos veces por lo mismo es una). Las cinco más
+// frecuentes.
+func (s *Servicio) motivosDelDia(ctx context.Context, desde, hasta time.Time) ([]MotivoDelDia, error) {
+	filas, err := s.pool.Query(ctx, `
+		select d.razon, count(distinct d.conversacion_id)::int as personas
+		  from whatsapp_derivaciones d
+		 where d.at >= $1 and d.at < $2
+		 group by d.razon
+		 order by personas desc, min(d.at)
+		 limit 5`, desde, hasta)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	out := []MotivoDelDia{}
+	for filas.Next() {
+		var m MotivoDelDia
+		if err := filas.Scan(&m.Razon, &m.Personas); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, filas.Err()
 }

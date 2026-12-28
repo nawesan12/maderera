@@ -87,6 +87,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "ayuda-de-esta-pantalla": ["admin","vendedor","deposito","aserradero","contador"],
   "letra-mas-grande": ["admin","vendedor","deposito","aserradero","contador"],
   "imprimir-el-manual": ["admin","vendedor","deposito","aserradero","contador"],
+  "teclado-en-el-panel": ["admin","vendedor","deposito","aserradero","contador"],
   "venta-mostrador": ["admin","vendedor"],
   "buscar-producto": ["admin","vendedor"],
   "venta-cuenta-corriente": ["admin","vendedor"],

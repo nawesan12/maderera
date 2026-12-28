@@ -88,3 +88,32 @@ export function enterEnBuscador(estado: {
   if (estado.buscando) return "al-llegar";
   return estado.texto.trim() ? "quedarse" : "seguir";
 }
+
+/**
+ * Ctrl + Enter (Cmd + Enter en Mac) hace lo principal, como en el mostrador.
+ *
+ * En el mostrador cobra desde cualquier campo; en el panel no hacía nada,
+ * salvo en un par de pantallas que lo tenían por su cuenta (el traslado, la
+ * cuenta del cliente). Ahora envía el formulario donde está el foco, también
+ * desde un `textarea`, donde Enter solo escribe un renglón.
+ *
+ * Con Alt o Mayús encima no: en el mostrador son las teclas de la media placa,
+ * y la misma mano no puede aprender dos cosas para la misma tecla. Si un campo
+ * ya usó la tecla (`defaultPrevented`), es de él.
+ */
+export function enviaConCtrlEnter(tecla: {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  defaultPrevented: boolean;
+}): boolean {
+  return (
+    tecla.key === "Enter" &&
+    (tecla.ctrlKey || tecla.metaKey) &&
+    !tecla.altKey &&
+    !tecla.shiftKey &&
+    !tecla.defaultPrevented
+  );
+}

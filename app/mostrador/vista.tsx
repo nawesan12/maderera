@@ -995,7 +995,7 @@ export function VistaMostrador({
     }
   }
 
-  /** El siguiente de los tres, para `Alt + T`. */
+  /** El siguiente de los tres, para `Alt + O` (Alt + T es de los avisos). */
   function ciclarTipo() {
     const actual = TIPOS_DE_OPERACION.findIndex((t) =>
       esElTipo(t.clave, acopio, medio),

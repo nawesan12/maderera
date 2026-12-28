@@ -85,8 +85,7 @@ export function DialogoPin({
               onClick={cerrar}
               className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
             >
-              Mejor no
-            </button>
+              Volver            </button>
             <Link
               href="/admin/mi-contrasena"
               className="boton-accion inline-flex h-11 items-center rounded-lg px-4 text-base font-medium"
@@ -143,8 +142,7 @@ export function DialogoPin({
                 onClick={cerrar}
                 className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
               >
-                Mejor no
-              </button>
+                Volver              </button>
               <button
                 type="submit"
                 disabled={pendiente || !clave || !forma || !coinciden}

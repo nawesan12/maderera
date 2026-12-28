@@ -68,8 +68,7 @@ export function DialogoDestrabar({ abierto, alCerrar }: { abierto: boolean; alCe
               onClick={cerrar}
               className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
             >
-              Mejor no
-            </button>
+              Volver            </button>
             <button
               type="submit"
               disabled={pendiente || !clave}

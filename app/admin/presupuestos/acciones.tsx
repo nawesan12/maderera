@@ -249,8 +249,7 @@ export function AccionesPresupuesto({
                   onClick={() => setRechazando(false)}
                   className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
                 >
-                  Mejor no
-                </button>
+                  Volver                </button>
                 <button
                   type="button"
                   disabled={!motivo || pendiente}
@@ -736,8 +735,7 @@ function PasarAPedido({
                 onClick={() => setAbierto(false)}
                 className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
               >
-                Mejor no
-              </button>
+                Volver              </button>
               <button
                 type="button"
                 disabled={

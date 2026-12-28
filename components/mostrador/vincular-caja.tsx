@@ -226,8 +226,7 @@ export function VincularCaja({
                 }}
                 className="h-11 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
               >
-                Mejor no
-              </button>
+                Volver              </button>
               <button
                 type="button"
                 disabled={enCurso || pendientesLocales > 0}

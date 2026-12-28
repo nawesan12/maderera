@@ -239,8 +239,7 @@ export function DevolverFacturado({
           )}
           <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button type="button" onClick={() => setAbierto(false)} className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida">
-              Mejor no
-            </button>
+              Volver            </button>
             <button
               type="button"
               disabled={pendiente || mal || elegidos.length === 0 || !motivo.trim() || importe === null || pasa || !!error || (cobrado && !elegido)}

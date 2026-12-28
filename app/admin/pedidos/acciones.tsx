@@ -439,8 +439,7 @@ export function AccionesPedido({
                       onClick={() => setConfirmando(false)}
                       className="inline-flex h-11 items-center rounded-lg px-4 text-base font-medium hover:bg-hundida"
                     >
-                      Mejor no
-                    </button>
+                      Volver                    </button>
                   )}
                   {debe ? (
                     <button
@@ -566,8 +565,7 @@ export function CancelarPedido({ id, numero, cobrado }: { id: string; numero: st
               onClick={() => setAbierto(false)}
               className="h-11 rounded-lg px-4 text-base font-medium hover:bg-hundida"
             >
-              Mejor no
-            </button>
+              Volver            </button>
             <button
               type="button"
               disabled={pendiente}

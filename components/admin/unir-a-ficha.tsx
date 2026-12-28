@@ -134,8 +134,7 @@ export function UnirAFicha({
               onClick={() => setAbierto(false)}
               className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
             >
-              Mejor no
-            </button>
+              Volver            </button>
             <button
               type="button"
               disabled={pendiente}

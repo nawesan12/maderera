@@ -46,7 +46,7 @@ export function FiltroPeriodo({
           value={actual}
           onChange={(e) => elegir(e.target.value)}
           aria-busy={pendiente}
-          className="h-10 appearance-none rounded-lg border border-linea bg-card pl-10 pr-9 text-[15px] outline-none transition-colors focus:border-accion/50"
+          className="h-10 appearance-none rounded-lg border border-linea bg-card pl-10 pr-9 text-sm outline-none transition-colors focus:border-accion/50"
         >
           {(conDias ? [...PERIODOS_CORTOS, ...PERIODOS, ...PERIODOS_LARGOS] : PERIODOS).map((p) => (
             <option key={p.clave} value={p.clave}>

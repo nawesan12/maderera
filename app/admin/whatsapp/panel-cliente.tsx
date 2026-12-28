@@ -55,7 +55,7 @@ export function PanelCliente({ detalle, enDialogo = false }: { detalle: DetalleC
           {/* En el diálogo el nombre ya es el título: dos renglones seguidos
               con el mismo nombre (mes simulado). El correo, entero. */}
           <div className="min-w-0">
-            {!enDialogo && <h2 className="break-words text-base font-medium">{detalle.clienteNombre}</h2>}
+            {!enDialogo && <h2 className="break-words text-base font-semibold">{detalle.clienteNombre}</h2>}
             {detalle.clienteEmail && <p className="break-all text-sm text-muted-foreground">{detalle.clienteEmail}</p>}
           </div>
           {detalle.clienteEstado && <EtiquetaEstado estado={detalle.clienteEstado} />}
@@ -242,7 +242,7 @@ function SinFicha({ detalle }: { detalle: DetalleConversacion }) {
 
   return (
     <section className="tarjeta p-4">
-      <h2 className="flex items-center gap-2 text-base font-medium">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
         <UserPlus className="h-5 w-5 text-muted-foreground" />
         Sin ficha de cliente
       </h2>

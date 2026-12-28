@@ -141,7 +141,7 @@ function Grupo({
   return (
     <section className="tarjeta">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-        <h2 className="flex items-center gap-2 text-base font-medium">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           <Icono className="h-5 w-5 text-muted-foreground" />
           {titulo}
         </h2>

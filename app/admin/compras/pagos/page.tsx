@@ -144,7 +144,7 @@ export default async function PagosPage({
       />
 
       <section className="tarjeta overflow-hidden">
-        <h2 className="px-5 pt-5 text-[19px] font-bold tracking-tight">Pagos hechos</h2>
+        <h2 className="px-5 pt-5 titulo-seccion">Pagos hechos</h2>
         {pagos.length === 0 ? (
           <Vacio icono={Wallet} titulo="Todavía no se registró ningún pago" />
         ) : (

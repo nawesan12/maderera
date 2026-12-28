@@ -307,7 +307,7 @@ export function EditorDeBanner({
                 invalido={!!errores.imagen}
               />
               {errores.imagen && (
-                <p role="alert" className="mt-1.5 text-[15px] text-destructive">
+                <p role="alert" className="mt-1.5 text-sm text-destructive">
                   {errores.imagen}
                 </p>
               )}
@@ -505,7 +505,7 @@ function Campo({
       {abajo && (
         <p
           id={`${id}-nota`}
-          className={`mt-1.5 flex items-center gap-1.5 text-[15px] ${error ? "text-destructive" : "text-muted-foreground"}`}
+          className={`mt-1.5 flex items-center gap-1.5 text-sm ${error ? "text-destructive" : "text-muted-foreground"}`}
         >
           {abajo}
         </p>

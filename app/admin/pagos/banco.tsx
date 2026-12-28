@@ -74,7 +74,7 @@ export function FormularioBanco({
   return (
     <section className="space-y-4">
       {!sinTitulo && (
-        <h2 className="text-base font-medium">Datos para transferencias</h2>
+        <h2 className="text-base font-semibold">Datos para transferencias</h2>
       )}
 
       <form action={accion} className="space-y-4">

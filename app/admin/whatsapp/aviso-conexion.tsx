@@ -35,7 +35,7 @@ export function AvisoConexion({
       <section className="tarjeta-atencion flex flex-wrap items-start gap-x-4 gap-y-3 p-5">
         <FlaskConical className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
         <div className="min-w-[16rem] flex-1">
-          <h2 className="text-base font-medium">Simulador de Meta</h2>
+          <h2 className="text-base font-semibold">Simulador de Meta</h2>
           <p className="mt-1 text-base text-muted-foreground">{estado.detalle}</p>
         </div>
       </section>
@@ -75,7 +75,7 @@ export function AvisoConexion({
     return (
       <section className="tarjeta-atencion flex flex-wrap items-center gap-x-4 gap-y-2 p-5">
         <div className="min-w-[16rem] flex-1">
-          <h2 className="text-base font-medium text-saldo-debe">
+          <h2 className="text-base font-semibold text-saldo-debe">
             WhatsApp desconectado
           </h2>
           <p className="mt-0.5 text-base text-muted-foreground">

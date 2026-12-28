@@ -28,6 +28,7 @@ import { conversacionesSinLeer } from "@/lib/dal/admin/whatsapp";
 import { nombreDelCircuito } from "@/lib/dal/circuito";
 import { ProveedorDelCircuito } from "@/components/admin/circuito";
 
+import { Skeleton } from "@/components/ui/skeleton";
 /**
  * El panel se puede instalar.
  *
@@ -300,8 +301,8 @@ function CargandoPantalla() {
   return (
     <div className="space-y-4" aria-busy="true" aria-live="polite">
       <span className="sr-only">Cargando la pantalla…</span>
-      <div className="h-8 w-56 animate-pulse rounded-lg bg-hundida" />
-      <div className="h-[280px] animate-pulse rounded-xl bg-hundida" />
+      <Skeleton className="h-8 w-56 rounded-lg" />
+      <Skeleton className="h-[280px] rounded-xl" />
     </div>
   );
 }

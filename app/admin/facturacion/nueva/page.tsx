@@ -44,7 +44,7 @@ export default async function NuevaFacturaPage() {
       {!emisor.cuit ? (
         <section className="tarjeta-atencion p-5">
           {/* Sin los datos fiscales de la empresa no se puede emitir ningún comprobante. */}
-          <h2 className="text-base font-medium">Falta cargar el CUIT</h2>
+          <h2 className="text-base font-semibold">Falta cargar el CUIT</h2>
           <Link
             href="/admin/arca/configuracion"
             className={boton({}, "mt-3")}

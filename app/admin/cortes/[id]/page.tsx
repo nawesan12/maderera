@@ -253,7 +253,7 @@ export default async function FichaCortePage({
         <section className="tarjeta overflow-hidden">
           <header className="flex flex-wrap items-start justify-between gap-3 border-b border-linea px-5 py-4">
             <div className="min-w-0">
-              <h2 className="text-base font-medium">Cómo entra en la placa</h2>
+              <h2 className="text-base font-semibold">Cómo entra en la placa</h2>
               <p className="text-sm text-muted-foreground">
                 {nombreDeLaMitad(corte.medida.mitad)} de {plano.placaLargo} ×{" "}
                 {plano.placaAncho} mm
@@ -522,7 +522,7 @@ export default async function FichaCortePage({
       <div className="flex flex-col gap-4">
         <section className="tarjeta order-2 overflow-hidden">
           <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 py-4">
-            <h2 className="text-base font-medium">Despiece</h2>
+            <h2 className="text-base font-semibold">Despiece</h2>
             <p className="text-base text-muted-foreground">
               {plural(corte.piezas.length, "medida")} · {plural(totalPiezas, "pieza")}
             </p>

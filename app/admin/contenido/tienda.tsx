@@ -60,7 +60,7 @@ export function InterruptoresDeTienda({ tienda }: { tienda: Tienda }) {
 
   return (
     <section className="tarjeta p-5">
-      <h2 className="flex items-center gap-2 text-base font-medium">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
         <Store className="h-5 w-5 text-muted-foreground" />
         Qué muestra el sitio
       </h2>

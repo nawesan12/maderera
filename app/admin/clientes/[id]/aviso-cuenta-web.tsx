@@ -39,7 +39,7 @@ export function AvisoCuentaWeb({
 
   return (
     <section className="tarjeta-atencion p-5">
-      <h2 className="flex items-center gap-2 text-base font-medium">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
         <Link2 className="h-5 w-5 text-acento-texto" />
         Se registró en el sitio
       </h2>

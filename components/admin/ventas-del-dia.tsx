@@ -6,6 +6,7 @@ import { plural } from "@/components/admin/formato";
 import { CifraGrande } from "@/components/admin/cifra-grande";
 import type { components } from "@/lib/api/tipos/reportes";
 
+import { Skeleton } from "@/components/ui/skeleton";
 /**
  * «¿Cuánto vendimos hoy? ¿Y contra el mes pasado?» (casos de la dueña, 8).
  *
@@ -63,7 +64,7 @@ function TarjetaDeTramo({ tramo: t }: { tramo: Tramo }) {
       <h3 className="flex items-baseline justify-between gap-3 text-base font-semibold text-texto-2">
         {TITULO[t.tramo]}
         {t.operaciones > 0 && (
-          <span className="text-[15px] font-normal [font-variant-numeric:tabular-nums]">{plural(t.operaciones, "venta")}</span>
+          <span className="text-sm font-normal [font-variant-numeric:tabular-nums]">{plural(t.operaciones, "venta")}</span>
         )}
       </h3>
       {/* Con un año de datos, «$ 1.126.876.650» en 34 px se salía de la
@@ -111,14 +112,14 @@ function TarjetaDeTramo({ tramo: t }: { tramo: Tramo }) {
       <div className="mt-auto grid grid-cols-2 gap-2 pt-1 lg:grid-cols-1 2xl:grid-cols-2">
         <Link
           href={enlace("sucursal")}
-          className="inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-[15px] font-medium transition-colors hover:bg-hundida/60"
+          className="inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-sm font-medium transition-colors hover:bg-hundida/60"
         >
           Por sucursal
           <ChevronRight className="h-4 w-4 text-texto-3" aria-hidden="true" />
         </Link>
         <Link
           href={enlace("vendedor")}
-          className="inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-[15px] font-medium transition-colors hover:bg-hundida/60"
+          className="inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-sm font-medium transition-colors hover:bg-hundida/60"
         >
           Por vendedor
           <ChevronRight className="h-4 w-4 text-texto-3" aria-hidden="true" />
@@ -159,7 +160,7 @@ export function VentasDelDiaCargando() {
     <div className="grid gap-4 lg:grid-cols-3" aria-busy="true">
       <span className="sr-only">Trayendo las ventas…</span>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-[230px] animate-pulse rounded-xl bg-hundida" />
+        <Skeleton key={i} className="h-[230px] rounded-xl" />
       ))}
     </div>
   );

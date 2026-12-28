@@ -35,19 +35,19 @@ export default async function MiContrasenaPage() {
       {/* Lo primero que se hace el primer día es cambiar la contraseña:
           quedaba abajo de todo (objeciones de la dueña, 21/12). */}
       <section aria-labelledby="titulo-clave" className="space-y-3">
-        <h2 id="titulo-clave" className="text-[19px] font-bold tracking-tight">
+        <h2 id="titulo-clave" className="titulo-seccion">
           Cambiar la contraseña
         </h2>
         <CambiarContrasena pideLaActual={clave.tieneClave && !clave.sinLaActual} />
       </section>
       <section aria-labelledby="titulo-letra" id="letra" className="scroll-mt-24 space-y-3">
-        <h2 id="titulo-letra" className="text-[19px] font-bold tracking-tight">
+        <h2 id="titulo-letra" className="titulo-seccion">
           Tamaño de letra
         </h2>
         <ElegirLetra actual={letra} />
       </section>
       <section aria-labelledby="titulo-sesiones" className="space-y-3">
-        <h2 id="titulo-sesiones" className="text-[19px] font-bold tracking-tight">
+        <h2 id="titulo-sesiones" className="titulo-seccion">
           Dónde está abierta
         </h2>
         <SesionesAbiertas sesiones={sesiones} cerrar={cerrarMiSesion} cerrarTodas={cerrarMisOtrasSesiones} />

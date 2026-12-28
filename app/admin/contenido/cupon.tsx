@@ -99,7 +99,7 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
 
   return (
     <section className="tarjeta p-5" aria-labelledby="cupon-titulo">
-      <h2 id="cupon-titulo" className="flex flex-wrap items-center gap-2 text-base font-medium">
+      <h2 id="cupon-titulo" className="flex flex-wrap items-center gap-2 text-base font-semibold">
         <Ticket className="h-5 w-5 text-muted-foreground" />
         No te vayas
         <span

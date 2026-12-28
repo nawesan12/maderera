@@ -146,7 +146,7 @@ export default async function CampanaPage({ params }: { params: Promise<{ id: st
 
           {resultados.ventas.length > 0 && (
             <section className="tarjeta">
-              <h2 className="border-b px-5 py-3 text-base font-medium">Las ventas que vinieron de la campaña</h2>
+              <h2 className="border-b px-5 py-3 text-base font-semibold">Las ventas que vinieron de la campaña</h2>
               <ul className="divide-y">
                 {resultados.ventas.map((v) => (
                   <li key={v.pedidoId}>
@@ -189,7 +189,7 @@ export default async function CampanaPage({ params }: { params: Promise<{ id: st
 
           {fallidos.length > 0 && (
             <section className="tarjeta">
-              <h2 className="border-b px-5 py-3 text-base font-medium">Los que no salieron</h2>
+              <h2 className="border-b px-5 py-3 text-base font-semibold">Los que no salieron</h2>
               <ul className="divide-y">
                 {fallidos.map((f) => (
                   <li key={f.email} className="px-5 py-3">

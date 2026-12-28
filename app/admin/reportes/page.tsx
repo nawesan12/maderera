@@ -258,7 +258,7 @@ export default async function ReportesPage({
           abajo no puede contestar. */}
       {meses.length > 1 && (
         <section className="tarjeta p-5">
-          <h2 className="text-base font-medium">Mes a mes</h2>
+          <h2 className="text-base font-semibold">Mes a mes</h2>
           <div className="mt-3">
             <GraficoDeEvolucion meses={meses} />
           </div>

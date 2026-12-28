@@ -41,7 +41,7 @@ export function SubirDocumento({ categorias }: { categorias: string[] }) {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-base font-medium">Publicar un documento</h2>
+      <h2 className="text-base font-semibold">Publicar un documento</h2>
 
       <form ref={formulario} action={accion} className="space-y-4">
         <Hoja>

@@ -113,7 +113,7 @@ export default async function ContenidoPage() {
       <Resenas resenas={resenas} />
 
       <section className="tarjeta p-5">
-        <h2 className="flex items-center gap-2 text-base font-medium">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           <Settings2 className="h-5 w-5 text-muted-foreground" />
           {/* Se llamaba «Textos del sitio», igual que la pantalla de textos y
               fotos, y lo que hay acá son el WhatsApp y los mails de aviso. */}

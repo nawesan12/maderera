@@ -103,7 +103,7 @@ export default async function ProfesionalesAdminPage() {
       {pendientes.length > 0 && (
         <section className="tarjeta-atencion">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-            <h2 className="text-base font-medium">Esperando respuesta</h2>
+            <h2 className="text-base font-semibold">Esperando respuesta</h2>
             <p className="text-base text-muted-foreground">
               {plural(pendientes.length, "solicitud", "solicitudes")}
             </p>
@@ -128,7 +128,7 @@ export default async function ProfesionalesAdminPage() {
       {catalogo.length > 0 && (
         <section className={catalogoPendientes.length > 0 ? "tarjeta-atencion" : "tarjeta"}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-            <h2 className="text-base font-medium">Bajaron el catálogo de Moldava</h2>
+            <h2 className="text-base font-semibold">Bajaron el catálogo de Moldava</h2>
             <p className="text-base text-muted-foreground">
               {catalogoPendientes.length > 0 ? plural(catalogoPendientes.length, "para llamar", "para llamar") : "Todos atendidos"}
               {" · "}
@@ -173,7 +173,7 @@ export default async function ProfesionalesAdminPage() {
       {resueltas.length > 0 && (
         <section className="tarjeta">
           <div className="border-b px-5 py-4">
-            <h2 className="text-base font-medium">Resueltas</h2>
+            <h2 className="text-base font-semibold">Resueltas</h2>
           </div>
           <ul className="divide-y">
             {resueltas.map((solicitud) => (

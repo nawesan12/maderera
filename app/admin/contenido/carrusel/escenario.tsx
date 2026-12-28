@@ -233,7 +233,7 @@ export function Escenario({
   return (
     <section aria-labelledby="titulo-vista-previa" className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 id="titulo-vista-previa" className="text-[19px] font-bold tracking-tight">
+        <h2 id="titulo-vista-previa" className="titulo-seccion">
           Vista previa
         </h2>
         <div role="group" aria-label="Ver como en" className="tarjeta-hundida inline-flex gap-1 rounded-xl p-1">

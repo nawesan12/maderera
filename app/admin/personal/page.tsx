@@ -52,14 +52,14 @@ export default async function PersonalPage() {
       />
 
       <section aria-labelledby="titulo-alta" className="space-y-3">
-        <h2 id="titulo-alta" className="text-[19px] font-bold tracking-tight">
+        <h2 id="titulo-alta" className="titulo-seccion">
           Dar de alta
         </h2>
         <FormularioDeAlta />
       </section>
 
       <section aria-labelledby="titulo-equipo" className="space-y-3">
-        <h2 id="titulo-equipo" className="text-[19px] font-bold tracking-tight">
+        <h2 id="titulo-equipo" className="titulo-seccion">
           El equipo
         </h2>
         <ul className="tarjeta divide-y divide-linea-suave overflow-hidden">
@@ -71,7 +71,7 @@ export default async function PersonalPage() {
 
       {bajas.length > 0 && (
         <section aria-labelledby="titulo-bajas" className="space-y-3">
-          <h2 id="titulo-bajas" className="text-[19px] font-bold tracking-tight">
+          <h2 id="titulo-bajas" className="titulo-seccion">
             Dados de baja
           </h2>
           <ul className="tarjeta divide-y divide-linea-suave overflow-hidden">

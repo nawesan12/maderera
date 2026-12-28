@@ -48,6 +48,7 @@ import {
 } from "@/components/admin/inicio-deposito";
 import type { Metadata } from "next";
 
+import { Skeleton } from "@/components/ui/skeleton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Inicio" };
 
@@ -314,7 +315,7 @@ export default async function ResumenPage() {
               </span>
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="text-lg font-semibold leading-tight group-hover:underline">{p.texto}</span>
-                {p.detalle && <span className="text-[15px] leading-snug text-texto-2">{p.detalle}</span>}
+                {p.detalle && <span className="text-sm leading-snug text-texto-2">{p.detalle}</span>}
               </span>
               <ChevronRight
                 className="ml-auto h-6 w-6 shrink-0 text-texto-3 transition-transform group-hover:translate-x-0.5 group-hover:text-acento-texto"
@@ -505,7 +506,7 @@ function Encabezado({
 }) {
   return (
     <div className={sinMargen ? "" : "mb-3.5"}>
-      <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-tight">
+      <h2 className="flex items-center gap-2.5 titulo-seccion">
         {/* La veta, el mismo separador que el sitio público, pero corta: cuatro
             franjas naranjas de lado a lado tapaban la pantalla en vez de
             ordenarla. */}
@@ -537,7 +538,7 @@ function NumerosCargando() {
     >
       <span className="sr-only">Trayendo los números…</span>
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="h-[180px] animate-pulse rounded-xl bg-hundida" />
+        <Skeleton key={i} className="h-[180px] rounded-xl" />
       ))}
     </div>
   );

@@ -143,7 +143,7 @@ export default async function FacturasDeCompraPage({
 
       {verPorPagar && (
         <section className="tarjeta overflow-hidden">
-          <h2 className="flex items-baseline gap-2 px-5 pt-5 text-[19px] font-bold tracking-tight">
+          <h2 className="flex items-baseline gap-2 px-5 pt-5 titulo-seccion">
             Por pagar
             <span className="tabular text-base font-medium text-muted-foreground">
               {pendientes.facturas.length + cheques.length}
@@ -161,7 +161,7 @@ export default async function FacturasDeCompraPage({
 
       {historial && pago !== "pendiente" && (
         <section className="tarjeta overflow-hidden">
-          <h2 className="px-5 pt-5 text-[19px] font-bold tracking-tight">
+          <h2 className="px-5 pt-5 titulo-seccion">
             {/* Las notas de crédito del proveedor caen acá: dicho en el
                 título, no parecen facturas pagadas (manual, 28/11). */}
             {pago === "todas"

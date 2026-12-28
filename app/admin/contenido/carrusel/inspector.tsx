@@ -86,7 +86,7 @@ export function Inspector({
       {/* Lo que se hace con la diapositiva entera. */}
       <div className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="titulo-inspector" className="text-[19px] font-bold tracking-tight">
+          <h2 id="titulo-inspector" className="titulo-seccion">
             Diapositiva {numero}
             <span className="font-normal text-muted-foreground"> de {total}</span>
           </h2>
@@ -99,7 +99,7 @@ export function Inspector({
 
         <label className="ficha-interruptor flex cursor-pointer items-center gap-3 rounded-xl p-3.5">
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold leading-tight">
+            <span className="block text-sm font-semibold leading-tight">
               {d.activo ? "Prendida" : "Apagada"}
             </span>
             <span className="block text-sm text-muted-foreground">
@@ -148,7 +148,7 @@ export function Inspector({
           ).map(([valor, texto, I]) => (
             <label
               key={valor}
-              className="ficha-opcion flex cursor-pointer items-center gap-2 rounded-xl px-3 py-3 text-[15px] font-semibold leading-tight"
+              className="ficha-opcion flex cursor-pointer items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold leading-tight"
             >
               <input
                 type="radio"
@@ -334,7 +334,7 @@ function Boton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-linea px-3 text-[15px] font-medium transition-colors hover:bg-hundida focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-accion disabled:opacity-60 ${
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-linea px-3 text-sm font-medium transition-colors hover:bg-hundida focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-accion disabled:opacity-60 ${
         peligro ? "text-destructive" : ""
       }`}
     >
@@ -395,7 +395,7 @@ function Campo({
         <p
           id={`${id}-nota`}
           role={error ? "alert" : undefined}
-          className={`mt-1.5 flex items-center gap-1.5 text-[15px] ${error ? "text-destructive" : "text-muted-foreground"}`}
+          className={`mt-1.5 flex items-center gap-1.5 text-sm ${error ? "text-destructive" : "text-muted-foreground"}`}
         >
           {abajo}
         </p>
@@ -428,7 +428,7 @@ function ElegirFoto({
   const id = useId();
   return (
     <div className="min-w-0" data-campo={error ? "imagen" : undefined}>
-      <p id={id} className="flex items-center gap-1.5 text-[15px] font-medium">
+      <p id={id} className="flex items-center gap-1.5 text-sm font-medium">
         <I className="h-4 w-4 text-muted-foreground" aria-hidden />
         {etiqueta}
       </p>
@@ -486,7 +486,7 @@ function ElegirFoto({
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-[15px] text-destructive">
+        <p role="alert" className="mt-1.5 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -538,7 +538,7 @@ function Programar({
               type="button"
               aria-pressed={elegido}
               onClick={() => alCambiar({ desde: a.desde, hasta: a.hasta })}
-              className={`h-10 rounded-full px-3.5 text-[15px] font-medium transition-colors focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-accion ${
+              className={`h-10 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-accion ${
                 elegido ? "bg-(--accion) text-white" : "bg-hundida hover:bg-muted"
               }`}
             >
@@ -569,11 +569,11 @@ function Programar({
         </div>
       </div>
       {error ? (
-        <p role="alert" className="text-[15px] text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : (
-        <p className="text-[15px] text-muted-foreground" aria-live="polite">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
           {frase}
         </p>
       )}

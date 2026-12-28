@@ -211,7 +211,7 @@ export default async function FichaPresupuestoPage({
         {/* Los renglones como lista y no como tabla: en el teléfono la tabla
             apilada rotulaba «Subtotal» al total y al envío. */}
         <section className="tarjeta overflow-hidden">
-          <h2 className="px-5 py-4 text-base font-medium">Qué lleva</h2>
+          <h2 className="px-5 py-4 text-base font-semibold">Qué lleva</h2>
           <ul className="divide-y divide-linea border-t border-linea">
             {p.items.map((item) => (
               <li key={item.id} className="flex items-start gap-3 px-5 py-3.5">

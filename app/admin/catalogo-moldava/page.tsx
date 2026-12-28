@@ -90,7 +90,7 @@ export default async function CatalogoMoldavaPage({
       ) : (
         <section className={pendientes > 0 ? "tarjeta-atencion" : "tarjeta"}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-            <h2 className="text-base font-medium">Bajaron el catálogo</h2>
+            <h2 className="text-base font-semibold">Bajaron el catálogo</h2>
             <p className="text-base text-muted-foreground">
               {pendientes > 0 ? contar(pendientes, "para llamar", "para llamar") : "Todos atendidos"}
             </p>

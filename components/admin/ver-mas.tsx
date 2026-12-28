@@ -64,7 +64,7 @@ export function VerTodo({
     <Link
       scroll={false}
       href={`?${query}`}
-      className="mt-3 flex h-11 w-full items-center justify-center rounded-lg border border-dashed border-linea text-[15px] text-texto-2 transition-colors hover:bg-card hover:text-foreground"
+      className="mt-3 flex h-11 w-full items-center justify-center rounded-lg border border-dashed border-linea text-sm text-texto-2 transition-colors hover:bg-card hover:text-foreground"
     >
       Ver {ocultas} más
     </Link>

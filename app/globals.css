@@ -2337,6 +2337,18 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     font-size: 32px;
   }
 }
+/* El título de una sección dentro de la pantalla («Ventas», «Remitos»,
+   «Pagos»): un escalón abajo del h1. Estaba escrito a mano en 30 lugares como
+   `text-[19px] font-bold tracking-tight`, en px fijos que no crecían con la
+   letra grande (consistencia visual, 28/12/2026). El título de una tarjeta
+   va un escalón más abajo: `text-base font-semibold`. */
+.titulo-seccion {
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
 /* La línea de datos debajo del título es una frase, no una columna: en
    monoespaciada parecía una terminal. Las cifras siguen alineadas. */
 .panel main h1 + p.tabular {

@@ -479,7 +479,7 @@ export default async function FichaClientePage({
 
           <section className="tarjeta overflow-hidden">
             <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 py-4">
-              <h2 className="text-base font-medium">Movimientos</h2>
+              <h2 className="text-base font-semibold">Movimientos</h2>
 
               {/* El resumen trae el libro entero con el saldo corrido y la
                   antigüedad de la deuda: es lo que se le manda al cliente
@@ -685,7 +685,7 @@ function DelSistemaAnterior({ anterior }: { anterior: FichaDeCliente["anterior"]
   return (
     <section className="tarjeta overflow-hidden">
       <header className="px-4 py-3.5">
-        <h2 className="text-base font-medium">Del sistema anterior</h2>
+        <h2 className="text-base font-semibold">Del sistema anterior</h2>
       </header>
       <div className="grid gap-px border-t bg-linea sm:grid-cols-2">
         {anterior.cantidadVentas > 0 && (
@@ -780,7 +780,7 @@ function Listado({
 }) {
   return (
     <section className="tarjeta overflow-hidden">
-      <h2 className="px-4 py-3.5 text-base font-medium">{titulo}</h2>
+      <h2 className="px-4 py-3.5 text-base font-semibold">{titulo}</h2>
       {filas.length === 0 ? (
         <p className="border-t px-4 py-6 text-center text-base text-muted-foreground">
           {vacio}

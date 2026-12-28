@@ -127,7 +127,7 @@ export function AdminSidebar({
       <Link
         href="/"
         target="_blank"
-        className="mx-2.5 mb-3 flex min-h-11 items-center justify-between rounded-lg px-3 text-[15px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+        className="mx-2.5 mb-3 flex min-h-11 items-center justify-between rounded-lg px-3 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
       >
         Ver el sitio público
         <ArrowUpRight className="h-[18px] w-[18px]" aria-hidden="true" />

@@ -261,7 +261,7 @@ export default async function FichaComprobantePage({
         </section>
       ) : (
         <section className="tarjeta-atencion p-5">
-          <h2 className="flex items-center gap-2 text-base font-medium">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <ShieldAlert className="h-5 w-5 text-acento-texto" />
             Sin autorización de ARCA
           </h2>
@@ -361,7 +361,7 @@ export default async function FichaComprobantePage({
         <div className="space-y-4">
           {/* Detalle */}
           <section className="tarjeta overflow-hidden">
-            <h2 className="border-b px-5 py-3.5 text-base font-medium">
+            <h2 className="border-b px-5 py-3.5 text-base font-semibold">
               Detalle
               <span className="ml-2 text-base font-normal text-muted-foreground">
                 {plural(comprobante.items.length, "renglón", "renglones")}
@@ -474,7 +474,7 @@ export default async function FichaComprobantePage({
               «Cobros» vacío y el egreso no aparecía en ningún lado (M2S3-046). */}
           {comprobante.devolucion && (
             <section className="tarjeta overflow-hidden">
-              <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-medium">
+              <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-semibold">
                 Devolución
                 <span className="tabular text-base font-normal text-muted-foreground">
                   {fechaCorta.format(new Date(comprobante.devolucion.fecha))}
@@ -497,7 +497,7 @@ export default async function FichaComprobantePage({
           {/* Cobros: una nota sin cobros no muestra la caja vacía. */}
           {(!comprobante.tipo.startsWith("nota_credito") || comprobante.cobros.length > 0) && (
           <section className="tarjeta overflow-hidden">
-            <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-medium">
+            <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-semibold">
               Cobros
               {!anulada && !comprobante.tipo.startsWith("nota_credito") && (
                 // Las palabras en la letra del texto; solo el importe en la de

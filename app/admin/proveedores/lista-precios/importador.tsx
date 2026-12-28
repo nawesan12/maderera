@@ -156,7 +156,7 @@ export function ImportadorDeLista({
   return (
     <section className="tarjeta">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-        <h2 className="flex items-center gap-2 text-base font-medium">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           <FileSpreadsheet className="h-5 w-5 text-muted-foreground" />
           Lista de precios del proveedor
         </h2>

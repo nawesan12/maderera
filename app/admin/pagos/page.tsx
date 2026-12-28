@@ -151,7 +151,7 @@ export default async function PagosPage({
       {mercadoPago === "demo" && !resumen.enVivo && (
         <section className="tarjeta-atencion flex items-center gap-3 p-4">
           <FlaskConical className="h-5 w-5 shrink-0 text-acento-texto" />
-          <h2 className="text-base font-medium">
+          <h2 className="text-base font-semibold">
             Mercado Pago en modo de prueba
           </h2>
         </section>
@@ -383,7 +383,7 @@ function Grupo({
   return (
     <section className={atencion ? "tarjeta-atencion" : "tarjeta"}>
       <div className="tarjeta-cabecera flex flex-wrap items-baseline justify-between gap-2 px-5 py-4">
-        <h2 className="text-base font-medium">{titulo}</h2>
+        <h2 className="text-base font-semibold">{titulo}</h2>
         <span className="tabular text-base text-muted-foreground">
           {pagos.length}
         </span>

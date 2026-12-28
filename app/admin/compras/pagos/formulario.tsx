@@ -50,6 +50,7 @@ import {
 import { CampoFecha } from "@/components/ui/campo-fecha";
 import { alicuotaPara, leCorresponde, tildadosAlArrancar, type Regimen } from "./regimenes";
 
+import { Skeleton } from "@/components/ui/skeleton";
 interface Proveedor {
   id: string;
   nombre: string;
@@ -440,8 +441,8 @@ export function FormularioPago({
           <Seccion titulo="Qué facturas se pagan" icono={ReceiptText} columnas={1}>
             {facturasDe !== supplierId ? (
               <div aria-busy="true" className="space-y-2">
-                <div className="h-16 animate-pulse rounded-xl bg-hundida" />
-                <div className="h-16 animate-pulse rounded-xl bg-hundida" />
+                <Skeleton className="h-16 rounded-xl" />
+                <Skeleton className="h-16 rounded-xl" />
               </div>
             ) : facturas.length === 0 ? (
               <p className="text-base text-muted-foreground">No tiene facturas pendientes</p>

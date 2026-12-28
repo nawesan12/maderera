@@ -17,7 +17,7 @@ export function ParaArrancar({ puesta }: { puesta: PuestaEnMarcha }) {
   return (
     <section aria-labelledby="g-para-arrancar">
       <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="g-para-arrancar" className="flex items-center gap-2.5 text-[19px] font-bold tracking-tight">
+        <h2 id="g-para-arrancar" className="flex items-center gap-2.5 titulo-seccion">
           <span className="wood-divider w-8 shrink-0" aria-hidden="true" />
           Para arrancar
         </h2>

@@ -158,7 +158,7 @@ export function CuentaDelProveedor({
   return (
     <section className="tarjeta overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
-        <h2 className="text-[19px] font-bold tracking-tight">Cuenta corriente</h2>
+        <h2 className="titulo-seccion">Cuenta corriente</h2>
         {!ajustando && (
           <button
             type="button"

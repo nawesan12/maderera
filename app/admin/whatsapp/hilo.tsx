@@ -200,7 +200,7 @@ export function Hilo({
           <div className="min-w-0 flex-1">
             {/* Entero, en dos renglones si hace falta: cortado
                 («Constructora del Sur Atención …») no se sabía quién era. */}
-            <h2 className="line-clamp-2 break-words text-base font-medium leading-snug">{detalle.nombre}</h2>
+            <h2 className="line-clamp-2 break-words text-base font-semibold leading-snug">{detalle.nombre}</h2>
             <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
               <span className="tabular truncate">
                 {detalle.sinNumero ? "WhatsApp no comparte su número" : jidCorto(detalle.waJid)}
@@ -841,7 +841,7 @@ function Adjunto({ mensaje }: { mensaje: MensajeDeLaBandeja }) {
         {/* Es lo que entendió la máquina (y lo que leyó el bot): si suena
             raro, el audio está arriba para escucharlo (casos de la bandeja, 8). */}
         {transcripcion && (
-          <p className="mb-1.5 max-w-64 text-[15px] leading-snug">
+          <p className="mb-1.5 max-w-64 text-sm leading-snug">
             <span className="block text-sm text-muted-foreground">Transcripción automática</span>
             <span className="italic">«{transcripcion}»</span>
           </p>

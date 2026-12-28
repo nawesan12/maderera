@@ -208,7 +208,7 @@ export function CargarCierre({
       </div>
 
       {vista && (
-        <div className="estado-espera flex items-start gap-2 rounded-xl bg-[var(--estado-fondo)] px-4 py-3 text-[15px] font-semibold text-[var(--estado-tinta)]">
+        <div className="estado-espera flex items-start gap-2 rounded-xl bg-[var(--estado-fondo)] px-4 py-3 text-sm font-semibold text-[var(--estado-tinta)]">
           <CalendarX2 className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden />
           <span>{vista}</span>
         </div>

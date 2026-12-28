@@ -78,7 +78,7 @@ export default async function ConfiguracionArcaPage() {
             <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
           )}
           <div>
-            <h2 className="text-base font-medium">
+            <h2 className="text-base font-semibold">
               {estado.operativo
                 ? `Conectado a ARCA${estado.ambiente === "produccion" ? "" : " de prueba"}`
                 : "Sin conexión con ARCA"}

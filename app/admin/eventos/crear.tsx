@@ -115,7 +115,7 @@ export function CrearEvento({ evento }: { evento?: EventoEditable } = {}) {
 
   return (
     <section className="w-full space-y-4">
-      <h2 className="text-base font-medium">{evento ? evento.titulo : "Nuevo evento"}</h2>
+      <h2 className="text-base font-semibold">{evento ? evento.titulo : "Nuevo evento"}</h2>
 
       <form action={accion} className="space-y-4">
         {evento && <input type="hidden" name="id" value={evento.id} />}

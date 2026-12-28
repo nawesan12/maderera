@@ -327,7 +327,7 @@ export function DialogoCliente({
                 <span className="ficha-icono flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                   <Building2 className="h-5 w-5" />
                 </span>
-                <span className="flex-1 text-[15px] font-semibold leading-tight">
+                <span className="flex-1 text-sm font-semibold leading-tight">
                   Cuenta profesional
                 </span>
                 <Switch

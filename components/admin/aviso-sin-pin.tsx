@@ -30,7 +30,7 @@ export function CeldaPin({
         className={`${className} text-left`}
       >
         <KeyRound className="h-8 w-8 text-acento-texto sm:h-11 sm:w-11" aria-hidden="true" />
-        <span className="text-[15px] font-semibold leading-tight group-hover:underline sm:text-base">
+        <span className="text-sm font-semibold leading-tight group-hover:underline sm:text-base">
           {texto}
         </span>
       </button>

@@ -62,7 +62,7 @@ export default async function AvisosPage() {
         <section className="tarjeta-atencion flex flex-wrap items-start gap-x-4 gap-y-2 p-5">
           <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
           <div className="min-w-[18rem] flex-1">
-            <h2 className="text-base font-medium">
+            <h2 className="text-base font-semibold">
               Los correos todavía no salen
             </h2>
             {/* Hasta entonces cada aviso se arma completo y queda abajo como
@@ -78,7 +78,7 @@ export default async function AvisosPage() {
           Todos los demás son para el cliente: éste es el que faltaba, y el que
           hace que una venta del sábado no se descubra el lunes. */}
       <section className="tarjeta p-5">
-        <h2 className="flex items-center gap-2 text-base font-medium">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           <BellRing className="h-5 w-5 text-muted-foreground" />
           Avisos de venta en el teléfono
         </h2>
@@ -96,7 +96,7 @@ export default async function AvisosPage() {
 
       <section className="tarjeta">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-          <h2 className="flex items-center gap-2 text-base font-medium">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <Mail className="h-5 w-5 text-muted-foreground" />
             Avisos por correo
           </h2>
@@ -115,7 +115,7 @@ export default async function AvisosPage() {
 
       <section className="tarjeta">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-          <h2 className="text-base font-medium">Últimos avisos</h2>
+          <h2 className="text-base font-semibold">Últimos avisos</h2>
         </div>
 
         {enviados.length === 0 ? (

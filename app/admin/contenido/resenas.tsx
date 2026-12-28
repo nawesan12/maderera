@@ -34,7 +34,7 @@ export function Resenas({ resenas }: { resenas: ResenaParaModerar[] }) {
   return (
     <section className="tarjeta overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-        <h2 className="text-base font-medium">Reseñas</h2>
+        <h2 className="text-base font-semibold">Reseñas</h2>
         <p className="text-base text-muted-foreground">
           {pendientes.length > 0
             ? `${pendientes.length} esperando revisión`

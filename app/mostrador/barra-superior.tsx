@@ -76,7 +76,7 @@ export function BarraSuperior({
             key={s.id}
             href={`/mostrador?sucursal=${s.slug}`}
             aria-current={s.id === sucursal.id ? "page" : undefined}
-            className={`inline-flex h-11 items-center rounded-lg px-3.5 text-[15px] font-medium transition-colors ${
+            className={`inline-flex h-11 items-center rounded-lg px-3.5 text-sm font-medium transition-colors ${
               s.id === sucursal.id
                 ? "bg-accion text-white"
                 : "bg-hundida text-foreground hover:bg-muted"

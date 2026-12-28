@@ -29,6 +29,7 @@ import type { CorteDeMostrador } from "@/lib/mostrador/tipos";
 import type { LineaDeVenta } from "@/lib/mostrador/importes";
 import { nombreDePresentacion, presentacionDeClave, type Presentacion } from "@/lib/ventas/forma-de-venta";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Vender un corte desde el mostrador.
  *
@@ -775,7 +776,7 @@ export function CorteAMedida({
           <button
             type="button"
             onClick={cerrar}
-            className="h-12 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             Cancelar
           </button>

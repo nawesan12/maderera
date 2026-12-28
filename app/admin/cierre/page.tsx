@@ -21,6 +21,8 @@ import { LiquidarTarjetas } from "./liquidar-tarjetas";
 import { nombreDelCircuito } from "@/lib/dal/circuito";
 import { etiquetasDelCircuito, rotuloDelCircuito } from "@/lib/circuito";
 
+import { boton } from "@/components/ui/boton";
+import { nombreDelMesDe, soloElMes } from "@/lib/mes";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -75,16 +77,10 @@ export default async function CierrePage({
   // Un mes terminado y abierto: el botón naranja es «Cerrar <mes>».
   const cerrable = !resumen.cerrado.cerrado && periodo.clave < hoyEnArgentina().slice(0, 7);
 
-  const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
-    "es-AR",
-    { month: "long", year: "numeric" },
-  );
+  const etiqueta = nombreDelMesDe(periodo.anio, periodo.mes);
 
   const resultado = resumen.resultado;
-  const etiquetaAnterior = new Date(periodo.anio, periodo.mes - 2, 1).toLocaleDateString(
-    "es-AR",
-    { month: "long" },
-  );
+  const etiquetaAnterior = soloElMes(periodo.anio, periodo.mes - 1);
 
   // Debería ser siempre cero: un asiento que no cierra hace que el estudio
   // rechace el archivo entero.
@@ -129,7 +125,7 @@ export default async function CierrePage({
 
           <CerrarMes
             periodo={periodo.clave}
-            nombre={new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString("es-AR", { month: "long" })}
+            nombre={soloElMes(periodo.anio, periodo.mes)}
             cerrado={resumen.cerrado.cerrado}
             cuando={
               resumen.cerrado.at
@@ -459,7 +455,7 @@ export default async function CierrePage({
                 {p.donde.split("?")[0] !== "/admin/cierre" && entra(p.donde) && (
                   <Link
                     href={p.donde}
-                    className="inline-flex h-10 shrink-0 items-center rounded-lg border border-linea px-3.5 text-sm font-medium hover:bg-hundida"
+                    className={boton({ tono: "secundario" })}
                   >
                     Resolver
                   </Link>
@@ -699,5 +695,5 @@ function Linea({
 /** «noviembre» de «2026-11». */
 function nombreDelMes(clave: string): string {
   const [anio, mes] = clave.split("-").map(Number);
-  return new Date(anio, mes - 1, 1).toLocaleDateString("es-AR", { month: "long" });
+  return soloElMes(anio, mes);
 }

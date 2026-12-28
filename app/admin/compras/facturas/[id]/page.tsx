@@ -187,7 +187,7 @@ export default async function FacturaDeCompraPage({
         {esCredito ? (
           f.aplicaA && (
             <section className="tarjeta p-5">
-              <h2 className="text-[19px] font-bold tracking-tight">Aplicada a</h2>
+              <h2 className="titulo-seccion">Aplicada a</h2>
               {f.aplicaAId ? (
                 <Link href={`/admin/compras/facturas/${f.aplicaAId}`} className="codigo mt-3 inline-block text-base font-medium hover:underline">
                   {f.aplicaA}
@@ -199,7 +199,7 @@ export default async function FacturaDeCompraPage({
           )
         ) : (
         <section className="tarjeta p-5">
-          <h2 className="text-[19px] font-bold tracking-tight">Pagos</h2>
+          <h2 className="titulo-seccion">Pagos</h2>
           {f.pagos.length === 0 && f.creditos.length === 0 ? (
             <p className="mt-3 text-base text-muted-foreground">Ninguno</p>
           ) : (
@@ -257,7 +257,7 @@ export default async function FacturaDeCompraPage({
 
       {f.renglones.length > 0 && (
         <section className="tarjeta overflow-hidden">
-          <h2 className="px-5 pt-5 text-[19px] font-bold tracking-tight">{f.devolucion ? "Devuelto" : "Mercadería"}</h2>
+          <h2 className="px-5 pt-5 titulo-seccion">{f.devolucion ? "Devuelto" : "Mercadería"}</h2>
           {/* Sin ancho mínimo: en el teléfono la tabla se apila sola. */}
           <div>
             <table className="w-full text-base">

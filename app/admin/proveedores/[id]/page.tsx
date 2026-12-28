@@ -152,7 +152,7 @@ export default async function ProveedorPage({
 
       {pendientes.length > 0 && (
         <section className="tarjeta overflow-hidden">
-          <h2 className="flex items-baseline gap-2 px-5 pt-5 text-[19px] font-bold tracking-tight">
+          <h2 className="flex items-baseline gap-2 px-5 pt-5 titulo-seccion">
             Facturas por pagar
             <span className="tabular text-base font-medium text-muted-foreground">{pendientes.length}</span>
           </h2>
@@ -221,7 +221,7 @@ export default async function ProveedorPage({
           es plata que se le pagó (mes simulado, H065). */}
       {proveedor.gastos.length > 0 && (
         <section className="tarjeta overflow-hidden">
-          <h2 className="flex items-baseline gap-2 px-5 pt-5 text-[19px] font-bold tracking-tight">
+          <h2 className="flex items-baseline gap-2 px-5 pt-5 titulo-seccion">
             Pagado en el acto
             <span className="tabular text-base font-medium text-muted-foreground">
               {formatearMonto(proveedor.gastos.reduce((t, g) => t + g.importe, 0))}

@@ -10,6 +10,7 @@ import {
 } from "./acciones";
 import { sinResetear } from "@/lib/acciones/sin-resetear";
 
+import { boton } from "@/components/ui/boton";
 const estadoInicial: EstadoAviso = {};
 
 export interface AvisoConfigurable {
@@ -138,7 +139,7 @@ export function FilaAviso({ aviso }: { aviso: AvisoConfigurable }) {
               <button
                 type="submit"
                 disabled={guardando}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+                className={boton({})}
               >
                 {guardando && <Loader2 className="h-5 w-5 animate-spin" />}
                 Guardar
@@ -146,7 +147,7 @@ export function FilaAviso({ aviso }: { aviso: AvisoConfigurable }) {
               <button
                 type="button"
                 onClick={() => setEditando(false)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+                className={boton({ tono: "secundario" })}
               >
                 <X className="h-5 w-5" />
                 Cancelar

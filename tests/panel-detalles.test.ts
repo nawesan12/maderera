@@ -13,13 +13,13 @@ describe("detalles del panel", () => {
 
   it("el despiece del corte baja de renglón y el total sigue a su columna", () => {
     const ficha = leer("app/admin/cortes/[id]/page.tsx");
-    expect(ficha).toMatch(/<div className="flex flex-wrap items-baseline justify-between gap-3 px-5 py-4">\s*<h2 className="text-base font-medium">Despiece<\/h2>/);
+    expect(ficha).toMatch(/<div className="flex flex-wrap items-baseline justify-between gap-3 px-5 py-4">\s*<h2 className="text-base font-semibold">Despiece<\/h2>/);
     expect(ficha).toMatch(/hidden px-4 py-4 text-right text-base font-medium sm:table-cell/);
   });
 
   it("el inicio del depósito titula como el resto del inicio", () => {
     const deposito = leer("components/admin/inicio-deposito.tsx");
-    expect(deposito).toContain('<h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-tight">');
+    expect(deposito).toContain('<h2 className="flex items-center gap-2.5 titulo-seccion">');
     expect(deposito).toContain("wood-divider w-8");
     // El «·» pegado al título: título y cifra en el mismo span, fuera del gap.
     expect(deposito).toMatch(/<span(?: className="whitespace-nowrap")?>\s*\{titulo\}\s*\{total > 0 && <span className="[^"]*tabular-nums[^"]*"> · \{total\}<\/span>\}\s*<\/span>/);

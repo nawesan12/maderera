@@ -7,6 +7,7 @@ import { NOMBRE_DEL_MEDIO, esCheque, type MedioDeCobro } from "@/lib/cobros/part
 import { CampoFecha } from "@/components/ui/campo-fecha";
 import { revisarNumeroDeCheque, tieneLetras as conLetras } from "@/lib/cheques/numero";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Con qué paga el cliente, renglón por renglón.
  *
@@ -324,7 +325,7 @@ export function CobroMultimedio({
         <button
           type="button"
           onClick={agregar}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-linea px-3.5 text-base font-medium transition-colors hover:bg-hundida"
+          className={boton({ tono: "secundario" })}
         >
           <Plus className="h-4 w-4" />
           {disponibles.every(esCheque) ? "Otro cheque" : "Otro medio"}

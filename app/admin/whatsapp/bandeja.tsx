@@ -194,7 +194,7 @@ export function Bandeja({
           {/* Pastillas con fondo, no texto gris suelto: no se veía que se
               pudieran tocar, y la elegida en naranja claro no llegaba al
               contraste en oscuro. */}
-          <nav className="flex flex-wrap gap-1.5" aria-label="Filtrar conversaciones">
+          <nav className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar conversaciones">
             {FILTROS.map((f) => {
               const cantidad = f.contador ? contadores[f.contador] : 0;
               return (
@@ -203,7 +203,7 @@ export function Bandeja({
                   href={enlaceFiltro(f.valor)}
                   onClick={() => setBusqueda("")}
                   aria-current={filtro === f.valor && !buscado ? "page" : undefined}
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-[15px] transition-colors ${
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors ${
                     filtro === f.valor && !buscado
                       ? "bg-foreground font-semibold text-background"
                       : "bg-hundida font-medium text-foreground hover:bg-muted"
@@ -467,7 +467,7 @@ function InterruptorDelBot({ apagado }: { apagado: boolean }) {
       ) : (
         <Bot className="h-5 w-5 shrink-0" aria-hidden="true" />
       )}
-      <span className={`min-w-0 flex-1 text-[15px] font-semibold ${estaApagado ? "text-[var(--estado-tinta)]" : ""}`}>
+      <span className={`min-w-0 flex-1 text-sm font-semibold ${estaApagado ? "text-[var(--estado-tinta)]" : ""}`}>
         {estaApagado ? "Bot apagado: contestan ustedes" : "El bot contesta solo"}
       </span>
       <button
@@ -488,7 +488,7 @@ function InterruptorDelBot({ apagado }: { apagado: boolean }) {
             setOptimista(null);
           });
         }}
-        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border bg-card px-3.5 text-[15px] font-semibold transition-colors hover:bg-muted disabled:opacity-60 sm:min-h-10"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border bg-card px-3.5 text-sm font-semibold transition-colors hover:bg-muted disabled:opacity-60 sm:min-h-10"
       >
         {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
         {estaApagado ? "Prender el bot" : "Apagar el bot"}

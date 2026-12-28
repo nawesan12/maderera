@@ -106,7 +106,7 @@ export default async function SistemaPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-[19px] font-bold tracking-tight">Trabajos con error</h2>
+        <h2 className="mb-3 titulo-seccion">Trabajos con error</h2>
         <div className="tarjeta overflow-hidden">
           {estado.trabajos.length === 0 ? (
             <Vacio icono={CircleCheck} titulo="Nada falló en los últimos 30 días" />
@@ -138,7 +138,7 @@ export default async function SistemaPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-[19px] font-bold tracking-tight">Tareas</h2>
+        <h2 className="mb-3 titulo-seccion">Tareas</h2>
         {/* Sin ninguna corrida todavía, decirlo: era una caja vacía (manual, 28/11). */}
         {estado.tareas.length === 0 && (
           <div className="tarjeta overflow-hidden">

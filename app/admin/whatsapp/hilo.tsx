@@ -59,6 +59,7 @@ import { PanelCliente } from "./panel-cliente";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatearMonto, formatearPeso } from "@/lib/formato";
 
+import { boton } from "@/components/ui/boton";
 const estadoInicial: EstadoWhatsapp = {};
 
 /** Las reacciones que se usan de verdad para contestar sin escribir. */
@@ -199,7 +200,7 @@ export function Hilo({
           <div className="min-w-0 flex-1">
             {/* Entero, en dos renglones si hace falta: cortado
                 («Constructora del Sur Atención …») no se sabía quién era. */}
-            <h2 className="line-clamp-2 break-words text-base font-medium leading-snug">{detalle.nombre}</h2>
+            <h2 className="line-clamp-2 break-words text-base font-semibold leading-snug">{detalle.nombre}</h2>
             <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
               <span className="tabular truncate">
                 {detalle.sinNumero ? "WhatsApp no comparte su número" : jidCorto(detalle.waJid)}
@@ -476,7 +477,7 @@ export function Hilo({
                   type="button"
                   onClick={() => setModo("documento")}
                   aria-label="Documento"
-                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-base transition-colors hover:bg-muted sm:px-3"
+                  className={boton({ tono: "secundario", tamano: "grande" }, "min-w-11 px-3 sm:px-3")}
                   title="Mandar un presupuesto, una factura, un remito, un recibo o el resumen de cuenta"
                 >
                   <FileText className="h-5 w-5" />
@@ -487,7 +488,7 @@ export function Hilo({
                   onClick={() => setModo("plantilla")}
                   aria-label="Mensaje preparado"
                   title="Mensaje preparado"
-                  className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-base transition-colors hover:bg-muted sm:px-3"
+                  className={boton({ tono: "secundario", tamano: "grande" }, "min-w-11 px-3 sm:px-3")}
                 >
                   <MessageSquareText className="h-5 w-5" />
                   <span className="hidden @2xl:inline">Preparado</span>
@@ -804,7 +805,7 @@ function Adjunto({ mensaje }: { mensaje: MensajeDeLaBandeja }) {
                 setError(r.error ?? null);
               })
             }
-            className="mt-1.5 inline-flex h-9 items-center gap-1.5 rounded-lg border bg-background px-2.5 font-medium text-foreground hover:bg-muted disabled:opacity-60"
+            className={boton({ tono: "secundario", tamano: "chico" }, "mt-1.5")}
           >
             {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
             Volver a intentar
@@ -840,7 +841,7 @@ function Adjunto({ mensaje }: { mensaje: MensajeDeLaBandeja }) {
         {/* Es lo que entendió la máquina (y lo que leyó el bot): si suena
             raro, el audio está arriba para escucharlo (casos de la bandeja, 8). */}
         {transcripcion && (
-          <p className="mb-1.5 max-w-64 text-[15px] leading-snug">
+          <p className="mb-1.5 max-w-64 text-sm leading-snug">
             <span className="block text-sm text-muted-foreground">Transcripción automática</span>
             <span className="italic">«{transcripcion}»</span>
           </p>
@@ -886,7 +887,7 @@ function EstadoEntrega({ estado }: { estado: string }) {
 
   return (
     <CheckCheck
-      className={`h-4 w-4 ${estado === "leido" ? "text-blue-600" : ""}`}
+      className={`h-4 w-4 ${estado === "leido" ? "estado-info text-[var(--estado-tinta)]" : ""}`}
       aria-label={estado === "leido" ? "Leído" : "Entregado"}
     />
   );
@@ -1013,7 +1014,7 @@ function FormularioEstado({ conversacionId, estado }: { conversacionId: string; 
       <button
         type="submit"
         disabled={pendiente}
-        className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60 sm:h-10"
+        className={boton({ tono: "secundario", tamano: "grande" }, "sm:h-10")}
       >
         {pendiente ? (
           <Loader2 className="h-5 w-5 animate-spin" />

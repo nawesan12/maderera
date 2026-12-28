@@ -154,6 +154,19 @@ const monedaConCentavos = new Intl.NumberFormat("es-AR", {
   maximumFractionDigits: 2,
 });
 
+/**
+ * Un importe corto para el eje de un gráfico: «$ 9,2 M», «$ 450 mil», «$ 800».
+ * Los dos gráficos del panel tenían cada uno el suyo, sin el espacio que
+ * `moneda` pone después del signo («$9,2 M» al lado de «$ 9.200.000»).
+ */
+export function montoAbreviado(valor: number): string {
+  if (Math.abs(valor) >= 1_000_000) return `$ ${UN_DECIMAL_SI_HACE_FALTA.format(valor / 1_000_000)} M`;
+  if (Math.abs(valor) >= 1_000) return `$ ${Math.round(valor / 1_000)} mil`;
+  return moneda.format(valor);
+}
+
+const UN_DECIMAL_SI_HACE_FALTA = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
+
 const UN_DECIMAL = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**

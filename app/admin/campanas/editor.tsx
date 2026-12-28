@@ -39,6 +39,7 @@ import {
   type EstadoCampana,
 } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 type SegmentoCampana = Esquemas["SegmentoCampana"];
 
 export interface CamposDeCampana {
@@ -414,7 +415,7 @@ export function EditorDeCampana({
             // contestaba con un error (mes simulado, F076).
             disabled={pendiente || Boolean(impedimento)}
             title={impedimento ?? undefined}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <TestTube2 className="h-5 w-5" />
             Mandarme una prueba
@@ -440,7 +441,7 @@ export function EditorDeCampana({
                   !alcance?.cantidad
                 }
                 onClick={() => setConfirmando(true)}
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-accion px-4 text-base font-semibold text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-50"
+                className={boton({ tamano: "grande" })}
               >
                 <Send className="h-5 w-5" />
                 Enviar ahora
@@ -464,7 +465,7 @@ export function EditorDeCampana({
                   !cuando
                 }
                 onClick={programar}
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-50"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 <CalendarClock className="h-5 w-5" />
                 Programar

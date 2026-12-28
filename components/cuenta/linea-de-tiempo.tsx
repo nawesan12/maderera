@@ -6,6 +6,7 @@ import type { ClaseDeMovimiento, MovimientoDelCliente } from "@/lib/dal/historia
 // «$ 339.100,00» acá y «$ 339.100» en Pedidos).
 import { claveDeMesAR, diaYMesAR, formatearMonto, mesYAnioAR } from "@/lib/formato";
 
+import { pastilla } from "@/components/admin/etiqueta-estado";
 /**
  * Los movimientos de un cliente, agrupados por mes.
  *
@@ -216,14 +217,14 @@ function Fila({
             </a>
           )}
           {m.recibo?.anulado && (
-            <span className="estado-problema rounded-full bg-[var(--estado-fondo)] px-2 py-0.5 text-xs font-semibold">
+            <span className={pastilla("cerrado")}>
               Anulado
             </span>
           )}
           {/* El recibo emitido no cambia, pero el pago no puede verse entero
               si un cheque suyo rebotó (H303). */}
           {(m.recibo?.chequeRechazado || m.recibo?.chequeDevuelto) && m.clase === "pago" && (
-            <span className="estado-problema rounded-full bg-[var(--estado-fondo)] px-2 py-0.5 text-xs font-semibold">
+            <span className={pastilla("problema")}>
               {m.recibo.chequeRechazado ? "Con un cheque rechazado" : "Con un cheque devuelto"}
             </span>
           )}

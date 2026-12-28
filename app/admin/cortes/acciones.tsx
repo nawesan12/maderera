@@ -9,6 +9,7 @@ import { alternarUrgente, avanzarCorte, placaFallada, remitoDeLaReposicion, volv
 import { Confirmar } from "@/components/admin/confirmar";
 import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 
+import { boton } from "@/components/ui/boton";
 const SIGUIENTE: Record<string, string> = {
   "en-cola": "Empezar",
   "en-proceso": "Marcar terminado",
@@ -336,7 +337,7 @@ export function VolverUnPaso({ id, estado }: { id: string; estado: string }) {
       }
       // Un botón secundario de verdad, con borde y el alto de «Hoja de
       // corte»: sin borde se leía como un título (mes simulado, M3S2-047).
-      className="inline-flex h-12 items-center justify-center gap-1.5 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-50"
+      className={boton({ tono: "secundario", tamano: "grande" })}
     >
       {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />}
       {texto}
@@ -359,7 +360,7 @@ export function PlacaFallada({ id, material }: { id: string; material: string })
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="inline-flex h-12 items-center justify-center gap-1.5 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         <TriangleAlert className="h-5 w-5" aria-hidden="true" />
         Se falló una placa

@@ -5,14 +5,13 @@ import { BookOpen, CircleAlert, Settings } from "lucide-react";
 import { CifraGrande } from "@/components/admin/cifra-grande";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
-import { hoyEnArgentina, plural } from "@/lib/formato";
+import { formatearMontoContable, hoyEnArgentina, plural } from "@/lib/formato";
 
 /**
  * Los impuestos van con centavos, como el libro IVA y ARCA: con la moneda del
  * panel decía $ 97.433 donde el libro dice 97.433,06 (panel sin objeciones,
  * 17/12/2026).
  */
-const moneda = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
 import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import {
   configuracionFiscalActual,
@@ -26,6 +25,7 @@ import { puedeModificar } from "@/lib/roles";
 import { creditoPorRetenciones } from "@/lib/dal/admin/retenciones-sufridas";
 import { daCreditoFiscal } from "@/lib/fiscal/comprobantes-compra";
 
+import { nombreDelMesDe } from "@/lib/mes";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -85,10 +85,7 @@ export default async function ArcaPage({
       creditoPorRetenciones(periodo.desde, periodo.hasta),
     ]);
 
-  const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
-    "es-AR",
-    { month: "long", year: "numeric" },
-  );
+  const etiqueta = nombreDelMesDe(periodo.anio, periodo.mes);
   const debito = libro.totales.iva21 + libro.totales.iva105 + libro.totales.iva27;
   const credito = compras.filas
     .filter((f) => daCreditoFiscal(f.tipo))
@@ -208,7 +205,7 @@ export default async function ArcaPage({
                   {IMPUESTOS[r.impuesto] ?? r.impuesto}
                 </p>
                 <p className="tabular text-xl font-semibold">
-                  {moneda.format(Number(r.total))}
+                  {formatearMontoContable(Number(r.total))}
                 </p>
               </div>
             ))}
@@ -255,7 +252,7 @@ function Cifra({
     <div className={destacado ? "tarjeta p-5" : "tarjeta-hundida p-5"}>
       <p className="text-base font-semibold text-texto-2">{titulo}</p>
       <p className="mt-1">
-        <CifraGrande className="font-bold tracking-[-0.03em]">{moneda.format(valor)}</CifraGrande>
+        <CifraGrande className="font-bold tracking-[-0.03em]">{formatearMontoContable(valor)}</CifraGrande>
       </p>
     </div>
   );
@@ -273,7 +270,7 @@ function Fila({
   return (
     <tr className={fuerte ? "font-semibold" : ""}>
       <td className={`py-2.5 ${fuerte ? "" : "text-muted-foreground"}`}>{titulo}</td>
-      <td className="tabular py-2.5 text-right">{moneda.format(valor)}</td>
+      <td className="tabular py-2.5 text-right">{formatearMontoContable(valor)}</td>
     </tr>
   );
 }

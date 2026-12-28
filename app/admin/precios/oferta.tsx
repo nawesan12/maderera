@@ -11,6 +11,7 @@ import { CampoFecha } from "@/components/ui/campo-fecha";
 import { formatearMonto, hoyEnArgentina } from "@/lib/formato";
 import { ofertarPrecio, terminarOferta } from "./actions";
 
+import { pastilla } from "@/components/admin/etiqueta-estado";
 const DIA = new Intl.DateTimeFormat("es-AR", { day: "2-digit", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
 
 /**
@@ -49,7 +50,7 @@ export function OfertaDelPrecio({
     return (
       <p className="mt-0.5 flex items-center justify-end gap-1.5 text-sm">
         <span className="tabular text-muted-foreground line-through">{formatearMonto(Number(precioAnterior))}</span>
-        <span className="estado-marca rounded-full bg-[var(--estado-fondo)] px-2 py-0.5 text-xs font-semibold text-[var(--estado-tinta)]">
+        <span className={pastilla("marca")}>
           hasta {DIA.format(ultimo)}
         </span>
         <button

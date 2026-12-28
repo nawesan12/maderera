@@ -10,6 +10,8 @@ import { paraEntregar, paraPreparar } from "@/lib/inicio";
 import { formatearDecimal } from "@/lib/unidades";
 import { plural } from "@/lib/formato";
 
+import { pastilla } from "@/components/admin/etiqueta-estado";
+import { Skeleton } from "@/components/ui/skeleton";
 /** Cuántos renglones muestra cada lista antes del «Ver los N». */
 const TOPE = 5;
 
@@ -297,7 +299,7 @@ function Pedido({
 
 function ChipSinCobrar() {
   return (
-    <span className="estado-espera inline-flex rounded-full bg-[var(--estado-fondo)] px-2 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+    <span className={pastilla("espera")}>
       Sin cobrar
     </span>
   );
@@ -328,7 +330,7 @@ function Lista({
             El título es como los de las otras secciones del inicio («Para
             hoy», «Empezar algo»: Encabezado de app/admin/page.tsx), con su
             veta; eran dos estilos en la misma pantalla (comité final). */}
-        <h2 className="flex items-center gap-2.5 text-[19px] font-bold tracking-tight">
+        <h2 className="flex items-center gap-2.5 titulo-seccion">
           <span className="wood-divider w-8 shrink-0" aria-hidden="true" />
           {/* El título y la cifra en un solo span: sueltos, el gap del h2 los
               separaba y el «·» quedaba lejos del título y pegado a la cifra. */}
@@ -363,7 +365,7 @@ export function InicioDelDepositoCargando() {
     <div className="grid gap-6 lg:grid-cols-2" aria-busy="true" aria-live="polite">
       <span className="sr-only">Trayendo los pedidos y la cola…</span>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-[260px] animate-pulse rounded-xl bg-hundida" />
+        <Skeleton key={i} className="h-[260px] rounded-xl" />
       ))}
     </div>
   );

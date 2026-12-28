@@ -36,6 +36,7 @@ import { AnularRecibo } from "@/components/cobros/anular-recibo";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar, puedeModificar } from "@/lib/roles";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -201,14 +202,14 @@ export default async function FichaComprobantePage({
           <Link
             href={`/comprobante/${comprobante.id}`}
             target="_blank"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Printer className="h-5 w-5" />
             Imprimir
           </Link>
           <a
             href={`/api/comprobantes/${comprobante.id}/pdf`}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Download className="h-5 w-5" />
             PDF
@@ -260,7 +261,7 @@ export default async function FichaComprobantePage({
         </section>
       ) : (
         <section className="tarjeta-atencion p-5">
-          <h2 className="flex items-center gap-2 text-base font-medium">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <ShieldAlert className="h-5 w-5 text-acento-texto" />
             Sin autorización de ARCA
           </h2>
@@ -283,7 +284,7 @@ export default async function FichaComprobantePage({
             <div className="mt-3">
               <Link
                 href="/admin/arca/configuracion"
-                className="inline-flex h-10 items-center rounded-lg border border-linea px-3.5 text-base font-medium hover:bg-hundida"
+                className={boton({ tono: "secundario" })}
               >
                 Cargar el certificado de ARCA
               </Link>
@@ -360,7 +361,7 @@ export default async function FichaComprobantePage({
         <div className="space-y-4">
           {/* Detalle */}
           <section className="tarjeta overflow-hidden">
-            <h2 className="border-b px-5 py-3.5 text-base font-medium">
+            <h2 className="border-b px-5 py-3.5 text-base font-semibold">
               Detalle
               <span className="ml-2 text-base font-normal text-muted-foreground">
                 {plural(comprobante.items.length, "renglón", "renglones")}
@@ -473,7 +474,7 @@ export default async function FichaComprobantePage({
               «Cobros» vacío y el egreso no aparecía en ningún lado (M2S3-046). */}
           {comprobante.devolucion && (
             <section className="tarjeta overflow-hidden">
-              <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-medium">
+              <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-semibold">
                 Devolución
                 <span className="tabular text-base font-normal text-muted-foreground">
                   {fechaCorta.format(new Date(comprobante.devolucion.fecha))}
@@ -496,7 +497,7 @@ export default async function FichaComprobantePage({
           {/* Cobros: una nota sin cobros no muestra la caja vacía. */}
           {(!comprobante.tipo.startsWith("nota_credito") || comprobante.cobros.length > 0) && (
           <section className="tarjeta overflow-hidden">
-            <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-medium">
+            <h2 className="flex items-baseline justify-between gap-3 border-b px-5 py-3.5 text-base font-semibold">
               Cobros
               {!anulada && !comprobante.tipo.startsWith("nota_credito") && (
                 // Las palabras en la letra del texto; solo el importe en la de

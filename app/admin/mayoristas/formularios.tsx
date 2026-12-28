@@ -10,6 +10,7 @@ import {
   type EstadoMayorista,
 } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoMayorista = {};
 
 const campo =
@@ -115,7 +116,7 @@ export function MandarPorCorreo({ clienteId, email }: { clienteId: string; email
           else toast.error(r.error ?? "No se pudo mandar.");
         })
       }
-      className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-linea px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-50"
+      className={boton({ tono: "secundario", tamano: "grande" })}
     >
       {mandando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Mail className="h-4 w-4" aria-hidden="true" />}
       {email ? "Mandar por correo" : "Sin correo"}

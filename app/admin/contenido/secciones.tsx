@@ -7,6 +7,7 @@ import { sinResetear } from "@/lib/acciones/sin-resetear";
 import { telefonoLegible } from "@/lib/formato";
 import type { listarAjustes } from "@/lib/dal/admin/contenido";
 
+import { boton } from "@/components/ui/boton";
 type SiteSetting = Awaited<ReturnType<typeof listarAjustes>>[number];
 
 const inicial: EstadoContenido = {};
@@ -54,7 +55,7 @@ function FilaAjuste({ ajuste: a }: { ajuste: SiteSetting }) {
       <button
         type="submit"
         disabled={guardando}
-        className="inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+        className={boton({ tono: "secundario" })}
       >
         {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
         Guardar

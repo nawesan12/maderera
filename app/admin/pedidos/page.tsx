@@ -7,7 +7,7 @@ import {
   Tablero,
 } from "@/components/admin/kanban";
 import { formatearMonto, haceCuanto, plural } from "@/components/admin/formato";
-import { cantidadConUnidad } from "@/lib/formato";
+import { cantidadConUnidad, fechaCorta } from "@/lib/formato";
 import { diasDesde, hoyEnArgentina } from "@/lib/formato";
 import { diaCortoDeEntrega, estaAtrasado } from "@/lib/entregas/atraso";
 import { BuscadorPedidos } from "./buscador";
@@ -20,7 +20,7 @@ import { avisosManuales, type AvisoManualListo } from "@/lib/whatsapp/aviso-manu
 import { numerosDelDueno } from "@/lib/dal/admin/resumen";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { AccionesPedido } from "./acciones";
-import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
+import { EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
 import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
@@ -167,7 +167,7 @@ export default async function PedidosPage({
 
       {soloAtrasados && (
         <p role="status" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-base">
-          <span className="estado-problema rounded-full bg-[var(--estado-fondo)] px-3 py-1 font-semibold text-[var(--estado-tinta)]">
+          <span className={pastilla("problema")}>
             {plural(atrasados.length, "pedido atrasado", "pedidos atrasados")}
           </span>
           <Link href="/admin/pedidos" className="inline-flex min-h-11 items-center font-medium text-acento-texto hover:underline">
@@ -266,12 +266,12 @@ export default async function PedidosPage({
 
 /** En curso o el historial: lo que se atiende y lo que ya pasó. */
 function VistasDePedidos({ actual }: { actual: "curso" | "historial" }) {
-  const clase = (activa: boolean) =>
-    `inline-flex h-10 items-center rounded-lg px-4 text-base font-medium ${
-      activa ? "bg-foreground font-semibold text-background" : "bg-hundida text-foreground shadow-[var(--relieve-suave)] hover:bg-muted"
-    }`;
+  // Un selector como los demás del panel: carril hundido y la vista elegida
+  // en relieve (globals.css, `[role="group"]` con `aria-current`). Era un
+  // rectángulo negro al lado del carril de las sucursales.
+  const clase = (_activa: boolean) => "inline-flex h-10 items-center px-4 text-base font-medium";
   return (
-    <nav aria-label="Ver pedidos" className="mb-4 flex gap-2">
+    <nav aria-label="Ver pedidos" role="group" className="mb-4 flex gap-2">
       <Link href="/admin/pedidos" className={clase(actual === "curso")} aria-current={actual === "curso" ? "page" : undefined}>
         En curso
       </Link>
@@ -425,7 +425,7 @@ async function Historial({
               fecha={
                 sinCobrar && p.entregadoAt
                   ? haceCuanto(p.entregadoAt)
-                  : p.createdAt.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })
+                  : fechaCorta.format(p.createdAt)
               }
               urgente={sinCobrar && Boolean(p.entregadoAt)}
               monto={estado === "sin-cobrar" && p.sinCobrar != null ? p.sinCobrar : undefined}
@@ -492,10 +492,10 @@ function FilaCerrada({
           <span className={`text-base ${urgente ? "estado-problema" : "text-muted-foreground"}`}>{fecha}</span>
           <EtiquetaEstado estado={p.estado} contexto="pedido" />
           {interno && (
-            <span className="estado-cerrado rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium">{circuito}</span>
+            <span className={pastilla("cerrado")}>{circuito}</span>
           )}
           {debe && (
-            <span className="estado-espera rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium text-[var(--estado-tinta)]">
+            <span className={pastilla("espera")}>
               Sin cobrar
             </span>
           )}
@@ -571,7 +571,7 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
 
       {/* Lo que el depósito anotó que falta (faltantes). */}
       {(pedido.esperaMercaderia?.length ?? 0) > 0 && (
-        <p className="estado-problema mt-1.5 inline-flex self-start rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-semibold text-[var(--estado-tinta)]">
+        <p className={pastilla("problema", "mt-1.5 self-start")}>
           Espera mercadería · falta{" "}
           {(pedido.esperaMercaderia ?? [])
             .map((r) => `${cantidadConUnidad(r.pendiente, r.unidad, r.descripcion)} ${r.descripcion}`)
@@ -610,7 +610,7 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
       )}
 
       {sinCobrar && (
-        <p className="estado-espera mt-2 inline-flex self-start rounded-full bg-[var(--estado-fondo)] px-2 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+        <p className={pastilla("espera", "mt-2 self-start")}>
           Sin cobrar
         </p>
       )}

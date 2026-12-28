@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2, X } from "lucide-react";
 import { abrirConversacion, type EstadoWhatsapp } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const estadoInicial: EstadoWhatsapp & { conversacionId?: string } = {};
 
 /** Abre una conversación con un número que todavía no escribió. */
@@ -55,7 +56,7 @@ export function NuevaConversacion({ onCerrar }: { onCerrar: () => void }) {
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-10 shrink-0 items-center rounded-lg bg-accion px-3 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({})}
         >
           {pendiente ? <Loader2 className="h-5 w-5 animate-spin" /> : "Abrir"}
         </button>

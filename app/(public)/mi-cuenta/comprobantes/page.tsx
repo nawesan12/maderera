@@ -3,12 +3,13 @@ import { textos } from "@/lib/sitio/textos";
 import { puede, SinPermiso } from "../sin-permiso";
 import Link from "next/link";
 import { Download, FileText, Printer, ShieldCheck } from "lucide-react";
-import { AcentoEstado, EtiquetaEstado } from "@/components/admin/etiqueta-estado";
+import { AcentoEstado, EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { misComprobantes } from "@/lib/dal/cuenta";
 import { fechaCorta, formatearMonto, plural } from "@/lib/formato";
 import { nombreComprobante, numeroFormateado, type TipoComprobante } from "@/lib/fiscal/comprobantes";
 import { comprobanteFuera, comprobantesPorMes } from "@/lib/cuenta/portal";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
 export const instant = false;
 
@@ -26,7 +27,7 @@ export default async function MisComprobantesPage() {
         <p className="mx-auto mt-1.5 max-w-sm text-muted-foreground">{tx.t("cuenta.facturas.vacio-texto")}</p>
         <Link
           href="/mi-cuenta/pedidos"
-          className="mt-5 inline-flex h-11 items-center rounded-lg border bg-card px-5 font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" }, "mt-5")}
         >
           {tx.t("cuenta.facturas.vacio-boton")}
         </Link>
@@ -115,14 +116,14 @@ export default async function MisComprobantesPage() {
                         <Link
                           href={`/comprobante/${comprobante.id}`}
                           target="_blank"
-                          className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-[15px] font-medium transition-colors hover:bg-muted"
+                          className={boton({ tono: "secundario", tamano: "grande" })}
                         >
                           <Printer className="h-4 w-4" />
                           Ver
                         </Link>
                         <a
                           href={`/api/comprobantes/${comprobante.id}/pdf`}
-                          className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-[15px] font-medium transition-colors hover:bg-muted"
+                          className={boton({ tono: "secundario", tamano: "grande" })}
                         >
                           <Download className="h-4 w-4" />
                           PDF
@@ -148,7 +149,7 @@ export default async function MisComprobantesPage() {
  */
 function EtiquetaSinValor() {
   return (
-    <span className="estado-espera inline-flex shrink-0 items-center rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium text-[var(--estado-tinta)]">
+    <span className={pastilla("espera")}>
       CAE pendiente
     </span>
   );

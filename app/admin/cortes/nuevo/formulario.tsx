@@ -579,7 +579,7 @@ export function FormularioCorte({
               <span className="ficha-icono flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                 <UserRound className="h-5 w-5" />
               </span>
-              <span className="flex-1 text-[15px] font-semibold leading-tight">La trae el cliente</span>
+              <span className="flex-1 text-sm font-semibold leading-tight">La trae el cliente</span>
               <Switch
                 checked={laTraeElCliente}
                 onCheckedChange={(v) => {
@@ -896,7 +896,7 @@ export function FormularioCorte({
           placa entera y cuántas pasadas se cobran. Se recalcula con cada medida
           que se tipea porque el cálculo corre en el navegador. */}
       <section className="tarjeta space-y-5 px-5 py-8 sm:px-8">
-        <h2 className="flex items-center gap-3 text-[19px] font-bold tracking-tight">
+        <h2 className="flex items-center gap-3 titulo-seccion">
           <span className="ficha-icono flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
             <LayoutGrid className="h-6 w-6" />
           </span>
@@ -944,7 +944,7 @@ export function FormularioCorte({
             <span className="ficha-icono flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
               <Siren className="h-5 w-5" />
             </span>
-            <span className="flex-1 text-[15px] font-semibold leading-tight">
+            <span className="flex-1 text-sm font-semibold leading-tight">
               Urgente
             </span>
             <Switch name="urgente" value="si" defaultChecked={corregir?.urgente} />
@@ -957,7 +957,7 @@ export function FormularioCorte({
               <span className="ficha-icono flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                 <PackageCheck className="h-5 w-5" />
               </span>
-              <span className="flex-1 text-[15px] font-semibold leading-tight">
+              <span className="flex-1 text-sm font-semibold leading-tight">
                 Reposición sin cargo
               </span>
               <Switch checked={sinCargo} onCheckedChange={(v) => setSinCargo(v === true)} />

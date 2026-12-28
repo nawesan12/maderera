@@ -10,6 +10,7 @@ import type {
   PlanoDeCorte,
 } from "@/lib/cortes/tipos";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Qué hace un pointerup sobre el dibujo de una placa.
  *
@@ -214,7 +215,7 @@ export function PlanoEditable({
           <button
             type="button"
             onClick={() => onFijadas([])}
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-3.5 text-base font-medium transition-colors hover:bg-hundida"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <RotateCcw className="h-4 w-4" />
             Volver al automático

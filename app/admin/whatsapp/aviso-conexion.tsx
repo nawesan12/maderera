@@ -3,6 +3,7 @@ import { CheckCircle2, FlaskConical, Settings2 } from "lucide-react";
 import { haceCuanto } from "@/lib/formato";
 import type { EstadoConexion } from "@/lib/dal/admin/whatsapp";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Estado de la conexión con WhatsApp.
  *
@@ -34,7 +35,7 @@ export function AvisoConexion({
       <section className="tarjeta-atencion flex flex-wrap items-start gap-x-4 gap-y-3 p-5">
         <FlaskConical className="mt-0.5 h-5 w-5 shrink-0 text-acento-texto" />
         <div className="min-w-[16rem] flex-1">
-          <h2 className="text-base font-medium">Simulador de Meta</h2>
+          <h2 className="text-base font-semibold">Simulador de Meta</h2>
           <p className="mt-1 text-base text-muted-foreground">{estado.detalle}</p>
         </div>
       </section>
@@ -60,7 +61,7 @@ export function AvisoConexion({
         {esAdmin && (
         <Link
           href="/admin/whatsapp/configuracion"
-          className="inline-flex h-11 items-center gap-2 rounded-lg border bg-card px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           <Settings2 className="h-5 w-5" aria-hidden="true" />
           Configurar WhatsApp
@@ -74,7 +75,7 @@ export function AvisoConexion({
     return (
       <section className="tarjeta-atencion flex flex-wrap items-center gap-x-4 gap-y-2 p-5">
         <div className="min-w-[16rem] flex-1">
-          <h2 className="text-base font-medium text-saldo-debe">
+          <h2 className="text-base font-semibold text-saldo-debe">
             WhatsApp desconectado
           </h2>
           <p className="mt-0.5 text-base text-muted-foreground">
@@ -84,7 +85,7 @@ export function AvisoConexion({
         {esAdmin && (
         <Link
           href="/admin/whatsapp/configuracion"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border bg-white px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Settings2 className="h-5 w-5" />
           Revisar

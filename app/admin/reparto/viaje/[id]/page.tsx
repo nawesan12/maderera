@@ -15,6 +15,7 @@ import { PantallaPrendida } from "@/components/pantalla-prendida";
 import { mismaDireccionQue } from "@/lib/reparto/misma-direccion";
 import { NoSeEntrego } from "./no-se-entrego";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -79,7 +80,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
           <a
             href={`/hoja-de-carga/${gira.id}`}
             target="_blank"
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <ClipboardList className="h-5 w-5" aria-hidden="true" />
             Imprimir la planilla de carga
@@ -87,7 +88,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
           <a
             href={`/hoja-de-ruta/${gira.id}`}
             target="_blank"
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Printer className="h-5 w-5" aria-hidden="true" />
             Imprimir la hoja de ruta
@@ -97,7 +98,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
               href={mapa}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               <Mapa className="h-5 w-5" aria-hidden="true" />
               Ver el recorrido
@@ -222,7 +223,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                       href={comoLlegar(direccion)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-linea px-3.5 text-base font-medium hover:bg-muted"
+                      className={boton({ tono: "secundario", tamano: "grande" })}
                     >
                       <Navigation className="h-4 w-4" aria-hidden="true" />
                       Cómo llegar
@@ -234,7 +235,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                     <a
                       href={`tel:${telefono.replace(/[^\d+]/g, "")}`}
                       aria-label={`Llamar al ${telefonoLegible(telefono)}`}
-                      className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-linea px-3.5 text-base font-medium hover:bg-muted"
+                      className={boton({ tono: "secundario", tamano: "grande" })}
                     >
                       <Phone className="h-4 w-4" aria-hidden="true" />
                       Llamar

@@ -34,6 +34,8 @@ import {
 import { PasoMapeo } from "./paso-mapeo";
 import { contar } from "@/lib/formato";
 
+import { boton } from "@/components/ui/boton";
+import { pastilla } from "@/components/admin/etiqueta-estado";
 /**
  * Asistente de migración.
  *
@@ -468,7 +470,7 @@ export function AsistenteMigracion({
                     {fila.resumen}
                   </span>
                   {fila.actualiza && (
-                    <span className="estado-espera rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+                    <span className={pastilla("espera")}>
                       Actualiza
                     </span>
                   )}
@@ -508,14 +510,14 @@ export function AsistenteMigracion({
           </Button>
           <button
             onClick={() => setPaso("mapeo")}
-            className="inline-flex h-11 items-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             Corregir el mapeo
           </button>
           {(previa.rechazos?.length ?? 0) > 0 && (
             <button
               onClick={() => descargarRechazos(entidad, previa.rechazos ?? [])}
-              className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               <Download className="h-5 w-5" />
               Bajar las filas con problemas
@@ -636,7 +638,7 @@ export function AsistenteMigracion({
             </p>
             <button
               onClick={() => descargarRechazos(entidad, rechazos)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               <Download className="h-5 w-5" />
               Bajar el listado

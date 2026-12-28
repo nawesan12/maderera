@@ -11,6 +11,7 @@ import { crearTraslado } from "@/app/admin/stock/actions";
 import { cantidadConUnidad } from "@/lib/formato";
 import { formatearCantidad } from "@/lib/unidades";
 
+import { boton } from "@/components/ui/boton";
 /** Lee «2,5» o «2.5»; NaN si no es un número. */
 function leer(t: string): number {
   const n = Number(t.trim().replace(",", "."));
@@ -87,7 +88,7 @@ export function FaltaAlgo({
         type="button"
         onClick={abrir}
         data-falta-algo
-        className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-linea px-3 text-base font-medium transition-colors hover:bg-hundida"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         <PackageX className="h-5 w-5" aria-hidden="true" />
         Falta algo
@@ -115,7 +116,7 @@ export function FaltaAlgo({
                   type="button"
                   onClick={() => paso(-1)}
                   aria-label="Una menos"
-                  className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-linea hover:bg-hundida"
+                  className={boton({ tono: "secundario", tamano: "enorme" }, "w-14 px-0")}
                 >
                   <Minus className="h-6 w-6" aria-hidden="true" />
                 </button>
@@ -138,7 +139,7 @@ export function FaltaAlgo({
                   type="button"
                   onClick={() => paso(1)}
                   aria-label="Una más"
-                  className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-linea hover:bg-hundida"
+                  className={boton({ tono: "secundario", tamano: "enorme" }, "w-14 px-0")}
                 >
                   <Plus className="h-6 w-6" aria-hidden="true" />
                 </button>
@@ -243,7 +244,7 @@ export function TraerDeOtraSucursal({
       type="button"
       onClick={traer}
       disabled={enCurso}
-      className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida disabled:opacity-50"
+      className={boton({ tono: "secundario", tamano: "grande" })}
     >
       {enCurso ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Truck className="h-5 w-5" aria-hidden="true" />}
       Traer {cantidadConUnidad(cantidad, unidad, descripcion)} de {sucursal}

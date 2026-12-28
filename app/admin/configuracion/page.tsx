@@ -112,7 +112,7 @@ export default async function ConfiguracionPage() {
       {puesta && <ParaArrancar puesta={puesta} />}
       {grupos.map((g) => (
         <section key={g.titulo} aria-labelledby={`g-${g.titulo}`}>
-          <h2 id={`g-${g.titulo}`} className="mb-3.5 flex items-center gap-2.5 text-[19px] font-bold tracking-tight">
+          <h2 id={`g-${g.titulo}`} className="mb-3.5 flex items-center gap-2.5 titulo-seccion">
             <span className="wood-divider w-8 shrink-0" aria-hidden="true" />
             {g.titulo}
           </h2>

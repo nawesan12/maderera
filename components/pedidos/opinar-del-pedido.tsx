@@ -5,6 +5,8 @@ import { AlertCircle, Check, Loader2, Star } from "lucide-react";
 import { opinarDelPedido, type EstadoOpinion } from "@/app/(public)/pedido/opinar-actions";
 import type { OPINAR, TextosDe } from "@/lib/sitio/editables/compra";
 
+import { boton } from "@/components/ui/boton";
+import { pastilla } from "@/components/admin/etiqueta-estado";
 export interface ProductoParaOpinar {
   productId: string;
   nombre: string;
@@ -67,7 +69,7 @@ function Renglon({
           {p.nombre}
           {p.medida && <span> · {p.medida}</span>}
         </span>
-        <span className="estado-espera inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+        <span className={pastilla("espera")}>
           <Check className="h-3.5 w-3.5" aria-hidden />
           {tx.enviada}
         </span>
@@ -124,7 +126,7 @@ function Renglon({
           <button
             type="submit"
             disabled={enviando}
-            className="mt-3 inline-flex h-11 items-center gap-2 rounded-[10px] bg-accion px-5 text-[15px] font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
+            className={boton({ tamano: "grande" }, "mt-3")}
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {tx.boton}

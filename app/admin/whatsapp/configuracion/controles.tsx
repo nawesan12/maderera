@@ -5,6 +5,8 @@ import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { diagnosticar, guardarTopes, mensajeDePrueba, sincronizar, type EstadoAviso } from "./acciones";
 import { CATEGORIAS_COBRO, NOMBRE_CATEGORIA, type CategoriaCobro } from "@/lib/whatsapp/costos";
 
+import { boton } from "@/components/ui/boton";
+import { formatearDecimal } from "@/lib/formato";
 function Resultado({ estado }: { estado: EstadoAviso }) {
   if (estado.error) {
     return (
@@ -45,7 +47,7 @@ export function BotonAccion({
         type="button"
         disabled={pendiente}
         onClick={() => iniciar(async () => setEstado(await correr()))}
-        className="inline-flex h-10 items-center gap-2 rounded-lg border bg-background px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+        className={boton({ tono: "secundario" })}
       >
         {pendiente ? <Loader2 className="h-5 w-5 animate-spin" /> : icono}
         {texto}
@@ -123,7 +125,7 @@ function Medidor({
         className="h-3 overflow-hidden rounded-full bg-muted"
       >
         <div
-          className={`h-full rounded-full ${alcanzado ? "bg-destructive" : cerca ? "bg-amber-500" : "bg-brand-green"}`}
+          className={`h-full rounded-full ${alcanzado ? "bg-destructive" : cerca ? "estado-espera bg-[var(--estado-acento)]" : "bg-brand-green"}`}
           style={{ width: `${Math.min(porcentaje, 100)}%` }}
         />
       </div>
@@ -147,7 +149,7 @@ export function TopeDelMes({
 }) {
   const [estado, accion, pendiente] = useActionState(guardarTopes, {});
   const coma = (n: number) => String(n).replace(".", ",");
-  const dolar = (n: number) => `USD ${n.toFixed(2).replace(".", ",")}`;
+  const dolar = (n: number) => `USD ${formatearDecimal(n, 2)}`;
   const campo = "tabular mt-0.5 block h-10 w-full rounded-lg border bg-background px-2.5 text-base";
   return (
     <div className={mensajes.alcanzado || gasto.alcanzado ? "tarjeta-atencion space-y-5 p-5" : "tarjeta space-y-5 p-5"}>
@@ -190,7 +192,7 @@ export function TopeDelMes({
           <button
             type="submit"
             disabled={pendiente}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white disabled:opacity-60"
+            className={boton({})}
           >
             {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
             Guardar topes

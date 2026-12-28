@@ -13,7 +13,7 @@ import {
   turnosParaAsignar,
   ventasSinCaja,
 } from "@/lib/dal/admin/cajas-fisicas";
-import { diaCorto, fechaHora, formatearImporte, formatearMonto, haceCuanto, hora, hoyEnArgentina, plural } from "@/lib/formato";
+import { diaCorto, fechaHora, formatearImporte, formatearMonto, haceCuanto, hora, hoyEnArgentina, plural, fechaCorta } from "@/lib/formato";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { Vacio } from "@/components/admin/vacio";
@@ -28,6 +28,7 @@ import { FueraDeCaja } from "./fuera-de-caja";
 import { VentasSueltas } from "./ventas-sueltas";
 import { VentasDelTurnoPlegadas } from "./ventas-del-turno";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -194,7 +195,7 @@ export default async function CajaPage({
               href="/mostrador"
               // El mostrador se usa en la computadora o la tablet: en el
               // teléfono el botón no llevaba a nada que se pudiera usar.
-              className="hidden h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-linea px-3.5 text-sm font-medium transition-colors hover:bg-hundida md:inline-flex"
+              className={boton({ tono: "secundario", tamano: "grande" }, "hidden md:inline-flex")}
             >
               <Store className="h-4 w-4" />
               Ir al mostrador
@@ -251,7 +252,7 @@ export default async function CajaPage({
       {/* Las diferencias de cada persona en el mes, y el filtro: «al cerrar
           faltan $ 5.000» se mira por quién cerró (casos de la dueña, 14). */}
       {turnosDelMes.personas.length > 0 && (
-        <nav aria-label="Diferencias por persona" className="flex flex-wrap gap-2">
+        <nav aria-label="Diferencias por persona" role="group" className="flex flex-wrap gap-2">
           <Link
             href={`/admin/caja${crudo ? `?periodo=${crudo}` : ""}#turnos`}
             aria-current={!persona ? "page" : undefined}
@@ -630,7 +631,7 @@ export default async function CajaPage({
                   // factura que sigue viva.
                   <tr key={v.orderId} className={v.anulada ? "bg-hundida/60 text-muted-foreground" : ""}>
                     <td className="tabular px-5 py-3 text-muted-foreground">
-                      {v.createdAt.toLocaleDateString("es-AR", { timeZone: ZONA })}
+                      {fechaCorta.format(v.createdAt)}
                       <span className="block text-sm">
                         {/* En 24 h, como todo el panel (lib/formato): el
                             `toLocaleTimeString` de antes decía «12:16 a. m.». */}
@@ -666,7 +667,7 @@ export default async function CajaPage({
                       )}
                       {v.anulada && (
                         <span className="block text-sm">
-                          <span className="estado-problema font-semibold">Anulada</span>
+                          <span className="estado-cerrado font-semibold">Anulada</span>
                           {[
                             v.anuladaPor,
                             // Con fecha si no es del día de la venta: una del
@@ -723,11 +724,7 @@ export default async function CajaPage({
                     {/* Con el día: la lista es del mes entero, y la hora sola
                         no ubica una venta del 3 frente a una del 17. */}
                     <span className="tabular">
-                      {v.createdAt.toLocaleDateString("es-AR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        timeZone: ZONA,
-                      })}{" "}
+                      {diaCorto.format(v.createdAt)}{" "}
                       {hora.format(v.createdAt)}
                     </span>
                     {" · "}

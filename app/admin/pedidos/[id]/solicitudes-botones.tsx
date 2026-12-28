@@ -29,19 +29,19 @@ export function BotonesDeSolicitud({
   return (
     <div className="flex flex-wrap gap-2">
       {tipo === "direccion" ? (
-        <Button type="button" disabled={enCurso} onClick={() => hacer("aplicar")} className="h-11 px-4 text-[15px]">
+        <Button type="button" disabled={enCurso} onClick={() => hacer("aplicar")} className="h-11 px-4 text-sm">
           Cambiar a esta dirección
         </Button>
       ) : cancelado ? (
-        <Button type="button" disabled={enCurso} onClick={() => hacer("hecha")} className="h-11 px-4 text-[15px]">
+        <Button type="button" disabled={enCurso} onClick={() => hacer("hecha")} className="h-11 px-4 text-sm">
           Ya está cancelado
         </Button>
       ) : (
-        <span className="self-center text-[15px] text-muted-foreground">
+        <span className="self-center text-sm text-muted-foreground">
           {pagado ? "Pagado: primero devolvé la plata, después «Cancelar pedido»" : "Con «Cancelar pedido», arriba"}
         </span>
       )}
-      <Button type="button" variant="outline" disabled={enCurso} onClick={() => hacer("descartar")} className="h-11 px-4 text-[15px]">
+      <Button type="button" variant="outline" disabled={enCurso} onClick={() => hacer("descartar")} className="h-11 px-4 text-sm">
         No se puede
       </Button>
     </div>

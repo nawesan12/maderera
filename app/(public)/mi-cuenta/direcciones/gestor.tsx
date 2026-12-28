@@ -20,6 +20,7 @@ import {
   type EstadoAccion,
 } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 export interface DireccionGuardada {
   id: string;
   etiqueta: string;
@@ -144,7 +145,7 @@ function Tarjeta({
               type="submit"
               disabled={pendiente}
               autoFocus
-              className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-destructive px-4 text-sm font-medium text-white disabled:opacity-60"
+              className={boton({ tono: "peligro", tamano: "grande" })}
             >
               {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               Sí, borrar
@@ -301,7 +302,7 @@ function Formulario({
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({ tamano: "grande" })}
         >
           {pendiente ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -313,7 +314,7 @@ function Formulario({
         <button
           type="button"
           onClick={onCerrar}
-          className="inline-flex h-11 items-center rounded-lg border px-4 font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           Cancelar
         </button>

@@ -54,7 +54,7 @@ export default async function CandidatosPage() {
       ) : (
         <section className="tarjeta">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-            <h2 className="text-base font-medium">
+            <h2 className="text-base font-semibold">
               {candidatos.length}{" "}
               {candidatos.length === 1 ? "producto" : "productos"} para revisar
             </h2>

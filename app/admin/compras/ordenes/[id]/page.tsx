@@ -241,7 +241,7 @@ export default async function OrdenPage({
       {/* Los remitos que llegaron contra la orden, con su enlace (M2S1-035). */}
       {recepciones.length > 0 && (
         <section className="tarjeta p-5">
-          <h2 className="text-[19px] font-bold tracking-tight">Remitos</h2>
+          <h2 className="titulo-seccion">Remitos</h2>
           <ul className="mt-2 divide-y divide-linea-suave">
             {recepciones.map((r) => (
               <li key={r.id}>

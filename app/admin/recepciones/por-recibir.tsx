@@ -26,7 +26,7 @@ interface Esperada {
 export function PorRecibir({ ordenes }: { ordenes: Esperada[] }) {
   return (
     <section className="tarjeta overflow-hidden">
-      <h2 className="flex items-baseline gap-2 px-5 pt-5 text-[19px] font-bold tracking-tight">
+      <h2 className="flex items-baseline gap-2 px-5 pt-5 titulo-seccion">
         Por recibir
         <span className="tabular text-base font-medium text-muted-foreground">{ordenes.length}</span>
       </h2>

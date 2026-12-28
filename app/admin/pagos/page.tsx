@@ -7,8 +7,7 @@ import { FiltroPeriodo } from "@/components/admin/filtro-periodo";
 import { leerPeriodo, resolverPeriodo } from "@/lib/periodos";
 import {
   AcentoEstado,
-  EtiquetaEstado,
-} from "@/components/admin/etiqueta-estado";
+  EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { fechaHora, formatearImporte, formatearMonto, plural } from "@/lib/formato";
 import {
   cobranzasDelPeriodo,
@@ -152,7 +151,7 @@ export default async function PagosPage({
       {mercadoPago === "demo" && !resumen.enVivo && (
         <section className="tarjeta-atencion flex items-center gap-3 p-4">
           <FlaskConical className="h-5 w-5 shrink-0 text-acento-texto" />
-          <h2 className="text-base font-medium">
+          <h2 className="text-base font-semibold">
             Mercado Pago en modo de prueba
           </h2>
         </section>
@@ -345,7 +344,7 @@ function Comprobante({ c }: { c: Cobranza }) {
       ) : (
         "En línea"
       )}
-      {c.anulado && <span className="estado-problema text-sm font-medium">Anulado</span>}
+      {c.anulado && <span className="estado-cerrado text-sm font-medium">Anulado</span>}
     </span>
   );
 }
@@ -384,7 +383,7 @@ function Grupo({
   return (
     <section className={atencion ? "tarjeta-atencion" : "tarjeta"}>
       <div className="tarjeta-cabecera flex flex-wrap items-baseline justify-between gap-2 px-5 py-4">
-        <h2 className="text-base font-medium">{titulo}</h2>
+        <h2 className="text-base font-semibold">{titulo}</h2>
         <span className="tabular text-base text-muted-foreground">
           {pagos.length}
         </span>
@@ -435,7 +434,7 @@ function Grupo({
               {pago.estado === "en_revision" && (pago.saldoCliente !== null || pago.duplicado) && (
                 <p className="mt-1 flex flex-wrap gap-1.5">
                   {pago.duplicado && (
-                    <span className="estado-problema rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-semibold">
+                    <span className={pastilla("problema")}>
                       Repetido
                     </span>
                   )}

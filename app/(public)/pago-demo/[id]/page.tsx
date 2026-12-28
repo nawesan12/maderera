@@ -63,7 +63,7 @@ async function PagoDemo({ id }: { id: string }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-sitio-alt px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="mb-4 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="mb-4 flex items-start gap-3 estado-espera rounded-lg bg-[var(--estado-fondo)] p-4 text-sm text-[var(--estado-tinta)]">
           <ShieldOff className="mt-0.5 h-5 w-5 shrink-0" />
           <p>
             <strong className="block">Esto no es una pasarela de pago.</strong>

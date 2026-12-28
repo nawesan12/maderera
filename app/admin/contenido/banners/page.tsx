@@ -8,6 +8,7 @@ import { fechaParaInput, listarBannersDelPanel } from "@/lib/dal/admin/contenido
 import { CrearAviso, EditorDeBanner } from "./editor";
 import { UBICACIONES } from "./ubicaciones";
 
+import { diaCorto } from "@/lib/formato";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -179,8 +180,7 @@ export default async function BannersPage() {
 
 /** «26/11 al 30/11», «desde 26/11», «hasta 30/11» o «sin fechas». */
 function vigencia(desde: Date | null, hasta: Date | null): string {
-  const dia = (f: Date) =>
-    f.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+  const dia = (f: Date) => diaCorto.format(f);
   if (desde && hasta) return `${dia(desde)} al ${dia(hasta)}`;
   if (desde) return `desde ${dia(desde)}`;
   if (hasta) return `hasta ${dia(hasta)}`;

@@ -20,6 +20,7 @@ import { FiltrosDelReporte } from "./filtros";
 import { GraficoDeEvolucion } from "@/components/admin/grafico-evolucion";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -155,7 +156,7 @@ export default async function ReportesPage({
           <Link
             href="/admin/reportes/reposicion"
             title="Reposición"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
+            className={boton({ tono: "secundario" }, "sm:px-3.5")}
           >
             <ShoppingCart className="h-5 w-5" aria-hidden />
             <span>Reposición</span>
@@ -165,7 +166,7 @@ export default async function ReportesPage({
           <Link
             href="/admin/reportes/compras-y-ventas"
             title="Lo comprado contra lo vendido de cada producto en el mes"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
+            className={boton({ tono: "secundario" }, "sm:px-3.5")}
           >
             <ArrowLeftRight className="h-5 w-5" aria-hidden />
             <span>Comprado y vendido</span>
@@ -174,7 +175,7 @@ export default async function ReportesPage({
         <a
           href={`/admin/reportes/exportar?${parametros}&formato=xlsx`}
           title="Bajar en planilla de Excel"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
+          className={boton({ tono: "secundario" }, "sm:px-3.5")}
         >
           <Download className="h-5 w-5" aria-hidden />
           {/* Con el texto también en el teléfono: tres íconos solos no decían
@@ -186,7 +187,7 @@ export default async function ReportesPage({
         <a
           href={`/admin/reportes/exportar?${parametros}&formato=pdf`}
           title="Bajar en PDF"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted sm:px-3.5"
+          className={boton({ tono: "secundario" }, "sm:px-3.5")}
         >
           <FileText className="h-5 w-5" aria-hidden />
           <span>PDF</span>
@@ -257,7 +258,7 @@ export default async function ReportesPage({
           abajo no puede contestar. */}
       {meses.length > 1 && (
         <section className="tarjeta p-5">
-          <h2 className="text-base font-medium">Mes a mes</h2>
+          <h2 className="text-base font-semibold">Mes a mes</h2>
           <div className="mt-3">
             <GraficoDeEvolucion meses={meses} />
           </div>

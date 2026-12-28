@@ -6,6 +6,7 @@ import { Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { reintentarTrabajo } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 /** Reintenta todos los del renglón: el mismo trabajo con el mismo error. */
 export function Reintentar({ ids }: { ids: string[] }) {
   const router = useRouter();
@@ -26,7 +27,7 @@ export function Reintentar({ ids }: { ids: string[] }) {
           router.refresh();
         })
       }
-      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border bg-card px-3 text-base font-medium hover:bg-hundida disabled:opacity-60"
+      className={boton({ tono: "secundario" })}
     >
       {pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
       Reintentar

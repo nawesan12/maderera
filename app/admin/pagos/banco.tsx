@@ -19,6 +19,7 @@ import { Hoja, Seccion } from "@/components/admin/formulario";
 import { guardarDatosBancarios, type EstadoAccionPago } from "./actions";
 import type { DatosBancariosDelPanel } from "@/lib/dal/admin/pagos";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoAccionPago = {};
 
 /**
@@ -73,7 +74,7 @@ export function FormularioBanco({
   return (
     <section className="space-y-4">
       {!sinTitulo && (
-        <h2 className="text-base font-medium">Datos para transferencias</h2>
+        <h2 className="text-base font-semibold">Datos para transferencias</h2>
       )}
 
       <form action={accion} className="space-y-4">
@@ -151,7 +152,7 @@ export function FormularioBanco({
           <button
             type="submit"
             disabled={guardando}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+            className={boton({})}
           >
             {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
             Guardar

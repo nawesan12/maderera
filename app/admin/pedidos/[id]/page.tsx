@@ -12,7 +12,7 @@ import { esUuid } from "@/lib/uuid";
 import { Lock, MapPin, Printer, MessageCircle, Phone, Scissors, Store, Truck, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { EncabezadoFicha } from "@/components/admin/encabezado-ficha";
-import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
+import { EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import {
   ETAPAS_PEDIDO,
   ETAPAS_RETIRO,
@@ -49,6 +49,7 @@ import { avisoManual, avisosManuales } from "@/lib/whatsapp/aviso-manual-datos";
 import type { EventoManual } from "@/lib/whatsapp/aviso-manual";
 import type { Metadata } from "next";
 
+import { boton } from "@/components/ui/boton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Pedido" };
 
@@ -414,7 +415,7 @@ export default async function FichaPedidoPage({
             {/* Salió con el comprobante interno a propósito: no es una venta
                 que se olvidó de facturar. */}
             {interno && (
-              <span className="estado-cerrado rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium">{circuito}</span>
+              <span className={pastilla("cerrado")}>{circuito}</span>
             )}
             {/* Lo pidió un revendedor con su lista mayorista (casos, 66). */}
             {pedido.mayorista && (
@@ -490,7 +491,7 @@ export default async function FichaPedidoPage({
               href={`/ticket/${pedido.id}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               <Printer className="h-5 w-5" aria-hidden="true" />
               Imprimir
@@ -532,7 +533,7 @@ export default async function FichaPedidoPage({
             {!devuelveDesdeElPedido && factura && facturado && facturado.tipo.startsWith("factura") && pedido.estado !== "cancelado" && (
               <Link
                 href={`/admin/facturacion/${facturado.id}#devolucion`}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+                className={boton({ tono: "secundario" })}
               >
                 <Undo2 className="h-5 w-5" aria-hidden="true" />
                 Devolución
@@ -616,7 +617,7 @@ export default async function FichaPedidoPage({
             {pedido.telefono && (
               <a
                 href={`tel:${telefonoParaMarcar(pedido.telefono)}`}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 <Phone className="h-5 w-5" aria-hidden="true" />
                 Llamar
@@ -624,7 +625,7 @@ export default async function FichaPedidoPage({
             )}
             <a
               href="#entrega"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               Cambiar el día
             </a>
@@ -706,7 +707,7 @@ export default async function FichaPedidoPage({
             {pedido.telefono && manejaPlata && (
               <a
                 href={`tel:${telefonoParaMarcar(pedido.telefono)}`}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 <Phone className="h-5 w-5" aria-hidden="true" />
                 Llamar
@@ -1015,7 +1016,7 @@ export default async function FichaPedidoPage({
                 {/* Entregado sigue a la vista (M4-077): el chip se iba y el
                     flete no se había cobrado. */}
                 {fleteSinCotizar && (
-                  <span className="estado-problema mt-2 inline-block rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+                  <span className={pastilla("problema", "mt-2 inline-block")}>
                     Flete sin cotizar
                   </span>
                 )}
@@ -1072,7 +1073,7 @@ export default async function FichaPedidoPage({
                   <dt className="text-muted-foreground">Estado</dt>
                   <dd>
                     {pedido.medioPago === "cuenta_corriente" && pedido.estadoPago !== "pagado" ? (
-                      <span className="estado-info rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium">A cuenta corriente</span>
+                      <span className={pastilla("info")}>A cuenta corriente</span>
                     ) : (
                       <EtiquetaEstado estado={pedido.estadoPago} contexto="pago" />
                     )}
@@ -1303,14 +1304,14 @@ function ChipDeCobro({
 }) {
   if (pedido.sinCobrar != null) {
     return (
-      <span className="estado-espera rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium">
+      <span className={pastilla("espera")}>
         {pedido.cobrado > 0.004 ? "Cobrado en parte" : "Sin cobrar"}
       </span>
     );
   }
   if (pedido.medioPago === "cuenta_corriente" && pedido.estadoPago !== "pagado") {
     return (
-      <span className="estado-info rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium">A cuenta corriente</span>
+      <span className={pastilla("info")}>A cuenta corriente</span>
     );
   }
   return null;

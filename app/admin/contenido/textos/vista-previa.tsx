@@ -468,14 +468,14 @@ export function VistaPrevia({
         >
           {cajas.encima && !cajas.foco.some((c) => c.x === cajas.encima!.x && c.y === cajas.encima!.y) && (
             <div
-              className="absolute rounded-[4px] border-2 border-dashed border-[#ec7d38] bg-[#ec7d38]/5"
+              className="absolute rounded-[4px] border-2 border-dashed border-marca-naranja bg-marca-naranja/5"
               style={{ left: cajas.encima.x, top: cajas.encima.y, width: cajas.encima.ancho, height: cajas.encima.alto }}
             />
           )}
           {cajas.foco.map((c, i) => (
             <div
               key={i}
-              className={`absolute rounded-[6px] border-[3px] border-[#ec7d38] motion-safe:animate-[pulse_1s_ease-in-out_2] ${
+              className={`absolute rounded-[6px] border-[3px] border-marca-naranja motion-safe:animate-[pulse_1s_ease-in-out_2] ${
                 cajas.foco.length === 1 ? "shadow-[0_0_0_4000px_rgb(0_0_0/0.14)]" : ""
               }`}
               style={{ left: c.x, top: c.y, width: c.ancho, height: c.alto }}

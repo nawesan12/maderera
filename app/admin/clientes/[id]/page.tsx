@@ -9,7 +9,7 @@ import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
 import { ArrowLeft, CalendarClock, ClipboardList, Download, MessageCircle, MessageSquareText, Phone, Printer, Scissors, ShieldCheck } from "lucide-react";
 import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
-import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
+import { EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { enlaceDeWhatsapp, fechaSolaCorta, telefonoLegible, telefonoParaMarcar } from "@/lib/formato";
 import {
   fechaCorta,
@@ -41,6 +41,7 @@ import { vendedoresActivos } from "@/lib/dal/admin/vendedores";
 import { nombreDeSaludo } from "@/lib/whatsapp/saludo";
 import type { Metadata } from "next";
 
+import { boton } from "@/components/ui/boton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -152,7 +153,7 @@ export default async function FichaClientePage({
             {/* La ficha que quedó apagada al unir su cuenta web a otra
                 dice «Inactivo»: decía «Activo» (mes 23). */}
             {cliente.bajaAt ? (
-              <span className="estado-cerrado rounded-full bg-[var(--estado-fondo)] px-2.5 py-1 text-sm font-medium text-[var(--estado-tinta)]">
+              <span className={pastilla("cerrado")}>
                 {cliente.bajaMotivo ?? "Dado de baja"}
               </span>
             ) : (
@@ -178,7 +179,7 @@ export default async function FichaClientePage({
           {cliente.telefono && (
             <a
               href={`tel:${telefonoParaMarcar(cliente.telefono)}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               <Phone className="h-5 w-5" aria-hidden="true" />
               Llamar <span className="tabular font-normal text-muted-foreground">{telefonoLegible(cliente.telefono)}</span>
@@ -189,7 +190,7 @@ export default async function FichaClientePage({
               href={whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               <MessageCircle className="h-5 w-5" />
               WhatsApp
@@ -478,7 +479,7 @@ export default async function FichaClientePage({
 
           <section className="tarjeta overflow-hidden">
             <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 py-4">
-              <h2 className="text-base font-medium">Movimientos</h2>
+              <h2 className="text-base font-semibold">Movimientos</h2>
 
               {/* El resumen trae el libro entero con el saldo corrido y la
                   antigüedad de la deuda: es lo que se le manda al cliente
@@ -684,7 +685,7 @@ function DelSistemaAnterior({ anterior }: { anterior: FichaDeCliente["anterior"]
   return (
     <section className="tarjeta overflow-hidden">
       <header className="px-4 py-3.5">
-        <h2 className="text-base font-medium">Del sistema anterior</h2>
+        <h2 className="text-base font-semibold">Del sistema anterior</h2>
       </header>
       <div className="grid gap-px border-t bg-linea sm:grid-cols-2">
         {anterior.cantidadVentas > 0 && (
@@ -779,7 +780,7 @@ function Listado({
 }) {
   return (
     <section className="tarjeta overflow-hidden">
-      <h2 className="px-4 py-3.5 text-base font-medium">{titulo}</h2>
+      <h2 className="px-4 py-3.5 text-base font-semibold">{titulo}</h2>
       {filas.length === 0 ? (
         <p className="border-t px-4 py-6 text-center text-base text-muted-foreground">
           {vacio}

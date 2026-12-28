@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { atenderPedidoDelCatalogo } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 export function AtenderCatalogo({ id, atendido }: { id: string; atendido: boolean }) {
   const [pendiente, startTransition] = useTransition();
   return (
@@ -16,7 +17,7 @@ export function AtenderCatalogo({ id, atendido }: { id: string; atendido: boolea
           if (r.error) toast.error(r.error);
         })
       }
-      className="h-10 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+      className={boton({ tono: "secundario" })}
     >
       {atendido ? "Volver a pendientes" : "Atendido"}
     </button>

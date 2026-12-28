@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Banknote, CalendarDays, Check, Landmark, MapPin, Truck } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
-import { EtiquetaEstado } from "@/components/admin/etiqueta-estado";
+import { EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { moneda, plural } from "@/components/admin/formato";
 import { cantidadConUnidad, diaConSemana } from "@/lib/formato";
 import { listarPedidos, type PedidoListado } from "@/lib/dal/admin/ventas";
@@ -215,13 +215,13 @@ function FilaDeReparto({ pedido: p, cobra, viaje }: { pedido: PedidoListado; cob
         {/* En un viaje ya tiene día, el del viaje: «Sin día» al lado de
             «jue 17/12 · parada 1» se contradecía. */}
         {!p.entregarEl && !viaje && (
-          <span className="estado-espera rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+          <span className={pastilla("espera")}>
             Sin día
           </span>
         )}
         {/* La zona «a cotizar» sin flete: se despachaba sin cotizarlo. */}
         {p.fleteACotizar && (
-          <span className="estado-problema rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+          <span className={pastilla("problema")}>
             Flete sin cotizar
           </span>
         )}

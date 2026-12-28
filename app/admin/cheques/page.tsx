@@ -30,6 +30,7 @@ import { BuscadorCheques } from "./buscador";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeEntrar, puedeModificar } from "@/lib/roles";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -182,7 +183,7 @@ export default async function ChequesPage({
             </p>
             <Link
               href="/admin/cheques"
-              className="mt-4 inline-flex h-12 items-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario", tamano: "grande" }, "mt-4")}
             >
               Volver a la cartera
             </Link>

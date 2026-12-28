@@ -17,6 +17,7 @@ import {
 import { Vacio } from "@/components/admin/vacio";
 import { textoDelSitioLegible } from "@/lib/sitio/editables/en-la-bitacora";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -183,7 +184,7 @@ export default async function BitacoraPage({
 
         <button
           type="submit"
-          className="h-10 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           Filtrar
         </button>

@@ -13,6 +13,7 @@ import {
 import { formatearMonto } from "@/lib/formato";
 import { avisoDePagosEnVerificacion } from "@/lib/cuenta/portal";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/(public)/mi-cuenta/layout.tsx. */
 export const instant = false;
 
@@ -95,7 +96,7 @@ export default async function MovimientosPage({
           </p>
           <Link
             href="/catalogo"
-            className="mt-5 inline-flex h-11 items-center rounded-lg border bg-card px-5 font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" }, "mt-5")}
           >
             {tx.t("cuenta.ver-catalogo")}
           </Link>

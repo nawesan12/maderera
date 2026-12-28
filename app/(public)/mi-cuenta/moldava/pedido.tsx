@@ -9,6 +9,7 @@ import type { PEDIDO_MAYORISTA } from "@/lib/sitio/editables/cuenta";
 import type { CatalogoMayorista } from "@/lib/dal/mayorista";
 import { mandarPedidoMayorista } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 type Textos = TextosDe<typeof PEDIDO_MAYORISTA>;
 type Producto = CatalogoMayorista["productos"][number];
 
@@ -87,7 +88,7 @@ export function PedidoMayorista({ catalogo, textos: tx }: { catalogo: CatalogoMa
         <p className="mx-auto mt-1 max-w-sm text-base text-texto-2">{tx.listoTexto}</p>
         <Link
           href="/mi-cuenta/pedidos"
-          className="mt-6 inline-flex h-12 items-center rounded-[10px] bg-accion px-6 text-base font-semibold text-white transition-colors hover:bg-accion-hover"
+          className={boton({ tamano: "grande" }, "mt-6")}
         >
           {tx.verPedidos}
         </Link>
@@ -202,7 +203,7 @@ export function PedidoMayorista({ catalogo, textos: tx }: { catalogo: CatalogoMa
             type="button"
             onClick={mandar}
             disabled={mandando || (entrega === "envio" && direccion.trim() === "")}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-accion px-6 text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
+            className={boton({ tamano: "grande" })}
           >
             {mandando && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
             {tx.mandar}

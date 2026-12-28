@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { buscarProductosParaDocumento, guardarDestinos } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 type Destino = { id: string; nombre: string };
 
 /**
@@ -78,7 +79,7 @@ export function DestinosDocumento({
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         <MapPin className="h-4 w-4" />
         {total > 0 ? `En ${total} ${total === 1 ? "ficha" : "fichas"}` : "Mostrar en fichas"}

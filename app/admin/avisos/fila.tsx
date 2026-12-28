@@ -10,6 +10,7 @@ import {
 import { TITULOS_EVENTO } from "@/lib/notificaciones/titulos";
 import type { AvisoEmailConfigurable } from "@/lib/dal/admin/avisos";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoAvisoEmail = {};
 
 /**
@@ -52,7 +53,7 @@ export function FilaAvisoEmail({ aviso }: { aviso: AvisoEmailConfigurable }) {
           <button
             type="button"
             onClick={() => setEditando((v) => !v)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             {editando ? (
               <X className="h-4 w-4" />
@@ -135,7 +136,7 @@ export function FilaAvisoEmail({ aviso }: { aviso: AvisoEmailConfigurable }) {
             <button
               type="submit"
               disabled={guardando}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+              className={boton({})}
             >
               {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
               Guardar

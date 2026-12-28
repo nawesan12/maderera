@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { boton as estiloBoton } from "@/components/ui/boton";
 /**
  * Anular un pago o una factura de compra: un botón que abre la confirmación
  * con el motivo.
@@ -123,7 +124,7 @@ export function AnularConMotivo({
                   });
                 })
               }
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white disabled:opacity-50"
+              className={estiloBoton({ tono: "peligro", tamano: "grande" })}
             >
               {enCurso && <Loader2 className="h-4 w-4 animate-spin" />}
               {confirmar}

@@ -10,6 +10,7 @@ import type { Bloque } from "@/lib/bloques/bloques";
 import { GaleriaDelEvento } from "./galeria";
 import { CronicaDelEvento } from "./cronica";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -51,7 +52,7 @@ export default async function FotosYCronicaPage({ params }: { params: Promise<{ 
             <Link
               href={`/eventos/${evento.slug}`}
               target="_blank"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               <ExternalLink className="h-4 w-4" aria-hidden />
               Ver en el sitio

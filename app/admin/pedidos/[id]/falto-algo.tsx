@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ajustarStock } from "@/app/admin/stock/ajuste-actions";
 import { formatearCantidad } from "@/lib/unidades";
 
+import { boton } from "@/components/ui/boton";
 interface Renglon {
   variantId: string;
   descripcion: string;
@@ -71,7 +72,7 @@ export function FaltoAlgo({
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="inline-flex h-11 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         <PackagePlus className="h-4 w-4" />
         Le faltó algo

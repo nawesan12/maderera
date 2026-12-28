@@ -6,6 +6,7 @@ import { formatearMonto, importeDelCampo, importeIlegible } from "@/lib/formato"
 import { CampoImporte } from "@/components/admin/campo-importe";
 import type { LineaDeVenta } from "@/lib/mostrador/importes";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Carga de una línea que no está en el catálogo.
  *
@@ -127,7 +128,7 @@ export function AltaAMano({
           <button
             type="submit"
             disabled={!valido}
-            className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-accion text-lg font-bold text-white transition-colors hover:bg-accion-hover disabled:opacity-40"
+            className={boton({ tamano: "enorme" }, "w-full")}
           >
             Agregar a la venta
             <kbd className="rounded border border-white/40 px-1.5 py-0.5 text-xs font-medium">

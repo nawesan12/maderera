@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { formatearMonto, importeDelCampo, importeIlegible, importeParaElCampo } from "@/lib/formato";
 import { guardarUmbralConsumidorFinal } from "../facturacion/actions";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Desde cuánto una factura B pide el DNI o CUIT del comprador (casos, 45).
  *
@@ -48,7 +49,7 @@ export function UmbralConsumidorFinal({ monto, arranque }: { monto: number; arra
                 if (r.ok) setGuardado(importeDelCampo(texto));
               })
             }
-            className="inline-flex h-12 items-center gap-2 rounded-lg bg-accion px-5 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-50"
+            className={boton({ tamano: "grande" })}
           >
             {guardando && <Loader2 className="h-5 w-5 animate-spin" />}
             Guardar el monto

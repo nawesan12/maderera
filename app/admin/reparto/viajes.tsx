@@ -11,6 +11,7 @@ import { comoLlegar, recorridoEnMaps } from "@/lib/recorrido";
 import { FleteDelViaje, type FleteDelViaje as Flete } from "./flete";
 import { agruparSueltos } from "@/lib/reparto/sueltos";
 
+import { boton } from "@/components/ui/boton";
 export interface ViajeDeLaPantalla extends Flete {
   id: string;
   /** «2026-12-01». */
@@ -377,7 +378,7 @@ function Viaje({
                   router.refresh();
                 })
               }
-              className="h-11 rounded-lg bg-destructive px-4 text-base font-semibold text-white"
+              className={boton({ tono: "peligro", tamano: "grande" })}
             >
               Sí, borrar
             </button>

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { moneda as formatoMoneda } from "@/lib/formato";
 import {
   listarCategorias,
   listarProductos,
@@ -187,13 +188,8 @@ async function precioDeLaMedida(
   return propios[variante.id] ?? variante.precio ?? p.precioDesde;
 }
 
-function moneda(valor: number): string {
-  return new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: "ARS",
-    maximumFractionDigits: 0,
-  }).format(valor);
-}
+// El mismo formato que el resto del sitio (lib/formato), no uno propio.
+const moneda = (valor: number): string => formatoMoneda.format(valor);
 
 /* -------------------------------------------------------------------------- */
 /* Lo que se trae una sola vez al abrir                                        */

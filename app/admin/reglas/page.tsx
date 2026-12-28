@@ -5,6 +5,7 @@ import { valorDeRegla, type ReglaPendiente } from "@/lib/reglas";
 import { Regla } from "./regla";
 import type { ClaveDeRegla } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -428,7 +429,7 @@ export default async function ReglasPage() {
           <a
             key={s.titulo}
             href={`#${ancla(s.titulo)}`}
-            className="inline-flex h-10 items-center rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             {s.titulo}
           </a>

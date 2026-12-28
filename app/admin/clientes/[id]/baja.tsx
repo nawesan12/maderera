@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { darDeBajaAlCliente } from "../actions";
 
+import { boton } from "@/components/ui/boton";
+import { fechaCorta } from "@/lib/formato";
 const MOTIVOS = [
   { valor: "cerro", texto: "Cerró" },
   { valor: "fallecio", texto: "Falleció" },
@@ -47,7 +49,7 @@ export function DarDeBaja({ customerId, nombre }: { customerId: string; nombre: 
           setError(null);
           setAbierto(true);
         }}
-        className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         <UserMinus className="h-5 w-5" aria-hidden="true" />
         Dar de baja
@@ -67,7 +69,7 @@ export function DarDeBaja({ customerId, nombre }: { customerId: string; nombre: 
                 type="button"
                 disabled={pendiente}
                 onClick={() => elegir(m.valor)}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-50"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
                 {m.texto}
@@ -99,7 +101,7 @@ export function AvisoDeBaja({
 }) {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
-  const dia = new Date(fecha).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
+  const dia = fechaCorta.format(new Date(fecha));
   return (
     <div className="tarjeta-hundida flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-base" data-baja>
       <UserMinus className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -119,7 +121,7 @@ export function AvisoDeBaja({
               router.refresh();
             })
           }
-          className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-50"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           {pendiente ? <Loader2 className="h-5 w-5 animate-spin" /> : <UserCheck className="h-5 w-5" aria-hidden="true" />}
           Volver a activar

@@ -6,6 +6,7 @@ import { darDeBaja, type EstadoFactura } from "../actions";
 import { formatearMonto } from "@/lib/formato";
 import { numeroFormateado } from "@/lib/fiscal/comprobantes";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoFactura = {};
 
 interface Corrimiento {
@@ -128,7 +129,7 @@ export function DarDeBaja({
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white transition-colors hover:bg-destructive/90 disabled:opacity-60"
+          className={boton({ tono: "peligro" })}
         >
           {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
           {`Liberar el ${propio}`}
@@ -137,7 +138,7 @@ export function DarDeBaja({
           type="button"
           onClick={cerrar}
           disabled={pendiente}
-          className="inline-flex h-10 items-center rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           Cancelar
         </button>

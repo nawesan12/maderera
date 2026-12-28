@@ -27,6 +27,7 @@ import { PrecioEditable } from "./precio-editable";
 import { OfertaDelPrecio } from "./oferta";
 import type { Metadata } from "next";
 
+import { boton } from "@/components/ui/boton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Precios" };
 
@@ -123,7 +124,7 @@ export default async function PreciosPage({
       >
         <a
           href={urlExportar}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Download className="h-5 w-5" aria-hidden="true" />
           <span className="sm:hidden">Planilla</span><span className="hidden sm:inline">Exportar</span>
@@ -134,7 +135,7 @@ export default async function PreciosPage({
           href={`${urlExportar}${urlExportar.includes("?") ? "&" : "?"}formato=pdf`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <FileText className="h-5 w-5" aria-hidden="true" />
           <span className="sm:hidden">PDF</span><span className="hidden sm:inline">Lista en PDF</span>
@@ -145,7 +146,7 @@ export default async function PreciosPage({
           href={`${urlExportar}${urlExportar.includes("?") ? "&" : "?"}formato=cartel`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Printer className="h-5 w-5" aria-hidden="true" />
           <span className="sm:hidden">Cartel</span><span className="hidden sm:inline">Cartel para el mostrador</span>

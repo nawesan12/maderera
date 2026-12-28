@@ -15,6 +15,7 @@ import { Regimenes } from "./regimenes";
 import { Vacio } from "@/components/admin/vacio";
 import { AnularRecibo } from "@/components/cobros/anular-recibo";
 
+import { nombreDelMesDe } from "@/lib/mes";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -56,10 +57,7 @@ export default async function RetencionesSufridasPage({
     editable ? todosLosRegimenes() : Promise.resolve([]),
   ]);
 
-  const etiqueta = new Date(periodo.anio, periodo.mes - 1, 1).toLocaleDateString(
-    "es-AR",
-    { month: "long", year: "numeric" },
-  );
+  const etiqueta = nombreDelMesDe(periodo.anio, periodo.mes);
 
   return (
     <div className="space-y-6">

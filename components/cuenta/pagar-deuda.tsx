@@ -14,6 +14,7 @@ import { formatearMonto, importeParaElCampo } from "@/lib/formato";
 import type { DatosParaTransferir } from "@/lib/dal/pagos";
 import { DatosBancarios } from "@/components/pagos/datos-bancarios";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoPago = {};
 const subirDeDeuda = sinRomper(subirComprobanteDeDeuda);
 const informarCheques = sinRomper(informarChequesDeDeuda);
@@ -193,7 +194,7 @@ function Comprobante({
           <button
             type="submit"
             disabled={subiendo}
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
+            className={boton({ tamano: "grande" })}
           >
             {subiendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
             Informar el pago
@@ -241,7 +242,7 @@ function Cheques({ saldo }: { saldo: number }) {
       <button
         type="submit"
         disabled={enviando}
-        className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-5 font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60"
+        className={boton({ tamano: "grande" })}
       >
         {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScrollText className="h-4 w-4" />}
         Informar los cheques

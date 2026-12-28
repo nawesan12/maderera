@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { fechaHora } from "@/lib/formato";
 import type { EstadoSesiones, SesionAbierta } from "@/app/admin/sesiones-actions";
 
+import { boton } from "@/components/ui/boton";
+import { pastilla } from "@/components/admin/etiqueta-estado";
 function Icono({ dispositivo }: { dispositivo: string }) {
   const clase = "mt-0.5 h-6 w-6 shrink-0 text-texto-2";
   if (/iPad|tablet/.test(dispositivo)) return <Tablet className={clase} />;
@@ -61,7 +63,7 @@ export function SesionesAbiertas({
               <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
                 {s.dispositivo}
                 {s.actual && (
-                  <span className="estado-ok rounded-full bg-[var(--estado-fondo)] px-2.5 py-0.5 text-sm font-medium text-[var(--estado-tinta)]">
+                  <span className={pastilla("ok")}>
                     Esta
                   </span>
                 )}
@@ -77,7 +79,7 @@ export function SesionesAbiertas({
                 type="button"
                 disabled={cerrando}
                 onClick={() => hacer(s.id, () => cerrar(s.id))}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 {cerrando && cual === s.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogOut className="h-5 w-5" />}
                 Cerrar

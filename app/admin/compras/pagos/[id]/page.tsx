@@ -111,7 +111,7 @@ export default async function PagoPage({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="tarjeta p-5">
-          <h2 className="text-[19px] font-bold tracking-tight">Facturas</h2>
+          <h2 className="titulo-seccion">Facturas</h2>
           <ul className="mt-3 divide-y divide-linea-suave">
             {/* Lo que canceló: facturas, cheques repuestos y ajustes. Anulado,
                 lo que cubría, tachado (M2S2-078). */}
@@ -151,7 +151,7 @@ export default async function PagoPage({
         </section>
 
         <section className="tarjeta p-5">
-          <h2 className="text-[19px] font-bold tracking-tight">Con qué salió</h2>
+          <h2 className="titulo-seccion">Con qué salió</h2>
           <ul className="mt-3 divide-y divide-linea-suave">
             {(p.partes.length > 0
               ? p.partes
@@ -184,7 +184,7 @@ export default async function PagoPage({
 
       {p.retenciones.length > 0 && (
         <section className="tarjeta p-5">
-          <h2 className="text-[19px] font-bold tracking-tight">Retenciones</h2>
+          <h2 className="titulo-seccion">Retenciones</h2>
           <ul className="mt-3 divide-y divide-linea-suave">
             {p.retenciones.map((r) => (
               <li key={r.numero} className="flex flex-wrap items-baseline justify-between gap-3 py-2.5">

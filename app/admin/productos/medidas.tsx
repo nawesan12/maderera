@@ -485,7 +485,7 @@ export function EditorDeVariantes({
             return (
               <label
                 key={atributo}
-                className="ficha-opcion flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-[15px] font-semibold"
+                className="ficha-opcion flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold"
               >
                 <input type="checkbox" className="sr-only" checked={activo} onChange={() => alternar(atributo)} />
                 {atributo === "libre" ? "Otro atributo" : nombreDeAtributo(atributo)}
@@ -1057,7 +1057,7 @@ function ValoresDeAtributo({
         {valores.map((v) => (
           <span
             key={v.texto}
-            className="inline-flex h-9 items-center gap-1 rounded-lg bg-card pl-3 pr-1 text-[15px] font-medium shadow-sm tabular-nums"
+            className="inline-flex h-9 items-center gap-1 rounded-lg bg-card pl-3 pr-1 text-sm font-medium shadow-sm tabular-nums"
           >
             {v.texto}
             <button

@@ -25,6 +25,7 @@ import {
 } from "../actions";
 import { CampoFecha } from "@/components/ui/campo-fecha";
 
+import { boton } from "@/components/ui/boton";
 interface Hallazgo {
   variantId: string;
   producto: string | null;
@@ -443,7 +444,7 @@ export function FormularioRecepcion({
           type="button"
           onClick={guardar}
           disabled={enCurso || !listo}
-          className="inline-flex h-12 items-center gap-2 rounded-xl bg-accion px-5 text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className={boton({ tamano: "grande" })}
         >
           {enCurso && <Loader2 className="h-4 w-4 animate-spin" />}
           Guardar en borrador

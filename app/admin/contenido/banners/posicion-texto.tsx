@@ -98,7 +98,7 @@ export function PosicionDelTexto({
           );
         })}
       </div>
-      <p className="text-[15px] font-medium text-muted-foreground" aria-hidden>
+      <p className="text-sm font-medium text-muted-foreground" aria-hidden>
         {nombreDePosicion(valor)}
       </p>
     </div>

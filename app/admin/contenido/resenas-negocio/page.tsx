@@ -8,6 +8,7 @@ import { listarResenasDelNegocio } from "@/lib/google/resenas";
 import { EditorDeResenas } from "./editor";
 import { MINIMO_EN_PORTADA } from "@/components/home/resenas";
 
+import { fechaCorta } from "@/lib/formato";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -72,12 +73,7 @@ export default async function ResenasDelNegocioPage() {
           autor: r.autor,
           estrellas: r.estrellas,
           texto: r.texto,
-          fecha: r.fecha.toLocaleDateString("es-AR", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "2-digit",
-            timeZone: "America/Argentina/Buenos_Aires",
-          }),
+          fecha: fechaCorta.format(r.fecha),
           fechaIso: fechaParaInput(r.fecha),
           origen: r.origen,
           publicada: r.publicada,

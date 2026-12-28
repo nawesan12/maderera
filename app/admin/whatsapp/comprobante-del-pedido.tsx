@@ -9,6 +9,7 @@ import { formatearMonto } from "@/lib/formato";
 import { cargarComprobante, type EstadoWhatsapp } from "./actions";
 import { ConfirmarTope } from "./confirmar-tope";
 
+import { pastilla } from "@/components/admin/etiqueta-estado";
 type Pedido = NonNullable<DetalleConversacion["paraComprobante"]>[number];
 
 /** Una foto o un PDF: lo que acepta el comprobante del pedido (Go lo vuelve a mirar). */
@@ -45,7 +46,7 @@ export function ComprobanteDelPedido({
 }) {
   if (mensaje.comprobanteDe) {
     return (
-      <p className="estado-ok mt-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--estado-fondo)] px-3 py-1 text-sm font-medium text-[var(--estado-tinta)]">
+      <p className={pastilla("ok", "mt-1")}>
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         Comprobante del pedido <span className="tabular">{mensaje.comprobanteDe}</span>, en revisión
       </p>

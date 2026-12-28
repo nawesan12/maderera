@@ -17,6 +17,7 @@ import {
 } from "@/lib/cupon-de-salida";
 import { guardarCuponDeSalida, type EstadoContenido } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const campo =
   "mt-1.5 w-full rounded-lg border bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40";
 
@@ -98,7 +99,7 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
 
   return (
     <section className="tarjeta p-5" aria-labelledby="cupon-titulo">
-      <h2 id="cupon-titulo" className="flex flex-wrap items-center gap-2 text-base font-medium">
+      <h2 id="cupon-titulo" className="flex flex-wrap items-center gap-2 text-base font-semibold">
         <Ticket className="h-5 w-5 text-muted-foreground" />
         No te vayas
         <span
@@ -349,7 +350,7 @@ export function TarjetaCuponDeSalida({ cupon: guardado, whatsapp }: { cupon: Cup
             <button
               type="submit"
               disabled={guardando || !cambiado}
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-5 text-base font-semibold text-white hover:bg-accion-hover disabled:opacity-50"
+              className={boton({ tamano: "grande" })}
             >
               {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
               Guardar

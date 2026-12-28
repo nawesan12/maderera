@@ -11,6 +11,7 @@ import { formatearMonto, plural, telefonoLegible } from "@/lib/formato";
 import { MandarPorWhatsapp } from "../whatsapp/mandar-por-whatsapp";
 import { CambiarLista, FormularioLista, MandarPorCorreo } from "./formularios";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -58,7 +59,7 @@ export default async function MayoristasPage() {
         {puedeEntrar("/admin/reparto", usuario.staffRole) && (
           <Link
             href="/admin/reparto"
-            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Truck className="h-5 w-5" aria-hidden="true" />
             Armar la gira del camión
@@ -89,7 +90,7 @@ export default async function MayoristasPage() {
                 href={`/admin/mayoristas/pdf/${l.id}`}
                 target="_blank"
                 rel="noopener"
-                className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-linea px-4 text-base font-medium transition-colors hover:bg-muted"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 <FileDown className="h-5 w-5" aria-hidden="true" />
                 Bajar el PDF de precios
@@ -124,7 +125,7 @@ export default async function MayoristasPage() {
                       href={`/admin/mayoristas/cliente/${c.id}`}
                       target="_blank"
                       rel="noopener"
-                      className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-linea px-3.5 text-base font-medium transition-colors hover:bg-muted"
+                      className={boton({ tono: "secundario", tamano: "grande" })}
                     >
                       <FileDown className="h-4 w-4" aria-hidden="true" />
                       PDF

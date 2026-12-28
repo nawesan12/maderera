@@ -11,6 +11,7 @@ import type { PERSONAS_CUENTA } from "@/lib/sitio/editables/cuenta";
 import type { PermisosDeLaCuenta, PersonaConAcceso } from "@/lib/dal/cuenta";
 import { cambiarPermisos, invitarPersona, sacarAcceso, type EstadoInvitacion } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 type Textos = TextosDe<typeof PERSONAS_CUENTA>;
 
 const CLAVES = ["precios", "pedidos", "cuenta", "pagar"] as const;
@@ -182,7 +183,7 @@ function Tarjeta({ persona, textos: t }: { persona: PersonaConAcceso; textos: Te
                 }
               })
             }
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-semibold text-white transition-opacity disabled:opacity-60"
+            className={boton({ tono: "peligro", tamano: "grande" })}
           >
             {sacando && <Loader2 className="h-4 w-4 animate-spin" />}
             {t.sacar}

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { ArrowLeft, Download } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { libroIvaVentas } from "@/lib/dal/admin/facturacion";
-import { fechaCorta, formatearCuit, plural } from "@/lib/formato";
+import { fechaCorta, formatearCuit, formatearMontoContable, plural } from "@/lib/formato";
 import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { nombreComprobante, numeroFormateado } from "@/lib/fiscal/comprobantes";
 import { requireStaffRole } from "@/lib/dal/session";
 import { Descarga } from "@/components/admin/descarga";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -24,8 +25,6 @@ const MESES = [
  * Un libro IVA va con centavos: con la moneda del panel (sin decimales) la
  * pantalla decía $ 8.678 donde la planilla y ARCA dicen 8.677,69.
  */
-const conCentavos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
-
 /** Las columnas de importes; las que no son «siempre» salen si el mes tiene algo. */
 const COLUMNAS = [
   { clave: "neto", titulo: "Neto (sin IVA)", siempre: true },
@@ -93,7 +92,7 @@ export default async function LibroIvaPage({
         {listo ? (
           <a
             href={`/admin/arca/libro-iva/digital?periodo=${actual}`}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Download className="h-5 w-5" />
             {/* Sin ventas autorizadas, el archivo trae solo las compras
@@ -174,16 +173,16 @@ export default async function LibroIvaPage({
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="tabular text-base font-medium">{conCentavos.format(f.total)}</p>
-                    <p className="tabular text-sm text-muted-foreground">neto {conCentavos.format(f.neto)}</p>
-                    {iva !== 0 && <p className="tabular text-sm text-muted-foreground">IVA {conCentavos.format(iva)}</p>}
+                    <p className="tabular text-base font-medium">{formatearMontoContable(f.total)}</p>
+                    <p className="tabular text-sm text-muted-foreground">neto {formatearMontoContable(f.neto)}</p>
+                    {iva !== 0 && <p className="tabular text-sm text-muted-foreground">IVA {formatearMontoContable(iva)}</p>}
                   </div>
                 </li>
               );
             })}
             <li className="flex items-start justify-between gap-3 bg-hundida px-4 py-3 font-semibold">
               <span className="text-base">Totales del período</span>
-              <span className="tabular text-right text-base">{conCentavos.format(libro.totales.total)}</span>
+              <span className="tabular text-right text-base">{formatearMontoContable(libro.totales.total)}</span>
             </li>
           </ul>
           <div className="tarjeta hidden overflow-hidden sm:block">
@@ -246,7 +245,7 @@ export default async function LibroIvaPage({
                       <Importe key={c.clave} valor={fila[c.clave]} />
                     ))}
                     <td className="tabular whitespace-nowrap px-4 py-3 text-right text-base font-medium">
-                      {conCentavos.format(fila.total)}
+                      {formatearMontoContable(fila.total)}
                     </td>
                   </tr>
                 ))}
@@ -260,7 +259,7 @@ export default async function LibroIvaPage({
                     <Importe key={c.clave} valor={libro.totales[c.clave]} destacado />
                   ))}
                   <td className="tabular whitespace-nowrap px-4 py-3.5 text-right text-base">
-                    {conCentavos.format(libro.totales.total)}
+                    {formatearMontoContable(libro.totales.total)}
                   </td>
                 </tr>
               </tfoot>
@@ -272,7 +271,7 @@ export default async function LibroIvaPage({
       <p className="text-base text-muted-foreground">
         El IVA a declarar del período es{" "}
         <span className="tabular font-medium text-foreground">
-          {conCentavos.format(libro.totales.iva21 + libro.totales.iva105 + libro.totales.iva27)}
+          {formatearMontoContable(libro.totales.iva21 + libro.totales.iva105 + libro.totales.iva27)}
         </span>
         .
       </p>
@@ -293,7 +292,7 @@ function Importe({
         destacado ? "" : "text-muted-foreground"
       }`}
     >
-      {valor === 0 ? "—" : conCentavos.format(valor)}
+      {valor === 0 ? "—" : formatearMontoContable(valor)}
     </td>
   );
 }

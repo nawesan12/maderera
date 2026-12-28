@@ -16,6 +16,7 @@ import {
 import type { DetalleConversacion } from "@/lib/dal/admin/whatsapp";
 import { jidCorto } from "./formato-wa";
 
+import { boton } from "@/components/ui/boton";
 const estadoInicial: EstadoWhatsapp = {};
 
 /**
@@ -54,7 +55,7 @@ export function PanelCliente({ detalle, enDialogo = false }: { detalle: DetalleC
           {/* En el diálogo el nombre ya es el título: dos renglones seguidos
               con el mismo nombre (mes simulado). El correo, entero. */}
           <div className="min-w-0">
-            {!enDialogo && <h2 className="break-words text-base font-medium">{detalle.clienteNombre}</h2>}
+            {!enDialogo && <h2 className="break-words text-base font-semibold">{detalle.clienteNombre}</h2>}
             {detalle.clienteEmail && <p className="break-all text-sm text-muted-foreground">{detalle.clienteEmail}</p>}
           </div>
           {detalle.clienteEstado && <EtiquetaEstado estado={detalle.clienteEstado} />}
@@ -199,7 +200,7 @@ function Avisos({ detalle }: { detalle: DetalleConversacion }) {
         <button
           type="submit"
           disabled={pendiente}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border bg-background px-3 text-base transition-colors hover:bg-muted disabled:opacity-60"
+          className={boton({ tono: "secundario" })}
         >
           {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
           {baja ? "Volver a mandarle avisos" : "No mandarle más avisos"}
@@ -241,7 +242,7 @@ function SinFicha({ detalle }: { detalle: DetalleConversacion }) {
 
   return (
     <section className="tarjeta p-4">
-      <h2 className="flex items-center gap-2 text-base font-medium">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
         <UserPlus className="h-5 w-5 text-muted-foreground" />
         Sin ficha de cliente
       </h2>
@@ -275,7 +276,7 @@ function SinFicha({ detalle }: { detalle: DetalleConversacion }) {
                 <button
                   type="submit"
                   disabled={vinculando}
-                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-sm font-medium hover:bg-muted disabled:opacity-60"
+                  className={boton({ tono: "secundario", tamano: "chico" })}
                 >
                   <Link2 className="h-4 w-4" />
                   Vincular

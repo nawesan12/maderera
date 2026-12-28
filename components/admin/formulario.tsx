@@ -89,7 +89,7 @@ export function Seccion({
       hidden={hidden}
       className="grid gap-x-10 gap-y-5 py-8 2xl:grid-cols-[11rem_minmax(0,1fr)]"
     >
-      <h2 className="flex items-center gap-3 text-[19px] font-bold tracking-tight 2xl:flex-col 2xl:items-start">
+      <h2 className="flex items-center gap-3 titulo-seccion 2xl:flex-col 2xl:items-start">
         {IconoSeccion && (
           <span className="ficha-icono flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
             <IconoSeccion className="h-6 w-6" />
@@ -133,7 +133,7 @@ export function Opciones({
       {opciones.map((o) => (
         <label
           key={o.valor}
-          className="ficha-opcion flex cursor-pointer flex-col items-start gap-2 rounded-xl p-3.5 text-[15px] font-semibold leading-tight"
+          className="ficha-opcion flex cursor-pointer flex-col items-start gap-2 rounded-xl p-3.5 text-sm font-semibold leading-tight"
         >
           <input
             type="radio"
@@ -195,7 +195,7 @@ export function Interruptor({
           <IconoInterruptor className="h-5 w-5" />
         </span>
       )}
-      <span className="flex-1 text-[15px] font-semibold leading-tight">
+      <span className="flex-1 text-sm font-semibold leading-tight">
         {etiqueta}
       </span>
       <Switch name={nombre} value={valor} {...control} />

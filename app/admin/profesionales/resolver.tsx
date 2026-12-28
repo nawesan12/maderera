@@ -10,6 +10,7 @@ import {
 import type { ListaAsignable } from "@/lib/dal/admin/profesionales";
 import { importeParaElCampo } from "@/lib/formato";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoProfesionales = {};
 
 const CONDICIONES = [
@@ -77,7 +78,7 @@ export function ResolverSolicitud({
         <button
           type="button"
           onClick={() => setModo("aprobar")}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-3.5 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark"
+          className={boton({})}
         >
           <UserCheck className="h-5 w-5" />
           Habilitar
@@ -85,7 +86,7 @@ export function ResolverSolicitud({
         <button
           type="button"
           onClick={() => setModo("rechazar")}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <X className="h-5 w-5" />
           Rechazar
@@ -209,7 +210,7 @@ export function ResolverSolicitud({
           <button
             type="submit"
             disabled={aprobando}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+            className={boton({})}
           >
             {aprobando && <Loader2 className="h-4 w-4 animate-spin" />}
             Confirmar
@@ -217,7 +218,7 @@ export function ResolverSolicitud({
           <button
             type="button"
             onClick={() => setModo("cerrado")}
-            className="inline-flex h-10 items-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             Cancelar
           </button>
@@ -255,7 +256,7 @@ export function ResolverSolicitud({
         <button
           type="submit"
           disabled={rechazando}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+          className={boton({ tono: "secundario" })}
         >
           {rechazando && <Loader2 className="h-4 w-4 animate-spin" />}
           Rechazar
@@ -263,7 +264,7 @@ export function ResolverSolicitud({
         <button
           type="button"
           onClick={() => setModo("cerrado")}
-          className="inline-flex h-10 items-center rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           Cancelar
         </button>

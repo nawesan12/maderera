@@ -9,6 +9,7 @@ import type { Esquemas } from "@/lib/api/tipos";
 import { cuantoFalta, metros } from "@/lib/mantenimiento";
 import { borrarMantenimiento, guardarMantenimiento, hacerMantenimiento } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 type Tarea = Esquemas["Mantenimiento"];
 interface Sucursal {
   id: string;
@@ -294,7 +295,7 @@ function EditorDeTarea({ t, sucursales, alCerrar }: { t?: Tarea; sucursales: Suc
                       router.refresh();
                     })
                   }
-                  className="h-11 rounded-lg bg-destructive px-4 text-base font-semibold text-white"
+                  className={boton({ tono: "peligro", tamano: "grande" })}
                 >
                   Sí, sacar
                 </button>

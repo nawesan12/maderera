@@ -127,7 +127,7 @@ export function ColumnaTablero({
           >
             {cantidad}
           </span>
-          <h2 className={`whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em] ${cantidad > 0 ? "" : "text-texto-2"}`}>
+          <h2 className={`whitespace-nowrap text-sm font-semibold tracking-[-0.01em] ${cantidad > 0 ? "" : "text-texto-2"}`}>
             {titulo}
           </h2>
         </div>

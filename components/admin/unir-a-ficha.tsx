@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatearMonto } from "@/lib/formato";
 
+import { boton } from "@/components/ui/boton";
 /**
  * Un pedido o presupuesto sin cliente cuyo correo es el de una ficha: la
  * tienda ya no lo ata sola sin la sesión de ese correo (cualquiera que lo
@@ -132,7 +133,7 @@ export function UnirAFicha({
             <button
               type="button"
               onClick={() => setAbierto(false)}
-              className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+              className={boton({ tono: "secundario", tamano: "grande" })}
             >
               Mejor no
             </button>

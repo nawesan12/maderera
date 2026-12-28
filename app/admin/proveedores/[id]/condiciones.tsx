@@ -22,6 +22,7 @@ import {
   type EstadoCondicion,
 } from "./condiciones-actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoCondicion = {};
 
 const MODALIDADES: Record<string, string> = {
@@ -224,7 +225,7 @@ function AltaDeCondicion({ supplierId, diasPago }: { supplierId: string; diasPag
         <button
           type="submit"
           disabled={guardando}
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({ tamano: "grande" })}
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           Agregar
@@ -278,7 +279,7 @@ function EditorDeConvenios({
               setAviso(r.error ?? r.ok ?? null);
             })
           }
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-50"
+          className={boton({ tono: "secundario" })}
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           Guardar

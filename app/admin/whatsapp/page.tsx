@@ -4,6 +4,7 @@ import { Maximize2 } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
 import { VistaWhatsapp } from "./vista";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -23,7 +24,7 @@ export default async function WhatsappPage({
       >
         <Link
           href="/atencion"
-          className="inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario" })}
         >
           <Maximize2 className="h-5 w-5" />
           Pantalla completa

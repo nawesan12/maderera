@@ -19,6 +19,7 @@ import { generateMetadata as metaContacto } from "@/app/(public)/contacto/page";
 import { generateMetadata as metaNosotros } from "@/app/(public)/nosotros/page";
 import { generateMetadata as metaProfesionales } from "@/app/(public)/profesionales/page";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -101,7 +102,7 @@ export default async function CompartirPage() {
       <EncabezadoPanel titulo="Cómo se ve al compartir" resumen="En WhatsApp y en Google">
         <Link
           href={textos("negocio", "buscadores")}
-          className="inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           Cambiar la foto de todo el sitio
         </Link>

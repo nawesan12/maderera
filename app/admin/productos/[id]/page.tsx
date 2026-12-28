@@ -32,6 +32,7 @@ import { EnElSitioDeLaFicha } from "./en-el-sitio";
 import { ComprasDeLaFicha } from "./compras";
 import type { Metadata } from "next";
 
+import { boton } from "@/components/ui/boton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Producto" };
 
@@ -201,7 +202,7 @@ export default async function EditarProductoPage({
               href={`/catalogo/${producto.slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               Ver en el sitio
               <ExternalLink className="h-4 w-4" />
@@ -209,21 +210,21 @@ export default async function EditarProductoPage({
           )}
           <Link
             href={`/admin/productos/nuevo?copiar=${producto.id}`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Copy className="h-4 w-4" />
             Duplicar
           </Link>
           <Link
             href={`/admin/stock?buscar=${encodeURIComponent(producto.name)}`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Package className="h-4 w-4" />
             Stock
           </Link>
           <Link
             href={`/admin/stock/etiquetas?producto=${producto.id}`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+            className={boton({ tono: "secundario" })}
           >
             <Barcode className="h-4 w-4" />
             Etiquetas
@@ -231,7 +232,7 @@ export default async function EditarProductoPage({
           {cambiaPrecios && (
             <Link
               href={`/admin/precios?buscar=${encodeURIComponent(producto.name)}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+              className={boton({ tono: "secundario" })}
             >
               <Tags className="h-4 w-4" />
               Precios

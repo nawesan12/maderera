@@ -29,6 +29,7 @@ import { api, datos } from "@/lib/api/servidor";
 import { RetazosDelCorte } from "./retazos";
 import type { Metadata } from "next";
 
+import { boton } from "@/components/ui/boton";
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Corte" };
 
@@ -252,7 +253,7 @@ export default async function FichaCortePage({
         <section className="tarjeta overflow-hidden">
           <header className="flex flex-wrap items-start justify-between gap-3 border-b border-linea px-5 py-4">
             <div className="min-w-0">
-              <h2 className="text-base font-medium">Cómo entra en la placa</h2>
+              <h2 className="text-base font-semibold">Cómo entra en la placa</h2>
               <p className="text-sm text-muted-foreground">
                 {nombreDeLaMitad(corte.medida.mitad)} de {plano.placaLargo} ×{" "}
                 {plano.placaAncho} mm
@@ -283,7 +284,7 @@ export default async function FichaCortePage({
               <Link
                 href={`/hoja-de-corte/${corte.id}`}
                 target="_blank"
-                className="inline-flex h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-base font-medium transition-colors hover:bg-muted sm:flex-none sm:gap-1.5 sm:px-3"
+                className={boton({ tono: "secundario", tamano: "grande" }, "flex-auto whitespace-nowrap sm:flex-none sm:gap-1.5 sm:px-3")}
               >
                 <ListChecks className="h-5 w-5 shrink-0" />
                 Hoja de corte
@@ -291,7 +292,7 @@ export default async function FichaCortePage({
               <Link
                 href={`/plano/${corte.id}`}
                 target="_blank"
-                className="inline-flex h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-base font-medium transition-colors hover:bg-muted sm:flex-none sm:gap-1.5 sm:px-3"
+                className={boton({ tono: "secundario", tamano: "grande" }, "flex-auto whitespace-nowrap sm:flex-none sm:gap-1.5 sm:px-3")}
               >
                 <Map className="h-5 w-5 shrink-0" />
                 Plano
@@ -521,7 +522,7 @@ export default async function FichaCortePage({
       <div className="flex flex-col gap-4">
         <section className="tarjeta order-2 overflow-hidden">
           <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 py-4">
-            <h2 className="text-base font-medium">Despiece</h2>
+            <h2 className="text-base font-semibold">Despiece</h2>
             <p className="text-base text-muted-foreground">
               {plural(corte.piezas.length, "medida")} · {plural(totalPiezas, "pieza")}
             </p>

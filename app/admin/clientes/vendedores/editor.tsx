@@ -13,6 +13,7 @@ import {
   type EstadoVendedor,
 } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoVendedor = {};
 
 const TIPOS = { salon: "De salón", calle: "De calle" } as const;
@@ -94,7 +95,7 @@ export function FilaDeVendedor({
       <button
         type="button"
         onClick={() => setEditando(true)}
-        className="h-11 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         Editar
       </button>
@@ -106,7 +107,7 @@ export function FilaDeVendedor({
             setA(otros[0]?.id ?? "");
             setPasando(true);
           }}
-          className="h-11 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           Pasar sus clientes
         </button>
@@ -115,7 +116,7 @@ export function FilaDeVendedor({
         type="button"
         disabled={cambiando}
         onClick={() => (vendedor.activo ? setConfirmando(true) : alternar())}
-        className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         {cambiando && <Loader2 className="h-4 w-4 animate-spin" />}
         {vendedor.activo ? "Desactivar" : "Reactivar"}
@@ -252,7 +253,7 @@ export function EditorDeVendedor({
       <button
         type="submit"
         disabled={guardando}
-        className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+        className={boton({ tamano: "grande" })}
       >
         {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
         {vendedor ? "Guardar" : "Agregar"}
@@ -262,7 +263,7 @@ export function EditorDeVendedor({
         <button
           type="button"
           onClick={alGuardar}
-          className="h-11 rounded-lg border px-3.5 text-base font-medium transition-colors hover:bg-muted"
+          className={boton({ tono: "secundario", tamano: "grande" })}
         >
           Cancelar
         </button>

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { anonimizarCliente } from "../actions";
 
+import { boton } from "@/components/ui/boton";
 const PALABRA = "BORRAR";
 
 /**
@@ -94,14 +95,14 @@ export function BorrarDatosPersonales({ customerId, nombre }: { customerId: stri
                 type="button"
                 onClick={() => setAbierto(false)}
                 disabled={pendiente}
-                className="inline-flex h-11 items-center justify-center rounded-lg border px-4 text-base font-medium hover:bg-muted"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 Mejor no
               </button>
               <button
                 type="submit"
                 disabled={!listo || pendiente}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-destructive px-4 text-base font-semibold text-white disabled:opacity-50"
+                className={boton({ tono: "peligro", tamano: "grande" })}
               >
                 {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
                 Borrar sus datos

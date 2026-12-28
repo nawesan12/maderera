@@ -76,7 +76,7 @@ export function EnElSitioDeLaFicha({ id, nombre, inicial }: { id: string; nombre
               }`}
             >
               <m.icono className="h-5 w-5 shrink-0" aria-hidden />
-              <span className="text-[15px] font-semibold leading-tight">{m.texto}</span>
+              <span className="text-sm font-semibold leading-tight">{m.texto}</span>
               <span className={`text-sm leading-tight ${elegido ? "opacity-85" : "text-muted-foreground"}`}>{m.detalle}</span>
             </button>
           );

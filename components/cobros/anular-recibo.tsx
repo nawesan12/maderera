@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import { formatearMontoContable } from "@/lib/formato";
 import {
   Dialog,
   DialogContent,
@@ -14,8 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { anularReciboDesdeElPanel } from "@/app/admin/cobros-actions";
 import { CampoPin, type Autorizacion } from "@/components/autorizacion/campo-pin";
 
+import { boton } from "@/components/ui/boton";
 // Con centavos: es lo que vuelve a deber, y redondeado no coincide con el recibo.
-const PESOS = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2 });
 
 /**
  * «Anular» un recibo vivo, con motivo obligatorio. Lo muestra la ficha a
@@ -85,9 +86,9 @@ export function AnularRecibo({
   }
 
   const consecuencia = sinCuenta
-    ? `La factura vuelve a deber ${importe && importe > 0 ? PESOS.format(importe) : "lo que se pagó"}. No se puede deshacer.`
+    ? `La factura vuelve a deber ${importe && importe > 0 ? formatearMontoContable(importe) : "lo que se pagó"}. No se puede deshacer.`
     : importe && importe > 0
-      ? `${PESOS.format(importe)} vuelven a la cuenta${cliente ? ` de ${cliente}` : ""}. No se puede deshacer.`
+      ? `${formatearMontoContable(importe)} vuelven a la cuenta${cliente ? ` de ${cliente}` : ""}. No se puede deshacer.`
       : "Lo que pagó vuelve a la cuenta. No se puede deshacer.";
 
   return (
@@ -150,14 +151,14 @@ export function AnularRecibo({
               <button
                 type="button"
                 onClick={cerrar}
-                className="h-11 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+                className={boton({ tono: "secundario", tamano: "grande" })}
               >
                 Mejor no
               </button>
               <button
                 type="submit"
                 disabled={pendiente || Boolean(pidePin)}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-base font-medium text-white transition-opacity disabled:opacity-50"
+                className={boton({ tono: "peligro", tamano: "grande" })}
               >
                 {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
                 Anular el recibo

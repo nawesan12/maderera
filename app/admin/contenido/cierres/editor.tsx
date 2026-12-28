@@ -9,6 +9,7 @@ import { textoDelCierre, diaDicho, horaDicha, type PlantillasDeCierre } from "@/
 import type { CierreDelLocal } from "@/lib/dal/contenido";
 import { borrarCierre, crearCierre } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const MOTIVOS = ["por vacaciones", "por el feriado", "por inventario", "por fin de año"];
 const MOTIVOS_REDUCIDO = ["por Nochebuena", "por fin de año", "por el feriado"];
 
@@ -207,7 +208,7 @@ export function CargarCierre({
       </div>
 
       {vista && (
-        <div className="estado-espera flex items-start gap-2 rounded-xl bg-[var(--estado-fondo)] px-4 py-3 text-[15px] font-semibold text-[var(--estado-tinta)]">
+        <div className="estado-espera flex items-start gap-2 rounded-xl bg-[var(--estado-fondo)] px-4 py-3 text-sm font-semibold text-[var(--estado-tinta)]">
           <CalendarX2 className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden />
           <span>{vista}</span>
         </div>
@@ -223,7 +224,7 @@ export function CargarCierre({
         type="button"
         onClick={guardar}
         disabled={!listo || pendiente}
-        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accion px-5 text-base font-semibold text-white transition-colors hover:bg-accion-hover disabled:opacity-50 sm:w-auto"
+        className={boton({ tamano: "grande" }, "w-full sm:w-auto")}
       >
         {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}
         {!listo ? (desde === "" ? "Elegí las fechas" : "Revisá la hora") : reducido ? "Guardar el horario" : "Guardar el cierre"}

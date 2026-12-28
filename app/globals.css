@@ -1906,8 +1906,9 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   box-shadow: var(--sombra-hoja);
 }
 
-/* Botones de acción, inflados. */
-:is(button, a):is(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca) {
+/* Botones de acción, inflados. El rojo de «Anular» también (consistencia
+   visual, 28/12/2026): era el único botón lleno que quedaba plano. */
+:is(button, a):is(.bg-accion, .boton-accion, .bg-destructive, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca) {
   background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.17), rgb(0 0 0 / 0.07));
   box-shadow: var(--relieve-brillo), var(--relieve-sombra);
   text-shadow: 0 1px 0 rgb(0 0 0 / 0.16);
@@ -1917,17 +1918,17 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     background-color 160ms ease;
 }
 
-:is(button, a):is(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca):hover {
+:is(button, a):is(.bg-accion, .boton-accion, .bg-destructive, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca):hover {
   transform: translateY(-1px);
 }
 
-:is(button, a):is(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca):is(:active, [aria-pressed="true"], [aria-selected="true"]) {
+:is(button, a):is(.bg-accion, .boton-accion, .bg-destructive, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca):is(:active, [aria-pressed="true"], [aria-selected="true"]) {
   background-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.05));
   box-shadow: var(--relieve-hundido);
   transform: translateY(1px);
 }
 
-:is(button, a):is(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary):disabled {
+:is(button, a):is(.bg-accion, .boton-accion, .bg-destructive, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary):disabled {
   box-shadow: none;
   transform: none;
 }
@@ -1937,20 +1938,20 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    también llevan `.border`: sin excluirlos, el degradado claro tapaba el
    naranja y el texto blanco quedaba ilegible. Los desplegables van hundidos,
    como los campos. */
-:is(button, a).border:is([class*="h-8 "], [class*="h-9 "], [class*="h-10 "], [class*="h-11 "], [class*="h-12 "], [class*="h-[5"], [class*=" h-8"], [class*=" h-9"], [class*=" h-10"], [class*=" h-11"], [class*=" h-12"]):not(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca, .border-transparent, [class*="border-white"], [data-slot="select-trigger"]):not([aria-pressed="true"]) {
+:is(button, a).border:is([class*="h-8 "], [class*="h-9 "], [class*="h-10 "], [class*="h-11 "], [class*="h-12 "], [class*="h-14 "], [class*="h-[5"], [class*=" h-8"], [class*=" h-9"], [class*=" h-10"], [class*=" h-11"], [class*=" h-12"], [class*=" h-14"]):not(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca, .border-transparent, [class*="border-white"], [data-slot="select-trigger"]):not([aria-pressed="true"]) {
   border-color: transparent;
   background-image: linear-gradient(to bottom, var(--card), var(--hundida));
   box-shadow: var(--relieve-suave);
 }
 
-:is(button, a).border:is([class*="h-8 "], [class*="h-9 "], [class*="h-10 "], [class*="h-11 "], [class*="h-12 "], [class*="h-[5"], [class*=" h-8"], [class*=" h-9"], [class*=" h-10"], [class*=" h-11"], [class*=" h-12"]):not(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca, .border-transparent, [class*="border-white"], [data-slot="select-trigger"]):active {
+:is(button, a).border:is([class*="h-8 "], [class*="h-9 "], [class*="h-10 "], [class*="h-11 "], [class*="h-12 "], [class*="h-14 "], [class*="h-[5"], [class*=" h-8"], [class*=" h-9"], [class*=" h-10"], [class*=" h-11"], [class*=" h-12"], [class*=" h-14"]):not(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca, .border-transparent, [class*="border-white"], [data-slot="select-trigger"]):active {
   box-shadow: inset 0 2px 4px rgb(60 50 40 / 0.16);
   background-image: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(button, a):is(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca),
-  :is(button, a):is(.bg-accion, .boton-accion, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca):hover {
+  :is(button, a):is(.bg-accion, .boton-accion, .bg-destructive, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca),
+  :is(button, a):is(.bg-accion, .boton-accion, .bg-destructive, .bg-verde-whatsapp, .bg-whatsapp-boton, .bg-primary, .bg-oscuro-marca):hover {
     transition: none;
     transform: none;
   }
@@ -2336,6 +2337,18 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
     font-size: 32px;
   }
 }
+/* El título de una sección dentro de la pantalla («Ventas», «Remitos»,
+   «Pagos»): un escalón abajo del h1. Estaba escrito a mano en 30 lugares como
+   `text-[19px] font-bold tracking-tight`, en px fijos que no crecían con la
+   letra grande (consistencia visual, 28/12/2026). El título de una tarjeta
+   va un escalón más abajo: `text-base font-semibold`. */
+.titulo-seccion {
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
 /* La línea de datos debajo del título es una frase, no una columna: en
    monoespaciada parecía una terminal. Las cifras siguen alineadas. */
 .panel main h1 + p.tabular {
@@ -2350,7 +2363,8 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    opción elegida una pieza en relieve; el naranja queda para las acciones.
    Vale para todo grupo de botones que se prenden y apagan (`aria-pressed`),
    sin tocar las pantallas una por una. */
-.panel main [role="group"]:has(> button[aria-pressed]) {
+.panel main [role="group"]:has(> button[aria-pressed]),
+.panel main [role="group"]:has(> a[aria-current]) {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -2359,7 +2373,8 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   background: var(--hundida);
   box-shadow: inset 0 1px 3px rgb(60 50 40 / 0.14);
 }
-.panel main [role="group"] > button[aria-pressed] {
+.panel main [role="group"] > button[aria-pressed],
+.panel main [role="group"]:has(> a[aria-current]) > a {
   border: 0 !important;
   border-radius: 9px;
   background: transparent !important;
@@ -2367,10 +2382,15 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   box-shadow: none !important;
   color: var(--texto-2, var(--muted-foreground));
 }
-.panel main [role="group"] > button[aria-pressed]:hover {
+.panel main [role="group"] > button[aria-pressed]:hover,
+.panel main [role="group"]:has(> a[aria-current]) > a:hover {
   color: var(--foreground);
 }
-.panel main [role="group"] > button[aria-pressed="true"] {
+/* Los mismos selectores hechos con enlaces (`aria-current`), que cambian la
+   dirección: «En curso / Historial» de Pedidos era un rectángulo negro
+   macizo al lado de un carril hundido (consistencia visual, 28/12/2026). */
+.panel main [role="group"] > button[aria-pressed="true"],
+.panel main [role="group"] > a[aria-current]:not([aria-current="false"]) {
   background: var(--card) !important;
   color: var(--foreground) !important;
   font-weight: 600;

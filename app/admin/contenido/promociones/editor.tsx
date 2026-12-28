@@ -23,6 +23,7 @@ import {
   sinReiniciar,
 } from "@/components/admin/formulario";
 
+import { boton } from "@/components/ui/boton";
 const inicial: EstadoPromo = {};
 
 export interface PromoEditable {
@@ -190,7 +191,7 @@ export function EditorDePromo({ promo }: { promo: PromoEditable | null }) {
         <button
           type="submit"
           disabled={guardando}
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:opacity-60"
+          className={boton({ tamano: "grande" })}
         >
           {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           {promo ? "Guardar" : "Crear promoción"}

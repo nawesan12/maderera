@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cambiarBot, guardarNumeroHumano, type EstadoAviso } from "./acciones";
 
+import { boton } from "@/components/ui/boton";
 /**
  * El bot de WhatsApp (backend/internal/whatsapp/bot.go): contesta solo lo que
  * se resuelve con datos y deriva el resto a una persona, en el número de acá.
@@ -48,7 +49,7 @@ export function ConfiguracionDelBot({ encendido, numero }: { encendido: boolean;
           <button
             type="submit"
             disabled={guardando}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accion px-4 text-base font-medium text-white disabled:opacity-60"
+            className={boton({})}
           >
             {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
             Guardar

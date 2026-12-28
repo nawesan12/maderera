@@ -11,6 +11,7 @@ import { CrearEvento } from "./crear";
 import { AccionesEvento, RecordarEvento, Recordatorios } from "./acciones";
 import { Asistentes } from "./asistentes";
 
+import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
 
@@ -125,7 +126,7 @@ export default async function EventosAdminPage() {
                     <Link
                       href={`/eventos/${evento.slug}`}
                       target="_blank"
-                      className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+                      className={boton({ tono: "secundario" })}
                     >
                       <ExternalLink className="h-4 w-4" aria-hidden />
                       Ver en el sitio
@@ -141,7 +142,7 @@ export default async function EventosAdminPage() {
           {pasados.length > 0 && (
             <section className="tarjeta">
               <div className="border-b px-5 py-4">
-                <h2 className="text-base font-medium">Ya pasaron</h2>
+                <h2 className="text-base font-semibold">Ya pasaron</h2>
               </div>
               <ul className="divide-y">
                 {pasados.map((evento) => {
@@ -201,7 +202,7 @@ function FotosYCronica({ id, fotos }: { id: string; fotos: number }) {
   return (
     <Link
       href={`/admin/eventos/${id}`}
-      className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors hover:bg-muted"
+      className={boton({ tono: "secundario" })}
     >
       <Images className="h-4 w-4" aria-hidden />
       {fotos === 0 ? "Fotos y crónica" : `${fotos} ${fotos === 1 ? "foto" : "fotos"} y crónica`}

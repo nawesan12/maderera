@@ -417,7 +417,7 @@ function Tarjeta({
           </span>
         </span>
         <span className="block space-y-1 px-3 pt-2.5 pb-3">
-          <span className="block truncate text-[15px] font-semibold">{nombreDe(d, numero - 1)}</span>
+          <span className="block truncate text-sm font-semibold">{nombreDe(d, numero - 1)}</span>
           <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
             <span
               aria-hidden
@@ -468,7 +468,7 @@ function Agregar({
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Creando la diapositiva" />
       ) : (
         <>
-          <span className="flex items-center gap-1.5 text-[15px] font-semibold">
+          <span className="flex items-center gap-1.5 text-sm font-semibold">
             <Plus className="h-4 w-4 text-accion" aria-hidden />
             Nueva
           </span>
@@ -476,12 +476,12 @@ function Agregar({
             <button
               type="button"
               onClick={alTexto}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-hundida px-2 text-[15px] font-medium transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-accion"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-hundida px-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-accion"
             >
               <Type className="h-4 w-4" aria-hidden />
               Con texto
             </button>
-            <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-hundida px-2 text-[15px] font-medium transition-colors focus-within:outline-3 focus-within:outline-accion hover:bg-muted">
+            <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-hundida px-2 text-sm font-medium transition-colors focus-within:outline-3 focus-within:outline-accion hover:bg-muted">
               <ImagePlus className="h-4 w-4" aria-hidden />
               Con imagen
               <input

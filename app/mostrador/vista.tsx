@@ -101,6 +101,7 @@ import {
   papelDeLaVenta,
 } from "./tipos";
 
+import { boton } from "@/components/ui/boton";
 /** Una clave nueva por venta: es lo que impide que el doble toque cobre dos veces. */
 /** Lo que se guarda de la venta en curso para que una recarga no la pierda. */
 interface VentaGuardada {
@@ -2087,14 +2088,14 @@ export function VistaMostrador({
                     limpiar();
                     void alElegirCliente(nuevo, true);
                   }}
-                  className="inline-flex h-14 min-w-0 flex-1 items-center justify-center rounded-xl bg-accion text-lg font-bold text-white transition-colors hover:bg-accion-hover"
+                  className={boton({ tamano: "enorme" }, "min-w-0 flex-1")}
                 >
                   Venta nueva
                 </button>
                 <button
                   type="button"
                   onClick={() => void alElegirCliente(porCambiar, true)}
-                  className="inline-flex h-14 min-w-0 flex-1 items-center justify-center rounded-xl border border-linea text-base font-semibold transition-colors hover:bg-hundida"
+                  className={boton({ tono: "secundario", tamano: "enorme" }, "min-w-0 flex-1")}
                 >
                   Con lo cargado ({lineas.length})
                 </button>

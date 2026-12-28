@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Loader2, Plus, X } from "lucide-react";
 import { abrirInventario, type EstadoInventario } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 const SUGERIDOS = ["Placas", "Tirantería", "Ferretería", "Depósito"];
 
 /** Abrir un inventario: la sucursal y sus sectores (casos, 57). */
@@ -86,7 +87,7 @@ export function AbrirInventario({ sucursales }: { sucursales: { id: string; nomb
             type="button"
             onClick={sumar}
             disabled={!nuevo.trim()}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-4 text-base font-medium hover:bg-muted disabled:opacity-50"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Sumar

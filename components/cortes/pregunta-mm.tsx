@@ -1,5 +1,7 @@
 "use client";
 
+
+import { boton } from "@/components/ui/boton";
 /**
  * «¿Están en mm?», en el lugar del botón que manda el corte.
  *
@@ -25,7 +27,7 @@ export function PreguntaMm({
       <button
         type="button"
         onClick={onSi}
-        className="h-12 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         Sí
       </button>
@@ -33,7 +35,7 @@ export function PreguntaMm({
         type="button"
         autoFocus
         onClick={onCorregir}
-        className="h-12 rounded-lg bg-accion px-4 text-base font-semibold text-white transition-colors hover:bg-accion-hover"
+        className={boton({ tamano: "grande" })}
       >
         Corregir
       </button>
@@ -64,7 +66,7 @@ export function PreguntaUnidad({
       <button
         type="button"
         onClick={onCorregir}
-        className="h-12 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida"
+        className={boton({ tono: "secundario", tamano: "grande" })}
       >
         Corregir
       </button>
@@ -72,7 +74,7 @@ export function PreguntaUnidad({
         type="button"
         autoFocus
         onClick={onPasar}
-        className="h-12 rounded-lg bg-accion px-4 text-base font-semibold text-white transition-colors hover:bg-accion-hover"
+        className={boton({ tamano: "grande" })}
       >
         Pasar a metros
       </button>

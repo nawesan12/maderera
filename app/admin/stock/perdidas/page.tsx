@@ -112,7 +112,7 @@ export default async function PerdidasPage({
           </section>
 
           <section className="tarjeta p-5">
-            <h2 className="text-base font-medium">Mes a mes</h2>
+            <h2 className="text-base font-semibold">Mes a mes</h2>
             <ol className="mt-3 grid grid-cols-12 items-end gap-1" style={{ height: "8rem" }}>
               {datos.porMes.map((m, i) => (
                 <li key={m.mes} className="flex h-full flex-col items-center justify-end gap-1">
@@ -128,7 +128,7 @@ export default async function PerdidasPage({
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-medium">Una por una</h2>
+            <h2 className="mb-2 text-base font-semibold">Una por una</h2>
             <ul className="tarjeta divide-y divide-border/60 overflow-hidden">
               {datos.renglones.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3">

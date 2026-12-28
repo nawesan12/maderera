@@ -8,6 +8,7 @@ import { Confirmar } from "@/components/admin/confirmar";
 import type { Tienda } from "@/lib/tienda";
 import { cambiarInterruptor } from "./actions";
 
+import { boton } from "@/components/ui/boton";
 type Clave = "tienda_activa" | "stock_visible";
 
 const INTERRUPTORES: {
@@ -59,7 +60,7 @@ export function InterruptoresDeTienda({ tienda }: { tienda: Tienda }) {
 
   return (
     <section className="tarjeta p-5">
-      <h2 className="flex items-center gap-2 text-base font-medium">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
         <Store className="h-5 w-5 text-muted-foreground" />
         Qué muestra el sitio
       </h2>
@@ -84,7 +85,7 @@ export function InterruptoresDeTienda({ tienda }: { tienda: Tienda }) {
                 type="button"
                 onClick={() => setPreguntando(i)}
                 disabled={pendiente}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
+                className={boton({ tono: "secundario" })}
               >
                 {prendido ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 {prendido ? "Apagar" : "Encender"}

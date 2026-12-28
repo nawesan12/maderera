@@ -21,6 +21,7 @@ import type { Pantalla } from "./lienzo";
 import { Tira } from "./tira";
 import { elegirTodo } from "./texto-editable";
 
+import { boton } from "@/components/ui/boton";
 /** Cuánto se espera después de la última letra para guardar. */
 const PAUSA = 900;
 /** Cuánto dura el «Deshacer» después de borrar. */
@@ -530,7 +531,7 @@ export function EditorDelCarrusel({
             href="/"
             target="_blank"
             rel="noopener"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-linea px-3.5 text-[15px] font-medium transition-colors hover:bg-hundida"
+            className={boton({ tono: "secundario" })}
           >
             Ver la portada
             <ExternalLink className="h-4 w-4" aria-hidden />
@@ -541,15 +542,15 @@ export function EditorDelCarrusel({
       {deshacer && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#2c2621] px-4 py-3 text-white shadow-lg dark:bg-card dark:text-foreground"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-oscuro-marca px-4 py-3 text-white shadow-lg dark:bg-card dark:text-foreground"
         >
-          <p className="min-w-0 text-[15px]">
+          <p className="min-w-0 text-sm">
             Borraste <span className="font-semibold">«{deshacer.nombre}»</span>.
           </p>
           <button
             type="button"
             onClick={volverAtras}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-white/15 px-3.5 text-[15px] font-semibold transition-colors hover:bg-white/25 focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-white dark:bg-hundida dark:hover:bg-muted"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-white/15 px-3.5 text-sm font-semibold transition-colors hover:bg-white/25 focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-white dark:bg-hundida dark:hover:bg-muted"
           >
             <RotateCcw className="h-4 w-4" aria-hidden />
             Deshacer
@@ -649,7 +650,7 @@ function Indicador({
   alIr: () => void;
 }) {
   return (
-    <div role="status" aria-live="polite" className="flex min-h-10 items-center gap-2 text-[15px]">
+    <div role="status" aria-live="polite" className="flex min-h-10 items-center gap-2 text-sm">
       {estado === "guardando" && (
         <span className="inline-flex items-center gap-2 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -681,7 +682,7 @@ function Indicador({
           <button
             type="button"
             onClick={alReintentar}
-            className="h-9 rounded-lg border border-linea px-3 font-medium text-foreground hover:bg-hundida"
+            className={boton({ tono: "secundario", tamano: "chico" })}
           >
             Reintentar
           </button>
@@ -749,7 +750,7 @@ function Vacio({
           <button
             type="button"
             onClick={alTexto}
-            className="inline-flex h-12 items-center gap-2 rounded-lg border border-linea bg-card px-5 text-base font-semibold transition-colors hover:bg-hundida"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Type className="h-5 w-5" aria-hidden />
             Empezar con texto

@@ -79,7 +79,7 @@ export function VistaPrevia({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[19px] font-bold tracking-tight">Vista previa</h2>
+        <h2 className="titulo-seccion">Vista previa</h2>
         <div role="group" aria-label="Ver como en" className="tarjeta-hundida inline-flex gap-1 rounded-xl p-1">
           {(
             [
@@ -108,7 +108,7 @@ export function VistaPrevia({
       {/* El escenario: el aviso va sobre el sitio oscurecido, como se abre. */}
       <div
         className={`overflow-hidden rounded-2xl p-3 sm:p-5 ${
-          ubicacion === "franja" ? "bg-[#2c2621]/80" : "bg-muted/70"
+          ubicacion === "franja" ? "bg-oscuro-marca/80" : "bg-muted/70"
         }`}
       >
         <Escalado

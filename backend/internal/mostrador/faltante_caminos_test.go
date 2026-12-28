@@ -88,3 +88,35 @@ func TestAnularLaVentaLiberaParaElQueEspera(t *testing.T) {
 		t.Errorf("después: físico %v, reservado %v (quería 3 y 3)", q, r)
 	}
 }
+
+// «Sacar lo que falta» de un pedido facturado y cobrado: la devolución
+// desde el pedido sabe de qué renglón del pedido es cada uno de la factura,
+// y lo que falta se saca sin tocar lo que sí está apartado.
+func TestSacarLoQueFaltaDeUnaFacturada(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	c := e.vendidaYFacturada(t, "facturada@prueba.test", VentaPedida{MedioPago: ventas.Transferencia, Acopio: true, Lineas: placas(e, 3, 100)})
+	e.exec(t, `update orders set estado = 'preparando' where id = $1`, c.pedido)
+	e.exec(t, `update inventory set qty = reservado where variant_id = $1 and branch_id = $2`, e.placa, e.central)
+	if _, err := faltantes.Nuevo(e.pool, silencio).Anotar(ctx, comoAdmin(c.usuario), c.pedido,
+		faltantes.Pedido{OrderItemID: e.primerRenglon(t, c.pedido), Cantidad: 2, Motivo: "rota"}); err != nil {
+		t.Fatal(err)
+	}
+	d, err := c.fac.ParaDevolverDesdeElPedido(ctx, c.pedido)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Renglones) != 1 || d.Renglones[0].OrderItemID == nil || *d.Renglones[0].OrderItemID != e.primerRenglon(t, c.pedido) || d.Renglones[0].EnAcopio != 3 {
+		t.Fatalf("renglones: %+v", d.Renglones)
+	}
+	if _, err := c.fac.DevolverDesdeElPedidoPor(ctx, c.usuario, c.pedido, claveDeDevolucion(), "Se rompieron",
+		[]facturacion.RenglonDelPedidoADevolver{{ItemID: c.renglon, Cantidad: 2}}, nil, facturacion.DevolverPorAfuera); err != nil {
+		t.Fatal(err)
+	}
+	if s := e.txt(t, `select estado from pedido_faltantes where order_id = $1`, c.pedido); s != "sacado" {
+		t.Errorf("faltante: %s", s)
+	}
+	if q, r := e.fisicoYReservado(t); q != 1 || r != 1 {
+		t.Errorf("después: físico %v, reservado %v (quería 1 y 1)", q, r)
+	}
+}

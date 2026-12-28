@@ -40,25 +40,32 @@ func TestPedidoACuentaYaPagadoPorLaCuenta(t *testing.T) {
 		values ('PED-9001', 'Gustavo', $1, $2, 'mostrador', 'entregado', 'cuenta_corriente', 1000) returning id`, cliente, e.central)
 	e.exec(t, `insert into account_movements (customer_id, tipo, monto, referencia) values ($1, 'compra', 1000, 'PED-9001')`, cliente)
 
-	// Pagó 600 por la cuenta: del pedido se pueden cobrar 400, no 1000.
+	// Pagó 600 por la cuenta y ahora trae 1000 para el pedido: en un pedido a
+	// cuenta corriente lo de más queda a favor (28/12/2026, «el cliente que
+	// paga de más»); antes se rechazaba.
 	e.exec(t, `insert into account_movements (customer_id, tipo, monto, referencia) values ($1, 'pago', -600, 'REC-9001')`, cliente)
-	_, err := s.CobrarPedido(ctx, ses, pedido, `[{"medio":"transferencia","importe":"1000"}]`, "", "")
-	if err == nil || !strings.Contains(motivo(err), "400") {
-		t.Fatalf("con 400 de deuda cobró 1000: %v", motivo(err))
+	if _, err := s.CobrarPedido(ctx, ses, pedido, `[{"medio":"transferencia","importe":"1000"}]`, "", ""); err != nil {
+		t.Fatalf("el cobro de más en un pedido a cuenta: %v", motivo(err))
+	}
+	var saldo float64
+	if err := e.pool.QueryRow(ctx, `select coalesce(sum(monto), 0)::float8 from account_movements where customer_id = $1`, cliente).Scan(&saldo); err != nil {
+		t.Fatal(err)
+	}
+	if saldo != -600 {
+		t.Fatalf("lo de más no quedó a favor: saldo %v, quería -600", saldo)
 	}
 
-	// Saldó la cuenta: el pedido ya está cobrado.
-	e.exec(t, `insert into account_movements (customer_id, tipo, monto, referencia) values ($1, 'pago', -400, 'REC-9002')`, cliente)
-	_, err = s.CobrarPedido(ctx, ses, pedido, `[{"medio":"transferencia","importe":"1000"}]`, "", "")
+	// Ya está cobrado: otro cobro se rechaza.
+	_, err := s.CobrarPedido(ctx, ses, pedido, `[{"medio":"transferencia","importe":"1000"}]`, "", "")
 	if err == nil || !strings.Contains(motivo(err), "ya está cobrado") {
-		t.Fatalf("con la cuenta en cero lo volvió a cobrar: %v", motivo(err))
+		t.Fatalf("lo volvió a cobrar: %v", motivo(err))
 	}
 	var recibos int
 	if err := e.pool.QueryRow(ctx, `select count(*) from receipts`).Scan(&recibos); err != nil {
 		t.Fatal(err)
 	}
-	if recibos != 0 {
-		t.Fatalf("salieron %d recibos", recibos)
+	if recibos != 1 {
+		t.Fatalf("salieron %d recibos, quería 1", recibos)
 	}
 }
 

@@ -12,14 +12,17 @@ import (
 
 // «¿Qué hizo el bot hoy?» (la tarde de la dueña, tarea 10): no había
 // ninguna pantalla que lo contestara. Es una lectura: cuántas personas
-// escribieron, cuántas atendió el bot solo y cuántas pasaron a una persona
-// (y de esas, cuántas siguen esperando), qué vendió y de qué preguntaron.
+// escribieron, cuántas atendió el bot solo, cuántas pasaron a una persona y
+// cuántas esperan ahora, qué vendió y de qué preguntaron.
 //
 // «Pidió una persona» sale del registro de derivaciones
 // (whatsapp_derivaciones): las conversaciones que el bot pasó a una persona
 // en el período, aunque después se hayan resuelto o vuelto al bot. «Esperan»
 // son las de «Para contestar» (paraContestarSQL): lo último lo escribió el
 // cliente y el bot calla, o el bot la pasó a la bandeja y nadie la tomó.
+// No son una parte de «pidió una persona»: entran también las que pidieron
+// ayer y escribieron hoy, o las que alguien tiene asignadas, así que pueden
+// ser más; la pantalla las nombra por la lista («en Para contestar»).
 // «Solo» son las que contestó el bot sin derivar y sin que nadie
 // interviniera (asignarla, escribirle desde el panel o el teléfono).
 //

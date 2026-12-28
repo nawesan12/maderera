@@ -24,9 +24,13 @@ export function partesDelDia(c: CifrasDelBot): { clave: "solo" | "persona" | "es
     { clave: "persona", cantidad: c.conPersona, texto: c.conPersona === 1 ? "pidió una persona" : "pidieron una persona" },
   ];
   // Las que esperan son lo urgente: van aunque sean cero si alguien pidió
-  // una persona, para que «0 esperan» diga que está todo contestado.
+  // una persona, para que «0 en Para contestar» diga que está todo
+  // contestado. Son las de esa lista ahora, no una parte de «pidieron una
+  // persona»: también las que pidieron ayer o las que alguien tiene
+  // asignadas, así que pueden ser más (revisión del 27/12). El texto nombra
+  // la lista para que no se lea como una parte de la cifra de al lado.
   if (c.conPersona > 0 || c.esperan > 0) {
-    partes.push({ clave: "esperan", cantidad: c.esperan, texto: c.esperan === 1 ? "espera respuesta" : "esperan respuesta" });
+    partes.push({ clave: "esperan", cantidad: c.esperan, texto: "en Para contestar" });
   }
   return partes;
 }

@@ -7,7 +7,7 @@ para: admin, vendedor
 
    ![](/manual/que-hizo-el-bot-1.jpg)
 
-2. Si dice **espera respuesta** en rojo, tocá el botón naranja **Contestar a los … que esperan**: se abre WhatsApp con esas conversaciones, la que más esperó primero.
+2. Si dice **en Para contestar** en rojo, tocá el botón naranja **Contestar a los … que esperan**: se abre WhatsApp con esas conversaciones, la que más esperó primero.
 
 3. En **WhatsApp**, arriba de la lista, está la misma cuenta. Tocá **Qué preguntaron y qué vendió** para ver de qué preguntaron más, **por qué pidieron una persona** y los links de pago que mandó.
 
@@ -17,7 +17,7 @@ para: admin, vendedor
 
 5. En cada conversación, **Se le puede escribir hasta las…** dice hasta qué hora se le contesta desde acá con un mensaje común.
 
-> «Pidieron una persona» cuenta cada conversación que el bot pasó hoy, aunque ya esté resuelta.
+> «Pidieron una persona» cuenta cada conversación que el bot pasó hoy, aunque ya esté resuelta. «En Para contestar» son las que esperan ahora, también las que pidieron ayer: pueden ser más.
 
 > Ojo: pasada esa hora, desde acá solo sale un mensaje preparado, que se cobra. Desde el teléfono se le escribe siempre y es gratis.
 

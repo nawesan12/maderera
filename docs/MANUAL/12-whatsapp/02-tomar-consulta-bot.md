@@ -3,7 +3,7 @@ pregunta: ¿Cómo tomo una consulta que dejó el bot?
 para: admin, vendedor
 ---
 
-1. En **WhatsApp**, tocá **Para contestar**: son las que esperan a una persona, la que más esperó primero. También están las que el bot pasó y nadie tomó, aunque el cliente no haya vuelto a escribir. Debajo de cada nombre dice por qué la pasó el bot.
+1. En **WhatsApp**, tocá **Para contestar**: son las que esperan a una persona, la que más esperó primero, incluidas las que el bot pasó y nadie tomó. Debajo de cada nombre dice por qué.
 
    ![](/manual/tomar-consulta-bot-1.jpg)
 

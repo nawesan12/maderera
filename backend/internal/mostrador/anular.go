@@ -12,6 +12,7 @@ import (
 	"mjbj/internal/autorizacion"
 	"mjbj/internal/caja"
 	"mjbj/internal/entregas"
+	"mjbj/internal/faltantes"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/reservas"
@@ -548,6 +549,11 @@ func devolverLoQueSalio(ctx context.Context, tx pgx.Tx, pedido, numero, usuario 
 	if err := reservas.BloquearEnOrden(ctx, tx, stocks); err != nil {
 		return err
 	}
+	// La venta anulada ya no espera nada; lo que libera y lo que vuelve es
+	// primero de los pedidos que esperan esas medidas (faltantes).
+	if err := faltantes.CerrarDelPedido(ctx, tx, pedido, "Se anuló la venta"); err != nil {
+		return err
+	}
 	if err := reservas.LiberarReservas(ctx, tx, pedido); err != nil {
 		return err
 	}
@@ -562,7 +568,8 @@ func devolverLoQueSalio(ctx context.Context, tx pgx.Tx, pedido, numero, usuario 
 			return err
 		}
 	}
-	return nil
+	_, err = faltantes.Reponer(ctx, tx, stocks, &usuario, "lo que liberó "+numero+" al anularse")
+	return err
 }
 
 // LoQueFaltaDevolver recibe, por variante y sucursal, lo que salió neto

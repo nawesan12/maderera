@@ -1171,6 +1171,15 @@ func (s *Servicio) AnularEntregaCon(ctx context.Context, ses *auth.Sesion, id st
 			return err
 		}
 		if pedido == nil || pedido.estado == "cancelado" {
+			// Sin pedido vivo que la aparte, lo que vuelve es primero de los
+			// pedidos que esperan esas medidas (faltantes).
+			vuelven := make([]reservas.Stock, len(lineas))
+			for i, l := range lineas {
+				vuelven[i] = reservas.Stock{Variante: l.VariantID, Sucursal: l.BranchID}
+			}
+			if _, err := faltantes.Reponer(ctx, tx, vuelven, &ses.UserID, "la anulación del remito "+numero); err != nil {
+				return err
+			}
 			return anotarFirma()
 		}
 		filas, err = tx.Query(ctx, `

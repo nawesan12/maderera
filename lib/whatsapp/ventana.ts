@@ -59,6 +59,34 @@ export function restanteLegible(
   return `${Math.floor(minutos / 60)} h`;
 }
 
+const horaArgentina = new Intl.DateTimeFormat("es-AR", {
+  timeZone: "America/Argentina/Buenos_Aires",
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const diaArgentino = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+
+/**
+ * Hasta cuándo se le puede contestar con un mensaje común, dicho como en la
+ * bandeja: «Se le puede escribir hasta las 18:40», «… hasta mañana a las
+ * 9:15». Null si ya no se puede (hace falta una plantilla). Reemplaza al chip
+ * «Ventana abierta», que era jerga de Meta (la tarde de la dueña, tarea 10).
+ * La hora va en hora argentina: Next corre en UTC.
+ */
+export function contestarHasta(
+  ultimoEntranteAt: Date | string | number | null | undefined,
+  ahora: number = Date.now(),
+): string | null {
+  const cierre = cierreDeVentana(ultimoEntranteAt, ahora);
+  if (!cierre) return null;
+  // «9:15», no «09:15»; y «a la 1:05», no «a las 1:05».
+  const hora = horaArgentina.format(cierre).replace(/^0(\d)/, "$1");
+  const las = hora.startsWith("1:") ? `la ${hora}` : `las ${hora}`;
+  const mismoDia = diaArgentino.format(cierre) === diaArgentino.format(new Date(ahora));
+  return mismoDia ? `Se le puede escribir hasta ${las}` : `Se le puede escribir hasta mañana a ${las}`;
+}
+
 export type DecisionDeEnvio =
   | { como: "texto" }
   | { como: "plantilla" }

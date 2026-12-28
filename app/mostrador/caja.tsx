@@ -811,7 +811,7 @@ export function CuentaDelTurno({
   const recuadros: [string, number][] = [
     ["Fondo inicial", turno.fondoInicial],
     ["Ventas en efectivo", turno.ventasEnEfectivo],
-    ...(turno.cobros ? ([["Cobros", turno.cobros]] as [string, number][]) : []),
+    ...(turno.cobros ? ([["Cobranzas", turno.cobros]] as [string, number][]) : []),
     ["Otros ingresos", turno.otrosIngresos],
     ["Retiros", turno.retiros],
   ];
@@ -978,7 +978,7 @@ function ResumenDelCierre({ cerrado }: { cerrado: TurnoCerrado }) {
               [
                 ["Fondo inicial", turno.fondoInicial],
                 ["Ventas en efectivo", turno.ventasEnEfectivo],
-                ["Cobros", turno.cobros ?? 0],
+                ["Cobranzas", turno.cobros ?? 0],
                 ["Otros ingresos", turno.otrosIngresos],
                 ["Retiros", turno.retiros],
                 ["Devoluciones", turno.devoluciones],

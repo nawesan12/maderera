@@ -98,6 +98,19 @@ cheque, venta del mostrador, inventario, traslado, el corte cargado mal);
 «Cancelar» es para lo que todavía no pasó (pedido, envío de una campaña,
 ajuste programado).
 
+Tres pares que parecen lo mismo y no lo son, a propósito:
+
+- **Pagado** es el pedido (ya no debe nada); **Acreditado** es la plata que
+  llegó (un cobro online, un cheque). Un pedido queda «Pagado» cuando su
+  cobro queda «Acreditado».
+- **Retirado** y **Entregado** cierran el pedido igual: «Retirado» si lo vino
+  a buscar a la sucursal, «Entregado» si se lo llevamos. La pastilla, el paso
+  y el aviso al cliente dicen lo mismo según el caso.
+- **Sin cobrar** es lo que falta cobrar, en la pastilla y en el resumen
+  («$ 120.000 sin cobrar»). La pantalla se llama **Cobranzas**, y en la caja
+  el renglón también («Cobranzas»); el grupo del menú es **Cobrar y
+  facturar**.
+
 Lo que lee el cliente usa sus palabras, a propósito: «Aceptado» y «Endosado»
 para sus cheques (no sabe qué es la cartera), «Estamos preparando tu pedido»,
 «Tu corte está listo».

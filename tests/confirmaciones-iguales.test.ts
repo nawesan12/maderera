@@ -77,11 +77,9 @@ describe("cómo se pregunta", () => {
   });
 
   it("nadie usa el confirm del navegador", () => {
-    // El de «Hay cambios sin guardar. ¿Salir igual?» del carrusel corre al
-    // irse de la pantalla, donde no hay diálogo propio que mostrar.
-    const mal = fuentes
-      .filter(({ f, src }) => /window\.confirm\(/.test(src) && !f.endsWith("contenido/carrusel/editor.tsx") && !f.endsWith("whatsapp/hilo.tsx"))
-      .map(({ f }) => f);
+    // Ni para «¿Salir sin guardar?» del carrusel ni para el tope de WhatsApp:
+    // también van con Confirmar.
+    const mal = fuentes.filter(({ src }) => /window\.confirm\(/.test(src)).map(({ f }) => f);
     expect(mal).toEqual([]);
   });
 

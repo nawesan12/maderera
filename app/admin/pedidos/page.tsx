@@ -149,7 +149,7 @@ export default async function PedidosPage({
               // etiquetas «Sin cobrar» de las tarjetas; «Me deben» del
               // inicio cuenta lo que ya salió (mes simulado: decían «sin
               // cobrar» los dos con números distintos).
-              `${plural(activos.length, "pedido")} en curso${porCobrar > 0 ? ` · ${formatearMonto(porCobrar)} por cobrar` : ""}`
+              `${plural(activos.length, "pedido")} en curso${porCobrar > 0 ? ` · ${formatearMonto(porCobrar)} sin cobrar` : ""}`
             : `${plural(pedidos.length, "pedido")} en total`
         }
       />

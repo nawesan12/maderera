@@ -134,6 +134,9 @@ type RenglonDevolvible struct {
 	// EnAcopio es cuánto de Queda sigue apartado (en la unidad de la
 	// factura); el resto ya se lo llevó el cliente.
 	EnAcopio float64 `json:"enAcopio"`
+	// OrderItemID es el renglón del pedido detrás: con él, «Sacar lo que
+	// falta» trae cargado lo que el depósito anotó que falta (faltantes).
+	OrderItemID *string `json:"orderItemId"`
 }
 
 // SucursalDeDevolucion es una sucursal a la que puede entrar la mercadería.
@@ -441,7 +444,8 @@ func (s *Servicio) ParaDevolver(ctx context.Context, invoiceID string) (*DatosDe
 		}
 		queda := jsmath.Redondear2(math.Max(0, i.Cantidad-acreditadas[i.ID].cantidad))
 		d.Renglones = append(d.Renglones, RenglonDevolvible{ItemID: i.ID, Descripcion: i.Descripcion, Unidad: i.Unidad, Cantidad: i.Cantidad,
-			Queda: queda, Unitario: unitario, AlStock: stock[i.ID].variante != nil, EnAcopio: stock[i.ID].enAcopio(queda)})
+			Queda: queda, Unitario: unitario, AlStock: stock[i.ID].variante != nil, EnAcopio: stock[i.ID].enAcopio(queda),
+			OrderItemID: stock[i.ID].orderItem})
 	}
 	filas, err := s.pool.Query(ctx, `SELECT b.id, b.name, exists(SELECT 1 FROM cash_sessions c WHERE c.branch_id = b.id AND c.estado = 'abierta')
 		FROM branches b WHERE b.active ORDER BY b.sort_order, b.name`)

@@ -804,7 +804,7 @@ components:
       type: array
       items:
         type: object
-        required: [itemId, descripcion, unidad, cantidad, queda, unitario, alStock, enAcopio]
+        required: [itemId, descripcion, unidad, cantidad, queda, unitario, alStock, enAcopio, orderItemId]
         properties:
           itemId: { type: string }
           descripcion: { type: string }
@@ -814,6 +814,9 @@ components:
           unitario: { type: number, format: double }
           alStock: { type: boolean }
           enAcopio: { type: number, format: double }
+          # El renglón del pedido detrás (con él, «Sacar lo que falta» trae
+          # cargado lo que el depósito anotó que falta).
+          orderItemId: { type: string, nullable: true }
     DatosDeDevolucion:
       type: object
       required: [pedido, renglones, caja, cuenta, afuera, deuda, conCliente, sucursal, sucursales, ventaAnulada, afueraPor]

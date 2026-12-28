@@ -743,15 +743,39 @@ export default async function FichaPedidoPage({
                 branchId={pedido.branchId}
                 customerId={pedido.customerId}
               />
+            ) : devolvible ? (
+              <DevolverPedido
+                etiqueta="Sacar lo que falta"
+                inicial={Object.fromEntries(faltaDe)}
+                id={pedido.id}
+                numero={pedido.numero}
+                renglones={renglones}
+                datos={paraDevolver}
+              />
             ) : (
-              devolvible && (
-                <DevolverPedido
+              // Facturado (y cobrado): la devolución sobre su factura, con
+              // lo que falta ya cargado en el renglón de la factura que le
+              // corresponde. Antes había que ir a «Devolución» arriba y
+              // tipearlo.
+              devuelveDesdeElPedido &&
+              devolucionFacturada && (
+                <DevolverFacturado
                   etiqueta="Sacar lo que falta"
-                  inicial={Object.fromEntries(faltaDe)}
+                  inicial={Object.fromEntries(
+                    devolucionFacturada.renglones.flatMap((r) => {
+                      const falta = r.orderItemId ? (faltaDe.get(r.orderItemId) ?? 0) : 0;
+                      return falta > 0 && r.queda > 0 ? [[r.itemId, Math.min(falta, r.queda)]] : [];
+                    }),
+                  )}
                   id={pedido.id}
                   numero={pedido.numero}
-                  renglones={renglones}
-                  datos={paraDevolver}
+                  factura={devolucionFacturada.factura}
+                  tope={devolucionFacturada.tope}
+                  caja={devolucionFacturada.caja}
+                  afuera={devolucionFacturada.afuera}
+                  cajaAbierta={devolucionFacturada.cajaAbierta}
+                  conCliente={devolucionFacturada.conCliente}
+                  renglones={devolucionFacturada.renglones}
                 />
               )
             )}

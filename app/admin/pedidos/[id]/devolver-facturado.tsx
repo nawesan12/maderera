@@ -42,6 +42,8 @@ export function DevolverFacturado({
   cajaAbierta,
   conCliente = false,
   renglones,
+  etiqueta = "Devolver",
+  inicial,
 }: {
   id: string;
   numero: string;
@@ -53,6 +55,10 @@ export function DevolverFacturado({
   /** Tiene cliente: lo cobrado en efectivo puede quedar a favor (casos, 60). */
   conCliente?: boolean;
   renglones: RenglonFacturado[];
+  etiqueta?: string;
+  /** Cantidades ya cargadas al abrir, por renglón de la factura: «Sacar lo
+   *  que falta» trae lo que el depósito anotó que falta. */
+  inicial?: Record<string, number>;
 }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
@@ -133,7 +139,9 @@ export function DevolverFacturado({
     if (v && !abierto) {
       // Una clave por intento: el doble clic devuelve la misma devolución.
       setClave(crypto.randomUUID());
-      setCantidades({});
+      setCantidades(
+        Object.fromEntries(Object.entries(inicial ?? {}).map(([k, n]) => [k, String(n).replace(".", ",")])),
+      );
       setMotivo("");
       setCalculo(null);
       setPlata(null);
@@ -172,7 +180,7 @@ export function DevolverFacturado({
         className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-hundida hover:text-foreground"
       >
         <Undo2 className="h-5 w-5" aria-hidden="true" />
-        Devolver
+        {etiqueta}
       </button>
       <Dialog open={abierto} onOpenChange={(v) => !pendiente && abrir(v)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>

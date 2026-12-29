@@ -299,6 +299,27 @@ export default async function PagosPage({
 
 type Cobranza = Awaited<ReturnType<typeof cobranzasDelPeriodo>>["filas"][number];
 
+/**
+ * Lo que hay que mirar antes de acreditar uno a verificar: el mismo aviso
+ * dos veces, el cliente sin deuda, o la transferencia de un pedido por más
+ * de lo que falta (lo de más le queda a favor, o hay que devolverlo).
+ */
+function revisarAntesDeAcreditar(pago: PagoListado): string | undefined {
+  if (pago.estado !== "en_revision") return undefined;
+  if (pago.duplicado) return "Es el mismo importe que otro aviso del mismo cliente, de minutos antes.";
+  if (pago.saldoCliente === null) return undefined;
+  if (pago.saldoCliente <= 0.005) {
+    return `${pago.cliente ?? "El cliente"} no tiene deuda: acreditarlo le deja saldo a favor.`;
+  }
+  const deMas = Math.round((pago.monto - pago.saldoCliente) * 100) / 100;
+  if (pago.tipo === "pedido" && pago.proveedor === "transferencia" && deMas > 0.005) {
+    return pago.customerId
+      ? `Es ${formatearImporte(deMas)} más que lo que falta de ${pago.numeroPedido}: le quedan a favor en la cuenta corriente.`
+      : `Es ${formatearImporte(deMas)} más que lo que falta de ${pago.numeroPedido}, y el pedido no tiene cliente: hay que devolvérselos.`;
+  }
+  return undefined;
+}
+
 function Quien({ c }: { c: Cobranza }) {
   return c.customerId ? (
     <Link href={`/admin/clientes/${c.customerId}`} className="inline-flex min-h-11 items-center hover:text-acento-texto hover:underline sm:min-h-0">
@@ -474,13 +495,7 @@ function Grupo({
               cliente={pago.cliente}
               monto={formatearImporte(pago.monto)}
               pedidoCancelado={pago.pedidoCancelado}
-              revisar={
-                pago.estado === "en_revision" && (pago.duplicado || (pago.saldoCliente !== null && pago.saldoCliente <= 0.005))
-                  ? pago.duplicado
-                    ? "Es el mismo importe que otro aviso del mismo cliente, de minutos antes."
-                    : `${pago.cliente ?? "El cliente"} no tiene deuda: acreditarlo le deja saldo a favor.`
-                  : undefined
-              }
+              revisar={revisarAntesDeAcreditar(pago)}
             />
           </li>
         ))}

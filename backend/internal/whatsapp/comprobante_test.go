@@ -84,10 +84,8 @@ func TestComprobantePorWhatsapp(t *testing.T) {
 	if r := resultado(m1, ajeno, 80000, false); !strings.Contains(r.Error, "no es de este cliente") {
 		t.Fatalf("pedido ajeno: %+v", r)
 	}
-	// Más de lo que falta, no.
-	if r := resultado(m1, p1, 150000, false); !strings.Contains(r.Error, "más de lo que falta") {
-		t.Fatalf("de más: %+v", r)
-	}
+	// Por más de lo que falta se puede cargar: al acreditarla, lo de más
+	// queda a favor o se devuelve (pagos.TestLaTransferenciaDeMasDeUnPedido).
 	r := resultado(m1, p1, 100000, true)
 	if r.Error != "" || !strings.Contains(r.Ok, "quedó en revisión en el pedido PED-2001") || !strings.Contains(r.Ok, "Le avisamos") {
 		t.Fatalf("cargar: %+v", r)

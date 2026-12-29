@@ -16,8 +16,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatearPrecio } from "@/lib/formato";
+import { formatearPrecio, importeParaElCampo } from "@/lib/formato";
 import {
   pagarPedido,
   subirComprobante,
@@ -411,6 +412,23 @@ function TransferenciaBancaria({
           <form onSubmit={enviar} className="space-y-3">
             <input type="hidden" name="numero" value={numero} />
             <input type="hidden" name="token" value={token} />
+
+            {/* Lo que transfirió, por si no es lo que falta: lo de más le
+                queda a favor o se le devuelve (Go, deMasDeLaTransferencia). */}
+            <div>
+              <Label htmlFor="monto-transferido" className="text-sm">
+                {tx.cuanto}
+              </Label>
+              <Input
+                id="monto-transferido"
+                name="monto"
+                inputMode="decimal"
+                autoComplete="off"
+                defaultValue={importeParaElCampo(total)}
+                className="tabular mt-1.5 h-12 text-base"
+              />
+              <p className="mt-1 text-xs text-muted-foreground">{tx.cuantoAyuda}</p>
+            </div>
 
             <div>
               <Label htmlFor="comprobante" className="text-sm">

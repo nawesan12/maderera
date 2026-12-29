@@ -38,6 +38,9 @@ type Extras struct {
 // Resultado es el { ok } de una acción (el error va como problema).
 type Resultado struct {
 	Ok string `json:"ok"`
+	// Aviso es lo que hay que hacer aunque salió bien: devolver lo que una
+	// transferencia trajo de más, o saber que le quedó a favor al cliente.
+	Aviso *string `json:"aviso,omitempty"`
 	// Trabajo es el aviso encolado para el TS, si se acreditó algo.
 	Trabajo *string `json:"trabajo,omitempty"`
 }
@@ -111,10 +114,27 @@ func (s *Servicio) guardar(x Extras, a *Archivo) (string, error) {
 }
 
 // SubirComprobante deja una transferencia de un pedido en revisión: una
-// captura no es plata acreditada.
+// captura no es plata acreditada. Va por lo que falta.
 func (s *Servicio) SubirComprobante(ctx context.Context, x Extras, numero, token string, ses *auth.Sesion, a *Archivo) (Resultado, error) {
+	return s.SubirComprobantePor(ctx, x, numero, token, "", ses, a)
+}
+
+// SubirComprobantePor es SubirComprobante con lo que el cliente dice que
+// transfirió (`monto`; vacío, lo que falta). Antes iba siempre por lo que
+// faltaba, y si había transferido de más, lo de más no quedaba en ningún
+// lado. Por más de lo que falta se informa igual: al acreditarla, lo de más
+// le queda a favor o se le devuelve (deMasDeLaTransferencia).
+func (s *Servicio) SubirComprobantePor(ctx context.Context, x Extras, numero, token, monto string, ses *auth.Sesion, a *Archivo) (Resultado, error) {
 	if err := revisarArchivo(a); err != nil {
 		return Resultado{}, err
+	}
+	informado := 0.0
+	if strings.TrimSpace(monto) != "" {
+		informado = precios.ParsearImporte(monto)
+		if math.IsNaN(informado) || math.IsInf(informado, 0) || informado < 0.01 || informado > 1e10 {
+			return Resultado{}, plataforma.Invalido(map[string]string{"monto": "Poné cuánto transferiste."})
+		}
+		informado = jsmath.Redondear2(informado)
 	}
 	p, err := s.paraPagar(ctx, numero, token, ses)
 	if err != nil {
@@ -156,7 +176,11 @@ func (s *Servicio) SubirComprobante(ctx context.Context, x Extras, numero, token
 			return fallo("Ya recibimos un comprobante de este pedido: lo estamos verificando y te confirmamos el pago.")
 		}
 		// Lo que falta, no el total: una seña cobrada con un recibo ya no
-		// se paga otra vez por transferencia.
+		// se paga otra vez por transferencia. Si dice cuánto transfirió,
+		// eso.
+		if informado > 0 {
+			falta = informado
+		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO payments (order_id, customer_id, tipo, proveedor, medio, monto, estado, comprobante_url, persona_user_id)
 			VALUES ($1, $2, 'pedido', 'transferencia', 'transferencia', $3::numeric, 'en_revision', $4, `+PersonaSQL("$2", "$5")+`)`,
@@ -345,6 +369,24 @@ func (s *Servicio) InformarCheques(ctx context.Context, x Extras, ses *auth.Sesi
 	return Resultado{Ok: "Listo, registramos tus " + strconv.Itoa(n) + " cheques. Cuando los recibamos te mandamos el recibo y baja tu saldo."}, nil
 }
 
+// AvisoDeLoDeMas es lo que dice la conciliación de una transferencia que
+// trajo más de lo que faltaba (deMasDeLaTransferencia).
+func AvisoDeLoDeMas(r ResultadoAcreditacion, cliente string) *string {
+	if r.DeMas <= 0.005 {
+		return nil
+	}
+	var m string
+	switch {
+	case r.AFavor:
+		m = "La transferencia trajo " + formato.Importe(r.DeMas) + " más que lo que faltaba: le quedan a favor en la cuenta corriente, con el recibo " + r.ReciboAFavor + "."
+	case cliente != "":
+		m = "La transferencia trajo " + formato.Importe(r.DeMas) + " más que lo que faltaba: devolvele " + formato.Importe(r.DeMas) + " a " + cliente + "."
+	default:
+		m = "La transferencia trajo " + formato.Importe(r.DeMas) + " más que lo que faltaba: devolvele " + formato.Importe(r.DeMas) + " al cliente."
+	}
+	return &m
+}
+
 // --- app/(public)/pago-demo/actions.ts ---
 
 // Simulacion es a dónde vuelve la persona.
@@ -451,6 +493,13 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 		de += " (" + cliente + ")"
 	}
 	desc := "Acreditó " + de
+	if r.DeMas > 0.005 {
+		if r.AFavor {
+			desc += " y " + formato.Importe(r.DeMas) + " de más a favor con el recibo " + r.ReciboAFavor
+		} else {
+			desc += "; vinieron " + formato.Importe(r.DeMas) + " de más para devolver"
+		}
+	}
 	accion := sqlc.AccionAuditoriaCobrar
 	if !aprueba {
 		accion = sqlc.AccionAuditoriaAnular
@@ -462,7 +511,7 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 	}
 	bitacora.Anotar(ctx, sqlc.New(s.pool), s.log, ses, accion, "pago", pagoID, desc, nil)
 	if aprueba {
-		return Resultado{Ok: "Cobro acreditado.", Trabajo: r.Trabajo}, nil
+		return Resultado{Ok: "Cobro acreditado.", Aviso: AvisoDeLoDeMas(r, cliente), Trabajo: r.Trabajo}, nil
 	}
 	// El rechazo también se avisa, como la acreditación, con el motivo
 	// (mes simulado, M2S1-053 y M3S2-014): el panel decía «el cliente lo ve

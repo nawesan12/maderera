@@ -195,6 +195,12 @@ export const PAGO = {
   transferi: c("pago.transferi", "Transferencia: título", "Transferí {monto}", "{monto} es lo que falta."),
   referencia: c("pago.referencia", "Transferencia: referencia", "Poné el número {numero} como referencia.", "{numero} es el del pedido."),
   noAcreditado: c("pago.no-acreditado", "Comprobante rechazado", "No pudimos acreditar el pago{motivo}.", "{motivo} es «: » y el motivo, si lo hay."),
+  cuanto: c("pago.cuanto", "Campo de cuánto transfirió", "¿Cuánto transferiste?"),
+  cuantoAyuda: c(
+    "pago.cuanto-ayuda",
+    "Debajo de cuánto transfirió",
+    "Si transferiste de más, lo de más te queda a favor en tu cuenta o te lo devolvemos.",
+  ),
   comprobante: c("pago.comprobante", "Campo del comprobante", "Subí el comprobante"),
   comprobanteAyuda: c("pago.comprobante-ayuda", "Debajo del comprobante", "Imagen o PDF. Lo verificamos contra el extracto antes de confirmar."),
   subiendo: c("pago.subiendo", "Mientras sube", "Subiendo…"),

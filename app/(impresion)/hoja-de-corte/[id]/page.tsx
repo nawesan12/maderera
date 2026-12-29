@@ -6,6 +6,7 @@ import { hojaDelCorte } from "@/lib/dal/admin/cortes";
 import { nombreDeLaMitad } from "@/lib/cortes/placa";
 import { HojaDeCorteImpresa } from "@/components/cortes/hoja-de-corte";
 import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
+import { RefrescarEnVivo } from "@/components/vivo/refrescar-en-vivo";
 
 export const metadata: Metadata = {
   title: "Hoja de corte",
@@ -49,7 +50,21 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   if (!datos) notFound();
   const { corte, hoja } = datos;
 
+  // El operario corta con esta hoja abierta. Si el mostrador anula el corte
+  // mientras tanto (el cliente se arrepintió, se canceló el pedido), la hoja
+  // lo tiene que decir enseguida y en grande: antes seguía igual, aun
+  // recargándola, y la placa se cortaba igual (recorrido del 29/12).
+  const anulado = corte.estado === "cancelado";
+
   return (
+    <>
+    <RefrescarEnVivo canales={["taller"]} sinConexionCadaMs={60_000} />
+    {anulado && (
+      <div role="alert" className="estado-problema m-4 sm:mx-auto max-w-[210mm] rounded-xl bg-[var(--estado-fondo)] px-5 py-4 text-[var(--estado-tinta)]">
+        <p className="text-2xl font-bold">{corte.numero} está anulado: no lo cortes.</p>
+        {corte.motivoAnulado && <p className="mt-1 text-lg">{corte.motivoAnulado}</p>}
+      </div>
+    )}
     <HojaDeCorteImpresa
       // El aserradero no tiene panel: vuelve a su taller.
       volver={usuario.staffRole === "aserradero" ? { href: "/taller", texto: "Volver al taller" } : null}
@@ -79,5 +94,6 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
         fracciones: fraccionesDelPlano(corte.fracciones, hoja.placas),
       }}
     />
+    </>
   );
 }

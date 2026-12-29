@@ -285,7 +285,10 @@ function Viaje({
                   </button>
                   </>
                 )}
-                {p.estado !== "entregado" && (
+                {/* En camino no se saca con la cruz: el remito seguía en la
+                    calle y el pedido «en camino» sin viaje. Lo que vuelve va
+                    por «No se entregó» en la gira. */}
+                {p.estado !== "entregado" && p.estado !== "en-camino" && (
                   <button
                     type="button"
                     disabled={guardando}

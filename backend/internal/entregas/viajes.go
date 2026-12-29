@@ -145,6 +145,17 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 			for _, p := range actuales {
 				yaIban[p] = true
 			}
+			// Lo que ya salió no se saca del viaje a mano: el remito queda en
+			// la calle y el pedido «en camino» sin viaje. Va por NoSeEntrego.
+			var salieron []string
+			if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(o.numero ORDER BY p.orden), '{}') FROM paradas_de_reparto p
+				JOIN orders o ON o.id = p.order_id
+				WHERE p.viaje_id = $1 AND o.estado = 'en-camino' AND NOT (p.order_id::text = ANY($2::text[]))`, id, append([]string{}, f.Pedidos...)).Scan(&salieron); err != nil {
+				return err
+			}
+			if len(salieron) > 0 {
+				return invalido("pedidos", strings.Join(salieron, ", ")+" ya salió en el camión: si vuelve, usá «No se entregó» en la gira.")
+			}
 			t, err := tx.Exec(ctx, `UPDATE viajes_de_reparto SET fecha = $2, chofer = $3, vehiculo = $4, updated_at = now(),
 				flete = coalesce($5, flete), fletero = coalesce($6, fletero),
 				costo_flete = CASE WHEN $8 THEN $7::numeric ELSE costo_flete END

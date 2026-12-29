@@ -741,6 +741,8 @@ export interface components {
             subtotal: string;
             presentacion: string | null;
             orden: number;
+            /** @description Lo que ya se llevó con un remito entregado */
+            recibido: string;
         };
     };
     responses: {

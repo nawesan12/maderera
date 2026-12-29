@@ -223,6 +223,15 @@ async function Seguimiento({
                       {Number(item.cantidad)}×
                     </span>{" "}
                     {medidasEnMetros(item.descripcion)}
+                    {/* Un renglón que salió en parte: el «Listo» de arriba
+                        hablaba de todo a quien ya había firmado una parte. */}
+                    {pedido.estado !== "entregado" && Number(item.recibido) > 0 && (
+                      <span className="block text-sm text-muted-foreground">
+                        {Number(item.recibido) >= Number(item.cantidad)
+                          ? txSeguimiento.recibisteTodo
+                          : rellenar(txSeguimiento.recibiste, { cantidad: String(Number(item.recibido)) })}
+                      </span>
+                    )}
                   </span>
                   {/* Una persona de la cuenta sin «ver precios» sigue el
                       pedido sin importes (Go se los manda en cero). */}

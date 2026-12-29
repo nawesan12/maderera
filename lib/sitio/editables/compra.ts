@@ -126,6 +126,9 @@ export const SEGUIMIENTO = {
     "{porcentaje}% por transferencia",
     "{porcentaje} es el descuento.",
   ),
+  // Lo que ya se llevó de un renglón partido (recorrido del reparto, 29/12/2026).
+  recibiste: c("pedido.recibiste", "Renglón entregado en parte", "Recibiste {cantidad}", "{cantidad} es lo que ya se llevó, por ejemplo «4»."),
+  recibisteTodo: c("pedido.recibiste-todo", "Renglón ya entregado (con el resto por llegar)", "Ya lo recibiste"),
   envio: c("pedido.envio", "Envío", "Envío"),
   total: c("pedido.total", "Total", "Total"),
   entrega: c("pedido.entrega", "Título de la entrega", "Entrega"),

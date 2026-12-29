@@ -769,7 +769,7 @@ components:
     RenglonDelPedido:
       type: object
       description: Un renglón de un pedido, sin el costo ni la alícuota.
-      required: [id, variantId, descripcion, unidad, cantidad, precioUnitario, subtotal, presentacion, orden]
+      required: [id, variantId, descripcion, unidad, cantidad, precioUnitario, subtotal, presentacion, orden, recibido]
       properties:
         id: { type: string }
         variantId: { type: string, nullable: true }
@@ -780,3 +780,4 @@ components:
         subtotal: { type: string }
         presentacion: { type: string, nullable: true }
         orden: { type: integer }
+        recibido: { type: string, description: Lo que ya se llevó con un remito entregado }

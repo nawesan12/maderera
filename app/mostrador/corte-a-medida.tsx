@@ -30,6 +30,8 @@ import type { LineaDeVenta } from "@/lib/mostrador/importes";
 import { nombreDePresentacion, presentacionDeClave, type Presentacion } from "@/lib/ventas/forma-de-venta";
 
 import { boton } from "@/components/ui/boton";
+import { guardarArchivo } from "@/lib/descarga";
+import { ARMANDO_EL_ARCHIVO } from "@/components/admin/descarga";
 /**
  * Vender un corte desde el mostrador.
  *
@@ -388,16 +390,7 @@ export function CorteAMedida({
         }),
       });
       if (!r.ok) throw new Error();
-      const url = URL.createObjectURL(await r.blob());
-      // En el documento y revocado después: Firefox y Safari cortan la
-      // descarga si el enlace no está en la página o la URL ya no existe.
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "plano-de-corte.pdf";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      guardarArchivo(await r.blob(), "plano-de-corte.pdf");
     } catch {
       setErrorPdf("No se pudo armar el PDF.");
     } finally {
@@ -771,7 +764,9 @@ export function CorteAMedida({
             className="inline-flex h-12 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida disabled:opacity-50"
           >
             {bajando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Descargar plano
+            {/* Lo mismo que dicen las descargas del cierre mientras Go arma
+                el archivo: el ícono solo no se notaba (recorrido del 29/12). */}
+            <span aria-live="polite">{bajando ? ARMANDO_EL_ARCHIVO : "Descargar plano"}</span>
           </button>
           <button
             type="button"

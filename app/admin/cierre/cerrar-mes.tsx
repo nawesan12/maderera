@@ -27,6 +27,7 @@ export function CerrarMes({
   terminado,
   pendientes,
   puedeReabrir = true,
+  alCambiarPaso,
 }: {
   periodo: string;
   /** «noviembre». */
@@ -40,6 +41,12 @@ export function CerrarMes({
   pendientes: number;
   /** El contador cierra; reabrir es de la administración. */
   puedeReabrir?: boolean;
+  /**
+   * Avisa cuando se abre o se cierra el segundo paso: mientras se escribe el
+   * motivo de reabrir, el naranja es «Reabrir …» y «Todo el mes» pasa a
+   * secundario (`AccionesDelMes`). Eran dos botones naranjas a la vez.
+   */
+  alCambiarPaso?: (confirmando: boolean) => void;
 }) {
   const [estado, accion, pendiente] = useActionState<EstadoDelCierre, FormData>(cerrarElMes, {});
   const [confirmando, setConfirmando] = useState(false);
@@ -56,6 +63,9 @@ export function CerrarMes({
   // El segundo paso recibe el foco: el motivo al reabrir, el botón que
   // confirma al cerrar (con el teclado, Enter y Enter).
   useEffect(() => {
+    alCambiarPaso?.(confirmando);
+  }, [confirmando, alCambiarPaso]);
+  useEffect(() => {
     if (!confirmando) return;
     if (cerrado) motivo.current?.focus();
     else confirmar.current?.focus();
@@ -64,7 +74,14 @@ export function CerrarMes({
   if (!cerrado && !terminado) return null;
 
   return (
-    <form action={accion} className="flex flex-wrap items-center gap-2" aria-busy={pendiente}>
+    // Reabriendo, el formulario toma su propio renglón y los dos botones van
+    // juntos: en la cabecera, «Volver» quedaba solo en un tercer renglón,
+    // lejos de «Reabrir …» (recorrido del 29/12/2026).
+    <form
+      action={accion}
+      className={`flex flex-wrap items-center gap-2 ${confirmando && cerrado ? "w-full" : ""}`}
+      aria-busy={pendiente}
+    >
       <input type="hidden" name="periodo" value={periodo} />
       <input type="hidden" name="cerrado" value={cerrado ? "no" : "si"} />
       {cerrado && (
@@ -99,37 +116,39 @@ export function CerrarMes({
               />
             </label>
           )}
-          <button
-            ref={confirmar}
-            type="submit"
-            disabled={pendiente}
-            className={boton({ tamano: "grande" })}
-          >
-            {pendiente ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            ) : cerrado ? (
-              <LockOpen className="h-4 w-4" aria-hidden />
-            ) : (
-              <Lock className="h-4 w-4" aria-hidden />
-            )}
-            {pendiente
-              ? cerrado
-                ? `Reabriendo ${nombre}…`
-                : `Cerrando ${nombre}…`
-              : cerrado
-                ? `Reabrir ${nombre}`
-                : pendientes > 0
-                  ? `Cerrar con ${pendientes === 1 ? "1 aviso" : `${pendientes} avisos`}`
-                  : `Cerrar ${nombre}`}
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmando(false)}
-            disabled={pendiente}
-            className={boton({ tono: "secundario", tamano: "grande" })}
-          >
-            Volver
-          </button>
+          <span className="flex flex-wrap items-center gap-2">
+            <button
+              ref={confirmar}
+              type="submit"
+              disabled={pendiente}
+              className={boton({ tamano: "grande" })}
+            >
+              {pendiente ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : cerrado ? (
+                <LockOpen className="h-4 w-4" aria-hidden />
+              ) : (
+                <Lock className="h-4 w-4" aria-hidden />
+              )}
+              {pendiente
+                ? cerrado
+                  ? `Reabriendo ${nombre}…`
+                  : `Cerrando ${nombre}…`
+                : cerrado
+                  ? `Reabrir ${nombre}`
+                  : pendientes > 0
+                    ? `Cerrar con ${pendientes === 1 ? "1 aviso" : `${pendientes} avisos`}`
+                    : `Cerrar ${nombre}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmando(false)}
+              disabled={pendiente}
+              className={boton({ tono: "secundario", tamano: "grande" })}
+            >
+              Volver
+            </button>
+          </span>
         </>
       )}
       {estado.error && (

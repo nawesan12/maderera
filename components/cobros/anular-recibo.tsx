@@ -35,6 +35,7 @@ export function AnularRecibo({
   importe,
   cliente,
   sinCuenta = false,
+  pedido,
 }: {
   id: string;
   numero: string;
@@ -46,6 +47,11 @@ export function AnularRecibo({
    * volver, vuelve a deberse la factura (recorrido 2).
    */
   sinCuenta?: boolean;
+  /**
+   * El recibo de un pedido sin cliente, que se anula desde la ficha del
+   * pedido: no vuelve a ninguna cuenta, vuelve a deberse el pedido.
+   */
+  pedido?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -85,11 +91,14 @@ export function AnularRecibo({
     enviar();
   }
 
-  const consecuencia = sinCuenta
-    ? `La factura vuelve a deber ${importe && importe > 0 ? formatearMontoContable(importe) : "lo que se pagó"}. No se puede deshacer.`
-    : importe && importe > 0
-      ? `${formatearMontoContable(importe)} vuelven a la cuenta${cliente ? ` de ${cliente}` : ""}. No se puede deshacer.`
-      : "Lo que pagó vuelve a la cuenta. No se puede deshacer.";
+  const lo = importe && importe > 0 ? formatearMontoContable(importe) : "lo que se pagó";
+  const consecuencia = pedido
+    ? `${pedido} vuelve a deber ${lo}. No se puede deshacer.`
+    : sinCuenta
+      ? `La factura vuelve a deber ${lo}. No se puede deshacer.`
+      : importe && importe > 0
+        ? `${formatearMontoContable(importe)} vuelven a la cuenta${cliente ? ` de ${cliente}` : ""}. No se puede deshacer.`
+        : "Lo que pagó vuelve a la cuenta. No se puede deshacer.";
 
   return (
     <>
@@ -97,6 +106,7 @@ export function AnularRecibo({
         type="button"
         onClick={() => setAbierto(true)}
         aria-label={`Anular el recibo ${numero}`}
+        data-anular-recibo
         className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm font-medium text-saldo-debe ring-1 ring-destructive/30 transition-colors hover:bg-destructive/10"
       >
         <Undo2 className="h-3.5 w-3.5" />

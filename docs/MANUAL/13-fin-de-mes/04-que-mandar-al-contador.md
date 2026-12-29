@@ -9,7 +9,9 @@ para: admin
 
    ![](/manual/que-mandar-al-contador-1.jpg)
 
-3. Mandale ese archivo por correo.
+3. Esperá mientras el botón dice **Armando el archivo…**: con muchos datos tarda un rato.
+
+4. Mandale ese archivo por correo.
 
 > Ojo: el contador tiene su propio usuario y puede bajar todo solo, también con **Todo el mes para el contador**.
 

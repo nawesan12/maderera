@@ -14,9 +14,10 @@ import {
 import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import { fechaCorta, formatearMontoContable as formatearMonto, hoyEnArgentina, plural } from "@/lib/formato";
 import { ExportarAsientos } from "./exportar-asientos";
-import { Descarga } from "@/components/admin/descarga";
+import { BotonDeDescarga, Descarga } from "@/components/admin/descarga";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
-import { CerrarMes } from "./cerrar-mes";
+import { AccionesDelMes } from "./acciones-del-mes";
+import { cabeceraDeLosAvisos } from "./avisos";
 import { LiquidarTarjetas } from "./liquidar-tarjetas";
 import { nombreDelCircuito } from "@/lib/dal/circuito";
 import { etiquetasDelCircuito, rotuloDelCircuito } from "@/lib/circuito";
@@ -103,6 +104,7 @@ export default async function CierrePage({
   // cerrado ya absorbida, el paquete armado de nuevo), y lo de otros meses
   // de arriba tampoco: «Cerrar con N avisos» cuenta lo de este mes.
   const cuentan = avisos.filter((p) => !p.nota).length;
+  const cabecera = cabeceraDeLosAvisos({ total: avisos.length, cuentan, cerrado: resumen.cerrado.cerrado });
 
   return (
     <div className="space-y-6">
@@ -121,34 +123,31 @@ export default async function CierrePage({
 
           {/* «El contador me pide todo el mes» (casos de la dueña, 20): un
               .zip con las planillas de Excel, en un toque. */}
+          {/* El paquete y cerrar/reabrir, juntos: el naranja es de la
+              acción en curso (tonoDelPaquete). */}
+          <AccionesDelMes
+            periodo={periodo.clave}
+            otraAccionPrincipal={Boolean(anteriorAbierto) || cerrable}
+            cerrar={{
+              nombre: soloElMes(periodo.anio, periodo.mes),
+              cerrado: resumen.cerrado.cerrado,
+              cuando: resumen.cerrado.at
+                ? `${fechaCorta.format(new Date(resumen.cerrado.at))}${resumen.cerrado.por ? ` · ${resumen.cerrado.por}` : ""}`
+                : null,
+              terminado: periodo.clave < hoyEnArgentina().slice(0, 7),
+              pendientes: cuentan,
+              puedeReabrir: !esContador,
+            }}
+          />
+          {/* El naranja va al final, como «Cerrar <mes>» de un mes terminado:
+              en el mes en curso iba antes del paquete y en el anterior
+              después (recorrido del 29/12/2026). */}
           {anteriorAbierto && (
             <Link href={`/admin/cierre?periodo=${anteriorAbierto}`} className={boton({ tamano: "grande" })}>
               <Lock className="h-4 w-4" aria-hidden="true" />
               Cerrar {nombreDelMes(anteriorAbierto)}
             </Link>
           )}
-          <a
-            href={`/admin/cierre/paquete?periodo=${periodo.clave}`}
-            className={boton({ tono: anteriorAbierto || cerrable ? "secundario" : "principal", tamano: "grande" })}
-            data-paquete-del-mes
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Todo el mes para el contador
-          </a>
-
-          <CerrarMes
-            periodo={periodo.clave}
-            nombre={soloElMes(periodo.anio, periodo.mes)}
-            cerrado={resumen.cerrado.cerrado}
-            cuando={
-              resumen.cerrado.at
-                ? `${fechaCorta.format(new Date(resumen.cerrado.at))}${resumen.cerrado.por ? ` · ${resumen.cerrado.por}` : ""}`
-                : null
-            }
-            terminado={periodo.clave < hoyEnArgentina().slice(0, 7)}
-            pendientes={cuentan}
-            puedeReabrir={!esContador}
-          />
         </div>
       </header>
 
@@ -450,22 +449,17 @@ export default async function CierrePage({
           detalle y sus casos uno por uno, con el importe y el enlace a
           cada uno (mes simulado, M2S4-013 y M2S3-045). */}
       {avisos.length > 0 && (
-        <details className="tarjeta group/pendientes overflow-hidden border-[var(--estado-borde)]">
-          <summary className="estado-espera flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-[var(--estado-fondo)] px-5 py-3 [&::-webkit-details-marker]:hidden">
-            <h2 className="text-base font-semibold">
-              {/* Cerrado, «antes de cerrar» ya no es: son los que quedaron
-                  (la jornada del contador, 27/12). */}
-              {cuentan === 0
-                ? avisos.length === 1
-                  ? "1 nota del cierre"
-                  : `${avisos.length} notas del cierre`
-                : resumen.cerrado.cerrado
-                  ? cuentan === 1
-                    ? "1 aviso quedó al cerrar"
-                    : `${cuentan} avisos quedaron al cerrar`
-                  : cuentan === 1
-                    ? "1 aviso antes de cerrar"
-                    : `${cuentan} avisos antes de cerrar`}
+        // Todas notas: el estilo de nota, sin el color de advertencia
+        // (como las notas de arriba). Con algún aviso, la franja de espera.
+        <details
+          className={`tarjeta group/pendientes overflow-hidden ${cabecera.soloNotas ? "" : "border-[var(--estado-borde)]"}`}
+        >
+          <summary
+            className={`${cabecera.soloNotas ? "" : "estado-espera bg-[var(--estado-fondo)]"} flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden`}
+          >
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              {cabecera.soloNotas && <Info className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
+              {cabecera.titulo}
             </h2>
             <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open/pendientes:rotate-180" aria-hidden />
           </summary>
@@ -623,8 +617,9 @@ export default async function CierrePage({
         <h2 className="text-base font-semibold">Cada planilla por separado</h2>
         <div className="flex flex-wrap gap-2">
           <ExportarAsientos periodo={periodo.clave} rotos={rotos.length} secundario />
-          <Descarga href="/admin/cierre/deudores" texto="Deudores de hoy" />
-          <Descarga href="/admin/cierre/cuentas-a-pagar" texto="Cuentas a pagar de hoy" />
+          {/* El mes va para la vuelta con aviso si falla: el archivo es de hoy. */}
+          <Descarga href={`/admin/cierre/deudores?periodo=${periodo.clave}`} texto="Deudores de hoy" />
+          <Descarga href={`/admin/cierre/cuentas-a-pagar?periodo=${periodo.clave}`} texto="Cuentas a pagar de hoy" />
         </div>
       </section>
 
@@ -647,13 +642,11 @@ export default async function CierrePage({
               )}
             </p>
           </div>
-          <a
+          <BotonDeDescarga
             href={`/admin/cierre/exportar?periodo=${periodo.clave}&circuito=negro`}
             className={boton({ tono: "secundario", tamano: "grande" })}
-          >
-            <Download className="h-4 w-4" />
-            {circuito === "sin_factura" ? "Asientos sin factura" : `Asientos ${etiquetasDelCircuito(circuito).negro}`}
-          </a>
+            texto={circuito === "sin_factura" ? "Asientos sin factura" : `Asientos ${etiquetasDelCircuito(circuito).negro}`}
+          />
         </section>
       )}
     </div>
@@ -726,13 +719,13 @@ function Renglon({
       {/* Un solo nivel adentro del <dl>: el detalle va dentro del <dt>. */}
       <dt className="min-w-0 flex-1">
         {descarga ? (
-          <a
+          <BotonDeDescarga
             href={descarga}
             className="-my-2.5 inline-flex min-h-11 items-center gap-1.5 text-base underline decoration-current/30 underline-offset-4 hover:decoration-current"
-          >
-            {titulo}
-            <Download className="h-4 w-4 text-muted-foreground" aria-hidden />
-          </a>
+            texto={titulo}
+            icono={<Download className="h-4 w-4 text-muted-foreground" aria-hidden />}
+            iconoAlFinal
+          />
         ) : (
           <span className="block text-base">{titulo}</span>
         )}

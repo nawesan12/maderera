@@ -72,6 +72,7 @@ export function Confirmar({
   error,
   children,
   alConfirmar,
+  focoAlCerrar,
 }: {
   abierto: boolean;
   alCerrar: () => void;
@@ -90,11 +91,16 @@ export function Confirmar({
   error?: string | null;
   children?: ReactNode;
   alConfirmar: () => void;
+  /**
+   * Adónde va el foco al cerrar, si no es al botón que lo abrió: el diálogo
+   * de cancelar un pedido lleva al recibo que hay que anular primero.
+   */
+  focoAlCerrar?: () => HTMLElement | null;
 }) {
   const rojo = peligro || irreversible;
   return (
     <Dialog open={abierto} onOpenChange={(v) => !v && !pendiente && alCerrar()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" finalFocus={focoAlCerrar}>
         <DialogHeader>
           <DialogTitle>{sinCortarNumeros(titulo)}</DialogTitle>
           <DialogDescription className="text-base">

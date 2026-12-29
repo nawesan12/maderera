@@ -167,6 +167,8 @@ export async function anularReciboDesdeElPanel(receiptId: string, motivo: string
   }
   revalidatePath("/admin/clientes");
   revalidatePath("/admin/pedidos");
+  // La ficha del pedido sin cliente, que anula su recibo desde ahí.
+  revalidatePath("/admin/pedidos/[id]", "page");
   revalidatePath("/admin/cheques");
   revalidatePath("/admin/caja");
   // La retención sufrida se anula con su recibo, desde su lista (M3S1-027).

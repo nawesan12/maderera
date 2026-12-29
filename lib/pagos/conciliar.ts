@@ -2,7 +2,7 @@ import { formatearImporte } from "@/lib/formato";
 
 /**
  * Qué pasa si se acredita `entro` de una transferencia: lo de más que queda a
- * favor (o se devuelve) y lo que el pedido sigue debiendo. Go hace la misma
+ * favor (o se devuelve), lo que el pedido sigue debiendo, o que queda pagado. Go hace la misma
  * cuenta (pagos.ConciliarPor); esto es para verlo antes de tocar.
  */
 export function loQueQueda(
@@ -18,6 +18,12 @@ export function loQueQueda(
       ? `Le quedan ${formatearImporte(resto)} a favor en la cuenta corriente.`
       : `Son ${formatearImporte(resto)} de más y el pedido no tiene cliente: hay que devolvérselos.`;
   }
-  if (pedido && resto < -0.005) return `${pedido} queda debiendo ${formatearImporte(-resto)}.`;
-  return null;
+  // De menos o justo también se dice: sin la línea, «lo mismo» no se
+  // distinguía de un campo que no calculó nada (recorrido del 29/12).
+  if (resto < -0.005) {
+    return pedido
+      ? `${pedido} queda debiendo ${formatearImporte(-resto)}.`
+      : `Sigue debiendo ${formatearImporte(-resto)} en la cuenta corriente.`;
+  }
+  return pedido ? `${pedido} queda pagado.` : "La cuenta corriente queda en cero.";
 }

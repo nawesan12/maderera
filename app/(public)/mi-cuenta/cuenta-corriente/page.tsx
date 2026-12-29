@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { textos } from "@/lib/sitio/textos";
 import { puede, SinPermiso } from "../sin-permiso";
 import { connection } from "next/server";
-import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
+import { enlaceWhatsapp, numeroWhatsapp } from "@/lib/whatsapp/enlace";
+import { resolver } from "@/lib/sitio/editables/catalogo";
+import { PAGO } from "@/lib/sitio/editables/compra";
 import Link from "next/link";
 import { FileText, Printer, Receipt } from "lucide-react";
 import { estiloDeEstado, pastilla } from "@/components/admin/etiqueta-estado";
@@ -41,7 +43,7 @@ export default async function CuentaCorrientePage({
   const whatsapp = await enlaceWhatsapp("Hola! Consulto por mi cuenta corriente.");
   // Todo lo informado de los últimos meses, no solo los pagos: el cheque
   // informado es de la clase «cheques» y no salía arriba del libro (H216).
-  const [cuenta, banco, { pago }, cliente, recientes, laTienda, comprobantes] = await Promise.all([
+  const [cuenta, banco, { pago }, cliente, recientes, laTienda, comprobantes, numeroDeWhatsapp] = await Promise.all([
     miCuentaCorriente(),
     datosParaTransferir(),
     searchParams,
@@ -49,6 +51,7 @@ export default async function CuentaCorrientePage({
     misMovimientos({ periodo: "3m", filtro: "todo" }),
     tienda(),
     misComprobantes(),
+    numeroWhatsapp(),
   ]);
   // La factura de cada pedido, para bajarla desde el renglón del libro (caso
   // 28): el profesional busca «la factura de la compra del martes» ahí.
@@ -235,6 +238,8 @@ export default async function CuentaCorrientePage({
           propuesto={importeAInformar(cuenta.saldo, enRevision)}
           enRevision={enRevision}
           banco={banco}
+          whatsapp={numeroDeWhatsapp}
+          textos={resolver(tx.t, PAGO)}
         />
       )}
 

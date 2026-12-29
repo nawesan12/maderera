@@ -12,7 +12,7 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import { boton } from "@/components/ui/boton";
 import { Input } from "@/components/ui/input";
 import { importeParaElCampo } from "@/lib/formato";
-import { fueraDelTope as pasaElTope, type FueraDelTope } from "@/lib/pagos/tope-aviso";
+import { faltaElComprobante, fueraDelTope as pasaElTope, type FueraDelTope } from "@/lib/pagos/tope-aviso";
 import type { PAGO, TextosDe } from "@/lib/sitio/editables/compra";
 const inicial: EstadoPago = {};
 const subir = sinRomper(subirComprobante);
@@ -52,11 +52,12 @@ export function InformarTransferencia({
    * Go lo toma por lo que falta.
    */
   falta: number | null;
-  textos: Pick<TextosDe<typeof PAGO>, "cuanto" | "cuantoAyuda" | "tope" | "topeAvisar" | "topeMensaje">;
+  textos: Pick<TextosDe<typeof PAGO>, "cuanto" | "cuantoAyuda" | "tope" | "topeAvisar" | "topeMensaje" | "faltaComprobante">;
 }) {
   const [estado, accion] = useActionState(subir, inicial);
   const [enviando, empezar] = useTransition();
   const [fueraDelTope, setFueraDelTope] = useState<FueraDelTope | null>(null);
+  const [sinArchivo, setSinArchivo] = useState(false);
   const campoMonto = useRef<HTMLInputElement>(null);
 
   function enviar(e: FormEvent<HTMLFormElement>) {
@@ -73,9 +74,17 @@ export function InformarTransferencia({
         return;
       }
     }
+    // El importe primero y el archivo después, con mensajes propios: el
+    // `required` del navegador frenaba antes de mirar el tope.
+    const noHayArchivo = faltaElComprobante(datos);
+    setSinArchivo(noHayArchivo);
+    if (noHayArchivo) {
+      document.getElementById(`comprobante-${numero}`)?.focus();
+      return;
+    }
     empezar(() => accion(datos));
   }
-  const error = fueraDelTope?.aviso ?? estado.error;
+  const error = fueraDelTope?.aviso ?? (sinArchivo ? textos.faltaComprobante : estado.error);
 
   if (estado.ok) {
     return (
@@ -130,7 +139,8 @@ export function InformarTransferencia({
           id={`comprobante-${numero}`}
           name="comprobante"
           accept="image/jpeg,image/png,image/webp,application/pdf"
-          required
+          invalido={sinArchivo}
+          alCambiar={(a) => a && setSinArchivo(false)}
         />
         {error && (
           <div role="alert" className="estado-problema space-y-3 rounded-lg bg-[var(--estado-fondo)] p-3 text-sm">

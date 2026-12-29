@@ -35,3 +35,15 @@ export function fueraDelTope(
     enlace: whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensaje)}` : null,
   };
 }
+
+/**
+ * Si el formulario no trae el comprobante. El `required` del navegador
+ * frenaba antes de mirar el importe, con su burbuja y en el idioma del
+ * navegador («Please select a file»): el que se pasaba del tope elegía el
+ * archivo para recién ahí enterarse (recorrido del 29/12). Ahora se mira el
+ * importe primero y el archivo después, con un mensaje propio.
+ */
+export function faltaElComprobante(datos: FormData, campo = "comprobante"): boolean {
+  const archivo = datos.get(campo);
+  return typeof archivo === "string" || archivo === null || archivo.size === 0;
+}

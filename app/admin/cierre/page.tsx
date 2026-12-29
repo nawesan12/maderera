@@ -17,6 +17,7 @@ import { ExportarAsientos } from "./exportar-asientos";
 import { BotonDeDescarga, Descarga } from "@/components/admin/descarga";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { AccionesDelMes } from "./acciones-del-mes";
+import { cabeceraDeLosAvisos } from "./avisos";
 import { LiquidarTarjetas } from "./liquidar-tarjetas";
 import { nombreDelCircuito } from "@/lib/dal/circuito";
 import { etiquetasDelCircuito, rotuloDelCircuito } from "@/lib/circuito";
@@ -103,6 +104,7 @@ export default async function CierrePage({
   // cerrado ya absorbida, el paquete armado de nuevo), y lo de otros meses
   // de arriba tampoco: «Cerrar con N avisos» cuenta lo de este mes.
   const cuentan = avisos.filter((p) => !p.nota).length;
+  const cabecera = cabeceraDeLosAvisos({ total: avisos.length, cuentan, cerrado: resumen.cerrado.cerrado });
 
   return (
     <div className="space-y-6">
@@ -444,22 +446,17 @@ export default async function CierrePage({
           detalle y sus casos uno por uno, con el importe y el enlace a
           cada uno (mes simulado, M2S4-013 y M2S3-045). */}
       {avisos.length > 0 && (
-        <details className="tarjeta group/pendientes overflow-hidden border-[var(--estado-borde)]">
-          <summary className="estado-espera flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-[var(--estado-fondo)] px-5 py-3 [&::-webkit-details-marker]:hidden">
-            <h2 className="text-base font-semibold">
-              {/* Cerrado, «antes de cerrar» ya no es: son los que quedaron
-                  (la jornada del contador, 27/12). */}
-              {cuentan === 0
-                ? avisos.length === 1
-                  ? "1 nota del cierre"
-                  : `${avisos.length} notas del cierre`
-                : resumen.cerrado.cerrado
-                  ? cuentan === 1
-                    ? "1 aviso quedó al cerrar"
-                    : `${cuentan} avisos quedaron al cerrar`
-                  : cuentan === 1
-                    ? "1 aviso antes de cerrar"
-                    : `${cuentan} avisos antes de cerrar`}
+        // Todas notas: el estilo de nota, sin el color de advertencia
+        // (como las notas de arriba). Con algún aviso, la franja de espera.
+        <details
+          className={`tarjeta group/pendientes overflow-hidden ${cabecera.soloNotas ? "" : "border-[var(--estado-borde)]"}`}
+        >
+          <summary
+            className={`${cabecera.soloNotas ? "" : "estado-espera bg-[var(--estado-fondo)]"} flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden`}
+          >
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              {cabecera.soloNotas && <Info className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
+              {cabecera.titulo}
             </h2>
             <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open/pendientes:rotate-180" aria-hidden />
           </summary>

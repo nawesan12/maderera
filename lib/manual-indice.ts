@@ -142,6 +142,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "reimprimir-factura": ["admin"],
   "factura-no-autorizada": ["admin"],
   "rehacer-como-a": ["admin"],
+  "pedido-web-con-factura-a": ["admin"],
   "cobrar-recibo": ["admin","vendedor"],
   "aprobar-transferencia": ["admin"],
   "cargar-cheque": ["admin","vendedor"],

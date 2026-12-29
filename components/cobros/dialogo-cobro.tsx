@@ -250,7 +250,10 @@ export function DialogoCobro({
       ? customerId
         ? "El efectivo de más es vuelto y la tarjeta se pasa por lo que falta: cobrá lo que falta."
         : "Cobrá lo que falta y devolvé la diferencia."
-      : `Son ${formatearMonto(deMas)} más que lo que falta: cargá el pedido a un cliente para dejarle lo de más a favor, o cobrá con otro medio.`;
+      : // Sin cliente no hay dónde dejar lo de más, y el pedido no se pasa a
+        // un cliente desde acá (solo a la ficha con su correo): «cargá el
+        // pedido a un cliente» mandaba a buscar un botón que no existe.
+        `El pedido no tiene cliente: los ${formatearMonto(deMas)} de más no quedarían en ningún lado. Cobrá lo que falta con otro medio.`;
 
   const titulo = pedido
     ? `Cobrar ${pedido.numero}`

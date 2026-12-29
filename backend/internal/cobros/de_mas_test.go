@@ -138,7 +138,7 @@ func TestElClienteQuePagaDeMas(t *testing.T) {
 	cheque := `[{"medio":"cheque","importe":"150000","cheque":{"numero":"77","banco":"Nación","fechaPago":"` +
 		time.Now().In(argentina).Format("2006-01-02") + `"}}]`
 	if _, err := s.CobrarPedido(ctx, ses, suelto2, cheque, "de-mas-6", ""); !strings.Contains(texto(err),
-		"El cheque es por $\u00a050.000 más que lo que falta: cargá el pedido a un cliente para dejarle lo de más a favor, o cobrá con otro medio.") {
+		"El cheque es por $\u00a050.000 más que lo que falta y el pedido no tiene cliente: lo de más no quedaría en ningún lado. Cobrá lo que falta con otro medio.") {
 		t.Errorf("sin cliente, el cheque de más: %v", texto(err))
 	}
 	var cheques float64

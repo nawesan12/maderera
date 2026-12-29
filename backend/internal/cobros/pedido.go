@@ -248,7 +248,7 @@ func topeDelCobro(numero string, falta float64, partes []Parte, conCliente, enLa
 			return deMas, nil
 		}
 		return 0, errCobro(queNoSeParte(partes) + " es por " + formato.Importe(deMas) +
-			" más que lo que falta: cargá el pedido a un cliente para dejarle lo de más a favor, o cobrá con otro medio.")
+			" más que lo que falta y el pedido no tiene cliente: lo de más no quedaría en ningún lado. Cobrá lo que falta con otro medio.")
 	}
 	m := "A " + numero + " le faltan " + formato.Importe(falta) + ": no se puede cobrar más que eso."
 	switch {

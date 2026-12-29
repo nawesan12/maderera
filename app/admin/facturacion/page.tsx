@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { FilePlus2, Landmark, ReceiptText, Trash2, TriangleAlert } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
@@ -44,6 +45,9 @@ export default async function FacturacionPage({
   }>;
 }) {
   const params = await searchParams;
+  // El período sale de la hora: sin esto, `next dev` marcaba «new Date()
+  // while prerendering» en cada visita.
+  await connection();
   const periodo = resolverPeriodo(leerPeriodo(params.periodo));
 
   /*

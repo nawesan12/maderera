@@ -151,6 +151,32 @@ func TestPresupuestoDelPedidoCancelado(t *testing.T) {
 	}
 }
 
+// Recorrido del reparto (29/12/2026): el pedido cancelado seguía como parada
+// de su viaje, y la gira y la hoja de ruta mandaban al chofer a esa puerta.
+// Cancelar lo saca del viaje y lo dice.
+func TestCancelarLoSacaDelViaje(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	_, ven := e.staff(t, "vendedor@prueba.test", sqlc.StaffRoleVendedor)
+	id := e.envioListo(t, ven)
+	otro := e.envioListo(t, ven)
+	viaje := e.texto(t, `insert into viajes_de_reparto (fecha, chofer) values (date '2026-12-31', 'Hugo') returning id::text`)
+	e.exec(t, `insert into paradas_de_reparto (viaje_id, order_id, orden) values ($1, $2, 1), ($1, $3, 2)`, viaje, id, otro)
+	r, err := e.s.Cancelar(ctx, ven, id, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(r.Ok, "Salió del viaje del 31/12.") {
+		t.Errorf("el aviso: %q", r.Ok)
+	}
+	if n := e.texto(t, `select count(*)::text from paradas_de_reparto where order_id = $1`, id); n != "0" {
+		t.Error("sigue en el viaje")
+	}
+	if n := e.texto(t, `select count(*)::text from paradas_de_reparto where order_id = $1`, otro); n != "1" {
+		t.Error("se llevó otra parada")
+	}
+}
+
 // M4-074: los presupuestos se buscan también por el correo y el teléfono.
 func TestPresupuestosPorCorreoYTelefono(t *testing.T) {
 	e := armar(t)

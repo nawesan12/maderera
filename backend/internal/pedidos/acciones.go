@@ -410,6 +410,9 @@ func (s *Servicio) CancelarConCortes(ctx context.Context, ses *auth.Sesion, id s
 	for _, x := range c.soltados {
 		desc += " (lo de " + x + " vuelve a quedar sin cobrar)"
 	}
+	if c.viaje != "" {
+		desc += " (salió del viaje del " + c.viaje + ")"
+	}
 	s.anotar(ctx, ses, sqlc.AccionAuditoriaAnular, "pedido", id, desc, nil)
 	// Qué pasó y con qué número, como todos los avisos (docs/glosario.md).
 	cancelado := "Pedido cancelado."
@@ -437,6 +440,9 @@ func (s *Servicio) CancelarConCortes(ctx context.Context, ses *auth.Sesion, id s
 	for _, x := range c.soltados {
 		ok += " Lo del corte " + x + " vuelve a quedar sin cobrar en su pedido."
 	}
+	if c.viaje != "" {
+		ok += " Salió del viaje del " + c.viaje + "."
+	}
 	return &Resultado{Ok: ok, Estado: "cancelado"}, nil
 }
 
@@ -448,6 +454,8 @@ type cancelacion struct {
 	cortes   []string
 	cerrados []corteCerrado
 	soltados []string
+	// viaje es el día del viaje del reparto del que salió («31/12»), o "".
+	viaje string
 }
 
 // cancelarEnTx es Cancelar adentro de la transacción. ses es nil cuando
@@ -465,6 +473,7 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 	devuelto := 0.0
 	var cortes, soltados []string
 	var cerrados []corteCerrado
+	var viaje string
 	err := func() error {
 		p, err := bloquearPedido(ctx, tx, id)
 		if err != nil {
@@ -578,6 +587,16 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 		if _, err := tx.Exec(ctx, `UPDATE orders SET estado = 'cancelado', updated_at = now() WHERE id = $1`, id); err != nil {
 			return err
 		}
+		// Sale del viaje del reparto (recorrido del 29/12/2026): quedaba
+		// como parada y la gira lo mostraba «Pagado», con «Cómo llegar», y la
+		// hoja de ruta lo imprimía para el chofer. Sin remito vivo (frena
+		// arriba), en el camión no va nada suyo.
+		if err := tx.QueryRow(ctx, `WITH x AS (
+			  DELETE FROM paradas_de_reparto p USING viajes_de_reparto v
+			  WHERE p.order_id = $1 AND v.id = p.viaje_id RETURNING to_char(v.fecha, 'FMDD/FMMM') AS dia)
+			SELECT coalesce(min(dia), '') FROM x`, id).Scan(&viaje); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id) VALUES ($1, 'cancelado', $2, $3)`,
 			id, motivo, usuario); err != nil {
 			return err
@@ -635,7 +654,7 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 		_, err = faltantes.Reponer(ctx, tx, liberados, usuario, "lo que liberó "+p.numero+" al cancelarse")
 		return err
 	}()
-	return cancelacion{devuelto: devuelto, cortes: cortes, cerrados: cerrados, soltados: soltados}, err
+	return cancelacion{devuelto: devuelto, cortes: cortes, cerrados: cerrados, soltados: soltados, viaje: viaje}, err
 }
 
 // corteCerrado es un corte terminado que se cerró con el pedido cancelado:

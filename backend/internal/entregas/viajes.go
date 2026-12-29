@@ -174,6 +174,11 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 			if !yaIban[p] && (estado == "cancelado" || estado == "entregado") {
 				return invalido("pedidos", numero+" ya está "+estado+": no se suma al viaje.")
 			}
+			// Cancelado mientras se guardaba (pedidos.cancelarEnTx lo saca):
+			// no vuelve.
+			if estado == "cancelado" {
+				continue
+			}
 			if _, err := tx.Exec(ctx, `INSERT INTO paradas_de_reparto (viaje_id, order_id, orden) VALUES ($1, $2, $3)`, id, p, i+1); err != nil {
 				var pg *pgconn.PgError
 				if errors.As(err, &pg) && pg.Code == "23505" {

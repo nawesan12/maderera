@@ -414,6 +414,16 @@ export function CorteAMedida({
       <DialogContent
         finalFocus={focoAlCerrar}
         className="flex h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1600px,96vw)]"
+        // Ctrl+Enter es «listo» desde cualquier lado del diálogo, como dice
+        // el botón: solo andaba con el foco en la planilla, y después de
+        // «Descargar plano» o de tocar el dibujo no hacía nada (recorrido
+        // del 29/12). La planilla lo atiende antes y no lo deja subir.
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (sePuede && !preguntaMm) aceptar();
+        }}
       >
         <DialogHeader className="m-0 border-b border-linea px-6 pb-4 pt-5">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pr-12">
@@ -494,13 +504,16 @@ export function CorteAMedida({
                 pegajoso quedaba detrás del campo y la pieza que subía se
                 montaba (mes simulado, H181). */}
             <div className="relative z-20 bg-background px-6 pb-2 pt-5">
-              <label className="block">
-                <span className="sr-only">Tapacanto del trabajo</span>
+              {/* El rótulo a la vista: era solo el texto de ayuda del
+                  campo, y escrito el color («Blanco 0,45 mm») nada decía que
+                  ese renglón era el tapacanto (recorrido del 29/12). */}
+              <label className="flex items-center gap-3">
+                <span className="shrink-0 text-sm font-semibold text-muted-foreground">Tapacanto</span>
                 <input
                   value={canto}
                   onChange={(e) => setCanto(e.target.value)}
-                  placeholder="Tapacanto: blanco 0,45 mm — vacío si no lleva"
-                  className="h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
+                  placeholder="blanco 0,45 mm — vacío si no lleva"
+                  className="h-11 min-w-0 flex-1 rounded-lg border border-linea bg-background px-3 text-base"
                 />
               </label>
             </div>
@@ -738,9 +751,25 @@ export function CorteAMedida({
                 <dd className="inline font-semibold">{queSeCompra}</dd>
               </div>
             )}
+            {/* Las pasadas a la vista: se cobran una por una y el cliente
+                pregunta por qué el corte sale lo que sale. El desglose en
+                plata estaba solo en el `title` del total, que con el dedo o
+                el teclado no aparece (recorrido del 29/12). */}
+            {!calculando && pasadasACobrar > 0 && (
+              <div>
+                <dt className="inline text-muted-foreground">Pasadas </dt>
+                <dd className="inline font-semibold">
+                  {pasadasACobrar}
+                  {subtotalCorte > 0 && <span className="font-normal text-muted-foreground"> · {formatearMonto(subtotalCorte)}</span>}
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="inline text-muted-foreground">Canto </dt>
-              <dd className="inline font-semibold">{formatearDecimal(metrosCanto)} m</dd>
+              <dd className="inline font-semibold">
+                {formatearDecimal(metrosCanto)} m
+                {subtotalCanto > 0 && <span className="font-normal text-muted-foreground"> · {formatearMonto(subtotalCanto)}</span>}
+              </dd>
             </div>
             {validas.length > 0 && plano.noEntran.length === 0 && (
               <div title={[
@@ -761,7 +790,7 @@ export function CorteAMedida({
             type="button"
             onClick={descargarPlano}
             disabled={plano.placas.length === 0 || plano.noEntran.length > 0 || calculando || bajando}
-            className="inline-flex h-12 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida disabled:opacity-50"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             {bajando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {/* Lo mismo que dicen las descargas del cierre mientras Go arma
@@ -795,7 +824,7 @@ export function CorteAMedida({
               type="button"
               disabled={!sePuede}
               onClick={() => aceptar()}
-              className="inline-flex h-12 items-center gap-2 rounded-lg boton-accion px-5 text-base font-semibold disabled:opacity-50"
+              className={boton({ tamano: "grande" })}
             >
               {corrigiendo ? "Guardar el corte" : "Agregar a la venta"}
               <kbd className="rounded border border-current px-1.5 py-0.5 text-xs font-medium opacity-70">Ctrl + Enter</kbd>

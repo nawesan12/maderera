@@ -82,9 +82,17 @@ func TestElChequeDeMasDeUnPedidoDeContado(t *testing.T) {
 	if sd := saldo(t, b); sd != -10000 || estadoPago(p1) != "pagado" || enCartera != 80000 {
 		t.Errorf("saldo %v (quiere -10000), pedido %s, cheque en cartera %v", sd, estadoPago(p1), enCartera)
 	}
-	// El reintento con la misma clave es el mismo recibo, sin otro a favor.
-	if _, err := s.CobrarPedido(ctx, ses, p1, cheque("00412101", "80000"), "cheque-1b", ""); err != nil {
+	// El recibo dice lo aplicado al pedido y lo que quedó a favor (el PDF y
+	// el aviso lo leen de acá, revisión del 29/12).
+	if rc, err := Recibo(ctx, b.pool, *r.ReceiptID); err != nil || rc.AFavor != 10000 || rc.Pedido == nil || *rc.Pedido != "PED-10" {
+		t.Errorf("el recibo: %+v %v", rc, err)
+	}
+	// El reintento con la misma clave es el mismo recibo, sin otro a favor,
+	// y sigue diciendo lo que quedó a favor (antes lo perdía).
+	if re, err := s.CobrarPedido(ctx, ses, p1, cheque("00412101", "80000"), "cheque-1b", ""); err != nil {
 		t.Fatalf("el reintento: %v", err)
+	} else if !strings.Contains(re.Ok, "Le quedan $\u00a010.000 a favor en la cuenta corriente.") {
+		t.Errorf("el reintento no dice lo que quedó a favor: %q", re.Ok)
 	}
 	if sd := saldo(t, b); sd != -10000 {
 		t.Errorf("el reintento dejó otro a favor: saldo %v", sd)

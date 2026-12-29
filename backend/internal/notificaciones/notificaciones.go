@@ -238,9 +238,15 @@ func (s *Servicio) Recibo(ctx context.Context, id string) error {
 	if c.email == nil || *c.email == "" {
 		return nil
 	}
+	// Con lo aplicado al pedido y lo que quedó a favor, si dejó algo.
+	pedido := ""
+	if r.Pedido != nil {
+		pedido = *r.Pedido
+	}
 	s.correo.Despachar(ctx, avisos.Despacho{
 		Evento: "recibo_emitido", Para: *c.email, EntidadTipo: "receipt", EntidadID: id, Referencia: r.Numero,
-		Correo:   avisos.ReciboEmitido(s.sitio, primerNombre(c.nombre), r.Numero, r.Total, strings.Join(medios, ", "), r.SaldoDespues),
+		Correo: avisos.ReciboConLoDeMas(s.sitio, primerNombre(c.nombre), r.Numero, r.Total, strings.Join(medios, ", "), r.SaldoDespues,
+			pedido, r.AFavor),
 		Adjuntos: []email.Adjunto{{Nombre: nombreArchivo, Contenido: archivo, Tipo: "application/pdf"}},
 	})
 	return nil

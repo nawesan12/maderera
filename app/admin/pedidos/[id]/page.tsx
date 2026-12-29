@@ -1,4 +1,4 @@
-import { cantidadConUnidad, enlaceDeWhatsapp, telefonoLegible, telefonoParaMarcar, whatsappDestino } from "@/lib/formato";
+import { cantidadConUnidad, enlaceDeWhatsapp, formatearCuit, telefonoLegible, telefonoParaMarcar, whatsappDestino } from "@/lib/formato";
 import { diaCortoDeEntrega, estaAtrasado, mensajeDeDemora } from "@/lib/entregas/atraso";
 import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { escalasDePago } from "@/lib/dal/descuentos-pago";
@@ -9,7 +9,7 @@ import Link from "next/link";
 import { UnirAFicha } from "@/components/admin/unir-a-ficha";
 import { notFound } from "next/navigation";
 import { esUuid } from "@/lib/uuid";
-import { Lock, MapPin, Printer, MessageCircle, Phone, Scissors, Store, Truck, Undo2 } from "lucide-react";
+import { Lock, Mail, MapPin, Printer, MessageCircle, Phone, Scissors, Store, Truck, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { EncabezadoFicha } from "@/components/admin/encabezado-ficha";
 import { EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
@@ -52,6 +52,14 @@ import type { EventoManual } from "@/lib/whatsapp/aviso-manual";
 import type { Metadata } from "next";
 
 import { boton } from "@/components/ui/boton";
+
+/** La condición frente al IVA de la factura pedida, como la dice el equipo. */
+const CONDICION_IVA: Record<string, string> = {
+  responsable_inscripto: "Responsable inscripto",
+  monotributista: "Monotributista",
+  exento: "Exento",
+  consumidor_final: "Consumidor final",
+};
 // El nombre de la pestaña del navegador (objeciones de la dueña, 21/12).
 export const metadata: Metadata = { title: "Pedido" };
 
@@ -419,6 +427,12 @@ export default async function FichaPedidoPage({
                 que se olvidó de facturar. */}
             {interno && (
               <span className={pastilla("cerrado")}>{circuito}</span>
+            )}
+            {/* Pidió factura a un CUIT en la tienda: se ve antes de facturar. */}
+            {pedido.facturaPedida?.cuit && !facturado && (
+              <a href="#factura-pedida" className={pastilla("info")}>
+                Facturar {pedido.facturaPedida.letra}
+              </a>
             )}
             {/* Lo pidió un revendedor con su lista mayorista (casos, 66). */}
             {pedido.mayorista && (
@@ -1057,6 +1071,40 @@ export default async function FichaPedidoPage({
               />
             )}
           </section>
+
+          {/* La factura que pidió en la tienda (29/12/2026): al facturar el
+              pedido sale con esto, no con la ficha. */}
+          {pedido.facturaPedida && (
+            <section id="factura-pedida" className="tarjeta scroll-mt-24 p-5" data-factura-pedida>
+              <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                Factura pedida
+              </h2>
+              {pedido.facturaPedida.cuit ? (
+                <>
+                  <p className="text-lg font-semibold">Factura {pedido.facturaPedida.letra}</p>
+                  <p className="mt-0.5 break-words text-base font-medium">{pedido.facturaPedida.razonSocial}</p>
+                  <p className="tabular mt-0.5 whitespace-nowrap text-base">CUIT {formatearCuit(pedido.facturaPedida.cuit)}</p>
+                  <p className="mt-0.5 text-base text-muted-foreground">
+                    {CONDICION_IVA[pedido.facturaPedida.condicionIva] ?? pedido.facturaPedida.condicionIva}
+                  </p>
+                  {pedido.facturaPedida.domicilio && (
+                    <p className="mt-2 flex items-start gap-2 text-base">
+                      <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="min-w-0 break-words">{pedido.facturaPedida.domicilio}</span>
+                    </p>
+                  )}
+                  {pedido.facturaPedida.email && (
+                    <p className="mt-1.5 flex items-start gap-2 text-base">
+                      <Mail className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="min-w-0 break-all">{pedido.facturaPedida.email}</span>
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="text-lg font-semibold">Factura {pedido.facturaPedida.letra} · Consumidor final</p>
+              )}
+            </section>
+          )}
 
           <section className="tarjeta p-5">
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">

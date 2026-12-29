@@ -80,6 +80,7 @@ export function Hilo({
   alto = "max-h-[calc(100vh-16rem)] min-h-[32rem]",
   clienteAlCostado = "2xl",
   botApagado = false,
+  alAbrirALaVista = false,
 }: {
   detalle: DetalleConversacion;
   plantillas: PlantillaDisponible[];
@@ -96,6 +97,8 @@ export function Hilo({
   clienteAlCostado?: "xl" | "2xl";
   /** El bot está apagado para todas: no hay nada que tomar acá. */
   botApagado?: boolean;
+  /** En el panel (no en el puesto de atención, que ya ocupa la pantalla): al abrirla, la página se mueve hasta mostrarla entera. */
+  alAbrirALaVista?: boolean;
 }) {
   const [verCliente, setVerCliente] = useState(false);
   const pathname = usePathname();
@@ -106,7 +109,19 @@ export function Hilo({
    * acción, aunque haya fallado, y lo escrito tiene que quedarse para
    * reintentar o para confirmar con el tope pasado. Se borra solo si salió.
    */
-  const [texto, setTexto] = useState("");
+  // `texto` en la dirección llega escrito desde otra pantalla (Cobranzas,
+  // al acreditar el comprobante que mandó por acá): se revisa y se manda.
+  const [texto, setTexto] = useState(() => (parametros.get("texto") ?? "").slice(0, 4096));
+  const router = useRouter();
+  // Se saca de la dirección apenas se usa: si quedaba, viajaba a la próxima
+  // conversación que se abriera y una recarga lo volvía a escribir.
+  useEffect(() => {
+    if (!parametros.has("texto")) return;
+    const sin = new URLSearchParams(parametros.toString());
+    sin.delete("texto");
+    router.replace(`${pathname}?${sin.toString()}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrirla
+  }, []);
   const [, iniciarRespuesta] = useTransition();
   const [estado, accionResponder, enviando] = useActionState(async (previo: EstadoWhatsapp, datos: FormData) => {
     const resultado = await responder(previo, datos);
@@ -160,6 +175,19 @@ export function Hilo({
     finRef.current?.scrollIntoView({ block: "end" });
   }, [detalle.mensajes.length]);
 
+  // Al abrirla, entera a la vista. En el teléfono va sola en la pantalla y
+  // queda arriba de todo, con el alto de la pantalla para los mensajes:
+  // debajo del título, el cartel y la franja del bot quedaban dos renglones
+  // de mensajes, y fuera de las 24 h el compositor tapaba el resto. En la
+  // computadora, a 900 px de alto el campo para contestar quedaba debajo
+  // del borde (y no se veía lo que llegaba escrito desde Cobranzas).
+  const seccionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!alAbrirALaVista) return;
+    const telefono = window.matchMedia("(max-width: 1023.98px)").matches;
+    seccionRef.current?.scrollIntoView({ block: telefono ? "start" : "nearest" });
+  }, [alAbrirALaVista]);
+
   // Después de mandar, el campo queda vacío y con el foco: contestar tres
   // cosas seguidas es lo normal. Si falló, lo escrito se queda (lo borra la
   // acción, solo cuando salió: ver `setTexto` arriba).
@@ -172,7 +200,7 @@ export function Hilo({
 
   function citar(m: MensajeDeLaBandeja) {
     if (!m.waMessageId) return;
-    setCitado({ waMessageId: m.waMessageId, cuerpo: m.cuerpo || (m.mediaTipo ? "Archivo" : "Mensaje") });
+    setCitado({ waMessageId: m.waMessageId, cuerpo: m.cuerpo || (m.mediaTipo === "image" ? "Foto" : m.mediaTipo ? "Archivo" : "Mensaje") });
     setModo("texto");
     campoRef.current?.focus();
   }
@@ -182,7 +210,10 @@ export function Hilo({
   const distintivo = detalle.customerId ? distintivoDeLista(detalle.clienteTipo ?? undefined, detalle.clienteLista) : null;
 
   return (
-    <section className={`tarjeta flex flex-col overflow-hidden ${alto}`}>
+    // Solo los mensajes se achican: la cabecera, las franjas y el compositor
+    // quedan enteros (a 375 px, fuera de las 24 h, el campo del nombre y la
+    // vista previa del mensaje preparado quedaban cortados).
+    <section ref={seccionRef} className={`tarjeta flex flex-col overflow-hidden [&>*:not([role=log])]:shrink-0 ${alto}`}>
       {/* Cabecera */}
       {/* El nombre manda: va solo en su renglón con la flecha y el botón del
           cliente, y la asignación y «Resolver» bajan cuando no entran (mes
@@ -334,6 +365,7 @@ export function Hilo({
                       pedidos={detalle.paraComprobante ?? []}
                       ventanaAbierta={ventanaAbierta}
                       gratis={gratis}
+                      clienteId={detalle.customerId ?? null}
                     />
                   }
                 />

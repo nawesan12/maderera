@@ -18,7 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatearPrecio, importeParaElCampo } from "@/lib/formato";
+import { formatearPrecio, importeDelCampo, importeParaElCampo } from "@/lib/formato";
+import { topeDeLoInformado } from "@/lib/pagos/tope";
 import {
   pagarPedido,
   subirComprobante,
@@ -365,14 +366,22 @@ function TransferenciaBancaria({
 }) {
   const [estado, accion] = useActionState(subir, inicial);
   const [pendiente, empezar] = useTransition();
+  const [fueraDelTope, setFueraDelTope] = useState<string | null>(null);
 
   // Con `onSubmit` y no con `action`: con `action`, React vacía el formulario
   // al volver, y un error se llevaba el archivo elegido (H076).
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
+    // Más que el tope lo carga la casa (Go lo frena igual): se avisa antes
+    // de subir el archivo.
+    const tope = topeDeLoInformado(total);
+    const fuera = importeDelCampo(String(datos.get("monto") ?? "")) > tope + 0.005;
+    setFueraDelTope(fuera ? rellenar(tx.tope, { monto: formatearPrecio(tope) }) : null);
+    if (fuera) return;
     empezar(() => accion(datos));
   }
+  const error = fueraDelTope ?? estado.error;
 
   return (
     <Card className="border-0 shadow-sm">
@@ -425,6 +434,7 @@ function TransferenciaBancaria({
                 inputMode="decimal"
                 autoComplete="off"
                 defaultValue={importeParaElCampo(total)}
+                aria-invalid={fueraDelTope ? true : undefined}
                 className="tabular mt-1.5 h-12 text-base"
               />
               <p className="mt-1 text-xs text-muted-foreground">{tx.cuantoAyuda}</p>
@@ -446,10 +456,10 @@ function TransferenciaBancaria({
               </p>
             </div>
 
-            {estado.error && (
-              <p className="flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+            {error && (
+              <p role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                {estado.error}
+                {error}
               </p>
             )}
 

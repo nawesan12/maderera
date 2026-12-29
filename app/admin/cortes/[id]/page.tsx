@@ -113,7 +113,16 @@ export default async function FichaCortePage({
     ? fraccionesDeLasPlacas.filter((f) => f === "entera").length
     : plano.placasEnteras;
   const rotuloPlacas = media ? (nPlacas === 1 ? "media placa" : "medias placas") : nPlacas === 1 ? "placa" : "placas";
-  const rotuloEnteras = media
+  // Con todas las placas vendidas en la misma fracción, la cifra es esa:
+  // «1 · se vende ½ a lo largo». Decía «0 se venden enteras» al lado de
+  // «Se vende: 1 × ½ a lo largo» (recorrido del 29/12).
+  const fraccionadas = (fraccionesDeLasPlacas ?? []).filter((f) => f !== "entera");
+  const unaSolaFraccion =
+    !media && enterasVendidas === 0 && fraccionadas.length > 0 && fraccionadas.every((f) => f === fraccionadas[0]);
+  const cifraVendida = unaSolaFraccion ? fraccionadas.length : enterasVendidas;
+  const rotuloEnteras = unaSolaFraccion
+    ? `${fraccionadas.length === 1 ? "se vende" : "se venden de a"} ${nombreDeFraccion(fraccionadas[0]!)}`
+    : media
     ? plano.placasEnteras === 1 ? "media se vende" : "medias se venden"
     : enterasVendidas === 1 ? "se vende entera" : "se venden enteras";
   // Lo que se cobra de la placa en una sola cifra: «1 media placa ×
@@ -312,9 +321,9 @@ export default async function FichaCortePage({
             <Cifra valor={String(nPlacas)} rotulo={rotuloPlacas} />
             {!noCobra && (
               <Cifra
-                valor={String(enterasVendidas)}
+                valor={String(cifraVendida)}
                 rotulo={rotuloEnteras}
-                destacada={enterasVendidas > 0}
+                destacada={cifraVendida > 0}
               />
             )}
             <Cifra

@@ -144,6 +144,24 @@ func TestElCorteDeMediaPlaca(t *testing.T) {
 	}
 }
 
+// Recorrido del 29/12: del corte que vendió media placa a lo largo (00600)
+// el remito decía «6 piezas de 1 placa»; dice la fracción, como la ficha.
+func TestElCorteDeUnaFraccionVendida(t *testing.T) {
+	media := corteDelRenglon{numero: "CRT-6", placas: 1, piezas: 6, fraccion: fraccionComun([]string{"1/2-largo"})}
+	if got := *TextoDelCorte([]corteDelRenglon{media}, 1); got != "Cortado según CRT-6: 6 piezas de 1 × ½ a lo largo" {
+		t.Errorf("%q", got)
+	}
+	cuartos := corteDelRenglon{numero: "CRT-9", placas: 2, piezas: 8, fraccion: fraccionComun([]string{"1/4-cruz", "1/4-cruz"})}
+	if got := *TextoDelCorte([]corteDelRenglon{cuartos}, 2); got != "Cortado según CRT-9: 8 piezas de 2 × ¼ en cruz" {
+		t.Errorf("%q", got)
+	}
+	for _, mezcla := range [][]string{{"entera"}, {"entera", "1/4-cruz"}, nil} {
+		if f := fraccionComun(mezcla); f != "" {
+			t.Errorf("%v: %q, quería vacío", mezcla, f)
+		}
+	}
+}
+
 // M2S3-006, M2S3-100: lo de otro pedido del cliente se ofrece si está listo
 // y cobrado; uno sin preparar y sin cobrar, no.
 func TestOtroAcopioSinCobrarNoSeOfrece(t *testing.T) {

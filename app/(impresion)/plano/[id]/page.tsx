@@ -6,6 +6,7 @@ import { hojaDelCorte } from "@/lib/dal/admin/cortes";
 import { nombreDeLaMitad } from "@/lib/cortes/placa";
 import { PlanoImpreso } from "@/components/cortes/plano-impreso";
 import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
+import { AvisoDelCorteAnulado } from "@/components/cortes/aviso-anulado";
 
 export const metadata: Metadata = {
   title: "Plano de corte",
@@ -55,6 +56,8 @@ async function Contenido({
   const { corte, plano } = datos;
 
   return (
+    <>
+    <AvisoDelCorteAnulado numero={corte.numero} estado={corte.estado} motivo={corte.motivoAnulado} />
     <PlanoImpreso
       plano={plano}
       superficieSierra={datos.superficies.reduce((t, x) => t + x, 0)}
@@ -75,5 +78,6 @@ async function Contenido({
         fracciones: fraccionesDelPlano(corte.fracciones, plano.placas.length),
       }}
     />
+    </>
   );
 }

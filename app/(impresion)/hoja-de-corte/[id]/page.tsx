@@ -6,6 +6,7 @@ import { hojaDelCorte } from "@/lib/dal/admin/cortes";
 import { nombreDeLaMitad } from "@/lib/cortes/placa";
 import { HojaDeCorteImpresa } from "@/components/cortes/hoja-de-corte";
 import { fraccionesDelPlano } from "@/lib/cortes/de-quien";
+import { AvisoDelCorteAnulado } from "@/components/cortes/aviso-anulado";
 
 export const metadata: Metadata = {
   title: "Hoja de corte",
@@ -50,6 +51,8 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   const { corte, hoja } = datos;
 
   return (
+    <>
+    <AvisoDelCorteAnulado numero={corte.numero} estado={corte.estado} motivo={corte.motivoAnulado} />
     <HojaDeCorteImpresa
       // El aserradero no tiene panel: vuelve a su taller.
       volver={usuario.staffRole === "aserradero" ? { href: "/taller", texto: "Volver al taller" } : null}
@@ -79,5 +82,6 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
         fracciones: fraccionesDelPlano(corte.fracciones, hoja.placas),
       }}
     />
+    </>
   );
 }

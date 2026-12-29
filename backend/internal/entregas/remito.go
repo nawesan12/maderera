@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/pdf"
 	"mjbj/internal/plataforma"
@@ -123,12 +124,13 @@ func cortesDelRemito(ctx context.Context, db consultor, pedido, remito string) (
 	filas, err := db.Query(ctx, `
 		WITH r AS (SELECT id, created_at FROM deliveries WHERE id = $2),
 		c AS (
-		  SELECT co.id, co.variant_id, co.numero, co.placas, co.mitad IS NOT NULL AS mitad,
+		  SELECT co.id, co.variant_id, co.numero, co.placas, co.mitad IS NOT NULL AS mitad, co.fracciones,
 		         coalesce(co.terminado_at, co.updated_at) AS salio
 		  FROM cutting_orders co
 		  WHERE co.order_id = $1 AND co.estado IN ('terminado', 'retirado') AND co.variant_id IS NOT NULL AND NOT co.sin_cargo)
 		SELECT c.variant_id::text, c.numero, c.placas,
-		       coalesce((SELECT sum(ci.cantidad) FROM cutting_items ci WHERE ci.cutting_order_id = c.id), 0)::int, c.mitad
+		       coalesce((SELECT sum(ci.cantidad) FROM cutting_items ci WHERE ci.cutting_order_id = c.id), 0)::int, c.mitad,
+		       coalesce(c.fracciones, '{}')
 		FROM c, r
 		WHERE c.salio <= r.created_at
 		  AND NOT EXISTS (
@@ -145,9 +147,11 @@ func cortesDelRemito(ctx context.Context, db consultor, pedido, remito string) (
 	for filas.Next() {
 		var variante string
 		var c corteDelRenglon
-		if err := filas.Scan(&variante, &c.numero, &c.placas, &c.piezas, &c.mitad); err != nil {
+		var fracciones []string
+		if err := filas.Scan(&variante, &c.numero, &c.placas, &c.piezas, &c.mitad, &fracciones); err != nil {
 			return nil, err
 		}
+		c.fraccion = fraccionComun(fracciones)
 		out[variante] = append(out[variante], c)
 	}
 	return out, filas.Err()
@@ -158,6 +162,25 @@ type corteDelRenglon struct {
 	placas, piezas int
 	// mitad: el corte sale de medias placas; sus placas son medias.
 	mitad bool
+	// fraccion: lo que se vendió de cada placa, si es la misma fracción en
+	// todas y no la entera («½ a lo largo»). El remito decía «6 piezas de 1
+	// placa» de un corte que vendió media (recorrido del 29/12).
+	fraccion string
+}
+
+// fraccionComun es el nombre corto de la fracción vendida de todas las
+// placas del corte (00600), o vacío si alguna es entera, son distintas o no
+// se sabe.
+func fraccionComun(claves []string) string {
+	if len(claves) == 0 {
+		return ""
+	}
+	for _, c := range claves {
+		if c != claves[0] {
+			return ""
+		}
+	}
+	return fraccion.Corto(fraccion.DeClave(claves[0]))
 }
 
 // TextoDelCorte es cómo se lee lo cortado de un renglón: «Cortado según
@@ -186,6 +209,8 @@ func TextoDelCorte(cs []corteDelRenglon, cantidad float64) *string {
 		}
 		de := "placas"
 		switch {
+		case c.fraccion != "":
+			de = "× " + c.fraccion
 		case c.mitad && n == 1:
 			de = "media placa"
 		case c.mitad:

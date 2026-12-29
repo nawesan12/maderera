@@ -333,6 +333,14 @@ func anularEnTransaccion(ctx context.Context, tx pgx.Tx, id, motivo, usuario str
 		return ResultadoAnulacion{}, err
 	}
 
+	if !rehacer {
+		if m, err := corteQueFrenaLaAnulacion(ctx, tx, id); err != nil {
+			return ResultadoAnulacion{}, err
+		} else if m != "" {
+			return no(m)
+		}
+	}
+
 	// El remito que la venta a cuenta hizo sola (entregas.ConstanciaParaFirmar,
 	// sin firmar) no es un retiro aparte: se anula con la venta.
 	var conRetiro bool
@@ -600,4 +608,36 @@ func LoQueFaltaDevolver(netos []reservas.LineaDevuelta) []reservas.LineaDevuelta
 		}
 	}
 	return out
+}
+
+// corteQueFrenaLaAnulacion dice por qué no se anula una venta cuyo corte ya
+// no está en la cola (recorrido del 29/12), con las reglas de Cancelar en
+// Pedidos (pedidos.anularLosCortes). Anular cancelaba también el corte que
+// estaba en la máquina, y dejaba el terminado colgado de una venta anulada
+// —en Terminados del taller— mientras la placa ya cortada volvía al stock.
+// Vacío si no frena. Con «Rehacer» no se llama: el corte pasa a la venta
+// nueva.
+func corteQueFrenaLaAnulacion(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, pedido string) (string, error) {
+	var numero, estado string
+	// Solo los que nacieron con la venta: el corte de la cola que se trajo a
+	// cobrar ya cortado («paga al retirar», H173) no se cortó por esta venta.
+	err := q.QueryRow(ctx, `SELECT co.numero, co.estado::text FROM cutting_orders co JOIN orders o ON o.id = co.order_id
+		WHERE co.order_id = $1 AND co.estado IN ('en-proceso', 'terminado', 'retirado') AND co.created_at >= o.created_at
+		ORDER BY CASE co.estado WHEN 'retirado' THEN 0 WHEN 'en-proceso' THEN 1 ELSE 2 END, co.numero LIMIT 1`, pedido).Scan(&numero, &estado)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	switch estado {
+	case "en-proceso":
+		return "El corte " + numero + " está en la máquina: volvelo a la cola desde el taller y después anulá la venta.", nil
+	case "terminado":
+		return "El corte " + numero + " ya está terminado: la placa ya se cortó y no vuelve al stock, así que la venta no se anula.", nil
+	default:
+		return "El corte " + numero + " ya se retiró: el cliente se llevó las piezas y la venta no se anula.", nil
+	}
 }

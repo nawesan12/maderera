@@ -77,7 +77,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [numero, total, noSePuede, efectivo, sucursal, cajaAbierta, cuenta, porAfuera, cheques, renglones, facturaId, factura, facturaSinCae, cortes]
+                required: [numero, total, noSePuede, efectivo, sucursal, cajaAbierta, cuenta, porAfuera, cheques, renglones, facturaId, factura, facturaSinCae, cortes, cobraCortes]
                 properties:
                   numero: { type: string }
                   total: { type: number, format: double }
@@ -93,6 +93,7 @@ paths:
                   factura: { type: string, nullable: true }
                   facturaSinCae: { type: boolean }
                   cortes: { type: integer }
+                  cobraCortes: { type: array, items: { type: string }, description: "los cortes de otro pedido que esta venta cobra (pedido aparte): anulada, quedan sin cobrar" }
     post:
       operationId: AnularVentaDeMostrador
       requestBody:

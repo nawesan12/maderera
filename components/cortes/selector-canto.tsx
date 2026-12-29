@@ -35,6 +35,17 @@ export function contarCanto(l: LadosConCanto) {
   };
 }
 
+/**
+ * Las franjas y el cuerpo tienen la medida del dibujo, no la de un botón.
+ * Las reglas de `globals.css` que llevan todo botón del panel y de los
+ * diálogos a 40 px (44 en el teléfono, 56 en el taller) los estiraban: en la
+ * planilla del mostrador las dos franjas del largo medían 40 y se tapaban
+ * entre sí y al cuerpo, así que tocar el largo de arriba prendía el de abajo y
+ * «los 4 lados» no se podía tocar (recorrido del 29/12). En línea, para
+ * ganarle a esas reglas sin `!important`.
+ */
+const SIN_MINIMO = { minHeight: 0, minWidth: 0 } as const;
+
 export function SelectorDeCanto({
   largo,
   ancho,
@@ -88,6 +99,7 @@ export function SelectorDeCanto({
       aria-label={`Canto ${nombre}`}
       onClick={() => alCambiar({ ...lados, [cual]: !lados[cual] })}
       className={`group absolute flex cursor-pointer items-center justify-center ${clase}`}
+      style={SIN_MINIMO}
     >
       <span
         className={`transition-colors ${
@@ -132,7 +144,7 @@ export function SelectorDeCanto({
           className={`absolute rounded-[3px] border transition-colors ${
             todos ? "border-accion/40 bg-accion/10" : "border-linea bg-sitio-alt hover:border-accion/40"
           } ${chico ? "pointer-coarse:pointer-events-none" : ""}`}
-          style={{ left: 12, top: 12, width: anchoPx, height: altoPx }}
+          style={{ ...SIN_MINIMO, left: 12, top: 12, width: anchoPx, height: altoPx }}
         />
         {/* Cada lado se toca en una franja centrada en el borde. En la
             planilla, de 20 px con mouse, para dejarle lugar al cuerpo, y de

@@ -30,6 +30,8 @@ export type Prevista = {
   factura: string | null;
   facturaSinCae: boolean;
   cortes: number;
+  /** Los cortes de otro pedido que esta venta cobra (el pedido aparte). */
+  cobraCortes: string[];
 };
 
 export async function preverAnulacion(id: string): Promise<Prevista | { error: string }> {

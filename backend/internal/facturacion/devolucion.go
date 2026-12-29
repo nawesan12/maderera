@@ -323,6 +323,33 @@ func partesDeLaVenta(ctx context.Context, c consultor, pedido string, medio *str
 		&cobradoMP, &avisadoMP, &tramosEnLinea); err != nil {
 		return topesDeLaVenta{}, err
 	}
+	// De lo que entró por el banco con los recibos, lo que no es plata del
+	// pedido (revisión del 29/12):
+	//
+	//   - El cheque de un recibo que rebotó: como el de la venta del
+	//     mostrador (arriba), la nota de débito le volvió a cargar al cliente
+	//     el importe entero; no se le devuelve por afuera, y lo que la nota
+	//     cargó vuelve a la cuenta. Antes solo se restaban los rechazados de
+	//     order_payments, y el del recibo seguía contando como cobrado.
+	//   - Lo de más que el recibo dejó a favor (receipts.a_favor, el cheque
+	//     por más de lo que faltaba): está en la cuenta del cliente, no se le
+	//     devuelve por afuera. Con el cheque rebotado, la nota de débito ya lo
+	//     compensó: lo que vuelve a la cuenta es la nota menos lo de más.
+	var fueraDelBanco, aLaCuenta float64
+	if err := c.QueryRow(ctx, `
+		SELECT coalesce(sum(x.rechazado + greatest(r.a_favor - x.con_nota, 0)), 0)::float8,
+		       coalesce(sum(greatest(x.con_nota - r.a_favor, 0)), 0)::float8
+		FROM receipts r CROSS JOIN LATERAL (
+		  SELECT coalesce(sum(rp.importe) FILTER (WHERE ch.estado = 'rechazado'), 0) AS rechazado,
+		         coalesce(sum(rp.importe) FILTER (WHERE ch.estado = 'rechazado' AND EXISTS (SELECT 1 FROM account_movements m
+		           WHERE m.cheque_id = ch.id AND m.tipo = 'nota_debito')), 0) AS con_nota
+		  FROM receipt_parts rp LEFT JOIN cheques ch ON ch.id = rp.cheque_id
+		  WHERE rp.receipt_id = r.id AND rp.payment_id IS NULL AND rp.medio NOT IN ('efectivo', 'retencion')) x
+		WHERE r.estado = 'emitido' AND r.id IN `+fragmentos.RecibosDelPedido("$1::uuid")+`
+		  AND (x.rechazado > 0 OR r.a_favor > 0)`, pedido).Scan(&fueraDelBanco, &aLaCuenta); err != nil {
+		return topesDeLaVenta{}, err
+	}
+	banco = r(math.Max(0, banco-fueraDelBanco))
 	// Lo de las devoluciones «por afuera» que no fue a un recibo volvió por
 	// lo cobrado en línea.
 	libre := r(math.Max(0, enLinea-math.Max(reintegradoEnLinea, porAfuera-alBanco)))
@@ -332,7 +359,7 @@ func partesDeLaVenta(ctx context.Context, c consultor, pedido string, medio *str
 	libreMP := r(math.Min(libre, math.Max(0, cobradoMP-math.Max(avisadoMP, porAfuera-alBanco-tramosEnLinea))))
 	// La deuda ya viene neta de las devoluciones «deuda» (ACobrarDelPedido).
 	return topesDeLaVenta{caja: r(math.Max(0, efectivo-porCaja)), afuera: r(math.Max(0, banco-alBanco) + libre),
-		deuda: r(math.Max(0, deuda)), conRecibos: true, enLinea: libre, mercadoPago: libreMP}, nil
+		cuenta: r(math.Max(0, aLaCuenta-porCuenta)), deuda: r(math.Max(0, deuda)), conRecibos: true, enLinea: libre, mercadoPago: libreMP}, nil
 }
 
 // DevueltoDeLaVenta es lo que las devoluciones ya sacaron de cada medio: la
@@ -1232,6 +1259,8 @@ func reintegrarDeLosRecibos(ctx context.Context, tx pgx.Tx, pedido, devolucion s
 		FROM receipt_parts rp JOIN receipts r ON r.id = rp.receipt_id
 		WHERE r.id IN `+fragmentos.RecibosDelPedido("$1::uuid")+` AND r.estado = 'emitido' AND rp.payment_id IS NULL
 		  AND CASE WHEN $2 THEN rp.medio = 'efectivo' ELSE rp.medio NOT IN ('efectivo', 'retencion') END
+		  -- El cheque que rebotó no es plata cobrada (partesDeLaVenta).
+		  AND NOT EXISTS (SELECT 1 FROM cheques ch WHERE ch.id = rp.cheque_id AND ch.estado = 'rechazado')
 		GROUP BY rp.receipt_id, rp.medio, r.created_at ORDER BY r.created_at, rp.receipt_id, rp.medio`, pedido, enEfectivo)
 	if err != nil {
 		return 0, err

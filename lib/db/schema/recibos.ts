@@ -118,6 +118,10 @@ export const receipts = pgTable(
     repartoDeudores: numeric({ precision: 12, scale: 2 }),
     /** Lo que no tenía destino fue a Anticipos por la regla (migración 00321). */
     anticipoPorRegla: boolean().notNull().default(false),
+    /** Lo de más que dejó a favor en la cuenta (migración 01280). */
+    aFavor: numeric({ precision: 12, scale: 2 }).notNull().default("0"),
+    /** De reparto_anticipo, lo que es saldo a favor sin destino (01280). */
+    repartoLibre: numeric({ precision: 12, scale: 2 }),
   },
   (t) => [
     uniqueIndex("receipts_numero_idx").on(t.numero),

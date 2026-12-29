@@ -6231,6 +6231,26 @@ type PaymentRefund struct {
 	AsentadoAt        pgtype.Timestamptz `json:"asentadoAt"`
 }
 
+type PedidoFaltante struct {
+	ID              string             `json:"id"`
+	OrderID         string             `json:"orderId"`
+	OrderItemID     *string            `json:"orderItemId"`
+	VariantID       string             `json:"variantId"`
+	BranchID        string             `json:"branchId"`
+	Descripcion     string             `json:"descripcion"`
+	Unidad          string             `json:"unidad"`
+	Cantidad        jsmath.Num         `json:"cantidad"`
+	Repuesto        jsmath.Num         `json:"repuesto"`
+	BajoDelFisico   jsmath.Num         `json:"bajoDelFisico"`
+	Motivo          string             `json:"motivo"`
+	Nota            *string            `json:"nota"`
+	Estado          string             `json:"estado"`
+	Resolucion      *string            `json:"resolucion"`
+	CreatedByUserID *string            `json:"createdByUserId"`
+	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
+	ResueltoAt      pgtype.Timestamptz `json:"resueltoAt"`
+}
+
 type PedidoSolicitude struct {
 	ID          string     `json:"id"`
 	OrderID     string     `json:"orderId"`
@@ -6604,6 +6624,8 @@ type Receipt struct {
 	Huella                 *string      `json:"huella"`
 	AnticipoPorRegla       bool         `json:"anticipoPorRegla"`
 	AnulacionAutorizadaPor *string      `json:"anulacionAutorizadaPor"`
+	AFavor                 jsmath.Num   `json:"aFavor"`
+	RepartoLibre           *jsmath.Num  `json:"repartoLibre"`
 }
 
 type ReceiptPart struct {
@@ -6834,6 +6856,7 @@ type StockTraslado struct {
 	AnuladoPorUserID  *string            `json:"anuladoPorUserId"`
 	Clave             *string            `json:"clave"`
 	Huella            *string            `json:"huella"`
+	ParaOrderID       *string            `json:"paraOrderId"`
 }
 
 type StockTrasladoItem struct {
@@ -7158,6 +7181,23 @@ type WhatsappConversacione struct {
 	BotDerivacionTexto   *string            `json:"botDerivacionTexto"`
 	BotMotivo            *string            `json:"botMotivo"`
 	BotCarrito           json.RawMessage    `json:"botCarrito"`
+}
+
+type WhatsappDerivacione struct {
+	ID              string             `json:"id"`
+	ConversacionID  string             `json:"conversacionId"`
+	At              pgtype.Timestamptz `json:"at"`
+	Motivo          *string            `json:"motivo"`
+	Razon           string             `json:"razon"`
+	Via             string             `json:"via"`
+	Token           *string            `json:"token"`
+	EnlaceAbiertoAt pgtype.Timestamptz `json:"enlaceAbiertoAt"`
+	TomadaAt        pgtype.Timestamptz `json:"tomadaAt"`
+	TomadaPorUserID *string            `json:"tomadaPorUserId"`
+	TomadaComo      *string            `json:"tomadaComo"`
+	TerminadaAt     pgtype.Timestamptz `json:"terminadaAt"`
+	TerminadaComo   *string            `json:"terminadaComo"`
+	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
 }
 
 type WhatsappMensaje struct {

@@ -180,6 +180,12 @@ type EventoDeCuenta struct {
 	// cuenta antes de él (+Inf si no se sabe: SaldoAFavorBancarizado).
 	Desde    time.Time
 	EnCuenta float64
+	// Del recibo: lo de más que dejó a favor en la cuenta (receipts.a_favor:
+	// el cheque o la transferencia por más de lo que le faltaba a un pedido,
+	// o el recibo aparte de lo de más de una transferencia), y del reparto
+	// fijado, la parte de su anticipo que es ese saldo a favor sin destino
+	// (receipts.reparto_libre). Ver LoQueQuedaAFavor.
+	AFavor, Libre float64
 }
 
 // Pase es lo que un recibo había mandado al B y pasa a Anticipos de clientes
@@ -270,6 +276,9 @@ type ResultadoDelReparto struct {
 	// PorRegla son los recibos cuyo excedente sin destino fue a Anticipos
 	// por la regla (receipts.anticipo_por_regla).
 	PorRegla map[string]bool
+	// Libres es, de los recibos calculados, la parte de su anticipo que es
+	// saldo a favor sin destino (receipts.reparto_libre, LoQueQuedaAFavor).
+	Libres map[string]float64
 	// ChequesBlanco es lo que cada cheque cobrado con un recibo lleva al
 	// archivo del estudio (el resto es del B), con los pases incluidos.
 	ChequesBlanco map[string]float64
@@ -352,6 +361,45 @@ func SaldoAFavorBancarizado(rep Reparto, partes []ParteCobrada, total, deudaAnte
 	return rep
 }
 
+// LoQueQuedaAFavor es, del recibo que dejó algo a favor en la cuenta
+// (e.AFavor), cuánto de su anticipo es saldo a favor sin destino, y su
+// reparto con eso: base es lo que dio RepartoDeRecibo y rep, lo que quedó
+// después de las reglas.
+//
+// Lo de más del cheque por $ 150.000 de un pedido de contado de $ 100.000
+// iba al B: SaldoAFavorBancarizado no corría en un recibo con pedido, y el
+// reparto quedaba en Anticipo 100.000 (la seña) y B 50.000, como si hubiera
+// pagado una venta sin factura (revisión del 29/12). La venta con factura
+// que después pagaba ese saldo a favor quedaba abierta en Deudores. Ahora lo
+// de más bancarizado va a Anticipos, como el saldo a favor que deja un cobro
+// desde la ficha, y queda sin destino: se aplica a la próxima factura del
+// cliente, no a la del pedido. Lo mismo en el pedido a cuenta corriente.
+//
+// Es saldo a favor lo que el recibo bajó de la cuenta (e.EnCuenta lo trae
+// descontado, ver enCuentaDelRecibo) por encima de lo que la cuenta debía,
+// y hasta e.AFavor. Del recibo con pedido, solo lo que el reparto mandaba al
+// B en partes bancarizadas (o lo que la regla ya pasó a Anticipos): el
+// efectivo de más sigue la regla, como en la ficha, y la seña sigue siendo
+// del pedido. El recibo sin pedido (el aparte de la transferencia de más,
+// que llega con el pedido ya cobrado) es todo a favor: lo que el reparto
+// tomó como seña de un pedido abierto tampoco lo es, porque ese pedido ya
+// está pagado (revisión del 29/12: la seña se aplicaba a la factura del
+// pedido, que ya cancelaba el pago, y Deudores quedaba en negativo).
+func LoQueQuedaAFavor(base, rep Reparto, e EventoDeCuenta) (Reparto, float64) {
+	if e.AFavor <= 0.005 || math.IsInf(e.EnCuenta, 1) || math.IsNaN(e.EnCuenta) {
+		return rep, 0
+	}
+	sobra := jsmath.Redondear2(min(e.AFavor, e.Monto-max(e.EnCuenta, 0)))
+	if sobra <= 0.005 {
+		return rep, 0
+	}
+	if e.PedidoDelRecibo == "" {
+		return rep, jsmath.Redondear2(min(sobra, max(jsmath.Redondear2(rep.Anticipo-min(e.Reservado, rep.Anticipo)), 0)))
+	}
+	rep = SaldoAFavorBancarizado(rep, e.Partes, e.Monto, jsmath.Redondear2(e.Monto-sobra))
+	return rep, jsmath.Redondear2(min(sobra, max(jsmath.Redondear2(rep.Anticipo-base.Anticipo), 0)))
+}
+
 // ExcedenteAAnticipos pasa a Anticipos lo que el reparto mandaba al B sin
 // destino (todo el B menos los cheques del circuito B, que siguen ahí): las
 // reglas «cobro_antes_de_facturar» y «excedente_cuenta_corriente» en
@@ -428,7 +476,7 @@ func RepartirCobros(eventos []EventoDeCuenta) ResultadoDelReparto {
 		return a.ID < b.ID
 	})
 	res := ResultadoDelReparto{Recibos: map[string]Reparto{}, Anulados: map[string]bool{}, Deudores: map[string]float64{}, Anticipos: map[string]float64{},
-		MovimientosDeDeudores: map[string][]Movimiento{}, PorRegla: map[string]bool{}, ChequesBlanco: map[string]float64{},
+		MovimientosDeDeudores: map[string][]Movimiento{}, PorRegla: map[string]bool{}, Libres: map[string]float64{}, ChequesBlanco: map[string]float64{},
 		Rechazos: map[string]Reparto{}, Pasado: map[string]float64{}}
 	r2 := jsmath.Redondear2
 	bolsas := map[string][]*Bolsa{}
@@ -489,9 +537,11 @@ func RepartirCobros(eventos []EventoDeCuenta) ResultadoDelReparto {
 				}
 			}
 			rep := RepartoDeRecibo(deudores, e.Monto, e.Retencion, e.Negro, e.Pendiente, porFacturar, e.Reservado)
+			aFavor := e.Libre
 			if e.Guardado != nil {
 				rep = *e.Guardado
 			} else {
+				base := rep
 				if e.ExcedenteAAnticipo {
 					if nuevo := ExcedenteAAnticipos(rep, e.Negro); nuevo != rep {
 						rep = nuevo
@@ -502,6 +552,13 @@ func RepartirCobros(eventos []EventoDeCuenta) ResultadoDelReparto {
 						rep = nuevo
 						res.PorRegla[e.ID] = true
 					}
+				}
+				// Lo de más que quedó a favor: sin destino, y sin marcar el
+				// recibo con la regla (la seña de su pedido sigue siendo seña,
+				// y vuelve al B si el pedido se entrega sin factura).
+				rep, aFavor = LoQueQuedaAFavor(base, rep, e)
+				if aFavor > 0.005 {
+					res.Libres[e.ID] = aFavor
 				}
 				res.Calculados = append(res.Calculados, e.ID)
 			}
@@ -534,6 +591,11 @@ func RepartirCobros(eventos []EventoDeCuenta) ResultadoDelReparto {
 						sena = r2(min(rep.Anticipo, max(porFacturar, 0)))
 					}
 					libre = r2(rep.Anticipo - sena)
+				}
+				// Lo de más que el recibo dejó a favor (LoQueQuedaAFavor) no
+				// espera ningún pedido: va a la próxima factura del cliente.
+				if l := r2(min(aFavor, rep.Anticipo)); l > libre {
+					libre, sena = l, r2(rep.Anticipo-l)
 				}
 				if sena > 0.005 {
 					// Sin nada a lo que esperar (la retención sola de un cliente
@@ -709,25 +771,41 @@ const claveDeRecibo = `coalesce('c:' || r.customer_id::text,
 	'p:' || r.order_id::text,
 	'r:' || r.id::text)`
 
+// deudaAntesDelRecibo es la deuda de la cuenta del cliente del recibo `r`
+// sin él (SaldoAFavorBancarizado).
+const deudaAntesDelRecibo = `coalesce((SELECT sum(am.monto) FROM account_movements am
+        WHERE am.customer_id = r.customer_id AND am.receipt_id IS DISTINCT FROM r.id
+          AND NOT (am.tipo = 'pago' AND am.referencia = r.numero) AND am.created_at <= r.created_at), 0)`
+
+// enCuentaDelRecibo es la columna en_cuenta del recibo sin el reparto
+// guardado: la deuda de la cuenta antes de él. Del que tiene pedido y dejó
+// algo a favor (LoQueQuedaAFavor), corrida para que el total del recibo
+// menos ella sea lo que bajó de la cuenta por encima de esa deuda: el de
+// contado baja solo lo de más (su movimiento atado), el de cuenta corriente,
+// el total. +Inf es «no se sabe» (sin cliente).
+const enCuentaDelRecibo = `CASE WHEN {G} AND r.customer_id IS NOT NULL AND r.order_id IS NULL THEN ` + deudaAntesDelRecibo + `
+      WHEN {G} AND r.customer_id IS NOT NULL AND r.a_favor > 0.005 THEN greatest(` + deudaAntesDelRecibo + `, 0) + r.total
+        - coalesce((SELECT -am.monto FROM account_movements am WHERE am.id = r.account_movement_id), 0)
+      ELSE 'Infinity' END::float8`
+
 // columnasDelRecibo son las del recibo que agregó el mes simulado: sus
 // partes, su pedido y lo que cobró de facturas que ese día esperaban el CAE
-// (solo si no tiene el reparto guardado: {G}).
+// (solo si no tiene el reparto guardado: {G}), con lo que dejó a favor y,
+// del reparto guardado, lo que es saldo a favor (LoQueQuedaAFavor).
 const columnasDelRecibo = `(SELECT coalesce(json_agg(json_build_object('medio', x.medio::text, 'importe', x.importe::float8,
       'negro', coalesce(ch.circuito = 'negro', false), 'cheque', coalesce(x.cheque_id::text, '')) ORDER BY x.orden, x.id), '[]'::json)
      FROM receipt_parts x LEFT JOIN cheques ch ON ch.id = x.cheque_id WHERE x.receipt_id = r.id),
     coalesce(r.order_id::text, ''),
     CASE WHEN {G} THEN (SELECT json_build_object('monto', coalesce(sum(ip.monto), 0)::float8,
-        'destinos', coalesce(array_agg(DISTINCT 'i:' || i.id::text), '{}'))
+        'destinos', coalesce(array_agg(DISTINCT 'i:' || i.id::text), '{}'), 'aFavor', r.a_favor::float8, 'libre', 0)
       FROM invoice_payments ip JOIN invoices i ON i.id = ip.invoice_id
       WHERE ip.receipt_id = r.id AND ip.medio <> 'cuenta_corriente' AND i.tipo::text NOT LIKE 'nota_credito%' AND i.estado <> 'borrador'
         AND CASE WHEN i.cae IS NULL THEN i.estado IN ('emitida', 'rechazada')
                  ELSE coalesce((SELECT max(l.created_at) FROM arca_log l WHERE l.invoice_id = i.id AND l.exito
-                                 AND l.operacion IN ('FECAESolicitar', 'FECompConsultar')), i.fecha_emision) > r.created_at END) END,
+                                 AND l.operacion IN ('FECAESolicitar', 'FECompConsultar')), i.fecha_emision) > r.created_at END)
+      ELSE json_build_object('monto', 0, 'destinos', '{}'::text[], 'aFavor', r.a_favor::float8, 'libre', coalesce(r.reparto_libre, 0)::float8) END,
     '', '', NULL::timestamptz,
-    CASE WHEN {G} AND r.customer_id IS NOT NULL AND r.order_id IS NULL THEN coalesce((SELECT sum(am.monto) FROM account_movements am
-        WHERE am.customer_id = r.customer_id AND am.receipt_id IS DISTINCT FROM r.id
-          AND NOT (am.tipo = 'pago' AND am.referencia = r.numero) AND am.created_at <= r.created_at), 0)
-      ELSE 'Infinity' END::float8`
+    ` + enCuentaDelRecibo
 
 // DeudaSinComprobante: el movimiento `m` de la cuenta de un cliente es deuda
 // (o un crédito) cargada a mano, sin comprobante ni recibo ni cheque: el
@@ -1123,6 +1201,8 @@ func leerEventos(rs pgx.Rows) ([]EventoDeCuenta, error) {
 	var reservado *struct {
 		Monto    float64  `json:"monto"`
 		Destinos []string `json:"destinos"`
+		AFavor   float64  `json:"aFavor"`
+		Libre    float64  `json:"libre"`
 	}
 	var desde *time.Time
 	_, err := pgx.ForEachRow(rs, []any{&e.Clave, &e.Fecha, &tipo, &e.ID, &e.Monto, &e.Retencion, &e.Negro, &e.Pendiente, &rd, &ra, &rb,
@@ -1136,9 +1216,12 @@ func leerEventos(rs pgx.Rows) ([]EventoDeCuenta, error) {
 		if rd != nil && ra != nil && rb != nil {
 			x.Guardado = &Reparto{Deudores: *rd, Anticipo: *ra, B: *rb}
 		}
-		x.Reservado, x.Reservados = 0, nil
+		x.Reservado, x.Reservados, x.AFavor, x.Libre = 0, nil, 0, 0
 		if reservado != nil && reservado.Monto > 0.005 {
 			x.Reservado, x.Reservados = reservado.Monto, append([]string(nil), reservado.Destinos...)
+		}
+		if reservado != nil {
+			x.AFavor, x.Libre = reservado.AFavor, reservado.Libre
 		}
 		x.Desde = time.Time{}
 		if desde != nil {
@@ -1195,8 +1278,14 @@ func FijarReparto(ctx context.Context, tx pgx.Tx, recibo string) (Reparto, error
 	// Si la regla movió algo, el recibo queda marcado: su anticipo va a su
 	// pedido (o a la próxima factura) aunque no hubiera nada pendiente.
 	porRegla := res.PorRegla[recibo]
+	// Lo que es saldo a favor sin destino (LoQueQuedaAFavor): nulo si nada.
+	var libre *string
+	if l := res.Libres[recibo]; l > 0.005 {
+		f := jsmath.Fijo2(l)
+		libre = &f
+	}
 	if _, err = tx.Exec(ctx, `UPDATE receipts SET reparto_deudores = $2::numeric, reparto_anticipo = $3::numeric, reparto_b = $4::numeric,
-		anticipo_por_regla = $5 WHERE id = $1`, recibo, jsmath.Fijo2(rep.Deudores), jsmath.Fijo2(rep.Anticipo), jsmath.Fijo2(rep.B), porRegla); err != nil {
+		anticipo_por_regla = $5, reparto_libre = $6::numeric WHERE id = $1`, recibo, jsmath.Fijo2(rep.Deudores), jsmath.Fijo2(rep.Anticipo), jsmath.Fijo2(rep.B), porRegla, libre); err != nil {
 		return rep, err
 	}
 	return rep, marcarCheques(ctx, tx, recibo, rep.Blanco())
@@ -1241,8 +1330,13 @@ func FijarRepartosDeAntes(ctx context.Context, tx pgx.Tx) ([]string, error) {
 	lote := &pgx.Batch{}
 	for _, id := range res.Calculados {
 		r := res.Recibos[id]
-		lote.Queue(`UPDATE receipts SET reparto_deudores = $2::numeric, reparto_anticipo = $3::numeric, reparto_b = $4::numeric
-			WHERE id = $1 AND reparto_deudores IS NULL`, id, jsmath.Fijo2(r.Deudores), jsmath.Fijo2(r.Anticipo), jsmath.Fijo2(r.B))
+		var libre *string
+		if l := res.Libres[id]; l > 0.005 {
+			f := jsmath.Fijo2(l)
+			libre = &f
+		}
+		lote.Queue(`UPDATE receipts SET reparto_deudores = $2::numeric, reparto_anticipo = $3::numeric, reparto_b = $4::numeric,
+			reparto_libre = $5::numeric WHERE id = $1 AND reparto_deudores IS NULL`, id, jsmath.Fijo2(r.Deudores), jsmath.Fijo2(r.Anticipo), jsmath.Fijo2(r.B), libre)
 	}
 	if lote.Len() > 0 {
 		if err := tx.SendBatch(ctx, lote).Close(); err != nil {

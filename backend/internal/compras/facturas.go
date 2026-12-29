@@ -975,12 +975,16 @@ func (s *Servicio) CorregirFactura(ctx context.Context, ses *auth.Sesion, id str
 	}
 	var antes facturaBloqueada
 	var diferencia float64
+	var mesAntes string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		f, err := bloquearFactura(ctx, tx, id)
 		if err != nil {
 			return err
 		}
 		antes = f
+		if err := tx.QueryRow(ctx, `SELECT mes_de_dia(fecha_emision) FROM purchase_invoices WHERE id = $1`, id).Scan(&mesAntes); err != nil {
+			return err
+		}
 		if f.anulada {
 			return fallo("Esa factura está anulada: no se corrige.")
 		}
@@ -1044,6 +1048,9 @@ func (s *Servicio) CorregirFactura(ctx context.Context, ses *auth.Sesion, id str
 			"Corrección de la factura: "+motivo, ses.UserID, id)
 		return err
 	})
+	if mes, cerrado := plataforma.MesCerrado(err); cerrado {
+		return "", fallo(mensajeDeCompraCerrada(antes.tipo, mes, mes == mesAntes))
+	}
 	if err != nil {
 		return "", errorDeFactura(err)
 	}
@@ -1061,6 +1068,24 @@ func (s *Servicio) CorregirFactura(ctx context.Context, ses *auth.Sesion, id str
 		return "Factura corregida.", nil
 	}
 	return "Factura corregida: la cuenta de " + antes.proveedor + " se ajustó en " + Monto(diferencia) + ".", nil
+}
+
+// mensajeDeCompraCerrada es el porqué de una corrección que el candado del
+// mes cerrado frenó (01310), con el camino correcto: lo fiscal de un mes que
+// ya tiene el estudio no se reescribe; si vino mal, va un comprobante nuevo
+// con fecha de hoy.
+func mensajeDeCompraCerrada(tipo, mes string, eraDeEseMes bool) string {
+	cual := "La factura"
+	if strings.HasPrefix(tipo, "nota_credito") {
+		cual = "La nota de crédito"
+	} else if strings.HasPrefix(tipo, "nota_debito") {
+		cual = "La nota de débito"
+	}
+	if !eraDeEseMes {
+		return "La fecha nueva es de " + plataforma.NombreDelMes(mes) + ", que está cerrado: el comprobante no puede pasar a ese mes."
+	}
+	return cual + " es de " + plataforma.NombreDelMes(mes) + ", que está cerrado: el tipo, los importes, el CAE y el número ya los tiene el estudio. " +
+		"Si vino mal, pedile al proveedor una nota de crédito o de débito y cargala con fecha de hoy."
 }
 
 // AnularFactura deshace una factura cargada por error, con el molde de

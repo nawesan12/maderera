@@ -831,8 +831,11 @@ func (s *Servicio) CambiarEstado(ctx context.Context, ses *auth.Sesion, id, nuev
 	}
 	// Lo que pasó, con el número del cheque: «Estado actualizado.» no decía
 	// qué se había hecho ni con cuál (la tarde de la dueña).
-	nombre := "El cheque " + cheque.Numero
+	// Con «N°», como lo escribe el glosario y el título del diálogo.
+	nombre := "El cheque N° " + cheque.Numero
 	switch hacia {
+	case "anulado":
+		return ResultadoDeCobro{Ok: nombre + " quedó anulado."}, nil
 	case "depositado":
 		return ResultadoDeCobro{Ok: nombre + " quedó depositado. Falta que el banco lo acredite."}, nil
 	case "acreditado":

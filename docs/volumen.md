@@ -566,8 +566,13 @@ conexión (la Caja del mes cerrado se movía $ 45.980), en el CAE recuperado
   fecha es la del cambio de estado y su circuito el del reparto guardado, que
   no cambian.
 - Una escritura nueva que deje una fecha en un mes cerrado sin pasar por
-  esto. La huella de `saldos_de_apertura` sigue mirando lo cargado después
-  con fecha de antes como segunda línea, y la prueba es donde se suma.
+  esto. La revisión de lo cerrado (`revision_de_cerrados`, 01290) mira lo
+  cargado después con fecha de antes como segunda línea y muestra el mes
+  como «cerró distinto», y la prueba es donde se suma. Desde la 01290,
+  `saldos_de_apertura` suma los asientos congelados: un motor nuevo no
+  mueve lo cerrado, y lo que calcula distinto entra como ajuste en el
+  primer mes abierto (docs/cuadre-de-los-numeros.md, «Un mes cerrado no
+  cambia, aunque cambie el sistema»).
 
 ### El retiro que llega con el turno ya contado (23/12/2026, sin migración)
 

@@ -11,7 +11,8 @@ import (
 // Los asientos de un mes cerrado se guardan al cerrarlo y desde ahí se leen
 // (00471, entrega A de la repasada contable): lo que se le mandó al estudio
 // no cambia aunque después cambie una regla. El mes abierto se sigue
-// calculando al vuelo.
+// calculando al vuelo. Desde la 01290 también el paquete entero, y lo
+// acumulado de los meses cerrados sale de estos asientos (lo_cerrado.go).
 
 // asientoGuardado es Asiento con lo que el JSON de la API no lleva: si la
 // fecha es un instante (el CSV la pasa a hora argentina).

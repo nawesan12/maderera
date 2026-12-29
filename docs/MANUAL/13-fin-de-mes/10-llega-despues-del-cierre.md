@@ -17,4 +17,4 @@ para: admin, contador
 
 > Ojo: si reabrís un mes, cerralo de nuevo cuando termines. Al cerrarlo otra vez, el contador recibe lo que tenga ese mes en ese momento.
 
-Ver también: [¿Cómo cierro el mes?](cerrar-mes)
+Ver también: [¿Cómo cierro el mes?](cerrar-mes), [¿Qué hago si el cierre dice que un mes cerró distinto?](mes-cerrado-distinto)

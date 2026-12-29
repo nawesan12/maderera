@@ -51,25 +51,24 @@ import (
 // y compara, después de cada una, los asientos armados de nuevo con los
 // congelados y esto contra sumar desde el principio.
 //
-// La huella descarta lo guardado si igual cambia algo que mueva esas sumas:
-//
-//   - **Los meses.** Solo se guarda hasta un mes cerrado, y solo si todos los
-//     meses desde el primero con movimientos también lo están. La huella
-//     lleva cuándo se cerró cada uno: el mes reabierto y vuelto a cerrar es
-//     otra huella (y reabrirlo borra lo guardado de ese mes).
-//   - **Las reglas** (site_settings entera) y **el binario**: una regla o un
-//     cambio en cómo se arma un asiento cambian toda la historia.
-//   - **Lo cargado después con fecha de antes** (controlesDeLaHistoria): la
-//     liquidación de la tarjeta, el cobro acreditado o conciliado antes de
-//     su alta, una factura o un cobro de factura con fecha vieja. Con la
-//     01180 no deberían aparecer en un mes cerrado; queda como segunda
-//     línea, por si una escritura nueva se olvida del mes.
+// **Desde la 01290, lo guardado sale de lo congelado** (lo_cerrado.go): es
+// la suma de los asientos congelados de cada mes cerrado (sumarCongelado),
+// no de armarlos de nuevo. Antes la huella llevaba el sha del binario y las
+// reglas: al desplegar un motor nuevo, lo de los meses cerrados se armaba
+// de nuevo con él y dejaba de ser lo que se le mandó al estudio. Ahora la
+// huella son solo los meses: solo se guarda hasta un mes cerrado, y solo si
+// todos los meses desde el primero con movimientos también lo están; lleva
+// cuándo se cerró cada uno (el mes reabierto y vuelto a cerrar es otra
+// huella, y reabrirlo borra lo guardado de ese mes) y la regla de los
+// depósitos, que decide si se sigue CajaLoQueHay. Lo que esta versión
+// calcula distinto de lo congelado lo ve revisarCerrados (con la huella de
+// antes: el binario, las reglas, los cierres y lo cargado después con fecha
+// de antes, controlesDeLaHistoria) y entra como ajuste en el primer mes
+// abierto (ajusteDeLoCerrado).
 //
 // Lo que no cubre: una escritura nueva que deje una fecha en un mes cerrado
-// sin pasar por esto. Si aparece, TestUnMesCerradoNoCambia es donde se suma.
-// Y los asientos de un mes cerrado que dependen del reparto: se arman con el
-// reparto hasta el fin del período, que mira cada recibo con lo que pasó
-// hasta su fecha (TestVolumenAsientosYHastaDelReparto).
+// sin pasar por esto. Si aparece, TestUnMesCerradoNoCambia es donde se suma
+// (y la revisión de lo cerrado la muestra como un mes que cerró distinto).
 
 // acumulado son las sumas de la historia hasta un instante.
 type acumulado struct {
@@ -186,10 +185,6 @@ type saldoGuardado struct {
 	saldos acumulado
 }
 
-// guardado es lo acumulado hasta el último mes cerrado que termina antes de
-// `hasta` y sirve (ver arriba). Si no está guardado, o cambió su huella, lo
-// arma desde el anterior que sirva (o desde el principio) y lo guarda. Sin
-// ningún mes que sirva, ok es falso y se suma desde el principio.
 // usarSaldosGuardados prende el atajo. Se apagó el 23/12/2026 porque un mes
 // cerrado todavía recibía escrituras que la huella no veía (la venta sin
 // conexión que sincroniza después del cierre, el CAE recuperado con la fecha
@@ -198,6 +193,11 @@ type saldoGuardado struct {
 // TestUnMesCerradoNoCambia lo garantiza: prendido.
 var usarSaldosGuardados = true
 
+// guardado es lo acumulado hasta el último mes cerrado que termina antes de
+// `hasta` y sirve (ver arriba). Si no está guardado, o cambió su huella, lo
+// suma de lo congelado desde el anterior que sirva (o desde el principio) y
+// lo guarda. Sin ningún mes que sirva, ok es falso y se suma desde el
+// principio.
 func (s *Servicio) guardado(ctx context.Context, hasta time.Time, loQueHay bool) (saldoGuardado, bool, error) {
 	cadena, err := s.mesesQueSirven(ctx, hasta)
 	if err != nil || len(cadena) == 0 {

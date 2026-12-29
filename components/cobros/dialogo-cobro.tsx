@@ -92,9 +92,11 @@ export function DialogoCobro({
   /** Ofrece la retención sufrida como un medio más (regla retencion_en_el_cobro). */
   conRetencion?: boolean;
   /**
-   * Con un pedido: lo de más puede quedar a favor. Solo el pedido a cuenta
-   * corriente con cliente, cuyo recibo va a la cuenta (Go, topeDelCobro); el
-   * de contado no lo cobra, y el botón ofrecía «Dejar $ X a favor» igual.
+   * Con un pedido: lo de más queda a favor con cualquier medio. Solo el
+   * pedido a cuenta corriente con cliente, cuyo recibo va a la cuenta (Go,
+   * topeDelCobro). El de contado con cliente lo deja a favor si se paga con
+   * lo que no se parte (un cheque, una transferencia): el efectivo de más es
+   * vuelto y la tarjeta se pasa por lo que falta.
    */
   aFavor?: boolean;
 }) {
@@ -121,6 +123,8 @@ export function DialogoCobro({
   // queda a favor (M2S4-025: el recibo salía con $ 300.000 de más sin que
   // nadie lo confirmara).
   const [suma, setSuma] = useState(0);
+  // Si algún renglón se cobra justo (efectivo, tarjeta): eso no queda a favor.
+  const [partibles, setPartibles] = useState(medio === "efectivo");
 
   // Cada vez que se abre, de su botón o de afuera («Cobrar y entregar»),
   // nace una clave nueva y se olvida la caja del cobro anterior.
@@ -235,9 +239,18 @@ export function DialogoCobro({
   }
 
   const deMas = aCobrar > 0 ? Math.round((suma - aCobrar) * 100) / 100 : 0;
-  // Desde la ficha, lo de más queda a favor; desde un pedido, solo si su
-  // recibo va a la cuenta. Si no, no se cobra: se cobra lo que falta.
-  const sobra = deMas > 0 && (pedido != null || orderId != null) && !aFavor;
+  // Desde la ficha, lo de más queda a favor; desde un pedido, si su recibo
+  // va a la cuenta, o si tiene cliente y lo de más es de un cheque o una
+  // transferencia, que no se parten. Si no, se cobra lo que falta.
+  const sobra =
+    deMas > 0 && (pedido != null || orderId != null) && !aFavor && !(customerId && !partibles);
+  const porQueSobra = !sobra
+    ? null
+    : partibles
+      ? customerId
+        ? "El efectivo de más es vuelto y la tarjeta se pasa por lo que falta: cobrá lo que falta."
+        : "Cobrá lo que falta y devolvé la diferencia."
+      : `Son ${formatearMonto(deMas)} más que lo que falta: cargá el pedido a un cliente para dejarle lo de más a favor, o cobrá con otro medio.`;
 
   const titulo = pedido
     ? `Cobrar ${pedido.numero}`
@@ -298,6 +311,7 @@ export function DialogoCobro({
             medios={conRetencion ? MEDIOS_CON_RETENCION : undefined}
             medioInicial={medio}
             onEfectivo={setConEfectivo}
+            onPartibles={setPartibles}
             onTotal={setSuma}
           />
 
@@ -380,9 +394,7 @@ export function DialogoCobro({
 
           {sobra && (
             <p id={`de-mas-${clave}`} className="estado-problema text-base font-medium">
-              {customerId
-                ? "Cobrá lo que falta. Lo de más, desde la ficha del cliente: le queda a favor."
-                : "Cobrá lo que falta y devolvé la diferencia."}
+              {porQueSobra}
             </p>
           )}
 

@@ -140,6 +140,7 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 	err := plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		var p *sqlc.PedidoParaCobrarRow
+		var aFavor float64
 		if pedido != "" {
 			// El pedido tomado primero y leído después, en otra consulta,
 			// como CobrarPedido y Acreditar (casos sin señal y a la vez, 13):
@@ -186,7 +187,7 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 				if falta, err = topeDeLaCuenta(ctx, tx, falta, fuera, &cliente); err != nil {
 					return err
 				}
-				if err := topeDelCobro(p.Numero, falta, TotalDePartes(importes(partes)), true, !fuera); err != nil {
+				if aFavor, err = topeDelCobro(p.Numero, falta, partes, true, !fuera); err != nil {
 					return err
 				}
 			}
@@ -236,6 +237,7 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 				FROM orders o WHERE o.id = $1`, p.ID).Scan(&c.FueraDeLaCuenta); err != nil {
 				return err
 			}
+			c.AFavor = aFavor
 		}
 		c.Concepto = &texto
 		var err error
@@ -297,7 +299,7 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 		desc += " (pedido " + numeroPedido + ")"
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCobrar, "cliente", cliente, desc, map[string]any{"receiptId": r.ReceiptID})
-	return ResultadoDeCobro{Ok: "Recibo " + r.Numero + " emitido.", Aviso: r.Aviso, ReceiptID: &r.ReceiptID}, nil
+	return ResultadoDeCobro{Ok: ReciboEmitidoOk(r), Aviso: r.Aviso, ReceiptID: &r.ReceiptID}, nil
 }
 
 // cobradoPorMercadoPago dice si alguna parte del recibo es un pago de Mercado

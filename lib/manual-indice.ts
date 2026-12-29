@@ -149,6 +149,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "cheques-que-vencen": ["admin"],
   "anular-recibo": ["admin","vendedor"],
   "cobro-con-retenciones": ["admin"],
+  "cheque-de-mas": ["admin","vendedor"],
   "abrir-caja": ["admin","vendedor"],
   "sacar-plata": ["admin","vendedor"],
   "pagar-gasto-caja": ["admin","vendedor"],

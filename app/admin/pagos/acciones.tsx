@@ -20,6 +20,7 @@ import { boton } from "@/components/ui/boton";
 import { CampoImporte } from "@/components/admin/campo-importe";
 import { formatearImporte, importeDelCampo, importeIlegible, importeParaElCampo } from "@/lib/formato";
 import { loQueQueda } from "@/lib/pagos/conciliar";
+import { dejarBorrador } from "@/lib/whatsapp/borrador";
 const inicial: EstadoAccionPago = {};
 
 
@@ -119,8 +120,12 @@ export function AccionesCobro({
                 duration: 15_000,
                 action: {
                   label: "Avisarle por WhatsApp",
-                  onClick: () =>
-                    router.push(`/admin/whatsapp?chat=${whatsapp.conversacionId}&texto=${encodeURIComponent(texto)}`),
+                  // El mensaje va por sessionStorage, no por la dirección
+                  // (lib/whatsapp/borrador).
+                  onClick: () => {
+                    dejarBorrador(whatsapp.conversacionId, texto);
+                    router.push(`/admin/whatsapp?chat=${whatsapp.conversacionId}`);
+                  },
                 },
               }
             : undefined,

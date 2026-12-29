@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"mjbj/internal/api/cajaapi"
 	"mjbj/internal/api/checkoutapi"
 	"mjbj/internal/api/entregasapi"
@@ -54,6 +55,7 @@ import (
 	"mjbj/internal/clientes"
 	"mjbj/internal/cobros"
 	"mjbj/internal/compras"
+	"mjbj/internal/conector"
 	"mjbj/internal/contenido"
 	"mjbj/internal/cortes"
 	"mjbj/internal/cuentas"
@@ -92,6 +94,7 @@ type configAPI struct {
 	Push     push.Config
 	Campanas campanas.Config
 	Pagos    pagos.Config
+	Conector conector.Config
 }
 
 // Los topes de los pools de la API (tanda T8). Sin ellos, una consulta que se
@@ -750,5 +753,45 @@ func correrAPI() error {
 	// pero tampoco molesta (sin cookie no toca la base).
 	// El panel, cerrado antes de validar el contrato (ver auth.Panel).
 	h = auth.Panel(cfg.Interna)(h)
-	return plataforma.Servir(cfg.Escuchar, plataforma.Cadena(sesiones.Middleware(h), log), log)
+
+	// El conector de Claude (servidor MCP con OAuth, internal/conector): sus
+	// herramientas llaman a `h` con la sesión del token, sin la cookie.
+	contratos, err := todosLosContratos()
+	if err != nil {
+		return err
+	}
+	con := conector.Nuevo(pool, sesiones, lim, log, cfg.Conector, cfg.Auth.URL, h, servicioDeReportes).ConContratos(contratos)
+	if f := con.Faltan(); len(f) > 0 {
+		return fmt.Errorf("conector: herramientas sin su ruta en los contratos: %v", f)
+	}
+	conPanel := sesiones.Middleware(h)
+	afuera := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if conector.Es(r.URL.Path) {
+			con.ServeHTTP(w, r)
+			return
+		}
+		conPanel.ServeHTTP(w, r)
+	})
+	return plataforma.Servir(cfg.Escuchar, plataforma.Cadena(afuera, log), log)
+}
+
+// todosLosContratos son los contratos de la API (el conector arma el
+// esquema de cada herramienta con los parámetros de su ruta).
+func todosLosContratos() ([]*openapi3.T, error) {
+	fs := []func() (*openapi3.T, error){sesionapi.GetSwagger, catalogoapi.GetSwagger, contenidoapi.GetSwagger, productosapi.GetSwagger,
+		stockapi.GetSwagger, preciosapi.GetSwagger, cuentasapi.GetSwagger, bitacoraapi.GetSwagger, portalapi.GetSwagger,
+		existenciaapi.GetSwagger, buscadorapi.GetSwagger, facturacionapi.GetSwagger, documentosapi.GetSwagger, cortesapi.GetSwagger,
+		comprasapi.GetSwagger, whatsappapi.GetSwagger, campanasapi.GetSwagger, profesionalesapi.GetSwagger, mostradorapi.GetSwagger,
+		ventasapi.GetSwagger, entregasapi.GetSwagger, cajaapi.GetSwagger, reportesapi.GetSwagger, migracionapi.GetSwagger,
+		checkoutapi.GetSwagger, pagosapi.GetSwagger, presenciaapi.GetSwagger}
+	fs = append(fs, contratosDeLosCasosLN...)
+	out := make([]*openapi3.T, 0, len(fs))
+	for _, f := range fs {
+		s, err := f()
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
 }

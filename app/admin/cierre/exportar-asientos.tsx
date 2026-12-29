@@ -89,12 +89,12 @@ export function ExportarAsientos({
               onClick={() => setAbierto(false)}
               className={boton({ tono: "secundario", tamano: "grande" })}
             >
-              Mejor los reviso
+              Volver
             </button>
             <a
               href={href}
               onClick={() => setAbierto(false)}
-              className="inline-flex h-11 items-center rounded-lg boton-accion px-4 text-base font-medium"
+              className={boton({ tamano: "grande" })}
             >
               Bajar el archivo igual
             </a>

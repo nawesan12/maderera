@@ -37,8 +37,8 @@ test("el libro IVA ventas y su CSV", async ({ page }) => {
   expect(csv.headers()["content-disposition"]).toContain("libro-iva-ventas-2026-10.csv");
   const texto = (await csv.body()).toString("utf8");
   expect(texto.startsWith("\ufeff")).toBe(true);
-  expect(texto).toContain('"Fecha";"Tipo";"Numero";"Cliente";"CUIT"');
-  expect(texto).toContain('"TOTALES"');
+  expect(texto).toContain('"Fecha";"Tipo";"Número";"Cliente";"CUIT"');
+  expect(texto).toContain('"Totales"');
 });
 
 test("la nueva factura rechaza un CUIT mal escrito sin emitir nada", async ({ page }) => {

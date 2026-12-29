@@ -28,9 +28,9 @@ func CsvLibroIva(l Libro) string {
 	}
 	t := l.Totales
 	return csvexcel.ArmarCsv(
-		[]string{"Fecha", "Tipo", "Numero", "Cliente", "CUIT", "Condicion IVA", "Neto", "IVA 21%", "IVA 10,5%", "IVA 27%", "Exento", "Percepciones", "Total", "CAE"},
+		[]string{"Fecha", "Tipo", "Número", "Cliente", "CUIT", "Condición IVA", "Neto", "IVA 21%", "IVA 10,5%", "IVA 27%", "Exento", "Percepciones", "Total", "CAE"},
 		filas,
-		[]string{"", "", "", csvexcel.Texto("TOTALES"), "", "", n(t.Neto), n(t.Iva21), n(t.Iva105), n(t.Iva27), n(t.Exento), n(t.Tributos), n(t.Total), ""},
+		[]string{"", "", "", csvexcel.Texto("Totales"), "", "", n(t.Neto), n(t.Iva21), n(t.Iva105), n(t.Iva27), n(t.Exento), n(t.Tributos), n(t.Total), ""},
 	)
 }
 

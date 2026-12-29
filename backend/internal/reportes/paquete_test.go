@@ -27,6 +27,11 @@ func TestPaqueteDelMes(t *testing.T) {
 		('recibido', '00033333', 'Galicia', 'De otro mes', '2026-10-21 15:00:00+00', 1000, 'blanco', '2026-10-06 15:00:00+00')`); err != nil {
 		t.Fatal(err)
 	}
+	// Uno anulado: va en la lista, pero no en el total.
+	if _, err := pool.Exec(ctx, `INSERT INTO cheques (sentido, numero, banco, librador, fecha_pago, importe, circuito, estado, created_at) VALUES
+		('recibido', '00044444', 'Provincia', 'Anulado SA', '2026-11-22 15:00:00+00', 70000, 'blanco', 'anulado', '2026-11-07 15:00:00+00')`); err != nil {
+		t.Fatal(err)
+	}
 	// Casos, 42: la retención de Ingresos Brutos que trajo la constructora va
 	// al paquete; la anulada y la de otro mes, no.
 	var cliente string
@@ -120,6 +125,10 @@ func TestPaqueteDelMes(t *testing.T) {
 	}
 	if strings.Contains(cheques, "00033333") {
 		t.Error("está el cheque de otro mes")
+	}
+	if !strings.Contains(cheques, "00044444") || !strings.Contains(cheques, "Total sin anulados") ||
+		!strings.Contains(cheques, "<v>150000</v>") || strings.Contains(cheques, "<v>220000</v>") {
+		t.Errorf("el total de los cheques suma el anulado: %s", cheques)
 	}
 }
 

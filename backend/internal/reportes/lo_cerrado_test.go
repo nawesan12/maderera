@@ -175,6 +175,11 @@ func TestUnCambioDelMotorNoReescribeUnMesCerrado(t *testing.T) {
 	if want := "El mes de agosto de 2026 cerró distinto de cómo lo calcula esta versión: revisalo con el contador"; aviso.Titulo != want {
 		t.Errorf("el título: %q", aviso.Titulo)
 	}
+	// Dice en qué mes y con qué nombre entra el ajuste, para buscarlo en
+	// el diario.
+	if !strings.HasSuffix(aviso.Detalle, "la diferencia entra en septiembre de 2026 como el asiento «Ajuste de lo cerrado» del día 1.") {
+		t.Errorf("el detalle no dice dónde entra el ajuste: %q", aviso.Detalle)
+	}
 	casos := map[string]float64{}
 	for _, c := range aviso.Casos {
 		casos[c.Nombre] = *c.Importe
@@ -246,9 +251,13 @@ func TestUnCambioDelMotorNoReescribeUnMesCerrado(t *testing.T) {
 				t.Errorf("solo agosto cerró distinto (septiembre cerró con su ajuste): %+v", p)
 			}
 			// El ajuste ya quedó congelado en septiembre: en octubre es una
-			// nota, que se ve y no cuenta («Cerrar con 1 aviso» para siempre).
+			// nota, que se ve y no cuenta («Cerrar con 1 aviso» para siempre),
+			// y dice dónde entró (no octubre).
 			if !p.Nota {
 				t.Errorf("con el ajuste congelado en septiembre, agosto queda como nota: %+v", p)
+			}
+			if !strings.HasSuffix(p.Detalle, "la diferencia entró en septiembre de 2026 como el asiento «Ajuste de lo cerrado» del día 1.") {
+				t.Errorf("cerrado septiembre, el aviso dice dónde entró el ajuste: %q", p.Detalle)
 			}
 		}
 	}
@@ -300,6 +309,73 @@ func TestUnCambioDelMotorNoReescribeUnMesCerrado(t *testing.T) {
 	}
 	if !nota {
 		t.Errorf("el cierre de agosto dice, como nota, que el paquete se arma con la versión actual: %+v", pendientes)
+	}
+}
+
+// La jornada del contador (29/12/2026): entraba al mes anterior y lo
+// cerraba con los de antes abiertos, y lo congelado no servía (lo acumulado
+// vale desde el primer mes con movimientos y sin huecos). El cierre avisa,
+// primero y con el enlace a cada mes, hasta que se cierran en orden.
+func TestElCierreAvisaDeLosMesesDeAntesAbiertos(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	s := e.s
+	e.staff(t, "admin@prueba.test", "admin")
+	admin := e.id(t, `select id from "user" where email = 'admin@prueba.test'`)
+	cliente := e.id(t, `insert into customers (nombre) values ('Obra Norte') returning id`)
+	e.recibir(t, &cliente, "REC-0001", time.Date(2026, 8, 5, 11, 0, 0, 0, Argentina).Format(time.RFC3339), [2]any{"transferencia", 30000.0})
+
+	octubre := PeriodoDelCierre("2026-10", ahoraDePrueba)
+	aviso := func() *PendienteDelCierre {
+		t.Helper()
+		ps, err := s.PendientesDelCierre(ctx, octubre.Desde, octubre.Hasta)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, p := range ps {
+			if p.Clave == "meses-abiertos" {
+				if i != 0 {
+					t.Errorf("el aviso de los meses abiertos va primero: está en el lugar %d", i)
+				}
+				return &ps[i]
+			}
+		}
+		return nil
+	}
+
+	p := aviso()
+	if p == nil {
+		t.Fatal("con agosto y septiembre abiertos, el cierre de octubre no avisa")
+	}
+	if p.Titulo != "Agosto de 2026 y septiembre de 2026 siguen abiertos" || p.Cantidad != 2 || len(p.Casos) != 2 ||
+		p.Casos[0].Nombre != "Cerrar agosto de 2026" || p.Casos[0].Donde != "/admin/cierre?periodo=2026-08" ||
+		p.Donde != "/admin/cierre?periodo=2026-08" {
+		t.Errorf("el aviso: %+v", p)
+	}
+
+	if _, err := s.CerrarElMes(ctx, "2026-08", true, admin, "Marta"); err != nil {
+		t.Fatal(err)
+	}
+	if p = aviso(); p == nil || p.Titulo != "Septiembre de 2026 sigue abierto" || p.Cantidad != 1 {
+		t.Errorf("cerrado agosto, queda septiembre: %+v", p)
+	}
+
+	if _, err := s.CerrarElMes(ctx, "2026-09", true, admin, "Marta"); err != nil {
+		t.Fatal(err)
+	}
+	if p = aviso(); p != nil {
+		t.Errorf("cerrados en orden, no queda aviso: %+v", p)
+	}
+	// Agosto es el primero con movimientos: su propio cierre no avisa.
+	agosto := PeriodoDelCierre("2026-08", ahoraDePrueba)
+	ps, err := s.PendientesDelCierre(ctx, agosto.Desde, agosto.Hasta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range ps {
+		if x.Clave == "meses-abiertos" {
+			t.Errorf("el primer mes con movimientos no tiene meses de antes: %+v", x)
+		}
 	}
 }
 

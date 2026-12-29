@@ -1393,7 +1393,13 @@ func (s *Servicio) PendientesDelCierre(ctx context.Context, desde, hasta time.Ti
 	if err != nil {
 		return nil, err
 	}
-	return append(out, mas...), nil
+	// Los meses de antes que siguen abiertos van primero: se cierran en
+	// orden (lo_cerrado.go).
+	abiertos, err := s.avisoDeMesesAbiertos(ctx, desde)
+	if err != nil {
+		return nil, err
+	}
+	return append(append(abiertos, out...), mas...), nil
 }
 
 // gastosRepetidos cuenta los pares de gastos del mes que parecen el mismo:

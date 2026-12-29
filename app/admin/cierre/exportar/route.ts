@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/servidor";
 import { cabecerasDeArchivo } from "@/lib/csv-excel";
 import { leerPeriodoMensual } from "@/lib/periodos";
+import { volverAlCierre } from "../archivo-fallido";
 
 /**
  * Los asientos del mes, para que el estudio los importe: un renglón por línea,
@@ -25,10 +26,9 @@ export async function GET(request: NextRequest) {
       },
     },
     parseAs: "arrayBuffer",
-  });
-  if (!r.response.ok || !r.data) {
-    return new NextResponse("No se pudo armar el archivo.", { status: r.response.status === 403 ? 403 : 500 });
-  }
+  }).catch(() => null);
+  if (r?.response.status === 403) return new NextResponse("No se pudo armar el archivo.", { status: 403 });
+  if (!r || !r.response.ok || !r.data) return volverAlCierre(request, crudo);
   const periodo = leerPeriodoMensual(crudo, new Date());
   const nombre = negro ? `asientos-B-${periodo.clave}.csv` : `asientos-${periodo.clave}.csv`;
   return new NextResponse(r.data, { headers: cabecerasDeArchivo(nombre, excel) });

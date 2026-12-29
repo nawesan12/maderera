@@ -529,6 +529,28 @@ func (s *Servicio) avisosDeLoCerrado(ctx context.Context, hasta time.Time) ([]Pe
 				Donde: "/admin/cierre?periodo=" + r.mes})
 		}
 	}
+	// Dónde entra el ajuste, con el nombre del mes y del asiento: «el primer
+	// mes abierto» no decía cuál ni qué buscar en el diario (la jornada del
+	// contador, 29/12/2026). Si un mes cerrado después ya lo lleva
+	// congelado, es ese («entró»); si no, el primero abierto («entra»).
+	ultimo := PeriodoDelCierre(cadena[len(cadena)-1].mes, s.ahora())
+	abierto := nombreDelMes(time.Date(ultimo.Anio, time.Month(ultimo.Mes)+1, 1, 0, 0, 0, 0, time.UTC).Format("2006-01"))
+	dondeEntra := func(circuito string, meses []string) string {
+		desde := -1
+		for i, r := range revisiones {
+			if r.mes == meses[len(meses)-1] {
+				desde = i
+			}
+		}
+		for _, r := range revisiones[desde+1:] {
+			for k := range r.Ajustado {
+				if strings.HasPrefix(k, circuito+"|") {
+					return "la diferencia entró en " + nombreDelMes(r.mes) + " como el asiento «Ajuste de lo cerrado» del día 1."
+				}
+			}
+		}
+		return "la diferencia entra en " + abierto + " como el asiento «Ajuste de lo cerrado» del día 1."
+	}
 	var out []PendienteDelCierre
 	for _, circuito := range []string{"blanco", CircuitoNegro} {
 		a := porCircuito[circuito]
@@ -540,14 +562,19 @@ func (s *Servicio) avisosDeLoCerrado(ctx context.Context, hasta time.Time) ([]Pe
 			titulo = "Los meses de " + listaDeMeses(a.meses) + " cerraron distinto de cómo los calcula esta versión: revisalos con el contador"
 		}
 		clave := "mes-cerrado-distinto"
-		detalle := "Lo que tiene el estudio no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta; la diferencia entra como ajuste en el primer mes abierto."
+		detalle := "Lo que tiene el estudio no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta; " + dondeEntra(circuito, a.meses)
 		if circuito == CircuitoNegro {
 			clave = "mes-cerrado-distinto-b"
 			titulo = "En el circuito B, " + strings.ToLower(titulo[:1]) + titulo[1:]
-			detalle = "Lo cerrado no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta del circuito B; la diferencia entra como ajuste en el primer mes abierto."
+			detalle = "Lo cerrado no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta del circuito B; " + dondeEntra(circuito, a.meses)
 		}
 		if !sinAbsorber[circuito] {
-			detalle = "La diferencia ya entró como ajuste en un mes cerrado: queda como nota y no hace falta hacer nada. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta."
+			// Absorbida: es una nota, y dice en qué mes cerrado entró.
+			enLaCuenta := "en esa cuenta"
+			if circuito == CircuitoNegro {
+				enLaCuenta = "en esa cuenta del circuito B"
+			}
+			detalle = "Ya está asentado: queda como nota y no hace falta hacer nada. Cada importe es lo que esta versión da de más (o de menos, en negativo) " + enLaCuenta + "; " + dondeEntra(circuito, a.meses)
 		}
 		p := pendiente(clave, titulo, detalle, len(a.casos), a.casos[0].Donde)
 		p.Casos = a.casos
@@ -752,6 +779,67 @@ func (s *Servicio) CalentarLoCerrado(ctx context.Context) {
 	if _, err := s.avisosDeLoCerrado(ctx, hasta); err != nil && ctx.Err() == nil {
 		s.log.WarnContext(ctx, "no se calentó la revisión de lo cerrado", "error", err)
 	}
+}
+
+// avisoDeMesesAbiertos avisa de los meses anteriores al del cierre que
+// siguen abiertos, desde el primero con movimientos (la jornada del
+// contador, 29/12/2026). Lo congelado vale desde el primer mes con
+// movimientos y sin huecos (mesesQueSirven): con agosto abierto, cerrar
+// octubre congela sus asientos, pero lo acumulado se sigue armando de nuevo
+// y lo que se cargue con fecha de agosto cambia los saldos de septiembre en
+// adelante. Nada lo decía: el contador entra al mes anterior y lo cierra.
+// No frena el cierre.
+func (s *Servicio) avisoDeMesesAbiertos(ctx context.Context, desde time.Time) ([]PendienteDelCierre, error) {
+	primero, err := s.primerMesConMovimientos(ctx)
+	if err != nil || primero == "" {
+		return nil, err
+	}
+	este := desde.UTC().Format("2006-01")
+	if primero >= este {
+		return nil, nil
+	}
+	cerrados := map[string]bool{}
+	rs, err := s.pool.Query(ctx, `SELECT mes FROM meses_cerrados WHERE mes >= $1 AND mes < $2`, primero, este)
+	if err != nil {
+		return nil, err
+	}
+	var mes string
+	if _, err := pgx.ForEachRow(rs, []any{&mes}, func() error {
+		cerrados[mes] = true
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	var abiertos []string
+	m, err := time.Parse("2006-01", primero)
+	if err != nil {
+		return nil, err
+	}
+	for ; m.Format("2006-01") < este; m = m.AddDate(0, 1, 0) {
+		if k := m.Format("2006-01"); !cerrados[k] {
+			abiertos = append(abiertos, k)
+		}
+	}
+	if len(abiertos) == 0 {
+		return nil, nil
+	}
+	var titulo string
+	switch {
+	case len(abiertos) == 1:
+		titulo = nombreDelMes(abiertos[0]) + " sigue abierto"
+	case len(abiertos) <= 3:
+		titulo = listaDeMeses(abiertos) + " siguen abiertos"
+	default:
+		titulo = fmt.Sprintf("%d meses de antes siguen abiertos, desde %s", len(abiertos), nombreDelMes(abiertos[0]))
+	}
+	titulo = strings.ToUpper(titulo[:1]) + titulo[1:]
+	p := pendiente("meses-abiertos", titulo,
+		"Cerralos en orden, del más viejo al más nuevo: mientras uno de antes siga abierto, lo que se cargue con su fecha cambia los saldos de los meses que vienen después.",
+		len(abiertos), "/admin/cierre?periodo="+abiertos[0])
+	for _, k := range abiertos {
+		p.Casos = append(p.Casos, CasoDelCierre{Nombre: "Cerrar " + nombreDelMes(k), Donde: "/admin/cierre?periodo=" + k})
+	}
+	return []PendienteDelCierre{p}, nil
 }
 
 // archivoGuardado es un archivoDelPaquete en JSON.

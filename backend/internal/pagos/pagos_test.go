@@ -514,7 +514,7 @@ func TestConciliacion(t *testing.T) {
 	if c, _ := pedir(t, dep, "POST", u+"/"+pago+"/conciliar", map[string]any{"decision": "aprobar"}); c != 403 {
 		t.Fatalf("depósito: %d", c)
 	}
-	if c, b := pedir(t, adm, "POST", u+"/"+pago+"/conciliar", map[string]any{"decision": "aprobar"}); c != 200 || !strings.Contains(b, "Cobro acreditado.") {
+	if c, b := pedir(t, adm, "POST", u+"/"+pago+"/conciliar", map[string]any{"decision": "aprobar"}); c != 200 || !strings.Contains(b, " acreditada.") {
 		t.Fatalf("%d %s", c, b)
 	}
 	if c, b := pedir(t, adm, "POST", u+"/"+pago+"/conciliar", map[string]any{"decision": "aprobar"}); c != 422 || !strings.Contains(b, "Este cobro ya estaba acreditado.") {

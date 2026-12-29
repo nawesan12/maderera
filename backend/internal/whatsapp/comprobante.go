@@ -39,6 +39,10 @@ type PedidoParaComprobante struct {
 	// Vinculado: es el pedido de la conversación (el que armó el bot o el
 	// que se vinculó).
 	Vinculado bool `json:"vinculado"`
+	// ConCliente: el pedido tiene ficha. Lo de más de la transferencia le
+	// queda a favor; sin ficha, hay que devolverlo (el diálogo lo dice antes
+	// de cargarlo).
+	ConCliente bool `json:"conCliente"`
 }
 
 // ComprobanteParaCargar es lo que la bandeja le pasa a pagos.
@@ -70,7 +74,7 @@ func (s *Servicio) pedidosParaComprobante(ctx context.Context, convID, waJid str
 	}
 	filas, err := s.pool.Query(ctx, `
 		SELECT o.id, o.numero, o.total::float8, (`+fragmentos.FaltaPagarPorTransferencia+`)::float8,
-		       coalesce(o.id = cv.order_id OR o.bot_conversacion_id = cv.id, false)
+		       coalesce(o.id = cv.order_id OR o.bot_conversacion_id = cv.id, false), o.customer_id IS NOT NULL
 		  FROM whatsapp_conversaciones cv
 		  JOIN orders o ON (o.id = cv.order_id OR o.bot_conversacion_id = cv.id
 		       OR (cv.customer_id IS NOT NULL AND o.customer_id = cv.customer_id)
@@ -92,7 +96,7 @@ func (s *Servicio) pedidosParaComprobante(ctx context.Context, convID, waJid str
 	}
 	return pgx.CollectRows(filas, func(r pgx.CollectableRow) (PedidoParaComprobante, error) {
 		var p PedidoParaComprobante
-		err := r.Scan(&p.ID, &p.Numero, &p.Total, &p.Falta, &p.Vinculado)
+		err := r.Scan(&p.ID, &p.Numero, &p.Total, &p.Falta, &p.Vinculado, &p.ConCliente)
 		p.Total, p.Falta = jsmath.Redondear2(p.Total), jsmath.Redondear2(p.Falta)
 		return p, err
 	})

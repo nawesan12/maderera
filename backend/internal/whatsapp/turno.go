@@ -293,6 +293,9 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 	var textos []string
 	var avisos []push.Aviso
 	pasaAPersona, archivos, sinAudio, noVisible, yaPresupuesto := false, false, false, false, false
+	// dePago: una foto o un PDF vino con un epígrafe del pago («te
+	// transferí»): es el comprobante.
+	dePago := false
 	// Las piezas de un corte mandadas en varios mensajes van juntas.
 	clases := make([]claseEntrante, len(entrantes))
 	deTexto := make([]string, len(entrantes))
@@ -319,6 +322,14 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 			noVisible = true
 		case entranteTexto:
 			if PideLaBaja(texto) || EsPedidoDeAlta(texto) || esEco(texto, recientes) {
+				continue
+			}
+			// La foto del comprobante con «ahí va la transferencia»: es el
+			// archivo, no una consulta. Contestado como texto salía la lista
+			// de medios de pago, o «Sí, el pago está acreditado» con el
+			// pedido cobrado de otra forma (recorrido de la bandeja, 29/12).
+			if conArchivo && esEpigrafeDelPago(texto) {
+				dePago = true
 				continue
 			}
 			// «¿Cuánto sale el fenólico de 18 y dónde están?»: dos
@@ -361,9 +372,9 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		// comprobante: quien lo mira lo sabe por el motivo.
 		if pedidos, err := s.pedidosDeLaCharla(ctx, convID, waJid); err != nil {
 			s.log.Warn("el bot no pudo leer los pedidos de la conversación", "error", err)
-		} else if nota, m := notaDelArchivo(pedidos, d); nota != "" {
+		} else if nota, m := notaDelArchivo(pedidos, d, dePago); m != "" {
 			motivoArchivo = m
-			if !d.Ahorro {
+			if nota != "" && !d.Ahorro {
 				extra = append(extra, nota)
 			}
 		}

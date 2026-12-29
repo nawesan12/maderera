@@ -677,6 +677,7 @@ components:
         importado: { type: boolean }
         ocurridoAt: { type: string, format: date-time }
         comprobanteDe: { type: string, description: el pedido en el que se cargó este archivo como comprobante }
+        comprobanteEstado: { type: string, description: "cómo quedó ese cobro: en_revision, aprobado, rechazado, reintegrado" }
     DocumentoListado:
       type: object
       required: [tipo, id, titulo, detalle, descripcion, fecha]
@@ -789,13 +790,14 @@ components:
           description: "Los pedidos de este teléfono o esta ficha con algo para pagar por transferencia (solo si mandó una foto o un PDF): el de la conversación primero"
           items:
             type: object
-            required: [id, numero, total, falta, vinculado]
+            required: [id, numero, total, falta, vinculado, conCliente]
             properties:
               id: { type: string }
               numero: { type: string }
               total: { type: number, format: double }
               falta: { type: number, format: double, description: "lo que falta pagar, sin lo que ya está en revisión" }
               vinculado: { type: boolean, description: es el pedido de la conversación (el que armó el bot o el vinculado) }
+              conCliente: { type: boolean, description: "el pedido tiene ficha: lo de más le queda a favor; sin ficha, hay que devolverlo" }
     GastoChico:
       type: object
       required: [usd, tope, proporcion, alcanzado]

@@ -277,6 +277,7 @@ func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
 		}
 	}
 	juntos := juntarPiezas(deTexto)
+	dePago := false
 	for i := range mensajes {
 		clase, texto, conArchivo := clases[i], juntos[i], conArchivos[i]
 		archivos = archivos || conArchivo
@@ -292,6 +293,11 @@ func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
 			noVisible = true
 		case entranteTexto:
 			if PideLaBaja(texto) || EsPedidoDeAlta(texto) || esEco(texto, cp.Dichos) {
+				continue
+			}
+			// Como en atenderTurno: el epígrafe del comprobante no es una consulta.
+			if conArchivo && esEpigrafeDelPago(texto) {
+				dePago = true
 				continue
 			}
 			for _, parte := range partirConsultas(texto) {
@@ -317,8 +323,8 @@ func (cp *ConversacionSimulada) turno(mensajes []string) resultadoDelTurno {
 		extra = append(extra, textoArchivo)
 	}
 	if archivos {
-		if nota, m := notaDelArchivo(cp.Pedidos, cp.D); nota != "" {
-			if !cp.D.Ahorro {
+		if nota, m := notaDelArchivo(cp.Pedidos, cp.D, dePago); m != "" {
+			if nota != "" && !cp.D.Ahorro {
 				extra = append(extra, nota)
 			}
 			res.motivo += m + " "

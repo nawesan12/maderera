@@ -378,7 +378,10 @@ export function Bandeja({
           personal={personal}
           usuarioId={usuarioId}
           modoDemo={modoDemo}
-          alto={alto}
+          // En el teléfono, sin tope: el alto de la pantalla menos la barra de
+          // arriba (al abrirla sube hasta ahí).
+          alto={pantallaCompleta ? alto : `${alto} max-lg:h-[calc(100dvh-4.75rem)] max-lg:max-h-none max-lg:min-h-[28rem] scroll-mt-[4.25rem]`}
+          alAbrirALaVista={!pantallaCompleta}
           clienteAlCostado={clienteAlCostado}
           botApagado={botApagado}
         />

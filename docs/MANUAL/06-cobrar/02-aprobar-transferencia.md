@@ -15,13 +15,15 @@ para: admin
 
    ![](/manual/aprobar-transferencia-3.jpg)
 
-4. Listo: dice **Cobro acreditado**, sale el recibo y baja lo que debe el cliente.
+4. Listo: dice **Transferencia de $ … de PED-… acreditada**, sale el recibo y baja lo que debe el cliente.
 
    ![](/manual/aprobar-transferencia-4.jpg)
 
 5. Si la transferencia de un pedido trajo de más, el aviso amarillo dice cuánto: le queda a favor al cliente, o, si el pedido no tiene cliente, hay que devolvérselo.
 
 6. Si el pedido ya estaba cobrado, antes de acreditar fijate si es la misma transferencia: si lo es, **Rechazar**; si es otra, **Acreditar igual** y le queda entera a favor al cliente.
+
+7. Si dice **Llegó por WhatsApp**, tocá **Avisarle por WhatsApp** en el aviso verde: se abre la conversación con el mensaje escrito. Revisalo y tocá **Enviar**.
 
 > Ojo: si la plata no entró, tocá **Rechazar** y escribí el motivo: el cliente lo lee en su cuenta.
 

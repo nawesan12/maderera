@@ -682,13 +682,39 @@ func conElPedidoEnElMotivo(r RespuestaBot, pedidos []PedidoBot, texto string, d 
 // notaDelArchivo: mandó una foto o un documento y el pedido de la
 // conversación espera el pago. Puede ser el comprobante: quien lo mira lo
 // sabe por el motivo, y el cliente sabe que se lo confirman.
-func notaDelArchivo(pedidos []PedidoBot, d DatosBot) (texto, motivo string) {
+//
+// Con el pedido ya pagado (y todavía sin entregar), un comprobante es un
+// pago de más: quien lo mira lo sabe por el motivo, y al cliente se le dice
+// solo si el archivo vino diciendo que es un pago (dePago); a una foto
+// cualquiera no se le habla de pagos. Puede volver motivo sin texto.
+func notaDelArchivo(pedidos []PedidoBot, d DatosBot, dePago bool) (texto, motivo string) {
 	p, _ := elPedido("", pedidos)
-	if p == nil || !p.sinPagar() {
+	if p == nil {
+		return "", ""
+	}
+	if p.pagado() && p.abierto() {
+		motivo = "Mandó un archivo con el pedido " + p.resumen(d) + ": si es un comprobante, pagó dos veces."
+		if dePago {
+			texto = "El pedido *" + p.Numero + "* ya figura pagado: si este es otro pago, también lo revisan."
+		}
+		return texto, motivo
+	}
+	if !p.sinPagar() {
 		return "", ""
 	}
 	return "Si es el comprobante del pedido *" + p.Numero + "*, lo revisan y te confirmamos el pago por acá.",
 		"Mandó un archivo: puede ser el comprobante del pedido " + p.resumen(d) + "."
+}
+
+// reEpigrafeDelPago: lo que se escribe al mandar la foto de un comprobante
+// («ahí va la transferencia», «te pasé la plata», «comprobante»).
+var reEpigrafeDelPago = regexp.MustCompile(`\b(comprobantes?|transferencias?|transferi\w*|transfiero|pague|pagado|pago|abone|deposit\w*|la plata|sena)\b`)
+
+// esEpigrafeDelPago: el texto que acompaña una foto o un PDF dice que es un
+// pago. Entonces es el comprobante y no una consulta para contestar.
+func esEpigrafeDelPago(texto string) bool {
+	t := asistente.Corregir(asistente.Normalizar(texto))
+	return reYaPague.MatchString(t) || reEpigrafeDelPago.MatchString(t)
 }
 
 // pedidosDeLaCharla son los pedidos de este teléfono que el bot puede

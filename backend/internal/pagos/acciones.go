@@ -518,7 +518,9 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 	}
 	bitacora.Anotar(ctx, sqlc.New(s.pool), s.log, ses, accion, "pago", pagoID, desc, nil)
 	if aprueba {
-		return Resultado{Ok: "Cobro acreditado.", Aviso: AvisoDeLoDeMas(r, cliente), Trabajo: r.Trabajo}, nil
+		// Qué se acreditó y de qué pedido (glosario: «PED-1234 cancelado.»):
+		// «Cobro acreditado.» tres veces seguidas no decía cuál.
+		return Resultado{Ok: "Transferencia de " + de + " acreditada.", Aviso: AvisoDeLoDeMas(r, cliente), Trabajo: r.Trabajo}, nil
 	}
 	// El rechazo también se avisa, como la acreditación, con el motivo
 	// (mes simulado, M2S1-053 y M3S2-014): el panel decía «el cliente lo ve

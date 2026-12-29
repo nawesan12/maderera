@@ -44,7 +44,7 @@ const CASOS_A_LA_VISTA = 30;
 export default async function CierrePage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodo?: string }>;
+  searchParams: Promise<{ periodo?: string; archivo?: string }>;
 }) {
   const usuario = await requireStaffRole("admin", "contador");
   // El contador ve lo del estudio: Go ya le saca lo del circuito B, y la
@@ -52,7 +52,7 @@ export default async function CierrePage({
   const esContador = usuario.staffRole === "contador";
   const entra = (ruta: string) => puedeEntrar(ruta.split("?")[0], usuario.staffRole);
 
-  const { periodo: crudo } = await searchParams;
+  const { periodo: crudo, archivo } = await searchParams;
   // El contador entra acá y viene a cerrar el mes que pasó: con el mes en
   // curso, su inicio era todo en cero (panel sin objeciones, 17/12/2026).
   const periodo = leerPeriodoMensual(crudo ?? (esContador ? mesADeclarar() : undefined), new Date());
@@ -147,6 +147,16 @@ export default async function CierrePage({
           />
         </div>
       </header>
+
+      {/* Lo devuelve acá la descarga que falló (archivo-fallido.ts). */}
+      {archivo === "fallo" && (
+        <p
+          role="alert"
+          className="estado-problema rounded-xl bg-[var(--estado-fondo)] px-5 py-3.5 text-base font-medium text-[var(--estado-tinta)]"
+        >
+          No se pudo armar el archivo de {etiqueta}. Probá de nuevo en un rato; si sigue, avisale a quien lleva el sistema.
+        </p>
+      )}
 
       {aparte.map((p) => (
         <section key={p.clave} className="tarjeta-atencion p-5" aria-labelledby={`aviso-${p.clave}`}>

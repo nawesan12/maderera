@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { api } from "@/lib/api/servidor";
 import { leerPeriodoMensual } from "@/lib/periodos";
+import { volverAlCierre } from "../archivo-fallido";
 
 /**
  * Todo el mes para el contador en un .zip de planillas de Excel (casos de la
@@ -12,10 +13,9 @@ export async function GET(request: NextRequest) {
   const r = await (await api()).GET("/api/v1/admin/cierre/paquete", {
     params: { query: crudo ? { periodo: crudo } : {} },
     parseAs: "arrayBuffer",
-  });
-  if (!r.response.ok || !r.data) {
-    return new NextResponse("No se pudo armar el archivo.", { status: r.response.status === 403 ? 403 : 500 });
-  }
+  }).catch(() => null);
+  if (r?.response.status === 403) return new NextResponse("No se pudo armar el archivo.", { status: 403 });
+  if (!r || !r.response.ok || !r.data) return volverAlCierre(request, crudo);
   const periodo = leerPeriodoMensual(crudo, new Date());
   return new NextResponse(r.data, {
     headers: {

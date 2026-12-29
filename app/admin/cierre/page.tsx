@@ -85,6 +85,9 @@ export default async function CierrePage({
   // Debería ser siempre cero: un asiento que no cierra hace que el estudio
   // rechace el archivo entero.
   const rotos = asientosDesbalanceados(asientos);
+  // Las notas se ven y no cuentan como aviso (la diferencia de un mes
+  // cerrado ya absorbida, el paquete armado de nuevo).
+  const avisos = pendientes.filter((p) => !p.nota).length;
 
   return (
     <div className="space-y-6">
@@ -133,7 +136,7 @@ export default async function CierrePage({
                 : null
             }
             terminado={periodo.clave < hoyEnArgentina().slice(0, 7)}
-            pendientes={pendientes.length}
+            pendientes={avisos}
             puedeReabrir={!esContador}
           />
           <ExportarAsientos
@@ -388,13 +391,17 @@ export default async function CierrePage({
             <h2 className="text-base font-semibold">
               {/* Cerrado, «antes de cerrar» ya no es: son los que quedaron
                   (la jornada del contador, 27/12). */}
-              {resumen.cerrado.cerrado
+              {avisos === 0
                 ? pendientes.length === 1
-                  ? "1 aviso quedó al cerrar"
-                  : `${pendientes.length} avisos quedaron al cerrar`
-                : pendientes.length === 1
-                  ? "1 aviso antes de cerrar"
-                  : `${pendientes.length} avisos antes de cerrar`}
+                  ? "1 nota del cierre"
+                  : `${pendientes.length} notas del cierre`
+                : resumen.cerrado.cerrado
+                  ? avisos === 1
+                    ? "1 aviso quedó al cerrar"
+                    : `${avisos} avisos quedaron al cerrar`
+                  : avisos === 1
+                    ? "1 aviso antes de cerrar"
+                    : `${avisos} avisos antes de cerrar`}
             </h2>
             <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open/pendientes:rotate-180" aria-hidden />
           </summary>

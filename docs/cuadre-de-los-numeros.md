@@ -178,9 +178,10 @@ migración 01290):
 | Qué | De dónde sale en un mes cerrado |
 |---|---|
 | Asientos | Congelados al cerrar (`asientos_congelados`, como desde la 00471) |
-| Paquete entero (deudores con sus anticipos sin aplicar, cuentas a pagar, cheques, cajas…) | Congelado al cerrar (`paquetes_congelados`) |
+| Paquete entero (deudores con sus anticipos sin aplicar, cuentas a pagar, cheques, cajas…) | Congelado al cerrar (`paquetes_congelados`); el del mes cerrado antes de la 01290, armado cada vez y marcado (ver abajo) |
 | Lo acumulado hasta el último cerrado (Deudores, Caja, Banco, Valores, la Caja de los depósitos) | La suma de los asientos congelados (`saldos_de_apertura`, con la huella de los cierres y no del binario) |
-| Los avisos del cierre de ese mes, Ganancia, IVA, reportes | Recalculados, como siempre |
+| Los avisos del reparto (Deudores contra el listado, fondos en negativo, señas, anticipos y saldos a favor, banco en el B) | Congelados al cerrar con el paquete (`paquetes_congelados.avisos`, 01300) |
+| Los demás avisos del cierre de ese mes, Ganancia, IVA, reportes | Recalculados, como siempre |
 
 - **El mes abierto empieza desde lo congelado.** Si esta versión calcula
   distinto algún mes cerrado, la diferencia entra como un asiento **Ajuste
@@ -200,11 +201,55 @@ migración 01290):
   depósitos de efectivo): lo cerrado no cambia y la diferencia va al
   primer mes abierto.
 
+Una revisión del mismo 29/12 encontró siete cosas, arregladas así:
+
+- **El paquete de un mes cerrado antes de la 01290** no tenía paquete
+  guardado y se congelaba en la primera descarga, con el motor de ese día:
+  «6-asientos» (congelado al cerrar) aplicaba 30.000 a Deudores y
+  «7-deudores» daba 0 con Anticipos −30.000. Ahora no se congela: se arma
+  cada vez, con un `0-LEEME-armado-con-la-version-actual.txt` primero en el
+  .zip, el nombre `mes-AAAA-MM-para-el-contador-armado-con-la-version-actual.zip`
+  y una nota en el cierre de ese mes («El paquete de este mes se arma con la
+  versión actual»): puede no coincidir con lo que tiene el estudio.
+- **Los avisos del reparto de un mes cerrado** salían recalculados y se
+  pisaban con «cerró distinto» (Deudores no coincide, saldos a favor que el
+  paquete no tenía). Ahora salen de lo congelado al cerrar. Del mes cerrado
+  antes de la 01300, que no los tiene: si esta versión lo calcula distinto
+  se callan (el aviso «cerró distinto» lo dice); si no, son los mismos.
+- **Cerrar el mes es todo o nada.** Eran tres escrituras sueltas (el mes,
+  los asientos, el paquete); si fallaba una, el mes quedaba cerrado a
+  medias. Ahora se arma todo antes, en memoria, y se escribe en una sola
+  transacción que no se corta si se cancela el pedido
+  (`TestCerrarElMesEsTodoONada`). Queda una ventana: lo cargado con fecha
+  del mes mientras se arma (unos segundos) no entra en lo congelado, y la
+  revisión lo muestra como «cerró distinto».
+- **El ajuste que toca IVA o resultado** se avisa aparte en el mes abierto
+  que lo lleva: «El ajuste de lo cerrado toca IVA o resultado: consultalo
+  con el contador antes de cerrar». El sistema no elige cuenta (pregunta 4,
+  abajo).
+- **La revisión se hace una vez.** Corría unas tres veces por pedido de
+  pendientes, la página pide pendientes y asientos a la vez (dos recálculos
+  completos con la revisión fría) y la huella se invalidaba con cualquier
+  cambio de `site_settings`. Ahora va con un memo por pedido y una sola a la
+  vez por proceso, la huella mira solo las reglas que mueven asientos y la
+  API la arma en segundo plano al arrancar. Con doce meses cerrados
+  (`TestLaRevisionDeLoCerradoSeHaceUnaVez`): los pendientes en caliente
+  bajaron de 122 a 87 consultas, los dos pedidos juntos en frío de 875 a
+  ~530 (cada mes se arma una vez, no dos) y tocar la tienda dejó de
+  rearmar los doce meses (de 518 consultas y 390 ms a 87 y 60 ms).
+- **El concepto del ajuste** nombra los meses que difieren en su circuito:
+  el del estudio nombraba también los que solo diferían en el B.
+- **«Cerró distinto» deja de contar** cuando la diferencia ya quedó
+  absorbida por un ajuste congelado en un mes cerrado: sigue a la vista
+  como nota y no suma a «Cerrar con N avisos».
+
 La prueba es `TestUnCambioDelMotorNoReescribeUnMesCerrado`
 (`internal/reportes`): cierra agosto con la regla de antes
 (`cobros.OrdenAntesDel2912`), cambia el motor y comprueba que el paquete,
-los asientos y lo acumulado de agosto salen iguales, que aparece el aviso y
-que septiembre lleva el ajuste una sola vez.
+los asientos, lo acumulado y los avisos del reparto de agosto salen
+iguales, que aparece el aviso, que septiembre lleva el ajuste una sola vez,
+que en octubre «cerró distinto» ya es una nota, y que el paquete de agosto
+sin guardar se arma cada vez, marcado.
 
 ## Preguntas para el contador
 
@@ -222,3 +267,12 @@ que septiembre lleva el ajuste una sola vez.
    inventario» y «Diferencias de caja», las dos «a definir». ¿A qué cuentas
    van, y entran en el resultado del mes que ve la dueña o solo en el
    balance?
+4. **El ajuste de lo cerrado.** Cuando una versión nueva del sistema
+   calcula distinto un mes ya cerrado, lo que tiene el estudio no se toca y
+   la diferencia entra, cuenta por cuenta, en un asiento «Ajuste de lo
+   cerrado» el primer día del primer mes abierto. Si toca IVA o ventas y
+   gastos, el diario de ese mes deja de cruzar con su libro IVA y con su
+   Ganancia (el cierre lo avisa). ¿Prefiere que esa parte vaya a una cuenta
+   de ajustes de ejercicios anteriores (resultados no asignados), o que se
+   corrija el mes cerrado en su sistema y el ajuste quede solo en las
+   cuentas patrimoniales?

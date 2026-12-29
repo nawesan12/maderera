@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"mjbj/internal/cobros"
 	"mjbj/internal/reglas"
 )
@@ -165,6 +167,7 @@ type SaldosDeLaHistoria = acumulado
 // el principio. Tienen que dar lo mismo, con los mismos bits: es la garantía
 // del atajo (TestUnMesCerradoNoCambia).
 func (s *Servicio) RevisarElAtajo(ctx context.Context, mes string) (conAtajo, desdeElPrincipio SaldosDeLaHistoria, err error) {
+	ctx = conMemoDeRevisiones(ctx)
 	hasta := PeriodoDelCierre(mes, s.ahora()).Hasta
 	_, ihasta := instantes(hasta, hasta)
 	reparto, err := s.repartoHasta(ctx, ihasta)
@@ -386,21 +389,35 @@ func (s *Servicio) primerMesConMovimientos(ctx context.Context) (string, error) 
 	return *mes, nil
 }
 
-// controlesDeLaHistoria son lo que se cargó después de `hasta` con fecha de
-// antes y que ningún trigger del mes cerrado frena (ver arriba). Cualquier
-// fila nueva así cambia la huella. hasta es el corte de los días: los
-// instantes cortan en el mes argentino.
-func (s *Servicio) controlesDeLaHistoria(ctx context.Context, hasta time.Time) (string, error) {
-	_, ihasta := instantes(inicioDeLaHistoria, hasta)
-	var liquidaciones, pagos, cobros, facturas string
-	err := s.pool.QueryRow(ctx, `SELECT
+// controlesDeLaHistoriaHasta son, para cada corte de `hastas`, lo que se
+// cargó después del corte con fecha de antes y que ningún trigger del mes
+// cerrado frena (ver arriba). Cualquier fila nueva así cambia la huella.
+// Cada corte es el de los días: los instantes cortan en el mes argentino.
+// Una sola consulta para toda la cadena (antes, una por mes).
+func (s *Servicio) controlesDeLaHistoriaHasta(ctx context.Context, hastas []time.Time) ([]string, error) {
+	instantesHasta := make([]time.Time, len(hastas))
+	for i, h := range hastas {
+		_, instantesHasta[i] = instantes(inicioDeLaHistoria, h)
+	}
+	rs, err := s.pool.Query(ctx, `SELECT
 		(SELECT count(*) || ':' || coalesce(sum(bruto), 0) || ':' || coalesce(sum(comision), 0) || ':' || count(anulada_at)
-		   FROM liquidaciones_tarjeta WHERE fecha <= $1 OR anulada_at <= $1),
-		(SELECT count(*)::text FROM payments WHERE created_at > $1 AND (acreditado_at <= $1 OR conciliado_at <= $1)),
-		(SELECT count(*)::text FROM invoice_payments WHERE created_at > $1 AND fecha <= $1),
-		(SELECT count(*)::text FROM invoices WHERE created_at > $1 AND fecha_emision <= $1)`, ihasta).
-		Scan(&liquidaciones, &pagos, &cobros, &facturas)
-	return strings.Join([]string{liquidaciones, pagos, cobros, facturas}, "|"), err
+		   FROM liquidaciones_tarjeta WHERE fecha <= x.h OR anulada_at <= x.h),
+		(SELECT count(*)::text FROM payments WHERE created_at > x.h AND (acreditado_at <= x.h OR conciliado_at <= x.h)),
+		(SELECT count(*)::text FROM invoice_payments WHERE created_at > x.h AND fecha <= x.h),
+		(SELECT count(*)::text FROM invoices WHERE created_at > x.h AND fecha_emision <= x.h)
+		FROM unnest($1::timestamptz[]) WITH ORDINALITY AS x(h, i) ORDER BY x.i`, instantesHasta)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(hastas))
+	var liquidaciones, pagos, cobros, facturas string
+	if _, err := pgx.ForEachRow(rs, []any{&liquidaciones, &pagos, &cobros, &facturas}, func() error {
+		out = append(out, strings.Join([]string{liquidaciones, pagos, cobros, facturas}, "|"))
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // huellaDelBinario es el sha256 del ejecutable: otro binario puede armar los

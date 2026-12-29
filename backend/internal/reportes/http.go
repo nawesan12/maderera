@@ -303,7 +303,8 @@ func (a *API) AsientosDelPeriodo(ctx context.Context, r reportesapi.AsientosDelP
 // soloDelDueno son los avisos del cierre que hablan del circuito B: el
 // contador no los ve (repasada contable, 25/11).
 var soloDelDueno = map[string]bool{"pagos-b": true, "retenciones-b": true, "banco-b": true,
-	"b-facturadas-despues": true, "recibos-partidos": true, "mes-cerrado-distinto-b": true}
+	"b-facturadas-despues": true, "recibos-partidos": true, "mes-cerrado-distinto-b": true,
+	"ajuste-iva-resultado-b": true}
 
 // exportado anota en la bitácora un archivo que sale para el estudio: solo
 // quedaban los libros IVA y no lo demás (recorrido, M4-107).
@@ -342,12 +343,17 @@ func (a *API) PaqueteDelMes(ctx context.Context, r reportesapi.PaqueteDelMesRequ
 		return nil, err
 	}
 	p := a.mes(r.Params.Periodo)
-	b, err := a.s.PaqueteDelMes(ctx, p)
+	b, armadoHoy, err := a.s.PaqueteDelMesConMarca(ctx, p)
 	if err != nil {
 		return nil, err
 	}
+	// El de un mes cerrado sin paquete guardado lo dice también en el nombre.
+	nombre := "mes-" + p.Clave + "-para-el-contador.zip"
+	if armadoHoy {
+		nombre = "mes-" + p.Clave + "-para-el-contador-armado-con-la-version-actual.zip"
+	}
 	a.exportado(ctx, ses, "cierre", "el paquete del mes de "+p.Clave)
-	return respuesta{datos: b, tipo: "application/zip", nombre: "mes-" + p.Clave + "-para-el-contador.zip"}, nil
+	return respuesta{datos: b, tipo: "application/zip", nombre: nombre}, nil
 }
 
 func (a *API) PendientesDelCierre(ctx context.Context, r reportesapi.PendientesDelCierreRequestObject) (reportesapi.PendientesDelCierreResponseObject, error) {

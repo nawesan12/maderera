@@ -79,7 +79,7 @@ func salientes() []saliente {
 
 	// Pedidos y entregas.
 	add("pedido-recibido", "pedido_recibido", "cliente", avisos.PedidoRecibido(sitio, "Marta", "PED-1207", tokenPedido, 327640.5,
-		"Envío · Zona Sur", "Transferencia bancaria", lineasDePedido()))
+		"Envío · Zona Sur", "Transferencia bancaria", "", lineasDePedido()))
 	for _, e := range []string{"preparando", "listo", "listo-envio", "en-camino", "entregado", "cancelado", "vencido"} {
 		add("pedido-"+e, e, "cliente", avisos.PedidoCambioDeEstado(sitio, "Marta", "PED-1207", tokenPedido, e, "", "", "Casa Central (Av. Juan B. Justo 4153), Lun a Vie 8:00-16:00 · Sáb 8:00-12:00"))
 	}

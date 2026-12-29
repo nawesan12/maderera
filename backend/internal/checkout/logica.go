@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"mjbj/internal/fiscal"
 	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
@@ -484,6 +485,12 @@ type DatosDeCompra struct {
 	Direccion  *string `json:"direccion,omitempty"`
 	MedioPago  string  `json:"medioPago"`
 	Notas      *string `json:"notas,omitempty"`
+	// Factura: la que pidió a un CUIT (factura.go); nil es consumidor final.
+	Factura *fiscal.FacturaPedida `json:"factura,omitempty"`
+	// EligioFactura: el formulario mandó la elección (el de antes del 29/12
+	// no la manda): con «consumidor final» elegido a propósito, el pedido lo
+	// guarda aunque la ficha sea de un inscripto.
+	EligioFactura bool `json:"-"`
 }
 
 // LeerDatosDeCompra es datosDeCompraSchema.safeParse.
@@ -516,6 +523,8 @@ func LeerDatosDeCompra(m map[string]any) (DatosDeCompra, *ErrorDeFormulario) {
 			l.Mal("", "Elegí en qué sucursal lo vas a retirar.")
 		}
 	}
+	_, d.EligioFactura = m["factura"]
+	d.Factura = leerFactura(l, m, d.Email)
 	return d, primero(l)
 }
 

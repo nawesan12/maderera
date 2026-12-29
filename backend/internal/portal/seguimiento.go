@@ -12,6 +12,8 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/cobros"
 	"mjbj/internal/cortes"
+	"mjbj/internal/fiscal"
+	"mjbj/internal/reglas"
 	"mjbj/internal/roles"
 	"mjbj/internal/ventas/fragmentos"
 )
@@ -92,7 +94,12 @@ type Seguimiento struct {
 	// VencidoAt: se canceló solo porque nadie lo pagó a tiempo
 	// (pedidos.VencerSinPagar). La página dice que venció y cómo volver a
 	// pedirlo, en vez de un «cancelado» sin explicación.
-	VencidoAt  *time.Time `json:"vencidoAt"`
+	VencidoAt *time.Time `json:"vencidoAt"`
+	// Factura: la que pidió a un CUIT en la tienda (01330), en un renglón
+	// («Factura A · CUIT 30-… · Razón social»). Nil si es consumidor final,
+	// y para una persona de la cuenta que no es el titular (los datos
+	// fiscales son del titular, como en Mi cuenta).
+	Factura    *string `json:"factura"`
 	customerID *string
 }
 
@@ -157,8 +164,16 @@ func (s *Servicio) Seguir(ctx context.Context, ses *auth.Sesion, numero, token s
 // el token o el personal).
 func (s *Servicio) seguir(ctx context.Context, ses *auth.Sesion, numero, token string) (*Seguimiento, *Cliente, error) {
 	p, c, err := s.seguirSinRecortar(ctx, ses, numero, token)
-	if err != nil || c == nil {
+	if err != nil {
 		return p, c, err
+	}
+	if c == nil || c.Titular {
+		if p.Factura, err = s.facturaPedida(ctx, p.ID); err != nil {
+			return nil, nil, err
+		}
+	}
+	if c == nil {
+		return p, c, nil
 	}
 	if !c.Titular {
 		p.PublicToken = ""
@@ -597,4 +612,23 @@ func paraElCliente(p *PedidoPropio) {
 	for i := range p.Historial {
 		p.Historial[i].Nota = nil
 	}
+}
+
+// facturaPedida es el renglón de la factura que pidió a un CUIT, o nil.
+func (s *Servicio) facturaPedida(ctx context.Context, pedido string) (*string, error) {
+	var f fiscal.FacturaPedida
+	err := s.pool.QueryRow(ctx, `SELECT coalesce(factura_condicion_iva::text, ''), coalesce(factura_cuit, ''),
+		coalesce(factura_razon_social, '') FROM orders WHERE id = $1`, pedido).Scan(&f.Condicion, &f.Cuit, &f.RazonSocial)
+	if err != nil || !f.ConCuit() {
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = nil
+		}
+		return nil, err
+	}
+	letra, err := reglas.LetraPara(ctx, s.pool, f.Condicion)
+	if err != nil {
+		return nil, err
+	}
+	r := f.Rotulo(letra)
+	return &r, nil
 }

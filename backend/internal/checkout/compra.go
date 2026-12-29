@@ -16,6 +16,7 @@ import (
 	"mjbj/internal/cola"
 	"mjbj/internal/cortes"
 	"mjbj/internal/cuentas"
+	"mjbj/internal/fiscal"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/limites"
 	"mjbj/internal/numeracion"
@@ -316,11 +317,12 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		zona = &z
 	}
 	var cliente, usuario, persona *string
+	var cuenta *auth.Cuenta
 	if q.Ses != nil {
 		usuario = &q.Ses.UserID
 		// La cuenta para la que compra (auth/cuenta.go): la suya, o la de
 		// quien lo invitó, con permiso de hacer pedidos.
-		cuenta, err := auth.CuentaDe(ctx, s.pool, q.Ses)
+		cuenta, err = auth.CuentaDe(ctx, s.pool, q.Ses)
 		if err != nil {
 			return nil, err
 		}
@@ -383,6 +385,27 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		}
 	}
 
+	// La factura que pidió (factura.go). Con «consumidor final» elegido y
+	// una ficha de inscripto, el pedido lo dice: si no, la factura saldría
+	// A con la ficha.
+	f := d.Factura
+	var facturaCond *string
+	if f.ConCuit() {
+		facturaCond = &f.Condicion
+	} else if d.EligioFactura && cliente != nil {
+		var c string
+		if err := s.pool.QueryRow(ctx, `SELECT condicion_iva::text FROM customers WHERE id = $1`, *cliente).Scan(&c); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+		if c != "" && c != fiscal.ConsumidorFinal {
+			cf := fiscal.ConsumidorFinal
+			facturaCond = &cf
+		}
+	}
+	if f == nil {
+		f = &fiscal.FacturaPedida{}
+	}
+
 	stockVisible := s.stockVisible(ctx)
 	compra := &Compra{}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -415,14 +438,25 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO orders (numero, customer_id, contacto_nombre, contacto_email, contacto_telefono, branch_id, estado, origen,
 			                    tipo_entrega, direccion_entrega, zona_envio, costo_envio, subtotal, descuento, total, medio_pago,
-			                    estado_pago, notas, seller_id, created_by_user_id, descuento_motivo, persona_user_id)
+			                    estado_pago, notas, seller_id, created_by_user_id, descuento_motivo, persona_user_id,
+			                    factura_condicion_iva, factura_cuit, factura_razon_social, factura_calle, factura_localidad,
+			                    factura_provincia, factura_codigo_postal, factura_email)
 			VALUES ($1, $2, $3, $4, $5, $6, 'pendiente', 'tienda', $7::tipo_entrega, $8, $9, $10::numeric, $11::numeric, $12::numeric,
-			        $13::numeric, $14::medio_pago, 'pendiente', $15, $16, $17, $18, $19)
+			        $13::numeric, $14::medio_pago, 'pendiente', $15, $16, $17, $18, $19,
+			        $20::condicion_iva, $21, $22, $23, $24, $25, $26, $27)
 			RETURNING id, public_token`,
 			numero, cliente, d.Nombre, d.Email, d.Telefono, d.SucursalID, d.Entrega, d.Direccion, cu.NombreZona,
 			jsmath.Fijo2(cu.CostoEnvio), jsmath.Fijo2(cu.Subtotal), jsmath.Fijo2(cu.Descuento), jsmath.Fijo2(cu.Total), d.MedioPago,
-			d.Notas, vendedor, usuario, cu.MotivoDescuento, persona).Scan(&compra.PedidoID, &compra.Token); err != nil {
+			d.Notas, vendedor, usuario, cu.MotivoDescuento, persona,
+			facturaCond, nulo(f.Cuit), nulo(f.RazonSocial), nulo(f.Calle), nulo(f.Localidad), nulo(f.Provincia),
+			nulo(f.CodigoPostal), nulo(f.Email)).Scan(&compra.PedidoID, &compra.Token); err != nil {
 			return err
+		}
+		// Los datos fiscales a la ficha, si no tenía otros (factura.go).
+		if cuenta != nil && cliente != nil && *cliente == cuenta.ClienteID {
+			if err := s.guardarEnLaFicha(ctx, tx, q.Ses, cuenta, f); err != nil {
+				return err
+			}
 		}
 		// El costo del momento, congelado, y cuánto stock mueve cada línea.
 		variantes, err := guardarRenglones(ctx, tx, compra.PedidoID, lineas)
@@ -572,6 +606,14 @@ func bloquearEnOrden(ctx context.Context, tx pgx.Tx, sucursal *string, variantes
 		}
 	}
 	return nil
+}
+
+// nulo es NULL para el texto vacío.
+func nulo(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 func entero(v float64) int32 { return int32(math.Round(v)) }

@@ -18,6 +18,7 @@ import {
   XCircle,
   CreditCard,
   AlertTriangle,
+  ReceiptText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -346,6 +347,19 @@ async function Seguimiento({
             </p>
           )}
         </section>
+
+        {/* La factura que pidió a un CUIT en la compra (29/12/2026). */}
+        {pedido.factura && (
+          <section className="mt-4 rounded-xl bg-card p-5 shadow-sm" aria-labelledby="factura-del-pedido">
+            <h2 id="factura-del-pedido" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              {txSeguimiento.factura}
+            </h2>
+            <p className="flex items-start gap-2 text-sm">
+              <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="min-w-0 break-words">{pedido.factura}</span>
+            </p>
+          </section>
+        )}
 
         {!rechazado && !pedido.sinPrecios && pedido.estado !== "cancelado" && (
           <ZonaSinFlotante soloEnCelular className="mt-4">

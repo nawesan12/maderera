@@ -715,11 +715,25 @@ export interface components {
                 color: string | null;
             }[];
         };
+        FacturaPedidaDelPedido: {
+            /** @description La que va a salir (A, B o C), con la regla del monotributista */
+            letra: string;
+            condicionIva: string;
+            /** @description Once dígitos; vacío si es consumidor final */
+            cuit: string;
+            razonSocial: string;
+            /** @description El domicilio fiscal en un renglón */
+            domicilio: string;
+            /** @description A dónde va la factura */
+            email: string;
+        };
         FichaDePedido: {
             /** @description La persona de la cuenta del cliente que lo pidió desde el sitio */
             hechoPor?: string | null;
             /** @description Lo pidió un revendedor con su lista mayorista */
             mayorista?: boolean;
+            /** @description La factura que pidió en la tienda (01330): a un CUIT, o consumidor final elegido a propósito. Null si no pidió nada */
+            facturaPedida?: components["schemas"]["FacturaPedidaDelPedido"] | null;
             /** @description Los pagos en línea que no quedaron acreditados (en revisión, devueltos o rechazados), con su estado real (casos, 37) */
             cobrosEnLinea?: {
                 proveedor: string;

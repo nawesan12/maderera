@@ -989,16 +989,35 @@ type ItemDePedido struct {
 func (s *Servicio) PedidoParaFacturar(ctx context.Context, id string) (*Pedido, error) {
 	var p Pedido
 	x := &p.Pedido
+	var pedida fiscal.FacturaPedida
+	var condPedida *string
 	err := s.pool.QueryRow(ctx, `SELECT o.id, o.numero, o.customer_id, o.contacto_nombre, o.costo_envio::text, o.zona_envio, o.total::text,
-		c.nombre, c.razon_social, c.cuit, c.condicion_iva::text, c.direccion
+		c.nombre, c.razon_social, c.cuit, c.condicion_iva::text, c.direccion,
+		o.factura_condicion_iva::text, coalesce(o.factura_cuit, ''), coalesce(o.factura_razon_social, ''), coalesce(o.factura_calle, ''),
+		coalesce(o.factura_localidad, ''), coalesce(o.factura_provincia, ''), coalesce(o.factura_codigo_postal, '')
 		FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = $1`, id).Scan(&x.ID, &x.Numero, &x.CustomerID,
 		&x.ContactoNombre, &x.CostoEnvio, &x.ZonaEnvio, &x.Total, &x.ClienteNombre, &x.ClienteRazonSocial, &x.ClienteCuit,
-		&x.ClienteCondicionIva, &x.ClienteDireccion)
+		&x.ClienteCondicionIva, &x.ClienteDireccion, &condPedida, &pedida.Cuit, &pedida.RazonSocial, &pedida.Calle,
+		&pedida.Localidad, &pedida.Provincia, &pedida.CodigoPostal)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}
 	if err != nil {
 		return nil, err
+	}
+	// La factura que pidió en la tienda (01330) manda sobre la ficha: la
+	// compra a un CUIT sale A (o B, según la condición) a ese CUIT, con o
+	// sin ficha; «consumidor final» elegido a propósito sale B aunque la
+	// ficha sea de un inscripto. Lo ven igual la confirmación del panel y
+	// FacturarPedido.
+	if condPedida != nil {
+		x.ClienteCondicionIva = condPedida
+		if pedida.ConCuit() {
+			dom := pedida.Domicilio()
+			x.ClienteCuit, x.ClienteRazonSocial, x.ClienteDireccion = &pedida.Cuit, &pedida.RazonSocial, &dom
+		} else {
+			x.ClienteCuit, x.ClienteRazonSocial = nil, nil
+		}
 	}
 	// La alícuota es la que quedó guardada en el renglón al vender; la del
 	// producto solo para renglones viejos que no la tienen. El TS leía la

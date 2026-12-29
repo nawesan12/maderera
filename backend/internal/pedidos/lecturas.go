@@ -19,6 +19,7 @@ import (
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
+	"mjbj/internal/reglas"
 	"mjbj/internal/ventas"
 	"mjbj/internal/ventas/fragmentos"
 	"mjbj/internal/zodjs"
@@ -1135,6 +1136,42 @@ type FichaDePedido struct {
 	// cliente, armado para que lo mande quien atiende.
 	Faltantes       []faltantes.Faltante `json:"faltantes"`
 	MensajeFaltante *string              `json:"mensajeFaltante"`
+	// FacturaPedida: la que pidió en la tienda (01330). Nil si no pidió
+	// nada: sale como siempre, con la ficha.
+	FacturaPedida *FacturaPedidaDelPedido `json:"facturaPedida"`
+}
+
+// FacturaPedidaDelPedido es la factura que pidió quien compró en el sitio,
+// con la letra que va a salir.
+type FacturaPedidaDelPedido struct {
+	Letra       string `json:"letra"`
+	Condicion   string `json:"condicionIva"`
+	Cuit        string `json:"cuit"`
+	RazonSocial string `json:"razonSocial"`
+	Domicilio   string `json:"domicilio"`
+	Email       string `json:"email"`
+}
+
+// facturaPedidaDe lee la factura que pidió el pedido, o nil.
+func (s *Servicio) facturaPedidaDe(ctx context.Context, id string) (*FacturaPedidaDelPedido, error) {
+	var cond *string
+	var f fiscal.FacturaPedida
+	err := s.pool.QueryRow(ctx, `SELECT factura_condicion_iva::text, coalesce(factura_cuit, ''), coalesce(factura_razon_social, ''),
+		coalesce(factura_calle, ''), coalesce(factura_localidad, ''), coalesce(factura_provincia, ''), coalesce(factura_codigo_postal, ''),
+		coalesce(factura_email, '') FROM orders WHERE id = $1`, id).
+		Scan(&cond, &f.Cuit, &f.RazonSocial, &f.Calle, &f.Localidad, &f.Provincia, &f.CodigoPostal, &f.Email)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && cond == nil) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	letra, err := reglas.LetraPara(ctx, s.pool, *cond)
+	if err != nil {
+		return nil, err
+	}
+	return &FacturaPedidaDelPedido{Letra: letra, Condicion: *cond, Cuit: f.Cuit, RazonSocial: f.RazonSocial,
+		Domicilio: f.Domicilio(), Email: f.Email}, nil
 }
 
 // CobroEnLinea es un pago en línea del pedido, con su estado real.
@@ -1192,6 +1229,9 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 		return nil, err
 	}
 	p.ReceptorSugerido = ReceptorSugerido(p.Cliente, nombreFicha, p.Empresa)
+	if p.FacturaPedida, err = s.facturaPedidaDe(ctx, p.ID); err != nil {
+		return nil, err
+	}
 	if err := s.pool.QueryRow(ctx, `SELECT nullif(trim(u.name), '') FROM orders o JOIN "user" u ON u.id = o.persona_user_id WHERE o.id = $1`,
 		p.ID).Scan(&p.HechoPor); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err

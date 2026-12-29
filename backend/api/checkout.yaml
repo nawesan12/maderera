@@ -46,6 +46,20 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/RetiroEnSucursal" }
+  /api/v1/carrito/factura:
+    get:
+      operationId: DatosParaFacturar
+      description: |
+        Lo que precarga «¿Qué factura necesitás?»: lo último que pidió la
+        cuenta (o lo de su ficha), el CUIT de la ficha para avisar si
+        escribe otro, qué letra sale con cada condición frente al IVA y las
+        provincias. Sin sesión, solo las letras y las provincias.
+      responses:
+        "200":
+          description: Lo que se precarga
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DatosParaFacturar" }
   /api/v1/carrito/items:
     post:
       operationId: AgregarAlCarrito
@@ -287,6 +301,33 @@ components:
         faltan:
           type: array
           description: Los productos que no alcanzan ahí, por nombre.
+          items: { type: string }
+    FacturaPedida:
+      type: object
+      description: La factura a un CUIT que pidió quien compra (fiscal.FacturaPedida).
+      required: [condicionIva, cuit, razonSocial, calle, localidad, provincia, codigoPostal, email]
+      properties:
+        condicionIva: { type: string }
+        cuit: { type: string }
+        razonSocial: { type: string }
+        calle: { type: string }
+        localidad: { type: string }
+        provincia: { type: string }
+        codigoPostal: { type: string }
+        email: { type: string }
+    DatosParaFacturar:
+      type: object
+      required: [factura, cuitDeLaFicha, letras, provincias]
+      properties:
+        factura:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/FacturaPedida" }]
+        cuitDeLaFicha: { type: string }
+        letras:
+          type: object
+          additionalProperties: { type: string }
+        provincias:
+          type: array
           items: { type: string }
     CompraConfirmada:
       type: object

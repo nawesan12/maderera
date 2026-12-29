@@ -132,6 +132,7 @@ export const SEGUIMIENTO = {
   envio: c("pedido.envio", "Envío", "Envío"),
   total: c("pedido.total", "Total", "Total"),
   entrega: c("pedido.entrega", "Título de la entrega", "Entrega"),
+  factura: c("pedido.factura", "Título de la factura pedida", "Factura"),
   retiras: c("pedido.retiras", "Retira en", "Retirás en"),
   reparto: c("pedido.reparto", "Con envío: el día del reparto", "Sale en el reparto del {dia}", "{dia} es el día del viaje, por ejemplo «mar 22/12»."),
   paradasAntes: c(

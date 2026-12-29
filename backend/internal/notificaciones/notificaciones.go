@@ -338,7 +338,15 @@ func (s *Servicio) Factura(ctx context.Context, id string) error {
 	if err != nil || c == nil {
 		return err
 	}
-	if c.CustomerID == nil {
+	// El correo que dejó para la factura en la tienda (01330) manda: es el
+	// de quien la pidió, haya ficha o no.
+	var paraLaFactura *string
+	if c.OrderID != nil {
+		if err := s.pool.QueryRow(ctx, `SELECT nullif(trim(factura_email), '') FROM orders WHERE id = $1`, *c.OrderID).Scan(&paraLaFactura); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+	}
+	if c.CustomerID == nil && paraLaFactura == nil {
 		return nil
 	}
 	// Sin CAE el número todavía no es definitivo: una baja anterior lo corre
@@ -353,9 +361,13 @@ func (s *Servicio) Factura(ctx context.Context, id string) error {
 			return err
 		}
 	}
-	cl, err := s.cliente(ctx, *c.CustomerID)
-	if err != nil || cl == nil || cl.email == nil || *cl.email == "" {
-		return err
+	para := paraLaFactura
+	if para == nil {
+		cl, err := s.cliente(ctx, *c.CustomerID)
+		if err != nil || cl == nil || cl.email == nil || *cl.email == "" {
+			return err
+		}
+		para = cl.email
 	}
 	archivo, nombreArchivo, err := s.facturacion.Pdf(ctx, c)
 	if err != nil {
@@ -370,7 +382,7 @@ func (s *Servicio) Factura(ctx context.Context, id string) error {
 	}
 	total, _ := strconv.ParseFloat(c.Total, 64)
 	s.correo.Despachar(ctx, avisos.Despacho{
-		Evento: "factura_emitida", Para: *cl.email, EntidadTipo: "invoice", EntidadID: id, Referencia: etiqueta,
+		Evento: "factura_emitida", Para: *para, EntidadTipo: "invoice", EntidadID: id, Referencia: etiqueta,
 		Correo:   avisos.FacturaEmitida(s.sitio, nombre, etiqueta, total, c.Cae != nil && *c.Cae != ""),
 		Adjuntos: []email.Adjunto{{Nombre: nombreArchivo, Contenido: archivo, Tipo: "application/pdf"}},
 	})

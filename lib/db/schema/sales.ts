@@ -15,6 +15,7 @@ import {
 import { branches } from "./inventory";
 import { customers, sellers } from "./customers";
 import { productVariants } from "./catalog";
+import { condicionIva } from "./profiles";
 
 /* -------------------------------------------------------------------------- */
 /* Presupuestos                                                                */
@@ -327,6 +328,20 @@ export const orders = pgTable(
     /** El pedido del bot de WhatsApp: la conversación que lo pidió y el mensaje que lo cerró (01080). */
     botConversacionId: uuid(),
     botEntranteId: text(),
+    /**
+     * La factura que pidió en la tienda (01330): consumidor final elegido a
+     * propósito, o a un CUIT con su razón social, domicilio fiscal y correo.
+     * Null es «no pidió nada»: sale con la ficha. Manda sobre la ficha al
+     * facturar (backend/internal/facturacion, PedidoParaFacturar).
+     */
+    facturaCondicionIva: condicionIva(),
+    facturaCuit: text(),
+    facturaRazonSocial: text(),
+    facturaCalle: text(),
+    facturaLocalidad: text(),
+    facturaProvincia: text(),
+    facturaCodigoPostal: text(),
+    facturaEmail: text(),
   },
 
   (t) => [

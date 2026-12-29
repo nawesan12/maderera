@@ -527,6 +527,8 @@ export interface components {
         PedidoSeguido: {
             /** @description Lo mira una persona de la cuenta sin permiso de ver precios; los importes vienen en cero y no se muestran */
             sinPrecios: boolean;
+            /** @description La factura que pidió a un CUIT («Factura A · CUIT 30-… · Razón social»); null si es consumidor final */
+            factura?: string | null;
             /**
              * Format: date-time
              * @description Cuándo se canceló solo por no pagarse a tiempo (pedidos.VencerSinPagar); null si no venció

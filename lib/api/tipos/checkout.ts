@@ -42,6 +42,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/carrito/factura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Lo que precarga «¿Qué factura necesitás?»: lo último que pidió la
+         *     cuenta (o lo de su ficha), el CUIT de la ficha para avisar si
+         *     escribe otro, qué letra sale con cada condición frente al IVA y las
+         *     provincias. Sin sesión, solo las letras y las provincias.
+         */
+        get: operations["DatosParaFacturar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/carrito/items": {
         parameters: {
             query?: never;
@@ -311,6 +333,25 @@ export interface components {
             /** @description Los productos que no alcanzan ahí, por nombre. */
             faltan: string[];
         };
+        /** @description La factura a un CUIT que pidió quien compra (fiscal.FacturaPedida). */
+        FacturaPedida: {
+            condicionIva: string;
+            cuit: string;
+            razonSocial: string;
+            calle: string;
+            localidad: string;
+            provincia: string;
+            codigoPostal: string;
+            email: string;
+        };
+        DatosParaFacturar: {
+            factura: components["schemas"]["FacturaPedida"] | null;
+            cuitDeLaFicha: string;
+            letras: {
+                [key: string]: string;
+            };
+            provincias: string[];
+        };
         CompraConfirmada: {
             pedidoId: string;
             numero: string;
@@ -392,6 +433,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetiroEnSucursal"][];
+                };
+            };
+        };
+    };
+    DatosParaFacturar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lo que se precarga */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatosParaFacturar"];
                 };
             };
         };

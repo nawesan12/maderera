@@ -4,6 +4,7 @@ import { cloneElement, useActionState, useEffect, useId, useRef, useState } from
 import {
   AlertCircle,
   Banknote,
+  Building2,
   ChevronUp,
   Clock,
   CreditCard,
@@ -15,6 +16,7 @@ import {
   Scissors,
   Store,
   Truck,
+  User,
   Wallet,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -34,6 +36,17 @@ import {
   type CampoDeLaCompra,
   type ErroresDeLaCompra,
 } from "@/lib/checkout/validar";
+import {
+  CONDICIONES_CON_CUIT,
+  PROVINCIAS,
+  cuitMientrasSeEscribe,
+  problemaDelCuit,
+  type CampoDeFactura,
+  type CondicionConCuit,
+  type DatosDeFactura,
+} from "@/lib/checkout/factura";
+import { soloDigitos } from "@/lib/cuit";
+import { formatearCuit } from "@/lib/formato";
 import { confirmarCompra, type EstadoDeCompra } from "./actions";
 import {
   guardarBorrador,
@@ -91,7 +104,19 @@ const ID_DE_CAMPO: Record<CampoDeLaCompra, string> = {
   zonaId: "zona-elegida",
   direccion: "direccion",
   medioPago: "medio-elegido",
+  facturaCuit: "facturaCuit",
+  facturaRazonSocial: "facturaRazonSocial",
+  facturaCondicionIva: "facturaCondicionIva",
+  facturaCalle: "facturaCalle",
+  facturaLocalidad: "facturaLocalidad",
+  facturaProvincia: "facturaProvincia",
+  facturaCodigoPostal: "facturaCodigoPostal",
+  facturaEmail: "facturaEmail",
 };
+
+/** El select nativo con el relieve de los campos: anda igual en cualquier teléfono. */
+const CLASE_SELECT =
+  "h-12 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring dark:bg-input/30";
 /** Con una dirección guardada elegida, el error de la dirección va en ese grupo. */
 const ID_DIRECCIONES_GUARDADAS = "direcciones-guardadas";
 
@@ -114,6 +139,7 @@ export function FormularioDeCompra({
   hayDatosBancarios,
   reglas,
   duenio,
+  factura,
 }: {
   items: ItemResumen[];
   subtotal: number;
@@ -162,6 +188,12 @@ export function FormularioDeCompra({
    * «anon». Lo de otra persona no se restaura (compu compartida).
    */
   duenio: string;
+  /**
+   * «¿Qué factura necesitás?»: lo precargado (lo último que pidió la cuenta,
+   * o su ficha), el CUIT de la ficha para avisar si escribe otro, y qué
+   * letra sale con cada condición. Go valida todo de nuevo.
+   */
+  factura: { inicial: DatosDeFactura; cuitDeLaFicha: string; letras: Record<string, string> };
 }) {
   const [estado, accion, pendiente] = useActionState(confirmarCompra, {} as EstadoDeCompra);
 
@@ -220,6 +252,28 @@ export function FormularioDeCompra({
   useEffect(() => {
     if (restaurado) guardarBorrador(b, duenio);
   }, [b, restaurado, duenio]);
+  const [f, setF] = useState<DatosDeFactura>(factura.inicial);
+  const ponerF = <K extends keyof DatosDeFactura>(k: K, v: DatosDeFactura[K], campo?: CampoDeFactura) => {
+    setF((x) => ({ ...x, [k]: v }));
+    if (!campo) return;
+    setErrores((e) => {
+      if (!e[campo]) return e;
+      const n = { ...e };
+      delete n[campo];
+      return n;
+    });
+  };
+  const conCuit = f.tipo === "cuit";
+  const letra = conCuit ? (factura.letras[f.condicionIva] ?? "A") : (factura.letras.consumidor_final ?? "B");
+  const cuitTipeado = soloDigitos(f.cuit);
+  // Otro CUIT que el de su cuenta: la cuenta no cambia, y se lo decimos.
+  const otroCuit = conCuit && factura.cuitDeLaFicha !== "" && cuitTipeado.length === 11 && cuitTipeado !== factura.cuitDeLaFicha;
+  const nombresDeCondicion: Record<CondicionConCuit, string> = {
+    responsable_inscripto: tx.facturaInscripto,
+    monotributista: tx.facturaMonotributo,
+    exento: tx.facturaExento,
+  };
+
   const poner = <K extends keyof Borrador>(k: K, v: Borrador[K]) => {
     setB((x) => ({ ...x, [k]: v }));
     setErrores((e) => {
@@ -339,6 +393,7 @@ export function FormularioDeCompra({
               ? { texto: tx.sinCargo, importe: false }
               : { texto: formatearPrecio(String(costoEnvio)), importe: true }
       }
+      factura={conCuit && f.razonSocial.trim() ? rellenar(tx.facturaResumen, { letra, razon: f.razonSocial.trim() }) : null}
       cuando={
         cuando
           ? {
@@ -382,7 +437,7 @@ export function FormularioDeCompra({
           e.preventDefault();
           return;
         }
-        const encontrados = validarCompra(b, { faltaMedio: tx.faltaMedio });
+        const encontrados = validarCompra(b, { faltaMedio: tx.faltaMedio }, f);
         const primero = primerError(encontrados);
         if (primero) {
           e.preventDefault();
@@ -405,6 +460,7 @@ export function FormularioDeCompra({
       <input type="hidden" name="sucursalId" value={b.entrega === "retiro" ? b.sucursalId : ""} />
       <input type="hidden" name="zonaId" value={b.entrega === "envio" ? b.zonaId : ""} />
       <input type="hidden" name="medioPago" value={b.medioPago} />
+      <input type="hidden" name="factura" value={f.tipo} />
       {!datosAbiertos && (
         <>
           <input type="hidden" name="nombre" value={b.nombre} />
@@ -666,6 +722,174 @@ export function FormularioDeCompra({
               </button>
             </div>
           )}
+
+          {/* La factura: consumidor final (B, lo de siempre) o a un CUIT.
+              Go valida el CUIT con su verificador y guarda todo en el pedido. */}
+          <div className="mt-6 border-t border-linea-suave pt-6">
+            <h3 id="factura-titulo" className="text-[17px] font-bold tracking-[-0.01em]">
+              {tx.facturaTitulo}
+            </h3>
+            <div role="radiogroup" aria-labelledby="factura-titulo" className="mt-3 grid grid-cols-2 gap-3">
+              <OpcionGrande
+                nombre="factura-opcion"
+                valor="consumidor_final"
+                elegida={!conCuit}
+                onElegir={() => ponerF("tipo", "consumidor_final")}
+                icono={User}
+                titulo={tx.facturaFinal}
+                detalle={tx.facturaFinalDetalle}
+              />
+              <OpcionGrande
+                nombre="factura-opcion"
+                valor="cuit"
+                elegida={conCuit}
+                onElegir={() => ponerF("tipo", "cuit")}
+                icono={Building2}
+                titulo={tx.facturaCuit}
+                detalle={tx.facturaCuitDetalle}
+              />
+            </div>
+
+            {conCuit && (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Campo id="facturaCuit" etiqueta={tx.facturaCampoCuit} error={errores.facturaCuit}>
+                  <Input
+                    id="facturaCuit"
+                    name="facturaCuit"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={f.cuit}
+                    onChange={(e) => ponerF("cuit", cuitMientrasSeEscribe(e.target.value), "facturaCuit")}
+                    onBlur={() => {
+                      const p = f.cuit.trim() ? problemaDelCuit(f.cuit) : null;
+                      if (p) setErrores((e) => ({ ...e, facturaCuit: p }));
+                    }}
+                    placeholder="30-12345678-9"
+                    maxLength={20}
+                    className="tabular h-12 text-base"
+                    aria-invalid={errores.facturaCuit ? true : undefined}
+                    aria-describedby={errores.facturaCuit ? "facturaCuit-error" : undefined}
+                  />
+                </Campo>
+                <Campo id="facturaCondicionIva" etiqueta={tx.facturaCampoCondicion} error={errores.facturaCondicionIva}>
+                  <select
+                    id="facturaCondicionIva"
+                    name="facturaCondicionIva"
+                    value={f.condicionIva}
+                    onChange={(e) => ponerF("condicionIva", e.target.value as CondicionConCuit, "facturaCondicionIva")}
+                    className={CLASE_SELECT}
+                    aria-invalid={errores.facturaCondicionIva ? true : undefined}
+                    aria-describedby={errores.facturaCondicionIva ? "facturaCondicionIva-error" : "factura-letra"}
+                  >
+                    {CONDICIONES_CON_CUIT.map((c) => (
+                      <option key={c} value={c}>
+                        {nombresDeCondicion[c]}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+                {otroCuit && (
+                  <p
+                    role="status"
+                    className="tarjeta-hundida flex items-start gap-2.5 rounded-[12px] px-4 py-3 text-[14.5px] text-texto-2 sm:col-span-2"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-orange-dark" aria-hidden="true" />
+                    {rellenar(tx.facturaOtroCuit, { cuit: formatearCuit(factura.cuitDeLaFicha) })}
+                  </p>
+                )}
+                <Campo id="facturaRazonSocial" etiqueta={tx.facturaCampoRazon} error={errores.facturaRazonSocial} className="sm:col-span-2">
+                  <Input
+                    id="facturaRazonSocial"
+                    name="facturaRazonSocial"
+                    autoComplete="organization"
+                    value={f.razonSocial}
+                    onChange={(e) => ponerF("razonSocial", e.target.value, "facturaRazonSocial")}
+                    maxLength={160}
+                    className="h-12 text-base"
+                    aria-invalid={errores.facturaRazonSocial ? true : undefined}
+                    aria-describedby={errores.facturaRazonSocial ? "facturaRazonSocial-error" : undefined}
+                  />
+                </Campo>
+                <Campo id="facturaCalle" etiqueta={tx.facturaCampoCalle} error={errores.facturaCalle} className="sm:col-span-2">
+                  <Input
+                    id="facturaCalle"
+                    name="facturaCalle"
+                    autoComplete="billing street-address"
+                    value={f.calle}
+                    onChange={(e) => ponerF("calle", e.target.value, "facturaCalle")}
+                    maxLength={160}
+                    className="h-12 text-base"
+                    aria-invalid={errores.facturaCalle ? true : undefined}
+                    aria-describedby={errores.facturaCalle ? "facturaCalle-error" : undefined}
+                  />
+                </Campo>
+                <Campo id="facturaLocalidad" etiqueta={tx.facturaCampoLocalidad} error={errores.facturaLocalidad}>
+                  <Input
+                    id="facturaLocalidad"
+                    name="facturaLocalidad"
+                    autoComplete="billing address-level2"
+                    value={f.localidad}
+                    onChange={(e) => ponerF("localidad", e.target.value, "facturaLocalidad")}
+                    maxLength={80}
+                    className="h-12 text-base"
+                    aria-invalid={errores.facturaLocalidad ? true : undefined}
+                    aria-describedby={errores.facturaLocalidad ? "facturaLocalidad-error" : undefined}
+                  />
+                </Campo>
+                <Campo id="facturaProvincia" etiqueta={tx.facturaCampoProvincia} error={errores.facturaProvincia}>
+                  <select
+                    id="facturaProvincia"
+                    name="facturaProvincia"
+                    autoComplete="billing address-level1"
+                    value={f.provincia}
+                    onChange={(e) => ponerF("provincia", e.target.value, "facturaProvincia")}
+                    className={CLASE_SELECT}
+                    aria-invalid={errores.facturaProvincia ? true : undefined}
+                    aria-describedby={errores.facturaProvincia ? "facturaProvincia-error" : undefined}
+                  >
+                    {PROVINCIAS.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+                <Campo id="facturaCodigoPostal" etiqueta={tx.facturaCampoCodigo} error={errores.facturaCodigoPostal}>
+                  <Input
+                    id="facturaCodigoPostal"
+                    name="facturaCodigoPostal"
+                    autoComplete="billing postal-code"
+                    value={f.codigoPostal}
+                    onChange={(e) => ponerF("codigoPostal", e.target.value.toUpperCase(), "facturaCodigoPostal")}
+                    maxLength={10}
+                    className="tabular h-12 text-base"
+                    aria-invalid={errores.facturaCodigoPostal ? true : undefined}
+                    aria-describedby={errores.facturaCodigoPostal ? "facturaCodigoPostal-error" : undefined}
+                  />
+                </Campo>
+                <Campo id="facturaEmail" etiqueta={tx.facturaCampoCorreo} error={errores.facturaEmail}>
+                  <Input
+                    id="facturaEmail"
+                    name="facturaEmail"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={f.email}
+                    onChange={(e) => ponerF("email", e.target.value, "facturaEmail")}
+                    placeholder={b.email}
+                    maxLength={160}
+                    className="h-12 text-base"
+                    aria-invalid={errores.facturaEmail ? true : undefined}
+                    aria-describedby={errores.facturaEmail ? "facturaEmail-error" : undefined}
+                  />
+                </Campo>
+                <p id="factura-letra" className="flex items-center gap-2 text-[15px] font-semibold sm:col-span-2" aria-live="polite">
+                  <Receipt className="h-[18px] w-[18px] shrink-0 text-acento-texto" aria-hidden="true" />
+                  {rellenar(tx.facturaSale, { letra })}
+                </p>
+              </div>
+            )}
+          </div>
         </Seccion>
 
         {/* 3. Cómo pagás */}
@@ -791,6 +1015,7 @@ function ResumenDelPedido({
   escala,
   envio,
   cuando,
+  factura = null,
   listaConScroll = false,
 }: {
   tx: TextosDelFormulario;
@@ -801,6 +1026,8 @@ function ResumenDelPedido({
   escala: { etiqueta: string; monto: number } | null;
   envio: { texto: string; importe: boolean };
   cuando: { donde: string; texto: string; icono: React.ElementType } | null;
+  /** «Factura A · Razón social», si la pidió a un CUIT. */
+  factura?: string | null;
   /** En la columna fija de la compu: solo la lista se desplaza; el total,
    *  el envío y cuándo se retira quedan siempre a la vista. */
   listaConScroll?: boolean;
@@ -858,6 +1085,13 @@ function ResumenDelPedido({
       </div>
       {/* Ley 27.743: el neto junto al precio final, que es el que se cobra. */}
       <PrecioSecundario precioFinal={total} className="mt-0.5 text-right" />
+
+      {factura && (
+        <p className="mt-3 flex min-w-0 items-start gap-2 text-[14.5px] text-texto-2">
+          <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-acento-texto" aria-hidden="true" />
+          <span className="min-w-0 break-words">{factura}</span>
+        </p>
+      )}
 
       {cuando && Icono && (
         <p className="tarjeta-hundida mt-4 flex items-start gap-3 rounded-[12px] px-3.5 py-3 text-[14.5px]">

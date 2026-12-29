@@ -566,6 +566,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"VaciarCarrito":                   "publico",                          // DELETE /api/v1/carrito
 	"MiCarrito":                       "publico",                          // GET /api/v1/carrito
 	"RetiroDelCarrito":                "publico",                          // GET /api/v1/carrito/retiro
+	"DatosParaFacturar":               "publico",                          // GET /api/v1/carrito/factura (lo de la sesión, si hay)
 	"Categorias":                      "publico",                          // GET /api/v1/catalogo/categorias
 	"Complementos":                    "publico",                          // POST /api/v1/catalogo/complementos
 	"ListaVigente":                    "publico",                          // GET /api/v1/catalogo/lista

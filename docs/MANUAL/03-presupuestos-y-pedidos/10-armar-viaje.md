@@ -21,6 +21,8 @@ para: admin, vendedor, deposito
 
 5. Listo: cada cambio se guarda solo, y cada envío dice en qué viaje y parada va.
 
-> Ojo: un pedido va en un solo viaje. Si no se pudo entregar, sacalo con la cruz y sumalo a otro.
+> Ojo: un pedido va en un solo viaje. Si no se pudo entregar, en la gira tocá **No se entregó**: vuelve al depósito y queda para sumarlo a otro. Un pedido cancelado sale solo del viaje.
+
+> Si otra persona cambió el viaje mientras lo tenías abierto, la pantalla te avisa y muestra cómo quedó: hacé el cambio de nuevo.
 
 Ver también: [¿Cómo imprimo la hoja de ruta?](hoja-de-ruta) · [¿Cómo despacho un envío y hago firmar el remito?](reparto)

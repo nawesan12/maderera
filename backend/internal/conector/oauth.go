@@ -179,6 +179,11 @@ func (s *Servicio) registrar(w http.ResponseWriter, r *http.Request) {
 	if utf8.RuneCountInString(nombre) > 80 {
 		nombre = recortar(nombre, 80)
 	}
+	// Cada registro barre lo que quedó de antes (las apps que nunca se
+	// conectaron, como la «Prueba de humo» del 29/12): sin esperar al worker.
+	if _, err := Limpiar(r.Context(), s.pool); err != nil {
+		s.log.Warn("conector: limpiar al registrar", "error", err)
+	}
 	c, err := s.crearCliente(r.Context(), nombre, pedido.RedirectURIs, ip)
 	if err != nil {
 		s.log.Error("conector: registrar la app", "error", err)

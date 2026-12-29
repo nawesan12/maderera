@@ -137,7 +137,11 @@ func Visible(h Herramienta, rol sqlc.StaffRole) bool {
 
 // Todas son las de lectura y las propias.
 func (s *Servicio) Todas() []Herramienta {
-	return append(append([]Herramienta{}, Lecturas...), propias...)
+	out := append(append([]Herramienta{}, Lecturas...), propias...)
+	if s.fotos != nil {
+		out = append(out, herramientasDeFotos...)
+	}
+	return out
 }
 
 // servidorPara arma (una vez) el servidor del rol.
@@ -162,6 +166,11 @@ func (s *Servicio) servidorPara(rol sqlc.StaffRole) *mcp.Server {
 			t.InputSchema = h.Esquema
 		} else {
 			t.InputSchema = esquemaDe(s.ops[h.Operacion], h)
+			if fotosEnLectura[h.Nombre] && s.fotos != nil {
+				e := t.InputSchema.(map[string]any)
+				e["properties"].(map[string]any)["conFoto"] = map[string]any{"type": "boolean",
+					"description": "true: devuelve también la foto principal (chica) de cada producto, para verla."}
+			}
 		}
 		no := false
 		if h.Escribe {
@@ -251,6 +260,7 @@ func (s *Servicio) llamar(ctx context.Context, h Herramienta, req *mcp.CallToolR
 		res = s.llamarPropia(ctx, h, a, args)
 	} else {
 		res = s.llamarLectura(ctx, h, ses, args)
+		s.fotosDeLaLectura(ctx, h, args, res)
 	}
 	s.anotarUso(context.WithoutCancel(ctx), a.ConexionID)
 	que := "Consultó"
@@ -381,6 +391,9 @@ func (s *Servicio) llamarPropia(ctx context.Context, h Herramienta, a *Acceso, a
 		}
 		s.log.Error("conector: herramienta propia", "herramienta", h.Nombre, "error", err)
 		return texto("No se pudo. Probá de nuevo en un momento.", true)
+	}
+	if ci, ok := v.(conImagenes); ok {
+		return resultadoConImagenes(ci)
 	}
 	b, err := json.Marshal(v)
 	if err != nil {

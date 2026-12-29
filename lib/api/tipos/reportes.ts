@@ -772,6 +772,8 @@ export interface components {
                 importe?: number;
                 donde: string;
             }[];
+            /** @description Se muestra y no cuenta como aviso (la diferencia de un mes cerrado ya absorbida, el paquete armado de nuevo de un mes cerrado antes de la 01290) */
+            nota?: boolean;
         };
         CierreTotales: {
             /** Format: double */

@@ -20,7 +20,10 @@ export async function GET(request: NextRequest) {
   return new NextResponse(r.data, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="mes-${periodo.clave}-para-el-contador.zip"`,
+      // El nombre lo pone Go: el de un mes cerrado sin paquete guardado dice
+      // que se armó con la versión actual.
+      "Content-Disposition":
+        r.response.headers.get("content-disposition") ?? `attachment; filename="mes-${periodo.clave}-para-el-contador.zip"`,
       "Cache-Control": "private, no-store",
     },
   });

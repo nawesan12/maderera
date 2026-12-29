@@ -11,17 +11,19 @@ para: admin, contador
 
    ![](/manual/cerrar-mes-2.jpg)
 
-3. Abrí **avisos antes de cerrar** y tocá **Resolver** en lo que se pueda arreglar.
+3. Si arriba dice que un mes de antes **sigue abierto**, tocá **Cerrar** con su nombre y cerralo primero: los meses se cierran en orden.
 
-4. Tocá **Cerrar** con el nombre del mes (por ejemplo, **Cerrar octubre**).
+4. Abrí **avisos antes de cerrar** y tocá **Resolver** en lo que se pueda arreglar.
+
+5. Tocá **Cerrar** con el nombre del mes (por ejemplo, **Cerrar octubre**).
 
    ![](/manual/cerrar-mes-4.jpg)
 
-5. Confirmá tocando el botón naranja (si quedan avisos, dice **Cerrar con 4 avisos**).
+6. Confirmá tocando el botón naranja (si quedan avisos, dice **Cerrar con 4 avisos**). Mientras arma lo del contador, dice **Cerrando octubre…**: esperá.
 
    ![](/manual/cerrar-mes-5.jpg)
 
-6. Listo: arriba dice **Cerrado**, con la fecha y quién lo cerró.
+7. Listo: arriba dice **Cerrado**, con la fecha y quién lo cerró.
 
    ![](/manual/cerrar-mes-6.jpg)
 

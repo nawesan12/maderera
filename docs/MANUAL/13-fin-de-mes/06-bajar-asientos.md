@@ -11,7 +11,7 @@ para: contador, admin
 
    ![](/manual/bajar-asientos-2.jpg)
 
-3. Tocá **Asientos en CSV**, o **Excel** al lado para bajarlos en planilla.
+3. Abajo de todo, en **Cada planilla por separado**, tocá **Asientos en CSV**, o **Excel** al lado para bajarlos en planilla.
 
    ![](/manual/bajar-asientos-3.jpg)
 

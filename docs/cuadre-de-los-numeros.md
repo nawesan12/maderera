@@ -196,6 +196,14 @@ migración 01290):
   Armar de nuevo cada mes cerrado es caro: queda guardado
   (`revision_de_cerrados`) con la huella del binario, las reglas, los
   cierres y lo cargado después con fecha de antes.
+- **Solo con los meses cerrados en orden.** Lo congelado vale desde el
+  primer mes con movimientos y sin huecos: con agosto abierto, cerrar
+  octubre congela sus asientos y su paquete, pero lo acumulado se arma de
+  nuevo y el aviso de arriba no aparece. Desde el 29/12/2026 el cierre lo
+  dice primero, a la vista y con el enlace a cada mes: «Agosto de 2026
+  sigue abierto» (`avisoDeMesesAbiertos`, clave `meses-abiertos`; lo ve
+  también el contador). Los dos avisos de otros meses van arriba, fuera de
+  «antes de cerrar», y no cuentan en «Cerrar con N avisos».
 - Lo mismo pasa con una regla cambiada después de cerrar (la de los
   depósitos de efectivo): lo cerrado no cambia y la diferencia va al
   primer mes abierto.

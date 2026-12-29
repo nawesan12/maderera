@@ -26,8 +26,6 @@ import (
 
 var silencio = slog.New(slog.NewTextHandler(io.Discard, nil))
 
-func init() { puertoDePrueba = true }
-
 // unaFoto es un PNG de verdad de w × h.
 func unaFoto(t testing.TB, w, h int) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -96,6 +94,7 @@ func TestSSRF(t *testing.T) {
 	raices := x509.NewCertPool()
 	raices.AddCert(srv.Certificate())
 	real := NuevoBajador(raices)
+	real.puertos = true // el puerto de httptest; las IP, las de producción
 	for _, link := range []string{
 		srv.URL + "/foto.png", // 127.0.0.1
 		"https://localhost:" + srv.URL[strings.LastIndex(srv.URL, ":")+1:] + "/foto.png",

@@ -57,6 +57,8 @@ type Bajador struct {
 	// permitida decide si se conecta a una IP. Las pruebas la cambian para
 	// dejar 127.0.0.1 (su servidor) y seguir rechazando lo demás.
 	permitida func(netip.Addr) bool
+	// puertos deja cualquier puerto (los de httptest, en las pruebas).
+	puertos bool
 }
 
 // NuevoBajador arma el bajador de producción. `raices` vacío: las del
@@ -87,13 +89,17 @@ func NuevoBajador(raices *x509.CertPool) *Bajador {
 		if len(via) >= 8 {
 			return motivo("El link da demasiadas vueltas.")
 		}
-		return revisarURL(r.URL)
+		return b.revisarURL(r.URL)
 	}}
 	return b
 }
 
-// ConPermitida cambia la regla de las IP (para las pruebas).
-func (b *Bajador) ConPermitida(f func(netip.Addr) bool) *Bajador { b.permitida = f; return b }
+// ConPermitida cambia la regla de las IP y deja cualquier puerto: solo para
+// las pruebas, que sirven en 127.0.0.1 con un puerto al azar.
+func (b *Bajador) ConPermitida(f func(netip.Addr) bool) *Bajador {
+	b.permitida, b.puertos = f, true
+	return b
+}
 
 // Publica dice si una IP es de internet: ni la propia máquina, ni una red
 // privada, ni link-local (los metadatos de la nube), ni CGNAT, ni
@@ -122,14 +128,14 @@ var reservadas = func() []netip.Prefix {
 }()
 
 // revisarURL: solo https, sin usuario y contraseña, sin puertos raros.
-func revisarURL(u *url.URL) error {
+func (b *Bajador) revisarURL(u *url.URL) error {
 	if u.Scheme != "https" {
 		return motivo("Solo se bajan links https.")
 	}
 	if u.User != nil {
 		return motivo("El link no puede llevar usuario y contraseña.")
 	}
-	if p := u.Port(); p != "" && p != "443" && !puertoDePrueba {
+	if p := u.Port(); p != "" && p != "443" && !b.puertos {
 		return motivo("El link usa un puerto que no es el de la web.")
 	}
 	if u.Hostname() == "" {
@@ -138,9 +144,6 @@ func revisarURL(u *url.URL) error {
 	return nil
 }
 
-// puertoDePrueba deja los puertos al azar de httptest.
-var puertoDePrueba = false
-
 // Bajar trae un link hasta `tope` bytes, en `tiempo` como mucho. Devuelve
 // los bytes y el nombre del archivo, si el servidor lo dijo.
 func (b *Bajador) Bajar(ctx context.Context, link string, tope int64, tiempo time.Duration) ([]byte, string, error) {
@@ -148,7 +151,7 @@ func (b *Bajador) Bajar(ctx context.Context, link string, tope int64, tiempo tim
 	if err != nil {
 		return nil, "", motivo("Ese link no se entiende.")
 	}
-	if err := revisarURL(u); err != nil {
+	if err := b.revisarURL(u); err != nil {
 		return nil, "", err
 	}
 	ctx, cancelar := context.WithTimeout(ctx, tiempo)

@@ -98,6 +98,9 @@ func TestElDepositoNoInformaTransferencias(t *testing.T) {
 	if got := estadoDelError(err); got != http.StatusForbidden {
 		t.Errorf("el depósito informó una transferencia: %d %v", got, textoDelError(err))
 	}
+	if got := textoDelError(err); !strings.Contains(got, "pasale el comprobante") {
+		t.Errorf("el depósito no sabe qué hacer: %q", got)
+	}
 	if n := e.numero(t, `select count(*)::float8 from payments where order_id = $1`, pedido); n != 0 {
 		t.Errorf("quedaron %v transferencias", n)
 	}

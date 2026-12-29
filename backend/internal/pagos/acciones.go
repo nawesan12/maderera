@@ -133,6 +133,10 @@ const (
 	TechoDeLoQueCargaLaCasa = 500_000_000.0
 )
 
+// MensajeSinPermisoParaInformar es lo que lee el personal que no cobra (el
+// depósito) si intenta informar una transferencia.
+const MensajeSinPermisoParaInformar = "Las transferencias las carga quien cobra (el mostrador o la administración): pasale el comprobante."
+
 // TopeDeLoInformado es lo más que el cliente puede informar desde el portal
 // para un pedido al que le falta `falta`.
 func TopeDeLoInformado(falta float64) float64 {
@@ -177,7 +181,10 @@ func (s *Servicio) SubirComprobantePor(ctx context.Context, x Extras, numero, to
 	// `autorizado` deja pasar a todo el que entra a Pedidos, y el depósito
 	// informaba transferencias con cualquier monto.
 	if ses.EsStaff() && !ses.Tiene(roles.ManejanPlata...) {
-		return Resultado{}, plataforma.NuevoProblema(http.StatusForbidden, "Tu usuario no tiene permiso para esto.")
+		// Con lo que hay que hacer (recorrido del 29/12): «Tu usuario no
+		// tiene permiso para esto.» dejaba al depósito con el comprobante en
+		// la mano y sin saber a quién dárselo.
+		return Resultado{}, plataforma.NuevoProblema(http.StatusForbidden, MensajeSinPermisoParaInformar)
 	}
 	if err := revisarArchivo(a); err != nil {
 		return Resultado{}, err

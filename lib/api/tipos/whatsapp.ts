@@ -714,6 +714,8 @@ export interface components {
             ocurridoAt: string;
             /** @description el pedido en el que se cargó este archivo como comprobante */
             comprobanteDe?: string;
+            /** @description cómo quedó ese cobro: en_revision, aprobado, rechazado, reintegrado */
+            comprobanteEstado?: string;
         };
         DocumentoListado: {
             /** @enum {string} */
@@ -853,6 +855,8 @@ export interface components {
                 falta: number;
                 /** @description es el pedido de la conversación (el que armó el bot o el vinculado) */
                 vinculado: boolean;
+                /** @description el pedido tiene ficha: lo de más le queda a favor; sin ficha, hay que devolverlo */
+                conCliente: boolean;
             }[];
         };
         GastoChico: {

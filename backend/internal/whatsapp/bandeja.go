@@ -210,6 +210,9 @@ type MensajeDeLaBandeja struct {
 	// ComprobanteDe es el pedido en el que se cargó este archivo como
 	// comprobante (01100).
 	ComprobanteDe *string `json:"comprobanteDe,omitempty"`
+	// ComprobanteEstado es cómo quedó ese cobro (en_revision, aprobado,
+	// rechazado…): la burbuja decía «en revisión» después de acreditarlo.
+	ComprobanteEstado *string `json:"comprobanteEstado,omitempty"`
 }
 
 // PedidoDelCliente es uno de los últimos pedidos, al costado de la charla.
@@ -487,8 +490,10 @@ func (s *Servicio) mensajesDe(ctx context.Context, convID string, ahora time.Tim
 		select m.id, m.direccion::text, m.tipo, m.wa_message_id, m.cuerpo, m.media_url, m.media_tipo::text, m.media_mime, m.media_nombre,
 		       m.media_estado, m.media_bytes, m.datos, m.citado_wa_message_id, m.reaccion_cliente, m.reaccion_nuestra, m.estado::text,
 		       m.error_codigo, m.error_detalle, m.plantilla, m.origen, u.name, m.cobro_categoria, m.cobrable, m.importado, m.ocurrido_at, m.created_at,
-		       (select o.numero from payments p join orders o on o.id = p.order_id where p.whatsapp_mensaje_id = m.id limit 1)
+		       cp.numero, cp.estado
 		  from whatsapp_mensajes m left join "user" u on u.id = m.enviado_por_user_id
+		  left join lateral (select o.numero, p.estado::text as estado from payments p join orders o on o.id = p.order_id
+		                      where p.whatsapp_mensaje_id = m.id order by p.created_at desc limit 1) cp on true
 		 where m.conversacion_id = $1
 		 order by m.ocurrido_at desc limit 300`, convID)
 	if err != nil {
@@ -508,7 +513,7 @@ func (s *Servicio) mensajesDe(ctx context.Context, convID string, ahora time.Tim
 		var datos []byte
 		if err := r.Scan(&m.ID, &m.Direccion, &m.Tipo, &m.WaMessageID, &m.Cuerpo, &c.url, &m.MediaTipo, &m.MediaMime, &m.MediaNombre,
 			&m.MediaEstado, &m.MediaBytes, &datos, &c.citado, &m.ReaccionCliente, &m.ReaccionNuestra, &m.Estado,
-			&m.ErrorCodigo, &m.ErrorDetalle, &m.Plantilla, &m.Origen, &m.EnviadoPor, &m.CobroCategoria, &m.Cobrable, &m.Importado, &m.OcurridoAt, &c.creado, &m.ComprobanteDe); err != nil {
+			&m.ErrorCodigo, &m.ErrorDetalle, &m.Plantilla, &m.Origen, &m.EnviadoPor, &m.CobroCategoria, &m.Cobrable, &m.Importado, &m.OcurridoAt, &c.creado, &m.ComprobanteDe, &m.ComprobanteEstado); err != nil {
 			return nil, err
 		}
 		if len(datos) > 0 {
@@ -547,7 +552,17 @@ func (s *Servicio) mensajesDe(ctx context.Context, convID string, ahora time.Tim
 			if c, ok := porWaID[*f.citado]; ok {
 				cuerpo := c.m.Cuerpo
 				if cuerpo == "" && c.m.MediaTipo != nil {
+					// «Foto» y «PDF» dicen a qué se contestó (el aviso del
+					// comprobante citaba la foto como «Archivo»).
 					cuerpo = "Archivo"
+					if *c.m.MediaTipo == "image" {
+						cuerpo = "Foto"
+					} else if c.m.MediaMime != nil && LimpiarMime(*c.m.MediaMime) == "application/pdf" {
+						cuerpo = "PDF"
+					}
+					if c.m.ComprobanteDe != nil {
+						cuerpo += " · comprobante del pedido " + *c.m.ComprobanteDe
+					}
 				}
 				m.Citado = &Citado{c.m.ID, cuerpo, c.m.Direccion}
 			} else {

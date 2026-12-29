@@ -66,6 +66,10 @@ func TestComprobantePorWhatsapp(t *testing.T) {
 		d.ParaComprobante[0].Falta != 100000 || d.ParaComprobante[1].Numero != "PED-2002" || d.ParaComprobante[1].Vinculado {
 		t.Fatalf("pedidos para el comprobante: %+v", d.ParaComprobante)
 	}
+	// Sin ficha: lo de más se devuelve, y el diálogo lo dice antes.
+	if d.ParaComprobante[0].ConCliente || d.ParaComprobante[1].ConCliente {
+		t.Fatalf("pedidos sin ficha marcados con cliente: %+v", d.ParaComprobante)
+	}
 
 	url := func(m string) string { return e.srv.URL + "/api/v1/admin/whatsapp/mensajes/" + m + "/comprobante" }
 	// El depósito no cobra.
@@ -104,7 +108,7 @@ func TestComprobantePorWhatsapp(t *testing.T) {
 	d = detalle()
 	var marcado bool
 	for _, m := range d.Mensajes {
-		if m.ID == m1 && m.ComprobanteDe != nil && *m.ComprobanteDe == "PED-2001" {
+		if m.ID == m1 && m.ComprobanteDe != nil && *m.ComprobanteDe == "PED-2001" && m.ComprobanteEstado != nil && *m.ComprobanteEstado == "en_revision" {
 			marcado = true
 		}
 	}
@@ -154,9 +158,51 @@ func TestComprobantePorWhatsapp(t *testing.T) {
 	if got := e.uno(t, `select estado_pago::text from orders where id = $1`, p1); got != "pagado" {
 		t.Errorf("el pedido entero quedó %s", got)
 	}
+	// La burbuja dice cómo quedó: decía «en revisión» después de acreditarlo.
+	for _, m := range detalle().Mensajes {
+		if m.ID == m1 && (m.ComprobanteEstado == nil || *m.ComprobanteEstado != "aprobado") {
+			t.Errorf("la burbuja del comprobante acreditado: %v", m.ComprobanteEstado)
+		}
+	}
 	// Un audio no es un comprobante.
 	audio := foto("wamid.F3", []byte("OggS"), "audio/ogg", "audio")
 	if r := resultado(audio, p2, 1000, false); !strings.Contains(r.Error, "Solo una foto o un PDF") {
 		t.Fatalf("audio: %+v", r)
+	}
+}
+
+// TestElEpigrafeDelComprobante: la foto con «ahí va la transferencia» es el
+// comprobante, no una consulta (salía la lista de medios de pago); con el
+// pedido ya pagado, quien atiende lee que puede ser un pago de más, y al
+// cliente no se le dice «el pago está acreditado» (recorrido del 29/12).
+func TestElEpigrafeDelComprobante(t *testing.T) {
+	for _, x := range []string{"ahí va la transferencia del curvin", "Les transferí el pedido", "te pasé la plata", "comprobante", "Ya pagué"} {
+		if !esEpigrafeDelPago(x) {
+			t.Errorf("%q no se leyó como el epígrafe de un pago", x)
+		}
+	}
+	for _, x := range []string{"así quedó la pared, ¿cuántas placas necesito?", "esta medida", "plano de la cocina"} {
+		if esEpigrafeDelPago(x) {
+			t.Errorf("%q se leyó como un pago", x)
+		}
+	}
+	d := DatosBot{}
+	pagado := []PedidoBot{{Numero: "PED-3001", Estado: "pendiente", Pago: "pagado", Total: 93600, Entrega: "retiro"}}
+	texto, motivo := notaDelArchivo(pagado, d, true)
+	if !strings.Contains(texto, "PED-3001* ya figura pagado") || strings.Contains(texto, "acreditado") || !strings.Contains(motivo, "pagó dos veces") {
+		t.Errorf("pedido pagado con epígrafe: %q / %q", texto, motivo)
+	}
+	// Una foto sin epígrafe: al cliente no se le habla de pagos.
+	if texto, motivo := notaDelArchivo(pagado, d, false); texto != "" || motivo == "" {
+		t.Errorf("pedido pagado sin epígrafe: %q / %q", texto, motivo)
+	}
+	// Entregado: una foto ya no es un pago.
+	entregado := []PedidoBot{{Numero: "PED-3002", Estado: "entregado", Pago: "pagado", Total: 1000}}
+	if texto, motivo := notaDelArchivo(entregado, d, true); texto != "" || motivo != "" {
+		t.Errorf("pedido entregado: %q / %q", texto, motivo)
+	}
+	sinPagar := []PedidoBot{{Numero: "PED-3003", Estado: "pendiente", Pago: "pendiente", Total: 1000, FaltaPagar: 1000}}
+	if texto, _ := notaDelArchivo(sinPagar, d, false); !strings.Contains(texto, "Si es el comprobante del pedido *PED-3003*") {
+		t.Errorf("pedido sin pagar: %q", texto)
 	}
 }

@@ -7,11 +7,13 @@ para: admin, vendedor
 
    ![](/manual/anular-recibo-1.jpg)
 
-2. Escribí el **Motivo** y tocá **Anular el recibo**.
+2. Si el cobro es de un pedido sin cliente, abrí el pedido y tocá **Anular** al lado del recibo.
+
+3. Escribí el **Motivo** y tocá **Anular el recibo**.
 
    ![](/manual/anular-recibo-2.jpg)
 
-3. Listo: el recibo queda **Anulado** y la plata vuelve a la cuenta del cliente como deuda.
+4. Listo: el recibo queda **Anulado** y la plata vuelve a deberse: en la cuenta del cliente o en el pedido.
 
    ![](/manual/anular-recibo-3.jpg)
 

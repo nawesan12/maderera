@@ -44,6 +44,8 @@ import { requireStaff } from "@/lib/dal/session";
 import { SolicitudesDelCliente } from "./solicitudes";
 import { cobroDelPedido } from "../cobro";
 import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
+import { AnularRecibo } from "@/components/cobros/anular-recibo";
+import { RECIBOS_DEL_PEDIDO, seAnulanEnElPedido } from "@/lib/pedidos/recibos";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import { avisoManual, avisosManuales } from "@/lib/whatsapp/aviso-manual-datos";
 import type { EventoManual } from "@/lib/whatsapp/aviso-manual";
@@ -219,6 +221,7 @@ export default async function FichaPedidoPage({
   // por la factura y su nota). Corregir, además, sin nada cobrado y fuera
   // del mostrador (la venta del mostrador se anula desde ahí).
   const manejaPlata = Boolean(usuario.staffRole && MANEJAN_PLATA.includes(usuario.staffRole));
+  const anulaRecibos = seAnulanEnElPedido({ customerId: pedido.customerId, manejaPlata });
   const anulable =
     !mesCerrado && manejaPlata && !cancelado && pedido.origen === "mostrador" && puedeEntrar("/mostrador", usuario.staffRole);
   // Devuelto entero, no queda nada para devolver ni anular: seguía
@@ -451,6 +454,7 @@ export default async function FichaPedidoPage({
                 cobrado={pedido.estadoPago === "pagado"}
                 recibos={pedido.recibos.filter((r) => r.estado !== "anulado").map((r) => r.numero)}
                 customerId={pedido.customerId}
+                manejaPlata={manejaPlata}
                 cortesEnCola={cortes.filter((c) => c.estado === "en-cola").map((c) => c.numero)}
                 cobradoAparte={cortes
                   .filter((c) => c.cobraEn && c.estado !== "cancelado")
@@ -1101,7 +1105,7 @@ export default async function FichaPedidoPage({
                   es la que se acordó, y decía «Transferencia» de un cobro en
                   efectivo (mes simulado 2). */}
               {pedido.recibos.length > 0 && (
-                <div>
+                <div id={RECIBOS_DEL_PEDIDO} className="scroll-mt-24">
                   <dt className="sr-only">Recibos</dt>
                   <dd>
                 <ul className="space-y-1 pt-1">
@@ -1122,8 +1126,17 @@ export default async function FichaPedidoPage({
                           {r.medios.split(",").filter(Boolean).map((m) => MEDIOS_DE_COBRO[m] ?? m).join(" · ")}
                         </span>
                       </span>
-                      <span className={`tabular text-sm ${r.estado === "anulado" ? "text-muted-foreground line-through" : ""}`}>
-                        {formatearMonto(r.total)}
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className={`tabular text-sm ${r.estado === "anulado" ? "text-muted-foreground line-through" : ""}`}>
+                          {formatearMonto(r.total)}
+                        </span>
+                        {/* Sin cliente no hay ficha donde anularlo, y el
+                            recibo vivo frena la cancelación: se anula acá,
+                            como en la ficha del cliente (recorrido del
+                            29/12). Con cliente, desde su ficha. */}
+                        {anulaRecibos && r.estado !== "anulado" && (
+                          <AnularRecibo id={r.id} numero={r.numero} importe={r.total} pedido={pedido.numero} />
+                        )}
                       </span>
                     </li>
                   ))}

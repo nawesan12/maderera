@@ -20,6 +20,7 @@ import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 
 import { pastilla } from "@/components/admin/etiqueta-estado";
 import { boton } from "@/components/ui/boton";
+import { dondeSeAnulanLosRecibos, RECIBOS_DEL_PEDIDO } from "@/lib/pedidos/recibos";
 type ResultadoDeAvance = { ok?: string; error?: string; autorizacion?: Autorizacion; firmaToken?: string; campo?: string };
 
 const SIGUIENTE: Record<string, string> = {
@@ -522,6 +523,7 @@ export function CancelarPedido({
   cobrado,
   recibos = [],
   customerId = null,
+  manejaPlata = false,
   cortesEnCola = [],
   corteAvanzado,
   cobradoAparte,
@@ -537,6 +539,11 @@ export function CancelarPedido({
   recibos?: string[];
   /** La ficha donde se anula el recibo. */
   customerId?: string | null;
+  /**
+   * Sin cliente, el recibo se anula en la ficha del pedido, y lo hace quien
+   * maneja plata (`dondeSeAnulanLosRecibos`).
+   */
+  manejaPlata?: boolean;
   /** Los cortes que esperan en la cola: se anulan con el pedido (Go, anularLosCortes). */
   cortesEnCola?: string[];
   /**
@@ -562,6 +569,11 @@ export function CancelarPedido({
   // cobrado sin recibo (Go: «primero devolvé el pago»).
   const frenadoPorLaPlata = recibos.length > 0 || cobrado;
   const frenado = frenadoPorElCorte || frenadoPorLaPlata || cobradoAparte != null;
+  // Dónde se anula el recibo que frena: la ficha del cliente, o (sin
+  // cliente) los recibos de esta misma ficha. Decía «Ir a la ficha del
+  // cliente» y un pedido sin cliente no tiene ficha (recorrido del 29/12).
+  const anulaEn = recibos.length > 0 ? dondeSeAnulanLosRecibos({ customerId, manejaPlata }) : null;
+  const [aLosRecibos, setALosRecibos] = useState(false);
 
   function cancelar() {
     startTransition(async () => {
@@ -595,6 +607,16 @@ export function CancelarPedido({
         pendiente={pendiente}
         deshabilitado={frenado}
         alConfirmar={cancelar}
+        focoAlCerrar={
+          aLosRecibos
+            ? () => {
+                setALosRecibos(false);
+                const anular = document.querySelector<HTMLElement>(`#${RECIBOS_DEL_PEDIDO} [data-anular-recibo]`);
+                anular?.scrollIntoView({ block: "center" });
+                return anular;
+              }
+            : undefined
+        }
       >
         {frenadoPorLaPlata && (
           <div className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
@@ -603,13 +625,27 @@ export function CancelarPedido({
                 ? `Ya se cobró con ${recibos.length === 1 ? "el recibo" : "los recibos"} ${recibos.join(", ")}: primero ${recibos.length === 1 ? "anulalo" : "anulalos"} y devolvé la plata; después cancelá el pedido.`
                 : "Ya se cobró en línea: primero devolvé el pago y después cancelá el pedido."}
             </p>
-            {recibos.length > 0 && customerId && (
+            {anulaEn?.en === "cliente" && (
               <Link
-                href={`/admin/clientes/${customerId}`}
+                href={anulaEn.href}
                 className={boton({ tono: "secundario", tamano: "chico" }, "mt-2 flex w-fit")}
               >
                 Ir a la ficha del cliente
               </Link>
+            )}
+            {anulaEn?.en === "pedido" && (
+              // Cierra el diálogo y deja el foco en «Anular» del primer
+              // recibo vivo, que queda a la vista.
+              <button
+                type="button"
+                onClick={() => {
+                  setALosRecibos(true);
+                  setAbierto(false);
+                }}
+                className={boton({ tono: "secundario", tamano: "chico" }, "mt-2 flex w-fit")}
+              >
+                {recibos.length === 1 ? "Ir al recibo" : "Ir a los recibos"}
+              </button>
             )}
           </div>
         )}

@@ -15,10 +15,12 @@ para: admin, vendedor
 
    ![](/manual/cancelar-pedido-3.jpg)
 
-4. Si el pedido tenía un corte en la cola del taller, se anula con el pedido. Si está en la máquina, volvelo a la cola desde el taller y después cancelá.
+4. Si ya se cobró, primero anulá el recibo: tocá **Ir al recibo** (sin cliente) o **Ir a la ficha del cliente**, y después cancelá.
 
-5. Si el corte ya está terminado, cancelar lo cierra: sus piezas quedan en **Retazos** y la placa sale del stock.
+5. Si el pedido tenía un corte en la cola del taller, se anula con el pedido. Si está en la máquina, volvelo a la cola desde el taller y después cancelá.
+
+6. Si el corte ya está terminado, cancelar lo cierra: sus piezas quedan en **Retazos** y la placa sale del stock.
 
 > Ojo: un pedido cancelado no se puede recuperar. Si solo hay que cambiar una cantidad, usá **Corregir**.
 
-Ver también: [¿Cómo cambio algo de un pedido?](cambiar-pedido)
+Ver también: [¿Cómo cambio algo de un pedido?](cambiar-pedido) · [¿Cómo anulo un recibo?](anular-recibo)

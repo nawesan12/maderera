@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Banknote,
+  Bot,
   ChevronRight,
   Building2,
   CreditCard,
@@ -91,6 +92,7 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
       { href: "/admin/migracion", icon: DatabaseZap, label: "Importar planillas", texto: "Del sistema viejo" },
       { href: "/admin/sistema", icon: ServerCog, label: "Sistema", texto: "Las tareas automáticas y lo que falló" },
       { href: "/admin/conexiones", icon: PlugZap, label: "Conexiones", texto: "Mercado Pago, WhatsApp, correo y ARCA" },
+      { href: "/admin/claude", icon: Bot, label: "Claude", texto: "Conectarlo y ver quién lo usa" },
       { href: "/admin/correos", icon: MailSearch, label: "Correos enviados", texto: "Si salió, si rebotó y reenviarlo" },
       { href: "/admin/exportar", icon: Download, label: "Llevarse los datos", texto: "Todo en Excel o CSV" },
     ],

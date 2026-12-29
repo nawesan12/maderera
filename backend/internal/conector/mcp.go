@@ -37,6 +37,8 @@ const instrucciones = `Sos el asistente del ERP de Maderera Juan B. Justo (Argen
 - Para buscar algo sin saber dónde está, empezá por buscar_en_el_panel. Los ids que devuelve una herramienta sirven para las de «ver_…».
 - Para gráficos, usá las series (serie_de_ventas, ventas_por_mes, reporte_de_ventas, stock_valorizado, gastos_por_categoria, comparar_sucursales) y armá el gráfico vos.
 - Cargar una lista de precios o la de un proveedor es en dos pasos: primero la vista previa, se la mostrás a la persona, y solo si dice que sí, el confirmar con el id de esa vista previa.
+- Subir productos en cantidad (productos_vista_previa) y cargar fotos (fotos_en_lote_vista_previa, fotos_de_zip_vista_previa, foto_desde_link_vista_previa) también es en dos pasos, y el confirmar es uno por lote: mostrale el resumen y las miniaturas, y confirmá solo si dice que sí.
+- Las fotos que la persona adjunta en el chat no te llegan como archivo: para cargarlas, pedí un link https (Drive, Dropbox, OneDrive, Google Fotos o una web), una carpeta de Drive compartida (fotos_de_carpeta_drive) o dale un link para subirlas desde el celular (link_para_subir_fotos). productos_sin_foto dice qué falta.
 - Nada de esto cobra, factura, anula ni manda mensajes: eso se hace en el panel.`
 
 // operacion es una ruta GET de los contratos.

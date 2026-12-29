@@ -137,7 +137,7 @@ export default async function ArcaPage({
         <Cifra titulo="IVA débito" valor={debito} />
         <Cifra titulo="IVA crédito computable" valor={credito} />
         <Cifra
-          titulo={posicion >= 0 ? "IVA a pagar" : "Saldo a favor"}
+          titulo={posicion > 0.005 ? "IVA a pagar" : posicion < -0.005 ? "Saldo a favor" : "Sin IVA a pagar"}
           valor={Math.abs(posicion)}
           destacado
         />

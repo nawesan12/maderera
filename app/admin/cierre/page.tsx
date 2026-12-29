@@ -383,7 +383,11 @@ export default async function CierrePage({
               <p className="mt-2">
                 <CifraGrande
                   className={`font-bold tracking-[-0.03em] ${
-                    resumen.iva.aDepositar > 0 ? "text-saldo-debe" : "text-saldo-favor"
+                    resumen.iva.aDepositar > 0
+                      ? "text-saldo-debe"
+                      : resumen.iva.saldoTecnico + resumen.iva.saldoLibre > 0.005
+                        ? "text-saldo-favor"
+                        : ""
                   }`}
                 >
                   {formatearMonto(
@@ -394,7 +398,11 @@ export default async function CierrePage({
                 </CifraGrande>
               </p>
               <p className="mt-2 text-base text-muted-foreground">
-                {resumen.iva.aDepositar > 0 ? "A depositar" : "Saldo a favor"}
+                {resumen.iva.aDepositar > 0
+                  ? "A depositar"
+                  : resumen.iva.saldoTecnico + resumen.iva.saldoLibre > 0.005
+                    ? "Saldo a favor"
+                    : "Sin IVA a depositar"}
               </p>
             </>
           )}

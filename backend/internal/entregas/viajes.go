@@ -203,6 +203,17 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 
 // BorrarViaje borra un viaje; los pedidos quedan sin viaje.
 func (s *Servicio) BorrarViaje(ctx context.Context, ses *auth.Sesion, id string) error {
+	// Con el camión en la calle no se borra: la gira es lo que el chofer
+	// tiene abierto, y lo que vuelve se resuelve con «No se entregó»
+	// (recorrido del reparto, 29/12/2026).
+	var enLaCalle []string
+	if err := s.pool.QueryRow(ctx, `SELECT coalesce(array_agg(o.numero ORDER BY p.orden), '{}') FROM paradas_de_reparto p
+		JOIN orders o ON o.id = p.order_id WHERE p.viaje_id = $1 AND o.estado = 'en-camino'`, id).Scan(&enLaCalle); err != nil {
+		return err
+	}
+	if len(enLaCalle) > 0 {
+		return conflicto(strings.Join(enLaCalle, ", ") + " ya salió en este viaje: entregalo o usá «No se entregó» antes de borrarlo.")
+	}
 	t, err := s.pool.Exec(ctx, `DELETE FROM viajes_de_reparto WHERE id = $1`, id)
 	if err != nil {
 		return err

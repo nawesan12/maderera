@@ -105,4 +105,13 @@ func TestViajeConLaPantallaVieja(t *testing.T) {
 	if _, err := s.GuardarViaje(ctx, ses, FormViaje{ID: id, Fecha: manana, Chofer: "Hugo", Pedidos: []string{a, c}, Antes: &vista}); err != nil {
 		t.Fatalf("el entregado que ya iba sigue en su parada: %v", err)
 	}
+	// Con el camión en la calle, el viaje no se borra.
+	e.exec(t, `update orders set estado = 'en-camino' where id = $1`, c)
+	if err := s.BorrarViaje(ctx, ses, id); !errors.As(err, &p) || p.Estado != 409 {
+		t.Fatalf("borrar con el camión en la calle: %v", err)
+	}
+	e.exec(t, `update orders set estado = 'listo' where id = $1`, c)
+	if err := s.BorrarViaje(ctx, ses, id); err != nil {
+		t.Fatal(err)
+	}
 }

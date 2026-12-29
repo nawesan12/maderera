@@ -117,10 +117,18 @@ func devolverAlProveedor(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, factu
 		var r renglon
 		var dueno, estado string
 		var recibido, devuelto, costo jsmath.Num
+		// El renglón tomado y la recepción compartida (la anulación la toma
+		// entera: o la ve anulada o espera esta nota). Lo devuelto, en una
+		// sentencia aparte: en la misma que toma el renglón, la nota que
+		// esperó el candado no veía la que acababa de devolver del mismo
+		// renglón (revisión del 29/12).
 		err := tx.QueryRow(ctx, `
-			SELECT g.supplier_id, g.estado::text, i.variant_id, g.branch_id, i.cantidad, `+devueltoSQL+`, coalesce(i.costo_con_gastos, i.costo_unitario)
-			FROM goods_receipt_items i JOIN goods_receipts g ON g.id = i.receipt_id WHERE i.id = $1 FOR UPDATE OF i`, d.ItemID).
-			Scan(&dueno, &estado, &r.variante, &r.sucursal, &recibido, &devuelto, &costo)
+			SELECT g.supplier_id, g.estado::text, i.variant_id, g.branch_id, i.cantidad, coalesce(i.costo_con_gastos, i.costo_unitario)
+			FROM goods_receipt_items i JOIN goods_receipts g ON g.id = i.receipt_id WHERE i.id = $1 FOR UPDATE OF i FOR SHARE OF g`, d.ItemID).
+			Scan(&dueno, &estado, &r.variante, &r.sucursal, &recibido, &costo)
+		if err == nil {
+			err = tx.QueryRow(ctx, `SELECT `+devueltoSQL+` FROM goods_receipt_items i WHERE i.id = $1`, d.ItemID).Scan(&devuelto)
+		}
 		if errors.Is(err, pgx.ErrNoRows) || err == nil && dueno != proveedor {
 			return fallo("Ese renglón no es de una recepción de este proveedor.")
 		}
@@ -200,6 +208,13 @@ func devolverAlProveedor(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, factu
 }
 
 // deshacerDevolucion vuelve al stock lo que devolvía una nota que se anula.
+//
+// También si su recepción está anulada: desde el 29/12 una recepción con
+// una devolución viva no se anula, así que eso solo pasa con lo anulado
+// antes, cuando la anulación sacaba del stock (y de la deuda) las unidades
+// enteras, devueltas incluidas. Ahí lo devuelto salió dos veces, y anular la
+// nota lo devuelve una: el stock y la deuda quedan como si nada hubiera
+// llegado. Saltearlo dejaría el faltante para siempre.
 func deshacerDevolucion(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, factura, motivo string) error {
 	filas, err := tx.Query(ctx, `SELECT variant_id, branch_id, cantidad FROM purchase_return_items WHERE purchase_invoice_id = $1`, factura)
 	if err != nil {

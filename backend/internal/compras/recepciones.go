@@ -711,6 +711,39 @@ func (s *Servicio) AnularRecepcion(ctx context.Context, ses *auth.Sesion, id, mo
 		if c.estado == "anulada" {
 			return fallo("Ya estaba anulada.")
 		}
+		// Con la recepción tomada, lo que cuelga de ella (revisión del
+		// 29/12), en sentencias aparte para ver lo que otro grabó mientras
+		// se esperaba el candado:
+		//   - una nota de crédito viva que devolvió parte: anularla acá
+		//     sacaría del stock y de la deuda lo ya devuelto otra vez;
+		//   - una factura viva que la cubre: la deuda es de la factura, y
+		//     anulando la recepción y después la factura quedaba una deuda
+		//     sin comprobante ni mercadería.
+		if c.estado == "confirmada" {
+			var nota string
+			err := tx.QueryRow(ctx, `
+				SELECT lpad(n.punto_venta::text, 4, '0') || '-' || lpad(n.numero::text, 8, '0')
+				FROM purchase_return_items d JOIN purchase_invoices n ON n.id = d.purchase_invoice_id
+				JOIN goods_receipt_items i ON i.id = d.goods_receipt_item_id
+				WHERE i.receipt_id = $1 AND n.anulada_at IS NULL ORDER BY n.created_at LIMIT 1`, id).Scan(&nota)
+			if err == nil {
+				return fallo("Primero anulá la nota de crédito " + nota + ": devolvió parte de esta recepción, y anularla con la nota viva sacaría dos veces lo devuelto.")
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			var factura string
+			err = tx.QueryRow(ctx, `
+				SELECT lpad(f.punto_venta::text, 4, '0') || '-' || lpad(f.numero::text, 8, '0')
+				FROM purchase_invoice_receipts x JOIN purchase_invoices f ON f.id = x.purchase_invoice_id
+				WHERE x.goods_receipt_id = $1 AND f.anulada_at IS NULL ORDER BY f.created_at LIMIT 1`, id).Scan(&factura)
+			if err == nil {
+				return fallo("Anulá primero la factura " + factura + ": cubre esta recepción. Si la mercadería se devuelve, va la nota de crédito del proveedor con la devolución.")
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 		items, err := leerItems(ctx, tx, id)
 		if err != nil {
 			return err
@@ -761,24 +794,16 @@ func (s *Servicio) AnularRecepcion(ctx context.Context, ses *auth.Sesion, id, mo
 			}); err != nil {
 				return err
 			}
-			// Si ya llegó la factura de esta recepción, la deuda es de la
-			// factura y no se toca: la devuelve la nota de crédito que mande el
-			// proveedor por la mercadería devuelta. Devolverla acá también la
-			// bajaría dos veces. Si no, vuelve exactamente lo que la recepción
-			// cargó; la cuenta de las líneas queda para las recepciones de
+			// Vuelve exactamente lo que la recepción cargó (con factura viva
+			// no se llega acá: se anula primero la factura, que devuelve lo
+			// suyo); la cuenta de las líneas queda para las recepciones de
 			// antes de que el movimiento se atara.
-			facturada, err := facturaDeRecepcion(ctx, tx, id)
-			if err != nil {
-				return err
-			}
 			cargado, err := cargadoPorRecepcion(ctx, tx, id)
 			if err != nil {
 				return err
 			}
 			deuda = jsmath.Redondear2(deuda)
 			switch {
-			case facturada != "":
-				deuda = 0
 			case cargado != nil:
 				deuda = *cargado
 			case !LaDeudaNaceConElRemito:

@@ -2,6 +2,7 @@ package compras
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"testing"
 )
@@ -79,5 +80,145 @@ func TestLoFiscalDeUnaCompraCerradaNoCambia(t *testing.T) {
 	}
 	if _, err := e.pool.Exec(ctx, `UPDATE supplier_payments SET total = 2000 WHERE id = $1`, pago); err == nil || !strings.Contains(err.Error(), "MES_CERRADO 2026-11") {
 		t.Errorf("cambiar el total de un pago de un mes cerrado: %v", err)
+	}
+}
+
+// diezPlacasRecibidas es una recepción de `cantidad` placas a $1.000 + IVA,
+// confirmada, y el id de su renglón.
+func (e *entorno) diezPlacasRecibidas(t *testing.T, adm *http.Client, cantidad float64) (string, string) {
+	t.Helper()
+	c, b := pedir(t, adm, "POST", e.u+"recepciones", map[string]any{"supplierId": e.proveedor, "branchId": e.central,
+		"lineas": []any{map[string]any{"variantId": e.placa, "cantidad": cantidad, "costoUnitario": 1000, "alicuotaIva": 21}}})
+	if c != 200 {
+		t.Fatalf("recepción: %d %s", c, b)
+	}
+	rec := idDe(t, b)
+	if c, b := pedir(t, adm, "POST", e.u+"recepciones/"+rec+"/confirmar", nil); c != 200 {
+		t.Fatalf("confirmar: %d %s", c, b)
+	}
+	var item string
+	if err := e.pool.QueryRow(context.Background(), `SELECT id FROM goods_receipt_items WHERE receipt_id = $1`, rec).Scan(&item); err != nil {
+		t.Fatal(err)
+	}
+	return rec, item
+}
+
+func (e *entorno) stockDePlacas(t *testing.T) float64 {
+	return e.numero(t, `SELECT coalesce(sum(qty), 0)::float8 FROM inventory WHERE variant_id = $1`, e.placa)
+}
+
+// Revisión del 29/12: anular una recepción después de una devolución sacaba
+// del stock y de la deuda lo ya devuelto otra vez. 10 placas, una nota que
+// devuelve 4 y anular: stock −4 y deuda −4.840. Ahora se anula primero la
+// nota.
+func TestAnularRecepcionConDevolucionFrena(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	rec, item := e.diezPlacasRecibidas(t, adm, 10)
+	nota := e.facturaDeCompra(t, adm, 88, map[string]any{"tipo": "nota_credito_a", "neto": 4000, "iva21": 840,
+		"devoluciones": []any{map[string]any{"itemId": item, "cantidad": 4}}})
+	if s, d := e.stockDePlacas(t), e.saldo(t); s != 6 || d != 7260 {
+		t.Fatalf("después de devolver 4: stock %v, deuda %v", s, d)
+	}
+	c, b := pedir(t, adm, "POST", e.u+"recepciones/"+rec+"/anular", map[string]string{"motivo": "Se cargó mal"})
+	if c != 422 || !strings.Contains(b, "Primero anulá la nota de crédito 0003-00000088") {
+		t.Errorf("anular con una devolución viva: %d %s", c, b)
+	}
+	if s, d := e.stockDePlacas(t), e.saldo(t); s != 6 || d != 7260 {
+		t.Errorf("la anulación frenada movió algo: stock %v, deuda %v", s, d)
+	}
+	// Con la nota anulada, la recepción se anula y todo vuelve a cero.
+	if c, b := pedir(t, adm, "POST", e.u+"compras/facturas/"+nota+"/anular", map[string]string{"motivo": "error"}); c != 200 {
+		t.Fatalf("anular la nota: %d %s", c, b)
+	}
+	if c, b := pedir(t, adm, "POST", e.u+"recepciones/"+rec+"/anular", map[string]string{"motivo": "Se cargó mal"}); c != 204 {
+		t.Fatalf("anular: %d %s", c, b)
+	}
+	if s, d := e.stockDePlacas(t), e.saldo(t); s != 0 || d != 0 {
+		t.Errorf("anuladas las dos: stock %v, deuda %v", s, d)
+	}
+}
+
+// La devolución y la anulación de la recepción a la vez, en los dos
+// órdenes: la segunda ve a la primera.
+func TestDevolucionYAnulacionALaVez(t *testing.T) {
+	for _, anularPrimero := range []bool{false, true} {
+		t.Run(map[bool]string{false: "la nota primero", true: "la anulación primero"}[anularPrimero], func(t *testing.T) {
+			e := armar(t)
+			adm := e.staff(t, "admin@prueba.test", "admin")
+			rec, item := e.diezPlacasRecibidas(t, adm, 10)
+			nota := func() int {
+				c, _ := pedir(t, adm, "POST", e.u+"compras/facturas", map[string]any{"supplierId": e.proveedor, "tipo": "nota_credito_a", "puntoVenta": 3,
+					"numero": 88, "fechaEmision": "2026-10-20", "neto": 4000, "iva21": 840, "iva105": 0, "iva27": 0, "exento": 0, "percepciones": 0,
+					"devoluciones": []any{map[string]any{"itemId": item, "cantidad": 4}}})
+				return c
+			}
+			anular := func() int {
+				c, _ := pedir(t, adm, "POST", e.u+"recepciones/"+rec+"/anular", map[string]string{"motivo": "Se cargó mal"})
+				return c
+			}
+			ops := []func() int{nota, anular}
+			if anularPrimero {
+				ops = []func() int{anular, nota}
+			}
+			codigos := e.enFila(t, "goods_receipts", rec, ops...)
+			if codigos[0] >= 300 || codigos[1] != 422 {
+				t.Errorf("la primera pasa y la segunda se frena: %v", codigos)
+			}
+			s, d := e.stockDePlacas(t), e.saldo(t)
+			if anularPrimero && (s != 0 || d != 0) || !anularPrimero && (s != 6 || d != 7260) {
+				t.Errorf("stock %v, deuda %v", s, d)
+			}
+		})
+	}
+}
+
+// Dos notas que devuelven del mismo renglón a la vez no devuelven más de lo
+// que llegó: lo devuelto se leía en la misma sentencia que tomaba el renglón.
+func TestDosDevolucionesALaVezNoPasanLoRecibido(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	_, item := e.diezPlacasRecibidas(t, adm, 10)
+	nota := func(numero int) func() int {
+		return func() int {
+			c, _ := pedir(t, adm, "POST", e.u+"compras/facturas", map[string]any{"supplierId": e.proveedor, "tipo": "nota_credito_a", "puntoVenta": 3,
+				"numero": numero, "fechaEmision": "2026-10-20", "neto": 6000, "iva21": 1260, "iva105": 0, "iva27": 0, "exento": 0, "percepciones": 0,
+				"devoluciones": []any{map[string]any{"itemId": item, "cantidad": 6}}})
+			return c
+		}
+	}
+	codigos := e.enFila(t, "goods_receipt_items", item, nota(88), nota(89))
+	if codigos[0] != 200 || codigos[1] != 422 {
+		t.Errorf("la primera pasa y la segunda se frena: %v", codigos)
+	}
+	if s := e.stockDePlacas(t); s != 4 {
+		t.Errorf("stock: %v", s)
+	}
+}
+
+// Revisión del 29/12: anular la recepción y después su factura dejaba una
+// deuda sin comprobante ni mercadería (la recepción no devolvía nada porque
+// la deuda era de la factura, y la factura solo devolvía lo suyo). Ahora la
+// recepción con factura viva no se anula: primero la factura.
+func TestAnularRecepcionConFacturaFrena(t *testing.T) {
+	e := armar(t)
+	adm := e.staff(t, "admin@prueba.test", "admin")
+	rec, _ := e.diezPlacasRecibidas(t, adm, 10)
+	factura := e.facturaDeCompra(t, adm, 1, map[string]any{"neto": 10000, "iva21": 2100, "receiptId": rec})
+	if d := e.saldo(t); d != 12100 {
+		t.Fatalf("deuda: %v", d)
+	}
+	c, b := pedir(t, adm, "POST", e.u+"recepciones/"+rec+"/anular", map[string]string{"motivo": "Se cargó mal"})
+	if c != 422 || !strings.Contains(b, "Anulá primero la factura 0003-00000001") {
+		t.Errorf("anular con la factura viva: %d %s", c, b)
+	}
+	if c, b := pedir(t, adm, "POST", e.u+"compras/facturas/"+factura+"/anular", map[string]string{"motivo": "error"}); c != 200 {
+		t.Fatalf("anular la factura: %d %s", c, b)
+	}
+	if c, b := pedir(t, adm, "POST", e.u+"recepciones/"+rec+"/anular", map[string]string{"motivo": "Se cargó mal"}); c != 204 {
+		t.Fatalf("anular: %d %s", c, b)
+	}
+	if s, d := e.stockDePlacas(t), e.saldo(t); s != 0 || d != 0 {
+		t.Errorf("anuladas las dos: stock %v, deuda %v", s, d)
 	}
 }

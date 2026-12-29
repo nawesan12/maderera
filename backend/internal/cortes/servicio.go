@@ -291,6 +291,10 @@ type CorteDelPedido struct {
 	Piezas int `json:"piezas"`
 	// Cola: cuántos tiene adelante y qué día sale (casos de la dueña, 18).
 	Cola *EnLaCola `json:"cola"`
+	// CobraEn: el pedido aparte vivo que cobra lo del corte (SumarAlPedido).
+	// Cancelar este pedido frena hasta cancelar ese (pedidos.anularLosCortes),
+	// y el diálogo lo dice antes en vez de anunciar que el corte se anula.
+	CobraEn *string `json:"cobraEn"`
 }
 
 // DelPedido son los cortes que salieron de un pedido, el más nuevo primero.
@@ -298,14 +302,15 @@ func (s *Servicio) DelPedido(ctx context.Context, orderID string) ([]CorteDelPed
 	filas, err := s.pool.Query(ctx, `
 		SELECT id::text, numero, material_descripcion, estado::text, urgente, created_at, variant_id::text,
 		       (CASE WHEN mitad IS NULL THEN placas ELSE placas / 2.0 END)::float8, sin_cargo,
-		       (SELECT coalesce(sum(ci.cantidad), 0)::int FROM cutting_items ci WHERE ci.cutting_order_id = cutting_orders.id)
+		       (SELECT coalesce(sum(ci.cantidad), 0)::int FROM cutting_items ci WHERE ci.cutting_order_id = cutting_orders.id),
+		       (SELECT o.numero FROM orders o WHERE o.id = cutting_orders.cargo_order_id AND o.id <> $1::uuid AND o.estado <> 'cancelado')
 		FROM cutting_orders WHERE order_id = $1 ORDER BY created_at DESC`, orderID)
 	if err != nil {
 		return nil, err
 	}
 	out, err := pgx.CollectRows(filas, func(r pgx.CollectableRow) (CorteDelPedido, error) {
 		var c CorteDelPedido
-		err := r.Scan(&c.ID, &c.Numero, &c.Material, &c.Estado, &c.Urgente, &c.CreatedAt, &c.VariantID, &c.PlacasEnteras, &c.SinCargo, &c.Piezas)
+		err := r.Scan(&c.ID, &c.Numero, &c.Material, &c.Estado, &c.Urgente, &c.CreatedAt, &c.VariantID, &c.PlacasEnteras, &c.SinCargo, &c.Piezas, &c.CobraEn)
 		c.Material = MaterialEnOrden(c.Material, nil, nil)
 		return c, err
 	})

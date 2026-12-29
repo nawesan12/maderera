@@ -377,8 +377,9 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, numero, material, estado, urgente, createdAt, variantId, placasEnteras, sinCargo, piezas, cola]
+                  required: [id, numero, material, estado, urgente, createdAt, variantId, placasEnteras, sinCargo, piezas, cola, cobraEn]
                   properties:
+                    cobraEn: { type: string, nullable: true, description: "el pedido aparte vivo que cobra lo del corte (cancelar este pedido frena hasta cancelar ese)" }
                     cola: { $ref: "#/components/schemas/EnLaCola" }
                     id: { type: string }
                     numero: { type: string }

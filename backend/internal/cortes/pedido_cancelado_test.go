@@ -313,6 +313,23 @@ func TestElCorteQueSeCobraEnUnPedidoAparte(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// La ficha del pedido sabe que lo cobra el aparte: el diálogo de
+	// cancelar lo dice antes, en vez de anunciar que el corte se anula.
+	cobraEn := func() string {
+		t.Helper()
+		lista, err := Nuevo(e.pool, silencio).DelPedido(ctx, pedido)
+		if err != nil || len(lista) != 1 {
+			t.Fatalf("los cortes del pedido: %v %+v", err, lista)
+		}
+		if lista[0].CobraEn == nil {
+			return ""
+		}
+		return *lista[0].CobraEn
+	}
+	if got := cobraEn(); got != "PED-4401" {
+		t.Errorf("lo cobra en %q", got)
+	}
+
 	// El pedido del corte no se cancela mientras el aparte lo cobra.
 	if _, err := ped.Cancelar(ctx, ses, pedido, nil); err == nil ||
 		!strings.Contains(fmt.Sprint(err), "Lo del corte "+nro+" se cobra en PED-4401: primero cancelá PED-4401.") {
@@ -336,6 +353,9 @@ func TestElCorteQueSeCobraEnUnPedidoAparte(t *testing.T) {
 	}
 	if nota := e.txt(t, `select nota from order_status_history where order_id = $1 order by created_at desc limit 1`, pedido); !strings.Contains(nota, "Se canceló PED-4401, que cobraba lo del corte "+nro) {
 		t.Errorf("el historial: %s", nota)
+	}
+	if got := cobraEn(); got != "" {
+		t.Errorf("con el aparte cancelado, lo cobra en %q", got)
 	}
 	// Y ahora el pedido del corte sí se cancela.
 	if _, err := ped.Cancelar(ctx, ses, pedido, nil); err != nil {

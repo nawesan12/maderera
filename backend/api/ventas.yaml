@@ -167,6 +167,9 @@ paths:
               additionalProperties: false
               properties:
                 motivo: { type: string, maxLength: 500 }
+                # Confirmado en el diálogo: el corte terminado se cierra con el
+                # pedido (sus piezas quedan como retazos).
+                cerrarCortes: { type: boolean }
       responses:
         "200": { $ref: "#/components/responses/Hecho" }
         "401": { $ref: "#/components/responses/Problema" }

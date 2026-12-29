@@ -182,10 +182,12 @@ func (a *API) CancelarPedido(ctx context.Context, r ventasapi.CancelarPedidoRequ
 		return nil, err
 	}
 	var motivo *string
+	cerrar := false
 	if r.Body != nil {
 		motivo = r.Body.Motivo
+		cerrar = r.Body.CerrarCortes != nil && *r.Body.CerrarCortes
 	}
-	v, err := a.s.Cancelar(ctx, ses, r.Id.String(), motivo)
+	v, err := a.s.CancelarConCortes(ctx, ses, r.Id.String(), motivo, cerrar)
 	if err != nil {
 		return nil, err
 	}

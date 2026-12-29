@@ -15,7 +15,9 @@ para: admin, vendedor
 
    ![](/manual/cancelar-pedido-3.jpg)
 
-4. Si el pedido tenía un corte en la cola del taller, se anula con el pedido. Si el corte ya está en la máquina, terminalo o anulalo primero.
+4. Si el pedido tenía un corte en la cola del taller, se anula con el pedido. Si está en la máquina, volvelo a la cola desde el taller y después cancelá.
+
+5. Si el corte ya está terminado, cancelar lo cierra: sus piezas quedan en **Retazos** y la placa sale del stock.
 
 > Ojo: un pedido cancelado no se puede recuperar. Si solo hay que cambiar una cantidad, usá **Corregir**.
 

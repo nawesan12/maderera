@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/autorizacion"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/catalogo"
 	"mjbj/internal/cobros"
 	"mjbj/internal/cola"
 	"mjbj/internal/entregas"
@@ -372,10 +374,18 @@ func (s *Servicio) Avanzar(ctx context.Context, ses *auth.Sesion, id, desde stri
 // venta del mostrador no se cancela acá: se anula desde el mostrador, que
 // además devuelve el stock que salió y el efectivo de la caja.
 func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, motivo *string) (*Resultado, error) {
+	return s.CancelarConCortes(ctx, ses, id, motivo, false)
+}
+
+// CancelarConCortes es Cancelar con lo que confirmó quien cancela: con
+// cerrarTerminados, el corte ya terminado se cierra con el pedido (sus piezas
+// quedan como retazos y la placa sale del stock, cerrarElCorte). Sin eso, un
+// corte terminado frena con qué hacer.
+func (s *Servicio) CancelarConCortes(ctx context.Context, ses *auth.Sesion, id string, motivo *string, cerrarTerminados bool) (*Resultado, error) {
 	var c cancelacion
 	err := s.enTransaccion(ctx, func(tx pgx.Tx) error {
 		var err error
-		c, err = cancelarEnTx(ctx, tx, ses, id, motivo, nil)
+		c, err = cancelarEnTx(ctx, tx, ses, id, motivo, nil, cerrarTerminados)
 		return err
 	})
 	devuelto := c.devuelto
@@ -394,6 +404,12 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 	if len(c.cortes) > 0 {
 		desc += " (anuló " + strings.Join(c.cortes, ", ") + ", que estaba en la cola)"
 	}
+	for _, x := range c.cerrados {
+		desc += " (cerró " + x.numero + ", terminado: " + strconv.Itoa(x.retazos) + " piezas a retazos)"
+	}
+	for _, x := range c.soltados {
+		desc += " (lo de " + x + " vuelve a quedar sin cobrar)"
+	}
 	s.anotar(ctx, ses, sqlc.AccionAuditoriaAnular, "pedido", id, desc, nil)
 	// Qué pasó y con qué número, como todos los avisos (docs/glosario.md).
 	cancelado := "Pedido cancelado."
@@ -411,14 +427,27 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 	default:
 		ok += " Se anularon los cortes " + strings.Join(c.cortes, ", ") + ", que estaban en la cola del taller."
 	}
+	for _, x := range c.cerrados {
+		ok += " Se cerró el corte " + x.numero + ": sus piezas quedaron como retazos"
+		if x.placas > 0 {
+			ok += " y la placa salió del stock"
+		}
+		ok += "."
+	}
+	for _, x := range c.soltados {
+		ok += " Lo del corte " + x + " vuelve a quedar sin cobrar en su pedido."
+	}
 	return &Resultado{Ok: ok, Estado: "cancelado"}, nil
 }
 
-// cancelacion es lo que hizo cancelarEnTx: la deuda que devolvió y los
-// cortes que sacó de la cola.
+// cancelacion es lo que hizo cancelarEnTx: la deuda que devolvió, los
+// cortes que sacó de la cola, los terminados que cerró y los de otro pedido
+// que este cobraba aparte (vuelven a quedar sin cobrar).
 type cancelacion struct {
 	devuelto float64
 	cortes   []string
+	cerrados []corteCerrado
+	soltados []string
 }
 
 // cancelarEnTx es Cancelar adentro de la transacción. ses es nil cuando
@@ -427,13 +456,15 @@ type cancelacion struct {
 // de cancelar corre `antes`, con la fila ya bloqueada, por si el pedido dejó
 // de cumplir lo que lo hacía cancelable mientras se lo buscaba. Devuelve la
 // deuda devuelta.
-func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, motivo *string, antes func(*filaDePedido) error) (cancelacion, error) {
+func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, motivo *string, antes func(*filaDePedido) error,
+	cerrarTerminados bool) (cancelacion, error) {
 	var usuario *string
 	if ses != nil {
 		usuario = &ses.UserID
 	}
 	devuelto := 0.0
-	var cortes []string
+	var cortes, soltados []string
+	var cerrados []corteCerrado
 	err := func() error {
 		p, err := bloquearPedido(ctx, tx, id)
 		if err != nil {
@@ -536,7 +567,7 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 		// vez (cortes.Avanzar, un UPDATE … WHERE estado = 'en-cola') espera
 		// y, si ganó la cancelación, ve que se anuló; si ganó el taller, la
 		// cancelación ve que está en la máquina.
-		if cortes, err = anularLosCortes(ctx, tx, id, p.numero); err != nil {
+		if cortes, cerrados, soltados, err = anularLosCortes(ctx, tx, id, p.numero, cerrarTerminados, usuario); err != nil {
 			return err
 		}
 		if p.customerID != nil {
@@ -579,7 +610,13 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 		if err != nil {
 			return err
 		}
-		if err := reservas.BloquearEnOrden(ctx, tx, append(append([]reservas.Stock(nil), liberados...), esperaba...)); err != nil {
+		candados := append(append([]reservas.Stock(nil), liberados...), esperaba...)
+		for _, x := range cerrados {
+			if x.placas > 0 {
+				candados = append(candados, reservas.Stock{Variante: x.variante, Sucursal: x.sucursal})
+			}
+		}
+		if err := reservas.BloquearEnOrden(ctx, tx, candados); err != nil {
 			return err
 		}
 		if err := faltantes.CerrarDelPedido(ctx, tx, id, "Se canceló el pedido"); err != nil {
@@ -588,52 +625,179 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 		if err := reservas.LiberarReservas(ctx, tx, id); err != nil {
 			return err
 		}
+		// Las placas que se cortaron para el pedido ya no son placas: salen
+		// del stock antes de repartir lo liberado.
+		for _, x := range cerrados {
+			if err := sacarLaPlacaCortada(ctx, tx, x, p.numero, usuario); err != nil {
+				return err
+			}
+		}
 		_, err = faltantes.Reponer(ctx, tx, liberados, usuario, "lo que liberó "+p.numero+" al cancelarse")
 		return err
 	}()
-	return cancelacion{devuelto: devuelto, cortes: cortes}, err
+	return cancelacion{devuelto: devuelto, cortes: cortes, cerrados: cerrados, soltados: soltados}, err
 }
 
-// anularLosCortes saca de la cola los cortes del pedido que se cancela, o
-// frena si alguno ya no está en la cola. Un corte en la cola no movió stock
-// (la placa es un renglón del pedido, y la reserva se libera con él); el
-// cambio de estado le llega solo a la pantalla del taller (el aviso en vivo
-// de cutting_orders, migración 0075). Devuelve los números anulados.
-func anularLosCortes(ctx context.Context, tx pgx.Tx, pedido, numero string) ([]string, error) {
-	filas, err := tx.Query(ctx, `SELECT id::text, numero, estado::text FROM cutting_orders
-		WHERE order_id = $1 AND estado <> 'cancelado' ORDER BY numero FOR UPDATE`, pedido)
+// corteCerrado es un corte terminado que se cerró con el pedido cancelado:
+// sus piezas quedaron como retazos y, si la placa era de la casa, lo que
+// sale del stock (placas, en placas enteras).
+type corteCerrado struct {
+	id, numero         string
+	variante, sucursal string
+	placas             float64
+	retazos            int
+}
+
+// anularLosCortes deja los cortes como corresponde al cancelar el pedido, o
+// frena con qué hacer. Tomados con FOR UPDATE: el taller que lo empieza a la
+// vez (cortes.Avanzar, un UPDATE … WHERE estado = 'en-cola') espera y, si
+// ganó la cancelación, ve que se anuló; si ganó el taller, la cancelación ve
+// que está en la máquina.
+//
+//   - En la cola: se anula con el pedido. No movió stock (la placa es un
+//     renglón del pedido, y la reserva se libera con él); el cambio de
+//     estado le llega solo a la pantalla del taller (el aviso en vivo de
+//     cutting_orders, migración 0075).
+//   - En la máquina: frena, con la salida real: volverlo a la cola desde el
+//     taller (anularlo puede estar frenado si se cobró).
+//   - Terminado: con cerrarTerminados se cierra (cerrarElCorte); sin eso
+//     frena diciendo qué va a pasar. Antes un pedido con el corte terminado
+//     no se cancelaba por ningún camino, y el cliente que no venía dejaba la
+//     reserva para siempre (revisión del 29/12).
+//   - Retirado: frena; el cliente se llevó las piezas.
+//   - Lo del corte se cobra en otro pedido vivo (cortes.SumarAlPedido, el
+//     pedido aparte): frena hasta cancelar ese. Antes se anulaba el corte y
+//     el pedido aparte seguía cobrando un corte que no se iba a hacer.
+//
+// Y los cortes de otro pedido que este cobraba aparte (cargo_order_id):
+// vuelven a quedar sin cobrar, así se pueden pasar a otro pedido. Antes
+// cancelar el pedido aparte dejaba el corte en la cola dado por cobrado.
+//
+// Devuelve los números anulados, los cerrados y los que se soltaron.
+func anularLosCortes(ctx context.Context, tx pgx.Tx, pedido, numero string, cerrarTerminados bool, usuario *string) (anulados []string,
+	cerrados []corteCerrado, soltados []string, err error) {
+	filas, err := tx.Query(ctx, `SELECT co.id::text, co.numero, co.estado::text, co.order_id IS NOT DISTINCT FROM $1::uuid,
+		coalesce(o.numero, ''), co.variant_id::text,
+		coalesce(co.branch_id, (SELECT id FROM branches WHERE active ORDER BY sort_order LIMIT 1))::text,
+		(co.placas * CASE WHEN coalesce(co.mitad::text, '') <> '' THEN 0.5 ELSE 1 END)::float8
+		FROM cutting_orders co LEFT JOIN orders o ON o.id = co.cargo_order_id AND o.id <> $1::uuid AND o.estado <> 'cancelado'
+		WHERE (co.order_id = $1::uuid OR co.cargo_order_id = $1::uuid) AND co.estado <> 'cancelado' ORDER BY co.numero FOR UPDATE OF co`, pedido)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
-	type corte struct{ id, numero, estado string }
+	type corte struct {
+		id, numero, estado, cobraEn string
+		delPedido                   bool
+		variante, sucursal          *string
+		placas                      float64
+	}
 	vivos, err := pgx.CollectRows(filas, func(r pgx.CollectableRow) (corte, error) {
 		var c corte
-		return c, r.Scan(&c.id, &c.numero, &c.estado)
+		return c, r.Scan(&c.id, &c.numero, &c.estado, &c.delPedido, &c.cobraEn, &c.variante, &c.sucursal, &c.placas)
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
-	var ids, numeros []string
+	var ids, soltar []string
 	for _, c := range vivos {
+		if !c.delPedido {
+			soltar, soltados = append(soltar, c.id), append(soltados, c.numero)
+			continue
+		}
+		if c.cobraEn != "" {
+			return nil, nil, nil, fallo("Lo del corte " + c.numero + " se cobra en " + c.cobraEn + ": primero cancelá " + c.cobraEn + ".")
+		}
 		switch c.estado {
 		case "en-cola":
-			ids, numeros = append(ids, c.id), append(numeros, c.numero)
+			ids, anulados = append(ids, c.id), append(anulados, c.numero)
 		case "en-proceso":
-			return nil, fallo("El corte " + c.numero + " ya está en la máquina: terminalo o anulalo primero.")
+			return nil, nil, nil, fallo("El corte " + c.numero + " está en la máquina: volvelo a la cola desde el taller y después cancelá el pedido.")
 		case "terminado":
-			return nil, fallo("El corte " + c.numero + " ya está terminado: las piezas ya se cortaron y el pedido no se cancela.")
+			if !cerrarTerminados {
+				return nil, nil, nil, fallo("El corte " + c.numero + " ya está terminado: si cancelás, sus piezas quedan como retazos y la placa sale del stock. Volvé a tocar Cancelar pedido y confirmalo.")
+			}
+			x := corteCerrado{id: c.id, numero: c.numero}
+			if c.variante != nil && c.sucursal != nil {
+				x.variante, x.sucursal, x.placas = *c.variante, *c.sucursal, c.placas
+			}
+			if x.retazos, err = cerrarElCorte(ctx, tx, c.id, numero, usuario); err != nil {
+				return nil, nil, nil, err
+			}
+			cerrados = append(cerrados, x)
 		default:
-			return nil, fallo("El corte " + c.numero + " ya se retiró: el pedido no se cancela.")
+			return nil, nil, nil, fallo("El corte " + c.numero + " ya se retiró: el cliente se llevó las piezas y el pedido no se cancela.")
 		}
 	}
-	if len(ids) == 0 {
-		return nil, nil
+	if len(ids) > 0 {
+		if _, err := tx.Exec(ctx, `UPDATE cutting_orders SET estado = 'cancelado', motivo_anulado = $2, updated_at = now() WHERE id = ANY($1::uuid[])`,
+			ids, "Se canceló el pedido "+numero); err != nil {
+			return nil, nil, nil, err
+		}
 	}
-	if _, err := tx.Exec(ctx, `UPDATE cutting_orders SET estado = 'cancelado', motivo_anulado = $2, updated_at = now() WHERE id = ANY($1::uuid[])`,
-		ids, "Se canceló el pedido "+numero); err != nil {
-		return nil, err
+	if len(soltar) > 0 {
+		if _, err := tx.Exec(ctx, `UPDATE cutting_orders SET cargo_order_id = NULL, updated_at = now() WHERE id = ANY($1::uuid[])`, soltar); err != nil {
+			return nil, nil, nil, err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO order_status_history (order_id, estado, nota, created_by_user_id)
+			SELECT o.id, o.estado, 'Se canceló ' || $2::text || ', que cobraba lo del corte ' || co.numero || ': vuelve a quedar sin cobrar', $3
+			FROM cutting_orders co JOIN orders o ON o.id = co.order_id WHERE co.id = ANY($1::uuid[])`, soltar, numero, usuario); err != nil {
+			return nil, nil, nil, err
+		}
 	}
-	return numeros, nil
+	return anulados, cerrados, soltados, nil
+}
+
+// cerrarElCorte cierra el corte terminado de un pedido que se cancela: queda
+// anulado con el motivo, y cada pieza cortada queda como un retazo en la
+// sucursal del corte, con su medida, para venderla o descartarla desde
+// Retazos. Devuelve cuántos retazos guardó.
+func cerrarElCorte(ctx context.Context, tx pgx.Tx, corte, numero string, usuario *string) (int, error) {
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO retazos (variant_id, material, largo_mm, ancho_mm, branch_id, cutting_order_id, notas, creado_por)
+		SELECT co.variant_id, co.material_descripcion, greatest(ci.largo_mm, ci.ancho_mm), least(ci.largo_mm, ci.ancho_mm),
+		       coalesce(co.branch_id, (SELECT id FROM branches WHERE active ORDER BY sort_order LIMIT 1)), co.id,
+		       'Pieza del pedido cancelado ' || $2::text, $3
+		FROM cutting_items ci JOIN cutting_orders co ON co.id = ci.cutting_order_id
+		CROSS JOIN LATERAL generate_series(1, greatest(ci.cantidad, 0)) n
+		WHERE co.id = $1 AND ci.largo_mm > 0 AND ci.ancho_mm > 0`, corte, numero, usuario)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE cutting_orders SET estado = 'cancelado', motivo_anulado = $2, updated_at = now() WHERE id = $1`,
+		corte, "Se canceló el pedido "+numero+" con el corte terminado: las piezas quedaron como retazos"); err != nil {
+		return 0, err
+	}
+	return int(tag.RowsAffected()), nil
+}
+
+// sacarLaPlacaCortada saca del stock la placa de la casa que se cortó para
+// un pedido que se canceló: la reserva se liberó con el pedido, pero la placa
+// ya no está entera (sus piezas son retazos). Menos lo que el corte ya movió
+// (cortes.StockDeLaPlacaChica, documento «corte»), con su costo, como
+// cualquier ajuste: va al asiento de inventario del cierre.
+func sacarLaPlacaCortada(ctx context.Context, tx pgx.Tx, x corteCerrado, numero string, usuario *string) error {
+	if x.placas <= 0 {
+		return nil
+	}
+	var movido float64
+	if err := tx.QueryRow(ctx, `SELECT coalesce(sum(qty), 0)::float8 FROM inventory_movements
+		WHERE documento_tipo = 'corte' AND documento_id = $1`, x.id).Scan(&movido); err != nil {
+		return err
+	}
+	delta := jsmath.Round(float64((-x.placas-movido)*1000)) / 1000
+	if delta >= 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO inventory (variant_id, branch_id, qty) VALUES ($1, $2, $3::numeric)
+		ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = inventory.qty + excluded.qty, updated_at = now()`,
+		x.variante, x.sucursal, jsmath.Texto(delta)); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id, documento_tipo, documento_id, costo_unitario)
+		VALUES ($1, $2, 'egreso', $3::numeric, $4, $5, 'corte', $6, `+catalogo.CostoDeAjuste("$1")+`)`,
+		x.variante, x.sucursal, jsmath.Texto(delta), "Corte "+x.numero+": se cortó para "+numero+", que se canceló; las piezas quedaron como retazos",
+		usuario, x.id)
+	return err
 }
 
 // devolverDeuda revierte lo que el pedido cargó en la cuenta corriente del

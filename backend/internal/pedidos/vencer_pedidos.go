@@ -121,7 +121,7 @@ func (s *Servicio) VencerSinPagar(ctx context.Context, cfg ConfigVencimiento) ([
 				}
 				nota = NotaDeVencido(horas)
 				return nil
-			})
+			}, false)
 			if err != nil {
 				return err
 			}

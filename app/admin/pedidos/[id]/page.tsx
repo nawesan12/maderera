@@ -450,7 +450,10 @@ export default async function FichaPedidoPage({
                 numero={pedido.numero}
                 cobrado={pedido.estadoPago === "pagado"}
                 cortesEnCola={cortes.filter((c) => c.estado === "en-cola").map((c) => c.numero)}
-                corteAvanzado={cortes.find((c) => ["en-proceso", "terminado", "retirado"].includes(c.estado))}
+                corteAvanzado={
+                  // El que más frena primero: retirado, en la máquina, terminado.
+                  ["retirado", "en-proceso", "terminado"].map((e) => cortes.find((c) => c.estado === e)).find(Boolean)
+                }
               />
             )}
             {/* La venta del mostrador se anula también desde acá, aunque su

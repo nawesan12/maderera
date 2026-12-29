@@ -194,18 +194,62 @@ func TestCancelarUnPedidoConSuCorte(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := ped.Cancelar(ctx, ses, pedido, nil); err == nil ||
-		!strings.Contains(fmt.Sprint(err), "El corte "+nro+" ya está en la máquina: terminalo o anulalo primero.") {
+		!strings.Contains(fmt.Sprint(err), "El corte "+nro+" está en la máquina: volvelo a la cola desde el taller y después cancelá el pedido.") {
 		t.Errorf("en la máquina: %v", err)
 	}
 	if estado(delPedido, pedido) == "cancelado" || estado(delCorte, corte) != "en-proceso" {
 		t.Errorf("en la máquina: pedido %s, corte %s", estado(delPedido, pedido), estado(delCorte, corte))
 	}
-	// Terminado, tampoco.
+	// Terminado: sin confirmar frena diciendo qué va a pasar (revisión del
+	// 29/12: antes no se cancelaba por ningún camino y la reserva quedaba
+	// para siempre). Confirmado, el corte se cierra: sus cuatro piezas quedan
+	// como retazos, la placa sale del stock y la reserva se libera.
 	if _, err := taller.Avanzar(ctx, ses, corte, "en-proceso", false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ped.Cancelar(ctx, ses, pedido, nil); err == nil || !strings.Contains(fmt.Sprint(err), "ya está terminado") {
+	if _, err := ped.Cancelar(ctx, ses, pedido, nil); err == nil ||
+		!strings.Contains(fmt.Sprint(err), "El corte "+nro+" ya está terminado: si cancelás, sus piezas quedan como retazos y la placa sale del stock.") {
 		t.Errorf("terminado: %v", err)
+	}
+	stock := func() string {
+		return e.txt(t, `select coalesce(sum(qty), 0)::float8::text from inventory where variant_id = $1`, e.melamina)
+	}
+	antes := stock()
+	r, err = ped.CancelarConCortes(ctx, ses, pedido, nil, true)
+	if err != nil {
+		t.Fatalf("terminado, confirmado: %v", err)
+	}
+	if !strings.Contains(r.Ok, "Se cerró el corte "+nro+": sus piezas quedaron como retazos y la placa salió del stock.") {
+		t.Errorf("el aviso: %q", r.Ok)
+	}
+	if estado(delPedido, pedido) != "cancelado" || estado(delCorte, corte) != "cancelado" {
+		t.Errorf("terminado, confirmado: pedido %s, corte %s", estado(delPedido, pedido), estado(delCorte, corte))
+	}
+	if got := e.txt(t, `select count(*)::text || ' ' || string_agg(DISTINCT largo_mm || '×' || ancho_mm, ',' ORDER BY largo_mm || '×' || ancho_mm)
+		from retazos where cutting_order_id = $1 and estado = 'disponible'`, corte); got != "4 1800×1500,600×300" {
+		t.Errorf("los retazos: %s", got)
+	}
+	if got := e.txt(t, `select coalesce(sum(qty), 0)::float8::text from inventory_movements where documento_tipo = 'corte' and documento_id = $1`, corte); got != "-1" {
+		t.Errorf("la placa que sale del stock: %s", got)
+	}
+	var a, d float64
+	_, _ = fmt.Sscan(antes, &a)
+	_, _ = fmt.Sscan(stock(), &d)
+	if d != a-1 {
+		t.Errorf("el stock: antes %v, después %v", a, d)
+	}
+	if n := e.txt(t, `select count(*)::text from stock_reservations where order_item_id in (select id from order_items where order_id = $1) and estado = 'activa'`, pedido); n != "0" {
+		t.Errorf("quedaron %s reservas", n)
+	}
+	// Retirado: el cliente se llevó las piezas, no se cancela.
+	pedido, corte, nro = conCorte("PED-4202")
+	for _, desde := range []string{"en-cola", "en-proceso", "terminado"} {
+		if _, err := taller.Avanzar(ctx, ses, corte, desde, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := ped.CancelarConCortes(ctx, ses, pedido, nil, true); err == nil || !strings.Contains(fmt.Sprint(err), "El corte "+nro+" ya se retiró") {
+		t.Errorf("retirado: %v", err)
 	}
 
 	// A la vez con el taller que lo empieza: gana uno y el otro lo ve.
@@ -231,9 +275,70 @@ func TestCancelarUnPedidoConSuCorte(t *testing.T) {
 		p, c := estado(delPedido, pedido), estado(delCorte, corte)
 		switch {
 		case errCancelar == nil && p == "cancelado" && c == "cancelado" && errTaller != nil && strings.Contains(fmt.Sprint(errTaller), "ya estaba cancelado"):
-		case errTaller == nil && c == "en-proceso" && p != "cancelado" && strings.Contains(fmt.Sprint(errCancelar), "ya está en la máquina"):
+		case errTaller == nil && c == "en-proceso" && p != "cancelado" && strings.Contains(fmt.Sprint(errCancelar), "está en la máquina: volvelo a la cola"):
 		default:
 			t.Errorf("%s: pedido %s, corte %s; cancelar: %v, taller: %v", numero, p, c, errCancelar, errTaller)
 		}
+	}
+}
+
+// **El corte que se cobra en un pedido aparte** (revisión del 29/12). Cancelar
+// el pedido del corte lo anulaba sin mirar el pedido aparte que lo cobra
+// (SumarAlPedido, cargo_order_id): ese pedido seguía cobrando un corte que no
+// se iba a hacer. Y cancelar el aparte dejaba el corte en la cola dado por
+// cobrado. Ahora el primero frena («primero cancelá PED-…») y el segundo
+// deja lo del corte otra vez sin cobrar, para pasarlo a otro pedido.
+func TestElCorteQueSeCobraEnUnPedidoAparte(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	ven := e.staff(t, "vendedor@prueba.test", "vendedor")
+	admin := sqlc.StaffRoleAdmin
+	ses := &auth.Sesion{UserID: e.txt(t, `select id from "user" where email = 'vendedor@prueba.test'`), Rol: sqlc.UserRoleStaff, RolStaff: &admin}
+	ped := pedidos.Nuevo(e.pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	placa := map[string]any{"variante": e.melamina, "descripcion": "Melamina Blanca", "unidad": "placa", "cantidad": 1, "precio": 84500}
+	pedido := e.pedido(t, "PED-4400", placa)
+	aparte := e.pedido(t, "PED-4401", map[string]any{"descripcion": "Pasadas del corte", "unidad": "unidad", "cantidad": 1, "precio": 5000, "delCorte": true})
+	if _, err := e.pool.Exec(ctx, `update orders set origen = 'telefono' where id in ($1, $2)`, pedido, aparte); err != nil {
+		t.Fatal(err)
+	}
+	if code, b := pedir(t, ven, "POST", e.srv.URL+"/api/v1/admin/cortes", melamina(e, "orderId", pedido)); code != 200 {
+		t.Fatalf("el alta del corte: %d %s", code, b)
+	}
+	corte := e.txt(t, `select id::text from cutting_orders where order_id = $1`, pedido)
+	nro := e.txt(t, `select numero from cutting_orders where id = $1`, corte)
+	if _, err := e.pool.Exec(ctx, `update cutting_orders set cargo_order_id = $2 where id = $1`, corte, aparte); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(ctx, `update order_items set cutting_order_id = $2 where order_id = $1`, aparte, corte); err != nil {
+		t.Fatal(err)
+	}
+
+	// El pedido del corte no se cancela mientras el aparte lo cobra.
+	if _, err := ped.Cancelar(ctx, ses, pedido, nil); err == nil ||
+		!strings.Contains(fmt.Sprint(err), "Lo del corte "+nro+" se cobra en PED-4401: primero cancelá PED-4401.") {
+		t.Errorf("el pedido del corte: %v", err)
+	}
+	if got := e.txt(t, `select estado::text from cutting_orders where id = $1`, corte); got != "en-cola" {
+		t.Errorf("el corte quedó %s", got)
+	}
+
+	// Se cancela el aparte: el corte sigue en la cola y vuelve a quedar sin
+	// cobrar, con el renglón en el historial de su pedido.
+	r, err := ped.Cancelar(ctx, ses, aparte, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(r.Ok, "Lo del corte "+nro+" vuelve a quedar sin cobrar en su pedido.") {
+		t.Errorf("el aviso: %q", r.Ok)
+	}
+	if got := e.txt(t, `select estado::text || ' ' || (cargo_order_id is null)::text from cutting_orders where id = $1`, corte); got != "en-cola true" {
+		t.Errorf("el corte: %s", got)
+	}
+	if nota := e.txt(t, `select nota from order_status_history where order_id = $1 order by created_at desc limit 1`, pedido); !strings.Contains(nota, "Se canceló PED-4401, que cobraba lo del corte "+nro) {
+		t.Errorf("el historial: %s", nota)
+	}
+	// Y ahora el pedido del corte sí se cancela.
+	if _, err := ped.Cancelar(ctx, ses, pedido, nil); err != nil {
+		t.Errorf("el pedido del corte, después: %v", err)
 	}
 }

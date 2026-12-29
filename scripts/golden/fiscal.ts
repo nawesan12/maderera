@@ -430,7 +430,7 @@ for (let i = 0; i < 80; i++) {
   // con lib/csv-excel (CRLF, encabezados entre comillas, fecha dd/mm/aaaa en
   // hora argentina) como el libro IVA compras.
   const csv = armarCsv(
-    ["Fecha", "Tipo", "Numero", "Cliente", "CUIT", "Condicion IVA", "Neto", "IVA 21%", "IVA 10,5%", "IVA 27%", "Exento", "Percepciones", "Total", "CAE"],
+    ["Fecha", "Tipo", "Número", "Cliente", "CUIT", "Condición IVA", "Neto", "IVA 21%", "IVA 10,5%", "IVA 27%", "Exento", "Percepciones", "Total", "CAE"],
     conSigno.map((f) => [
       fechaCsv(new Date(f.fechaEmision)),
       textoCsv(nombreComprobante(f.tipo)),
@@ -447,7 +447,7 @@ for (let i = 0; i < 80; i++) {
       numeroCsv(f.total),
       textoCsv(f.cae),
     ]),
-    ["", "", "", textoCsv("TOTALES"), "", "", numeroCsv(tot.neto), numeroCsv(tot.iva21), numeroCsv(tot.iva105), numeroCsv(tot.iva27),
+    ["", "", "", textoCsv("Totales"), "", "", numeroCsv(tot.neto), numeroCsv(tot.iva21), numeroCsv(tot.iva105), numeroCsv(tot.iva27),
       numeroCsv(tot.exento), numeroCsv(tot.tributos), numeroCsv(tot.total), ""],
   );
   libros.push({ filas, conSigno, totales: tot, csv });

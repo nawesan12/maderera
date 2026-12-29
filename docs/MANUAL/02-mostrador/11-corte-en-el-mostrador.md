@@ -11,9 +11,11 @@ para: admin, vendedor
 
 4. Si una pieza queda en rojo, no entra en la placa: corregí la medida.
 
-5. Mirá a la derecha cuántas placas hacen falta y si se vende media.
+5. Mirá a la derecha cuántas placas hacen falta y si se vende media. Abajo dicen las **Pasadas** y el **Canto**, con lo que cuestan.
 
-6. Apretá **Ctrl + Enter** para sumarlo a la venta y cobrá como siempre.
+6. Apretá **Ctrl + Enter** para sumarlo a la venta.
+
+7. Sin cliente elegido, escribí **A nombre de** y el **Teléfono para avisarle**: el taller sabe de quién es y le avisás cuando está. Cobrá como siempre.
 
 > Ojo: las medidas van en milímetros: 70 cm es **700**.
 

@@ -527,17 +527,21 @@ export function CancelarPedido({
   cobrado: boolean;
   /** Los cortes que esperan en la cola: se anulan con el pedido (Go, anularLosCortes). */
   cortesEnCola?: string[];
-  /** Uno que ya entró a la máquina, se terminó o se retiró: frena la cancelación. */
+  /**
+   * Uno que ya entró a la máquina o se retiró frena la cancelación; uno
+   * terminado se cierra con el pedido (sus piezas quedan como retazos).
+   */
   corteAvanzado?: { numero: string; estado: string };
 }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [pendiente, startTransition] = useTransition();
+  const cierraElCorte = corteAvanzado?.estado === "terminado";
 
   function cancelar() {
     startTransition(async () => {
-      const r = await conSenal(() => cancelarPedido(id, motivo.trim() || undefined));
+      const r = await conSenal(() => cancelarPedido(id, motivo.trim() || undefined, cierraElCorte));
       if (r.error) toast.error(r.error);
       else {
         toast.success(r.ok ?? hecho(numero, "cancelado"));
@@ -573,10 +577,14 @@ export function CancelarPedido({
           </p>
         )}
         {corteAvanzado ? (
-          <p className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
+          <p
+            className={`${cierraElCorte ? "estado-espera" : "estado-problema"} rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]`}
+          >
             {corteAvanzado.estado === "en-proceso"
-              ? `El corte ${corteAvanzado.numero} ya está en la máquina: terminalo o anulalo primero.`
-              : `El corte ${corteAvanzado.numero} ya se cortó: el pedido no se cancela.`}
+              ? `El corte ${corteAvanzado.numero} está en la máquina: volvelo a la cola desde el taller y después cancelá el pedido.`
+              : cierraElCorte
+                ? `El corte ${corteAvanzado.numero} ya está terminado: sus piezas quedan como retazos y la placa sale del stock.`
+                : `El corte ${corteAvanzado.numero} ya se retiró: el cliente se llevó las piezas y el pedido no se cancela.`}
           </p>
         ) : (
           cortesEnCola.length > 0 && (

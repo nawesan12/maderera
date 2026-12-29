@@ -427,7 +427,9 @@ func (s *Servicio) pedidoDelCorte(ctx context.Context, c *Corte) (*PedidoDelCort
 		SELECT descripcion, unidad, cantidad, subtotal, variant_id::text, presentacion, del_corte,
 		       coalesce(cutting_order_id = $2, false)
 		FROM order_items
-		WHERE (order_id = $1 AND (cutting_order_id IS NULL OR cutting_order_id = $2)) OR cutting_order_id = $2
+		WHERE (order_id = $1 AND (cutting_order_id IS NULL OR cutting_order_id = $2))
+		   -- Lo de un pedido aparte que se canceló ya no cobra el corte.
+		   OR (cutting_order_id = $2 AND EXISTS (SELECT 1 FROM orders x WHERE x.id = order_items.order_id AND x.estado <> 'cancelado'))
 		ORDER BY order_id = $1 DESC, orden, id`, *c.OrderID, c.ID)
 	if err != nil {
 		return nil, false, err

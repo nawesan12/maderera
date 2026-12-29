@@ -68,6 +68,11 @@ type Cobro struct {
 	// cheque deja todo como si el cobro no hubiera existido (AnularRecibo
 	// revierte el movimiento, no el total).
 	AFavor float64
+	// DejaAFavor: el recibo es lo de más de otro cobro (el aparte de la
+	// transferencia de un pedido que trajo de más): lo que no paga deuda de
+	// la cuenta queda a favor, sin destino, y no es seña de ningún pedido
+	// abierto (receipts.a_favor, cobros.LoQueQuedaAFavor).
+	DejaAFavor bool
 }
 
 // ReciboEmitido es lo que devuelve EmitirRecibo.
@@ -170,7 +175,13 @@ func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error
 			if hecho.Huella != huella(c) {
 				return ReciboEmitido{}, ErrClaveDeOtroCobro
 			}
-			return ReciboEmitido{ReceiptID: hecho.ID, Numero: hecho.Numero, Total: hecho.Total, AccountMovementID: hecho.AccountMovementID, Repetido: true}, nil
+			// Con lo que dejó a favor: el reintento perdía el «Le quedan…».
+			var aFavor float64
+			if err := tx.QueryRow(ctx, `SELECT a_favor::float8 FROM receipts WHERE id = $1`, hecho.ID).Scan(&aFavor); err != nil {
+				return ReciboEmitido{}, err
+			}
+			return ReciboEmitido{ReceiptID: hecho.ID, Numero: hecho.Numero, Total: hecho.Total, AccountMovementID: hecho.AccountMovementID,
+				AFavor: aFavor, Repetido: true}, nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return ReciboEmitido{}, err
@@ -260,6 +271,19 @@ func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error
 		}
 	}
 	if c.CustomerID != nil && !c.FueraDeLaCuenta {
+		// El recibo de un pedido a cuenta corriente (o lo de más de otro
+		// cobro) que pasa lo que la cuenta debía: lo de más le queda a favor,
+		// y el recibo lo dice (receipts.a_favor).
+		if c.OrderID != nil || c.DejaAFavor {
+			var deuda float64
+			if err := tx.QueryRow(ctx, `SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1`,
+				*c.CustomerID).Scan(&deuda); err != nil {
+				return ReciboEmitido{}, err
+			}
+			if x := jsmath.Redondear2(total - max(deuda, 0)); x > 0.005 {
+				r.AFavor = x
+			}
+		}
 		detalle := "Recibo " + numero
 		if c.Concepto != nil && *c.Concepto != "" {
 			detalle = *c.Concepto + " — recibo " + numero
@@ -273,6 +297,11 @@ func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error
 		}
 		r.AccountMovementID = &mov
 		if err := q.AtarMovimientoAlRecibo(ctx, sqlc.AtarMovimientoAlReciboParams{ID: id, AccountMovementID: &mov}); err != nil {
+			return ReciboEmitido{}, err
+		}
+	}
+	if r.AFavor > 0.005 {
+		if _, err := tx.Exec(ctx, `UPDATE receipts SET a_favor = $2::numeric WHERE id = $1`, id, jsmath.Fijo2(r.AFavor)); err != nil {
 			return ReciboEmitido{}, err
 		}
 	}

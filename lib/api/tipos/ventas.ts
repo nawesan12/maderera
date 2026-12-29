@@ -1025,6 +1025,7 @@ export interface operations {
             content: {
                 "application/json": {
                     motivo?: string;
+                    cerrarCortes?: boolean;
                 };
             };
         };

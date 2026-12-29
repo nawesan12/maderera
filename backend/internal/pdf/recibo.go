@@ -55,6 +55,13 @@ type ReciboCompleto struct {
 	Partes          []ParteDelRecibo  `json:"partes"`
 	SaldoDespues    *float64          `json:"saldoDespues"`
 	EmitidoPor      string            `json:"emitidoPor"`
+	// AFavor es lo de más que el recibo dejó a favor en la cuenta, y Pedido
+	// el número del pedido que cobra (revisión del 29/12): con algo a favor,
+	// debajo del total van dos renglones, lo aplicado al pedido y lo que
+	// quedó a favor. Sin eso el recibo de un cheque de $ 150.000 por un
+	// pedido de $ 100.000 no decía adónde fueron los $ 50.000.
+	AFavor float64 `json:"aFavor,omitempty"`
+	Pedido string  `json:"pedido,omitempty"`
 }
 
 // DatosRecibo son los dos argumentos de reciboPdf(recibo, emisor).
@@ -167,6 +174,15 @@ func Recibo(d DatosRecibo, _ time.Time) ([]byte, error) {
 	h.Escribir(Moneda2(r.Total), Opciones{X: derecha, Y: y, Tamano: 10, Fuente: Negrita, Derecha: true})
 	y -= 20
 
+	if r.AFavor > 0.005 {
+		for _, renglon := range RenglonesDeLoAplicado(r.Total, r.AFavor, r.Pedido) {
+			h.Escribir(renglon[0], Opciones{X: Margen, Y: y + 6, Tamano: 9})
+			h.EscribirNumero(renglon[1], Opciones{X: derecha, Y: y + 6, Tamano: 9, Derecha: true}, Mm(40))
+			y -= 12
+		}
+		y -= 8
+	}
+
 	if r.SaldoDespues != nil && r.Estado == "emitido" {
 		s := *r.SaldoDespues
 		var texto string
@@ -229,4 +245,19 @@ func DetalleDeLaParte(p ParteDelRecibo) string {
 		return "Operación " + p.Referencia
 	}
 	return ""
+}
+
+// RenglonesDeLoAplicado son los renglones de un recibo que dejó algo a favor:
+// lo aplicado al pedido (si aplicó algo) y lo que quedó a favor en la
+// cuenta, con su importe.
+func RenglonesDeLoAplicado(total, aFavor float64, pedido string) [][2]string {
+	var out [][2]string
+	if aplicado := total - aFavor; aplicado > 0.005 {
+		a := "Aplicado a la cuenta corriente"
+		if pedido != "" {
+			a = "Aplicado a " + pedido
+		}
+		out = append(out, [2]string{a, Moneda2(aplicado)})
+	}
+	return append(out, [2]string{"A favor en la cuenta", Moneda2(aFavor)})
 }

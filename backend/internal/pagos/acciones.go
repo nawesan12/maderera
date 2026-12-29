@@ -377,6 +377,8 @@ func AvisoDeLoDeMas(r ResultadoAcreditacion, cliente string) *string {
 	}
 	var m string
 	switch {
+	case r.Entera:
+		m = "El pedido ya estaba cobrado: los " + formato.Importe(r.DeMas) + " de la transferencia le quedan a favor en la cuenta corriente, con el recibo " + r.ReciboAFavor + "."
 	case r.AFavor:
 		m = "La transferencia trajo " + formato.Importe(r.DeMas) + " más que lo que faltaba: le quedan a favor en la cuenta corriente, con el recibo " + r.ReciboAFavor + "."
 	case cliente != "":
@@ -493,7 +495,12 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 		de += " (" + cliente + ")"
 	}
 	desc := "Acreditó " + de
-	if r.DeMas > 0.005 {
+	if r.Entera {
+		desc = "Acreditó " + formato.Importe(r.DeMas) + " de " + pedido + ", ya cobrado: a favor con el recibo " + r.ReciboAFavor
+		if cliente != "" {
+			desc += " (" + cliente + ")"
+		}
+	} else if r.DeMas > 0.005 {
 		if r.AFavor {
 			desc += " y " + formato.Importe(r.DeMas) + " de más a favor con el recibo " + r.ReciboAFavor
 		} else {

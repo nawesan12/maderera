@@ -121,7 +121,10 @@ func (s *Servicio) SumarAlPedido(ctx context.Context, ses *auth.Sesion, id strin
 			return err
 		}
 		var ya bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_items WHERE cutting_order_id = $1)`, id).Scan(&ya); err != nil {
+		// Los renglones de un pedido aparte que se canceló no cuentan: el
+		// corte vuelve a quedar sin cobrar (pedidos.anularLosCortes).
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
+			WHERE oi.cutting_order_id = $1 AND o.estado <> 'cancelado')`, id).Scan(&ya); err != nil {
 			return err
 		}
 		if cargo != nil || ya {

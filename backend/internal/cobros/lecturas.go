@@ -447,6 +447,11 @@ type ReciboCompleto struct {
 	Partes          []ParteDelRecibo  `json:"partes"`
 	SaldoDespues    *float64          `json:"saldoDespues"`
 	EmitidoPor      *string           `json:"emitidoPor"`
+	// AFavor es lo de más que el recibo dejó a favor en la cuenta
+	// (receipts.a_favor) y Pedido, el número del pedido que cobra: el PDF y
+	// el aviso dicen cuánto se aplicó al pedido y cuánto quedó a favor.
+	AFavor float64 `json:"-"`
+	Pedido *string `json:"-"`
 }
 
 // Recibo es reciboCompleto; ErrNoEsta si no hay. El saldo después es el de
@@ -456,10 +461,12 @@ func Recibo(ctx context.Context, pool *pgxpool.Pool, id string) (*ReciboCompleto
 	var cliente, cuit, direccion, movimiento *string
 	err := pool.QueryRow(ctx, `
 		SELECT r.id, r.numero, r.created_at, r.estado::text, r.origen::text, r.concepto, r.total::float8, r.recibido_de,
-		  r.motivo_anulacion, r.anulado_at, r.customer_id, r.account_movement_id, c.cuit, c.direccion, u.name
+		  r.motivo_anulacion, r.anulado_at, r.customer_id, r.account_movement_id, c.cuit, c.direccion, u.name,
+		  r.a_favor::float8, o.numero
 		FROM receipts r LEFT JOIN customers c ON c.id = r.customer_id LEFT JOIN "user" u ON u.id = r.created_by_user_id
+		LEFT JOIN orders o ON o.id = r.order_id
 		WHERE r.id = $1`, id).Scan(&r.ID, &r.Numero, &r.Fecha, &r.Estado, &r.Origen, &r.Concepto, &r.Total, &r.RecibidoDe,
-		&r.MotivoAnulacion, &r.AnuladoAt, &cliente, &movimiento, &cuit, &direccion, &r.EmitidoPor)
+		&r.MotivoAnulacion, &r.AnuladoAt, &cliente, &movimiento, &cuit, &direccion, &r.EmitidoPor, &r.AFavor, &r.Pedido)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoEsta
 	}

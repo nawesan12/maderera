@@ -21,6 +21,8 @@ para: admin
 
 5. Si la transferencia de un pedido trajo de más, el aviso amarillo dice cuánto: le queda a favor al cliente, o, si el pedido no tiene cliente, hay que devolvérselo.
 
+6. Si el pedido ya estaba cobrado, antes de acreditar fijate si es la misma transferencia: si lo es, **Rechazar**; si es otra, **Acreditar igual** y le queda entera a favor al cliente.
+
 > Ojo: si la plata no entró, tocá **Rechazar** y escribí el motivo: el cliente lo lee en su cuenta.
 
 Ver también: [¿Cómo cobro lo que me debe un cliente?](cobrar-recibo) · [¿Cómo veo cuánto me debe un cliente?](cuanto-debe)

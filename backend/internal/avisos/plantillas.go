@@ -21,8 +21,25 @@ func armar(sitio, asunto string, o email.Opciones) Correo {
 // ReciboEmitido es el correo del recibo; saldo nil si el recibo no movió
 // la cuenta.
 func ReciboEmitido(sitio, nombre, numero string, total float64, medios string, saldo *float64) Correo {
+	return ReciboConLoDeMas(sitio, nombre, numero, total, medios, saldo, "", 0)
+}
+
+// ReciboConLoDeMas es ReciboEmitido del recibo que dejó algo a favor en la
+// cuenta (receipts.a_favor): dice cuánto se aplicó al pedido y cuánto quedó
+// a favor (revisión del 29/12).
+func ReciboConLoDeMas(sitio, nombre, numero string, total float64, medios string, saldo *float64, pedido string, aFavor float64) Correo {
 	datos := []email.Bloque{{Etiqueta: "Recibo", Valor: numero}, {Etiqueta: "Importe", Valor: email.Monto(total)},
 		{Etiqueta: "Forma de pago", Valor: medios}}
+	if aFavor > 0.005 {
+		if aplicado := total - aFavor; aplicado > 0.005 {
+			etiqueta := "Aplicado a tu cuenta"
+			if pedido != "" {
+				etiqueta = "Aplicado a " + pedido
+			}
+			datos = append(datos, email.Bloque{Etiqueta: etiqueta, Valor: email.Monto(aplicado)})
+		}
+		datos = append(datos, email.Bloque{Etiqueta: "Quedó a tu favor", Valor: email.Monto(aFavor)})
+	}
 	if saldo != nil {
 		etiqueta := "Saldo de tu cuenta"
 		if *saldo < -0.005 {

@@ -109,7 +109,8 @@ func (a *API) ReciboPdf(ctx context.Context, r cuentasapi.ReciboPdfRequestObject
 func ReciboParaPdf(r *cobros.ReciboCompleto) pdf.ReciboCompleto {
 	out := pdf.ReciboCompleto{ID: r.ID, Numero: r.Numero, Fecha: r.Fecha, Estado: r.Estado, Origen: r.Origen, Concepto: de(r.Concepto),
 		Total: r.Total, RecibidoDe: r.RecibidoDe, MotivoAnulacion: de(r.MotivoAnulacion), AnuladoAt: r.AnuladoAt,
-		SaldoDespues: r.SaldoDespues, EmitidoPor: de(r.EmitidoPor), Partes: make([]pdf.ParteDelRecibo, len(r.Partes))}
+		SaldoDespues: r.SaldoDespues, EmitidoPor: de(r.EmitidoPor), Partes: make([]pdf.ParteDelRecibo, len(r.Partes)),
+		AFavor: r.AFavor, Pedido: de(r.Pedido)}
 	if r.Cliente != nil {
 		out.Cliente = &pdf.ClienteDelRecibo{ID: r.Cliente.ID, Cuit: de(r.Cliente.Cuit), Direccion: de(r.Cliente.Direccion)}
 	}

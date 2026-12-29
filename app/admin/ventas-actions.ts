@@ -106,10 +106,14 @@ export async function anotarFaltante(
   return { ok: r.data.ok };
 }
 
-export async function cancelarPedido(id: string, motivo?: string): Promise<EstadoVenta> {
+/**
+ * cerrarCortes: quien cancela vio que el corte ya está terminado y confirmó
+ * que se cierre con el pedido (sus piezas quedan como retazos).
+ */
+export async function cancelarPedido(id: string, motivo?: string, cerrarCortes?: boolean): Promise<EstadoVenta> {
   const r = await (await api()).POST("/api/v1/admin/pedidos/{id}/cancelar", {
     params: { path: { id } },
-    body: motivo ? { motivo } : {},
+    body: { ...(motivo ? { motivo } : {}), ...(cerrarCortes ? { cerrarCortes } : {}) },
   });
   if (!r.data) return fallo(r);
   refrescar();

@@ -206,7 +206,11 @@ export function EditorDeTextos({
     if (ver && edicionDe(ver).seccion === p.id && (!s?.ruta || s.ruta === p.ruta)) return ver;
     return rutasDeMuestra[`${p.id}.${s?.id}`] ?? s?.ruta ?? rutasDeMuestra[p.id] ?? p.ruta;
   };
-  const rutaDeLaVista = rutaDe(paginaDeLaVista, ubicado?.seccion);
+  // Sin un campo elegido, la sección con la que se llegó (`parte`): llegar a
+  // «Pagar un pedido» mostraba la confirmación de la compra (29/12).
+  const seccionPedida =
+    !ubicado && parteInicial && actual.id === paginaInicial ? actual.secciones.find((s) => s.id === parteInicial) : undefined;
+  const rutaDeLaVista = rutaDe(paginaDeLaVista, ubicado?.seccion ?? seccionPedida);
 
   const prioridad = useCallback(
     (k: string, zona: Zona) => {

@@ -33,3 +33,4 @@ package api
 //go:generate go tool oapi-codegen -config presencia.gen.yaml presencia.yaml
 //go:generate go tool oapi-codegen -config mayoristas.gen.yaml mayoristas.yaml
 //go:generate go tool oapi-codegen -config conexiones.gen.yaml conexiones.yaml
+//go:generate go tool oapi-codegen -config claude.gen.yaml claude.yaml

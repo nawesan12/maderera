@@ -429,6 +429,10 @@ var pantallaDeCadaRuta = map[string]string{
 	"PedidoMayorista":                 "sesion",                           // POST /api/v1/mayorista/pedido
 	"EstadoDeLasConexiones":           "/admin/conexiones",                // GET /api/v1/admin/conexiones
 	"AvisosDeConexion":                "admin",                            // GET /api/v1/admin/conexiones/avisos
+	"ConexionesConClaude":             "/admin/claude",                    // GET /api/v1/admin/claude
+	"DesconectarDeClaude":             "/admin/claude",                    // DELETE /api/v1/admin/claude/{id}
+	"MisConexionesConClaude":          "todo-el-personal",                 // GET /api/v1/admin/mi-cuenta/claude (Mi cuenta)
+	"DesconectarMiClaude":             "todo-el-personal",                 // DELETE /api/v1/admin/mi-cuenta/claude/{id} (Mi cuenta)
 	"CorreosEnviados":                 "/admin/correos",                   // GET /api/v1/admin/correos
 	"ReenviarCorreo":                  "/admin/correos",                   // POST /api/v1/admin/correos/{id}/reenviar
 	"ListarExportaciones":             "/admin/exportar",                  // GET /api/v1/admin/exportaciones

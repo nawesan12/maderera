@@ -935,6 +935,16 @@ components:
               largoMm: { type: integer, nullable: true, description: La medida de la placa, si es una }
               anchoMm: { type: integer, nullable: true }
               color: { type: string, nullable: true }
+    FacturaPedidaDelPedido:
+      type: object
+      required: [letra, condicionIva, cuit, razonSocial, domicilio, email]
+      properties:
+        letra: { type: string, description: "La que va a salir (A, B o C), con la regla del monotributista" }
+        condicionIva: { type: string }
+        cuit: { type: string, description: "Once dígitos; vacío si es consumidor final" }
+        razonSocial: { type: string }
+        domicilio: { type: string, description: El domicilio fiscal en un renglón }
+        email: { type: string, description: A dónde va la factura }
     FichaDePedido:
       type: object
       required: [id, numero, numeroProvisorio, cliente, email, telefono, empresa, branchId, customerId, sucursal, estado, origen,
@@ -944,6 +954,10 @@ components:
       properties:
         hechoPor: { type: string, nullable: true, description: La persona de la cuenta del cliente que lo pidió desde el sitio, si no fue el titular }
         mayorista: { type: boolean, description: Lo pidió un revendedor con su lista mayorista }
+        facturaPedida:
+          nullable: true
+          description: "La factura que pidió en la tienda (01330): a un CUIT, o consumidor final elegido a propósito. Null si no pidió nada"
+          allOf: [{ $ref: "#/components/schemas/FacturaPedidaDelPedido" }]
         cobrosEnLinea:
           type: array
           description: Los pagos en línea que no quedaron acreditados (en revisión, devueltos o rechazados), con su estado real (casos, 37)

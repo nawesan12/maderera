@@ -11,11 +11,13 @@ import (
 	"mjbj/internal/avisos"
 	"mjbj/internal/email"
 	"mjbj/internal/entregas"
+	"mjbj/internal/fiscal"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/pdf"
 	"mjbj/internal/pedidos"
 	"mjbj/internal/push"
+	"mjbj/internal/reglas"
 	"mjbj/internal/whatsapp"
 )
 
@@ -75,9 +77,11 @@ func (s *Servicio) alPanel(ctx context.Context, a push.Aviso) {
 func (s *Servicio) PedidoRecibido(ctx context.Context, id string) error {
 	var numero, token, nombre, total, tipoEntrega string
 	var correo, zona, medio *string
+	var pedida fiscal.FacturaPedida
 	err := s.pool.QueryRow(ctx, `SELECT numero, public_token::text, contacto_nombre, contacto_email, total::text, tipo_entrega::text,
-		zona_envio, medio_pago::text FROM orders WHERE id = $1`, id).
-		Scan(&numero, &token, &nombre, &correo, &total, &tipoEntrega, &zona, &medio)
+		zona_envio, medio_pago::text, coalesce(factura_condicion_iva::text, ''), coalesce(factura_cuit, ''),
+		coalesce(factura_razon_social, '') FROM orders WHERE id = $1`, id).
+		Scan(&numero, &token, &nombre, &correo, &total, &tipoEntrega, &zona, &medio, &pedida.Condicion, &pedida.Cuit, &pedida.RazonSocial)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -123,9 +127,18 @@ func (s *Servicio) PedidoRecibido(ctx context.Context, id string) error {
 			medioPago = m
 		}
 	}
+	// La factura que pidió a un CUIT, con la letra que va a salir.
+	factura := ""
+	if pedida.ConCuit() {
+		letra, err := reglas.LetraPara(ctx, s.pool, pedida.Condicion)
+		if err != nil {
+			return err
+		}
+		factura = pedida.Rotulo(letra)
+	}
 	s.correo.Despachar(ctx, avisos.Despacho{
 		Evento: "pedido_recibido", Para: *correo, EntidadTipo: "order", EntidadID: id, Referencia: numero,
-		Correo: avisos.PedidoRecibido(s.sitio, primerNombre(nombre), numero, token, jsmath.Numero(total), entrega, medioPago, lineas),
+		Correo: avisos.PedidoRecibido(s.sitio, primerNombre(nombre), numero, token, jsmath.Numero(total), entrega, medioPago, factura, lineas),
 	})
 	return nil
 }

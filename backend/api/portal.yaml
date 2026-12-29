@@ -565,6 +565,10 @@ components:
         sinPrecios:
           type: boolean
           description: Lo mira una persona de la cuenta sin permiso de ver precios; los importes vienen en cero y no se muestran
+        factura:
+          type: string
+          nullable: true
+          description: "La factura que pidió a un CUIT («Factura A · CUIT 30-… · Razón social»); null si es consumidor final"
         vencidoAt:
           type: string
           format: date-time

@@ -54,18 +54,25 @@ func URLDelPedido(sitio, numero, token string) string {
 }
 
 // PedidoRecibido es el acuse de una compra del sitio.
-func PedidoRecibido(sitio, nombre, numero, token string, total float64, entrega, medioPago string, lineas []email.LineaCorreo) Correo {
+//
+// factura es la que pidió a un CUIT («Factura A · CUIT 30-… · Razón
+// social», fiscal.FacturaPedida.Rotulo), o "" si es consumidor final.
+func PedidoRecibido(sitio, nombre, numero, token string, total float64, entrega, medioPago, factura string, lineas []email.LineaCorreo) Correo {
+	datos := []email.Bloque{{Etiqueta: "Número de pedido", Valor: numero}, {Etiqueta: "Entrega", Valor: entrega},
+		{Etiqueta: "Medio de pago", Valor: medioPago}}
+	if factura != "" {
+		datos = append(datos, email.Bloque{Etiqueta: "Facturación", Valor: factura})
+	}
 	return armar(sitio, "Pedido "+numero+" recibido", email.Opciones{
 		Titulo:   "Recibimos tu pedido " + numero,
 		Adelanto: "Tu pedido " + numero + " quedó registrado.",
 		Saludo:   nombre,
 		Parrafos: []string{"Ya lo tenemos. Lo estamos preparando y te vamos a ir avisando en cada paso."},
-		Datos: []email.Bloque{{Etiqueta: "Número de pedido", Valor: numero}, {Etiqueta: "Entrega", Valor: entrega},
-			{Etiqueta: "Medio de pago", Valor: medioPago}},
-		Lineas: lineas,
-		Total:  &total,
-		CTA:    &email.Enlace{Texto: "Ver el pedido", URL: URLDelPedido(sitio, numero, token)},
-		Cierre: "Si algo no coincide, contestá este correo o escribinos por WhatsApp y lo corregimos antes de preparar la mercadería.",
+		Datos:    datos,
+		Lineas:   lineas,
+		Total:    &total,
+		CTA:      &email.Enlace{Texto: "Ver el pedido", URL: URLDelPedido(sitio, numero, token)},
+		Cierre:   "Si algo no coincide, contestá este correo o escribinos por WhatsApp y lo corregimos antes de preparar la mercadería.",
 	})
 }
 

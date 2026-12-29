@@ -106,7 +106,7 @@ func TestPlantillasDePedidosComoElTS(t *testing.T) {
 	}
 	for i, c := range g.Pedidos {
 		e := c.Entrada
-		comparar("pedido", i, PedidoRecibido(g.Sitio, e.Nombre, e.Numero, e.Token, jsmath.Numero(e.Total), e.Entrega, e.MedioPago, lineasDe(e.Lineas)), c.correo)
+		comparar("pedido", i, PedidoRecibido(g.Sitio, e.Nombre, e.Numero, e.Token, jsmath.Numero(e.Total), e.Entrega, e.MedioPago, "", lineasDe(e.Lineas)), c.correo)
 	}
 	for i, c := range g.Estados {
 		e := c.Entrada

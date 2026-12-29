@@ -31,6 +31,7 @@ import { nombreDePresentacion, presentacionDeClave, type Presentacion } from "@/
 
 import { boton } from "@/components/ui/boton";
 import { guardarArchivo } from "@/lib/descarga";
+import { ARMANDO_EL_ARCHIVO } from "@/components/admin/descarga";
 /**
  * Vender un corte desde el mostrador.
  *
@@ -763,7 +764,9 @@ export function CorteAMedida({
             className="inline-flex h-12 items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium hover:bg-hundida disabled:opacity-50"
           >
             {bajando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Descargar plano
+            {/* Lo mismo que dicen las descargas del cierre mientras Go arma
+                el archivo: el ícono solo no se notaba (recorrido del 29/12). */}
+            <span aria-live="polite">{bajando ? ARMANDO_EL_ARCHIVO : "Descargar plano"}</span>
           </button>
           <button
             type="button"

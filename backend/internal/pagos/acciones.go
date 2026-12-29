@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
 	"mjbj/internal/push"
+	"mjbj/internal/roles"
 	"mjbj/internal/sqlc"
 	"mjbj/internal/subidas"
 	"mjbj/internal/ventas/fragmentos"
@@ -113,6 +115,49 @@ func (s *Servicio) guardar(x Extras, a *Archivo) (string, error) {
 	return url, err
 }
 
+// El techo de lo que se informa (revisión de seguridad del 29/12). El
+// cliente escribía cuánto transfirió sin tope y la conciliación solo
+// aceptaba o rechazaba: transfería $ 100.000, escribía 1.000.000 y, si se
+// aprobaba, le quedaban $ 900.000 a favor. Un error de tipeo honesto daba
+// lo mismo. Y 1e10 daba 500 (`payments.monto` es numeric(12,2)).
+const (
+	// DeMasQueSeInforma es lo más que el cliente puede decir que transfirió
+	// por encima de lo que falta, desde el portal: el doble de lo que falta
+	// o lo que falta más esto, lo que sea menor (TopeDeLoInformado). Lo que
+	// pase lo carga la casa, por WhatsApp.
+	DeMasQueSeInforma = 500_000.0
+	// TechoDeLoQueCargaLaCasa es lo más que una persona del panel puede
+	// cargar o acreditar como una transferencia (el comprobante de WhatsApp,
+	// lo que entró al banco en la conciliación): frena el tipeo con ceros de
+	// más y queda lejos del máximo de numeric(12,2).
+	TechoDeLoQueCargaLaCasa = 500_000_000.0
+)
+
+// TopeDeLoInformado es lo más que el cliente puede informar desde el portal
+// para un pedido al que le falta `falta`.
+func TopeDeLoInformado(falta float64) float64 {
+	return jsmath.Redondear2(math.Min(falta*2, float64(falta+DeMasQueSeInforma)))
+}
+
+// MensajeDelTope es lo que lee el cliente que informa más que el tope. El
+// portal lo dice antes de mandar, con el texto editable `pago.tope`
+// (lib/sitio/editables/compra.ts), y este es el mismo por si llega igual.
+func MensajeDelTope(tope float64) string {
+	return "Si transferiste más de " + formato.Importe(tope) + ", avisanos por WhatsApp y lo cargamos nosotros."
+}
+
+// importeDeLaCasa: un importe que carga una persona del panel. Un NaN o un
+// infinito rompían el insert (o guardaban «NaN» en un numeric).
+func importeDeLaCasa(v float64) string {
+	switch {
+	case math.IsNaN(v) || math.IsInf(v, 0) || jsmath.Redondear2(v) < 0.01:
+		return "Poné el importe de la transferencia."
+	case v > TechoDeLoQueCargaLaCasa:
+		return "Revisá el importe: no puede pasar de " + formato.Importe(TechoDeLoQueCargaLaCasa) + "."
+	}
+	return ""
+}
+
 // SubirComprobante deja una transferencia de un pedido en revisión: una
 // captura no es plata acreditada. Va por lo que falta.
 func (s *Servicio) SubirComprobante(ctx context.Context, x Extras, numero, token string, ses *auth.Sesion, a *Archivo) (Resultado, error) {
@@ -123,15 +168,24 @@ func (s *Servicio) SubirComprobante(ctx context.Context, x Extras, numero, token
 // transfirió (`monto`; vacío, lo que falta). Antes iba siempre por lo que
 // faltaba, y si había transferido de más, lo de más no quedaba en ningún
 // lado. Por más de lo que falta se informa igual: al acreditarla, lo de más
-// le queda a favor o se le devuelve (deMasDeLaTransferencia).
+// le queda a favor o se le devuelve (deMasDeLaTransferencia), hasta
+// TopeDeLoInformado; y quien concilia acredita lo que entró al banco
+// (ConciliarPor), no lo informado.
 func (s *Servicio) SubirComprobantePor(ctx context.Context, x Extras, numero, token, monto string, ses *auth.Sesion, a *Archivo) (Resultado, error) {
+	// El personal que informa una transferencia es el que cobra, como el
+	// comprobante que llega por WhatsApp (revisión de seguridad del 29/12):
+	// `autorizado` deja pasar a todo el que entra a Pedidos, y el depósito
+	// informaba transferencias con cualquier monto.
+	if ses.EsStaff() && !ses.Tiene(roles.ManejanPlata...) {
+		return Resultado{}, plataforma.NuevoProblema(http.StatusForbidden, "Tu usuario no tiene permiso para esto.")
+	}
 	if err := revisarArchivo(a); err != nil {
 		return Resultado{}, err
 	}
 	informado := 0.0
 	if strings.TrimSpace(monto) != "" {
 		informado = precios.ParsearImporte(monto)
-		if math.IsNaN(informado) || math.IsInf(informado, 0) || informado < 0.01 || informado > 1e10 {
+		if math.IsNaN(informado) || math.IsInf(informado, 0) || informado < 0.01 {
 			return Resultado{}, plataforma.Invalido(map[string]string{"monto": "Poné cuánto transferiste."})
 		}
 		informado = jsmath.Redondear2(informado)
@@ -177,7 +231,10 @@ func (s *Servicio) SubirComprobantePor(ctx context.Context, x Extras, numero, to
 		}
 		// Lo que falta, no el total: una seña cobrada con un recibo ya no
 		// se paga otra vez por transferencia. Si dice cuánto transfirió,
-		// eso.
+		// eso, hasta el tope: lo que pasa lo carga la casa.
+		if tope := TopeDeLoInformado(falta); informado > tope+0.005 {
+			return plataforma.Invalido(map[string]string{"monto": MensajeDelTope(tope)})
+		}
 		if informado > 0 {
 			falta = informado
 		}
@@ -425,11 +482,33 @@ func (s *Servicio) Simular(ctx context.Context, pagoID, decision string) (*Simul
 
 // --- app/admin/pagos/actions.ts ---
 
-// Conciliar acredita o rechaza una transferencia: la decide una persona,
-// queda firmada (conciliado_por) y pasa por Acreditar como cualquier cobro.
+// Conciliar acredita o rechaza una transferencia por lo informado.
 func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, decision string, motivo *string) (Resultado, error) {
+	return s.ConciliarPor(ctx, ses, pagoID, decision, motivo, nil)
+}
+
+// ConciliarPor acredita o rechaza una transferencia: la decide una persona,
+// queda firmada (conciliado_por) y pasa por Acreditar como cualquier cobro.
+//
+// `importe` es lo que entró al banco, lo que vio quien concilia en el
+// extracto (nil: lo informado). Se acredita eso, no lo que escribió el
+// cliente (revisión de seguridad del 29/12): antes solo se aceptaba o se
+// rechazaba lo informado, y el que escribía de más (o se equivocaba)
+// quedaba con lo de más a favor. Lo de más se calcula con lo que entró; si
+// entró menos de lo que falta, el pedido queda debiendo la diferencia.
+func (s *Servicio) ConciliarPor(ctx context.Context, ses *auth.Sesion, pagoID, decision string, motivo *string, importe *float64) (Resultado, error) {
 	if !plataforma.UUIDValido(pagoID) || (decision != "aprobar" && decision != "rechazar") || (motivo != nil && zodjs.LargoJS(zodjs.TrimJS(*motivo)) > 300) {
 		return Resultado{}, fallo("No pudimos registrar la decisión. Si escribiste un motivo, fijate que no pase de 300 letras.")
+	}
+	if decision != "aprobar" {
+		importe = nil
+	}
+	if importe != nil {
+		if m := importeDeLaCasa(*importe); m != "" {
+			return Resultado{}, fallo(strings.Replace(m, "el importe de la transferencia", "lo que entró al banco", 1))
+		}
+		v := jsmath.Redondear2(*importe)
+		importe = &v
 	}
 	if motivo != nil {
 		t := zodjs.TrimJS(*motivo)
@@ -438,8 +517,10 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 			motivo = nil
 		}
 	}
-	var estado string
-	err := s.pool.QueryRow(ctx, `SELECT estado::text FROM payments WHERE id = $1`, pagoID).Scan(&estado)
+	var estado, proveedor string
+	var informado float64
+	err := s.pool.QueryRow(ctx, `SELECT estado::text, proveedor::text, monto::float8 FROM payments WHERE id = $1`, pagoID).
+		Scan(&estado, &proveedor, &informado)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Resultado{}, fallo("El cobro no existe.")
 	}
@@ -448,6 +529,13 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 	}
 	if estado == Aprobado {
 		return Resultado{}, fallo("Este cobro ya estaba acreditado.")
+	}
+	if importe != nil && math.Abs(float64(*importe-informado)) < 0.005 {
+		importe = nil
+	}
+	// Lo que cobró Mercado Pago lo dice Mercado Pago.
+	if importe != nil && proveedor != "transferencia" {
+		return Resultado{}, fallo("Lo que entró se corrige solo en las transferencias: este cobro lo informa Mercado Pago.")
 	}
 	aprueba := decision == "aprobar"
 	medio := "Transferencia"
@@ -461,8 +549,13 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 		}
 		remoto.MotivoRechazo = &m
 	}
-	remoto.Crudo, _ = jsonDe(map[string]any{"conciliadoPor": ses.UserID, "decision": decision})
+	crudoDe := map[string]any{"conciliadoPor": ses.UserID, "decision": decision}
+	if importe != nil {
+		crudoDe["informado"], crudoDe["entroAlBanco"] = informado, *importe
+	}
+	remoto.Crudo, _ = jsonDe(crudoDe)
 	remoto.ConciliadoPor = &ses.UserID
+	remoto.Conciliado = importe
 	r, err := s.Acreditar(ctx, pagoID, remoto)
 	if err != nil {
 		return Resultado{}, err
@@ -507,6 +600,9 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 			desc += "; vinieron " + formato.Importe(r.DeMas) + " de más para devolver"
 		}
 	}
+	if aprueba && importe != nil {
+		desc += "; informó " + formato.Importe(informado) + " y entraron " + formato.Importe(*importe)
+	}
 	accion := sqlc.AccionAuditoriaCobrar
 	if !aprueba {
 		accion = sqlc.AccionAuditoriaAnular
@@ -520,7 +616,13 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 	if aprueba {
 		// Qué se acreditó y de qué pedido (glosario: «PED-1234 cancelado.»):
 		// «Cobro acreditado.» tres veces seguidas no decía cuál.
-		return Resultado{Ok: "Transferencia de " + de + " acreditada.", Aviso: AvisoDeLoDeMas(r, cliente), Trabajo: r.Trabajo}, nil
+		aviso := AvisoDeLoDeMas(r, cliente)
+		// Entró menos de lo que falta: el pedido queda debiendo el resto.
+		if aviso == nil && pedido != "" && r.QuedaPorCobrar >= 0.005 {
+			m := pedido + " queda debiendo " + formato.Importe(r.QuedaPorCobrar) + "."
+			aviso = &m
+		}
+		return Resultado{Ok: "Transferencia de " + de + " acreditada.", Aviso: aviso, Trabajo: r.Trabajo}, nil
 	}
 	// El rechazo también se avisa, como la acreditación, con el motivo
 	// (mes simulado, M2S1-053 y M3S2-014): el panel decía «el cliente lo ve
@@ -528,13 +630,13 @@ func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, deci
 	// mensaje dice dónde lo ve: decía «en su pedido» de un pago que no tenía
 	// pedido.
 	var orden, clienteID *string
-	var importe float64
-	if err := s.pool.QueryRow(ctx, `SELECT order_id, customer_id, monto::float8 FROM payments WHERE id = $1`, pagoID).Scan(&orden, &clienteID, &importe); err != nil {
+	var rechazado float64
+	if err := s.pool.QueryRow(ctx, `SELECT order_id, customer_id, monto::float8 FROM payments WHERE id = $1`, pagoID).Scan(&orden, &clienteID, &rechazado); err != nil {
 		return Resultado{}, err
 	}
 	if r.Cambio && r.Estado == Rechazado && (orden != nil || clienteID != nil) {
 		id, err := cola.Encolar(ctx, sqlc.New(s.pool), TipoResultado, map[string]any{
-			"orderId": orden, "customerId": clienteID, "tipo": r.Tipo, "detalle": "rechazado", "pagoId": pagoID, "importe": importe,
+			"orderId": orden, "customerId": clienteID, "tipo": r.Tipo, "detalle": "rechazado", "pagoId": pagoID, "importe": rechazado,
 			"motivo": remoto.MotivoRechazo,
 		}, time.Time{})
 		if err != nil {

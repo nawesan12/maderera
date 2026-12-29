@@ -214,6 +214,12 @@ Una revisión de solo lectura de lo de arriba encontró que la plata quedaba bie
 - **El pedido con el corte terminado no se cancelaba por ningún camino** y la reserva quedaba para siempre. Ahora, confirmado en el diálogo, el corte se cierra: cada pieza queda como retazo y la placa de la casa sale del stock. Con el corte en la máquina, el mensaje dice volverlo a la cola. Prueba: `TestCancelarUnPedidoConSuCorte`.
 - **El recibo, su PDF y el correo** dicen lo aplicado al pedido y lo que quedó a favor; el reintento ya no pierde el «Le quedan…». Pruebas: `TestElReciboDiceLoAplicadoYLoAFavor`, `TestElCorreoDelReciboDiceLoAplicadoYLoAFavor`, `TestElChequeDeMasDeUnPedidoDeContado`.
 
+## La revisión de seguridad del 29/12: cuánto entró
+
+- **El cliente elegía el monto sin tope** y el panel solo aceptaba o rechazaba: transfería $ 100.000, escribía 1.000.000 y, aprobada, le quedaban $ 900.000 a favor (un error de tipeo daba lo mismo). Ahora quien concilia pone **Lo que entró al banco** (precargado con lo informado) y Go acredita eso (`ConciliarPor`); lo de más se calcula con lo que entró, y si entró menos de lo que falta, el pedido queda debiendo el resto («PED-… queda debiendo $ X.»). Lo informado desde el portal tiene tope (`TopeDeLoInformado`: el doble de lo que falta o lo que falta más $ 500.000, lo que sea menor): pasado, «Si transferiste más de $ X, avisanos por WhatsApp y lo cargamos nosotros.» (texto editable `pago.tope`). Lo que carga la casa (WhatsApp, la conciliación) tiene techo (`TechoDeLoQueCargaLaCasa`) y frena NaN e infinito, que pasaban y rompían el insert; 1e10 daba 500. Pruebas: `TestElTopeDeLoQueInformaElCliente`, `TestLaConciliacionAcreditaLoQueEntroAlBanco`.
+- **El depósito informaba transferencias** por el portal (entra a Pedidos): el personal que informa es el que cobra (`roles.ManejanPlata`). Prueba: `TestElDepositoNoInformaTransferencias`.
+- **`?texto=` en la dirección de la bandeja** dejaba escrito un mensaje en la charla: el borrador de «Avisarle por WhatsApp» va por sessionStorage, por charla y una sola lectura (`lib/whatsapp/borrador.ts`). Prueba: `tests/revision-seguridad-29-12.test.ts`.
+
 ## En una línea
 
 | # | Caso | Estado | Qué |

@@ -264,6 +264,10 @@ type PagoRemoto struct {
 	// ConciliadoPor es quien acreditó a mano una transferencia (Conciliar):
 	// firma el renglón del historial del pedido. No viene de afuera.
 	ConciliadoPor *string `json:"-"`
+	// Conciliado es lo que entró al banco según quien concilia una
+	// transferencia (ConciliarPor): se acredita eso y no lo informado. Nil,
+	// lo informado. No viene de afuera.
+	Conciliado *float64 `json:"-"`
 }
 
 func cadena(v any) (string, bool) {

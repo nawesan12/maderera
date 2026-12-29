@@ -696,6 +696,11 @@ export interface operations {
                 "application/json": {
                     decision?: string;
                     motivo?: string | null;
+                    /**
+                     * Format: double
+                     * @description lo que entró al banco, al acreditar una transferencia; sin él, lo informado
+                     */
+                    importe?: number | null;
                 };
             };
         };

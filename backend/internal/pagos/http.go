@@ -281,7 +281,7 @@ func (a *API) ConciliarTransferencia(ctx context.Context, r pagosapi.ConciliarTr
 	if err != nil {
 		return nil, err
 	}
-	v, err := a.s.Conciliar(ctx, ses, r.Id, valor(r.Body.Decision), r.Body.Motivo)
+	v, err := a.s.ConciliarPor(ctx, ses, r.Id, valor(r.Body.Decision), r.Body.Motivo, r.Body.Importe)
 	if err != nil {
 		return nil, err
 	}

@@ -77,3 +77,31 @@ func TestPreverLaAnulacionDelPedidoAparteDeUnCorte(t *testing.T) {
 		t.Fatalf("el del corte: %s", b)
 	}
 }
+
+// Recorrido del 29/12: anular una venta cancelaba también el corte que
+// estaba en la máquina, y el terminado quedaba colgado de la venta anulada
+// mientras la placa cortada volvía al stock. Ahora frena, como Cancelar en
+// Pedidos, y el diálogo lo dice antes.
+func TestAnularUnaVentaConElCorteFueraDeLaCola(t *testing.T) {
+	e := armar(t)
+	admin := e.staff(t, "admin@prueba.test", sqlc.StaffRoleAdmin)
+	for _, caso := range []struct{ estado, dice string }{
+		{"en-proceso", "está en la máquina"},
+		{"terminado", "ya está terminado"},
+		{"retirado", "ya se retiró"},
+	} {
+		v := e.vendidaSinFactura(t, "admin@prueba.test", VentaPedida{MedioPago: ventas.Efectivo, Lineas: placas(e, 1, 1000)})
+		e.exec(t, `insert into cutting_orders (numero, contacto_nombre, branch_id, variant_id, material_descripcion, placas, pasadas, estado, order_id)
+			values ('CRT-'||$4, 'Juan', $1, $2, 'Melamina', 1, 4, $4::estado_corte, $3)`, e.central, e.placa, v.pedido, caso.estado)
+		_, m, b := pedir(t, admin, "GET", e.u+"/api/v1/mostrador/ventas/"+v.pedido+"/anular", nil)
+		if !strings.Contains(m["noSePuede"].(string), caso.dice) {
+			t.Fatalf("%s, la prevista: %s", caso.estado, b)
+		}
+		if st, _, b := pedir(t, admin, "POST", e.u+"/api/v1/mostrador/ventas/"+v.pedido+"/anular", map[string]any{"motivo": "No lo quiere"}); st == 200 || !strings.Contains(b, caso.dice) {
+			t.Fatalf("%s, anular: %d %s", caso.estado, st, b)
+		}
+		if est := e.txt(t, `select estado::text from cutting_orders where order_id = $1`, v.pedido); est != caso.estado {
+			t.Fatalf("%s: el corte quedó %s", caso.estado, est)
+		}
+	}
+}

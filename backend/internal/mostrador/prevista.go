@@ -128,6 +128,11 @@ func (s *Servicio) Prever(ctx context.Context, pedido string) (PrevistaDeAnulaci
 	if p.CobraCortes, err = pgx.CollectRows(filas, pgx.RowTo[string]); err != nil {
 		return p, err
 	}
+	if m, err := corteQueFrenaLaAnulacion(ctx, s.pool, pedido); err != nil {
+		return p, err
+	} else if m != "" {
+		no(m)
+	}
 	var conRetiro bool
 	if err := s.pool.QueryRow(ctx, `SELECT exists(SELECT 1 FROM deliveries WHERE order_id = $1 AND estado <> 'anulada'
 		AND NOT (estado = 'preparada' AND notas IS NOT DISTINCT FROM $2))`, pedido, entregas.NotaConstanciaACuenta).Scan(&conRetiro); err != nil {

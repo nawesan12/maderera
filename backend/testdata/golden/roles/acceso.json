@@ -243,6 +243,9 @@
   "/admin/conexiones": [
    "admin"
   ],
+  "/admin/claude": [
+   "admin"
+  ],
   "/admin/exportar": [
    "admin"
   ],
@@ -351,6 +354,11 @@
   ],
   "/admin/cierre/algo": null,
   "/admin/cierre/nuevo/123": null,
+  "/admin/claude": [
+   "admin"
+  ],
+  "/admin/claude/algo": null,
+  "/admin/claude/nuevo/123": null,
   "/admin/clientes": [
    "admin",
    "vendedor"
@@ -1862,6 +1870,96 @@
   },
   {
    "ruta": "/admin/cierre/nuevo/123",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/claude",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/algo",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/claude/algo",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/algo",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/algo",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/algo",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/algo",
+   "rol": null,
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/nuevo/123",
+   "rol": "admin",
+   "puede": true
+  },
+  {
+   "ruta": "/admin/claude/nuevo/123",
+   "rol": "vendedor",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/nuevo/123",
+   "rol": "deposito",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/nuevo/123",
+   "rol": "aserradero",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/nuevo/123",
+   "rol": "contador",
+   "puede": false
+  },
+  {
+   "ruta": "/admin/claude/nuevo/123",
    "rol": null,
    "puede": false
   },

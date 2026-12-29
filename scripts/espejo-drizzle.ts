@@ -35,6 +35,9 @@ const SOLO_EN_GO = new Set([
   "conector_conexiones",
   "conector_tokens",
   "conector_vistas_previas",
+  // Las fotos desde Claude (01340): los lotes y los links para subir.
+  "fotos_lotes",
+  "fotos_enlaces",
   // Los avisos de vencimiento, los correos rebotados y las exportaciones:
   // los escribe y los lee Go.
   "avisos_de_vencimiento",

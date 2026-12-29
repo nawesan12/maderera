@@ -267,15 +267,15 @@ func (s *Servicio) anotarUso(ctx context.Context, conexion string) {
 type Conexion struct {
 	ID          string     `json:"id"`
 	App         string     `json:"app"`
-	UserID      string     `json:"userId"`
+	UserID      string     `json:"-"`
 	Persona     string     `json:"persona"`
 	Correo      string     `json:"correo"`
 	Rol         *string    `json:"rol"`
 	Creada      time.Time  `json:"creada"`
 	Usada       *time.Time `json:"usada"`
 	Llamadas    int32      `json:"llamadas"`
-	Revocada    *time.Time `json:"revocada"`
-	RevocadaPor *string    `json:"revocadaPor"`
+	Revocada    *time.Time `json:"cortada"`
+	RevocadaPor *string    `json:"cortadaPor"`
 	Vigente     bool       `json:"vigente"`
 }
 
@@ -305,6 +305,7 @@ func (s *Servicio) Conexiones(ctx context.Context, userID string) ([]Conexion, e
 			&c.Revocada, &c.RevocadaPor, &c.Vigente); err != nil {
 			return nil, err
 		}
+		c.App = nombreDeApp(c.App)
 		out = append(out, c)
 	}
 	return out, filas.Err()

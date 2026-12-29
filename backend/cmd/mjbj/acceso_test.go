@@ -29,6 +29,7 @@ import (
 	"mjbj/internal/clientes"
 	"mjbj/internal/cobros"
 	"mjbj/internal/compras"
+	"mjbj/internal/conector"
 	"mjbj/internal/conexiones"
 	"mjbj/internal/contenido"
 	"mjbj/internal/cortes"
@@ -125,6 +126,7 @@ func apisDePrueba(t *testing.T) []any {
 		mayorista.NuevaAPI(mayorista.Nuevo(pool, log).ConCorreo(avisos.Nuevo(pool, correo, "", log), "http://localhost"), lim),
 		conexiones.NuevaAPI(conexiones.Nuevo(conexiones.Opciones{Pool: pool, Log: log, Correo: correo,
 			Avisos: avisos.Nuevo(pool, correo, "", log), Privada: t.TempDir()}), lim),
+		conector.NuevaAPI(pool, log, "http://localhost"),
 	}
 }
 

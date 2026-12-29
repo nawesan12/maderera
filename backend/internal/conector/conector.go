@@ -44,7 +44,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"mjbj/internal/auth"
+	"mjbj/internal/fotoslote"
 	"mjbj/internal/limites"
+	"mjbj/internal/migracion"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/reportes"
 	"mjbj/internal/sqlc"
@@ -86,6 +88,12 @@ type Servicio struct {
 	reportes *reportes.Servicio
 	ahora    func() time.Time
 	mcp      http.Handler
+	// fotos carga las fotos de los productos (fotos.go); nil: sin esas
+	// herramientas.
+	fotos *fotoslote.Servicio
+	// migracion es el importador de productos (productos.go); nil: sin esa
+	// herramienta.
+	migracion *migracion.Servicio
 	porRol
 }
 
@@ -110,7 +118,7 @@ func (s *Servicio) Recurso() string { return s.base + "/mcp" }
 // atiende antes de la sesión por cookie.
 func Es(ruta string) bool {
 	return ruta == "/mcp" || strings.HasPrefix(ruta, "/mcp/") || strings.HasPrefix(ruta, "/oauth/") ||
-		strings.HasPrefix(ruta, "/.well-known/oauth-")
+		strings.HasPrefix(ruta, "/.well-known/oauth-") || strings.HasPrefix(ruta, fotoslote.RutaSubida)
 }
 
 // ServeHTTP atiende todo lo del conector.
@@ -129,6 +137,8 @@ func (s *Servicio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.token(w, r)
 	case ruta == "/oauth/revoke":
 		s.revocar(w, r)
+	case strings.HasPrefix(ruta, fotoslote.RutaSubida) && s.fotos != nil:
+		s.fotos.ManejadorDeSubida(s.sesiones.SesionDelUsuario).ServeHTTP(w, r)
 	case ruta == "/mcp" || ruta == "/mcp/":
 		s.mcp.ServeHTTP(w, r)
 	default:

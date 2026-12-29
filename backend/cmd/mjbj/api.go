@@ -65,6 +65,7 @@ import (
 	"mjbj/internal/existencia"
 	"mjbj/internal/facturacion"
 	"mjbj/internal/fotos"
+	"mjbj/internal/fotoslote"
 	"mjbj/internal/limites"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/portal"
@@ -760,7 +761,9 @@ func correrAPI() error {
 	if err != nil {
 		return err
 	}
-	con := conector.Nuevo(pool, sesiones, lim, log, cfg.Conector, cfg.Auth.URL, h, servicioDeReportes).ConContratos(contratos)
+	con := conector.Nuevo(pool, sesiones, lim, log, cfg.Conector, cfg.Auth.URL, h, servicioDeReportes).ConContratos(contratos).
+		ConFotos(fotoslote.Nuevo(pool, subidas.Nuevo(cfg.Subidas), cfg.Subidas.CarpetaPrivada, log)).
+		ConProductos(migracion.Nuevo(poolMigracion, log).ConFotos(fotos.Nueva(cfg.Fotos, subidas.Nuevo(cfg.Subidas), log)))
 	if f := con.Faltan(); len(f) > 0 {
 		return fmt.Errorf("conector: herramientas sin su ruta en los contratos: %v", f)
 	}

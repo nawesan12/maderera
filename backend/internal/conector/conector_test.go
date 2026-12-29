@@ -4,29 +4,38 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/getkin/kin-openapi/openapi3"
 
+	"mjbj/internal/api/comprasapi"
 	"mjbj/internal/api/preciosapi"
+	"mjbj/internal/api/productosapi"
 	"mjbj/internal/api/reportesapi"
 	"mjbj/internal/api/ventasapi"
 	"mjbj/internal/auth"
+	"mjbj/internal/compras"
+	"mjbj/internal/fotoslote"
 	"mjbj/internal/limites"
+	"mjbj/internal/migracion"
 	"mjbj/internal/pedidos"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
+	"mjbj/internal/productos"
 	"mjbj/internal/pruebas"
 	"mjbj/internal/reportes"
 	"mjbj/internal/sqlc"
+	"mjbj/internal/subidas"
 )
 
 var silencio = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -37,6 +46,7 @@ type entorno struct {
 	ses          *auth.Servicio
 	pool         interface{}
 	fen18        string
+	fotos        string
 	general, pro string
 }
 
@@ -66,9 +76,20 @@ func armar(t *testing.T) *entorno {
 			[]reportesapi.StrictMiddlewareFunc{plataforma.ConPedido[reportesapi.StrictHandlerFunc]},
 			reportesapi.StrictHTTPServerOptions{RequestErrorHandlerFunc: plataforma.ErrorDePedido, ResponseErrorHandlerFunc: plataforma.ErrorDeRespuesta(silencio)}),
 		reportesapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido})
+	comprasapi.HandlerWithOptions(
+		comprasapi.NewStrictHandlerWithOptions(compras.NuevaAPI(compras.Nuevo(pool, silencio)),
+			[]comprasapi.StrictMiddlewareFunc{plataforma.ConPedido[comprasapi.StrictHandlerFunc]},
+			comprasapi.StrictHTTPServerOptions{RequestErrorHandlerFunc: plataforma.ErrorDePedido, ResponseErrorHandlerFunc: plataforma.ErrorDeRespuesta(silencio)}),
+		comprasapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido})
+	disco := subidas.Nuevo(subidas.Config{Carpeta: t.TempDir(), CarpetaPrivada: t.TempDir()})
+	productosapi.HandlerWithOptions(
+		productosapi.NewStrictHandlerWithOptions(productos.NuevaAPI(productos.Nuevo(pool, disco, silencio)),
+			[]productosapi.StrictMiddlewareFunc{plataforma.ConPedido[productosapi.StrictHandlerFunc]},
+			productosapi.StrictHTTPServerOptions{RequestErrorHandlerFunc: plataforma.ErrorDePedido, ResponseErrorHandlerFunc: plataforma.ErrorDeRespuesta(silencio)}),
+		productosapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido})
 	var h http.Handler = m
 	var specs []*openapi3.T
-	for _, f := range []func() (*openapi3.T, error){preciosapi.GetSwagger, ventasapi.GetSwagger, reportesapi.GetSwagger} {
+	for _, f := range []func() (*openapi3.T, error){preciosapi.GetSwagger, ventasapi.GetSwagger, reportesapi.GetSwagger, comprasapi.GetSwagger, productosapi.GetSwagger} {
 		spec, _ := f()
 		specs = append(specs, spec)
 		validar, err := plataforma.ValidarContra(spec)
@@ -81,7 +102,22 @@ func armar(t *testing.T) *entorno {
 	var afuera http.Handler
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { afuera.ServeHTTP(w, r) }))
 	t.Cleanup(srv.Close)
-	s := Nuevo(pool, ses, lim, silencio, Config{}, srv.URL, h, rep).ConContratos(specs)
+	// Las fotos se bajan de un servidor https propio en 127.0.0.1: el bajador
+	// deja entrar solo a esa dirección (todo lo demás privado, rechazado).
+	fotosSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".png") {
+			_, _ = w.Write(unaFoto(t))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(fotosSrv.Close)
+	raices := x509.NewCertPool()
+	raices.AddCert(fotosSrv.Certificate())
+	bajador := fotoslote.NuevoBajador(raices).ConPermitida(func(ip netip.Addr) bool { return ip == netip.MustParseAddr("127.0.0.1") })
+	s := Nuevo(pool, ses, lim, silencio, Config{}, srv.URL, h, rep).ConContratos(specs).
+		ConFotos(fotoslote.Nuevo(pool, disco, t.TempDir(), silencio).ConBajador(bajador)).
+		ConProductos(migracion.Nuevo(pool, silencio))
 	conPanel := ses.Middleware(h)
 	afuera = plataforma.Cadena(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if Es(r.URL.Path) {
@@ -90,7 +126,7 @@ func armar(t *testing.T) *entorno {
 		}
 		conPanel.ServeHTTP(w, r)
 	}), silencio)
-	e := &entorno{srv: srv, s: s, ses: ses, pool: pool}
+	e := &entorno{srv: srv, s: s, ses: ses, pool: pool, fotos: fotosSrv.URL}
 	ctx := context.Background()
 	q := func(sql string, args ...any) string {
 		var id string
@@ -109,7 +145,7 @@ func armar(t *testing.T) *entorno {
 		t.Fatal(err)
 	}
 	for correo, rol := range map[string]sqlc.StaffRole{"admin@prueba.local": sqlc.StaffRoleAdmin, "vendedor@prueba.local": sqlc.StaffRoleVendedor,
-		"contador@prueba.local": sqlc.StaffRoleContador} {
+		"contador@prueba.local": sqlc.StaffRoleContador, "deposito@prueba.local": sqlc.StaffRoleDeposito} {
 		if _, err := ses.AltaDeStaff(ctx, correo, clave, "Persona "+string(rol), rol); err != nil {
 			t.Fatal(err)
 		}

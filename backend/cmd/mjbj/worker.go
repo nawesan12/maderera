@@ -15,10 +15,12 @@ import (
 	"mjbj/internal/bitacora"
 	"mjbj/internal/campanas"
 	"mjbj/internal/cola"
+	"mjbj/internal/conector"
 	"mjbj/internal/conexiones"
 	"mjbj/internal/contenido"
 	"mjbj/internal/email"
 	"mjbj/internal/facturacion"
+	"mjbj/internal/fotoslote"
 	"mjbj/internal/limites"
 	"mjbj/internal/notificaciones"
 	"mjbj/internal/pagos"
@@ -208,6 +210,19 @@ func correrWorker() error {
 			hechos, err := pool.Exec(ctx, `DELETE FROM trabajos WHERE estado = 'hecho' AND terminado_at < now() - interval '30 days'`)
 			if err != nil {
 				return nil, err
+			}
+			// Lo que deja tirado el conector de Claude (apps que no se
+			// conectaron, códigos y tokens vencidos) y los lotes de fotos
+			// que nadie confirmó, con sus archivos.
+			if n, err := conector.Limpiar(ctx, pool); err != nil {
+				log.Warn("no se pudo limpiar el conector", "error", err)
+			} else {
+				log.Info("conector limpio", "borrados", n)
+			}
+			if n, err := fotoslote.Nuevo(pool, subidas.Nuevo(cfg.Subidas), cfg.Subidas.CarpetaPrivada, log).Limpiar(ctx); err != nil {
+				log.Warn("no se pudieron limpiar los lotes de fotos", "error", err)
+			} else if n > 0 {
+				log.Info("lotes de fotos vencidos borrados", "cantidad", n)
 			}
 			// Lo que Go anotó de las ventas que pidieron firma: sirve diez
 			// minutos (autorizacion.GuardarVentaPorAutorizar).

@@ -297,6 +297,19 @@ autoconfig.{$CORREO_DOMINIO} {
 		}
 	}
 
+	# El link de un solo uso para subir fotos de productos desde el celular
+	# (internal/fotoslote): varias fotos del teléfono de una, hasta 150 MB.
+	handle /subir-fotos/* {
+		request_body {
+			max_size 160MB
+		}
+		reverse_proxy api:8080 {
+			import ip_del_cliente
+			lb_try_duration 30s
+			lb_try_interval 250ms
+		}
+	}
+
 	# Las rutas del agente del taller (y la lista y el PTX del panel), con la
 	# misma dirección de siempre: ahora las atiende Go. El PDF y la hoja de
 	# corte (/api/cortes/<id>/pdf y /hoja) siguen en Next hasta la tanda 12.

@@ -7,9 +7,11 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"mjbj/internal/api/claudeapi"
 	"mjbj/internal/api/conexionesapi"
 	"mjbj/internal/api/mayoristasapi"
 	"mjbj/internal/avisos"
+	"mjbj/internal/conector"
 	"mjbj/internal/conexiones"
 	"mjbj/internal/email"
 	"mjbj/internal/limites"
@@ -45,7 +47,18 @@ func montarCasosLN(m *http.ServeMux, pool *pgxpool.Pool, cfg configAPI, conexion
 			}),
 		conexionesapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido},
 	)
+	// Las conexiones con Claude (conector MCP): la pantalla /admin/claude y
+	// la sección de Mi cuenta.
+	claudeapi.HandlerWithOptions(
+		claudeapi.NewStrictHandlerWithOptions(conector.NuevaAPI(pool, log, cfg.Auth.URL),
+			[]claudeapi.StrictMiddlewareFunc{plataforma.ConPedido[claudeapi.StrictHandlerFunc]},
+			claudeapi.StrictHTTPServerOptions{
+				RequestErrorHandlerFunc:  plataforma.ErrorDePedido,
+				ResponseErrorHandlerFunc: plataforma.ErrorDeRespuesta(log),
+			}),
+		claudeapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido},
+	)
 }
 
 // contratosDeLosCasosLN son los contratos que valida cada pedido.
-var contratosDeLosCasosLN = []func() (*openapi3.T, error){mayoristasapi.GetSwagger, conexionesapi.GetSwagger}
+var contratosDeLosCasosLN = []func() (*openapi3.T, error){mayoristasapi.GetSwagger, conexionesapi.GetSwagger, claudeapi.GetSwagger}

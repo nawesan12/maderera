@@ -15,6 +15,8 @@ para: admin, vendedor
 
    ![](/manual/cancelar-pedido-3.jpg)
 
+4. Si el pedido tenía un corte en la cola del taller, se anula con el pedido. Si el corte ya está en la máquina, terminalo o anulalo primero.
+
 > Ojo: un pedido cancelado no se puede recuperar. Si solo hay que cambiar una cantidad, usá **Corregir**.
 
 Ver también: [¿Cómo cambio algo de un pedido?](cambiar-pedido)

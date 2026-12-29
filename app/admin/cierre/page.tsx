@@ -156,7 +156,8 @@ export default async function CierrePage({
             ) : (
               <AlertTriangle className="estado-problema mt-0.5 h-5 w-5 shrink-0 text-[var(--estado-tinta)]" aria-hidden />
             )}
-            {p.titulo}
+            {/* Al contador, «revisalo con el contador» le hablaba de él. */}
+            {esContador ? p.titulo.replace(/: revisalos? con el contador$/, "") : p.titulo}
           </h2>
           {p.detalle && <p className="mt-1 text-sm text-muted-foreground sm:pl-7">{p.detalle}</p>}
           {/* Cada mes abierto es una acción: ir a cerrarlo. */}

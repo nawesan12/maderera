@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cuentasDelPedido, nombreDelDescuento } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
 import { resolver } from "@/lib/sitio/editables/catalogo";
-import { CAMBIOS, CUENTA_DEL_PEDIDO, SEGUIMIENTO } from "@/lib/sitio/editables/compra";
+import { CAMBIOS, CUENTA_DEL_PEDIDO, PAGO, SEGUIMIENTO } from "@/lib/sitio/editables/compra";
 import { estadoDelCorte } from "@/lib/sitio/corte-seguido";
 import { CambiarPedido } from "@/components/pedidos/cambiar-pedido";
 import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
@@ -595,6 +595,8 @@ export default async function DetallePedidoPage({
                   numero={pedido.numero}
                   banco={banco}
                   pedirDatos={pedirDatos}
+                  falta={verPrecios ? (pago.falta ?? Number(pedido.total)) : null}
+                  textos={resolver(tx.t, PAGO)}
                 />
               )}
             </section>

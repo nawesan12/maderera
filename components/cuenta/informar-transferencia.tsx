@@ -10,6 +10,9 @@ import { sinRomper } from "@/lib/acciones/sin-romper";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
 import { boton } from "@/components/ui/boton";
+import { Input } from "@/components/ui/input";
+import { importeParaElCampo } from "@/lib/formato";
+import type { PAGO, TextosDe } from "@/lib/sitio/editables/compra";
 const inicial: EstadoPago = {};
 const subir = sinRomper(subirComprobante);
 
@@ -28,6 +31,8 @@ export function InformarTransferencia({
   numero,
   banco,
   pedirDatos,
+  falta,
+  textos,
 }: {
   numero: string;
   banco: DatosParaTransferir | null;
@@ -36,6 +41,14 @@ export function InformarTransferencia({
    * bancarios: sin esto el cliente no tenía adónde transferir (mes simulado).
    */
   pedirDatos: string;
+  /**
+   * Lo que falta, para proponerlo en «¿Cuánto transferiste?». Sin el campo,
+   * el comprobante iba siempre por lo que falta y lo de más no quedaba en
+   * ningún lado (la página del pedido ya lo tenía). Null sin «ver precios»:
+   * Go lo toma por lo que falta.
+   */
+  falta: number | null;
+  textos: Pick<TextosDe<typeof PAGO>, "cuanto" | "cuantoAyuda">;
 }) {
   const [estado, accion] = useActionState(subir, inicial);
   const [enviando, empezar] = useTransition();
@@ -68,6 +81,25 @@ export function InformarTransferencia({
 
       <form onSubmit={enviar} className="space-y-3">
         <input type="hidden" name="numero" value={numero} />
+        {falta !== null && falta > 0 && (
+          <div>
+            <label className="block text-sm font-medium" htmlFor={`monto-${numero}`}>
+              {textos.cuanto}
+            </label>
+            <Input
+              id={`monto-${numero}`}
+              name="monto"
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={importeParaElCampo(falta)}
+              aria-describedby={`monto-ayuda-${numero}`}
+              className="tabular mt-1.5 h-12 text-base"
+            />
+            <p id={`monto-ayuda-${numero}`} className="mt-1 text-sm text-muted-foreground">
+              {textos.cuantoAyuda}
+            </p>
+          </div>
+        )}
         <label
           className="block text-sm font-medium"
           htmlFor={`comprobante-${numero}`}

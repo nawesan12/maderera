@@ -280,6 +280,23 @@ autoconfig.{$CORREO_DOMINIO} {
 		}
 	}
 
+	# El conector de Claude (backend/internal/conector): el servidor MCP en
+	# /mcp y su OAuth (los metadatos de /.well-known, /oauth/authorize, el
+	# token, el registro y la revocación). Lo atiende Go entero: Next no
+	# tiene nada en esas rutas. Sin buffer, por si la respuesta va en SSE.
+	@conector path /mcp /mcp/* /oauth/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/*
+	handle @conector {
+		request_body {
+			max_size 8MB
+		}
+		reverse_proxy api:8080 {
+			import ip_del_cliente
+			flush_interval -1
+			lb_try_duration 30s
+			lb_try_interval 250ms
+		}
+	}
+
 	# Las rutas del agente del taller (y la lista y el PTX del panel), con la
 	# misma dirección de siempre: ahora las atiende Go. El PDF y la hoja de
 	# corte (/api/cortes/<id>/pdf y /hoja) siguen en Next hasta la tanda 12.

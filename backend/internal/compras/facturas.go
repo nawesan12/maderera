@@ -997,6 +997,25 @@ func (s *Servicio) CorregirFactura(ctx context.Context, ses *auth.Sesion, id str
 		if f.pagado > 0 && strings.HasPrefix(d.Tipo, "nota_credito") {
 			return fallo("Esa factura ya tiene pagos aplicados: no puede pasar a ser una nota de crédito.")
 		}
+		// Al revés (revisión del 29/12): una nota aplicada a una factura, o
+		// que devolvió mercadería, que deja de ser nota dejaba la aplicación
+		// o la devolución puestas con un comprobante que ahora suma deuda.
+		if strings.HasPrefix(f.tipo, "nota_credito") && !strings.HasPrefix(d.Tipo, "nota_credito") {
+			var aplicadaA *string
+			var devolvio bool
+			if err := tx.QueryRow(ctx, `
+				SELECT (SELECT lpad(a.punto_venta::text, 4, '0') || '-' || lpad(a.numero::text, 8, '0') FROM purchase_invoices a WHERE a.id = n.aplica_a_id),
+				  EXISTS (SELECT 1 FROM purchase_return_items d WHERE d.purchase_invoice_id = n.id)
+				FROM purchase_invoices n WHERE n.id = $1`, id).Scan(&aplicadaA, &devolvio); err != nil {
+				return err
+			}
+			if aplicadaA != nil {
+				return fallo("Esa nota de crédito está aplicada a la factura " + *aplicadaA + ": no puede pasar a ser otro comprobante. Si de verdad era una factura, anulala y cargala de nuevo.")
+			}
+			if devolvio {
+				return fallo("Esa nota de crédito devolvió mercadería: no puede pasar a ser otro comprobante. Si de verdad era una factura, anulala (vuelve la mercadería al stock) y cargala de nuevo.")
+			}
+		}
 		if f.pagado-total > 0.01 {
 			return fallo("Ya se le pagaron " + Monto(f.pagado) + " a esta factura: el total no puede quedar por debajo.")
 		}

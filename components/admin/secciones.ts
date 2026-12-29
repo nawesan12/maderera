@@ -5,6 +5,7 @@ import {
   BarChart3,
   BookOpen,
   BookOpenText,
+  Bot,
   Boxes,
   Building2,
   CalendarCheck,
@@ -256,6 +257,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       // Casos de la cuarta tanda, N: lo que vence o se corta.
       { href: "/admin/correos", icon: MailSearch, label: "Correos enviados" },
       { href: "/admin/conexiones", icon: PlugZap, label: "Conexiones" },
+      // El conector de Claude: quién lo tiene conectado (29/12/2026).
+      { href: "/admin/claude", icon: Bot, label: "Claude" },
       { href: "/admin/exportar", icon: Download, label: "Llevarse los datos" },
     ],
   },
@@ -403,6 +406,7 @@ export const menu: GrupoMenu[] = [
       "/admin/sistema",
       "/admin/correos",
       "/admin/conexiones",
+      "/admin/claude",
       "/admin/exportar",
     ],
   },

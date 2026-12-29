@@ -6,6 +6,9 @@ import { cerrarMiSesion, cerrarMisOtrasSesiones } from "../sesiones-actions";
 import { CambiarContrasena } from "./formulario";
 import { ElegirLetra } from "./letra";
 import { miTamanoDeLetra } from "@/lib/dal/admin/letra";
+import { misConexionesConClaude } from "@/lib/dal/admin/claude";
+import { ConectarClaude, ConexionesConClaude } from "@/components/admin/conexiones-claude";
+import { desconectarMiClaude } from "../claude-actions";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
 export const instant = false;
@@ -24,10 +27,11 @@ export const metadata: Metadata = { title: "Mi cuenta" };
 export default async function MiContrasenaPage() {
   await requireStaff();
   const cliente = await api();
-  const [clave, sesiones, letra] = await Promise.all([
+  const [clave, sesiones, letra, claude] = await Promise.all([
     cliente.GET("/api/v1/sesion/clave").then(datos),
     cliente.GET("/api/v1/sesion/sesiones").then(datos),
     miTamanoDeLetra(),
+    misConexionesConClaude(),
   ]);
   return (
     <div className="mx-auto max-w-xl space-y-8">
@@ -51,6 +55,19 @@ export default async function MiContrasenaPage() {
           Dónde está abierta
         </h2>
         <SesionesAbiertas sesiones={sesiones} cerrar={cerrarMiSesion} cerrarTodas={cerrarMisOtrasSesiones} />
+      </section>
+      {/* El conector de Claude (29/12): cada uno conecta el suyo y lo corta
+          acá; las de todos las ve el admin en /admin/claude. */}
+      <section aria-labelledby="titulo-claude" id="claude" className="scroll-mt-24 space-y-3">
+        <h2 id="titulo-claude" className="titulo-seccion">
+          Claude
+        </h2>
+        <ConexionesConClaude
+          conexiones={claude.conexiones}
+          desconectar={desconectarMiClaude}
+          vacio="Todavía no conectaste Claude."
+        />
+        <ConectarClaude direccion={claude.direccion} />
       </section>
     </div>
   );

@@ -133,8 +133,9 @@ h1{font-size:28px;line-height:1.2;margin:0 0 20px;letter-spacing:-.01em}
 .foto{width:64px;height:64px;border-radius:12px;background:var(--hundido);object-fit:cover;flex:none}
 .nombre{font-weight:700;font-size:19px;line-height:1.25}
 .codigo{color:var(--suave);font-size:16px}
-label.elegir{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:14px;background:var(--hundido);font-weight:700;cursor:pointer;box-shadow:inset 0 1px 2px rgb(0 0 0/.08)}
-label.elegir input{font-size:16px;max-width:100%}
+label.elegir{display:block;border-radius:14px;background:var(--hundido);padding:8px;box-shadow:inset 0 1px 2px rgb(0 0 0/.08)}
+label.elegir input{width:100%;font:inherit;font-size:16px;color:var(--suave)}
+label.elegir input::file-selector-button{font:inherit;font-weight:700;font-size:18px;min-height:52px;padding:0 18px;margin-right:12px;border:0;border-radius:12px;background:var(--tarjeta);color:var(--texto);box-shadow:0 1px 2px rgb(0 0 0/.12);cursor:pointer}
 button{width:100%;font:inherit;font-weight:700;font-size:20px;padding:16px;border-radius:14px;border:0;cursor:pointer;min-height:60px;background:var(--accion);color:#fff;box-shadow:0 2px 0 var(--accion-hover);margin-top:8px}
 button:hover{background:var(--accion-hover)}
 input:focus-visible,button:focus-visible{outline:3px solid var(--accion);outline-offset:2px}
@@ -163,7 +164,7 @@ ul{padding-left:22px}
           {{if .Foto}}<img class="foto" src="{{.Foto}}" alt="">{{else}}<span class="foto" aria-hidden="true"></span>{{end}}
           <div><div class="nombre">{{.Nombre}}</div><div class="codigo">{{.Codigo}}{{if .Fotos}} · {{.Fotos}} foto{{if ne .Fotos 1}}s{{end}}{{end}}</div></div>
         </div>
-        <label class="elegir"><input type="file" name="p_{{.ID}}" accept="image/*" multiple aria-label="Fotos de {{.Nombre}}"></label>
+        <label class="elegir"><input type="file" name="p_{{.ID}}" accept="image/*" multiple aria-label="Elegir o sacar fotos de {{.Nombre}}"></label>
       </section>
       {{end}}
       <button type="submit">Subir</button>

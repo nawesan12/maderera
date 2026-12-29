@@ -3952,3 +3952,49 @@ Lo aprendido:
   un cambio de rendimiento no mueve un centavo: sacarla con el código de antes y comparar.
 - Queda: el reparto de los cobros (`cobros.CargarEventos` + `RepartirCobros`) recorre la historia y
   ahora es casi todo lo que tarda el cierre (3,6 s con tres años).
+
+## 29–30/12/2026: el conector de Claude (`internal/conector`, 01320 y 01340)
+
+El ERP como servidor MCP remoto en `https://<dominio>/mcp` (primera tanda,
+29/12, desplegada en cf199a7a): OAuth 2.1 con registro dinámico, PKCE S256,
+renovación rotativa y tokens hasheados; 95 herramientas que son los GET del
+panel llamados adentro del proceso con la sesión de quien autorizó (el
+permiso es el de cada pantalla, no uno nuevo). `BETTER_AUTH_URL` es la
+dirección que se pega en claude.ai.
+
+Segunda tanda (30/12):
+
+- **Las conexiones en el panel** (`api/claude.yaml`): `/admin/claude` (admin,
+  en Configuración) con la dirección, los tres pasos y quién lo tiene
+  conectado; cada uno ve y corta las suyas en Mi cuenta. «Desconectar»
+  revoca y borra los tokens: el de acceso deja de servir en el pedido
+  siguiente (`verificar` mira `revocada_at` en cada llamada).
+- **Limpieza** (`conector.Limpiar`): apps registradas sin conexión en 24 h,
+  códigos vencidos hace una hora, tokens y vistas previas vencidas, y
+  conexiones cortadas hace 90 días. La corre cada registro nuevo y la
+  limpieza diaria del worker (así se fue la «Prueba de humo» del 29/12).
+- **Fotos** (`internal/fotoslote`, reutilizable por la futura pantalla de
+  carga masiva): bajar sin SSRF —solo https, puerto 443, la IP se revisa en
+  el `Control` del dialer (vale para cada redirección y no hay ventana entre
+  resolver y conectar), sin proxy del entorno, topes de tamaño y tiempo—,
+  revisar por contenido, enderezar por EXIF, achicar a 2560 px y sacar los
+  metadatos (sale en JPEG: Go no trae codificador WebP sin cgo), repartir
+  por el código del nombre del archivo, vista previa con miniaturas y un
+  solo confirmar por lote (bitácora y revalidación). Links de Drive,
+  Dropbox, OneDrive y Google Fotos a descarga directa; carpeta de Drive sin
+  clave por `embeddedfolderview` (si Google cambia esa página, falla con un
+  motivo claro); ZIP con topes y sin rutas peligrosas; link de un solo uso
+  para el celular en `/subir-fotos/<token>` (Caddy, hasta 160 MB).
+- **Productos en cantidad**: el importador de Importar planillas
+  (`internal/migracion`), con el permiso de Productos, precios y costos
+  solo para quien entra a Precios, rubro que tiene que existir, código
+  repetido como error, lo no dicho sale de la ficha (el importador pisaba
+  largo y ancho), venta partida de placas y fotos encadenadas a un lote.
+- **Arreglos que encontraron las pruebas**: la vista previa de la lista de
+  un proveedor mandaba `origen`, que su contrato no tiene, y la validación
+  la rechazaba siempre; el alta de un proveedor sin condición de IVA
+  rebotaba.
+
+Las pruebas usan la plantilla `MJBJ_PRUEBA_PLANTILLA=mjbj_plantilla_mcp`
+mientras otra rama tenga migraciones que esta no conoce (la plantilla
+compartida se rearma sola y le pisaría las suyas).

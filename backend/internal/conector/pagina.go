@@ -74,7 +74,7 @@ footer{margin-top:22px;font-size:15px;color:var(--suave)}
       <button class="no" type="submit" name="accion" value="cancelar" formnovalidate>Cancelar</button>
     </div>
   </form>
-  <footer>La podés cerrar cuando quieras desde el panel, en Configuración → Conexiones con Claude.</footer>
+  <footer>La podés cortar cuando quieras desde el panel, en Mi cuenta → Claude.</footer>
   {{end}}
 </main>
 </body>

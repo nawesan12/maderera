@@ -516,6 +516,9 @@ function Grupo({
               monto={formatearImporte(pago.monto)}
               pedidoCancelado={pago.pedidoCancelado}
               revisar={revisarAntesDeAcreditar(pago)}
+              whatsapp={
+                pago.conversacionWhatsapp ? { conversacionId: pago.conversacionWhatsapp, pedido: pago.numeroPedido ?? null } : undefined
+              }
             />
           </li>
         ))}

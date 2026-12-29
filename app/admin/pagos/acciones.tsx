@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, ExternalLink, Loader2, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -17,6 +18,14 @@ import {
 
 import { boton } from "@/components/ui/boton";
 const inicial: EstadoAccionPago = {};
+
+/** Lo que se le escribe al cliente que mandó el comprobante por WhatsApp; se puede cambiar antes de mandarlo. */
+function textoParaElCliente(acreditada: boolean, pedido: string | null, motivo: string) {
+  const de = pedido ? ` del pedido *${pedido}*` : "";
+  if (acreditada) return `Se acreditó tu transferencia${de}. ¡Gracias!`;
+  const porque = motivo.trim() ? ` (${motivo.trim().replace(/\.$/, "")})` : "";
+  return `No pudimos acreditar la transferencia${de}${porque}. Fijate el comprobante y mandanos otro por acá.`;
+}
 
 /**
  * Acciones sobre un cobro.
@@ -35,7 +44,14 @@ export function AccionesCobro({
   monto,
   revisar,
   pedidoCancelado = false,
+  whatsapp,
 }: {
+  /**
+   * El comprobante llegó por WhatsApp: la conversación y el pedido. Al
+   * cliente se le dijo «te avisamos por acá cuando se acredite» y nada se lo
+   * avisaba: el aviso de éxito ofrece abrir la charla con el mensaje escrito.
+   */
+  whatsapp?: { conversacionId: string; pedido: string | null };
   /** El pedido se canceló antes de que llegara el pago: se devuelve, no se acredita (casos, 37). */
   pedidoCancelado?: boolean;
   pagoId: string;
@@ -48,6 +64,7 @@ export function AccionesCobro({
   /** Si hay algo que mirar antes de acreditar (repetido, cuenta en cero): pide confirmar. */
   revisar?: string;
 }) {
+  const router = useRouter();
   const [confirmando, setConfirmando] = useState(false);
   /*
    * Rechazar una transferencia pide motivo y se confirma en un diálogo: antes
@@ -67,7 +84,20 @@ export function AccionesCobro({
        */
       if (r.ok) {
         setRechazando(false);
-        toast.success(r.ok);
+        const texto = whatsapp ? textoParaElCliente(formData.get("decision") === "aprobar", whatsapp.pedido, String(formData.get("motivo") ?? "")) : null;
+        toast.success(
+          r.ok,
+          whatsapp && texto
+            ? {
+                duration: 15_000,
+                action: {
+                  label: "Avisarle por WhatsApp",
+                  onClick: () =>
+                    router.push(`/admin/whatsapp?chat=${whatsapp.conversacionId}&texto=${encodeURIComponent(texto)}`),
+                },
+              }
+            : undefined,
+        );
         // Lo de más de la transferencia (a favor o para devolver), aparte y
         // en amarillo: pegado al verde del éxito no se lee.
         if (r.aviso) toast.warning(r.aviso, { duration: 15_000 });

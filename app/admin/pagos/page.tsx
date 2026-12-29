@@ -52,6 +52,41 @@ const MEDIOS: Record<string, string> = {
   retencion: "Retención",
 };
 
+/**
+ * El medio de un cobro de Mercado Pago: Go guarda el `payment_method_id` (o
+ * el `payment_type_id`) tal cual, y el renglón decía «Mercado Pago ·
+ * account_money» (recorrido del 29/12). Lo mismo que lee el cliente en el
+ * aviso (notificaciones.medioLegible).
+ */
+const MEDIOS_MP: Record<string, string> = {
+  account_money: "dinero en cuenta",
+  digital_wallet: "dinero en cuenta",
+  credit_card: "Crédito",
+  debit_card: "Débito",
+  prepaid_card: "Débito",
+  debvisa: "Débito Visa",
+  debmaster: "Débito Mastercard",
+  debcabal: "Débito Cabal",
+  maestro: "Débito Maestro",
+  master: "Crédito Mastercard",
+  visa: "Crédito Visa",
+  amex: "Crédito American Express",
+  naranja: "Crédito Naranja",
+  cabal: "Crédito Cabal",
+  ticket: "Efectivo",
+  atm: "Efectivo",
+  rapipago: "Efectivo en Rapipago",
+  pagofacil: "Efectivo en Pago Fácil",
+  bank_transfer: "Transferencia",
+};
+
+function medioLegible(medio: string): string {
+  const m = MEDIOS[medio] ?? MEDIOS_MP[medio];
+  if (m) return m;
+  const suelto = medio.replace(/_/g, " ").trim();
+  return suelto.charAt(0).toUpperCase() + suelto.slice(1);
+}
+
 const ORIGENES: Record<string, string> = {
   panel: "Cuenta corriente",
   mostrador: "Mostrador",
@@ -451,7 +486,9 @@ function Grupo({
                 {pago.cliente ?? "Sin ficha de cliente"} ·{" "}
                 {PROVEEDORES[pago.proveedor] ?? pago.proveedor}
                 {/* «Transferencia · transferencia» decía dos veces lo mismo. */}
-                {pago.medio && pago.medio !== pago.proveedor ? ` · ${MEDIOS[pago.medio] ?? pago.medio}` : ""}
+                {pago.medio && pago.medio !== pago.proveedor && medioLegible(pago.medio) !== PROVEEDORES[pago.proveedor]
+                  ? ` · ${medioLegible(pago.medio)}`
+                  : ""}
               </p>
               {/* El comprobante que mandó por WhatsApp y cargó alguien de la
                   bandeja: de dónde vino y quién lo cargó. */}

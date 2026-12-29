@@ -623,7 +623,7 @@ export function CancelarPedido({
             <p>
               {recibos.length > 0
                 ? `Ya se cobró con ${recibos.length === 1 ? "el recibo" : "los recibos"} ${recibos.join(", ")}: primero ${recibos.length === 1 ? "anulalo" : "anulalos"} y devolvé la plata; después cancelá el pedido.`
-                : "Ya se cobró en línea: primero devolvé el pago y después cancelá el pedido."}
+                : "Ya se cobró sin recibo (una transferencia acreditada o Mercado Pago): primero devolvé el pago y después cancelá el pedido."}
             </p>
             {anulaEn?.en === "cliente" && (
               <Link

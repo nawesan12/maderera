@@ -10,6 +10,7 @@ import { moneda } from "@/components/admin/formato";
 import { Logotipo } from "@/components/marca";
 import { BotonImprimir } from "@/components/impresion/boton-imprimir";
 import QRCode from "qrcode";
+import { loQueLleva } from "@/lib/reparto/carga";
 import { recorridoEnMaps } from "@/lib/recorrido";
 
 export const metadata: Metadata = {
@@ -135,9 +136,9 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
                   ) : null}
                 </div>
               </div>
-              {(p.aLlevar?.length ?? 0) > 0 && (
+              {loQueLleva(p).length > 0 && (
                 <ul className="mt-3 space-y-0.5 border-t border-[#e8e5e0] pt-2 text-[12pt]">
-                  {p.aLlevar!.map((r, k) => (
+                  {loQueLleva(p).map((r, k) => (
                     <li key={k} className="flex justify-between gap-4">
                       <span>☐ {r.descripcion}</span>
                       <span className="font-semibold tabular-nums">{cantidadConUnidad(r.pendiente, r.unidad, r.descripcion)}</span>

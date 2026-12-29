@@ -18,6 +18,23 @@ export interface RenglonDeCarga {
   paradas: number;
 }
 
+/**
+ * Lo que lleva la parada: los remitos que ya salieron en el camión (sin
+ * firmar) o, si todavía no se despachó, lo que falta llevar. Al despachar,
+ * el remito se lleva los renglones de `aLlevar` y la gira, la hoja de ruta y
+ * la planilla de carga quedaban sin decir qué bajar en esa puerta (recorrido
+ * del reparto, 29/12/2026). Un despacho parcial deja el resto para otro
+ * viaje: eso no va en este camión.
+ */
+export function loQueLleva(p: {
+  aLlevar?: RenglonALlevar[] | null;
+  enElCamion?: { lineas: RenglonALlevar[] }[] | null;
+}): RenglonALlevar[] {
+  const remitos = p.enElCamion ?? [];
+  if (remitos.length === 0) return p.aLlevar ?? [];
+  return remitos.flatMap((r) => r.lineas);
+}
+
 /** Suma por descripción y unidad, de lo que más hay a lo que menos. */
 export function planillaDeCarga(paradas: { aLlevar?: RenglonALlevar[] | null }[]): RenglonDeCarga[] {
   const suma = new Map<string, RenglonDeCarga>();

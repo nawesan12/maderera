@@ -14,6 +14,7 @@ import { cobroDelPedido } from "../../../pedidos/cobro";
 import { PantallaPrendida } from "@/components/pantalla-prendida";
 import { mismaDireccionQue } from "@/lib/reparto/misma-direccion";
 import { NoSeEntrego } from "./no-se-entrego";
+import { loQueLleva } from "@/lib/reparto/carga";
 
 import { boton } from "@/components/ui/boton";
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
@@ -196,9 +197,9 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                   </Link>
                 )}
 
-                {p && !entregada && (p.aLlevar?.length ?? 0) > 0 && (
+                {p && !entregada && loQueLleva(p).length > 0 && (
                   <ul className="mt-3 space-y-1 rounded-[10px] bg-hundida px-3 py-2 text-base">
-                    {p.aLlevar!.map((r, k) => (
+                    {loQueLleva(p).map((r, k) => (
                       <li key={k} className="flex justify-between gap-3">
                         <span className="min-w-0">{r.descripcion}</span>
                         <span className="tabular shrink-0 font-semibold">{cantidadConUnidad(r.pendiente, r.unidad, r.descripcion)}</span>

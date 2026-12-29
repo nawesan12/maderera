@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/dal/session";
 import { puedeEntrar } from "@/lib/roles";
 import { giraDelViaje } from "@/lib/dal/admin/gira";
+import { loQueLleva } from "@/lib/reparto/carga";
 import { cantidadConUnidad } from "@/lib/formato";
 import { moneda } from "@/components/admin/formato";
 import { Logotipo } from "@/components/marca";
@@ -117,7 +118,7 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
                 </p>
                 <p className="text-[#5c564f]">{p.direccionEntrega ?? "Sin dirección"}</p>
                 <ul className="mt-1">
-                  {(p.aLlevar ?? []).map((r, k) => (
+                  {loQueLleva(p).map((r, k) => (
                     <li key={k} className="flex justify-between gap-4">
                       <span>{r.descripcion}</span>
                       <span className="font-semibold tabular-nums">{cantidadConUnidad(r.pendiente, r.unidad, r.descripcion)}</span>

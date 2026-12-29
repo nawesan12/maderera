@@ -2,7 +2,7 @@ import "server-only";
 
 import { api, datos } from "@/lib/api/servidor";
 import { listarPedidos, obtenerPedido, type PedidoListado } from "@/lib/dal/admin/ventas";
-import { planillaDeCarga, type RenglonDeCarga } from "@/lib/reparto/carga";
+import { loQueLleva, planillaDeCarga, type RenglonDeCarga } from "@/lib/reparto/carga";
 
 /**
  * La gira del camión (casos de la cuarta tanda, 67): un viaje del reparto con
@@ -86,7 +86,9 @@ export async function giraDelViaje(id: string): Promise<Gira | null> {
     chofer: viaje.chofer,
     vehiculo: viaje.vehiculo,
     paradas: todas,
-    carga: planillaDeCarga(activas.filter((p) => p.estado !== "entregado" && p.estado !== "cancelado")),
+    carga: planillaDeCarga(
+      activas.filter((p) => p.estado !== "entregado" && p.estado !== "cancelado").map((p) => ({ aLlevar: loQueLleva(p) })),
+    ),
     pidioElCliente,
     aCobrar: Math.round(todas.reduce((t, p) => t + ((p.activa ? p.activa.sinCobrar : p.hecha.sinCobrar) ?? 0), 0) * 100) / 100,
   };

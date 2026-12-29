@@ -36,6 +36,28 @@ import { NO_SE_PUEDE_DESHACER, VOLVER, conIrreversible } from "@/lib/confirmacio
  * Los que además **piden un dato** —el motivo de una anulación— lo ponen como
  * `children`: el diálogo, los botones y la redacción son los mismos.
  */
+/**
+ * Los números de comprobante no se cortan al final del renglón: en el
+ * teléfono el título quedaba «¿Anular la Factura A 0003-» y abajo
+ * «00001187…» (y lo mismo «PED-» / «1126»).
+ */
+const NUMERO = /((?:[A-Z]{1,4}-)?\d{4}-\d{4,8}|[A-Z]{1,4}-\d+|N° \d+)/;
+
+function sinCortarNumeros(texto: ReactNode): ReactNode {
+  if (typeof texto !== "string") return texto;
+  const partes = texto.split(new RegExp(NUMERO.source, "g"));
+  if (partes.length === 1) return texto;
+  return partes.map((p, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="whitespace-nowrap">
+        {p}
+      </span>
+    ) : (
+      p
+    ),
+  );
+}
+
 export function Confirmar({
   abierto,
   alCerrar,
@@ -74,39 +96,52 @@ export function Confirmar({
     <Dialog open={abierto} onOpenChange={(v) => !v && !pendiente && alCerrar()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{titulo}</DialogTitle>
+          <DialogTitle>{sinCortarNumeros(titulo)}</DialogTitle>
           <DialogDescription className="text-base">
             {irreversible && typeof detalle === "string" ? conIrreversible(detalle) : detalle}
             {irreversible && typeof detalle !== "string" && <> {NO_SE_PUEDE_DESHACER}</>}
           </DialogDescription>
         </DialogHeader>
 
-        {children}
-        {error && (
-          <p className="text-base text-saldo-debe" role="alert">
-            {error}
-          </p>
-        )}
+        {/* Un formulario, para que Enter en el motivo y Ctrl + Enter
+            (EnterAvanza) confirmen como en el resto del panel: con el motivo
+            escrito, había que ir al botón con el mouse. stopPropagation: el
+            diálogo está en un portal y el submit de React sube igual al
+            formulario de la pantalla que lo abrió. */}
+        <form
+          className="contents"
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!pendiente && !deshabilitado) alConfirmar();
+          }}
+        >
+          {children}
+          {error && (
+            <p className="text-base text-saldo-debe" role="alert">
+              {error}
+            </p>
+          )}
 
-        <div className="flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
-            onClick={alCerrar}
-            disabled={pendiente}
-            className={boton({ tono: "secundario", tamano: "grande" })}
-          >
-            {cancelar}
-          </button>
-          <button
-            type="button"
-            disabled={pendiente || deshabilitado}
-            onClick={alConfirmar}
-            className={boton({ tono: rojo ? "peligro" : "principal", tamano: "grande" })}
-          >
-            {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
-            {confirmar}
-          </button>
-        </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={alCerrar}
+              disabled={pendiente}
+              className={boton({ tono: "secundario", tamano: "grande" })}
+            >
+              {cancelar}
+            </button>
+            <button
+              type="submit"
+              disabled={pendiente || deshabilitado}
+              className={boton({ tono: rojo ? "peligro" : "principal", tamano: "grande" })}
+            >
+              {pendiente && <Loader2 className="h-4 w-4 animate-spin" />}
+              {confirmar}
+            </button>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   );

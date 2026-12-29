@@ -1,3 +1,5 @@
+import { CAMPOS_DE_FACTURA, validarFactura, type CampoDeFactura, type DatosDeFactura } from "@/lib/checkout/factura";
+
 /**
  * Lo que la pantalla de la compra revisa antes de mandar, para marcar cada
  * campo al lado (el rediseño del checkout, 26/12/2026). Son las mismas reglas
@@ -16,17 +18,34 @@ export interface DatosDeLaCompra {
   medioPago: string;
 }
 
-export type CampoDeLaCompra = "nombre" | "telefono" | "email" | "sucursalId" | "zonaId" | "direccion" | "medioPago";
+export type CampoDeLaCompra =
+  | "nombre"
+  | "telefono"
+  | "email"
+  | "sucursalId"
+  | "zonaId"
+  | "direccion"
+  | "medioPago"
+  | CampoDeFactura;
 
 export type ErroresDeLaCompra = Partial<Record<CampoDeLaCompra, string>>;
 
 /** El orden en que están en la pantalla: el primero con error recibe el foco. */
-export const ORDEN_DE_LOS_CAMPOS: CampoDeLaCompra[] = ["sucursalId", "zonaId", "direccion", "nombre", "telefono", "email", "medioPago"];
+export const ORDEN_DE_LOS_CAMPOS: CampoDeLaCompra[] = [
+  "sucursalId",
+  "zonaId",
+  "direccion",
+  "nombre",
+  "telefono",
+  "email",
+  ...CAMPOS_DE_FACTURA,
+  "medioPago",
+];
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export function validarCompra(d: DatosDeLaCompra, msj: { faltaMedio: string }): ErroresDeLaCompra {
-  const e: ErroresDeLaCompra = {};
+export function validarCompra(d: DatosDeLaCompra, msj: { faltaMedio: string }, factura?: DatosDeFactura): ErroresDeLaCompra {
+  const e: ErroresDeLaCompra = factura ? validarFactura(factura) : {};
   if (d.entrega === "retiro" && !d.sucursalId) e.sucursalId = "Elegí en qué sucursal lo vas a retirar.";
   if (d.entrega === "envio") {
     if (!d.zonaId) e.zonaId = "Elegí la zona del envío.";

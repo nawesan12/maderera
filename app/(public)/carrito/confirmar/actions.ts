@@ -7,6 +7,10 @@ import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 import { enlaceDeSeguimiento } from "@/lib/seguimiento";
 import { ETIQUETAS } from "@/lib/cache-publico";
 import { ORDEN_DE_LOS_CAMPOS, type CampoDeLaCompra } from "@/lib/checkout/validar";
+import { CAMPOS_DE_FACTURA } from "@/lib/checkout/factura";
+
+/** Los campos de la factura que se le pasan a Go tal cual. */
+const CAMPOS_QUE_VIAJAN = ["factura", ...CAMPOS_DE_FACTURA];
 
 export interface EstadoDeCompra {
   error?: string;
@@ -57,6 +61,11 @@ export async function confirmarCompra(
       direccion: (formData.get("direccion") as string) || undefined,
       medioPago: formData.get("medioPago"),
       notas: (formData.get("notas") as string) || undefined,
+      // La factura (lib/checkout/factura.ts): sin «factura», el formulario
+      // de antes del 29/12 sigue andando como consumidor final.
+      ...Object.fromEntries(
+        CAMPOS_QUE_VIAJAN.filter((k) => formData.has(k)).map((k) => [k, String(formData.get(k) ?? "").slice(0, 200)]),
+      ),
     },
   });
   if (!r.data) {

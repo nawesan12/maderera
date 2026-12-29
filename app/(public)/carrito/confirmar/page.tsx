@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { obtenerCarrito, retiroDelCarrito } from "@/lib/dal/carrito";
+import { datosParaFacturar, obtenerCarrito, retiroDelCarrito } from "@/lib/dal/carrito";
 import { listarSucursalesPublicas, listarZonasDeEnvio } from "@/lib/dal/envios";
 import { getSession } from "@/lib/dal/session";
 import {
@@ -26,6 +26,7 @@ import { COTIZAR, FORMULARIO_COMPRA } from "@/lib/sitio/editables/carrito";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { descripcionConPresentacion } from "@/lib/ventas/forma-de-venta";
 import { ANONIMO } from "@/lib/checkout/borrador";
+import { FACTURA_VACIA, PROVINCIAS, type DatosDeFactura } from "@/lib/checkout/factura";
 import { FormularioDeCompra } from "./formulario";
 import { ACotizar } from "./a-cotizar";
 
@@ -116,7 +117,7 @@ async function Compra() {
     (i) => (i.precioActual ?? i.precioUnitario ?? 0) > 0,
   );
 
-  const [zonas, sucursales, sesion, cliente, credito, direcciones, lista, pagoOnline, banco, ajustes, retiro, tx] =
+  const [zonas, sucursales, sesion, cliente, credito, direcciones, lista, pagoOnline, banco, ajustes, retiro, tx, paraFacturar] =
     await Promise.all([
       listarZonasDeEnvio(),
       listarSucursalesPublicas(),
@@ -133,6 +134,7 @@ async function Compra() {
       ajustesDelSitio(),
       retiroDelCarrito(),
       textos(),
+      datosParaFacturar(),
     ]);
 
   // Una persona invitada sin permiso de pedir llegaba al final del formulario
@@ -161,6 +163,27 @@ async function Compra() {
       </div>
     );
   }
+
+  // Lo que ya se sabe para facturar: lo último que pidió esta cuenta o su
+  // ficha (Go no se lo da a una persona invitada). Con un CUIT conocido la
+  // compra arranca en «Factura A»; si no, en consumidor final, como siempre.
+  const previa = paraFacturar.factura;
+  const facturaInicial: DatosDeFactura = previa
+    ? {
+        tipo: "cuit",
+        cuit: previa.cuit,
+        razonSocial: previa.razonSocial,
+        condicionIva:
+          previa.condicionIva === "responsable_inscripto" || previa.condicionIva === "monotributista" || previa.condicionIva === "exento"
+            ? previa.condicionIva
+            : "responsable_inscripto",
+        calle: previa.calle,
+        localidad: previa.localidad,
+        provincia: (PROVINCIAS as readonly string[]).includes(previa.provincia) ? previa.provincia : FACTURA_VACIA.provincia,
+        codigoPostal: previa.codigoPostal,
+        email: previa.email,
+      }
+    : FACTURA_VACIA;
 
   const enlaceCotizacion =
     aCotizar.length > 0
@@ -255,6 +278,7 @@ async function Compra() {
                 telefono: cliente?.telefono ?? "",
               }
         }
+        factura={{ inicial: facturaInicial, cuitDeLaFicha: paraFacturar.cuitDeLaFicha, letras: paraFacturar.letras }}
         cuentaCorriente={{
           habilitado: credito.habilitado,
           disponible: credito.disponible,

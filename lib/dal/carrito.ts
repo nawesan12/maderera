@@ -44,6 +44,27 @@ export async function retiroDelCarrito(): Promise<RetiroEnSucursal[]> {
   return r.data ?? [];
 }
 
+export type DatosParaFacturar = Esquemas["DatosParaFacturar"];
+
+/**
+ * Lo que precarga «¿Qué factura necesitás?»: lo último que pidió la cuenta
+ * (o lo de su ficha), el CUIT de la ficha para avisar si escribe otro y qué
+ * letra sale con cada condición. Sin sesión, solo las letras. Si Go no
+ * contesta, la compra sigue: se escribe a mano y se factura B al consumidor
+ * final como siempre.
+ */
+export async function datosParaFacturar(): Promise<DatosParaFacturar> {
+  const r = await (await api()).GET("/api/v1/carrito/factura");
+  return (
+    r.data ?? {
+      factura: null,
+      cuitDeLaFicha: "",
+      letras: { consumidor_final: "B", responsable_inscripto: "A", monotributista: "A", exento: "B" },
+      provincias: [],
+    }
+  );
+}
+
 /**
  * Pasa el carrito armado sin sesión a la cuenta de quien acaba de entrar (lo
  * llaman ingresar y registrarse). Va con el secreto interno y el id de la

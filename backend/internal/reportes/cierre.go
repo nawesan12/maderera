@@ -2321,14 +2321,13 @@ func (s *Servicio) ResumenDelMes(ctx context.Context, desde, hasta time.Time) (R
 		return r, err
 	}
 	r.GastosB.Total = numero(gb)
-	var primero *time.Time
-	if err := s.lectura.QueryRow(ctx, `SELECT least((SELECT min(created_at) FROM orders), (SELECT min(fecha_emision) FROM invoices),
-		(SELECT min(fecha::timestamptz) FROM expenses), (SELECT min(fecha_emision::timestamptz) FROM purchase_invoices),
-		(SELECT min(created_at) FROM receipts))`).Scan(&primero); err != nil {
+	// El mismo primer mes que la cadena de meses cerrados y el aviso de los
+	// meses abiertos. Antes era otra cuenta, que leía los días (gastos,
+	// facturas de compra: las 0 del UTC) en hora argentina: lo del 1 de
+	// julio era del 30 de junio, y el selector ofrecía junio como primer mes
+	// (recorrido del cierre, 29/12/2026).
+	if r.PrimerMes, err = s.primerMesConMovimientos(ctx); err != nil {
 		return r, err
-	}
-	if primero != nil {
-		r.PrimerMes = primero.In(Argentina).Format("2006-01")
 	}
 	if r.TarjetasSinLiquidar, err = s.TarjetasSinLiquidar(ctx, ihasta); err != nil {
 		return r, err

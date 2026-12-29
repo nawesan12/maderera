@@ -305,8 +305,8 @@ type Cobranza = Awaited<ReturnType<typeof cobranzasDelPeriodo>>["filas"][number]
 
 /**
  * Lo que hay que mirar antes de acreditar uno a verificar: el mismo aviso
- * dos veces, el cliente sin deuda, o la transferencia de un pedido por más
- * de lo que falta (lo de más le queda a favor, o hay que devolverlo).
+ * dos veces o el cliente sin deuda. Lo de más de una transferencia lo dice
+ * el campo «Lo que entró al banco» (AccionesCobro), con lo que se escribe.
  */
 function revisarAntesDeAcreditar(pago: PagoListado): string | undefined {
   if (pago.estado !== "en_revision") return undefined;
@@ -329,12 +329,8 @@ function revisarAntesDeAcreditar(pago: PagoListado): string | undefined {
   if (pago.saldoCliente <= 0.005) {
     return `${pago.cliente ?? "El cliente"} no tiene deuda: acreditarlo le deja saldo a favor.`;
   }
-  const deMas = Math.round((pago.monto - pago.saldoCliente) * 100) / 100;
-  if (pago.tipo === "pedido" && pago.proveedor === "transferencia" && deMas > 0.005) {
-    return pago.customerId
-      ? `Es ${formatearImporte(deMas)} más que lo que falta de ${pago.numeroPedido}: le quedan a favor en la cuenta corriente.`
-      : `Es ${formatearImporte(deMas)} más que lo que falta de ${pago.numeroPedido}, y el pedido no tiene cliente: hay que devolvérselos.`;
-  }
+  // Lo de más de una transferencia (o lo que queda debiendo) lo dice el
+  // campo «Lo que entró al banco», con lo que escribe quien concilia.
   return undefined;
 }
 
@@ -516,6 +512,10 @@ function Grupo({
               monto={formatearImporte(pago.monto)}
               pedidoCancelado={pago.pedidoCancelado}
               revisar={revisarAntesDeAcreditar(pago)}
+              informado={pago.monto}
+              falta={pago.saldoCliente}
+              pedido={pago.numeroPedido ?? null}
+              conCliente={Boolean(pago.customerId)}
               whatsapp={
                 pago.conversacionWhatsapp ? { conversacionId: pago.conversacionWhatsapp, pedido: pago.numeroPedido ?? null } : undefined
               }

@@ -11,7 +11,7 @@ para: admin
 
    ![](/manual/aprobar-transferencia-2.jpg)
 
-3. Si entró, tocá **Acreditar** y después **Sí, acreditar**.
+3. Si entró, tocá **Acreditar**. En **Lo que entró al banco** viene lo que informó el cliente: si el extracto dice otra cosa, cambialo. Después tocá **Sí, acreditar**.
 
    ![](/manual/aprobar-transferencia-3.jpg)
 
@@ -19,7 +19,7 @@ para: admin
 
    ![](/manual/aprobar-transferencia-4.jpg)
 
-5. Si la transferencia de un pedido trajo de más, el aviso amarillo dice cuánto: le queda a favor al cliente, o, si el pedido no tiene cliente, hay que devolvérselo.
+5. Debajo del importe dice qué pasa: si entró de más, cuánto le queda a favor al cliente (sin cliente, cuánto devolverle); si entró menos, cuánto sigue debiendo el pedido. El aviso amarillo lo repite.
 
 6. Si el pedido ya estaba cobrado, antes de acreditar fijate si es la misma transferencia: si lo es, **Rechazar**; si es otra, **Acreditar igual** y le queda entera a favor al cliente.
 

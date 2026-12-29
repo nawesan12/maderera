@@ -64,10 +64,13 @@ export async function bajarArchivo(
     pedir = (u: string) => fetch(u, { credentials: "same-origin" }),
     guardar = guardarArchivo,
     origen = typeof window === "undefined" ? undefined : window.location.origin,
+    pantalla = typeof window === "undefined" ? undefined : window.location.pathname,
   }: {
     pedir?: (url: string) => Promise<Response>;
     guardar?: (blob: Blob, nombre: string) => void;
     origen?: string;
+    /** La pantalla desde donde se pidió: si la vuelta es a ella, no se navega. */
+    pantalla?: string;
   } = {},
 ): Promise<ResultadoDeDescarga> {
   let r: Response;
@@ -83,7 +86,16 @@ export async function bajarArchivo(
   }
   if (r.redirected && r.url) {
     const destino = new URL(r.url, origen ?? "http://localhost");
-    if (!origen || destino.origin === origen) return { ok: false, irA: `${destino.pathname}${destino.search}` };
+    if (!origen || destino.origin === origen) {
+      // La vuelta a la misma pantalla (el cierre con `?archivo=fallo`) se
+      // dice ahí mismo: navegar la armaba de nuevo, y con la API caída daba
+      // «Esta pantalla no cargó»; con la API andando, el aviso quedaba en la
+      // dirección y seguía diciendo «no se pudo» después de bajarlo bien
+      // (recorrido del 29/12/2026). La vuelta queda para el enlace abierto
+      // aparte (Ctrl o la rueda), que no pasa por acá.
+      if (pantalla && destino.pathname === pantalla) return { ok: false, error: ERROR_DE_DESCARGA };
+      return { ok: false, irA: `${destino.pathname}${destino.search}` };
+    }
   }
   const texto = (r.headers.get("content-type") ?? "").startsWith("text/plain") ? (await r.text().catch(() => "")).trim() : "";
   return { ok: false, error: texto && texto.length <= 200 ? texto : ERROR_DE_DESCARGA };

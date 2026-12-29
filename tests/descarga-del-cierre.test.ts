@@ -57,6 +57,30 @@ describe("bajarArchivo", () => {
     expect(guardar).not.toHaveBeenCalled();
   });
 
+  it("la vuelta a la misma pantalla se avisa ahí, sin navegar", async () => {
+    // Navegar armaba el cierre de nuevo: con la API caída, «Esta pantalla no
+    // cargó»; andando, «no se pudo» quedaba en la dirección (29/12/2026).
+    const r = await bajarArchivo("/admin/cierre/paquete?periodo=2026-11", {
+      origen,
+      pantalla: "/admin/cierre",
+      guardar: vi.fn(),
+      pedir: async () =>
+        respuesta("<html>", {
+          headers: { "content-type": "text/html" },
+          redirected: true,
+          url: `${origen}/admin/cierre?periodo=2026-11&archivo=fallo`,
+        }),
+    });
+    expect(r).toEqual({ ok: false, error: ERROR_DE_DESCARGA });
+    // La sesión vencida sí lleva a la entrada.
+    const vencida = await bajarArchivo("/admin/cierre/paquete", {
+      origen,
+      pantalla: "/admin/cierre",
+      pedir: async () => respuesta("<html>", { redirected: true, url: `${origen}/ingresar?volver=%2Fadmin%2Fcierre` }),
+    });
+    expect(vencida).toEqual({ ok: false, irA: "/ingresar?volver=%2Fadmin%2Fcierre" });
+  });
+
   it("un error sin vuelta dice el texto de la ruta, y sin red el genérico", async () => {
     const r = await bajarArchivo("/admin/cierre/deudores", {
       origen,

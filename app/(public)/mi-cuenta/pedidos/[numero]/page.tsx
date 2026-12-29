@@ -575,6 +575,12 @@ export default async function DetallePedidoPage({
               {pago.sigue && (
                 <p className="mt-2 text-sm text-muted-foreground">{pago.sigue}</p>
               )}
+              {/* Recién informada, la tarjeta quedaba con la pastilla sola: el
+                  «Recibimos tu comprobante» se iba con la recarga (recorrido
+                  del 29/12). */}
+              {pago.clave === "en_revision" && (
+                <p className="mt-2 text-sm text-muted-foreground">{resolver(tx.t, PAGO).verificandoTexto}</p>
+              )}
               {puedePagar && (pago.clave === "cuenta" || pago.clave === "parcial") ? (
                 <Link
                   href="/mi-cuenta/cuenta-corriente"

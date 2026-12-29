@@ -28,6 +28,13 @@ import * as schema from "../lib/db/schema";
  */
 const SOLO_EN_GO = new Set([
   "goose_db_version",
+  // El conector de Claude (01320): las apps, los códigos, las conexiones,
+  // sus tokens y las vistas previas. Los escribe y los lee Go.
+  "conector_clientes",
+  "conector_codigos",
+  "conector_conexiones",
+  "conector_tokens",
+  "conector_vistas_previas",
   // Los avisos de vencimiento, los correos rebotados y las exportaciones:
   // los escribe y los lee Go.
   "avisos_de_vencimiento",

@@ -73,6 +73,13 @@ const (
 	// Exportacion: la exportación completa de los datos (casos de la
 	// cuarta tanda, 75), por usuario: es todo el negocio en un archivo.
 	Exportacion Accion = "exportacion"
+	// ConectorRegistro: las apps que se registran solas en el conector de
+	// Claude (RFC 7591), por IP. Claude registra una por conexión nueva.
+	ConectorRegistro Accion = "conector-registro"
+	// ConectorToken: los pedidos a /oauth/token y /oauth/revoke, por IP.
+	ConectorToken Accion = "conector-token"
+	// ConectorLlamada: las herramientas que llama una conexión, por minuto.
+	ConectorLlamada Accion = "conector-llamada"
 )
 
 // Los valores de LIMITES en lib/limites/index.ts.
@@ -98,6 +105,9 @@ var limites = map[Accion]Limite{
 	EventoPorIP:      {30, time.Hour},
 	Catalogo:         {5, time.Hour},
 	Exportacion:      {3, 24 * time.Hour},
+	ConectorRegistro: {30, time.Hour},
+	ConectorToken:    {60, time.Minute},
+	ConectorLlamada:  {120, time.Minute},
 }
 
 // porIP es el tope de los intentos que se cuentan por IP cuando no es el de

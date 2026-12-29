@@ -251,6 +251,16 @@ Una revisión del mismo 29/12 encontró siete cosas, arregladas así:
   absorbida por un ajuste congelado en un mes cerrado: sigue a la vista
   como nota y no suma a «Cerrar con N avisos».
 
+En compras (revisión del 29/12, migración 01310): el candado de las
+facturas de compra miraba solo la fecha, la anulación, el total y el neto,
+y «Corregir» le cambiaba a una de octubre cerrado el tipo, el IVA de cada
+alícuota, lo exento, las percepciones, el CAE o el número. Ahora frena
+cualquier columna que lee el libro IVA, con «La factura es de octubre de
+2026, que está cerrado: …» y el camino (una nota de crédito o de débito
+de hoy); el vencimiento y las observaciones siguen libres. Los pagos suman
+importe, proveedor y circuito al candado, y las retenciones practicadas
+tienen el suyo (`TestLoFiscalDeUnaCompraCerradaNoCambia`).
+
 La prueba es `TestUnCambioDelMotorNoReescribeUnMesCerrado`
 (`internal/reportes`): cierra agosto con la regla de antes
 (`cobros.OrdenAntesDel2912`), cambia el motor y comprueba que el paquete,
@@ -284,3 +294,22 @@ sin guardar se arma cada vez, marcado.
    de ajustes de ejercicios anteriores (resultados no asignados), o que se
    corrija el mes cerrado en su sistema y el ajuste quede solo en las
    cuentas patrimoniales?
+5. **La retención de un pago anulado en otro mes.** Un pago del 28/10 con
+   retención de IIBB se anula el 3/11, con octubre todavía abierto. El
+   certificado queda anulado y el archivo del SICORE (y el de ARBA) de
+   octubre ya no lo trae: si octubre se presentó antes de anular, lo
+   presentado y lo que arma el sistema dejan de coincidir. Los asientos,
+   en cambio, dejan el pago y su retención en octubre y lo dan vuelta el
+   3/11. ¿El certificado anulado en noviembre debe seguir en el archivo de
+   octubre (y la anulación ir como rectificativa o en noviembre), o está
+   bien que salga de octubre? Con octubre cerrado no pasa: el pago de un
+   mes cerrado no se anula.
+6. **El costo de una recepción mal cargada.** Anular una recepción saca
+   las unidades del stock, pero no le devuelve al costo promedio lo que esa
+   recepción le había mezclado: si llegaron 10 placas a $1.000 y se cargaron
+   a $10.000, el promedio queda alto aunque se anule, y el costo de lo
+   vendido de ahí en más también. Corregirlo hacia atrás cambiaría el costo
+   de las ventas que pasaron en el medio. ¿Prefiere que el promedio vuelva
+   a como estaba antes de esa recepción (con un ajuste de inventario por
+   la diferencia en las ventas del medio), o que quede como está y se
+   corrija con un ajuste de costo a mano?

@@ -175,8 +175,25 @@ func (s *Servicio) asientosDeDeudores(ctx context.Context, desde, hasta time.Tim
 // cada depósito sale de lo que la Caja tiene en ese momento: la de antes del
 // período es lo acumulado de la historia (historia, desde el último mes
 // cerrado). Antes la recalculaba entera en cada mes que se miraba.
+//
+// Si el período empieza en el primer mes abierto después de los cerrados,
+// lleva además el ajuste de lo que esos meses dan distinto con esta versión
+// (ajusteDeLoCerrado).
 func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.Time, reparto cobros.ResultadoDelReparto) ([]Asiento, error) {
-	asientos, _, err := s.armarAsientos(ctx, desde, hasta, reparto)
+	return s.asientosArmados(ctx, desde, hasta, reparto, true, nil)
+}
+
+// asientosRecalculados son los del período armados de nuevo con esta
+// versión, sin el ajuste de lo cerrado: lo que la revisión de un mes cerrado
+// compara con lo congelado. cajaAntes es la Caja de la que salen los
+// depósitos con «lo_que_hay», también recalculada (la de los meses de antes
+// armados de nuevo, no la congelada).
+func (s *Servicio) asientosRecalculados(ctx context.Context, desde, hasta time.Time, reparto cobros.ResultadoDelReparto, cajaAntes float64) ([]Asiento, error) {
+	return s.asientosArmados(ctx, desde, hasta, reparto, false, &cajaAntes)
+}
+
+func (s *Servicio) asientosArmados(ctx context.Context, desde, hasta time.Time, reparto cobros.ResultadoDelReparto, conAjuste bool, cajaAntes *float64) ([]Asiento, error) {
+	asientos, _, err := s.armarAsientos(ctx, desde, hasta, reparto, conAjuste)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +201,9 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 		return nil, err
 	} else if v == "lo_que_hay" {
 		antes := 0.0
-		if inicio := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC); desde.After(inicio) {
+		if cajaAntes != nil {
+			antes = redondear(*cajaAntes)
+		} else if inicio := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC); desde.After(inicio) {
 			// Hasta el último instante antes del período. Antes era el día
 			// anterior a las 0, y lo del último día del mes anterior quedaba
 			// afuera de la Caja de la que salen los depósitos (23/12/2026).
@@ -204,9 +223,17 @@ func (s *Servicio) asientosDelPeriodoCon(ctx context.Context, desde, hasta time.
 // regla de los depósitos, y aparte los que pueden tocar Deudores por ventas
 // (los de asientosDeDeudores, en su mismo orden: las ventas, los cobros, los
 // cheques y la deuda sin comprobante). Los dos comparten los asientos: nadie
-// los modifica.
-func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, reparto cobros.ResultadoDelReparto) (asientos, deDeudores []Asiento, err error) {
+// los modifica. conAjuste suma el ajuste de lo cerrado si cae en el período
+// (ajusteDeLoCerrado), en los dos.
+func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, reparto cobros.ResultadoDelReparto, conAjuste bool) (asientos, deDeudores []Asiento, err error) {
 	idesde, ihasta := instantes(desde, hasta)
+	var ajuste []Asiento
+	if conAjuste {
+		if ajuste, err = s.ajusteDeLoCerrado(ctx, desde, hasta); err != nil {
+			return nil, nil, err
+		}
+	}
+	asientos = append(asientos, ajuste...)
 	ventas, err := s.asientosDeVentas(ctx, idesde, ihasta)
 	if err != nil {
 		return nil, nil, err
@@ -424,8 +451,8 @@ func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, re
 	asientos = append(asientos, mas...)
 	OrdenarAsientos(asientos)
 
-	deDeudores = make([]Asiento, 0, len(ventas)+len(cobros)+len(cheques)+len(deuda))
-	deDeudores = append(append(append(append(deDeudores, ventas...), cobros...), cheques...), deuda...)
+	deDeudores = make([]Asiento, 0, len(ajuste)+len(ventas)+len(cobros)+len(cheques)+len(deuda))
+	deDeudores = append(append(append(append(append(deDeudores, ajuste...), ventas...), cobros...), cheques...), deuda...)
 	OrdenarAsientos(deDeudores)
 	return asientos, deDeudores, nil
 }
@@ -1598,6 +1625,12 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 	if err != nil {
 		return nil, err
 	}
+	out = append(out, mas...)
+	// Los meses cerrados que esta versión calcula distinto de como se
+	// cerraron (lo_cerrado.go): no frena nada, se ve.
+	if mas, err = s.avisosDeLoCerrado(ctx, hasta); err != nil {
+		return nil, err
+	}
 	return append(out, mas...), nil
 }
 
@@ -2178,8 +2211,12 @@ func (s *Servicio) CerrarElMes(ctx context.Context, mes string, cerrar bool, usu
 			ON CONFLICT (mes) DO NOTHING`, mes, usuario, nombre); err != nil {
 			return MesCerrado{}, err
 		}
-		// Los asientos quedan como están hoy (00471): reabrir los borra.
+		// Los asientos quedan como están hoy (00471), y el paquete entero
+		// también (01290): reabrir los borra.
 		if err := s.congelarAsientos(ctx, mes); err != nil {
+			return MesCerrado{}, err
+		}
+		if err := s.congelarPaquete(ctx, mes, s.ahora()); err != nil {
 			return MesCerrado{}, err
 		}
 	} else if _, err := s.pool.Exec(ctx, `DELETE FROM meses_cerrados WHERE mes = $1`, mes); err != nil {

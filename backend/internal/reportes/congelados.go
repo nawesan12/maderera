@@ -18,6 +18,9 @@ import (
 type asientoGuardado struct {
 	Asiento
 	Instante bool `json:"instante,omitempty"`
+	// Ajuste: es el de lo cerrado que esta versión calcula distinto
+	// (ajusteDeLoCerrado).
+	Ajuste bool `json:"ajuste,omitempty"`
 }
 
 // congelarAsientos guarda los asientos de un mes que se acaba de cerrar.
@@ -29,7 +32,7 @@ func (s *Servicio) congelarAsientos(ctx context.Context, mes string) error {
 	}
 	guardados := make([]asientoGuardado, len(v))
 	for i, a := range v {
-		guardados[i] = asientoGuardado{Asiento: a, Instante: a.Instante}
+		guardados[i] = asientoGuardado{Asiento: a, Instante: a.Instante, Ajuste: a.ajuste}
 	}
 	b, err := json.Marshal(guardados)
 	if err != nil {
@@ -67,7 +70,7 @@ func (s *Servicio) AsientosDelMes(ctx context.Context, p PeriodoMensual) (v []As
 	v = make([]Asiento, len(guardados))
 	for i, g := range guardados {
 		v[i] = g.Asiento
-		v[i].Instante = g.Instante
+		v[i].Instante, v[i].ajuste = g.Instante, g.Ajuste
 	}
 	return v, true, nil
 }

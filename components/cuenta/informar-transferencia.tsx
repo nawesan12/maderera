@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition, type FormEvent } from "react";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
 import { AlertCircle, Check, Loader2, Upload } from "lucide-react";
 import { subirComprobante, type EstadoPago } from "@/app/(public)/pago-actions";
 import type { DatosParaTransferir } from "@/lib/dal/pagos";
@@ -11,7 +11,9 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
 import { boton } from "@/components/ui/boton";
 import { Input } from "@/components/ui/input";
-import { importeParaElCampo } from "@/lib/formato";
+import { formatearPrecio, importeDelCampo, importeParaElCampo } from "@/lib/formato";
+import { topeDeLoInformado } from "@/lib/pagos/tope";
+import { rellenar } from "@/lib/sitio/editables/rellenar";
 import type { PAGO, TextosDe } from "@/lib/sitio/editables/compra";
 const inicial: EstadoPago = {};
 const subir = sinRomper(subirComprobante);
@@ -48,16 +50,26 @@ export function InformarTransferencia({
    * Go lo toma por lo que falta.
    */
   falta: number | null;
-  textos: Pick<TextosDe<typeof PAGO>, "cuanto" | "cuantoAyuda">;
+  textos: Pick<TextosDe<typeof PAGO>, "cuanto" | "cuantoAyuda" | "tope">;
 }) {
   const [estado, accion] = useActionState(subir, inicial);
   const [enviando, empezar] = useTransition();
+  const [fueraDelTope, setFueraDelTope] = useState<string | null>(null);
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
+    // Más que el tope lo carga la casa (Go lo frena igual): se avisa antes
+    // de subir el archivo.
+    if (falta !== null && falta > 0) {
+      const tope = topeDeLoInformado(falta);
+      const fuera = importeDelCampo(String(datos.get("monto") ?? "")) > tope + 0.005;
+      setFueraDelTope(fuera ? rellenar(textos.tope, { monto: formatearPrecio(tope) }) : null);
+      if (fuera) return;
+    }
     empezar(() => accion(datos));
   }
+  const error = fueraDelTope ?? estado.error;
 
   if (estado.ok) {
     return (
@@ -93,6 +105,7 @@ export function InformarTransferencia({
               autoComplete="off"
               defaultValue={importeParaElCampo(falta)}
               aria-describedby={`monto-ayuda-${numero}`}
+              aria-invalid={fueraDelTope ? true : undefined}
               className="tabular mt-1.5 h-12 text-base"
             />
             <p id={`monto-ayuda-${numero}`} className="mt-1 text-sm text-muted-foreground">
@@ -112,13 +125,13 @@ export function InformarTransferencia({
           accept="image/jpeg,image/png,image/webp,application/pdf"
           required
         />
-        {estado.error && (
+        {error && (
           <p
             role="alert"
             className="estado-problema flex items-start gap-2 rounded-lg bg-[var(--estado-fondo)] p-3 text-sm"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            {estado.error}
+            {error}
           </p>
         )}
         <button

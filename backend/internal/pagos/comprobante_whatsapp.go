@@ -41,10 +41,13 @@ func (s *Servicio) CargarComprobanteRecibido(ctx context.Context, x Extras, c Co
 	if err := revisarArchivo(c.Archivo); err != nil {
 		return "", err
 	}
-	importe := jsmath.Redondear2(c.Importe)
-	if importe < 0.01 {
-		return "", fallo("Poné el importe de la transferencia.")
+	// Lo carga la casa: sin el tope del portal, pero con techo. Un NaN o un
+	// infinito pasaban el «< 0,01» y rompían el insert (o guardaban «NaN»),
+	// y un cero de más se cargaba igual (revisión de seguridad del 29/12).
+	if m := importeDeLaCasa(c.Importe); m != "" {
+		return "", fallo(m)
 	}
+	importe := jsmath.Redondear2(c.Importe)
 	url, err := s.guardar(x, c.Archivo)
 	if err != nil {
 		return "", err

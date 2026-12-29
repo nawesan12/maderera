@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
+import { importeDelCampo, importeIlegible } from "@/lib/formato";
 
 export interface EstadoAccionPago {
   error?: string;
@@ -23,11 +24,17 @@ export async function conciliarTransferencia(
   formData: FormData,
 ): Promise<EstadoAccionPago> {
   const pagoId = String(formData.get("pagoId") ?? "").slice(0, 64);
+  const decision = String(formData.get("decision") ?? "");
+  // Lo que entró al banco: Go acredita eso y no lo informado. Vacío o
+  // ilegible, no se manda (y la pantalla no deja acreditar así).
+  const escrito = String(formData.get("importe") ?? "");
+  const importe = decision === "aprobar" && escrito.trim() && !importeIlegible(escrito) ? importeDelCampo(escrito) : null;
   const r = await (await api()).POST("/api/v1/admin/pagos/{id}/conciliar", {
     params: { path: { id: pagoId || "-" } },
     body: {
-      decision: String(formData.get("decision") ?? ""),
+      decision,
       motivo: (formData.get("motivo") as string) || null,
+      importe,
     },
   });
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos registrar la decisión.") };

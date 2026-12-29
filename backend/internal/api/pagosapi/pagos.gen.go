@@ -236,7 +236,10 @@ type GuardarDatosBancariosJSONBody map[string]interface{}
 // ConciliarTransferenciaJSONBody defines parameters for ConciliarTransferencia.
 type ConciliarTransferenciaJSONBody struct {
 	Decision *string `json:"decision,omitempty"`
-	Motivo   *string `json:"motivo,omitempty"`
+
+	// Importe lo que entró al banco, al acreditar una transferencia; sin él, lo informado
+	Importe *float64 `json:"importe,omitempty"`
+	Motivo  *string  `json:"motivo,omitempty"`
 }
 
 // PagarInscripcionJSONBody defines parameters for PagarInscripcion.
@@ -1979,17 +1982,17 @@ var swaggerSpec = []string{
 	"X7w9efz43q65epqIXCR1gt6HBOrNz8QpdfarUETqhx+bf0krcjLBV4yfXRrmUQWbNbBinSbHjz8ZY6qR",
 	"snO35TY8vckGL0TEGSael0ezLiQtyohz/KkEzUE/GwIi7ZOK/YL46kbqj4OaXmvRTb5tvnZL1nHb71ZG",
 	"uAn9BXSdJsdPntyLca4EX0/qFOxRRywoXbC3keTHJ311jUTVp8fRqCrIROx/WnPxpltW7uAAQyScDYFR",
-	"d/5kK1x0/cXi/3yn6zsaM1Ienf+63vO65cMXseS/2AhCWdSKKjM0KI+UN8kvbIbBO5GZxj4q7cNQV7xQ",
-	"u5HVETv3M3w3GNBLwUm79R6xHNSjgkrQw6Mk3UISc9AvWsnvLU2UpnSF5wW/ZTK4VfD3X9/8wt4UvKjC",
-	"7l4h0QB7EdoAfRoWPsNnWPL7S88FaIvmlkq/5wx8d2W2jdK4Qs/LmdCnnZW7VJmX0gqno4mzwiMOFnZp",
-	"c8BA08fPhAIPisdvYEZuP6OfwqVFtP39LdnoEfeuvLel9vH9BzeYv+hxAbn76nxvQ/8WbBZaCVfcHtWz",
-	"B6FHu03fSZyBhjft2ju2dANI6Q647Yh9MCIKtOJzoe3WcNDfhXFAqxJ24JIoM4JZ4rDc/AwsXPf7Vz6a",
-	"1GFcvZhTAyGiKu3fCj9gf9w/KPbSUob+eGuGFern8c08Lf31gGsQUjev9h6417lDmN+LYTtj2F3PjMMz",
-	"FT9HRG1Iwa3MuuXh7aA36t7PTbhkaMZg95kshCMlolf5C1ixrHktQDMN2j9u2fysEFh0cJvTYfQaf3zC",
-	"P0g4zey8w9g+6edc+AlTNZwyIMPjuCVqDpwRM6QiMRmxRdG8p9rdSnSvGZsh9xE7KS1p8UP7eIIdBNWU",
-	"uPkHeXUaNO70NOisciQ51k00b2zuJwZb2NTJDMeP0x0o6poU0rdfRf+7hyrbWz3Jnat3sNzkKnDuxk4z",
-	"TbtLTftM+V5jsTn52hLUMrBOByF8h9jLqgnFbWPwuaznvr5FVv5WvamHsr4IalCAIraA1eGDlcbKF/cs",
-	"j8f7D+1tcpMSu16v/zMA",
+	"pxeth9cjM0hUVvvLAB9TlLpfNZIJk5VeLQw9z+Yn6etpVUB98rnFODKMCfe79PyfX3f9WmNGyncOv65n",
+	"v2758AU2+S82glAWtaLKDA0CJeVN8gubYfCGZaaxj5j7ENkVVtRunHbEzv39ghta6KXgpN16j6YO6jFG",
+	"JejhUZJuoZw56Bet5PeWwkpTuqL4gt8yGdwq+Psvg35hbwpeVPUVXiHRAHsRMqw+DQuf4TMs+f2VjgK0",
+	"RXNLpd9zBr67Mtsmblyh5+VM6NPOyl2qzEtphdPRxFnhEQcLu7Q5YKCpiDOhwAP28duhkZvZ6KdwoRJt",
+	"zX9LNnrEvSvvbal9fP/BDeYvoVxA7r7W39vQvwWbhTbHFbdHNRYUerQT9l3OGWh40669Y7s5gLvugNuO",
+	"/wfjq0ArPrPablsHvWcYVbQqYQcuiTIjmCUOy83PwMJTBP8CSZM6jKsXc2ogRFSl/RvrB+zd+wfFXoHK",
+	"0LtvzddC/Ty+maelvx5wDULq5kXhA/dhdwjzezFsZ0S86wl0eELjZ5yoDSm4lVm3PLwdQkfd+7kJFyDN",
+	"iO4+k4VwpET0mcECVixrXjLQTIP2D282PysEFh0q53QYfWIwfvswSDjNXL/D2D7p51z46Vc1ODMgw8O9",
+	"JWoOnBEzpCIxGbFF0bz12t1KdK9AmwH8ETspLWnxQ/uwgx0E1ZS4+Qd5dRo07vQ06KxyJDnWTTTvf+4n",
+	"BlvY1MkMx4/THSjqmhTSt19F/7uHKttbPcmdq3ew3OQqcO5GYjNNu0tN+4T6XmOxOfnaEtQysE4HIXyH",
+	"2MuqCcVtY/C5rGfSvkVW/sa/qYeyvqRqUIAitoDV4YOVxsoX9yyPx/tfKNjkJiV2vV7/ZwA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

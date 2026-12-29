@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"time"
 
@@ -127,6 +128,9 @@ type ResultadoAcreditacion struct {
 	// Entera: llegó con el pedido ya cobrado y toda es lo de más (el pago
 	// queda en cero).
 	Entera bool `json:"entera,omitempty"`
+	// QuedaPorCobrar es lo que el pedido sigue debiendo después de
+	// acreditarlo: entró menos de lo que faltaba.
+	QuedaPorCobrar float64 `json:"quedaPorCobrar,omitempty"`
 }
 
 type filaDePago struct {
@@ -166,6 +170,12 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 			return err
 		}
 		nuestro := float64(p.monto)
+		// Lo que entró al banco, según quien concilia la transferencia
+		// (ConciliarPor): se acredita eso, no lo que informó el cliente.
+		conciliado := r.Conciliado != nil && r.Estado == Aprobado && p.proveedor == "transferencia" && p.estado != Aprobado
+		if conciliado {
+			nuestro = jsmath.Redondear2(*r.Conciliado)
+		}
 		res = ResultadoAcreditacion{Estado: p.estado, OrderID: p.orderID, CustomerID: p.customerID, Tipo: p.tipo, Monto: nuestro}
 
 		// Lo que ya se devolvió en reintegros parciales.
@@ -294,6 +304,15 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 		acredita := r.Estado == Aprobado
 		revierte := r.Estado == Reintegrado && p.estado == Aprobado
 		movimiento := p.movimiento
+
+		// El pago queda por lo que entró (y, si trajo de más, abajo baja a lo
+		// que falta). Recién acá: si quedó en revisión arriba (el pedido
+		// cancelado o ya cobrado), sigue diciendo lo informado.
+		if conciliado && math.Abs(float64(nuestro-float64(p.monto))) >= 0.005 {
+			if _, err := tx.Exec(ctx, `UPDATE payments SET monto = $2::numeric, updated_at = now() WHERE id = $1`, p.id, jsmath.Fijo2(nuestro)); err != nil {
+				return err
+			}
+		}
 
 		// La transferencia de un pedido por más de lo que falta: el cliente
 		// informó lo que transfirió, o se cobró otra parte mientras esperaba
@@ -427,6 +446,7 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 				}
 				if quedaPorCobrar >= 0.005 {
 					estado = "pendiente"
+					res.QuedaPorCobrar = jsmath.Redondear2(quedaPorCobrar)
 				}
 			}
 			if _, err := tx.Exec(ctx, `UPDATE orders SET estado_pago = $2::estado_pago, updated_at = now() WHERE id = $1`, *p.orderID, estado); err != nil {

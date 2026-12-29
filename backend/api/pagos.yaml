@@ -211,6 +211,11 @@ paths:
               properties:
                 decision: { type: string }
                 motivo: { type: string, nullable: true }
+                importe:
+                  type: number
+                  format: double
+                  nullable: true
+                  description: "lo que entró al banco, al acreditar una transferencia; sin él, lo informado"
       responses:
         "200": { $ref: "#/components/responses/Hecho" }
         "401": { $ref: "#/components/responses/Problema" }

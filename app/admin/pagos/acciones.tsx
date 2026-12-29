@@ -17,7 +17,12 @@ import {
 } from "./actions";
 
 import { boton } from "@/components/ui/boton";
+import { CampoImporte } from "@/components/admin/campo-importe";
+import { formatearImporte, importeDelCampo, importeIlegible, importeParaElCampo } from "@/lib/formato";
+import { loQueQueda } from "@/lib/pagos/conciliar";
+import { dejarBorrador } from "@/lib/whatsapp/borrador";
 const inicial: EstadoAccionPago = {};
+
 
 /** Lo que se le escribe al cliente que mandó el comprobante por WhatsApp; se puede cambiar antes de mandarlo. */
 function textoParaElCliente(acreditada: boolean, pedido: string | null, motivo: string) {
@@ -45,7 +50,19 @@ export function AccionesCobro({
   revisar,
   pedidoCancelado = false,
   whatsapp,
+  informado,
+  falta,
+  pedido = null,
+  conCliente = false,
 }: {
+  /** Lo que informó el cliente: precarga «Lo que entró al banco». */
+  informado?: number;
+  /** Lo que falta del pedido (o lo que debe en la cuenta), como referencia. */
+  falta?: number | null;
+  /** El número del pedido, si es la transferencia de un pedido. */
+  pedido?: string | null;
+  /** Si lo de más puede quedar a favor (hay cliente). */
+  conCliente?: boolean;
   /**
    * El comprobante llegó por WhatsApp: la conversación y el pedido. Al
    * cliente se le dijo «te avisamos por acá cuando se acredite» y nada se lo
@@ -74,6 +91,17 @@ export function AccionesCobro({
   const [rechazando, setRechazando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const idMotivo = useId();
+  /*
+   * Lo que entró al banco (revisión de seguridad del 29/12): antes solo se
+   * aceptaba o se rechazaba lo que escribió el cliente, y si escribió de más,
+   * acreditarla le dejaba lo de más a favor. Go acredita este importe.
+   */
+  const corrige = proveedor === "transferencia" && informado !== undefined;
+  const [entro, setEntro] = useState(() => importeParaElCampo(informado ?? null));
+  const idEntro = useId();
+  const idForm = useId();
+  const entroIlegible = importeIlegible(entro) || !(importeDelCampo(entro) > 0);
+  const consecuencia = corrige ? loQueQueda(importeDelCampo(entro), falta, { pedido, conCliente }) : null;
   const [resultado, conciliar, conciliando] = useActionState(
     async (previo: EstadoAccionPago, formData: FormData) => {
       const r = await conciliarTransferencia(previo, formData);
@@ -92,8 +120,12 @@ export function AccionesCobro({
                 duration: 15_000,
                 action: {
                   label: "Avisarle por WhatsApp",
-                  onClick: () =>
-                    router.push(`/admin/whatsapp?chat=${whatsapp.conversacionId}&texto=${encodeURIComponent(texto)}`),
+                  // El mensaje va por sessionStorage, no por la dirección
+                  // (lib/whatsapp/borrador).
+                  onClick: () => {
+                    dejarBorrador(whatsapp.conversacionId, texto);
+                    router.push(`/admin/whatsapp?chat=${whatsapp.conversacionId}`);
+                  },
                 },
               }
             : undefined,
@@ -141,9 +173,35 @@ export function AccionesCobro({
         </p>
       )}
 
+      {estado === "en_revision" && !pedidoCancelado && confirmando && corrige && (
+        <div className="order-first basis-full sm:max-w-xs sm:basis-auto">
+          <label htmlFor={idEntro} className="block text-base font-medium">
+            Lo que entró al banco
+          </label>
+          <CampoImporte
+            id={idEntro}
+            form={idForm}
+            name="importe"
+            autoFocus
+            valor={entro}
+            alCambiar={setEntro}
+            aria-describedby={`${idEntro}-ref`}
+            className="tabular mt-1 h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
+          />
+          <p id={`${idEntro}-ref`} className="tabular mt-1 text-sm text-muted-foreground">
+            Informó {formatearImporte(informado ?? 0)}
+            {falta !== null && falta !== undefined && falta > 0.005
+              ? ` · ${pedido ? "falta" : "debe"} ${formatearImporte(falta)}`
+              : ""}
+          </p>
+          {consecuencia && <p className="mt-1 text-base font-medium">{consecuencia}</p>}
+        </div>
+      )}
+
       {estado === "en_revision" && !pedidoCancelado && (
         <>
           <form
+            id={idForm}
             action={conciliar}
             onSubmit={(e) => {
               // Siempre pide el «sí»: acreditar mueve la plata y era un toque
@@ -158,7 +216,8 @@ export function AccionesCobro({
             <input type="hidden" name="decision" value="aprobar" />
             <button
               type="submit"
-              disabled={conciliando}
+              disabled={conciliando || (confirmando && corrige && entroIlegible)}
+              title={confirmando && corrige && entroIlegible ? "Poné lo que entró al banco" : undefined}
               className={boton({ tamano: "chico" })}
             >
               {conciliando ? (
@@ -173,7 +232,10 @@ export function AccionesCobro({
           {confirmando && !conciliando && (
             <button
               type="button"
-              onClick={() => setConfirmando(false)}
+              onClick={() => {
+                setConfirmando(false);
+                setEntro(importeParaElCampo(informado ?? null));
+              }}
               className={boton({ tono: "fantasma", tamano: "chico" })}
             >
               Volver

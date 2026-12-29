@@ -53,6 +53,7 @@ import type { PlantillaDisponible } from "@/lib/dal/admin/whatsapp";
 import { restanteLegible } from "@/lib/whatsapp/ventana";
 import { fraseDeLaDerivacion } from "@/lib/whatsapp/derivaciones";
 import { enlaceWaMe } from "@/lib/whatsapp/aviso-manual";
+import { tomarBorrador } from "@/lib/whatsapp/borrador";
 import { Confirmar } from "@/components/admin/confirmar";
 import { ConfirmarTope } from "./confirmar-tope";
 import { ComprobanteDelPedido } from "./comprobante-del-pedido";
@@ -109,18 +110,17 @@ export function Hilo({
    * acción, aunque haya fallado, y lo escrito tiene que quedarse para
    * reintentar o para confirmar con el tope pasado. Se borra solo si salió.
    */
-  // `texto` en la dirección llega escrito desde otra pantalla (Cobranzas,
-  // al acreditar el comprobante que mandó por acá): se revisa y se manda.
-  const [texto, setTexto] = useState(() => (parametros.get("texto") ?? "").slice(0, 4096));
-  const router = useRouter();
-  // Se saca de la dirección apenas se usa: si quedaba, viajaba a la próxima
-  // conversación que se abriera y una recarga lo volvía a escribir.
+  const [texto, setTexto] = useState("");
+  // Lo que otra pantalla dejó escrito para esta charla (Cobranzas, al
+  // acreditar el comprobante que mandó por acá): se revisa y se manda. Va
+  // por sessionStorage y se lee una vez (lib/whatsapp/borrador): por la
+  // dirección (`?texto=`), cualquier enlace dejaba escrito un mensaje
+  // (revisión de seguridad del 29/12).
   useEffect(() => {
-    if (!parametros.has("texto")) return;
-    const sin = new URLSearchParams(parametros.toString());
-    sin.delete("texto");
-    router.replace(`${pathname}?${sin.toString()}`, { scroll: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrirla
+    const borrador = tomarBorrador(detalle.id);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage existe recién en el navegador
+    if (borrador) setTexto(borrador);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrirla (la charla cambia con `key`)
   }, []);
   const [, iniciarRespuesta] = useTransition();
   const [estado, accionResponder, enviando] = useActionState(async (previo: EstadoWhatsapp, datos: FormData) => {

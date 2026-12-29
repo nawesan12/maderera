@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil } from "lucide-react";
+import { toast } from "sonner";
 import { formatearMonto } from "@/lib/formato";
 import { AnularConMotivo } from "../../anular-con-motivo";
 import { anularFacturaDeCompra, aplicarNotaDeCredito } from "../actions";
@@ -35,7 +36,6 @@ export function AccionesDeFactura({
   proveedores: ProveedorDeFactura[];
 }) {
   const [corrigiendo, setCorrigiendo] = useState(false);
-  const [resultado, setResultado] = useState("");
 
   return (
     <section className="space-y-4">
@@ -65,11 +65,12 @@ export function AccionesDeFactura({
             }
             confirmar={factura.tipo.startsWith("nota_") ? "Anular la nota" : "Anular la factura"}
             anular={(motivo) => anularFacturaDeCompra(factura.id, factura.supplierId, motivo)}
-            alTerminar={setResultado}
+            // En un aviso y no debajo de los botones: la factura anulada ya
+            // no los muestra, y el resultado se iba con ellos sin leerse.
+            alTerminar={(ok) => toast.success(ok || "Factura anulada.")}
           />
         </div>
       )}
-      {resultado && <p className="text-base text-saldo-favor">{resultado}</p>}
     </section>
   );
 }

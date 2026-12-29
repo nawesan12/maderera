@@ -175,7 +175,7 @@ func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error
 			if hecho.Huella != huella(c) {
 				return ReciboEmitido{}, ErrClaveDeOtroCobro
 			}
-			// Con lo que dejó a favor: el reintento perdía el «Le quedan…».
+			// Con lo que dejó a favor: el reintento perdía lo que quedó a favor.
 			var aFavor float64
 			if err := tx.QueryRow(ctx, `SELECT a_favor::float8 FROM receipts WHERE id = $1`, hecho.ID).Scan(&aFavor); err != nil {
 				return ReciboEmitido{}, err

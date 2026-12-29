@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { FlaskConical, Landmark, Wallet } from "lucide-react";
 import { CifraGrande } from "@/components/admin/cifra-grande";
@@ -84,6 +85,9 @@ export default async function PagosPage({
   searchParams: Promise<{ periodo?: string; pagina?: string; mp?: string }>;
 }) {
   const params = await searchParams;
+  // El período sale de la hora: sin esto, `next dev` marcaba «new Date()
+  // while prerendering» en cada visita.
+  await connection();
   const periodo = resolverPeriodo(leerPeriodo(params.periodo));
   const pagina = leerPagina(params.pagina);
 
@@ -306,15 +310,22 @@ type Cobranza = Awaited<ReturnType<typeof cobranzasDelPeriodo>>["filas"][number]
  */
 function revisarAntesDeAcreditar(pago: PagoListado): string | undefined {
   if (pago.estado !== "en_revision") return undefined;
-  if (pago.duplicado) return "Es el mismo importe que otro aviso del mismo cliente, de minutos antes.";
-  if (pago.saldoCliente === null) return undefined;
   // El pedido ya está cobrado entero: con cliente, toda la transferencia le
-  // queda a favor; sin cliente, no se acredita y hay que devolverla.
-  if (pago.tipo === "pedido" && pago.proveedor === "transferencia" && pago.saldoCliente <= 0.005) {
+  // queda a favor; sin cliente, no se acredita y hay que devolverla. Va
+  // antes que «el mismo importe que otro aviso»: el aviso repetido de un
+  // pedido ya cobrado decía solo eso, y acreditarlo dejaba todo a favor.
+  if (
+    pago.tipo === "pedido" &&
+    pago.proveedor === "transferencia" &&
+    pago.saldoCliente !== null &&
+    pago.saldoCliente <= 0.005
+  ) {
     return pago.customerId
       ? `${pago.numeroPedido} ya está cobrado. Si es la misma transferencia con la que se cobró, rechazala. Si es otra, acreditarla le deja ${formatearImporte(pago.monto)} a favor en la cuenta corriente.`
       : `${pago.numeroPedido} ya está cobrado y no tiene cliente: si es la misma transferencia, rechazala; si es otra, hay que devolverla.`;
   }
+  if (pago.duplicado) return "Es el mismo importe que otro aviso del mismo cliente, de minutos antes.";
+  if (pago.saldoCliente === null) return undefined;
   if (pago.saldoCliente <= 0.005) {
     return `${pago.cliente ?? "El cliente"} no tiene deuda: acreditarlo le deja saldo a favor.`;
   }
@@ -367,7 +378,9 @@ function Comprobante({ c }: { c: Cobranza }) {
         )
       ) : c.orderId ? (
         <Link href={`/admin/pedidos/${c.orderId}`} className="whitespace-nowrap font-medium hover:text-acento-texto hover:underline">
-          Pedido en línea
+          {/* Con el número: «Pedido en línea» no decía cuál, y al lado del
+              recibo de lo de más de la misma transferencia no se sabía de qué. */}
+          {c.pedido ? `Pedido ${c.pedido}` : "Pedido en línea"}
         </Link>
       ) : (
         "En línea"

@@ -2044,6 +2044,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description el pedido aparte vivo que cobra lo del corte (cancelar este pedido frena hasta cancelar ese) */
+                        cobraEn: string | null;
                         cola: components["schemas"]["EnLaCola"];
                         id: string;
                         numero: string;

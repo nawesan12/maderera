@@ -65,7 +65,7 @@ func TestElChequeDeMasDeUnPedidoDeContado(t *testing.T) {
 	if err != nil {
 		t.Fatalf("el cheque de más: %v", texto(err))
 	}
-	if !strings.Contains(r.Ok, "Le quedan $ 10.000 a favor en la cuenta corriente.") {
+	if !strings.Contains(r.Ok, "Los $\u00a010.000 de más quedan a favor en la cuenta corriente.") {
 		t.Errorf("el aviso no dice lo que quedó a favor: %q", r.Ok)
 	}
 	var total float64
@@ -91,7 +91,7 @@ func TestElChequeDeMasDeUnPedidoDeContado(t *testing.T) {
 	// y sigue diciendo lo que quedó a favor (antes lo perdía).
 	if re, err := s.CobrarPedido(ctx, ses, p1, cheque("00412101", "80000"), "cheque-1b", ""); err != nil {
 		t.Fatalf("el reintento: %v", err)
-	} else if !strings.Contains(re.Ok, "Le quedan $\u00a010.000 a favor en la cuenta corriente.") {
+	} else if !strings.Contains(re.Ok, "Los $\u00a010.000 de más quedan a favor en la cuenta corriente.") {
 		t.Errorf("el reintento no dice lo que quedó a favor: %q", re.Ok)
 	}
 	if sd := saldo(t, b); sd != -10000 {

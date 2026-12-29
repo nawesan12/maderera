@@ -240,7 +240,7 @@ export function AccionesDeCheque({
         {(secundarias.length > 0 || puedeAnular) && (
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label={`Más acciones del cheque ${numero}${banco ? ` de ${banco}` : ""} por ${pesos(importe)}`}
+              aria-label={`Más acciones del cheque N° ${numero}${banco ? ` de ${banco}` : ""} por ${pesos(importe)}`}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-linea hover:bg-muted"
             >
               <Ellipsis className="h-5 w-5" />
@@ -276,10 +276,10 @@ export function AccionesDeCheque({
           <DialogHeader>
             <DialogTitle>
               {estado === "informado"
-                ? `Rechazar el cheque ${numero}`
+                ? `Rechazar el cheque N° ${numero}`
                 : estado === "cartera"
-                  ? `Devolver al cliente el cheque ${numero}`
-                  : `El banco rechazó el cheque ${numero}`}
+                  ? `Devolver al cliente el cheque N° ${numero}`
+                  : `El banco rechazó el cheque N° ${numero}`}
             </DialogTitle>
           </DialogHeader>
           <p className="text-base text-muted-foreground">
@@ -372,8 +372,8 @@ export function AccionesDeCheque({
         alCerrar={() => setCobrando(false)}
         titulo={
           sentido === "recibido"
-            ? `¿${proveedor ?? "El proveedor"} cobró el cheque ${numero} por ${pesos(importe)}?`
-            : `¿Se debitó el cheque ${numero} por ${pesos(importe)}?`
+            ? `¿${proveedor ?? "El proveedor"} cobró el cheque N° ${numero} por ${pesos(importe)}?`
+            : `¿Se debitó el cheque N° ${numero} por ${pesos(importe)}?`
         }
         detalle="Pasa a terminados: si después rebota, ya no se puede marcar."
         confirmar={sentido === "recibido" ? "Lo cobró" : "Se debitó"}
@@ -384,7 +384,7 @@ export function AccionesDeCheque({
       <Confirmar
         abierto={depositando}
         alCerrar={() => setDepositando(false)}
-        titulo={`¿Depositar el cheque ${numero} por ${pesos(importe)}?`}
+        titulo={`¿Depositar el cheque N° ${numero} por ${pesos(importe)}?`}
         detalle="Queda depositado, esperando que el banco lo acredite."
         confirmar="Lo deposité"
         pendiente={pendiente}
@@ -394,7 +394,7 @@ export function AccionesDeCheque({
       <Confirmar
         abierto={aceptando}
         alCerrar={() => setAceptando(false)}
-        titulo={`¿Aceptar el cheque ${numero} por ${pesos(importe)}?`}
+        titulo={`¿Aceptar el cheque N° ${numero} por ${pesos(importe)}?`}
         detalle={
           saldoCliente === null
             ? "Se emite el recibo y baja la deuda del cliente."
@@ -411,7 +411,7 @@ export function AccionesDeCheque({
       <Confirmar
         abierto={confirmando}
         alCerrar={() => setConfirmando(false)}
-        titulo={`¿Anular el cheque ${numero}?`}
+        titulo={`¿Anular el cheque N° ${numero}?`}
         detalle={`Son ${formatearMonto(importe)}. Un cheque anulado no vuelve a la cartera ni se puede depositar después.`}
         irreversible
         confirmar="Anular"
@@ -445,7 +445,12 @@ export function AltaDeCheque() {
   const [estado, guardar, guardando] = useActionState(
     async (previo: EstadoCheque, formData: FormData) => {
       const r = await cargarCheque(previo, formData);
-      if (r.ok) setAbierto(false);
+      if (r.ok) {
+        setAbierto(false);
+        // Se cerraba sin decir nada: el cheque aparecía entre los otros y no
+        // se sabía si había quedado.
+        toast.success(r.ok);
+      }
       return r;
     },
     inicial,
@@ -687,8 +692,8 @@ export function AccionesDeReclamo({ id, numero, importe }: { id: string; numero:
           <DialogHeader>
             <DialogTitle>
               {resultado === "cobrado"
-                ? `Cobramos el cheque ${numero} por otra vía`
-                : `Dar por perdido el cheque ${numero}`}
+                ? `Cobramos el cheque N° ${numero} por otra vía`
+                : `Dar por perdido el cheque N° ${numero}`}
             </DialogTitle>
           </DialogHeader>
           <p className="text-base text-muted-foreground">

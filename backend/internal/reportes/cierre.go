@@ -450,12 +450,34 @@ func (s *Servicio) armarAsientos(ctx context.Context, desde, hasta time.Time, re
 		return nil, nil, err
 	}
 	asientos = append(asientos, mas...)
+	asientos = sinAsientosEnCero(asientos)
 	OrdenarAsientos(asientos)
 
 	deDeudores = make([]Asiento, 0, len(ajuste)+len(ventas)+len(cobros)+len(cheques)+len(deuda))
 	deDeudores = append(append(append(append(append(deDeudores, ajuste...), ventas...), cobros...), cheques...), deuda...)
+	deDeudores = sinAsientosEnCero(deDeudores)
 	OrdenarAsientos(deDeudores)
 	return asientos, deDeudores, nil
+}
+
+// sinAsientosEnCero saca los asientos con todos los renglones en cero: no
+// mueven ninguna cuenta y el diario los mostraba como «Cobro del pedido …»
+// con debe y haber en $ 0 (el pago en cero de la transferencia, un gasto en
+// cero del sistema anterior, recorrido del cierre del 29/12/2026). Como
+// salen de acá, tampoco llegan al paquete del contador ni a lo que se
+// congela; los totales por cuenta no cambian, así que lo ya congelado con
+// ellos no cierra distinto.
+func sinAsientosEnCero(v []Asiento) []Asiento {
+	out := v[:0]
+	for _, a := range v {
+		for _, r := range a.Renglones {
+			if math.Abs(r.Debe) >= toleranciaAsiento || math.Abs(r.Haber) >= toleranciaAsiento {
+				out = append(out, a)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // asientosAImputar son los movimientos de plata que el sistema no sabe
@@ -2299,14 +2321,13 @@ func (s *Servicio) ResumenDelMes(ctx context.Context, desde, hasta time.Time) (R
 		return r, err
 	}
 	r.GastosB.Total = numero(gb)
-	var primero *time.Time
-	if err := s.lectura.QueryRow(ctx, `SELECT least((SELECT min(created_at) FROM orders), (SELECT min(fecha_emision) FROM invoices),
-		(SELECT min(fecha::timestamptz) FROM expenses), (SELECT min(fecha_emision::timestamptz) FROM purchase_invoices),
-		(SELECT min(created_at) FROM receipts))`).Scan(&primero); err != nil {
+	// El mismo primer mes que la cadena de meses cerrados y el aviso de los
+	// meses abiertos. Antes era otra cuenta, que leía los días (gastos,
+	// facturas de compra: las 0 del UTC) en hora argentina: lo del 1 de
+	// julio era del 30 de junio, y el selector ofrecía junio como primer mes
+	// (recorrido del cierre, 29/12/2026).
+	if r.PrimerMes, err = s.primerMesConMovimientos(ctx); err != nil {
 		return r, err
-	}
-	if primero != nil {
-		r.PrimerMes = primero.In(Argentina).Format("2006-01")
 	}
 	if r.TarjetasSinLiquidar, err = s.TarjetasSinLiquidar(ctx, ihasta); err != nil {
 		return r, err

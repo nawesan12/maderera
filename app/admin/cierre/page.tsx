@@ -1,5 +1,5 @@
 import { degradar } from "@/lib/degradar";
-import { AlertTriangle, ChevronDown, Download, Lock } from "lucide-react";
+import { AlertTriangle, ChevronDown, Download, Lock, LockOpen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaffRole } from "@/lib/dal/session";
@@ -74,6 +74,20 @@ export default async function CierrePage({
     aCerrar ? degradar("el cierre del mes anterior", () => resumenDelMes(aCerrar), null) : Promise.resolve(null),
   ]);
   const anteriorAbierto = aCerrar && anterior && !anterior.cerrado.cerrado ? aCerrar : null;
+  // Lo que es de otros meses va aparte, a la vista y arriba (la jornada del
+  // contador, 29/12/2026): un mes cerrado que esta versión calcula distinto,
+  // y los meses de antes que siguen abiertos (sin cerrarlos en orden, lo
+  // cerrado no queda protegido). Plegados entre los «antes de cerrar» de
+  // este mes, no se veían.
+  const deOtrosMeses = (clave: string) => clave === "meses-abiertos" || clave.startsWith("mes-cerrado-distinto");
+  const aparte = pendientes.filter((p) => deOtrosMeses(p.clave));
+  const avisos = pendientes.filter((p) => !deOtrosMeses(p.clave));
+  // «Resolver» lleva a otra pantalla, o a otro mes de esta (el mes de antes
+  // que sigue abierto); a este mismo, no resuelve nada.
+  const esEstaPantalla = (donde: string) => {
+    const [ruta, query] = donde.split("?");
+    return ruta === "/admin/cierre" && (new URLSearchParams(query).get("periodo") ?? periodo.clave) === periodo.clave;
+  };
   // Un mes terminado y abierto: el botón naranja es «Cerrar <mes>».
   const cerrable = !resumen.cerrado.cerrado && periodo.clave < hoyEnArgentina().slice(0, 7);
 
@@ -104,19 +118,14 @@ export default async function CierrePage({
           {/* «El contador me pide todo el mes» (casos de la dueña, 20): un
               .zip con las planillas de Excel, en un toque. */}
           {anteriorAbierto && (
-            <Link
-              href={`/admin/cierre?periodo=${anteriorAbierto}`}
-              className="boton-accion inline-flex h-11 items-center gap-1.5 rounded-lg px-4 text-base font-semibold"
-            >
+            <Link href={`/admin/cierre?periodo=${anteriorAbierto}`} className={boton({ tamano: "grande" })}>
               <Lock className="h-4 w-4" aria-hidden="true" />
               Cerrar {nombreDelMes(anteriorAbierto)}
             </Link>
           )}
           <a
             href={`/admin/cierre/paquete?periodo=${periodo.clave}`}
-            className={`${
-              anteriorAbierto || cerrable ? "tarjeta-hundida rounded-xl" : "boton-accion rounded-lg"
-            } inline-flex h-11 items-center gap-1.5 px-4 text-base font-semibold`}
+            className={boton({ tono: anteriorAbierto || cerrable ? "secundario" : "principal", tamano: "grande" })}
             data-paquete-del-mes
           >
             <Download className="h-4 w-4" aria-hidden="true" />
@@ -133,22 +142,56 @@ export default async function CierrePage({
                 : null
             }
             terminado={periodo.clave < hoyEnArgentina().slice(0, 7)}
-            pendientes={pendientes.length}
+            pendientes={avisos.length}
             puedeReabrir={!esContador}
           />
-          <ExportarAsientos
-            periodo={periodo.clave}
-            rotos={rotos.length}
-            // Un solo botón naranja: el principal es «Todo el mes para el
-            // contador» (o cerrar el mes), y el .zip ya lleva los asientos.
-            secundario
-          />
-          {/* Lo que pide el contador además de los asientos: quién debe y
-              desde cuándo, y a quién se le debe. Son de hoy, no del mes. */}
-          <Descarga href="/admin/cierre/deudores" texto="Deudores" />
-          <Descarga href="/admin/cierre/cuentas-a-pagar" texto="Cuentas a pagar" />
         </div>
       </header>
+
+      {aparte.map((p) => (
+        <section key={p.clave} className="tarjeta-atencion p-5" aria-labelledby={`aviso-${p.clave}`}>
+          <h2 id={`aviso-${p.clave}`} className="flex items-start gap-2 text-base font-semibold">
+            {p.clave === "meses-abiertos" ? (
+              <LockOpen className="estado-espera mt-0.5 h-5 w-5 shrink-0 text-[var(--estado-tinta)]" aria-hidden />
+            ) : (
+              <AlertTriangle className="estado-problema mt-0.5 h-5 w-5 shrink-0 text-[var(--estado-tinta)]" aria-hidden />
+            )}
+            {p.titulo}
+          </h2>
+          {p.detalle && <p className="mt-1 text-sm text-muted-foreground sm:pl-7">{p.detalle}</p>}
+          {/* Cada mes abierto es una acción: ir a cerrarlo. */}
+          {p.clave === "meses-abiertos" && p.casos && (
+            <div className="mt-3 flex flex-wrap gap-2 sm:pl-7">
+              {p.casos.map((c) => (
+                <Link key={c.donde} href={c.donde} className={boton({ tono: "secundario" })}>
+                  <Lock className="h-4 w-4" aria-hidden />
+                  {c.nombre}
+                </Link>
+              ))}
+            </div>
+          )}
+          {p.clave !== "meses-abiertos" && p.casos && p.casos.length > 0 && (
+            <ul className="mt-3 divide-y divide-linea sm:pl-7">
+              {p.casos.map((c, i) => (
+                <li key={`${c.nombre}-${i}`}>
+                  <Link
+                    href={c.donde}
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 text-sm hover:bg-hundida"
+                  >
+                    <span className="min-w-0">{c.nombre}</span>
+                    {c.importe !== undefined && (
+                      <span className="tabular shrink-0 font-semibold">
+                        {c.importe > 0 ? "+" : ""}
+                        {formatearMonto(c.importe)}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
 
       {rotos.length > 0 && (
         <section className="tarjeta overflow-hidden border-[var(--estado-borde)]">
@@ -382,24 +425,24 @@ export default async function CierrePage({
           del mes y plegado en un renglón por aviso: cada uno abre su
           detalle y sus casos uno por uno, con el importe y el enlace a
           cada uno (mes simulado, M2S4-013 y M2S3-045). */}
-      {pendientes.length > 0 && (
+      {avisos.length > 0 && (
         <details className="tarjeta group/pendientes overflow-hidden border-[var(--estado-borde)]">
           <summary className="estado-espera flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-[var(--estado-fondo)] px-5 py-3 [&::-webkit-details-marker]:hidden">
             <h2 className="text-base font-semibold">
               {/* Cerrado, «antes de cerrar» ya no es: son los que quedaron
                   (la jornada del contador, 27/12). */}
               {resumen.cerrado.cerrado
-                ? pendientes.length === 1
+                ? avisos.length === 1
                   ? "1 aviso quedó al cerrar"
-                  : `${pendientes.length} avisos quedaron al cerrar`
-                : pendientes.length === 1
+                  : `${avisos.length} avisos quedaron al cerrar`
+                : avisos.length === 1
                   ? "1 aviso antes de cerrar"
-                  : `${pendientes.length} avisos antes de cerrar`}
+                  : `${avisos.length} avisos antes de cerrar`}
             </h2>
             <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open/pendientes:rotate-180" aria-hidden />
           </summary>
           <ul className="divide-y divide-linea border-t border-linea">
-            {pendientes.map((p) => (
+            {avisos.map((p) => (
               <li key={p.clave} className="flex items-start gap-3 px-5 py-3">
                 <details className="group/aviso min-w-0 flex-1">
                   <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
@@ -452,7 +495,7 @@ export default async function CierrePage({
                 </details>
                 {/* Un «Resolver» que vuelve a esta misma pantalla no
                     resuelve nada: sin otro lugar, el aviso queda solo. */}
-                {p.donde.split("?")[0] !== "/admin/cierre" && entra(p.donde) && (
+                {!esEstaPantalla(p.donde) && entra(p.donde) && (
                   <Link
                     href={p.donde}
                     className={boton({ tono: "secundario" })}
@@ -462,7 +505,7 @@ export default async function CierrePage({
                 )}
                 {/* El contador mira y no cambia: sin «Resolver», el aviso no
                     decía quién lo arregla (la jornada del contador, 27/12). */}
-                {esContador && p.donde.split("?")[0] !== "/admin/cierre" && !entra(p.donde) && (
+                {esContador && !esEstaPantalla(p.donde) && !entra(p.donde) && (
                   <span className="mt-3 shrink-0 text-sm text-muted-foreground">Lo arregla administración</span>
                 )}
               </li>
@@ -544,6 +587,19 @@ export default async function CierrePage({
           recibos que paga ventas sin factura van en otro archivo, abajo de
           todo y lejos del botón del estudio, con la B en el nombre. Que un
           día se mande el equivocado tiene que costar. */}
+      {/* Cada planilla suelta, abajo: el .zip de arriba ya las lleva, y en
+          el teléfono eran tres renglones de botones antes del primer número
+          (la jornada del contador, 29/12/2026). Deudores y cuentas a pagar
+          son de hoy; los del .zip, del último día del mes. */}
+      <section className="tarjeta-hundida flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-4">
+        <h2 className="text-base font-semibold">Cada planilla por separado</h2>
+        <div className="flex flex-wrap gap-2">
+          <ExportarAsientos periodo={periodo.clave} rotos={rotos.length} secundario />
+          <Descarga href="/admin/cierre/deudores" texto="Deudores de hoy" />
+          <Descarga href="/admin/cierre/cuentas-a-pagar" texto="Cuentas a pagar de hoy" />
+        </div>
+      </section>
+
       {asientosB.length > 0 && (
         <section className="tarjeta-hundida flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-4">
           <div>
@@ -565,7 +621,7 @@ export default async function CierrePage({
           </div>
           <a
             href={`/admin/cierre/exportar?periodo=${periodo.clave}&circuito=negro`}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-background"
+            className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Download className="h-4 w-4" />
             {circuito === "sin_factura" ? "Asientos sin factura" : `Asientos ${etiquetasDelCircuito(circuito).negro}`}

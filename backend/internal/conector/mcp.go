@@ -141,6 +141,9 @@ func (s *Servicio) Todas() []Herramienta {
 	if s.fotos != nil {
 		out = append(out, herramientasDeFotos...)
 	}
+	if s.migracion != nil {
+		out = append(out, herramientasDeProductos...)
+	}
 	return out
 }
 

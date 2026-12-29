@@ -762,7 +762,8 @@ func correrAPI() error {
 		return err
 	}
 	con := conector.Nuevo(pool, sesiones, lim, log, cfg.Conector, cfg.Auth.URL, h, servicioDeReportes).ConContratos(contratos).
-		ConFotos(fotoslote.Nuevo(pool, subidas.Nuevo(cfg.Subidas), cfg.Subidas.CarpetaPrivada, log))
+		ConFotos(fotoslote.Nuevo(pool, subidas.Nuevo(cfg.Subidas), cfg.Subidas.CarpetaPrivada, log)).
+		ConProductos(migracion.Nuevo(poolMigracion, log).ConFotos(fotos.Nueva(cfg.Fotos, subidas.Nuevo(cfg.Subidas), log)))
 	if f := con.Faltan(); len(f) > 0 {
 		return fmt.Errorf("conector: herramientas sin su ruta en los contratos: %v", f)
 	}

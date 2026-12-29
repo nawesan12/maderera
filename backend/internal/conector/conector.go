@@ -46,6 +46,7 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/fotoslote"
 	"mjbj/internal/limites"
+	"mjbj/internal/migracion"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/reportes"
 	"mjbj/internal/sqlc"
@@ -90,6 +91,9 @@ type Servicio struct {
 	// fotos carga las fotos de los productos (fotos.go); nil: sin esas
 	// herramientas.
 	fotos *fotoslote.Servicio
+	// migracion es el importador de productos (productos.go); nil: sin esa
+	// herramienta.
+	migracion *migracion.Servicio
 	porRol
 }
 

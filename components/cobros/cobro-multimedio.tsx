@@ -98,6 +98,7 @@ export function CobroMultimedio({
   onTotal,
   onEfectivo,
   onPartibles,
+  deMasAFavor = false,
   delCliente = false,
 }: {
   /** Lo que se espera cobrar. Es lo que se propone en el primer renglón. */
@@ -116,6 +117,12 @@ export function CobroMultimedio({
    * lo de más de esos es vuelto, no queda a favor (Go, topeDelCobro).
    */
   onPartibles?: (hay: boolean) => void;
+  /**
+   * Lo de más queda a favor (el cobro desde la ficha, el pedido con cliente
+   * pagado con un cheque): se dice así y en amarillo, no en rojo como un
+   * error al lado del botón «Dejar $ X a favor».
+   */
+  deMasAFavor?: boolean;
   /** Lo llena el cliente en Mi cuenta: las etiquetas le hablan a él (H217). */
   delCliente?: boolean;
 }) {
@@ -350,12 +357,22 @@ export function CobroMultimedio({
         <p className="tabular text-base" aria-live="polite">
           Suma <strong>{formatearMonto(total)}</strong>
           {aCobrar > 0 && Math.abs(diferencia) >= 0.01 && (
-            <span className={diferencia > 0 ? "text-muted-foreground" : "estado-problema font-semibold"}>
+            <span
+              className={
+                diferencia > 0
+                  ? "text-muted-foreground"
+                  : deMasAFavor
+                    ? "estado-espera font-semibold"
+                    : "estado-problema font-semibold"
+              }
+            >
               {" · "}
               {diferencia > 0
                 ? // Un pago a cuenta es válido: lo que no se cobra queda debiendo, no «falta».
                   `quedan ${formatearMonto(diferencia)} por cobrar`
-                : `${formatearMonto(-diferencia)} más de lo que debe`}
+                : deMasAFavor
+                  ? `le quedan ${formatearMonto(-diferencia)} a favor`
+                  : `${formatearMonto(-diferencia)} más de lo que debe`}
             </span>
           )}
         </p>

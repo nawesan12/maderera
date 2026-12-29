@@ -316,6 +316,7 @@ export function DialogoCobro({
             onEfectivo={setConEfectivo}
             onPartibles={setPartibles}
             onTotal={setSuma}
+            deMasAFavor={deMas > 0 && !sobra}
           />
 
           {!orderId && !pedido && (

@@ -673,6 +673,14 @@ export function CancelarPedido({
             Lo del corte <span className="whitespace-nowrap">{cobradoAparte.numero}</span> se cobra en{" "}
             <span className="whitespace-nowrap">{cobradoAparte.cobraEn}</span>: primero cancelá{" "}
             <span className="whitespace-nowrap">{cobradoAparte.cobraEn}</span>.
+            {/* El camino, como «Ir al recibo»: el diálogo frenaba sin decir
+                dónde estaba el otro pedido (recorrido del 29/12). */}
+            <Link
+              href={`/admin/pedidos?buscar=${encodeURIComponent(cobradoAparte.cobraEn)}`}
+              className={boton({ tono: "secundario", tamano: "chico" }, "mt-2 flex w-fit")}
+            >
+              Ir a {cobradoAparte.cobraEn}
+            </Link>
           </p>
         ) : (
           !frenado &&

@@ -24,10 +24,34 @@ import { dejarBorrador } from "@/lib/whatsapp/borrador";
 const inicial: EstadoAccionPago = {};
 
 
-/** Lo que se le escribe al cliente que mandó el comprobante por WhatsApp; se puede cambiar antes de mandarlo. */
-function textoParaElCliente(acreditada: boolean, pedido: string | null, motivo: string) {
+/**
+ * Lo que se le escribe al cliente que mandó el comprobante por WhatsApp; se
+ * puede cambiar antes de mandarlo. Si entró otra cosa que lo que faltaba, lo
+ * dice: «¡Gracias!» a secas a quien sigue debiendo la mitad le hacía creer
+ * que estaba pagado (recorrido del 29/12).
+ */
+function textoParaElCliente(
+  acreditada: boolean,
+  pedido: string | null,
+  motivo: string,
+  cuentas?: { entro: number; falta: number | null | undefined; conCliente: boolean },
+) {
   const de = pedido ? ` del pedido *${pedido}*` : "";
-  if (acreditada) return `Se acreditó tu transferencia${de}. ¡Gracias!`;
+  if (acreditada) {
+    const resto =
+      cuentas && cuentas.entro > 0 && cuentas.falta !== null && cuentas.falta !== undefined
+        ? Math.round((cuentas.entro - Math.max(cuentas.falta, 0)) * 100) / 100
+        : 0;
+    const monto = cuentas && cuentas.entro > 0 ? ` de ${formatearImporte(cuentas.entro).replace(/\u00a0/g, " ")}` : "";
+    const importe = (n: number) => formatearImporte(n).replace(/\u00a0/g, " ");
+    if (resto < -0.005) return `Se acreditó tu transferencia${monto}${de}. Falta pagar ${importe(-resto)}.`;
+    if (resto > 0.005) {
+      return cuentas?.conCliente
+        ? `Se acreditó tu transferencia${monto}${de}. Te quedan ${importe(resto)} a favor en tu cuenta. ¡Gracias!`
+        : `Se acreditó tu transferencia${monto}${de}. Vinieron ${importe(resto)} de más: te escribimos para devolvértelos.`;
+    }
+    return `Se acreditó tu transferencia${de}. ¡Gracias!`;
+  }
   const porque = motivo.trim() ? ` (${motivo.trim().replace(/\.$/, "")})` : "";
   return `No pudimos acreditar la transferencia${de}${porque}. Fijate el comprobante y mandanos otro por acá.`;
 }
@@ -102,6 +126,11 @@ export function AccionesCobro({
   const idForm = useId();
   const entroIlegible = importeIlegible(entro) || !(importeDelCampo(entro) > 0);
   const consecuencia = corrige ? loQueQueda(importeDelCampo(entro), falta, { pedido, conCliente }) : null;
+  // Lo de más de un pedido sin cliente hay que devolverlo: pide atención.
+  const hayQueDevolver =
+    !conCliente && falta !== null && falta !== undefined && importeDelCampo(entro) - Math.max(falta, 0) > 0.005;
+  // El botón apagado dice por qué, al lado: vacío o en cero no decía nada.
+  const faltaElImporte = corrige && !importeIlegible(entro) && !(importeDelCampo(entro) > 0);
   const [resultado, conciliar, conciliando] = useActionState(
     async (previo: EstadoAccionPago, formData: FormData) => {
       const r = await conciliarTransferencia(previo, formData);
@@ -112,7 +141,18 @@ export function AccionesCobro({
        */
       if (r.ok) {
         setRechazando(false);
-        const texto = whatsapp ? textoParaElCliente(formData.get("decision") === "aprobar", whatsapp.pedido, String(formData.get("motivo") ?? "")) : null;
+        const texto = whatsapp
+          ? textoParaElCliente(formData.get("decision") === "aprobar", whatsapp.pedido, String(formData.get("motivo") ?? ""), {
+              entro: corrige ? importeDelCampo(String(formData.get("importe") ?? "")) : 0,
+              falta,
+              conCliente,
+            })
+          : null;
+        // Lo de más de la transferencia (a favor o para devolver), o lo que
+        // queda debiendo, aparte y en amarillo: pegado al verde del éxito no
+        // se lee. Va antes que el verde: el último queda adelante, y el
+        // amarillo tapaba «Avisarle por WhatsApp» (recorrido del 29/12).
+        if (r.aviso) toast.warning(r.aviso, { duration: 15_000 });
         toast.success(
           r.ok,
           whatsapp && texto
@@ -130,9 +170,7 @@ export function AccionesCobro({
               }
             : undefined,
         );
-        // Lo de más de la transferencia (a favor o para devolver), aparte y
-        // en amarillo: pegado al verde del éxito no se lee.
-        if (r.aviso) toast.warning(r.aviso, { duration: 15_000 });
+
       }
       return r;
     },
@@ -143,12 +181,14 @@ export function AccionesCobro({
     inicial,
   );
 
-  const errorFuera = rechazando ? undefined : resultado.error;
+  // El error de acreditar va adentro del bloque de la confirmación, al lado
+  // del botón que lo dio; el del rechazo, en el diálogo.
+  const errorFuera = rechazando || confirmando ? undefined : resultado.error;
   const mensaje = errorFuera ?? consulta.error ?? consulta.ok;
   const esError = Boolean(errorFuera ?? consulta.error);
 
   return (
-    <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+    <div className={`flex w-full flex-wrap items-center justify-end gap-2 ${confirmando ? "" : "sm:w-auto"}`}>
       {comprobanteUrl && (
         <a
           href={comprobanteUrl}
@@ -161,40 +201,82 @@ export function AccionesCobro({
         </a>
       )}
 
-      {/* La pregunta antes de acreditar, en su propio renglón: metida arriba
-          del botón empujaba «Acreditar» para abajo y quedaba en una columna
-          angosta, en rojo aunque dejar a favor no sea un error. */}
+      {/*
+        Antes de acreditar, un solo bloque debajo del renglón: la
+        pregunta, lo que entró al banco con lo que pasa, y los botones
+        debajo. Repartido en el renglón, la pregunta quedaba sola a la
+        derecha, el campo al medio y «Sí, acreditar» pegado al campo
+        (recorrido del 29/12).
+      */}
       {estado === "en_revision" && !pedidoCancelado && confirmando && (
-        <p
-          role="alert"
-          className={`${revisar ? "estado-espera rounded-lg bg-[var(--estado-fondo)] px-3 py-2 text-[var(--estado-tinta)]" : "sm:text-right"} order-first basis-full text-base font-medium`}
-        >
-          {revisar ?? "¿Ya viste la plata en el banco?"}
-        </p>
-      )}
-
-      {estado === "en_revision" && !pedidoCancelado && confirmando && corrige && (
-        <div className="order-first basis-full sm:max-w-xs sm:basis-auto">
-          <label htmlFor={idEntro} className="block text-base font-medium">
-            Lo que entró al banco
-          </label>
-          <CampoImporte
-            id={idEntro}
-            form={idForm}
-            name="importe"
-            autoFocus
-            valor={entro}
-            alCambiar={setEntro}
-            aria-describedby={`${idEntro}-ref`}
-            className="tabular mt-1 h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
-          />
-          <p id={`${idEntro}-ref`} className="tabular mt-1 text-sm text-muted-foreground">
-            Informó {formatearImporte(informado ?? 0)}
-            {falta !== null && falta !== undefined && falta > 0.005
-              ? ` · ${pedido ? "falta" : "debe"} ${formatearImporte(falta)}`
-              : ""}
+        <div className="order-last basis-full space-y-3 rounded-xl bg-hundida p-4">
+          <p
+            role="alert"
+            className={`${revisar ? "estado-espera rounded-lg bg-[var(--estado-fondo)] px-3 py-2 text-[var(--estado-tinta)]" : ""} text-base font-semibold`}
+          >
+            {revisar ?? "¿Ya viste la plata en el banco?"}
           </p>
-          {consecuencia && <p className="mt-1 text-base font-medium">{consecuencia}</p>}
+          {corrige && (
+            <div className="max-w-md">
+              <label htmlFor={idEntro} className="block text-base font-medium">
+                Lo que entró al banco
+              </label>
+              <CampoImporte
+                id={idEntro}
+                form={idForm}
+                name="importe"
+                autoFocus
+                valor={entro}
+                alCambiar={setEntro}
+                aria-describedby={`${idEntro}-ref ${idEntro}-pasa`}
+                className="tabular mt-1 h-11 w-full rounded-lg border border-linea bg-background px-3 text-base"
+              />
+              <p id={`${idEntro}-ref`} className="tabular mt-1 text-sm text-muted-foreground">
+                Informó {formatearImporte(informado ?? 0)}
+                {falta !== null && falta !== undefined && falta > 0.005
+                  ? ` · ${pedido ? "falta" : "debe"} ${formatearImporte(falta)}`
+                  : ""}
+              </p>
+            </div>
+          )}
+          {corrige && (consecuencia || faltaElImporte) && (
+            <p
+              id={`${idEntro}-pasa`}
+              aria-live="polite"
+              className={`${hayQueDevolver && consecuencia ? "estado-espera" : "estado-info"} max-w-md rounded-lg bg-[var(--estado-fondo)] px-3 py-2 text-base font-medium text-[var(--estado-tinta)]`}
+            >
+              {consecuencia ?? "Poné lo que entró al banco."}
+            </p>
+          )}
+          {resultado.error && !rechazando && (
+            <p role="alert" className="estado-problema text-base font-medium">
+              {resultado.error}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              form={idForm}
+              disabled={conciliando || (corrige && entroIlegible)}
+              title={corrige && entroIlegible ? "Poné lo que entró al banco" : undefined}
+              className={boton({ tamano: "grande" })}
+            >
+              {conciliando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {revisar ? "Acreditar igual" : "Sí, acreditar"}
+            </button>
+            {!conciliando && (
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmando(false);
+                  setEntro(importeParaElCampo(informado ?? null));
+                }}
+                className={boton({ tono: "secundario", tamano: "grande" })}
+              >
+                Volver
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -214,33 +296,14 @@ export function AccionesCobro({
           >
             <input type="hidden" name="pagoId" value={pagoId} />
             <input type="hidden" name="decision" value="aprobar" />
-            <button
-              type="submit"
-              disabled={conciliando || (confirmando && corrige && entroIlegible)}
-              title={confirmando && corrige && entroIlegible ? "Poné lo que entró al banco" : undefined}
-              className={boton({ tamano: "chico" })}
-            >
-              {conciliando ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
+            {/* Confirmando, el botón va en el bloque de arriba (form={idForm}). */}
+            {!confirmando && (
+              <button type="submit" disabled={conciliando} className={boton({ tamano: "chico" })}>
                 <Check className="h-4 w-4" />
-              )}
-              {confirmando ? (revisar ? "Acreditar igual" : "Sí, acreditar") : "Acreditar"}
-            </button>
+                Acreditar
+              </button>
+            )}
           </form>
-
-          {confirmando && !conciliando && (
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmando(false);
-                setEntro(importeParaElCampo(informado ?? null));
-              }}
-              className={boton({ tono: "fantasma", tamano: "chico" })}
-            >
-              Volver
-            </button>
-          )}
 
           <button
             type="button"

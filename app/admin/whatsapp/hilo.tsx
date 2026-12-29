@@ -118,8 +118,17 @@ export function Hilo({
   // (revisión de seguridad del 29/12).
   useEffect(() => {
     const borrador = tomarBorrador(detalle.id);
+    if (!borrador) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage existe recién en el navegador
-    if (borrador) setTexto(borrador);
+    setTexto(borrador);
+    // Con el foco al final: se revisa y se manda con Enter, sin buscar el
+    // campo (recorrido del 29/12: abría con el mensaje y el foco en nada).
+    requestAnimationFrame(() => {
+      const campo = campoRef.current;
+      if (!campo) return;
+      campo.focus();
+      campo.setSelectionRange(campo.value.length, campo.value.length);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrirla (la charla cambia con `key`)
   }, []);
   const [, iniciarRespuesta] = useTransition();

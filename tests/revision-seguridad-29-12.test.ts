@@ -69,7 +69,9 @@ describe("lo que queda al acreditar lo que entró al banco", () => {
       "Son $\u00a010.000 de más y el pedido no tiene cliente: hay que devolvérselos.",
     );
     expect(loQueQueda(100000, 204732, { pedido: "PED-1", conCliente: true })).toBe("PED-1 queda debiendo $\u00a0104.732.");
-    expect(loQueQueda(204732, 204732, { pedido: "PED-1", conCliente: true })).toBeNull();
+    expect(loQueQueda(204732, 204732, { pedido: "PED-1", conCliente: true })).toBe("PED-1 queda pagado.");
+    expect(loQueQueda(100000, 204732, { pedido: null, conCliente: true })).toBe("Sigue debiendo $\u00a0104.732 en la cuenta corriente.");
+    expect(loQueQueda(204732, 204732, { pedido: null, conCliente: true })).toBe("La cuenta corriente queda en cero.");
     // Sin deuda (saldo a favor), todo lo que entró es de más.
     expect(loQueQueda(5000, -3000, { pedido: null, conCliente: true })).toBe("Le quedan $\u00a05.000 a favor en la cuenta corriente.");
   });

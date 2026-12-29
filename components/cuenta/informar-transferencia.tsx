@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition, type FormEvent } from "react";
+import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
 import { AlertCircle, Check, Loader2, Upload } from "lucide-react";
 import { subirComprobante, type EstadoPago } from "@/app/(public)/pago-actions";
 import type { DatosParaTransferir } from "@/lib/dal/pagos";
@@ -11,9 +11,8 @@ import { BotonWhatsapp } from "@/components/whatsapp/boton";
 
 import { boton } from "@/components/ui/boton";
 import { Input } from "@/components/ui/input";
-import { formatearPrecio, importeDelCampo, importeParaElCampo } from "@/lib/formato";
-import { topeDeLoInformado } from "@/lib/pagos/tope";
-import { rellenar } from "@/lib/sitio/editables/rellenar";
+import { importeParaElCampo } from "@/lib/formato";
+import { fueraDelTope as pasaElTope, type FueraDelTope } from "@/lib/pagos/tope-aviso";
 import type { PAGO, TextosDe } from "@/lib/sitio/editables/compra";
 const inicial: EstadoPago = {};
 const subir = sinRomper(subirComprobante);
@@ -35,8 +34,11 @@ export function InformarTransferencia({
   pedirDatos,
   falta,
   textos,
+  whatsapp = null,
 }: {
   numero: string;
+  /** El número de WhatsApp de la casa, en dígitos: para avisar lo que pasa el tope. */
+  whatsapp?: string | null;
   banco: DatosParaTransferir | null;
   /**
    * WhatsApp para pedir la cuenta cuando la casa no cargó los datos
@@ -50,11 +52,12 @@ export function InformarTransferencia({
    * Go lo toma por lo que falta.
    */
   falta: number | null;
-  textos: Pick<TextosDe<typeof PAGO>, "cuanto" | "cuantoAyuda" | "tope">;
+  textos: Pick<TextosDe<typeof PAGO>, "cuanto" | "cuantoAyuda" | "tope" | "topeAvisar" | "topeMensaje">;
 }) {
   const [estado, accion] = useActionState(subir, inicial);
   const [enviando, empezar] = useTransition();
-  const [fueraDelTope, setFueraDelTope] = useState<string | null>(null);
+  const [fueraDelTope, setFueraDelTope] = useState<FueraDelTope | null>(null);
+  const campoMonto = useRef<HTMLInputElement>(null);
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -62,14 +65,17 @@ export function InformarTransferencia({
     // Más que el tope lo carga la casa (Go lo frena igual): se avisa antes
     // de subir el archivo.
     if (falta !== null && falta > 0) {
-      const tope = topeDeLoInformado(falta);
-      const fuera = importeDelCampo(String(datos.get("monto") ?? "")) > tope + 0.005;
-      setFueraDelTope(fuera ? rellenar(textos.tope, { monto: formatearPrecio(tope) }) : null);
-      if (fuera) return;
+      const fuera = pasaElTope(String(datos.get("monto") ?? ""), falta, { numero, whatsapp, textos });
+      setFueraDelTope(fuera);
+      if (fuera) {
+        // De vuelta al importe: es lo que hay que corregir (o avisar).
+        campoMonto.current?.focus();
+        return;
+      }
     }
     empezar(() => accion(datos));
   }
-  const error = fueraDelTope ?? estado.error;
+  const error = fueraDelTope?.aviso ?? estado.error;
 
   if (estado.ok) {
     return (
@@ -99,6 +105,7 @@ export function InformarTransferencia({
               {textos.cuanto}
             </label>
             <Input
+              ref={campoMonto}
               id={`monto-${numero}`}
               name="monto"
               inputMode="decimal"
@@ -126,13 +133,17 @@ export function InformarTransferencia({
           required
         />
         {error && (
-          <p
-            role="alert"
-            className="estado-problema flex items-start gap-2 rounded-lg bg-[var(--estado-fondo)] p-3 text-sm"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            {error}
-          </p>
+          <div role="alert" className="estado-problema space-y-3 rounded-lg bg-[var(--estado-fondo)] p-3 text-sm">
+            <p className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              {error}
+            </p>
+            {fueraDelTope?.enlace && (
+              <BotonWhatsapp enlace={fueraDelTope.enlace} className="w-full">
+                {textos.topeAvisar}
+              </BotonWhatsapp>
+            )}
+          </div>
         )}
         <button
           type="submit"

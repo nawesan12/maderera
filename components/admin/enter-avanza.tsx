@@ -24,6 +24,25 @@ export function camposDelFormulario(
   );
 }
 
+/**
+ * El formulario de un campo: el de adentro, o el que nombra con `form="…"`
+ * («Lo que entró al banco» en Cobranzas vive fuera de su formulario, y
+ * Ctrl + Enter no hacía nada).
+ */
+function formularioDe(objetivo: EventTarget | null): HTMLFormElement | null {
+  if (!(objetivo instanceof HTMLElement)) return null;
+  const propio = (objetivo as HTMLInputElement).form;
+  return propio instanceof HTMLFormElement ? propio : objetivo.closest("form");
+}
+
+/** El primer botón que envía el formulario, esté adentro o lo nombre con `form="…"`. */
+function botonDeEnviar(formulario: HTMLFormElement): HTMLButtonElement | null {
+  for (const el of Array.from(formulario.elements)) {
+    if (el instanceof HTMLButtonElement && el.type === "submit") return el;
+  }
+  return null;
+}
+
 /** Pone el foco en un campo y deja su valor seleccionado. */
 export function enfocarCampo(siguiente: HTMLElement) {
   siguiente.focus();
@@ -66,9 +85,9 @@ export function EnterAvanza() {
       if (evento.key !== "Enter") return;
       // Ctrl + Enter envía el formulario, como cobra en el mostrador.
       if (enviaConCtrlEnter(evento)) {
-        const destino = evento.target instanceof HTMLElement ? evento.target.closest("form") : null;
+        const destino = formularioDe(evento.target);
         // Un botón de enviar apagado no se saltea: requestSubmit mandaría igual.
-        const boton = destino?.querySelector<HTMLButtonElement>("button[type=submit], button:not([type])");
+        const boton = destino ? botonDeEnviar(destino) : null;
         if (destino && boton && !boton.disabled) {
           evento.preventDefault();
           destino.requestSubmit(boton);

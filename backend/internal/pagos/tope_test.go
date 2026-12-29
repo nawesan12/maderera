@@ -98,6 +98,9 @@ func TestElDepositoNoInformaTransferencias(t *testing.T) {
 	if got := estadoDelError(err); got != http.StatusForbidden {
 		t.Errorf("el depósito informó una transferencia: %d %v", got, textoDelError(err))
 	}
+	if got := textoDelError(err); !strings.Contains(got, "pasale el comprobante") {
+		t.Errorf("el depósito no sabe qué hacer: %q", got)
+	}
 	if n := e.numero(t, `select count(*)::float8 from payments where order_id = $1`, pedido); n != 0 {
 		t.Errorf("quedaron %v transferencias", n)
 	}
@@ -229,5 +232,27 @@ func TestLaConciliacionAcreditaLoQueEntroAlBanco(t *testing.T) {
 		values ($1, 'deuda', 'demo', 1000, 'en_revision') returning id`, cliente)
 	if _, err := e.s.ConciliarPor(ctx, ses, mp, "aprobar", nil, importe(900)); estadoDelError(err) != http.StatusUnprocessableEntity {
 		t.Errorf("se corrigió un cobro de Mercado Pago: %v", textoDelError(err))
+	}
+}
+
+// **Acreditar a mano un cobro de Mercado Pago en revisión** (recorrido del
+// 29/12): la conciliación le pisaba el id de Mercado Pago con «manual-…» y
+// el medio con «Transferencia», y el aviso decía «Transferencia de …».
+func TestAcreditarAManoUnCobroDeMercadoPago(t *testing.T) {
+	e := armar(t, false)
+	ctx := context.Background()
+	ses := e.vendedora(t, "marina@prueba.test")
+	pedido, _ := e.pedido(t, "PED-3230")
+	pago := e.id(t, `insert into payments (order_id, tipo, proveedor, proveedor_payment_id, medio, monto, estado)
+		values ($1, 'pedido', 'mercado_pago', '987654321', 'visa', 204732, 'en_revision') returning id`, pedido)
+	r, err := e.s.ConciliarPor(ctx, ses, pago, "aprobar", nil, nil)
+	if err != nil {
+		t.Fatal(textoDelError(err))
+	}
+	if !strings.HasPrefix(r.Ok, "Cobro de Mercado Pago por $\u00a0204.732 de PED-3230") || strings.Contains(r.Ok, "Transferencia") {
+		t.Errorf("el aviso: %q", r.Ok)
+	}
+	if got := e.texto(t, `select proveedor_payment_id || '·' || medio || '·' || estado::text from payments where id = $1`, pago); got != "987654321·visa·aprobado" {
+		t.Errorf("el cobro quedó %q (quiere 987654321·visa·aprobado)", got)
 	}
 }

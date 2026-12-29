@@ -207,6 +207,13 @@ export const PAGO = {
     "Si transferiste más de {monto}, avisanos por WhatsApp y lo cargamos nosotros.",
     "{monto} es lo más que se puede informar: el doble de lo que falta, o lo que falta más $ 500.000 (lo que sea menor).",
   ),
+  topeAvisar: c("pago.tope-avisar", "Si informa más de lo que se puede: botón", "Avisar por WhatsApp"),
+  topeMensaje: c(
+    "pago.tope-mensaje",
+    "Si informa más de lo que se puede: mensaje de WhatsApp",
+    "Hola! Transferí {monto} por el pedido {numero}. Les mando el comprobante.",
+    "{monto} es lo que escribió; {numero}, el del pedido.",
+  ),
   comprobante: c("pago.comprobante", "Campo del comprobante", "Subí el comprobante"),
   comprobanteAyuda: c("pago.comprobante-ayuda", "Debajo del comprobante", "Imagen o PDF. Lo verificamos contra el extracto antes de confirmar."),
   subiendo: c("pago.subiendo", "Mientras sube", "Subiendo…"),

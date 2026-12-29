@@ -541,7 +541,8 @@ func (a *API) CargarCheque(ctx context.Context, r cuentasapi.CargarChequeRequest
 		CustomerID: texto(b.CustomerId), Circuito: texto(b.Circuito), Notas: texto(b.Notas)}); err != nil {
 		return nil, err
 	}
-	return mensaje("Cheque cargado."), nil
+	// Con el número, como dice el glosario que avisa lo hecho.
+	return mensaje("Cheque N° " + strings.TrimSpace(texto(b.Numero)) + " cargado."), nil
 }
 
 func (a *API) CambiarEstadoDeCheque(ctx context.Context, r cuentasapi.CambiarEstadoDeChequeRequestObject) (cuentasapi.CambiarEstadoDeChequeResponseObject, error) {

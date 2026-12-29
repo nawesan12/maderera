@@ -724,9 +724,9 @@ func (s *Servicio) CargarFactura(ctx context.Context, ses *auth.Sesion, m map[st
 func revisarAplicacion(ctx context.Context, tx pgx.Tx, factura, proveedor string, total float64) error {
 	var dueno, tipo string
 	var anulada bool
-	var ftotal, aplicado jsmath.Num
-	err := tx.QueryRow(ctx, `SELECT f.supplier_id, f.tipo::text, f.anulada_at IS NOT NULL, f.total, `+AplicadoA("f")+`
-		FROM purchase_invoices f WHERE f.id = $1 FOR UPDATE`, factura).Scan(&dueno, &tipo, &anulada, &ftotal, &aplicado)
+	var ftotal jsmath.Num
+	err := tx.QueryRow(ctx, `SELECT f.supplier_id, f.tipo::text, f.anulada_at IS NOT NULL, f.total
+		FROM purchase_invoices f WHERE f.id = $1 FOR UPDATE`, factura).Scan(&dueno, &tipo, &anulada, &ftotal)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && dueno != proveedor {
 		return fallo("Esa factura no es de este proveedor.")
 	}
@@ -739,7 +739,11 @@ func revisarAplicacion(ctx context.Context, tx pgx.Tx, factura, proveedor string
 	if strings.HasPrefix(tipo, "nota_credito") {
 		return fallo("Una nota de crédito se aplica a una factura, no a otra nota de crédito.")
 	}
-	saldo := SaldoDeFactura(ftotal.F(), aplicado.F())
+	aplicado, err := aplicadoTrasTomar(ctx, tx, factura)
+	if err != nil {
+		return err
+	}
+	saldo := SaldoDeFactura(ftotal.F(), aplicado)
 	if total-saldo > 0.009 {
 		return fallo("La nota de crédito es de " + Monto(total) + " y a esa factura le faltan " + Monto(saldo) + ".")
 	}
@@ -882,13 +886,27 @@ func bloquearFactura(ctx context.Context, tx pgx.Tx, id string) (facturaBloquead
 		return f, err
 	}
 	f.total, f.anulada = float64(total), anulada != nil
-	var pagado jsmath.Num
-	if err := tx.QueryRow(ctx, `SELECT `+AplicadoA("f")+` FROM purchase_invoices f WHERE f.id = $1`, id).
-		Scan(&pagado); err != nil {
-		return f, err
-	}
-	f.pagado = float64(pagado)
-	return f, nil
+	f.pagado, err = aplicadoTrasTomar(ctx, tx, id)
+	return f, err
+}
+
+// aplicadoTrasTomar es lo aplicado a una factura que la transacción ya tomó
+// (FOR UPDATE), leído en una sentencia aparte. En la misma sentencia que la
+// toma no sirve: en READ COMMITTED, la que esperó el candado lee las otras
+// tablas (los pagos, las notas, los ajustes) con la foto de antes de
+// esperar, y no ve lo que grabó la que lo tenía (revisión del 29/12: una
+// nota y un pago de $121.000 a la vez pagaban dos veces la factura).
+func aplicadoTrasTomar(ctx context.Context, tx pgx.Tx, id string) (float64, error) {
+	var aplicado jsmath.Num
+	err := tx.QueryRow(ctx, `SELECT `+AplicadoA("f")+` FROM purchase_invoices f WHERE f.id = $1`, id).Scan(&aplicado)
+	return float64(aplicado), err
+}
+
+// cubiertoTrasTomar es lo mismo para un ajuste que subió la deuda.
+func cubiertoTrasTomar(ctx context.Context, tx pgx.Tx, id string) (float64, error) {
+	var cubierto jsmath.Num
+	err := tx.QueryRow(ctx, `SELECT `+ImputadoAlAjuste("m")+` FROM supplier_movements m WHERE m.id = $1`, id).Scan(&cubierto)
+	return float64(cubierto), err
 }
 
 // loQueCargo es lo que la factura movió en la cuenta del proveedor: la suma
@@ -957,12 +975,16 @@ func (s *Servicio) CorregirFactura(ctx context.Context, ses *auth.Sesion, id str
 	}
 	var antes facturaBloqueada
 	var diferencia float64
+	var mesAntes string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		f, err := bloquearFactura(ctx, tx, id)
 		if err != nil {
 			return err
 		}
 		antes = f
+		if err := tx.QueryRow(ctx, `SELECT mes_de_dia(fecha_emision) FROM purchase_invoices WHERE id = $1`, id).Scan(&mesAntes); err != nil {
+			return err
+		}
 		if f.anulada {
 			return fallo("Esa factura está anulada: no se corrige.")
 		}
@@ -974,6 +996,25 @@ func (s *Servicio) CorregirFactura(ctx context.Context, ses *auth.Sesion, id str
 		}
 		if f.pagado > 0 && strings.HasPrefix(d.Tipo, "nota_credito") {
 			return fallo("Esa factura ya tiene pagos aplicados: no puede pasar a ser una nota de crédito.")
+		}
+		// Al revés (revisión del 29/12): una nota aplicada a una factura, o
+		// que devolvió mercadería, que deja de ser nota dejaba la aplicación
+		// o la devolución puestas con un comprobante que ahora suma deuda.
+		if strings.HasPrefix(f.tipo, "nota_credito") && !strings.HasPrefix(d.Tipo, "nota_credito") {
+			var aplicadaA *string
+			var devolvio bool
+			if err := tx.QueryRow(ctx, `
+				SELECT (SELECT lpad(a.punto_venta::text, 4, '0') || '-' || lpad(a.numero::text, 8, '0') FROM purchase_invoices a WHERE a.id = n.aplica_a_id),
+				  EXISTS (SELECT 1 FROM purchase_return_items d WHERE d.purchase_invoice_id = n.id)
+				FROM purchase_invoices n WHERE n.id = $1`, id).Scan(&aplicadaA, &devolvio); err != nil {
+				return err
+			}
+			if aplicadaA != nil {
+				return fallo("Esa nota de crédito está aplicada a la factura " + *aplicadaA + ": no puede pasar a ser otro comprobante. Si de verdad era una factura, anulala y cargala de nuevo.")
+			}
+			if devolvio {
+				return fallo("Esa nota de crédito devolvió mercadería: no puede pasar a ser otro comprobante. Si de verdad era una factura, anulala (vuelve la mercadería al stock) y cargala de nuevo.")
+			}
 		}
 		if f.pagado-total > 0.01 {
 			return fallo("Ya se le pagaron " + Monto(f.pagado) + " a esta factura: el total no puede quedar por debajo.")
@@ -1026,6 +1067,9 @@ func (s *Servicio) CorregirFactura(ctx context.Context, ses *auth.Sesion, id str
 			"Corrección de la factura: "+motivo, ses.UserID, id)
 		return err
 	})
+	if mes, cerrado := plataforma.MesCerrado(err); cerrado {
+		return "", fallo(mensajeDeCompraCerrada(antes.tipo, mes, mes == mesAntes))
+	}
 	if err != nil {
 		return "", errorDeFactura(err)
 	}
@@ -1043,6 +1087,24 @@ func (s *Servicio) CorregirFactura(ctx context.Context, ses *auth.Sesion, id str
 		return "Factura corregida.", nil
 	}
 	return "Factura corregida: la cuenta de " + antes.proveedor + " se ajustó en " + Monto(diferencia) + ".", nil
+}
+
+// mensajeDeCompraCerrada es el porqué de una corrección que el candado del
+// mes cerrado frenó (01310), con el camino correcto: lo fiscal de un mes que
+// ya tiene el estudio no se reescribe; si vino mal, va un comprobante nuevo
+// con fecha de hoy.
+func mensajeDeCompraCerrada(tipo, mes string, eraDeEseMes bool) string {
+	cual := "La factura"
+	if strings.HasPrefix(tipo, "nota_credito") {
+		cual = "La nota de crédito"
+	} else if strings.HasPrefix(tipo, "nota_debito") {
+		cual = "La nota de débito"
+	}
+	if !eraDeEseMes {
+		return "La fecha nueva es de " + plataforma.NombreDelMes(mes) + ", que está cerrado: el comprobante no puede pasar a ese mes."
+	}
+	return cual + " es de " + plataforma.NombreDelMes(mes) + ", que está cerrado: el tipo, los importes, el CAE y el número ya los tiene el estudio. " +
+		"Si vino mal, pedile al proveedor una nota de crédito o de débito y cargala con fecha de hoy."
 }
 
 // AnularFactura deshace una factura cargada por error, con el molde de

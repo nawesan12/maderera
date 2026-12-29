@@ -45,12 +45,14 @@ export function ConectarClaude({ direccion, conClaudeCode = false }: { direccion
 
   const comando = `claude mcp add --transport http mjbj ${direccion}`;
   return (
-    <div className="tarjeta space-y-5 p-5">
+    // Medidas por el ancho de la tarjeta y no de la pantalla: en Mi cuenta
+    // la columna es angosta aunque la pantalla sea grande.
+    <div className="tarjeta @container space-y-5 p-5">
       <div className="space-y-2">
         <p className="text-sm font-semibold uppercase tracking-wide text-texto-2" id="titulo-direccion">
           La dirección
         </p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+        <div className="flex flex-col gap-2 @md:flex-row @md:items-stretch">
           <output
             aria-labelledby="titulo-direccion"
             className="tarjeta-hundida min-w-0 flex-1 select-all break-all rounded-lg px-4 py-3 font-mono text-lg"
@@ -60,14 +62,14 @@ export function ConectarClaude({ direccion, conClaudeCode = false }: { direccion
           <button
             type="button"
             onClick={() => copiar(direccion)}
-            className={boton({ tono: "principal", tamano: "grande" }, "sm:w-36")}
+            className={boton({ tono: "principal", tamano: "grande" }, "@md:w-36")}
           >
             {copiado === direccion ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
             {copiado === direccion ? "Copiada" : "Copiar"}
           </button>
         </div>
       </div>
-      <ol className="grid gap-3 sm:grid-cols-3">
+      <ol className="grid gap-3 @2xl:grid-cols-3">
         {[
           ["En claude.ai", "Configuración → Conectores → Agregar conector personalizado"],
           ["Pegá la dirección", "Ponele de nombre Maderera y tocá Agregar"],
@@ -88,7 +90,7 @@ export function ConectarClaude({ direccion, conClaudeCode = false }: { direccion
         ))}
       </ol>
       {conClaudeCode && (
-        <div className="flex flex-col gap-2 border-t border-linea-suave pt-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 border-t border-linea-suave pt-4 @2xl:flex-row @2xl:items-center">
           <p className="shrink-0 text-base font-semibold">En Claude Code</p>
           <code className="min-w-0 flex-1 break-all rounded-lg bg-hundida px-3 py-2 font-mono text-sm">{comando}</code>
           <button type="button" onClick={() => copiar(comando)} className={boton({ tono: "secundario", tamano: "normal" })}>
@@ -140,7 +142,7 @@ export function ConexionesConClaude({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       {activas.length === 0 ? (
         <div className="tarjeta flex items-center gap-4 p-5">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-hundida">
@@ -149,7 +151,7 @@ export function ConexionesConClaude({
           <p className="text-lg text-texto-2">{vacio}</p>
         </div>
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid gap-3 @3xl:grid-cols-2">
           {activas.map((c) => (
             <li key={c.id} className="tarjeta flex flex-col gap-4 p-5">
               <div className="flex items-start gap-4">
@@ -162,7 +164,7 @@ export function ConexionesConClaude({
                     <span className={pastilla("ok")}>Conectado</span>
                   </div>
                   {conPersona && <p className="text-base text-texto-2">{c.app}</p>}
-                  <dl className="tabular mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-base">
+                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-base">
                     <dt className="text-texto-2">Desde</dt>
                     <dd>{fechaLarga.format(new Date(c.creada))}</dd>
                     <dt className="text-texto-2">Último uso</dt>
@@ -177,7 +179,7 @@ export function ConexionesConClaude({
                     setError(null);
                     setCual(c);
                   }}
-                  className={boton({ tono: "secundario", tamano: "grande" }, "w-full sm:w-auto")}
+                  className={boton({ tono: "secundario", tamano: "grande" }, "w-full @md:w-auto")}
                 >
                   <Unplug className="h-5 w-5" />
                   Desconectar
@@ -198,7 +200,7 @@ export function ConexionesConClaude({
                 <span className="font-medium">
                   {conPersona ? `${c.persona} · ${c.app}` : c.app}
                 </span>
-                <span className="tabular text-texto-2">
+                <span className="text-texto-2">
                   {c.cortada ? `Cortada ${haceCuanto(new Date(c.cortada))}` : "Venció"}
                 </span>
               </li>

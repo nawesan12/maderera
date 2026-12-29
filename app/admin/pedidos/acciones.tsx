@@ -19,6 +19,7 @@ import { revisarDocumentoDeRetiro } from "@/lib/entregas/documento";
 import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 
 import { pastilla } from "@/components/admin/etiqueta-estado";
+import { boton } from "@/components/ui/boton";
 type ResultadoDeAvance = { ok?: string; error?: string; autorizacion?: Autorizacion; firmaToken?: string; campo?: string };
 
 const SIGUIENTE: Record<string, string> = {
@@ -519,25 +520,48 @@ export function CancelarPedido({
   id,
   numero,
   cobrado,
+  recibos = [],
+  customerId = null,
   cortesEnCola = [],
   corteAvanzado,
+  cobradoAparte,
 }: {
   id: string;
   numero: string;
   cobrado: boolean;
+  /**
+   * Los recibos vivos del pedido: con uno, Go no cancela (primero se anula
+   * y se devuelve la plata). El diálogo decía «hay que devolvérsela» y dejaba
+   * tocar «Cancelar el pedido», que fallaba.
+   */
+  recibos?: string[];
+  /** La ficha donde se anula el recibo. */
+  customerId?: string | null;
   /** Los cortes que esperan en la cola: se anulan con el pedido (Go, anularLosCortes). */
   cortesEnCola?: string[];
   /**
    * Uno que ya entró a la máquina o se retiró frena la cancelación; uno
    * terminado se cierra con el pedido (sus piezas quedan como retazos).
    */
-  corteAvanzado?: { numero: string; estado: string };
+  corteAvanzado?: { id: string; numero: string; estado: string };
+  /**
+   * Un corte cuyo trabajo se cobra en un pedido aparte vivo: Go frena hasta
+   * cancelar ese. El diálogo anunciaba «También se anula el corte» y fallaba.
+   */
+  cobradoAparte?: { numero: string; cobraEn: string };
 }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [pendiente, startTransition] = useTransition();
   const cierraElCorte = corteAvanzado?.estado === "terminado";
+  // En la máquina o retirado, Go frena: el botón quedaba prendido, pedía el
+  // motivo y recién al tocarlo decía lo mismo que la franja.
+  const frenadoPorElCorte = corteAvanzado != null && !cierraElCorte;
+  // Con plata adentro tampoco: un recibo vivo, o el pago en línea del pedido
+  // cobrado sin recibo (Go: «primero devolvé el pago»).
+  const frenadoPorLaPlata = recibos.length > 0 || cobrado;
+  const frenado = frenadoPorElCorte || frenadoPorLaPlata || cobradoAparte != null;
 
   function cancelar() {
     startTransition(async () => {
@@ -569,24 +593,53 @@ export function CancelarPedido({
         confirmar="Cancelar el pedido"
         irreversible
         pendiente={pendiente}
+        deshabilitado={frenado}
         alConfirmar={cancelar}
       >
-        {cobrado && (
-          <p className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
-            Ya está cobrado: la plata no vuelve sola, hay que devolvérsela.
-          </p>
+        {frenadoPorLaPlata && (
+          <div className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
+            <p>
+              {recibos.length > 0
+                ? `Ya se cobró con ${recibos.length === 1 ? "el recibo" : "los recibos"} ${recibos.join(", ")}: primero ${recibos.length === 1 ? "anulalo" : "anulalos"} y devolvé la plata; después cancelá el pedido.`
+                : "Ya se cobró en línea: primero devolvé el pago y después cancelá el pedido."}
+            </p>
+            {recibos.length > 0 && customerId && (
+              <Link
+                href={`/admin/clientes/${customerId}`}
+                className={boton({ tono: "secundario", tamano: "chico" }, "mt-2 flex w-fit")}
+              >
+                Ir a la ficha del cliente
+              </Link>
+            )}
+          </div>
         )}
         {corteAvanzado ? (
           <p
             className={`${cierraElCorte ? "estado-espera" : "estado-problema"} rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]`}
           >
             {corteAvanzado.estado === "en-proceso"
-              ? `El corte ${corteAvanzado.numero} está en la máquina: volvelo a la cola desde el taller y después cancelá el pedido.`
+              ? `El corte ${corteAvanzado.numero} está en la máquina: volvelo a la cola y después cancelá el pedido.`
               : cierraElCorte
-                ? `El corte ${corteAvanzado.numero} ya está terminado: sus piezas quedan como retazos y la placa sale del stock.`
+                ? `El corte ${corteAvanzado.numero} ya está terminado: la placa ya se cortó y sale del stock, y sus piezas quedan como retazos.`
                 : `El corte ${corteAvanzado.numero} ya se retiró: el cliente se llevó las piezas y el pedido no se cancela.`}
+            {corteAvanzado.estado === "en-proceso" && (
+              <Link
+                href={`/admin/cortes/${corteAvanzado.id}`}
+                className={boton({ tono: "secundario", tamano: "chico" }, "mt-2 flex w-fit")}
+              >
+                <Scissors className="h-4 w-4" />
+                Abrir {corteAvanzado.numero}
+              </Link>
+            )}
+          </p>
+        ) : cobradoAparte ? (
+          <p className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
+            Lo del corte <span className="whitespace-nowrap">{cobradoAparte.numero}</span> se cobra en{" "}
+            <span className="whitespace-nowrap">{cobradoAparte.cobraEn}</span>: primero cancelá{" "}
+            <span className="whitespace-nowrap">{cobradoAparte.cobraEn}</span>.
           </p>
         ) : (
+          !frenado &&
           cortesEnCola.length > 0 && (
             <p className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
               {cortesEnCola.length === 1
@@ -595,16 +648,20 @@ export function CancelarPedido({
             </p>
           )
         )}
-        <label htmlFor="motivo-cancelacion" className="text-base font-medium">
-          Por qué
-        </label>
-        <Textarea
-          id="motivo-cancelacion"
-          value={motivo}
-          onChange={(e) => setMotivo(e.target.value)}
-          maxLength={500}
-          rows={3}
-        />
+        {!frenado && (
+          <>
+            <label htmlFor="motivo-cancelacion" className="text-base font-medium">
+              Por qué
+            </label>
+            <Textarea
+              id="motivo-cancelacion"
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              maxLength={500}
+              rows={3}
+            />
+          </>
+        )}
       </Confirmar>
     </>
   );

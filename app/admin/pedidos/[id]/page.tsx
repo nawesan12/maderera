@@ -449,7 +449,13 @@ export default async function FichaPedidoPage({
                 id={pedido.id}
                 numero={pedido.numero}
                 cobrado={pedido.estadoPago === "pagado"}
+                recibos={pedido.recibos.filter((r) => r.estado !== "anulado").map((r) => r.numero)}
+                customerId={pedido.customerId}
                 cortesEnCola={cortes.filter((c) => c.estado === "en-cola").map((c) => c.numero)}
+                cobradoAparte={cortes
+                  .filter((c) => c.cobraEn && c.estado !== "cancelado")
+                  .map((c) => ({ numero: c.numero, cobraEn: c.cobraEn as string }))
+                  .at(0)}
                 corteAvanzado={
                   // El que más frena primero: retirado, en la máquina, terminado.
                   ["retirado", "en-proceso", "terminado"].map((e) => cortes.find((c) => c.estado === e)).find(Boolean)

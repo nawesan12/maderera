@@ -515,7 +515,16 @@ func proveedorVistaPrevia(ctx context.Context, s *Servicio, a *Acceso, args map[
 	if pegado != "" && archivo == "" {
 		campos["origen"], campos["pegado"] = "pegado", pegado
 	}
-	cuerpo, tipo := multiparte(campos, archivo, "lista.csv")
+	// «origen» es del aplicar (el formulario del panel): el contrato de la
+	// vista previa no lo tiene y la rechazaba con «part origen: undefined»
+	// (prueba del 30/12); ahí lo pegado se reconoce por el campo «pegado».
+	previa := map[string]string{}
+	for k, v := range campos {
+		if k != "origen" {
+			previa[k] = v
+		}
+	}
+	cuerpo, tipo := multiparte(previa, archivo, "lista.csv")
 	estado, _, r = s.pedirInterno(ctx, ses, http.MethodPost, "/api/v1/admin/compras/lista-proveedor/vista-previa", nil, cuerpo, tipo)
 	if estado >= 400 {
 		return nil, errorParaClaude(mensajeDeError(estado, r))
@@ -700,6 +709,14 @@ func guardarProveedor(ctx context.Context, s *Servicio, a *Acceso, args map[stri
 	}
 	if len(cambiados) == 0 {
 		return nil, errorParaClaude("No dijiste qué cambiar.")
+	}
+	// En el alta, lo que el formulario del panel siempre manda con su valor
+	// de entrada: sin la condición de IVA, el alta rebotaba con «Invalid
+	// option» (prueba del 30/12).
+	if id == "" {
+		if _, ok := ficha["condicionIva"]; !ok {
+			ficha["condicionIva"] = "responsable_inscripto"
+		}
 	}
 	// Como el formulario del panel: todo en texto.
 	for k, v := range ficha {

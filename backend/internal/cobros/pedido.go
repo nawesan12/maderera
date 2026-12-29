@@ -175,7 +175,9 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 func ReciboEmitidoOk(r ReciboEmitido) string {
 	ok := "Recibo " + r.Numero + " emitido."
 	if r.AFavor > 0.005 {
-		ok += " Le quedan " + formato.Importe(r.AFavor) + " a favor en la cuenta corriente."
+		// «Le quedan $ X» se leía como el saldo, y es lo que dejó este cobro:
+		// con otro saldo a favor de antes, la cuenta tenía el doble.
+		ok += " Los " + formato.Importe(r.AFavor) + " de más quedan a favor en la cuenta corriente."
 	}
 	return ok
 }

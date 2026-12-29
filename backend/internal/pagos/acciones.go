@@ -482,6 +482,17 @@ func (s *Servicio) Simular(ctx context.Context, pagoID, decision string) (*Simul
 
 // --- app/admin/pagos/actions.ts ---
 
+// nombreDelProveedor es el proveedor de un cobro como se lee en el panel.
+func nombreDelProveedor(p string) string {
+	switch p {
+	case "mercado_pago":
+		return "Mercado Pago"
+	case "demo":
+		return "prueba"
+	}
+	return p
+}
+
 // Conciliar acredita o rechaza una transferencia por lo informado.
 func (s *Servicio) Conciliar(ctx context.Context, ses *auth.Sesion, pagoID, decision string, motivo *string) (Resultado, error) {
 	return s.ConciliarPor(ctx, ses, pagoID, decision, motivo, nil)
@@ -519,8 +530,9 @@ func (s *Servicio) ConciliarPor(ctx context.Context, ses *auth.Sesion, pagoID, d
 	}
 	var estado, proveedor string
 	var informado float64
-	err := s.pool.QueryRow(ctx, `SELECT estado::text, proveedor::text, monto::float8 FROM payments WHERE id = $1`, pagoID).
-		Scan(&estado, &proveedor, &informado)
+	var idRemoto, medioGuardado *string
+	err := s.pool.QueryRow(ctx, `SELECT estado::text, proveedor::text, monto::float8, proveedor_payment_id, medio FROM payments WHERE id = $1`, pagoID).
+		Scan(&estado, &proveedor, &informado, &idRemoto, &medioGuardado)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Resultado{}, fallo("El cobro no existe.")
 	}
@@ -540,6 +552,17 @@ func (s *Servicio) ConciliarPor(ctx context.Context, ses *auth.Sesion, pagoID, d
 	aprueba := decision == "aprobar"
 	medio := "Transferencia"
 	remoto := &PagoRemoto{ID: "manual-" + pagoID, Estado: Rechazado, Medio: &medio, Referencia: &pagoID}
+	// Un cobro de Mercado Pago en revisión que se acredita a mano conserva
+	// su id y su medio (recorrido del 29/12): se pisaban con «manual-…» y
+	// «Transferencia», y el aviso que llegara después ya no lo encontraba.
+	que := "Transferencia"
+	if proveedor != "transferencia" {
+		que = "Cobro de " + nombreDelProveedor(proveedor)
+		if idRemoto != nil && *idRemoto != "" {
+			remoto.ID = *idRemoto
+		}
+		remoto.Medio = medioGuardado
+	}
 	if aprueba {
 		remoto.Estado = Aprobado
 	} else {
@@ -622,7 +645,11 @@ func (s *Servicio) ConciliarPor(ctx context.Context, ses *auth.Sesion, pagoID, d
 			m := pedido + " queda debiendo " + formato.Importe(r.QuedaPorCobrar) + "."
 			aviso = &m
 		}
-		return Resultado{Ok: "Transferencia de " + de + " acreditada.", Aviso: aviso, Trabajo: r.Trabajo}, nil
+		ok := que + " de " + de + " acreditada."
+		if que != "Transferencia" {
+			ok = que + " por " + de + " acreditado."
+		}
+		return Resultado{Ok: ok, Aviso: aviso, Trabajo: r.Trabajo}, nil
 	}
 	// El rechazo también se avisa, como la acreditación, con el motivo
 	// (mes simulado, M2S1-053 y M3S2-014): el panel decía «el cliente lo ve

@@ -52,6 +52,11 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
   const mapa = recorridoEnMaps(direcciones);
   const hechas = gira.paradas.filter((p) => p.hecha || p.activa?.estado === "entregado").length;
   const faltan = gira.paradas.filter((p) => p.activa && p.activa.estado !== "entregado" && p.activa.estado !== "cancelado").length;
+  // «No se entregó» es de lo que salió: con el camión todavía en el depósito
+  // dejaba «No se entregó en el viaje del 30/12» en pedidos que nunca
+  // salieron (recorrido del reparto, 29/12/2026). Para sacarlo del viaje
+  // antes de salir está la cruz en Reparto.
+  const salio = gira.paradas.some((p) => p.activa?.estado === "en-camino");
   // Dos pedidos a la misma puerta: la segunda dice cuál es la primera (20).
   const mismaDireccion = mismaDireccionQue(direcciones);
   const dia = diaLargo.format(new Date(`${gira.fecha}T00:00:00Z`));
@@ -106,7 +111,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
             </a>
           )}
           {/* El camión se rompió o no llega: vuelve todo lo que falta (16). */}
-          {faltan > 0 && <NoSeEntrego viaje={gira.id} pendientes={faltan} />}
+          {salio && faltan > 0 && <NoSeEntrego viaje={gira.id} pendientes={faltan} />}
         </div>
       </EncabezadoPanel>
 
@@ -242,7 +247,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                       Llamar
                     </a>
                   )}
-                  {p && !entregada && p.estado !== "cancelado" && (
+                  {p && !entregada && p.estado === "en-camino" && (
                     <NoSeEntrego viaje={gira.id} pedido={p.id} numero={p.numero} />
                   )}
                 </div>

@@ -13,6 +13,8 @@ para: admin, vendedor, deposito
 
 5. Sumá el pedido al viaje que sigue en **Reparto**.
 
+> Ojo: **No se entregó** aparece en lo que ya salió con **Despachar**. Lo que no se cargó se saca del viaje con la cruz, en **Reparto**.
+
 > Ojo: lo que ya firmó el cliente no vuelve. Si se entregó una parte, prepará un remito nuevo con lo que bajó.
 
 Ver también: [¿Cómo armo el viaje del reparto?](armar-viaje) · [¿Cómo armo la gira del camión de Moldava?](gira-del-camion)

@@ -6,7 +6,7 @@ import { CAMBIOS, CUENTA_DEL_PEDIDO, PAGO, SEGUIMIENTO } from "@/lib/sitio/edita
 import { estadoDelCorte } from "@/lib/sitio/corte-seguido";
 import { CambiarPedido } from "@/components/pedidos/cambiar-pedido";
 import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
-import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
+import { enlaceWhatsapp, numeroWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -105,7 +105,7 @@ export default async function DetallePedidoPage({
 
   // Un solo `?text=`: enlaceWhatsapp ya lo arma (antes la página le sumaba
   // otro y el mensaje llegaba con basura, H081).
-  const [consulta, pedirDatos, banco, enLinea, cobroMp, seguido] = await Promise.all([
+  const [consulta, pedirDatos, banco, enLinea, cobroMp, seguido, numeroDeWhatsapp] = await Promise.all([
     enlaceWhatsapp(
       mensajeDeConsulta(
         `Hola! Consulto por mi pedido ${pedido.numero}.`,
@@ -130,6 +130,7 @@ export default async function DetallePedidoPage({
     // A una persona de la cuenta que no es el titular, Go no le da el token:
     // el seguimiento y el cobro la reconocen por la sesión.
     pedidoParaSeguimiento(pedido.numero, pedido.publicToken || undefined).catch(() => null),
+    numeroWhatsapp(),
   ]);
   // Lo que dijo Mercado Pago del último intento (caso 33): pendiente no se
   // vuelve a pagar; rechazado se reintenta o se transfiere desde el pedido.
@@ -595,6 +596,7 @@ export default async function DetallePedidoPage({
                   numero={pedido.numero}
                   banco={banco}
                   pedirDatos={pedirDatos}
+                  whatsapp={numeroDeWhatsapp}
                   falta={verPrecios ? (pago.falta ?? Number(pedido.total)) : null}
                   textos={resolver(tx.t, PAGO)}
                 />

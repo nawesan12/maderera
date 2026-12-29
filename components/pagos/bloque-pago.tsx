@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition, type FormEvent } from "react";
+import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
 import { RefrescarSolo } from "@/components/admin/refrescar-solo";
 import { sinRomper } from "@/lib/acciones/sin-romper";
 import { CampoArchivo } from "@/components/campo-archivo";
@@ -18,8 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatearPrecio, importeDelCampo, importeParaElCampo } from "@/lib/formato";
-import { topeDeLoInformado } from "@/lib/pagos/tope";
+import { formatearPrecio, importeParaElCampo } from "@/lib/formato";
+import { fueraDelTope as pasaElTope, type FueraDelTope } from "@/lib/pagos/tope-aviso";
+import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import {
   pagarPedido,
   subirComprobante,
@@ -75,6 +76,8 @@ interface Props {
   /** Hay con qué cobrar en línea: sin eso no se ofrece «Pagar» (M2S2-002). */
   disponible: boolean;
   textos: TextosDelPago;
+  /** El número de WhatsApp de la casa, en dígitos: para avisar lo que pasa el tope. */
+  whatsapp?: string | null;
 }
 
 const inicial: EstadoPago = {};
@@ -95,6 +98,7 @@ export function BloquePago({
   enVivo,
   disponible,
   textos: tx,
+  whatsapp = null,
 }: Props) {
   const enCurso = estadoPedido === "pendiente" || estadoPedido === "preparando";
   const rechazado = cobro?.estado === "rechazado";
@@ -221,6 +225,7 @@ export function BloquePago({
         rechazado={rechazado}
         motivo={motivo}
         tx={tx}
+        whatsapp={whatsapp}
       />
     );
   }
@@ -235,6 +240,7 @@ export function BloquePago({
       motivo={motivo}
       banco={banco}
       tx={tx}
+      whatsapp={whatsapp}
     />
   );
 }
@@ -248,8 +254,10 @@ function PagoOnline({
   motivo,
   banco,
   tx,
+  whatsapp,
 }: {
   tx: TextosDelPago;
+  whatsapp: string | null;
   numero: string;
   token: string;
   total: number;
@@ -272,6 +280,7 @@ function PagoOnline({
         rechazado={false}
         motivo={null}
         tx={tx}
+        whatsapp={whatsapp}
       />
     );
   }
@@ -355,8 +364,10 @@ function TransferenciaBancaria({
   rechazado,
   motivo,
   tx,
+  whatsapp,
 }: {
   tx: TextosDelPago;
+  whatsapp: string | null;
   numero: string;
   token: string;
   total: number;
@@ -366,7 +377,8 @@ function TransferenciaBancaria({
 }) {
   const [estado, accion] = useActionState(subir, inicial);
   const [pendiente, empezar] = useTransition();
-  const [fueraDelTope, setFueraDelTope] = useState<string | null>(null);
+  const [fueraDelTope, setFueraDelTope] = useState<FueraDelTope | null>(null);
+  const campoMonto = useRef<HTMLInputElement>(null);
 
   // Con `onSubmit` y no con `action`: con `action`, React vacía el formulario
   // al volver, y un error se llevaba el archivo elegido (H076).
@@ -375,13 +387,16 @@ function TransferenciaBancaria({
     const datos = new FormData(e.currentTarget);
     // Más que el tope lo carga la casa (Go lo frena igual): se avisa antes
     // de subir el archivo.
-    const tope = topeDeLoInformado(total);
-    const fuera = importeDelCampo(String(datos.get("monto") ?? "")) > tope + 0.005;
-    setFueraDelTope(fuera ? rellenar(tx.tope, { monto: formatearPrecio(tope) }) : null);
-    if (fuera) return;
+    const fuera = pasaElTope(String(datos.get("monto") ?? ""), total, { numero, whatsapp, textos: tx });
+    setFueraDelTope(fuera);
+    if (fuera) {
+      // De vuelta al importe: es lo que hay que corregir (o avisar).
+      campoMonto.current?.focus();
+      return;
+    }
     empezar(() => accion(datos));
   }
-  const error = fueraDelTope ?? estado.error;
+  const error = fueraDelTope?.aviso ?? estado.error;
 
   return (
     <Card className="border-0 shadow-sm">
@@ -429,15 +444,17 @@ function TransferenciaBancaria({
                 {tx.cuanto}
               </Label>
               <Input
+                ref={campoMonto}
                 id="monto-transferido"
                 name="monto"
                 inputMode="decimal"
                 autoComplete="off"
                 defaultValue={importeParaElCampo(total)}
                 aria-invalid={fueraDelTope ? true : undefined}
+                aria-describedby="monto-transferido-ayuda"
                 className="tabular mt-1.5 h-12 text-base"
               />
-              <p className="mt-1 text-xs text-muted-foreground">{tx.cuantoAyuda}</p>
+              <p id="monto-transferido-ayuda" className="mt-1 text-xs text-muted-foreground">{tx.cuantoAyuda}</p>
             </div>
 
             <div>
@@ -457,10 +474,17 @@ function TransferenciaBancaria({
             </div>
 
             {error && (
-              <p role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                {error}
-              </p>
+              <div role="alert" className="space-y-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                <p className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  {error}
+                </p>
+                {fueraDelTope?.enlace && (
+                  <BotonWhatsapp enlace={fueraDelTope.enlace} className="w-full">
+                    {tx.topeAvisar}
+                  </BotonWhatsapp>
+                )}
+              </div>
             )}
 
             <Button

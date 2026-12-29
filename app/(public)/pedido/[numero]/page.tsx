@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
+import { enlaceWhatsapp, numeroWhatsapp } from "@/lib/whatsapp/enlace";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -113,7 +113,7 @@ async function Seguimiento({
 
   const tx = await textos();
   const txSeguimiento = resolver(tx.t, SEGUIMIENTO);
-  const [sesion, estadoDelCobro, banco, whatsapp, sucursal] = await Promise.all([
+  const [sesion, estadoDelCobro, banco, whatsapp, sucursal, numeroDeWhatsapp] = await Promise.all([
     getSession(),
     cobroDelPedido(pedido.numero, t),
     datosParaTransferir(),
@@ -121,6 +121,7 @@ async function Seguimiento({
     // escribe. Antes se le sumaba un segundo «?text=» al enlace.
     enlaceWhatsapp(rellenar(txSeguimiento.mensaje, { numero: pedido.numero })),
     pedido.sucursalSlug ? sucursalDelSitio(pedido.sucursalSlug) : undefined,
+    numeroWhatsapp(),
   ]);
   const cobro = estadoDelCobro?.cobro ?? null;
   // El pago va arriba de todo cuando es lo que falta: rechazado, o Mercado
@@ -181,6 +182,7 @@ async function Seguimiento({
       enVivo={estadoDelCobro?.enVivo ?? false}
       disponible={estadoDelCobro?.disponible ?? false}
       textos={resolver(tx.t, PAGO)}
+      whatsapp={numeroDeWhatsapp}
     />
   );
 

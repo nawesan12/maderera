@@ -213,6 +213,10 @@ func TestUnCambioDelMotorNoReescribeUnMesCerrado(t *testing.T) {
 			if len(p.Casos) != 2 || !strings.HasPrefix(p.Titulo, "El mes de agosto de 2026 ") {
 				t.Errorf("solo agosto cerró distinto (septiembre cerró con su ajuste): %+v", p)
 			}
+			// El ajuste ya quedó congelado en septiembre: no dice octubre.
+			if !strings.HasSuffix(p.Detalle, "la diferencia entró en septiembre de 2026 como el asiento «Ajuste de lo cerrado» del día 1.") {
+				t.Errorf("cerrado septiembre, el aviso dice dónde entró el ajuste: %q", p.Detalle)
+			}
 		}
 	}
 	if !visto {

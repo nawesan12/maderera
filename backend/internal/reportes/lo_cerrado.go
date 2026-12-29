@@ -387,10 +387,26 @@ func (s *Servicio) avisosDeLoCerrado(ctx context.Context, hasta time.Time) ([]Pe
 	}
 	// Dónde entra el ajuste, con el nombre del mes y del asiento: «el primer
 	// mes abierto» no decía cuál ni qué buscar en el diario (la jornada del
-	// contador, 29/12/2026).
+	// contador, 29/12/2026). Si un mes cerrado después ya lo lleva
+	// congelado, es ese («entró»); si no, el primero abierto («entra»).
 	ultimo := PeriodoDelCierre(cadena[len(cadena)-1].mes, s.ahora())
 	abierto := nombreDelMes(time.Date(ultimo.Anio, time.Month(ultimo.Mes)+1, 1, 0, 0, 0, 0, time.UTC).Format("2006-01"))
-	dondeEntra := "la diferencia entra en " + abierto + " como el asiento «Ajuste de lo cerrado» del día 1."
+	dondeEntra := func(circuito string, meses []string) string {
+		desde := -1
+		for i, r := range revisiones {
+			if r.mes == meses[len(meses)-1] {
+				desde = i
+			}
+		}
+		for _, r := range revisiones[desde+1:] {
+			for k := range r.Ajustado {
+				if strings.HasPrefix(k, circuito+"|") {
+					return "la diferencia entró en " + nombreDelMes(r.mes) + " como el asiento «Ajuste de lo cerrado» del día 1."
+				}
+			}
+		}
+		return "la diferencia entra en " + abierto + " como el asiento «Ajuste de lo cerrado» del día 1."
+	}
 	var out []PendienteDelCierre
 	for _, circuito := range []string{"blanco", CircuitoNegro} {
 		a := porCircuito[circuito]
@@ -402,11 +418,11 @@ func (s *Servicio) avisosDeLoCerrado(ctx context.Context, hasta time.Time) ([]Pe
 			titulo = "Los meses de " + listaDeMeses(a.meses) + " cerraron distinto de cómo los calcula esta versión: revisalos con el contador"
 		}
 		clave := "mes-cerrado-distinto"
-		detalle := "Lo que tiene el estudio no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta; " + dondeEntra
+		detalle := "Lo que tiene el estudio no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta; " + dondeEntra(circuito, a.meses)
 		if circuito == CircuitoNegro {
 			clave = "mes-cerrado-distinto-b"
 			titulo = "En el circuito B, " + strings.ToLower(titulo[:1]) + titulo[1:]
-			detalle = "Lo cerrado no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta del circuito B; " + dondeEntra
+			detalle = "Lo cerrado no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta del circuito B; " + dondeEntra(circuito, a.meses)
 		}
 		p := pendiente(clave, titulo, detalle, len(a.casos), a.casos[0].Donde)
 		p.Casos = a.casos

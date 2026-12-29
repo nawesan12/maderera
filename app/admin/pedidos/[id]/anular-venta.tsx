@@ -80,8 +80,16 @@ export function AnularVenta({ id, numero }: { id: string; numero: string }) {
         p.cheques.length > 0 &&
           `${p.cheques.length === 1 ? "Vuelve el cheque" : "Vuelven los cheques"} N° ${p.cheques.join(", ")}.`,
         p.cortes > 0 && `Se cancela${p.cortes === 1 ? "" : "n"} ${plural(p.cortes, "corte")} del taller.`,
+        // El pedido aparte que cobra un corte: el corte sigue y lo suyo
+        // vuelve a quedar sin cobrar (recorrido del 29/12: el diálogo
+        // decía «Qué va a pasar» y nada abajo).
+        p.cobraCortes.length > 0 &&
+          `Lo del corte ${p.cobraCortes.join(", ")} queda otra vez sin cobrar; el corte sigue en el taller.`,
       ].filter((x): x is string => Boolean(x))
     : [];
+  // Una venta que no movió stock ni plata (sin cobrar, solo servicios):
+  // también se dice, para que el título no quede solo.
+  if (p && consecuencias.length === 0 && !p.factura) consecuencias.push("No vuelve nada al stock ni sale plata: la venta queda anulada.");
 
   return (
     <>

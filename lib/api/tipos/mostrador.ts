@@ -962,6 +962,8 @@ export interface operations {
                         factura: string | null;
                         facturaSinCae: boolean;
                         cortes: number;
+                        /** @description los cortes de otro pedido que esta venta cobra (pedido aparte): anulada, quedan sin cobrar */
+                        cobraCortes: string[];
                     };
                 };
             };

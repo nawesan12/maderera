@@ -41,11 +41,15 @@ type PrevistaDeAnulacion struct {
 	FacturaSinCAE bool    `json:"facturaSinCae"`
 	// Cortes en la cola o en la máquina que se caen con la venta.
 	Cortes int `json:"cortes"`
+	// CobraCortes son los cortes de otro pedido cuyo cobro es esta venta (el
+	// pedido aparte de «Cobrar aparte»): anulada, lo de esos cortes queda
+	// otra vez sin cobrar. El diálogo no decía nada (recorrido del 29/12).
+	CobraCortes []string `json:"cobraCortes"`
 }
 
 // Prever arma la PrevistaDeAnulacion de una venta del mostrador.
 func (s *Servicio) Prever(ctx context.Context, pedido string) (PrevistaDeAnulacion, error) {
-	p := PrevistaDeAnulacion{Cheques: []string{}}
+	p := PrevistaDeAnulacion{Cheques: []string{}, CobraCortes: []string{}}
 	if !plataforma.UUIDValido(pedido) {
 		p.NoSePuede = "No encontramos la venta."
 		return p, nil
@@ -114,6 +118,14 @@ func (s *Servicio) Prever(ctx context.Context, pedido string) (PrevistaDeAnulaci
 		}
 		return nil
 	}); err != nil {
+		return p, err
+	}
+	filas, err = s.pool.Query(ctx, `SELECT numero FROM cutting_orders
+		WHERE cargo_order_id = $1 AND order_id IS DISTINCT FROM $1 AND estado <> 'cancelado' ORDER BY numero`, pedido)
+	if err != nil {
+		return p, err
+	}
+	if p.CobraCortes, err = pgx.CollectRows(filas, pgx.RowTo[string]); err != nil {
 		return p, err
 	}
 	var conRetiro bool

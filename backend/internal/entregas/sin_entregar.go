@@ -98,6 +98,11 @@ func (s *Servicio) NoSeEntrego(ctx context.Context, ses *auth.Sesion, viaje, ped
 			}
 		}
 		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			// El viaje primero, como GuardarViaje: si no, quien lo guarda a
+			// la vez vuelve a sumar la parada que esto saca.
+			if _, err := tx.Exec(ctx, `SELECT 1 FROM viajes_de_reparto WHERE id = $1 FOR UPDATE`, viaje); err != nil {
+				return err
+			}
 			pd, err := pedidoBloqueado(ctx, tx, p.id)
 			if err != nil {
 				return err

@@ -10,6 +10,7 @@ import { moneda } from "@/components/admin/formato";
 import { Logotipo } from "@/components/marca";
 import { BotonImprimir } from "@/components/impresion/boton-imprimir";
 import QRCode from "qrcode";
+import { loQueLleva } from "@/lib/reparto/carga";
 import { recorridoEnMaps } from "@/lib/recorrido";
 
 export const metadata: Metadata = {
@@ -50,7 +51,8 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   const viaje = viajes.find((v) => v.id === id);
   if (!viaje) notFound();
   const porId = new Map(pedidos.map((p) => [p.id, p]));
-  const paradas = viaje.pedidos.map((pid) => porId.get(pid)).filter((p) => p !== undefined);
+  // Sin los cancelados: el chofer salía a una puerta que ya no esperaba nada.
+  const paradas = viaje.pedidos.map((pid) => porId.get(pid)).filter((p): p is NonNullable<typeof p> => p !== undefined && p.estado !== "cancelado");
   const aCobrar = paradas.reduce((t, p) => t + (p.sinCobrar ?? 0), 0);
   // El recorrido en el teléfono del chofer: escanea y se abre Maps con las
   // paradas en orden (casos del equipo, 27).
@@ -135,9 +137,9 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
                   ) : null}
                 </div>
               </div>
-              {(p.aLlevar?.length ?? 0) > 0 && (
+              {loQueLleva(p).length > 0 && (
                 <ul className="mt-3 space-y-0.5 border-t border-[#e8e5e0] pt-2 text-[12pt]">
-                  {p.aLlevar!.map((r, k) => (
+                  {loQueLleva(p).map((r, k) => (
                     <li key={k} className="flex justify-between gap-4">
                       <span>☐ {r.descripcion}</span>
                       <span className="font-semibold tabular-nums">{cantidadConUnidad(r.pendiente, r.unidad, r.descripcion)}</span>

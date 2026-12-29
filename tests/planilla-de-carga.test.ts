@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planillaDeCarga } from "@/lib/reparto/carga";
+import { loQueLleva, planillaDeCarga } from "@/lib/reparto/carga";
 
 describe("planillaDeCarga (casos, 67)", () => {
   it("suma lo mismo de varias paradas y cuenta en cuántas va", () => {
@@ -34,5 +34,17 @@ describe("planillaDeCarga (casos, 67)", () => {
       { descripcion: "Listón 2 x 2", unidad: "unidad", cantidad: 3, paradas: 1 },
       { descripcion: "Listón 2 x 2", unidad: "m", cantidad: 2.5, paradas: 1 },
     ]);
+  });
+
+  it("lo despachado sigue en la parada: el remito del camión, no lo que queda", () => {
+    const mdf = { descripcion: "MDF 18 mm", unidad: "placa", pendiente: 6 };
+    const zocalo = { descripcion: "Zócalo", unidad: "m", pendiente: 24 };
+    // Sin despachar: lo que falta llevar.
+    expect(loQueLleva({ aLlevar: [mdf, zocalo], enElCamion: [] })).toEqual([mdf, zocalo]);
+    // Despachado entero: aLlevar queda vacío y lo lleva el remito.
+    expect(loQueLleva({ aLlevar: [], enElCamion: [{ lineas: [mdf, zocalo] }] })).toEqual([mdf, zocalo]);
+    // Despacho parcial: el resto queda para otro viaje.
+    expect(loQueLleva({ aLlevar: [zocalo], enElCamion: [{ lineas: [mdf] }] })).toEqual([mdf]);
+    expect(loQueLleva({})).toEqual([]);
   });
 });

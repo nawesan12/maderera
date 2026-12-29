@@ -44,6 +44,12 @@ type FormViaje struct {
 	Chofer   string
 	Vehiculo string
 	Pedidos  []string
+	// Antes son las paradas que veía quien guarda (nulo: no se controla).
+	// La pantalla manda la lista entera y el servidor la reemplaza: con la
+	// pantalla vieja, un pedido que el chofer devolvió («No se entregó») o
+	// que otro sumó volvía o se perdía sin aviso (recorrido del reparto,
+	// 29/12/2026).
+	Antes *[]string
 	// Nulos: quedan como estaban.
 	Flete      *string
 	Fletero    *string
@@ -100,6 +106,9 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 	}
 	id := f.ID
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// Los que ya iban en el viaje no se vuelven a controlar: un
+		// entregado sigue tildado en su parada.
+		yaIban := map[string]bool{}
 		if id == "" {
 			if err := tx.QueryRow(ctx, `INSERT INTO viajes_de_reparto (fecha, chofer, vehiculo, creado_por, flete, fletero, costo_flete)
 				VALUES ($1, $2, $3, $4, coalesce($5, 'propio'), coalesce($6, ''), $7::numeric) RETURNING id`,
@@ -125,6 +134,28 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 			if anotado && cambiaFlete {
 				return invalido("costoFlete", "El gasto de este flete ya está anotado: para cambiarlo, anulalo en Gastos.")
 			}
+			var actuales []string
+			if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(order_id::text ORDER BY orden), '{}') FROM paradas_de_reparto WHERE viaje_id = $1`,
+				id).Scan(&actuales); err != nil {
+				return err
+			}
+			if f.Antes != nil && !mismasParadas(*f.Antes, actuales) {
+				return conflicto("Alguien cambió este viaje mientras lo mirabas. Ya ves cómo quedó: volvé a hacer el cambio.")
+			}
+			for _, p := range actuales {
+				yaIban[p] = true
+			}
+			// Lo que ya salió no se saca del viaje a mano: el remito queda en
+			// la calle y el pedido «en camino» sin viaje. Va por NoSeEntrego.
+			var salieron []string
+			if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(o.numero ORDER BY p.orden), '{}') FROM paradas_de_reparto p
+				JOIN orders o ON o.id = p.order_id
+				WHERE p.viaje_id = $1 AND o.estado = 'en-camino' AND NOT (p.order_id::text = ANY($2::text[]))`, id, append([]string{}, f.Pedidos...)).Scan(&salieron); err != nil {
+				return err
+			}
+			if len(salieron) > 0 {
+				return invalido("pedidos", strings.Join(salieron, ", ")+" ya salió en el camión: si vuelve, usá «No se entregó» en la gira.")
+			}
 			t, err := tx.Exec(ctx, `UPDATE viajes_de_reparto SET fecha = $2, chofer = $3, vehiculo = $4, updated_at = now(),
 				flete = coalesce($5, flete), fletero = coalesce($6, fletero),
 				costo_flete = CASE WHEN $8 THEN $7::numeric ELSE costo_flete END
@@ -141,8 +172,8 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 			}
 		}
 		for i, p := range f.Pedidos {
-			var tipo string
-			if err := tx.QueryRow(ctx, `SELECT coalesce(tipo_entrega::text, '') FROM orders WHERE id = $1`, p).Scan(&tipo); err != nil {
+			var tipo, estado, numero string
+			if err := tx.QueryRow(ctx, `SELECT coalesce(tipo_entrega::text, ''), estado::text, numero FROM orders WHERE id = $1`, p).Scan(&tipo, &estado, &numero); err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
 					return invalido("pedidos", "Uno de los pedidos ya no existe.")
 				}
@@ -150,6 +181,14 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 			}
 			if tipo != "envio" {
 				return invalido("pedidos", "Solo van al viaje los pedidos con envío.")
+			}
+			if !yaIban[p] && (estado == "cancelado" || estado == "entregado") {
+				return invalido("pedidos", numero+" ya está "+estado+": no se suma al viaje.")
+			}
+			// Cancelado mientras se guardaba (pedidos.cancelarEnTx lo saca):
+			// no vuelve.
+			if estado == "cancelado" {
+				continue
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO paradas_de_reparto (viaje_id, order_id, orden) VALUES ($1, $2, $3)`, id, p, i+1); err != nil {
 				var pg *pgconn.PgError
@@ -175,6 +214,17 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 
 // BorrarViaje borra un viaje; los pedidos quedan sin viaje.
 func (s *Servicio) BorrarViaje(ctx context.Context, ses *auth.Sesion, id string) error {
+	// Con el camión en la calle no se borra: la gira es lo que el chofer
+	// tiene abierto, y lo que vuelve se resuelve con «No se entregó»
+	// (recorrido del reparto, 29/12/2026).
+	var enLaCalle []string
+	if err := s.pool.QueryRow(ctx, `SELECT coalesce(array_agg(o.numero ORDER BY p.orden), '{}') FROM paradas_de_reparto p
+		JOIN orders o ON o.id = p.order_id WHERE p.viaje_id = $1 AND o.estado = 'en-camino'`, id).Scan(&enLaCalle); err != nil {
+		return err
+	}
+	if len(enLaCalle) > 0 {
+		return conflicto(strings.Join(enLaCalle, ", ") + " ya salió en este viaje: entregalo o usá «No se entregó» antes de borrarlo.")
+	}
 	t, err := s.pool.Exec(ctx, `DELETE FROM viajes_de_reparto WHERE id = $1`, id)
 	if err != nil {
 		return err
@@ -184,4 +234,17 @@ func (s *Servicio) BorrarViaje(ctx context.Context, ses *auth.Sesion, id string)
 	}
 	bitacora.Anotar(ctx, sqlc.New(s.pool), s.log, ses, sqlc.AccionAuditoriaEliminar, "reparto", id, "Borró un viaje del reparto", nil)
 	return nil
+}
+
+// mismasParadas compara dos listas de paradas en orden.
+func mismasParadas(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if !strings.EqualFold(a[i], b[i]) {
+			return false
+		}
+	}
+	return true
 }

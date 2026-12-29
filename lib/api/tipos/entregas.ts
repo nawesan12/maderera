@@ -546,6 +546,8 @@ export interface components {
             chofer?: string;
             vehiculo?: string;
             pedidos: string[];
+            /** @description Las paradas que veía quien guarda; si el viaje cambió mientras tanto, 409 */
+            antes?: string[];
             /** @enum {string} */
             flete?: "propio" | "tercerizado";
             fletero?: string;

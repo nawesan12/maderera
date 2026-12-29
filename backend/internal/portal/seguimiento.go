@@ -122,7 +122,16 @@ type RenglonDelPedido struct {
 	Subtotal       string  `json:"subtotal"`
 	Presentacion   *string `json:"presentacion"`
 	Orden          int32   `json:"orden"`
+	// Recibido: lo que ya se llevó con un remito entregado. Un envío
+	// partido decía «Listo» con las 6 placas a quien acababa de firmar 4
+	// (recorrido del reparto, 29/12/2026).
+	Recibido string `json:"recibido"`
 }
+
+// recibidoDelRenglon es, sobre la fila `oi` de order_items, lo que salió
+// con remitos ya entregados.
+const recibidoDelRenglon = `coalesce((SELECT sum(di.cantidad) FROM delivery_items di JOIN deliveries d ON d.id = di.delivery_id
+	WHERE di.order_item_id = oi.id AND d.estado = 'entregada'), 0)::text`
 
 // entregadoConLaFirma es, sobre la fila `h` del historial, cuándo pasó: el
 // «entregado» de la venta del mostrador se escribe al cobrar, y el cliente
@@ -224,7 +233,7 @@ func (s *Servicio) seguirSinRecortar(ctx context.Context, ses *auth.Sesion, nume
 		}
 	}
 	filas, err := s.pool.Query(ctx, `SELECT id, variant_id, descripcion, unidad, cantidad::text, precio_unitario::text, subtotal::text,
-		presentacion, orden FROM order_items WHERE order_id = $1 ORDER BY orden`, p.ID)
+		presentacion, orden, `+recibidoDelRenglon+` FROM order_items oi WHERE order_id = $1 ORDER BY orden`, p.ID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -419,7 +428,7 @@ func (s *Servicio) MiPedido(ctx context.Context, c *Cliente, numero string) (*Pe
 		return nil, err
 	}
 	filas, err := s.pool.Query(ctx, `SELECT id, variant_id, descripcion, unidad, cantidad::text, precio_unitario::text, subtotal::text,
-		presentacion, orden FROM order_items WHERE order_id = $1 ORDER BY orden`, p.ID)
+		presentacion, orden, `+recibidoDelRenglon+` FROM order_items oi WHERE order_id = $1 ORDER BY orden`, p.ID)
 	if err != nil {
 		return nil, err
 	}

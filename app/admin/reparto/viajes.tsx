@@ -10,8 +10,9 @@ import { borrarViaje, guardarViaje, type ViajeParaGuardar } from "./actions";
 import { comoLlegar, recorridoEnMaps } from "@/lib/recorrido";
 import { FleteDelViaje, type FleteDelViaje as Flete } from "./flete";
 import { agruparSueltos } from "@/lib/reparto/sueltos";
+import { diaConSemana } from "@/lib/formato";
 
-import { boton } from "@/components/ui/boton";
+import { Confirmar } from "@/components/admin/confirmar";
 export interface ViajeDeLaPantalla extends Flete {
   id: string;
   /** «2026-12-01». */
@@ -42,8 +43,8 @@ const ESTADO_DE_LA_PARADA: Record<string, string> = {
   entregado: "Entregado",
 };
 
-const diaCorto = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
-const dia = (f: string) => diaCorto.format(new Date(`${f}T00:00:00Z`));
+// «mié 30/12», como el resto del panel: con Intl propio salía «miércoles 30-12».
+const dia = (f: string) => diaConSemana.format(new Date(`${f}T00:00:00Z`));
 
 /**
  * La hoja de ruta (manual, 28/11/2026): la pantalla agrupaba los envíos por
@@ -130,9 +131,14 @@ function Viaje({
   const [borrando, setBorrando] = useState(false);
   // Lo que vino del servidor manda cuando cambia (otro lo editó, o se guardó).
   const [visto, setVisto] = useState(viaje);
+  // Las paradas que el servidor tiene según lo último que se supo: van como
+  // `antes` y, si otro cambió el viaje (el chofer devolvió un pedido, otra
+  // persona sumó uno), Go contesta 409 en vez de pisarlo.
+  const [confirmadas, setConfirmadas] = useState(viaje.pedidos);
   if (viaje !== visto) {
     setVisto(viaje);
     setActual(viaje);
+    setConfirmadas(viaje.pedidos);
   }
 
   const porId = new Map(pedidos.map((p) => [p.id, p]));
@@ -143,10 +149,12 @@ function Viaje({
     const nuevo = { ...actual, ...cambio };
     setActual(nuevo);
     empezar(async () => {
-      const r = await guardarViaje(nuevo);
+      const r = await guardarViaje({ ...nuevo, antes: confirmadas });
       if (r.error) {
         toast.error(r.error);
         setActual(viaje);
+      } else {
+        setConfirmadas(nuevo.pedidos);
       }
       router.refresh();
     });
@@ -233,8 +241,10 @@ function Viaje({
                   entregado y hace firmar el remito (casos del equipo, 27). */}
               <Link href={`/admin/pedidos/${p.id}`} className="min-h-11 min-w-[11rem] flex-1 py-0.5 hover:text-acento-texto">
                 <span className="block truncate text-base font-medium">{p.cliente}</span>
-                <span className="block truncate text-sm text-muted-foreground">
-                  {p.direccion ?? "Sin dirección"} · <span className="codigo">{p.numero}</span>
+                {/* Entera, sin «…»: a 375 px se cortaba la dirección y no se
+                    veía el número del pedido. */}
+                <span className="block break-words text-sm text-muted-foreground">
+                  {p.direccion ?? "Sin dirección"} · <span className="codigo whitespace-nowrap">{p.numero}</span>
                 </span>
                 <span className={`block text-sm font-medium ${p.estado === "entregado" ? "estado-ok text-[var(--estado-tinta)]" : "text-muted-foreground"}`}>
                   {ESTADO_DE_LA_PARADA[p.estado] ?? p.estado}
@@ -275,7 +285,10 @@ function Viaje({
                   </button>
                   </>
                 )}
-                {p.estado !== "entregado" && (
+                {/* En camino no se saca con la cruz: el remito seguía en la
+                    calle y el pedido «en camino» sin viaje. Lo que vuelve va
+                    por «No se entregó» en la gira. */}
+                {p.estado !== "entregado" && p.estado !== "en-camino" && (
                   <button
                     type="button"
                     disabled={guardando}
@@ -363,37 +376,34 @@ function Viaje({
         )}
         <span className="flex-1" />
         {guardando && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Guardando" />}
-        {borrando ? (
-          <span className="flex items-center gap-2">
-            <span className="text-base">¿Borrar el viaje?</span>
-            <button type="button" onClick={() => setBorrando(false)} className="h-11 rounded-lg px-3 text-base font-medium hover:bg-hundida">
-              No
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                empezar(async () => {
-                  const r = await borrarViaje(actual.id);
-                  if (r.error) toast.error(r.error);
-                  router.refresh();
-                })
-              }
-              className={boton({ tono: "peligro", tamano: "grande" })}
-            >
-              Sí, borrar
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setBorrando(true)}
-            aria-label="Borrar el viaje"
-            className="rounded-lg p-2.5 text-muted-foreground hover:bg-hundida hover:text-foreground"
-          >
-            <Trash2 className="h-5 w-5" />
-          </button>
-        )}
+        {/* El «¿Seguro?» de todo el panel (lib/confirmacion.ts): acá era
+            un «¿Borrar el viaje? No / Sí, borrar» suelto. */}
+        <button
+          type="button"
+          onClick={() => setBorrando(true)}
+          aria-label={`Borrar el viaje del ${dia(actual.fecha)}`}
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-hundida hover:text-foreground"
+        >
+          <Trash2 className="h-5 w-5" aria-hidden />
+        </button>
       </div>
+      <Confirmar
+        abierto={borrando}
+        alCerrar={() => setBorrando(false)}
+        titulo={`¿Borrar el viaje del ${dia(actual.fecha)}?`}
+        detalle={paradas.length > 0 ? "Sus pedidos quedan sin viaje." : "No tiene paradas."}
+        confirmar="Borrar el viaje"
+        irreversible
+        pendiente={guardando}
+        alConfirmar={() =>
+          empezar(async () => {
+            const r = await borrarViaje(actual.id);
+            if (r.error) toast.error(r.error);
+            setBorrando(false);
+            router.refresh();
+          })
+        }
+      />
     </article>
   );
 }

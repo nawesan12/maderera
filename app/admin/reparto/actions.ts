@@ -11,6 +11,8 @@ export interface ViajeParaGuardar {
   vehiculo: string;
   /** Los pedidos, en el orden de las paradas. */
   pedidos: string[];
+  /** Las paradas que veía quien guarda: si el viaje cambió, Go contesta 409. */
+  antes?: string[];
   /** Camión propio o un fletero de afuera, con lo que se le paga (80). */
   flete?: "propio" | "tercerizado";
   fletero?: string;
@@ -26,6 +28,7 @@ export async function guardarViaje(v: ViajeParaGuardar): Promise<{ id?: string; 
       chofer: v.chofer,
       vehiculo: v.vehiculo,
       pedidos: v.pedidos,
+      ...(v.antes ? { antes: v.antes } : {}),
       ...(v.flete ? { flete: v.flete } : {}),
       ...(v.fletero !== undefined ? { fletero: v.fletero } : {}),
       ...(v.costoFlete != null ? { costoFlete: v.costoFlete } : {}),

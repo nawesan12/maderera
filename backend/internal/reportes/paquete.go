@@ -38,56 +38,103 @@ type archivoDelPaquete struct {
 
 // PaqueteDelMes arma el .zip del mes `p`.
 func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte, error) {
+	b, _, err := s.PaqueteDelMesConMarca(ctx, p)
+	return b, err
+}
+
+// LeemeDelPaqueteArmadoHoy es el nombre del texto que encabeza el paquete de
+// un mes cerrado sin paquete guardado (armadoHoy).
+const LeemeDelPaqueteArmadoHoy = "0-LEEME-armado-con-la-version-actual.txt"
+
+// PaqueteDelMesConMarca es PaqueteDelMes y si es de un mes cerrado sin
+// paquete guardado (armadoHoy): se armó con la versión actual y puede no
+// coincidir con lo que tiene el estudio. Ese .zip lo dice en su primer
+// archivo (LeemeDelPaqueteArmadoHoy) y en su nombre (http.go).
+func (s *Servicio) PaqueteDelMesConMarca(ctx context.Context, p PeriodoMensual) ([]byte, bool, error) {
+	ctx = conMemoDeRevisiones(ctx)
 	ahora := s.ahora()
-	archivos, err := s.archivosDelPaquete(ctx, p, ahora)
+	archivos, armadoHoy, err := s.archivosDelPaqueteConMarca(ctx, p, ahora)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
+	if armadoHoy {
+		w, err := z.CreateHeader(&zip.FileHeader{Name: LeemeDelPaqueteArmadoHoy, Method: zip.Deflate, Modified: ahora})
+		if err != nil {
+			return nil, false, err
+		}
+		texto := "Armado con la versión actual del sistema el " + ahora.In(Argentina).Format("02/01/2006 15:04") + ".\r\n\r\n" +
+			"El mes de " + nombreDelMes(p.Clave) + " se cerró antes de que el sistema guardara el paquete al cerrar:\r\n" +
+			"estas planillas se arman de nuevo cada vez que se bajan y pueden no coincidir con lo que tiene el estudio.\r\n" +
+			"Los asientos (6-asientos) son los congelados del mes; las demás planillas se arman de nuevo.\r\n"
+		if _, err := w.Write([]byte(texto)); err != nil {
+			return nil, false, err
+		}
+	}
 	for _, a := range archivos {
 		x, err := planilla.XlsxDesdeCsv(a.csv, a.hoja)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		w, err := z.CreateHeader(&zip.FileHeader{Name: a.nombre + "-" + p.Clave + ".xlsx", Method: zip.Deflate, Modified: ahora})
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if _, err := w.Write(x); err != nil {
-			return nil, err
+			return nil, false, err
 		}
 	}
 	if err := z.Close(); err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return buf.Bytes(), nil
+	return buf.Bytes(), armadoHoy, nil
 }
 
-// archivosDelPaquete son las planillas del paquete, en CSV. Las de un mes
-// cerrado, las que se guardaron al cerrarlo (01290, congelarPaquete): el
-// paquete que se le mandó al estudio. El mes cerrado antes de la 01290 se
-// congela la primera vez que se baja, como sus asientos.
+// archivosDelPaquete son las planillas del paquete, en CSV
+// (archivosDelPaqueteConMarca).
 func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, ahora time.Time) ([]archivoDelPaquete, error) {
-	m, err := s.EstadoDelMes(ctx, p.Clave)
-	if err != nil || !m.Cerrado {
-		if err != nil {
-			return nil, err
-		}
-		return s.armarArchivosDelPaquete(ctx, p, ahora)
-	}
-	if v, ok, err := s.paqueteCongelado(ctx, p.Clave); err != nil || ok {
-		return v, err
-	}
-	if err := s.congelarPaquete(ctx, p.Clave, ahora); err != nil {
-		return nil, err
-	}
-	v, _, err := s.paqueteCongelado(ctx, p.Clave)
+	v, _, err := s.archivosDelPaqueteConMarca(ctx, p, ahora)
 	return v, err
 }
 
-// armarArchivosDelPaquete son las planillas del paquete armadas ahora.
-func (s *Servicio) armarArchivosDelPaquete(ctx context.Context, p PeriodoMensual, ahora time.Time) ([]archivoDelPaquete, error) {
+// archivosDelPaqueteConMarca son las planillas del paquete, en CSV. Las de
+// un mes cerrado, las que se guardaron al cerrarlo (01290, CerrarElMes): el
+// paquete tal como estaba el día del cierre.
+//
+// El mes cerrado sin paquete guardado (antes de la 01290) no se congela: se
+// arma cada vez con la versión actual, y armadoHoy lo dice. Congelarlo en la
+// primera descarga guardaba un paquete contradictorio: los asientos, los
+// congelados al cerrar (con el motor de entonces), y los deudores armados con
+// el de hoy (revisión del 29/12/2026: «6-asientos» aplicando 30.000 a
+// Deudores y «7-deudores» con 0 y Anticipos −30.000).
+func (s *Servicio) archivosDelPaqueteConMarca(ctx context.Context, p PeriodoMensual, ahora time.Time) (v []archivoDelPaquete, armadoHoy bool, err error) {
+	m, err := s.EstadoDelMes(ctx, p.Clave)
+	if err != nil {
+		return nil, false, err
+	}
+	if !m.Cerrado {
+		v, err = s.armarArchivosDelPaquete(ctx, p, ahora, nil)
+		return v, false, err
+	}
+	if v, ok, err := s.paqueteCongelado(ctx, p.Clave); err != nil || ok {
+		return v, false, err
+	}
+	v, err = s.armarArchivosDelPaquete(ctx, p, ahora, nil)
+	return v, err == nil, err
+}
+
+// cierreEnCurso es lo que CerrarElMes ya armó para el mes que cierra: cuándo
+// se cierra y sus asientos. El paquete se arma antes de escribir el cierre, y
+// el mes todavía no figura cerrado en la base.
+type cierreEnCurso struct {
+	at       time.Time
+	asientos []Asiento
+}
+
+// armarArchivosDelPaquete son las planillas del paquete armadas ahora (con
+// alCerrar, las del mes que se está cerrando).
+func (s *Servicio) armarArchivosDelPaquete(ctx context.Context, p PeriodoMensual, ahora time.Time, alCerrar *cierreEnCurso) ([]archivoDelPaquete, error) {
 	var archivos []archivoDelPaquete
 	// Los asientos reparten hasta el fin del mes y los deudores hasta ahora:
 	// los hechos de las cuentas se leen una sola vez (loteDeEventos).
@@ -132,10 +179,11 @@ func (s *Servicio) armarArchivosDelPaquete(ctx context.Context, p PeriodoMensual
 	archivos = append(archivos, archivoDelPaquete{"4-cheques", "Cheques " + p.Clave, cheques})
 
 	// Cuándo se cerró el mes (nil si está abierto): del mes cerrado, los
-	// deudores y las cuentas a pagar llevan lo cargado hasta el cierre, y
-	// armado de nuevo el paquete es el que se le mandó al estudio.
+	// deudores y las cuentas a pagar llevan lo cargado hasta el cierre.
 	var cerrado *time.Time
-	if err := s.lectura.QueryRow(ctx, `SELECT max(cerrado_at) FROM meses_cerrados WHERE mes = $1`, p.Clave).Scan(&cerrado); err != nil {
+	if alCerrar != nil {
+		cerrado = &alCerrar.at
+	} else if err := s.lectura.QueryRow(ctx, `SELECT max(cerrado_at) FROM meses_cerrados WHERE mes = $1`, p.Clave).Scan(&cerrado); err != nil {
 		return nil, err
 	}
 	cajas, err := s.cajasDelMes(ctx, desde, hastaDelMes)
@@ -144,8 +192,10 @@ func (s *Servicio) armarArchivosDelPaquete(ctx context.Context, p PeriodoMensual
 	}
 	archivos = append(archivos, archivoDelPaquete{"5-cajas", "Cajas " + p.Clave, cajas})
 
-	asientos, _, err := s.AsientosDelMes(ctx, p)
-	if err != nil {
+	var asientos []Asiento
+	if alCerrar != nil {
+		asientos = alCerrar.asientos
+	} else if asientos, _, err = s.AsientosDelMes(ctx, p); err != nil {
 		return nil, err
 	}
 	archivos = append(archivos, archivoDelPaquete{"6-asientos", "Asientos " + p.Clave, CsvAsientos(asientos, "blanco")})
@@ -206,8 +256,8 @@ var estadosDeCheque = map[string]string{"informado": "Por recibir", "cartera": "
 // **Como estaban al terminar el mes** (01190): el circuito
 // (fragmentos.CircuitoDelChequeAl: el cheque de una venta del mostrador que
 // se facturó después era del B ese mes) y el estado (el último cambio de
-// antes de `hasta`). El paquete de un mes cerrado, armado de nuevo, es el
-// mismo que se le mandó al estudio.
+// antes de `hasta`). El paquete de un mes cerrado, armado de nuevo, da los
+// mismos cheques que el día del cierre.
 func (s *Servicio) chequesDelMes(ctx context.Context, desde, hasta time.Time) (string, error) {
 	filas, err := s.lectura.Query(ctx, `
 		SELECT ch.sentido::text, ch.numero, ch.banco, ch.librador, ch.emision, ch.fecha_pago, ch.importe::float8,

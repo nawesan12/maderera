@@ -127,8 +127,15 @@ func TestSaldosDeAperturaDanLoMismo(t *testing.T) {
 	comparar("con un hueco", "2026-09", false)
 	comparar("con un hueco", "2026-10", false) // el mes en curso
 	g := guardados()
-	if _, ok := g["2026-06"]; !ok || len(g) != 1 {
-		t.Fatalf("se guarda solo hasta junio (el hueco de julio corta): %v", g)
+	// Abril y mayo pueden estar: cerrar un mes arma sus avisos, que suman
+	// la historia hasta el anterior (CerrarElMes, 01300).
+	if _, ok := g["2026-06"]; !ok {
+		t.Fatalf("se guarda hasta junio: %v", g)
+	}
+	for mes := range g {
+		if mes > "2026-06" {
+			t.Fatalf("se guarda solo hasta junio (el hueco de julio corta): %v", g)
+		}
 	}
 	if _, ok := g["2026-08"]; ok {
 		t.Fatal("agosto está después de un mes abierto: no se guarda")

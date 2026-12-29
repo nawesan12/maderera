@@ -30,10 +30,16 @@ type Servicio struct {
 	// repartos y asientos juntan las llamadas iguales que llegan a la vez
 	// (repartoHasta, AsientosDelPeriodo).
 	repartos, asientos grupo
+	// revisiones junta las revisiones de lo cerrado iguales que llegan a la
+	// vez (revisarCerrados).
+	revisiones grupo
 	// alCargarReparto, si está, corre dentro de la transacción de cada
 	// reparto que se lee de la base (solo las pruebas: cuentan las lecturas
 	// y miran el JIT).
 	alCargarReparto func(context.Context, pgx.Tx) error
+	// alRevisar, si está, corre cada vez que la revisión de lo cerrado se
+	// hace de verdad, con cuántos meses armó de nuevo (solo las pruebas).
+	alRevisar func(recalculados int)
 }
 
 // Nuevo arma el servicio. Sin ConLectura, los reportes van por el mismo pool.

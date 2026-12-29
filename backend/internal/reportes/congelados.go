@@ -24,24 +24,31 @@ type asientoGuardado struct {
 	Ajuste bool `json:"ajuste,omitempty"`
 }
 
-// congelarAsientos guarda los asientos de un mes que se acaba de cerrar.
+// congelarAsientos guarda los asientos de un mes cerrado que no los tenía
+// (cerrado antes de la 00471). El que se cierra ahora los guarda en la misma
+// transacción que el cierre (CerrarElMes).
 func (s *Servicio) congelarAsientos(ctx context.Context, mes string) error {
 	p := PeriodoDelCierre(mes, s.ahora())
 	v, err := s.AsientosDelPeriodo(ctx, p.Desde, p.Hasta)
 	if err != nil {
 		return err
 	}
-	guardados := make([]asientoGuardado, len(v))
-	for i, a := range v {
-		guardados[i] = asientoGuardado{Asiento: a, Instante: a.Instante, Ajuste: a.ajuste}
-	}
-	b, err := json.Marshal(guardados)
+	b, err := asientosParaGuardar(v)
 	if err != nil {
 		return err
 	}
 	_, err = s.pool.Exec(ctx, `INSERT INTO asientos_congelados (mes, asientos) VALUES ($1, $2)
 		ON CONFLICT (mes) DO NOTHING`, mes, b)
 	return err
+}
+
+// asientosParaGuardar son los asientos en el JSON de asientos_congelados.
+func asientosParaGuardar(v []Asiento) ([]byte, error) {
+	guardados := make([]asientoGuardado, len(v))
+	for i, a := range v {
+		guardados[i] = asientoGuardado{Asiento: a, Instante: a.Instante, Ajuste: a.ajuste}
+	}
+	return json.Marshal(guardados)
 }
 
 // AsientosDelMes son los del mes: los guardados si está cerrado, calculados

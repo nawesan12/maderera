@@ -526,8 +526,11 @@ func correrAPI() error {
 			}),
 		cajaapi.StdHTTPServerOptions{BaseRouter: m, ErrorHandlerFunc: plataforma.ErrorDePedido},
 	)
+	servicioDeReportes := reportes.Nuevo(pool, log).ConLectura(poolReportes)
+	// La revisión de lo cerrado, armada al arrancar (lo_cerrado.go).
+	go servicioDeReportes.CalentarLoCerrado(ctx)
 	reportesapi.HandlerWithOptions(
-		reportesapi.NewStrictHandlerWithOptions(reportes.NuevaAPI(reportes.Nuevo(pool, log).ConLectura(poolReportes), cfg.Interna),
+		reportesapi.NewStrictHandlerWithOptions(reportes.NuevaAPI(servicioDeReportes, cfg.Interna),
 			[]reportesapi.StrictMiddlewareFunc{plataforma.ConPedido[reportesapi.StrictHandlerFunc]},
 			reportesapi.StrictHTTPServerOptions{
 				RequestErrorHandlerFunc:  plataforma.ErrorDePedido,

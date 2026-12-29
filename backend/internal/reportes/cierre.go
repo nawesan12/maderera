@@ -87,6 +87,7 @@ func numero(n jsmath.Num) float64 { return n.F() }
 // lista, pero los asientos y sus renglones son de los dos: nadie los
 // modifica.
 func (s *Servicio) AsientosDelPeriodo(ctx context.Context, desde, hasta time.Time) ([]Asiento, error) {
+	ctx = conMemoDeRevisiones(ctx)
 	clave := strconv.FormatInt(desde.UnixNano(), 10) + "|" + strconv.FormatInt(hasta.UnixNano(), 10)
 	v, err := compartido(ctx, &s.asientos, clave, func(c context.Context) ([]Asiento, error) {
 		_, ihasta := instantes(desde, hasta)
@@ -1204,6 +1205,10 @@ type PendienteDelCierre struct {
 	// resuelve cada uno (mes simulado, M2S3-045 y M3S2-042): «Resolver»
 	// llevaba a la lista entera y no se sabía cuáles eran.
 	Casos []CasoDelCierre `json:"casos,omitempty"`
+	// Nota: se muestra y no cuenta como aviso («Cerrar con N avisos»): la
+	// diferencia de un mes cerrado ya absorbida, el paquete armado de nuevo
+	// de un mes cerrado antes de la 01290.
+	Nota bool `json:"nota,omitempty"`
 }
 
 // CasoDelCierre es un caso de un aviso del cierre.
@@ -1221,6 +1226,7 @@ func pendiente(clave, titulo, detalle string, cantidad int, donde string) Pendie
 // turnos de caja sin cerrar, recepciones sin factura de compra y ventas
 // anuladas que siguen con su factura viva.
 func (s *Servicio) PendientesDelCierre(ctx context.Context, desde, hasta time.Time) ([]PendienteDelCierre, error) {
+	ctx = conMemoDeRevisiones(ctx)
 	var borradores, cajas, sinFactura, facturasVivas int
 	_, ihasta := instantes(desde, hasta)
 	err := s.lectura.QueryRow(ctx, `
@@ -1626,12 +1632,10 @@ func (s *Servicio) pendientesDeLosCircuitos(ctx context.Context, desde, hasta ti
 		return nil, err
 	}
 	out = append(out, mas...)
-	// Los meses cerrados que esta versión calcula distinto de como se
-	// cerraron (lo_cerrado.go): no frena nada, se ve.
-	if mas, err = s.avisosDeLoCerrado(ctx, hasta); err != nil {
-		return nil, err
-	}
-	return append(out, mas...), nil
+	// Lo de los meses cerrados (lo_cerrado.go): en un mes cerrado, los avisos
+	// del reparto salen de lo congelado; los meses que esta versión calcula
+	// distinto, y el ajuste que lo lleva al mes abierto, se ven sin frenar.
+	return s.conLoCerrado(ctx, desde, hasta, out)
 }
 
 // parteDeFacturasSinCae es lo que de la bolsa le toca a las facturas que
@@ -2207,16 +2211,7 @@ func (s *Servicio) CerrarElMes(ctx context.Context, mes string, cerrar bool, usu
 		if mes >= hoy {
 			return MesCerrado{}, plataforma.NuevoProblema(422, "Un mes se cierra cuando terminó.")
 		}
-		if _, err := s.pool.Exec(ctx, `INSERT INTO meses_cerrados (mes, cerrado_por, cerrado_por_nombre) VALUES ($1, $2, $3)
-			ON CONFLICT (mes) DO NOTHING`, mes, usuario, nombre); err != nil {
-			return MesCerrado{}, err
-		}
-		// Los asientos quedan como están hoy (00471), y el paquete entero
-		// también (01290): reabrir los borra.
-		if err := s.congelarAsientos(ctx, mes); err != nil {
-			return MesCerrado{}, err
-		}
-		if err := s.congelarPaquete(ctx, mes, s.ahora()); err != nil {
+		if err := s.cerrar(ctx, mes, usuario, nombre); err != nil {
 			return MesCerrado{}, err
 		}
 	} else if _, err := s.pool.Exec(ctx, `DELETE FROM meses_cerrados WHERE mes = $1`, mes); err != nil {

@@ -679,6 +679,9 @@ components:
               nombre: { type: string }
               importe: { type: number, format: double }
               donde: { type: string }
+        nota:
+          type: boolean
+          description: Se muestra y no cuenta como aviso (la diferencia de un mes cerrado ya absorbida, el paquete armado de nuevo de un mes cerrado antes de la 01290)
     CierreTotales:
       type: object
       required: [total, cantidad]

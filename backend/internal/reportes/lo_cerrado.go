@@ -10,9 +10,12 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"mjbj/internal/reglas"
 )
 
 // **Lo de un mes cerrado sale de lo que se congeló al cerrarlo** (01290,
@@ -84,33 +87,130 @@ func diferenciaDeCuentas(a, b map[string]float64) map[string]float64 {
 	return redondearCuentas(out)
 }
 
+// ajustesQueMuevenAsientos son las reglas (claves de site_settings) que
+// cambian cómo se arman los asientos o el reparto: las que leen
+// internal/reportes, internal/cobros y los fragmentos de SQL que usan. La
+// huella de la revisión mira solo estas: antes miraba site_settings entera, y
+// cualquier texto del sitio o el interruptor de la tienda la invalidaban
+// (revisión del 29/12/2026). Una regla nueva que mueva asientos va acá.
+var ajustesQueMuevenAsientos = []string{
+	reglas.AsientoSinCAE, reglas.CobroAntesDeFacturar, reglas.DepositoDeEfectivo, reglas.DeudaSinComprobante,
+	reglas.EndosoEsperaCAE, reglas.ExcedenteCuentaCorriente, reglas.RetencionEnElCobro, reglas.VentaReconocida,
+}
+
+// memoDeRevisiones guarda, durante un pedido, la revisión de cada cadena de
+// meses cerrados: los pendientes la pedían unas tres veces (el ajuste de los
+// asientos, el de lo acumulado y el aviso). Como el lote de eventos, vive en
+// el contexto del pedido (conMemoDeRevisiones).
+type memoDeRevisiones struct {
+	mu sync.Mutex
+	m  map[string][]revisionDelMes
+}
+
+type claveDeRevisiones struct{}
+
+// conMemoDeRevisiones deja en el contexto un memo de la revisión de lo
+// cerrado, si no hay uno ya: lo ponen los pedidos que la piden más de una
+// vez (PendientesDelCierre, AsientosDelPeriodo, el paquete, el cierre).
+func conMemoDeRevisiones(ctx context.Context) context.Context {
+	if _, ok := ctx.Value(claveDeRevisiones{}).(*memoDeRevisiones); ok {
+		return ctx
+	}
+	return context.WithValue(ctx, claveDeRevisiones{}, &memoDeRevisiones{m: map[string][]revisionDelMes{}})
+}
+
+// cadenaComoClave son los meses de la cadena con cuándo se cerró cada uno.
+func cadenaComoClave(cadena []mesCerrado) string {
+	var b strings.Builder
+	for _, m := range cadena {
+		fmt.Fprintf(&b, "%s@%s;", m.mes, m.cerrado.UTC().Format(time.RFC3339Nano))
+	}
+	return b.String()
+}
+
 // revisarCerrados arma de nuevo cada mes de la cadena (asientosRecalculados,
 // sin el ajuste) y lo pone al lado de lo congelado. Armar un mes es lo caro:
 // queda en revision_de_cerrados con la huella de lo que lo mueve (el
-// binario, las reglas, los cierres hasta ese mes y lo cargado después con
-// fecha de antes, como la de los saldos antes de la 01290), y se arma de
-// nuevo solo si cambió. Sin poder leer el binario, se arma cada vez.
+// binario, las reglas que mueven asientos, los cierres hasta ese mes y lo
+// cargado después con fecha de antes, como la de los saldos antes de la
+// 01290), y se arma de nuevo solo si cambió. Sin poder leer el binario, se
+// arma cada vez.
+//
+// Una vez por pedido (memoDeRevisiones) y una vez por proceso a la vez: dos
+// pedidos que llegan juntos con la misma huella (la página del cierre pide
+// los pendientes y los asientos en paralelo) esperan el mismo cálculo
+// (compartido).
 func (s *Servicio) revisarCerrados(ctx context.Context, cadena []mesCerrado) ([]revisionDelMes, error) {
 	if len(cadena) == 0 {
 		return nil, nil
 	}
-	binario := huellaDelBinario()
-	var ajustes string
-	if err := s.pool.QueryRow(ctx, `SELECT coalesce(string_agg(clave || '=' || valor, E'\n' ORDER BY clave), '') FROM site_settings`).Scan(&ajustes); err != nil {
+	clave := cadenaComoClave(cadena)
+	memo, _ := ctx.Value(claveDeRevisiones{}).(*memoDeRevisiones)
+	if memo != nil {
+		memo.mu.Lock()
+		v, ok := memo.m[clave]
+		memo.mu.Unlock()
+		if ok {
+			return v, nil
+		}
+	}
+	huellas, err := s.huellasDeLaRevision(ctx, cadena)
+	if err != nil {
 		return nil, err
 	}
-	huella := func(i int) (string, error) {
+	v, err := compartido(ctx, &s.revisiones, clave+strings.Join(huellas, ","), func(c context.Context) ([]revisionDelMes, error) {
+		return s.revisarCerradosCon(c, cadena, huellas)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if memo != nil {
+		memo.mu.Lock()
+		memo.m[clave] = v
+		memo.mu.Unlock()
+	}
+	return v, nil
+}
+
+// huellasDeLaRevision es la huella de cada mes de la cadena (vacías sin
+// poder leer el binario): dos consultas para toda la cadena, en vez de una
+// por mes.
+func (s *Servicio) huellasDeLaRevision(ctx context.Context, cadena []mesCerrado) ([]string, error) {
+	huellas := make([]string, len(cadena))
+	binario := huellaDelBinario()
+	if binario == "" {
+		return huellas, nil
+	}
+	var ajustes string
+	if err := s.pool.QueryRow(ctx, `SELECT coalesce(string_agg(clave || '=' || valor, E'\n' ORDER BY clave), '') FROM site_settings WHERE clave = ANY($1)`,
+		ajustesQueMuevenAsientos).Scan(&ajustes); err != nil {
+		return nil, err
+	}
+	hastas := make([]time.Time, len(cadena))
+	for i, m := range cadena {
+		hastas[i] = m.hasta
+	}
+	controles, err := s.controlesDeLaHistoriaHasta(ctx, hastas)
+	if err != nil {
+		return nil, err
+	}
+	for i := range cadena {
 		h := sha256.New()
-		fmt.Fprintf(h, "revision 1\nbinario %s\n%s\n", binario, ajustes)
+		fmt.Fprintf(h, "revision 2\nbinario %s\n%s\n", binario, ajustes)
 		for _, m := range cadena[:i+1] {
 			fmt.Fprintf(h, "cerrado %s %s\n", m.mes, m.cerrado.UTC().Format(time.RFC3339Nano))
 		}
-		c, err := s.controlesDeLaHistoria(ctx, cadena[i].hasta)
-		if err != nil {
-			return "", err
-		}
-		fmt.Fprintf(h, "controles %s\n", c)
-		return hex.EncodeToString(h.Sum(nil)), nil
+		fmt.Fprintf(h, "controles %s\n", controles[i])
+		huellas[i] = hex.EncodeToString(h.Sum(nil))
+	}
+	return huellas, nil
+}
+
+// revisarCerradosCon es revisarCerrados con las huellas ya hechas.
+func (s *Servicio) revisarCerradosCon(ctx context.Context, cadena []mesCerrado, huellas []string) ([]revisionDelMes, error) {
+	armados := 0
+	if s.alRevisar != nil {
+		defer func() { s.alRevisar(armados) }()
 	}
 	meses := make([]string, len(cadena))
 	for i, m := range cadena {
@@ -140,12 +240,7 @@ func (s *Servicio) revisarCerrados(ctx context.Context, cadena []mesCerrado) ([]
 		if i > 0 {
 			caja = float64(caja + out[i-1].Recalculado["blanco|"+Cuentas.Caja])
 		}
-		h := ""
-		if binario != "" {
-			if h, err = huella(i); err != nil {
-				return nil, err
-			}
-		}
+		h := huellas[i]
 		r := revisionDelMes{mes: m.mes}
 		if g, ok := filas[m.mes]; ok && h != "" && g.huella == h &&
 			json.Unmarshal([]byte(g.recalculado), &r.Recalculado) == nil &&
@@ -182,6 +277,7 @@ func (s *Servicio) revisarCerrados(ctx context.Context, cadena []mesCerrado) ([]
 		redondearCuentas(r.Recalculado)
 		redondearCuentas(r.Congelado)
 		redondearCuentas(r.Ajustado)
+		armados++
 		out = append(out, r)
 		if h == "" {
 			continue
@@ -230,8 +326,16 @@ func (s *Servicio) ajusteDeLoCerrado(ctx context.Context, desde, hasta time.Time
 	if err != nil {
 		return nil, err
 	}
+	return ajustesDeLasRevisiones(revisiones, fecha), nil
+}
+
+// ajustesDeLasRevisiones es el asiento de ajusteDeLoCerrado (uno por
+// circuito, en `fecha`) con las revisiones de la cadena ya hechas.
+func ajustesDeLasRevisiones(revisiones []revisionDelMes, fecha time.Time) []Asiento {
 	recalculado, congelado := map[string]float64{}, map[string]float64{}
-	var distintos []string
+	// Los meses que cerraron distinto, por circuito: el concepto del asiento
+	// del estudio nombraba también los que solo diferían en el B.
+	distintos := map[string][]string{}
 	for _, r := range revisiones {
 		for k, v := range r.Recalculado {
 			recalculado[k] = float64(recalculado[k] + v)
@@ -241,20 +345,22 @@ func (s *Servicio) ajusteDeLoCerrado(ctx context.Context, desde, hasta time.Time
 				congelado[k] = float64(congelado[k] + v)
 			}
 		}
-		if len(diferenciaDeCuentas(r.Recalculado, r.Congelado)) > 0 {
-			distintos = append(distintos, r.mes)
+		for _, c := range circuitosDeLaDiferencia(diferenciaDeCuentas(r.Recalculado, r.Congelado)) {
+			distintos[c] = append(distintos[c], r.mes)
 		}
 	}
 	dif := diferenciaDeCuentas(recalculado, congelado)
 	if len(dif) == 0 {
-		return nil, nil
+		return nil
 	}
-	concepto := "Ajuste de los meses cerrados: esta versión los calcula distinto"
-	if len(distintos) > 0 {
-		concepto = "Ajuste de lo cerrado: " + listaDeMeses(distintos) + " cerró distinto de cómo lo calcula esta versión"
-		if len(distintos) > 1 {
-			concepto = "Ajuste de lo cerrado: " + listaDeMeses(distintos) + " cerraron distinto de cómo los calcula esta versión"
+	conceptoDe := func(meses []string) string {
+		switch len(meses) {
+		case 0:
+			return "Ajuste de los meses cerrados: esta versión los calcula distinto"
+		case 1:
+			return "Ajuste de lo cerrado: " + listaDeMeses(meses) + " cerró distinto de cómo lo calcula esta versión"
 		}
+		return "Ajuste de lo cerrado: " + listaDeMeses(meses) + " cerraron distinto de cómo los calcula esta versión"
 	}
 	var out []Asiento
 	for _, circuito := range []string{"blanco", CircuitoNegro} {
@@ -277,14 +383,29 @@ func (s *Servicio) ajusteDeLoCerrado(ctx context.Context, desde, hasta time.Time
 			}
 		}
 		cuadrar(r)
-		a := asiento(fecha, concepto, r)
+		a := asiento(fecha, conceptoDe(distintos[circuito]), r)
 		a.ajuste = true
 		if circuito == CircuitoNegro {
 			a.Circuito = CircuitoNegro
 		}
 		out = append(out, a)
 	}
-	return out, nil
+	return out
+}
+
+// circuitosDeLaDiferencia son los circuitos («blanco», CircuitoNegro) con
+// alguna cuenta en `dif` («circuito|cuenta»).
+func circuitosDeLaDiferencia(dif map[string]float64) []string {
+	var out []string
+	for _, c := range []string{"blanco", CircuitoNegro} {
+		for k := range dif {
+			if strings.HasPrefix(k, c+"|") {
+				out = append(out, c)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // cuadrar deja el asiento en cero: cada cuenta se redondeó por su lado, y
@@ -344,6 +465,12 @@ func listaDeMeses(claves []string) string {
 // diferencia de cada cuenta en cada mes (lo recalculado menos lo cerrado).
 // No frenan nada: lo congelado sigue siendo lo del estudio y la diferencia
 // entra como ajuste en el primer mes abierto (ajusteDeLoCerrado).
+//
+// Cuenta como aviso mientras la diferencia no esté absorbida: hasta que el
+// ajuste quede congelado en un mes cerrado. Después es una nota (Nota), que
+// sigue a la vista y no cuenta: si no, todos los meses que venían decían
+// «Cerrar con 1 aviso» por una diferencia ya asentada (revisión del
+// 29/12/2026).
 func (s *Servicio) avisosDeLoCerrado(ctx context.Context, hasta time.Time) ([]PendienteDelCierre, error) {
 	cadena, err := s.mesesQueSirven(ctx, hasta)
 	if err != nil || len(cadena) == 0 {
@@ -352,6 +479,23 @@ func (s *Servicio) avisosDeLoCerrado(ctx context.Context, hasta time.Time) ([]Pe
 	revisiones, err := s.revisarCerrados(ctx, cadena)
 	if err != nil {
 		return nil, err
+	}
+	// Lo que queda sin absorber: lo recalculado de toda la cadena menos lo
+	// congelado con sus ajustes, por circuito.
+	recalculado, congelado := map[string]float64{}, map[string]float64{}
+	for _, r := range revisiones {
+		for k, v := range r.Recalculado {
+			recalculado[k] = float64(recalculado[k] + v)
+		}
+		for _, m := range []map[string]float64{r.Congelado, r.Ajustado} {
+			for k, v := range m {
+				congelado[k] = float64(congelado[k] + v)
+			}
+		}
+	}
+	sinAbsorber := map[string]bool{}
+	for _, c := range circuitosDeLaDiferencia(diferenciaDeCuentas(recalculado, congelado)) {
+		sinAbsorber[c] = true
 	}
 	type aviso struct {
 		meses []string
@@ -402,11 +546,212 @@ func (s *Servicio) avisosDeLoCerrado(ctx context.Context, hasta time.Time) ([]Pe
 			titulo = "En el circuito B, " + strings.ToLower(titulo[:1]) + titulo[1:]
 			detalle = "Lo cerrado no cambia. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta del circuito B; la diferencia entra como ajuste en el primer mes abierto."
 		}
+		if !sinAbsorber[circuito] {
+			detalle = "La diferencia ya entró como ajuste en un mes cerrado: queda como nota y no hace falta hacer nada. Cada importe es lo que esta versión da de más (o de menos, en negativo) en esa cuenta."
+		}
 		p := pendiente(clave, titulo, detalle, len(a.casos), a.casos[0].Donde)
 		p.Casos = a.casos
+		p.Nota = !sinAbsorber[circuito]
 		out = append(out, p)
 	}
 	return out, nil
+}
+
+// avisosDelReparto son las claves de los avisos del cierre que salen del
+// reparto y de lo acumulado (pendientesDeLosCircuitos y
+// pendientesDeAnticiposYBanco): en un mes cerrado se recalculaban con esta
+// versión y contradecían lo congelado (Deudores del archivo contra un
+// listado armado con otro motor, anticipos que en el paquete guardado no
+// estaban). Se congelan con el paquete (paquetes_congelados.avisos, 01300).
+var avisosDelReparto = map[string]bool{
+	"deudores": true, "deudores-mayor": true, "fondos-negativos": true,
+	"senas-del-mes": true, "cobros-sin-cae": true, "anticipos-sin-aplicar": true, "saldos-a-favor": true,
+	"banco-b": true, "b-facturadas-despues": true, "recibos-partidos": true,
+}
+
+// soloLosDelReparto son los avisos de `v` que salen del reparto.
+func soloLosDelReparto(v []PendienteDelCierre) []PendienteDelCierre {
+	out := []PendienteDelCierre{}
+	for _, p := range v {
+		if avisosDelReparto[p.Clave] {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// conLoCerrado completa los avisos del cierre del mes desde..hasta con lo de
+// los meses cerrados:
+//
+//   - **En un mes cerrado, los avisos del reparto son los congelados** al
+//     cerrarlo (avisosDelReparto). Del mes cerrado antes de la 01300, que no
+//     los tiene: si esta versión lo calcula distinto, se callan (el aviso
+//     «cerró distinto» ya lo dice, y recalculados se pisaban con él); si lo
+//     calcula igual, quedan los recalculados, que son los mismos.
+//   - Los meses que cerraron distinto (avisosDeLoCerrado).
+//   - En el mes abierto que lleva el ajuste de lo cerrado, si toca IVA o
+//     resultado, un aviso aparte para consultarlo con el contador.
+//   - En un mes cerrado sin paquete guardado, la nota de que se arma con la
+//     versión actual.
+func (s *Servicio) conLoCerrado(ctx context.Context, desde, hasta time.Time, out []PendienteDelCierre) ([]PendienteDelCierre, error) {
+	mes := PeriodoDelCierre(desde.UTC().Format("2006-01"), s.ahora()).Clave
+	estado, err := s.EstadoDelMes(ctx, mes)
+	if err != nil {
+		return nil, err
+	}
+	distintos, err := s.avisosDeLoCerrado(ctx, hasta)
+	if err != nil {
+		return nil, err
+	}
+	if estado.Cerrado {
+		congelados, hay, err := s.avisosCongelados(ctx, mes)
+		if err != nil {
+			return nil, err
+		}
+		callar := hay
+		if !hay {
+			if callar, err = s.cerroDistinto(ctx, mes, hasta); err != nil {
+				return nil, err
+			}
+		}
+		if callar {
+			quedan := out[:0:0]
+			for _, p := range out {
+				if !avisosDelReparto[p.Clave] {
+					quedan = append(quedan, p)
+				}
+			}
+			out = append(quedan, congelados...)
+		}
+		if _, guardado, err := s.paqueteCongelado(ctx, mes); err != nil {
+			return nil, err
+		} else if !guardado {
+			p := pendiente("paquete-armado-hoy", "El paquete de este mes se arma con la versión actual",
+				"El mes se cerró antes de que el sistema guardara el paquete al cerrar: cada vez que se baja se arma de nuevo y puede no coincidir con lo que tiene el estudio.",
+				1, "/admin/cierre?periodo="+mes)
+			p.Nota = true
+			out = append(out, p)
+		}
+	} else {
+		ajuste, err := s.avisosDelAjuste(ctx, desde, hasta)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ajuste...)
+	}
+	return append(out, distintos...), nil
+}
+
+// cerroDistinto dice si esta versión arma el mes cerrado distinto de como se
+// congeló.
+func (s *Servicio) cerroDistinto(ctx context.Context, mes string, hasta time.Time) (bool, error) {
+	cadena, err := s.mesesQueSirven(ctx, hasta)
+	if err != nil || len(cadena) == 0 {
+		return false, err
+	}
+	revisiones, err := s.revisarCerrados(ctx, cadena)
+	if err != nil {
+		return false, err
+	}
+	for _, r := range revisiones {
+		if r.mes == mes {
+			return len(diferenciaDeCuentas(r.Recalculado, r.Congelado)) > 0, nil
+		}
+	}
+	return false, nil
+}
+
+// esDeIva son las cuentas del IVA: los débitos y créditos, y lo retenido o
+// percibido de IVA.
+func esDeIva(cuenta string) bool {
+	switch cuenta {
+	case Cuentas.IvaDebito, Cuentas.IvaCredito, Cuentas.RetSufridaIva, Cuentas.PercSufridaIva, Cuentas.RetADepositarIva:
+		return true
+	}
+	return false
+}
+
+// esDeResultado son las cuentas de ingresos (4.) y egresos (5.).
+func esDeResultado(cuenta string) bool {
+	return strings.HasPrefix(cuenta, "4.") || strings.HasPrefix(cuenta, "5.")
+}
+
+// avisosDelAjuste es el aviso del mes abierto cuyo ajuste de lo cerrado toca
+// IVA o resultado: con el ajuste, el diario del mes no cruza con el libro IVA
+// ni con la Ganancia del mes. Qué hacer lo decide el contador (preguntas
+// para el contador, docs/cuadre-de-los-numeros.md): el sistema no elige
+// cuenta, avisa. Uno por circuito, como el de los meses que cerraron
+// distinto; el del B lo ve solo la dueña.
+func (s *Servicio) avisosDelAjuste(ctx context.Context, desde, hasta time.Time) ([]PendienteDelCierre, error) {
+	ajustes, err := s.ajusteDeLoCerrado(ctx, desde, hasta)
+	if err != nil {
+		return nil, err
+	}
+	return avisosDeLosAjustes(ajustes, desde.UTC().Format("2006-01")), nil
+}
+
+// avisosDeLosAjustes son los avisos de avisosDelAjuste con los asientos del
+// ajuste ya armados, en el mes `mes`.
+func avisosDeLosAjustes(ajustes []Asiento, mes string) []PendienteDelCierre {
+	var out []PendienteDelCierre
+	for _, a := range ajustes {
+		var casos []CasoDelCierre
+		for _, r := range a.Renglones {
+			if !esDeIva(r.Cuenta) && !esDeResultado(r.Cuenta) {
+				continue
+			}
+			x := redondear(r.Debe - r.Haber)
+			nombre := r.Cuenta
+			if n, ok := nombresDeCuenta[r.Cuenta]; ok {
+				nombre += " " + n
+			}
+			casos = append(casos, CasoDelCierre{Nombre: nombre, Importe: &x, Donde: "/admin/cierre?periodo=" + mes})
+		}
+		if len(casos) == 0 {
+			continue
+		}
+		clave, titulo := "ajuste-iva-resultado", "El ajuste de lo cerrado toca IVA o resultado: consultalo con el contador antes de cerrar"
+		detalle := "Con el ajuste, el diario de este mes no cruza con el libro IVA o con la Ganancia del mes. Cada importe es lo que el ajuste mueve en esa cuenta (debe menos haber)."
+		if a.circuito() == CircuitoNegro {
+			clave, titulo = "ajuste-iva-resultado-b", "En el circuito B, el ajuste de lo cerrado toca resultado: consultalo con el contador antes de cerrar"
+		}
+		p := pendiente(clave, titulo, detalle, len(casos), casos[0].Donde)
+		p.Casos = casos
+		out = append(out, p)
+	}
+	return out
+}
+
+// avisosCongelados son los avisos del reparto guardados al cerrar el mes;
+// hay falso si el mes se cerró antes de la 01300 (o sin paquete guardado).
+func (s *Servicio) avisosCongelados(ctx context.Context, mes string) ([]PendienteDelCierre, bool, error) {
+	var b *string
+	err := s.pool.QueryRow(ctx, `SELECT avisos::text FROM paquetes_congelados WHERE mes = $1`, mes).Scan(&b)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && b == nil) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	var v []PendienteDelCierre
+	if err := json.Unmarshal([]byte(*b), &v); err != nil {
+		return nil, false, err
+	}
+	return v, true, nil
+}
+
+// CalentarLoCerrado arma la revisión de lo cerrado hasta el mes en curso, en
+// segundo plano al arrancar la API: con un binario nuevo la huella cambia, y
+// el primero que abría el cierre esperaba que se armaran de nuevo todos los
+// meses cerrados. Si falla, no pasa nada: se arma en el primer pedido.
+func (s *Servicio) CalentarLoCerrado(ctx context.Context) {
+	ctx, cancelar := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancelar()
+	ahora := s.ahora()
+	hasta := PeriodoDelCierre(ahora.In(Argentina).Format("2006-01"), ahora).Hasta
+	if _, err := s.avisosDeLoCerrado(ctx, hasta); err != nil && ctx.Err() == nil {
+		s.log.WarnContext(ctx, "no se calentó la revisión de lo cerrado", "error", err)
+	}
 }
 
 // archivoGuardado es un archivoDelPaquete en JSON.
@@ -416,25 +761,84 @@ type archivoGuardado struct {
 	Csv    string `json:"csv"`
 }
 
-// congelarPaquete guarda las planillas del paquete de un mes que se acaba
-// de cerrar (01290), con lo que había en `ahora`: armado de nuevo, el paquete de un mes cerrado es el que
-// salió al cerrarlo, aunque cambie cómo se arman los deudores o los
-// anticipos sin aplicar.
-func (s *Servicio) congelarPaquete(ctx context.Context, mes string, ahora time.Time) error {
-	archivos, err := s.armarArchivosDelPaquete(ctx, PeriodoDelCierre(mes, ahora), ahora)
+// loQueSeCongela es lo que CerrarElMes guarda del mes que cierra, armado
+// antes de escribir nada: los asientos, las planillas del paquete y los
+// avisos del reparto, en el JSON de cada tabla.
+type loQueSeCongela struct {
+	asientos, archivos, avisos []byte
+}
+
+// armarLoQueSeCongela arma lo que se congela del mes `p` al cerrarlo en `at`
+// (01290 y 01300): los asientos como están hoy, el paquete entero con lo
+// cargado hasta `at` (los deudores con sus anticipos sin aplicar, las cuentas
+// a pagar, todo) y los avisos del reparto del cierre (avisosDelReparto).
+func (s *Servicio) armarLoQueSeCongela(ctx context.Context, p PeriodoMensual, at time.Time) (loQueSeCongela, error) {
+	var out loQueSeCongela
+	asientos, err := s.AsientosDelPeriodo(ctx, p.Desde, p.Hasta)
 	if err != nil {
-		return err
+		return out, err
+	}
+	if out.asientos, err = asientosParaGuardar(asientos); err != nil {
+		return out, err
+	}
+	archivos, err := s.armarArchivosDelPaquete(ctx, p, s.ahora(), &cierreEnCurso{at: at, asientos: asientos})
+	if err != nil {
+		return out, err
 	}
 	guardados := make([]archivoGuardado, len(archivos))
 	for i, a := range archivos {
 		guardados[i] = archivoGuardado{a.nombre, a.hoja, a.csv}
 	}
-	b, err := json.Marshal(guardados)
+	if out.archivos, err = json.Marshal(guardados); err != nil {
+		return out, err
+	}
+	avisos, err := s.pendientesDeLosCircuitos(ctx, p.Desde, p.Hasta)
+	if err != nil {
+		return out, err
+	}
+	out.avisos, err = json.Marshal(soloLosDelReparto(avisos))
+	return out, err
+}
+
+// cerrar cierra el mes: los asientos quedan como están hoy (00471), el
+// paquete entero también (01290) y los avisos del reparto (01300); reabrir
+// los borra.
+//
+// Primero se arma todo, en memoria, y después se escriben las tres cosas en
+// una sola transacción: eran tres escrituras sueltas, y si fallaba la del
+// paquete (o se cortaba el pedido) el mes quedaba cerrado sin paquete, o sin
+// asientos. La transacción no se corta con el pedido (context.WithoutCancel):
+// la server action que se cancela a mitad de camino no deja nada a medias.
+// Si el mes ya estaba cerrado, o lo cierra otro a la vez, queda lo suyo.
+func (s *Servicio) cerrar(ctx context.Context, mes, usuario, nombre string) error {
+	if m, err := s.EstadoDelMes(ctx, mes); err != nil || m.Cerrado {
+		return err
+	}
+	ctx = conMemoDeRevisiones(ctx)
+	// La hora del cierre, la de la base (como el default de cerrado_at): los
+	// deudores del paquete llevan lo cargado hasta ahí.
+	var at time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT now()`).Scan(&at); err != nil {
+		return err
+	}
+	c, err := s.armarLoQueSeCongela(ctx, PeriodoDelCierre(mes, s.ahora()), at)
 	if err != nil {
 		return err
 	}
-	_, err = s.pool.Exec(ctx, `INSERT INTO paquetes_congelados (mes, archivos) VALUES ($1, $2::json) ON CONFLICT (mes) DO NOTHING`, mes, string(b))
-	return err
+	w := context.WithoutCancel(ctx)
+	return pgx.BeginFunc(w, s.pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(w, `INSERT INTO meses_cerrados (mes, cerrado_por, cerrado_por_nombre, cerrado_at) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (mes) DO NOTHING`, mes, usuario, nombre, at)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		if _, err := tx.Exec(w, `INSERT INTO asientos_congelados (mes, asientos) VALUES ($1, $2) ON CONFLICT (mes) DO NOTHING`, mes, c.asientos); err != nil {
+			return err
+		}
+		_, err = tx.Exec(w, `INSERT INTO paquetes_congelados (mes, archivos, avisos) VALUES ($1, $2::json, $3::json) ON CONFLICT (mes) DO NOTHING`,
+			mes, string(c.archivos), string(c.avisos))
+		return err
+	})
 }
 
 // paqueteCongelado son las planillas guardadas del mes; ok falso si no hay.

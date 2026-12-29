@@ -568,6 +568,11 @@ func (s *Servicio) asientosDeCobroEn(ctx context.Context, idesde, ihasta time.Ti
 		    AND i.cae_ambiente IS DISTINCT FROM 'homologacion'
 		  ORDER BY (i.estado = 'anulada'), i.fecha_asiento LIMIT 1) f ON true
 		WHERE p.estado IN ('aprobado', 'reintegrado')
+		  -- El pago en cero no es un cobro: la transferencia que llegó con el
+		  -- pedido ya cobrado entero (deMasDeLaTransferencia) queda aprobada
+		  -- en $ 0, y dejaba «Cobro del pedido» en cero en el diario del B.
+		  -- Como el reparto (eventosSQL), que no la ve.
+		  AND p.monto <> 0
 		  AND NOT EXISTS (SELECT 1 FROM receipt_parts x WHERE x.payment_id = p.id)
 		  AND ((p.tipo = 'pedido' AND (f.id IS NULL
 		        OR NOT EXISTS (SELECT 1 FROM invoice_payments ip WHERE ip.invoice_id = f.id AND ip.medio <> 'cuenta_corriente'

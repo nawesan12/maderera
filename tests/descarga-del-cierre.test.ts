@@ -91,7 +91,9 @@ describe("las descargas del cierre", () => {
     // Todo pasa por BotonDeDescarga, Descarga o ExportarAsientos.
     expect(pagina).not.toMatch(/<a\s[^>]*href=\{`\/admin\/(cierre|compras)\//);
     expect(pagina).not.toMatch(/<a\s[^>]*href=\{descarga\}/);
-    expect(pagina).toMatch(/<BotonDeDescarga\s+href=\{`\/admin\/cierre\/paquete\?periodo=/);
+    expect(readFileSync("app/admin/cierre/acciones-del-mes.tsx", "utf8")).toMatch(
+      /<BotonDeDescarga\s+href=\{`\/admin\/cierre\/paquete\?periodo=/,
+    );
   });
 
   it("el botón dice que trabaja y no se toca dos veces", () => {

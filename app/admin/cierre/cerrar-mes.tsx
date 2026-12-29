@@ -27,6 +27,7 @@ export function CerrarMes({
   terminado,
   pendientes,
   puedeReabrir = true,
+  alCambiarPaso,
 }: {
   periodo: string;
   /** «noviembre». */
@@ -40,6 +41,12 @@ export function CerrarMes({
   pendientes: number;
   /** El contador cierra; reabrir es de la administración. */
   puedeReabrir?: boolean;
+  /**
+   * Avisa cuando se abre o se cierra el segundo paso: mientras se escribe el
+   * motivo de reabrir, el naranja es «Reabrir …» y «Todo el mes» pasa a
+   * secundario (`AccionesDelMes`). Eran dos botones naranjas a la vez.
+   */
+  alCambiarPaso?: (confirmando: boolean) => void;
 }) {
   const [estado, accion, pendiente] = useActionState<EstadoDelCierre, FormData>(cerrarElMes, {});
   const [confirmando, setConfirmando] = useState(false);
@@ -55,6 +62,9 @@ export function CerrarMes({
   }
   // El segundo paso recibe el foco: el motivo al reabrir, el botón que
   // confirma al cerrar (con el teclado, Enter y Enter).
+  useEffect(() => {
+    alCambiarPaso?.(confirmando);
+  }, [confirmando, alCambiarPaso]);
   useEffect(() => {
     if (!confirmando) return;
     if (cerrado) motivo.current?.focus();

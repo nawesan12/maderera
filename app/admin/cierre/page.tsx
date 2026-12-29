@@ -16,7 +16,7 @@ import { fechaCorta, formatearMontoContable as formatearMonto, hoyEnArgentina, p
 import { ExportarAsientos } from "./exportar-asientos";
 import { BotonDeDescarga, Descarga } from "@/components/admin/descarga";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
-import { CerrarMes } from "./cerrar-mes";
+import { AccionesDelMes } from "./acciones-del-mes";
 import { LiquidarTarjetas } from "./liquidar-tarjetas";
 import { nombreDelCircuito } from "@/lib/dal/circuito";
 import { etiquetasDelCircuito, rotuloDelCircuito } from "@/lib/circuito";
@@ -127,27 +127,21 @@ export default async function CierrePage({
               Cerrar {nombreDelMes(anteriorAbierto)}
             </Link>
           )}
-          {/* Con un año de datos tarda: dice «Armando el archivo…» y no se
-              toca dos veces (la jornada del contador, 29/12/2026). */}
-          <BotonDeDescarga
-            href={`/admin/cierre/paquete?periodo=${periodo.clave}`}
-            className={boton({ tono: anteriorAbierto || cerrable ? "secundario" : "principal", tamano: "grande" })}
-            texto="Todo el mes para el contador"
-            data-paquete-del-mes
-          />
-
-          <CerrarMes
+          {/* El paquete y cerrar/reabrir, juntos: el naranja es de la
+              acción en curso (tonoDelPaquete). */}
+          <AccionesDelMes
             periodo={periodo.clave}
-            nombre={soloElMes(periodo.anio, periodo.mes)}
-            cerrado={resumen.cerrado.cerrado}
-            cuando={
-              resumen.cerrado.at
+            otraAccionPrincipal={Boolean(anteriorAbierto) || cerrable}
+            cerrar={{
+              nombre: soloElMes(periodo.anio, periodo.mes),
+              cerrado: resumen.cerrado.cerrado,
+              cuando: resumen.cerrado.at
                 ? `${fechaCorta.format(new Date(resumen.cerrado.at))}${resumen.cerrado.por ? ` · ${resumen.cerrado.por}` : ""}`
-                : null
-            }
-            terminado={periodo.clave < hoyEnArgentina().slice(0, 7)}
-            pendientes={cuentan}
-            puedeReabrir={!esContador}
+                : null,
+              terminado: periodo.clave < hoyEnArgentina().slice(0, 7),
+              pendientes: cuentan,
+              puedeReabrir: !esContador,
+            }}
           />
         </div>
       </header>

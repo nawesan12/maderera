@@ -123,12 +123,6 @@ export default async function CierrePage({
 
           {/* «El contador me pide todo el mes» (casos de la dueña, 20): un
               .zip con las planillas de Excel, en un toque. */}
-          {anteriorAbierto && (
-            <Link href={`/admin/cierre?periodo=${anteriorAbierto}`} className={boton({ tamano: "grande" })}>
-              <Lock className="h-4 w-4" aria-hidden="true" />
-              Cerrar {nombreDelMes(anteriorAbierto)}
-            </Link>
-          )}
           {/* El paquete y cerrar/reabrir, juntos: el naranja es de la
               acción en curso (tonoDelPaquete). */}
           <AccionesDelMes
@@ -145,6 +139,15 @@ export default async function CierrePage({
               puedeReabrir: !esContador,
             }}
           />
+          {/* El naranja va al final, como «Cerrar <mes>» de un mes terminado:
+              en el mes en curso iba antes del paquete y en el anterior
+              después (recorrido del 29/12/2026). */}
+          {anteriorAbierto && (
+            <Link href={`/admin/cierre?periodo=${anteriorAbierto}`} className={boton({ tamano: "grande" })}>
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              Cerrar {nombreDelMes(anteriorAbierto)}
+            </Link>
+          )}
         </div>
       </header>
 

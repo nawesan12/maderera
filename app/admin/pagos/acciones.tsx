@@ -24,10 +24,34 @@ import { dejarBorrador } from "@/lib/whatsapp/borrador";
 const inicial: EstadoAccionPago = {};
 
 
-/** Lo que se le escribe al cliente que mandó el comprobante por WhatsApp; se puede cambiar antes de mandarlo. */
-function textoParaElCliente(acreditada: boolean, pedido: string | null, motivo: string) {
+/**
+ * Lo que se le escribe al cliente que mandó el comprobante por WhatsApp; se
+ * puede cambiar antes de mandarlo. Si entró otra cosa que lo que faltaba, lo
+ * dice: «¡Gracias!» a secas a quien sigue debiendo la mitad le hacía creer
+ * que estaba pagado (recorrido del 29/12).
+ */
+function textoParaElCliente(
+  acreditada: boolean,
+  pedido: string | null,
+  motivo: string,
+  cuentas?: { entro: number; falta: number | null | undefined; conCliente: boolean },
+) {
   const de = pedido ? ` del pedido *${pedido}*` : "";
-  if (acreditada) return `Se acreditó tu transferencia${de}. ¡Gracias!`;
+  if (acreditada) {
+    const resto =
+      cuentas && cuentas.entro > 0 && cuentas.falta !== null && cuentas.falta !== undefined
+        ? Math.round((cuentas.entro - Math.max(cuentas.falta, 0)) * 100) / 100
+        : 0;
+    const monto = cuentas && cuentas.entro > 0 ? ` de ${formatearImporte(cuentas.entro).replace(/\u00a0/g, " ")}` : "";
+    const importe = (n: number) => formatearImporte(n).replace(/\u00a0/g, " ");
+    if (resto < -0.005) return `Se acreditó tu transferencia${monto}${de}. Falta pagar ${importe(-resto)}.`;
+    if (resto > 0.005) {
+      return cuentas?.conCliente
+        ? `Se acreditó tu transferencia${monto}${de}. Te quedan ${importe(resto)} a favor en tu cuenta. ¡Gracias!`
+        : `Se acreditó tu transferencia${monto}${de}. Vinieron ${importe(resto)} de más: te escribimos para devolvértelos.`;
+    }
+    return `Se acreditó tu transferencia${de}. ¡Gracias!`;
+  }
   const porque = motivo.trim() ? ` (${motivo.trim().replace(/\.$/, "")})` : "";
   return `No pudimos acreditar la transferencia${de}${porque}. Fijate el comprobante y mandanos otro por acá.`;
 }
@@ -117,7 +141,18 @@ export function AccionesCobro({
        */
       if (r.ok) {
         setRechazando(false);
-        const texto = whatsapp ? textoParaElCliente(formData.get("decision") === "aprobar", whatsapp.pedido, String(formData.get("motivo") ?? "")) : null;
+        const texto = whatsapp
+          ? textoParaElCliente(formData.get("decision") === "aprobar", whatsapp.pedido, String(formData.get("motivo") ?? ""), {
+              entro: corrige ? importeDelCampo(String(formData.get("importe") ?? "")) : 0,
+              falta,
+              conCliente,
+            })
+          : null;
+        // Lo de más de la transferencia (a favor o para devolver), o lo que
+        // queda debiendo, aparte y en amarillo: pegado al verde del éxito no
+        // se lee. Va antes que el verde: el último queda adelante, y el
+        // amarillo tapaba «Avisarle por WhatsApp» (recorrido del 29/12).
+        if (r.aviso) toast.warning(r.aviso, { duration: 15_000 });
         toast.success(
           r.ok,
           whatsapp && texto
@@ -135,9 +170,7 @@ export function AccionesCobro({
               }
             : undefined,
         );
-        // Lo de más de la transferencia (a favor o para devolver), aparte y
-        // en amarillo: pegado al verde del éxito no se lee.
-        if (r.aviso) toast.warning(r.aviso, { duration: 15_000 });
+
       }
       return r;
     },

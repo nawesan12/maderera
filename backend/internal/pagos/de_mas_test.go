@@ -2,8 +2,10 @@ package pagos
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"mjbj/internal/cobros"
 	"mjbj/internal/limites"
@@ -131,5 +133,97 @@ func TestLaTransferenciaDeMasDeUnPedido(t *testing.T) {
 		+ (select coalesce(sum(total), 0) from receipts where order_id = $1 and estado = 'emitido')`, pedido)
 	if sd := saldo(); sd != antes-4732 || cobrado != 204732 || estadoPago(pedido) != "pagado" {
 		t.Errorf("con la seña en el medio: saldo %v (quiere %v), cobrado %v, pedido %s", sd, antes-4732, cobrado, estadoPago(pedido))
+	}
+}
+
+// Revisión del 29/12, punto 7: el recibo aparte de lo de más de la
+// transferencia quedaba como seña del pedido (el reparto lo veía abierto y
+// sin cobrar): cuando el pedido se facturaba con CAE, la seña se le aplicaba
+// a la factura que el pago ya cancelaba, Deudores quedaba en −45.268 y el
+// saldo a favor desaparecía de Anticipos. Ahora es saldo a favor sin destino.
+//
+// Punto 4: la transferencia que llega con el pedido ya cobrado entero, de un
+// pedido con cliente, queda entera a favor (el pago en cero y un recibo por
+// el total). Antes quedaba en revisión con «devolvele la plata» mientras la
+// pantalla decía que acreditarla dejaba saldo a favor.
+func TestLoDeMasDeLaTransferenciaNoEsSenaDelPedido(t *testing.T) {
+	e := armar(t, false)
+	ctx := context.Background()
+	ses := e.vendedora(t, "marina@prueba.test")
+	x := Extras{Lim: limites.Nuevo(sqlc.New(e.pool), silencio), Disco: e.disco}
+	pdf := func(s string) *Archivo { return &Archivo{Datos: []byte("%PDF-1.4 " + s), Tipo: "application/pdf"} }
+	cliente := e.id(t, `insert into customers (nombre, tipo) values ('Carpintería Norte', 'particular') returning id`)
+	saldo := func() float64 {
+		return e.numero(t, `select coalesce(sum(monto), 0)::float8 from account_movements where customer_id = $1`, cliente)
+	}
+	pedido, token := e.pedido(t, "PED-3101")
+	if _, err := e.pool.Exec(ctx, `update orders set customer_id = $2 where id = $1`, pedido, cliente); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.s.SubirComprobantePor(ctx, x, "PED-3101", token, "250000", nil, pdf("de más")); err != nil {
+		t.Fatal(err)
+	}
+	pago := e.texto(t, `select id::text from payments where order_id = $1 and estado = 'en_revision'`, pedido)
+	if _, err := e.s.Conciliar(ctx, ses, pago, "aprobar", nil); err != nil {
+		t.Fatal(err)
+	}
+	// El pedido se factura con CAE, por lo que cobró el pago.
+	if _, err := e.pool.Exec(ctx, `insert into invoices (tipo, punto_venta, numero, receptor_nombre, neto, iva21, iva105, iva27, tributos, total, estado,
+		fecha_emision, cae, customer_id, order_id) values ('factura_b', 3, 1, 'Carpintería Norte', 169200, 35532, 0, 0, 0, 204732, 'autorizada',
+		now() + interval '1 minute', '7612', $1, $2)`, cliente, pedido); err != nil {
+		t.Fatal(err)
+	}
+	motor := func() cobros.ResultadoDelReparto {
+		t.Helper()
+		ev, err := cobros.CargarEventos(ctx, e.pool, time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC), "c:"+cliente)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cobros.RepartirCobros(ev)
+	}
+	res := motor()
+	if d, a := res.Deudores["c:"+cliente], res.Anticipos["c:"+cliente]; d != 0 || a != 45268 {
+		t.Errorf("con la factura del pedido: Deudores %v (quiere 0), Anticipos %v (quiere 45.268, el saldo a favor)", d, a)
+	}
+	for _, b := range res.Bolsas {
+		if len(b.Destinos) != 0 || !b.PorRegla {
+			t.Errorf("lo de más quedó atado a algo: %+v", b)
+		}
+	}
+
+	// Otra transferencia de $ 30.000 del mismo pedido, ya cobrado entero: le
+	// queda entera a favor.
+	if _, err := e.pool.Exec(ctx, `insert into payments (order_id, customer_id, tipo, proveedor, medio, monto, estado)
+		values ($1, $2, 'pedido', 'transferencia', 'transferencia', 30000, 'en_revision')`, pedido, cliente); err != nil {
+		t.Fatal(err)
+	}
+	otro := e.texto(t, `select id::text from payments where order_id = $1 and estado = 'en_revision'`, pedido)
+	antes := saldo()
+	r, err := e.s.Conciliar(ctx, ses, otro, "aprobar", nil)
+	if err != nil {
+		t.Fatalf("la transferencia con el pedido ya cobrado: %v", textoDelError(err))
+	}
+	if aviso := fmt.Sprint(r.Aviso); r.Aviso == nil ||
+		!strings.Contains(*r.Aviso, "El pedido ya estaba cobrado: los $ 30.000 de la transferencia le quedan a favor en la cuenta corriente, con el recibo REC-") {
+		if r.Aviso != nil {
+			aviso = *r.Aviso
+		}
+		t.Errorf("el aviso: %s", aviso)
+	}
+	if sd := saldo(); sd != antes-30000 {
+		t.Errorf("a favor: saldo %v (quiere %v)", sd, antes-30000)
+	}
+	if m := e.numero(t, `select monto::float8 from payments where id = $1 and estado = 'aprobado'`, otro); m != 0 {
+		t.Errorf("el pago quedó por %v (quiere 0: todo es lo de más)", m)
+	}
+	if res := motor(); res.Deudores["c:"+cliente] != 0 || res.Anticipos["c:"+cliente] != 75268 {
+		t.Errorf("Deudores %v, Anticipos %v (quiere 0 y 75.268)", res.Deudores["c:"+cliente], res.Anticipos["c:"+cliente])
+	}
+	// Repetir la conciliación no lo vuelve a dejar a favor.
+	if _, err := e.s.Conciliar(ctx, ses, otro, "aprobar", nil); err == nil {
+		t.Errorf("se acreditó dos veces")
+	}
+	if sd := saldo(); sd != antes-30000 {
+		t.Errorf("después del reintento: saldo %v", sd)
 	}
 }

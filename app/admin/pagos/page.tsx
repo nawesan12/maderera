@@ -308,6 +308,13 @@ function revisarAntesDeAcreditar(pago: PagoListado): string | undefined {
   if (pago.estado !== "en_revision") return undefined;
   if (pago.duplicado) return "Es el mismo importe que otro aviso del mismo cliente, de minutos antes.";
   if (pago.saldoCliente === null) return undefined;
+  // El pedido ya está cobrado entero: con cliente, toda la transferencia le
+  // queda a favor; sin cliente, no se acredita y hay que devolverla.
+  if (pago.tipo === "pedido" && pago.proveedor === "transferencia" && pago.saldoCliente <= 0.005) {
+    return pago.customerId
+      ? `${pago.numeroPedido} ya está cobrado. Si es la misma transferencia con la que se cobró, rechazala. Si es otra, acreditarla le deja ${formatearImporte(pago.monto)} a favor en la cuenta corriente.`
+      : `${pago.numeroPedido} ya está cobrado y no tiene cliente: si es la misma transferencia, rechazala; si es otra, hay que devolverla.`;
+  }
   if (pago.saldoCliente <= 0.005) {
     return `${pago.cliente ?? "El cliente"} no tiene deuda: acreditarlo le deja saldo a favor.`;
   }

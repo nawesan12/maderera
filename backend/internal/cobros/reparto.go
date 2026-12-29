@@ -100,12 +100,22 @@ const (
 )
 
 // orden de los eventos del mismo instante: el pase va antes que la factura
-// que lo recibe (la factura que sale con CAE en el acto).
-func orden(t TipoDeEvento) int {
-	if t == EventoPase {
+// que lo recibe (la factura que sale con CAE en el acto), y el cobro sin
+// recibo también: el pago de un pedido que se cuenta con su factura (la
+// fecha del cobro es la de la factura) la cancela antes de que se le
+// apliquen los anticipos. Con la factura primero, un saldo a favor del
+// cliente se aplicaba a la factura que ese pago ya cancelaba, y Deudores
+// quedaba en negativo con el saldo a favor fuera de Anticipos (revisión del
+// 29/12: lo de más de la transferencia de un pedido). Un reintegro (monto
+// negativo) sigue después.
+func orden(e EventoDeCuenta) int {
+	switch {
+	case e.Tipo == EventoPase:
+		return -2
+	case e.Tipo == EventoCobro && e.Monto > 0.005:
 		return -1
 	}
-	return int(t)
+	return int(e.Tipo)
 }
 
 // ReintegroDeLoFacturado dice, sobre la fila `t` de receipt_refunds, si la
@@ -470,8 +480,8 @@ func RepartirCobros(eventos []EventoDeCuenta) ResultadoDelReparto {
 		if !a.Fecha.Equal(b.Fecha) {
 			return a.Fecha.Before(b.Fecha)
 		}
-		if a.Tipo != b.Tipo {
-			return orden(a.Tipo) < orden(b.Tipo)
+		if oa, ob := orden(a), orden(b); oa != ob {
+			return oa < ob
 		}
 		return a.ID < b.ID
 	})

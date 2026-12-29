@@ -124,6 +124,9 @@ type ResultadoAcreditacion struct {
 	DeMas        float64 `json:"deMas,omitempty"`
 	AFavor       bool    `json:"aFavor,omitempty"`
 	ReciboAFavor string  `json:"reciboAFavor,omitempty"`
+	// Entera: llegó con el pedido ya cobrado y toda es lo de más (el pago
+	// queda en cero).
+	Entera bool `json:"entera,omitempty"`
 }
 
 type filaDePago struct {
@@ -209,7 +212,7 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 		// mostrador (cobros.CobrarPedido) también lo bloquea, así que los dos
 		// no se cruzan y el segundo ve lo que hizo el primero.
 		var falta float64
-		var pedidoACuenta bool
+		var pedidoACuenta, entera bool
 		var numero string
 		var clienteDelPedido *string
 		if r.Estado == Aprobado && p.orderID != nil {
@@ -250,7 +253,20 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 			// después de un recibo por el total. Antes quedaba pagado dos
 			// veces sin que nadie se enterara. Queda en revisión con lo que
 			// hay que hacer, como el del pedido cancelado.
-			if p.tipo == "pedido" && !pedidoACuenta && falta < 0.005 {
+			//
+			// La transferencia que llega con el pedido ya cobrado entero, de
+			// un pedido con cliente: toda es lo de más (revisión del 29/12).
+			// Le queda a favor con su recibo, como la que trae más de lo que
+			// falta, y el pago queda en cero. Antes quedaba en revisión con
+			// «devolvele la plata» mientras la pantalla decía que acreditarla
+			// le dejaba saldo a favor, y no había cómo hacerlo. La pantalla
+			// pregunta antes si es la misma transferencia con la que se
+			// cobró: si lo es, se rechaza.
+			if p.tipo == "pedido" && !pedidoACuenta && falta < 0.005 && p.proveedor == "transferencia" &&
+				(clienteDelPedido != nil || p.customerID != nil) {
+				entera, falta = true, 0
+			}
+			if p.tipo == "pedido" && !pedidoACuenta && falta < 0.005 && !entera {
 				motivo := "Se aprobó con el pedido " + numero + " ya cobrado de otra forma: devolvé el pago desde Mercado Pago."
 				medio := r.Medio
 				if p.proveedor == "transferencia" {
@@ -284,12 +300,12 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 		// la verificación. El pago queda por lo que falta, y lo de más, a
 		// favor del cliente con su recibo, o para devolver.
 		if acredita && p.tipo == "pedido" && p.proveedor == "transferencia" && p.orderID != nil &&
-			falta > 0.005 && float64(nuestro) > falta+0.005 {
+			(falta > 0.005 || entera) && float64(nuestro) > falta+0.005 {
 			d, err := deMasDeLaTransferencia(ctx, tx, p, numero, clienteDelPedido, nuestro, falta, r.ConciliadoPor)
 			if err != nil {
 				return err
 			}
-			res.DeMas, res.AFavor, res.ReciboAFavor = d.deMas, d.aFavor, d.recibo
+			res.DeMas, res.AFavor, res.ReciboAFavor, res.Entera = d.deMas, d.aFavor, d.recibo, entera
 			nuestro = falta
 			res.Monto = falta
 		}
@@ -430,7 +446,9 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 				}
 			}
 			nota := "Cobro " + formato.Importe(nuestro) + " · " + como
-			if res.DeMas > 0.005 {
+			if res.Entera {
+				nota = como + " por " + formato.Importe(res.DeMas) + " con el pedido ya cobrado · a favor del cliente con el recibo " + res.ReciboAFavor
+			} else if res.DeMas > 0.005 {
 				if res.AFavor {
 					nota += " · " + formato.Importe(res.DeMas) + " de más, a favor del cliente con el recibo " + res.ReciboAFavor
 				} else {
@@ -512,8 +530,16 @@ func deMasDeLaTransferencia(ctx context.Context, tx pgx.Tx, p filaDePago, numero
 		medio = "deposito"
 	}
 	concepto := "A favor: lo de más de la transferencia del pedido " + numero
+	if falta < 0.005 {
+		concepto = "A favor: la transferencia que llegó con el pedido " + numero + " ya cobrado"
+	}
+	// Todo a favor, sin destino (DejaAFavor): no es seña del pedido, que el
+	// pago ya cobra. Sin la marca, el reparto lo tomaba como seña del pedido
+	// abierto y se la aplicaba a su factura, que ya cancelaba el pago:
+	// Deudores quedaba en negativo y el saldo a favor, fuera de Anticipos
+	// (revisión del 29/12).
 	recibo, err := cobros.EmitirRecibo(ctx, tx, cobros.Cobro{
-		CustomerID: cliente, Origen: "portal", Concepto: &concepto, UsuarioID: quien,
+		CustomerID: cliente, Origen: "portal", Concepto: &concepto, UsuarioID: quien, DejaAFavor: true,
 		Partes: []cobros.Parte{{Medio: medio, Importe: d.deMas}},
 	})
 	if err != nil {

@@ -15,7 +15,8 @@ import (
 // abiertos, con meses cerrados en el medio de un hueco, para un mes con
 // historia previa y para el mes en curso. Y deja de servir cuando cambia lo
 // que lo mueve (la liquidación con fecha vieja ya no entra), un mes
-// reabierto y vuelto a cerrar con algo nuevo, la regla de los depósitos.
+// reabierto y vuelto a cerrar con algo nuevo. Una regla cambiada después del
+// cierre no mueve lo cerrado: va como ajuste al primer mes abierto (01290).
 func TestSaldosDeAperturaDanLoMismo(t *testing.T) {
 	e := armar(t)
 	ctx := context.Background()
@@ -175,11 +176,44 @@ func TestSaldosDeAperturaDanLoMismo(t *testing.T) {
 	comparar("julio vuelto a cerrar", "2026-09", false)
 	comparar("julio vuelto a cerrar", "2026-10", false)
 
-	// La regla de los depósitos: «lo_que_hay» cambia las sumas de la Caja y
-	// del Banco de toda la historia.
+	// La regla de los depósitos cambiada con los meses ya cerrados:
+	// «lo_que_hay» cambia la Caja y el Banco de toda la historia, pero lo
+	// cerrado sale de lo congelado (01290) y no cambia. La diferencia entra
+	// como ajuste en septiembre, el primer mes abierto: desde ahí da lo
+	// mismo, al centavo, que recalcular todo con la regla.
 	conEstudio := guardados()["2026-08"]
 	e.exec(t, `insert into site_settings (clave, valor) values ('deposito_de_efectivo', 'lo_que_hay')
 		on conflict (clave) do update set valor = excluded.valor`)
+	ago := PeriodoDelCierre("2026-08", ahoraDePrueba).Hasta
+	_, iago := instantes(ago, ago)
+	if rep, err = s.repartoHasta(ctx, iago); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := s.historia(ctx, ago, rep); err != nil || h.Caja != conEstudio.Caja || h.Banco != conEstudio.Banco || h.Deudores != conEstudio.Deudores {
+		t.Fatalf("con la regla cambiada, lo cerrado es lo congelado: %+v, al cerrar %+v (%v)", h, conEstudio, err)
+	}
+	if h := desdeElPrincipio(ago, true); h.Caja == conEstudio.Caja {
+		t.Fatalf("recalculada con la regla, la Caja es otra: %+v", h)
+	}
+	for _, mes := range []string{"2026-09", "2026-10"} {
+		hasta := PeriodoDelCierre(mes, ahoraDePrueba).Hasta
+		_, ihasta := instantes(hasta, hasta)
+		if rep, err = s.repartoHasta(ctx, ihasta); err != nil {
+			t.Fatal(err)
+		}
+		h, err := s.historia(ctx, hasta, rep)
+		if err != nil {
+			t.Fatal(err)
+		}
+		antes := desdeElPrincipio(hasta, true)
+		if redondear(h.Caja) != redondear(antes.Caja) || redondear(h.Banco) != redondear(antes.Banco) || redondear(h.Deudores) != redondear(antes.Deudores) {
+			t.Fatalf("%s con el ajuste: %+v, recalculado %+v", mes, h, antes)
+		}
+	}
+	// Reabiertos y vueltos a cerrar con la regla, se congelan con ella: lo
+	// guardado da lo mismo, con los mismos bits, que sumar desde el principio.
+	cerrar(false, "2026-04", "2026-05", "2026-06", "2026-07", "2026-08")
+	cerrar(true, "2026-04", "2026-05", "2026-06", "2026-07", "2026-08")
 	comparar("lo que hay", "2026-08", true)
 	comparar("lo que hay", "2026-10", true)
 	if h := guardados()["2026-08"]; h.Caja == conEstudio.Caja {

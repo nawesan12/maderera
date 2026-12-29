@@ -64,8 +64,30 @@ func (s *Servicio) PaqueteDelMes(ctx context.Context, p PeriodoMensual) ([]byte,
 	return buf.Bytes(), nil
 }
 
-// archivosDelPaquete son las planillas del paquete, en CSV.
+// archivosDelPaquete son las planillas del paquete, en CSV. Las de un mes
+// cerrado, las que se guardaron al cerrarlo (01290, congelarPaquete): el
+// paquete que se le mandó al estudio. El mes cerrado antes de la 01290 se
+// congela la primera vez que se baja, como sus asientos.
 func (s *Servicio) archivosDelPaquete(ctx context.Context, p PeriodoMensual, ahora time.Time) ([]archivoDelPaquete, error) {
+	m, err := s.EstadoDelMes(ctx, p.Clave)
+	if err != nil || !m.Cerrado {
+		if err != nil {
+			return nil, err
+		}
+		return s.armarArchivosDelPaquete(ctx, p, ahora)
+	}
+	if v, ok, err := s.paqueteCongelado(ctx, p.Clave); err != nil || ok {
+		return v, err
+	}
+	if err := s.congelarPaquete(ctx, p.Clave, ahora); err != nil {
+		return nil, err
+	}
+	v, _, err := s.paqueteCongelado(ctx, p.Clave)
+	return v, err
+}
+
+// armarArchivosDelPaquete son las planillas del paquete armadas ahora.
+func (s *Servicio) armarArchivosDelPaquete(ctx context.Context, p PeriodoMensual, ahora time.Time) ([]archivoDelPaquete, error) {
 	var archivos []archivoDelPaquete
 	// Los asientos reparten hasta el fin del mes y los deudores hasta ahora:
 	// los hechos de las cuentas se leen una sola vez (loteDeEventos).

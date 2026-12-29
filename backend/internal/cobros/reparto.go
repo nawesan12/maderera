@@ -118,6 +118,21 @@ func orden(e EventoDeCuenta) int {
 	return int(e.Tipo)
 }
 
+// OrdenDelInstante es la regla con la que RepartirCobros ordena los eventos
+// de una cuenta del mismo instante (orden). Es una variable solo para las
+// pruebas: cerrar un mes con la regla de antes del 29/12 y ver que el mes
+// cerrado no cambia cuando cambia la regla (reportes, TestUnCambioDelMotorNoReescribeUnMesCerrado).
+var OrdenDelInstante = orden
+
+// OrdenAntesDel2912 es la regla de antes del 29/12/2026: el pase primero y
+// después por tipo (la factura antes que el cobro).
+func OrdenAntesDel2912(e EventoDeCuenta) int {
+	if e.Tipo == EventoPase {
+		return -1
+	}
+	return int(e.Tipo)
+}
+
 // ReintegroDeLoFacturado dice, sobre la fila `t` de receipt_refunds, si la
 // devolución que lo hizo devolvió mercadería de una factura con CAE.
 //
@@ -480,7 +495,7 @@ func RepartirCobros(eventos []EventoDeCuenta) ResultadoDelReparto {
 		if !a.Fecha.Equal(b.Fecha) {
 			return a.Fecha.Before(b.Fecha)
 		}
-		if oa, ob := orden(a), orden(b); oa != ob {
+		if oa, ob := OrdenDelInstante(a), OrdenDelInstante(b); oa != ob {
 			return oa < ob
 		}
 		return a.ID < b.ID

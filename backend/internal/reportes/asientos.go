@@ -180,6 +180,11 @@ type Asiento struct {
 	// deposito: el efectivo de una caja (o de la caja fuerte) que fue al
 	// banco (DepositosConLoQueHay).
 	deposito bool
+	// ajuste: el que lleva al primer mes abierto lo que los meses cerrados
+	// dan distinto con esta versión (ajusteDeLoCerrado). No es de ningún
+	// hecho: recalcular un mes no lo arma, y la revisión de lo cerrado lo
+	// deja aparte.
+	ajuste bool
 }
 
 // CircuitoNegro es el circuito B.

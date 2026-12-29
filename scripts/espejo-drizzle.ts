@@ -120,6 +120,10 @@ const SOLO_EN_GO = new Set([
   // Lo acumulado de la historia hasta un mes cerrado (01171): un atajo del
   // cierre, solo Go.
   "saldos_de_apertura",
+  // El paquete de un mes cerrado y la revisión de lo cerrado contra lo
+  // recalculado (01290): solo Go.
+  "paquetes_congelados",
+  "revision_de_cerrados",
   // La hoja de ruta del reparto (00470): viajes y sus paradas, solo Go.
   "viajes_de_reparto",
   "paradas_de_reparto",

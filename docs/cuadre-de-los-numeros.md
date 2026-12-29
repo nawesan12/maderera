@@ -163,6 +163,49 @@ por Mercado Pago de un pedido del sitio que todavía no se facturó va al B
 (regla «cobro_antes_de_facturar», de arranque «circuito_b»); con
 «anticipos», iría a Anticipos de clientes hasta la factura.
 
+## Un mes cerrado no cambia, aunque cambie el sistema
+
+29/12/2026. El motor del reparto cambió (el cobro sin recibo va antes que
+la factura del mismo instante) y un mes ya cerrado se armaba distinto en
+silencio: los asientos del paquete seguían congelados, pero lo acumulado de
+los meses cerrados (la huella llevaba el sha del binario) y los deudores del
+paquete se recalculaban. Con un saldo a favor de 30.000, un pedido de
+100.000 pagado sin recibo y facturado el 20/10, y una factura de 50.000 el
+10/11, octubre había cerrado con «aplica 30.000» y noviembre la volvía a
+aplicar: dos veces en el libro del estudio. Ahora (`reportes/lo_cerrado.go`,
+migración 01290):
+
+| Qué | De dónde sale en un mes cerrado |
+|---|---|
+| Asientos | Congelados al cerrar (`asientos_congelados`, como desde la 00471) |
+| Paquete entero (deudores con sus anticipos sin aplicar, cuentas a pagar, cheques, cajas…) | Congelado al cerrar (`paquetes_congelados`) |
+| Lo acumulado hasta el último cerrado (Deudores, Caja, Banco, Valores, la Caja de los depósitos) | La suma de los asientos congelados (`saldos_de_apertura`, con la huella de los cierres y no del binario) |
+| Los avisos del cierre de ese mes, Ganancia, IVA, reportes | Recalculados, como siempre |
+
+- **El mes abierto empieza desde lo congelado.** Si esta versión calcula
+  distinto algún mes cerrado, la diferencia entra como un asiento **Ajuste
+  de lo cerrado** el primer día del primer mes abierto: ese mes termina
+  donde terminaría recalculando todo, y lo que tiene el estudio no se
+  reescribe. Al cerrarlo, el ajuste queda congelado con él; el mes
+  siguiente no lo repite.
+- **El aviso.** El cierre compara cada mes cerrado armado de nuevo con lo
+  congelado, cuenta por cuenta, y si difiere muestra «El mes de octubre de
+  2026 cerró distinto de cómo lo calcula esta versión: revisalo con el
+  contador», con la diferencia de cada cuenta (lo recalculado menos lo
+  cerrado). El del circuito B lo ve solo la dueña. No frena el cierre.
+  Armar de nuevo cada mes cerrado es caro: queda guardado
+  (`revision_de_cerrados`) con la huella del binario, las reglas, los
+  cierres y lo cargado después con fecha de antes.
+- Lo mismo pasa con una regla cambiada después de cerrar (la de los
+  depósitos de efectivo): lo cerrado no cambia y la diferencia va al
+  primer mes abierto.
+
+La prueba es `TestUnCambioDelMotorNoReescribeUnMesCerrado`
+(`internal/reportes`): cierra agosto con la regla de antes
+(`cobros.OrdenAntesDel2912`), cambia el motor y comprueba que el paquete,
+los asientos y lo acumulado de agosto salen iguales, que aparece el aviso y
+que septiembre lleva el ajuste una sola vez.
+
 ## Preguntas para el contador
 
 1. **Mercadería vendida en acopio.** Un cliente compra 6 placas, se le

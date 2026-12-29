@@ -303,7 +303,7 @@ func (a *API) AsientosDelPeriodo(ctx context.Context, r reportesapi.AsientosDelP
 // soloDelDueno son los avisos del cierre que hablan del circuito B: el
 // contador no los ve (repasada contable, 25/11).
 var soloDelDueno = map[string]bool{"pagos-b": true, "retenciones-b": true, "banco-b": true,
-	"b-facturadas-despues": true, "recibos-partidos": true}
+	"b-facturadas-despues": true, "recibos-partidos": true, "mes-cerrado-distinto-b": true}
 
 // exportado anota en la bitácora un archivo que sale para el estudio: solo
 // quedaban los libros IVA y no lo demás (recorrido, M4-107).

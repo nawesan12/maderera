@@ -11,13 +11,17 @@ import (
 // Los asientos de un mes cerrado se guardan al cerrarlo y desde ahí se leen
 // (00471, entrega A de la repasada contable): lo que se le mandó al estudio
 // no cambia aunque después cambie una regla. El mes abierto se sigue
-// calculando al vuelo.
+// calculando al vuelo. Desde la 01290 también el paquete entero, y lo
+// acumulado de los meses cerrados sale de estos asientos (lo_cerrado.go).
 
 // asientoGuardado es Asiento con lo que el JSON de la API no lleva: si la
 // fecha es un instante (el CSV la pasa a hora argentina).
 type asientoGuardado struct {
 	Asiento
 	Instante bool `json:"instante,omitempty"`
+	// Ajuste: es el de lo cerrado que esta versión calcula distinto
+	// (ajusteDeLoCerrado).
+	Ajuste bool `json:"ajuste,omitempty"`
 }
 
 // congelarAsientos guarda los asientos de un mes que se acaba de cerrar.
@@ -29,7 +33,7 @@ func (s *Servicio) congelarAsientos(ctx context.Context, mes string) error {
 	}
 	guardados := make([]asientoGuardado, len(v))
 	for i, a := range v {
-		guardados[i] = asientoGuardado{Asiento: a, Instante: a.Instante}
+		guardados[i] = asientoGuardado{Asiento: a, Instante: a.Instante, Ajuste: a.ajuste}
 	}
 	b, err := json.Marshal(guardados)
 	if err != nil {
@@ -67,7 +71,7 @@ func (s *Servicio) AsientosDelMes(ctx context.Context, p PeriodoMensual) (v []As
 	v = make([]Asiento, len(guardados))
 	for i, g := range guardados {
 		v[i] = g.Asiento
-		v[i].Instante = g.Instante
+		v[i].Instante, v[i].ajuste = g.Instante, g.Ajuste
 	}
 	return v, true, nil
 }

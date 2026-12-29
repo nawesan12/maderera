@@ -51,25 +51,24 @@ import (
 // y compara, después de cada una, los asientos armados de nuevo con los
 // congelados y esto contra sumar desde el principio.
 //
-// La huella descarta lo guardado si igual cambia algo que mueva esas sumas:
-//
-//   - **Los meses.** Solo se guarda hasta un mes cerrado, y solo si todos los
-//     meses desde el primero con movimientos también lo están. La huella
-//     lleva cuándo se cerró cada uno: el mes reabierto y vuelto a cerrar es
-//     otra huella (y reabrirlo borra lo guardado de ese mes).
-//   - **Las reglas** (site_settings entera) y **el binario**: una regla o un
-//     cambio en cómo se arma un asiento cambian toda la historia.
-//   - **Lo cargado después con fecha de antes** (controlesDeLaHistoria): la
-//     liquidación de la tarjeta, el cobro acreditado o conciliado antes de
-//     su alta, una factura o un cobro de factura con fecha vieja. Con la
-//     01180 no deberían aparecer en un mes cerrado; queda como segunda
-//     línea, por si una escritura nueva se olvida del mes.
+// **Desde la 01290, lo guardado sale de lo congelado** (lo_cerrado.go): es
+// la suma de los asientos congelados de cada mes cerrado (sumarCongelado),
+// no de armarlos de nuevo. Antes la huella llevaba el sha del binario y las
+// reglas: al desplegar un motor nuevo, lo de los meses cerrados se armaba
+// de nuevo con él y dejaba de ser lo que se le mandó al estudio. Ahora la
+// huella son solo los meses: solo se guarda hasta un mes cerrado, y solo si
+// todos los meses desde el primero con movimientos también lo están; lleva
+// cuándo se cerró cada uno (el mes reabierto y vuelto a cerrar es otra
+// huella, y reabrirlo borra lo guardado de ese mes) y la regla de los
+// depósitos, que decide si se sigue CajaLoQueHay. Lo que esta versión
+// calcula distinto de lo congelado lo ve revisarCerrados (con la huella de
+// antes: el binario, las reglas, los cierres y lo cargado después con fecha
+// de antes, controlesDeLaHistoria) y entra como ajuste en el primer mes
+// abierto (ajusteDeLoCerrado).
 //
 // Lo que no cubre: una escritura nueva que deje una fecha en un mes cerrado
-// sin pasar por esto. Si aparece, TestUnMesCerradoNoCambia es donde se suma.
-// Y los asientos de un mes cerrado que dependen del reparto: se arman con el
-// reparto hasta el fin del período, que mira cada recibo con lo que pasó
-// hasta su fecha (TestVolumenAsientosYHastaDelReparto).
+// sin pasar por esto. Si aparece, TestUnMesCerradoNoCambia es donde se suma
+// (y la revisión de lo cerrado la muestra como un mes que cerró distinto).
 
 // acumulado son las sumas de la historia hasta un instante.
 type acumulado struct {
@@ -110,7 +109,7 @@ func plegar(acc float64, asientos []Asiento, cuenta string) float64 {
 
 // sumar agrega a `a` los asientos de desde..hasta (con el reparto ya hecho).
 func (s *Servicio) sumar(ctx context.Context, a acumulado, desde, hasta time.Time, reparto cobros.ResultadoDelReparto, loQueHay bool) (acumulado, error) {
-	todos, deDeudores, err := s.armarAsientos(ctx, desde, hasta, reparto)
+	todos, deDeudores, err := s.armarAsientos(ctx, desde, hasta, reparto, true)
 	if err != nil {
 		return a, err
 	}
@@ -143,7 +142,7 @@ func (s *Servicio) historiaCon(ctx context.Context, hasta time.Time, reparto cob
 	base, desde := acumulado{}, inicioDeLaHistoria
 	g, ok := saldoGuardado{}, false
 	if usar {
-		if g, ok, err = s.guardado(ctx, hasta, reparto, loQueHay); err != nil {
+		if g, ok, err = s.guardado(ctx, hasta, loQueHay); err != nil {
 			return acumulado{}, err
 		}
 	}
@@ -186,10 +185,6 @@ type saldoGuardado struct {
 	saldos acumulado
 }
 
-// guardado es lo acumulado hasta el último mes cerrado que termina antes de
-// `hasta` y sirve (ver arriba). Si no está guardado, o cambió su huella, lo
-// arma desde el anterior que sirva (o desde el principio) y lo guarda. Sin
-// ningún mes que sirva, ok es falso y se suma desde el principio.
 // usarSaldosGuardados prende el atajo. Se apagó el 23/12/2026 porque un mes
 // cerrado todavía recibía escrituras que la huella no veía (la venta sin
 // conexión que sincroniza después del cierre, el CAE recuperado con la fecha
@@ -198,31 +193,27 @@ type saldoGuardado struct {
 // TestUnMesCerradoNoCambia lo garantiza: prendido.
 var usarSaldosGuardados = true
 
-func (s *Servicio) guardado(ctx context.Context, hasta time.Time, reparto cobros.ResultadoDelReparto, loQueHay bool) (saldoGuardado, bool, error) {
-	binario := huellaDelBinario()
-	if binario == "" {
-		return saldoGuardado{}, false, nil
-	}
+// guardado es lo acumulado hasta el último mes cerrado que termina antes de
+// `hasta` y sirve (ver arriba). Si no está guardado, o cambió su huella, lo
+// suma de lo congelado desde el anterior que sirva (o desde el principio) y
+// lo guarda. Sin ningún mes que sirva, ok es falso y se suma desde el
+// principio.
+func (s *Servicio) guardado(ctx context.Context, hasta time.Time, loQueHay bool) (saldoGuardado, bool, error) {
 	cadena, err := s.mesesQueSirven(ctx, hasta)
 	if err != nil || len(cadena) == 0 {
 		return saldoGuardado{}, false, err
 	}
-	var ajustes string
-	if err := s.pool.QueryRow(ctx, `SELECT coalesce(string_agg(clave || '=' || valor, E'\n' ORDER BY clave), '') FROM site_settings`).Scan(&ajustes); err != nil {
-		return saldoGuardado{}, false, err
-	}
-	huella := func(i int) (string, error) {
+	// Sale de lo congelado, que no cambia con el binario ni con las reglas:
+	// la huella son solo los cierres (un mes reabierto y vuelto a cerrar es
+	// otro congelado) y la regla de los depósitos, que decide si se sigue
+	// CajaLoQueHay.
+	huella := func(i int) string {
 		h := sha256.New()
-		fmt.Fprintf(h, "binario %s\nlo_que_hay %v\n%s\n", binario, loQueHay, ajustes)
+		fmt.Fprintf(h, "congelados 1\nlo_que_hay %v\n", loQueHay)
 		for _, m := range cadena[:i+1] {
 			fmt.Fprintf(h, "cerrado %s %s\n", m.mes, m.cerrado.UTC().Format(time.RFC3339Nano))
 		}
-		c, err := s.controlesDeLaHistoria(ctx, cadena[i].hasta)
-		if err != nil {
-			return "", err
-		}
-		fmt.Fprintf(h, "controles %s\n", c)
-		return hex.EncodeToString(h.Sum(nil)), nil
+		return hex.EncodeToString(h.Sum(nil))
 	}
 	meses := make([]string, len(cadena))
 	for i, m := range cadena {
@@ -247,24 +238,11 @@ func (s *Servicio) guardado(ctx context.Context, hasta time.Time, reparto cobros
 	}
 
 	ultimo := len(cadena) - 1
-	huellaDelUltimo, err := huella(ultimo)
-	if err != nil {
-		return saldoGuardado{}, false, err
-	}
 	// Desde el último guardado que sigue valiendo (de atrás para adelante).
-	base, desde := acumulado{}, inicioDeLaHistoria
+	base, desde := acumulado{}, 0
 	for i := ultimo; i >= 0; i-- {
 		g, hay := guardados[cadena[i].mes]
-		if !hay {
-			continue
-		}
-		h := huellaDelUltimo
-		if i != ultimo {
-			if h, err = huella(i); err != nil {
-				return saldoGuardado{}, false, err
-			}
-		}
-		if g[0] != h {
+		if !hay || g[0] != huella(i) {
 			continue
 		}
 		var a acumulado
@@ -274,23 +252,49 @@ func (s *Servicio) guardado(ctx context.Context, hasta time.Time, reparto cobros
 		if i == ultimo {
 			return saldoGuardado{mes: cadena[i].mes, hasta: cadena[i].hasta, saldos: a}, true, nil
 		}
-		base, desde = a, cadena[i].hasta.Add(time.Microsecond)
+		base, desde = a, i+1
 		break
 	}
-	a, err := s.sumar(ctx, base, desde, cadena[ultimo].hasta, reparto, loQueHay)
-	if err != nil {
-		return saldoGuardado{}, false, err
+	for i := desde; i <= ultimo; i++ {
+		if base, err = s.sumarCongelado(ctx, base, cadena[i].mes, loQueHay); err != nil {
+			return saldoGuardado{}, false, err
+		}
 	}
-	if j, err := json.Marshal(a); err == nil {
+	if j, err := json.Marshal(base); err == nil {
 		// Es un atajo: si no se puede guardar (el mes se reabrió mientras
 		// tanto), la cuenta igual está hecha.
 		if _, err := s.pool.Exec(ctx, `INSERT INTO saldos_de_apertura (mes, huella, saldos) VALUES ($1, $2, $3::json)
 			ON CONFLICT (mes) DO UPDATE SET huella = excluded.huella, saldos = excluded.saldos, created_at = now()`,
-			cadena[ultimo].mes, huellaDelUltimo, string(j)); err != nil {
+			cadena[ultimo].mes, huella(ultimo), string(j)); err != nil {
 			s.log.WarnContext(ctx, "no se guardaron los saldos de apertura", "mes", cadena[ultimo].mes, "error", err)
 		}
 	}
-	return saldoGuardado{mes: cadena[ultimo].mes, hasta: cadena[ultimo].hasta, saldos: a}, true, nil
+	return saldoGuardado{mes: cadena[ultimo].mes, hasta: cadena[ultimo].hasta, saldos: base}, true, nil
+}
+
+// sumarCongelado agrega a `a` los asientos congelados del mes cerrado
+// (AsientosDelMes, que congela el de antes de la 00471 que no los tenía),
+// como los suma sumar: en el orden del diario, con los mismos float64, y la
+// Caja de los depósitos redondeada asiento por asiento como
+// depositosConLoQueHay. Sin cambios en el motor da los mismos bits que
+// armarlos de nuevo (TestSaldosDeAperturaDanLoMismo).
+func (s *Servicio) sumarCongelado(ctx context.Context, a acumulado, mes string, loQueHay bool) (acumulado, error) {
+	v, _, err := s.AsientosDelMes(ctx, PeriodoDelCierre(mes, s.ahora()))
+	if err != nil {
+		return a, err
+	}
+	a.Caja = plegar(a.Caja, v, Cuentas.Caja)
+	a.Banco = plegar(a.Banco, v, Cuentas.Banco)
+	a.Valores = plegar(a.Valores, v, Cuentas.ValoresADepositar)
+	a.Deudores = plegar(a.Deudores, v, Cuentas.Deudores)
+	if loQueHay {
+		for _, x := range v {
+			if x.circuito() == "blanco" {
+				a.CajaLoQueHay = redondear(a.CajaLoQueHay + SaldoDeCuenta([]Asiento{x}, Cuentas.Caja))
+			}
+		}
+	}
+	return a, nil
 }
 
 // mesCerrado es un mes de la cadena: cuándo se cerró y dónde termina (el

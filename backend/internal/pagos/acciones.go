@@ -137,6 +137,10 @@ const (
 // depósito) si intenta informar una transferencia.
 const MensajeSinPermisoParaInformar = "Las transferencias las carga quien cobra (el mostrador o la administración): pasale el comprobante."
 
+// MensajeSinSaldoParaPagar es lo que lee el cliente que informa un pago para
+// su cuenta corriente sin deberle nada a la casa.
+const MensajeSinSaldoParaPagar = "No tenés saldo para pagar."
+
 // TopeDeLoInformado es lo más que el cliente puede informar desde el portal
 // para un pedido al que le falta `falta`.
 func TopeDeLoInformado(falta float64) float64 {
@@ -290,7 +294,17 @@ func (s *Servicio) cliente(ctx context.Context, ses *auth.Sesion) (*clienteDeLaS
 // volver a entrar dejaba dos transferencias iguales «verificando» y la
 // administración las tenía que encontrar a mano (H385). Con `confirmar` se
 // informa igual: puede ser de verdad un segundo pago.
+//
+// Lo informado tiene el mismo tope que el de un pedido (TopeDeLoInformado),
+// sobre lo que debe la cuenta, y el personal que no cobra no informa
+// (revisión del 29/12: el tope había quedado solo en el pedido, y por acá se
+// seguía pudiendo escribir 1.000.000 por una deuda de 100.000). Sin deuda no
+// se informa nada: no hay qué imputar, y lo que el cliente pague de más lo
+// carga la casa como un anticipo.
 func (s *Servicio) SubirComprobanteDeDeuda(ctx context.Context, x Extras, ses *auth.Sesion, a *Archivo, monto, medio string, confirmar bool) (Resultado, error) {
+	if ses.EsStaff() && !ses.Tiene(roles.ManejanPlata...) {
+		return Resultado{}, plataforma.NuevoProblema(http.StatusForbidden, MensajeSinPermisoParaInformar)
+	}
 	c, err := s.cliente(ctx, ses)
 	if err != nil {
 		return Resultado{}, err
@@ -298,26 +312,36 @@ func (s *Servicio) SubirComprobanteDeDeuda(ctx context.Context, x Extras, ses *a
 	if c == nil {
 		return Resultado{}, fallo("Iniciá sesión para informar un pago.")
 	}
-	if err := revisarArchivo(a); err != nil {
+	// El importe y su tope antes que el archivo, como en la pantalla: el que
+	// se pasó del tope no tiene que elegir el archivo para enterarse.
+	importe := precios.ParsearImporte(monto)
+	if math.IsNaN(importe) || math.IsInf(importe, 0) || jsmath.Redondear2(importe) < 0.01 {
+		return Resultado{}, plataforma.Invalido(map[string]string{"monto": "Ingresá el importe que pagaste."})
+	}
+	importe = jsmath.Redondear2(importe)
+	var igual bool
+	var enRevision, saldo float64
+	if err := s.pool.QueryRow(ctx, `SELECT
+		  EXISTS (SELECT 1 FROM payments WHERE customer_id = $1 AND tipo = 'deuda' AND estado = 'en_revision' AND monto = $2::numeric),
+		  (SELECT coalesce(sum(monto), 0)::float8 FROM payments WHERE customer_id = $1 AND tipo = 'deuda' AND estado = 'en_revision'),
+		  (SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1)`,
+		c.id, jsmath.Fijo2(importe)).Scan(&igual, &enRevision, &saldo); err != nil {
 		return Resultado{}, err
 	}
-	importe := precios.ParsearImporte(monto)
-	if math.IsNaN(importe) || math.IsInf(importe, 0) || importe <= 0 {
-		return Resultado{}, fallo("Ingresá el importe que pagaste.")
+	saldo = jsmath.Redondear2(saldo)
+	if saldo < 0.01 {
+		return Resultado{}, fallo(MensajeSinSaldoParaPagar)
+	}
+	if tope := TopeDeLoInformado(saldo); importe > tope+0.005 {
+		return Resultado{}, plataforma.Invalido(map[string]string{"monto": MensajeDelTope(tope)})
+	}
+	if err := revisarArchivo(a); err != nil {
+		return Resultado{}, err
 	}
 	if medio != "deposito" {
 		medio = "transferencia"
 	}
 	if !confirmar {
-		var igual bool
-		var enRevision, saldo float64
-		if err := s.pool.QueryRow(ctx, `SELECT
-			  EXISTS (SELECT 1 FROM payments WHERE customer_id = $1 AND tipo = 'deuda' AND estado = 'en_revision' AND monto = $2::numeric),
-			  (SELECT coalesce(sum(monto), 0)::float8 FROM payments WHERE customer_id = $1 AND tipo = 'deuda' AND estado = 'en_revision'),
-			  (SELECT coalesce(sum(monto), 0)::float8 FROM account_movements WHERE customer_id = $1)`,
-			c.id, jsmath.Fijo2(importe)).Scan(&igual, &enRevision, &saldo); err != nil {
-			return Resultado{}, err
-		}
 		switch {
 		case igual:
 			return Resultado{}, plataforma.Invalido(map[string]string{"confirmar": "Ya nos informaste un pago de " +

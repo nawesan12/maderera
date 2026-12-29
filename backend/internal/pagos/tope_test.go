@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -232,6 +233,94 @@ func TestLaConciliacionAcreditaLoQueEntroAlBanco(t *testing.T) {
 		values ($1, 'deuda', 'demo', 1000, 'en_revision') returning id`, cliente)
 	if _, err := e.s.ConciliarPor(ctx, ses, mp, "aprobar", nil, importe(900)); estadoDelError(err) != http.StatusUnprocessableEntity {
 		t.Errorf("se corrigió un cobro de Mercado Pago: %v", textoDelError(err))
+	}
+}
+
+// **El tope no corría para «Pagar tu cuenta»** (29/12): el pedido tenía
+// techo y la cuenta corriente no. Un cliente que debía $ 100.000 escribía
+// 1.000.000 y quedaba «verificando» por eso. Ahora el mismo tope, sobre lo
+// que debe la cuenta; sin deuda no se informa; el depósito no informa; y la
+// conciliación acredita lo que entró al banco.
+func TestElTopeDePagarLaCuenta(t *testing.T) {
+	e := armar(t, false)
+	ctx := context.Background()
+	if _, err := e.ses.AltaDeCliente(ctx, "cuenta-tope@prueba.test", "una clave larga", "Carpintería Sur"); err != nil {
+		t.Fatal(err)
+	}
+	ses, err := e.ses.Entrar(ctx, httptest.NewRecorder(), "cuenta-tope@prueba.test", "una clave larga", "", "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cliente := e.id(t, `select id from customers where user_id = $1`, ses.UserID)
+	x := Extras{Lim: limites.Nuevo(sqlc.New(e.pool), silencio), Disco: e.disco}
+	pdf := func(s string) *Archivo { return &Archivo{Datos: []byte("%PDF-1.4 " + s), Tipo: "application/pdf"} }
+	pagos := func() float64 {
+		return e.numero(t, `select count(*)::float8 from payments where customer_id = $1`, cliente)
+	}
+	saldo := func() float64 {
+		return e.numero(t, `select coalesce(sum(monto), 0)::float8 from account_movements where customer_id = $1`, cliente)
+	}
+
+	// Sin deuda no hay qué pagar.
+	_, err = e.s.SubirComprobanteDeDeuda(ctx, x, ses, pdf("sin deuda"), "1000", "transferencia", true)
+	if got := textoDelError(err); estadoDelError(err) != http.StatusUnprocessableEntity || !strings.Contains(got, MensajeSinSaldoParaPagar) {
+		t.Errorf("sin deuda: %d %q", estadoDelError(err), got)
+	}
+
+	if _, err := e.pool.Exec(ctx, `insert into account_movements (customer_id, tipo, monto, referencia) values ($1, 'compra', 100000, 'PED-9')`, cliente); err != nil {
+		t.Fatal(err)
+	}
+	// Lo absurdo da 422, no 500; y pasado el doble, el aviso del tope,
+	// aunque confirme y antes de mirar el archivo.
+	for _, monto := range []string{"10000000000", "1e300", "200.001"} {
+		_, err := e.s.SubirComprobanteDeDeuda(ctx, x, ses, nil, monto, "transferencia", true)
+		if got := textoDelError(err); estadoDelError(err) != http.StatusUnprocessableEntity ||
+			!strings.Contains(got, "Si transferiste más de $\u00a0200.000, avisanos por WhatsApp") {
+			t.Errorf("%s: %d %q", monto, estadoDelError(err), got)
+		}
+	}
+	// Sin importe, eso primero; sin archivo, después.
+	if _, err := e.s.SubirComprobanteDeDeuda(ctx, x, ses, nil, "", "transferencia", false); !strings.Contains(textoDelError(err), "importe") {
+		t.Errorf("sin importe: %q", textoDelError(err))
+	}
+	if _, err := e.s.SubirComprobanteDeDeuda(ctx, x, ses, nil, "100000", "transferencia", false); estadoDelError(err) != http.StatusUnprocessableEntity {
+		t.Errorf("sin archivo: %d %q", estadoDelError(err), textoDelError(err))
+	}
+	if n := pagos(); n != 0 {
+		t.Fatalf("se informaron %v pagos fuera del tope", n)
+	}
+	// El doble justo se informa (confirmando que pasa lo que debe).
+	if _, err := e.s.SubirComprobanteDeDeuda(ctx, x, ses, pdf("justo"), "200.000", "transferencia", true); err != nil {
+		t.Fatalf("el doble justo: %v", textoDelError(err))
+	}
+
+	// El depósito no informa pagos, aunque tenga una cuenta de cliente.
+	deposito := sqlc.StaffRoleDeposito
+	sesDeposito := &auth.Sesion{UserID: ses.UserID, Nombre: "Depósito", Rol: sqlc.UserRoleStaff, RolStaff: &deposito}
+	_, err = e.s.SubirComprobanteDeDeuda(ctx, x, sesDeposito, pdf("deposito"), "1000", "transferencia", true)
+	if estadoDelError(err) != http.StatusForbidden || !strings.Contains(textoDelError(err), "pasale el comprobante") {
+		t.Errorf("el depósito informó: %d %q", estadoDelError(err), textoDelError(err))
+	}
+
+	// Se concilia por lo que entró al banco: el recibo y el saldo, por eso.
+	pago := e.texto(t, `select id::text from payments where customer_id = $1 and estado = 'en_revision'`, cliente)
+	entro := 60000.0
+	if _, err := e.s.ConciliarPor(ctx, e.vendedora(t, "marina@prueba.test"), pago, "aprobar", nil, &entro); err != nil {
+		t.Fatal(textoDelError(err))
+	}
+	if m := e.numero(t, `select monto::float8 from payments where id = $1 and estado = 'aprobado'`, pago); m != 60000 {
+		t.Errorf("el pago quedó por %v (quiere 60.000)", m)
+	}
+	if sd := saldo(); sd != 40000 {
+		t.Errorf("la cuenta quedó en %v (quiere 40.000)", sd)
+	}
+	if r := e.numero(t, `select coalesce(sum(total), 0)::float8 from receipts where customer_id = $1`, cliente); r != 60000 {
+		t.Errorf("el recibo es de %v (quiere 60.000)", r)
+	}
+	// Con lo que queda, el tope baja: $ 80.000.
+	_, err = e.s.SubirComprobanteDeDeuda(ctx, x, ses, pdf("resto"), "80.001", "transferencia", true)
+	if !strings.Contains(textoDelError(err), "$\u00a080.000") {
+		t.Errorf("el tope con lo que queda: %q", textoDelError(err))
 	}
 }
 

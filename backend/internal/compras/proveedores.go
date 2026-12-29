@@ -403,13 +403,17 @@ func (s *Servicio) RegistrarMovimiento(ctx context.Context, ses *auth.Sesion, m 
 			if !plataforma.UUIDValido(*aplicaA) {
 				return fallo("Esa factura no existe.")
 			}
-			var debe, cubierto jsmath.Num
-			err := tx.QueryRow(ctx, `SELECT m.monto, `+ImputadoAlAjuste("m")+` FROM supplier_movements m
+			var debe jsmath.Num
+			err := tx.QueryRow(ctx, `SELECT m.monto FROM supplier_movements m
 				WHERE m.id = $1 AND m.supplier_id = $2 AND m.tipo = 'ajuste' AND m.monto > 0 AND m.cheque_id IS NULL
 				  AND m.supplier_payment_id IS NULL AND m.purchase_invoice_id IS NULL AND m.goods_receipt_id IS NULL
-				FOR UPDATE`, *aplicaA, x.SupplierID).Scan(&debe, &cubierto)
+				FOR UPDATE`, *aplicaA, x.SupplierID).Scan(&debe)
 			if err == nil {
-				if saldo := SaldoDeFactura(debe.F(), cubierto.F()); x.Monto-saldo > 0.009 {
+				cubierto, err := cubiertoTrasTomar(ctx, tx, *aplicaA)
+				if err != nil {
+					return err
+				}
+				if saldo := SaldoDeFactura(debe.F(), cubierto); x.Monto-saldo > 0.009 {
 					return fallo("A ese ajuste le quedan " + formato.Importe(saldo) + ": el que baja no puede ser mayor.")
 				}
 				aplicaAAjuste = aplicaA
@@ -420,9 +424,9 @@ func (s *Servicio) RegistrarMovimiento(ctx context.Context, ses *auth.Sesion, m 
 			}
 			var dueno, tipo string
 			var anulada bool
-			var total, imputado jsmath.Num
-			err = tx.QueryRow(ctx, `SELECT supplier_id, tipo::text, anulada_at IS NOT NULL, total, `+AplicadoA("f")+`
-				FROM purchase_invoices f WHERE id = $1 FOR UPDATE`, *aplicaA).Scan(&dueno, &tipo, &anulada, &total, &imputado)
+			var total jsmath.Num
+			err = tx.QueryRow(ctx, `SELECT supplier_id, tipo::text, anulada_at IS NOT NULL, total
+				FROM purchase_invoices f WHERE id = $1 FOR UPDATE`, *aplicaA).Scan(&dueno, &tipo, &anulada, &total)
 			if errors.Is(err, pgx.ErrNoRows) || err == nil && dueno != x.SupplierID {
 				return fallo("Esa factura no es de este proveedor.")
 			}
@@ -432,7 +436,11 @@ func (s *Servicio) RegistrarMovimiento(ctx context.Context, ses *auth.Sesion, m 
 			if anulada || strings.HasPrefix(tipo, "nota_credito") {
 				return fallo("Ese comprobante no se paga.")
 			}
-			if saldo := SaldoDeFactura(total.F(), imputado.F()); x.Monto-saldo > 0.009 {
+			imputado, err := aplicadoTrasTomar(ctx, tx, *aplicaA)
+			if err != nil {
+				return err
+			}
+			if saldo := SaldoDeFactura(total.F(), imputado); x.Monto-saldo > 0.009 {
 				return fallo("A esa factura le quedan " + formato.Importe(saldo) + ": el ajuste no puede ser mayor.")
 			}
 		}

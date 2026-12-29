@@ -744,11 +744,10 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 			var f FacturaImputada
 			var proveedor, tipo string
 			var anulada bool
-			var total, imputado jsmath.Num
+			var total jsmath.Num
 			err := tx.QueryRow(ctx, `
-				SELECT supplier_id, numero, total, `+AplicadoA("f")+`,
-				  tipo::text, anulada_at IS NOT NULL
-				FROM purchase_invoices f WHERE id = $1 FOR UPDATE`, imp.PurchaseInvoiceID).Scan(&proveedor, &f.Numero, &total, &imputado, &tipo, &anulada)
+				SELECT supplier_id, numero, total, tipo::text, anulada_at IS NOT NULL
+				FROM purchase_invoices f WHERE id = $1 FOR UPDATE`, imp.PurchaseInvoiceID).Scan(&proveedor, &f.Numero, &total, &tipo, &anulada)
 			if errors.Is(err, pgx.ErrNoRows) || err == nil && proveedor != d.SupplierID {
 				return fallo("Una de las facturas no es de este proveedor.")
 			}
@@ -761,7 +760,11 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 			if strings.HasPrefix(tipo, "nota_credito") {
 				return fallo(fmt.Sprintf("La %d es una nota de crédito: resta deuda, no se paga.", f.Numero))
 			}
-			f.Total, f.Imputado, f.Importe = float64(total), float64(imputado), imp.Importe
+			imputado, err := aplicadoTrasTomar(ctx, tx, imp.PurchaseInvoiceID)
+			if err != nil {
+				return err
+			}
+			f.Total, f.Imputado, f.Importe = float64(total), imputado, imp.Importe
 			if err := revisarImputacion(f); err != nil {
 				return err
 			}
@@ -798,17 +801,22 @@ func (s *Servicio) PagarAProveedor(ctx context.Context, ses *auth.Sesion, m map[
 		// Los ajustes que subieron la deuda y se cancelan con este pago.
 		for _, a := range ajustes {
 			importes = append(importes, a.Importe)
-			var debe, pagado jsmath.Num
+			var debe jsmath.Num
 			err := tx.QueryRow(ctx, `
-				SELECT m.monto, `+ImputadoAlAjuste("m")+`
+				SELECT m.monto
 				FROM supplier_movements m WHERE m.id = $1 AND m.supplier_id = $2 AND m.tipo = 'ajuste' AND m.monto > 0 FOR UPDATE`,
-				a.PurchaseInvoiceID, d.SupplierID).Scan(&debe, &pagado)
+				a.PurchaseInvoiceID, d.SupplierID).Scan(&debe)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return fallo("Ese ajuste no es de este proveedor.")
 			}
 			if err != nil {
 				return err
 			}
+			cubierto, err := cubiertoTrasTomar(ctx, tx, a.PurchaseInvoiceID)
+			if err != nil {
+				return err
+			}
+			pagado := jsmath.Num(cubierto)
 			if a.Importe-jsmath.Redondear2(debe.F()-pagado.F()) > 0.01 {
 				return fallo("Al ajuste le faltan " + formato.Importe(jsmath.Redondear2(debe.F()-pagado.F())) + ": no se le aplica más.")
 			}

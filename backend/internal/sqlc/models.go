@@ -5199,6 +5199,62 @@ type CierresDelLocal struct {
 	CierraA   pgtype.Time `json:"cierraA"`
 }
 
+type ConectorCliente struct {
+	ID            string             `json:"id"`
+	Nombre        string             `json:"nombre"`
+	Redirecciones []string           `json:"redirecciones"`
+	Ip            *string            `json:"ip"`
+	CreadoAt      pgtype.Timestamptz `json:"creadoAt"`
+}
+
+type ConectorCodigo struct {
+	Hash        string             `json:"hash"`
+	ClienteID   string             `json:"clienteId"`
+	UserID      string             `json:"userId"`
+	Redireccion string             `json:"redireccion"`
+	Desafio     string             `json:"desafio"`
+	Recurso     string             `json:"recurso"`
+	Alcance     string             `json:"alcance"`
+	VenceAt     pgtype.Timestamptz `json:"venceAt"`
+	UsadoAt     pgtype.Timestamptz `json:"usadoAt"`
+	ConexionID  *string            `json:"conexionId"`
+}
+
+type ConectorConexione struct {
+	ID          string             `json:"id"`
+	ClienteID   string             `json:"clienteId"`
+	UserID      string             `json:"userId"`
+	App         string             `json:"app"`
+	Recurso     string             `json:"recurso"`
+	Ip          *string            `json:"ip"`
+	Agente      *string            `json:"agente"`
+	CreadaAt    pgtype.Timestamptz `json:"creadaAt"`
+	UsadaAt     pgtype.Timestamptz `json:"usadaAt"`
+	Llamadas    int32              `json:"llamadas"`
+	RevocadaAt  pgtype.Timestamptz `json:"revocadaAt"`
+	RevocadaPor *string            `json:"revocadaPor"`
+}
+
+type ConectorToken struct {
+	Hash       string             `json:"hash"`
+	ConexionID string             `json:"conexionId"`
+	Tipo       string             `json:"tipo"`
+	VenceAt    pgtype.Timestamptz `json:"venceAt"`
+	UsadoAt    pgtype.Timestamptz `json:"usadoAt"`
+	CreadoAt   pgtype.Timestamptz `json:"creadoAt"`
+}
+
+type ConectorVistasPrevia struct {
+	ID           string             `json:"id"`
+	ConexionID   string             `json:"conexionId"`
+	UserID       string             `json:"userId"`
+	Tipo         string             `json:"tipo"`
+	Datos        json.RawMessage    `json:"datos"`
+	CreadaAt     pgtype.Timestamptz `json:"creadaAt"`
+	VenceAt      pgtype.Timestamptz `json:"venceAt"`
+	ConfirmadaAt pgtype.Timestamptz `json:"confirmadaAt"`
+}
+
 type ConfiguracionFiscal struct {
 	ID                     string             `json:"id"`
 	RazonSocial            string             `json:"razonSocial"`
@@ -6081,6 +6137,14 @@ type Order struct {
 	BotConversacionID      *string            `json:"botConversacionId"`
 	BotEntranteID          *string            `json:"botEntranteId"`
 	VencidoAt              pgtype.Timestamptz `json:"vencidoAt"`
+	FacturaCondicionIva    *CondicionIva      `json:"facturaCondicionIva"`
+	FacturaCuit            *string            `json:"facturaCuit"`
+	FacturaRazonSocial     *string            `json:"facturaRazonSocial"`
+	FacturaCalle           *string            `json:"facturaCalle"`
+	FacturaLocalidad       *string            `json:"facturaLocalidad"`
+	FacturaProvincia       *string            `json:"facturaProvincia"`
+	FacturaCodigoPostal    *string            `json:"facturaCodigoPostal"`
+	FacturaEmail           *string            `json:"facturaEmail"`
 }
 
 type OrderItem struct {
@@ -6160,6 +6224,13 @@ type PaginasPorDium struct {
 	Dia    pgtype.Date `json:"dia"`
 	Ruta   string      `json:"ruta"`
 	Vistas int32       `json:"vistas"`
+}
+
+type PaquetesCongelado struct {
+	Mes       string             `json:"mes"`
+	Archivos  []byte             `json:"archivos"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+	Avisos    []byte             `json:"avisos"`
 }
 
 type ParadasDeReparto struct {
@@ -6741,6 +6812,15 @@ type RetencionesSufrida struct {
 	CreatedAt       time.Time          `json:"createdAt"`
 	ReceiptID       *string            `json:"receiptId"`
 	AnuladaAt       pgtype.Timestamptz `json:"anuladaAt"`
+}
+
+type RevisionDeCerrado struct {
+	Mes         string             `json:"mes"`
+	Huella      string             `json:"huella"`
+	Recalculado []byte             `json:"recalculado"`
+	Congelado   []byte             `json:"congelado"`
+	Ajustado    []byte             `json:"ajustado"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 }
 
 type SaldosDeApertura struct {

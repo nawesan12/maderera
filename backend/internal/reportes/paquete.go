@@ -232,7 +232,11 @@ func (s *Servicio) chequesDelMes(ctx context.Context, desde, hasta time.Time) (s
 		if err := filas.Scan(&sentido, &numero, &banco, &librador, &emision, &pago, &importe, &estado, &cliente); err != nil {
 			return "", err
 		}
-		total += importe
+		// Un cheque anulado no es plata: sumado, el total del mes daba de
+		// más (la jornada del contador, 29/12/2026).
+		if estado != "anulado" {
+			total += importe
+		}
 		out = append(out, []string{csvexcel.Texto(nombreDe(sentidos, sentido)), csvexcel.Texto(numero), csvexcel.TextoCsv(banco),
 			csvexcel.TextoCsv(librador), csvexcel.TextoCsv(cliente), csvexcel.FechaCsv(emision), csvexcel.FechaCsv(pago),
 			csvexcel.NumeroCsv(importe, 2), csvexcel.Texto(nombreDe(estadosDeCheque, estado))})
@@ -241,7 +245,7 @@ func (s *Servicio) chequesDelMes(ctx context.Context, desde, hasta time.Time) (s
 		return "", err
 	}
 	return csvexcel.ArmarCsv([]string{"Sentido", "Número", "Banco", "Librador", "Cliente", "Emisión", "Fecha de pago", "Importe", "Estado"},
-		out, []string{csvexcel.Texto("Total"), "", "", "", "", "", "", csvexcel.NumeroCsv(total, 2), ""}), nil
+		out, []string{csvexcel.Texto("Total sin anulados"), "", "", "", "", "", "", csvexcel.NumeroCsv(total, 2), ""}), nil
 }
 
 // impuestosRetenidos son los nombres de la pantalla de ARCA.

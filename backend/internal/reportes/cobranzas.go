@@ -116,6 +116,10 @@ const cobranzasDelPeriodo = `
 	       p.customer_id, p.order_id, o.numero, p.proveedor::text, false, p.monto
 	FROM payments p LEFT JOIN customers cu ON cu.id = p.customer_id LEFT JOIN orders o ON o.id = p.order_id
 	WHERE p.estado = 'aprobado' AND p.proveedor IN ('mercado_pago', 'transferencia')
+	  -- La transferencia que llega con el pedido ya cobrado queda en cero y
+	  -- la plata va entera en su recibo (pagos.deMasDeLaTransferencia): el
+	  -- renglón de $ 0 se listaba y se contaba como un cobro más.
+	  AND p.monto > 0
 	  AND NOT EXISTS (SELECT 1 FROM receipt_parts rp WHERE rp.payment_id = p.id)
 	  AND ($1::timestamptz IS NULL OR coalesce(p.acreditado_at, p.created_at) >= $1)
 	  AND ($2::timestamptz IS NULL OR coalesce(p.acreditado_at, p.created_at) < $2)

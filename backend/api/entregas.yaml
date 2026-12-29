@@ -531,6 +531,11 @@ components:
         chofer: { type: string, maxLength: 80 }
         vehiculo: { type: string, maxLength: 80 }
         pedidos: { type: array, maxItems: 60, items: { type: string, format: uuid } }
+        antes:
+          description: Las paradas que veía quien guarda; si el viaje cambió mientras tanto, 409
+          type: array
+          maxItems: 60
+          items: { type: string, format: uuid }
         flete: { type: string, enum: [propio, tercerizado] }
         fletero: { type: string, maxLength: 120 }
         costoFlete: { type: number, format: double, nullable: true, minimum: 0, maximum: 100000000 }

@@ -56,3 +56,53 @@ func TestViajesDeReparto(t *testing.T) {
 		t.Fatalf("borrado: %+v", vs)
 	}
 }
+
+// Dos personas con el mismo viaje (recorrido del reparto, 29/12/2026): la
+// pantalla manda la lista entera de paradas. Con la pantalla vieja, el pedido
+// que el chofer devolvió con «No se entregó» volvía al viaje al reordenar.
+// Con `antes`, Go contesta 409. Y un pedido cancelado o entregado no se suma.
+func TestViajeConLaPantallaVieja(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	_, ses := e.staff(t, "deposito@prueba.test", sqlc.StaffRoleDeposito)
+	s := Nuevo(e.pool, silencio)
+	a, _, _ := e.pedido(t, "PED-1", "listo", nil)
+	b, _, _ := e.pedido(t, "PED-2", "listo", nil)
+	c, _, _ := e.pedido(t, "PED-3", "listo", nil)
+	cancelado, _, _ := e.pedido(t, "PED-4", "cancelado", nil)
+	e.exec(t, `update orders set tipo_entrega = 'envio' where id in ($1, $2, $3, $4)`, a, b, c, cancelado)
+	ahora := time.Now().UTC()
+	manana := time.Date(ahora.Year(), ahora.Month(), ahora.Day()+1, 0, 0, 0, 0, time.UTC)
+
+	id, err := s.GuardarViaje(ctx, ses, FormViaje{Fecha: manana, Pedidos: []string{a, b}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vista := []string{a, b}
+	// El chofer devuelve B: sale del viaje.
+	if _, err := s.NoSeEntrego(ctx, ses, id, b, "No había nadie"); err != nil {
+		t.Fatal(err)
+	}
+	// La oficina, con la pantalla de antes, reordena: B no vuelve.
+	var p *plataforma.Problema
+	if _, err := s.GuardarViaje(ctx, ses, FormViaje{ID: id, Fecha: manana, Pedidos: []string{b, a}, Antes: &vista}); !errors.As(err, &p) || p.Estado != 409 {
+		t.Fatalf("con la pantalla vieja: %v", err)
+	}
+	if n := e.uno(t, `select count(*)::text from paradas_de_reparto where order_id = $1`, b); n != "0" {
+		t.Fatal("B volvió al viaje")
+	}
+	// Con lo que hay ahora, sí.
+	vista = []string{a}
+	if _, err := s.GuardarViaje(ctx, ses, FormViaje{ID: id, Fecha: manana, Pedidos: []string{a, c}, Antes: &vista}); err != nil {
+		t.Fatal(err)
+	}
+	// Un cancelado no se suma; uno que ya iba y se entregó queda.
+	vista = []string{a, c}
+	if _, err := s.GuardarViaje(ctx, ses, FormViaje{ID: id, Fecha: manana, Pedidos: []string{a, c, cancelado}, Antes: &vista}); !errors.As(err, &p) || p.Estado != 422 {
+		t.Fatalf("un cancelado al viaje: %v", err)
+	}
+	e.exec(t, `update orders set estado = 'entregado' where id = $1`, a)
+	if _, err := s.GuardarViaje(ctx, ses, FormViaje{ID: id, Fecha: manana, Chofer: "Hugo", Pedidos: []string{a, c}, Antes: &vista}); err != nil {
+		t.Fatalf("el entregado que ya iba sigue en su parada: %v", err)
+	}
+}

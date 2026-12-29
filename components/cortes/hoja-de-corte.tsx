@@ -252,6 +252,9 @@ function Patron({
   const deTodas = primera && patron.placas.every((n) => fracciones?.[n - 1] === primera) ? 0 : undefined;
   const quien = { sinCargo, media, placaDelCliente, fracciones: deTodas === 0 ? [primera!] : null };
   const delCliente = sobraDelCliente(patron.seVendeEntera, quien, deTodas);
+  // De una fracción, solo lo que cae dentro de ella es del cliente (ver
+  // lib/pdf/hoja-de-corte.ts).
+  const deFraccion = Boolean(quien.fracciones && quien.fracciones[0] !== "entera" && !sinCargo && !placaDelCliente);
   const cuantas = patron.placas.length;
   const nombre = media ? "Media" : "Placa";
   const placas =
@@ -290,7 +293,7 @@ function Patron({
         <p className="hc-aviso">La pieza es la placa entera: no lleva cortes.</p>
       ) : (
         patron.operaciones.map((op) => (
-          <Operacion key={op.numero} op={op} patron={patron} indice={indice} cantos={cantos} media={media} delCliente={delCliente} />
+          <Operacion key={op.numero} op={op} patron={patron} indice={indice} cantos={cantos} media={media} delCliente={delCliente} deFraccion={deFraccion} />
         ))
       )}
     </section>
@@ -304,6 +307,7 @@ function Operacion({
   cantos,
   media,
   delCliente,
+  deFraccion,
 }: {
   op: OperacionDeCorte;
   patron: PatronDeCorte;
@@ -311,6 +315,7 @@ function Operacion({
   cantos: CantoDePieza[];
   media: boolean;
   delCliente: boolean;
+  deFraccion: boolean;
 }) {
   const multiplicador = patron.placas.length;
   const veces = op.repeticiones * multiplicador;
@@ -393,7 +398,9 @@ function Operacion({
             </strong>{" "}
             {/* De la placa que se vende entera, todo lo que sobra es del
                 cliente, también lo que no llega a retal (H402). */}
-            {delCliente
+            {deFraccion
+              ? "· del cliente si sale de su fracción"
+              : delCliente
               ? "· del cliente"
               : op.sobra.tipo === "retal"
                 ? "· retal al stock"

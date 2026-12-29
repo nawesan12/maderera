@@ -144,6 +144,11 @@ function dibujarPatron(
   const quien: QuienSeQueda = { ...todo, fracciones: deTodas === 0 ? [primera!] : null };
   const delCliente = sobraDelCliente(patron.seVendeEntera, quien, deTodas);
   const deEste = { ...patron, seVendeEntera: delCliente };
+  // De una fracción (media, un cuarto) no todo lo que sobra es del cliente:
+  // solo lo que cae dentro de su fracción (recorrido del 29/12: la hoja de
+  // la media placa decía «2600 × 220 · retal para el cliente», la tira
+  // entera, y la mitad de esa tira vuelve al stock).
+  const deFraccion = Boolean(quien.fracciones && quien.fracciones[0] !== "entera" && !todo.sinCargo && !todo.placaDelCliente);
   const anchoUtil = A4.ancho - MARGEN * 2;
   let y = desde;
 
@@ -270,7 +275,7 @@ function dibujarPatron(
   }
 
   for (const op of patron.operaciones) {
-    y = dibujarOperacion(h, op, deEste, leerY(), hojaNueva, leerY);
+    y = dibujarOperacion(h, op, deEste, leerY(), hojaNueva, leerY, deFraccion);
     fijarY(y);
   }
 
@@ -287,6 +292,7 @@ function dibujarOperacion(
   desde: number,
   hojaNueva: () => void,
   leerY: () => number,
+  deFraccion = false,
 ): number {
   let y = desde;
   const necesita = 30 + op.pasos.length * RENGLON + op.tandas.length * 10;
@@ -380,7 +386,7 @@ function dibujarOperacion(
   });
 
   const sobra = op.sobra
-    ? `Queda: ${n(op.sobra.largo)} × ${n(op.sobra.ancho)} · ${op.sobra.tipo === "retal" ? (patron.seVendeEntera ? "retal para el cliente" : "retal al stock") : "desperdicio"}`
+    ? `Queda: ${n(op.sobra.largo)} × ${n(op.sobra.ancho)} · ${op.sobra.tipo === "retal" ? (deFraccion ? "retal: del cliente si sale de su fracción" : patron.seVendeEntera ? "retal para el cliente" : "retal al stock") : "desperdicio"}`
     : "Queda: nada, la última tira llega al borde";
   escribir(h, sobra, { x: MARGEN + mm(54), y: y + 4, tamano: 8.5, color: TINTA_SUAVE });
   return y - 12;

@@ -167,7 +167,7 @@ func (o respuesta) VisitGuardarProveedorResponse(w http.ResponseWriter) error   
 func (o respuesta) VisitFichaDeProveedorResponse(w http.ResponseWriter) error   { return o.escribir(w) }
 func (o respuesta) VisitAcumuladoDelMesResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitDarDeBajaProveedorResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitReactivarProveedorResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitReactivarProveedorResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitCondicionesDelProveedorResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }

@@ -146,9 +146,9 @@ type FiltroDeCheques struct {
 	// librador, el cliente (nombre o razón social), el proveedor o el recibo.
 	Busqueda string
 	// Mes (aaaa-mm): los de fecha de pago en ese mes, en hora argentina.
-	Mes                   string
+	Mes                    string
 	Limite, Desplazamiento int
-	SoloBlanco            bool
+	SoloBlanco             bool
 }
 
 // MesValido dice si `m` es aaaa-mm.

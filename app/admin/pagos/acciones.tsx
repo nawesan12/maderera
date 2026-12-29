@@ -99,6 +99,18 @@ export function AccionesCobro({
         </a>
       )}
 
+      {/* La pregunta antes de acreditar, en su propio renglón: metida arriba
+          del botón empujaba «Acreditar» para abajo y quedaba en una columna
+          angosta, en rojo aunque dejar a favor no sea un error. */}
+      {estado === "en_revision" && !pedidoCancelado && confirmando && (
+        <p
+          role="alert"
+          className={`${revisar ? "estado-espera rounded-lg bg-[var(--estado-fondo)] px-3 py-2 text-[var(--estado-tinta)]" : "sm:text-right"} order-first basis-full text-base font-medium`}
+        >
+          {revisar ?? "¿Ya viste la plata en el banco?"}
+        </p>
+      )}
+
       {estado === "en_revision" && !pedidoCancelado && (
         <>
           <form
@@ -114,14 +126,6 @@ export function AccionesCobro({
           >
             <input type="hidden" name="pagoId" value={pagoId} />
             <input type="hidden" name="decision" value="aprobar" />
-            {confirmando && (
-              <span
-                className={`${revisar ? "estado-problema" : ""} mb-1.5 block max-w-72 text-right text-base font-medium`}
-                role="alert"
-              >
-                {revisar ?? "¿Ya viste la plata en el banco?"}
-              </span>
-            )}
             <button
               type="submit"
               disabled={conciliando}
@@ -135,6 +139,16 @@ export function AccionesCobro({
               {confirmando ? (revisar ? "Acreditar igual" : "Sí, acreditar") : "Acreditar"}
             </button>
           </form>
+
+          {confirmando && !conciliando && (
+            <button
+              type="button"
+              onClick={() => setConfirmando(false)}
+              className={boton({ tono: "fantasma", tamano: "chico" })}
+            >
+              Volver
+            </button>
+          )}
 
           <button
             type="button"
@@ -178,7 +192,7 @@ export function AccionesCobro({
                   <button
                     type="button"
                     onClick={() => setRechazando(false)}
-                    className="h-11 rounded-lg px-4 text-base font-medium transition-colors hover:bg-hundida"
+                    className={boton({ tono: "secundario", tamano: "grande" })}
                   >
                     Volver
                   </button>

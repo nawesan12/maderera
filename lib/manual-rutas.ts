@@ -16,6 +16,7 @@ export const PANTALLA_DE_CADA_RUTA: Record<string, string> = {
   "/admin/catalogo-moldava": "pantalla-catalogo-moldava",
   "/admin/cheques": "pantalla-cheques",
   "/admin/cierre": "pantalla-cierre-del-mes",
+  "/admin/claude": "pantalla-claude",
   "/admin/clientes": "pantalla-clientes",
   "/admin/clientes/seguimiento": "pantalla-seguimiento",
   "/admin/clientes/sin-comprar": "pantalla-dejaron-de-comprar",

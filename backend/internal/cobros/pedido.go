@@ -116,15 +116,15 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 		}
 		// Un reintento con la misma clave pasa antes del tope: el saldo ya
 		// incluye ese recibo.
-		total := TotalDePartes(importes(partes))
 		var yaEsta bool
 		if clave != "" {
 			if err := tx.QueryRow(ctx, `SELECT exists(SELECT 1 FROM receipts WHERE clave = $1)`, clave).Scan(&yaEsta); err != nil {
 				return err
 			}
 		}
+		var aFavor float64
 		if !yaEsta {
-			if err := topeDelCobro(p.numero, p.saldo, total, p.cliente != nil, !p.fuera); err != nil {
+			if aFavor, err = topeDelCobro(p.numero, p.saldo, partes, p.cliente != nil, !p.fuera); err != nil {
 				return err
 			}
 		}
@@ -141,7 +141,7 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 			Partes: partes, Caja: c, UsuarioID: &ses.UserID, OrderID: &pedido, Clave: clave,
 			// La deuda de un pedido de contado no está en la cuenta: el pago
 			// tampoco.
-			FueraDeLaCuenta: p.fuera}
+			FueraDeLaCuenta: p.fuera, AFavor: aFavor}
 		if p.cliente != nil {
 			// Con cliente, el recibo va a su nombre (la razón social).
 			cobro.RecibidoDe = ""
@@ -167,7 +167,17 @@ func (s *Servicio) CobrarPedido(ctx context.Context, ses *auth.Sesion, pedido, p
 		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCobrar, "pedido", pedido,
 			"Cobró "+numero+" con el recibo "+r.Numero+" por "+formato.Importe(r.Total), map[string]any{"receiptId": r.ReceiptID})
 	}
-	return ResultadoDeCobro{Ok: "Recibo " + r.Numero + " emitido.", Aviso: r.Aviso, ReceiptID: &r.ReceiptID}, nil
+	return ResultadoDeCobro{Ok: ReciboEmitidoOk(r), Aviso: r.Aviso, ReceiptID: &r.ReceiptID}, nil
+}
+
+// ReciboEmitidoOk es el aviso del cobro: el recibo y, si quedó algo, lo que
+// le quedó a favor al cliente.
+func ReciboEmitidoOk(r ReciboEmitido) string {
+	ok := "Recibo " + r.Numero + " emitido."
+	if r.AFavor > 0.005 {
+		ok += " Le quedan " + formato.Importe(r.AFavor) + " a favor en la cuenta corriente."
+	}
+	return ok
 }
 
 // topeDeLaCuenta es lo que falta de un pedido a cuenta corriente (`fuera`
@@ -195,32 +205,80 @@ func topeDeLaCuenta(ctx context.Context, tx pgx.Tx, falta float64, fuera bool, c
 // pasa lo que falta, con lo que hay que hacer en cada caso. Lo usan el cobro
 // desde el pedido (CobrarPedido) y el de la cuenta atado a un pedido
 // (CobrarAClienteEn), con el pedido ya tomado: el segundo de dos cobros a la
-// vez ve el primero y para acá (revisión del 27/12).
+// vez ve el primero y para acá (revisión del 27/12). Devuelve lo que queda a
+// favor en la cuenta, si queda algo.
 //
-// Lo de más solo pasa cuando el recibo va a la cuenta del cliente
-// (`enLaCuenta`: un pedido a cuenta corriente, con cliente): sobra en la
-// cuenta y le queda a favor, o paga una deuda vieja, como el pago a cuenta
-// desde la ficha. El diálogo lo ofrece («Dejar $ X a favor») y el pedido lo
-// rechazaba (revisión del 28/12). El recibo de un pedido de contado no toca
-// la cuenta (Cobro.FueraDeLaCuenta): lo de más no quedaría en ningún lado,
-// y se cobra aparte, desde la ficha del cliente.
-func topeDelCobro(numero string, falta, total float64, conCliente, enLaCuenta bool) error {
+// Lo de más pasa cuando hay una cuenta donde dejarlo:
+//
+//   - El pedido a cuenta corriente con cliente (`enLaCuenta`): el recibo va
+//     entero a la cuenta y lo de más sobra ahí, a favor, o paga una deuda
+//     vieja, como el pago a cuenta desde la ficha (revisión del 28/12).
+//     Devuelve 0: la cuenta ya lo resuelve.
+//   - El de contado con cliente, pagado con lo que no se parte (un cheque,
+//     un e-Cheq, una transferencia o un depósito que ya se hicieron por ese
+//     importe): el recibo cobra el pedido y lo de más queda a favor en la
+//     cuenta del cliente (Cobro.AFavor). Antes no había forma de cobrarlo:
+//     el cheque es uno solo y no se puede cobrar «por lo que falta».
+//
+// El efectivo de más es vuelto y la tarjeta se pasa por lo que falta: eso
+// no queda a favor. Sin cliente, lo de más no tiene dónde quedar.
+func topeDelCobro(numero string, falta float64, partes []Parte, conCliente, enLaCuenta bool) (float64, error) {
+	total := TotalDePartes(importes(partes))
 	if falta < 0.005 {
 		if conCliente {
-			return errCobro(numero + " ya está cobrado. Si el cliente quiere dejar plata a favor, cobrala desde su ficha.")
+			return 0, errCobro(numero + " ya está cobrado. Si el cliente quiere dejar plata a favor, cobrala desde su ficha.")
 		}
-		return errCobro(numero + " ya está cobrado.")
+		return 0, errCobro(numero + " ya está cobrado.")
 	}
 	if total <= falta+0.005 || (conCliente && enLaCuenta) {
-		return nil
+		return 0, nil
+	}
+	deMas := jsmath.Redondear2(total - falta)
+	efectivo, tarjeta := false, false
+	for _, p := range partes {
+		switch p.Medio {
+		case "efectivo":
+			efectivo = true
+		case "tarjeta_debito", "tarjeta_credito", "mercado_pago":
+			tarjeta = true
+		}
+	}
+	if !efectivo && !tarjeta {
+		if conCliente {
+			return deMas, nil
+		}
+		return 0, errCobro(queNoSeParte(partes) + " es por " + formato.Importe(deMas) +
+			" más que lo que falta: cargá el pedido a un cliente para dejarle lo de más a favor, o cobrá con otro medio.")
 	}
 	m := "A " + numero + " le faltan " + formato.Importe(falta) + ": no se puede cobrar más que eso."
-	if conCliente {
-		m += " Cobrá eso acá, y lo de más desde la ficha del cliente: le queda a favor."
-	} else {
-		m += " El pedido no tiene cliente para dejarle lo de más a favor: devolvé la diferencia."
+	switch {
+	case efectivo && conCliente:
+		m += " El efectivo de más es vuelto: no queda a favor."
+	case efectivo:
+		m += " El efectivo de más es vuelto: devolvé la diferencia."
+	default:
+		m += " Pasá la tarjeta por lo que falta."
 	}
-	return errCobro(m)
+	return 0, errCobro(m)
+}
+
+// queNoSeParte nombra lo que paga de más en el mensaje: «El cheque», «La
+// transferencia», o «El cobro» si son varios medios.
+func queNoSeParte(partes []Parte) string {
+	if len(partes) != 1 {
+		return "El cobro"
+	}
+	switch partes[0].Medio {
+	case "cheque":
+		return "El cheque"
+	case "echeq":
+		return "El e-Cheq"
+	case "transferencia":
+		return "La transferencia"
+	case "deposito":
+		return "El depósito bancario"
+	}
+	return "El cobro"
 }
 
 // turnoParaElEfectivo es el turno donde entra el efectivo de un pedido de

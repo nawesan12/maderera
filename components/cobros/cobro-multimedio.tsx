@@ -82,6 +82,13 @@ function renglonNuevo(medio: MedioDeCobro, importe: number): Renglon {
   };
 }
 
+/**
+ * Los medios que se cobran por el importe justo: el efectivo da vuelto y la
+ * tarjeta se pasa por lo que falta. Un cheque, una transferencia o un
+ * depósito ya vienen hechos por su importe.
+ */
+export const MEDIOS_PARTIBLES: MedioDeCobro[] = ["efectivo", "tarjeta_debito", "tarjeta_credito", "mercado_pago"];
+
 export function CobroMultimedio({
   aCobrar,
   nombre = "partes",
@@ -90,6 +97,7 @@ export function CobroMultimedio({
   circuito = "blanco",
   onTotal,
   onEfectivo,
+  onPartibles,
   delCliente = false,
 }: {
   /** Lo que se espera cobrar. Es lo que se propone en el primer renglón. */
@@ -103,6 +111,11 @@ export function CobroMultimedio({
   onTotal?: (total: number) => void;
   /** Si algún renglón es efectivo, cada vez que cambia: el efectivo pide caja. */
   onEfectivo?: (hay: boolean) => void;
+  /**
+   * Si algún renglón se puede cobrar justo (efectivo, débito, crédito):
+   * lo de más de esos es vuelto, no queda a favor (Go, topeDelCobro).
+   */
+  onPartibles?: (hay: boolean) => void;
   /** Lo llena el cliente en Mi cuenta: las etiquetas le hablan a él (H217). */
   delCliente?: boolean;
 }) {
@@ -125,6 +138,10 @@ export function CobroMultimedio({
   useEffect(() => {
     onEfectivo?.(hayEfectivo);
   }, [hayEfectivo, onEfectivo]);
+  const hayPartibles = renglones.some((r) => MEDIOS_PARTIBLES.includes(r.medio));
+  useEffect(() => {
+    onPartibles?.(hayPartibles);
+  }, [hayPartibles, onPartibles]);
 
   function cambiar(clave: number, campo: keyof Renglon, valor: string) {
     setRenglones((prev) => prev.map((r) => (r.clave === clave ? { ...r, [campo]: valor } : r)));

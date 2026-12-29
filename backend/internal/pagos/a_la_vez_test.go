@@ -229,8 +229,11 @@ func TestElCobroACuentaDelPedidoALaVez(t *testing.T) {
 	if err := aCuenta(pedido, "204732", "a-cuenta-1600"); !strings.Contains(textoDelError(err), "ya está cobrado") {
 		t.Errorf("a cuenta de un pedido cobrado: %v", err)
 	}
+	// Con la tarjeta, que se pasa por lo que falta (una transferencia de
+	// más le queda a favor: TestLaTransferenciaDeMasDeUnPedido y
+	// cobros.TestElChequeDeMasDeUnPedidoDeContado).
 	pedido, _ = pedidoDe("PED-1601")
-	if err := aCuenta(pedido, "300000", "a-cuenta-1601"); !strings.Contains(textoDelError(err), "no se puede cobrar más") {
+	if _, err := cob.CobrarAClienteEn(ctx, ses, cliente, pedido, "", `[{"medio":"tarjeta_debito","importe":"300000"}]`, "a-cuenta-1601", ""); !strings.Contains(textoDelError(err), "no se puede cobrar más") {
 		t.Errorf("a cuenta por más de lo que falta: %v", err)
 	}
 

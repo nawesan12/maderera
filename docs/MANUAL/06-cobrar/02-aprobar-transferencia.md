@@ -19,6 +19,8 @@ para: admin
 
    ![](/manual/aprobar-transferencia-4.jpg)
 
+5. Si la transferencia de un pedido trajo de más, el aviso amarillo dice cuánto: le queda a favor al cliente, o, si el pedido no tiene cliente, hay que devolvérselo.
+
 > Ojo: si la plata no entró, tocá **Rechazar** y escribí el motivo: el cliente lo lee en su cuenta.
 
 Ver también: [¿Cómo cobro lo que me debe un cliente?](cobrar-recibo) · [¿Cómo veo cuánto me debe un cliente?](cuanto-debe)

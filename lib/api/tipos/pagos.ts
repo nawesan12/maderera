@@ -240,6 +240,7 @@ export interface components {
         };
         ResultadoDePago: {
             ok: string;
+            aviso?: string;
             trabajo?: string;
         };
         CobroAbierto: {
@@ -508,6 +509,7 @@ export interface operations {
                 "multipart/form-data": {
                     numero?: string;
                     token?: string;
+                    monto?: string;
                     /** Format: binary */
                     comprobante?: string;
                 };

@@ -118,6 +118,12 @@ type ResultadoAcreditacion struct {
 	ReceiptID  *string `json:"receiptId"`
 	// Trabajo es el aviso encolado para el TS, si se acreditó.
 	Trabajo *string `json:"trabajo,omitempty"`
+	// DeMas es lo que una transferencia de un pedido trajo de más
+	// (deMasDeLaTransferencia): AFavor si quedó en la cuenta del cliente,
+	// con su recibo (ReciboAFavor); si no, hay que devolverlo.
+	DeMas        float64 `json:"deMas,omitempty"`
+	AFavor       bool    `json:"aFavor,omitempty"`
+	ReciboAFavor string  `json:"reciboAFavor,omitempty"`
 }
 
 type filaDePago struct {
@@ -204,8 +210,10 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 		// no se cruzan y el segundo ve lo que hizo el primero.
 		var falta float64
 		var pedidoACuenta bool
+		var numero string
+		var clienteDelPedido *string
 		if r.Estado == Aprobado && p.orderID != nil {
-			var estadoPedido, numero string
+			var estadoPedido string
 			// El candado primero y la cuenta después, en otra consulta: la
 			// que espera el candado lee los cobros con la foto de antes de
 			// esperar, y no vería el recibo que acaba de entrar.
@@ -213,8 +221,9 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 				return err
 			}
 			if err := tx.QueryRow(ctx, `SELECT o.estado::text, o.numero,
-				       (`+fragmentos.ACobrarFueraDeLaCuenta+` - `+fragmentos.CobradoDelPedido+`)::float8, o.a_cuenta IS NOT NULL
-				FROM orders o WHERE o.id = $1`, *p.orderID).Scan(&estadoPedido, &numero, &falta, &pedidoACuenta); err != nil {
+				       (`+fragmentos.ACobrarFueraDeLaCuenta+` - `+fragmentos.CobradoDelPedido+`)::float8, o.a_cuenta IS NOT NULL,
+				       o.customer_id
+				FROM orders o WHERE o.id = $1`, *p.orderID).Scan(&estadoPedido, &numero, &falta, &pedidoACuenta, &clienteDelPedido); err != nil {
 				return err
 			}
 			if estadoPedido == "cancelado" {
@@ -269,6 +278,21 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 		acredita := r.Estado == Aprobado
 		revierte := r.Estado == Reintegrado && p.estado == Aprobado
 		movimiento := p.movimiento
+
+		// La transferencia de un pedido por más de lo que falta: el cliente
+		// informó lo que transfirió, o se cobró otra parte mientras esperaba
+		// la verificación. El pago queda por lo que falta, y lo de más, a
+		// favor del cliente con su recibo, o para devolver.
+		if acredita && p.tipo == "pedido" && p.proveedor == "transferencia" && p.orderID != nil &&
+			falta > 0.005 && float64(nuestro) > falta+0.005 {
+			d, err := deMasDeLaTransferencia(ctx, tx, p, numero, clienteDelPedido, nuestro, falta, r.ConciliadoPor)
+			if err != nil {
+				return err
+			}
+			res.DeMas, res.AFavor, res.ReciboAFavor = d.deMas, d.aFavor, d.recibo
+			nuestro = falta
+			res.Monto = falta
+		}
 
 		if acredita && p.tipo == "deuda" && p.customerID != nil {
 			// El pago de una deuda deja su recibo: EmitirRecibo escribe el
@@ -406,6 +430,13 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 				}
 			}
 			nota := "Cobro " + formato.Importe(nuestro) + " · " + como
+			if res.DeMas > 0.005 {
+				if res.AFavor {
+					nota += " · " + formato.Importe(res.DeMas) + " de más, a favor del cliente con el recibo " + res.ReciboAFavor
+				} else {
+					nota += " · " + formato.Importe(res.DeMas) + " de más: devolvéselos"
+				}
+			}
 			// El pago que no cubre el pedido lo dice: el vendedor lo
 			// corrigió mientras el cliente pagaba, y la diferencia se cobra
 			// aparte.
@@ -445,6 +476,54 @@ func (s *Servicio) Acreditar(ctx context.Context, pagoID string, r *PagoRemoto) 
 		return nil
 	})
 	return res, err
+}
+
+type deMas struct {
+	deMas  float64
+	aFavor bool
+	recibo string
+}
+
+// deMasDeLaTransferencia baja el pago de un pedido a lo que falta y hace
+// algo con lo de más. Antes la del portal iba siempre por lo que faltaba al
+// informarla, y si el cliente había transferido de más, eso no quedaba en
+// ningún lado.
+//
+//   - Con cliente, lo de más queda a favor en su cuenta con un recibo
+//     aparte, como una transferencia informada para la cuenta: el pago del
+//     pedido no lleva recibo y el cierre lo cuenta solo, y el recibo cuenta
+//     lo de más. Entre los dos, lo que entró al banco, una vez.
+//   - Sin cliente no hay dónde dejarlo: el pago queda por lo que falta y la
+//     conciliación dice «devolvele $ X».
+func deMasDeLaTransferencia(ctx context.Context, tx pgx.Tx, p filaDePago, numero string, cliente *string,
+	transferido, falta float64, quien *string) (deMas, error) {
+	d := deMas{deMas: jsmath.Redondear2(transferido - falta)}
+	if _, err := tx.Exec(ctx, `UPDATE payments SET monto = $2::numeric, updated_at = now() WHERE id = $1`, p.id, jsmath.Fijo2(falta)); err != nil {
+		return d, err
+	}
+	if cliente == nil {
+		cliente = p.customerID
+	}
+	if cliente == nil {
+		return d, nil
+	}
+	medio := cobros.Medio("transferencia")
+	if p.medio != nil && *p.medio == "deposito" {
+		medio = "deposito"
+	}
+	concepto := "A favor: lo de más de la transferencia del pedido " + numero
+	recibo, err := cobros.EmitirRecibo(ctx, tx, cobros.Cobro{
+		CustomerID: cliente, Origen: "portal", Concepto: &concepto, UsuarioID: quien,
+		Partes: []cobros.Parte{{Medio: medio, Importe: d.deMas}},
+	})
+	if err != nil {
+		return d, err
+	}
+	if _, err := cola.Encolar(ctx, sqlc.New(tx), cobros.TrabajoAvisoDeRecibo, map[string]string{"receiptId": recibo.ReceiptID}, time.Time{}); err != nil {
+		return d, err
+	}
+	d.aFavor, d.recibo = true, recibo.Numero
+	return d, nil
 }
 
 // reintegrarTramo anota un tramo devuelto de un pago (payment_refunds) y, si

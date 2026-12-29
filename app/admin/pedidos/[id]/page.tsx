@@ -444,7 +444,15 @@ export default async function FichaPedidoPage({
         }
         acciones={
           <>
-            {cancelable && <CancelarPedido id={pedido.id} numero={pedido.numero} cobrado={pedido.estadoPago === "pagado"} />}
+            {cancelable && (
+              <CancelarPedido
+                id={pedido.id}
+                numero={pedido.numero}
+                cobrado={pedido.estadoPago === "pagado"}
+                cortesEnCola={cortes.filter((c) => c.estado === "en-cola").map((c) => c.numero)}
+                corteAvanzado={cortes.find((c) => ["en-proceso", "terminado", "retirado"].includes(c.estado))}
+              />
+            )}
             {/* La venta del mostrador se anula también desde acá, aunque su
                 caja ya se haya cerrado (casos de la dueña, 13). */}
             {anulable && <AnularVenta id={pedido.id} numero={pedido.numero} />}

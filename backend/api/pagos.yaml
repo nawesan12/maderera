@@ -91,6 +91,7 @@ paths:
               properties:
                 numero: { type: string }
                 token: { type: string }
+                monto: { type: string }
                 comprobante: { type: string, format: binary }
       responses:
         "200": { $ref: "#/components/responses/Hecho" }
@@ -255,6 +256,7 @@ components:
       required: [ok]
       properties:
         ok: { type: string }
+        aviso: { type: string }
         trabajo: { type: string }
     CobroAbierto:
       type: object

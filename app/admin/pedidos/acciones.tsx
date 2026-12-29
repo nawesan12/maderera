@@ -515,7 +515,21 @@ export function AccionesPedido({
  * la devuelve. La acción existía en el servidor y no tenía botón: un pedido
  * que el cliente no quería más quedaba en el tablero para siempre.
  */
-export function CancelarPedido({ id, numero, cobrado }: { id: string; numero: string; cobrado: boolean }) {
+export function CancelarPedido({
+  id,
+  numero,
+  cobrado,
+  cortesEnCola = [],
+  corteAvanzado,
+}: {
+  id: string;
+  numero: string;
+  cobrado: boolean;
+  /** Los cortes que esperan en la cola: se anulan con el pedido (Go, anularLosCortes). */
+  cortesEnCola?: string[];
+  /** Uno que ya entró a la máquina, se terminó o se retiró: frena la cancelación. */
+  corteAvanzado?: { numero: string; estado: string };
+}) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -557,6 +571,21 @@ export function CancelarPedido({ id, numero, cobrado }: { id: string; numero: st
           <p className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
             Ya está cobrado: la plata no vuelve sola, hay que devolvérsela.
           </p>
+        )}
+        {corteAvanzado ? (
+          <p className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
+            {corteAvanzado.estado === "en-proceso"
+              ? `El corte ${corteAvanzado.numero} ya está en la máquina: terminalo o anulalo primero.`
+              : `El corte ${corteAvanzado.numero} ya se cortó: el pedido no se cancela.`}
+          </p>
+        ) : (
+          cortesEnCola.length > 0 && (
+            <p className="estado-espera rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
+              {cortesEnCola.length === 1
+                ? `También se anula el corte ${cortesEnCola[0]}, que está en la cola del taller.`
+                : `También se anulan los cortes ${cortesEnCola.join(", ")}, que están en la cola del taller.`}
+            </p>
+          )
         )}
         <label htmlFor="motivo-cancelacion" className="text-base font-medium">
           Por qué

@@ -70,9 +70,9 @@ func (s *Servicio) CargarComprobanteRecibido(ctx context.Context, x Extras, c Co
 		if !sePuede || falta < 0.01 {
 			return fallo("El pedido " + numero + " no tiene nada para pagar por transferencia: ya está pagado, cancelado o con el pago en revisión.")
 		}
-		if importe > falta+0.005 {
-			return fallo("Es más de lo que falta pagar del pedido " + numero + " (" + formato.Moneda(falta) + ").")
-		}
+		// Por más de lo que falta se carga igual: es lo que transfirió. Al
+		// acreditarla, lo de más le queda a favor al cliente o se le
+		// devuelve (deMasDeLaTransferencia). Antes no se podía cargar.
 		err = tx.QueryRow(ctx, `
 			INSERT INTO payments (order_id, customer_id, tipo, proveedor, medio, monto, estado, comprobante_url, created_by_user_id, whatsapp_mensaje_id)
 			VALUES ($1, $2, 'pedido', 'transferencia', 'transferencia', $3::numeric, 'en_revision', $4, $5, $6)

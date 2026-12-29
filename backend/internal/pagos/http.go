@@ -164,7 +164,7 @@ func (a *API) SubirComprobante(ctx context.Context, r pagosapi.SubirComprobanteR
 	if err != nil {
 		return nil, err
 	}
-	v, err := a.s.SubirComprobante(ctx, a.x, campos["numero"], campos["token"], auth.DeContexto(ctx), archivo)
+	v, err := a.s.SubirComprobantePor(ctx, a.x, campos["numero"], campos["token"], campos["monto"], auth.DeContexto(ctx), archivo)
 	if err != nil {
 		return nil, err
 	}

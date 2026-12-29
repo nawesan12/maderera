@@ -6,6 +6,8 @@ import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
 export interface EstadoAccionPago {
   error?: string;
   ok?: string;
+  /** Lo que hay que hacer aunque salió bien: la transferencia que trajo de más. */
+  aviso?: string;
 }
 
 /*
@@ -31,7 +33,7 @@ export async function conciliarTransferencia(
   if (!r.data) return { error: mensajeDe(r.error as Problema | undefined, "No pudimos registrar la decisión.") };
   revalidatePath("/admin/pagos");
   revalidatePath("/admin/pedidos");
-  return { ok: r.data.ok };
+  return { ok: r.data.ok, aviso: r.data.aviso };
 }
 
 /** Le vuelve a preguntar a Mercado Pago el estado de un cobro. */

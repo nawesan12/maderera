@@ -98,49 +98,48 @@ func TestElClienteQuePagaDeMas(t *testing.T) {
 		t.Errorf("pagó $ 130.000 de $ 80.000: saldo %v (quiere -50000), pedido %s", sd, estadoPago(cc3))
 	}
 
-	// De contado: lo de más no va a ningún lado, se frena con qué hacer.
+	// De contado, con lo que no se parte (una transferencia que ya se hizo):
+	// el pedido queda cobrado y lo de más, a favor (revisión del 28/12, el
+	// caso que quedó abierto).
 	contado := pedido("PED-4", "transferencia", &b.cliente)
-	for _, cobrar := range []func() error{
-		func() error {
-			_, err := s.CobrarPedido(ctx, ses, contado, transferencia("120000"), "de-mas-4", "")
-			return err
-		},
-		func() error {
-			_, err := s.CobrarACliente(ctx, ses, b.cliente, contado, "", transferencia("120000"), "de-mas-4b")
-			return err
-		},
-	} {
-		if err := cobrar(); !strings.Contains(texto(err), "A PED-4 le faltan") || !strings.Contains(texto(err), "desde la ficha del cliente") {
-			t.Errorf("de contado, de más: %v", texto(err))
-		}
-	}
-	if sd := saldo(t, b); sd != -50000 || estadoPago(contado) != "pendiente" {
-		t.Errorf("el rechazo tocó algo: saldo %v, pedido %s", sd, estadoPago(contado))
-	}
-	// Lo que dice el mensaje: el pedido por lo que falta y el resto a cuenta.
-	if _, err := s.CobrarPedido(ctx, ses, contado, transferencia("100000"), "de-mas-4c", ""); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.CobrarACliente(ctx, ses, b.cliente, "", "", transferencia("20000"), "de-mas-4d"); err != nil {
-		t.Fatal(err)
+	if _, err := s.CobrarPedido(ctx, ses, contado, transferencia("120000"), "de-mas-4", ""); err != nil {
+		t.Fatalf("de contado, una transferencia de más: %v", err)
 	}
 	if sd := saldo(t, b); sd != -70000 || estadoPago(contado) != "pagado" {
-		t.Errorf("el pedido y el resto a cuenta: saldo %v, pedido %s", sd, estadoPago(contado))
+		t.Errorf("de contado, $ 20.000 de más: saldo %v (quiere -70000), pedido %s", sd, estadoPago(contado))
+	}
+	// Y desde la cuenta, atado a otro de contado: lo mismo.
+	contadoB := pedido("PED-4B", "transferencia", &b.cliente)
+	if _, err := s.CobrarACliente(ctx, ses, b.cliente, contadoB, "", transferencia("110000"), "de-mas-4b"); err != nil {
+		t.Fatalf("desde la cuenta, de contado y de más: %v", err)
+	}
+	if sd := saldo(t, b); sd != -80000 || estadoPago(contadoB) != "pagado" {
+		t.Errorf("desde la cuenta, $ 10.000 de más: saldo %v (quiere -80000), pedido %s", sd, estadoPago(contadoB))
+	}
+	// El efectivo de más es vuelto: no queda a favor.
+	_, _ = b.pool.Exec(ctx, `insert into cash_sessions (branch_id, abierta_por, abierta_at) values ($1, 'admin', now())`, b.sucursal)
+	contadoC := pedido("PED-4C", "efectivo", &b.cliente)
+	if _, err := s.CobrarPedido(ctx, ses, contadoC, `[{"medio":"efectivo","importe":"100500"}]`, "de-mas-4c", ""); !strings.Contains(texto(err), "A PED-4C le faltan") ||
+		!strings.Contains(texto(err), "El efectivo de más es vuelto") {
+		t.Errorf("de contado, efectivo de más: %v", texto(err))
+	}
+	if sd := saldo(t, b); sd != -80000 || estadoPago(contadoC) != "pendiente" {
+		t.Errorf("el rechazo tocó algo: saldo %v, pedido %s", sd, estadoPago(contadoC))
 	}
 
-	// Sin cliente, no hay a quién dejarle lo de más.
+	// Sin cliente, no hay a quién dejarle lo de más: el efectivo es vuelto,
+	// y lo que no se parte se frena con qué hacer, sin dejar el cheque
+	// cargado.
 	suelto := pedido("PED-5", "efectivo", nil)
-	_, _ = b.pool.Exec(ctx, `insert into cash_sessions (branch_id, abierta_por, abierta_at) values ($1, 'admin', now())`, b.sucursal)
 	if _, err := s.CobrarPedido(ctx, ses, suelto, `[{"medio":"efectivo","importe":"100500"}]`, "de-mas-5", ""); !strings.Contains(texto(err), "devolvé la diferencia") {
 		t.Errorf("sin cliente, de más: %v", texto(err))
 	}
-	// Un cheque por más de lo que falta, en el de contado: se frena igual,
-	// sin dejar el cheque cargado.
-	contado2 := pedido("PED-6", "cheque", &b.cliente)
+	suelto2 := pedido("PED-6", "cheque", nil)
 	cheque := `[{"medio":"cheque","importe":"150000","cheque":{"numero":"77","banco":"Nación","fechaPago":"` +
 		time.Now().In(argentina).Format("2006-01-02") + `"}}]`
-	if _, err := s.CobrarPedido(ctx, ses, contado2, cheque, "de-mas-6", ""); !strings.Contains(texto(err), "A PED-6 le faltan") {
-		t.Errorf("el cheque de más: %v", texto(err))
+	if _, err := s.CobrarPedido(ctx, ses, suelto2, cheque, "de-mas-6", ""); !strings.Contains(texto(err),
+		"El cheque es por $\u00a050.000 más que lo que falta: cargá el pedido a un cliente para dejarle lo de más a favor, o cobrá con otro medio.") {
+		t.Errorf("sin cliente, el cheque de más: %v", texto(err))
 	}
 	var cheques float64
 	_ = b.pool.QueryRow(ctx, `select count(*)::float8 from cheques where numero = '77'`).Scan(&cheques)

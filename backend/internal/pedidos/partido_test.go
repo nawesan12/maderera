@@ -93,11 +93,13 @@ func TestPedidoPartidoEntreLaCuentaYOtroMedio(t *testing.T) {
 		t.Errorf("historial: %s", nota)
 	}
 
-	// El cobro del pedido es el resto: no más.
+	// El cobro del pedido es el resto: no más. Con la tarjeta, que se pasa
+	// por lo que falta (una transferencia de más le quedaría a favor en la
+	// cuenta: cobros.TestElChequeDeMasDeUnPedidoDeContado).
 	cobrar := func(importe string) (int, string) {
 		return pedir(t, ven, "POST", u+"pedidos/"+pedido.ID+"/cobro", map[string]any{"partes": `[{"medio":"transferencia","importe":"` + importe + `"}]`})
 	}
-	if c, b := cobrar("96500.50"); c != 422 || !strings.Contains(b, "le faltan") {
+	if c, b := pedir(t, ven, "POST", u+"pedidos/"+pedido.ID+"/cobro", map[string]any{"partes": `[{"medio":"tarjeta_debito","importe":"96500.50"}]`}); c != 422 || !strings.Contains(b, "le faltan") {
 		t.Fatalf("cobrar el total: %d %s", c, b)
 	}
 	if c, b := cobrar("46500.50"); c != 200 {

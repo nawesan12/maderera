@@ -68,6 +68,9 @@ export function AccionesCobro({
       if (r.ok) {
         setRechazando(false);
         toast.success(r.ok);
+        // Lo de más de la transferencia (a favor o para devolver), aparte y
+        // en amarillo: pegado al verde del éxito no se lee.
+        if (r.aviso) toast.warning(r.aviso, { duration: 15_000 });
       }
       return r;
     },

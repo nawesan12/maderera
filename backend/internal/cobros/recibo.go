@@ -59,6 +59,15 @@ type Cobro struct {
 	// tampoco va a la cuenta: dejaba al cliente con saldo a favor, que «Me
 	// deben» no suma, mientras el pedido seguía reclamando el total.
 	FueraDeLaCuenta bool
+	// AFavor es lo de más de un cobro FueraDeLaCuenta que queda a favor del
+	// cliente (topeDelCobro): el cheque por más de lo que falta de un pedido
+	// de contado. El recibo es uno, por el total, como el cheque (en la
+	// cartera, en el reparto, en el rechazo); a la cuenta va solo lo de más,
+	// con un movimiento atado al recibo. Así el pedido queda cobrado, la
+	// cuenta a favor por la diferencia, y anular el recibo o rechazar el
+	// cheque deja todo como si el cobro no hubiera existido (AnularRecibo
+	// revierte el movimiento, no el total).
+	AFavor float64
 }
 
 // ReciboEmitido es lo que devuelve EmitirRecibo.
@@ -69,6 +78,8 @@ type ReciboEmitido struct {
 	AccountMovementID *string `json:"accountMovementId"`
 	// Algo que hay que decirle a quien cobró, aunque salió bien.
 	Aviso *string `json:"aviso"`
+	// AFavor: lo de más que quedó a favor en la cuenta (Cobro.AFavor).
+	AFavor float64 `json:"-"`
 	// Repetido: la clave ya tenía su recibo y se devolvió ese. Quien llama
 	// no encola otra vez el aviso ni vuelve a marcar el pedido.
 	Repetido bool `json:"-"`
@@ -228,6 +239,26 @@ func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error
 	// Un solo movimiento por recibo, por el total: el detalle de con qué pagó
 	// está en el recibo.
 	r := ReciboEmitido{ReceiptID: id, Numero: numero, Total: total}
+	if aFavor := jsmath.Redondear2(c.AFavor); c.CustomerID != nil && c.FueraDeLaCuenta && aFavor > 0.005 {
+		if aFavor > total+0.005 {
+			return ReciboEmitido{}, errCobro("Lo que queda a favor no puede pasar el recibo.")
+		}
+		detalle := "A favor: lo de más del recibo " + numero
+		if c.Concepto != nil && *c.Concepto != "" {
+			detalle = "A favor: lo de más del " + primeraEnMinuscula(*c.Concepto) + " — recibo " + numero
+		}
+		mov, err := q.AsentarMovimiento(ctx, sqlc.AsentarMovimientoParams{
+			CustomerID: *c.CustomerID, Tipo: sqlc.TipoMovimientoCuentaPago, Monto: jsmath.Fijo2(-aFavor),
+			Detalle: &detalle, Referencia: &numero, ReceiptID: &id, CreatedByUserID: c.UsuarioID,
+		})
+		if err != nil {
+			return ReciboEmitido{}, err
+		}
+		r.AccountMovementID, r.AFavor = &mov, aFavor
+		if err := q.AtarMovimientoAlRecibo(ctx, sqlc.AtarMovimientoAlReciboParams{ID: id, AccountMovementID: &mov}); err != nil {
+			return ReciboEmitido{}, err
+		}
+	}
 	if c.CustomerID != nil && !c.FueraDeLaCuenta {
 		detalle := "Recibo " + numero
 		if c.Concepto != nil && *c.Concepto != "" {
@@ -457,9 +488,16 @@ func AnularRecibo(ctx context.Context, tx pgx.Tx, recibo, motivo string, usuario
 			  AND f.payment_id IN (SELECT payment_id FROM receipt_parts WHERE receipt_id = $1 AND payment_id IS NOT NULL)`, recibo).Scan(&devuelto); err != nil {
 			return "", nil, err
 		}
+		// Vuelve lo que el recibo bajó de la cuenta: casi siempre su total;
+		// del cobro de contado que dejó lo de más a favor (Cobro.AFavor),
+		// solo eso.
+		var bajo float64
+		if err := tx.QueryRow(ctx, `SELECT (-monto)::float8 FROM account_movements WHERE id = $1`, *r.AccountMovementID).Scan(&bajo); err != nil {
+			return "", nil, err
+		}
 		detalle := "Anulación del recibo " + r.Numero + ": " + motivo
 		mov, err := q.AsentarMovimiento(ctx, sqlc.AsentarMovimientoParams{
-			CustomerID: *r.CustomerID, Tipo: sqlc.TipoMovimientoCuentaAjuste, Monto: jsmath.Fijo2(jsmath.Redondear2(float64(r.Total) - devuelto)),
+			CustomerID: *r.CustomerID, Tipo: sqlc.TipoMovimientoCuentaAjuste, Monto: jsmath.Fijo2(jsmath.Redondear2(bajo - devuelto)),
 			Detalle: &detalle, Referencia: &r.Numero, ReceiptID: &recibo, CreatedByUserID: usuario,
 		})
 		if err != nil {
@@ -492,6 +530,15 @@ func AnularRecibo(ctx context.Context, tx pgx.Tx, recibo, motivo string, usuario
 		return "", nil, err
 	}
 	return r.Numero, r.CustomerID, nil
+}
+
+// primeraEnMinuscula: «Cobro del pedido PED-1» → «cobro del pedido PED-1».
+func primeraEnMinuscula(s string) string {
+	r := []rune(s)
+	if len(r) == 0 {
+		return s
+	}
+	return strings.ToLower(string(r[0])) + string(r[1:])
 }
 
 func nuloSiVacio(s string) *string {

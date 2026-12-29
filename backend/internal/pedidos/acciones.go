@@ -372,12 +372,13 @@ func (s *Servicio) Avanzar(ctx context.Context, ses *auth.Sesion, id, desde stri
 // venta del mostrador no se cancela acá: se anula desde el mostrador, que
 // además devuelve el stock que salió y el efectivo de la caja.
 func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, motivo *string) (*Resultado, error) {
-	devuelto := 0.0
+	var c cancelacion
 	err := s.enTransaccion(ctx, func(tx pgx.Tx) error {
 		var err error
-		devuelto, err = cancelarEnTx(ctx, tx, ses, id, motivo, nil)
+		c, err = cancelarEnTx(ctx, tx, ses, id, motivo, nil)
 		return err
 	})
+	devuelto := c.devuelto
 	if err != nil {
 		return nil, err
 	}
@@ -390,6 +391,9 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 	if motivo != nil && *motivo != "" {
 		desc += ": " + *motivo
 	}
+	if len(c.cortes) > 0 {
+		desc += " (anuló " + strings.Join(c.cortes, ", ") + ", que estaba en la cola)"
+	}
 	s.anotar(ctx, ses, sqlc.AccionAuditoriaAnular, "pedido", id, desc, nil)
 	// Qué pasó y con qué número, como todos los avisos (docs/glosario.md).
 	cancelado := "Pedido cancelado."
@@ -400,7 +404,21 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 	if devuelto > 0 {
 		ok = cancelado + " La mercadería reservada quedó disponible y la deuda del pedido salió de la cuenta corriente."
 	}
+	switch len(c.cortes) {
+	case 0:
+	case 1:
+		ok += " Se anuló el corte " + c.cortes[0] + ", que estaba en la cola del taller."
+	default:
+		ok += " Se anularon los cortes " + strings.Join(c.cortes, ", ") + ", que estaban en la cola del taller."
+	}
 	return &Resultado{Ok: ok, Estado: "cancelado"}, nil
+}
+
+// cancelacion es lo que hizo cancelarEnTx: la deuda que devolvió y los
+// cortes que sacó de la cola.
+type cancelacion struct {
+	devuelto float64
+	cortes   []string
 }
 
 // cancelarEnTx es Cancelar adentro de la transacción. ses es nil cuando
@@ -409,12 +427,13 @@ func (s *Servicio) Cancelar(ctx context.Context, ses *auth.Sesion, id string, mo
 // de cancelar corre `antes`, con la fila ya bloqueada, por si el pedido dejó
 // de cumplir lo que lo hacía cancelable mientras se lo buscaba. Devuelve la
 // deuda devuelta.
-func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, motivo *string, antes func(*filaDePedido) error) (float64, error) {
+func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, motivo *string, antes func(*filaDePedido) error) (cancelacion, error) {
 	var usuario *string
 	if ses != nil {
 		usuario = &ses.UserID
 	}
 	devuelto := 0.0
+	var cortes []string
 	err := func() error {
 		p, err := bloquearPedido(ctx, tx, id)
 		if err != nil {
@@ -509,6 +528,17 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 		if sinDevolver > 0.005 {
 			return fallo("El pedido tiene un pago aprobado de " + formato.Moneda(sinDevolver) + ": primero devolvé el pago.")
 		}
+		// Los cortes del pedido (el caso que quedó abierto el 28/12):
+		// cancelar no los miraba, y el taller cortaba la placa de un pedido
+		// cancelado. El que está en la cola se anula con el pedido; el que
+		// ya entró a la máquina, se terminó o se retiró frena la
+		// cancelación. Tomados con FOR UPDATE: el taller que lo empieza a la
+		// vez (cortes.Avanzar, un UPDATE … WHERE estado = 'en-cola') espera
+		// y, si ganó la cancelación, ve que se anuló; si ganó el taller, la
+		// cancelación ve que está en la máquina.
+		if cortes, err = anularLosCortes(ctx, tx, id, p.numero); err != nil {
+			return err
+		}
 		if p.customerID != nil {
 			if devuelto, err = devolverDeuda(ctx, tx, *p.customerID, p.numero, motivo, usuario); err != nil {
 				return err
@@ -561,7 +591,49 @@ func cancelarEnTx(ctx context.Context, tx pgx.Tx, ses *auth.Sesion, id string, m
 		_, err = faltantes.Reponer(ctx, tx, liberados, usuario, "lo que liberó "+p.numero+" al cancelarse")
 		return err
 	}()
-	return devuelto, err
+	return cancelacion{devuelto: devuelto, cortes: cortes}, err
+}
+
+// anularLosCortes saca de la cola los cortes del pedido que se cancela, o
+// frena si alguno ya no está en la cola. Un corte en la cola no movió stock
+// (la placa es un renglón del pedido, y la reserva se libera con él); el
+// cambio de estado le llega solo a la pantalla del taller (el aviso en vivo
+// de cutting_orders, migración 0075). Devuelve los números anulados.
+func anularLosCortes(ctx context.Context, tx pgx.Tx, pedido, numero string) ([]string, error) {
+	filas, err := tx.Query(ctx, `SELECT id::text, numero, estado::text FROM cutting_orders
+		WHERE order_id = $1 AND estado <> 'cancelado' ORDER BY numero FOR UPDATE`, pedido)
+	if err != nil {
+		return nil, err
+	}
+	type corte struct{ id, numero, estado string }
+	vivos, err := pgx.CollectRows(filas, func(r pgx.CollectableRow) (corte, error) {
+		var c corte
+		return c, r.Scan(&c.id, &c.numero, &c.estado)
+	})
+	if err != nil {
+		return nil, err
+	}
+	var ids, numeros []string
+	for _, c := range vivos {
+		switch c.estado {
+		case "en-cola":
+			ids, numeros = append(ids, c.id), append(numeros, c.numero)
+		case "en-proceso":
+			return nil, fallo("El corte " + c.numero + " ya está en la máquina: terminalo o anulalo primero.")
+		case "terminado":
+			return nil, fallo("El corte " + c.numero + " ya está terminado: las piezas ya se cortaron y el pedido no se cancela.")
+		default:
+			return nil, fallo("El corte " + c.numero + " ya se retiró: el pedido no se cancela.")
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE cutting_orders SET estado = 'cancelado', motivo_anulado = $2, updated_at = now() WHERE id = ANY($1::uuid[])`,
+		ids, "Se canceló el pedido "+numero); err != nil {
+		return nil, err
+	}
+	return numeros, nil
 }
 
 // devolverDeuda revierte lo que el pedido cargó en la cuenta corriente del

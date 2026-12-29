@@ -30,6 +30,7 @@ import type { LineaDeVenta } from "@/lib/mostrador/importes";
 import { nombreDePresentacion, presentacionDeClave, type Presentacion } from "@/lib/ventas/forma-de-venta";
 
 import { boton } from "@/components/ui/boton";
+import { guardarArchivo } from "@/lib/descarga";
 /**
  * Vender un corte desde el mostrador.
  *
@@ -388,16 +389,7 @@ export function CorteAMedida({
         }),
       });
       if (!r.ok) throw new Error();
-      const url = URL.createObjectURL(await r.blob());
-      // En el documento y revocado después: Firefox y Safari cortan la
-      // descarga si el enlace no está en la página o la URL ya no existe.
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "plano-de-corte.pdf";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      guardarArchivo(await r.blob(), "plano-de-corte.pdf");
     } catch {
       setErrorPdf("No se pudo armar el PDF.");
     } finally {

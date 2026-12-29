@@ -14,7 +14,7 @@ import {
 import { leerPeriodoMensual, mesADeclarar } from "@/lib/periodos";
 import { fechaCorta, formatearMontoContable as formatearMonto, hoyEnArgentina, plural } from "@/lib/formato";
 import { ExportarAsientos } from "./exportar-asientos";
-import { Descarga } from "@/components/admin/descarga";
+import { BotonDeDescarga, Descarga } from "@/components/admin/descarga";
 import { SelectorDeMes } from "@/components/admin/selector-de-mes";
 import { CerrarMes } from "./cerrar-mes";
 import { LiquidarTarjetas } from "./liquidar-tarjetas";
@@ -127,14 +127,14 @@ export default async function CierrePage({
               Cerrar {nombreDelMes(anteriorAbierto)}
             </Link>
           )}
-          <a
+          {/* Con un año de datos tarda: dice «Armando el archivo…» y no se
+              toca dos veces (la jornada del contador, 29/12/2026). */}
+          <BotonDeDescarga
             href={`/admin/cierre/paquete?periodo=${periodo.clave}`}
             className={boton({ tono: anteriorAbierto || cerrable ? "secundario" : "principal", tamano: "grande" })}
+            texto="Todo el mes para el contador"
             data-paquete-del-mes
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Todo el mes para el contador
-          </a>
+          />
 
           <CerrarMes
             periodo={periodo.clave}
@@ -623,8 +623,9 @@ export default async function CierrePage({
         <h2 className="text-base font-semibold">Cada planilla por separado</h2>
         <div className="flex flex-wrap gap-2">
           <ExportarAsientos periodo={periodo.clave} rotos={rotos.length} secundario />
-          <Descarga href="/admin/cierre/deudores" texto="Deudores de hoy" />
-          <Descarga href="/admin/cierre/cuentas-a-pagar" texto="Cuentas a pagar de hoy" />
+          {/* El mes va para la vuelta con aviso si falla: el archivo es de hoy. */}
+          <Descarga href={`/admin/cierre/deudores?periodo=${periodo.clave}`} texto="Deudores de hoy" />
+          <Descarga href={`/admin/cierre/cuentas-a-pagar?periodo=${periodo.clave}`} texto="Cuentas a pagar de hoy" />
         </div>
       </section>
 
@@ -647,13 +648,11 @@ export default async function CierrePage({
               )}
             </p>
           </div>
-          <a
+          <BotonDeDescarga
             href={`/admin/cierre/exportar?periodo=${periodo.clave}&circuito=negro`}
             className={boton({ tono: "secundario", tamano: "grande" })}
-          >
-            <Download className="h-4 w-4" />
-            {circuito === "sin_factura" ? "Asientos sin factura" : `Asientos ${etiquetasDelCircuito(circuito).negro}`}
-          </a>
+            texto={circuito === "sin_factura" ? "Asientos sin factura" : `Asientos ${etiquetasDelCircuito(circuito).negro}`}
+          />
         </section>
       )}
     </div>
@@ -726,13 +725,13 @@ function Renglon({
       {/* Un solo nivel adentro del <dl>: el detalle va dentro del <dt>. */}
       <dt className="min-w-0 flex-1">
         {descarga ? (
-          <a
+          <BotonDeDescarga
             href={descarga}
             className="-my-2.5 inline-flex min-h-11 items-center gap-1.5 text-base underline decoration-current/30 underline-offset-4 hover:decoration-current"
-          >
-            {titulo}
-            <Download className="h-4 w-4 text-muted-foreground" aria-hidden />
-          </a>
+            texto={titulo}
+            icono={<Download className="h-4 w-4 text-muted-foreground" aria-hidden />}
+            iconoAlFinal
+          />
         ) : (
           <span className="block text-base">{titulo}</span>
         )}

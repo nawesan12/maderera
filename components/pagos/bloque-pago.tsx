@@ -19,7 +19,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatearPrecio, importeParaElCampo } from "@/lib/formato";
-import { fueraDelTope as pasaElTope, type FueraDelTope } from "@/lib/pagos/tope-aviso";
+import { faltaElComprobante, fueraDelTope as pasaElTope, type FueraDelTope } from "@/lib/pagos/tope-aviso";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import {
   pagarPedido,
@@ -78,7 +78,15 @@ interface Props {
   textos: TextosDelPago;
   /** El número de WhatsApp de la casa, en dígitos: para avisar lo que pasa el tope. */
   whatsapp?: string | null;
+  /**
+   * Solo para la muestra de Textos y fotos (/muestra/pago): la transferencia
+   * abre con el aviso del tope o el del comprobante que falta, que de
+   * verdad aparecen recién al tocar «Informar el pago».
+   */
+  muestra?: AvisoDeMuestra;
 }
+
+export type AvisoDeMuestra = "tope" | "sin-archivo";
 
 const inicial: EstadoPago = {};
 // Si la acción se corta, el error queda en el formulario con el archivo
@@ -99,6 +107,7 @@ export function BloquePago({
   disponible,
   textos: tx,
   whatsapp = null,
+  muestra,
 }: Props) {
   const enCurso = estadoPedido === "pendiente" || estadoPedido === "preparando";
   const rechazado = cobro?.estado === "rechazado";
@@ -226,6 +235,7 @@ export function BloquePago({
         motivo={motivo}
         tx={tx}
         whatsapp={whatsapp}
+        muestra={muestra}
       />
     );
   }
@@ -365,6 +375,7 @@ function TransferenciaBancaria({
   motivo,
   tx,
   whatsapp,
+  muestra,
 }: {
   tx: TextosDelPago;
   whatsapp: string | null;
@@ -374,10 +385,14 @@ function TransferenciaBancaria({
   banco: DatosParaTransferir | null;
   rechazado: boolean;
   motivo: string | null;
+  muestra?: AvisoDeMuestra;
 }) {
   const [estado, accion] = useActionState(subir, inicial);
   const [pendiente, empezar] = useTransition();
-  const [fueraDelTope, setFueraDelTope] = useState<FueraDelTope | null>(null);
+  const [fueraDelTope, setFueraDelTope] = useState<FueraDelTope | null>(() =>
+    muestra === "tope" ? pasaElTope(importeParaElCampo(total * 3), total, { numero, whatsapp, textos: tx }) : null,
+  );
+  const [sinArchivo, setSinArchivo] = useState(muestra === "sin-archivo");
   const campoMonto = useRef<HTMLInputElement>(null);
 
   // Con `onSubmit` y no con `action`: con `action`, React vacía el formulario
@@ -386,7 +401,8 @@ function TransferenciaBancaria({
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     // Más que el tope lo carga la casa (Go lo frena igual): se avisa antes
-    // de subir el archivo.
+    // de subir el archivo. El importe primero y el archivo después, con
+    // mensajes propios (sin el `required` del navegador, que frenaba antes).
     const fuera = pasaElTope(String(datos.get("monto") ?? ""), total, { numero, whatsapp, textos: tx });
     setFueraDelTope(fuera);
     if (fuera) {
@@ -394,9 +410,15 @@ function TransferenciaBancaria({
       campoMonto.current?.focus();
       return;
     }
+    const noHayArchivo = faltaElComprobante(datos);
+    setSinArchivo(noHayArchivo);
+    if (noHayArchivo) {
+      document.getElementById("comprobante")?.focus();
+      return;
+    }
     empezar(() => accion(datos));
   }
-  const error = fueraDelTope?.aviso ?? estado.error;
+  const error = fueraDelTope?.aviso ?? (sinArchivo ? tx.faltaComprobante : estado.error);
 
   return (
     <Card className="border-0 shadow-sm">
@@ -449,7 +471,7 @@ function TransferenciaBancaria({
                 name="monto"
                 inputMode="decimal"
                 autoComplete="off"
-                defaultValue={importeParaElCampo(total)}
+                defaultValue={importeParaElCampo(muestra === "tope" ? total * 3 : total)}
                 aria-invalid={fueraDelTope ? true : undefined}
                 aria-describedby="monto-transferido-ayuda"
                 className="tabular mt-1.5 h-12 text-base"
@@ -465,7 +487,8 @@ function TransferenciaBancaria({
                 id="comprobante"
                 name="comprobante"
                 accept="image/jpeg,image/png,image/webp,application/pdf"
-                required
+                invalido={sinArchivo}
+                alCambiar={(a) => a && setSinArchivo(false)}
                 className="mt-1.5"
               />
               <p className="mt-1 text-xs text-muted-foreground">

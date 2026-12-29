@@ -16,12 +16,20 @@ export function CampoArchivo({
   name,
   accept,
   required,
+  invalido,
+  describe,
+  alCambiar,
   className = "",
 }: {
   id: string;
   name: string;
   accept?: string;
   required?: boolean;
+  /** Falta elegirlo y el formulario lo dice con su propio mensaje. */
+  invalido?: boolean;
+  /** El id del mensaje que lo explica (aria-describedby). */
+  describe?: string;
+  alCambiar?: (archivo: File | null) => void;
   className?: string;
 }) {
   const [nombre, setNombre] = useState<string | null>(null);
@@ -29,7 +37,7 @@ export function CampoArchivo({
   return (
     <label
       htmlFor={id}
-      className={`flex h-11 cursor-pointer items-center gap-3 rounded-lg bg-hundida px-2 text-sm focus-within:ring-2 focus-within:ring-accion/40 ${className}`}
+      className={`flex h-11 cursor-pointer items-center gap-3 rounded-lg bg-hundida px-2 text-sm focus-within:ring-2 focus-within:ring-accion/40 ${invalido ? "ring-2 ring-destructive/60" : ""} ${className}`}
     >
       <input
         id={id}
@@ -37,8 +45,14 @@ export function CampoArchivo({
         type="file"
         accept={accept}
         required={required}
+        aria-invalid={invalido ? true : undefined}
+        aria-describedby={describe}
         className="sr-only"
-        onChange={(e) => setNombre(e.target.files?.[0]?.name ?? null)}
+        onChange={(e) => {
+          const archivo = e.target.files?.[0] ?? null;
+          setNombre(archivo?.name ?? null);
+          alCambiar?.(archivo);
+        }}
       />
       <span className="superficie inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-card px-2.5 font-medium">
         <Paperclip className="h-4 w-4" aria-hidden />

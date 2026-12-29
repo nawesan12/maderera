@@ -49,8 +49,11 @@ func (o respuesta) escribir(w http.ResponseWriter) error {
 
 func (o respuesta) VisitMiCarritoResponse(w http.ResponseWriter) error        { return o.escribir(w) }
 func (o respuesta) VisitRetiroDelCarritoResponse(w http.ResponseWriter) error { return o.escribir(w) }
-func (o respuesta) VisitVaciarCarritoResponse(w http.ResponseWriter) error    { return o.escribir(w) }
-func (o respuesta) VisitConfirmarCompraResponse(w http.ResponseWriter) error  { return o.escribir(w) }
+func (o respuesta) VisitDatosParaFacturarResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitVaciarCarritoResponse(w http.ResponseWriter) error   { return o.escribir(w) }
+func (o respuesta) VisitConfirmarCompraResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitAgregarCorteAlCarritoResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -127,6 +130,15 @@ func (a *API) RetiroDelCarrito(ctx context.Context, _ checkoutapi.RetiroDelCarri
 		return nil, err
 	}
 	return respuesta{codigo: http.StatusOK, v: r}, nil
+}
+
+// DatosParaFacturar es lo que precarga la factura de la compra (factura.go).
+func (a *API) DatosParaFacturar(ctx context.Context, _ checkoutapi.DatosParaFacturarRequestObject) (checkoutapi.DatosParaFacturarResponseObject, error) {
+	d, err := a.s.ParaFacturar(ctx, quien(ctx))
+	if err != nil {
+		return nil, err
+	}
+	return respuesta{codigo: http.StatusOK, v: d}, nil
 }
 
 func (a *API) AgregarAlCarrito(ctx context.Context, r checkoutapi.AgregarAlCarritoRequestObject) (checkoutapi.AgregarAlCarritoResponseObject, error) {

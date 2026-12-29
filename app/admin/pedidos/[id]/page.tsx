@@ -1118,9 +1118,15 @@ export default async function FichaPedidoPage({
                           href={`/api/recibos/${r.id}/pdf`}
                           target="_blank"
                           rel="noreferrer"
-                          className={`codigo inline-flex min-h-11 items-center hover:text-acento-texto ${r.estado === "anulado" ? "line-through" : ""}`}
+                          className="group inline-flex min-h-11 items-center"
                         >
-                          {r.numero}
+                          {/* El alto de 44 px va en el enlace y el sello
+                              adentro: `.codigo` es inline-block y le ganaba
+                              al flex, y el número quedaba arriba de una caja
+                              alta (recorrido del 29/12). */}
+                          <span className={`codigo group-hover:text-acento-texto ${r.estado === "anulado" ? "line-through" : ""}`}>
+                            {r.numero}
+                          </span>
                         </a>{" "}
                         <span className="text-sm text-muted-foreground">
                           {r.medios.split(",").filter(Boolean).map((m) => MEDIOS_DE_COBRO[m] ?? m).join(" · ")}
@@ -1192,9 +1198,11 @@ export default async function FichaPedidoPage({
                       href={factura ? `/admin/facturacion/${c.id}` : `/api/comprobantes/${c.id}/pdf`}
                       target={factura ? undefined : "_blank"}
                       rel="noreferrer"
-                      className={`codigo inline-flex min-h-11 items-center hover:text-acento-texto ${c.estado === "anulada" ? "line-through" : ""}`}
+                      className="group inline-flex min-h-11 items-center"
                     >
-                      {c.etiqueta}
+                      <span className={`codigo group-hover:text-acento-texto ${c.estado === "anulada" ? "line-through" : ""}`}>
+                        {c.etiqueta}
+                      </span>
                     </a>
                   ))}
                   </dd>

@@ -316,8 +316,16 @@ export function VistaMostrador({
    * A nombre de quién sale la venta sin ficha: el del presupuesto traído o el
    * que se anotó con el corte de la cola (mes simulado, M3S4-041).
    */
-  const contactoSinFicha = presupuesto?.contacto ?? corteTraido?.contacto ?? null;
-  const telefonoSinFicha = presupuesto?.telefono ?? corteTraido?.telefono ?? null;
+  /*
+   * El corte que se vende sin ficha nacía a nombre de «Consumidor final» y
+   * sin teléfono: terminado, la ficha decía «No se puede avisar por
+   * WhatsApp» y el que pasaba a buscarlo no tenía nombre (recorrido del
+   * 29/12). Con un corte en la venta y sin cliente, se anotan acá.
+   */
+  const [avisarA, setAvisarA] = useState({ nombre: "", telefono: "" });
+  const contactoSinFicha = presupuesto?.contacto ?? corteTraido?.contacto ?? (avisarA.nombre.trim() || null);
+  const telefonoSinFicha = presupuesto?.telefono ?? corteTraido?.telefono ?? (avisarA.telefono.trim() || null);
+  const pideAQuienAvisar = !presupuesto?.contacto && !corteTraido?.contacto;
   const [medio, setMedio] = useState<MedioDeMostrador>("efectivo");
   const [recibido, setRecibido] = useState("");
   const [aviso, setAviso] = useState<Aviso | null>(null);
@@ -892,6 +900,7 @@ export function VistaMostrador({
     setCheque(CHEQUE_VACIO);
     setPartes(null);
     setCortes([]);
+    setAvisarA({ nombre: "", telefono: "" });
     setCorrigiendo(null);
     setPidePin(null);
     setFicha(null);
@@ -1839,6 +1848,34 @@ export function VistaMostrador({
               onLimpiar={limpiar}
               onNoVaciar={() => volverDe("no-vaciar")}
             />
+
+            {cortes.length > 0 && !cliente && pideAQuienAvisar && (
+              <fieldset className="tarjeta-hundida grid gap-2 rounded-xl px-4 py-3 sm:grid-cols-2">
+                <legend className="sr-only">Para avisarle que el corte está listo</legend>
+                <label className="grid gap-1 text-sm font-medium text-texto-2">
+                  A nombre de
+                  <input
+                    value={avisarA.nombre}
+                    onChange={(e) => setAvisarA((a) => ({ ...a, nombre: e.target.value }))}
+                    autoComplete="off"
+                    placeholder="Quién lo retira"
+                    className="h-11 rounded-lg border border-linea bg-background px-3 text-base text-foreground"
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-medium text-texto-2">
+                  Teléfono para avisarle
+                  <input
+                    value={avisarA.telefono}
+                    onChange={(e) => setAvisarA((a) => ({ ...a, telefono: e.target.value }))}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="223 512-3456"
+                    className="tabular h-11 rounded-lg border border-linea bg-background px-3 text-base text-foreground"
+                  />
+                </label>
+              </fieldset>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               {/* A la vista y no solo con Alt + E: en la tablet no hay

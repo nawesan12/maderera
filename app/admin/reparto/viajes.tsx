@@ -1,7 +1,7 @@
 "use client";
 
 import { CampoFecha } from "@/components/ui/campo-fecha";
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Check, Loader2, Map as Mapa, MapPin, Plus, Printer, Trash2, Truck, X } from "lucide-react";
@@ -134,11 +134,11 @@ function Viaje({
   // Las paradas que el servidor tiene según lo último que se supo: van como
   // `antes` y, si otro cambió el viaje (el chofer devolvió un pedido, otra
   // persona sumó uno), Go contesta 409 en vez de pisarlo.
-  const confirmadas = useRef(viaje.pedidos);
+  const [confirmadas, setConfirmadas] = useState(viaje.pedidos);
   if (viaje !== visto) {
     setVisto(viaje);
     setActual(viaje);
-    confirmadas.current = viaje.pedidos;
+    setConfirmadas(viaje.pedidos);
   }
 
   const porId = new Map(pedidos.map((p) => [p.id, p]));
@@ -149,12 +149,12 @@ function Viaje({
     const nuevo = { ...actual, ...cambio };
     setActual(nuevo);
     empezar(async () => {
-      const r = await guardarViaje({ ...nuevo, antes: confirmadas.current });
+      const r = await guardarViaje({ ...nuevo, antes: confirmadas });
       if (r.error) {
         toast.error(r.error);
         setActual(viaje);
       } else {
-        confirmadas.current = nuevo.pedidos;
+        setConfirmadas(nuevo.pedidos);
       }
       router.refresh();
     });

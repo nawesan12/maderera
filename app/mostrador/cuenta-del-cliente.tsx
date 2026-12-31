@@ -293,6 +293,8 @@ export function CobroDeCuenta({
           <input type="hidden" name="customerId" value={cliente.id} />
           <input type="hidden" name="branchId" value={branchId} />
           <input type="hidden" name="clave" value={clave} />
+          {/* Lo que debía al abrir: si otro la cobra mientras tanto, Go no la cobra dos veces. */}
+          <input type="hidden" name="debeVisto" value={String(debe)} />
           <CobroMultimedio aCobrar={debe} onTotal={setSuma} />
           {estado.error && (
             <p role="alert" className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base">

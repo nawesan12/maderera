@@ -452,6 +452,7 @@ paths:
                 branchId: { type: string }
                 partes: { type: string, description: "el JSON de las partes, como lo arma el formulario" }
                 clave: { type: string, maxLength: 64, description: "la del intento: un reintento devuelve el mismo recibo" }
+                debeVisto: { type: number, format: double, description: "lo que debía al abrir el cobro: si mientras tanto otro cobró, no se cobra otra vez" }
       responses:
         "200":
           description: El recibo

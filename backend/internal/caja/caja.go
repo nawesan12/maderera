@@ -106,7 +106,7 @@ func Abierto(ctx context.Context, c Consultador, sucursal string) (*TurnoAbierto
 		       coalesce(sum(m.monto) FILTER (WHERE m.tipo = 'apertura'), 0),
 		       coalesce(sum(m.monto) FILTER (WHERE m.tipo = 'venta' AND NOT `+DeUnaAnuladaEnElTurno+`), 0),
 		       coalesce(sum(m.monto) FILTER (WHERE m.tipo = 'ingreso' AND NOT `+DevuelveUnGasto+` AND NOT `+EsUnCobro+`), 0),
-		       coalesce(sum(m.monto) FILTER (WHERE `+EsUnCobro+`), 0),
+		       coalesce(sum(m.monto) FILTER (WHERE `+EsUnCobro+` AND NOT `+DeUnReciboAnuladoEnElTurno+`), 0),
 		       coalesce(sum(m.monto) FILTER (WHERE m.tipo = 'retiro'), 0),
 		       coalesce(sum(m.monto) FILTER (WHERE m.tipo = 'devolucion' AND NOT `+DeUnaAnuladaEnElTurno+`), 0),
 		       coalesce(sum(m.monto) FILTER (WHERE m.tipo NOT IN ('apertura', 'venta', 'ingreso', 'retiro', 'devolucion') OR `+DevuelveUnGasto+`), 0),
@@ -404,8 +404,24 @@ const anuladaEnElTurno = `(o.estado = 'cancelado' AND o.origen = 'mostrador' AND
 // entró y salió del cajón, así que «Debería haber» la sigue sumando, pero los
 // recuadros «Ventas en efectivo» y «Devoluciones» no: decían $ 16.020 y
 // −$ 8.010 al lado de un Z con «Efectivo (1) $ 8.010» (recorrido 2, M4-109).
-const DeUnaAnuladaEnElTurno = `(m.order_id IS NOT NULL AND m.tipo IN ('venta', 'devolucion')
-	AND EXISTS (SELECT 1 FROM orders o WHERE o.id = m.order_id AND ` + anuladaEnElTurno + `))`
+//
+// También el cobro y la salida de un recibo en efectivo anulado con su turno
+// abierto (DeUnReciboAnuladoEnElTurno): misma plata que entró y salió.
+const DeUnaAnuladaEnElTurno = `((m.order_id IS NOT NULL AND m.tipo IN ('venta', 'devolucion')
+	AND EXISTS (SELECT 1 FROM orders o WHERE o.id = m.order_id AND ` + anuladaEnElTurno + `)) OR ` + DeUnReciboAnuladoEnElTurno + `)`
+
+// DeUnReciboAnuladoEnElTurno: el movimiento (alias m) es el ingreso de un
+// recibo que se anuló con el turno abierto, o la salida que dejó esa
+// anulación (cobros.sacarElEfectivoDelTurno, «Anulación del recibo REC-…:
+// …», que solo se anota en el turno del recibo). «Cobranzas» y
+// «Devoluciones» no los cuentan, el Z ya no lista el recibo, y los dos
+// renglones se ven tachados (recorrido del mostrador, 31/12). Sin «%»:
+// consultaDeMovimientos pasa por fmt.Sprintf.
+const DeUnReciboAnuladoEnElTurno = `(m.order_id IS NULL AND (
+	(m.tipo = 'devolucion' AND left(m.motivo, 21) = 'Anulación del recibo ')
+	OR (m.tipo = 'ingreso' AND left(m.motivo, 7) = 'Recibo ' AND EXISTS (
+	    SELECT 1 FROM cash_movements d WHERE d.session_id = m.session_id AND d.tipo = 'devolucion'
+	      AND starts_with(d.motivo, 'Anulación del recibo ' || split_part(substr(m.motivo, 8), ' —', 1) || ':')))))`
 
 // CierresDeTurnos es el cierre Z de cada turno: las ventas de la sucursal en
 // la ventana del turno, por medio (order_payments, o el medio único de las

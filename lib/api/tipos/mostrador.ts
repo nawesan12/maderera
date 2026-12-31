@@ -1475,6 +1475,11 @@ export interface operations {
                     partes: string;
                     /** @description la del intento: un reintento devuelve el mismo recibo */
                     clave?: string;
+                    /**
+                     * Format: double
+                     * @description lo que debía al abrir el cobro: si mientras tanto otro cobró, no se cobra otra vez
+                     */
+                    debeVisto?: number;
                 };
             };
         };

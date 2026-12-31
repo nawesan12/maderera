@@ -413,6 +413,11 @@ export function CorteAMedida({
           diálogo base trae `sm:max-w-md` y una clase sin prefijo no lo pisa. */}
       <DialogContent
         finalFocus={focoAlCerrar}
+        // El largo de la primera pieza, como pide el `autoFocus` de la
+        // planilla: Base UI enfocaba el diálogo entero después del montaje,
+        // lo tipeado no iba a ningún lado y Ctrl+Enter lo cerraba vacío
+        // (recorrido del mostrador, 31/12).
+        initialFocus={() => document.querySelector<HTMLElement>('[data-pieza="largo"][data-fila="0"]') ?? true}
         className="flex h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1600px,96vw)]"
         // Ctrl+Enter es «listo» desde cualquier lado del diálogo, como dice
         // el botón: solo andaba con el foco en la planilla, y después de

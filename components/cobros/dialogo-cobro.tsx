@@ -308,6 +308,9 @@ export function DialogoCobro({
           {customerId && <input type="hidden" name="customerId" value={customerId} />}
           {pedido && <input type="hidden" name="pedidoId" value={pedido.id} />}
           {orderId && <input type="hidden" name="orderId" value={orderId} />}
+          {/* La cuenta sin pedido: lo que debía al abrir. Si otro la cobra
+              mientras tanto, Go no la cobra dos veces. */}
+          {customerId && !pedido && !orderId && <input type="hidden" name="debeVisto" value={String(aCobrar)} />}
 
           <CobroMultimedio
             aCobrar={Math.max(aCobrar, 0)}

@@ -250,6 +250,8 @@ export const PROFESIONALES: PaginaEditable = {
       titulo: "Pedí tu cuenta (formulario)",
       campos: [
         { clave: "profesionales.pedir.titulo", etiqueta: "Título", porDefecto: "Pedí tu cuenta" },
+        { clave: "profesionales.pedir.ya-tengo", etiqueta: "Para quien ya tiene cuenta", porDefecto: "¿Ya tenés cuenta?" },
+        { clave: "profesionales.pedir.entrar", etiqueta: "Botón para entrar", porDefecto: "Entrar" },
         { clave: "profesionales.formulario.paso1", etiqueta: "Paso 1", porDefecto: "Vos" },
         { clave: "profesionales.formulario.paso2", etiqueta: "Paso 2", porDefecto: "Tu trabajo" },
         { clave: "profesionales.formulario.paso3", etiqueta: "Paso 3", porDefecto: "Contacto" },

@@ -10,6 +10,7 @@ import { EncabezadoPublico } from "@/components/encabezado-publico";
 import {
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   Check,
   Clock,
   Download,
@@ -249,7 +250,7 @@ export default async function ProfesionalesPage() {
                     <details key={p.pregunta} className="group px-5 py-4">
                       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
                         {p.pregunta}
-                        <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" />
+                        <ChevronDown className="h-5 w-5 shrink-0 text-texto-3 transition-transform group-open:rotate-180" aria-hidden="true" />
                       </summary>
                       <p className="mt-2 text-base text-texto-2">
                         <ConSaltos texto={p.respuesta} />
@@ -285,6 +286,19 @@ export default async function ProfesionalesPage() {
                       telefonoSugerido={cliente?.telefono}
                     />
                   </div>
+                  {/* Quien ya es profesional y llega acá sin sesión no tenía
+                      por dónde entrar: el formulario era lo único a la vista. */}
+                  {!sesion && (
+                    <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2 border-t border-linea-tenue pt-4 text-base text-texto-2">
+                      {tx.t("profesionales.pedir.ya-tengo")}
+                      <Link
+                        href="/ingresar?volver=/profesionales"
+                        className="inline-flex min-h-11 items-center font-semibold text-acento-texto underline-offset-4 hover:underline"
+                      >
+                        {tx.t("profesionales.pedir.entrar")}
+                      </Link>
+                    </p>
+                  )}
                 </div>
               )}
             </aside>

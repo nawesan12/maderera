@@ -3998,3 +3998,28 @@ Segunda tanda (30/12):
 Las pruebas usan la plantilla `MJBJ_PRUEBA_PLANTILLA=mjbj_plantilla_mcp`
 mientras otra rama tenga migraciones que esta no conoce (la plantilla
 compartida se rearma sola y le pisaría las suyas).
+
+## 31/12/2026: el mostrador, la caja y las cuentas, recorridos juntos (rama `recorrido-mostrador-31-12`)
+
+Un sábado entero en el navegador con admin, vendedor y contador (dos pestañas
+para lo que pasa a la vez). Lo arreglado:
+
+- **La misma deuda, cobrada por dos a la vez**: el cobro de la cuenta (Alt+R
+  del mostrador y «Registrar cobro» de la ficha) no tomaba nada; dos con
+  «Debe $ X» en pantalla cobraban los dos. Ahora la pantalla manda
+  `debeVisto` y `cobros.DeudaQueCambio` toma la fila del cliente
+  (`FOR NO KEY UPDATE`) antes de contar: si la deuda bajó y lo cobrado la
+  pasa, no cobra. Los parciales que entran y lo de más confirmado siguen.
+- **Recibo en efectivo anulado con su turno abierto**: la plata quedaba en
+  «Debería haber» (el Z ya no lo listaba) y el cierre daba un faltante que
+  además se asentaba. Sale como devolución del turno
+  (`sacarElEfectivoDelTurno`) y, como la venta anulada en el turno, no
+  cuenta en «Cobranzas» ni en «Devoluciones» y se ve tachado
+  (`caja.DeUnReciboAnuladoEnElTurno`). Sin «%» en esas constantes:
+  `consultaDeMovimientos` pasa por `fmt.Sprintf`.
+- **Teclado**: Ctrl+Enter con el pago partido lleva al lote, al cupón o al
+  cheque que falta; el corte a medida abre con el cursor en el largo (Base UI
+  enfocaba el diálogo, a pesar del `autoFocus`: va con `initialFocus`).
+
+`TestLaCajaDelMesSimulado` falla entre las 0 y las 3 de la mañana (el gasto
+se fecha con `now() - 2 h` en UTC y cae en otro día); no es de esta rama.

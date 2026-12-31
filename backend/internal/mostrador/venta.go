@@ -1265,7 +1265,22 @@ func revisarRenglones(ctx context.Context, c precios.Consultador, lineas []venta
 			return `"` + l.Descripcion + `" se vende por unidad: la cantidad va sin decimales.`, nil
 		}
 	}
-	return "", nil
+	// La placa entera va por unidad y un pedazo, en una fracción que el
+	// producto vende (decisión del 31/12/2026). Lo del corte no: lo arma su
+	// plano (revisarCobroDelCorte).
+	return revisarPlacas(ctx, c, lineas)
+}
+
+// revisarPlacas es reservas.RevisarPlacas con los renglones de la venta que
+// no salen de un corte.
+func revisarPlacas(ctx context.Context, c precios.Consultador, lineas []ventas.LineaDeVenta) (string, error) {
+	var r []reservas.PlacaARevisar
+	for _, l := range lineas {
+		if l.Corte == nil {
+			r = append(r, reservas.PlacaARevisar{VariantID: l.VariantID, Cantidad: l.Cantidad, Presentacion: l.Presentacion, Descripcion: l.Descripcion})
+		}
+	}
+	return reservas.RevisarPlacas(ctx, c, r)
 }
 
 // revisarCorte: cada pieza tiene medidas y el despiece entra en lo que el

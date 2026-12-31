@@ -666,3 +666,60 @@ func CostoPorUnidadDeVenta(costo *string, stockPorUnidad float64) *string {
 	s := jsmath.ToFixed(float64(jsmath.Numero(*costo)*stockPorUnidad), 4)
 	return &s
 }
+
+// PlacaARevisar es un renglón que se vende: lo que mira RevisarPlacas.
+type PlacaARevisar struct {
+	VariantID    *string
+	Cantidad     float64
+	Presentacion *string
+	Descripcion  string
+}
+
+// RevisarPlacas es ventas.RevisarPlaca con el producto leído de la base (no
+// del navegador): la placa entera va por unidad y un pedazo, en una fracción
+// que el producto tiene. El primer aviso, o "" si todo entra.
+func RevisarPlacas(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, lineas []PlacaARevisar) (string, error) {
+	var ids []string
+	for _, l := range lineas {
+		if l.VariantID != nil {
+			ids = append(ids, *l.VariantID)
+		}
+	}
+	if len(ids) == 0 {
+		return "", nil
+	}
+	filas, err := db.Query(ctx, `
+		SELECT v.id::text, p.unit::text, p.forma_de_venta::text, p.fracciones
+		FROM product_variants v JOIN products p ON p.id = v.product_id
+		WHERE v.id::text = ANY($1::text[])`, ids)
+	if err != nil {
+		return "", err
+	}
+	productos := map[string]ventas.ProductoQueSeVende{}
+	for filas.Next() {
+		var id string
+		var p ventas.ProductoQueSeVende
+		if err := filas.Scan(&id, &p.Unit, &p.FormaDeVenta, &p.Fracciones); err != nil {
+			filas.Close()
+			return "", err
+		}
+		productos[id] = p
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return "", err
+	}
+	for _, l := range lineas {
+		if l.VariantID == nil {
+			continue
+		}
+		if p, ok := productos[*l.VariantID]; ok {
+			if m := ventas.RevisarPlaca(p, l.Cantidad, l.Presentacion, l.Descripcion); m != "" {
+				return m, nil
+			}
+		}
+	}
+	return "", nil
+}

@@ -46,7 +46,7 @@ func TestVincularMudaTodoLoDeLaFicha(t *testing.T) {
 	exec(`insert into receipts (customer_id, numero, recibido_de, total, origen) values ($1, 'REC-V-1', 'Martín Roble', 1000, 'panel')`, web)
 	exec(`insert into customer_follow_ups (customer_id, asunto) values ($1, 'Cotizar la obra')`, web)
 
-	if err := s.VincularCuentaWeb(ctx, ses, panel, web); err != nil {
+	if _, err := s.VincularCuentaWeb(ctx, ses, panel, web); err != nil {
 		t.Fatal(err)
 	}
 	for _, tabla := range []string{"payments", "receipts", "customer_follow_ups", "customer_people"} {
@@ -92,7 +92,7 @@ func TestVincularNoPisaLoDelMostrador(t *testing.T) {
 		values ('Constructora W', 'ana@w.test', 'profesional', $1, 900000, '30711111117', 'responsable_inscripto') returning id::text`, especial).Scan(&panel)
 	_ = pool.QueryRow(ctx, `insert into customers (nombre, email, user_id, tipo, price_list_id, limite_credito)
 		values ('Ana', 'ana@w.test', 'titular-w', 'particular', $1, 100) returning id::text`, otra).Scan(&web)
-	if err := s.VincularCuentaWeb(ctx, ses, panel, web); err != nil {
+	if _, err := s.VincularCuentaWeb(ctx, ses, panel, web); err != nil {
 		t.Fatal(err)
 	}
 	var tipo, lista, cuit string
@@ -107,7 +107,7 @@ func TestVincularNoPisaLoDelMostrador(t *testing.T) {
 	// Dos vínculos de la misma cuenta web: el segundo no la encuentra.
 	var tercera string
 	_ = pool.QueryRow(ctx, `insert into customers (nombre, email) values ('Otra ficha', 'ana@w.test') returning id::text`).Scan(&tercera)
-	if err := s.VincularCuentaWeb(ctx, ses, tercera, web); err == nil {
+	if _, err := s.VincularCuentaWeb(ctx, ses, tercera, web); err == nil {
 		t.Fatal("la ficha apagada se volvió a vincular")
 	}
 }

@@ -128,6 +128,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/clientes/{id}/unir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Lo que tiene cada una de las dos fichas (lo que se muda) y, si no se pueden unir (CUIT distinto, una ya unida o anonimizada), por qué. Solo el admin. */
+        get: operations["PrepararUnionDeFichas"];
+        put?: never;
+        /** @description Une dos fichas del mismo cliente: todo lo de la que sale pasa a la que queda (pedidos, presupuestos, cuenta corriente, recibos, facturas, cheques, transferencias, seguimiento, eventos, direcciones y personas con acceso) y la que sale queda apagada. Solo el admin. */
+        post: operations["UnirFichas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clientes/{id}/unir/candidatas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Las fichas activas que coinciden con la búsqueda, sin esta. Solo el admin. */
+        get: operations["CandidatasParaUnir"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/clientes/{id}/invitacion": {
         parameters: {
             query?: never;
@@ -827,6 +866,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LoDeUnaFicha: {
+            id: string;
+            nombre: string;
+            cuit: string | null;
+            email: string | null;
+            telefono: string | null;
+            /** @description el correo de su cuenta web */
+            cuentaWeb: string | null;
+            /** Format: double */
+            saldo: number;
+            /** Format: double */
+            limite: number;
+            pedidos: number;
+            presupuestos: number;
+            movimientos: number;
+            recibos: number;
+            facturas: number;
+            cheques: number;
+            pagos: number;
+            seguimiento: number;
+            eventos: number;
+            direcciones: number;
+            personas: number;
+            cortes: number;
+        };
+        UnionDeFichas: {
+            esta: components["schemas"]["LoDeUnaFicha"];
+            otra: components["schemas"]["LoDeUnaFicha"];
+            problema: string | null;
+        };
+        CandidataParaUnir: {
+            id: string;
+            nombre: string;
+            cuit: string | null;
+            email: string | null;
+            telefono: string | null;
+            cuentaWeb: boolean;
+            /** Format: double */
+            saldo: number;
+        };
         SesionDePersonal: {
             id: string;
             dispositivo: string;
@@ -1455,6 +1534,97 @@ export interface operations {
         responses: {
             200: components["responses"]["Ok"];
             422: components["responses"]["Problema"];
+        };
+    };
+    PrepararUnionDeFichas: {
+        parameters: {
+            query: {
+                con: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las dos fichas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnionDeFichas"];
+                };
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    UnirFichas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description la otra ficha
+                     */
+                    con: string;
+                    /**
+                     * Format: uuid
+                     * @description la que queda: {id} o con
+                     */
+                    queda: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Hecho, con la ficha que queda */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: string;
+                        id: string;
+                    };
+                };
+            };
+            409: components["responses"]["Problema"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    CandidatasParaUnir: {
+        parameters: {
+            query: {
+                busqueda: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasta ocho fichas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidataParaUnir"][];
+                };
+            };
         };
     };
     InvitarAlPortal: {

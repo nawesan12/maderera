@@ -114,6 +114,9 @@ var pantallaDeCadaRuta = map[string]string{
 	"SacarAccesoDesdeElPanel":         "/admin/clientes",                  // DELETE /api/v1/admin/clientes/{id}/personas/{persona}
 	"HistorialDeCliente":              "/admin/clientes",                  // GET /api/v1/admin/clientes/{id}/historial
 	"RegistrarMovimiento":             "admin",                            // POST /api/v1/admin/clientes/{id}/movimientos
+	"PrepararUnionDeFichas":           "admin",                            // GET /api/v1/admin/clientes/{id}/unir
+	"UnirFichas":                      "admin",                            // POST /api/v1/admin/clientes/{id}/unir
+	"CandidatasParaUnir":              "admin",                            // GET /api/v1/admin/clientes/{id}/unir/candidatas
 	"CambiarPlazo":                    "admin",                            // PUT /api/v1/admin/clientes/{id}/plazo
 	"PrecioEspecialDelCliente":        "admin",                            // PUT /api/v1/admin/clientes/{id}/precio
 	"ResumenDeCuenta":                 "/admin/clientes",                  // GET /api/v1/admin/clientes/{id}/resumen

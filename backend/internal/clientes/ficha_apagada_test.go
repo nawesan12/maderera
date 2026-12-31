@@ -25,7 +25,7 @@ func TestLaFichaApagadaNoOfreceVincular(t *testing.T) {
 	if err != nil || f.CuentaWebSinVincular == nil || f.CuentaWebSinVincular.ID != web {
 		t.Fatalf("antes de unir, la del panel ofrece vincular: %+v %v", f, err)
 	}
-	if err := s.VincularCuentaWeb(ctx, ses, panel, web); err != nil {
+	if _, err := s.VincularCuentaWeb(ctx, ses, panel, web); err != nil {
 		t.Fatal(err)
 	}
 	f, err = s.Obtener(ctx, web)

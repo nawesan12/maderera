@@ -130,6 +130,71 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/clientes/{id}/unir:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: PrepararUnionDeFichas
+      description: >-
+        Lo que tiene cada una de las dos fichas (lo que se muda) y, si no se
+        pueden unir (CUIT distinto, una ya unida o anonimizada), por qué.
+        Solo el admin.
+      parameters:
+        - { name: con, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Las dos fichas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UnionDeFichas" }
+        "404": { $ref: "#/components/responses/Problema" }
+    post:
+      operationId: UnirFichas
+      description: >-
+        Une dos fichas del mismo cliente: todo lo de la que sale pasa a la
+        que queda (pedidos, presupuestos, cuenta corriente, recibos,
+        facturas, cheques, transferencias, seguimiento, eventos, direcciones
+        y personas con acceso) y la que sale queda apagada. Solo el admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [con, queda]
+              additionalProperties: false
+              properties:
+                con: { type: string, format: uuid, description: la otra ficha }
+                queda: { type: string, format: uuid, description: "la que queda: {id} o con" }
+      responses:
+        "200":
+          description: Hecho, con la ficha que queda
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, id]
+                properties:
+                  ok: { type: string }
+                  id: { type: string }
+        "409": { $ref: "#/components/responses/Problema" }
+        "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/clientes/{id}/unir/candidatas:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: CandidatasParaUnir
+      description: Las fichas activas que coinciden con la búsqueda, sin esta. Solo el admin.
+      parameters:
+        - { name: busqueda, in: query, required: true, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: Hasta ocho fichas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CandidataParaUnir" }
   /api/v1/admin/clientes/{id}/invitacion:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -937,6 +1002,49 @@ components:
               receiptId: { type: string }
               id: { type: string, description: "la ficha guardada (el alta abre la ficha nueva)" }
   schemas:
+    LoDeUnaFicha:
+      type: object
+      required: [id, nombre, cuit, email, telefono, cuentaWeb, saldo, limite, pedidos, presupuestos, movimientos, recibos, facturas,
+        cheques, pagos, seguimiento, eventos, direcciones, personas, cortes]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        cuit: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        telefono: { type: string, nullable: true }
+        cuentaWeb: { type: string, nullable: true, description: el correo de su cuenta web }
+        saldo: { type: number, format: double }
+        limite: { type: number, format: double }
+        pedidos: { type: integer }
+        presupuestos: { type: integer }
+        movimientos: { type: integer }
+        recibos: { type: integer }
+        facturas: { type: integer }
+        cheques: { type: integer }
+        pagos: { type: integer }
+        seguimiento: { type: integer }
+        eventos: { type: integer }
+        direcciones: { type: integer }
+        personas: { type: integer }
+        cortes: { type: integer }
+    UnionDeFichas:
+      type: object
+      required: [esta, otra, problema]
+      properties:
+        esta: { $ref: "#/components/schemas/LoDeUnaFicha" }
+        otra: { $ref: "#/components/schemas/LoDeUnaFicha" }
+        problema: { type: string, nullable: true }
+    CandidataParaUnir:
+      type: object
+      required: [id, nombre, cuit, email, telefono, cuentaWeb, saldo]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        cuit: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        telefono: { type: string, nullable: true }
+        cuentaWeb: { type: boolean }
+        saldo: { type: number, format: double }
     SesionDePersonal:
       type: object
       required: [id, dispositivo, ip, desde, usada, actual]

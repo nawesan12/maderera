@@ -676,8 +676,11 @@ export function Navbar({
               // De lg a xl no entra: lleva al mismo carrito que el ícono de al
               // lado, que en ese rango queda solo. Con la tienda apagada no
               // hay ícono, y en ese rango queda el WhatsApp de la barra de
-              // arriba.
-              className="hidden h-11 items-center whitespace-nowrap rounded-full bg-accion px-5 text-[15px] font-semibold text-white shadow-[0_4px_14px_-6px_rgb(194_87_15_/_0.6)] transition-colors hover:bg-accion-hover md:flex lg:hidden xl:flex"
+              // arriba. Con la tienda prendida pasa lo mismo de md a lg, y
+              // con la sesión abierta («Mi cuenta») la barra se pasaba 4 px.
+              className={`hidden h-11 items-center whitespace-nowrap rounded-full bg-accion px-5 text-[15px] font-semibold text-white shadow-[0_4px_14px_-6px_rgb(194_87_15_/_0.6)] transition-colors hover:bg-accion-hover xl:flex ${
+                tienda.activa ? "" : "md:flex lg:hidden"
+              }`}
             >
               {t("menu.presupuesto")}
             </Link>

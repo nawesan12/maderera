@@ -305,19 +305,27 @@ func (s *Servicio) Confirmar(ctx context.Context, ses *auth.Sesion, cambios []Ca
 		"Importó una planilla: "+strconv.Itoa(aplicados)+" precio"+plural(aplicados)+" cambiado"+plural(aplicados),
 		map[string]any{"loteId": lote, "aplicados": aplicados, "filas": len(cambios),
 			"rechazadas": map[string]int{"cambiaron": cambiaron, "repetidas": repetidos, "invalidas": invalidos}})
-	m := "Se aplicaron " + strconv.Itoa(renglones) + " cambio" + plural(renglones) + " de precio."
+	// «Se aplicó 1 cambio», «Se rechazó 1 fila: 1 cambió…»: el singular
+	// también lo lee Claude por el conector y lo repite tal cual.
+	verbo := func(n int, uno, varios string) string {
+		if n == 1 {
+			return uno
+		}
+		return varios
+	}
+	m := verbo(renglones, "Se aplicó ", "Se aplicaron ") + strconv.Itoa(renglones) + " cambio" + plural(renglones) + " de precio."
 	if r := cambiaron + repetidos + invalidos; r > 0 {
 		var por []string
 		if cambiaron > 0 {
-			por = append(por, strconv.Itoa(cambiaron)+" cambiaron de precio después de la vista previa")
+			por = append(por, strconv.Itoa(cambiaron)+verbo(cambiaron, " cambió", " cambiaron")+" de precio después de la vista previa")
 		}
 		if repetidos > 0 {
-			por = append(por, strconv.Itoa(repetidos)+" tienen el código repetido")
+			por = append(por, strconv.Itoa(repetidos)+verbo(repetidos, " tiene", " tienen")+" el código repetido")
 		}
 		if invalidos > 0 {
 			por = append(por, strconv.Itoa(invalidos)+" con un precio que no vale")
 		}
-		m += " Se rechazaron " + strconv.Itoa(r) + " fila" + plural(r) + ": " + strings.Join(por, ", ") + "."
+		m += verbo(r, " Se rechazó ", " Se rechazaron ") + strconv.Itoa(r) + " fila" + plural(r) + ": " + strings.Join(por, ", ") + "."
 	}
 	return m, nil
 }

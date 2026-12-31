@@ -522,7 +522,7 @@ func TestCargarUnaListaDePreciosEnDosPasos(t *testing.T) {
 		t.Fatalf("confirmó otra conexión: %s", txt)
 	}
 	txt, esError = e.herramienta(t, admin.Acceso, "precios_confirmar", map[string]any{"vistaPreviaId": v.ID})
-	if esError || !strings.Contains(txt, "Se aplicaron 1") {
+	if esError || !strings.Contains(txt, "Se aplicó 1") {
 		t.Fatalf("confirmar: %s", txt)
 	}
 	if p := precio(e.general); !strings.HasPrefix(p, "92950") {

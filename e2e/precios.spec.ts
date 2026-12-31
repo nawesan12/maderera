@@ -59,10 +59,10 @@ test("una planilla importada muestra qué cambia y aplica lo confirmado", async 
   await expect(page.getByRole("button", { name: "Aplicar 1 cambio" })).toBeVisible();
   await expect(page.getByText("No hay ningún producto con ese código.")).toBeVisible();
   await page.getByRole("button", { name: "Aplicar 1 cambio" }).click();
-  await expect(page.getByText("Se aplicaron 1 cambio de precio.").first()).toBeVisible();
+  await expect(page.getByText("Se aplicó 1 cambio de precio.").first()).toBeVisible();
 
   // Volver al precio de antes con otra planilla.
   await subir("92.700,00");
   await page.getByRole("button", { name: "Aplicar 1 cambio" }).click();
-  await expect(page.getByText("Se aplicaron 1 cambio de precio.").first()).toBeVisible();
+  await expect(page.getByText("Se aplicó 1 cambio de precio.").first()).toBeVisible();
 });

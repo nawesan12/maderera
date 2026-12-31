@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math"
 	"mjbj/internal/formato"
+	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
@@ -673,6 +674,16 @@ func (s *Servicio) CrearGestion(ctx context.Context, ses *auth.Sesion, cliente, 
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('seguimiento:' || $1))`, cliente); err != nil {
 			return err
+		}
+		// Una ficha que ya no está (borrada mientras la pantalla seguía
+		// abierta) daba 500 por la clave foránea. Una dada de baja sigue
+		// activa: puede quedar una cobranza por seguir.
+		var activa bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM customers WHERE id = $1 AND active)`, cliente).Scan(&activa); err != nil {
+			return err
+		}
+		if !activa {
+			return plataforma.NuevoProblema(http.StatusNotFound, "Esa ficha ya no está. Recargá la pantalla.")
 		}
 		var ya bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM customer_follow_ups

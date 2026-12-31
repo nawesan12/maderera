@@ -271,7 +271,7 @@ export function UnirFichas({ customerId }: { customerId: string }) {
                     {loQueSeMuda(laQueSale).length > 0 ? (
                       <ul className="flex flex-wrap gap-1.5">
                         {loQueSeMuda(laQueSale).map((x) => (
-                          <li key={x} className="rounded-full bg-card px-2.5 py-1 text-sm">
+                          <li key={x} className="rounded-full bg-card px-2.5 py-1 text-sm font-medium text-foreground shadow-sm dark:bg-muted">
                             {x}
                           </li>
                         ))}

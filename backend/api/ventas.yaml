@@ -937,13 +937,17 @@ components:
               color: { type: string, nullable: true }
     FacturaPedidaDelPedido:
       type: object
-      required: [letra, condicionIva, cuit, razonSocial, domicilio, email]
+      required: [letra, condicionIva, cuit, razonSocial, domicilio, calle, localidad, provincia, codigoPostal, email]
       properties:
         letra: { type: string, description: "La que va a salir (A, B o C), con la regla del monotributista" }
         condicionIva: { type: string }
         cuit: { type: string, description: "Once dígitos; vacío si es consumidor final" }
         razonSocial: { type: string }
         domicilio: { type: string, description: El domicilio fiscal en un renglón }
+        calle: { type: string, description: "El domicilio en partes, para corregirlo antes de facturar" }
+        localidad: { type: string }
+        provincia: { type: string }
+        codigoPostal: { type: string }
         email: { type: string, description: A dónde va la factura }
     FichaDePedido:
       type: object

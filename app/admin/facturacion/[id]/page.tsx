@@ -333,7 +333,7 @@ export default async function FichaComprobantePage({
           {/* La salida de una serie trabada: irreversible, así que va última
               y plegada. Un borrador no tiene número que liberar. */}
           {editable && serie && comprobante.estado !== "borrador" && (
-            <div className="mt-3">
+            <div id={comprobante.cae ? undefined : "anular"} className="mt-3 scroll-mt-24">
               <DarDeBaja
                 id={comprobante.id}
                 puntoVenta={comprobante.puntoVenta}
@@ -779,7 +779,7 @@ export default async function FichaComprobantePage({
               )}
 
               {(!devolucion || devueltaEntera) && (
-                <section className="tarjeta p-5">
+                <section id="anular" className="tarjeta scroll-mt-24 p-5">
                   <AnularComprobante
                     id={comprobante.id}
                     revierteConDebito={comprobante.tipo.startsWith("nota_credito")}

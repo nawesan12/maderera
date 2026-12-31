@@ -33,6 +33,7 @@ import { loQueSeLlevo, porPreparar, seLlevoAlgo } from "@/lib/pedidos/faltantes"
 import { AnularVenta } from "./anular-venta";
 import { listarSucursalesPublicas } from "@/lib/dal/envios";
 import { DevolverFacturado } from "./devolver-facturado";
+import { CorregirFactura } from "./corregir-factura";
 import { zonasParaPedido } from "../../presupuestos/zonas";
 import { Entregas } from "./entregas";
 import { saldoDeAcopio } from "@/lib/entregas";
@@ -229,6 +230,10 @@ export default async function FichaPedidoPage({
   // por la factura y su nota). Corregir, además, sin nada cobrado y fuera
   // del mostrador (la venta del mostrador se anula desde ahí).
   const manejaPlata = Boolean(usuario.staffRole && MANEJAN_PLATA.includes(usuario.staffRole));
+  // La factura que pidió en la tienda se corrige (o se pide) antes de
+  // facturar; después, con nota de crédito.
+  const corregirFactura =
+    manejaPlata && !cancelado && !pedido.facturado && (Boolean(pedido.facturaPedida) || pedido.origen === "tienda");
   const anulaRecibos = seAnulanEnElPedido({ customerId: pedido.customerId, manejaPlata });
   const anulable =
     !mesCerrado && manejaPlata && !cancelado && pedido.origen === "mostrador" && puedeEntrar("/mostrador", usuario.staffRole);
@@ -605,6 +610,21 @@ export default async function FichaPedidoPage({
           <Lock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           {mesCerrado}
         </p>
+      )}
+
+      {/* Cancelado con la factura viva (recorrido de la compra web,
+          31/12/2026): cancelar no la anula, y quedaba emitida sin que nada lo
+          dijera. Se anula desde la factura, con su nota de crédito. */}
+      {cancelado && facturado && facturado.tipo.startsWith("factura") && (
+        <section className="tarjeta-atencion flex flex-wrap items-center justify-between gap-3 p-5" aria-labelledby="titulo-factura-viva">
+          <h2 id="titulo-factura-viva" className="estado-problema text-lg font-bold text-[var(--estado-tinta)]">
+            Cancelado, con la factura sin anular
+          </h2>
+          <Link href={`/admin/facturacion/${facturado.id}#anular`} className={boton({ tono: "peligro" })}>
+            <Undo2 className="h-5 w-5" aria-hidden="true" />
+            Anular la factura
+          </Link>
+        </section>
       )}
 
       {/* Recorrido */}
@@ -1074,12 +1094,12 @@ export default async function FichaPedidoPage({
 
           {/* La factura que pidió en la tienda (29/12/2026): al facturar el
               pedido sale con esto, no con la ficha. */}
-          {pedido.facturaPedida && (
+          {(pedido.facturaPedida || corregirFactura) && (
             <section id="factura-pedida" className="tarjeta scroll-mt-24 p-5" data-factura-pedida>
               <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                 Factura pedida
               </h2>
-              {pedido.facturaPedida.cuit ? (
+              {pedido.facturaPedida?.cuit ? (
                 <>
                   <p className="text-lg font-semibold">Factura {pedido.facturaPedida.letra}</p>
                   <p className="mt-0.5 break-words text-base font-medium">{pedido.facturaPedida.razonSocial}</p>
@@ -1100,9 +1120,12 @@ export default async function FichaPedidoPage({
                     </p>
                   )}
                 </>
-              ) : (
+              ) : pedido.facturaPedida ? (
                 <p className="text-lg font-semibold">Factura {pedido.facturaPedida.letra} · Consumidor final</p>
-              )}
+              ) : null}
+              {/* Un CUIT o una razón social mal escritos se corrigen antes de
+                  facturar (recorrido de la compra web, 31/12/2026). */}
+              {corregirFactura && <CorregirFactura id={pedido.id} inicial={pedido.facturaPedida ?? null} />}
             </section>
           )}
 

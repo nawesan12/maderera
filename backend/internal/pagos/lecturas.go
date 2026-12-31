@@ -357,9 +357,12 @@ func (s *Servicio) consultarAlVolver(ctx context.Context, pedido, pagoRemoto str
 	if len(pagoRemoto) > 30 || strings.Trim(pagoRemoto, "0123456789") != "" {
 		return
 	}
+	// Solo mientras no llegó ningún aviso (iniciado): con uno pendiente
+	// (Rapipago) el próximo aviso trae el cambio, y la página pendiente se
+	// recarga sola cada 30 segundos con esta misma dirección.
 	var abierto bool
 	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM payments WHERE order_id = $1 AND proveedor = 'mercado_pago'
-		AND estado IN ('iniciado', 'pendiente'))`, pedido).Scan(&abierto); err != nil || !abierto {
+		AND estado = 'iniciado')`, pedido).Scan(&abierto); err != nil || !abierto {
 		return
 	}
 	prov := s.porNombre("mercado_pago")

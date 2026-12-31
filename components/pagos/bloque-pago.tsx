@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatearMonto, formatearPrecio, importeParaElCampo } from "@/lib/formato";
+import { formatearMonto, importeParaElCampo } from "@/lib/formato";
 import { faltaElComprobante, fueraDelTope as pasaElTope, type FueraDelTope } from "@/lib/pagos/tope-aviso";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import {

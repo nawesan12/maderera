@@ -41,7 +41,10 @@ export async function Footer() {
   // «Pedir Presupuesto» lleva al carrito: sin tienda, no hay.
   const navegacion = lista(
     "navegacion",
-    NAVEGACION_DEL_PIE.map((l) => l.id).filter((id) => id !== "presupuesto" || laTienda.activa),
+    NAVEGACION_DEL_PIE.map((l) => l.id)
+      .filter((id) => id !== "presupuesto" || laTienda.activa)
+      // Moldava ya está en «Productos»: dos veces en el mismo pie confundía.
+      .filter((id) => id !== "moldava" || !productos.some((l) => l.enlace === "/moldava")),
   );
   return (
     <footer className="bg-oscuro-marca text-white/70">

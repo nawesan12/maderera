@@ -457,7 +457,7 @@ export default async function FichaPedidoPage({
             {pedido.quoteId && pedido.numeroPresupuesto && puedeEntrar("/admin/presupuestos", usuario.staffRole) && (
               <>
                 {" · del presupuesto "}
-                <Link href={`/admin/presupuestos/${pedido.quoteId}`} className="tabular text-acento-texto hover:underline">
+                <Link href={`/admin/presupuestos/${pedido.quoteId}`} className="tabular whitespace-nowrap text-acento-texto hover:underline">
                   {pedido.numeroPresupuesto}
                 </Link>
               </>

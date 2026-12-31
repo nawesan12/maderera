@@ -28,6 +28,7 @@ import { AnularRecibo } from "@/components/cobros/anular-recibo";
 import { InvitarAlPortal } from "./invitar-portal";
 import { BorrarDatosPersonales } from "./borrar-datos";
 import { AvisoDeBaja, DarDeBaja } from "./baja";
+import { UnirFichas } from "./unir-fichas";
 import { RechazarCheque } from "@/components/cobros/rechazar-cheque";
 import { LineaDeTiempo } from "@/components/cuenta/linea-de-tiempo";
 import { FiltrosDeMovimientos, esFiltro } from "@/components/cuenta/filtros-de-movimientos";
@@ -623,6 +624,7 @@ export default async function FichaClientePage({
           vuelta. */}
       {esAdmin && !cliente.anonimizadoAt && (
         <div className="flex flex-wrap justify-end gap-2 border-t border-linea pt-6">
+          {cliente.active && <UnirFichas customerId={cliente.id} />}
           {!cliente.bajaAt && <DarDeBaja customerId={cliente.id} nombre={cliente.nombre} />}
           <BorrarDatosPersonales customerId={cliente.id} nombre={cliente.nombre} />
         </div>

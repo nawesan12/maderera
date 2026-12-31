@@ -106,7 +106,7 @@ func porQueNoSeUnen(a, b LoDeUnaFicha) string {
 		return "Una de las dos tiene los datos personales borrados: no se puede unir."
 	}
 	if a.Cuit != nil && b.Cuit != nil && cuit.SoloDigitos(*a.Cuit) != cuit.SoloDigitos(*b.Cuit) {
-		return "Tienen CUIT distinto (" + *a.Cuit + " y " + *b.Cuit + "): no son el mismo cliente."
+		return "Tienen CUIT distinto (" + cuit.FormatearLargo(*a.Cuit) + " y " + cuit.FormatearLargo(*b.Cuit) + "): no son el mismo cliente."
 	}
 	return ""
 }

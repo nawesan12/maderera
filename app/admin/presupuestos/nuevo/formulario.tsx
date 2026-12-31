@@ -60,6 +60,12 @@ export interface Linea {
    * confirmar (mes simulado: el Fenólico a $100 con costo de $75.000).
    */
   piso?: number | null;
+  /**
+   * La fracción de la placa del renglón que viene de otro presupuesto
+   * (duplicar o corregir uno hecho en el mostrador). Viaja al servidor: sin
+   * ella la media placa volvía como placa entera al precio de la media.
+   */
+  presentacion?: string | null;
 }
 
 export interface ClienteElegido {

@@ -88,6 +88,24 @@ func TestInstanteDelDia(t *testing.T) {
 	}
 }
 
+// La lista de un proveedor sin perfil: las columnas de nombre obvio se
+// toman solas.
+func TestColumnasObviasDeLaLista(t *testing.T) {
+	cols := columnasDeLaPlanilla("\ufeff\"Código\";\"Descripción\";\"Precio Lista\"\r\nA1;Placa;100\n")
+	if len(cols) != 3 || cols[0] != "Código" {
+		t.Fatalf("%q", cols)
+	}
+	if c := columnaParecida(cols, "codigo", "art"); c != "Código" {
+		t.Errorf("código: %q", c)
+	}
+	if c := columnaParecida(cols, "precio", "precio lista"); c != "Precio Lista" {
+		t.Errorf("precio: %q", c)
+	}
+	if c := columnaParecida([]string{"art", "importe"}, "precio", "importe"); c != "importe" {
+		t.Errorf("importe: %q", c)
+	}
+}
+
 func TestErrorDeParametros(t *testing.T) {
 	got := errorDeParametros(`parameter "desde" in query has an error: value is required but missing; parameter "meses" in query has an error: number must be at most 24`)
 	if got != "Revisá los parámetros: «desde» falta; «meses» tiene que ser como mucho 24." {

@@ -446,6 +446,40 @@ type vistaDeProveedor struct {
 	Filas  []filaDeProveedor `json:"filas"`
 }
 
+// columnasDeLaPlanilla son los encabezados de la primera línea del CSV
+// (separado por punto y coma, coma o tabulador).
+func columnasDeLaPlanilla(archivo string) []string {
+	primera, _, _ := strings.Cut(strings.TrimPrefix(archivo, "\ufeff"), "\n")
+	primera = strings.TrimRight(primera, "\r")
+	sep := ","
+	for _, c := range []string{";", "\t"} {
+		if strings.Count(primera, c) > strings.Count(primera, sep) {
+			sep = c
+		}
+	}
+	var out []string
+	for _, c := range strings.Split(primera, sep) {
+		if c = strings.Trim(strings.TrimSpace(c), `"`); c != "" {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// columnaParecida es la primera columna cuyo nombre, sin tildes ni
+// mayúsculas, es uno de los dados. Vacío si ninguna.
+func columnaParecida(columnas []string, nombres ...string) string {
+	llano := strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u")
+	for _, n := range nombres {
+		for _, c := range columnas {
+			if llano.Replace(strings.ToLower(strings.TrimSpace(c))) == n {
+				return c
+			}
+		}
+	}
+	return ""
+}
+
 func centavos(v float64) float64 { return math.Round(float64(v * 100)) }
 
 // sinCambios es la de importador.tsx: igual o sin sugerido, y el costo al
@@ -510,6 +544,23 @@ func proveedorVistaPrevia(ctx context.Context, s *Servicio, a *Acceso, args map[
 	}
 	if neto {
 		campos["precioEsNeto"] = "on"
+	}
+	// Un proveedor sin perfil y una planilla sin decir las columnas: las
+	// de nombre obvio se toman solas («código», «precio»); si no, se le
+	// pregunta a la persona con las columnas a la vista. La vista previa
+	// del panel contestaba «Invalid input: expected string, received null».
+	if archivo != "" && pegado == "" && (campos["columnaCodigo"] == "" || campos["columnaPrecio"] == "") {
+		columnas := columnasDeLaPlanilla(archivo)
+		if campos["columnaCodigo"] == "" {
+			campos["columnaCodigo"] = columnaParecida(columnas, "codigo", "cod", "cod.", "articulo", "art", "art.", "sku", "referencia", "ref")
+		}
+		if campos["columnaPrecio"] == "" {
+			campos["columnaPrecio"] = columnaParecida(columnas, "precio", "costo", "importe", "precio lista", "precio neto", "lista", "valor")
+		}
+		if campos["columnaCodigo"] == "" || campos["columnaPrecio"] == "" {
+			return nil, errorParaClaude("No sé qué columna es el código del proveedor y cuál el precio. Columnas de la planilla: " +
+				strings.Join(columnas, ", ") + ". Preguntale a la persona y mandá columnaCodigo y columnaPrecio.")
+		}
 	}
 	campos["origen"] = "archivo"
 	if pegado != "" && archivo == "" {

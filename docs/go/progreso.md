@@ -4079,3 +4079,22 @@ acceso invalida el anterior, IDOR de pedidos, seguimiento, recibos,
 comprobantes, remitos, presupuestos y resumen (404 a lo ajeno), lista pedida
 por parámetro (403), permisos por persona y baja inmediata con la sesión
 abierta, descuentos por volumen, tope de lo informado, cupo de eventos.
+
+## 31/12/2026: cuatro decisiones sobre fichas (rama `decisiones-fichas-31-12`, sin migraciones)
+
+- **Unir dos fichas cualesquiera** (`clientes/unir.go`, «Unir con otra ficha»
+  al pie de la ficha, solo el admin): vincular la cuenta web pasó a ser un
+  caso de `mudarFicha`. Las dos fichas se toman (`FOR UPDATE`, en orden)
+  antes de mirarlas; frena con CUIT distinto, una anonimizada o una ya
+  unida. Con dos cuentas web, la de la que queda sigue titular y la otra
+  persona entra como persona de la cuenta con todos los permisos. La que
+  sale queda apagada con una nota que dice adónde fue. Un mes cerrado no
+  cambia: los asientos salen de lo congelado y mudar el cliente de un
+  movimiento no le cambia fecha ni monto (`reportes/unir_fichas_test.go`).
+- **El límite de crédito** pasa al vincular o unir solo si lo hace el admin;
+  si no, queda un seguimiento «Revisar el límite de crédito» para hoy.
+- **Un cliente dado de baja** ve la lista general en el sitio y el carrito
+  (`ListaDeLaFicha` ignora la ficha con `baja_at`).
+- **El empleado sin «Ver precios»** se anota en los eventos para
+  profesionales (`EstadoProfesional.eventosProfesionales`); la inscripción
+  queda en la ficha de la cuenta.

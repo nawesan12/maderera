@@ -61,26 +61,32 @@ func (s *Servicio) General(ctx context.Context) (Lista, error) {
 	return Lista{ID: &g.ID, GeneralID: &g.ID, Nombre: &g.Name, FactorDerivado: 1}, nil
 }
 
-// Vigente es la lista de quien mira (listaVigente del TS), en este orden: la
-// del perfil, la de la ficha de cliente, la general. **Nunca se cachea entre
-// personas**: un precio mayorista servido al público es el peor error posible
-// de este módulo.
+// Vigente es la lista de quien mira (listaVigente del TS): la de la ficha de
+// la cuenta para la que actúa; sin cuenta, la del perfil; si no, la general.
+// **Nunca se cachea entre personas**: un precio mayorista servido al público
+// es el peor error posible de este módulo.
+//
+// La ficha manda sobre el perfil (recorrido de los profesionales, 31/12): la
+// aprobación copia la lista al perfil, y cuando después la casa le cambiaba
+// la lista en la ficha (la general, otra lista, un porcentaje propio), el
+// sitio le seguía mostrando y cobrando la de la aprobación.
 func (s *Servicio) Vigente(ctx context.Context, ses *auth.Sesion) (Lista, error) {
 	general, err := s.General(ctx)
 	if err != nil || ses == nil {
 		return general, err
 	}
+	// La ficha de la cuenta para la que actúa (auth/cuenta.go): la suya, o la
+	// de quien lo invitó si le deja ver sus precios. Sin permiso, la general,
+	// como el público.
+	cuenta, err := auth.CuentaDe(ctx, s.pool, ses)
+	if err != nil {
+		return Lista{}, err
+	}
 	elegida := ses.ListaPrecio
-	if elegida == nil {
-		// La ficha de la cuenta para la que actúa (auth/cuenta.go): la suya,
-		// o la de quien lo invitó si le deja ver sus precios. Sin permiso, la
-		// general, como el público.
-		cuenta, err := auth.ClienteDeLaSesion(ctx, s.pool, ses, auth.VerPrecios)
-		if err != nil {
-			return Lista{}, err
-		}
-		if cuenta != nil {
-			ficha, err := s.q.ListaDeLaFicha(ctx, *cuenta)
+	if cuenta != nil {
+		elegida = nil
+		if cuenta.Puede(auth.VerPrecios) {
+			ficha, err := s.q.ListaDeLaFicha(ctx, cuenta.ClienteID)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return Lista{}, err
 			}

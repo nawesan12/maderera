@@ -267,6 +267,8 @@ async function Seguimiento({
 
             {!pedido.sinPrecios && (
             <>
+            {/* Sin descuento ni envío, el subtotal repetía el total. */}
+            {(cuentas.ahorro > 0 || Number(pedido.costoEnvio) > 0) && (
             <dl className="space-y-2 border-t pt-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">
@@ -291,6 +293,7 @@ async function Seguimiento({
                 </div>
               )}
             </dl>
+            )}
 
             <div className="mt-3 flex items-baseline justify-between border-t pt-3">
               <span className="font-semibold">{txSeguimiento.total}</span>

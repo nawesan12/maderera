@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"mjbj/internal/fichas"
 	"mjbj/internal/formato"
 	"net/http"
 	"regexp"
@@ -336,6 +337,9 @@ func (s *Servicio) Movimiento(ctx context.Context, ses *auth.Sesion, cliente, ti
 			cuando = pgtype.Timestamptz{Time: t.Add(12 * time.Hour), Valid: true}
 		}
 	}
+	if err := fichas.EnUso(ctx, s.pool, &cliente); err != nil {
+		return err
+	}
 	if err := s.q.MovimientoManual(ctx, sqlc.MovimientoManualParams{CustomerID: cliente, Tipo: sqlc.TipoMovimientoCuenta(tipo),
 		Monto: texto, Detalle: nulo(d), CreatedByUserID: &ses.UserID, Fecha: cuando}); err != nil {
 		return err
@@ -356,7 +360,7 @@ func (s *Servicio) Movimiento(ctx context.Context, ses *auth.Sesion, cliente, ti
 
 // DescripcionDeVinculo es lo que anota la bitácora al vincular: el portal la
 // lee para no ofrecerle «vincular» a quien ya está vinculado (H090).
-const DescripcionDeVinculo = "Vinculó una cuenta web con la ficha del mostrador"
+const DescripcionDeVinculo = fichas.DescripcionDeVinculo
 
 // tablasDeLaFicha son las que cuelgan de una ficha y se mudan enteras al
 // vincular (además de pedidos, presupuestos, movimientos y direcciones, que

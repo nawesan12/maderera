@@ -1011,6 +1011,11 @@ export interface components {
              * @description Cuándo se borraron sus datos personales (Ley 25.326)
              */
             anonimizadoAt: string | null;
+            /** @description Si la ficha está apagada, la ficha a la que se unió */
+            unidaA?: {
+                id: string;
+                nombre: string;
+            } | null;
             /**
              * Format: date-time
              * @description Cuándo se dio de baja porque cerró o falleció

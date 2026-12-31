@@ -13,6 +13,7 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/cuit"
+	"mjbj/internal/fichas"
 	"mjbj/internal/formato"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/sqlc"
@@ -236,7 +237,7 @@ func (s *Servicio) UnirFichas(ctx context.Context, ses *auth.Sesion, queda, sale
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "cliente", queda,
 		"Unió la ficha «"+o.Nombre+"» con esta", detalle)
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaCambiarEstado, "cliente", sale,
-		"Unió esta ficha con «"+d.Nombre+"»: todo pasó allá", detalle)
+		fichas.PrefijoDeLaQueSale+d.Nombre+"»: todo pasó allá", detalle)
 	return "Fichas unidas. " + d.Nombre + " tiene ahora todo y su saldo es " + formato.Moneda(d.Saldo+o.Saldo) + ".", nil
 }
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"mjbj/internal/fichas"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
@@ -194,6 +195,11 @@ func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error
 		}
 		h := huella(c)
 		marca = &h
+	}
+	// Una ficha apagada (unida con otra o inactiva) no cobra: el recibo
+	// quedaba en una cuenta que nadie mira (31/12/2026).
+	if err := fichas.EnUso(ctx, tx, c.CustomerID); err != nil {
+		return ReciboEmitido{}, err
 	}
 	if c.DebeVisto != nil && c.CustomerID != nil && c.OrderID == nil {
 		if err := DeudaQueCambio(ctx, tx, *c.CustomerID, *c.DebeVisto, total); err != nil {

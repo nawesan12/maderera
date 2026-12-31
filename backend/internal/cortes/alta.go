@@ -18,6 +18,7 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/fichas"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
@@ -243,6 +244,9 @@ func (s *Servicio) Alta(ctx context.Context, ses *auth.Sesion, f FormCorte) (str
 		if msg != "" {
 			return "", "", error422(msg)
 		}
+	}
+	if err := fichas.EnUso(ctx, s.pool, &f.CustomerID); err != nil {
+		return "", "", err
 	}
 
 	// El suelto sobre una placa del catálogo no sale de una media elegida a

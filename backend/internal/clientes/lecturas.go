@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"mjbj/internal/busqueda"
+	"mjbj/internal/fichas"
 	"sort"
 	"strings"
 	"time"
@@ -365,10 +366,18 @@ func (s *Servicio) movimientosAbiertos(ctx context.Context, ids []string) (map[s
 	return porCliente, nil
 }
 
+// FichaUnida es la ficha a la que se unió una apagada.
+type FichaUnida struct {
+	ID     string `json:"id"`
+	Nombre string `json:"nombre"`
+}
+
 // Ficha es obtenerCliente: la fila entera de customers (como la daba
 // drizzle: los importes como texto), el vendedor, la cuenta web que se
-// podría vincular, el saldo y los últimos pedidos y presupuestos.
+// podría vincular, el saldo y los últimos pedidos y presupuestos. UnidaA,
+// si está apagada, es la ficha a la que se unió.
 type Ficha struct {
+	UnidaA               *FichaUnida   `json:"unidaA"`
 	ID                   string        `json:"id"`
 	UserID               *string       `json:"userId"`
 	Nombre               string        `json:"nombre"`
@@ -558,6 +567,22 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Ficha, error) {
 		}
 	}
 	persona := `(SELECT nullif(trim(u.name), '') FROM "user" u WHERE u.id = x.persona_user_id)`
+	// La ficha apagada dice a cuál se unió (31/12/2026): decía solo
+	// «Inactivo» y había que buscar la otra a mano.
+	if !c.Active {
+		destino, err := fichas.UnidaA(ctx, s.pool, c.ID)
+		if err != nil {
+			return nil, err
+		}
+		if destino != nil {
+			u := FichaUnida{ID: *destino}
+			if err := s.pool.QueryRow(ctx, `SELECT nombre FROM customers WHERE id = $1`, *destino).Scan(&u.Nombre); err == nil {
+				c.UnidaA = &u
+			} else if !errors.Is(err, pgx.ErrNoRows) {
+				return nil, err
+			}
+		}
+	}
 	if c.Pedidos, err = conPersona(ctx, s, `SELECT id, numero, estado::text, total::text, created_at, `+persona+` FROM orders x
 		WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 10`, id); err != nil {
 		return nil, err

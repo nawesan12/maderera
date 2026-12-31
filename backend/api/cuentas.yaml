@@ -1158,6 +1158,14 @@ components:
         motivoBloqueo, vendedor, cuentaWebSinVincular, saldo, pedidos, presupuestos, cortes, facturas, anterior, anonimizadoAt, bajaAt, bajaMotivo]
       properties:
         anonimizadoAt: { type: string, format: date-time, nullable: true, description: Cuándo se borraron sus datos personales (Ley 25.326) }
+        unidaA:
+          type: object
+          nullable: true
+          description: Si la ficha está apagada, la ficha a la que se unió
+          required: [id, nombre]
+          properties:
+            id: { type: string }
+            nombre: { type: string }
         bajaAt: { type: string, format: date-time, nullable: true, description: Cuándo se dio de baja porque cerró o falleció }
         bajaMotivo: { type: string, nullable: true, description: Cerró, Falleció o No compra más }
         borrarDatosPedidoAt: { type: string, format: date-time, nullable: true, description: Cuándo pidió desde Mi cuenta que borren sus datos (Ley 25.326) }

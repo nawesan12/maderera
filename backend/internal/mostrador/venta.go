@@ -26,6 +26,7 @@ import (
 	"mjbj/internal/cortes"
 	"mjbj/internal/entregas"
 	"mjbj/internal/facturacion"
+	"mjbj/internal/fichas"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
@@ -558,6 +559,22 @@ func (s *Servicio) RegistrarVenta(ctx context.Context, v VentaPedida, ses *auth.
 		}
 	}
 
+	// Una ficha apagada (unida con otra o inactiva) no vende (31/12/2026).
+	// La venta sin conexión ya pasó en el mostrador: si la ficha se unió
+	// con otra mientras tanto, va a la que quedó; si no, entra igual, como
+	// antes, para no perder la venta.
+	if err := fichas.EnUso(ctx, s.pool, v.CustomerID); err != nil {
+		if !sinConexion || !errors.Is(err, fichas.ErrApagada) {
+			return ResultadoVenta{}, err
+		}
+		destino, err := fichas.UnidaA(ctx, s.pool, *v.CustomerID)
+		if err != nil {
+			return ResultadoVenta{}, err
+		}
+		if destino != nil {
+			v.CustomerID = destino
+		}
+	}
 	// El vendedor asignado a la ficha.
 	var vendedor *string
 	if v.CustomerID != nil {

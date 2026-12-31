@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"mjbj/internal/fiscal"
+	"mjbj/internal/formato"
 	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
@@ -644,4 +645,27 @@ func CuentasDeLaCompraCon(items, cortes []float64, zona *Zona, medio string, dif
 	}
 	c.Total = float64(c.Subtotal-c.Descuento) + c.CostoEnvio
 	return c, ""
+}
+
+// Tolerancia es la diferencia de total que se deja pasar entre lo que vio
+// quien compra y lo que calcula la base (centavos de redondeo).
+const Tolerancia = 0.5
+
+// TotalVisto es el total que mostraba la pantalla al confirmar («totalVisto»
+// del formulario), si vino y es un número.
+func TotalVisto(m map[string]any) (float64, bool) {
+	v, esta := m["totalVisto"]
+	if t, esTexto := v.(string); !esta || v == nil || esTexto && strings.TrimSpace(t) == "" {
+		return 0, false
+	}
+	n := zodjs.NumeroJS(v, true)
+	if math.IsNaN(n) || math.IsInf(n, 0) || n < 0 {
+		return 0, false
+	}
+	return n, true
+}
+
+// MsjCambioElTotal es lo que ve quien confirma con un precio que subió.
+func MsjCambioElTotal(total float64) string {
+	return "Cambió el precio de algo del carrito: el total ahora es " + formato.Moneda(total) + ". Revisalo y confirmá de nuevo."
 }

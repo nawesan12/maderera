@@ -1149,7 +1149,12 @@ type FacturaPedidaDelPedido struct {
 	Cuit        string `json:"cuit"`
 	RazonSocial string `json:"razonSocial"`
 	Domicilio   string `json:"domicilio"`
-	Email       string `json:"email"`
+	// El domicilio en partes, para corregirlo antes de facturar.
+	Calle        string `json:"calle"`
+	Localidad    string `json:"localidad"`
+	Provincia    string `json:"provincia"`
+	CodigoPostal string `json:"codigoPostal"`
+	Email        string `json:"email"`
 }
 
 // facturaPedidaDe lee la factura que pidió el pedido, o nil.
@@ -1171,7 +1176,8 @@ func (s *Servicio) facturaPedidaDe(ctx context.Context, id string) (*FacturaPedi
 		return nil, err
 	}
 	return &FacturaPedidaDelPedido{Letra: letra, Condicion: *cond, Cuit: f.Cuit, RazonSocial: f.RazonSocial,
-		Domicilio: f.Domicilio(), Email: f.Email}, nil
+		Domicilio: f.Domicilio(), Calle: f.Calle, Localidad: f.Localidad, Provincia: f.Provincia, CodigoPostal: f.CodigoPostal,
+		Email: f.Email}, nil
 }
 
 // CobroEnLinea es un pago en línea del pedido, con su estado real.

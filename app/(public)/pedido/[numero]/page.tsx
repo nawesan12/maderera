@@ -50,15 +50,30 @@ export async function generateMetadata({
   searchParams,
 }: {
   params: Promise<{ numero: string }>;
-  searchParams: Promise<{ t?: string }>;
+  searchParams: Promise<{ t?: string; payment_id?: string }>;
 }): Promise<Metadata> {
-  const [{ numero }, { t }] = await Promise.all([params, searchParams]);
+  const [{ numero }, { t, payment_id }] = await Promise.all([params, searchParams]);
+  // El cobro de la vuelta antes que el pedido, también acá: la lectura del
+  // pedido queda memorizada para toda la página.
+  await cobroAlVolver(numero, t, payment_id);
   const [pedido, tx] = await Promise.all([pedidoParaSeguimiento(numero, t), textos()]);
 
   return {
     title: pedido ? rellenar(tx.t("pedido.pestana"), { numero: pedido.numero }) : tx.t("pedido.no-encontrado"),
     robots: { index: false, follow: false },
   };
+}
+
+/**
+ * Con la vuelta de Mercado Pago (`payment_id`), el cobro se consulta antes de
+ * leer el pedido: si el aviso no llegó, Go lo acredita ahí
+ * (pagos.CobroDePedidoAlVolver). La lectura del pedido queda memorizada para
+ * toda la página (generateMetadata y el cuerpo piden la misma dirección), así
+ * que tiene que ir después; si no, decía «Pagar» con el pago aprobado. El
+ * pedido del cobro también se memoriza: se consulta una sola vez.
+ */
+async function cobroAlVolver(numero: string, t: string | undefined, pago: string | undefined) {
+  return typeof pago === "string" ? cobroDelPedido(numero, t, pago) : undefined;
 }
 
 /**
@@ -99,13 +114,18 @@ async function Seguimiento({
   searchParams,
 }: {
   numero: string;
-  searchParams: Promise<{ t?: string }>;
+  searchParams: Promise<{ t?: string; payment_id?: string }>;
 }) {
-  const { t } = await searchParams;
+  // payment_id: la vuelta de Mercado Pago (pagos.CobroDePedidoAlVolver).
+  const { t, payment_id: pagoAlVolver } = await searchParams;
 
   // La consulta vive en el DAL, con el control de acceso adentro. Antes estaba
   // suelta acá y filtraba solo por número, que es consecutivo: alcanzaba con
   // contar para leer el pedido de cualquiera.
+  // Con la vuelta de Mercado Pago, el cobro primero: si el aviso no llegó,
+  // Go lo acredita ahí, y el pedido de abajo ya sale pagado (si no, la
+  // página decía «Pagar» con el pago aprobado).
+  const vuelta = await cobroAlVolver(numero, t, pagoAlVolver);
   const pedido = await pedidoParaSeguimiento(numero, t);
 
   if (!pedido) notFound();
@@ -116,7 +136,7 @@ async function Seguimiento({
   const txSeguimiento = resolver(tx.t, SEGUIMIENTO);
   const [sesion, estadoDelCobro, banco, whatsapp, sucursal, numeroDeWhatsapp] = await Promise.all([
     getSession(),
-    cobroDelPedido(pedido.numero, t),
+    vuelta !== undefined ? vuelta : cobroDelPedido(pedido.numero, t),
     datosParaTransferir(),
     // Con el número puesto: es lo primero que se le pregunta a quien
     // escribe. Antes se le sumaba un segundo «?text=» al enlace.

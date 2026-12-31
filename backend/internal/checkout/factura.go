@@ -3,7 +3,6 @@ package checkout
 import (
 	"context"
 	"errors"
-	"regexp"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -11,11 +10,10 @@ import (
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
 	"mjbj/internal/cuit"
+	"mjbj/internal/facturapedida"
 	"mjbj/internal/fiscal"
-	"mjbj/internal/plataforma"
 	"mjbj/internal/reglas"
 	"mjbj/internal/sqlc"
-	"mjbj/internal/zodjs"
 )
 
 // «¿Qué factura necesitás?» (pedido de Nahuel, 29/12): consumidor final,
@@ -23,94 +21,26 @@ import (
 // (lib/checkout/factura.ts) repite las reglas y los mensajes solo para
 // marcar el campo antes del viaje.
 
-// Los dos valores del campo «factura».
+// Los nombres de siempre de lo que vive en facturapedida (lo usa también la
+// corrección desde el panel).
 const (
-	FacturaConsumidorFinal = "consumidor_final"
-	FacturaConCuit         = "cuit"
+	FacturaConsumidorFinal = facturapedida.ConsumidorFinal
+	FacturaConCuit         = facturapedida.ConCuit
+	MsjFacturaCuit         = facturapedida.MsjCuit
+	MsjFacturaCuitLargo    = facturapedida.MsjCuitLargo
+	MsjFacturaCuitMal      = facturapedida.MsjCuitMal
+	MsjFacturaRazon        = facturapedida.MsjRazon
+	MsjFacturaCondicion    = facturapedida.MsjCondicion
+	MsjFacturaCalle        = facturapedida.MsjCalle
+	MsjFacturaLocalidad    = facturapedida.MsjLocalidad
+	MsjFacturaProvincia    = facturapedida.MsjProvincia
+	MsjFacturaCodigo       = facturapedida.MsjCodigo
+	MsjFacturaCorreo       = facturapedida.MsjCorreo
+	MsjFacturaConDni       = facturapedida.MsjConDni
 )
 
-// Mensajes de la factura a un CUIT. Cortos: van al lado del campo.
-const (
-	MsjFacturaCuit      = "Escribí el CUIT, con o sin guiones."
-	MsjFacturaCuitLargo = "El CUIT tiene 11 números."
-	MsjFacturaCuitMal   = "Ese CUIT no es válido: revisá los números."
-	MsjFacturaRazon     = "Escribí la razón social."
-	MsjFacturaCondicion = "Elegí la condición frente al IVA."
-	MsjFacturaCalle     = "Escribí la calle y el número."
-	MsjFacturaLocalidad = "Escribí la localidad."
-	MsjFacturaProvincia = "Elegí la provincia."
-	MsjFacturaCodigo    = "Revisá el código postal."
-	MsjFacturaCorreo    = "Revisá el correo para la factura."
-	MsjFacturaConDni    = "Para facturar a un CUIT hace falta un CUIT, no un DNI."
-)
-
-// El código postal: los cuatro números de siempre o el CPA («B7600ABC»).
-var reCodigoPostal = regexp.MustCompile(`^(?:\d{4}|[A-Za-z]\d{4}[A-Za-z]{3})$`)
-
-// leerFactura lee los campos de la factura (después de los de siempre: el
-// primer error de los datos de contacto sigue siendo el mismo que antes).
-// Devuelve nil si es consumidor final.
-func leerFactura(l *zodjs.Lector, m map[string]any, contacto string) *fiscal.FacturaPedida {
-	tipo := l.Opcion("factura", zodjs.Opciones{Defecto: FacturaConsumidorFinal}, FacturaConsumidorFinal, FacturaConCuit)
-	if tipo == nil || *tipo != FacturaConCuit {
-		return nil
-	}
-	texto := func(campo string, max int) string {
-		v, _ := m[campo].(string)
-		v = zodjs.TrimJS(v)
-		if zodjs.LargoJS(v) > max {
-			l.Mal(campo, "Es demasiado largo.")
-		}
-		return v
-	}
-	f := &fiscal.FacturaPedida{}
-	crudo := texto("facturaCuit", 20)
-	digitos := cuit.SoloDigitos(crudo)
-	switch {
-	case crudo == "":
-		l.Mal("facturaCuit", MsjFacturaCuit)
-	case strings.Trim(crudo, "0123456789-. ") != "":
-		l.Mal("facturaCuit", MsjFacturaCuitLargo)
-	case len(digitos) == 7 || len(digitos) == 8:
-		l.Mal("facturaCuit", MsjFacturaConDni)
-	case len(digitos) != 11:
-		l.Mal("facturaCuit", MsjFacturaCuitLargo)
-	case !cuit.Valido(digitos):
-		l.Mal("facturaCuit", MsjFacturaCuitMal)
-	}
-	f.Cuit = digitos
-	if f.RazonSocial = texto("facturaRazonSocial", 160); zodjs.LargoJS(f.RazonSocial) < 2 {
-		l.Mal("facturaRazonSocial", MsjFacturaRazon)
-	}
-	cond, _ := m["facturaCondicionIva"].(string)
-	valida := false
-	for _, c := range fiscal.CondicionesConCuit {
-		valida = valida || c == cond
-	}
-	if !valida {
-		l.Mal("facturaCondicionIva", MsjFacturaCondicion)
-	}
-	f.Condicion = cond
-	if f.Calle = texto("facturaCalle", 160); zodjs.LargoJS(f.Calle) < 3 {
-		l.Mal("facturaCalle", MsjFacturaCalle)
-	}
-	if f.Localidad = texto("facturaLocalidad", 80); zodjs.LargoJS(f.Localidad) < 2 {
-		l.Mal("facturaLocalidad", MsjFacturaLocalidad)
-	}
-	if f.Provincia = texto("facturaProvincia", 60); !fiscal.EsProvincia(f.Provincia) {
-		l.Mal("facturaProvincia", MsjFacturaProvincia)
-	}
-	if f.CodigoPostal = strings.ToUpper(texto("facturaCodigoPostal", 10)); !reCodigoPostal.MatchString(f.CodigoPostal) {
-		l.Mal("facturaCodigoPostal", MsjFacturaCodigo)
-	}
-	// Sin correo propio para la factura, va al de la compra.
-	if f.Email = texto("facturaEmail", 160); f.Email == "" {
-		f.Email = contacto
-	} else if !plataforma.CorreoValido(f.Email) {
-		l.Mal("facturaEmail", MsjFacturaCorreo)
-	}
-	return f
-}
+// leerFactura: facturapedida.Leer.
+var leerFactura = facturapedida.Leer
 
 // DatosParaFacturar es lo que precarga la pantalla de la compra: lo último
 // que pidió esta cuenta (la dirección en partes) o, si nunca pidió, lo de su
@@ -176,11 +106,18 @@ func (s *Servicio) ParaFacturar(ctx context.Context, q Quien) (*DatosParaFactura
 	if d.CuitDeLaFicha == "" || len(d.CuitDeLaFicha) != 11 {
 		return d, nil
 	}
+	// Solo una ficha que factura a un CUIT (inscripto, monotributista,
+	// exento) arranca la compra en «Factura A». Con la de un consumidor final
+	// que tiene el CUIL cargado, la compra arrancaba en Factura A como
+	// «responsable inscripto» y, sin mirar, salía una A a una persona.
 	f := &fiscal.FacturaPedida{Cuit: d.CuitDeLaFicha}
 	for _, c := range fiscal.CondicionesConCuit {
 		if c == cond {
 			f.Condicion = c
 		}
+	}
+	if f.Condicion == "" {
+		return d, nil
 	}
 	if razon != nil {
 		f.RazonSocial = *razon

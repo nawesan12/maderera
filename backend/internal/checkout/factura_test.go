@@ -243,3 +243,83 @@ func TestDatosParaFacturarSinSesion(t *testing.T) {
 		t.Fatalf("%d %s", code, b)
 	}
 }
+
+// Un dato mal escrito en la tienda se corrige desde el panel antes de
+// facturar (recorrido de la compra web, 31/12/2026): la factura sale con lo
+// corregido. Con un CUIT inválido no se guarda nada, y facturado ya no se
+// toca.
+func TestCorregirLaFacturaPedidaAntesDeFacturar(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	c := e.anonimo()
+	u := e.srv.URL + "/api/v1/carrito"
+	pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": 1})
+	code, b := pedir(t, c, "POST", u+"/confirmar", e.compra(conFacturaA(map[string]any{"facturaRazonSocial": "Carpinteria Don Ernsto"})))
+	if code != 200 {
+		t.Fatalf("confirmar: %d %s", code, b)
+	}
+	compra := leer[Compra](t, b)
+	fac := facturacion.Nuevo(e.pool, silencio).ConEntorno(func(string) string { return "" })
+	if _, err := fac.ObtenerEmisor(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.exec(t, `update configuracion_fiscal set cuit = '30589445259', condicion_iva = 'responsable_inscripto', razon_social = 'Maderera',
+		ingresos_brutos = '901-123456-7', inicio_actividades = '1981-03-01'`)
+	e.exec(t, `insert into puntos_venta (numero, nombre, numero_inicial) values (3, 'Web', 0)`)
+	if _, err := e.ses.AltaDeStaff(ctx, "admin@prueba.test", "una clave larga", "Admin", sqlc.StaffRoleAdmin); err != nil {
+		t.Fatal(err)
+	}
+	admin := sqlc.StaffRoleAdmin
+	ses := &auth.Sesion{UserID: e.id(t, `select id from "user" where email = 'admin@prueba.test'`), Rol: sqlc.UserRoleStaff, RolStaff: &admin}
+
+	// Un CUIT con el verificador mal: no cambia nada.
+	if _, err := fac.CorregirFacturaPedida(ctx, ses, compra.PedidoID, conFacturaA(map[string]any{"facturaCuit": "30-71234567-2"})); err == nil ||
+		!strings.Contains(err.Error(), "Revisá los datos") {
+		t.Fatalf("un CUIT mal pasó: %v", err)
+	}
+	if n := e.numero(t, `select count(*) from orders where id = $1 and factura_razon_social = 'Carpinteria Don Ernsto'`, compra.PedidoID); n != 1 {
+		t.Fatal("el rechazo cambió el pedido")
+	}
+	// La razón social bien escrita y otro domicilio.
+	bien := conFacturaA(map[string]any{"facturaCalle": "Juan B. Justo 4500", "facturaCodigoPostal": "7602"})
+	msj, err := fac.CorregirFacturaPedida(ctx, ses, compra.PedidoID, bien)
+	if err != nil || !strings.Contains(msj, "Carpintería Don Ernesto S.R.L.") {
+		t.Fatalf("corregir: %q %v", msj, err)
+	}
+	if n := e.numero(t, `select count(*) from audit_log where entidad = 'pedido' and entidad_id = $1`, compra.PedidoID); n != 1 {
+		t.Fatalf("la bitácora: %v", n)
+	}
+	id, err := fac.FacturarPedido(ctx, ses, compra.PedidoID)
+	if err != nil {
+		t.Fatalf("facturar: %v (%s)", err, facturacion.Mensaje(err))
+	}
+	var tipo, rNombre, rDom string
+	if err := e.pool.QueryRow(ctx, `select tipo::text, receptor_nombre, receptor_domicilio from invoices where id = $1`, id).
+		Scan(&tipo, &rNombre, &rDom); err != nil {
+		t.Fatal(err)
+	}
+	if tipo != "factura_a" || rNombre != "Carpintería Don Ernesto S.R.L." || rDom != "Juan B. Justo 4500, Mar del Plata (7602), Buenos Aires" {
+		t.Fatalf("la factura: %s %q %q", tipo, rNombre, rDom)
+	}
+	// Facturado: ya no se toca.
+	if _, err := fac.CorregirFacturaPedida(ctx, ses, compra.PedidoID, map[string]any{"factura": "consumidor_final"}); facturacion.Mensaje(err) != facturacion.MsjFacturaPedidaFacturado {
+		t.Fatalf("facturado: %v", err)
+	}
+
+	// Un pedido de consumidor final pide la A después: sale A.
+	pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": 1})
+	code, b = pedir(t, c, "POST", u+"/confirmar", e.compra(map[string]any{"factura": "consumidor_final"}))
+	if code != 200 {
+		t.Fatalf("confirmar: %d %s", code, b)
+	}
+	otro := leer[Compra](t, b)
+	if _, err := fac.CorregirFacturaPedida(ctx, ses, otro.PedidoID, conFacturaA(nil)); err != nil {
+		t.Fatal(err)
+	}
+	if id, err = fac.FacturarPedido(ctx, ses, otro.PedidoID); err != nil {
+		t.Fatalf("facturar: %v (%s)", err, facturacion.Mensaje(err))
+	}
+	if tipo := e.id(t, `select tipo::text from invoices where id = $1`, id); tipo != "factura_a" {
+		t.Fatalf("el segundo salió %s", tipo)
+	}
+}

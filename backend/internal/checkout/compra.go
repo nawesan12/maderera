@@ -350,6 +350,14 @@ func (s *Servicio) Confirmar(ctx context.Context, q Quien, ip string, m map[stri
 	if msj != "" {
 		return nil, fallo(msj)
 	}
+	// El total que vio quien compra (lo manda el formulario): si ahora es más
+	// alto —un precio subió con la página abierta—, no se confirma a ciegas
+	// (recorrido de la compra web, 31/12/2026). El pedido salía al precio
+	// nuevo sin que nadie lo viera; con efectivo o transferencia, recién se
+	// enteraba al pagar. Más barato sí sigue.
+	if visto, ok := TotalVisto(m); ok && cu.Total > visto+Tolerancia {
+		return nil, fallo(MsjCambioElTotal(cu.Total))
+	}
 	var lineas []lineaDePedido
 	for _, it := range carrito.Items {
 		lineas = append(lineas, lineaDePedido{variante: it.VariantID, presentacion: it.Presentacion, descripcion: it.Descripcion,

@@ -57,6 +57,8 @@ export interface paths {
         parameters: {
             query?: {
                 t?: string;
+                /** @description El payment_id con que vuelve de Mercado Pago: si el cobro sigue abierto, se lo consulta */
+                pago?: string;
             };
             header?: never;
             path: {
@@ -472,6 +474,8 @@ export interface operations {
         parameters: {
             query?: {
                 t?: string;
+                /** @description El payment_id con que vuelve de Mercado Pago: si el cobro sigue abierto, se lo consulta */
+                pago?: string;
             };
             header?: never;
             path: {

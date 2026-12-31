@@ -113,6 +113,9 @@ func (o respuesta) VisitLibroIvaVentasCsvResponse(w http.ResponseWriter) error  
 func (o respuesta) VisitLibroIvaDigitalResponse(w http.ResponseWriter) error    { return o.escribir(w) }
 func (o respuesta) VisitPedidoParaFacturarResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitFacturarPedidoResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitCorregirFacturaPedidaResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
 func (o respuesta) VisitListarPuntosDeVentaResponse(w http.ResponseWriter) error {
 	return o.escribir(w)
 }
@@ -510,6 +513,24 @@ func (a *API) FacturarPedido(ctx context.Context, r facturacionapi.FacturarPedid
 		return nil, comoProblema(err)
 	}
 	return emitido(id), nil
+}
+
+// CorregirFacturaPedida cambia la factura que pidió el pedido, antes de
+// facturarlo (factura_pedida.go). Quien factura el pedido.
+func (a *API) CorregirFacturaPedida(ctx context.Context, r facturacionapi.CorregirFacturaPedidaRequestObject) (facturacionapi.CorregirFacturaPedidaResponseObject, error) {
+	ses, err := auth.Exigir(ctx, roles.ManejanPlata...)
+	if err != nil {
+		return nil, err
+	}
+	var m map[string]any
+	if r.Body != nil {
+		m = map[string]any(*r.Body)
+	}
+	msj, err := a.s.CorregirFacturaPedida(ctx, ses, r.Id.String(), m)
+	if err != nil {
+		return nil, comoProblema(err)
+	}
+	return mensaje(msj), nil
 }
 
 func (a *API) EmitirComprobanteManual(ctx context.Context, r facturacionapi.EmitirComprobanteManualRequestObject) (facturacionapi.EmitirComprobanteManualResponseObject, error) {

@@ -519,6 +519,25 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Emitido" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/admin/facturacion/pedidos/{id}/factura-pedida:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: CorregirFacturaPedida
+      description: |
+        Corrige la factura que pidió el pedido antes de facturarlo (un CUIT
+        o una razón social mal escritos en la tienda), o la pide para un
+        pedido que no la pidió. Los mismos campos y reglas que la compra
+        («factura» consumidor_final | cuit, «facturaCuit», …). Facturado o
+        cancelado, no se toca. De quien mueve plata.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "422": { $ref: "#/components/responses/Problema" }
   /api/v1/admin/facturacion/pedidos/{id}/devolucion:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }

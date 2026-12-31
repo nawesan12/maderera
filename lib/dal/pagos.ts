@@ -26,9 +26,17 @@ export interface CobroDelPedido {
 export async function cobroDelPedido(
   numero: string,
   token?: string,
+  /**
+   * El `payment_id` con que vuelve de Mercado Pago: si el aviso todavía no
+   * llegó, Go se lo consulta a Mercado Pago y lo acredita.
+   */
+  pagoAlVolver?: string,
 ): Promise<{ cobro: CobroDelPedido | null; enVivo: boolean; disponible: boolean } | null> {
+  const query: { t?: string; pago?: string } = {};
+  if (token) query.t = token.slice(0, 64);
+  if (pagoAlVolver && /^\d{1,30}$/.test(pagoAlVolver)) query.pago = pagoAlVolver;
   const r = await (await api()).GET("/api/v1/pagos/pedido/{numero}/cobro", {
-    params: { path: { numero: numero.slice(0, 40) }, query: token ? { t: token.slice(0, 64) } : {} },
+    params: { path: { numero: numero.slice(0, 40) }, query },
   });
   if (r.response.status === 404) return null;
   const { cobro, enVivo, disponible } = datos(r);

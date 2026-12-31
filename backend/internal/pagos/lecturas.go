@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -91,9 +92,23 @@ func (s *Servicio) autorizado(ctx context.Context, numero, token string, ses *au
 // CobroDePedido es cobroDelPedido, para la página de seguimiento: con el
 // mismo permiso que esa página (token, dueño o personal).
 func (s *Servicio) CobroDePedido(ctx context.Context, numero, token string, ses *auth.Sesion) (*CobroDelPedido, bool, error) {
+	return s.CobroDePedidoAlVolver(ctx, numero, token, ses, "")
+}
+
+// CobroDePedidoAlVolver es CobroDePedido con el pago que trae la vuelta de
+// Mercado Pago (payment_id en la dirección de regreso): si el cobro sigue
+// abierto, se lo consulta a Mercado Pago y se acredita como si hubiera
+// llegado el aviso (recorrido de la compra web, 31/12/2026). Sin esto, un
+// aviso que no llegaba dejaba el pedido sin pagar con la plata cobrada, y
+// «Reconsultar» del panel no tenía qué consultar (el id de Mercado Pago lo
+// trae el aviso), así que el pedido vencía y se cancelaba solo.
+func (s *Servicio) CobroDePedidoAlVolver(ctx context.Context, numero, token string, ses *auth.Sesion, pagoRemoto string) (*CobroDelPedido, bool, error) {
 	p, err := s.Autorizado(ctx, numero, token, ses)
 	if err != nil || p == nil {
 		return nil, false, err
+	}
+	if pagoRemoto != "" {
+		s.consultarAlVolver(ctx, p.ID, pagoRemoto)
 	}
 	var c CobroDelPedido
 	var monto jsmath.Num
@@ -108,6 +123,8 @@ func (s *Servicio) CobroDePedido(ctx context.Context, numero, token string, ses 
 		return nil, true, err
 	}
 	c.Monto = float64(monto)
+	// Lo ve quien compra: el código de Mercado Pago, en castellano.
+	c.MotivoRechazo = MotivoParaElCliente(c.MotivoRechazo)
 	return &c, true, nil
 }
 
@@ -329,4 +346,42 @@ func (s *Servicio) Avisos(ctx context.Context, limite int) ([]AvisoListado, erro
 		var a AvisoListado
 		return a, r.Scan(&a.ID, &a.Proveedor, &a.EventoID, &a.Tipo, &a.FirmaValida, &a.Error, &a.ProcesadoAt, &a.CreatedAt)
 	})
+}
+
+// consultarAlVolver consulta el pago que trajo la vuelta de Mercado Pago y lo
+// acredita si es de un cobro abierto de este pedido. El id llega en la
+// dirección, así que vale solo si Mercado Pago dice que el pago es de un
+// cobro nuestro del pedido (external_reference): un id ajeno no toca nada.
+// No falla: lo que no se pudo queda para el aviso o para «Reconsultar».
+func (s *Servicio) consultarAlVolver(ctx context.Context, pedido, pagoRemoto string) {
+	if len(pagoRemoto) > 30 || strings.Trim(pagoRemoto, "0123456789") != "" {
+		return
+	}
+	// Solo mientras no llegó ningún aviso (iniciado): con uno pendiente
+	// (Rapipago) el próximo aviso trae el cambio, y la página pendiente se
+	// recarga sola cada 30 segundos con esta misma dirección.
+	var abierto bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM payments WHERE order_id = $1 AND proveedor = 'mercado_pago'
+		AND estado = 'iniciado')`, pedido).Scan(&abierto); err != nil || !abierto {
+		return
+	}
+	prov := s.porNombre("mercado_pago")
+	if prov == nil {
+		return
+	}
+	remoto, err := prov.ConsultarPago(ctx, pagoRemoto)
+	if err != nil || remoto == nil || remoto.Referencia == nil || !plataforma.UUIDValido(*remoto.Referencia) {
+		if err != nil {
+			s.log.Warn("pagos: no se pudo consultar el pago de la vuelta", "pedido", pedido, "error", err)
+		}
+		return
+	}
+	var pago string
+	if err := s.pool.QueryRow(ctx, `SELECT id FROM payments WHERE id = $1 AND order_id = $2 AND proveedor = 'mercado_pago'`,
+		*remoto.Referencia, pedido).Scan(&pago); err != nil {
+		return
+	}
+	if _, err := s.Acreditar(ctx, pago, remoto); err != nil {
+		s.log.Warn("pagos: no se pudo acreditar el pago de la vuelta", "pedido", pedido, "pago", pago, "error", err)
+	}
 }

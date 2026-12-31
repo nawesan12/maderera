@@ -280,6 +280,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"LibroIvaVentas":                  "/admin/arca/libro-iva",            // GET /api/v1/admin/facturacion/libro-iva
 	"LibroIvaDigital":                 "/admin/arca/libro-iva",            // GET /api/v1/admin/facturacion/libro-iva/digital
 	"FacturarPedido":                  "plata",                            // POST /api/v1/admin/facturacion/pedidos/{id}/facturar
+	"CorregirFacturaPedida":           "plata",                            // PUT /api/v1/admin/facturacion/pedidos/{id}/factura-pedida
 	"PedidoParaFacturar":              "plata",                            // GET /api/v1/admin/facturacion/pedidos/{id}
 	"DevolucionDesdeElPedido":         "plata",                            // GET /api/v1/admin/facturacion/pedidos/{id}/devolucion
 	"DevolverDesdeElPedido":           "plata",                            // POST /api/v1/admin/facturacion/pedidos/{id}/devolucion

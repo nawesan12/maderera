@@ -461,6 +461,9 @@ export function FormularioDeCompra({
       <input type="hidden" name="zonaId" value={b.entrega === "envio" ? b.zonaId : ""} />
       <input type="hidden" name="medioPago" value={b.medioPago} />
       <input type="hidden" name="factura" value={f.tipo} />
+      {/* Lo que se ve: si un precio subió con la página abierta, Go no
+          confirma a ciegas (checkout.TotalVisto). */}
+      <input type="hidden" name="totalVisto" value={String(total)} />
       {!datosAbiertos && (
         <>
           <input type="hidden" name="nombre" value={b.nombre} />

@@ -724,6 +724,11 @@ export interface components {
             razonSocial: string;
             /** @description El domicilio fiscal en un renglón */
             domicilio: string;
+            /** @description El domicilio en partes, para corregirlo antes de facturar */
+            calle: string;
+            localidad: string;
+            provincia: string;
+            codigoPostal: string;
             /** @description A dónde va la factura */
             email: string;
         };

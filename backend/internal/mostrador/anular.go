@@ -349,7 +349,7 @@ func anularEnTransaccion(ctx context.Context, tx pgx.Tx, id, motivo, usuario str
 		return ResultadoAnulacion{}, err
 	}
 	if conRetiro {
-		return no("Esta venta ya tiene retiros con remito. Anulá o revisá las entregas desde la ficha del pedido.")
+		return no("Ya salió mercadería con remito: lo que queda por retirar se devuelve con «Devolver», y para anular toda la venta primero se anula el remito en «Entregas y acopio».")
 	}
 	if _, err := tx.Exec(ctx, `UPDATE deliveries SET estado = 'anulada', updated_at = now()
 		WHERE order_id = $1 AND estado = 'preparada' AND notas IS NOT DISTINCT FROM $2`, id, entregas.NotaConstanciaACuenta); err != nil {

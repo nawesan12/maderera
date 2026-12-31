@@ -1693,6 +1693,32 @@ export function VistaMostrador({
       if (c && !c.fechaPago && ir("cheque-fecha")) return;
     }
     if (partes !== null && Math.abs(restanteDePartes) > 0.01 && ir("parte")) return;
+    /*
+     * Partido, lo mismo renglón por renglón: el lote y el cupón de la tarjeta
+     * (los que están en rojo) y los datos del cheque. Ctrl+Enter no hacía
+     * nada con «$ 100.000 en efectivo y el resto con débito» sin el cupón
+     * (recorrido del mostrador, 31/12).
+     */
+    if (partes !== null) {
+      const enLaParte = (i: number, foco: string) =>
+        document.querySelector<HTMLElement>(`[data-pago-partido] [data-parte="${i}"] [data-foco="${foco}"]`);
+      const irA = (el: HTMLElement | null) => {
+        if (!el) return false;
+        el.focus();
+        if (el instanceof HTMLInputElement) el.select();
+        el.scrollIntoView({ block: "center" });
+        return true;
+      };
+      if (irA(document.querySelector<HTMLElement>('[data-pago-partido] input[aria-invalid="true"]'))) return;
+      for (const [i, p] of partes.entries()) {
+        if (p.medio !== "cheque") continue;
+        const c = aChequeDePago(p.cheque);
+        if (revisarChequeDePago(c) === null) continue;
+        if ((!c || !c.banco) && irA(enLaParte(i, "cheque-banco"))) return;
+        if (c && !c.numero && irA(enLaParte(i, "cheque-numero"))) return;
+        if (irA(enLaParte(i, "cheque-fecha"))) return;
+      }
+    }
     if ((faltaDocumento || cuitDeLaFichaMal) && ir("cuit")) return;
   }
 

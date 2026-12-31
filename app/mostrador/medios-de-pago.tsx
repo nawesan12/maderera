@@ -226,12 +226,12 @@ export function PagoPartido({
   // El total de la venta: lo repartido más lo que falta.
   const total = Math.round((partes.reduce((s, p) => s + importeDelCampo(p.importe), 0) + restante) * 100) / 100;
   return (
-    <div className="mt-4 space-y-2 rounded-xl border border-linea p-3">
+    <div data-pago-partido className="mt-4 space-y-2 rounded-xl border border-linea p-3">
       {/* El lote y el cupón se marcan en rojo cuando ese renglón ya tiene
           importe: recién partido, los dos campos vacíos aparecían en rojo
           antes de tipear nada y parecía un error. */}
       {partes.map((parte, i) => (
-        <div key={i} className="space-y-1.5">
+        <div key={i} data-parte={i} className="space-y-1.5">
           <div className="flex gap-2">
             <select
               aria-label={`Medio ${i + 1}`}

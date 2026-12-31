@@ -41,34 +41,50 @@ export function DatosBancarios({
     ["CUIT", banco.cuit, true],
   ];
 
+  /*
+   * La etiqueta va arriba del dato, chica: al costado le comía 64 px al CBU,
+   * y en la columna del pago (pantalla grande) los 22 dígitos se partían en
+   * tres renglones y el CUIT en «30- / 00000000 / -0». En una columna angosta
+   * (el teléfono incluido) el botón queda en el ícono solo, para que el CBU
+   * entre en un renglón; tiene su nombre para el lector y el «Copiado» se ve
+   * igual.
+   */
   return (
-    <dl className={cn("divide-y divide-linea rounded-lg bg-hundida px-3.5 text-sm", className)}>
+    <dl className={cn("@container divide-y divide-linea rounded-lg bg-hundida px-3.5 text-sm", className)}>
       {filas
         .filter(([, valor]) => Boolean(valor))
         .map(([etiqueta, valor, copiable]) => (
-          <div key={etiqueta} className="flex min-h-11 items-center gap-3 py-1.5">
-            <dt className="w-16 shrink-0 text-muted-foreground">{etiqueta}</dt>
-            <dd
-              className={cn(
-                "min-w-0 flex-1 font-medium [overflow-wrap:anywhere]",
-                copiable && etiqueta !== "Alias" && "tabular",
-              )}
-            >
-              {valor}
-            </dd>
+          <div key={etiqueta} className="flex min-h-11 items-center gap-3 py-2">
+            <div className="min-w-0 flex-1">
+              <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
+              <dd
+                className={cn(
+                  "font-medium [overflow-wrap:anywhere]",
+                  copiable && etiqueta !== "Alias" && "tabular",
+                )}
+              >
+                {valor}
+              </dd>
+            </div>
             {copiable && (
               <button
                 type="button"
                 onClick={() => copiar(etiqueta, valor)}
                 aria-label={`Copiar ${etiqueta}`}
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-linea bg-card px-3 text-sm font-medium"
+                title={`Copiar ${etiqueta}`}
+                className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-linea bg-card px-3 text-sm font-medium"
               >
                 {copiado === etiqueta ? (
                   <Check className="h-4 w-4 text-brand-green" />
                 ) : (
                   <Copy className="h-4 w-4 text-muted-foreground" />
                 )}
-                <span aria-live="polite">{copiado === etiqueta ? "Copiado" : "Copiar"}</span>
+                <span
+                  aria-live="polite"
+                  className={copiado === etiqueta ? undefined : "hidden @[22rem]:inline"}
+                >
+                  {copiado === etiqueta ? "Copiado" : "Copiar"}
+                </span>
               </button>
             )}
           </div>

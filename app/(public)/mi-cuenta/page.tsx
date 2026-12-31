@@ -12,6 +12,7 @@ import { TarjetaPedido } from "@/components/cuenta/tarjeta-pedido";
 import { misMovimientos } from "@/lib/dal/historial-cliente";
 import {
   clienteDeLaSesion,
+  type PermisosDeLaCuenta,
   miCuentaCorriente,
   misPedidos,
   misPresupuestos,
@@ -242,7 +243,7 @@ export default async function ResumenCuentaPage() {
         </div>
       </section>
 
-      {ti.accesosMostrar !== "no" && <AccesosRapidos tx={ti} />}
+      {ti.accesosMostrar !== "no" && <AccesosRapidos tx={ti} permisos={permisosDe(cliente)} />}
     </div>
   );
 }
@@ -339,17 +340,22 @@ function MedidorCredito({
   );
 }
 
-function AccesosRapidos({ tx }: { tx: TextosDe<typeof INICIO_CUENTA> }) {
+function AccesosRapidos({ tx, permisos }: { tx: TextosDe<typeof INICIO_CUENTA>; permisos: PermisosDeLaCuenta }) {
+  // Comprar y pedir un corte son pedidos; los presupuestos, precios. A una
+  // persona invitada sin esos permisos la llevaban a pantallas que no le
+  // dejaban usar.
   const accesos = [
-    { href: tx.acceso1Enlace, icono: PackageOpen, titulo: tx.acceso1, texto: tx.acceso1Texto },
+    { href: tx.acceso1Enlace, icono: PackageOpen, titulo: tx.acceso1, texto: tx.acceso1Texto, puede: permisos.pedidos },
     {
       href: tx.acceso2Enlace,
       icono: Scissors,
       titulo: tx.acceso2,
       texto: rellenar(tx.acceso2Texto, { donde: DONDE_SE_CORTA.frase }),
+      puede: permisos.pedidos,
     },
-    { href: tx.acceso3Enlace, icono: ScrollText, titulo: tx.acceso3, texto: tx.acceso3Texto },
-  ].filter((a) => a.titulo.trim());
+    { href: tx.acceso3Enlace, icono: ScrollText, titulo: tx.acceso3, texto: tx.acceso3Texto, puede: permisos.precios },
+  ].filter((a) => a.puede && a.titulo.trim());
+  if (accesos.length === 0) return null;
 
   return (
     <section className="grid gap-3 sm:grid-cols-3">

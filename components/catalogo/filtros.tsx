@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Search, SlidersHorizontal, Tag, X } from "lucide-react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
@@ -238,9 +238,29 @@ export function PanelCategorias({
             {textos.todoElCatalogo}
           </button>
         </li>
-        {categorias.map((cat) => (
-          <Fragment key={cat.slug}>
-          <li>
+        {categorias.map((cat) =>
+          /* Las molduras son Moldava (Nahuel, 22/12): el rubro va con el nombre
+             de la línea y lleva a su página; adentro de un rubro de molduras
+             queda marcado. */
+          cat.slug === "molduras" ? (
+            <li key={cat.slug}>
+              <Link
+                href="/moldava"
+                aria-current={categoriaActual === cat.slug ? "page" : undefined}
+                className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                  categoriaActual === cat.slug ? "bg-accion font-semibold text-white" : "text-texto-2 hover:bg-card"
+                }`}
+              >
+                <span className="text-left">Moldava</span>
+                {(cantidadMoldava ?? cat.productCount) > 0 && (
+                  <span className={`tabular text-xs ${categoriaActual === cat.slug ? "text-white/80" : "text-texto-3"}`}>
+                    {cantidadMoldava ?? cat.productCount}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ) : (
+          <li key={cat.slug}>
             <button
               // Cambiar de categoría limpia el rubro: los rubros son de adentro
               // de una categoría, y arrastrar "Tornillos" a Placas dejaría la
@@ -264,22 +284,8 @@ export function PanelCategorias({
               </span>
             </button>
           </li>
-          {/* La línea propia, al lado de Molduras (notas del 9/11/2026). */}
-          {cat.slug === "molduras" && (
-            <li>
-              <Link
-                href="/moldava"
-                className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-texto-2 transition-colors hover:bg-card"
-              >
-                <span className="text-left">Moldava</span>
-                {cantidadMoldava !== null && (
-                  <span className="tabular text-xs text-texto-3">{cantidadMoldava}</span>
-                )}
-              </Link>
-            </li>
-          )}
-          </Fragment>
-        ))}
+          ),
+        )}
       </ul>
 
       {rubros.length > 0 && (

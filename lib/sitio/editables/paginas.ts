@@ -250,6 +250,8 @@ export const PROFESIONALES: PaginaEditable = {
       titulo: "Pedí tu cuenta (formulario)",
       campos: [
         { clave: "profesionales.pedir.titulo", etiqueta: "Título", porDefecto: "Pedí tu cuenta" },
+        { clave: "profesionales.pedir.ya-tengo", etiqueta: "Para quien ya tiene cuenta", porDefecto: "¿Ya tenés cuenta?" },
+        { clave: "profesionales.pedir.entrar", etiqueta: "Botón para entrar", porDefecto: "Entrar" },
         { clave: "profesionales.formulario.paso1", etiqueta: "Paso 1", porDefecto: "Vos" },
         { clave: "profesionales.formulario.paso2", etiqueta: "Paso 2", porDefecto: "Tu trabajo" },
         { clave: "profesionales.formulario.paso3", etiqueta: "Paso 3", porDefecto: "Contacto" },
@@ -466,6 +468,18 @@ export const EVENTOS: PaginaEditable = {
           porDefecto: "Escribinos por WhatsApp y te avisamos si se libera alguno o si repetimos la fecha.",
         },
         { clave: "eventos.anotarse.agotado-boton", etiqueta: "Agotado: botón", porDefecto: "Avísenme si hay lugar" },
+        {
+          clave: "eventos.anotarse.pago-mensaje",
+          etiqueta: "Con precio y sin pago en línea: mensaje de WhatsApp",
+          porDefecto: "Hola, quiero anotarme en «{evento}».",
+          ayuda: "{evento} se completa solo.",
+        },
+        {
+          clave: "eventos.anotarse.agotado-mensaje",
+          etiqueta: "Agotado: mensaje de WhatsApp",
+          porDefecto: "Hola, ¿me avisan si se libera un lugar en «{evento}»?",
+          ayuda: "{evento} se completa solo.",
+        },
       ],
     },
     {

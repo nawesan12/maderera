@@ -33,16 +33,15 @@ export async function MarcasPartners({ marcas, titulo }: { marcas: MarcaDelSitio
       <h2 id="marcas-partners" className="text-center text-[13px] font-bold uppercase tracking-[0.16em] text-texto-3">
         {encabezado}
       </h2>
-      {/* En el teléfono la fila se desliza de costado: tiene que poder
-          enfocarse para moverla con las flechas. */}
+      {/* En el teléfono, dos por fila: nada se desliza de costado (Nahuel,
+          18/11), y una fila que se corre escondía la mitad de las marcas. */}
       <ul
-        tabIndex={0}
         aria-labelledby="marcas-partners"
         style={{ maxWidth: ancho }}
-        className="-mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-auto sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+        className="mx-auto mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:justify-center">
         {marcas.map((m) => {
           const ficha = (
-            <span className="flex h-[88px] w-[168px] items-center justify-center rounded-2xl bg-white px-5 py-4 shadow-[0_1px_2px_rgb(60_50_40/0.08),0_8px_24px_-12px_rgb(60_50_40/0.25)] ring-1 ring-black/5 transition-transform duration-200 group-hover:-translate-y-0.5">
+            <span className="flex h-[88px] w-full items-center sm:w-[168px] justify-center rounded-2xl bg-white px-5 py-4 shadow-[0_1px_2px_rgb(60_50_40/0.08),0_8px_24px_-12px_rgb(60_50_40/0.25)] ring-1 ring-black/5 transition-transform duration-200 group-hover:-translate-y-0.5">
               {m.logoUrl ? (
                 <Image
                   src={m.logoUrl}
@@ -59,7 +58,7 @@ export async function MarcasPartners({ marcas, titulo }: { marcas: MarcaDelSitio
             </span>
           );
           return (
-            <li key={m.id} className="shrink-0 snap-start">
+            <li key={m.id} className="min-w-0 sm:shrink-0">
               {m.enlace ? (
                 <a href={m.enlace} target="_blank" rel="noopener noreferrer" className="group block rounded-2xl" aria-label={`${m.nombre} (abre su sitio)`}>
                   {ficha}

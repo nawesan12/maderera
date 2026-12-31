@@ -4,6 +4,8 @@ import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { AlertCircle, Check, Loader2, Lock } from "lucide-react";
 import { anotarse, noVoy, type EstadoInscripcion } from "../actions";
+import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { enlaceDeConsulta } from "@/lib/catalogo/consulta";
 
 const inicial: EstadoInscripcion = {};
 
@@ -38,6 +40,10 @@ export interface TextosDeAnotarse {
   agotado: string;
   agotadoTexto: string;
   agotadoBoton: string;
+  /** Con {evento}: quien atiende sabe de qué fecha le hablan. */
+  agotadoMensaje: string;
+  /** Con {evento}, como el de agotado. */
+  pagoMensaje: string;
 }
 
 /**
@@ -49,6 +55,7 @@ export interface TextosDeAnotarse {
  */
 export function Anotarse({
   textos: tx,
+  titulo,
   whatsapp,
   eventId,
   slug,
@@ -66,6 +73,8 @@ export function Anotarse({
   pagoOnline = true,
 }: {
   textos: TextosDeAnotarse;
+  /** El nombre del evento, para el mensaje de WhatsApp. */
+  titulo: string;
   /** Número del negocio, en dígitos: es editable desde el panel. */
   whatsapp: string;
   eventId: string;
@@ -157,14 +166,14 @@ export function Anotarse({
         <p className="mt-1 text-sm text-muted-foreground">
           {tx.agotadoTexto}
         </p>
-        <a
-          href={`https://wa.me/${whatsapp}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex h-11 items-center rounded-lg border px-5 font-medium transition-colors hover:bg-muted"
+        {/* Con el mensaje armado: un «hola» suelto no decía de qué fecha. */}
+        <BotonWhatsapp
+          enlace={enlaceDeConsulta(whatsapp, tx.agotadoMensaje.replace("{evento}", titulo))}
+          variante="secundario"
+          className="mt-4"
         >
           {tx.agotadoBoton}
-        </a>
+        </BotonWhatsapp>
       </div>
     );
   }
@@ -173,14 +182,13 @@ export function Anotarse({
     return (
       <div className="rounded-xl border bg-card p-5">
         <p className="font-medium">{tx.tituloPago}</p>
-        <a
-          href={`https://wa.me/${whatsapp}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-lg bg-whatsapp-boton text-base font-medium text-white transition-colors hover:bg-whatsapp-boton-hover"
+        <BotonWhatsapp
+          enlace={enlaceDeConsulta(whatsapp, tx.pagoMensaje.replace("{evento}", titulo))}
+          tamano="grande"
+          className="mt-4 w-full"
         >
           {tx.porWhatsapp}
-        </a>
+        </BotonWhatsapp>
       </div>
     );
   }

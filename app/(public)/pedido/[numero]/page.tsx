@@ -26,7 +26,7 @@ import { getSession } from "@/lib/dal/session";
 import { pedidoParaSeguimiento } from "@/lib/dal/seguimiento";
 import { cobroDelPedido, datosParaTransferir } from "@/lib/dal/pagos";
 import { BloquePago } from "@/components/pagos/bloque-pago";
-import { diaConSemana, fechaCorta, formatearPrecio, medidasEnMetros, plural } from "@/lib/formato";
+import { diaConSemana, fechaCorta, formatearMonto, medidasEnMetros, plural } from "@/lib/formato";
 import { estadoDelCorte } from "@/lib/sitio/corte-seguido";
 import { cuentasDelPedido } from "@/lib/cuenta/cuentas-del-pedido";
 import { textos } from "@/lib/sitio/textos";
@@ -258,7 +258,7 @@ async function Seguimiento({
                       pedido sin importes (Go se los manda en cero). */}
                   {!pedido.sinPrecios && (
                     <span className="tabular shrink-0">
-                      {formatearPrecio(item.subtotal)}
+                      {formatearMonto(item.subtotal)}
                     </span>
                   )}
                 </li>
@@ -267,35 +267,38 @@ async function Seguimiento({
 
             {!pedido.sinPrecios && (
             <>
+            {/* Sin descuento ni envío, el subtotal repetía el total. */}
+            {(cuentas.ahorro > 0 || Number(pedido.costoEnvio) > 0) && (
             <dl className="space-y-2 border-t pt-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">
                   {cuentas.enLosPrecios ? txCuenta.sinDescuento : txCuenta.subtotal}
                 </dt>
                 <dd className="tabular">
-                  {formatearPrecio(cuentas.restaElAhorro ? cuentas.subtotal : Number(pedido.subtotal))}
+                  {formatearMonto(cuentas.restaElAhorro ? cuentas.subtotal : Number(pedido.subtotal))}
                 </dd>
               </div>
               {cuentas.ahorro > 0 && (
                 <div className="flex justify-between text-saldo-favor">
                   <dt>{etiquetaDescuento}</dt>
-                  <dd className="tabular">−{formatearPrecio(cuentas.ahorro)}</dd>
+                  <dd className="tabular">−{formatearMonto(cuentas.ahorro)}</dd>
                 </div>
               )}
               {Number(pedido.costoEnvio) > 0 && (
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{txSeguimiento.envio}</dt>
                   <dd className="tabular">
-                    {formatearPrecio(pedido.costoEnvio)}
+                    {formatearMonto(pedido.costoEnvio)}
                   </dd>
                 </div>
               )}
             </dl>
+            )}
 
             <div className="mt-3 flex items-baseline justify-between border-t pt-3">
               <span className="font-semibold">{txSeguimiento.total}</span>
               <span className="tabular text-2xl font-bold">
-                {formatearPrecio(pedido.total)}
+                {formatearMonto(pedido.total)}
               </span>
             </div>
             </>

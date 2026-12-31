@@ -223,6 +223,18 @@ export const PERSONAS_CUENTA = {
   cambiar: c("cuenta.personas.cambiar", "Botón para cambiar de cuenta", "Cambiar de cuenta"),
   pedidoPor: c("cuenta.personas.pedido-por", "Quién hizo un pedido o presupuesto", "Pedido por {nombre}", "{nombre} es el de la persona."),
   sinPermiso: c("cuenta.personas.sin-permiso", "Pantalla que no le dejaron ver", "El titular de la cuenta no te dio acceso a esto."),
+  sinPrecios: c(
+    "cuenta.personas.sin-precios",
+    "Aviso a quien no ve precios",
+    "Seguís los pedidos, sin importes. Para ver precios o pedir, hablá con {cuenta}.",
+    "{cuenta} es la del titular.",
+  ),
+  sinPedidos: c(
+    "cuenta.personas.sin-pedidos",
+    "Aviso a quien ve precios pero no pide",
+    "Ves los precios. Para pedir, hablá con {cuenta}.",
+    "{cuenta} es la del titular.",
+  ),
 } satisfies Record<string, CampoEditable>;
 
 /** Las secciones de «Mi cuenta» (van después de «Confirmar el correo»). */

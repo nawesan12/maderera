@@ -210,7 +210,7 @@ function EnElTelefono({
   const activaEnResto = resto.find(esActiva);
   const pendientesEnResto = resto.reduce((n, s) => n + (contadores[s.href] ?? 0), 0);
   const celda = (activa: boolean) =>
-    `relative flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-1.5 text-sm leading-tight transition-colors ${
+    `relative flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-1.5 text-[13.5px] leading-tight transition-colors ${
       activa
         ? "bg-card font-semibold text-foreground shadow-[inset_0_-3px_0_0_var(--color-accion),0_1px_2px_rgb(60_50_40_/_0.06)]"
         : "bg-hundida text-texto-2"
@@ -218,15 +218,15 @@ function EnElTelefono({
 
   return (
     <div className="lg:hidden">
-      {/* La tercera celda es la de la palabra larga («Presupuestos»): con
-          cuatro columnas iguales se partía en «Presu-puestos». «Más» es
-          corta y cede lugar. */}
-      <ul className={`grid gap-1.5 ${principales.length === 3 ? "grid-cols-[1fr_1fr_1.4fr_0.75fr]" : "grid-cols-3"}`}>
+      {/* Cada celda toma el ancho de su palabra y reparten lo que sobra: con
+          cuatro columnas iguales «Presupuestos» y «Facturas» se partían en
+          «Presu-puestos» y «Factu-ras». */}
+      <ul className="flex gap-1.5">
         {principales.map((s) => {
           const activa = esActiva(s);
           const n = contadores[s.href] ?? 0;
           return (
-            <li key={s.href} className="min-w-0">
+            <li key={s.href} className="min-w-0 flex-[1_1_auto]">
               <Link href={s.href} aria-current={activa ? "page" : undefined} className={celda(activa)}>
                 <s.icono className={`h-[18px] w-[18px] shrink-0 ${activa ? "text-acento-texto" : "text-texto-3"}`} />
                 <span className="max-w-full text-center [overflow-wrap:anywhere]">
@@ -241,7 +241,7 @@ function EnElTelefono({
             </li>
           );
         })}
-        <li className="min-w-0">
+        <li className="min-w-0 flex-[1_1_auto]">
           <button
             type="button"
             aria-expanded={abierto}

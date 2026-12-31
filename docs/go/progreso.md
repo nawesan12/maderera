@@ -4155,3 +4155,53 @@ panel y del mostrador.
   completa (`entregas.CorteSinOrden`): «Mandar a cortar» en el lugar del
   botón y en el aviso, o sacar el corte con «Corregir». Una orden anulada no
   cuenta.
+
+## 31/12/2026: el portal, profesionales y el sitio, vistos en pantalla (rama `recorrido-portal-31-12`, sin migraciones)
+
+El recorrido anterior fue por la API; este, con Playwright y la tienda
+prendida, a 375, 768 y 1440 px, claro y oscuro: una particular que compra
+media placa con Factura A sin cuenta y después se registra, un profesional
+que pide la cuenta, entra con el link, compra a cuenta corriente, informa
+una transferencia, baja su factura y su lista, se anota a un evento e invita
+a un empleado sin precios.
+
+- **Moldava en lugar de Molduras** también en la barra de chips y en la
+  columna del catálogo (quedaban los dos), y una sola vez en el pie.
+- **El importe exacto en el seguimiento y el pago**: decía «Transferí
+  $ 174.882» con el campo en 174.881,70. Los renglones, el descuento y el
+  total van con `formatearMonto`; sin descuento ni envío no se repite el
+  subtotal.
+- **Datos para transferir** con la etiqueta arriba: en la columna del pago el
+  CBU salía en tres renglones y el CUIT en «30- / 00000000 / -0». En columnas
+  angostas el botón de copiar queda en el ícono (container query).
+- **La persona invitada sin precios** sabe por qué no los ve (una línea en
+  «Estás en la cuenta de…») y el resumen ya no la manda a comprar, a cortes ni
+  a presupuestos. Pedir implica ver precios (lo exige Go), así que «sin
+  precios» es seguir los pedidos sin importes; el catálogo le muestra el de
+  público y su PDF es la lista general.
+- La barra del portal en el teléfono reparte el ancho por palabra (decía
+  «Presu-puestos», «Factu-ras»).
+- La barra del sitio se corría 4 px a 768 con sesión y 5 px a 1024: con la
+  tienda prendida «Pedir presupuesto» repetía el carrito entre md y xl, y en
+  lg los espacios se achican.
+- Las marcas de la portada, de a dos por fila en el teléfono (eran un carril).
+- `/profesionales`: «¿Ya tenés cuenta? Entrar» bajo el formulario (quien ya
+  era profesional no tenía por dónde entrar), y las preguntas abren con un
+  chevron, no con una flecha de enlace.
+- Eventos: el WhatsApp de cupo lleno y el de pago sin Mercado Pago llevan el
+  nombre del evento en el mensaje y su ícono.
+- Varios enlaces de texto a 44 px de alto (Ver todos, Todas las capacitaciones,
+  Ver todas).
+
+Anduvo bien y no se tocó: fracciones (media placa = 62,5 %), corte a medida al
+carrito, checkout como invitado con Factura A y sus errores bajo cada campo,
+el link mágico y el de verificación, la lista profesional en el catálogo y en
+el PDF, el saldo, el límite y lo informado «en revisión», el cupo lleno, el
+evento solo para profesionales, foco del teclado visible, sin imágenes rotas
+ni errores de consola.
+
+Queda anotado, sin tocar: el profesional que entra con el link de activación
+sigue viendo «Confirmá tu correo» (a propósito: ese link lo puede copiar el
+panel, no prueba la casilla); el WhatsApp flotante tapa el borde derecho de
+algunos importes al desplazarse (la clienta lo pidió en todas las páginas el
+8/12); productos sin foto en la base de desarrollo muestran la placa del rubro.

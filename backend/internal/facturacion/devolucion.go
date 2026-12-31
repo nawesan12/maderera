@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"mjbj/internal/entregas"
 	"mjbj/internal/faltantes"
 	"mjbj/internal/fiscal"
 	"mjbj/internal/formato"
@@ -1025,6 +1026,11 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 	}
 
 	if _, err := faltantes.Reponer(ctx, tx, liberados, &userID, "la devolución de "+venta.numero); err != nil {
+		return Devolucion{}, err
+	}
+	// Lo que quedaba en acopio volvió y lo demás ya se lo llevó: entregado
+	// (como en la devolución sin factura, recorrido del 31/12).
+	if _, err := entregas.CerrarSiNoQuedaNada(ctx, tx, pedido, "Devolución: no queda nada por retirar", &userID); err != nil {
 		return Devolucion{}, err
 	}
 

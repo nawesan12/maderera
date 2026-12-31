@@ -661,6 +661,7 @@ components:
               nombre: { type: string }
               disponible: { type: number, format: double }
         precioDeHoy: { type: string, nullable: true, description: "vigente y con otra lista que al emitirse: el precio de lista de hoy" }
+        presentacion: { type: string, nullable: true, description: "la fracción de la placa (media_largo, 1/3-largo…); null en un renglón entero" }
     FichaParaUnir:
       type: object
       description: >-

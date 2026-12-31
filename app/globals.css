@@ -2075,9 +2075,11 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
    se achica (los hijos de flex y grid no bajan de su contenido sin esto). */
 /* En `@layer base`: fuera de capa, Tailwind v4 la ponía por encima de sus
    utilidades y un `min-w-64` puesto a propósito (el buscador de una lista)
-   dejaba de mandar. */
+   dejaba de mandar. El fieldset trae del navegador `min-inline-size:
+   min-content`: «Otro sector» del inventario empujaba «Sumar» afuera de la
+   tarjeta a 375 px (recorrido del 31/12). */
 @layer base {
-  :where(.panel main) :where(div, section, article, form, header) {
+  :where(.panel main) :where(div, section, article, form, header, fieldset) {
     min-width: 0;
   }
 }

@@ -4079,3 +4079,29 @@ acceso invalida el anterior, IDOR de pedidos, seguimiento, recibos,
 comprobantes, remitos, presupuestos y resumen (404 a lo ajeno), lista pedida
 por parámetro (403), permisos por persona y baja inmediata con la sesión
 abierta, descuentos por volumen, tope de lo informado, cupo de eventos.
+
+## 31/12/2026: recorrido de stock, depósito, acopio y presupuestos (rama `recorrido-stock-31-12`, migración 01360)
+
+Con admin, vendedor y depósito (375 px), un acopio de Raúl de punta a punta
+(presupuesto, pago, retiro parcial firmado, lista nueva, devolución del
+resto), el inventario anual, el traslado con faltante y presupuestos del
+panel y del mostrador.
+
+- **El inventario ajustaba contra el galpón del cierre**: lo que entraba o
+  salía entre el conteo y el cierre se borraba o se volvía a sumar. Cada
+  conteo guarda `galpon_al_contar` (01360) y el cierre ajusta solo esa
+  diferencia; las diferencias de la pantalla son las mismas.
+- **El acopio devuelto a medio retirar seguía «Listo para retirar»**:
+  `entregas.CerrarSiNoQuedaNada` lo da por entregado desde las dos
+  devoluciones (con y sin factura). Cancelar o anular un acopio con remito
+  dice que lo que queda se devuelve con «Devolver» (no mandaba a anular el
+  recibo de lo ya retirado).
+- **Duplicar o corregir un presupuesto con media placa la volvía entera**
+  (reservaba la placa entera al precio de la media): la fracción viaja en
+  el formulario, la ficha la devuelve (`ItemDePresupuesto.presentacion`) y
+  Go la guarda.
+- El mostrador ya no da por vendido un presupuesto cuyo pedido se canceló.
+- PDF de presupuesto, factura y reposición con coma decimal («35,5»).
+- El ticket de un pedido sin cobrar no dice «Queda en cuenta corriente».
+- Panel: la barra «Guardar» no se sale entre 640 y 1024; el fieldset no
+  empuja botones fuera de la tarjeta.

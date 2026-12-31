@@ -419,6 +419,8 @@ export interface components {
             }[];
             /** @description vigente y con otra lista que al emitirse: el precio de lista de hoy */
             precioDeHoy?: string | null;
+            /** @description la fracción de la placa (media_largo, 1/3-largo…); null en un renglón entero */
+            presentacion?: string | null;
         };
         /** @description La única ficha activa sin cuenta web con el correo del contacto. Con dos o más, ninguna: se busca a mano. */
         FichaParaUnir: {

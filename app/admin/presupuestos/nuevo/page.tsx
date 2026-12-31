@@ -58,6 +58,8 @@ export default async function NuevoPresupuestoPage({
           // Con el piso, corregir o duplicar marca «Bajo costo» y pide
           // «Guardar igual» como el alta (mes simulado: se salteaba).
           piso: i.piso ?? null,
+          // La media placa sigue siendo media (Go la guarda con su fracción).
+          presentacion: i.presentacion ?? null,
         })),
         contactoNombre: origen.cliente,
         contactoTelefono: origen.telefono,

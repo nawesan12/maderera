@@ -271,6 +271,9 @@ type ItemDePresupuesto struct {
 	// ConPresentacion: el renglón es una presentación (media placa): su
 	// precio no se compara con el costo de la unidad de stock.
 	ConPresentacion bool `json:"-"`
+	// Presentacion es la fracción (media_largo…): la usa el formulario al
+	// duplicar o corregir, para que la media placa no vuelva como entera.
+	Presentacion *string `json:"presentacion"`
 	// Disponible es lo que hay para vender (físico menos reservado) en cada
 	// sucursal activa, para avisar al pasarlo a pedido (M2S1-089: reservaba
 	// 20 sin stock en Casa Central y la dejaba en −20). Vacío en un renglón
@@ -385,7 +388,7 @@ func (s *Servicio) Presupuesto(ctx context.Context, id string) (*FichaDePresupue
 	}
 	filas, err := s.pool.Query(ctx, `
 		SELECT i.id, i.variant_id, i.descripcion, i.unidad, i.cantidad::text, i.precio_unitario::text, i.subtotal::text, i.orden,
-		       p.alicuota_iva::text, i.presentacion IS NOT NULL
+		       p.alicuota_iva::text, i.presentacion
 		FROM quote_items i
 		LEFT JOIN product_variants v ON v.id = i.variant_id
 		LEFT JOIN products p ON p.id = v.product_id
@@ -399,9 +402,10 @@ func (s *Servicio) Presupuesto(ctx context.Context, id string) (*FichaDePresupue
 	for filas.Next() {
 		var it ItemDePresupuesto
 		if err := filas.Scan(&it.ID, &it.VariantID, &it.Descripcion, &it.Unidad, &it.Cantidad, &it.PrecioUnitario, &it.Subtotal,
-			&it.Orden, &it.AlicuotaIva, &it.ConPresentacion); err != nil {
+			&it.Orden, &it.AlicuotaIva, &it.Presentacion); err != nil {
 			return nil, err
 		}
+		it.ConPresentacion = it.Presentacion != nil
 		p.Items = append(p.Items, it)
 	}
 	if err := filas.Err(); err != nil {

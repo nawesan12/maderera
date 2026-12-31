@@ -527,10 +527,21 @@ export function CancelarPedido({
   cortesEnCola = [],
   corteAvanzado,
   cobradoAparte,
+  remitos = [],
+  devolvible = false,
 }: {
   id: string;
   numero: string;
   cobrado: boolean;
+  /**
+   * Los remitos vivos: con mercadería afuera, Go no cancela (primero se
+   * anula el remito). En un acopio a medio retirar, lo que queda se devuelve
+   * con «Devolver»: el diálogo mandaba a anular el recibo, que devolvía
+   * también la plata de lo que el cliente ya se llevó (recorrido del 31/12).
+   */
+  remitos?: string[];
+  /** Si el pedido ofrece «Devolver» (lo que queda en acopio vuelve por ahí). */
+  devolvible?: boolean;
   /**
    * Los recibos vivos del pedido: con uno, Go no cancela (primero se anula
    * y se devuelve la plata). El diálogo decía «hay que devolvérsela» y dejaba
@@ -568,7 +579,8 @@ export function CancelarPedido({
   // Con plata adentro tampoco: un recibo vivo, o el pago en línea del pedido
   // cobrado sin recibo (Go: «primero devolvé el pago»).
   const frenadoPorLaPlata = recibos.length > 0 || cobrado;
-  const frenado = frenadoPorElCorte || frenadoPorLaPlata || cobradoAparte != null;
+  const frenadoPorLosRemitos = remitos.length > 0;
+  const frenado = frenadoPorElCorte || frenadoPorLaPlata || frenadoPorLosRemitos || cobradoAparte != null;
   // Dónde se anula el recibo que frena: la ficha del cliente, o (sin
   // cliente) los recibos de esta misma ficha. Decía «Ir a la ficha del
   // cliente» y un pedido sin cliente no tiene ficha (recorrido del 29/12).
@@ -618,7 +630,15 @@ export function CancelarPedido({
             : undefined
         }
       >
-        {frenadoPorLaPlata && (
+        {frenadoPorLosRemitos && (
+          <p className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
+            {`Ya se llevó mercadería con ${remitos.length === 1 ? "el remito" : "los remitos"} ${remitos.join(", ")}. `}
+            {devolvible
+              ? `Lo que queda por retirar se devuelve con «Devolver»; para cancelar todo, primero ${remitos.length === 1 ? "anulá el remito" : "anulá los remitos"}.`
+              : `Para cancelar, primero ${remitos.length === 1 ? "anulá el remito" : "anulá los remitos"} en «Entregas y acopio».`}
+          </p>
+        )}
+        {frenadoPorLaPlata && !frenadoPorLosRemitos && (
           <div className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3.5 py-2.5 text-base text-[var(--estado-tinta)]">
             <p>
               {recibos.length > 0

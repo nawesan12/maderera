@@ -430,6 +430,11 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 			pedido, p.estado, renglon, ses.UserID); err != nil {
 			return err
 		}
+		// Lo que quedaba en acopio volvió y lo demás ya se lo llevó: el
+		// pedido queda entregado, como con el remito que se lleva lo último.
+		if _, err := entregas.CerrarSiNoQuedaNada(ctx, tx, pedido, "Devolución: no queda nada por retirar", &ses.UserID); err != nil {
+			return err
+		}
 		out.Importe = total
 		// Cuánto y de dónde sale la plata (jornada del vendedor, 8).
 		out.Ok = facturacion.TextoDeLaDevolucion(total, comoVolvio, "")

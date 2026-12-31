@@ -1,6 +1,7 @@
 package pedidos
 
 import (
+	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/zodjs"
@@ -38,6 +39,12 @@ type LineaDePresupuesto struct {
 	Unidad         string  `json:"unidad"`
 	Cantidad       float64 `json:"cantidad"`
 	PrecioUnitario float64 `json:"precioUnitario"`
+	// Presentacion es la fracción de la placa (media_largo, 1/3-largo…) del
+	// renglón que viene de otro presupuesto (duplicar o corregir uno del
+	// mostrador). Se perdía: la media placa quedaba como placa entera al
+	// precio de la media, y al pasar a pedido reservaba la placa entera
+	// (recorrido del 31/12).
+	Presentacion *string `json:"presentacion,omitempty"`
 }
 
 // ImportesDeLinea es lo que se guarda de cada línea (toFixed(2)).
@@ -115,6 +122,11 @@ func leerLinea(v any) (LineaDePresupuesto, bool) {
 	}
 	if n := l.Numero("precioUnitario", zodjs.Num{Coerce: true}, zodjs.Min(0), zodjs.Max(100_000_000)); n != nil {
 		x.PrecioUnitario = *n
+	}
+	// Solo una fracción que existe y en un renglón con producto; cualquier
+	// otra cosa no se guarda.
+	if p := l.Cadena("presentacion", zodjs.Texto{Opcional: true, Nulo: true, Max: 30}); x.VariantID != nil && fraccion.Es(p) {
+		x.Presentacion = p
 	}
 	return x, l.Ok()
 }

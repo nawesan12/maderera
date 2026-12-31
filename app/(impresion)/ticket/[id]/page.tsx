@@ -123,11 +123,17 @@ async function Contenido({
       nroCupon: p.nroCupon,
       cuotas: p.cuotas,
     })),
+    // Solo lo que de verdad va a la cuenta: un pedido del panel sin cobrar,
+    // en efectivo y sin cliente, salía «Queda en cuenta corriente» (recorrido
+    // de stock, 31/12). Lo que falta cobrar de un pedido no es deuda en la cuenta.
     enCuentaCorriente:
-      pedido.estadoPago === "pendiente" || pedido.estadoPago === "parcial",
-    importeEnCuenta: pedido.pagos
-      .filter((p) => p.medio === "cuenta_corriente")
-      .reduce((s, p) => s + Number(p.importe), 0),
+      (pedido.estadoPago === "pendiente" || pedido.estadoPago === "parcial") &&
+      (pedido.medioPago === "cuenta_corriente" ||
+        (pedido.aCuenta ?? 0) > 0 ||
+        pedido.pagos.some((p) => p.medio === "cuenta_corriente")),
+    importeEnCuenta:
+      pedido.pagos.filter((p) => p.medio === "cuenta_corriente").reduce((s, p) => s + Number(p.importe), 0) ||
+      (pedido.aCuenta ?? 0),
     // Una venta de mostrador que quedó "listo" es un acopio: se cobró y la
     // mercadería espera los retiros.
     acopio: pedido.origen === "mostrador" && pedido.estado === "listo",

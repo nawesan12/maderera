@@ -34,8 +34,15 @@ import (
 // El galpón es el de AjustarCon: el físico menos lo que va en el camión de
 // un pedido «en camino» sin remito (H166). Lo contado y lo que se ajusta se
 // calculan con los candados del stock tomados, en el mismo orden que la
-// venta: si alguien vendió mientras se contaba, el cierre no pisa con un
-// número viejo.
+// venta.
+//
+// Cada conteo guarda el galpón que decía el sistema al contar
+// (galpon_al_contar, 01360), y el cierre ajusta lo que se vio entonces:
+// contado − galpón al contar, sobre el stock de ahora. Comparaba contra el
+// galpón del cierre, y lo que salía con un remito entre el conteo y el
+// cierre (un inventario anual dura el día entero) volvía a sumarse: el
+// estante contado ya no era el de ahora (recorrido de stock, 31/12). De una
+// medida contada en varios sectores vale la foto del último conteo.
 
 // SectorDelInventario es un sector con cuánto se contó.
 type SectorDelInventario struct {
@@ -366,9 +373,13 @@ func (s *Servicio) Contar(ctx context.Context, ses *auth.Sesion, inventario, sec
 			_, err := tx.Exec(ctx, `DELETE FROM inventario_conteos WHERE sector_id = $1 AND variant_id = $2`, sector, variante)
 			return err
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO inventario_conteos (inventario_id, sector_id, variant_id, cantidad, contado_por)
-			VALUES ($1, $2, $3, $4::numeric, $5)
-			ON CONFLICT (sector_id, variant_id) DO UPDATE SET cantidad = excluded.cantidad, contado_por = excluded.contado_por, updated_at = now()`,
+		// Con el galpón de este momento: es contra lo que se compara al cerrar.
+		_, err := tx.Exec(ctx, `INSERT INTO inventario_conteos (inventario_id, sector_id, variant_id, cantidad, contado_por, galpon_al_contar)
+			VALUES ($1, $2, $3, $4::numeric, $5,
+			        (SELECT coalesce((SELECT qty FROM inventory WHERE variant_id = $3 AND branch_id = i.branch_id), 0) - `+
+			fmt.Sprintf(enRepartoSinRemito, "$3", "i.branch_id")+` FROM inventarios i WHERE i.id = $1))
+			ON CONFLICT (sector_id, variant_id) DO UPDATE SET cantidad = excluded.cantidad, contado_por = excluded.contado_por,
+			  galpon_al_contar = excluded.galpon_al_contar, updated_at = now()`,
 			inventario, sector, variante, jsmath.Texto(*cantidad), ses.UserID)
 		return err
 	})
@@ -411,12 +422,13 @@ func (s *Servicio) TerminarSector(ctx context.Context, ses *auth.Sesion, inventa
 var consultaDiferencias = `
 	WITH contado AS (
 	  SELECT k.variant_id, sum(k.cantidad)::float8 AS cantidad,
-	         string_agg(x.nombre || ' ' || trim_scale(k.cantidad)::text, ' · ' ORDER BY x.orden, x.nombre) AS sectores
+	         string_agg(x.nombre || ' ' || trim_scale(k.cantidad)::text, ' · ' ORDER BY x.orden, x.nombre) AS sectores,
+	         (array_agg(k.galpon_al_contar ORDER BY k.updated_at DESC, k.id DESC))[1] AS foto
 	  FROM inventario_conteos k JOIN inventario_sectores x ON x.id = k.sector_id
 	  WHERE k.inventario_id = $1 GROUP BY k.variant_id
 	)
 	SELECT c.variant_id::text, p.name, v.label, v.sku, p.unit::text,
-	       (coalesce(inv.qty, 0) - ` + fmt.Sprintf(enRepartoSinRemito, "c.variant_id", "$2") + `)::float8, c.cantidad, c.sectores
+	       coalesce(c.foto, coalesce(inv.qty, 0) - ` + fmt.Sprintf(enRepartoSinRemito, "c.variant_id", "$2") + `)::float8, c.cantidad, c.sectores
 	FROM contado c JOIN product_variants v ON v.id = c.variant_id JOIN products p ON p.id = v.product_id
 	LEFT JOIN inventory inv ON inv.variant_id = c.variant_id AND inv.branch_id = $2
 	ORDER BY p.name, v.label`
@@ -493,15 +505,18 @@ func (s *Servicio) CerrarInventario(ctx context.Context, ses *auth.Sesion, inven
 		type contada struct {
 			variante string
 			cantidad float64
+			foto     *float64
 		}
-		filas, err := tx.Query(ctx, `SELECT variant_id::text, sum(cantidad)::float8 FROM inventario_conteos WHERE inventario_id = $1
+		filas, err := tx.Query(ctx, `SELECT variant_id::text, sum(cantidad)::float8,
+			  ((array_agg(galpon_al_contar ORDER BY updated_at DESC, id DESC))[1])::float8
+			FROM inventario_conteos WHERE inventario_id = $1
 			GROUP BY variant_id ORDER BY variant_id`, inventario)
 		if err != nil {
 			return err
 		}
 		lista, err := pgx.CollectRows(filas, func(r pgx.CollectableRow) (contada, error) {
 			var c contada
-			err := r.Scan(&c.variante, &c.cantidad)
+			err := r.Scan(&c.variante, &c.cantidad, &c.foto)
 			return c, err
 		})
 		if err != nil {
@@ -527,7 +542,17 @@ func (s *Servicio) CerrarInventario(ctx context.Context, ses *auth.Sesion, inven
 				return err
 			}
 			contado := Cantidad(c.cantidad)
-			delta := Cantidad(contado - Cantidad(previo-reparto))
+			galpon := Cantidad(previo - reparto)
+			if c.foto != nil {
+				galpon = Cantidad(*c.foto)
+			}
+			delta := Cantidad(contado - galpon)
+			// Lo que salió desde el conteo puede dejar el ajuste por debajo
+			// de cero (contaron de menos y después se vendió): el físico no
+			// baja de cero.
+			if previo+delta < 0 {
+				delta = Cantidad(-previo)
+			}
 			if delta == 0 {
 				continue
 			}

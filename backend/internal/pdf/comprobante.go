@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 )
 
@@ -368,11 +369,11 @@ func Comprobante(d DatosComprobante, _ time.Time) ([]byte, error) {
 		renglonesUnidad := len(Renglones(unidad, Helvetica, 8, anchoUnidad))
 		espacio(maximo(maximo(float64(renglones)*8.5*1.35, float64(renglonesUnidad)*10), 12)+4, true)
 		alto := h.EscribirParrafo(item.Descripcion, Parrafo{Opciones: Opciones{X: Margen, Y: cursor, Tamano: 8.5}, Ancho: anchoDescripcion})
-		h.EscribirNumero(numeroJS(num(item.Cantidad)), Opciones{X: colCantidad, Y: cursor, Tamano: 8.5, Fuente: Mono, Derecha: true}, anchoCantidad)
+		h.EscribirNumero(formato.Cantidad(num(item.Cantidad)), Opciones{X: colCantidad, Y: cursor, Tamano: 8.5, Fuente: Mono, Derecha: true}, anchoCantidad)
 		alto = maximo(alto, h.EscribirParrafo(unidad, Parrafo{Opciones: Opciones{X: colUnidad, Y: cursor, Tamano: 8, Derecha: true}, Ancho: anchoUnidad, Interlineado: 10}))
 		h.EscribirNumero(precioImpreso(item, discrimina, decimales), Opciones{X: colPrecio, Y: cursor, Tamano: 8.5, Fuente: Mono, Derecha: true}, anchoPrecio)
 		if discrimina {
-			h.EscribirNumero(numeroJS(num(item.AlicuotaIva))+"%", Opciones{X: colIva, Y: cursor, Tamano: 8, Derecha: true}, anchoIva)
+			h.EscribirNumero(formato.Cantidad(num(item.AlicuotaIva))+"%", Opciones{X: colIva, Y: cursor, Tamano: 8, Derecha: true}, anchoIva)
 		}
 		subtotal := item.Subtotal
 		if discrimina && item.Neto != "" {
@@ -409,7 +410,7 @@ func Comprobante(d DatosComprobante, _ time.Time) ([]byte, error) {
 		totales = append(totales, [2]string{"Exento", Moneda2De(c.Exento)})
 	}
 	for _, t := range c.Tributos {
-		totales = append(totales, [2]string{t.Descripcion + " " + numeroJS(num(t.Alicuota)) + "%", Moneda2De(t.Importe)})
+		totales = append(totales, [2]string{t.Descripcion + " " + formato.Cantidad(num(t.Alicuota)) + "%", Moneda2De(t.Importe)})
 	}
 	// Los totales van juntos (y con la leyenda de transparencia, si la hay):
 	// partirlos entre dos hojas confunde.

@@ -225,3 +225,36 @@ func VueltaDelViaje(ctx context.Context, tx pgx.Tx, pedido, remito, numero strin
 	// listo» otra vez confunde.
 	return pasarA(ctx, tx, pedido, antes, nota, usuario, false)
 }
+
+// CerrarSiNoQuedaNada da por entregado el pedido que ya se llevó una parte
+// (tiene un remito vivo) y al que no le queda nada por retirar, como hace el
+// remito que se lleva lo último. Lo llama la devolución de lo que quedaba
+// en acopio (recorrido del 31/12): el cliente retiraba una parte, el resto
+// se devolvía, y el pedido seguía «Listo para retirar» sin nada que
+// retirar, en la cola del depósito y en «otros acopios» del cliente. Sin
+// remito (no se llevó nada) o con un corte sin terminar queda como está.
+// Quien llama tiene la fila del pedido bloqueada.
+func CerrarSiNoQuedaNada(ctx context.Context, tx pgx.Tx, pedido, nota string, usuario *string) (bool, error) {
+	var estado string
+	var seLlevo bool
+	if err := tx.QueryRow(ctx, `
+		SELECT o.estado::text, EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.estado <> 'anulada')
+		FROM orders o WHERE o.id = $1`, pedido).Scan(&estado, &seLlevo); err != nil {
+		return false, err
+	}
+	if !seLlevo || (estado != "pendiente" && estado != "preparando" && estado != "listo") {
+		return false, nil
+	}
+	saldo, err := SaldoDeAcopio(ctx, tx, pedido)
+	if err != nil || len(SoloPendientes(saldo)) > 0 {
+		return false, err
+	}
+	if cortes, err := CortesSinTerminar(ctx, tx, pedido); err != nil || len(cortes) > 0 {
+		return false, err
+	}
+	nota, err = notaSinCobrar(ctx, tx, pedido, nota)
+	if err != nil {
+		return false, err
+	}
+	return true, pasarA(ctx, tx, pedido, "entregado", nota, usuario, false)
+}

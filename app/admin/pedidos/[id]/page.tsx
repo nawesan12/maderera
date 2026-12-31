@@ -457,7 +457,7 @@ export default async function FichaPedidoPage({
             {pedido.quoteId && pedido.numeroPresupuesto && puedeEntrar("/admin/presupuestos", usuario.staffRole) && (
               <>
                 {" · del presupuesto "}
-                <Link href={`/admin/presupuestos/${pedido.quoteId}`} className="tabular text-acento-texto hover:underline">
+                <Link href={`/admin/presupuestos/${pedido.quoteId}`} className="tabular whitespace-nowrap text-acento-texto hover:underline">
                   {pedido.numeroPresupuesto}
                 </Link>
               </>
@@ -472,6 +472,8 @@ export default async function FichaPedidoPage({
                 numero={pedido.numero}
                 cobrado={pedido.estadoPago === "pagado"}
                 recibos={pedido.recibos.filter((r) => r.estado !== "anulado").map((r) => r.numero)}
+                remitos={remitos.filter((r) => r.estado !== "anulada").map((r) => r.numero)}
+                devolvible={devolvible}
                 customerId={pedido.customerId}
                 manejaPlata={manejaPlata}
                 cortesEnCola={cortes.filter((c) => c.estado === "en-cola").map((c) => c.numero)}

@@ -110,9 +110,9 @@ func (s *Servicio) CrearPresupuestoConClave(ctx context.Context, ses *auth.Sesio
 		for i, l := range alta.Lineas {
 			x := alta.Items[i]
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO quote_items (quote_id, variant_id, descripcion, unidad, cantidad, precio_unitario, subtotal, orden, precio_lista)
-				VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7::numeric, $8, $9::numeric)`,
-				id, l.VariantID, l.Descripcion, l.Unidad, x.Cantidad, x.PrecioUnitario, x.Subtotal, i, fijo2ONulo(listas[i])); err != nil {
+				INSERT INTO quote_items (quote_id, variant_id, descripcion, unidad, cantidad, precio_unitario, subtotal, orden, precio_lista, presentacion)
+				VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7::numeric, $8, $9::numeric, $10)`,
+				id, l.VariantID, l.Descripcion, l.Unidad, x.Cantidad, x.PrecioUnitario, x.Subtotal, i, fijo2ONulo(listas[i]), l.Presentacion); err != nil {
 				return err
 			}
 		}
@@ -163,7 +163,7 @@ func listasAlEmitir(ctx context.Context, tx pgx.Tx, cliente *string, lineas []Li
 	}
 	r := make([]precios.RenglonConVariante, len(lineas))
 	for i, l := range lineas {
-		r[i] = precios.RenglonConVariante{VariantID: l.VariantID}
+		r[i] = precios.RenglonConVariante{VariantID: l.VariantID, Presentacion: l.Presentacion}
 	}
 	return precios.PreciosDeLista(ctx, tx, r, lista)
 }
@@ -225,9 +225,9 @@ func (s *Servicio) EditarPresupuesto(ctx context.Context, ses *auth.Sesion, id s
 		for i, l := range alta.Lineas {
 			x := alta.Items[i]
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO quote_items (quote_id, variant_id, descripcion, unidad, cantidad, precio_unitario, subtotal, orden, precio_lista)
-				VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7::numeric, $8, $9::numeric)`,
-				id, l.VariantID, l.Descripcion, l.Unidad, x.Cantidad, x.PrecioUnitario, x.Subtotal, i, fijo2ONulo(listas[i])); err != nil {
+				INSERT INTO quote_items (quote_id, variant_id, descripcion, unidad, cantidad, precio_unitario, subtotal, orden, precio_lista, presentacion)
+				VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7::numeric, $8, $9::numeric, $10)`,
+				id, l.VariantID, l.Descripcion, l.Unidad, x.Cantidad, x.PrecioUnitario, x.Subtotal, i, fijo2ONulo(listas[i]), l.Presentacion); err != nil {
 				return err
 			}
 		}

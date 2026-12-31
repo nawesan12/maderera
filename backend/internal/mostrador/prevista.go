@@ -139,7 +139,7 @@ func (s *Servicio) Prever(ctx context.Context, pedido string) (PrevistaDeAnulaci
 		return p, err
 	}
 	if conRetiro {
-		no("Esta venta ya tiene retiros con remito. Anulá o revisá las entregas desde la ficha del pedido.")
+		no("Ya salió mercadería con remito: lo que queda por retirar se devuelve con «Devolver», y para anular toda la venta primero se anula el remito en «Entregas y acopio».")
 	}
 	var fid, fnum, ftipo string
 	var sinCAE bool

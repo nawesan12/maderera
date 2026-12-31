@@ -128,7 +128,7 @@ async function CuentaConSesion({
         )}
 
         {(!titular || cuentas.length > 1) && (
-          <CuentaQueMira cuentas={cuentas} textos={resolver(tx.t, PERSONAS_CUENTA)} />
+          <CuentaQueMira cuentas={cuentas} permisos={permisos} textos={resolver(tx.t, PERSONAS_CUENTA)} />
         )}
 
         {/* Hasta confirmar el correo, lo que compró sin cuenta con él no

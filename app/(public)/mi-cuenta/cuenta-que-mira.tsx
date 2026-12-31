@@ -1,5 +1,5 @@
-import { Building2, ChevronDown } from "lucide-react";
-import type { CuentaDeLaSesion } from "@/lib/dal/cuenta";
+import { Building2, ChevronDown, Lock } from "lucide-react";
+import type { CuentaDeLaSesion, PermisosDeLaCuenta } from "@/lib/dal/cuenta";
 import type { TextosDe } from "@/lib/sitio/editables/catalogo";
 import type { PERSONAS_CUENTA } from "@/lib/sitio/editables/cuenta";
 import { elegirCuenta } from "./actions";
@@ -13,9 +13,12 @@ import { elegirCuenta } from "./actions";
  */
 export function CuentaQueMira({
   cuentas,
+  permisos,
   textos: t,
 }: {
   cuentas: CuentaDeLaSesion[];
+  /** Lo que la persona puede en la cuenta elegida: sin precios o sin pedir, se le dice por qué no ve. */
+  permisos: PermisosDeLaCuenta;
   textos: TextosDe<typeof PERSONAS_CUENTA>;
 }) {
   const actual = cuentas.find((c) => c.elegida) ?? cuentas[0];
@@ -32,6 +35,14 @@ export function CuentaQueMira({
           {t.cuentaDe.split("{cuenta}")[1] ?? ""}
         </span>
       </p>
+      {/* Sin esto, a quien le sacaron los precios el portal le parecía roto:
+          pedidos sin importes y pantallas que faltan. */}
+      {(!permisos.precios || !permisos.pedidos) && (
+        <p className="mt-2 flex items-start gap-2 text-[15px] text-texto-2">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-texto-3" aria-hidden="true" />
+          <span>{(permisos.precios ? t.sinPedidos : t.sinPrecios).replace("{cuenta}", actual.nombre)}</span>
+        </p>
+      )}
       {otras.length > 0 && (
         <details className="group mt-3">
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-linea px-4 text-base font-medium transition-colors hover:bg-hundida [&::-webkit-details-marker]:hidden">

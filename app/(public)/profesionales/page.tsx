@@ -314,7 +314,7 @@ export default async function ProfesionalesPage() {
               </h2>
               <Link
                 href="/eventos"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-orange-dark hover:underline"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-orange-dark hover:underline"
               >
                 {tx.t("profesionales.capacitaciones.todas")}
                 <ArrowRight className="h-4 w-4" />

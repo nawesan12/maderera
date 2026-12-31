@@ -606,6 +606,13 @@ export interface EstadoCobroDeCuenta {
  * (cobros.EmitirRecibo en Go, la única forma de registrar un pago). El aviso
  * al cliente lo encola Go en la misma transacción.
  */
+/** Un número de un campo oculto, o nada si no vino o no se lee. */
+function numeroDelCampo(v: FormDataEntryValue | null): number | undefined {
+  if (typeof v !== "string" || v.trim() === "") return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 export async function cobrarCuentaEnMostrador(
   _previo: EstadoCobroDeCuenta,
   formData: FormData,
@@ -618,6 +625,7 @@ export async function cobrarCuentaEnMostrador(
       branchId,
       partes: (formData.get("partes") as string | null) ?? "",
       clave: (formData.get("clave") as string | null) || undefined,
+      debeVisto: numeroDelCampo(formData.get("debeVisto")),
     },
   });
   if (!r.data) return error(r);

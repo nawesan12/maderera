@@ -111,6 +111,13 @@ func (s *Servicio) CobrarACliente(ctx context.Context, ses *auth.Sesion, cliente
 // arqueo», así que la plata quedaba en el recibo y en ningún cajón. Ahora
 // pide abrir la caja antes, como el cobro desde el pedido.
 func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, cliente, pedido, concepto, partesCrudas, clave, sucursal string) (ResultadoDeCobro, error) {
+	return s.CobrarAClienteViendo(ctx, ses, cliente, pedido, concepto, partesCrudas, clave, sucursal, nil)
+}
+
+// CobrarAClienteViendo es CobrarAClienteEn con lo que debía el cliente al
+// abrir el cobro (Cobro.DebeVisto): sin pedido, el segundo de dos cobros a
+// la vez de la misma deuda no la cobra otra vez.
+func (s *Servicio) CobrarAClienteViendo(ctx context.Context, ses *auth.Sesion, cliente, pedido, concepto, partesCrudas, clave, sucursal string, debeVisto *float64) (ResultadoDeCobro, error) {
 	if !plataforma.UUIDValido(cliente) || (pedido != "" && !plataforma.UUIDValido(pedido)) || plataforma.LargoJS(strings.TrimSpace(concepto)) > 200 {
 		return ResultadoDeCobro{}, plataforma.Invalido(map[string]string{"customerId": "Falta el cliente."})
 	}
@@ -193,6 +200,9 @@ func (s *Servicio) CobrarAClienteEn(ctx context.Context, ses *auth.Sesion, clien
 			}
 		}
 		c := Cobro{CustomerID: &cliente, Origen: "panel", Partes: partes, Caja: &Caja{Buscar: true}, UsuarioID: &ses.UserID, Clave: clave}
+		if pedido == "" {
+			c.DebeVisto = debeVisto
+		}
 		if hayEfectivo(partes) {
 			var donde *string
 			if p != nil && p.BranchID != nil {

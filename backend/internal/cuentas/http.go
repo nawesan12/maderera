@@ -386,7 +386,7 @@ func (a *API) CobrarACliente(ctx context.Context, r cuentasapi.CobrarAClienteReq
 	if err != nil {
 		return nil, err
 	}
-	v, err := a.cobros.CobrarAClienteEn(ctx, ses, r.Id, texto(r.Body.OrderId), texto(r.Body.Concepto), r.Body.Partes, texto(r.Body.Clave), texto(r.Body.BranchId))
+	v, err := a.cobros.CobrarAClienteViendo(ctx, ses, r.Id, texto(r.Body.OrderId), texto(r.Body.Concepto), r.Body.Partes, texto(r.Body.Clave), texto(r.Body.BranchId), r.Body.DebeVisto)
 	return ok(v), err
 }
 

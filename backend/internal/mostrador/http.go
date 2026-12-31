@@ -680,7 +680,7 @@ func (a *API) CobrarCuentaEnMostrador(ctx context.Context, r mostradorapi.Cobrar
 	if r.Body.Clave != nil {
 		clave = *r.Body.Clave
 	}
-	v, err := a.s.CobrarCuenta(ctx, ses, r.Id, r.Body.BranchId, r.Body.Partes, clave)
+	v, err := a.s.CobrarCuenta(ctx, ses, r.Id, r.Body.BranchId, r.Body.Partes, clave, r.Body.DebeVisto)
 	if err != nil {
 		return nil, comoProblema(err)
 	}

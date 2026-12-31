@@ -1623,6 +1623,11 @@ export interface operations {
                     branchId?: string;
                     /** @description la del intento, generada al abrir el cobro: un reintento devuelve el mismo recibo */
                     clave?: string;
+                    /**
+                     * Format: double
+                     * @description sin pedido, lo que debía al abrir el cobro: si mientras tanto otro cobró, no se cobra otra vez
+                     */
+                    debeVisto?: number;
                 };
             };
         };

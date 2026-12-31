@@ -273,6 +273,7 @@ paths:
                 partes: { type: string, description: "el JSON de las partes, como lo arma el formulario" }
                 branchId: { type: string, description: "la sucursal donde entra el efectivo (sin caja abierta se pide abrirla)" }
                 clave: { type: string, maxLength: 64, description: "la del intento, generada al abrir el cobro: un reintento devuelve el mismo recibo" }
+                debeVisto: { type: number, format: double, description: "sin pedido, lo que debía al abrir el cobro: si mientras tanto otro cobró, no se cobra otra vez" }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "422": { $ref: "#/components/responses/Problema" }

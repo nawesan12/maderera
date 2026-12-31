@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/numeracion"
 	"mjbj/internal/reglas"
@@ -73,6 +74,11 @@ type Cobro struct {
 	// la cuenta queda a favor, sin destino, y no es seña de ningún pedido
 	// abierto (receipts.a_favor, cobros.LoQueQuedaAFavor).
 	DejaAFavor bool
+	// DebeVisto es lo que debía el cliente cuando se abrió el cobro de su
+	// cuenta (sin pedido), si la pantalla lo manda. Con eso, el segundo de
+	// dos que cobran la misma deuda a la vez no la cobra otra vez entera
+	// (DeudaQueCambio).
+	DebeVisto *float64
 }
 
 // ReciboEmitido es lo que devuelve EmitirRecibo.
@@ -188,6 +194,11 @@ func EmitirRecibo(ctx context.Context, tx pgx.Tx, c Cobro) (ReciboEmitido, error
 		}
 		h := huella(c)
 		marca = &h
+	}
+	if c.DebeVisto != nil && c.CustomerID != nil && c.OrderID == nil {
+		if err := DeudaQueCambio(ctx, tx, *c.CustomerID, *c.DebeVisto, total); err != nil {
+			return ReciboEmitido{}, err
+		}
 	}
 
 	recibidoDe := strings.TrimSpace(c.RecibidoDe)
@@ -602,6 +613,36 @@ func sacarElEfectivoDelTurno(ctx context.Context, tx pgx.Tx, recibo, numero, mot
 		VALUES ($1, 'devolucion', $2::numeric, $3, $4)`,
 		turno, jsmath.Fijo2(-monto), "Anulación del recibo "+numero+": "+motivo, usuario)
 	return err
+}
+
+// DeudaQueCambio frena el cobro de una cuenta que, mientras se abría el
+// diálogo, otro ya cobró: dos vendedores con «Debe $ 1.515.900» en pantalla
+// cobraban los dos el total, y el cliente quedaba con $ 1.515.900 a favor y
+// la caja esperando el doble de efectivo (recorrido del mostrador, 31/12).
+//
+// Toma la fila del cliente antes de contar (candado primero, cuenta
+// después: progreso.md, 22/12), así el segundo ve lo que hizo el primero.
+// Solo frena si la deuda bajó desde que se vio y lo que se cobra ahora pasa
+// lo que queda: dos cobros parciales que entran juntos salen los dos, y lo
+// de más que se confirmó con la deuda a la vista sigue quedando a favor.
+func DeudaQueCambio(ctx context.Context, tx pgx.Tx, cliente string, debeVisto, total float64) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM customers WHERE id = $1 FOR NO KEY UPDATE`, cliente); err != nil {
+		return err
+	}
+	saldo, err := sqlc.New(tx).SaldoDeCliente(ctx, cliente)
+	if err != nil {
+		return err
+	}
+	// Con saldo a favor, la pantalla muestra «debe $ 0»: se compara lo que se
+	// debe, no el saldo (un cliente a favor que deja más no se frena).
+	debe := max(saldo, 0)
+	if debe >= max(debeVisto, 0)-0.005 || total <= debe+0.005 {
+		return nil
+	}
+	if debe <= 0.005 {
+		return errCobro("Mientras tanto otro cobró esta cuenta: ya no debe nada. Cerrá y fijate en sus movimientos antes de cobrar.")
+	}
+	return errCobro("Mientras tanto otro cobró parte de esta cuenta: ahora debe " + formato.Importe(debe) + ". Cerrá y volvé a abrir el cobro.")
 }
 
 // primeraEnMinuscula: «Cobro del pedido PED-1» → «cobro del pedido PED-1».

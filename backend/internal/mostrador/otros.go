@@ -212,7 +212,10 @@ type CobroDeCuenta struct {
 // cobros.EmitirRecibo (la única forma de registrar un pago): el efectivo
 // entra al turno abierto de la sucursal; sin turno, no se cobra efectivo.
 // La clave del intento hace repetible el cobro (cobros.Cobro.Clave).
-func (s *Servicio) CobrarCuenta(ctx context.Context, ses *auth.Sesion, cliente, sucursal, partesCrudas, clave string) (CobroDeCuenta, error) {
+//
+// debeVisto es lo que debía al abrir el diálogo (cobros.Cobro.DebeVisto):
+// dos vendedores que cobran la misma deuda a la vez no la cobran dos veces.
+func (s *Servicio) CobrarCuenta(ctx context.Context, ses *auth.Sesion, cliente, sucursal, partesCrudas, clave string, debeVisto *float64) (CobroDeCuenta, error) {
 	if !plataforma.UUIDValido(cliente) || !plataforma.UUIDValido(sucursal) {
 		return CobroDeCuenta{}, rechazo("Falta el cliente.")
 	}
@@ -245,7 +248,7 @@ func (s *Servicio) CobrarCuenta(ctx context.Context, ses *auth.Sesion, cliente, 
 		concepto := "Pago de cuenta corriente"
 		if r, err = cobros.EmitirRecibo(ctx, tx, cobros.Cobro{
 			CustomerID: &cliente, BranchID: &sucursal, Origen: "mostrador", Concepto: &concepto,
-			Partes: partes, Caja: c, UsuarioID: &ses.UserID, Clave: clave,
+			Partes: partes, Caja: c, UsuarioID: &ses.UserID, Clave: clave, DebeVisto: debeVisto,
 		}); err != nil {
 			return err
 		}

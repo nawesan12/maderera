@@ -57,6 +57,12 @@ function sinCobrar(p: Problema | undefined): EstadoCobro {
 
 const campo = (formData: FormData, nombre: string) => (formData.get(nombre) as string | null) || undefined;
 
+function numeroDelCampo(v: string | undefined): number | undefined {
+  if (v === undefined || v.trim() === "") return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 /**
  * Registra lo que pagó un cliente y emite el recibo. Con `orderId` es el cobro
  * de un pedido a cuenta corriente: si alcanza a cubrirlo, el pedido queda
@@ -73,6 +79,7 @@ export async function registrarCobroDeCliente(_previo: EstadoCobro, formData: Fo
       concepto: campo(formData, "concepto"),
       clave: campo(formData, "clave"),
       branchId: campo(formData, "branchId"),
+      debeVisto: numeroDelCampo(campo(formData, "debeVisto")),
     },
   });
   // Sin caja abierta, el efectivo no se cobra: Go dice qué caja abrir y el

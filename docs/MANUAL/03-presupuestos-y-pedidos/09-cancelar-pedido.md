@@ -17,7 +17,7 @@ para: admin, vendedor
 
 4. Si ya se cobró, primero anulá el recibo: tocá **Ir al recibo** (sin cliente) o **Ir a la ficha del cliente**, y después cancelá.
 
-5. Si el cliente ya se llevó una parte (un acopio con remito), no se cancela: lo que queda por retirar se devuelve con **Devolver**, con la plata de la caja, por el banco o a favor en su cuenta. Sin nada por retirar, el pedido queda **Retirado**.
+5. Si el cliente ya se llevó una parte, no se cancela: lo que queda se devuelve con **Devolver**, en efectivo, por el banco o a favor. El pedido queda **Retirado**.
 
 6. Si el pedido tenía un corte en la cola del taller, se anula con el pedido. Si está en la máquina, volvelo a la cola desde el taller y después cancelá.
 

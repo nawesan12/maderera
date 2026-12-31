@@ -76,8 +76,10 @@ func (s *Servicio) Vigente(ctx context.Context, ses *auth.Sesion) (Lista, error)
 		return general, err
 	}
 	// La ficha de la cuenta para la que actúa (auth/cuenta.go): la suya, o la
-	// de quien lo invitó si le deja ver sus precios. Sin permiso, la general,
-	// como el público.
+	// de quien lo invitó si le deja ver sus precios. Sin permiso, o con la
+	// ficha dada de baja (decisión de Nahuel, 31/12/2026: cerró o dejó de
+	// comprar, y la lista del gremio ya no le toca), la general, como el
+	// público.
 	cuenta, err := auth.CuentaDe(ctx, s.pool, ses)
 	if err != nil {
 		return Lista{}, err

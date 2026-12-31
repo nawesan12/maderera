@@ -68,3 +68,49 @@ func TestLaFichaMandaSobreLaListaDelPerfil(t *testing.T) {
 		t.Fatalf("sin cuenta: %+v %v", l, err)
 	}
 }
+
+// Decisión de Nahuel (31/12/2026): un cliente dado de baja ve la lista
+// general en el sitio (y en el carrito, que pide la misma lista), él y las
+// personas de su cuenta. Volver a activarlo le devuelve la suya.
+func TestElDadoDeBajaVeLaGeneral(t *testing.T) {
+	pool := pruebas.Base(t)
+	ctx := context.Background()
+	s := Nuevo(pool)
+	uno := func(sql string, args ...any) string {
+		t.Helper()
+		var v string
+		if err := pool.QueryRow(ctx, sql, args...).Scan(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	general := uno(`insert into price_lists (slug, name, is_default) values ('general-b', 'General', true) returning id::text`)
+	pro := uno(`insert into price_lists (slug, name) values ('pro-b', 'Profesional') returning id::text`)
+	uno(`insert into "user" (id, name, email, email_verified, created_at, updated_at)
+		values ('u-baja', 'Rita', 'rita@baja.test', true, now(), now()), ('u-emp-baja', 'Juan', 'juan@baja.test', true, now(), now()) returning id`)
+	ficha := uno(`insert into customers (nombre, user_id, tipo, price_list_id) values ('Rita', 'u-baja', 'profesional', $1) returning id::text`, pro)
+	uno(`insert into customer_people (customer_id, user_id, ver_precios, aceptada_at) values ($1, 'u-emp-baja', true, now()) returning id::text`, ficha)
+	lista := func(usuario string) string {
+		t.Helper()
+		// Con la lista en el perfil también: no la rescata.
+		l, err := s.Vigente(ctx, &auth.Sesion{UserID: usuario, ListaPrecio: &pro})
+		if err != nil || l.ID == nil {
+			t.Fatalf("%+v %v", l, err)
+		}
+		return *l.ID
+	}
+	if lista("u-baja") != pro || lista("u-emp-baja") != pro {
+		t.Fatal("activo, ve la suya")
+	}
+	uno(`update customers set baja_at = now(), estado = 'inactivo' where id = $1 returning id::text`, ficha)
+	if got := lista("u-baja"); got != general {
+		t.Fatalf("dado de baja ve %s", got)
+	}
+	if got := lista("u-emp-baja"); got != general {
+		t.Fatalf("su empleado ve %s", got)
+	}
+	uno(`update customers set baja_at = null, estado = 'activo' where id = $1 returning id::text`, ficha)
+	if lista("u-baja") != pro {
+		t.Fatal("reactivado, vuelve a la suya")
+	}
+}

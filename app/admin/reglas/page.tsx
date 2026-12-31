@@ -45,14 +45,9 @@ const SECCIONES: { titulo: string; reglas: Pregunta[] }[] = [
           { valor: "sin_iva", texto: "Sin ningún IVA" },
         ],
       },
-      {
-        clave: "ganancia_descuento",
-        pregunta: "¿Se resta de las ventas el descuento que se le hizo al pedido?",
-        opciones: [
-          { valor: "si", texto: "Sí, se resta" },
-          { valor: "no", texto: "No" },
-        ],
-      },
+      // «¿Se resta de las ventas el descuento?» se retiró el 31/12/2026:
+      // lo vendido es siempre lo cobrado, como en la factura (con «No», el
+      // mostrador y la tienda ya lo restaban y el presupuesto no).
     ],
   },
   {
@@ -404,7 +399,6 @@ const SECCIONES: { titulo: string; reglas: Pregunta[] }[] = [
 /** Lo de arranque de las reglas viejas (00104 y 00141). */
 const ARRANQUE: Record<string, string> = {
   ganancia_gastos: "con_iva",
-  ganancia_descuento: "no",
   anular_compra_con_pagos: "a_cuenta",
   descuento_sin_autorizacion_pct: "5",
 };

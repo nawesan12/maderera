@@ -301,7 +301,10 @@ var interruptores = map[string]string{
 // posibles: una regla con un valor cualquiera haría que el cálculo caiga en
 // el de siempre sin que nadie se entere.
 var reglas = map[string][]string{
-	"ganancia_gastos":         {"con_iva", "sin_iva"},
+	"ganancia_gastos": {"con_iva", "sin_iva"},
+	// Retirada el 31/12/2026 (lo vendido es siempre lo cobrado: ver
+	// reportes.renglonesVendidos). Queda en la lista para que la fila de la
+	// 00104 no aparezca como un ajuste suelto; nadie la lee.
 	"ganancia_descuento":      {"si", "no"},
 	"anular_compra_con_pagos": {"a_cuenta", "bloquear"},
 	// Lo que el mostrador deja de cobrar sin el PIN de un admin (T3,

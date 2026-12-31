@@ -10,8 +10,10 @@ import (
 	"mjbj/internal/pruebas"
 )
 
-// La ganancia sigue las dos reglas del dueño: el descuento del pedido sale de
-// las ventas, y los gastos atados a una factura de compra entran sin IVA.
+// La ganancia sigue la regla del dueño de los gastos (los atados a una
+// factura de compra entran sin IVA), y el descuento del pedido sale siempre
+// de las ventas: lo vendido es lo cobrado (31/12/2026, se retiró la regla
+// ganancia_descuento).
 func TestGananciaSegunLasReglas(t *testing.T) {
 	pool := pruebas.Base(t)
 	ctx := context.Background()
@@ -55,12 +57,11 @@ func TestGananciaSegunLasReglas(t *testing.T) {
 	}
 	// El IVA de la factura A es crédito fiscal: no es gasto (mes simulado,
 	// M2S2-003). El de la B, sí, con la regla de arranque.
-	if r.VentasNetas != 1000 || r.Gastos != 221 || r.Resultado != 279 {
+	if r.VentasNetas != 900 || r.Gastos != 221 || r.Resultado != 179 {
 		t.Fatalf("como siempre: %+v", r)
 	}
 
 	exec(`update site_settings set valor = 'sin_iva' where clave = 'ganancia_gastos'`)
-	exec(`update site_settings set valor = 'si' where clave = 'ganancia_descuento'`)
 	r, _ = s.ResultadoEntre(ctx, desde, hasta, dia(desde), dia(hasta))
 	if r.VentasNetas != 900 || r.Gastos != 200 || r.Resultado != 200 {
 		t.Fatalf("con las reglas: %+v", r)

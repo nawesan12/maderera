@@ -169,19 +169,47 @@ const (
 	// renglonesVendidos son los renglones de cada hecho: los de la venta y,
 	// en negativo, lo que se llevó cada devolución, con el costo congelado
 	// del renglón que vuelve.
-	renglonesVendidos = `(SELECT oi.order_id AS hecho, oi.order_id, oi.variant_id, oi.descripcion, oi.cantidad, oi.subtotal,
-		       oi.costo_unitario, oi.alicuota_iva, false AS devuelto FROM order_items oi WHERE {VENTA}
+	//
+	// **Lo vendido es lo cobrado** (recorrido de reportes, 31/12/2026). El
+	// presupuesto pasado a pedido guarda los renglones a lista y el
+	// descuento por forma de pago aparte, en el pedido; el mostrador y la
+	// tienda lo reparten en los renglones. Sumando renglones crudos, el
+	// 10 % en efectivo de un presupuesto contaba como vendido y como margen,
+	// y «Vendido sin IVA» de Reportes y del Cierre daba más que el libro IVA
+	// (la factura ya lo repartía). Cada renglón de la venta va escalado como
+	// en la factura (facturacion: «lo que se cobró manda»): por lo cobrado
+	// sin el envío sobre lo que suman los renglones del pedido. Con los
+	// renglones ya rebajados el factor es 1. La devolución ya viene neta
+	// (pedidos.netosDeLosRenglones) y la cancelación resta lo que quedaba
+	// de la venta con el mismo factor.
+	renglonesVendidos = `(SELECT oi.order_id AS hecho, oi.order_id, oi.variant_id, oi.descripcion, oi.cantidad,
+		       oi.subtotal * ` + factorCobrado + ` AS subtotal,
+		       oi.costo_unitario, oi.alicuota_iva, false AS devuelto
+		FROM order_items oi JOIN orders ov ON ov.id = oi.order_id
+		LEFT JOIN (SELECT x.order_id, sum(x.subtotal) AS suma FROM order_items x JOIN orders xd ON xd.id = x.order_id AND xd.descuento > 0
+		           WHERE {VENTA_SUMA} GROUP BY 1) r ON r.order_id = oi.order_id
+		WHERE {VENTA}
 		UNION ALL
 		SELECT di.devolucion_id, oi.order_id, oi.variant_id, oi.descripcion, -di.cantidad, -di.importe,
 		       oi.costo_unitario, oi.alicuota_iva, true
 		FROM devolucion_items di JOIN order_items oi ON oi.id = di.order_item_id WHERE {DEVOLUCION}
 		UNION ALL
 		SELECT {HECHO_CANCELACION}, oi.order_id, oi.variant_id, oi.descripcion,
-		       -(oi.cantidad - coalesce(d.cantidad, 0)), -(oi.subtotal - coalesce(d.importe, 0)), oi.costo_unitario, oi.alicuota_iva, true
+		       -(oi.cantidad - coalesce(d.cantidad, 0)), -(oi.subtotal * ` + factorCobrado + ` - coalesce(d.importe, 0)),
+		       oi.costo_unitario, oi.alicuota_iva, true
 		FROM orders oc JOIN order_items oi ON oi.order_id = oc.id
+		JOIN orders ov ON ov.id = oc.id
+		LEFT JOIN LATERAL (SELECT sum(x.subtotal) AS suma FROM order_items x WHERE x.order_id = oc.id AND oc.descuento > 0) r ON true
 		LEFT JOIN LATERAL (SELECT sum(di.cantidad) AS cantidad, sum(di.importe) AS importe FROM devolucion_items di
 		                   WHERE di.order_item_id = oi.id) d ON true
 		WHERE {CANCELADA_DESPUES} AND {CANCELACION})`
+	// factorCobrado lleva el renglón oi a lo cobrado del pedido ov sin el
+	// envío, como la factura; r.suma es lo que suman los renglones del
+	// pedido. Solo un pedido con descuento puede tener los renglones por
+	// encima de lo cobrado, y la suma se arma solo para esos (con una
+	// ventana sobre todos, el reporte del año tardaba el doble).
+	factorCobrado = `(CASE WHEN ov.descuento > 0 AND r.suma > 0 AND abs((ov.total - ov.costo_envio) - r.suma) > 0.005
+		             THEN (ov.total - ov.costo_envio) / r.suma ELSE 1 END)`
 	costoConocido    = `oi.costo_unitario > 0`
 	netoDelRenglon   = `oi.subtotal / (1 + coalesce(oi.alicuota_iva, 21) / 100)`
 	costoDelRenglon  = `oi.cantidad * oi.costo_unitario`
@@ -266,7 +294,7 @@ func renglonesDe(en string) string {
 	// La parte de las cancelaciones lee orders como «oc»: así el hecho de
 	// afuera puede seguir llamándose «o» (renglonesDelHecho).
 	enOc := func(f string) string { return strings.ReplaceAll(f, "o.", "oc.") }
-	return strings.NewReplacer("{VENTA}", cond("oi.order_id"), "{DEVOLUCION}", cond("di.devolucion_id"),
+	return strings.NewReplacer("{VENTA}", cond("oi.order_id"), "{VENTA_SUMA}", cond("x.order_id"), "{DEVOLUCION}", cond("di.devolucion_id"),
 		"{CANCELACION}", cond(enOc(hechoDeLaCancelacion)), "{HECHO_CANCELACION}", enOc(hechoDeLaCancelacion),
 		"{CANCELADA_DESPUES}", enOc(canceladaDespues)).Replace(renglonesVendidos)
 }

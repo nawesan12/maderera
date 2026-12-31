@@ -555,12 +555,13 @@ func TestCierreVendidoPorFactura(t *testing.T) {
 	if r.Ventas.Cantidad != 1 || r.Ventas.Neto != 1000 {
 		t.Errorf("facturado neto: %+v", r.Ventas)
 	}
-	// Con la regla del descuento, las partes siguen sumando el resultado.
-	e.exec(t, `update site_settings set valor = 'si' where clave = 'ganancia_descuento'`)
-	e.exec(t, `update orders set subtotal = 1210, total = 1089 where id = $1`, facturado)
+	// Con un descuento afuera de los renglones (el presupuesto pasado a
+	// pedido), lo vendido es lo cobrado y las partes siguen sumando el
+	// resultado (recorrido de reportes, 31/12: lo vendido es lo cobrado).
+	e.exec(t, `update orders set subtotal = 1210, descuento = 121, total = 1089 where id = $1`, facturado)
 	_, cuerpo, _ = pedir(t, adm, e.u+"cierre/resumen?periodo=2026-10")
 	_ = json.Unmarshal([]byte(cuerpo), &r)
-	if v := r.Vendido; v.Total != r.Resultado.Actual.VentasNetas || v.Total != 3800 || !r.Resultado.Actual.ConDescuento ||
+	if v := r.Vendido; v.Total != r.Resultado.Actual.VentasNetas || v.Total != 3800 || r.Resultado.Actual.ConDescuento ||
 		jsmath.Redondear2(v.Facturado.Total+v.SinCae.Total+v.Interno.Total+v.SinFactura.Total) != v.Total {
 		t.Errorf("con descuento: %+v %+v", v, r.Resultado.Actual)
 	}

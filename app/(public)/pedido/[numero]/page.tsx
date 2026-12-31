@@ -99,9 +99,10 @@ async function Seguimiento({
   searchParams,
 }: {
   numero: string;
-  searchParams: Promise<{ t?: string }>;
+  searchParams: Promise<{ t?: string; payment_id?: string }>;
 }) {
-  const { t } = await searchParams;
+  // payment_id: la vuelta de Mercado Pago (pagos.CobroDePedidoAlVolver).
+  const { t, payment_id: pagoAlVolver } = await searchParams;
 
   // La consulta vive en el DAL, con el control de acceso adentro. Antes estaba
   // suelta acá y filtraba solo por número, que es consecutivo: alcanzaba con
@@ -116,7 +117,7 @@ async function Seguimiento({
   const txSeguimiento = resolver(tx.t, SEGUIMIENTO);
   const [sesion, estadoDelCobro, banco, whatsapp, sucursal, numeroDeWhatsapp] = await Promise.all([
     getSession(),
-    cobroDelPedido(pedido.numero, t),
+    cobroDelPedido(pedido.numero, t, typeof pagoAlVolver === "string" ? pagoAlVolver : undefined),
     datosParaTransferir(),
     // Con el número puesto: es lo primero que se le pregunta a quien
     // escribe. Antes se le sumaba un segundo «?text=» al enlace.

@@ -119,7 +119,7 @@ func (a *API) PagarPedido(ctx context.Context, r pagosapi.PagarPedidoRequestObje
 }
 
 func (a *API) CobroDelPedido(ctx context.Context, r pagosapi.CobroDelPedidoRequestObject) (pagosapi.CobroDelPedidoResponseObject, error) {
-	c, puede, err := a.s.CobroDePedido(ctx, r.Numero, valor(r.Params.T), auth.DeContexto(ctx))
+	c, puede, err := a.s.CobroDePedidoAlVolver(ctx, r.Numero, valor(r.Params.T), auth.DeContexto(ctx), valor(r.Params.Pago))
 	if err != nil {
 		return nil, err
 	}

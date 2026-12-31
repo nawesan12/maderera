@@ -64,6 +64,7 @@ paths:
     parameters:
       - { name: numero, in: path, required: true, schema: { type: string, maxLength: 40 } }
       - { name: t, in: query, schema: { type: string, maxLength: 64 } }
+      - { name: pago, in: query, description: "El payment_id con que vuelve de Mercado Pago: si el cobro sigue abierto, se lo consulta", schema: { type: string, maxLength: 30 } }
     get:
       operationId: CobroDelPedido
       responses:

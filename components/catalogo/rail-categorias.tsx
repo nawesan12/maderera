@@ -37,12 +37,12 @@ export function RailDeCategorias({
   /** El primer chip, «Todo el catálogo»: se edita en el panel. */
   todoElCatalogo: string;
 }) {
-  // Moldava, la línea propia, va al lado de Molduras como un rubro más
-  // (notas del 9/11/2026), aunque es una marca y lleva a su página.
+  // Las molduras son Moldava (Nahuel, 22/12): el chip lleva el nombre de la
+  // línea y va a su página; adentro de un rubro de molduras queda marcado.
   const todas: (CategoriaDelRail & { href?: string })[] = [
     { slug: "todos", name: todoElCatalogo, productCount: 0 },
-    ...categorias.flatMap((c) =>
-      c.slug === "molduras" ? [c, { slug: "moldava", name: "Moldava", productCount: cantidadMoldava ?? 0, href: "/moldava" }] : [c],
+    ...categorias.map((c) =>
+      c.slug === "molduras" ? { slug: "molduras", name: "Moldava", productCount: cantidadMoldava ?? c.productCount, href: "/moldava" } : c,
     ),
   ];
 

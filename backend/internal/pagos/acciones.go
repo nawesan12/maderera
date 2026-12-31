@@ -726,9 +726,6 @@ func (s *Servicio) Reconsultar(ctx context.Context, ses *auth.Sesion, pagoID str
 	if err != nil {
 		return Resultado{}, err
 	}
-	if remotoID == nil || *remotoID == "" {
-		return Resultado{}, fallo("Todavía no hay un pago del lado de Mercado Pago: la persona no llegó a pagar.")
-	}
 	nombre := "mercado_pago"
 	if proveedor == "demo" {
 		nombre = "demo"
@@ -737,7 +734,21 @@ func (s *Servicio) Reconsultar(ctx context.Context, ses *auth.Sesion, pagoID str
 	if prov == nil {
 		return Resultado{}, fallo("Mercado Pago todavía no está conectado.")
 	}
-	remoto, err := prov.ConsultarPago(ctx, *remotoID)
+	sinPagar := fallo("Todavía no hay un pago del lado de Mercado Pago: la persona no llegó a pagar.")
+	var remoto *PagoRemoto
+	switch b, busca := prov.(buscador); {
+	case remotoID != nil && *remotoID != "":
+		remoto, err = prov.ConsultarPago(ctx, *remotoID)
+	case busca:
+		// Sin aviso no hay id de Mercado Pago: se busca el pago por nuestra
+		// referencia (recorrido de la compra web, 31/12/2026). Antes decía
+		// «no llegó a pagar» a un pago aprobado cuyo aviso se perdió.
+		if remoto, err = b.BuscarPorReferencia(ctx, pagoID); err == nil && remoto == nil {
+			return Resultado{}, sinPagar
+		}
+	default:
+		return Resultado{}, sinPagar
+	}
 	if err != nil {
 		return Resultado{}, fallo(err.Error())
 	}

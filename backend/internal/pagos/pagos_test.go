@@ -86,6 +86,19 @@ func nuevoSimulador(t *testing.T) *simuladorMP {
 				"sandbox_init_point": "https://sandbox.mercadopago.com.ar/checkout/v1/redirect?pref_id=" + id,
 				"external_reference": cuerpo["external_reference"], "date_created": "2026-10-29T12:00:00.000-04:00",
 			})
+		case r.Method == "GET" && r.URL.Path == "/v1/payments/search":
+			// La búsqueda por nuestra referencia (Reconsultar sin aviso).
+			s.consultas.Add(1)
+			ref := r.URL.Query().Get("external_reference")
+			s.mu.Lock()
+			res := []map[string]any{}
+			for _, p := range s.pagos {
+				if p["external_reference"] == ref {
+					res = append(res, p)
+				}
+			}
+			s.mu.Unlock()
+			_ = json.NewEncoder(w).Encode(map[string]any{"paging": map[string]any{"total": len(res)}, "results": res})
 		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/v1/payments/"):
 			s.consultas.Add(1)
 			s.mu.Lock()

@@ -271,3 +271,39 @@ func (m *mercadoPago) ConsultarPago(ctx context.Context, id string) (*PagoRemoto
 func (*mercadoPago) InterpretarAviso(cuerpo any, query url.Values) *AvisoEntrante {
 	return InterpretarAvisoMP(cuerpo, query)
 }
+
+// BuscarPorReferencia busca en Mercado Pago el pago de un cobro nuestro (la
+// external_reference es el id de payments): el aprobado si hay uno, si no el
+// último. Nil si la persona no llegó a pagar. Lo usa «Reconsultar» cuando el
+// aviso no llegó y no hay id de Mercado Pago que consultar.
+func (m *mercadoPago) BuscarPorReferencia(ctx context.Context, ref string) (*PagoRemoto, error) {
+	b, err := m.pedir(ctx, http.MethodGet, "/v1/payments/search?sort=date_created&criteria=desc&external_reference="+url.QueryEscape(ref), nil, "")
+	if err != nil {
+		return nil, err
+	}
+	var r struct {
+		Results []json.RawMessage `json:"results"`
+	}
+	if err := json.Unmarshal(b, &r); err != nil {
+		return nil, err
+	}
+	var primero *PagoRemoto
+	for _, crudo := range r.Results {
+		p := PagoDeMercadoPago(crudo)
+		if p == nil || p.Referencia == nil || *p.Referencia != ref {
+			continue
+		}
+		if p.Estado == Aprobado {
+			return p, nil
+		}
+		if primero == nil {
+			primero = p
+		}
+	}
+	return primero, nil
+}
+
+// buscador es el proveedor que sabe buscar un pago por nuestra referencia.
+type buscador interface {
+	BuscarPorReferencia(ctx context.Context, ref string) (*PagoRemoto, error)
+}

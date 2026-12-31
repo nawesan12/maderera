@@ -4105,3 +4105,34 @@ panel y del mostrador.
 - El ticket de un pedido sin cobrar no dice «Queda en cuenta corriente».
 - Panel: la barra «Guardar» no se sale entre 640 y 1024; el fieldset no
   empuja botones fuera de la tarjeta.
+
+## 31/12/2026: decisiones de Nahuel sobre el recorrido de stock (rama `decisiones-stock-31-12`, sin migraciones)
+
+- **Fracciones de placa en el presupuesto del panel y en el mostrador**, como
+  la tienda: la placa entera va por unidad («1,3 placas» salía a precio
+  proporcional, sin el +25 %) y el pedazo se elige con un selector en el
+  renglón («Entera / ½ / ⅓ / ⅔ / ¼ / ¾», solo las del producto, y el lado:
+  largo, ancho o cruz para el cuarto). `components/ventas/selector-de-fraccion.tsx`
+  es el mismo en las dos pantallas; en el mostrador `Alt + M` lo enfoca.
+  Go rechaza con un mensaje que dice qué elegir (`ventas.RevisarPlaca`,
+  `reservas.RevisarPlacas`: alta y corrección de presupuestos, venta y
+  presupuesto del mostrador; la venta sin conexión se marca, no se rechaza).
+  El buscador del mostrador y su copia local traen `fracciones`. Reserva y
+  entrega ya eran por `stock_por_unidad`: un tercio aparta y entrega 0,333.
+- **Duplicar un presupuesto es una cotización nueva**: vencido o vigente, cada
+  renglón nace con el precio de lista de hoy (`ItemDePresupuesto.venta`: la
+  entera de hoy para la lista del cliente, la forma de venta y las
+  fracciones) y el de antes queda tachado al lado de «Precio». El corte y el
+  canto toman la tarifa de hoy del material. Corregir conserva los precios.
+- **La rotura de una placa reservada se carga**: lo que deja lo físico por
+  debajo de lo reservado pasa a faltante (`faltantes.PorRotura`) del último
+  pedido que reservó (el primero conserva lo suyo; uno en camino no pierde
+  nada, y si solo queda eso la rotura se rechaza como antes). El pedido
+  espera mercadería, un «listo» vuelve a «preparando», se avisa al vendedor
+  y el aviso del ajuste dice a quién le falta. Las filas de esos pedidos se
+  toman antes que el stock (el orden de siempre).
+- **Un pedido que cobra un corte sin orden de corte** (las pasadas del
+  presupuesto del panel) no se marca listo ni sale con el remito que lo
+  completa (`entregas.CorteSinOrden`): «Mandar a cortar» en el lugar del
+  botón y en el aviso, o sacar el corte con «Corregir». Una orden anulada no
+  cuenta.

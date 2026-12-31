@@ -15,7 +15,7 @@ para: admin, vendedor
 
    ![](/manual/hacer-presupuesto-3.jpg)
 
-4. Poné la **Cantidad** de cada producto. El total se calcula solo.
+4. Poné la **Cantidad** de cada producto. Si es un pedazo de placa, elegí **½**, **⅓**, **¼** o el que sea debajo del nombre: el precio cambia solo.
 
    ![](/manual/hacer-presupuesto-4.jpg)
 

@@ -15,7 +15,7 @@ para: admin, vendedor
 
    ![](/manual/atajos-teclado-3.jpg)
 
-4. Apretá **F2** y escribí la cantidad del último producto.
+4. Apretá **F2** y escribí la cantidad del último producto. **Alt + M** va al pedazo de la última placa: con las flechas elegís **Entera**, **½**, **⅓**…, y **Enter** vuelve al buscador.
 
    ![](/manual/atajos-teclado-4.jpg)
 

@@ -15,7 +15,9 @@ para: admin, vendedor, deposito
 
    ![](/manual/pedido-listo-3.jpg)
 
-4. Listo: el pedido pasa a **Listo para retirar** (o a **Listo**, si se envía).
+4. Si en lugar de **Marcar listo** dice **Mandar a cortar**, el pedido cobra un corte que nadie mandó al taller: tocalo y cargá las piezas.
+
+5. Listo: el pedido pasa a **Listo para retirar** (o a **Listo**, si se envía).
 
    ![](/manual/pedido-listo-4.jpg)
 

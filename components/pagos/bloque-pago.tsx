@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatearPrecio, importeParaElCampo } from "@/lib/formato";
+import { formatearMonto, formatearPrecio, importeParaElCampo } from "@/lib/formato";
 import { faltaElComprobante, fueraDelTope as pasaElTope, type FueraDelTope } from "@/lib/pagos/tope-aviso";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
 import {
@@ -128,7 +128,7 @@ export function BloquePago({
           <div className="text-sm">
             <p className="font-semibold">{tx.acreditado}</p>
             <p className="text-muted-foreground">
-              {rellenar(tx.recibimos, { monto: formatearPrecio(cobro?.estado === "aprobado" ? cobro.monto : total) })}
+              {rellenar(tx.recibimos, { monto: formatearMonto(cobro?.estado === "aprobado" ? cobro.monto : total) })}
               {enCurso && ` ${tx.preparando}`}
             </p>
           </div>
@@ -338,7 +338,7 @@ function PagoOnline({
                 {tx.abriendo}
               </>
             ) : (
-              rellenar(tx.pagar, { monto: formatearPrecio(total) })
+              rellenar(tx.pagar, { monto: formatearMonto(total) })
             )}
           </Button>
         </form>
@@ -427,7 +427,7 @@ function TransferenciaBancaria({
           <Banknote className="h-5 w-5 shrink-0 text-brand-orange" />
           <div className="text-sm">
             <p className="font-semibold">
-              {rellenar(tx.transferi, { monto: formatearPrecio(total) })}
+              {rellenar(tx.transferi, { monto: formatearMonto(total) })}
             </p>
             <p className="text-muted-foreground">
               {rellenar(tx.referencia, { numero })}

@@ -106,11 +106,18 @@ func (s *Servicio) ParaFacturar(ctx context.Context, q Quien) (*DatosParaFactura
 	if d.CuitDeLaFicha == "" || len(d.CuitDeLaFicha) != 11 {
 		return d, nil
 	}
+	// Solo una ficha que factura a un CUIT (inscripto, monotributista,
+	// exento) arranca la compra en «Factura A». Con la de un consumidor final
+	// que tiene el CUIL cargado, la compra arrancaba en Factura A como
+	// «responsable inscripto» y, sin mirar, salía una A a una persona.
 	f := &fiscal.FacturaPedida{Cuit: d.CuitDeLaFicha}
 	for _, c := range fiscal.CondicionesConCuit {
 		if c == cond {
 			f.Condicion = c
 		}
+	}
+	if f.Condicion == "" {
+		return d, nil
 	}
 	if razon != nil {
 		f.RazonSocial = *razon

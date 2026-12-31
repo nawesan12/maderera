@@ -26,7 +26,7 @@ import { COTIZAR, FORMULARIO_COMPRA } from "@/lib/sitio/editables/carrito";
 import { rellenar } from "@/lib/sitio/editables/rellenar";
 import { descripcionConPresentacion } from "@/lib/ventas/forma-de-venta";
 import { ANONIMO } from "@/lib/checkout/borrador";
-import { FACTURA_VACIA, PROVINCIAS, type DatosDeFactura } from "@/lib/checkout/factura";
+import { FACTURA_VACIA, PROVINCIAS, cuitMientrasSeEscribe, type DatosDeFactura } from "@/lib/checkout/factura";
 import { FormularioDeCompra } from "./formulario";
 import { ACotizar } from "./a-cotizar";
 
@@ -171,7 +171,8 @@ async function Compra() {
   const facturaInicial: DatosDeFactura = previa
     ? {
         tipo: "cuit",
-        cuit: previa.cuit,
+        // Con los guiones, como cuando se escribe (Go guarda los dígitos).
+        cuit: cuitMientrasSeEscribe(previa.cuit),
         razonSocial: previa.razonSocial,
         condicionIva:
           previa.condicionIva === "responsable_inscripto" || previa.condicionIva === "monotributista" || previa.condicionIva === "exento"

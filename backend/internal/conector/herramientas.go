@@ -43,6 +43,11 @@ type Herramienta struct {
 	// hastaAR): el contrato pide un instante, y cada pantalla lo arma
 	// según cómo guarda su tabla la fecha.
 	Dias map[string]string
+	// DelDueno son parámetros que el contador no ve (el circuito B): no
+	// salen en su esquema y, si los manda, la herramienta lo dice. La API
+	// le contesta lo blanco aunque pida el B, y Claude lo presentaba como
+	// los asientos del B.
+	DelDueno []string
 }
 
 // Cómo se pasa un AAAA-MM-DD a un instante.
@@ -276,7 +281,7 @@ var Lecturas = []Herramienta{
 		Descripcion: "El resumen contable del mes (periodo AAAA-MM): ventas, cobros, compras, pagos, IVA y saldos."},
 	{Nombre: "pendientes_del_cierre", Titulo: "Pendientes del cierre", Operacion: "PendientesDelCierre", Pantalla: "/admin/cierre",
 		Descripcion: "Lo que falta para cerrar el mes (periodo AAAA-MM): comprobantes sin CAE, cajas abiertas, diferencias."},
-	{Nombre: "asientos_del_mes", Titulo: "Asientos del mes", Operacion: "AsientosDelPeriodo", Pantalla: "/admin/cierre",
+	{Nombre: "asientos_del_mes", Titulo: "Asientos del mes", Operacion: "AsientosDelPeriodo", Pantalla: "/admin/cierre", DelDueno: []string{"circuito"},
 		Descripcion: "Los asientos contables del mes (periodo AAAA-MM) para el estudio."},
 	{Nombre: "lo_que_nos_deben", Titulo: "Lo que nos deben (deudores)", Operacion: "DeudoresCsv", Pantalla: "/admin/cierre", Fijos: map[string]string{"formato": "csv"},
 		Descripcion: "Todos los clientes que deben, comprobante por comprobante, en CSV (separado por punto y coma). Para el ranking de deuda por cliente."},

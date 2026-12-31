@@ -92,11 +92,14 @@ func (s *Servicio) Faltan() []string {
 }
 
 // esquemaDe es el JSON Schema de los parámetros de la operación.
-func esquemaDe(op operacion, h Herramienta) map[string]any {
+func esquemaDe(op operacion, h Herramienta, rol sqlc.StaffRole) map[string]any {
 	props := map[string]any{}
 	var requeridos []string
 	for _, p := range op.parametros {
 		if slices.Contains(h.Sin, p.Name) || h.Fijos[p.Name] != "" || (p.In != "query" && p.In != "path") {
+			continue
+		}
+		if roles.EsContador(&rol) && slices.Contains(h.DelDueno, p.Name) {
 			continue
 		}
 		var esq map[string]any
@@ -184,7 +187,7 @@ func (s *Servicio) servidorPara(rol sqlc.StaffRole) *mcp.Server {
 		if h.Propia != nil {
 			t.InputSchema = h.Esquema
 		} else {
-			t.InputSchema = esquemaDe(s.ops[h.Operacion], h)
+			t.InputSchema = esquemaDe(s.ops[h.Operacion], h, rol)
 			if fotosEnLectura[h.Nombre] && s.fotos != nil {
 				e := t.InputSchema.(map[string]any)
 				e["properties"].(map[string]any)["conFoto"] = map[string]any{"type": "boolean",
@@ -320,6 +323,13 @@ func valorDeParametro(v any) (string, bool) {
 func (s *Servicio) llamarLectura(ctx context.Context, h Herramienta, ses *auth.Sesion, args map[string]any) *mcp.CallToolResult {
 	op := s.ops[h.Operacion]
 	ruta := op.ruta
+	if roles.EsContador(ses.RolStaff) {
+		for _, p := range h.DelDueno {
+			if v, hay := valorDeParametro(args[p]); hay && v != "blanco" {
+				return texto("El circuito B no lo ve el contador: acá está solo lo blanco.", true)
+			}
+		}
+	}
 	consulta := url.Values{}
 	for k, v := range h.Fijos {
 		consulta.Set(k, v)
@@ -502,11 +512,10 @@ func recortarJSON(cuerpo []byte, n int) (string, bool) {
 	}
 	partes := make([]string, len(lista))
 	for i, r := range lista {
-		donde := r.Lista
-		if donde == "" {
-			donde = "la lista"
+		partes[i] = fmt.Sprintf("%d de %d", r.SeMuestran, r.De)
+		if r.Lista != "" {
+			partes[i] = r.Lista + ": " + partes[i]
 		}
-		partes[i] = fmt.Sprintf("%s: %d de %d", donde, r.SeMuestran, r.De)
 	}
 	return string(b) + "\n…(recortado, se muestran " + strings.Join(partes, "; ") + ". " + avisoDeRecorte + ")", true
 }

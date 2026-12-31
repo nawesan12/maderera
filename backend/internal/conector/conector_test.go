@@ -472,6 +472,21 @@ func TestLasHerramientasConElPermisoDelPanel(t *testing.T) {
 	if txt, esError := e.herramienta(t, contador.Acceso, "serie_de_ventas", map[string]any{"periodo": "mes", "paso": "dia"}); esError || !strings.Contains(txt, `"soloFacturadas":true`) {
 		t.Fatalf("serie del contador: %s", txt)
 	}
+	// Los asientos del B: el contador no ve el parámetro y, si lo manda, se
+	// le dice (la API le contestaba lo blanco y Claude lo daba por el B).
+	for _, h := range r["tools"].([]any) {
+		if h := h.(map[string]any); h["name"] == "asientos_del_mes" {
+			if props := h["inputSchema"].(map[string]any)["properties"].(map[string]any); props["circuito"] != nil {
+				t.Errorf("el contador ve el parámetro del B: %v", props)
+			}
+		}
+	}
+	if txt, esError := e.herramienta(t, contador.Acceso, "asientos_del_mes", map[string]any{"circuito": "negro"}); !esError || !strings.Contains(txt, "circuito B") {
+		t.Errorf("asientos del B al contador: %v %s", esError, txt)
+	}
+	if txt, esError := e.herramienta(t, admin.Acceso, "asientos_del_mes", map[string]any{"circuito": "negro"}); esError {
+		t.Errorf("asientos del B al admin: %s", txt)
+	}
 	// El admin, la serie y el reporte con datos (vacíos) en forma.
 	if txt, esError := e.herramienta(t, admin.Acceso, "reporte_de_ventas", map[string]any{"corte": "sucursal", "periodo": "mes"}); esError || !strings.Contains(txt, `"totales"`) {
 		t.Fatalf("reporte del admin: %s", txt)

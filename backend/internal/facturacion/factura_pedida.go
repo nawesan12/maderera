@@ -3,6 +3,7 @@ package facturacion
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -88,7 +89,8 @@ func (s *Servicio) CorregirFacturaPedida(ctx context.Context, ses *auth.Sesion, 
 		return "", err
 	}
 	if f.ConCuit() {
-		return "Listo: el pedido " + numero + " se factura a " + f.RazonSocial + ".", nil
+		// «S.R.L.» ya trae el punto.
+		return "Listo: el pedido " + numero + " se factura a " + strings.TrimRight(f.RazonSocial, ".") + ".", nil
 	}
 	return "Listo: el pedido " + numero + " se factura a consumidor final.", nil
 }

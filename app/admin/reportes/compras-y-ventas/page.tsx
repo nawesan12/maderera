@@ -74,7 +74,9 @@ export default async function CompradoYVendidoPage({
 
       {/* Los dos números grandes arriba: lo que se gastó en mercadería y lo
           que se vendió, los dos sin IVA. */}
-      <dl className="grid grid-cols-2 gap-3">
+      {/* Uno debajo del otro en el teléfono: un mes de $ 1.000 millones no
+          entra en media pantalla de 375 (recorrido del 31/12). */}
+      <dl className="grid gap-3 sm:grid-cols-2">
         <div className="tarjeta p-4">
           <dt className="text-base text-muted-foreground">Comprado</dt>
           <dd className="tabular text-2xl font-bold sm:text-3xl">{formatearMonto(datos.costoComprado)}</dd>

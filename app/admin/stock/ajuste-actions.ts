@@ -52,6 +52,7 @@ export async function ajustarStock(
   revalidatePath("/admin");
   revalidatePath("/catalogo");
   revalidatePath("/stock");
-  if (extra.pedido) revalidatePath("/admin/pedidos", "layout");
+  // La rotura de algo reservado deja un faltante en los pedidos (31/12/2026).
+  if (extra.pedido || extra.motivo === "rotura") revalidatePath("/admin/pedidos", "layout");
   return { ok: r.data.ok };
 }

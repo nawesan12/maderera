@@ -590,6 +590,7 @@ export default async function FichaPedidoPage({
               cobro={manejaPlata ? cobroDelPedido(pedido) : null}
               sinCobrar={pedido.sinCobrar ? { numero: pedido.numero, monto: pedido.sinCobrar } : null}
               cortesSinTerminar={cortesSinTerminar}
+              corteSinOrden={pedido.corteSinOrden}
               esperaMercaderia={faltantes.length > 0}
               acopio={acopioEnCurso}
               sinAvance={remitoArriba && !listoEnAcopio}
@@ -1016,7 +1017,14 @@ export default async function FichaPedidoPage({
             </div>
 
             {cortes.length === 0 ? (
-              <p className="text-base text-muted-foreground">Sin corte.</p>
+              pedido.corteSinOrden ? (
+                // Cobra las pasadas y nadie lo mandó a cortar: no sale así.
+                <p className="estado-problema rounded-lg bg-[var(--estado-fondo)] px-3 py-2.5 text-base font-medium text-[var(--estado-tinta)]">
+                  Cobra el corte y no está en el taller.
+                </p>
+              ) : (
+                <p className="text-base text-muted-foreground">Sin corte.</p>
+              )
             ) : (
               <ul className="space-y-1.5">
                 {cortes.map((c) => (

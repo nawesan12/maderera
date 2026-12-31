@@ -102,6 +102,17 @@ export function pideReponer(disponible: number, minimo: number): boolean {
 }
 
 /** El aviso de un ajuste, con el producto: dos avisos con «Deshacer» sin nombre se confundían. */
+/**
+ * El aviso de una rotura de algo reservado trae a quién le falta (Go,
+ * stock.aQuienLeFalta): «Casa Central: 4 → 3. Le falta a PED-1201 (Raúl) 1
+ * placa: espera mercadería.» Se parte para mostrarlo debajo, con más tiempo.
+ */
+export function partirAvisoDeFalta(mensaje: string): { ajuste: string; falta: string | null } {
+  const i = mensaje.search(/\. Les? falta a /);
+  if (i < 0) return { ajuste: mensaje, falta: null };
+  return { ajuste: mensaje.slice(0, i), falta: mensaje.slice(i + 2) };
+}
+
 export function avisoDelAjuste(producto: string, mensaje: string): string {
   const p = producto.trim();
   return p ? `${p} · ${mensaje}` : mensaje;

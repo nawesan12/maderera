@@ -263,6 +263,7 @@ export default async function GiraPage({ params }: { params: Promise<{ id: strin
                       cobro={cobra && p.sinCobrar != null ? cobroDelPedido(p) : null}
                       sinCobrar={p.sinCobrar != null ? { numero: p.numero, monto: p.sinCobrar } : null}
                       cortesSinTerminar={p.cortesSinTerminar}
+                      corteSinOrden={p.corteSinOrden}
                       porLlevar={p.porEntregar.length > 0}
                       fleteSinCotizar={p.fleteACotizar}
                       firmar={

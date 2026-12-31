@@ -17,6 +17,7 @@ import {
 import { formatearUnidad, unidadEnPlural } from "@/lib/formato";
 import {
   avisoDelAjuste,
+  partirAvisoDeFalta,
   MOTIVOS_QUE_RESTAN,
   MOTIVOS_QUE_SUMAN,
   motivosDelConteo,
@@ -91,14 +92,18 @@ export function AjusteRapido({
    * cliente tampoco: quedó en el historial del pedido.
    */
   function avisarConDeshacer(mensaje: string, cantidad: number, extra?: Extra) {
-    const titulo = avisoDelAjuste(nombre, mensaje);
+    // La rotura de algo reservado dice a quién le falta, debajo y en
+    // amarillo: es lo que hay que avisarle al vendedor (31/12/2026).
+    const { ajuste, falta } = partirAvisoDeFalta(mensaje);
+    const titulo = avisoDelAjuste(nombre, ajuste);
     if (extra?.contado !== undefined || extra?.pedido || cantidad === 0) {
       toast.success(titulo);
       return;
     }
     let usado = false;
-    toast.success(titulo, {
-      duration: 10_000,
+    (falta ? toast.warning : toast.success)(titulo, {
+      description: falta ?? undefined,
+      duration: falta ? 20_000 : 10_000,
       classNames: { title: "text-base", actionButton: "!h-10 !px-4 !text-base !font-semibold" },
       action: {
         label: "Deshacer",

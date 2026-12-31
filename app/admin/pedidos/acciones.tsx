@@ -21,6 +21,9 @@ import { conSenal, SIN_SENAL } from "@/lib/sin-senal";
 import { pastilla } from "@/components/admin/etiqueta-estado";
 import { boton } from "@/components/ui/boton";
 import { dondeSeAnulanLosRecibos, RECIBOS_DEL_PEDIDO } from "@/lib/pedidos/recibos";
+/** Lo que dice Go (entregas.CorteNoEstaEnElTaller) cuando falta mandar el corte. */
+const CORTE_NO_ESTA_EN_EL_TALLER = "cobra un corte que no está en el taller";
+
 type ResultadoDeAvance = { ok?: string; error?: string; autorizacion?: Autorizacion; firmaToken?: string; campo?: string };
 
 const SIGUIENTE: Record<string, string> = {
@@ -41,6 +44,7 @@ export function AccionesPedido({
   sinCobrar,
   pedido,
   cortesSinTerminar = [],
+  corteSinOrden = false,
   esperaMercaderia = false,
   acopio = false,
   enLaFicha = false,
@@ -89,6 +93,12 @@ export function AccionesPedido({
    * corte que espera (mes simulado: se marcaba listo con el corte en cola).
    */
   cortesSinTerminar?: string[];
+  /**
+   * Cobra un corte que no está en el taller (Go, entregas.CorteSinOrden): no
+   * se marca listo ni sale. En el lugar del botón, «Mandar a cortar»
+   * (decisión del 31/12/2026).
+   */
+  corteSinOrden?: boolean;
   /**
    * El depósito anotó que falta algo (faltantes): no se marca listo ni sale
    * entero hasta que llegue. En el lugar del botón, lo dice.
@@ -178,7 +188,13 @@ export function AccionesPedido({
         setConfirmando(true);
         return;
       }
-      if (resultado.error) toast.error(resultado.error);
+      if (resultado.error?.includes(CORTE_NO_ESTA_EN_EL_TALLER)) {
+        // El freno ofrece lo que lo destraba (31/12/2026).
+        toast.error(resultado.error, {
+          duration: 15_000,
+          action: { label: "Mandar a cortar", onClick: () => router.push(`/admin/cortes/nuevo?pedido=${id}`) },
+        });
+      } else if (resultado.error) toast.error(resultado.error);
       else {
         setConfirmando(false);
         setPidePin(null);
@@ -202,6 +218,7 @@ export function AccionesPedido({
   const esperaCorte =
     cortesSinTerminar.length > 0 && ["Marcar listo", "Despachar", "Marcar entregado"].includes(etiqueta ?? "");
   const esperaFaltante = esperaMercaderia && ["Marcar listo", "Despachar", "Marcar entregado"].includes(etiqueta ?? "");
+  const faltaMandarElCorte = corteSinOrden && ["Marcar listo", "Despachar", "Marcar entregado"].includes(etiqueta ?? "");
   // Un acopio que ya empezó a salir se atiende de a remitos, esté como esté
   // el pedido: «Preparar» o «Marcar entregado» se llevaban todo lo que
   // queda (mes simulado, H104). Preparando, no: «Marcar listo» no se lleva
@@ -280,6 +297,15 @@ export function AccionesPedido({
           <PackageX className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span className="truncate">Espera mercadería</span>
         </span>
+      ) : faltaMandarElCorte ? (
+        <Link
+          href={`/admin/cortes/nuevo?pedido=${id}`}
+          title="Cobra un corte que no está en el taller"
+          className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg boton-accion px-3 text-base font-medium ${ancho}`}
+        >
+          <Scissors className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="truncate">Mandar a cortar</span>
+        </Link>
       ) : esperaCorte ? (
         <span
           className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-hundida px-3 text-base font-medium text-muted-foreground ${ancho}`}

@@ -468,6 +468,18 @@ export const EVENTOS: PaginaEditable = {
           porDefecto: "Escribinos por WhatsApp y te avisamos si se libera alguno o si repetimos la fecha.",
         },
         { clave: "eventos.anotarse.agotado-boton", etiqueta: "Agotado: botón", porDefecto: "Avísenme si hay lugar" },
+        {
+          clave: "eventos.anotarse.pago-mensaje",
+          etiqueta: "Con precio y sin pago en línea: mensaje de WhatsApp",
+          porDefecto: "Hola, quiero anotarme en «{evento}».",
+          ayuda: "{evento} se completa solo.",
+        },
+        {
+          clave: "eventos.anotarse.agotado-mensaje",
+          etiqueta: "Agotado: mensaje de WhatsApp",
+          porDefecto: "Hola, ¿me avisan si se libera un lugar en «{evento}»?",
+          ayuda: "{evento} se completa solo.",
+        },
       ],
     },
     {

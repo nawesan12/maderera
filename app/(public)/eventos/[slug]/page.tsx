@@ -134,7 +134,7 @@ async function FichaDelEvento({ slug }: { slug: string }) {
       <div className="mx-auto px-6 max-w-5xl py-8">
         <Link
           href="/eventos"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {tx.t("eventos.ficha.volver")}
@@ -195,6 +195,7 @@ async function FichaDelEvento({ slug }: { slug: string }) {
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <Anotarse
               textos={textosDeAnotarse(tx, evento.precio)}
+              titulo={evento.titulo}
               whatsapp={whatsapp}
               eventId={evento.id}
               slug={evento.slug}
@@ -270,6 +271,8 @@ function textosDeAnotarse(tx: Textos, precio: number) {
     agotado: tx.t("eventos.anotarse.agotado"),
     agotadoTexto: tx.t("eventos.anotarse.agotado-texto"),
     agotadoBoton: tx.t("eventos.anotarse.agotado-boton"),
+    agotadoMensaje: tx.t("eventos.anotarse.agotado-mensaje"),
+    pagoMensaje: tx.t("eventos.anotarse.pago-mensaje"),
   };
 }
 

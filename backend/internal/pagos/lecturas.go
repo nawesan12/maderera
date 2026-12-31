@@ -123,6 +123,8 @@ func (s *Servicio) CobroDePedidoAlVolver(ctx context.Context, numero, token stri
 		return nil, true, err
 	}
 	c.Monto = float64(monto)
+	// Lo ve quien compra: el código de Mercado Pago, en castellano.
+	c.MotivoRechazo = MotivoParaElCliente(c.MotivoRechazo)
 	return &c, true, nil
 }
 

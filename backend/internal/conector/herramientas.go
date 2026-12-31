@@ -145,7 +145,7 @@ var Lecturas = []Herramienta{
 
 	// --- productos, precios y stock ---
 	{Nombre: "buscar_productos", Titulo: "Buscar productos", Operacion: "ListarProductos", Pantalla: "/admin/productos",
-		Descripcion: "Los productos del catálogo con sus medidas, precio y stock."},
+		Descripcion: "Los productos del catálogo con sus medidas, precio y stock. busqueda: palabras del nombre, la marca, el rubro o el código (SKU) de una medida."},
 	{Nombre: "ver_producto", Titulo: "Ver un producto", Operacion: "FichaDeProducto", Pantalla: "/admin/productos",
 		Descripcion: "La ficha de un producto por su id: medidas, códigos, precios, costo y stock por sucursal."},
 	{Nombre: "categorias", Titulo: "Categorías y rubros", Operacion: "RubrosPorCategoria", Pantalla: "/admin/productos",

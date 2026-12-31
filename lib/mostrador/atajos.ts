@@ -30,7 +30,8 @@ export type Accion =
   | "caja"
   | "cantidad"
   | "recibo"
-  | "espera";
+  | "espera"
+  | "fraccion";
 
 /** Lo que se mira de la tecla. Un `KeyboardEvent` lo cumple; una prueba también. */
 export interface Tecla {
@@ -79,6 +80,9 @@ export const ATAJOS: Definicion[] = [
   { accion: "buscador", teclas: "Alt + B", texto: "Buscar un producto", coincide: alt("KeyB") },
   { accion: "cantidad", teclas: "F2", texto: "Cambiar la cantidad del último", coincide: (e) => e.code === "F2" },
   { accion: "cliente", teclas: "Alt + C", texto: "Elegir el cliente", coincide: alt("KeyC") },
+  // M de medida: entera, ½, ⅓… en el último renglón de placa. Con el foco
+  // ahí, las flechas cambian el pedazo y Enter vuelve al buscador.
+  { accion: "fraccion", teclas: "Alt + M", texto: "El pedazo de la última placa: entera, ½, ⅓…", coincide: alt("KeyM") },
   {
     accion: "tipo",
     // Alt+T no: es el atajo con el que los avisos (`sonner`) se enfocan a sí

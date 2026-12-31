@@ -111,7 +111,8 @@ export type Campo =
   | "descuento"
   | "cantidad"
   | "parte"
-  | "recibo";
+  | "recibo"
+  | "fraccion";
 
 /** El elemento del campo, si está en pantalla. */
 export function campoEnPantalla(campo: Campo): HTMLElement | null {

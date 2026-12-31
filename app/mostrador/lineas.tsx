@@ -14,7 +14,15 @@ import {
 import { admiteDecimales, formatearCantidad, pasoDeCantidad } from "@/lib/unidades";
 import { cantidadDelRenglon, esLineaDelCorte, type LineaDeVenta } from "@/lib/mostrador/importes";
 import { enfocar } from "./atajos";
-import { cortoDe, parteDe, type Presentacion } from "@/lib/ventas/forma-de-venta";
+import {
+  cortoDe,
+  descripcionConPresentacion,
+  descripcionSinPresentacion,
+  parteDe,
+  precioDeFraccion,
+  type Presentacion,
+} from "@/lib/ventas/forma-de-venta";
+import { SelectorDeFraccion } from "@/components/ventas/selector-de-fraccion";
 
 import { boton } from "@/components/ui/boton";
 /** «media placa», «medias placas», «× ¼ en cruz». */
@@ -98,6 +106,31 @@ export function Lineas({
     onCambiar(copia);
   }
 
+  /**
+   * Cambia el pedazo de la placa del renglón (decisión del 31/12/2026): el
+   * precio vuelve al de lista de esa fracción, con la regla única (+25 %
+   * sobre su parte, nunca más que la entera), y la descripción lo dice.
+   */
+  function cambiarFraccion(i: number, p: Presentacion) {
+    const l = lineas[i];
+    if (!l.venta) return;
+    const { precioEntera, anteriorEntera, precioMediaPct } = l.venta;
+    const precio = precioDeFraccion(precioEntera, parteDe(p), precioMediaPct);
+    const copia = [...lineas];
+    copia[i] = {
+      ...l,
+      presentacion: p,
+      descripcion: descripcionConPresentacion(descripcionSinPresentacion(l.descripcion), p),
+      precioUnitario: precio,
+      precioLista: precio,
+      precioAnterior: anteriorEntera != null ? precioDeFraccion(anteriorEntera, parteDe(p), precioMediaPct) : null,
+    };
+    onCambiar(copia);
+  }
+
+  // Alt + M cae en el selector del último renglón que se parte.
+  const ultimoQueSeParte = lineas.findLastIndex((l) => l.venta != null && l.corteId == null);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-linea bg-card">
       <div className="flex min-h-14 items-center justify-between border-b border-linea px-4 py-2">
@@ -167,6 +200,18 @@ export function Lineas({
                     </span>
                   )}
                 </span>
+                {l.venta && !delCorte && (
+                  <span className="mt-2 block">
+                    <SelectorDeFraccion
+                      fracciones={l.venta.fracciones}
+                      valor={l.presentacion ?? null}
+                      alCambiar={(p) => cambiarFraccion(i, p)}
+                      nombre={descripcionSinPresentacion(l.descripcion)}
+                      dataFoco={i === ultimoQueSeParte ? "fraccion" : undefined}
+                      alSalir={() => enfocar("buscador")}
+                    />
+                  </span>
+                )}
               </span>
 
               <span className="ml-auto flex shrink-0 items-center gap-3">
@@ -189,9 +234,9 @@ export function Lineas({
                     <span className="sr-only">Cantidad de {l.descripcion}</span>
                     <input
                       type="number"
-                      inputMode={l.variantId && !admiteDecimales(l.unidad) ? "numeric" : "decimal"}
+                      inputMode={l.variantId && (l.unidad === "placa" || !admiteDecimales(l.unidad)) ? "numeric" : "decimal"}
                       min="0"
-                      step={l.variantId ? pasoDeCantidad(l.unidad) : 0.01}
+                      step={l.variantId ? (l.unidad === "placa" ? 1 : pasoDeCantidad(l.unidad)) : 0.01}
                       value={l.cantidad}
                       onChange={(e) => cambiar(i, "cantidad", cantidadDelRenglon(l, Number(e.target.value)))}
                       // La ruedita del mouse cambiaba el número sin que nadie lo

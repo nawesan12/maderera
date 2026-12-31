@@ -70,6 +70,18 @@ export interface LineaDeVenta {
    */
   corteId?: string;
   corte?: number;
+  /**
+   * La placa que se parte: el precio de lista de la entera (y el de antes de
+   * la oferta) y las fracciones que vende, para cambiar el pedazo en el
+   * renglón sin volver a buscarla (decisión del 31/12/2026). Solo de la
+   * pantalla: Go no lo lee.
+   */
+  venta?: {
+    precioEntera: number;
+    anteriorEntera: number | null;
+    precioMediaPct: number;
+    fracciones: string[];
+  };
 }
 
 /**
@@ -79,7 +91,10 @@ export interface LineaDeVenta {
  * Un renglón a mano (sin variante) lleva la unidad que se tipeó y no se toca.
  */
 export function cantidadDelRenglon(l: Pick<LineaDeVenta, "variantId" | "unidad">, cantidad: number): number {
-  if (!l.variantId || admiteDecimales(l.unidad) || !Number.isFinite(cantidad) || Number.isInteger(cantidad)) {
+  // La placa también va entera (31/12/2026): un pedazo es una fracción, no
+  // «1,3 placas» a precio proporcional. El stock sí lleva decimales.
+  const porUnidad = l.unidad === "placa" || !admiteDecimales(l.unidad);
+  if (!l.variantId || !porUnidad || !Number.isFinite(cantidad) || Number.isInteger(cantidad)) {
     return cantidad;
   }
   return cantidad > 0 ? Math.max(1, Math.round(cantidad)) : cantidad;

@@ -472,6 +472,8 @@ export default async function FichaPedidoPage({
                 numero={pedido.numero}
                 cobrado={pedido.estadoPago === "pagado"}
                 recibos={pedido.recibos.filter((r) => r.estado !== "anulado").map((r) => r.numero)}
+                remitos={remitos.filter((r) => r.estado !== "anulada").map((r) => r.numero)}
+                devolvible={devolvible}
                 customerId={pedido.customerId}
                 manejaPlata={manejaPlata}
                 cortesEnCola={cortes.filter((c) => c.estado === "en-cola").map((c) => c.numero)}

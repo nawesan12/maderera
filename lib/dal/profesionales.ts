@@ -21,6 +21,11 @@ import type { Bloque } from "@/lib/bloques/bloques";
 export interface EstadoProfesional {
   /** Aprobado: ficha de cliente marcada como profesional y activa. */
   aprobado: boolean;
+  /**
+   * Se anota en los eventos para profesionales: la cuenta para la que actúa
+   * es profesional, aunque el titular no le deje ver los precios.
+   */
+  eventosProfesionales: boolean;
   customerId: string | null;
   nombre: string | null;
   /** Lista de precios asignada, si tiene una propia. */

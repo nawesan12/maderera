@@ -347,7 +347,7 @@ func (a *API) AnotarseAEvento(ctx context.Context, r profesionalesapi.AnotarseAE
 	if ses != nil {
 		userID = &ses.UserID
 	}
-	ins, err := a.s.Anotar(ctx, f, e.CustomerID, userID, e.Aprobado)
+	ins, err := a.s.Anotar(ctx, f, e.cuentaDelEvento, userID, e.EventosProfesionales)
 	if err != nil {
 		return nil, err
 	}

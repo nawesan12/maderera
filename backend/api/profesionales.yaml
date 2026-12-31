@@ -404,9 +404,14 @@ components:
         clientesProfesionales: { type: integer }
     EstadoProfesional:
       type: object
-      required: [aprobado, customerId, nombre, priceListId, nombreLista, limiteCredito, solicitud]
+      required: [aprobado, eventosProfesionales, customerId, nombre, priceListId, nombreLista, limiteCredito, solicitud]
       properties:
         aprobado: { type: boolean }
+        eventosProfesionales:
+          type: boolean
+          description: >-
+            Se puede anotar en los eventos para profesionales: la cuenta para
+            la que actúa es profesional, aunque no le dejen ver los precios.
         customerId: { type: string, nullable: true }
         nombre: { type: string, nullable: true }
         priceListId: { type: string, nullable: true }

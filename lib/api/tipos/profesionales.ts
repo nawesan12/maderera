@@ -424,6 +424,8 @@ export interface components {
         };
         EstadoProfesional: {
             aprobado: boolean;
+            /** @description Se puede anotar en los eventos para profesionales: la cuenta para la que actúa es profesional, aunque no le dejen ver los precios. */
+            eventosProfesionales: boolean;
             customerId: string | null;
             nombre: string | null;
             priceListId: string | null;

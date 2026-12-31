@@ -30,6 +30,17 @@ import { formatearCantidad, formatearUnidadLarga, formatearUnidadPlural } from "
 import { unidadDeVenta } from "@/lib/formato";
 import type { TarifaDeCorte } from "@/lib/cortes/tipos";
 import {
+  admiteMedia,
+  descripcionConPresentacion,
+  descripcionSinPresentacion,
+  parteDe,
+  precioDeFraccion,
+  unidadDeLinea,
+  type FormaDeVenta,
+  type Presentacion,
+} from "@/lib/ventas/forma-de-venta";
+import { SelectorDeFraccion } from "@/components/ventas/selector-de-fraccion";
+import {
   BarraGuardar,
   Hoja,
   Opciones,
@@ -66,6 +77,54 @@ export interface Linea {
    * ella la media placa volvía como placa entera al precio de la media.
    */
   presentacion?: string | null;
+  /**
+   * Cómo se vende el producto y su precio de hoy entero (no viaja): con
+   * esto el renglón de placa ofrece sus fracciones y cambia el precio solo.
+   */
+  venta?: VentaDelRenglon | null;
+  /**
+   * El precio que tenía en el presupuesto que se duplicó, si hoy es otro
+   * (no viaja): se ve tachado al lado del de hoy.
+   */
+  precioAntes?: number | null;
+}
+
+/** Lo que el renglón sabe del producto para partir la placa. */
+export interface VentaDelRenglon {
+  formaDeVenta: string;
+  precioMediaPct: number;
+  fracciones: string[];
+  /** El precio de lista de hoy de la unidad entera; null sin precio. */
+  precioEntera: number | null;
+  pisoEntera: number | null;
+}
+
+/**
+ * La placa del renglón se vende entera o en fracciones (decisión del
+ * 31/12/2026): la cantidad va sin decimales y el pedazo se elige al lado.
+ */
+function sePartea(l: Pick<Linea, "variantId" | "unidad" | "venta">): boolean {
+  return Boolean(l.variantId && l.venta && admiteMedia({ unit: l.unidad, formaDeVenta: l.venta.formaDeVenta as FormaDeVenta }));
+}
+
+/** La placa (entera o una fracción) se cuenta de a una. */
+function vaPorUnidad(l: Pick<Linea, "variantId" | "unidad">): boolean {
+  return Boolean(l.variantId) && l.unidad === "placa";
+}
+
+/**
+ * El precio de una fracción, con la regla única (+25 % sobre su parte y
+ * nunca más que la entera). Sin el precio de hoy, se parte el que tiene.
+ */
+function precioDeLaFraccion(l: Linea, p: Presentacion): number {
+  const pct = l.venta?.precioMediaPct ?? 62.5;
+  const entera =
+    l.venta?.precioEntera && l.venta.precioEntera > 0
+      ? l.venta.precioEntera
+      : l.presentacion
+        ? l.precioUnitario / Math.min(1, (parteDe(l.presentacion) * pct) / 50)
+        : l.precioUnitario;
+  return precioDeFraccion(entera, parteDe(p), pct);
 }
 
 export interface ClienteElegido {
@@ -181,7 +240,10 @@ function Formulario({
     setLineas((previas) => {
       // Si ya está la misma variante, suma cantidad en vez de repetir renglón.
       const i = previas.findIndex(
-        (p) => p.variantId !== null && p.variantId === linea.variantId,
+        (p) =>
+          p.variantId !== null &&
+          p.variantId === linea.variantId &&
+          (p.presentacion ?? null) === (linea.presentacion ?? null),
       );
       if (i === -1) return [...previas, linea];
       const copia = [...previas];
@@ -201,6 +263,27 @@ function Formulario({
       previas.map((l, i) =>
         i === indice
           ? { ...l, precioTexto: texto, precioUnitario: importeDelCampo(texto) }
+          : l,
+      ),
+    );
+  }
+
+  /** Cambia el pedazo de la placa: el precio y la descripción lo siguen. */
+  function cambiarFraccion(indice: number, p: Presentacion) {
+    setLineas((previas) =>
+      previas.map((l, i) =>
+        i === indice
+          ? {
+              ...l,
+              presentacion: p,
+              descripcion: descripcionConPresentacion(descripcionSinPresentacion(l.descripcion), p),
+              precioUnitario: precioDeLaFraccion(l, p),
+              precioTexto: undefined,
+              precioAntes: null,
+              // El costo de la unidad entera no se compara con un pedazo
+              // (Go no lo marca en una presentación).
+              piso: p ? null : (l.venta?.pisoEntera ?? null),
+            }
           : l,
       ),
     );
@@ -264,7 +347,7 @@ function Formulario({
           key={i}
           type="hidden"
           name="linea"
-          value={JSON.stringify({ ...linea, precioTexto: undefined, piso: undefined })}
+          value={JSON.stringify({ ...linea, precioTexto: undefined, piso: undefined, venta: undefined, precioAntes: undefined })}
         />
       ))}
 
@@ -365,7 +448,7 @@ function Formulario({
                       bajo || cero ? "tarjeta-atencion" : "bg-hundida"
                     }`}
                   >
-                    <div className="min-w-0 basis-full sm:min-w-48 sm:flex-1 sm:basis-auto">
+                    <div className="min-w-0 basis-full sm:min-w-48 sm:flex-1 sm:basis-0">
                       <p className="font-medium">{linea.descripcion}</p>
                       <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                         {/* La misma unidad que el presupuesto guardado: la lata
@@ -396,21 +479,36 @@ function Formulario({
                       <Label htmlFor={`cantidad-${i}`} className="text-base">
                         Cantidad
                       </Label>
+                      {/* La placa va de a una: un pedazo es una fracción, no
+                          «1,3 placas» a precio proporcional (31/12/2026). */}
                       <Input
                         id={`cantidad-${i}`}
                         type="number"
-                        min="0.01"
-                        step="0.01"
+                        min={vaPorUnidad(linea) ? "1" : "0.01"}
+                        step={vaPorUnidad(linea) ? "1" : "0.01"}
+                        inputMode={vaPorUnidad(linea) ? "numeric" : "decimal"}
                         value={linea.cantidad}
                         onChange={(e) =>
-                          actualizar(i, "cantidad", e.target.value)
+                          actualizar(
+                            i,
+                            "cantidad",
+                            vaPorUnidad(linea) && e.target.value !== ""
+                              ? String(Math.max(1, Math.round(Number(e.target.value))))
+                              : e.target.value,
+                          )
                         }
                       />
                     </div>
 
                     <div className="w-32 space-y-1">
-                      <Label htmlFor={`precio-${i}`} className="text-base">
+                      <Label htmlFor={`precio-${i}`} className="flex items-baseline justify-between gap-2 text-base">
                         Precio
+                        {/* Duplicado: el de antes tachado, el de hoy en el campo. */}
+                        {linea.precioAntes != null && Math.abs(linea.precioAntes - linea.precioUnitario) > 0.005 && (
+                          <s className="tabular text-sm font-normal text-muted-foreground" aria-label={`Antes ${formatearMonto(linea.precioAntes)}`}>
+                            {formatearMonto(linea.precioAntes)}
+                          </s>
+                        )}
                       </Label>
                       {/* Texto y no number: «15.000» son quince mil, no 15. */}
                       <Input
@@ -432,6 +530,19 @@ function Formulario({
                         {formatearMonto(linea.cantidad * linea.precioUnitario)}
                       </p>
                     </div>
+
+                    {/* El pedazo, en su propia fila: al lado del nombre empujaba
+                        la papelera abajo. */}
+                    {sePartea(linea) && (
+                      <div className="order-last basis-full">
+                        <SelectorDeFraccion
+                          fracciones={linea.venta?.fracciones}
+                          valor={(linea.presentacion ?? null) as Presentacion}
+                          alCambiar={(p) => cambiarFraccion(i, p)}
+                          nombre={descripcionSinPresentacion(linea.descripcion)}
+                        />
+                      </div>
+                    )}
 
                     <Button
                       type="button"
@@ -880,6 +991,9 @@ export function BuscadorDeProductos({
     precio: number;
     stock: number;
     piso?: number | null;
+    formaDeVenta?: string;
+    precioMediaPct?: number;
+    fracciones?: string[];
   };
 
   const [texto, setTexto] = useState("");
@@ -915,10 +1029,18 @@ export function BuscadorDeProductos({
     onAgregar({
       variantId: r.variantId,
       descripcion: `${r.producto} — ${r.medida}`,
-      unidad: r.unidad,
+      // La placa por m² se presupuesta en m², como en el mostrador.
+      unidad: unidadDeLinea({ unit: r.unidad, formaDeVenta: (r.formaDeVenta ?? "entera") as FormaDeVenta }),
       cantidad: 1,
       precioUnitario: r.precio,
       piso: r.piso ?? null,
+      venta: {
+        formaDeVenta: r.formaDeVenta ?? "entera",
+        precioMediaPct: r.precioMediaPct ?? 62.5,
+        fracciones: r.fracciones ?? [],
+        precioEntera: r.precio > 0 ? r.precio : null,
+        pisoEntera: r.piso ?? null,
+      },
     });
     setTexto("");
     setMarcado(0);

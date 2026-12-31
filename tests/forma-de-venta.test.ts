@@ -12,6 +12,11 @@ import {
   precioDeFraccion,
   presentacionDeClave,
   presentacionesDe,
+  baseDe,
+  descripcionSinPresentacion,
+  fraccionesQueVende,
+  orientacionDe,
+  presentacionDe,
   type Presentacion,
   type ProductoQueSeVende,
 } from "@/lib/ventas/forma-de-venta";
@@ -131,5 +136,26 @@ describe("fracciones de placa", () => {
     expect(presentacionDeClave("1/4-cruz")).toBe("1/4-cruz");
     expect(presentacionDeClave("entera")).toBeNull();
     expect(nombreDePresentacion("2/3-largo")).toBe("Dos tercios de placa, a lo largo");
+  });
+});
+
+/** El selector de fracción del renglón (31/12/2026). */
+describe("el pedazo de la placa en el renglón", () => {
+  it("ofrece la media siempre y las demás si el producto las tiene", () => {
+    expect(fraccionesQueVende([])).toEqual(["1/2"]);
+    expect(fraccionesQueVende(["3/4", "1/3"])).toEqual(["1/2", "1/3", "3/4"]);
+  });
+  it("arma la presentación con el lado, y la cruz solo para el cuarto", () => {
+    expect(presentacionDe("1/2", "largo")).toBe("media_largo");
+    expect(presentacionDe("1/2", "cruz")).toBe("media_largo");
+    expect(presentacionDe("1/4", "cruz")).toBe("1/4-cruz");
+    expect(presentacionDe("2/3", "ancho")).toBe("2/3-ancho");
+    expect(presentacionDe(null, "ancho")).toBeNull();
+    expect(baseDe("1/3-ancho")).toBe("1/3");
+    expect(orientacionDe("media_ancho")).toBe("ancho");
+  });
+  it("cambia la fracción del final de la descripción", () => {
+    expect(descripcionSinPresentacion("MDF 18 — Media placa, al largo")).toBe("MDF 18");
+    expect(descripcionSinPresentacion("MDF 18")).toBe("MDF 18");
   });
 });

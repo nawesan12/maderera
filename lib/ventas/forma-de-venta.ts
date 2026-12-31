@@ -82,6 +82,54 @@ export function presentacionesDe(fracciones: readonly string[] | null | undefine
   return PRESENTACIONES.filter((p) => FRACCIONES[p].base === "1/2" || (fracciones ?? []).includes(FRACCIONES[p].base));
 }
 
+/** Cómo se escribe cada fracción en el selector del renglón. */
+export const SIMBOLO_DE_FRACCION: Record<FraccionQueSeVende, string> = {
+  "1/2": "½",
+  "1/3": "⅓",
+  "2/3": "⅔",
+  "1/4": "¼",
+  "3/4": "¾",
+};
+
+const ORDEN_DE_FRACCIONES: FraccionQueSeVende[] = ["1/2", "1/3", "2/3", "1/4", "3/4"];
+
+/**
+ * Las fracciones que vende una placa partida, en el orden del selector: la
+ * media siempre, las demás si el producto las tiene (fraccion.QueVende).
+ */
+export function fraccionesQueVende(fracciones: readonly string[] | null | undefined): FraccionQueSeVende[] {
+  return ORDEN_DE_FRACCIONES.filter((f) => f === "1/2" || (fracciones ?? []).includes(f));
+}
+
+/** Para qué lado se parte la placa. El cuarto también se corta en cruz. */
+export type Orientacion = "largo" | "ancho" | "cruz";
+
+/** La fracción de una presentación («1/3» de «1/3-ancho»), o null si es la entera. */
+export function baseDe(presentacion: Presentacion | string | null | undefined): FraccionQueSeVende | null {
+  return esPresentacion(presentacion) ? FRACCIONES[presentacion].base : null;
+}
+
+/** Para qué lado se parte (la entera, null). */
+export function orientacionDe(presentacion: Presentacion | string | null | undefined): Orientacion | null {
+  if (!esPresentacion(presentacion)) return null;
+  if (presentacion === "media_largo") return "largo";
+  if (presentacion === "media_ancho") return "ancho";
+  return presentacion.split("-")[1] as Orientacion;
+}
+
+/**
+ * La presentación de una fracción partida para un lado: «1/2» al largo es
+ * «media_largo» (el nombre de siempre). En cruz solo se corta el cuarto: las
+ * demás van al largo.
+ */
+export function presentacionDe(base: FraccionQueSeVende | null, orientacion: Orientacion | null = "largo"): Presentacion {
+  if (!base) return null;
+  const lado = orientacion === "cruz" && base !== "1/4" ? "largo" : (orientacion ?? "largo");
+  if (base === "1/2") return lado === "ancho" ? "media_ancho" : "media_largo";
+  const p = `${base}-${lado}`;
+  return esPresentacion(p) ? p : null;
+}
+
 /** La presentación de una fracción de cortes («1/2-largo» es «media_largo»). */
 export function presentacionDeClave(clave: string): Presentacion {
   const p = clave === "1/2-largo" ? "media_largo" : clave === "1/2-ancho" ? "media_ancho" : clave;
@@ -206,6 +254,18 @@ export function presentacionDeMitad(mitad: "largo" | "ancho" | null): Presentaci
 /** «Media placa al largo», para el renglón del ticket, la factura y el remito. */
 export function nombreDePresentacion(presentacion: Presentacion | string | null | undefined): string | null {
   return esPresentacion(presentacion) ? FRACCIONES[presentacion].nombre : null;
+}
+
+/**
+ * La descripción sin la fracción del final: «MDF 18 — Media placa, al
+ * largo» es «MDF 18». Para cambiar la fracción de un renglón ya cargado.
+ */
+export function descripcionSinPresentacion(descripcion: string): string {
+  for (const p of PRESENTACIONES) {
+    const cola = ` — ${FRACCIONES[p].nombre}`;
+    if (descripcion.endsWith(cola)) return descripcion.slice(0, -cola.length);
+  }
+  return descripcion;
 }
 
 /** Descripción de la línea con la presentación al final, si la hay. */

@@ -759,6 +759,16 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 		}
 		pedido = &p
 	}
+	// Una rotura puede dejar lo físico por debajo de lo reservado (decisión
+	// del 31/12/2026): lo que se rompió pasa a faltar en los pedidos que lo
+	// tenían apartado (faltantes.PorRotura). Sus filas se toman antes que el
+	// stock, el orden de siempre.
+	var conReserva []string
+	if motivo == "rotura" && contado == nil {
+		if conReserva, err = faltantes.PedidosConReserva(ctx, s.pool, variante, suc.ID); err != nil {
+			return "", err
+		}
+	}
 	var ok, anotado string
 	cantidadPedida, motivoPedido := cantidad, motivo
 	err = plataforma.EnTransaccion(ctx, s.pool, func(tx pgx.Tx) error {
@@ -767,6 +777,11 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 		ok, anotado = "", ""
 		cantidad, motivo = cantidadPedida, motivoPedido
 		q := s.q.WithTx(tx)
+		if len(conReserva) > 0 {
+			if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE id::text = ANY($1::text[]) ORDER BY id FOR NO KEY UPDATE`, conReserva); err != nil {
+				return err
+			}
+		}
 		if err := q.BloquearStock(ctx, sqlc.BloquearStockParams{Variante: variante, Sucursal: suc.ID}); err != nil {
 			return err
 		}
@@ -803,17 +818,10 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 		// Lo reservado es de clientes que ya pagaron: un ajuste que baja el
 		// físico no puede dejar lo disponible en negativo (el TS miraba solo
 		// el físico, como la transferencia). Sumar siempre se puede, y lo
-		// contado también (ver arriba).
-		if contado == nil && cantidad < 0 && nuevo < reservado {
-			libre := catalogo.Disponible(previo, reservado)
-			m := "En " + suc.Name + " hay " + formato.Cantidad(previo) + " y " + formato.Cantidad(reservado) +
-				" está" + pluralN(reservado) + " reservado" + plural(reservado) + " para clientes"
-			if libre > 0 {
-				m += ": se pueden sacar hasta " + formato.Cantidad(libre) + "."
-			} else {
-				m += ": no se puede sacar nada sin antes liberar o entregar esas reservas."
-			}
-			return plataforma.Invalido(map[string]string{"cantidad": m})
+		// contado también (ver arriba). La rotura sí: la placa ya no está, y
+		// lo que falta pasa a los pedidos (faltantes.PorRotura, más abajo).
+		if contado == nil && cantidad < 0 && nuevo < reservado && motivo != "rotura" {
+			return plataforma.Invalido(map[string]string{"cantidad": noAlcanzaLoLibre(suc.Name, previo, reservado)})
 		}
 		if err := q.FijarCantidad(ctx, sqlc.FijarCantidadParams{VariantID: variante, BranchID: suc.ID, Qty: jsmath.Num(nuevo)}); err != nil {
 			return err
@@ -870,8 +878,25 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 		_, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id, documento_tipo, documento_id, costo_unitario)
 			VALUES ($1, $2, $3, $4::numeric, $5, $6, $7, $8, `+catalogo.CostoDeAjuste("$1")+`)`,
 			variante, suc.ID, tipo, jsmath.Texto(cantidad), nota, ses.UserID, docTipo, docID)
-		if err != nil || cantidad <= 0 {
+		if err != nil {
 			return err
+		}
+		if contado == nil && cantidad < 0 && nuevo < reservado {
+			// La rotura de algo apartado: a quién le falta, en el aviso.
+			afectados, resto, err := faltantes.PorRotura(ctx, tx, variante, suc.ID, suc.Name, Cantidad(reservado-nuevo), conReserva, &ses.UserID)
+			if err != nil {
+				return err
+			}
+			if resto > 0.0005 {
+				// Lo apartado que no se pudo pasar a faltante es de un pedido
+				// en camino (está en el camión) o de uno que reservó recién.
+				return plataforma.Invalido(map[string]string{"cantidad": noAlcanzaLoLibre(suc.Name, previo, reservado)})
+			}
+			ok += ". " + aQuienLeFalta(afectados)
+			return nil
+		}
+		if cantidad <= 0 {
+			return nil
 		}
 		// Lo que aparece es primero de los pedidos que esperan esa medida
 		// (faltantes), el más viejo primero.
@@ -888,6 +913,35 @@ func (s *Servicio) AjustarCon(ctx context.Context, ses *auth.Sesion, a Ajuste) (
 		bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "stock", variante, producto+" en "+suc.Name+": "+anotado, nil)
 	}
 	return ok, err
+}
+
+// noAlcanzaLoLibre es el rechazo de un ajuste que dejaría lo disponible en
+// negativo.
+func noAlcanzaLoLibre(sucursal string, previo, reservado float64) string {
+	libre := catalogo.Disponible(previo, reservado)
+	m := "En " + sucursal + " hay " + formato.Cantidad(previo) + " y " + formato.Cantidad(reservado) +
+		" está" + pluralN(reservado) + " reservado" + plural(reservado) + " para clientes"
+	if libre > 0 {
+		return m + ": se pueden sacar hasta " + formato.Cantidad(libre) + "."
+	}
+	return m + ": no se puede sacar nada sin antes liberar o entregar esas reservas."
+}
+
+// aQuienLeFalta: «A PED-1201 (Raúl Gómez) le falta 1 placa: espera
+// mercadería.»
+func aQuienLeFalta(afectados []faltantes.Afectado) string {
+	partes := make([]string, len(afectados))
+	for i, a := range afectados {
+		partes[i] = a.Numero
+		if a.Cliente != "" {
+			partes[i] += " (" + a.Cliente + ")"
+		}
+		partes[i] += " " + a.Que
+	}
+	if len(afectados) == 1 {
+		return "Le falta a " + partes[0] + ": espera mercadería."
+	}
+	return "Les falta a " + strings.Join(partes, "; ") + ": esperan mercadería."
 }
 
 // --- la transferencia ---

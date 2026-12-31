@@ -297,6 +297,22 @@ func ReducirReserva(ctx context.Context, tx Tx, orderItemID string, cantidad flo
 	return bajo, bajadas, nil
 }
 
+// ReducirUnaReserva baja `quita` de una reserva activa (la libera si no
+// queda nada) y del reservado de su stock. Quien llama ya tiene la fila de
+// la reserva y el candado del stock.
+func ReducirUnaReserva(ctx context.Context, tx Tx, id, variante, sucursal string, cantidad, quita float64) error {
+	var err error
+	if cantidad-quita < 0.0005 {
+		_, err = tx.Exec(ctx, `UPDATE stock_reservations SET estado = 'liberada', resuelto_at = now() WHERE id = $1`, id)
+	} else {
+		_, err = tx.Exec(ctx, `UPDATE stock_reservations SET cantidad = cantidad - $2::numeric WHERE id = $1`, id, num(quita))
+	}
+	if err != nil {
+		return err
+	}
+	return moverReservado(ctx, tx, variante, sucursal, -quita)
+}
+
 // Bajada es cuánto bajó la reserva de un stock.
 type Bajada struct {
 	Stock

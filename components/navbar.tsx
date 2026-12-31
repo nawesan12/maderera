@@ -312,7 +312,7 @@ export function Navbar({
 
       {/* Barra principal */}
       <nav className="sticky top-0 z-50 border-b border-linea-suave bg-[var(--chrome-fondo)] backdrop-blur-[12px]">
-        <div className="contenedor flex h-[72px] items-center gap-5 xl:gap-6">
+        <div className="contenedor flex h-[72px] items-center gap-5 lg:gap-3 xl:gap-6">
           {/* El logo, más grande y con el nombre siempre a la vista: la
               clienta pidió que tenga más presencia y que nunca se pierda. */}
           <Link href="/" aria-label="Maderera Juan B. Justo, inicio" className="shrink-0">
@@ -627,7 +627,7 @@ export function Navbar({
               el documento medía 381 a 409 px (mes simulado, M2S1-102). En
               el teléfono el tema va en el menú y el número del carrito va
               sobre el ícono, sin sumar ancho. */}
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:gap-1 xl:gap-2">
             {/* El asistente en la barra de escritorio (corrección de T5):
                 sin el flotante, en una computadora solo se abría desde el
                 catálogo y el 404, y quien estaba en la portada, una ficha o

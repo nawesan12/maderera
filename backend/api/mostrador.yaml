@@ -767,7 +767,7 @@ components:
         detalle: { type: string }
     MostradorVariante:
       type: object
-      required: [variantId, sku, producto, medida, unidad, precio, stock, largoMm, anchoMm, color, categoria, formaDeVenta, precioMediaPct]
+      required: [variantId, sku, producto, medida, unidad, precio, stock, largoMm, anchoMm, color, categoria, formaDeVenta, precioMediaPct, fracciones]
       properties:
         variantId: { type: string }
         sku: { type: string }
@@ -782,6 +782,7 @@ components:
         categoria: { type: string, nullable: true }
         formaDeVenta: { type: string, enum: [entera, entera_o_media, metro_cuadrado] }
         precioMediaPct: { type: number, format: double }
+        fracciones: { type: array, items: { type: string }, description: "las fracciones que vende además de la entera: 1/2, 1/3, 2/3, 1/4, 3/4" }
         piso: { type: number, format: double, nullable: true, description: "el precio final que apenas cubre el costo (sin costo cargado, null)" }
         precioAnterior: { type: number, format: double, nullable: true, description: "en oferta vigente: el precio de antes, para tacharlo" }
         enOtras:

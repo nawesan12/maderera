@@ -421,6 +421,17 @@ export interface components {
             precioDeHoy?: string | null;
             /** @description la fracción de la placa (media_largo, 1/3-largo…); null en un renglón entero */
             presentacion?: string | null;
+            /** @description cómo se vende el producto y el precio de lista de hoy de la unidad entera; null sin producto */
+            venta?: {
+                formaDeVenta: string;
+                /** Format: double */
+                precioMediaPct: number;
+                fracciones: string[];
+                /** Format: double */
+                precioEntera: number | null;
+                /** Format: double */
+                pisoEntera: number | null;
+            } | null;
         };
         /** @description La única ficha activa sin cuenta web con el correo del contacto. Con dos o más, ninguna: se busca a mano. */
         FichaParaUnir: {
@@ -432,6 +443,8 @@ export interface components {
             unible: boolean;
         };
         FichaDePresupuesto: {
+            /** @description Cobra un corte que no está en el taller: no se marca listo ni sale hasta mandarlo a cortar o sacarlo */
+            corteSinOrden?: boolean;
             /** @description La persona de la cuenta del cliente que lo pidió desde el sitio */
             hechoPor?: string | null;
             /** @description La persona de la cuenta del cliente que lo aceptó o rechazó */
@@ -502,6 +515,8 @@ export interface components {
             porEntregar: components["schemas"]["PorEntregar"][];
             /** @description Los cortes del pedido en cola o en la máquina */
             cortesSinTerminar: string[];
+            /** @description Cobra un corte que no está en el taller: no se marca listo ni sale hasta mandarlo a cortar o sacarlo */
+            corteSinOrden?: boolean;
             /** @description Lo que falta llevar de un envío sin entregar (vacío en un retiro) */
             aLlevar?: components["schemas"]["PorEntregar"][];
             /** @description Los remitos de envío sin firmar, con lo que lleva cada uno */
@@ -735,6 +750,8 @@ export interface components {
             email: string;
         };
         FichaDePedido: {
+            /** @description Cobra un corte que no está en el taller: no se marca listo ni sale hasta mandarlo a cortar o sacarlo */
+            corteSinOrden?: boolean;
             /** @description La persona de la cuenta del cliente que lo pidió desde el sitio */
             hechoPor?: string | null;
             /** @description Lo pidió un revendedor con su lista mayorista */

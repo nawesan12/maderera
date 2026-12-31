@@ -183,13 +183,26 @@ func TestCarritoAnonimo(t *testing.T) {
 		t.Fatal("sin la cookie del carrito")
 	}
 	// Lo mismo otra vez suma; la media es otro renglón, a 55 %.
-	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": "1"}); !strings.Contains(b, "Sumaste 1 a Fenólico 18 mm.") {
+	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": "1"}); !strings.Contains(b, "Sumaste 1 a Fenólico — 18 mm.") {
 		t.Fatalf("sumar: %s", b)
 	}
 	// El aviso dice que va la media, no la placa entera.
-	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": 1, "presentacion": "media_largo"}); !strings.Contains(b, "Fenólico 18 mm — Media placa, al largo va al carrito.") {
+	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "cantidad": 1, "presentacion": "media_largo"}); !strings.Contains(b, "Fenólico — 18 mm — Media placa, al largo va al carrito.") {
 		t.Fatalf("media: %s", b)
 	}
+	// El nombre y la unidad salen del producto: los que manda el navegador
+	// no llegan al pedido ni a la factura (recorrido de la compra, 31/12).
+	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"variantId": e.tirante, "descripcion": "Placa fenólica 18 mm 1,22 × 2,44", "unidad": "placa", "cantidad": 1}); !strings.Contains(b, "va al carrito") {
+		t.Fatalf("otro nombre: %s", b)
+	}
+	var d string
+	if err := e.pool.QueryRow(context.Background(), `select descripcion || ' / ' || unidad from cart_items where variant_id = $1`, e.tirante).Scan(&d); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(d, "fenólica") || strings.Contains(d, "placa") {
+		t.Fatalf("el renglón guardó lo del navegador: %s", d)
+	}
+	e.exec(t, `delete from cart_items where variant_id = $1`, e.tirante)
 	// Validaciones como zod y las del producto.
 	if _, b := pedir(t, c, "POST", u+"/items", map[string]any{"descripcion": "", "cantidad": 1}); leer[Resultado](t, b).Error != "Too small: expected string to have >=1 characters" {
 		t.Fatalf("zod: %s", b)
@@ -306,7 +319,7 @@ func TestConfirmarCompra(t *testing.T) {
 		where order_id = $1 and presentacion = 'media_largo'`, compra.PedidoID).Scan(&desc, &stock, &costo); err != nil {
 		t.Fatal(err)
 	}
-	if desc != "Fenólico 18 mm — Media placa, al largo" || stock != "0.500000" || costo != "20000.2500" {
+	if desc != "Fenólico — 18 mm — Media placa, al largo" || stock != "0.500000" || costo != "20000.2500" {
 		t.Fatalf("media: %q %s %s", desc, stock, costo)
 	}
 	// La mercadería reservada: 2 + 0,5 placas y 10 tirantes.

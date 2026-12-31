@@ -491,10 +491,12 @@ func (s *Servicio) Agregar(ctx context.Context, q Quien, m map[string]any) (Resu
 		var p ventas.ProductoQueSeVende
 		var pct jsmath.Num
 		var consulta bool
+		var nombre string
 		err := s.pool.QueryRow(ctx, `
-			SELECT p.unit::text, p.forma_de_venta::text, p.precio_media_pct, p.fracciones, p.solo_consulta
+			SELECT p.unit::text, p.forma_de_venta::text, p.precio_media_pct, p.fracciones, p.solo_consulta,
+			       p.name || CASE WHEN trim(coalesce(v.label, '')) <> '' THEN ' — ' || trim(v.label) ELSE '' END
 			FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id = $1 LIMIT 1`, *item.VariantID).
-			Scan(&p.Unit, &p.FormaDeVenta, &pct, &p.Fracciones, &consulta)
+			Scan(&p.Unit, &p.FormaDeVenta, &pct, &p.Fracciones, &consulta, &nombre)
 		if errors.Is(err, pgx.ErrNoRows) {
 			r.Error = "Ese producto ya no está disponible."
 			return r, nil
@@ -521,6 +523,11 @@ func (s *Servicio) Agregar(ctx context.Context, q Quien, m map[string]any) (Resu
 		if ventas.SeVendePorM2(p) {
 			unidad = "metro_cuadrado"
 		}
+		// El nombre y la unidad son los del producto, no los que manda el
+		// navegador: van al pedido, a la hoja del depósito y a la factura, y
+		// la API es pública (un zócalo con el nombre de un fenólico salía
+		// preparado y facturado como fenólico, al precio del zócalo).
+		item.Descripcion, item.Unidad = nombre, unidad
 		fraccionable := productos.AdmiteDecimales(unidad) && unidad != "placa"
 		if !fraccionable && item.Cantidad != float64(int64(item.Cantidad)) {
 			r.Error = "Este producto se vende por unidad entera."

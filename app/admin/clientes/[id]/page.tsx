@@ -7,7 +7,7 @@ import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
 import { avisoDelUltimoRecibo, avisoManual } from "@/lib/whatsapp/aviso-manual-datos";
 import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { valorDeRegla } from "@/lib/reglas";
-import { ArrowLeft, CalendarClock, ClipboardList, Download, MessageCircle, MessageSquareText, Phone, Printer, Scissors, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, ClipboardList, Download, MessageCircle, MessageSquareText, Phone, Printer, Scissors, ShieldCheck } from "lucide-react";
 import { MANEJAN_PLATA, puedeEntrar } from "@/lib/roles";
 import { EtiquetaEstado, pastilla } from "@/components/admin/etiqueta-estado";
 import { enlaceDeWhatsapp, fechaSolaCorta, telefonoLegible, telefonoParaMarcar } from "@/lib/formato";
@@ -88,8 +88,12 @@ export default async function FichaClientePage({
   ]);
 
   if (!cliente) notFound();
+  // La ficha apagada (unida con otra o inactiva) no cobra, no vende ni
+  // crea nada: arriba dice adónde fue y se trabaja desde esa (31/12/2026).
+  // Go también lo frena (internal/fichas).
+  const activa = cliente.active;
   const esAdmin = usuario.staffRole === "admin";
-  const manejaPlata = usuario.staffRole != null && MANEJAN_PLATA.includes(usuario.staffRole);
+  const manejaPlata = activa && usuario.staffRole != null && MANEJAN_PLATA.includes(usuario.staffRole);
 
   const [recordatorio, resumenCuenta, recibo, ajustes] = await Promise.all([
     cliente.saldo > 0
@@ -157,8 +161,19 @@ export default async function FichaClientePage({
               <span className={pastilla("cerrado")}>
                 {cliente.bajaMotivo ?? "Dado de baja"}
               </span>
+            ) : activa ? (
+              <EtiquetaEstado estado={cliente.estado} />
+            ) : cliente.unidaA ? (
+              <Link
+                href={`/admin/clientes/${cliente.unidaA.id}`}
+                className={pastilla("info", "min-h-11 hover:underline")}
+                data-unida
+              >
+                Unida a {cliente.unidaA.nombre}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             ) : (
-              <EtiquetaEstado estado={cliente.active ? cliente.estado : "inactivo"} />
+              <span className={pastilla("cerrado")}>Inactiva</span>
             )}
           </div>
           <p className="mt-0.5 text-base text-muted-foreground">
@@ -200,18 +215,21 @@ export default async function FichaClientePage({
           {/* Cobrar es lo de todos los días y va primero; los otros
               movimientos —una nota de crédito, un ajuste— corrigen la
               cuenta y quedan para el admin. */}
-          {esAdmin && <DialogoMovimiento customerId={cliente.id} nombre={cliente.nombre} />}
+          {esAdmin && activa && <DialogoMovimiento customerId={cliente.id} nombre={cliente.nombre} />}
+          {activa && (
           <DialogoCobro
             customerId={cliente.id}
             nombre={cliente.nombre}
             aCobrar={Math.max(cliente.saldo, 0)}
             conRetencion={esAdmin || valorDeRegla(ajustes, "retencion_en_el_cobro") === "quien_cobra"}
           />
+          )}
         </div>
       </div>
 
       {/* Lo que se hace con un cliente, ya con el cliente puesto: armarle un
           presupuesto o tomarle un corte sin volver a buscarlo. */}
+      {activa && (
       <nav aria-label="Hacer para este cliente" className="flex flex-wrap gap-2">
         {puedeEntrar("/admin/presupuestos", usuario.staffRole) && (
           <Link
@@ -232,6 +250,7 @@ export default async function FichaClientePage({
           </Link>
         )}
       </nav>
+      )}
 
       {/* Ley 25.326 (casos de la dueña, 20): la ficha quedó sin datos
           personales y lo dice, con la fecha. */}
@@ -329,7 +348,7 @@ export default async function FichaClientePage({
               diasCredito={cliente.diasCredito}
               bloqueada={cliente.cuentaBloqueada}
               motivo={cliente.motivoBloqueo}
-              editable={esAdmin}
+              editable={esAdmin && activa}
               sinCuenta={limite <= 0}
             />
 
@@ -355,7 +374,7 @@ export default async function FichaClientePage({
                     </span>
                   </Link>
                 ))}
-                {cliente.saldo > 0 && (
+                {activa && cliente.saldo > 0 && (
                   <Link
                     href={`/admin/clientes/seguimiento?cliente=${cliente.id}`}
                     className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-base font-medium ring-1 ring-inset ring-linea transition-colors hover:bg-hundida"
@@ -411,7 +430,7 @@ export default async function FichaClientePage({
                 listaId={!propia && lista && !lista.isDefault ? lista.id : null}
                 porcentaje={pctPropio}
                 listas={listas.filter((l) => !l.isDefault).map((l) => ({ id: l.id, nombre: l.name }))}
-                editable={esAdmin}
+                editable={esAdmin && activa}
               />
               {/* El vendedor asignado; `asesor` es el texto que dejó la
                   migración y se muestra solo si no hay uno de verdad. */}
@@ -452,7 +471,7 @@ export default async function FichaClientePage({
               recordatorio del saldo si debe, y el resumen de la cuenta. */}
           {/* El resumen se manda desde Movimientos: eran dos grupos para lo
               mismo, también en una ficha nueva sin nada (M2S4-068). */}
-          {(recordatorio || recibo) && (
+          {activa && (recordatorio || recibo) && (
             <section className="tarjeta space-y-4 p-5">
               <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                 Avisarle por WhatsApp
@@ -625,7 +644,7 @@ export default async function FichaClientePage({
       {esAdmin && !cliente.anonimizadoAt && (
         <div className="flex flex-wrap justify-end gap-2 border-t border-linea pt-6">
           {cliente.active && <UnirFichas customerId={cliente.id} />}
-          {!cliente.bajaAt && <DarDeBaja customerId={cliente.id} nombre={cliente.nombre} />}
+          {activa && !cliente.bajaAt && <DarDeBaja customerId={cliente.id} nombre={cliente.nombre} />}
           <BorrarDatosPersonales customerId={cliente.id} nombre={cliente.nombre} />
         </div>
       )}

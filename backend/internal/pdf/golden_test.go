@@ -328,6 +328,9 @@ func diferencia(a, b string) (float64, error) {
 //   - remito (27/11, mes 23): la cantidad con su unidad en una sola
 //     columna («3 placas», «120,5 m»), como el remito impreso, y con coma
 //     decimal.
+//   - presupuesto, comprobante y reposicion (31/12, recorrido de stock):
+//     la cantidad con coma decimal, como el remito («35,5» y no «35.5»), y
+//     la alícuota de la columna igual que la del total («10,5%»).
 func TestActualizarGolden(t *testing.T) {
 	pedido := os.Getenv("PDF_ACTUALIZAR")
 	if pedido == "" {

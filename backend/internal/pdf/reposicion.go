@@ -1,6 +1,10 @@
 package pdf
 
-import "time"
+import (
+	"time"
+
+	"mjbj/internal/formato"
+)
 
 // El reporte de reposición en papel (lib/pdf/reposicion.ts): la hoja con la
 // que se sale a comprar. Solo lo que tiene compra sugerida, en el orden en
@@ -90,9 +94,9 @@ func Reposicion(r ReporteDeReposicion, ahora time.Time) ([]byte, error) {
 			x     float64
 			valor float64
 		}{{colCentral, f.DisponibleCentral}, {colAserradero, f.DisponibleAserradero}, {colVendido, f.Vendido}} {
-			h.Escribir(numeroJS(col.valor), Opciones{X: col.x, Y: y, Tamano: 8.5, Fuente: Mono, Derecha: true})
+			h.Escribir(formato.Cantidad(col.valor), Opciones{X: col.x, Y: y, Tamano: 8.5, Fuente: Mono, Derecha: true})
 		}
-		h.Escribir(numeroJS(f.Sugerido), Opciones{X: colComprar, Y: y, Tamano: 9.5, Fuente: Negrita, Derecha: true})
+		h.Escribir(formato.Cantidad(f.Sugerido), Opciones{X: colComprar, Y: y, Tamano: 9.5, Fuente: Negrita, Derecha: true})
 
 		y -= 13
 		h.Raya(y+6, 0, Color{})

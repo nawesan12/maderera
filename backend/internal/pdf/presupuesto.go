@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/sucursales"
 )
@@ -195,7 +196,7 @@ func Presupuesto(d DatosPresupuesto, _ time.Time) ([]byte, error) {
 			cursor = encabezado(cursor)
 		}
 
-		h.EscribirNumero(numeroJS(num(item.Cantidad)), Opciones{X: colCantidad, Y: cursor, Tamano: 9, Fuente: Mono, Derecha: true}, anchoCantidad)
+		h.EscribirNumero(formato.Cantidad(num(item.Cantidad)), Opciones{X: colCantidad, Y: cursor, Tamano: 9, Fuente: Mono, Derecha: true}, anchoCantidad)
 		altoUnidad := h.EscribirParrafo(unidad, Parrafo{Opciones: Opciones{X: colUnidad, Y: cursor, Tamano: 7, Color: TintaSuave, Derecha: true}, Ancho: anchoUnidad, Interlineado: 9})
 		alto := maximo(altoUnidad, h.EscribirParrafo(item.Descripcion, Parrafo{Opciones: Opciones{X: colDescripcion, Y: cursor, Tamano: 9}, Ancho: anchoDescripcion}))
 		h.EscribirNumero(Moneda2De(item.PrecioUnitario), Opciones{X: colPrecio, Y: cursor, Tamano: 9, Fuente: Mono, Derecha: true}, anchoPrecio)

@@ -2880,7 +2880,7 @@ export interface operations {
     LibroIvaComprasCsv: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: string;
                 /** @description csv (por omisión) o xlsx */
                 formato?: "csv" | "xlsx";
@@ -3113,7 +3113,7 @@ export interface operations {
     RetencionesPracticadasCsv: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: string;
                 /** @description csv (de siempre) o sicore (el TXT de importación; con la regla exportar_sicore) */
                 formato?: "csv" | "sicore";
@@ -3341,7 +3341,7 @@ export interface operations {
             query: {
                 desde: string;
                 hasta: string;
-                /** @description Solo los de ese circuito */
+                /** @description Solo los de ese circuito, como la lista filtrada */
                 circuito?: "blanco" | "negro";
                 /** @description Agrupar por categoría (la de siempre) o por sucursal */
                 por?: "categoria" | "sucursal";

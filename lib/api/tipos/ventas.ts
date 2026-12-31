@@ -1343,7 +1343,7 @@ export interface operations {
                 busqueda?: string;
                 estado?: string;
                 sucursal?: string;
-                /** @description sin límite */
+                /** @description sin límite, de a 30 */
                 limite?: number;
                 desplazamiento?: number;
             };

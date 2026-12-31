@@ -1361,9 +1361,9 @@ export interface operations {
                 tipo?: string;
                 rubro?: string;
                 vendedor?: string;
-                /** @description la de «Al día» */
+                /** @description la de «Al día», desde 1 */
                 pagina?: number;
-                /** @description la de «Por cobrar» */
+                /** @description la de «Por cobrar», desde 1 (de a 30, del más urgente al menos) */
                 cobrar?: number;
             };
             header?: never;
@@ -2021,7 +2021,7 @@ export interface operations {
     PlanillaDeCheques: {
         parameters: {
             query?: {
-                /** @description aaaa-mm */
+                /** @description aaaa-mm, los de fecha de pago en ese mes */
                 mes?: string;
                 /** @description csv (por omisión) o xlsx */
                 formato?: "csv" | "xlsx";
@@ -2048,7 +2048,7 @@ export interface operations {
             query?: {
                 grupo?: "todos" | "terminados" | "quietos";
                 busqueda?: string;
-                /** @description aaaa-mm */
+                /** @description aaaa-mm, la fecha de pago en hora argentina */
                 mes?: string;
                 limite?: number;
                 desplazamiento?: number;

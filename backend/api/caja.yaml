@@ -40,10 +40,10 @@ paths:
     get:
       operationId: TurnosCerrados
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso)", schema: { type: string } }
         - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
         - { name: desplazamiento, in: query, schema: { type: integer, minimum: 0 } }
-        - { name: persona, in: query, description: el id de un usuario, solo los turnos que abrió o cerró, schema: { type: string } }
+        - { name: persona, in: query, description: "el id de un usuario, solo los turnos que abrió o cerró", schema: { type: string } }
       responses:
         "200":
           description: Los turnos cerrados en el mes (argentino), del más nuevo al más viejo, de a 30 si no se dice, con el total para paginar y las diferencias de cada persona en el mes
@@ -193,7 +193,7 @@ paths:
     get:
       operationId: EmitidoPorCaja
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso; hora argentina), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso; hora argentina)", schema: { type: string } }
         - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
         - { name: desplazamiento, in: query, schema: { type: integer, minimum: 0 } }
       responses:
@@ -218,7 +218,7 @@ paths:
     get:
       operationId: AnulacionesPorPersona
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso; hora argentina), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso; hora argentina)", schema: { type: string } }
       responses:
         "200":
           description: Las ventas del mostrador anuladas en el mes (por la fecha de la anulación, sin tope), por quien las anuló
@@ -229,7 +229,7 @@ paths:
     get:
       operationId: DescuentosPorPersona
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso; hora argentina), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso; hora argentina)", schema: { type: string } }
       responses:
         "200":
           description: Lo dejado de cobrar en el mes por quien vendió, y cuánto firmó un admin (casos, 52)

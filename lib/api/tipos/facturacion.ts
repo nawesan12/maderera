@@ -1910,7 +1910,7 @@ export interface operations {
     LibroIvaVentas: {
         parameters: {
             query?: {
-                /** @description aaaa-mm en hora argentina (si falta */
+                /** @description aaaa-mm en hora argentina (si falta, el mes en curso) */
                 periodo?: string;
             };
             header?: never;
@@ -1933,7 +1933,7 @@ export interface operations {
     LibroIvaVentasCsv: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: string;
                 /** @description csv (por omisión) o xlsx */
                 formato?: "csv" | "xlsx";
@@ -1958,7 +1958,7 @@ export interface operations {
     LibroIvaDigital: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: string;
             };
             header?: never;

@@ -86,7 +86,7 @@ export interface operations {
             query?: {
                 entidad?: string;
                 accion?: string;
-                /** @description El id de una persona */
+                /** @description El id de una persona, o «rol:<puesto>» para todo un puesto */
                 usuario?: string;
                 dias?: number;
                 buscar?: string;

@@ -116,12 +116,16 @@ var estadosDeProducto = map[string]string{
 
 // Listar es listarProductosAdmin, de a páginas: todos (también los dados de
 // baja), los últimos tocados primero. La búsqueda es por palabra (todas
-// tienen que aparecer) en nombre, marca, rubro o categoría, sin tildes.
+// tienen que aparecer) en nombre, marca, rubro, categoría o el código de
+// alguna de sus medidas, sin tildes: «FEN18» no encontraba nada en
+// Productos (recorrido del 31/12, buscando lo recién cargado por el
+// conector).
 func (s *Servicio) Listar(ctx context.Context, f listado.Filtros) (ListaDeProductos, error) {
 	out := ListaDeProductos{Filas: []ProductoAdmin{}}
 	var c listado.Consulta
 	c.Comunes(f, "")
-	c.Busqueda(f.Busqueda, []string{"p.name", "p.brand", "p.subcategory", "c.name"})
+	c.Busqueda(f.Busqueda, []string{"p.name", "p.brand", "p.subcategory", "c.name",
+		"(SELECT string_agg(v.sku, ' ') FROM product_variants v WHERE v.product_id = p.id)"})
 	desde := ` FROM products p JOIN categories c ON c.id = p.category_id `
 	conteo := `SELECT count(*)`
 	for _, e := range []string{"sin-foto", "sin-precio", "sin-stock", "ocultos"} {

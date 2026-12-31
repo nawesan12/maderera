@@ -79,7 +79,7 @@ export function DialogoImportar() {
       // Con filas rechazadas el mensaje dice cuántas y por qué: en amarillo,
       // y un rato más, que se lea.
       const ok = resultado.ok ?? "Precios actualizados.";
-      if (ok.includes("Se rechazaron")) toast.warning(ok, { duration: 15_000 });
+      if (ok.includes("Se rechaz")) toast.warning(ok, { duration: 15_000 });
       else toast.success(ok);
       cerrar();
       router.refresh();

@@ -7,7 +7,6 @@ import type { ReglaPendiente } from "@/lib/reglas";
 
 export type ClaveDeRegla =
   | "ganancia_gastos"
-  | "ganancia_descuento"
   | "anular_compra_con_pagos"
   | "descuento_sin_autorizacion_pct"
   | ReglaPendiente;

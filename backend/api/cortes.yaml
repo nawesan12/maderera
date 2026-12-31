@@ -85,7 +85,7 @@ paths:
         - { $ref: "#/components/parameters/Id" }
         - { name: desde, in: query, schema: { type: string, maxLength: 40 } }
         - { name: sinCobrar, in: query, schema: { type: boolean }, description: "entregar un corte que no está cobrado, sabiéndolo" }
-        - { name: pasadas, in: query, description: Al terminar, las pasadas que confirma el taller, schema: { type: integer, minimum: 0, maximum: 100000 } }
+        - { name: pasadas, in: query, description: "Al terminar, las pasadas que confirma el taller", schema: { type: integer, minimum: 0, maximum: 100000 } }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "403": { $ref: "#/components/responses/Problema" }

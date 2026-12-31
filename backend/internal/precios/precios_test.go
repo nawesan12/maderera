@@ -350,14 +350,14 @@ func TestImportacion(t *testing.T) {
 	cero := visto(v.Filas[0])
 	cero["generalNuevo"] = "0"
 	cambios = map[string]any{"cambios": []map[string]string{visto(v.Filas[0]), visto(v.Filas[1]), cero}}
-	if c, b := pedir(t, adm, "POST", u, cambios); c != 200 || !strings.Contains(b, "Se aplicaron 0 cambios de precio. Se rechazaron 3 filas: 1 cambiaron de precio después de la vista previa, 2 tienen el código repetido.") {
+	if c, b := pedir(t, adm, "POST", u, cambios); c != 200 || !strings.Contains(b, "Se aplicaron 0 cambios de precio. Se rechazaron 3 filas: 1 cambió de precio después de la vista previa, 2 tienen el código repetido.") {
 		t.Fatalf("confirmar lo rechazado: %d %s", c, b)
 	}
 	if p := e.precio(t, e.fen12, e.general); p != "63000.00" {
 		t.Errorf("el precio tocado a mano no se pisa: %s", p)
 	}
 	cambios = map[string]any{"cambios": []map[string]string{visto(v.Filas[0]), {"sku": "FEN12", "generalNuevo": "-1", "generalActual": "63000"}}}
-	if c, b := pedir(t, adm, "POST", u, cambios); c != 200 || !strings.Contains(b, "Se aplicaron 1 cambio de precio. Se rechazaron 1 fila: 1 con un precio que no vale.") {
+	if c, b := pedir(t, adm, "POST", u, cambios); c != 200 || !strings.Contains(b, "Se aplicó 1 cambio de precio. Se rechazó 1 fila: 1 con un precio que no vale.") {
 		t.Fatalf("confirmar con un negativo: %d %s", c, b)
 	}
 	if p := e.precio(t, e.fen18, e.general); p != "95000.00" {
@@ -367,7 +367,7 @@ func TestImportacion(t *testing.T) {
 	// «Aplicar 1 cambio»: el aviso contaba los dos precios.
 	ambos := map[string]any{"cambios": []map[string]string{{"sku": "FEN18", "generalNuevo": "99000", "profesionalNuevo": "80000",
 		"generalActual": e.precio(t, e.fen18, e.general), "profesionalActual": e.precio(t, e.fen18, e.profesional)}}}
-	if c, b := pedir(t, adm, "POST", u, ambos); c != 200 || !strings.Contains(b, `"Se aplicaron 1 cambio de precio."`) {
+	if c, b := pedir(t, adm, "POST", u, ambos); c != 200 || !strings.Contains(b, `"Se aplicó 1 cambio de precio."`) {
 		t.Fatalf("lista y profesional en una fila: %d %s", c, b)
 	}
 }

@@ -216,6 +216,13 @@ func TestLaFichaDeProducto(t *testing.T) {
 			t.Errorf("fila del listado: %+v", p)
 		}
 	}
+	// Por el código de una medida también (recorrido del 31/12).
+	_, b = pedir(t, adm, "GET", u+"productos?busqueda=fen12", nil)
+	pagina = ListaDeProductos{}
+	_ = json.Unmarshal([]byte(b), &pagina)
+	if pagina.Total != 1 || pagina.Filas[0].ID != creado.ID {
+		t.Errorf("buscar por código: %s", b)
+	}
 	// Darlo de baja.
 	if c, _ := pedir(t, adm, "POST", u+"productos/"+creado.ID+"/activo", map[string]bool{"activo": false}); c != 204 {
 		t.Error("baja")

@@ -22,8 +22,8 @@ paths:
         - { name: tipo, in: query, schema: { type: string } }
         - { name: rubro, in: query, schema: { type: string } }
         - { name: vendedor, in: query, schema: { type: string } }
-        - { name: pagina, in: query, description: la de «Al día», desde 1, schema: { type: integer, minimum: 1, maximum: 100000 } }
-        - { name: cobrar, in: query, description: la de «Por cobrar», desde 1 (de a 30, del más urgente al menos), schema: { type: integer, minimum: 1, maximum: 100000 } }
+        - { name: pagina, in: query, description: "la de «Al día», desde 1", schema: { type: integer, minimum: 1, maximum: 100000 } }
+        - { name: cobrar, in: query, description: "la de «Por cobrar», desde 1 (de a 30, del más urgente al menos)", schema: { type: integer, minimum: 1, maximum: 100000 } }
       responses:
         "200":
           description: Los activos en dos grupos, con los totales de todos los que pasan el filtro
@@ -495,7 +495,7 @@ paths:
         contador (objeciones de los empleados, E-21), o la de un mes de pago.
         El contador, solo la del circuito blanco.
       parameters:
-        - { name: mes, in: query, description: aaaa-mm, los de fecha de pago en ese mes, schema: { type: string, maxLength: 7 } }
+        - { name: mes, in: query, description: "aaaa-mm, los de fecha de pago en ese mes", schema: { type: string, maxLength: 7 } }
         - { name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }
       responses:
         "200":
@@ -515,7 +515,7 @@ paths:
       parameters:
         - { name: grupo, in: query, schema: { type: string, enum: [todos, terminados, quietos] } }
         - { name: busqueda, in: query, schema: { type: string, maxLength: 200 } }
-        - { name: mes, in: query, description: aaaa-mm, la fecha de pago en hora argentina, schema: { type: string, maxLength: 7 } }
+        - { name: mes, in: query, description: "aaaa-mm, la fecha de pago en hora argentina", schema: { type: string, maxLength: 7 } }
         - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
         - { name: desplazamiento, in: query, schema: { type: integer, minimum: 0 } }
       responses:

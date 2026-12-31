@@ -1260,8 +1260,9 @@ export interface components {
     };
     responses: never;
     parameters: {
+        /** @description producto (si falta), rubro, elaboracion, cliente, vendedor, sucursal o canal */
         Corte: string;
-        /** @description mes */
+        /** @description mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana */
         Periodo: string;
         /** @description El rubro del cliente */
         Rubro: string;
@@ -1273,9 +1274,9 @@ export interface components {
         Categoria: string;
         /** @description El slug de la subcategoría */
         RubroProducto: string;
-        /** @description casa-central */
+        /** @description casa-central, aserradero o todos */
         SucursalSlug: string;
-        /** @description aaaa-mm (si falta */
+        /** @description aaaa-mm (si falta, el mes en curso) */
         Mes: string;
         /** @description blanco (si falta) son los asientos del estudio; negro, los del circuito B: los gastos y pagos marcados así y la parte de los recibos que paga ventas sin factura. El CSV del B se llama asientos-B-aaaa-mm.csv. */
         Circuito: "blanco" | "negro";
@@ -1289,8 +1290,9 @@ export interface operations {
     ReporteDeVentas: {
         parameters: {
             query?: {
+                /** @description producto (si falta), rubro, elaboracion, cliente, vendedor, sucursal o canal */
                 corte?: components["parameters"]["Corte"];
-                /** @description mes */
+                /** @description mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana */
                 periodo?: components["parameters"]["Periodo"];
                 /** @description El rubro del cliente */
                 rubro?: components["parameters"]["Rubro"];
@@ -1317,7 +1319,7 @@ export interface operations {
     VentasPorMes: {
         parameters: {
             query?: {
-                /** @description mes */
+                /** @description mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana */
                 periodo?: components["parameters"]["Periodo"];
                 /** @description El rubro del cliente */
                 rubro?: components["parameters"]["Rubro"];
@@ -1345,8 +1347,9 @@ export interface operations {
     ReporteDeVentasArchivo: {
         parameters: {
             query?: {
+                /** @description producto (si falta), rubro, elaboracion, cliente, vendedor, sucursal o canal */
                 corte?: components["parameters"]["Corte"];
-                /** @description mes */
+                /** @description mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana */
                 periodo?: components["parameters"]["Periodo"];
                 /** @description El rubro del cliente */
                 rubro?: components["parameters"]["Rubro"];
@@ -1380,9 +1383,9 @@ export interface operations {
                 cat?: components["parameters"]["Categoria"];
                 /** @description El slug de la subcategoría */
                 rubro?: components["parameters"]["RubroProducto"];
-                /** @description casa-central */
+                /** @description casa-central, aserradero o todos */
                 sucursal?: components["parameters"]["SucursalSlug"];
-                /** @description Palabras sueltas */
+                /** @description Palabras sueltas, cada una en el producto, la medida o el código */
                 busqueda?: string;
                 /** @description De a cuántas de «Para comprar» (30 si no se dice) */
                 limite?: number;
@@ -1413,7 +1416,7 @@ export interface operations {
                 cat?: components["parameters"]["Categoria"];
                 /** @description El slug de la subcategoría */
                 rubro?: components["parameters"]["RubroProducto"];
-                /** @description casa-central */
+                /** @description casa-central, aserradero o todos */
                 sucursal?: components["parameters"]["SucursalSlug"];
                 formato?: components["parameters"]["Formato"];
             };
@@ -1461,9 +1464,9 @@ export interface operations {
     CompradoYVendido: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: components["parameters"]["Mes"];
-                /** @description nombre */
+                /** @description nombre, medida o SKU */
                 buscar?: string;
             };
             header?: never;
@@ -1533,7 +1536,7 @@ export interface operations {
     CompararSucursales: {
         parameters: {
             query?: {
-                /** @description mes */
+                /** @description mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana */
                 periodo?: components["parameters"]["Periodo"];
             };
             header?: never;
@@ -1556,7 +1559,7 @@ export interface operations {
     CompararSucursalesArchivo: {
         parameters: {
             query?: {
-                /** @description mes */
+                /** @description mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana */
                 periodo?: components["parameters"]["Periodo"];
                 formato?: components["parameters"]["Formato"];
             };
@@ -1580,7 +1583,7 @@ export interface operations {
     AsientosDelPeriodo: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: components["parameters"]["Mes"];
                 /** @description blanco (si falta) son los asientos del estudio; negro, los del circuito B: los gastos y pagos marcados así y la parte de los recibos que paga ventas sin factura. El CSV del B se llama asientos-B-aaaa-mm.csv. */
                 circuito?: components["parameters"]["Circuito"];
@@ -1605,7 +1608,7 @@ export interface operations {
     AsientosCsv: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: components["parameters"]["Mes"];
                 /** @description blanco (si falta) son los asientos del estudio; negro, los del circuito B: los gastos y pagos marcados así y la parte de los recibos que paga ventas sin factura. El CSV del B se llama asientos-B-aaaa-mm.csv. */
                 circuito?: components["parameters"]["Circuito"];
@@ -1632,7 +1635,7 @@ export interface operations {
     PaqueteDelMes: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: components["parameters"]["Mes"];
             };
             header?: never;
@@ -1701,7 +1704,7 @@ export interface operations {
     PendientesDelCierre: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: components["parameters"]["Mes"];
             };
             header?: never;
@@ -1724,7 +1727,7 @@ export interface operations {
     ResumenDelMes: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: components["parameters"]["Mes"];
             };
             header?: never;
@@ -1807,7 +1810,7 @@ export interface operations {
     MetricasDelResumen: {
         parameters: {
             query?: {
-                /** @description mes */
+                /** @description mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana */
                 periodo?: components["parameters"]["Periodo"];
             };
             header?: never;
@@ -1852,7 +1855,7 @@ export interface operations {
     CobranzasDelPeriodo: {
         parameters: {
             query?: {
-                /** @description mes */
+                /** @description mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana */
                 periodo?: components["parameters"]["Periodo"];
                 limite?: number;
                 desplazamiento?: number;

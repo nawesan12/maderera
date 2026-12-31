@@ -770,7 +770,7 @@ paths:
     get:
       operationId: LibroIvaComprasCsv
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso)", schema: { type: string } }
         - { name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }
       responses:
         "200":
@@ -924,7 +924,7 @@ paths:
     get:
       operationId: RetencionesPracticadasCsv
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso)", schema: { type: string } }
         - { name: formato, in: query, description: csv (de siempre) o sicore (el TXT de importación; con la regla exportar_sicore), schema: { type: string, enum: [csv, sicore] } }
       responses:
         "200":
@@ -1059,7 +1059,7 @@ paths:
       parameters:
         - { name: desde, in: query, required: true, schema: { type: string, format: date-time } }
         - { name: hasta, in: query, required: true, schema: { type: string, format: date-time } }
-        - { name: circuito, in: query, description: Solo los de ese circuito, como la lista filtrada, schema: { type: string, enum: [blanco, negro] } }
+        - { name: circuito, in: query, description: "Solo los de ese circuito, como la lista filtrada", schema: { type: string, enum: [blanco, negro] } }
         - { name: por, in: query, description: Agrupar por categoría (la de siempre) o por sucursal, schema: { type: string, enum: [categoria, sucursal] } }
       responses:
         "200":

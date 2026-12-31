@@ -78,7 +78,7 @@ paths:
         - $ref: "#/components/parameters/Categoria"
         - $ref: "#/components/parameters/RubroProducto"
         - $ref: "#/components/parameters/SucursalSlug"
-        - { name: busqueda, in: query, description: Palabras sueltas, cada una en el producto, la medida o el código, schema: { type: string, maxLength: 200 } }
+        - { name: busqueda, in: query, description: "Palabras sueltas, cada una en el producto, la medida o el código", schema: { type: string, maxLength: 200 } }
         - { name: limite, in: query, description: De a cuántas de «Para comprar» (30 si no se dice), schema: { type: integer, minimum: 1, maximum: 200 } }
         - { name: desplazamiento, in: query, schema: { type: integer, minimum: 0 } }
       responses:
@@ -121,7 +121,7 @@ paths:
       operationId: CompradoYVendido
       parameters:
         - $ref: "#/components/parameters/Mes"
-        - { name: buscar, in: query, description: nombre, medida o SKU, schema: { type: string, maxLength: 200 } }
+        - { name: buscar, in: query, description: "nombre, medida o SKU", schema: { type: string, maxLength: 200 } }
       responses:
         "200":
           description: Lo comprado (recepciones confirmadas menos lo devuelto al proveedor) contra lo vendido (los hechos de Reportes) de cada medida en el mes, netos de IVA
@@ -433,8 +433,8 @@ paths:
               schema: { type: array, items: { $ref: "#/components/schemas/PendienteDelRol" } }
 components:
   parameters:
-    Corte: { name: corte, in: query, schema: { type: string } }
-    Periodo: { name: periodo, in: query, description: mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana, schema: { type: string } }
+    Corte: { name: corte, in: query, description: "producto (si falta), rubro, elaboracion, cliente, vendedor, sucursal o canal", schema: { type: string } }
+    Periodo: { name: periodo, in: query, description: "mes, mes-pasado, trimestre, anio, anio-pasado, todo, hoy o semana", schema: { type: string } }
     Rubro: { name: rubro, in: query, description: El rubro del cliente, schema: { type: string } }
     Sucursal: { name: sucursal, in: query, description: El id de la sucursal, schema: { type: string } }
     Formato: { name: formato, in: query, schema: { type: string, enum: [csv, pdf, xlsx] } }
@@ -442,8 +442,8 @@ components:
     Objetivo: { name: objetivo, in: query, schema: { type: string } }
     Categoria: { name: cat, in: query, schema: { type: string } }
     RubroProducto: { name: rubro, in: query, description: El slug de la subcategoría, schema: { type: string } }
-    SucursalSlug: { name: sucursal, in: query, description: casa-central, aserradero o todos, schema: { type: string } }
-    Mes: { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso), schema: { type: string } }
+    SucursalSlug: { name: sucursal, in: query, description: "casa-central, aserradero o todos", schema: { type: string } }
+    Mes: { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso)", schema: { type: string } }
     Circuito:
       name: circuito
       in: query

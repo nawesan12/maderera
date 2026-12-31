@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { moneda, montoAbreviado } from "@/lib/formato";
 
 /**
@@ -33,11 +33,30 @@ export interface PuntoMensual {
 /** En los ejes los importes van cortos: «$ 9,2 M» en vez de «$ 9.200.000». */
 const abreviar = montoAbreviado;
 
-const ANCHO = 720;
-const ALTO = 230;
+/*
+ * El ancho del viewBox es el medido de la tarjeta, como en grafico-ventas:
+ * con 720 fijo escalado a los 330 px del teléfono, los meses y los importes
+ * quedaban en 5 px (recorrido de reportes, 31/12/2026). Antes de medir (el
+ * servidor), el de escritorio.
+ */
+const ANCHO_INICIAL = 720;
 const MARGEN = { arriba: 22, derecha: 8, abajo: 26, izquierda: 62 };
-const AREA_ANCHO = ANCHO - MARGEN.izquierda - MARGEN.derecha;
-const AREA_ALTO = ALTO - MARGEN.arriba - MARGEN.abajo;
+
+function useAncho(): [React.RefObject<HTMLElement | null>, number] {
+  const ref = useRef<HTMLElement | null>(null);
+  const [ancho, setAncho] = useState(ANCHO_INICIAL);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width);
+      if (w > 0) setAncho(w);
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return [ref, ancho];
+}
 
 /** Un techo redondo, para que la marca de arriba sea un número que se lee. */
 function techo(maximo: number): number {
@@ -48,6 +67,10 @@ function techo(maximo: number): number {
 
 export function GraficoDeEvolucion({ meses }: { meses: PuntoMensual[] }) {
   const [encima, setEncima] = useState<string | null>(null);
+  const [caja, ANCHO] = useAncho();
+  const ALTO = ANCHO < 480 ? 200 : 230;
+  const AREA_ANCHO = ANCHO - MARGEN.izquierda - MARGEN.derecha;
+  const AREA_ALTO = ALTO - MARGEN.arriba - MARGEN.abajo;
 
   if (meses.length === 0) return null;
 
@@ -62,9 +85,11 @@ export function GraficoDeEvolucion({ meses }: { meses: PuntoMensual[] }) {
   // El 2px de aire entre barras vecinas sale del ancho, no de un borde: un
   // borde del color de la superficie se ve mal en modo oscuro.
   const anchoBarra = Math.min(46, paso * 0.62);
+  // Si los meses no entran (doce en un teléfono), se nombra uno de cada dos.
+  const saltoDeMes = paso < 34 ? 2 : 1;
 
   return (
-    <figure className="m-0">
+    <figure ref={caja} className="m-0">
       <svg
         viewBox={`0 0 ${ANCHO} ${ALTO}`}
         className="block h-auto w-full"
@@ -132,9 +157,11 @@ export function GraficoDeEvolucion({ meses }: { meses: PuntoMensual[] }) {
               />
               {(destacado || encima === mes.clave) && mes.total > 0 && (
                 <text
-                  x={x + anchoBarra / 2}
+                  // Pegado al borde (el último mes en un teléfono), el valor
+                  // se alinea a la derecha para no cortarse.
+                  x={x + anchoBarra / 2 + 36 > ANCHO ? ANCHO - 2 : x + anchoBarra / 2}
                   y={y - 7}
-                  textAnchor="middle"
+                  textAnchor={x + anchoBarra / 2 + 36 > ANCHO ? "end" : "middle"}
                   fontSize={11}
                   fontWeight={600}
                   className="fill-current"
@@ -142,15 +169,17 @@ export function GraficoDeEvolucion({ meses }: { meses: PuntoMensual[] }) {
                   {abreviar(mes.total)}
                 </text>
               )}
-              <text
-                x={x + anchoBarra / 2}
-                y={ALTO - 8}
-                textAnchor="middle"
-                fontSize={11}
-                className="fill-current opacity-55"
-              >
-                {mes.etiqueta}
-              </text>
+              {((meses.length - 1 - i) % saltoDeMes === 0 || encima === mes.clave) && (
+                <text
+                  x={x + anchoBarra / 2}
+                  y={ALTO - 8}
+                  textAnchor="middle"
+                  fontSize={11}
+                  className="fill-current opacity-55"
+                >
+                  {mes.etiqueta}
+                </text>
+              )}
             </g>
           );
         })}

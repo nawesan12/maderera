@@ -469,7 +469,7 @@ paths:
     get:
       operationId: LibroIvaVentas
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm en hora argentina (si falta, el mes en curso), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm en hora argentina (si falta, el mes en curso)", schema: { type: string } }
       responses:
         "200":
           description: Los comprobantes del mes (las notas de crédito en negativo) y los totales
@@ -480,7 +480,7 @@ paths:
     get:
       operationId: LibroIvaVentasCsv
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso)", schema: { type: string } }
         - { name: formato, in: query, description: csv (por omisión) o xlsx, schema: { type: string, enum: [csv, xlsx] } }
       responses:
         "200":
@@ -492,7 +492,7 @@ paths:
     get:
       operationId: LibroIvaDigital
       parameters:
-        - { name: periodo, in: query, description: aaaa-mm (si falta, el mes en curso), schema: { type: string } }
+        - { name: periodo, in: query, description: "aaaa-mm (si falta, el mes en curso)", schema: { type: string } }
       responses:
         "200":
           description: Los cuatro archivos del Libro IVA Digital (RG 4597) del mes, en un .zip

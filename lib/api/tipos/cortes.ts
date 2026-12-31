@@ -1578,7 +1578,7 @@ export interface operations {
                 desde?: string;
                 /** @description entregar un corte que no está cobrado, sabiéndolo */
                 sinCobrar?: boolean;
-                /** @description Al terminar */
+                /** @description Al terminar, las pasadas que confirma el taller */
                 pasadas?: number;
             };
             header?: never;

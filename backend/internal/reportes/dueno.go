@@ -155,8 +155,12 @@ type Resultado struct {
 	Resultado float64 `json:"resultado"`
 	// LineasSinCosto: cuántos renglones forman VentasSinCosto.
 	LineasSinCosto int `json:"lineasSinCosto"`
-	// ConDescuento: la regla del negocio resta el descuento del pedido de
-	// las ventas, y VentasNetas ya no es el «Vendido sin IVA» de Reportes.
+	// ConDescuento queda siempre en false (31/12/2026): lo vendido es lo
+	// cobrado en todos lados (ver renglonesVendidos), y VentasNetas es el
+	// «Vendido sin IVA» de Reportes. La regla ganancia_descuento se retiró:
+	// con «no» el mostrador y la tienda ya restaban (reparten el descuento
+	// en los renglones) y el presupuesto no, y con «sí» el mostrador lo
+	// restaba dos veces.
 	ConDescuento bool `json:"conDescuento"`
 	// SinCostosCargados: más de la mitad de lo vendido no tiene costo, y el
 	// resultado no dice cuánto se ganó sino cuánto falta cargar. La pantalla
@@ -705,15 +709,14 @@ func diaDeGasto(hoy time.Time) time.Time {
 // resultado sale de lo que tiene costo y VentasSinCosto va al lado, en
 // plata. Los gastos van enteros.
 //
-// Dos reglas las decide el dueño en Reglas del negocio: si los gastos entran
-// con su IVA o sin él (el neto de la factura de compra a la que están atados;
-// un gasto suelto no tiene el IVA aparte y entra entero), y si a las ventas
-// se les resta el descuento del pedido (prorrateado en sus renglones).
+// Los gastos siguen la regla del dueño (Reglas del negocio): con su IVA o
+// sin él (el neto de la factura de compra a la que están atados; un gasto
+// suelto no tiene el IVA aparte y entra entero). Las ventas son lo cobrado,
+// sin el descuento del pedido (renglonesVendidos).
 func (s *Servicio) ResultadoEntre(ctx context.Context, idesde, ihasta, ddesde, dhasta time.Time) (Resultado, error) {
 	var r Resultado
 	var neto, sinCosto, costo, gastos, envios jsmath.Num
 	sinIva := s.ajuste(ctx, "ganancia_gastos", "con_iva") == "sin_iva"
-	r.ConDescuento = s.ajuste(ctx, "ganancia_descuento", "no") == "si"
 	// El IVA que da crédito fiscal (la factura A o M del gasto) no es gasto:
 	// se computa en el IVA del mes. Contarlo en los dos restaba el alquiler
 	// con su IVA y el asiento lo llevaba sin él (mes simulado, M2S2-003). Con
@@ -724,8 +727,8 @@ func (s *Servicio) ResultadoEntre(ctx context.Context, idesde, ihasta, ddesde, d
 	}
 	const delPeriodo = PeriodoCorto + `o.fecha >= $1 AND o.fecha < $2`
 	err := s.pool.QueryRow(ctx, `
-		SELECT `+ventasNetas(r.ConDescuento, "margenes.neto")+`,
-		  `+ventasNetas(r.ConDescuento, "(margenes.neto - coalesce(margenes.neto_costeado, 0))")+`,
+		SELECT `+ventasNetas("margenes.neto")+`,
+		  `+ventasNetas("(margenes.neto - coalesce(margenes.neto_costeado, 0))")+`,
 		  coalesce(sum(margenes.costo), 0), coalesce(sum(margenes.sin_costo), 0)::int,
 		  (SELECT coalesce(sum(`+gasto+`), 0) FROM expenses e LEFT JOIN purchase_invoices f ON f.id = e.purchase_invoice_id
 		   WHERE e.fecha >= $3 AND e.fecha < $4 AND e.anulado_at IS NULL),
@@ -754,17 +757,14 @@ func (s *Servicio) ResultadoEntre(ctx context.Context, idesde, ihasta, ddesde, d
 // envioSinIva es el flete cobrado de la fila `o`, sin el IVA (21 %).
 const envioSinIva = `coalesce(o.costo_envio, 0) / 1.21`
 
-// ventasNetas suma `neto` (una expresión sobre margenes) de los pedidos `o`,
-// con el descuento del pedido prorrateado si la regla lo pide. La usan el
-// resultado y el reparto de lo vendido del Cierre, para que den lo mismo.
-// Con `filtro`, solo las filas que lo cumplen.
-func ventasNetas(conDescuento bool, neto string, filtro ...string) string {
+// ventasNetas suma `neto` (una expresión sobre margenes) de los pedidos `o`.
+// La usan el resultado y el reparto de lo vendido del Cierre, para que den
+// lo mismo. Con `filtro`, solo las filas que lo cumplen. El descuento del
+// pedido ya viene restado en los renglones (renglonesVendidos).
+func ventasNetas(neto string, filtro ...string) string {
 	donde := ""
 	if len(filtro) > 0 {
 		donde = " FILTER (WHERE " + strings.Join(filtro, " AND ") + ")"
-	}
-	if conDescuento {
-		neto += " * CASE WHEN o.subtotal > 0 THEN (o.total - o.costo_envio) / o.subtotal ELSE 1 END"
 	}
 	return "coalesce(sum(" + neto + ")" + donde + ", 0)"
 }

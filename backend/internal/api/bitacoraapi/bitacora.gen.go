@@ -89,7 +89,7 @@ type ListarBitacoraParams struct {
 	Entidad *string `form:"entidad,omitempty" json:"entidad,omitempty"`
 	Accion  *string `form:"accion,omitempty" json:"accion,omitempty"`
 
-	// Usuario El id de una persona
+	// Usuario El id de una persona, o «rol:<puesto>» para todo un puesto
 	Usuario        *string `form:"usuario,omitempty" json:"usuario,omitempty"`
 	Dias           *int    `form:"dias,omitempty" json:"dias,omitempty"`
 	Buscar         *string `form:"buscar,omitempty" json:"buscar,omitempty"`
@@ -551,12 +551,12 @@ var swaggerSpec = []string{
 	"B/p74uVnC5f8SeAqLT8DWSADDi2ZAm6gTss7qwWeGISIU4OASXN8b2T+9AjOBVq0KdkLazBANxsKoAlq",
 	"1AhaGrYs3wHWyzsIYgQCgSE6gpcJzVVi8uDIB7EImsyFbUMfXeTh9eWrX16dvYL7P+GM4/Ku5YlCXZMP",
 	"XQnHuVPiyKJjVanTo/LoVBXKYbxs2zpBx5Pr4wnqhu1kukE1c2pfd55XS4D5MahzDhH9ipEykMeGIvmg",
-	"qre3inPMq0T+RhXKYpMTXG/imjJ3RjbuutrmRz23WNUA69ziZPGheaoYhe9fjiqUwP0fXkx1kcrytHaJ",
-	"QpRWpvu/INcIUbRAstDpVJUf8b+oSDOGQT0NfuQmk/fpi+dlofJCtJ9lsbPy+zCnKdTot1HPyc7jpapO",
-	"yrI4NLt8LCINkDTNMJmoqhdlsU72pNzM9fjwXDUFZ/ATNkw2ynikL7XhXTE83idl+cjd3r3XQwqbsenO",
-	"LUdqwpfu+fZNXpMWeo837bdENGOUtUVMXeAH+3FeGq72uUCzvAtgE10LOM8NeSmglpaWWpxuWR3O26O/",
-	"KNSz8nhfTasmDv6lLIo9pDAR1/HXXnb4rTfY6M9/OqqeSWg4rn1XZDWQngSGXkPkwcH/xwd+a7D7j/XY",
-	"cR1muwW1rnijjINWBQOsnOEG8v15AICrRIAOPdVki25jjASYsYleQrsEi8XfAwA=",
+	"qre3inPMq0T+RhXKYpMTXG/imjJ3RjbuutrmRz23WNUA69ziZPGheQUI3P/hxVQXqSxPa5coRGlluv8L",
+	"chEQRQskC51OFaMJ9W/t39SiGcPAr8GP3GTaPn3xvCxUXoX2syx2ln0f5jSFGv026jnZebxU1UlZFodm",
+	"l89EpAGSphkmE1X1oizWyZ6Um7keH56rpuAMfsKGyUYZj/SlNrwrhmf7pCwfudi7l3pIXjM23aHlSE34",
+	"0iXfvsZrukLv8ab9lohmjKy2KKkL/GA/zkjDpT4XaJZ3AWyiawHnuSEvBdTSElKL022xw3l77heFelYe",
+	"76tp1cTB/5NFsYcOJuI65trLC7/1Bhv9+U9H1XMIDce1736sBtI//6HXEHlw6v/xad8a7P4zPXZWh9lu",
+	"Qa0r3ijjoFXBACtnuIF8eR4A4CoRoENPNdmi2xgjAWZsopfQLsFi8fcA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

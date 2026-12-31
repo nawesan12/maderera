@@ -606,11 +606,11 @@ export interface operations {
     TurnosCerrados: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso) */
                 periodo?: string;
                 limite?: number;
                 desplazamiento?: number;
-                /** @description el id de un usuario */
+                /** @description el id de un usuario, solo los turnos que abrió o cerró */
                 persona?: string;
             };
             header?: never;
@@ -856,7 +856,7 @@ export interface operations {
     EmitidoPorCaja: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso; hora argentina) */
                 periodo?: string;
                 limite?: number;
                 desplazamiento?: number;
@@ -894,7 +894,7 @@ export interface operations {
     AnulacionesPorPersona: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso; hora argentina) */
                 periodo?: string;
             };
             header?: never;
@@ -917,7 +917,7 @@ export interface operations {
     DescuentosPorPersona: {
         parameters: {
             query?: {
-                /** @description aaaa-mm (si falta */
+                /** @description aaaa-mm (si falta, el mes en curso; hora argentina) */
                 periodo?: string;
             };
             header?: never;

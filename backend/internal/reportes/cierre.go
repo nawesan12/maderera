@@ -2362,7 +2362,7 @@ func (s *Servicio) ResumenDelMes(ctx context.Context, desde, hasta time.Time) (R
 // renglones: en la misma pantalla, vendido $9M, facturado $6,5M y sin
 // factura $2,7M no cerraban, y el sin factura mezclaba el ticket interno
 // con lo que se olvidó facturar. Ahora las tres partes salen de los mismos
-// renglones (ventasNetas, con la misma regla del descuento) y SinFactura es
+// renglones (ventasNetas, lo cobrado) y SinFactura es
 // la resta, así el redondeo no deja un centavo suelto. «Facturado neto», la
 // tarjeta de los comprobantes, sigue siendo lo fiscal: se corta por la
 // fecha de la factura y lleva el envío.
@@ -2382,17 +2382,16 @@ type VendidoDelMes struct {
 func (s *Servicio) vendidoDelMes(ctx context.Context, idesde, ihasta time.Time) (VendidoDelMes, error) {
 	var v VendidoDelMes
 	var total, sinCosto, facturado, sinCae, interno jsmath.Num
-	conDescuento := s.ajuste(ctx, "ganancia_descuento", "no") == "si"
 	// Sobre lo vendido con costo: lo vendido sin costo va aparte en el
 	// resultado, y así las partes suman la línea de arriba (mes simulado,
 	// M3S1-020).
 	const neto = "coalesce(margenes.neto_costeado, 0)"
 	err := s.lectura.QueryRow(ctx, `
-		SELECT `+ventasNetas(conDescuento, "coalesce(margenes.neto, 0)")+`,
-		  `+ventasNetas(conDescuento, "(coalesce(margenes.neto, 0) - "+neto+")")+`,
-		  `+ventasNetas(conDescuento, neto, "o.papel = 'facturado'")+`, coalesce(sum(o.operaciones) FILTER (WHERE o.papel = 'facturado'), 0)::int,
-		  `+ventasNetas(conDescuento, neto, "o.papel = 'sin-cae'")+`, coalesce(sum(o.operaciones) FILTER (WHERE o.papel = 'sin-cae'), 0)::int,
-		  `+ventasNetas(conDescuento, neto, "o.papel = 'interno'")+`, coalesce(sum(o.operaciones) FILTER (WHERE o.papel = 'interno'), 0)::int,
+		SELECT `+ventasNetas("coalesce(margenes.neto, 0)")+`,
+		  `+ventasNetas("(coalesce(margenes.neto, 0) - "+neto+")")+`,
+		  `+ventasNetas(neto, "o.papel = 'facturado'")+`, coalesce(sum(o.operaciones) FILTER (WHERE o.papel = 'facturado'), 0)::int,
+		  `+ventasNetas(neto, "o.papel = 'sin-cae'")+`, coalesce(sum(o.operaciones) FILTER (WHERE o.papel = 'sin-cae'), 0)::int,
+		  `+ventasNetas(neto, "o.papel = 'interno'")+`, coalesce(sum(o.operaciones) FILTER (WHERE o.papel = 'interno'), 0)::int,
 		  coalesce(sum(o.operaciones) FILTER (WHERE o.papel = 'sin-factura'), 0)::int
 		FROM (SELECT o.id, o.hecho, o.operaciones, o.total, o.subtotal, o.costo_envio,
 		        CASE WHEN EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id AND f.`+conCae+` AND f.tipo::text NOT LIKE 'nota_credito%') THEN 'facturado'

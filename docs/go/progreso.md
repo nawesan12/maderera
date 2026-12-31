@@ -4205,3 +4205,42 @@ sigue viendo «Confirmá tu correo» (a propósito: ese link lo puede copiar el
 panel, no prueba la casilla); el WhatsApp flotante tapa el borde derecho de
 algunos importes al desplazarse (la clienta lo pidió en todas las páginas el
 8/12); productos sin foto en la base de desarrollo muestran la placa del rubro.
+
+## 31/12/2026: recorrido de reportes y del conector de Claude (rama `recorrido-reportes-31-12`, sin migraciones)
+
+Con la base de un año (`mjbj volumen`, con descuento en un tercio de los
+pedidos) y la de desarrollo, por la API del panel, por `/mcp` como lo hace
+Claude (registro, authorize, PKCE, renovación, revocación) y en el navegador
+a 375 y 1440, claro y oscuro, con admin, vendedor y contador.
+
+- **Lo vendido es lo cobrado.** El presupuesto pasado a pedido guarda los
+  renglones a lista y el descuento en el pedido; Reportes y el Cierre sumaban
+  los renglones crudos y «Vendido sin IVA» y el margen daban de más contra la
+  factura (que ya reparte: «lo que se cobró manda»). `renglonesVendidos`
+  escala cada renglón por lo cobrado sin envío (solo pedidos con descuento) y
+  la cancelación resta lo mismo. La regla `ganancia_descuento` se retiró de
+  Reglas (con «No» el mostrador y la tienda ya restaban; con «Sí» el
+  mostrador restaba dos veces); la fila queda en `contenido.reglas` para que
+  no salga como ajuste suelto. `TestLoVendidoEsLoCobrado`. Costo: el reporte
+  del año por rubro, de 1,4 a 2,5 s con 28.000 pedidos.
+- **Contratos**: 22 descripciones de parámetros se cortaban en la primera
+  coma (mapa en línea de YAML): el período de los reportes decía «mes».
+  `TestDescripcionesEnteras`.
+- **Conector**: `corte` y `periodo` con su enum (Claude mandaba «por» y
+  recibía siempre por producto); `ventas_por_mes` sin período son los últimos
+  meses; fechas AAAA-MM-DD en gastos, facturas de compra, libro IVA compras y
+  comprobantes (`Herramienta.Dias`, según cómo guarda cada tabla); errores de
+  validación en castellano; tope de 80.000 y recorte que no rompe el JSON
+  (achica la lista más grande, o los renglones de pocos grupos grandes) y dice
+  cuánto quedó afuera; el contador no ve el parámetro `circuito` de los
+  asientos (la API le daba lo blanco y Claude lo presentaba como el B); la
+  lista de un proveedor sin perfil toma las columnas obvias.
+- Productos busca también por el código de la medida; «Se aplicó 1 cambio».
+- Panel: el gráfico mes a mes mide la tarjeta (en el teléfono las letras
+  quedaban en 5 px); Comprado y vendido no se sale a 375.
+
+Anduvo bien: OAuth (vuelta ajena, sin PKCE, verificador malo, código
+reusado, renovación rotativa, revocación), vista previa ajena, vieja o ya
+usada, el vendedor sin costos ni reportes, el contador sin B en reportes,
+sucursales, cheques, deudores y paquete; los cortes del reporte suman lo
+mismo entre sí y contra mes a mes, métricas, cierre y stock valorizado.

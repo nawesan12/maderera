@@ -4050,3 +4050,32 @@ firmado) en vez del demo, para pasar por el camino real.
 - El motivo de un rechazo, en castellano para quien compra
   (`MotivoParaElCliente`). Un pedido cancelado con la factura viva lo dice
   arriba, con «Anular la factura».
+
+## 31/12/2026: recorrido de profesionales, clientes y el portal (rama `recorrido-profesionales-31-12`, sin migraciones)
+
+Con profesionales, empleados y clientes de prueba armados de cero (alta en el
+sitio, aprobación, link mágico, invitaciones), por la API y con cada rol.
+
+- **La lista de la ficha manda sobre la del perfil** (`catalogo.Vigente`): la
+  aprobación copia la lista al perfil y el perfil ganaba siempre; la casa le
+  pasaba la ficha a la general (u otra lista, o un porcentaje propio) y el
+  sitio le seguía mostrando y cobrando en el carrito la profesional. El
+  perfil queda solo para quien no tiene cuenta de cliente.
+- **Vincular la cuenta web** (unir la ficha del sitio con la del mostrador)
+  mudaba pedidos, presupuestos, cuenta y direcciones, y dejaba en la ficha
+  apagada la transferencia informada (se acreditaba ahí), recibos, facturas,
+  cheques, seguimiento, inscripciones y las personas con acceso (lo
+  perdían). Ahora se muda todo (`tablasDeLaFicha`), pasan la lista, el
+  límite, el CUIT y el tipo si la del mostrador no los tenía, y las dos
+  fichas se toman antes de mirarlas. La ficha encuentra la cuenta web aunque
+  el correo tenga mayúsculas o espacios.
+- **Duplicados**: el alta avisa si ya hay una ficha con ese correo (el
+  buscador del mostrador ahora busca por correo).
+- Informar un pago sin el permiso de pagar dice eso, no «Iniciá sesión»; un
+  seguimiento de una ficha que no está, 404 en vez de 500.
+
+Anduvo bien y no se tocó: link mágico de un uso y vencido, el nuevo link de
+acceso invalida el anterior, IDOR de pedidos, seguimiento, recibos,
+comprobantes, remitos, presupuestos y resumen (404 a lo ajeno), lista pedida
+por parámetro (403), permisos por persona y baja inmediata con la sesión
+abierta, descuentos por volumen, tope de lo informado, cupo de eventos.

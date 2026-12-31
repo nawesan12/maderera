@@ -542,13 +542,15 @@ func (s *Servicio) Obtener(ctx context.Context, id string) (*Ficha, error) {
 	if err != nil {
 		return nil, err
 	}
+	// El correo, sin mayúsculas ni espacios: «Martin@Roble.test» cargado en
+	// el mostrador no encontraba la cuenta de martin@roble.test.
 	// La ficha apagada (la que quedó al unir su cuenta web con otra) no
 	// ofrece vincular: un clic le sacaba la cuenta a la ficha con la deuda
 	// (M3S1-025).
 	if c.UserID == nil && c.Active && c.Email != nil && *c.Email != "" {
 		var w CuentaWeb
 		err := s.pool.QueryRow(ctx, `SELECT id, nombre, created_at FROM customers
-			WHERE email = $1 AND active AND user_id IS NOT NULL AND id <> $2 LIMIT 1`, *c.Email, c.ID).Scan(&w.ID, &w.Nombre, &w.CreatedAt)
+			WHERE lower(trim(email)) = lower(trim($1)) AND active AND user_id IS NOT NULL AND id <> $2 LIMIT 1`, *c.Email, c.ID).Scan(&w.ID, &w.Nombre, &w.CreatedAt)
 		if err == nil {
 			c.CuentaWebSinVincular = &w
 		} else if !errors.Is(err, pgx.ErrNoRows) {

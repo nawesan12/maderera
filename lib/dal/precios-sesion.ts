@@ -11,10 +11,11 @@ import { api, apiPublica, datos } from "@/lib/api/servidor";
  * profesional existía en el modelo y no se veía en ningún lado. Acá se resuelve,
  * en un solo lugar y con un orden de prioridad explícito:
  *
- * 1. La lista asignada al perfil (`profiles.priceListId`), que es la excepción
- *    que un vendedor carga a mano.
- * 2. La de la ficha de cliente (`customers.priceListId`), que es el caso normal
- *    de un profesional aprobado.
+ * 1. La de la ficha de la cuenta para la que actúa (`customers.priceListId`),
+ *    que es el caso normal de un profesional aprobado. Manda sobre el perfil:
+ *    la aprobación copia la lista al perfil, y cuando la casa la cambiaba en
+ *    la ficha el sitio seguía con la vieja (31/12/2026).
+ * 2. Sin cuenta de cliente, la del perfil (`profiles.priceListId`).
  * 3. La general.
  *
  * **Dos reglas que no se pueden relajar:**

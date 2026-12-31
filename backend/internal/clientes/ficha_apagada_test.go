@@ -19,7 +19,7 @@ func TestLaFichaApagadaNoOfreceVincular(t *testing.T) {
 		t.Fatal(err)
 	}
 	var panel, web string
-	_ = pool.QueryRow(ctx, `insert into customers (nombre, email) values ('Sim Aberturas del Sur SRL', 'sim.aberturas@ejemplo.test') returning id`).Scan(&panel)
+	_ = pool.QueryRow(ctx, `insert into customers (nombre, email) values ('Sim Aberturas del Sur SRL', ' Sim.Aberturas@Ejemplo.test') returning id`).Scan(&panel)
 	_ = pool.QueryRow(ctx, `insert into customers (nombre, email, user_id) values ('Sim Aberturas del Sur', 'sim.aberturas@ejemplo.test', 'web') returning id`).Scan(&web)
 	f, err := s.Obtener(ctx, panel)
 	if err != nil || f.CuentaWebSinVincular == nil || f.CuentaWebSinVincular.ID != web {

@@ -82,7 +82,7 @@ func (s *Servicio) PresupuestoParaElMostrador(ctx context.Context, numero string
 	var pedido *string
 	err := s.pool.QueryRow(ctx, `
 		SELECT q.id::text, q.numero, q.customer_id::text, q.contacto_nombre, q.contacto_telefono, q.estado::text,
-		       (SELECT o.numero FROM orders o WHERE o.quote_id = q.id ORDER BY o.created_at LIMIT 1),
+		       (SELECT o.numero FROM orders o WHERE o.quote_id = q.id AND o.estado <> 'cancelado' ORDER BY o.created_at LIMIT 1),
 		       q.estado = 'vencido' OR (q.estado <> 'aceptado' AND q.valido_hasta IS NOT NULL
 		         AND q.valido_hasta < (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)
 		FROM quotes q WHERE q.numero = $1`, n).Scan(&p.ID, &p.Numero, &p.CustomerID, &p.ContactoNombre, &p.ContactoTelefono, &estado, &pedido, &p.Vencido)
@@ -144,7 +144,9 @@ func (s *Servicio) PresupuestoParaElMostrador(ctx context.Context, numero string
 
 // atarAlPresupuesto ata la venta recién hecha al presupuesto que la armó y
 // lo da por aceptado. Con la fila del presupuesto bloqueada: el mismo
-// presupuesto no se cobra dos veces ni se pasa a pedido mientras tanto.
+// presupuesto no se cobra dos veces ni se pasa a pedido mientras tanto. Un
+// pedido cancelado no traba, como al pasarlo a pedido desde el panel
+// (recorrido del 31/12: el mostrador lo daba por vendido).
 func atarAlPresupuesto(ctx context.Context, tx pgx.Tx, pedido, presupuesto string) error {
 	var numero, estado string
 	err := tx.QueryRow(ctx, `SELECT numero, estado::text FROM quotes WHERE id = $1 FOR UPDATE`, presupuesto).Scan(&numero, &estado)
@@ -155,7 +157,7 @@ func atarAlPresupuesto(ctx context.Context, tx pgx.Tx, pedido, presupuesto strin
 		return err
 	}
 	var ya string
-	err = tx.QueryRow(ctx, `SELECT numero FROM orders WHERE quote_id = $1 AND id <> $2 LIMIT 1`, presupuesto, pedido).Scan(&ya)
+	err = tx.QueryRow(ctx, `SELECT numero FROM orders WHERE quote_id = $1 AND id <> $2 AND estado <> 'cancelado' LIMIT 1`, presupuesto, pedido).Scan(&ya)
 	if err == nil {
 		return &ErrPresupuesto{numero + " ya se pasó al pedido " + ya + "."}
 	}

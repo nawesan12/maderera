@@ -651,6 +651,9 @@ type PedidoListado struct {
 	// CortesSinTerminar: los cortes del pedido en cola o en la máquina. Un
 	// pedido así no se marca listo.
 	CortesSinTerminar []string `json:"cortesSinTerminar"`
+	// CorteSinOrden: cobra un corte que no está en el taller (ver
+	// entregas.CorteSinOrden); el tablero ofrece mandarlo a cortar.
+	CorteSinOrden bool `json:"corteSinOrden"`
 	// Comprobante es con qué salió la venta del mostrador: «interno» o
 	// «fiscal» (nulo: anterior a la 00230, o de otro origen).
 	Comprobante *string `json:"comprobante"`
@@ -941,7 +944,8 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		            FROM cutting_orders co WHERE co.order_id = o.id AND co.estado IN ('en-cola', 'en-proceso')) ELSE '{}' END,
 		       o.comprobante,
 		       EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id AND f.estado NOT IN ('anulada', 'borrador') AND f.tipo::text LIKE 'factura%'),
-		       `+sqlAcopio+`, o.a_cuenta::float8, coalesce(nullif(o.contacto_telefono, ''), c.telefono), c.nombre, o.mayorista
+		       `+sqlAcopio+`, o.a_cuenta::float8, coalesce(nullif(o.contacto_telefono, ''), c.telefono), c.nombre, o.mayorista,
+		       o.estado NOT IN ('entregado', 'cancelado') AND `+entregas.CondicionCorteSinOrden+`
 		FROM orders o
 		-- El cliente de cada pedido, por su clave: con el join común, el
 		-- costo de los saldos del filtro despistaba al planificador, que
@@ -965,7 +969,7 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		var nombreFicha *string
 		if err := filas.Scan(&p.ID, &p.Numero, &p.Cliente, &p.Empresa, &p.Sucursal, &p.SucursalSlug, &p.Estado, &p.TipoEntrega,
 			&p.DireccionEntrega, &p.MedioPago, &p.EstadoPago, &total, &p.CreatedAt, &p.Items, &p.CustomerID, &p.ZonaEnvio, &p.SinCobrar,
-			&p.PagoEnRevision, &p.EntregadoAt, &p.EntregarEl, &salioAlgo, &p.CortesSinTerminar, &p.Comprobante, &p.Facturado, &p.Acopio, &p.ACuenta, &p.Telefono, &nombreFicha, &p.Mayorista); err != nil {
+			&p.PagoEnRevision, &p.EntregadoAt, &p.EntregarEl, &salioAlgo, &p.CortesSinTerminar, &p.Comprobante, &p.Facturado, &p.Acopio, &p.ACuenta, &p.Telefono, &nombreFicha, &p.Mayorista, &p.CorteSinOrden); err != nil {
 			return nil, err
 		}
 		p.ReceptorSugerido = ReceptorSugerido(p.Cliente, nombreFicha, p.Empresa)
@@ -1048,6 +1052,9 @@ type PagoDelPedido struct {
 
 // FichaDePedido es obtenerPedido, más el margen (solo para el admin).
 type FichaDePedido struct {
+	// CorteSinOrden: cobra un corte que no está en el taller
+	// (entregas.CorteSinOrden): la ficha ofrece mandarlo a cortar.
+	CorteSinOrden    bool    `json:"corteSinOrden"`
 	ID               string  `json:"id"`
 	Numero           string  `json:"numero"`
 	NumeroProvisorio *string `json:"numeroProvisorio"`
@@ -1241,6 +1248,11 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 	p.ReceptorSugerido = ReceptorSugerido(p.Cliente, nombreFicha, p.Empresa)
 	if p.FacturaPedida, err = s.facturaPedidaDe(ctx, p.ID); err != nil {
 		return nil, err
+	}
+	if p.Estado != "entregado" && p.Estado != "cancelado" {
+		if err := s.pool.QueryRow(ctx, `SELECT `+entregas.CondicionCorteSinOrden+` FROM orders o WHERE o.id = $1`, p.ID).Scan(&p.CorteSinOrden); err != nil {
+			return nil, err
+		}
 	}
 	if err := s.pool.QueryRow(ctx, `SELECT nullif(trim(u.name), '') FROM orders o JOIN "user" u ON u.id = o.persona_user_id WHERE o.id = $1`,
 		p.ID).Scan(&p.HechoPor); err != nil && !errors.Is(err, pgx.ErrNoRows) {

@@ -2,6 +2,7 @@ package entregas
 
 import (
 	"context"
+	"errors"
 	"math"
 	"strings"
 	"time"
@@ -103,6 +104,37 @@ func FaltaElCorte(ctx context.Context, db consultor, pedido string) error {
 		return ErrorDeEntrega("El corte " + numeros[0] + " todavía no salió de la máquina: el pedido queda listo cuando se termine.")
 	}
 	return ErrorDeEntrega("Los cortes " + strings.Join(numeros, ", ") + " todavía no salieron de la máquina: el pedido queda listo cuando se terminen.")
+}
+
+// CondicionCorteSinOrden: el pedido cobra pasadas de corte (el renglón «Corte
+// de …» del presupuesto del panel o de una corrección) y no tiene ninguna
+// orden de corte viva, ni propia ni que cobre aparte. Va sobre `o`.
+const CondicionCorteSinOrden = `(EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.variant_id IS NULL
+	    AND oi.unidad = 'pasada' AND oi.cantidad > 0)
+	  AND NOT EXISTS (SELECT 1 FROM cutting_orders co WHERE (co.order_id = o.id OR co.cargo_order_id = o.id) AND co.estado <> 'cancelado'))`
+
+// CorteNoEstaEnElTaller es el pedazo del rechazo que la pantalla reconoce
+// para ofrecer «Mandar a cortar».
+const CorteNoEstaEnElTaller = "cobra un corte que no está en el taller"
+
+// CorteSinOrden es el 422 de un pedido que quiere quedar listo o salir
+// cobrando un corte que nadie mandó a cortar (decisión del 31/12/2026): se
+// presupuestaban las pasadas desde el panel, se pasaba a pedido y el
+// depósito lo entregaba con las placas enteras. Sale con la orden de corte o
+// sacando el corte con «Corregir». Nil si no es el caso.
+func CorteSinOrden(ctx context.Context, db consultor, pedido string) error {
+	var falta bool
+	var numero string
+	if err := db.QueryRow(ctx, `SELECT `+CondicionCorteSinOrden+`, o.numero FROM orders o WHERE o.id = $1`, pedido).Scan(&falta, &numero); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
+	if !falta {
+		return nil
+	}
+	return ErrorDeEntrega(numero + " " + CorteNoEstaEnElTaller + ": mandalo a cortar, o sacá el corte con «Corregir».")
 }
 
 // CerrarCortes da por retirados los cortes terminados de un pedido que se

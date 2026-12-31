@@ -621,6 +621,9 @@ func crearEnTransaccion(ctx context.Context, tx pgx.Tx, f FormRemito, usuario, v
 		if err := FaltaElCorte(ctx, tx, f.OrderID); err != nil {
 			return nil, nil, err
 		}
+		if err := CorteSinOrden(ctx, tx, f.OrderID); err != nil {
+			return nil, nil, err
+		}
 	}
 	yaSalio, err := SalioConLaVenta(ctx, tx, f.OrderID)
 	if err != nil {

@@ -13,7 +13,7 @@ para: admin, vendedor, deposito
 
 5. Cuando estén todos, abrí el inventario y mirá **Lo contado contra el sistema**.
 
-6. Tocá **Ajustar N medidas**: el stock queda como se contó, de una vez.
+6. Tocá **Ajustar N medidas**: el stock queda como se contó, de una vez. Se puede seguir vendiendo mientras se cuenta: lo que entra o sale después de contar una medida se respeta.
 
 > Ojo: lo que nadie contó queda como estaba. Si algo salió mal, **Anular** descarta lo contado sin tocar el stock.
 

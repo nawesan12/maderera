@@ -17,6 +17,6 @@ para: admin, vendedor
 
    ![](/manual/anular-recibo-3.jpg)
 
-> Ojo: no se puede deshacer. Si no sos administración, te pide el **PIN admin** de alguien de administración para autorizarlo.
+> Ojo: no se puede deshacer. Si se cobró en efectivo y esa caja sigue abierta, el efectivo sale de la caja como devolución. Si no sos administración, te pide el **PIN admin** de alguien de administración para autorizarlo.
 
 Ver también: [¿Cómo cobro lo que me debe un cliente?](cobrar-recibo) · [¿Cómo veo cuánto me debe un cliente?](cuanto-debe)

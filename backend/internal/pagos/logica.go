@@ -157,6 +157,37 @@ type ItemPreferencia struct {
 	PrecioUnitario float64 `json:"precioUnitario"`
 }
 
+// RenglonesParaCobrar son los renglones de la preferencia de un pedido, que
+// **tienen que sumar el total**: Mercado Pago le cobra a la persona la suma
+// de los renglones (cantidad entera por precio), y un cobro que no es el
+// total queda en revisión y el pedido sin pagar (Decidir). El envío no es un
+// renglón del pedido y va como uno más; con un descuento, una cantidad con
+// decimales (Mercado Pago la redondea) o centavos que no cierran, va un solo
+// renglón con el total: el detalle completo está en el pedido.
+func RenglonesParaCobrar(lineas []ItemPreferencia, envio, total float64, numero string) []ItemPreferencia {
+	solo := []ItemPreferencia{{Titulo: "Pedido " + numero, Cantidad: 1, PrecioUnitario: total}}
+	if len(lineas) == 0 {
+		return solo
+	}
+	out := make([]ItemPreferencia, 0, len(lineas)+1)
+	suma := 0.0
+	for _, l := range lineas {
+		if l.Cantidad < 1 || l.Cantidad != math.Trunc(l.Cantidad) || l.PrecioUnitario <= 0 {
+			return solo
+		}
+		suma += float64(l.Cantidad * jsmath.Numero(jsmath.ToFixed(l.PrecioUnitario, 2)))
+		out = append(out, l)
+	}
+	if envio > 0 {
+		out = append(out, ItemPreferencia{Titulo: "Envío", Cantidad: 1, PrecioUnitario: envio})
+		suma += jsmath.Numero(jsmath.ToFixed(envio, 2))
+	}
+	if math.Abs(suma-total) >= 0.005 {
+		return solo
+	}
+	return out
+}
+
 // Pagador es quien paga, si se sabe.
 type Pagador struct {
 	Nombre *string `json:"nombre"`

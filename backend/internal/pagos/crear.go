@@ -89,7 +89,7 @@ func (s *Servicio) abrir(ctx context.Context, insertar func(prov string) (string
 // IniciarPagoDePedido es iniciarPagoDePedido: el checkout de un pedido.
 func (s *Servicio) IniciarPagoDePedido(ctx context.Context, pedido string, usuario *string) (*CobroAbierto, error) {
 	var numero, token, estadoPago, estado string
-	var total jsmath.Num
+	var total, envio jsmath.Num
 	var cliente, nombre, email *string
 	var vence *time.Time
 	// El plazo del pedido de la tienda que vence sin pagar
@@ -97,11 +97,11 @@ func (s *Servicio) IniciarPagoDePedido(ctx context.Context, pedido string, usuar
 	// que cargó el personal, lo mayorista y lo que no es de la tienda no
 	// vence (la tienda encendida, 26/12/2026).
 	err := s.pool.QueryRow(ctx, `
-		SELECT o.numero, o.public_token, o.total, o.estado_pago::text, o.estado::text, o.customer_id, o.contacto_nombre, o.contacto_email,
+		SELECT o.numero, o.public_token, o.total, coalesce(o.costo_envio, 0), o.estado_pago::text, o.estado::text, o.customer_id, o.contacto_nombre, o.contacto_email,
 		       CASE WHEN o.origen = 'tienda' AND NOT o.mayorista AND $2 > 0
 		              AND NOT EXISTS (SELECT 1 FROM profiles pr WHERE pr.user_id = o.created_by_user_id AND pr.role = 'staff')
 		            THEN o.created_at + make_interval(hours => $2) END
-		FROM orders o WHERE o.id = $1`, pedido, s.cfg.VencenHoras).Scan(&numero, &token, &total, &estadoPago, &estado, &cliente, &nombre, &email, &vence)
+		FROM orders o WHERE o.id = $1`, pedido, s.cfg.VencenHoras).Scan(&numero, &token, &total, &envio, &estadoPago, &estado, &cliente, &nombre, &email, &vence)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fallo("El pedido no existe.")
 	}
@@ -137,9 +137,7 @@ func (s *Servicio) IniciarPagoDePedido(ctx context.Context, pedido string, usuar
 	if err != nil {
 		return nil, err
 	}
-	if len(lineas) == 0 {
-		lineas = []ItemPreferencia{{Titulo: "Pedido " + numero, Cantidad: 1, PrecioUnitario: monto}}
-	}
+	lineas = RenglonesParaCobrar(lineas, float64(envio), monto, numero)
 	return s.abrir(ctx, func(prov string) (string, error) {
 		var id string
 		err := s.pool.QueryRow(ctx, `

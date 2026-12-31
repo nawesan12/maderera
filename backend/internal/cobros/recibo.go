@@ -558,7 +558,50 @@ func AnularRecibo(ctx context.Context, tx pgx.Tx, recibo, motivo string, usuario
 	if _, err := tx.Exec(ctx, `UPDATE retenciones_sufridas SET anulada_at = now() WHERE receipt_id = $1 AND anulada_at IS NULL`, recibo); err != nil {
 		return "", nil, err
 	}
+	if err := sacarElEfectivoDelTurno(ctx, tx, recibo, r.Numero, motivo, usuario); err != nil {
+		return "", nil, err
+	}
 	return r.Numero, r.CustomerID, nil
+}
+
+// sacarElEfectivoDelTurno saca de la caja el efectivo de un recibo anulado
+// mientras su turno sigue abierto, como la anulación de una venta del
+// mostrador. Antes quedaba adentro: «Debería haber» lo seguía sumando, el Z
+// del mismo diálogo ya no lo listaba, y el cajero que devolvía la plata (o
+// que anulaba un recibo mal hecho y emitía otro) cerraba con un faltante que
+// además el cierre asentaba, con el cobro ya revertido por el recibo
+// (recorrido del mostrador, 31/12: «Faltan los 46.800 del recibo anulado»).
+//
+// Con el turno ya cerrado no se toca nada: esa plata se contó en su arqueo,
+// y lo que se devuelva hoy sale como un retiro del turno de hoy.
+func sacarElEfectivoDelTurno(ctx context.Context, tx pgx.Tx, recibo, numero, motivo string, usuario *string) error {
+	// El movimiento del recibo es el que anotó efectivoALaCaja: «Recibo
+	// REC-0007 — …» (caja.MovimientoDelRecibo; sin importar caja acá).
+	// FOR SHARE del turno: el cierre espera a que esto confirme.
+	var turno string
+	var monto float64
+	err := tx.QueryRow(ctx, `
+		SELECT s.id, m.monto::float8
+		FROM cash_movements m JOIN cash_sessions s ON s.id = m.session_id
+		WHERE split_part(substr(m.motivo, 8), ' —', 1) = $1 AND m.motivo LIKE 'Recibo ' || $1 || ' —%'
+		  AND m.tipo = 'ingreso' AND m.expense_id IS NULL AND m.supplier_payment_id IS NULL
+		  AND s.estado = 'abierta'
+		LIMIT 1
+		FOR SHARE OF s`, numero).Scan(&turno, &monto)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if monto < 0.005 {
+		return nil
+	}
+	_, err = tx.Exec(ctx, `
+		INSERT INTO cash_movements (session_id, tipo, monto, motivo, creado_por)
+		VALUES ($1, 'devolucion', $2::numeric, $3, $4)`,
+		turno, jsmath.Fijo2(-monto), "Anulación del recibo "+numero+": "+motivo, usuario)
+	return err
 }
 
 // primeraEnMinuscula: «Cobro del pedido PED-1» → «cobro del pedido PED-1».

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mjbj/internal/auth"
+	"mjbj/internal/caja"
 	"mjbj/internal/sqlc"
 )
 
@@ -49,6 +50,24 @@ func TestAnularUnReciboEnEfectivoLoSacaDelTurnoAbierto(t *testing.T) {
 	_ = b.pool.QueryRow(ctx, `select motivo from cash_movements where session_id = $1 and tipo = 'devolucion'`, turno).Scan(&motivo)
 	if motivo == "" {
 		t.Fatal("la salida no quedó como devolución en el turno")
+	}
+	// Como una venta anulada en el turno: los recuadros no cuentan ni el
+	// cobro ni su salida, y los dos renglones salen tachados.
+	ab, err := caja.Abierto(ctx, b.pool, b.sucursal)
+	if err != nil || ab == nil {
+		t.Fatalf("turno: %v %v", ab, err)
+	}
+	if ab.Cobros != 0 || ab.Devoluciones != 0 || ab.Esperado != 0 {
+		t.Fatalf("recuadros con el recibo anulado: cobros %v, devoluciones %v, esperado %v", ab.Cobros, ab.Devoluciones, ab.Esperado)
+	}
+	movs, err := caja.MovimientosDelTurno(ctx, b.pool, turno)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range movs {
+		if m.Tipo != "apertura" && !m.Anulado {
+			t.Errorf("el renglón %q no sale tachado", deref(m.Motivo))
+		}
 	}
 
 	// Otro recibo, con el turno cerrado antes de anularlo: no se toca nada.

@@ -31,7 +31,48 @@ type Herramienta struct {
 	Propia manejadorPropio
 	// Esquema de una propia.
 	Esquema map[string]any
+	// Parametros completa el esquema que sale del contrato (enum,
+	// descripción): el contrato acepta cualquier texto y la pantalla manda
+	// siempre uno válido, pero Claude tiene que saber cuáles son.
+	Parametros map[string]map[string]any
+	// PorOmision va cuando Claude no dice ese parámetro (ventas_por_mes sin
+	// período son los últimos meses, no el mes en curso).
+	PorOmision map[string]string
+	// Dias son los parámetros de fecha y hora que Claude puede mandar como
+	// AAAA-MM-DD, y cómo se pasan (diaGuardado, desdeAR, hastaIncluidoAR o
+	// hastaAR): el contrato pide un instante, y cada pantalla lo arma
+	// según cómo guarda su tabla la fecha.
+	Dias map[string]string
 }
+
+// Cómo se pasa un AAAA-MM-DD a un instante.
+const (
+	// diaGuardado: la tabla guarda el día a las 0 UTC (gastos, facturas de
+	// compra) y el rango incluye las dos puntas.
+	diaGuardado = "dia"
+	// desdeAR: las 0 h de Argentina de ese día.
+	desdeAR = "desde"
+	// hastaIncluidoAR: el último instante de ese día en Argentina.
+	hastaIncluidoAR = "hasta-incluido"
+	// hastaAR: las 0 h de Argentina del día siguiente (el rango no la
+	// incluye).
+	hastaAR = "hasta"
+)
+
+// diasDeLaTabla son desde y hasta de una tabla que guarda días.
+var diasDeLaTabla = map[string]string{"desde": diaGuardado, "hasta": diaGuardado}
+
+// enumDe es un parámetro de texto con sus valores posibles.
+func enumDe(desc string, valores ...string) map[string]any {
+	return map[string]any{"type": "string", "description": desc, "enum": valores}
+}
+
+// Los parámetros que repiten los reportes.
+var (
+	paramPeriodo  = enumDe("mes (este mes, si no se dice), mes-pasado, trimestre (últimos 90 días), anio (este año), anio-pasado, todo, hoy o semana.", "mes", "mes-pasado", "trimestre", "anio", "anio-pasado", "todo", "hoy", "semana")
+	paramMes      = map[string]any{"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "El mes, AAAA-MM (si no se dice, el mes en curso)."}
+	paramSucursal = map[string]any{"type": "string", "description": "El id de una sucursal (lo devuelve comparar_sucursales); todas si no se dice."}
+)
 
 // Los períodos de los reportes, como los dice la pantalla.
 const periodos = "Período: hoy, semana, mes (este mes, si no se dice), mes-pasado, trimestre (últimos 90 días), anio, anio-pasado o todo."
@@ -52,6 +93,7 @@ var Lecturas = []Herramienta{
 	{Nombre: "ventas_por_sucursal_hoy", Titulo: "Ventas de hoy por sucursal", Operacion: "InicioVentasPorSucursal", Pantalla: "/admin/caja",
 		Descripcion: "Lo vendido hoy en cada sucursal."},
 	{Nombre: "metricas_del_periodo", Titulo: "Métricas del período", Operacion: "MetricasDelResumen", Pantalla: "/admin/caja",
+		Parametros:  map[string]map[string]any{"periodo": paramPeriodo},
 		Descripcion: "Ventas, ticket promedio, pedidos y clientes nuevos del período, contra el anterior. " + periodos},
 	{Nombre: "pendientes", Titulo: "Lo pendiente de mi puesto", Operacion: "PendientesDelRol", Pantalla: "/taller", Sin: []string{"rol"},
 		Descripcion: "Lo que le espera hoy a tu puesto: pedidos para preparar, entregas, cobros, cortes, autorizaciones."},
@@ -126,6 +168,7 @@ var Lecturas = []Herramienta{
 	{Nombre: "cobros_online", Titulo: "Cobros con Mercado Pago y transferencias", Operacion: "PanelDePagos", Pantalla: "/admin/pagos",
 		Descripcion: "Los pagos de la tienda y del portal (Mercado Pago, transferencias informadas) con su estado."},
 	{Nombre: "cobranzas_del_periodo", Titulo: "Cobranzas del período", Operacion: "CobranzasDelPeriodo", Pantalla: "/admin/pagos",
+		Parametros:  map[string]map[string]any{"periodo": paramPeriodo},
 		Descripcion: "Lo cobrado en el período, por medio de pago (efectivo, transferencia, tarjeta, cheque, Mercado Pago), con los recibos. " + periodos},
 	{Nombre: "cheques", Titulo: "Cheques", Operacion: "ListarCheques", Pantalla: "/admin/cheques",
 		Descripcion: "Los cheques recibidos y emitidos con su estado (en cartera, depositado, rechazado…). estado=vivos: los que todavía mueven plata."},
@@ -164,29 +207,35 @@ var Lecturas = []Herramienta{
 	{Nombre: "recepciones", Titulo: "Recepciones de mercadería", Operacion: "ListarRecepciones", Pantalla: "/admin/recepciones",
 		Descripcion: "Los remitos de proveedores recibidos, con lo que faltó."},
 	{Nombre: "facturas_de_compra", Titulo: "Facturas de compra", Operacion: "ListarFacturasDeCompra", Pantalla: "/admin/compras/facturas",
+		Dias:        diasDeLaTabla,
 		Descripcion: "Las facturas de proveedores con su saldo (estado: pendiente, parcial, pagada…), por proveedor y fechas."},
 	{Nombre: "ver_factura_de_compra", Titulo: "Ver una factura de compra", Operacion: "FichaDeFacturaDeCompra", Pantalla: "/admin/compras/facturas",
 		Descripcion: "Una factura de compra por su id."},
 	{Nombre: "pagos_a_proveedores", Titulo: "Pagos a proveedores", Operacion: "ListarPagosAProveedores", Pantalla: "/admin/compras/pagos",
 		Descripcion: "Los pagos hechos a proveedores, con qué se pagó y las retenciones."},
 	{Nombre: "gastos", Titulo: "Gastos", Operacion: "ListarGastos", Pantalla: "/admin/compras/gastos",
+		Dias:        diasDeLaTabla,
 		Descripcion: "Los gastos cargados (luz, sueldos, fletes…), con fechas desde/hasta."},
 	{Nombre: "gastos_por_categoria", Titulo: "Gastos por categoría", Operacion: "GastosPorCategoria", Pantalla: "/admin/compras/gastos",
+		Dias:        diasDeLaTabla,
 		Descripcion: "Los gastos sumados por categoría o por sucursal (por=categoria|sucursal), listos para un gráfico de torta o de barras."},
 	{Nombre: "retenciones_sufridas", Titulo: "Retenciones sufridas", Operacion: "RetencionesSufridas", Pantalla: "/admin/cheques",
 		Descripcion: "Las retenciones que nos hicieron los clientes."},
 
 	// --- facturación ---
 	{Nombre: "resumen_de_facturacion", Titulo: "Resumen de facturación", Operacion: "ResumenDeFacturacion", Pantalla: "/admin/facturacion",
+		Dias:        map[string]string{"desde": desdeAR, "hasta": hastaAR},
 		Descripcion: "Lo facturado en el período (desde/hasta), por tipo de comprobante, con el IVA."},
 	{Nombre: "comprobantes", Titulo: "Facturas y notas emitidas", Operacion: "ListarComprobantesPagina", Pantalla: "/admin/facturacion",
+		Dias:        map[string]string{"desde": desdeAR, "hasta": hastaIncluidoAR},
 		Descripcion: "Las facturas y notas de crédito emitidas, de a páginas, con su CAE, saldo y cliente."},
 	{Nombre: "estado_de_arca", Titulo: "Estado de ARCA", Operacion: "EstadoDeArca", Pantalla: "/admin/facturacion",
 		Descripcion: "Si la conexión con ARCA (factura electrónica) está andando y qué quedó pendiente."},
 	{Nombre: "libro_iva_ventas", Titulo: "Libro IVA ventas", Operacion: "LibroIvaVentas", Pantalla: "/admin/arca/libro-iva",
 		Descripcion: "El libro IVA ventas del mes (periodo AAAA-MM)."},
 	{Nombre: "libro_iva_compras", Titulo: "Libro IVA compras", Operacion: "LibroIvaCompras", Pantalla: "/admin/arca/libro-iva-compras",
-		Descripcion: "El libro IVA compras entre dos fechas."},
+		Dias:        diasDeLaTabla,
+		Descripcion: "El libro IVA compras entre dos fechas (desde y hasta, AAAA-MM-DD, las dos incluidas): para un mes, del 1 al último día."},
 
 	// --- cortes y taller ---
 	{Nombre: "cortes", Titulo: "Cola de cortes", Operacion: "ListarCortes", Pantalla: "/admin/cortes",
@@ -204,10 +253,18 @@ var Lecturas = []Herramienta{
 
 	// --- reportes y cuadre ---
 	{Nombre: "reporte_de_ventas", Titulo: "Reporte de ventas", Operacion: "ReporteDeVentas", Pantalla: "/admin/reportes",
-		Descripcion: "Lo vendido en el período cortado por: producto (las 50 medidas más vendidas, el «top productos»), rubro (categoría), cliente, vendedor, sucursal, canal o elaboracion. Cada fila trae total (con IVA), netoVenta (sin IVA), costo y netoCosteado: el margen es netoCosteado − costo. Sirve para gráficos de barras. " + periodos},
+		Parametros: map[string]map[string]any{"periodo": paramPeriodo, "sucursal": paramSucursal,
+			"corte": enumDe("Por qué se agrupa: producto (si no se dice), rubro, cliente, vendedor, sucursal, canal o elaboracion.",
+				"producto", "rubro", "cliente", "vendedor", "sucursal", "canal", "elaboracion")},
+		Descripcion: "Lo vendido en el período, agrupado según corte: producto (las 50 medidas más vendidas, el «top productos»), rubro (categoría), cliente, vendedor, sucursal, canal o elaboracion. Cada fila trae total (con IVA), netoVenta (sin IVA), costo y netoCosteado: el margen es netoCosteado − costo. Sirve para gráficos de barras. " + periodos},
 	{Nombre: "ventas_por_mes", Titulo: "Ventas mes a mes", Operacion: "VentasPorMes", Pantalla: "/admin/reportes",
-		Descripcion: "Lo vendido mes a mes (hasta 24 meses, los vacíos en cero): la serie para un gráfico de líneas."},
+		Parametros: map[string]map[string]any{"sucursal": paramSucursal,
+			"periodo": enumDe("Acota los meses: todo (si no se dice: los últimos «meses»), anio, anio-pasado, trimestre…", "todo", "anio", "anio-pasado", "trimestre", "mes", "mes-pasado"),
+			"meses":   {"type": "integer", "minimum": 1, "maximum": 24, "description": "Cuántos meses para atrás (6 si no se dice)."}},
+		PorOmision:  map[string]string{"periodo": "todo"},
+		Descripcion: "Lo vendido mes a mes con IVA (los últimos «meses», hasta 24, los vacíos en cero): la serie para un gráfico de líneas."},
 	{Nombre: "comparar_sucursales", Titulo: "Comparar sucursales", Operacion: "CompararSucursales", Pantalla: "/admin/reportes/sucursales",
+		Parametros:  map[string]map[string]any{"periodo": paramPeriodo},
 		Descripcion: "Ventas, cobros, margen y gastos de cada sucursal en el período, lado a lado. " + periodos},
 	{Nombre: "productos_que_se_mueven", Titulo: "Lo que se mueve y lo que no", Operacion: "ProductosQueSeMueven", Pantalla: "/admin/reportes/productos",
 		Descripcion: "Lo más vendido de los últimos 90 días y lo que tiene stock y no se vendió, con la plata parada."},

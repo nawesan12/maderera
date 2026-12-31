@@ -111,6 +111,20 @@ func esquemaDe(op operacion, h Herramienta) map[string]any {
 		if p.Description != "" && esq["description"] == nil {
 			esq["description"] = p.Description
 		}
+		for k, v := range h.Parametros[p.Name] {
+			esq[k] = v
+		}
+		if modo := h.Dias[p.Name]; modo != "" {
+			delete(esq, "format")
+			d := "AAAA-MM-DD"
+			switch modo {
+			case diaGuardado, hastaIncluidoAR:
+				d += " (incluido)"
+			case hastaAR:
+				d += " (no incluido: para todo diciembre, hasta el 1 de enero)"
+			}
+			esq["description"] = d
+		}
 		if p.In == "path" {
 			if esq["description"] == nil {
 				esq["description"] = "El id (lo devuelve la búsqueda)."
@@ -225,9 +239,11 @@ func (s *Servicio) verificador(ctx context.Context, token string, r *http.Reques
 		Extra: map[string]any{"acceso": a, "ip": plataforma.IPDelCliente(r)}}, nil
 }
 
-// tope es lo más que se le devuelve a Claude de una vez: más que eso llena
-// la conversación y no se lee.
-const tope = 120_000
+// tope es lo más que se le devuelve a Claude de una vez (unos 25.000
+// tokens, lo que Claude Code acepta de una herramienta): más que eso llena
+// la conversación y no se lee. Con 120.000, el asiento del mes, los cheques
+// y el libro IVA de un año de datos salían cortados al medio.
+const tope = 80_000
 
 func texto(t string, esError bool) *mcp.CallToolResult {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: t}}, IsError: esError}
@@ -313,6 +329,12 @@ func (s *Servicio) llamarLectura(ctx context.Context, h Herramienta, ses *auth.S
 			continue
 		}
 		v, hay := valorDeParametro(args[p.Name])
+		if !hay && h.PorOmision[p.Name] != "" {
+			v, hay = h.PorOmision[p.Name], true
+		}
+		if modo := h.Dias[p.Name]; hay && modo != "" {
+			v = instanteDelDia(v, modo)
+		}
 		switch {
 		case p.In == "path" && !hay:
 			return texto("Falta «"+p.Name+"».", true)
@@ -326,29 +348,211 @@ func (s *Servicio) llamarLectura(ctx context.Context, h Herramienta, ses *auth.S
 	return respuesta(estado, cab, cuerpo)
 }
 
-// respuesta pasa lo que contestó la API a lo que lee Claude.
+// instanteDelDia pasa un AAAA-MM-DD al instante que espera la ruta (ver
+// Herramienta.Dias). Lo que no es un día va como vino.
+func instanteDelDia(v, modo string) string {
+	d, err := time.ParseInLocation("2006-01-02", v, argentina)
+	if err != nil {
+		return v
+	}
+	switch modo {
+	case diaGuardado:
+		return v + "T00:00:00Z"
+	case hastaIncluidoAR:
+		return d.AddDate(0, 0, 1).Add(-time.Millisecond).Format(time.RFC3339Nano)
+	case hastaAR:
+		return d.AddDate(0, 0, 1).Format(time.RFC3339)
+	}
+	return d.Format(time.RFC3339)
+}
+
+var argentina = func() *time.Location {
+	l, err := time.LoadLocation("America/Argentina/Buenos_Aires")
+	if err != nil {
+		return time.FixedZone("ART", -3*3600)
+	}
+	return l
+}()
+
+const avisoDeRecorte = "Pedí el resto con un filtro (fechas, estado, búsqueda) o la página siguiente."
+
+// respuesta pasa lo que contestó la API a lo que lee Claude. Lo que pasa
+// el tope se recorta sin romper el JSON (recortarJSON) o, en un CSV, por
+// renglón entero, y se dice cuánto quedó afuera: medio objeto cortado no
+// se puede leer, y Claude daba por completa una lista a la que le faltaba
+// la mitad.
 func respuesta(estado int, cab http.Header, cuerpo []byte) *mcp.CallToolResult {
 	if estado >= 400 {
 		return texto(mensajeDeError(estado, cuerpo), true)
 	}
 	t := string(cuerpo)
-	if strings.HasPrefix(cab.Get("Content-Type"), "application/json") {
+	esJSON := strings.HasPrefix(cab.Get("Content-Type"), "application/json")
+	if esJSON {
 		var b bytes.Buffer
 		if json.Compact(&b, cuerpo) == nil {
 			t = b.String()
 		}
 	}
 	if len(t) > tope {
-		corte := tope
-		for corte > 0 && (t[corte]&0xC0) == 0x80 {
-			corte--
+		if esJSON {
+			if r, ok := recortarJSON([]byte(t), tope); ok {
+				t = r
+			} else {
+				t = recortarTexto(t, tope)
+			}
+		} else {
+			t = recortarRenglones(t, tope)
 		}
-		t = t[:corte] + "\n…(recortado: hay más. Pedí con un filtro, una búsqueda o una página.)"
 	}
 	if t == "" {
 		t = "Listo."
 	}
 	return texto(t, false)
+}
+
+// recortarTexto corta en un carácter entero.
+func recortarTexto(t string, n int) string {
+	corte := n
+	for corte > 0 && (t[corte]&0xC0) == 0x80 {
+		corte--
+	}
+	return t[:corte] + "\n…(recortado: hay más. " + avisoDeRecorte + ")"
+}
+
+// recortarRenglones corta un CSV (o un texto) en el último renglón entero.
+func recortarRenglones(t string, n int) string {
+	todos := strings.Count(t, "\n")
+	corte := strings.LastIndexByte(t[:n], '\n')
+	if corte <= 0 {
+		return recortarTexto(t, n)
+	}
+	quedan := strings.Count(t[:corte], "\n")
+	return t[:corte+1] + fmt.Sprintf("…(recortado: se muestran %d de %d renglones. %s)", quedan, todos, avisoDeRecorte)
+}
+
+// recortarJSON achica la lista más grande de la respuesta (esté donde esté:
+// la de afuera, la de un objeto o la de adentro de un grupo) hasta que todo
+// entra, y dice qué quedó afuera: en «_recortado» si la respuesta es un
+// objeto, en una línea al final si es una lista. false si no hay ninguna
+// lista que achicar.
+func recortarJSON(cuerpo []byte, n int) (string, bool) {
+	dec := json.NewDecoder(bytes.NewReader(cuerpo))
+	dec.UseNumber()
+	var v any
+	if dec.Decode(&v) != nil {
+		return "", false
+	}
+	type recorte struct {
+		Lista      string `json:"lista"`
+		SeMuestran int    `json:"seMuestran"`
+		De         int    `json:"de"`
+	}
+	recortes := map[string]*recorte{}
+	limite := n - 400
+	for vuelta := 0; vuelta < 60; vuelta++ {
+		b, _ := json.Marshal(v)
+		if len(b) <= limite {
+			break
+		}
+		var m candidata
+		if l, ok := v.([]any); ok && len(l) > 1 {
+			m = candidata{lista: l, tam: len(b), poner: func(x []any) { v = x }}
+		}
+		buscarLista(v, "", &m)
+		// Unos pocos grupos grandes («para reponer»: uno por proveedor) se
+		// achican por adentro, en sus renglones, y no tirando grupos
+		// enteros.
+		for len(m.lista) <= 5 {
+			var adentro candidata
+			for i, e := range m.lista {
+				buscarLista(e, fmt.Sprintf("%s[%d]", m.ruta, i), &adentro)
+			}
+			if len(adentro.lista) <= 1 || adentro.tam < m.tam/3 {
+				break
+			}
+			m = adentro
+		}
+		if len(m.lista) <= 1 {
+			return "", false
+		}
+		// Se queda con la parte que entra, y al menos un elemento menos.
+		k := int(float64(len(m.lista)) * float64(limite-(len(b)-m.tam)) / float64(m.tam))
+		k = max(1, min(k, len(m.lista)-1))
+		r := recortes[m.ruta]
+		if r == nil {
+			r = &recorte{Lista: m.ruta, De: len(m.lista)}
+			recortes[m.ruta] = r
+		}
+		m.poner(m.lista[:k])
+		r.SeMuestran = k
+	}
+	b, _ := json.Marshal(v)
+	if len(b) > limite || len(recortes) == 0 {
+		return "", false
+	}
+	lista := make([]recorte, 0, len(recortes))
+	for _, r := range recortes {
+		lista = append(lista, *r)
+	}
+	slices.SortFunc(lista, func(a, b recorte) int { return strings.Compare(a.Lista, b.Lista) })
+	if obj, ok := v.(map[string]any); ok {
+		obj["_recortado"] = map[string]any{"listas": lista, "comoSeguir": avisoDeRecorte}
+		b, _ = json.Marshal(obj)
+		return string(b), true
+	}
+	partes := make([]string, len(lista))
+	for i, r := range lista {
+		donde := r.Lista
+		if donde == "" {
+			donde = "la lista"
+		}
+		partes[i] = fmt.Sprintf("%s: %d de %d", donde, r.SeMuestran, r.De)
+	}
+	return string(b) + "\n…(recortado, se muestran " + strings.Join(partes, "; ") + ". " + avisoDeRecorte + ")", true
+}
+
+// candidata es una lista de la respuesta: dónde está, cuánto ocupa en JSON
+// y cómo se la reemplaza por una más corta.
+type candidata struct {
+	ruta  string
+	lista []any
+	tam   int
+	poner func([]any)
+}
+
+// buscarLista deja en m la lista de más de un elemento que más ocupa,
+// adentro de v (ruta como «filas» o «[0].renglones»).
+func buscarLista(v any, ruta string, m *candidata) {
+	mirar := func(r string, l []any, poner func([]any)) {
+		if len(l) <= 1 {
+			return
+		}
+		b, _ := json.Marshal(l)
+		if len(b) > m.tam {
+			*m = candidata{ruta: r, lista: l, tam: len(b), poner: poner}
+		}
+	}
+	switch x := v.(type) {
+	case map[string]any:
+		for k, hijo := range x {
+			r := k
+			if ruta != "" {
+				r = ruta + "." + k
+			}
+			if l, ok := hijo.([]any); ok {
+				mirar(r, l, func(n []any) { x[k] = n })
+			}
+			buscarLista(hijo, r, m)
+		}
+	case []any:
+		for i, hijo := range x {
+			r := fmt.Sprintf("%s[%d]", ruta, i)
+			if l, ok := hijo.([]any); ok {
+				mirar(r, l, func(n []any) { x[i] = n })
+			}
+			buscarLista(hijo, r, m)
+		}
+	}
 }
 
 // mensajeDeError es lo que dice el problem+json, en criollo.
@@ -360,6 +564,8 @@ func mensajeDeError(estado int, cuerpo []byte) string {
 		return "Tu puesto no tiene permiso para ver esto en el panel."
 	case estado == http.StatusUnauthorized:
 		return "La conexión venció. Volvé a conectar."
+	case estado == http.StatusBadRequest && strings.HasPrefix(p.Detalle, "parameter \""):
+		return errorDeParametros(p.Detalle)
 	case len(p.Errores) > 0:
 		partes := make([]string, 0, len(p.Errores))
 		for k, v := range p.Errores {
@@ -375,6 +581,45 @@ func mensajeDeError(estado int, cuerpo []byte) string {
 		return "Algún dato no tiene la forma esperada (revisá ids, fechas y valores permitidos)."
 	}
 	return "No se pudo (" + strconv.Itoa(estado) + ")."
+}
+
+// errorDeParametros pasa la validación del contrato («parameter "meses" in
+// query has an error: number must be at most 24») a algo que Claude
+// corrige en la próxima llamada: qué parámetro y qué tiene de malo.
+func errorDeParametros(detalle string) string {
+	var partes []string
+	for _, d := range strings.Split(detalle, "; parameter ") {
+		d = strings.TrimPrefix(d, "parameter ")
+		nombre, resto, ok := strings.Cut(d, " has an error: ")
+		if !ok {
+			partes = append(partes, d)
+			continue
+		}
+		nombre, _, _ = strings.Cut(strings.Trim(nombre, "\""), "\" in ")
+		que := resto
+		switch {
+		case strings.Contains(resto, "value is required but missing"):
+			que = "falta"
+		case strings.Contains(resto, "doesn't match the format \"date-time\""):
+			que = "tiene que ser fecha y hora ISO, por ejemplo 2026-12-01T00:00:00-03:00"
+		case strings.Contains(resto, "doesn't match the format \"date\""):
+			que = "tiene que ser una fecha AAAA-MM-DD"
+		case strings.Contains(resto, "an invalid integer"):
+			que = "tiene que ser un número entero"
+		case strings.Contains(resto, "an invalid number"):
+			que = "tiene que ser un número"
+		case strings.HasPrefix(resto, "number must be at most "):
+			que = "tiene que ser como mucho " + strings.TrimPrefix(resto, "number must be at most ")
+		case strings.HasPrefix(resto, "number must be at least "):
+			que = "tiene que ser al menos " + strings.TrimPrefix(resto, "number must be at least ")
+		case strings.Contains(resto, "is not one of the allowed values"):
+			que = "no es uno de los valores permitidos (están en el esquema de la herramienta)"
+		case strings.HasPrefix(resto, "maximum string length is "):
+			que = "es muy largo (hasta " + strings.TrimPrefix(resto, "maximum string length is ") + " caracteres)"
+		}
+		partes = append(partes, "«"+nombre+"» "+que)
+	}
+	return "Revisá los parámetros: " + strings.Join(partes, "; ") + "."
 }
 
 // errorParaClaude es un error que se le muestra a Claude tal cual.

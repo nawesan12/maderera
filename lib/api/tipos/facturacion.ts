@@ -506,6 +506,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/facturacion/pedidos/{id}/factura-pedida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Corrige la factura que pidió el pedido antes de facturarlo (un CUIT
+         *     o una razón social mal escritos en la tienda), o la pide para un
+         *     pedido que no la pidió. Los mismos campos y reglas que la compra
+         *     («factura» consumidor_final | cuit, «facturaCuit», …). Facturado o
+         *     cancelado, no se toca. De quien mueve plata.
+         */
+        put: operations["CorregirFacturaPedida"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/facturacion/pedidos/{id}/devolucion": {
         parameters: {
             query?: never;
@@ -1988,6 +2013,27 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["Emitido"];
+            422: components["responses"]["Problema"];
+        };
+    };
+    CorregirFacturaPedida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
             422: components["responses"]["Problema"];
         };
     };

@@ -286,6 +286,24 @@ func (s *Servicio) cliente(ctx context.Context, ses *auth.Sesion) (*clienteDeLaS
 	return &c, err
 }
 
+// sinCuentaParaPagar dice por qué la sesión no tiene una cuenta por la que
+// informar un pago. A la persona de la cuenta de una empresa sin el permiso
+// de pagar le pedía «Iniciá sesión», con la sesión abierta (recorrido de los
+// profesionales, 31/12).
+func (s *Servicio) sinCuentaParaPagar(ctx context.Context, ses *auth.Sesion) error {
+	if ses == nil {
+		return fallo("Iniciá sesión para informar un pago.")
+	}
+	cuenta, err := auth.CuentaDe(ctx, s.pool, ses)
+	if err != nil {
+		return err
+	}
+	if cuenta != nil && !cuenta.Permisos.Pagar {
+		return auth.ErrSinPermiso
+	}
+	return fallo("Tu usuario todavía no tiene una cuenta de cliente: escribinos y te la armamos.")
+}
+
 // SubirComprobanteDeDeuda: una transferencia o un depósito para la cuenta
 // corriente, en revisión hasta que alguien de la casa lo concilie.
 //
@@ -310,7 +328,7 @@ func (s *Servicio) SubirComprobanteDeDeuda(ctx context.Context, x Extras, ses *a
 		return Resultado{}, err
 	}
 	if c == nil {
-		return Resultado{}, fallo("Iniciá sesión para informar un pago.")
+		return Resultado{}, s.sinCuentaParaPagar(ctx, ses)
 	}
 	// El importe y su tope antes que el archivo, como en la pantalla: el que
 	// se pasó del tope no tiene que elegir el archivo para enterarse.
@@ -391,7 +409,7 @@ func (s *Servicio) InformarCheques(ctx context.Context, x Extras, ses *auth.Sesi
 		return Resultado{}, err
 	}
 	if c == nil {
-		return Resultado{}, fallo("Iniciá sesión para informar un pago.")
+		return Resultado{}, s.sinCuentaParaPagar(ctx, ses)
 	}
 	partes, msj := cobros.LeerPartes(partesCrudas)
 	if msj != "" {

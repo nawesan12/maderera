@@ -137,10 +137,11 @@ func (q *Queries) CondicionIvaDelPerfil(ctx context.Context, userID string) (Con
 }
 
 const listaDeLaFicha = `-- name: ListaDeLaFicha :one
-SELECT price_list_id FROM customers WHERE id = $1 AND active
+SELECT price_list_id FROM customers WHERE id = $1 AND active AND baja_at IS NULL
 `
 
 // La ficha es la de la cuenta para la que actúa la sesión (auth.CuentaDe).
+// Dada de baja, ninguna: ve la general, como el público (31/12/2026).
 func (q *Queries) ListaDeLaFicha(ctx context.Context, id string) (*string, error) {
 	row := q.db.QueryRow(ctx, listaDeLaFicha, id)
 	var price_list_id *string

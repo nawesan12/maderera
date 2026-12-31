@@ -7,7 +7,8 @@ SELECT id, name FROM price_lists WHERE is_default AND active LIMIT 1;
 
 -- name: ListaDeLaFicha :one
 -- La ficha es la de la cuenta para la que actúa la sesión (auth.CuentaDe).
-SELECT price_list_id FROM customers WHERE id = $1 AND active;
+-- Dada de baja, ninguna: ve la general, como el público (31/12/2026).
+SELECT price_list_id FROM customers WHERE id = $1 AND active AND baja_at IS NULL;
 
 -- name: ListaPorID :one
 SELECT id, name, porcentaje_sobre_general FROM price_lists WHERE id = $1 AND active LIMIT 1;

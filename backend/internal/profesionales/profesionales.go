@@ -569,13 +569,21 @@ type SolicitudEnCurso struct {
 // del TS). La verdad sobre si es profesional está en la ficha, no en la
 // solicitud: un vendedor puede marcarlo desde el mostrador.
 type EstadoProfesional struct {
-	Aprobado      bool              `json:"aprobado"`
-	CustomerID    *string           `json:"customerId"`
-	Nombre        *string           `json:"nombre"`
-	PriceListID   *string           `json:"priceListId"`
-	NombreLista   *string           `json:"nombreLista"`
-	LimiteCredito float64           `json:"limiteCredito"`
-	Solicitud     *SolicitudEnCurso `json:"solicitud"`
+	Aprobado bool `json:"aprobado"`
+	// EventosProfesionales: se anota en los eventos para profesionales. La
+	// cuenta para la que actúa es profesional, aunque el titular no le deje
+	// ver los precios (decisión de Nahuel, 31/12/2026: el empleado sin
+	// precios no podía anotarse en la capacitación de su propio taller).
+	EventosProfesionales bool `json:"eventosProfesionales"`
+	// cuentaDelEvento es la ficha a la que va la inscripción: la de la
+	// cuenta, con o sin permiso de precios.
+	cuentaDelEvento *string
+	CustomerID      *string           `json:"customerId"`
+	Nombre          *string           `json:"nombre"`
+	PriceListID     *string           `json:"priceListId"`
+	NombreLista     *string           `json:"nombreLista"`
+	LimiteCredito   float64           `json:"limiteCredito"`
+	Solicitud       *SolicitudEnCurso `json:"solicitud"`
 }
 
 // Estado es EstadoProfesional para la sesión (vacío sin sesión).
@@ -608,6 +616,14 @@ func (s *Servicio) Estado(ctx context.Context, ses *auth.Sesion) (EstadoProfesio
 	hayCliente := err == nil
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return e, err
+	}
+	if cuenta != nil {
+		if err := s.pool.QueryRow(ctx, `select c.tipo = 'profesional' and c.estado <> 'inactivo' and c.baja_at is null
+			from customers c where c.id = $1 and c.active`, cuenta.ClienteID).Scan(&e.EventosProfesionales); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return e, err
+		}
+		id := cuenta.ClienteID
+		e.cuentaDelEvento = &id
 	}
 	var sol SolicitudEnCurso
 	q := `select id, estado::text, motivo_rechazo, created_at from professional_applications where user_id = $1`

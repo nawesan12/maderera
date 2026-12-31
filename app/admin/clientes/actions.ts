@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, mensajeDe, type Problema } from "@/lib/api/servidor";
+import type { components } from "@/lib/api/tipos/cuentas";
 
 /*
  * La ficha del cliente y su cuenta corriente. Lo hace la API de Go
@@ -83,6 +84,46 @@ export async function vincularCuentaWeb(_previo: EstadoCliente, formData: FormDa
     revalidatePath("/mi-cuenta", "layout");
   }
   return resultado(r, "No pudimos encontrar esos dos clientes. Recargá la pantalla y probá de nuevo.");
+}
+
+/*
+ * Unir dos fichas del mismo cliente (31/12/2026, solo el admin): buscar la
+ * otra, ver qué tiene cada una y unir eligiendo cuál queda. Lo hace Go
+ * (clientes/unir.go).
+ */
+export type CandidataParaUnir = components["schemas"]["CandidataParaUnir"];
+export type UnionDeFichas = components["schemas"]["UnionDeFichas"];
+
+export async function buscarParaUnir(customerId: string, busqueda: string): Promise<CandidataParaUnir[]> {
+  const texto = busqueda.trim().slice(0, 200);
+  if (!texto) return [];
+  const r = await (await api()).GET("/api/v1/admin/clientes/{id}/unir/candidatas", {
+    params: { path: { id: customerId }, query: { busqueda: texto } },
+  });
+  return r.data ?? [];
+}
+
+export async function prepararUnion(
+  customerId: string,
+  con: string,
+): Promise<{ union?: UnionDeFichas; error?: string }> {
+  const r = await (await api()).GET("/api/v1/admin/clientes/{id}/unir", {
+    params: { path: { id: customerId }, query: { con } },
+  });
+  return r.data ? { union: r.data } : { error: mensajeDe(r.error as Problema | undefined, "No pudimos abrir esas fichas. Recargá la pantalla.") };
+}
+
+export async function unirFichas(customerId: string, con: string, queda: string): Promise<EstadoCliente & { id?: string }> {
+  const r = await (await api()).POST("/api/v1/admin/clientes/{id}/unir", {
+    params: { path: { id: customerId } },
+    body: { con, queda },
+  });
+  if (r.data) {
+    revalidatePath("/admin/clientes", "layout");
+    revalidatePath("/mi-cuenta", "layout");
+    return { ok: r.data.ok, id: r.data.id };
+  }
+  return { error: mensajeDe(r.error as Problema | undefined, "No se pudieron unir. Recargá la pantalla y probá de nuevo.") };
 }
 
 export async function bloquearCuentaCorriente(customerId: string, bloquear: boolean, motivo: string): Promise<EstadoCliente> {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"mjbj/internal/fichas"
 	"mjbj/internal/formato"
 	"net/http"
 	"regexp"
@@ -336,6 +337,9 @@ func (s *Servicio) Movimiento(ctx context.Context, ses *auth.Sesion, cliente, ti
 			cuando = pgtype.Timestamptz{Time: t.Add(12 * time.Hour), Valid: true}
 		}
 	}
+	if err := fichas.EnUso(ctx, s.pool, &cliente); err != nil {
+		return err
+	}
 	if err := s.q.MovimientoManual(ctx, sqlc.MovimientoManualParams{CustomerID: cliente, Tipo: sqlc.TipoMovimientoCuenta(tipo),
 		Monto: texto, Detalle: nulo(d), CreatedByUserID: &ses.UserID, Fecha: cuando}); err != nil {
 		return err
@@ -356,7 +360,7 @@ func (s *Servicio) Movimiento(ctx context.Context, ses *auth.Sesion, cliente, ti
 
 // DescripcionDeVinculo es lo que anota la bitácora al vincular: el portal la
 // lee para no ofrecerle «vincular» a quien ya está vinculado (H090).
-const DescripcionDeVinculo = "Vinculó una cuenta web con la ficha del mostrador"
+const DescripcionDeVinculo = fichas.DescripcionDeVinculo
 
 // tablasDeLaFicha son las que cuelgan de una ficha y se mudan enteras al
 // vincular (además de pedidos, presupuestos, movimientos y direcciones, que
@@ -369,25 +373,26 @@ var tablasDeLaFicha = []string{"receipts", "payments", "cheques", "invoices", "i
 // mostrador: todo lo de la ficha web se muda (pedidos, presupuestos, cuenta,
 // recibos, facturas, cobros, personas con acceso…), lo que la del mostrador
 // no tenía (la lista, el límite, el CUIT) pasa, y la ficha web queda apagada.
-func (s *Servicio) VincularCuentaWeb(ctx context.Context, ses *auth.Sesion, cliente, web string) error {
+func (s *Servicio) VincularCuentaWeb(ctx context.Context, ses *auth.Sesion, cliente, web string) (string, error) {
 	if !plataforma.UUIDValido(cliente) || !plataforma.UUIDValido(web) {
-		return mal("customerId", "No pudimos encontrar esos dos clientes. Recargá la pantalla y probá de nuevo.")
+		return "", mal("customerId", "No pudimos encontrar esos dos clientes. Recargá la pantalla y probá de nuevo.")
 	}
 	if cliente == web {
-		return mal("cuentaWebId", "Son la misma ficha.")
+		return "", mal("cuentaWebId", "Son la misma ficha.")
 	}
 	destino, err1 := s.q.UsuarioDeLaFicha(ctx, cliente)
 	origen, err2 := s.q.UsuarioDeLaFicha(ctx, web)
 	if errors.Is(err1, pgx.ErrNoRows) || errors.Is(err2, pgx.ErrNoRows) || (err2 == nil && origen.UserID == nil) {
-		return mal("cuentaWebId", "Esa cuenta web ya no está disponible.")
+		return "", mal("cuentaWebId", "Esa cuenta web ya no está disponible.")
 	}
 	if err := errors.Join(err1, err2); err != nil {
-		return err
+		return "", err
 	}
 	if destino.UserID != nil {
-		return mal("customerId", "Este cliente ya tiene una cuenta web vinculada.")
+		return "", mal("customerId", "Este cliente ya tiene una cuenta web vinculada.")
 	}
 	usuario := *origen.UserID
+	var sinCopiar float64
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		// Las dos fichas tomadas, en orden, y vueltas a mirar: dos vínculos a
@@ -401,83 +406,27 @@ func (s *Servicio) VincularCuentaWeb(ctx context.Context, ses *auth.Sesion, clie
 		if !libre {
 			return mal("cuentaWebId", "Esa cuenta web ya no está disponible.")
 		}
-		// Lo que la ficha del sitio tenía y la del mostrador no (recorrido de
-		// los profesionales, 31/12): el profesional aprobado en el sitio
-		// perdía su lista y su límite al vincularlo, y quedaba como
-		// particular. Lo que la ficha del mostrador ya tiene no se pisa.
-		if _, err := tx.Exec(ctx, `UPDATE customers d SET
-				price_list_id = coalesce(d.price_list_id, o.price_list_id),
-				tipo = CASE WHEN d.tipo = 'particular' THEN o.tipo ELSE d.tipo END,
-				rubro = coalesce(nullif(trim(d.rubro), ''), o.rubro),
-				limite_credito = CASE WHEN d.limite_credito = 0 THEN o.limite_credito ELSE d.limite_credito END,
-				telefono = coalesce(nullif(trim(d.telefono), ''), o.telefono),
-				razon_social = coalesce(nullif(trim(d.razon_social), ''), o.razon_social),
-				updated_at = now()
-			FROM customers o WHERE d.id = $1 AND o.id = $2`, cliente, web); err != nil {
+		if err := q.SoltarCuentaWeb(ctx, web); err != nil {
 			return err
 		}
-		// El CUIT (y con él la condición frente al IVA) pasa si la del
-		// mostrador no tiene: se le facturaba B a quien se aprobó con CUIT.
-		if _, err := tx.Exec(ctx, `UPDATE customers d SET cuit = o.cuit, condicion_iva = o.condicion_iva
-			FROM customers o WHERE d.id = $1 AND o.id = $2 AND nullif(trim(d.cuit), '') IS NULL AND nullif(trim(o.cuit), '') IS NOT NULL`,
-			cliente, web); err != nil {
+		if err := q.AtarCuentaWeb(ctx, sqlc.AtarCuentaWebParams{ID: cliente, UserID: &usuario}); err != nil {
 			return err
 		}
-		for _, paso := range []func() error{
-			func() error { return q.SoltarCuentaWeb(ctx, web) },
-			func() error { return q.AtarCuentaWeb(ctx, sqlc.AtarCuentaWebParams{ID: cliente, UserID: &usuario}) },
-			func() error { return q.MudarPedidos(ctx, sqlc.MudarPedidosParams{Destino: &cliente, Origen: &web}) },
-			func() error {
-				return q.MudarPresupuestos(ctx, sqlc.MudarPresupuestosParams{Destino: &cliente, Origen: &web})
-			},
-			func() error {
-				return q.MudarMovimientos(ctx, sqlc.MudarMovimientosParams{Destino: cliente, Origen: web})
-			},
-			func() error {
-				return q.MudarDirecciones(ctx, sqlc.MudarDireccionesParams{Destino: cliente, Origen: web})
-			},
-		} {
-			if err := paso(); err != nil {
-				return err
-			}
-		}
-		// El resto de lo que es de la ficha (recorrido de los profesionales,
-		// 31/12): se mudaban los pedidos y la cuenta, y quedaban en la ficha
-		// apagada la transferencia informada que esperaba conciliarse (se
-		// acreditaba a esa ficha), los recibos y las facturas (el portal ya
-		// no se los mostraba: dejaban de ser suyos), los cheques, la
-		// inscripción al evento, el seguimiento, y las personas con acceso,
-		// que lo perdían.
-		for _, tabla := range tablasDeLaFicha {
-			if _, err := tx.Exec(ctx, `UPDATE `+tabla+` SET customer_id = $1 WHERE customer_id = $2`, cliente, web); err != nil {
-				return err
-			}
-		}
-		// Una retención con el mismo número en las dos queda donde estaba:
-		// el número no se repite en una ficha.
-		if _, err := tx.Exec(ctx, `UPDATE retenciones_sufridas r SET customer_id = $1 WHERE r.customer_id = $2
-			AND NOT EXISTS (SELECT 1 FROM retenciones_sufridas o WHERE o.customer_id = $1 AND o.numero = r.numero AND o.anulada_at IS NULL)`,
-			cliente, web); err != nil {
-			return err
-		}
-		// Las personas, salvo el titular mismo y quien ya estaba en las dos.
-		if _, err := tx.Exec(ctx, `UPDATE customer_people p SET customer_id = $1 WHERE p.customer_id = $2 AND p.user_id <> $3
-			AND NOT EXISTS (SELECT 1 FROM customer_people o WHERE o.customer_id = $1 AND o.user_id = p.user_id)`,
-			cliente, web, usuario); err != nil {
-			return err
-		}
-		// Quien estaba mirando la cuenta vieja sigue en la nueva.
-		if _, err := tx.Exec(ctx, `UPDATE session SET cuenta_id = $1 WHERE cuenta_id = $2`, cliente, web); err != nil {
-			return err
-		}
-		return nil
+		// Todo lo de la ficha web pasa: lo mismo que unir dos fichas
+		// (unir.go).
+		var err error
+		sinCopiar, err = s.mudarFicha(ctx, tx, ses, cliente, web, &usuario)
+		return err
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "cliente", cliente, DescripcionDeVinculo,
-		map[string]any{"customerId": cliente, "cuentaWebId": web, "userId": usuario})
-	return nil
+		map[string]any{"customerId": cliente, "cuentaWebId": web, "userId": usuario, "limiteSinCopiar": sinCopiar})
+	if sinCopiar > 0 {
+		return "El límite de crédito de " + formato.Moneda(sinCopiar) + " no pasó: lo pone administración (quedó en Seguimiento).", nil
+	}
+	return "", nil
 }
 
 // Bloquear bloquea (o habilita) la cuenta corriente: el mostrador no le vende

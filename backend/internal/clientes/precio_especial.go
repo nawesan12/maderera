@@ -10,6 +10,7 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/fichas"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/sqlc"
@@ -42,6 +43,9 @@ const TopeDelPrecioEspecial = 50
 func (s *Servicio) PrecioEspecial(ctx context.Context, ses *auth.Sesion, cliente string, lista *string, porcentaje *float64) (string, error) {
 	if !plataforma.UUIDValido(cliente) {
 		return "", plataforma.NuevoProblema(404, "Esa ficha ya no está.")
+	}
+	if err := fichas.EnUso(ctx, s.pool, &cliente); err != nil {
+		return "", err
 	}
 	if porcentaje != nil {
 		p := *porcentaje

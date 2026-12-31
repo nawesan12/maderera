@@ -296,10 +296,65 @@ func (a *API) VincularCuentaWeb(ctx context.Context, r cuentasapi.VincularCuenta
 	if err != nil {
 		return nil, err
 	}
-	if err := a.clientes.VincularCuentaWeb(ctx, ses, r.Id, r.Body.CuentaWebId); err != nil {
+	aviso, err := a.clientes.VincularCuentaWeb(ctx, ses, r.Id, r.Body.CuentaWebId)
+	if err != nil {
 		return nil, err
 	}
-	return mensaje("Listo: ahora ve sus pedidos y su cuenta corriente desde el sitio."), nil
+	m := "Listo: ahora ve sus pedidos y su cuenta corriente desde el sitio."
+	if aviso != "" {
+		m += " " + aviso
+	}
+	return mensaje(m), nil
+}
+
+func (o respuesta) VisitPrepararUnionDeFichasResponse(w http.ResponseWriter) error {
+	return o.escribir(w)
+}
+func (o respuesta) VisitUnirFichasResponse(w http.ResponseWriter) error         { return o.escribir(w) }
+func (o respuesta) VisitCandidatasParaUnirResponse(w http.ResponseWriter) error { return o.escribir(w) }
+
+// PrepararUnionDeFichas, UnirFichas y CandidatasParaUnir: unir dos fichas
+// del mismo cliente (clientes/unir.go). Solo el admin.
+func (a *API) PrepararUnionDeFichas(ctx context.Context, r cuentasapi.PrepararUnionDeFichasRequestObject) (cuentasapi.PrepararUnionDeFichasResponseObject, error) {
+	if _, err := admin(ctx); err != nil {
+		return nil, err
+	}
+	u, err := a.clientes.PrepararUnion(ctx, r.Id.String(), r.Params.Con.String())
+	if err != nil {
+		return nil, err
+	}
+	return ok(u), nil
+}
+
+func (a *API) UnirFichas(ctx context.Context, r cuentasapi.UnirFichasRequestObject) (cuentasapi.UnirFichasResponseObject, error) {
+	ses, err := admin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	esta, otra, queda := r.Id.String(), r.Body.Con.String(), r.Body.Queda.String()
+	if queda != esta && queda != otra {
+		return nil, plataforma.Invalido(map[string]string{"queda": "Elegí cuál de las dos fichas queda."})
+	}
+	sale := otra
+	if queda == otra {
+		sale = esta
+	}
+	m, err := a.clientes.UnirFichas(ctx, ses, queda, sale)
+	if err != nil {
+		return nil, err
+	}
+	return ok(map[string]string{"ok": m, "id": queda}), nil
+}
+
+func (a *API) CandidatasParaUnir(ctx context.Context, r cuentasapi.CandidatasParaUnirRequestObject) (cuentasapi.CandidatasParaUnirResponseObject, error) {
+	if _, err := admin(ctx); err != nil {
+		return nil, err
+	}
+	v, err := a.clientes.CandidatasParaUnir(ctx, r.Id.String(), r.Params.Busqueda)
+	if err != nil {
+		return nil, err
+	}
+	return ok(v), nil
 }
 
 func (a *API) BloquearCuenta(ctx context.Context, r cuentasapi.BloquearCuentaRequestObject) (cuentasapi.BloquearCuentaResponseObject, error) {

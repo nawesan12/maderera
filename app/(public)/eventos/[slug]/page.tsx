@@ -201,7 +201,7 @@ async function FichaDelEvento({ slug }: { slug: string }) {
               precio={evento.precio}
               agotado={agotado}
               soloProfesionales={evento.soloProfesionales}
-              esProfesional={profesional.aprobado}
+              esProfesional={profesional.eventosProfesionales}
               conSesion={Boolean(sesion)}
               yaAnotado={
                 evento.miInscripcion !== null &&

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/auth"
+	"mjbj/internal/fichas"
 	"mjbj/internal/numeracion"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
@@ -49,6 +50,9 @@ func (s *Servicio) CrearPresupuestoConClave(ctx context.Context, ses *auth.Sesio
 	// horario de verano, así que es el mismo instante.
 	validoHasta := ahora.UTC().AddDate(0, 0, int(c.DiasValidez))
 
+	if err := fichas.EnUso(ctx, s.pool, c.CustomerID); err != nil {
+		return nil, err
+	}
 	// El vendedor de la operación: el que se eligió, o el asignado al cliente.
 	sellerID := c.SellerID
 	if sellerID == nil && c.CustomerID != nil {
@@ -207,6 +211,9 @@ func (s *Servicio) EditarPresupuesto(ctx context.Context, ses *auth.Sesion, id s
 		}
 		if conPedido {
 			return fallo("El presupuesto ya tiene pedido: para cambiarlo, duplicalo.")
+		}
+		if err := fichas.EnUso(ctx, tx, c.CustomerID); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE quotes SET customer_id = $2, contacto_nombre = $3, contacto_email = $4, contacto_telefono = $5, branch_id = $6,

@@ -118,15 +118,22 @@ export function DialogoCliente({
   );
 
   /*
-   * ¿Ya existe? Al salir del teléfono o del CUIT se busca por los dígitos.
+   * ¿Ya existe? Al salir del teléfono o del CUIT se busca por los dígitos,
+   * y al salir del correo, ese correo exacto (recorrido de los
+   * profesionales, 31/12: el profesional aprobado desde el sitio ya tiene
+   * su ficha, y el alta a mano con su correo la partía en dos).
    * Con tres fichas del mismo cliente, la deuda queda repartida y nadie la
    * ve entera.
    */
   const [parecido, setParecido] = useState<{ id: string; nombre: string } | null>(null);
   async function revisarSiExiste(valor: string) {
-    if (cliente || valor.replace(/\D/g, "").length < 6) return;
-    const encontrados = await buscarClientes(valor);
-    const otro = encontrados[0];
+    if (cliente) return;
+    const correo = valor.trim().toLowerCase();
+    const esCorreo = correo.includes("@");
+    if (!esCorreo && valor.replace(/\D/g, "").length < 6) return;
+    if (esCorreo && correo.length < 5) return;
+    const encontrados = await buscarClientes(valor.trim());
+    const otro = esCorreo ? encontrados.find((c) => c.email?.trim().toLowerCase() === correo) : encontrados[0];
     setParecido(otro ? { id: otro.id, nombre: otro.razonSocial ?? otro.nombre } : null);
   }
 
@@ -301,7 +308,13 @@ export function DialogoCliente({
             <Seccion titulo="Contacto" icono={Phone}>
               <div className="space-y-2">
                 <Label htmlFor="email">Correo</Label>
-                <Input id="email" name="email" type="email" defaultValue={cliente?.email ?? ""} />
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  defaultValue={cliente?.email ?? ""}
+                  onBlur={(e) => revisarSiExiste(e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="telefono">Teléfono</Label>

@@ -437,7 +437,7 @@ func (s *Servicio) BuscarClientes(ctx context.Context, texto string) ([]ClienteD
 		// Por teléfono o CUIT, escrito como sea: se comparan los dígitos.
 		p := a.poner("%" + busqueda.SinPrefijos(d) + "%")
 		cond += " AND (" + busqueda.Digitos("telefono") + " LIKE " + p + " OR " + busqueda.Digitos("cuit") + " LIKE " + p + ")"
-	} else if t := a.coincide(consulta, "nombre", "razon_social", "cuit", "telefono"); t != "" {
+	} else if t := a.coincide(consulta, "nombre", "razon_social", "cuit", "telefono", "email"); t != "" {
 		cond += " AND " + t
 	}
 	filas, err := s.pool.Query(ctx, `SELECT `+columnasCliente+` FROM customers WHERE `+cond+` ORDER BY nombre LIMIT 30`,

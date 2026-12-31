@@ -218,7 +218,10 @@ function EnElTelefono({
 
   return (
     <div className="lg:hidden">
-      <ul className="grid grid-cols-4 gap-1.5">
+      {/* La tercera celda es la de la palabra larga («Presupuestos»): con
+          cuatro columnas iguales se partía en «Presu-puestos». «Más» es
+          corta y cede lugar. */}
+      <ul className={`grid gap-1.5 ${principales.length === 3 ? "grid-cols-[1fr_1fr_1.4fr_0.75fr]" : "grid-cols-3"}`}>
         {principales.map((s) => {
           const activa = esActiva(s);
           const n = contadores[s.href] ?? 0;
@@ -226,7 +229,7 @@ function EnElTelefono({
             <li key={s.href} className="min-w-0">
               <Link href={s.href} aria-current={activa ? "page" : undefined} className={celda(activa)}>
                 <s.icono className={`h-[18px] w-[18px] shrink-0 ${activa ? "text-acento-texto" : "text-texto-3"}`} />
-                <span className="max-w-full hyphens-auto text-center [overflow-wrap:anywhere]">
+                <span className="max-w-full text-center [overflow-wrap:anywhere]">
                   {s.href === "/mi-cuenta/cuenta-corriente"
                     ? tx.cuentaCorta
                     : s.href === "/mi-cuenta/moldava"

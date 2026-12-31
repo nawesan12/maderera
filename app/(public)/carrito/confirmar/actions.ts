@@ -61,6 +61,7 @@ export async function confirmarCompra(
       direccion: (formData.get("direccion") as string) || undefined,
       medioPago: formData.get("medioPago"),
       notas: (formData.get("notas") as string) || undefined,
+      totalVisto: (formData.get("totalVisto") as string) || undefined,
       // La factura (lib/checkout/factura.ts): sin «factura», el formulario
       // de antes del 29/12 sigue andando como consumidor final.
       ...Object.fromEntries(
@@ -70,6 +71,9 @@ export async function confirmarCompra(
   });
   if (!r.data) {
     const problema = r.error as Problema | undefined;
+    // Con los precios del momento: si subió uno, la pantalla tiene que
+    // mostrar el total nuevo antes de volver a confirmar.
+    revalidatePath("/carrito/confirmar");
     const campo = (k: string) => String(formData.get(k) ?? "").slice(0, 400);
     const datos = {
       nombre: campo("nombre"),

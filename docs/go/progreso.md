@@ -3998,3 +3998,30 @@ Segunda tanda (30/12):
 Las pruebas usan la plantilla `MJBJ_PRUEBA_PLANTILLA=mjbj_plantilla_mcp`
 mientras otra rama tenga migraciones que esta no conoce (la plantilla
 compartida se rearma sola y le pisaría las suyas).
+
+## 31/12/2026: recorrido de la compra web (rama `recorrido-compra-web-31-12`, sin migraciones)
+
+Antes de la primera compra real con Mercado Pago. Se recorrió con un
+simulador local de Mercado Pago (`MP_API_URL`, token de prueba, webhook
+firmado) en vez del demo, para pasar por el camino real.
+
+- **La preferencia de Mercado Pago no sumaba el total**: el envío no es un
+  renglón del pedido, el descuento tampoco, y una cantidad con decimales
+  Mercado Pago la redondea. Se cobraba otro importe y el cobro quedaba en
+  revisión con el pedido sin pagar. `RenglonesParaCobrar`: el envío va como
+  renglón; si igual no cierra, un solo renglón con el total.
+- **La vuelta de Mercado Pago acredita** (`CobroDePedidoAlVolver`, `?pago=`
+  desde el `payment_id` del regreso) si no llegó ningún aviso, y
+  «Reconsultar» busca el pago por `external_reference` cuando no hay id de
+  Mercado Pago. Antes un aviso perdido dejaba el pedido sin pagar y vencía.
+- **El carrito guardaba el nombre y la unidad del navegador**: con variante
+  salen de la base.
+- **`totalVisto`**: un precio que subió con la página abierta no se
+  confirma a ciegas.
+- **Factura pedida**: se corrige (o se pide) desde la ficha del pedido antes
+  de facturar (`PUT …/factura-pedida`, reglas en `internal/facturapedida`);
+  la precarga de la ficha solo arranca en A si la ficha es de inscripto,
+  monotributista o exento.
+- El motivo de un rechazo, en castellano para quien compra
+  (`MotivoParaElCliente`). Un pedido cancelado con la factura viva lo dice
+  arriba, con «Anular la factura».

@@ -50,6 +50,8 @@ func main() {
 		err = correrMoldava(os.Args[2:])
 	case "whatsapp":
 		err = correrWhatsapp(os.Args[2:])
+	case "arca":
+		err = correrArca(os.Args[2:])
 	case "volumen":
 		// Oculto: llena una base de pruebas con un año de datos (docs/volumen.md).
 		err = correrVolumen()
@@ -83,6 +85,8 @@ func uso() {
                   les pone su foto a los productos sin ninguna foto que
                   tengan una medida con código de la biblioteca
   moldava importar [--probar] [--apagar-fuera]
+  arca probar     pregunta a ARCA sin emitir nada: certificado, puntos de
+                  venta y último número de cada tipo
                   carga el catálogo Moldava 2026 (perfiles, rubros y tiras);
                   repetible: la clave es el código de cada perfil
   whatsapp prueba la prueba de humo del día que se conecta el número: Meta

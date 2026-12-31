@@ -2,6 +2,8 @@ package mostrador
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"mjbj/internal/fraccion"
@@ -61,7 +63,8 @@ func TestElCorteChicoYSuMaterial(t *testing.T) {
 	}
 	otra := map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 1,
 		"precioUnitario": precio, "presentacion": "1/3-largo"}
-	if _, m, b := vender(otra, pasadas); m["error"] != noCierra {
+	// Un tercio que el fenólico no vende ya lo frena RevisarPlaca (31/12).
+	if _, m, b := vender(otra, pasadas); m["error"] != noCierra && !strings.Contains(fmt.Sprint(m["error"]), "no se vende en ⅓") {
 		t.Fatalf("con otra fracción: %s", b)
 	}
 

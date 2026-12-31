@@ -14,6 +14,7 @@ import (
 	"mjbj/internal/numeracion"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/precios"
+	"mjbj/internal/reservas"
 	"mjbj/internal/sqlc"
 )
 
@@ -42,6 +43,9 @@ func (s *Servicio) CrearPresupuestoConClave(ctx context.Context, ses *auth.Sesio
 		return nil, fallo(e.Mensaje)
 	}
 	if err := sinPrecio(alta); err != nil {
+		return nil, err
+	}
+	if err := s.revisarPlacas(ctx, alta); err != nil {
 		return nil, err
 	}
 	c := alta.Cabecera
@@ -158,6 +162,24 @@ func sinPrecio(alta *AltaDePresupuesto) error {
 	return nil
 }
 
+// revisarPlacas frena la placa entera con decimales («1,3 placas» salía a
+// precio proporcional, sin el recargo de la fracción) y la fracción que el
+// producto no vende (decisión del 31/12/2026). Lo mismo que el mostrador.
+func (s *Servicio) revisarPlacas(ctx context.Context, alta *AltaDePresupuesto) error {
+	r := make([]reservas.PlacaARevisar, len(alta.Lineas))
+	for i, l := range alta.Lineas {
+		r[i] = reservas.PlacaARevisar{VariantID: l.VariantID, Cantidad: l.Cantidad, Presentacion: l.Presentacion, Descripcion: l.Descripcion}
+	}
+	m, err := reservas.RevisarPlacas(ctx, s.pool, r)
+	if err != nil {
+		return err
+	}
+	if m != "" {
+		return fallo(m)
+	}
+	return nil
+}
+
 // listasAlEmitir es el precio de lista de hoy de cada renglón, para la
 // lista del cliente.
 func listasAlEmitir(ctx context.Context, tx pgx.Tx, cliente *string, lineas []LineaDePresupuesto) ([]*float64, error) {
@@ -184,6 +206,9 @@ func (s *Servicio) EditarPresupuesto(ctx context.Context, ses *auth.Sesion, id s
 		return nil, fallo(e.Mensaje)
 	}
 	if err := sinPrecio(alta); err != nil {
+		return nil, err
+	}
+	if err := s.revisarPlacas(ctx, alta); err != nil {
 		return nil, err
 	}
 	c := alta.Cabecera

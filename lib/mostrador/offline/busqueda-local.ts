@@ -93,6 +93,8 @@ export interface VarianteLocal {
    */
   formaDeVenta?: "entera" | "entera_o_media" | "metro_cuadrado";
   precioMediaPct?: number;
+  /** Las fracciones que vende además de la entera (31/12/2026). */
+  fracciones?: string[];
   /** El código de barras de la caja: el lector lo escribe entero (76). */
   codigoBarras?: string | null;
 }

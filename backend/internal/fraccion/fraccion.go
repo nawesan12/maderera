@@ -59,6 +59,41 @@ func Precio(precioEntera, parte, pctMedia float64) float64 {
 // Las fracciones que se venden, como las guarda products.fracciones.
 var QueSeVenden = []string{"1/2", "1/3", "2/3", "1/4", "3/4"}
 
+// simbolos es cómo se escribe cada fracción en un renglón: «½», «⅓»…
+var simbolos = map[string]string{"1/2": "½", "1/3": "⅓", "2/3": "⅔", "1/4": "¼", "3/4": "¾"}
+
+// Simbolo es la fracción escrita corta («⅓»), o la clave si no se conoce.
+func Simbolo(base string) string {
+	if s, ok := simbolos[base]; ok {
+		return s
+	}
+	return base
+}
+
+// Base es la fracción de una presentación («1/3» de «1/3-ancho»); "" si no es
+// ninguna.
+func Base(p *string) string {
+	if !Es(p) {
+		return ""
+	}
+	return presentaciones[*p].base
+}
+
+// QueVende son las fracciones que vende una placa partida, en el orden de la
+// ficha: la media siempre, las demás si el producto las tiene.
+func QueVende(fracciones []string) []string {
+	out := []string{"1/2"}
+	for _, f := range QueSeVenden[1:] {
+		for _, x := range fracciones {
+			if x == f {
+				out = append(out, f)
+				break
+			}
+		}
+	}
+	return out
+}
+
 // presentacion describe una presentación: de qué fracción es y cómo se dice.
 type presentacion struct {
 	base   string  // «1/3»

@@ -53,6 +53,8 @@ export interface ResultadoDeMostrador {
   categoria?: string | null;
   formaDeVenta?: "entera" | "entera_o_media" | "metro_cuadrado";
   precioMediaPct?: number;
+  /** Las fracciones que vende además de la entera (products.fracciones). */
+  fracciones?: string[];
   /** El de antes de una oferta vigente, para tacharlo. */
   precioAnterior?: number | null;
   /** Lo disponible en las otras sucursales, solo donde hay (la copia local no lo tiene). */

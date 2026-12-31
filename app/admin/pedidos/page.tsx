@@ -631,6 +631,7 @@ function TarjetaPedido({ pedido, aviso, cobra }: { pedido: PedidoListado; aviso:
           cobro={cobra ? cobroDelPedido(pedido) : null}
           sinCobrar={pedido.sinCobrar ? { numero: pedido.numero, monto: pedido.sinCobrar } : null}
           cortesSinTerminar={pedido.cortesSinTerminar}
+          corteSinOrden={pedido.corteSinOrden}
           esperaMercaderia={(pedido.esperaMercaderia?.length ?? 0) > 0}
           acopio={pedido.acopio}
           porLlevar={pedido.porEntregar.length > 0}

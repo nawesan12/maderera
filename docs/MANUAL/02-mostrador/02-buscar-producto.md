@@ -15,7 +15,7 @@ para: admin, vendedor
 
    ![](/manual/buscar-producto-3.jpg)
 
-4. Si lleva media placa, tocá **Media a lo largo** o **Media al ancho**.
+4. Si lleva un pedazo de placa, elegí **½**, **⅓**, **¼** o el que sea debajo del nombre, en el renglón. **Largo** o **Ancho** dicen para qué lado se parte.
 
    ![](/manual/buscar-producto-4.jpg)
 

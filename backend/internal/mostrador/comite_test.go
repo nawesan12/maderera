@@ -3,6 +3,8 @@ package mostrador
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"testing"
 
 	"mjbj/internal/sqlc"
@@ -143,8 +145,13 @@ func TestFraccionDeLoQueSeVendePorUnidad(t *testing.T) {
 	if st, m, b := pedir(t, ven, "POST", u, e.venta("transferencia", tornillo)); st != 200 || m["ok"] != true {
 		t.Fatalf("tres tornillos: %d %s", st, b)
 	}
-	if st, m, b := pedir(t, ven, "POST", u, e.venta("transferencia", e.lineaPlaca(1.5))); st != 200 || m["ok"] != true {
-		t.Fatalf("placa y media: %d %s", st, b)
+	// La placa también va entera (decisión del 31/12/2026): el pedazo es una
+	// fracción, no «placa y media» a precio proporcional.
+	if _, m, b := pedir(t, ven, "POST", u, e.venta("transferencia", e.lineaPlaca(1.5))); !strings.Contains(fmt.Sprint(m["error"]), "va por placa entera") {
+		t.Fatalf("placa y media: %s", b)
+	}
+	if st, m, b := pedir(t, ven, "POST", u, e.venta("transferencia", e.lineaPlaca(2))); st != 200 || m["ok"] != true {
+		t.Fatalf("dos placas: %d %s", st, b)
 	}
 }
 

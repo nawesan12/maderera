@@ -1115,11 +1115,14 @@ export function VistaMostrador({
       l.precioLista == null || Math.abs(l.precioUnitario - l.precioLista) <= 0.005;
     setLineas((prev) =>
       prev.map((l) =>
-        l.variantId && !l.presentacion && precios[l.variantId] > 0
-          ? aLaLista(l)
-            ? { ...l, precioUnitario: precios[l.variantId], precioLista: precios[l.variantId], precioAnterior: ofertaQueSigue(l, precios[l.variantId]) }
-            : { ...l, precioLista: precios[l.variantId], precioAnterior: ofertaQueSigue(l, precios[l.variantId]) }
-          : l,
+        conEnteraDeHoy(
+          l.variantId && !l.presentacion && precios[l.variantId] > 0
+            ? aLaLista(l)
+              ? { ...l, precioUnitario: precios[l.variantId], precioLista: precios[l.variantId], precioAnterior: ofertaQueSigue(l, precios[l.variantId]) }
+              : { ...l, precioLista: precios[l.variantId], precioAnterior: ofertaQueSigue(l, precios[l.variantId]) }
+            : l,
+          precios,
+        ),
       ),
     );
     const distintos = lineas.some(
@@ -1367,9 +1370,12 @@ export function VistaMostrador({
       prev.map((l) =>
         // La media placa y lo del corte se dejan: el precio que vuelve es el
         // de la placa entera.
-        l.variantId && !l.presentacion && !l.corteId && precios[l.variantId] > 0
-          ? { ...l, precioUnitario: precios[l.variantId], precioLista: precios[l.variantId], precioAnterior: ofertaQueSigue(l, precios[l.variantId]) }
-          : l,
+        conEnteraDeHoy(
+          l.variantId && !l.presentacion && !l.corteId && precios[l.variantId] > 0
+            ? { ...l, precioUnitario: precios[l.variantId], precioLista: precios[l.variantId], precioAnterior: ofertaQueSigue(l, precios[l.variantId]) }
+            : l,
+          precios,
+        ),
       ),
     );
   }
@@ -1404,9 +1410,12 @@ export function VistaMostrador({
       prev.map((l) =>
         // La media placa se deja: el precio que vuelve es el de la placa
         // entera, y ponérselo la cobraba el doble.
-        l.variantId && !l.presentacion && otrosPrecios[l.variantId] > 0
-          ? { ...l, precioUnitario: otrosPrecios[l.variantId], precioLista: otrosPrecios[l.variantId], precioAnterior: ofertaQueSigue(l, otrosPrecios[l.variantId]) }
-          : l,
+        conEnteraDeHoy(
+          l.variantId && !l.presentacion && otrosPrecios[l.variantId] > 0
+            ? { ...l, precioUnitario: otrosPrecios[l.variantId], precioLista: otrosPrecios[l.variantId], precioAnterior: ofertaQueSigue(l, otrosPrecios[l.variantId]) }
+            : l,
+          otrosPrecios,
+        ),
       ),
     );
     setOtrosPrecios(null);
@@ -1760,6 +1769,7 @@ export function VistaMostrador({
     // Abre el cobro de la cuenta, si el cliente elegido debe algo.
     recibo: () => document.querySelector<HTMLButtonElement>('[data-foco="recibo"]')?.click(),
     cantidad: lineas.length > 0 ? () => enfocar("cantidad") : undefined,
+    fraccion: lineas.some((l) => l.venta != null && l.corteId == null) ? () => enfocar("fraccion") : undefined,
     descuento: () => enfocar("descuento"),
     tipo: ciclarTipo,
     medio1: () => elegirMedioOLista(MEDIOS_DE_CONTADO[0].valor),
@@ -2235,6 +2245,18 @@ function placaDelCorte(c: CorteTraido): ResultadoDeMostrador {
 /** El cheque de un pago, como lo edita la pantalla. */
 function aChequeEnPantalla(c: NonNullable<PagoDeVenta["cheque"]>): ChequeEnPantalla {
   return { tipo: c.tipo === "echeq" ? "echeq" : "fisico", banco: c.banco, numero: c.numero, fechaPago: c.fechaPago, librador: c.librador ?? "" };
+}
+
+/**
+ * La entera de la placa que se parte, con la lista de este cliente: cambiar
+ * después el pedazo en el renglón usa esa (31/12/2026). El precio del
+ * renglón no se toca acá.
+ */
+function conEnteraDeHoy(l: LineaDeVenta, precios: Record<string, number>): LineaDeVenta {
+  const precio = l.variantId ? precios[l.variantId] : undefined;
+  if (!l.venta || !(precio != null && precio > 0)) return l;
+  const igual = Math.abs(l.venta.precioEntera - precio) <= 0.005;
+  return { ...l, venta: { ...l.venta, precioEntera: precio, anteriorEntera: igual ? l.venta.anteriorEntera : null } };
 }
 
 /**

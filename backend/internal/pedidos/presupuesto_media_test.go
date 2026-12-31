@@ -23,9 +23,15 @@ func TestLaMediaPlacaSigueSiendoMediaAlDuplicar(t *testing.T) {
 	lineas := []any{
 		map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm — Media placa, al largo", "unidad": "placa", "cantidad": 2,
 			"precioUnitario": 52813, "presentacion": "media_largo"},
-		// Una fracción que no existe no se guarda.
 		map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 1,
-			"precioUnitario": 84500, "presentacion": "un-cachito"},
+			"precioUnitario": 84500},
+	}
+	// Una fracción que no existe no entra (decisión del 31/12: antes se
+	// descartaba en silencio y quedaba la placa entera).
+	if c, b := pedir(t, ven, "POST", u, map[string]any{"cabecera": map[string]any{"contactoNombre": "Carpintería López", "branchId": e.sucursal},
+		"lineas": []any{map[string]any{"variantId": e.placa, "descripcion": "Fenólico 18 mm", "unidad": "placa", "cantidad": 1,
+			"precioUnitario": 84500, "presentacion": "un-cachito"}}}); c != 422 || !strings.Contains(b, "no existe") {
+		t.Errorf("fracción inventada: %d %s", c, b)
 	}
 	c, b := pedir(t, ven, "POST", u, map[string]any{"cabecera": map[string]any{"contactoNombre": "Carpintería López", "branchId": e.sucursal, "diasValidez": 15},
 		"lineas": lineas})

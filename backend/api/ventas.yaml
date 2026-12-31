@@ -662,6 +662,17 @@ components:
               disponible: { type: number, format: double }
         precioDeHoy: { type: string, nullable: true, description: "vigente y con otra lista que al emitirse: el precio de lista de hoy" }
         presentacion: { type: string, nullable: true, description: "la fracción de la placa (media_largo, 1/3-largo…); null en un renglón entero" }
+        venta:
+          type: object
+          nullable: true
+          description: "cómo se vende el producto y el precio de lista de hoy de la unidad entera; null sin producto"
+          required: [formaDeVenta, precioMediaPct, fracciones, precioEntera, pisoEntera]
+          properties:
+            formaDeVenta: { type: string }
+            precioMediaPct: { type: number, format: double }
+            fracciones: { type: array, items: { type: string } }
+            precioEntera: { type: number, format: double, nullable: true }
+            pisoEntera: { type: number, format: double, nullable: true }
     FichaParaUnir:
       type: object
       description: >-
@@ -678,6 +689,7 @@ components:
         clienteDireccion, sucursal, sucursalSlug, vendedor, estado, origen, subtotal, total, notas, asesor, validoHasta, createdAt, items,
         pedidoId, numeroPedido, vencido, totalDeHoy]
       properties:
+        corteSinOrden: { type: boolean, description: "Cobra un corte que no está en el taller: no se marca listo ni sale hasta mandarlo a cortar o sacarlo" }
         hechoPor: { type: string, nullable: true, description: La persona de la cuenta del cliente que lo pidió desde el sitio, si no fue el titular }
         respondidoPor: { type: string, nullable: true, description: La persona de la cuenta del cliente que lo aceptó o rechazó, si no fue el titular }
         vencido: { type: boolean, description: "pasó su validez: para pasarlo a pedido hay que elegir los precios" }
@@ -741,6 +753,7 @@ components:
           description: Lo que falta de un pedido que ya salió en parte; vacío si no salió nada
           items: { $ref: "#/components/schemas/PorEntregar" }
         cortesSinTerminar: { type: array, items: { type: string }, description: Los cortes del pedido en cola o en la máquina }
+        corteSinOrden: { type: boolean, description: "Cobra un corte que no está en el taller: no se marca listo ni sale hasta mandarlo a cortar o sacarlo" }
         aLlevar:
           type: array
           description: Lo que falta llevar de un envío sin entregar (vacío en un retiro)
@@ -957,6 +970,7 @@ components:
         notas, createdAt, items, historial, pagos, margen, quoteId, numeroPresupuesto, saldoCliente, entregarEl, sinCobrar,
         cobrado, aCobrar, recibos, comprobante, acopio, facturado, devoluciones, comprobantes, receptorSugerido]
       properties:
+        corteSinOrden: { type: boolean, description: "Cobra un corte que no está en el taller: no se marca listo ni sale hasta mandarlo a cortar o sacarlo" }
         hechoPor: { type: string, nullable: true, description: La persona de la cuenta del cliente que lo pidió desde el sitio, si no fue el titular }
         mayorista: { type: boolean, description: Lo pidió un revendedor con su lista mayorista }
         facturaPedida:

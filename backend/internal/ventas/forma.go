@@ -45,6 +45,58 @@ func AdmiteMedia(p ProductoQueSeVende) bool {
 	return p.Unit == "placa" && p.FormaDeVenta == "entera_o_media"
 }
 
+// RevisarPlaca es lo que no deja pasar un renglón de placa (la decisión del
+// 31/12/2026): la placa entera va por unidad —«1,3 placas» se cobraba a
+// precio proporcional, sin el recargo de la fracción— y un pedazo se vende
+// solo en una fracción que el producto tiene (fenólico y tableros, entera o
+// mitad). Devuelve el aviso, o "" si el renglón está bien. La placa por m²
+// no entra acá: se vende en m², con decimales.
+func RevisarPlaca(p ProductoQueSeVende, cantidad float64, presentacion *string, descripcion string) string {
+	if p.Unit != "placa" || SeVendePorM2(p) {
+		return ""
+	}
+	nombre := "«" + descripcion + "»"
+	if presentacion != nil && *presentacion != "" {
+		if !AdmiteMedia(p) {
+			return nombre + " se vende solo entera."
+		}
+		if !fraccion.Es(presentacion) {
+			return "La fracción de " + nombre + " no existe: elegí " + fraccionesDichas(p) + "."
+		}
+		if !fraccion.Admitida(presentacion, p.Fracciones) {
+			return nombre + " no se vende en " + fraccion.Simbolo(fraccion.Base(presentacion)) + ": elegí " + fraccionesDichas(p) + "."
+		}
+	}
+	if cantidad != float64(int64(cantidad)) {
+		if !AdmiteMedia(p) {
+			return nombre + " se vende por placa entera: la cantidad va sin decimales."
+		}
+		var pedazos []string
+		for _, f := range fraccion.QueVende(p.Fracciones) {
+			pedazos = append(pedazos, fraccion.Simbolo(f))
+		}
+		return nombre + " va por placa entera: para un pedazo, elegí la fracción (" + dichas(pedazos) + ")."
+	}
+	return ""
+}
+
+// fraccionesDichas: «entera, ½ o ⅓».
+func fraccionesDichas(p ProductoQueSeVende) string {
+	partes := []string{"entera"}
+	for _, f := range fraccion.QueVende(p.Fracciones) {
+		partes = append(partes, fraccion.Simbolo(f))
+	}
+	return dichas(partes)
+}
+
+// dichas: «a», «a o b», «a, b o c».
+func dichas(partes []string) string {
+	if len(partes) < 2 {
+		return strings.Join(partes, "")
+	}
+	return strings.Join(partes[:len(partes)-1], ", ") + " o " + partes[len(partes)-1]
+}
+
 // SeVendePorM2: una placa por metro cuadrado.
 func SeVendePorM2(p ProductoQueSeVende) bool {
 	return p.Unit == "placa" && p.FormaDeVenta == "metro_cuadrado"

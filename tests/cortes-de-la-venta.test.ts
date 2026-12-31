@@ -98,8 +98,12 @@ describe("la cantidad del renglón", () => {
     expect(cantidadDelRenglon({ variantId: "b", unidad: "unidad" }, 0.4)).toBe(1);
     expect(cantidadDelRenglon({ variantId: "b", unidad: "unidad" }, 4)).toBe(4);
   });
+  it("la placa va entera: un pedazo es una fracción (31/12/2026)", () => {
+    expect(cantidadDelRenglon({ variantId: "p", unidad: "placa" }, 1.5)).toBe(2);
+    expect(cantidadDelRenglon({ variantId: "p", unidad: "placa" }, 0.3)).toBe(1);
+    expect(cantidadDelRenglon({ variantId: "p", unidad: "metro_cuadrado" }, 1.5)).toBe(1.5);
+  });
   it("deja los decimales de lo que se mide y de lo cargado a mano", () => {
-    expect(cantidadDelRenglon({ variantId: "p", unidad: "placa" }, 1.5)).toBe(1.5);
     expect(cantidadDelRenglon({ variantId: "m", unidad: "metro_lineal" }, 2.75)).toBe(2.75);
     expect(cantidadDelRenglon({ variantId: null, unidad: "unidad" }, 2.5)).toBe(2.5);
   });
@@ -125,7 +129,8 @@ describe("lo que va sin decimales desde el buscador", () => {
     expect(vaSinDecimales({ variantId: "b", unidad: "unidad" }, 2.5)).toBe(true);
     expect(vaSinDecimales({ variantId: "b", unidad: "unidad" }, 0.4)).toBe(true);
     expect(vaSinDecimales({ variantId: "b", unidad: "unidad" }, 3)).toBe(false);
-    expect(vaSinDecimales({ variantId: "p", unidad: "placa" }, 1.5)).toBe(false);
+    expect(vaSinDecimales({ variantId: "p", unidad: "placa" }, 1.5)).toBe(true);
+    expect(vaSinDecimales({ variantId: "p", unidad: "placa" }, 2)).toBe(false);
   });
 });
 

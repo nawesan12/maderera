@@ -297,6 +297,22 @@ func ReducirReserva(ctx context.Context, tx Tx, orderItemID string, cantidad flo
 	return bajo, bajadas, nil
 }
 
+// ReducirUnaReserva baja `quita` de una reserva activa (la libera si no
+// queda nada) y del reservado de su stock. Quien llama ya tiene la fila de
+// la reserva y el candado del stock.
+func ReducirUnaReserva(ctx context.Context, tx Tx, id, variante, sucursal string, cantidad, quita float64) error {
+	var err error
+	if cantidad-quita < 0.0005 {
+		_, err = tx.Exec(ctx, `UPDATE stock_reservations SET estado = 'liberada', resuelto_at = now() WHERE id = $1`, id)
+	} else {
+		_, err = tx.Exec(ctx, `UPDATE stock_reservations SET cantidad = cantidad - $2::numeric WHERE id = $1`, id, num(quita))
+	}
+	if err != nil {
+		return err
+	}
+	return moverReservado(ctx, tx, variante, sucursal, -quita)
+}
+
 // Bajada es cuánto bajó la reserva de un stock.
 type Bajada struct {
 	Stock
@@ -665,4 +681,61 @@ func CostoPorUnidadDeVenta(costo *string, stockPorUnidad float64) *string {
 	}
 	s := jsmath.ToFixed(float64(jsmath.Numero(*costo)*stockPorUnidad), 4)
 	return &s
+}
+
+// PlacaARevisar es un renglón que se vende: lo que mira RevisarPlacas.
+type PlacaARevisar struct {
+	VariantID    *string
+	Cantidad     float64
+	Presentacion *string
+	Descripcion  string
+}
+
+// RevisarPlacas es ventas.RevisarPlaca con el producto leído de la base (no
+// del navegador): la placa entera va por unidad y un pedazo, en una fracción
+// que el producto tiene. El primer aviso, o "" si todo entra.
+func RevisarPlacas(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, lineas []PlacaARevisar) (string, error) {
+	var ids []string
+	for _, l := range lineas {
+		if l.VariantID != nil {
+			ids = append(ids, *l.VariantID)
+		}
+	}
+	if len(ids) == 0 {
+		return "", nil
+	}
+	filas, err := db.Query(ctx, `
+		SELECT v.id::text, p.unit::text, p.forma_de_venta::text, p.fracciones
+		FROM product_variants v JOIN products p ON p.id = v.product_id
+		WHERE v.id::text = ANY($1::text[])`, ids)
+	if err != nil {
+		return "", err
+	}
+	productos := map[string]ventas.ProductoQueSeVende{}
+	for filas.Next() {
+		var id string
+		var p ventas.ProductoQueSeVende
+		if err := filas.Scan(&id, &p.Unit, &p.FormaDeVenta, &p.Fracciones); err != nil {
+			filas.Close()
+			return "", err
+		}
+		productos[id] = p
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return "", err
+	}
+	for _, l := range lineas {
+		if l.VariantID == nil {
+			continue
+		}
+		if p, ok := productos[*l.VariantID]; ok {
+			if m := ventas.RevisarPlaca(p, l.Cantidad, l.Presentacion, l.Descripcion); m != "" {
+				return m, nil
+			}
+		}
+	}
+	return "", nil
 }

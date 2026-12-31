@@ -124,6 +124,7 @@ export const PARA_DE_CADA_PREGUNTA: Record<string, readonly RolStaff[] | null> =
   "pedido-atrasado": ["admin","vendedor"],
   "falta-al-preparar": ["admin","vendedor","deposito"],
   "pedido-espera-mercaderia": ["admin","vendedor"],
+  "duplicar-presupuesto": ["admin","vendedor"],
   "cargar-corte": ["admin","vendedor","deposito"],
   "cortar-desde-pedido": ["admin","vendedor","deposito"],
   "taller-ver": ["aserradero"],

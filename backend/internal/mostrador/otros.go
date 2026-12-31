@@ -37,6 +37,11 @@ func (s *Servicio) Presupuesto(ctx context.Context, ses *auth.Sesion, p Presupue
 	for _, l := range p.Lineas {
 		subtotal += jsmath.Round(float64(float64(l.Cantidad*l.PrecioUnitario)*100)) / 100
 	}
+	if m, err := revisarPlacas(ctx, s.pool, p.Lineas); err != nil {
+		return "", "", err
+	} else if m != "" {
+		return "", "", plataforma.NuevoProblema(422, m)
+	}
 	var vendedor *string
 	if p.CustomerID != nil {
 		err := s.pool.QueryRow(ctx, `SELECT seller_id FROM customers WHERE id = $1`, *p.CustomerID).Scan(&vendedor)

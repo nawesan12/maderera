@@ -1,7 +1,6 @@
 package pedidos
 
 import (
-	"mjbj/internal/fraccion"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
 	"mjbj/internal/zodjs"
@@ -123,9 +122,10 @@ func leerLinea(v any) (LineaDePresupuesto, bool) {
 	if n := l.Numero("precioUnitario", zodjs.Num{Coerce: true}, zodjs.Min(0), zodjs.Max(100_000_000)); n != nil {
 		x.PrecioUnitario = *n
 	}
-	// Solo una fracción que existe y en un renglón con producto; cualquier
-	// otra cosa no se guarda.
-	if p := l.Cadena("presentacion", zodjs.Texto{Opcional: true, Nulo: true, Max: 30}); x.VariantID != nil && fraccion.Es(p) {
+	// La fracción, solo en un renglón con producto. Una que no existe o que
+	// el producto no vende la rechaza revisarPlacas (decisión del 31/12): antes
+	// se descartaba en silencio y quedaba la placa entera.
+	if p := l.Cadena("presentacion", zodjs.Texto{Opcional: true, Nulo: true, Max: 30}); x.VariantID != nil && p != nil && *p != "" {
 		x.Presentacion = p
 	}
 	return x, l.Ok()

@@ -84,6 +84,8 @@ export interface ResultadoLocal {
    */
   formaDeVenta?: "entera" | "entera_o_media" | "metro_cuadrado";
   precioMediaPct?: number;
+  /** Las fracciones que vende además de la entera. */
+  fracciones?: string[];
   /** El de antes de una oferta vigente, para tacharlo. */
   precioAnterior?: number | null;
 }
@@ -300,6 +302,7 @@ export function useCopiaLocal(
         categoria: v.categoria ?? null,
         formaDeVenta: v.formaDeVenta ?? "entera",
         precioMediaPct: v.precioMediaPct ?? 50,
+        fracciones: v.fracciones ?? [],
       }));
     },
     [branchId, otras],

@@ -7,6 +7,7 @@ import { obtenerPresupuesto } from "@/lib/dal/admin/ventas";
 import { tarifasDeCorte } from "@/lib/dal/cortes-tarifas";
 import { requireStaff } from "@/lib/dal/session";
 import { esUuid } from "@/lib/uuid";
+import { esPresentacion, parteDe, precioDeFraccion } from "@/lib/ventas/forma-de-venta";
 import { FormularioPresupuesto, type PresupuestoInicial } from "./formulario";
 
 /* Espera la sesión y los datos de quien pide: ver `instant` en app/admin/layout.tsx. */
@@ -47,20 +48,49 @@ export default async function NuevoPresupuestoPage({
   const idDelCliente = origen?.customerId ?? (clienteId && esUuid(clienteId) ? clienteId : null);
   const cliente = idDelCliente ? await obtenerCliente(idDelCliente) : null;
 
+  /*
+   * Duplicar es una cotización nueva (decisión del 31/12/2026): cada renglón
+   * nace con el precio de hoy, vencido o vigente, y el de antes queda
+   * tachado al lado si cambió. Corregir conserva los suyos: es la misma
+   * oferta.
+   */
+  const duplica = Boolean(desde) && !editar;
+  const tarifaDe = (material: string) =>
+    tarifas.find((t) => t.material === material && t.priceListId === (cliente?.priceListId ?? null)) ??
+    tarifas.find((t) => t.material === material && t.priceListId === null);
+  function precioDeHoy(i: NonNullable<typeof origen>["items"][number]): number | null {
+    if (i.venta) {
+      const entera = i.venta.precioEntera;
+      if (!(entera && entera > 0)) return null;
+      return esPresentacion(i.presentacion) ? precioDeFraccion(entera, parteDe(i.presentacion), i.venta.precioMediaPct) : entera;
+    }
+    // El corte y el canto, con la tarifa de hoy del material.
+    if (i.unidad === "pasada" && i.descripcion.startsWith("Corte de ")) return tarifaDe(i.descripcion.slice(9))?.precioPorPasada ?? null;
+    if (i.unidad === "metro_lineal" && i.descripcion.startsWith("Canto de ")) return tarifaDe(i.descripcion.slice(9))?.precioPorMetroCanto ?? null;
+    return null;
+  }
+
   const inicial: PresupuestoInicial | undefined = origen
     ? {
-        lineas: origen.items.map((i) => ({
-          variantId: i.variantId,
-          descripcion: i.descripcion,
-          unidad: i.unidad,
-          cantidad: Number(i.cantidad),
-          precioUnitario: Number(i.precioUnitario),
-          // Con el piso, corregir o duplicar marca «Bajo costo» y pide
-          // «Guardar igual» como el alta (mes simulado: se salteaba).
-          piso: i.piso ?? null,
-          // La media placa sigue siendo media (Go la guarda con su fracción).
-          presentacion: i.presentacion ?? null,
-        })),
+        lineas: origen.items.map((i) => {
+          const antes = Number(i.precioUnitario);
+          const hoy = duplica ? precioDeHoy(i) : null;
+          const cambio = hoy != null && hoy > 0 && Math.abs(hoy - antes) > 0.005;
+          return {
+            variantId: i.variantId,
+            descripcion: i.descripcion,
+            unidad: i.unidad,
+            cantidad: Number(i.cantidad),
+            precioUnitario: cambio ? hoy : antes,
+            precioAntes: cambio ? antes : null,
+            // Con el piso, corregir o duplicar marca «Bajo costo» y pide
+            // «Guardar igual» como el alta (mes simulado: se salteaba).
+            piso: i.piso ?? null,
+            // La media placa sigue siendo media (Go la guarda con su fracción).
+            presentacion: i.presentacion ?? null,
+            venta: i.venta ?? null,
+          };
+        }),
         contactoNombre: origen.cliente,
         contactoTelefono: origen.telefono,
         contactoEmail: origen.email,

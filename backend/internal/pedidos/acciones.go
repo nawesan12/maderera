@@ -200,6 +200,9 @@ func (s *Servicio) Avanzar(ctx context.Context, ses *auth.Sesion, id, desde stri
 			if err := entregas.FaltaElCorte(ctx, tx, id); err != nil {
 				return err
 			}
+			if err := entregas.CorteSinOrden(ctx, tx, id); err != nil {
+				return err
+			}
 			// Lo que el depósito anotó que falta (faltantes): no se arma ni
 			// sale entero hasta que llegue o se cambie ese renglón.
 			if err := faltantes.EsperaMercaderia(ctx, tx, id); err != nil {

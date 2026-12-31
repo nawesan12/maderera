@@ -282,6 +282,25 @@ type ItemDePresupuesto struct {
 	// PrecioDeHoy: el presupuesto sigue vigente y la lista de este renglón
 	// cambió desde que se emitió; es el precio de lista de hoy.
 	PrecioDeHoy *string `json:"precioDeHoy"`
+	// Venta es cómo se vende el producto del renglón y el precio de lista de
+	// hoy de la unidad entera, para la lista del cliente: duplicar arma una
+	// cotización nueva con los precios de hoy y el selector de fracción
+	// ofrece las que tiene el producto (decisión del 31/12/2026). Nil en un
+	// renglón sin producto.
+	Venta *VentaDelRenglon `json:"venta"`
+}
+
+// VentaDelRenglon es lo que el formulario necesita del producto de un
+// renglón para repreciarlo y partirlo.
+type VentaDelRenglon struct {
+	FormaDeVenta   string   `json:"formaDeVenta"`
+	PrecioMediaPct float64  `json:"precioMediaPct"`
+	Fracciones     []string `json:"fracciones"`
+	// PrecioEntera es el de lista de hoy de la unidad entera (la placa, el
+	// m²); nil sin precio cargado.
+	PrecioEntera *float64 `json:"precioEntera"`
+	// PisoEntera es el de precios.PisoDeCosto de la unidad entera.
+	PisoEntera *float64 `json:"pisoEntera"`
 }
 
 // DisponibleEnSucursal es lo que hay de un renglón en una sucursal.
@@ -464,6 +483,9 @@ func (s *Servicio) Presupuesto(ctx context.Context, id string) (*FichaDePresupue
 			}
 		}
 	}
+	if err := s.ventaDeLosRenglones(ctx, p.CustomerID, p.Items, pisos); err != nil {
+		return nil, err
+	}
 	p.PedidosCancelados = []RefPedidoCancelado{}
 	cancelados, err := s.pool.Query(ctx, `SELECT id, numero FROM orders WHERE quote_id = $1 AND estado = 'cancelado' ORDER BY created_at`, id)
 	if err != nil {
@@ -527,6 +549,70 @@ func (s *Servicio) TokenDelPresupuesto(ctx context.Context, id, token string) (b
 		return false, err
 	}
 	return subtle.ConstantTimeCompare([]byte(token), []byte(guardado)) == 1, nil
+}
+
+// ventaDeLosRenglones completa Venta en cada renglón con producto: la forma
+// de venta, las fracciones y el precio de hoy de la unidad entera para la
+// lista del cliente.
+func (s *Servicio) ventaDeLosRenglones(ctx context.Context, cliente *string, items []ItemDePresupuesto, pisos map[string]float64) error {
+	var ids []string
+	for _, it := range items {
+		if it.VariantID != nil {
+			ids = append(ids, *it.VariantID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	filas, err := s.pool.Query(ctx, `SELECT v.id::text, p.forma_de_venta::text, p.precio_media_pct::float8, p.fracciones
+		FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id::text = ANY($1::text[])`, ids)
+	if err != nil {
+		return err
+	}
+	porVariante := map[string]VentaDelRenglon{}
+	for filas.Next() {
+		var id string
+		var v VentaDelRenglon
+		if err := filas.Scan(&id, &v.FormaDeVenta, &v.PrecioMediaPct, &v.Fracciones); err != nil {
+			filas.Close()
+			return err
+		}
+		if v.Fracciones == nil {
+			v.Fracciones = []string{}
+		}
+		porVariante[id] = v
+	}
+	filas.Close()
+	if err := filas.Err(); err != nil {
+		return err
+	}
+	lista, err := precios.ListaDelCliente(ctx, s.pool, cliente)
+	if err != nil {
+		return err
+	}
+	enteras := make([]precios.RenglonConVariante, len(items))
+	for i, it := range items {
+		enteras[i] = precios.RenglonConVariante{VariantID: it.VariantID}
+	}
+	hoy, err := precios.PreciosDeLista(ctx, s.pool, enteras, lista)
+	if err != nil {
+		return err
+	}
+	for i, it := range items {
+		if it.VariantID == nil {
+			continue
+		}
+		v, ok := porVariante[*it.VariantID]
+		if !ok {
+			continue
+		}
+		v.PrecioEntera = hoy[i]
+		if piso, ok := pisos[*it.VariantID]; ok && piso > 0 {
+			v.PisoEntera = &piso
+		}
+		items[i].Venta = &v
+	}
+	return nil
 }
 
 // deHoy es el presupuesto con los precios de lista de hoy: el total y, de
@@ -651,6 +737,9 @@ type PedidoListado struct {
 	// CortesSinTerminar: los cortes del pedido en cola o en la máquina. Un
 	// pedido así no se marca listo.
 	CortesSinTerminar []string `json:"cortesSinTerminar"`
+	// CorteSinOrden: cobra un corte que no está en el taller (ver
+	// entregas.CorteSinOrden); el tablero ofrece mandarlo a cortar.
+	CorteSinOrden bool `json:"corteSinOrden"`
 	// Comprobante es con qué salió la venta del mostrador: «interno» o
 	// «fiscal» (nulo: anterior a la 00230, o de otro origen).
 	Comprobante *string `json:"comprobante"`
@@ -941,7 +1030,8 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		            FROM cutting_orders co WHERE co.order_id = o.id AND co.estado IN ('en-cola', 'en-proceso')) ELSE '{}' END,
 		       o.comprobante,
 		       EXISTS (SELECT 1 FROM invoices f WHERE f.order_id = o.id AND f.estado NOT IN ('anulada', 'borrador') AND f.tipo::text LIKE 'factura%'),
-		       `+sqlAcopio+`, o.a_cuenta::float8, coalesce(nullif(o.contacto_telefono, ''), c.telefono), c.nombre, o.mayorista
+		       `+sqlAcopio+`, o.a_cuenta::float8, coalesce(nullif(o.contacto_telefono, ''), c.telefono), c.nombre, o.mayorista,
+		       o.estado NOT IN ('entregado', 'cancelado') AND `+entregas.CondicionCorteSinOrden+`
 		FROM orders o
 		-- El cliente de cada pedido, por su clave: con el join común, el
 		-- costo de los saldos del filtro despistaba al planificador, que
@@ -965,7 +1055,7 @@ func (s *Servicio) ListarPedidosEn(ctx context.Context, f Filtros, v VistaDePedi
 		var nombreFicha *string
 		if err := filas.Scan(&p.ID, &p.Numero, &p.Cliente, &p.Empresa, &p.Sucursal, &p.SucursalSlug, &p.Estado, &p.TipoEntrega,
 			&p.DireccionEntrega, &p.MedioPago, &p.EstadoPago, &total, &p.CreatedAt, &p.Items, &p.CustomerID, &p.ZonaEnvio, &p.SinCobrar,
-			&p.PagoEnRevision, &p.EntregadoAt, &p.EntregarEl, &salioAlgo, &p.CortesSinTerminar, &p.Comprobante, &p.Facturado, &p.Acopio, &p.ACuenta, &p.Telefono, &nombreFicha, &p.Mayorista); err != nil {
+			&p.PagoEnRevision, &p.EntregadoAt, &p.EntregarEl, &salioAlgo, &p.CortesSinTerminar, &p.Comprobante, &p.Facturado, &p.Acopio, &p.ACuenta, &p.Telefono, &nombreFicha, &p.Mayorista, &p.CorteSinOrden); err != nil {
 			return nil, err
 		}
 		p.ReceptorSugerido = ReceptorSugerido(p.Cliente, nombreFicha, p.Empresa)
@@ -1048,6 +1138,9 @@ type PagoDelPedido struct {
 
 // FichaDePedido es obtenerPedido, más el margen (solo para el admin).
 type FichaDePedido struct {
+	// CorteSinOrden: cobra un corte que no está en el taller
+	// (entregas.CorteSinOrden): la ficha ofrece mandarlo a cortar.
+	CorteSinOrden    bool    `json:"corteSinOrden"`
 	ID               string  `json:"id"`
 	Numero           string  `json:"numero"`
 	NumeroProvisorio *string `json:"numeroProvisorio"`
@@ -1241,6 +1334,11 @@ func (s *Servicio) Pedido(ctx context.Context, id string, conMargen bool) (*Fich
 	p.ReceptorSugerido = ReceptorSugerido(p.Cliente, nombreFicha, p.Empresa)
 	if p.FacturaPedida, err = s.facturaPedidaDe(ctx, p.ID); err != nil {
 		return nil, err
+	}
+	if p.Estado != "entregado" && p.Estado != "cancelado" {
+		if err := s.pool.QueryRow(ctx, `SELECT `+entregas.CondicionCorteSinOrden+` FROM orders o WHERE o.id = $1`, p.ID).Scan(&p.CorteSinOrden); err != nil {
+			return nil, err
+		}
 	}
 	if err := s.pool.QueryRow(ctx, `SELECT nullif(trim(u.name), '') FROM orders o JOIN "user" u ON u.id = o.persona_user_id WHERE o.id = $1`,
 		p.ID).Scan(&p.HechoPor); err != nil && !errors.Is(err, pgx.ErrNoRows) {

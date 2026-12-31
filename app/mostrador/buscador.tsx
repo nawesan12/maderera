@@ -282,7 +282,11 @@ export function Buscador({
     // «2,5*bisagra» no se redondea a tres sin decir nada: no entra, y se
     // dice por qué (revisión del carril F).
     if (vaSinDecimales({ variantId: r.variantId, unidad }, cantidad)) {
-      onNoEntra(`${r.producto} — ${medidaEnOrden(r.medida)} va sin decimales.`);
+      onNoEntra(
+        unidad === "placa" && admiteMedia(producto)
+          ? `${r.producto} — ${medidaEnOrden(r.medida)} va por placa entera: el pedazo se elige en el renglón (Alt + M).`
+          : `${r.producto} — ${medidaEnOrden(r.medida)} va sin decimales.`,
+      );
       return;
     }
     onElegir({
@@ -297,6 +301,17 @@ export function Buscador({
       // Lo disponible acá, para que el renglón diga «faltan» antes de cobrar
       // y no recién después (mes simulado, M2S3-050).
       disponible: r.stock,
+      // La placa que se parte: el pedazo se cambia en el renglón.
+      ...(admiteMedia(producto)
+        ? {
+            venta: {
+              precioEntera: r.precio,
+              anteriorEntera: r.precioAnterior ?? null,
+              precioMediaPct: producto.precioMediaPct,
+              fracciones: r.fracciones ?? [],
+            },
+          }
+        : {}),
     }, yCobrar);
     setTexto("");
     setResultados([]);
@@ -544,6 +559,7 @@ function FilaDeResultado({
     precioAnterior?: number | null;
     stock: number;
     enOtras?: { sucursal: string; disponible: number }[];
+    fracciones?: string[];
   };
   elegido: boolean;
   sePuedeCortar: boolean;

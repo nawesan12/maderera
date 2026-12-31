@@ -15,7 +15,7 @@ para: admin, vendedor, deposito
 
    ![](/manual/placa-rota-3.jpg)
 
-4. Listo: se descuenta de lo que hay y queda anotada como rotura.
+4. Listo: se descuenta de lo que hay y queda anotada como rotura. Si estaba apartada para un pedido, el aviso dice a cuál le falta, y ese pedido queda esperando mercadería.
 
 > Ojo: si te equivocaste, tocá **Deshacer** en el aviso que aparece abajo, antes de que se vaya.
 

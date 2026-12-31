@@ -39,6 +39,9 @@ type ResultadoDeMostrador struct {
 	Categoria      *string `json:"categoria"`
 	FormaDeVenta   string  `json:"formaDeVenta"`
 	PrecioMediaPct float64 `json:"precioMediaPct"`
+	// Fracciones son las que vende además de la entera (products.fracciones):
+	// el renglón ofrece solo esas (decisión del 31/12/2026).
+	Fracciones []string `json:"fracciones"`
 	// Piso es el precio final que apenas cubre el costo (precios.PisoDeCosto);
 	// nil sin costo cargado. El presupuesto marca un renglón por debajo.
 	Piso *float64 `json:"piso"`
@@ -262,7 +265,7 @@ func (s *Servicio) buscar(ctx context.Context, texto, sucursal string, cliente *
 	vendible := "CASE WHEN coalesce(" + pr + ", 0) > 0 THEN 0 ELSE 1 END"
 	sql := `
 		SELECT v.id, v.sku, p.name, v.label, v.largo_mm, v.ancho_mm, v.color, c.name, p.unit::text,
-		       p.forma_de_venta::text, p.precio_media_pct, ` + pr + `, ` + ant + `,
+		       p.forma_de_venta::text, p.precio_media_pct, p.fracciones, ` + pr + `, ` + ant + `,
 		       -- Lo disponible y no el físico: lo reservado para un acopio
 		       -- aparecía libre y se volvía a vender (mes simulado, H023). Con
 		       -- el mismo reservado que Stock, la ficha y el sitio
@@ -299,8 +302,11 @@ func (s *Servicio) buscar(ctx context.Context, texto, sucursal string, cliente *
 		var pre, ant *jsmath.Num
 		var otras []byte
 		if err := filas.Scan(&r.VariantID, &r.Sku, &r.Producto, &r.Medida, &r.LargoMm, &r.AnchoMm, &r.Color, &cat, &r.Unidad,
-			&r.FormaDeVenta, &pct, &pre, &ant, &stock, &otras); err != nil {
+			&r.FormaDeVenta, &pct, &r.Fracciones, &pre, &ant, &stock, &otras); err != nil {
 			return nil, err
+		}
+		if r.Fracciones == nil {
+			r.Fracciones = []string{}
 		}
 		r.EnOtras = []StockEnOtra{}
 		if err := json.Unmarshal(otras, &r.EnOtras); err != nil {

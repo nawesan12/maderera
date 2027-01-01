@@ -1,0 +1,47 @@
+package whatsapp
+
+import "testing"
+
+// Recorrido del bot, 1/1/2027: las partes de la placa como las escribe la
+// gente, sin decir «placa», y el sentido del corte.
+func TestFraccionSinDecirPlaca(t *testing.T) {
+	casos := map[string]string{
+		"cuanto sale 2/3 de melamina blanca 18?": "2/3",
+		"3/4 de mdf de 15 porfa":                 "3/4",
+		"cuanto sale medio fenolico de 15?":      "1/2",
+		"necesito media de aglomerado 18":        "1/2",
+		"la quiero a mitad, melamina roble":      "1/2",
+		"cortamela por la mitad":                 "1/2",
+		"media placa de mdf":                     "1/2",
+		"un tercio de fenolico":                  "1/3",
+		// No son partes de placa.
+		"quiero 3 placas y media de mdf de 18": "",
+		"tirante de media":                     "",
+		"machimbre 1/2 x 4":                    "",
+		"clavos de 2 1/2":                      "",
+		"paso a medio dia":                     "",
+	}
+	for frase, quiere := range casos {
+		if got := fraccionPedida(frase); got != quiere {
+			t.Errorf("fraccionPedida(%q) = %q, quería %q", frase, got, quiere)
+		}
+	}
+}
+
+func TestSentidoDeLaFraccion(t *testing.T) {
+	casos := []struct{ f, texto, quiere string }{
+		{"1/4", "un cuarto de melamina en cruz", "1/4-cruz"},
+		{"1/4", "un cuarto de melamina", "1/4-largo"},
+		{"1/3", "un tercio de mdf al ancho", "1/3-ancho"},
+		{"1/2", "media placa a lo ancho", "media_ancho"},
+		{"1/2", "media placa", "media_largo"},
+		// Los tres cuartos no se cortan en cruz: a lo largo.
+		{"3/4", "tres cuartos en cruz", "3/4-largo"},
+	}
+	for _, c := range casos {
+		p := presentacionDeFraccion(c.f, c.texto)
+		if p == nil || *p != c.quiere {
+			t.Errorf("presentacionDeFraccion(%q, %q) = %v, quería %q", c.f, c.texto, p, c.quiere)
+		}
+	}
+}

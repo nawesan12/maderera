@@ -527,6 +527,15 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// Recién se armó un presupuesto y lo que sigue lo corrige: «perdón, era
 	// 18», «mejor 3», «y en 15?», «son 4 placas».
 	if u := est.Ultimo; u != nil && est.Pendiente == nil {
+		// «¿Y media placa cuánto sería?»: la misma, partida (recorrido del
+		// 1/1/2027: buscaba «media placa» y listaba todas las placas).
+		if f := fraccionPedida(texto); f != "" && u.Slug != "" && !nombraProducto(sinLaFraccion(texto)) {
+			q := *u
+			q.Hecho, q.Preguntado, q.Repreguntado, q.Repregunta, q.Fraccion = false, false, false, "", f
+			q.Texto = strings.TrimSpace(u.Texto + " / " + texto)
+			q.Cantidad, q.Unidad = 1, ""
+			return RespuestaBot{Entendio: asistente.Precio, Presupuestar: &q, Estado: EstadoBot{Consulta: est.Consulta}}
+		}
 		if q := seguirPresupuesto(texto, *u); q != nil {
 			return RespuestaBot{Entendio: asistente.Precio, Presupuestar: q, Estado: EstadoBot{Consulta: est.Consulta}}
 		}
@@ -569,7 +578,7 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// Quiere pedir y no dijo qué: se le pide, en vez de «no lo encontré».
 	if quierePedirSinDecirQue(texto) {
 		return RespuestaBot{Entendio: asistente.Precio, Estado: EstadoBot{Consulta: est.Consulta}, Saludo: empiezaConSaludo(texto),
-			Texto: "Dale, contame qué necesitás: producto, medida y cantidad —por ejemplo «3 placas de melamina blanca de 18»— y te armo el presupuesto."}
+			Texto: textoContameQue}
 	}
 	// Ya pidió un precio (en esta ráfaga, o se le preguntó cuál): lo que
 	// nombre ahora es otro pedido de precio. «No, mejor el fenólico de 18».
@@ -1860,6 +1869,31 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 		case r.NoEntendio:
 			noEntendio = r.Texto
 		default:
+			if strings.HasPrefix(r.Texto, "Te armé el corte") {
+				// «necesito cortes» / el despiece en la misma ráfaga: el
+				// «pasame el despiece» ya está contestado.
+				for i := range utiles {
+					if strings.HasPrefix(utiles[i], "Sí, cortamos placas a medida") {
+						utiles[i] = ""
+					}
+				}
+			}
+			if armoAlgo(r) {
+				// «hola» / «necesito» / «melamina» / «negra» / «2 placas»:
+				// lo anotado ya dice cuál; la lista de las melaminas y el
+				// «contame qué necesitás» de antes sobran (recorrido del bot,
+				// 1/1/2027).
+				for k := len(listas) - 1; k >= 0; k-- {
+					if i := listas[k]; utiles[i] != "" && algunProductoNombrado(utiles[i], r.Texto) {
+						utiles[i] = ""
+					}
+				}
+				for i := range utiles {
+					if utiles[i] == textoContameQue {
+						utiles[i] = ""
+					}
+				}
+			}
 			if r.Pregunta {
 				// La lista de recién era de lo mismo que ahora se pregunta: va
 				// solo la pregunta, que también nombra las medidas.
@@ -1958,6 +1992,25 @@ var reLosDos = regexp.MustCompile(`\b(?:los dos|las dos|ambos|ambas|de los 2|de 
 // reNombreEnNegrita es el nombre de un producto en una lista o una pregunta:
 // «*Fenólico*».
 var reNombreEnNegrita = regexp.MustCompile(`\*([^*\n]+)\*`)
+
+// textoContameQue es la respuesta a «quiero hacer un pedido» sin decir qué.
+const textoContameQue = "Dale, contame qué necesitás: producto, medida y cantidad —por ejemplo «3 placas de melamina blanca de 18»— y te armo el presupuesto."
+
+// armoAlgo: la respuesta anota en el carrito o arma el presupuesto.
+func armoAlgo(r RespuestaBot) bool {
+	return !r.Derivar && (r.Carrito || strings.HasPrefix(r.Texto, "Listo: te armo el presupuesto"))
+}
+
+// algunProductoNombrado: la lista nombra algún producto que el otro texto
+// dice (en negrita o dentro del renglón «*2 × Melamina Negra …*»).
+func algunProductoNombrado(lista, otro string) bool {
+	for _, n := range reNombreEnNegrita.FindAllStringSubmatch(lista, -1) {
+		if strings.Contains(otro, n[1]) {
+			return true
+		}
+	}
+	return false
+}
 
 // productosNombrados: todos los productos de la lista están en el otro texto.
 func productosNombrados(lista, otro string) bool {
@@ -2785,7 +2838,7 @@ func decidirPresupuesto(f FichaBot, p Presupuestar) decisionPresupuesto {
 // el precio es el de la regla única (fraccion.Precio), el mismo de la ficha,
 // el carrito y el mostrador.
 func decidirFraccion(f FichaBot, p Presupuestar, v VarianteBot, descripcion string) decisionPresupuesto {
-	presentacion := presentacionDeFraccion(p.Fraccion)
+	presentacion := presentacionDeFraccion(p.Fraccion, p.Texto)
 	prod := ventas.ProductoQueSeVende{Unit: f.Unidad, FormaDeVenta: f.FormaDeVenta, PrecioMediaPct: f.PrecioMediaPct, Fracciones: f.Fracciones}
 	if presentacion == nil || !ventas.PresentacionValida(prod, presentacion) {
 		como := "entera"
@@ -2813,14 +2866,26 @@ func decidirFraccion(f FichaBot, p Presupuestar, v VarianteBot, descripcion stri
 			formato.Decimal(cant, 2), descripcion)}
 }
 
-// presentacionDeFraccion es la presentación del renglón: la media y las
-// demás, a lo largo (quien atiende la cambia si es al ancho).
-func presentacionDeFraccion(f string) *string {
-	if f == "1/2" {
-		return fraccion.DeClave("1/2-largo")
+// presentacionDeFraccion es la presentación del renglón: a lo largo, salvo
+// que diga «al ancho» o, el cuarto, «en cruz» (recorrido del 1/1/2027: «un
+// cuarto en cruz» se anotaba a lo largo). Quien atiende la cambia si hace
+// falta.
+func presentacionDeFraccion(f, texto string) *string {
+	t := asistente.Normalizar(texto)
+	sentido := "-largo"
+	switch {
+	case f == "1/4" && reEnCruz.MatchString(t):
+		sentido = "-cruz"
+	case reAlAncho.MatchString(t):
+		sentido = "-ancho"
 	}
-	return fraccion.DeClave(f + "-largo")
+	return fraccion.DeClave(f + sentido)
 }
+
+var (
+	reEnCruz  = regexp.MustCompile(`\b(en cruz|cruzad[oa]s?|2 ?x ?2)\b`)
+	reAlAncho = regexp.MustCompile(`\b(al ancho|a lo ancho|por el ancho|a lo corto|por lo corto)\b`)
+)
 
 // nombreDeFraccion: «media placa», «un tercio de placa».
 func nombreDeFraccion(f string) string {

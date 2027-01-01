@@ -249,13 +249,31 @@ func empiezaConSaludo(texto string) bool {
 }
 
 // reFraccion: pidió una parte de la placa.
-var reFraccion = regexp.MustCompile(`\b(?:(media|mitad de|1/2)\s+(?:de\s+)?(?:una\s+)?placa|(1/3|2/3|1/4|3/4)\s+(?:de\s+)?(?:una\s+)?placa|(un tercio|dos tercios|un cuarto|tres cuartos|una mitad))\b`)
+// Sin «placa» también vale si lo que sigue es una placa: «2/3 de melamina»,
+// «medio fenólico», «media de aglomerado», «la quiero a la mitad»
+// (recorrido del bot, 1/1/2027: se cotizaba la entera sin avisar). «El de
+// media» sola sigue siendo 1/2" (tirantes, machimbre).
+var reFraccion = regexp.MustCompile(`\b(?:(media|medio|mitad de|la mitad de|1/2)\s+(?:de\s+)?(?:una\s+|la\s+|el\s+)?(?:placa|` + placasDeLaFraccion + `)|(1/3|2/3|1/4|3/4)\s+(?:de\s+)?(?:una\s+|la\s+|el\s+)?(?:placa|` + placasDeLaFraccion + `)|(un tercio|dos tercios|un cuarto|tres cuartos|una mitad|(?:a|por) (?:la )?mitad|al medio))\b`)
+
+const placasDeLaFraccion = `melamina|mdf|fenolico|aglomerado|terciado|osb|enchapado|multilaminado|fibrofacil|tablero|hoja`
 
 // fraccionPedida es la parte de la placa que pidió («1/2», «1/3», «2/3»,
 // «1/4», «3/4»), o vacío.
 func fraccionPedida(texto string) string {
-	g := reFraccion.FindStringSubmatch(asistente.Normalizar(texto))
-	if g == nil {
+	t := asistente.Normalizar(texto)
+	loc := reFraccion.FindStringSubmatchIndex(t)
+	if loc == nil {
+		return ""
+	}
+	g := make([]string, len(loc)/2)
+	for i := range g {
+		if loc[2*i] >= 0 {
+			g[i] = t[loc[2*i]:loc[2*i+1]]
+		}
+	}
+	// «3 placas y media de MDF»: tres enteras y una media, lo arma el
+	// carrito (reYMedia); no son tres medias.
+	if g[1] != "" && strings.HasSuffix(strings.TrimRight(t[:loc[0]], " "), " y") {
 		return ""
 	}
 	switch {
@@ -264,8 +282,31 @@ func fraccionPedida(texto string) string {
 	case g[2] != "":
 		return g[2]
 	}
-	return map[string]string{"un tercio": "1/3", "dos tercios": "2/3", "un cuarto": "1/4", "tres cuartos": "3/4", "una mitad": "1/2"}[g[3]]
+	if f, ok := map[string]string{"un tercio": "1/3", "dos tercios": "2/3", "un cuarto": "1/4", "tres cuartos": "3/4"}[g[3]]; ok {
+		return f
+	}
+	// «una mitad», «a la mitad», «por la mitad», «al medio».
+	return "1/2"
 }
+
+// sinLaFraccion es el texto sin la parte pedida ni «placa»: lo que queda
+// dice si nombró otro producto («y media de MDF?») o es la misma.
+func sinLaFraccion(texto string) string {
+	t := asistente.Normalizar(texto)
+	if loc := reFraccion.FindStringIndex(t); loc != nil {
+		// Si la fracción nombra el material («media de MDF»), queda.
+		m := t[loc[0]:loc[1]]
+		if !reFraccionConMaterial.MatchString(m) {
+			t = t[:loc[0]] + " " + t[loc[1]:]
+		}
+	}
+	return rePalabraPlaca.ReplaceAllString(t, " ")
+}
+
+var (
+	reFraccionConMaterial = regexp.MustCompile(`\b(` + placasDeLaFraccion + `)$`)
+	rePalabraPlaca        = regexp.MustCompile(`\b(placas?|hojas?)\b`)
+)
 
 // pareceEleccion: con una medida esperando, lo que escribió parece la
 // respuesta («2,15», «el de 2x4», «la recta»), no otra charla.

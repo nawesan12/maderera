@@ -423,6 +423,10 @@ func diceListo(texto string) bool {
 	return reListo.MatchString(t) || rePagar.MatchString(t)
 }
 
+// reVerCarritoVacio: pregunta qué lleva, con nada anotado. Más angosta que
+// reVerCarrito: «¿y media placa cuánto sería?» no es esto.
+var reVerCarritoVacio = regexp.MustCompile(`^(?:y )?(?:que llevo|que tengo en el (?:carrito|pedido)|que (?:me )?anotaste|(?:ver|mostrame|pasame) (?:el|mi) carrito|mi carrito|que hay en (?:el|mi) (?:carrito|pedido))\s*\??$`)
+
 // reVerCarrito: quiere ver lo que lleva.
 var reVerCarrito = regexp.MustCompile(`\b(?:que llevo|que tengo(?: en el (?:carrito|pedido))?|que (?:hay|va) en el (?:carrito|pedido)|que (?:me )?anotaste|que pedi|como (?:va|viene|queda|quedo) (?:el|mi) (?:carrito|pedido)|(?:ver|mostrame|pasame|decime|repetime) (?:el|mi) (?:carrito|pedido|total)|(?:el|mi) carrito|cuanto (?:es|seria|da|va|sale|queda)(?: el)? (?:total|todo)|cuanto (?:va|llevo|vamos)|el total|total)\b|\bcuanto\b.*\b(?:todo|hasta ahora|hasta aca|en total|va dando|me va|vamos|llevo|seria|serian|queda|da)\b`)
 
@@ -515,6 +519,14 @@ type respuestaCarrito struct {
 // sabe del cliente (la ficha o el perfil de WhatsApp); vacío, se pregunta.
 func responderCarrito(f FuenteDelSimulador, texto string, c *CarritoBot, est EstadoBot, d DatosBot, nombre string) respuestaCarrito {
 	if !c.abierto() {
+		// «¿Qué llevo?» sin nada anotado: se le dice, en vez de «no lo
+		// encontré» (recorrido del bot, 1/1/2027).
+		if t := asistente.Normalizar(texto); reVerCarritoVacio.MatchString(t) && !nombraProducto(t) {
+			if est.Ultimo != nil {
+				return respuestaCarrito{accion: carritoContesta, texto: "Lo que pediste va en el presupuesto: lo revisa una persona y te lo manda por acá. Si querés sumar algo, decime producto, medida y cantidad."}
+			}
+			return respuestaCarrito{accion: carritoContesta, texto: "Todavía no anotaste nada. Decime producto, medida y cantidad —por ejemplo «3 placas de melamina blanca de 18»— y te lo anoto."}
+		}
 		return respuestaCarrito{}
 	}
 	t := limpiarParaElCarrito(texto)

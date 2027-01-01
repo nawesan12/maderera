@@ -4,7 +4,7 @@ import { fechaCorta } from "@/lib/formato";
 import { formatearDecimal } from "@/lib/unidades";
 import type { PlanoDeCorte, PlacaDelPlano } from "@/lib/cortes/tipos";
 import { formatearSierra } from "@/lib/cortes/sierra";
-import { deQuienEsElRecorte, queSeHaceConLaPlaca, sobraDelCliente, type QuienSeQueda } from "@/lib/cortes/de-quien";
+import { deQuienEsElRecorte, queSeHaceConLaPlaca, recorteDeLaFraccion, sobraDelCliente, type QuienSeQueda } from "@/lib/cortes/de-quien";
 
 /**
  * El plano de corte en papel.
@@ -573,7 +573,9 @@ function TablaDeSobrantes({ plano, sierra, quien }: { plano: PlanoDeCorte; sierr
                     </td>
                     <td className="quien" data-label="De quién es">
                       {quien.fracciones?.[indice] && quien.fracciones[indice] !== "entera" && !quien.sinCargo && !quien.placaDelCliente
-                        ? "Del cliente si sale de su fracción"
+                        ? recorteDeLaFraccion(r, quien.fracciones[indice], plano) === "stock"
+                          ? "Vuelve al stock"
+                          : "Del cliente"
                         : sobraDelCliente(placa.seVendeEntera, quien, indice)
                           ? "Del cliente"
                           : "Al stock de la maderera"}

@@ -196,7 +196,7 @@ func (s *Servicio) Listar(ctx context.Context, busqueda, estado string, sucursal
 			GROUP BY cutting_order_id
 		) r ON r.cutting_order_id = co.id
 		`+where+`
-		ORDER BY co.urgente DESC, co.created_at ASC`, args...)
+		ORDER BY co.urgente DESC, co.created_at ASC, `+numeroDelCorte("co")+`, co.id`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -568,10 +568,10 @@ func PlanoDelMotor(c *Corte) Plano {
 	busqueda := c.MotorPlano >= 2
 	relleno := c.MotorPlano >= MotorRelleno
 	hoja := c.MotorPlano >= MotorHojaPrimero
-	return CalcularPlano(DatosDelPlano{
+	return enLaFraccion(c, CalcularPlano(DatosDelPlano{
 		Piezas: piezas, PlacaLargo: c.Medida.Largo, PlacaAncho: c.Medida.Ancho,
 		AnchoSierra: &sierra, Fijadas: LeerAcomodoManual(acomodo), Busqueda: &busqueda, Relleno: &relleno, HojaPrimero: &hoja,
-	})
+	}))
 }
 
 // ConLaHojaSi es el plano del motor contado como la hoja, si el trabajo nació

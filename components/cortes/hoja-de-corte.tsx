@@ -3,7 +3,7 @@ import { BotonImprimir } from "@/components/fiscal/boton-imprimir";
 import { CasillasRecordadas } from "./casillas-recordadas";
 import { fechaCorta } from "@/lib/formato";
 import { formatearSierra } from "@/lib/cortes/sierra";
-import { deQuienEsElRecorte, queSeHaceConLaPlaca, sobraDelCliente } from "@/lib/cortes/de-quien";
+import { deQuienEsElRecorte, queSeHaceConLaPlaca, sobraDelCliente, sobraVuelveAlStock } from "@/lib/cortes/de-quien";
 import type {
   HojaDeCorte,
   OperacionDeCorte,
@@ -254,7 +254,8 @@ function Patron({
   const delCliente = sobraDelCliente(patron.seVendeEntera, quien, deTodas);
   // De una fracción, solo lo que cae dentro de ella es del cliente (ver
   // lib/pdf/hoja-de-corte.ts).
-  const deFraccion = Boolean(quien.fracciones && quien.fracciones[0] !== "entera" && !sinCargo && !placaDelCliente);
+  const deFraccion =
+    quien.fracciones && quien.fracciones[0] !== "entera" && !sinCargo && !placaDelCliente ? quien.fracciones[0] : null;
   const cuantas = patron.placas.length;
   const nombre = media ? "Media" : "Placa";
   const placas =
@@ -315,7 +316,8 @@ function Operacion({
   cantos: CantoDePieza[];
   media: boolean;
   delCliente: boolean;
-  deFraccion: boolean;
+  /** La fracción vendida de la placa, si se vendió en fracción. */
+  deFraccion: string | null;
 }) {
   const multiplicador = patron.placas.length;
   const veces = op.repeticiones * multiplicador;
@@ -399,7 +401,9 @@ function Operacion({
             {/* De la placa que se vende entera, todo lo que sobra es del
                 cliente, también lo que no llega a retal (H402). */}
             {deFraccion
-              ? "· del cliente si sale de su fracción"
+              ? sobraVuelveAlStock(op, deFraccion)
+                ? "· vuelve al stock: es el resto de la placa"
+                : "· del cliente"
               : delCliente
               ? "· del cliente"
               : op.sobra.tipo === "retal"

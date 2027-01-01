@@ -97,3 +97,56 @@ export function resumenDeFracciones(fracciones: readonly string[] | null | undef
     .map(([f, n]) => (f === "entera" ? `${n} ${n === 1 ? "entera" : "enteras"}` : `${n} × ${nombreDeFraccion(f)}`))
     .join(" · ");
 }
+
+/**
+ * La medida de la fracción vendida, como `cortes.FraccionesDe` de Go: «a lo
+ * largo» parte el ancho, «al ancho» parte el largo y el cuarto en cruz es
+ * mitad y mitad. La fracción va en la esquina de la placa (Go la acomoda ahí,
+ * `en_la_fraccion.go`). Nulo para la entera o una clave que no se conoce.
+ */
+export function medidaDeLaFraccion(
+  clave: string,
+  largo: number,
+  ancho: number,
+  sierra: number,
+): { largo: number; ancho: number } | null {
+  const m = /^(\d)\/(\d)-(largo|ancho|cruz)$/.exec(clave);
+  if (!m) return null;
+  const k = Number(m[1]);
+  const n = Number(m[2]);
+  const tramo = (medida: number, partes: number, juntas: number) => {
+    const parte = Math.floor((medida - (partes - 1) * sierra) / partes);
+    return juntas === 1 ? parte : medida - (partes - juntas) * (parte + sierra);
+  };
+  if (m[3] === "cruz") return { largo: tramo(largo, 2, 1), ancho: tramo(ancho, 2, 1) };
+  return m[3] === "largo" ? { largo, ancho: tramo(ancho, n, k) } : { largo: tramo(largo, n, k), ancho };
+}
+
+/**
+ * En la hoja de una placa vendida en fracción, lo que queda del primer corte
+ * es el resto de la placa: vuelve al stock. En el cuarto en cruz también lo
+ * que queda de las tiras (el otro cuarto). Lo demás cae dentro de la
+ * fracción y es del cliente.
+ */
+export function sobraVuelveAlStock(op: { delPaso: number | null; nivel: number }, clave: string | null | undefined): boolean {
+  if (op.delPaso === null) return true;
+  return Boolean(clave?.endsWith("-cruz")) && op.nivel === 2;
+}
+
+/**
+ * De quién es un recorte de una placa vendida en fracción: lo que cae dentro
+ * de la fracción es del cliente; lo de afuera es el resto de la placa y
+ * vuelve al stock. Decía «del cliente si sale de su fracción» y el taller
+ * tenía que adivinar cuál era cuál (recorrido del 1/1/2027). Nulo si la
+ * placa no se vendió en fracción.
+ */
+export function recorteDeLaFraccion(
+  r: { x: number; y: number; ancho: number; alto: number },
+  clave: string | null | undefined,
+  plano: { placaLargo: number; placaAncho: number; anchoSierra: number },
+): "cliente" | "stock" | null {
+  if (!clave) return null;
+  const f = medidaDeLaFraccion(clave, plano.placaLargo, plano.placaAncho, plano.anchoSierra);
+  if (!f) return null;
+  return r.x + r.ancho <= f.largo + 0.5 && r.y + r.alto <= f.ancho + 0.5 ? "cliente" : "stock";
+}

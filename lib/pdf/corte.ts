@@ -19,6 +19,7 @@ import {
 import type { PlanoDeCorte } from "@/lib/cortes/tipos";
 import { rgb } from "pdf-lib";
 import { formatearSierra } from "@/lib/cortes/sierra";
+import { recorteDeLaFraccion } from "@/lib/cortes/de-quien";
 
 /**
  * El reporte del trabajo de corte, en PDF.
@@ -224,7 +225,9 @@ export async function cortePdf(
             `${r.ancho} × ${r.alto} mm`,
             metros((r.ancho * r.alto) / 1_000_000),
             corte.fracciones?.[indice] && corte.fracciones[indice] !== "entera"
-              ? "Del cliente si sale de su fracción"
+              ? recorteDeLaFraccion(r, corte.fracciones[indice], plano) === "stock"
+                ? "Vuelve al stock"
+                : "Del cliente"
               : placa.seVendeEntera || corte.fracciones?.[indice] === "entera"
                 ? "Del cliente"
                 : "Al stock",

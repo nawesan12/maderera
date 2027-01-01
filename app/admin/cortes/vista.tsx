@@ -9,7 +9,7 @@ import { haceCuanto } from "@/components/admin/formato";
 import { diasDesde } from "@/lib/formato";
 import { formatearDecimal } from "@/lib/unidades";
 import type { CorteListado } from "@/lib/dal/admin/cortes";
-import { AccionesCorte } from "./acciones";
+import { AccionesCorte, PlacaFallada } from "./acciones";
 import { resumenDeFracciones } from "@/lib/cortes/de-quien";
 import { cuandoSale } from "@/lib/cortes/cola";
 import { AvisarPorWhatsapp } from "@/components/admin/avisar-por-whatsapp";
@@ -409,14 +409,26 @@ function TarjetaCorte({
       )}
 
       {hayAcciones && (
-        <div className="mt-auto border-t pt-3">
+        <div className="mt-auto space-y-2 border-t pt-3">
+          {/* La placa que se falla en la máquina, desde la tarjeta: estaba
+              solo en la ficha, detrás del nombre del cliente, y el operario
+              con la melamina saltada no la encontraba (recorrido del 1/1).
+              Con fracciones la placa es de la casa; la del cliente no sale
+              del stock. */}
+          {corte.estado === "en-proceso" && (corte.fracciones?.length ?? 0) > 0 && (
+            <div className="flex justify-end">
+              <PlacaFallada id={corte.id} material={corte.material} />
+            </div>
+          )}
           <AccionesCorte
             id={corte.id}
             estado={corte.estado}
             urgente={corte.urgente}
             // La reposición sin cargo no cobra: termina con un toque, sin
-            // confirmar pasadas (mes simulado, M3S1-038).
-            pasadas={corte.sinCargo ? 0 : corte.pasadas}
+            // confirmar pasadas (mes simulado, M3S1-038). El corte de un
+            // pedido tampoco: las pasadas se cobraron en la venta y lo que
+            // escribía el operario no cambiaba nada (recorrido del 1/1).
+            pasadas={corte.sinCargo || corte.orderId ? 0 : corte.pasadas}
             pedidoId={corte.orderId ?? null}
             sinCargo={corte.sinCargo}
             compacto

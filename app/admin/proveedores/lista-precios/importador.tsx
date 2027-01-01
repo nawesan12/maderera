@@ -161,7 +161,7 @@ export function ImportadorDeLista({
           Lista de precios del proveedor
         </h2>
         <p className="text-base text-muted-foreground">
-          {perfil ? "Con el mapeo ya guardado" : "Primera vez: hay que mapearla"}
+          {perfil ? "Con las columnas de la vez pasada" : "La primera vez, decí qué columna es cada cosa"}
         </p>
       </div>
 
@@ -193,7 +193,7 @@ export function ImportadorDeLista({
             titulo={`¿Deshacer la lista del ${ultima.cuando}?`}
             detalle={`${
               ultima.deshacibles === 1 ? "1 precio vuelve" : `${ultima.deshacibles} precios vuelven`
-            } al de antes y los costos quedan como estaban. Lo que se corrigió a mano después no se toca.`}
+            } al de antes y los costos vuelven a los de antes. Lo que se corrigió a mano después no se toca.`}
             confirmar="Deshacer"
             pendiente={pendienteDeshacer}
             alConfirmar={() =>
@@ -457,7 +457,7 @@ export function ImportadorDeLista({
             )}
             {vista.sinAparear > 0 && (
               <span className="text-base text-muted-foreground">
-                {vista.sinAparear} sin aparear: no se tocan
+                {vista.sinAparear === 1 ? "1 que no reconocemos: no se toca" : `${vista.sinAparear} que no reconocemos: no se tocan`}
               </span>
             )}
             {vista.problemas.length > 0 && (
@@ -780,7 +780,7 @@ function SinAparear({
             className={boton({ tono: "secundario", tamano: "grande" })}
           >
             <Link2 className="h-4 w-4" aria-hidden />
-            Es…
+            Decir cuál es
           </button>
         )}
       </div>

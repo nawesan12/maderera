@@ -63,7 +63,7 @@ func ConLaHoja(p Plano) Plano {
 			x.X, x.Y, x.Ancho, x.Alto = r3(x.X), r3(x.Y), r3(x.Ancho), r3(x.Alto)
 			piezas[j] = x
 		}
-		arbol, err := partir(Rect{0, 0, p.PlacaLargo, p.PlacaAncho}, piezas, p.AnchoSierra, 1, 0)
+		arbol, err := partir(Rect{0, 0, p.PlacaLargo, p.PlacaAncho}, piezas, p.AnchoSierra, nivelInicial(placa), 0)
 		if err != nil {
 			return p
 		}

@@ -88,6 +88,10 @@ function nombreDelMovimiento(m: Movimiento): { titulo: string; numero: string | 
           .join(" · ") || null,
     };
   }
+  // El detalle de un pago ya dice cada medio con su importe: la referencia
+  // («transferencia 88231 y efectivo y cheque…») lo repetía en una pastilla
+  // de seis renglones a 375.
+  if (m.tipo === "pago" && m.detalle) return { titulo: TIPOS[m.tipo] ?? m.tipo, numero: null };
   return { titulo: TIPOS[m.tipo] ?? m.tipo, numero: m.referencia };
 }
 

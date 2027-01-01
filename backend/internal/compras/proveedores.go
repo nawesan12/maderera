@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 
 	"mjbj/internal/auth"
 	"mjbj/internal/bitacora"
+	"mjbj/internal/cuit"
 	"mjbj/internal/formato"
 	"mjbj/internal/jsmath"
 	"mjbj/internal/plataforma"
@@ -331,6 +333,16 @@ func (s *Servicio) GuardarProveedor(ctx context.Context, ses *auth.Sesion, m map
 			return "", "", err
 		}
 	}
+	// Solo se revisa lo que cambia: una ficha que vino de ISIS con un CUIT
+	// mal cargado se puede seguir editando (el teléfono, las notas) sin que
+	// frene por un dato que nadie tocó.
+	var antes struct{ cuit, cbu string }
+	if f.ID != nil {
+		_ = s.pool.QueryRow(ctx, `SELECT coalesce(cuit, ''), coalesce(cbu, '') FROM suppliers WHERE id = $1`, *f.ID).Scan(&antes.cuit, &antes.cbu)
+	}
+	if err := revisarCuitYCbu(&f, antes.cuit, antes.cbu); err != nil {
+		return "", "", err
+	}
 	args := []any{f.Nombre, f.RazonSocial, f.Cuit, f.CondicionIva, f.Contacto, f.Telefono, f.Email, f.Direccion, f.Rubro,
 		f.Cbu, f.AliasCbu, int32(f.DiasPago), f.Notas, f.CondicionGanancias, f.ExentoGananciasHasta}
 	if f.ID != nil {
@@ -620,4 +632,55 @@ func (s *Servicio) GuardarConvenios(ctx context.Context, ses *auth.Sesion, id, c
 	}
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "proveedor", id, "Actualizó los convenios del proveedor", nil)
 	return nil
+}
+
+// revisarCuitYCbu frena un CUIT o un CBU mal tipeado antes de guardarlo: el
+// CUIT va al libro IVA compras, a los certificados de retención y al cruce
+// con Mis Comprobantes, y un dígito cambiado no da error en ninguna parte
+// hasta que el contador lo rechaza. El CUIT se guarda siempre con guiones.
+// Va fuera de leerFicha porque esa es la copia del esquema de zod (golden).
+func revisarCuitYCbu(f *FichaProveedor, cuitAntes, cbuAntes string) error {
+	errores := map[string]string{}
+	if f.Cuit != nil && cuit.SoloDigitos(*f.Cuit) != cuit.SoloDigitos(cuitAntes) {
+		if n := len(cuit.SoloDigitos(*f.Cuit)); n != 11 {
+			errores["cuit"] = "El CUIT tiene 11 números y escribiste " + strconv.Itoa(n) + "."
+		} else if !cuit.Valido(*f.Cuit) {
+			errores["cuit"] = "Revisá el CUIT: el último número no coincide con los demás."
+		} else {
+			largo := cuit.FormatearLargo(*f.Cuit)
+			f.Cuit = &largo
+		}
+	}
+	if f.Cbu != nil && cuit.SoloDigitos(*f.Cbu) != cuit.SoloDigitos(cbuAntes) {
+		d := cuit.SoloDigitos(*f.Cbu)
+		if len(d) != 22 {
+			errores["cbu"] = "El CBU tiene 22 números y escribiste " + strconv.Itoa(len(d)) + "."
+		} else if !CbuValido(d) {
+			errores["cbu"] = "Revisá el CBU: algún número no coincide con los de control."
+		} else {
+			f.Cbu = &d
+		}
+	}
+	if len(errores) > 0 {
+		return plataforma.Invalido(errores)
+	}
+	return nil
+}
+
+// CbuValido: 22 dígitos con los dos verificadores del BCRA (el del banco y
+// sucursal, y el de la cuenta). Un CVU de billetera cumple la misma regla.
+func CbuValido(d string) bool {
+	if len(d) != 22 || cuit.SoloDigitos(d) != d {
+		return false
+	}
+	verificador := func(digitos string, pesos []int) int {
+		suma := 0
+		for i := range digitos {
+			suma += int(digitos[i]-'0') * pesos[i%len(pesos)]
+		}
+		return (10 - suma%10) % 10
+	}
+	banco := verificador(d[:7], []int{7, 1, 3, 9, 7, 1, 3})
+	cuenta := verificador(d[8:21], []int{3, 9, 7, 1, 3, 9, 7, 1, 3, 9, 7, 1, 3})
+	return banco == int(d[7]-'0') && cuenta == int(d[21]-'0')
 }

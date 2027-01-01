@@ -208,7 +208,7 @@ func ArmarHojaDeCorte(plano Plano) (HojaDeCorte, error) {
 			p.X, p.Y, p.Ancho, p.Alto = r3(p.X), r3(p.Y), r3(p.Ancho), r3(p.Alto)
 			piezas[i] = p
 		}
-		arbol, err := partir(Rect{0, 0, plano.PlacaLargo, plano.PlacaAncho}, piezas, plano.AnchoSierra, 1, 0)
+		arbol, err := partir(Rect{0, 0, plano.PlacaLargo, plano.PlacaAncho}, piezas, plano.AnchoSierra, nivelInicial(placa), 0)
 		if err != nil {
 			return HojaDeCorte{}, err
 		}

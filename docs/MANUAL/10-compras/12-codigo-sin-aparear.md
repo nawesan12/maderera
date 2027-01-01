@@ -7,7 +7,7 @@ para: admin
 
 2. Si ese producto es nuevo, primero dalo de alta en **Productos**.
 
-3. En el renglón, tocá **Es…** y buscá el nuestro por nombre o medida.
+3. En el renglón, tocá **Decir cuál es** y buscá el nuestro por nombre o medida.
 
 4. Si el proveedor vende por caja y nosotros por unidad, escribí cuántas trae en **Cada uno trae**.
 

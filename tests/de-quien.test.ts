@@ -3,10 +3,38 @@ import { descripcionDeLasPasadas } from "@/lib/cortes/renglon-del-corte";
 import {
   deQuienEsElRecorte,
   fraccionesDelPlano,
+  medidaDeLaFraccion,
   queSeHaceConLaPlaca,
+  recorteDeLaFraccion,
   resumenDeFracciones,
   sobraDelCliente,
+  sobraVuelveAlStock,
 } from "@/lib/cortes/de-quien";
+
+// Recorrido del taller del 1/1/2027: de una fracción, cada recorte dice si es
+// del cliente (adentro de la fracción) o vuelve al stock (el resto de la
+// placa), con la misma medida que usa Go.
+describe("de quién es cada recorte de una fracción", () => {
+  const plano = { placaLargo: 2600, placaAncho: 1830, anchoSierra: 5 };
+  it("mide la fracción como Go", () => {
+    expect(medidaDeLaFraccion("1/2-largo", 2600, 1830, 5)).toEqual({ largo: 2600, ancho: 912 });
+    expect(medidaDeLaFraccion("1/3-ancho", 2600, 1830, 5)).toEqual({ largo: 863, ancho: 1830 });
+    expect(medidaDeLaFraccion("2/3-ancho", 2600, 1830, 5)).toEqual({ largo: 1732, ancho: 1830 });
+    expect(medidaDeLaFraccion("1/4-cruz", 2600, 1830, 5)).toEqual({ largo: 1297, ancho: 912 });
+    expect(medidaDeLaFraccion("entera", 2600, 1830, 5)).toBeNull();
+  });
+  it("CRT-10: la media que queda vuelve al stock y la punta es del cliente", () => {
+    expect(recorteDeLaFraccion({ x: 0, y: 905, ancho: 2600, alto: 925 }, "1/2-largo", plano)).toBe("stock");
+    expect(recorteDeLaFraccion({ x: 2410, y: 0, ancho: 190, alto: 900 }, "1/2-largo", plano)).toBe("cliente");
+    expect(recorteDeLaFraccion({ x: 0, y: 0, ancho: 10, alto: 10 }, "entera", plano)).toBeNull();
+  });
+  it("en la hoja, lo que deja el primer corte vuelve al stock", () => {
+    expect(sobraVuelveAlStock({ delPaso: null, nivel: 2 }, "1/3-ancho")).toBe(true);
+    expect(sobraVuelveAlStock({ delPaso: 1, nivel: 3 }, "1/3-ancho")).toBe(false);
+    expect(sobraVuelveAlStock({ delPaso: 1, nivel: 2 }, "1/4-cruz")).toBe(true);
+    expect(sobraVuelveAlStock({ delPaso: 1, nivel: 2 }, "1/2-largo")).toBe(false);
+  });
+});
 
 // Coherencia del 17/12/2026: el plano del taller y del mostrador decían «Se
 // cobra el corte» de una placa cuyo material se vendió en una fracción.

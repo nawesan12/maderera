@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 import type { PlanoDeCorte } from "@/lib/cortes/tipos";
-import { fraccionesDelPlano, nombreDeFraccion, sobraDelCliente } from "@/lib/cortes/de-quien";
+import { fraccionesDelPlano, recorteDeLaFraccion, sobraDelCliente } from "@/lib/cortes/de-quien";
 import { formatearMonto } from "@/lib/formato";
 
 /**
@@ -110,16 +110,26 @@ export function SobrantesVivos({
             <span className="text-muted-foreground">sin pedazos enteros que valga guardar</span>
           ) : (
             <>
-              {placa.recortes.map((r) => `${r.ancho} × ${r.alto} mm`).join(" · ")}{" "}
-              <span className="text-muted-foreground">
-                (
-                {quien.fracciones?.[indice] && quien.fracciones[indice] !== "entera" && !sinCargo && !placaDelCliente
-                  ? `del cliente si sale de su ${nombreDeFraccion(quien.fracciones[indice]).toLowerCase()}`
-                  : sobraDelCliente(placa.seVendeEntera || todasDelCliente, quien, indice)
-                    ? "del cliente"
-                    : "al stock"}
-                )
-              </span>
+              {quien.fracciones?.[indice] && quien.fracciones[indice] !== "entera" && !sinCargo && !placaDelCliente ? (
+                // De una fracción, cada recorte dice de quién es: lo de
+                // adentro de la fracción, del cliente; el resto, al stock.
+                placa.recortes.map((r, i) => (
+                  <span key={i}>
+                    {i > 0 && " · "}
+                    {r.ancho} × {r.alto} mm{" "}
+                    <span className="text-muted-foreground">
+                      ({recorteDeLaFraccion(r, quien.fracciones?.[indice], plano) === "stock" ? "vuelve al stock" : "del cliente"})
+                    </span>
+                  </span>
+                ))
+              ) : (
+                <>
+                  {placa.recortes.map((r) => `${r.ancho} × ${r.alto} mm`).join(" · ")}{" "}
+                  <span className="text-muted-foreground">
+                    ({sobraDelCliente(placa.seVendeEntera || todasDelCliente, quien, indice) ? "del cliente" : "al stock"})
+                  </span>
+                </>
+              )}
             </>
           )}
         </li>

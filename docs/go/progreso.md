@@ -4280,3 +4280,14 @@ cortes por ráfaga y por audio, Moldava al país, el pedido en preparación.
 Queda: «una media de roble y una entera de blanca» (sin decir «melamina»)
 no se entiende; el reintento de un audio en demostración tarda ~3 min en
 decir «no puedo escuchar audios».
+
+Bandeja a 375 px (API, worker y Next propios, modo demostración): sin scroll
+horizontal; las derivaciones llegan a «Piden una persona» y la foto a «Para
+contestar». Arreglado: la derivación sin motivo («quiero hablar con una
+persona», una foto) lleva la razón corta, y en el resumen «Hablar con una
+persona» ya no se corta.
+
+**El bot queda congelado (1/1/2027).** La maderera va a usar el agente de IA
+de negocios de Meta en vez de nuestro bot: no se invierte más en respuestas
+del bot (`Responder`, el banco, el carrito del bot). Sigue lo que sirve a
+la bandeja del panel y a las derivaciones a una persona.

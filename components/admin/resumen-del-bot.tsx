@@ -157,7 +157,8 @@ export function FranjaDelBot({ resumen: r }: { resumen: ResumenDelBot }) {
                 <ul className="space-y-2">
                   {r.temas.map((t) => (
                     <li key={t.tema} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-base">
-                      <span className="truncate">{t.titulo}</span>
+                      {/* En el teléfono «Hablar con una persona» se cortaba: baja de renglón. */}
+                      <span className="leading-tight break-words">{t.titulo}</span>
                       <span className="h-2.5 rounded-full bg-hundida" aria-hidden="true">
                         <span
                           className="block h-full rounded-full bg-acento-texto"

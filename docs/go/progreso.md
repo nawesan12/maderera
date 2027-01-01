@@ -4244,3 +4244,52 @@ reusado, renovación rotativa, revocación), vista previa ajena, vieja o ya
 usada, el vendedor sin costos ni reportes, el contador sin B en reportes,
 sucursales, cheques, deudores y paquete; los cortes del reporte suman lo
 mismo entre sí y contra mes a mes, métricas, cierre y stock valorizado.
+
+## 1/1/2027: recorrido de compras, proveedores y taller (rama `recorrido-compras-1-1`, sin migraciones)
+
+Con una copia de la base de desarrollo, en el navegador a 375 y 1440, con
+admin, vendedor, depósito y aserradero: un proveedor nuevo (Maderas
+Misiones), OC-0003 de fenólico recibida en dos remitos (parcial con flete y
+el resto a otro costo), factura A con percepción de IIBB, pago partido
+(transferencia, efectivo de la caja, cheque de terceros y cheque propio),
+nota de crédito con devolución, segunda factura por debajo del remito, lista
+del proveedor en CSV de Excel (Windows-1252) y una venta del mostrador con
+cuatro cortes (entera, ½, ¼ y ⅓) cortados en `/taller`, con una placa fallada.
+
+- **La hoja de una placa vendida en fracción corta dentro de la fracción**
+  (`cortes/en_la_fraccion.go`). La venta elegía la fracción con el plano
+  dentro de ella (`ArmarCompra`), pero la ficha, la hoja y el archivo
+  rehacían el plano sobre la placa entera: en CRT-10 la media que el stock
+  daba por devuelta salía hecha dos retales, y con un tercio al ancho la
+  primera tira atravesaba los dos tercios de la casa. `PlanoDelMotor`
+  reacomoda cada placa con fracción en la esquina (`placaSola`), y la hoja
+  la separa primero (de través si es al ancho: `nivelInicial`). La hoja, la
+  ficha y los PDF dicen «vuelve al stock» o «del cliente» por recorte
+  (`recorteDeLaFraccion`, `sobraVuelveAlStock`), en vez de «del cliente si
+  sale de su fracción». `TestLaHojaCortaDentroDeLaFraccion`.
+- **Los cortes de una venta van por número**: nacen con el mismo
+  `created_at` y el día estimado se desempataba por uuid (CRT-11 salía
+  después que CRT-12). `numeroDelCorte` en la cola y en `Listar`.
+- **«Se falló una placa» en la tarjeta** del corte en la máquina (estaba
+  solo en la ficha). El corte de un pedido termina sin pedir pasadas: se
+  cobraron en la venta y lo que escribía el operario no cambiaba nada.
+- **CUIT y CBU del proveedor** se revisan al guardarse (solo si cambian: la
+  ficha vieja con un CUIT malo se sigue editando). `TestElProveedorConCuitOCbuMalTipeado`.
+- **«Recibir» otra vez abre el borrador** de la orden en vez de frenar; con
+  el remito vacío le pone el que se escribe. `TestRecibirOtraVezAbreElBorrador`.
+- Textos: sin «mapear» ni «aparear» en la lista del proveedor («Decir cuál
+  es»), deshacer la lista dice que los costos vuelven a los de antes, y el
+  pago en la cuenta corriente no repite sus medios en una pastilla.
+
+Anduvo bien: costo promedio con flete prorrateado y contra el stock, la OC
+parcial y completa, la factura que reemplaza al remito, la devolución con la
+nota de crédito (stock y deuda), el pago partido con la caja y los cheques,
+la lista en Windows-1252 con el precio que mantiene el margen, el vendedor
+sin compras ni costos, el depósito recibiendo sin ver costos, las fracciones
+al +25 % y el stock del mostrador (1 + ½ + ¼ + ⅓) sin doble descuento al
+terminar.
+
+Queda para Nahuel: la lista del proveedor cambia solo la general (la
+profesional con precios propios no sigue al costo y su descuento se agranda);
+y en desarrollo con la Mac en hora argentina el libro IVA compras de
+diciembre trae las facturas del 1/1 (en la VPS, en UTC, sale bien).

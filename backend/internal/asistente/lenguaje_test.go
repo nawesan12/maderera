@@ -234,6 +234,11 @@ func TestCorregir(t *testing.T) {
 		"llamame":         "llamame",
 		"carretilla":      "carretilla",
 		"melanina blanca": "melamina blanca",
+		// Recorrido del bot, 1/1/2027: el terciado fenólico es el fenólico.
+		"tenes terciado fenolico 18":   "tenes fenolico 18",
+		"multilaminado fenolico de 15": "fenolico de 15",
+		"placa fenolica":               "placa fenolico",
+		"terciado de pino":             "terciado de pino",
 	}
 	for entra, sale := range casos {
 		if got := Corregir(entra); got != sale {
@@ -312,5 +317,27 @@ func TestSaludosYEnviosDeWhatsapp(t *testing.T) {
 	}
 	if c := ConsultaLimpia("necesito 2,5 m2 de melamina blanca"); c != "melamina blanca" {
 		t.Errorf("los m2 no son el producto: %q", c)
+	}
+}
+
+// Recorrido del bot, 1/1/2027: de qué lado va el canto, sin que «largos»
+// quede en el material.
+func TestCantoPorLado(t *testing.T) {
+	casos := []struct {
+		frase        string
+		largo, ancho int
+		material     string
+	}{
+		{"4 de 600x400 en melamina blanca con canto en los largos", 2, 0, "melamina blanca"},
+		{"4 de 600x400 en melamina blanca canto en los cortos", 0, 2, "melamina blanca"},
+		{"4 de 600x400 en mdf con canto en un largo", 1, 0, "mdf"},
+		{"4 de 600x400 en mdf canto en los lados largos", 2, 0, "mdf"},
+		{"4 de 600x400 en mdf con canto en todos los lados", 2, 2, "mdf"},
+	}
+	for _, c := range casos {
+		d := LeerDespiece(c.frase)
+		if d == nil || len(d.Piezas) != 1 || d.Piezas[0].CantoLargo != c.largo || d.Piezas[0].CantoAncho != c.ancho || d.Material != c.material {
+			t.Errorf("%q: %+v", c.frase, d)
+		}
 	}
 }

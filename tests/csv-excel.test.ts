@@ -74,14 +74,25 @@ describe("período mensual", () => {
   it("incluye el último milisegundo del último día", () => {
     // Un comprobante emitido a las 23:50 del 31 pertenece a ese mes.
     const p = leerPeriodoMensual("2026-01", ahora);
-    expect(p.hasta.getDate()).toBe(31);
-    expect(p.hasta.getHours()).toBe(23);
-    expect(p.hasta.getMinutes()).toBe(59);
+    expect(p.hasta.getUTCDate()).toBe(31);
+    expect(p.hasta.getUTCHours()).toBe(23);
+    expect(p.hasta.getUTCMinutes()).toBe(59);
+  });
+
+  it("el mes va de medianoche UTC a medianoche UTC, en cualquier reloj", () => {
+    // Las facturas de compra guardan el día a medianoche UTC: con la hora
+    // local, en una Mac en hora argentina, diciembre traía las del 1/1.
+    const dic = leerPeriodoMensual("2026-12", ahora);
+    expect(dic.desde.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    expect(dic.hasta.toISOString()).toBe("2026-12-31T23:59:59.999Z");
+    const primeroDeEnero = new Date("2027-01-01T00:00:00Z");
+    expect(primeroDeEnero > dic.hasta).toBe(true);
+    expect(leerPeriodoMensual("2027-01", ahora).desde.getTime()).toBe(primeroDeEnero.getTime());
   });
 
   it("resuelve bien febrero y los bisiestos", () => {
-    expect(leerPeriodoMensual("2026-02", ahora).hasta.getDate()).toBe(28);
-    expect(leerPeriodoMensual("2028-02", ahora).hasta.getDate()).toBe(29);
+    expect(leerPeriodoMensual("2026-02", ahora).hasta.getUTCDate()).toBe(28);
+    expect(leerPeriodoMensual("2028-02", ahora).hasta.getUTCDate()).toBe(29);
   });
 
   it("sin período usa el mes actual", () => {

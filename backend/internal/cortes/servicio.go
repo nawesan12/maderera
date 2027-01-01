@@ -196,7 +196,7 @@ func (s *Servicio) Listar(ctx context.Context, busqueda, estado string, sucursal
 			GROUP BY cutting_order_id
 		) r ON r.cutting_order_id = co.id
 		`+where+`
-		ORDER BY co.urgente DESC, co.created_at ASC`, args...)
+		ORDER BY co.urgente DESC, co.created_at ASC, `+numeroDelCorte("co")+`, co.id`, args...)
 	if err != nil {
 		return nil, err
 	}

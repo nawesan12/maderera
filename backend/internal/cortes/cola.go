@@ -37,14 +37,14 @@ func (s *Servicio) LugarEnLaCola(ctx context.Context, ids []string, ahora time.T
 	// activa (la misma regla que Listar).
 	filas, err := s.pool.Query(ctx, `
 		WITH taller AS (
-			SELECT co.id, co.estado, co.urgente, co.created_at,
+			SELECT co.id, co.estado, co.urgente, co.created_at, `+numeroDelCorte("co")+` AS nro,
 			       coalesce(co.branch_id, (SELECT id FROM branches WHERE active ORDER BY sort_order LIMIT 1)) AS sucursal
 			FROM cutting_orders co WHERE co.estado IN ('en-cola', 'en-proceso')
 		)
 		SELECT t.id::text, t.estado::text,
 		       (SELECT count(*)::int FROM taller o WHERE o.sucursal IS NOT DISTINCT FROM t.sucursal AND o.id <> t.id
 		          AND (o.estado = 'en-proceso' OR (t.estado = 'en-cola' AND (o.urgente > t.urgente
-		               OR (o.urgente = t.urgente AND (o.created_at, o.id) < (t.created_at, t.id)))))),
+		               OR (o.urgente = t.urgente AND (o.created_at, o.nro, o.id) < (t.created_at, t.nro, t.id)))))),
 		       (SELECT count(*)::int FROM cutting_orders h
 		          WHERE h.terminado_at >= $2 AND coalesce(h.branch_id, (SELECT id FROM branches WHERE active ORDER BY sort_order LIMIT 1)) IS NOT DISTINCT FROM t.sucursal)
 		FROM taller t WHERE t.id::text = ANY($1)`, ids, ahora.Add(-diasDelRitmo*24*time.Hour))
@@ -105,4 +105,12 @@ func feriadoFijo(d time.Time) bool {
 		return true
 	}
 	return false
+}
+
+// numeroDelCorte es el número de CRT-12 como entero, para desempatar los
+// cortes que nacen en la misma venta (mismo created_at): sin eso la cola
+// los mostraba CRT-9, 10, 11, 12 y el día estimado salía por el orden de
+// los uuid (CRT-11 después que CRT-12).
+func numeroDelCorte(alias string) string {
+	return "coalesce(substring(" + alias + ".numero from '[0-9]+$')::int, 0)"
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -93,5 +94,48 @@ func TestDiaEstimadoSaltaFeriados(t *testing.T) {
 	// Pedido el 25/12 (feriado), el primero sale el 26.
 	if d, _ := DiaEstimado(0, 12, time.Date(2026, 12, 25, 13, 0, 0, 0, time.UTC)); d.Format("2006-01-02") != "2026-12-26" {
 		t.Errorf("desde el feriado: %v", d)
+	}
+}
+
+// Los cortes de una misma venta nacen con el mismo created_at: la cola y el
+// día estimado los ordenan por número (antes el estimado iba por el uuid y
+// CRT-11 salía después que CRT-12). Recorrido del taller del 1/1.
+func TestLosCortesDeUnaVentaVanPorNumero(t *testing.T) {
+	pool := pruebas.Base(t)
+	ctx := context.Background()
+	s := Nuevo(pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	var central string
+	if err := pool.QueryRow(ctx, `insert into branches (slug, name, sort_order) values ('central', 'Central', 0) returning id`).Scan(&central); err != nil {
+		t.Fatal(err)
+	}
+	ahora := time.Date(2027, 1, 4, 13, 0, 0, 0, time.UTC)
+	// Los uuid al revés del número, a propósito.
+	ids := map[string]string{"CRT-9": "f0000000-0000-4000-8000-000000000009", "CRT-10": "c0000000-0000-4000-8000-000000000010",
+		"CRT-11": "10000000-0000-4000-8000-000000000011", "CRT-12": "00000000-0000-4000-8000-000000000012"}
+	for _, n := range []string{"CRT-9", "CRT-10", "CRT-11", "CRT-12"} {
+		if _, err := pool.Exec(ctx, `insert into cutting_orders (id, numero, contacto_nombre, material_descripcion, estado, branch_id, created_at)
+			values ($1, $2, 'Carpintería Ruiz', 'Melamina 18', 'en-cola', $3, $4)`, ids[n], n, central, ahora.Add(-time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l, err := s.LugarEnLaCola(ctx, []string{ids["CRT-9"], ids["CRT-10"], ids["CRT-11"], ids["CRT-12"]}, ahora)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, n := range []string{"CRT-9", "CRT-10", "CRT-11", "CRT-12"} {
+		if l[ids[n]].Antes != i {
+			t.Errorf("%s tiene %d antes, quería %d", n, l[ids[n]].Antes, i)
+		}
+	}
+	lista, err := s.Listar(ctx, "", "en-cola")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var orden []string
+	for _, c := range lista {
+		orden = append(orden, c.Numero)
+	}
+	if strings.Join(orden, ",") != "CRT-9,CRT-10,CRT-11,CRT-12" {
+		t.Errorf("la cola: %v", orden)
 	}
 }

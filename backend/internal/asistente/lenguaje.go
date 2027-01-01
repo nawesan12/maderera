@@ -127,7 +127,7 @@ func Normalizar(texto string) string {
 // mismo que la de TypeScript (lib/asistente/lenguaje.ts) y que f_unaccent.
 var tipeos = map[string]string{
 	"melanina": "melamina", "melamida": "melamina", "melamna": "melamina", "melamin": "melamina",
-	"fenolco": "fenolico", "fenolito": "fenolico", "fenolic": "fenolico", "fenoliko": "fenolico", "fenoico": "fenolico",
+	"fenolco": "fenolico", "fenolito": "fenolico", "fenolic": "fenolico", "fenoliko": "fenolico", "fenoico": "fenolico", "fenolica": "fenolico", "fenolicas": "fenolicos",
 	"machinbre": "machimbre", "machiembre": "machimbre", "machimbr": "machimbre", "machimbe": "machimbre",
 	"durlok": "durlock", "durloc": "durlock", "durlog": "durlock", "durlo": "durlock",
 	"aglomerao": "aglomerado", "aglomerdo": "aglomerado", "terciao": "terciado", "fibrofacl": "fibrofacil",
@@ -165,11 +165,19 @@ func Corregir(normalizado string) string {
 			cambio = true
 		}
 	}
-	if !cambio {
-		return t
+	if cambio {
+		t = strings.Join(ps, " ")
 	}
-	return strings.Join(ps, " ")
+	// «Terciado fenólico» y «multilaminado fenólico» son el fenólico
+	// (recorrido del bot, 1/1/2027: decía «Fenólico no lo tenemos» y
+	// mostraba el terciado de pino).
+	if strings.Contains(t, " fenolic") {
+		t = reTerciadoFenolico.ReplaceAllString(t, "fenolico")
+	}
+	return t
 }
+
+var reTerciadoFenolico = regexp.MustCompile(`\b(?:terciado|terciados|multilaminado|multilaminados|compensado) fenolic[oa]s?\b`)
 
 type senal struct {
 	intencion Intencion
@@ -537,6 +545,11 @@ var (
 	reSinCanto  = regexp.MustCompile(`\bsin (tapa)?canto\b`)
 	// «canto en 1 lado», «canto 2 lados», «canto en 3 lados».
 	reCantoLados = regexp.MustCompile(`\bcanto (?:en |de )?(?:(1|un|uno|un solo)|(2|dos)|(3|tres)) (?:solo )?lados?\b`)
+	// «canto en los largos», «canto en los cortos», «canto en un largo»
+	// (recorrido del bot, 1/1/2027: «largos» quedaba en el material).
+	reCantoLargos  = regexp.MustCompile(`\bcantos? (?:en |de )?(?:los |ambos |los dos |2 |dos )?(?:lados )?largos\b`)
+	reCantoCortos  = regexp.MustCompile(`\bcantos? (?:en |de )?(?:los |ambos |los dos |2 |dos )?(?:lados )?(?:cortos|anchos)\b`)
+	reCantoUnLargo = regexp.MustCompile(`\bcantos? (?:en |de )?(?:un|1|uno) (?:solo )?(?:lado )?largo\b`)
 	// «4u», «6pz», «10unid»: la cantidad con la unidad pegada.
 	reCantidadPegada = regexp.MustCompile(`\b(\d{1,3})(?:u|un|unid|pz|pza|pzas|pzs|pc|pcs)\b`)
 	// «600 x 400 - 2»: la cantidad después de un guion (el «=» y los dos
@@ -544,7 +557,7 @@ var (
 	reMedidasEncadenadas = regexp.MustCompile(`\b\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\b`)
 	reCantidadConGuion   = regexp.MustCompile(`\b(\d{2,4})\s*x\s*(\d{2,4})\s+-\s*(\d{1,3})\b`)
 	reConVeta            = regexp.MustCompile(`\b(con|respetando|siguiendo|a) (la )?veta\b`)
-	reNoMaterial         = regexp.MustCompile(`^(x\d{1,3}|\d{1,3}x|piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|tapacanto|todo|todos|lado|lados|cuatro|unidades|sin|placa|placas|tablas?|tablitas?|tablones?|estantes?|repisas?|tapas?|laterales?|puertas?|puertitas?|frentes?|fondos?|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
+	reNoMaterial         = regexp.MustCompile(`^(x\d{1,3}|\d{1,3}x|piezas?|corte|cortes|cortar|cortame|cortan|corten|cortas|harian|harias|hacen|haces|serian|son|total|cantidad|despiece|canto|cantos|tapacanto|todo|todos|lado|lados|largos?|cortos?|anchos|ambos|cuatro|unidades|sin|placa|placas|tablas?|tablitas?|tablones?|estantes?|repisas?|tapas?|laterales?|puertas?|puertitas?|frentes?|fondos?|en|veta|respetando|siguiendo|cm|mm|centimetros?|milimetros?)$`)
 	// Las medidas en metros, «1,20 x 0,45»: se pasan a milímetros.
 	reDespieceEnMetros = regexp.MustCompile(`\b(\d)[.,](\d{1,3})\s*[x×]\s*(\d)[.,](\d{1,3})\b(?:\s*(?:m|mts|metros?)\b)?`)
 	// Las medidas en centímetros dichas, «60 x 40 cm».
@@ -664,7 +677,8 @@ func LeerDespiece(texto string) *Despiece {
 	}
 
 	todo := reTodoCanto.MatchString(t)
-	conCanto := todo || reConCanto.MatchString(t) || reCantoLados.MatchString(t)
+	largos, cortos, unLargo := reCantoLargos.MatchString(t), reCantoCortos.MatchString(t), reCantoUnLargo.MatchString(t)
+	conCanto := todo || reConCanto.MatchString(t) || reCantoLados.MatchString(t) || largos || cortos || unLargo
 	sin := reSinCanto.MatchString(t)
 	veta := reConVeta.MatchString(t)
 
@@ -679,6 +693,18 @@ func LeerDespiece(texto string) *Despiece {
 		}
 		if todo && !sin {
 			p.CantoAncho = 2
+		}
+		if !todo && !sin && (largos || cortos || unLargo) {
+			p.CantoLargo, p.CantoAncho = 0, 0
+			if largos {
+				p.CantoLargo = 2
+			}
+			if unLargo {
+				p.CantoLargo = 1
+			}
+			if cortos {
+				p.CantoAncho = 2
+			}
 		}
 		if g := reCantoLados.FindStringSubmatch(t); g != nil && !sin {
 			switch {

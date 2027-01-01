@@ -3,6 +3,7 @@ package whatsapp
 import (
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -42,11 +43,14 @@ func sinAgradecimiento(texto string) string {
 // rePersona: pidió hablar con alguien. Gana sobre todo lo demás: «quiero
 // hablar con una persona por un mueble a medida» no es la pregunta por el
 // corte, y «persona, es un reclamo» es la persona.
-var rePersona = regexp.MustCompile(`\b(persona|personas|humano|humana|hablar con|con alguien|hay alguien|asesor|asesora|asesoramiento|asesorar|asesoren|asesorame|atencion al cliente|vendedor|vendedora|que me llamen|llamame|llamenme|bot|robot|chatbot|contestador|(?:pasa|pasame|pasas|comunica|comunicame|comunicas) con|(?:el|la) (?:duen[oa]|encargad[oa]|gerente|jefe|jefa)|(?:sos|es|eres|estas|esta|me (?:esta|estas) contestando|contestando|contesta|habla|hablando|hablo) (?:con )?(?:una |un |la )?(?:maquina|robot|inteligencia artificial|ia|contestador)|respuesta automatica)\b`)
+var rePersona = regexp.MustCompile(`\b(persona|personas|humano|humana|hablar con|con alguien|hay alguien|asesor|asesora|asesoramiento|asesorar|asesoren|asesorame|atencion al cliente|vendedor|vendedora|que me llamen|llamame|llamenme|me llamas|me llaman|me (?:podes|pueden|puede|podrian|podrias) llamar|bot|robot|chatbot|contestador|(?:pasa|pasame|pasas|comunica|comunicame|comunicas) con|(?:el|la) (?:duen[oa]|encargad[oa]|gerente|jefe|jefa)|(?:sos|es|eres|estas|esta|me (?:esta|estas) contestando|contestando|contesta|habla|hablando|hablo) (?:con )?(?:una |un |la )?(?:maquina|robot|inteligencia artificial|ia|contestador)|respuesta automatica)\b`)
 
 func pideUnaPersona(texto string) bool {
 	return rePersona.MatchString(asistente.Corregir(asistente.Normalizar(texto)))
 }
+
+// reListaDePrecios: pide la lista entera, no el precio de algo.
+var reListaDePrecios = regexp.MustCompile(`\b(?:lista|listado|listita) de precios?\b|\blista (?:con|de) (?:los|todos los) precios\b|\btodos los precios\b`)
 
 // reEsUnBot: pregunta si le contesta una máquina («¿sos un bot?»). Se le
 // contesta la verdad, sin pasarlo (charla en vivo, 21/12/2026): si quiere
@@ -58,7 +62,9 @@ var (
 
 func preguntaSiEsBot(texto string) bool {
 	t := asistente.Corregir(asistente.Normalizar(texto))
-	return reEsUnBot.MatchString(t) && !reQuiereAAlguien.MatchString(t)
+	// «Sos una máquina de mierda» no pregunta: es un insulto, y no se
+	// contesta (recorrido del bot, 1/1/2027).
+	return reEsUnBot.MatchString(t) && !reQuiereAAlguien.MatchString(t) && !reInsulto.MatchString(t)
 }
 
 var (
@@ -249,13 +255,34 @@ func empiezaConSaludo(texto string) bool {
 }
 
 // reFraccion: pidió una parte de la placa.
-var reFraccion = regexp.MustCompile(`\b(?:(media|mitad de|1/2)\s+(?:de\s+)?(?:una\s+)?placa|(1/3|2/3|1/4|3/4)\s+(?:de\s+)?(?:una\s+)?placa|(un tercio|dos tercios|un cuarto|tres cuartos|una mitad))\b`)
+// Sin «placa» también vale si lo que sigue es una placa: «2/3 de melamina»,
+// «medio fenólico», «media de aglomerado», «la quiero a la mitad»
+// (recorrido del bot, 1/1/2027: se cotizaba la entera sin avisar). «El de
+// media» sola sigue siendo 1/2" (tirantes, machimbre).
+// «2 medias placas», «3 tercios de MDF», «2 cuartos de melamina»: tantas
+// partes (con el número, la cantidad). «Dos tercios» y «tres cuartos» en
+// letras son una parte de 2/3 o 3/4; el precio da lo mismo.
+var reFraccion = regexp.MustCompile(`\b(?:(media|medias|medio|medios|mitad de|la mitad de|1/2)\s+(?:de\s+)?(?:una\s+|la\s+|el\s+)?(?:placas?|` + placasDeLaFraccion + `)|(1/3|2/3|1/4|3/4)\s+(?:de\s+)?(?:una\s+|la\s+|el\s+)?(?:placas?|` + placasDeLaFraccion + `)|(un tercio|dos tercios|un cuarto|tres cuartos|una mitad|(?:a|por) (?:la )?mitad|al medio)|(tercios|cuartos)\s+(?:de\s+)?(?:placas?|` + placasDeLaFraccion + `))\b`)
+
+const placasDeLaFraccion = `melamina|mdf|fenolico|aglomerado|terciado|osb|enchapado|multilaminado|fibrofacil|tablero|hoja`
 
 // fraccionPedida es la parte de la placa que pidió («1/2», «1/3», «2/3»,
 // «1/4», «3/4»), o vacío.
 func fraccionPedida(texto string) string {
-	g := reFraccion.FindStringSubmatch(asistente.Normalizar(texto))
-	if g == nil {
+	t := asistente.Normalizar(texto)
+	loc := reFraccion.FindStringSubmatchIndex(t)
+	if loc == nil {
+		return ""
+	}
+	g := make([]string, len(loc)/2)
+	for i := range g {
+		if loc[2*i] >= 0 {
+			g[i] = t[loc[2*i]:loc[2*i+1]]
+		}
+	}
+	// «3 placas y media de MDF»: tres enteras y una media, lo arma el
+	// carrito (reYMedia); no son tres medias.
+	if g[1] != "" && strings.HasSuffix(strings.TrimRight(t[:loc[0]], " "), " y") {
 		return ""
 	}
 	switch {
@@ -264,8 +291,51 @@ func fraccionPedida(texto string) string {
 	case g[2] != "":
 		return g[2]
 	}
-	return map[string]string{"un tercio": "1/3", "dos tercios": "2/3", "un cuarto": "1/4", "tres cuartos": "3/4", "una mitad": "1/2"}[g[3]]
+	switch g[4] {
+	case "tercios":
+		return "1/3"
+	case "cuartos":
+		return "1/4"
+	}
+	if f, ok := map[string]string{"un tercio": "1/3", "dos tercios": "2/3", "un cuarto": "1/4", "tres cuartos": "3/4"}[g[3]]; ok {
+		return f
+	}
+	// «una mitad», «a la mitad», «por la mitad», «al medio».
+	return "1/2"
 }
+
+// reFraccionEnNumeros: «3/4 de melamina», «1/3 placa de MDF».
+var reFraccionEnNumeros = regexp.MustCompile(`\b[123]/[234](\s+(?:de\s+)?(?:una\s+|la\s+|el\s+)?(?:placas?|` + placasDeLaFraccion + `)\b)`)
+
+// sinFraccionEnNumeros saca la parte dicha con números antes de buscar: el
+// «3» de «3/4 de melamina blanca 18» se leía como espesor y anotaba MDF de
+// 3 mm (recorrido del bot, 1/1/2027). La parte ya la lee fraccionPedida.
+func sinFraccionEnNumeros(texto string) string {
+	t := asistente.Normalizar(texto)
+	if !reFraccionEnNumeros.MatchString(t) {
+		return texto
+	}
+	return strings.TrimSpace(reFraccionEnNumeros.ReplaceAllString(t, "$1"))
+}
+
+// sinLaFraccion es el texto sin la parte pedida ni «placa»: lo que queda
+// dice si nombró otro producto («y media de MDF?») o es la misma.
+func sinLaFraccion(texto string) string {
+	t := asistente.Normalizar(texto)
+	if loc := reFraccion.FindStringIndex(t); loc != nil {
+		// Si la fracción nombra el material («media de MDF»), queda.
+		m := t[loc[0]:loc[1]]
+		if !reFraccionConMaterial.MatchString(m) {
+			t = t[:loc[0]] + " " + t[loc[1]:]
+		}
+	}
+	return rePalabraPlaca.ReplaceAllString(t, " ")
+}
+
+var (
+	reFraccionConMaterial = regexp.MustCompile(`\b(` + placasDeLaFraccion + `)$`)
+	rePalabraPlaca        = regexp.MustCompile(`\b(placas?|hojas?)\b`)
+)
 
 // pareceEleccion: con una medida esperando, lo que escribió parece la
 // respuesta («2,15», «el de 2x4», «la recta»), no otra charla.
@@ -922,4 +992,42 @@ func partirConsultas(texto string) []string {
 		antes += "?"
 	}
 	return []string{antes, despues}
+}
+
+// coloresDePlaca son los colores y maderas con que se piden las melaminas y
+// los enchapados.
+var coloresDePlaca = []string{"gris", "grafito", "nogal", "wengue", "cerezo", "peral", "roble", "negra", "negro", "blanca", "blanco",
+	"marron", "tabaco", "almendra", "caoba", "teka", "teca", "olmo", "fresno", "cedro", "paraiso", "lenga", "guatambu", "petiribi", "tilo", "arce"}
+
+// colorQueFalta es el color que nombró y que no tiene ninguno de los
+// productos que se van a mostrar; vacío si no nombró color o si hay.
+func colorQueFalta(texto string, ps []ProductoBot) string {
+	// Solo entre melaminas y enchapados: el fenólico «negro» es el film.
+	deColor := false
+	for _, p := range ps {
+		n := asistente.Normalizar(p.Nombre)
+		deColor = deColor || strings.HasPrefix(n, "melamina") || strings.HasPrefix(n, "enchapado")
+	}
+	if !deColor {
+		return ""
+	}
+	for _, w := range strings.Fields(asistente.Corregir(asistente.Normalizar(texto))) {
+		w = strings.Trim(w, "?!.,")
+		if !slices.Contains(coloresDePlaca, w) {
+			continue
+		}
+		raiz := strings.TrimRight(w, "oa")
+		esta := false
+		for _, p := range ps {
+			for _, x := range strings.Fields(asistente.Normalizar(p.Nombre + " " + strings.Join(p.Medidas, " "))) {
+				if strings.TrimRight(x, "oa") == raiz {
+					esta = true
+				}
+			}
+		}
+		if !esta {
+			return w
+		}
+	}
+	return ""
 }

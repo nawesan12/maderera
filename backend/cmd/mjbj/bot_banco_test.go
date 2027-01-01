@@ -693,7 +693,22 @@ func revisarDelBanco(e turnoDelBanco, texto string, cuantos int, derivada bool, 
 		}
 	}
 	if e.Item != nil && presupuestos > 0 {
-		fr := map[string]string{"1/2": "media_largo", "1/3": "1/3-largo", "3/4": "3/4-largo", "": ""}[e.Item.Fraccion]
+		// La parte, en el sentido que dice la descripción esperada (a lo
+		// largo, salvo «al ancho» o «en cruz»).
+		fr := ""
+		if f := e.Item.Fraccion; f != "" {
+			sentido := "-largo"
+			switch {
+			case strings.Contains(e.Item.Descripcion, "al ancho"):
+				sentido = "-ancho"
+			case strings.Contains(e.Item.Descripcion, "en cruz"):
+				sentido = "-cruz"
+			}
+			fr = f + sentido
+			if f == "1/2" {
+				fr = "media" + strings.Replace(sentido, "-", "_", 1)
+			}
+		}
 		if !strings.Contains(descripcion, e.Item.Descripcion) || cantidad != e.Item.Cantidad || presentacion != fr {
 			mal = append(mal, fmt.Sprintf("presupuesto de %q × %v (%q), quería %+v", descripcion, cantidad, presentacion, *e.Item))
 		}

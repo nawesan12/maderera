@@ -459,6 +459,12 @@ func (s *Servicio) contestarTurno(ctx context.Context, convID, waJid string, est
 		if noSalio != nil {
 			motivo, razon = MotivoNoSalio(noSalio), ""
 		}
+		// «Quiero hablar con una persona», una foto: sin motivo la bandeja no
+		// decía nada y había que abrir la charla (recorrido del bot,
+		// 1/1/2027). Va la razón corta.
+		if motivo == "" && razon != "" && razon != razonOtra {
+			motivo = strings.ToUpper(razon[:1]) + razon[1:] + "."
+		}
 		// Con el número humano, el pase lleva el enlace (derivar): la charla
 		// sigue en el otro teléfono.
 		der := derivacionDelBot{convID: convID, motivo: motivo, razon: razon, via: viaPanel}

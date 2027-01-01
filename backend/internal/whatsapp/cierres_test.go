@@ -81,7 +81,9 @@ func TestElBotConHorarioReducido(t *testing.T) {
 	if abiertoEn(tarde, ss) {
 		t.Error("a las 14 del 24 está cerrado")
 	}
-	if p := proximaAperturaEn(tarde, ss); p != "mañana a las 8" && p != "el viernes a las 8" {
+	// El 25 es feriado fijo: abre el sábado (recorrido del bot, 1/1/2027;
+	// antes decía «mañana a las 8», en Navidad).
+	if p := proximaAperturaEn(tarde, ss); p != "el sábado a las 8" {
 		t.Errorf("próxima apertura: %q", p)
 	}
 	if a := avisoDeCierre(time.Date(2026, 12, 21, 9, 0, 0, 0, argentina), ss); a != "El jueves 24/12 abrimos hasta las 13 por Nochebuena." {

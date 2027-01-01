@@ -14,6 +14,13 @@ func TestFraccionSinDecirPlaca(t *testing.T) {
 		"cortamela por la mitad":                 "1/2",
 		"media placa de mdf":                     "1/2",
 		"un tercio de fenolico":                  "1/3",
+		// En plural, con el número: tantas partes.
+		"2 medias placas de melamina blanca 18": "1/2",
+		"2 medias de fenolico 18":               "1/2",
+		"quiero 3 tercios de mdf de 15":         "1/3",
+		"2 cuartos de melamina blanca 18":       "1/4",
+		"dos tercios de placa de mdf":           "2/3",
+		"tres cuartos de melamina":              "3/4",
 		// No son partes de placa.
 		"quiero 3 placas y media de mdf de 18": "",
 		"tirante de media":                     "",

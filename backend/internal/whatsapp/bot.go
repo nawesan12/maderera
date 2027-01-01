@@ -485,6 +485,13 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	if esInsulto(texto) {
 		return RespuestaBot{Entendio: asistente.Gracias, Estado: est}
 	}
+	// «¿Me mandás la lista de precios?»: contestaba las zonas de envío (por
+	// «mandar»). No hay lista para mandar: el catálogo, o que diga qué
+	// necesita (recorrido del bot, 1/1/2027).
+	if reListaDePrecios.MatchString(asistente.Corregir(asistente.Normalizar(texto))) {
+		return RespuestaBot{Entendio: asistente.Precio, Estado: EstadoBot{Consulta: est.Consulta}, Saludo: empiezaConSaludo(texto),
+			Texto: "No tenemos una lista para mandar: los precios cambian seguido. Decime qué necesitás —producto, medida y cantidad— y te lo paso, o miralo en el catálogo:\n" + strings.TrimRight(d.Sitio, "/") + "/catalogo"}
+	}
 	// Mandó el corte que armó en el sitio: no se le pide el despiece de nuevo.
 	if tok := tokenDeCorteEnTexto(texto); tok != "" {
 		return RespuestaBot{Entendio: asistente.ArmarCorte, CorteArmado: tok, Estado: EstadoBot{Consulta: est.Consulta},
@@ -585,7 +592,7 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 	// También después de un presupuesto, si sigue con «y …»: «y la negra?».
 	precioEnContexto := est.Pendiente != nil || est.Eligiendo || est.PidioPrecio ||
 		(est.Ultimo != nil && reYSigue.MatchString(asistente.Normalizar(texto)))
-	consulta := asistente.ConContexto(texto, est.Consulta)
+	consulta := asistente.ConContexto(sinFraccionEnNumeros(texto), est.Consulta)
 	e := asistente.Entender(consulta)
 	corregirIntencion(&e, texto)
 	r := RespuestaBot{Entendio: e.Intencion, Estado: EstadoBot{Consulta: est.Consulta, PidioPrecio: est.PidioPrecio}, Saludo: empiezaConSaludo(texto)}
@@ -959,6 +966,13 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			}
 		}
 		r.Texto = listarProductos(ps, sitio, d.StockVisible)
+		if c := colorQueFalta(texto, ps); c != "" {
+			// «¿Tienen melamina gris?»: se dice que gris no hay, antes que
+			// mostrar las otras como si fueran lo pedido (recorrido del bot,
+			// 1/1/2027).
+			r.Texto = noLoTenemos(buscar, e.Rubro, e.Medida.EspesorMm, ps, sitio, d.StockVisible, false)
+			r.Estado.Visto, r.Estado.VistoAntes = nil, nil
+		}
 		if nota != "" {
 			r.Texto += "\n\n" + nota
 		}
@@ -1175,11 +1189,18 @@ func medidaSuelta(texto string) asistente.Medida {
 // Las unidades dichas se separan del uno por defecto porque «10 tirantes» de
 // algo que se vende por metro no son 10 metros. Las medidas se borran antes:
 // el «1.830» de «1.830x2.600» no es una cantidad.
+var reUnaYMedia = regexp.MustCompile(`\buna\s+(?:placa\s+)?y\s+media\b`)
+
 func cantidadPedida(texto string, e asistente.Entendido) (float64, string) {
 	if e.Cantidad != nil && e.Cantidad.Valor > 0 {
 		return e.Cantidad.Valor, e.Cantidad.Unidad
 	}
 	t := asistente.SinMedidas(asistente.Normalizar(texto))
+	// «Una placa y media»: una entera (la media la suma el carrito, como en
+	// «3 placas y media»). Sin esto no había cantidad y salía la lista.
+	if reUnaYMedia.MatchString(t) {
+		return 1, "u"
+	}
 	if g := reCantidad.FindStringSubmatch(t); g != nil {
 		if n := asistente.Numero(g[1]); n > 0 {
 			return n, "u"

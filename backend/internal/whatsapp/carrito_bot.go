@@ -380,7 +380,7 @@ func renglonAlCarrito(f FuenteDelSimulador, d DatosBot, texto string) (ItemCarri
 }
 
 // reYMedia: «3 placas y media», «dos y media de MDF».
-var reYMedia = regexp.MustCompile(`\b\d{1,3}\s+(?:placas?\s+)?y\s+media\b`)
+var reYMedia = regexp.MustCompile(`\b(?:\d{1,3}|una)\s+(?:placas?\s+)?y\s+media\b`)
 
 var reCantidadDelRenglon = regexp.MustCompile(`^(?:y\s+|mas\s+)?(\d{1,3})\s+(?:de|del)\b`)
 
@@ -630,6 +630,30 @@ func responderCarrito(f FuenteDelSimulador, texto string, c *CarritoBot, est Est
 			}
 		}
 	}
+	// «y una media también»: media placa de lo último que se anotó
+	// (recorrido del bot, 1/1/2027: se perdía). Si ese producto no se vende
+	// por la mitad, lo ve una persona.
+	if g := reYUnaMedia.FindStringSubmatch(t); g != nil && !esperaOtra {
+		if k := c.Ultimo; k >= 0 && k < len(c.Items) && c.Items[k].Presentacion == "" {
+			it := c.Items[k]
+			q := it.Pedido
+			q.Fraccion, q.Cantidad, q.Unidad = "1/2", numeroDicho(g[1]), "u"
+			q.Texto = "media placa"
+			if fi := f.Ficha(it.Slug); fi != nil {
+				dec := decidirPresupuesto(*fi, q)
+				media, ok := itemDeLaDecision(q, dec)
+				if !ok || media.Presentacion == "" {
+					return respuestaCarrito{accion: carritoPersona, motivo: "Pidió media placa de " + it.Descripcion + " y no salió sola." + nombreDelMotivo(dec)}
+				}
+				if !c.cabe(media) {
+					return respuestaCarrito{accion: carritoPersona, motivo: motivoDelTope(media)}
+				}
+				quedo := c.sumar(media)
+				c.Paso = ""
+				return respuestaCarrito{accion: carritoContesta, texto: "Anotado: *" + quedo.renglon() + "* (" + importe(quedo.subtotal()) + ").", pie: true}
+			}
+		}
+	}
 	// «Sumale 2 más de OSB», «y 3 más», «otra más»: a lo que ya está.
 	if g := reMasDeLoMismo.FindStringSubmatch(t); g != nil && !pregunta && (g[2] != "" || !esperaOtra) {
 		if n := numeroDicho(g[1]); n > 0 {
@@ -699,6 +723,8 @@ func responderCarrito(f FuenteDelSimulador, texto string, c *CarritoBot, est Est
 }
 
 var (
+	// reYUnaMedia: «y una media», «y media también», «sumale 2 medias».
+	reYUnaMedia = regexp.MustCompile(`^(?:y|suma(?:me|le)?|agrega(?:me|le)?|anota(?:me|le)?|pone(?:me|le)?|mas)?\s*(una|1|dos|2|tres|3)\s+medias?(?:\s+placas?)?(?:\s+(?:tambien|mas|de esa|de esas|de la misma))?$`)
 	// reUnosDe: «uno de los tirantes», «2 del MDF», «una de la melamina».
 	reUnosDe = regexp.MustCompile(`^(\d{1,3}|un|una|uno|dos|tres|cuatro|cinco)\s+(?:de\s+(?:los|las|el|la)|del|de|al|a\s+(?:la|los|las))\s+(.+)$`)
 	// reMasDeLoMismo: «sumale 2 más de OSB», «y 3 más», «otra más».

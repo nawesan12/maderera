@@ -11,7 +11,7 @@ para: admin
 
 4. Revisá los cambios. Lo que no está en el catálogo aparece aparte: tocá **Decir cuál es** y elegí el nuestro.
 
-5. Tocá **Aplicar N precios** y confirmá.
+5. Tocá **Aplicar N precios** y confirmá. La lista profesional sube en la misma proporción; lo que está en oferta no cambia.
 
 > Ojo: si algo quedó mal, **Deshacer la lista** vuelve los precios y los costos a como estaban.
 

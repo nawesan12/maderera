@@ -1,6 +1,9 @@
 package whatsapp
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // Recorrido del bot, 1/1/2027: las partes de la placa como las escribe la
 // gente, sin decir «placa», y el sentido del corte.
@@ -49,6 +52,27 @@ func TestSentidoDeLaFraccion(t *testing.T) {
 		p := presentacionDeFraccion(c.f, c.texto)
 		if p == nil || *p != c.quiere {
 			t.Errorf("presentacionDeFraccion(%q, %q) = %v, quería %q", c.f, c.texto, p, c.quiere)
+		}
+	}
+}
+
+// Un feriado nacional de fecha fija cierra aunque no esté cargado en
+// «Cierres y feriados»: la madrugada del 1/1 no abre «hoy a las 8».
+func TestFeriadoFijoCierra(t *testing.T) {
+	ss := append([]Sucursal(nil), Sucursales...)
+	for _, c := range []struct {
+		ahora  time.Time
+		quiere string
+	}{
+		{time.Date(2027, 1, 1, 2, 56, 0, 0, argentina), "mañana a las 8"},
+		{time.Date(2026, 12, 8, 10, 0, 0, 0, argentina), "mañana a las 8"},
+		{time.Date(2026, 12, 24, 20, 0, 0, 0, argentina), "el sábado a las 8"},
+	} {
+		if abiertoEn(c.ahora, ss) {
+			t.Errorf("%v: abierto un feriado", c.ahora)
+		}
+		if got := proximaAperturaEn(c.ahora, ss); got != c.quiere {
+			t.Errorf("%v: %q, quería %q", c.ahora, got, c.quiere)
 		}
 	}
 }

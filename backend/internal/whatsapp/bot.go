@@ -661,7 +661,11 @@ func Responder(texto string, est EstadoBot, d DatosBot, conBusqueda bool) Respue
 			r.Texto = fechas + "\n\n" + r.Texto
 		} else if dia := respuestaDelDiaEn(texto, ss); dia != "" {
 			r.Texto = dia + "\n\n" + r.Texto
-		} else if dia := respuestaDeManana(texto, d.Ahora, ss); dia != "" && !cierranTodasEl(manana, ss) {
+		} else if dia := respuestaDeManana(texto, d.Ahora, ss); dia != "" && esFeriadoFijo(manana) && !cierranTodasEl(manana, ss) {
+			// «¿Mañana abren?» la víspera de Navidad: decía «de lunes a
+			// viernes abrimos de 8 a 16» (recorrido del bot, 1/1/2027).
+			r.Texto = "Mañana, " + strings.TrimPrefix(fechaDicha(manana), "el ") + ", es feriado: los feriados cerramos.\n\n" + r.Texto
+		} else if dia != "" && !cierranTodasEl(manana, ss) {
 			// Mañana cerramos por un cierre cargado: lo dice el aviso del
 			// cierre, no «de lunes a viernes abrimos de 8 a 16».
 			r.Texto = dia + "\n\n" + r.Texto

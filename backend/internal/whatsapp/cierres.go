@@ -59,7 +59,15 @@ func horarioDelDia(s Sucursal, dia time.Time) (int, int, bool) {
 		return 0, 0, false
 	}
 	desde, hasta, ok := delDia(horarioDe(s), dia.In(argentina).Weekday())
-	if r, reducido := reducidoEl(s, dia); ok && reducido && r.CierraA < hasta {
+	r, reducido := reducidoEl(s, dia)
+	// Un feriado nacional de fecha fija cierra, como dice «¿atienden los
+	// feriados?», salvo que se haya cargado un horario para ese día
+	// (recorrido del bot, 1/1/2027: a la madrugada del 1/1 decía «abrimos
+	// hoy a las 8»).
+	if esFeriadoFijo(diaAca(dia)) && !reducido {
+		return 0, 0, false
+	}
+	if ok && reducido && r.CierraA < hasta {
 		hasta = r.CierraA
 		if hasta <= desde {
 			return 0, 0, false

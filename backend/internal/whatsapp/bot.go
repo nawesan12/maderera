@@ -1970,6 +1970,12 @@ func JuntarRespuestas(rs []RespuestaBot, textos, extra []string, est EstadoBot, 
 		t.Derivar = true
 	}
 	if t.Derivar {
+		// «Una persona lo revisa y te confirma por acá» (el CUIT) y, abajo,
+		// «escribile acá» con el enlace: se contradicen. Con el pase va el
+		// enlace solo (recorrido del bot, 1/1/2027).
+		for i := range t.Partes {
+			t.Partes[i] = strings.Replace(t.Partes[i], " Una persona lo revisa y te confirma por acá.", "", 1)
+		}
 		// El pase se arma de nuevo con todo lo que escribió; el cómo (el del
 		// cupón) se conserva.
 		t.Partes = append(t.Partes, derivar(RespuestaBot{AlDerivar: alDerivar, Motivo: motivo}, d, strings.Join(textos, "\n")).Texto)

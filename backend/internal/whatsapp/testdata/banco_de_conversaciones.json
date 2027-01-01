@@ -755,6 +755,7 @@
     {"id": "uno-87", "turnos": [{"mensajes": ["envian moldava a cordoba?"], "espera": "contesta", "contiene": ["todo el país"]}]},
     {"id": "uno-88", "turnos": [{"mensajes": ["necesito 4 placas de melamina blanca 18", "perdon, eran 5"], "espera": "carrito", "item": {"descripcion": "Melamina Blanca 2750 x 1830 — 18mm", "cantidad": 5}}]},
     {"id": "uno-89", "turnos": [{"mensajes": ["necesito 2 medias de melamina negra"], "espera": "carrito", "item": {"descripcion": "Melamina Negra 2750 x 1830 — 18mm — Media placa", "cantidad": 2, "fraccion": "1/2"}, "contiene": ["$ 115.000"]}]},
-    {"id": "uno-90", "turnos": [{"mensajes": ["una media de melamina roble y una entera de melamina blanca 18"], "espera": "presupuesto"}]}
+    {"id": "uno-90", "turnos": [{"mensajes": ["una media de melamina roble y una entera de melamina blanca 18"], "espera": "presupuesto"}]},
+    {"id": "uno-91", "nota": "El CUIT y un reclamo en la misma ráfaga: pasa a una persona con el enlace, sin «una persona lo revisa y te confirma por acá» arriba.", "turnos": [{"mensajes": ["necesito factura A, cuit 20314567898", "el pedido que me llego vino con una placa rota"], "espera": "deriva", "contiene": ["20-31456789-8", "Lamento"], "noContiene": ["te confirma por acá"]}]}
   ]
 }

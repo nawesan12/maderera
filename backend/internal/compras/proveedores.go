@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -641,8 +642,10 @@ func (s *Servicio) GuardarConvenios(ctx context.Context, ses *auth.Sesion, id, c
 func revisarCuitYCbu(f *FichaProveedor, cuitAntes, cbuAntes string) error {
 	errores := map[string]string{}
 	if f.Cuit != nil && cuit.SoloDigitos(*f.Cuit) != cuit.SoloDigitos(cuitAntes) {
-		if !cuit.Valido(*f.Cuit) {
-			errores["cuit"] = "Revisá el CUIT: son 11 números y el último no coincide."
+		if n := len(cuit.SoloDigitos(*f.Cuit)); n != 11 {
+			errores["cuit"] = "El CUIT tiene 11 números y escribiste " + strconv.Itoa(n) + "."
+		} else if !cuit.Valido(*f.Cuit) {
+			errores["cuit"] = "Revisá el CUIT: el último número no coincide con los demás."
 		} else {
 			largo := cuit.FormatearLargo(*f.Cuit)
 			f.Cuit = &largo
@@ -650,8 +653,10 @@ func revisarCuitYCbu(f *FichaProveedor, cuitAntes, cbuAntes string) error {
 	}
 	if f.Cbu != nil && cuit.SoloDigitos(*f.Cbu) != cuit.SoloDigitos(cbuAntes) {
 		d := cuit.SoloDigitos(*f.Cbu)
-		if !CbuValido(d) {
-			errores["cbu"] = "Revisá el CBU: son 22 números."
+		if len(d) != 22 {
+			errores["cbu"] = "El CBU tiene 22 números y escribiste " + strconv.Itoa(len(d)) + "."
+		} else if !CbuValido(d) {
+			errores["cbu"] = "Revisá el CBU: algún número no coincide con los de control."
 		} else {
 			f.Cbu = &d
 		}

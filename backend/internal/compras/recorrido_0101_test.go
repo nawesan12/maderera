@@ -20,13 +20,16 @@ func TestElProveedorConCuitOCbuMalTipeado(t *testing.T) {
 		return pedir(t, adm, "POST", e.u+"proveedores", map[string]any{"nombre": "Maderas Misiones", "cuit": cuit, "cbu": cbu,
 			"condicionIva": "responsable_inscripto", "diasPago": 30})
 	}
-	if c, b := alta("30-71589632-1", ""); c != 422 || !strings.Contains(b, "Revisá el CUIT") {
+	if c, b := alta("30-71589632-1", ""); c != 422 || !strings.Contains(b, "Revisá el CUIT: el último número no coincide") {
 		t.Errorf("CUIT con el verificador mal: %d %s", c, b)
 	}
-	if c, b := alta("30715896326", "285059094009041813520"); c != 422 || !strings.Contains(b, "Revisá el CBU") {
+	if c, b := alta("30-7158963", ""); c != 422 || !strings.Contains(b, "El CUIT tiene 11 números y escribiste 9") {
+		t.Errorf("CUIT corto: %d %s", c, b)
+	}
+	if c, b := alta("30715896326", "285059094009041813520"); c != 422 || !strings.Contains(b, "El CBU tiene 22 números y escribiste 21") {
 		t.Errorf("CBU de 21 números: %d %s", c, b)
 	}
-	if c, b := alta("30715896326", "2850590940090418135209"); c != 422 || !strings.Contains(b, "Revisá el CBU") {
+	if c, b := alta("30715896326", "2850590940090418135209"); c != 422 || !strings.Contains(b, "Revisá el CBU: algún número no coincide") {
 		t.Errorf("CBU con el verificador mal: %d %s", c, b)
 	}
 	c, b := alta("30715896326", "2850 5909 4009 0418 1352 01")

@@ -35,7 +35,7 @@ func TestDeshacerListaDelProveedor(t *testing.T) {
 	if c, b := pedir(t, adm, "GET", u+"ultima?supplierId="+e.proveedor, nil); c != 200 || !strings.Contains(b, `"deshacibles":1`) || !strings.Contains(b, `"precios":1`) {
 		t.Fatalf("última: %d %s", c, b)
 	}
-	if c, b := pedir(t, adm, "POST", u+"deshacer", map[string]string{"supplierId": e.proveedor}); c != 200 || !strings.Contains(b, "1 precio volvió al anterior y los costos quedaron como estaban") {
+	if c, b := pedir(t, adm, "POST", u+"deshacer", map[string]string{"supplierId": e.proveedor}); c != 200 || !strings.Contains(b, "1 precio volvió al anterior y los costos volvieron a los de antes") {
 		t.Fatalf("deshacer: %d %s", c, b)
 	}
 	if n := e.numero(t, `select price::float8 from price_list_items where variant_id = $1`, e.placa); n != 28500 {
@@ -56,7 +56,7 @@ func TestDeshacerListaDelProveedor(t *testing.T) {
 		t.Fatalf("aplicar otra vez: %d %s", c, b)
 	}
 	_, _ = e.pool.Exec(ctx, `update price_list_items set price = 31000 where variant_id = $1`, e.placa)
-	if c, b := pedir(t, adm, "POST", u+"deshacer", map[string]string{"supplierId": e.proveedor}); c != 200 || !strings.Contains(b, "los costos quedaron como estaban") {
+	if c, b := pedir(t, adm, "POST", u+"deshacer", map[string]string{"supplierId": e.proveedor}); c != 200 || !strings.Contains(b, "los costos volvieron a los de antes") {
 		t.Fatalf("deshacer con corrección: %d %s", c, b)
 	}
 	if n := e.numero(t, `select price::float8 from price_list_items where variant_id = $1`, e.placa); n != 31000 {

@@ -135,11 +135,11 @@ func (s *Servicio) DeshacerLista(ctx context.Context, ses *auth.Sesion, proveedo
 	bitacora.Anotar(ctx, s.q, s.log, ses, sqlc.AccionAuditoriaEditar, "precio", proveedor,
 		"Deshizo la lista de "+nombre+": "+formato.Cuantos(vueltos, "precio", "precios")+volvio+" y "+strconv.Itoa(codigos)+" código"+sPlural(codigos)+" como estaba"+nPlural(codigos), nil)
 	if vueltos == 0 {
-		return "Listo: los costos quedaron como estaban.", nil
+		return "Listo: los costos volvieron a los de antes.", nil
 	}
 	m := "Listo: " + plural(vueltos, "precio", "precios") + volvio
 	if codigos > 0 {
-		m += " y los costos quedaron como estaban"
+		m += " y los costos volvieron a los de antes"
 	}
 	return m + ".", nil
 }

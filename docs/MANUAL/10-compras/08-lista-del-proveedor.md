@@ -9,7 +9,7 @@ para: admin
 
 3. Elegí qué columna es el código y cuál el precio, y tocá **Ver qué va a pasar**.
 
-4. Revisá los cambios. Lo que no está en el catálogo aparece aparte: tocá **Es…** para decir cuál es el nuestro.
+4. Revisá los cambios. Lo que no está en el catálogo aparece aparte: tocá **Decir cuál es** y elegí el nuestro.
 
 5. Tocá **Aplicar N precios** y confirmá.
 

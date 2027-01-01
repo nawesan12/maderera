@@ -130,6 +130,9 @@ type PlacaDelPlano struct {
 	Recortes      []Recorte       `json:"recortes"`
 	Aprovechado   float64         `json:"aprovechado"`
 	SeVendeEntera bool            `json:"seVendeEntera"`
+	// transversalPrimero: la placa se vendió en una fracción al ancho y la
+	// hoja la separa del resto con un corte transversal (en_la_fraccion.go).
+	transversalPrimero bool
 }
 
 // NoEntra es una pieza que no entra ni en una placa virgen.

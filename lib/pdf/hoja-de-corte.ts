@@ -18,7 +18,7 @@ import {
 } from "@/lib/pdf/hoja";
 import type { HojaDeCorte, OperacionDeCorte, PatronDeCorte } from "@/lib/cortes/tipos";
 import { formatearSierra } from "@/lib/cortes/sierra";
-import { deQuienEsElRecorte, queSeHaceConLaPlaca, sobraDelCliente, type QuienSeQueda } from "@/lib/cortes/de-quien";
+import { deQuienEsElRecorte, queSeHaceConLaPlaca, sobraDelCliente, sobraVuelveAlStock, type QuienSeQueda } from "@/lib/cortes/de-quien";
 
 /**
  * La hoja de corte para la seccionadora, en PDF.
@@ -148,7 +148,8 @@ function dibujarPatron(
   // solo lo que cae dentro de su fracción (recorrido del 29/12: la hoja de
   // la media placa decía «2600 × 220 · retal para el cliente», la tira
   // entera, y la mitad de esa tira vuelve al stock).
-  const deFraccion = Boolean(quien.fracciones && quien.fracciones[0] !== "entera" && !todo.sinCargo && !todo.placaDelCliente);
+  const deFraccion =
+    quien.fracciones && quien.fracciones[0] !== "entera" && !todo.sinCargo && !todo.placaDelCliente ? quien.fracciones[0] : null;
   const anchoUtil = A4.ancho - MARGEN * 2;
   let y = desde;
 
@@ -292,7 +293,8 @@ function dibujarOperacion(
   desde: number,
   hojaNueva: () => void,
   leerY: () => number,
-  deFraccion = false,
+  /** La fracción vendida de la placa, si se vendió en fracción. */
+  deFraccion: string | null = null,
 ): number {
   let y = desde;
   const necesita = 30 + op.pasos.length * RENGLON + op.tandas.length * 10;
@@ -386,7 +388,7 @@ function dibujarOperacion(
   });
 
   const sobra = op.sobra
-    ? `Queda: ${n(op.sobra.largo)} × ${n(op.sobra.ancho)} · ${op.sobra.tipo === "retal" ? (deFraccion ? "retal: del cliente si sale de su fracción" : patron.seVendeEntera ? "retal para el cliente" : "retal al stock") : "desperdicio"}`
+    ? `Queda: ${n(op.sobra.largo)} × ${n(op.sobra.ancho)} · ${op.sobra.tipo === "retal" ? (deFraccion ? (sobraVuelveAlStock(op, deFraccion) ? "vuelve al stock: es el resto de la placa" : "retal del cliente") : patron.seVendeEntera ? "retal para el cliente" : "retal al stock") : "desperdicio"}`
     : "Queda: nada, la última tira llega al borde";
   escribir(h, sobra, { x: MARGEN + mm(54), y: y + 4, tamano: 8.5, color: TINTA_SUAVE });
   return y - 12;

@@ -417,13 +417,28 @@ func (s *Servicio) RecibirDeLaOrden(ctx context.Context, ses *auth.Sesion, orden
 		}
 		// Un borrador abierto de la misma orden: se corrige ese, no se hace
 		// otro (dos borradores de lo mismo, confirmados, la recibían dos veces).
-		var abierto string
-		if err := tx.QueryRow(ctx, `SELECT coalesce(numero_remito, '') FROM goods_receipts WHERE purchase_order_id = $1 AND estado = 'borrador' LIMIT 1`,
-			ordenID).Scan(&abierto); err == nil {
-			if abierto != "" {
-				return fallo("Ya hay una recepción en borrador de esta orden (remito " + abierto + "): corregí esa.")
+		// Si el remito no choca, «Recibir» abre ese borrador en vez de frenar
+		// con un aviso: el del depósito tocaba «Recibir» otra vez y no podía
+		// llegar al borrador desde la orden (recorrido del 1/1).
+		var abierto, idAbierto string
+		if err := tx.QueryRow(ctx, `SELECT coalesce(numero_remito, ''), id FROM goods_receipts WHERE purchase_order_id = $1 AND estado = 'borrador' LIMIT 1`,
+			ordenID).Scan(&abierto, &idAbierto); err == nil {
+			r := trimJS(remito)
+			if r == "" || r == abierto {
+				recepcion = idAbierto
+				return nil
 			}
-			return fallo("Ya hay una recepción en borrador de esta orden: corregí esa.")
+			if abierto == "" {
+				if _, err := tx.Exec(ctx, `UPDATE goods_receipts SET numero_remito = $2 WHERE id = $1`, idAbierto, r); err != nil {
+					if strings.Contains(err.Error(), "goods_receipts_remito_idx") {
+						return fallo("Ya hay una recepción con ese remito para este proveedor.")
+					}
+					return err
+				}
+				recepcion = idAbierto
+				return nil
+			}
+			return fallo("Ya hay una recepción en borrador de esta orden (remito " + abierto + "): corregí esa.")
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}

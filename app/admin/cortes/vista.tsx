@@ -425,8 +425,10 @@ function TarjetaCorte({
             estado={corte.estado}
             urgente={corte.urgente}
             // La reposición sin cargo no cobra: termina con un toque, sin
-            // confirmar pasadas (mes simulado, M3S1-038).
-            pasadas={corte.sinCargo ? 0 : corte.pasadas}
+            // confirmar pasadas (mes simulado, M3S1-038). El corte de un
+            // pedido tampoco: las pasadas se cobraron en la venta y lo que
+            // escribía el operario no cambiaba nada (recorrido del 1/1).
+            pasadas={corte.sinCargo || corte.orderId ? 0 : corte.pasadas}
             pedidoId={corte.orderId ?? null}
             sinCargo={corte.sinCargo}
             compacto

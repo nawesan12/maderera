@@ -4244,3 +4244,39 @@ reusado, renovación rotativa, revocación), vista previa ajena, vieja o ya
 usada, el vendedor sin costos ni reportes, el contador sin B en reportes,
 sucursales, cheques, deudores y paquete; los cortes del reporte suman lo
 mismo entre sí y contra mes a mes, métricas, cierre y stock valorizado.
+
+## 1/1/2027: recorrido del bot de WhatsApp (rama `recorrido-bot-1-1`, sin migraciones)
+
+91 charlas nuevas en el banco (las «uno-»: la señora que pide precio, el
+carpintero con el despiece, Factura A con CUIT, horarios, audios y fotos,
+seguimiento, enojos, ráfagas, medias y tercios, Moldava, envíos, cuenta
+corriente), por `Responder` y por el webhook con la base de pruebas, y una
+API y un worker propios en modo demostración mandándole al webhook firmado.
+
+- **Plata:** «2 medias placas», «3 tercios», «2 cuartos» anotaban enteras
+  (cobraba $ 169.000 por $ 105.626); el «3» de «3/4 de melamina blanca 18»
+  se leía como espesor y anotaba MDF de 3 mm. Ahora son partes con el +25 %.
+- Las partes sin decir «placa» («2/3 de melamina», «medio fenólico», «media
+  de aglomerado», «a la mitad») cotizaban la entera; «en cruz» y «al ancho»
+  llevan su sentido; «¿y media placa?» después del presupuesto es la misma;
+  «una placa y media» y «y una media también» suman la media.
+- **Feriados fijos** cierran en el horario del día (antes solo en la
+  respuesta a una fecha): la madrugada del 1/1 decía «abrimos hoy a las 8» y
+  el 24/12 a la tarde, «mañana a las 8». `TestElBotConHorarioReducido`
+  afirmaba el error.
+- Ráfagas: lo anotado o el corte armado sacan la lista de antes, el «contame
+  qué necesitás» y el «pasame el despiece». Con el pase a una persona el CUIT
+  no promete «te confirma por acá».
+- «Terciado fenólico» es el fenólico; «canto en los largos / cortos / un
+  largo» se lee por lado y no queda en el material; «¿me llamás?» pasa a una
+  persona; «la lista de precios» contestaba las zonas de envío; «melamina
+  gris» sin gris lo dice; «¿qué llevo?» sin nada anotado no es «no lo
+  encontré»; «sos una máquina de mierda» pasa a una persona.
+
+Anduvo bien: horarios y sucursales, el carrito con Factura A y el retiro,
+el envío a Miramar a cotizar, derivaciones con motivo en la bandeja (reclamo,
+factura), fotos y documentos a una persona, tope y cambio de cantidades,
+cortes por ráfaga y por audio, Moldava al país, el pedido en preparación.
+Queda: «una media de roble y una entera de blanca» (sin decir «melamina»)
+no se entiende; el reintento de un audio en demostración tarda ~3 min en
+decir «no puedo escuchar audios».

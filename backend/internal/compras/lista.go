@@ -599,6 +599,16 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 			}
 			cambios = append(cambios, cambio{Sku: sku, Antes: anterior, Despues: precio})
 			precios++
+			// Las otras listas con precio propio (la profesional, la de
+			// mayoristas) suben en la misma proporción que la general: si
+			// no, su descuento se agrandaba con cada lista del proveedor.
+			// Lo que está en oferta no se toca: la oferta es a propósito.
+			if anterior != nil && jsmath.Numero(*anterior) > 0 {
+				if err := arrastrarOtrasListas(ctx, tx, f.VariantID, general, jsmath.Numero(precio)/jsmath.Numero(*anterior),
+					redondeo, motivo, lote, ses.UserID); err != nil {
+					return err
+				}
+			}
 		}
 		var cotizacion *string
 		if perfil.Cotizacion > 0 {
@@ -640,4 +650,49 @@ func uuidNuevo() string {
 	b[6] = b[6]&0x0f | 0x40
 	b[8] = b[8]&0x3f | 0x80
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
+}
+
+// arrastrarOtrasListas lleva los precios propios de las demás listas
+// activas de la variante por el mismo factor que cambió la general, con
+// su renglón en el historial bajo el mismo lote: así el deshacer los
+// vuelve junto con la general.
+func arrastrarOtrasListas(ctx context.Context, tx pgx.Tx, variante, general string, factor float64, redondeo, motivo, lote, usuario string) error {
+	rows, err := tx.Query(ctx, `SELECT i.price_list_id::text, i.price::text FROM price_list_items i
+		JOIN price_lists l ON l.id = i.price_list_id
+		WHERE i.variant_id = $1 AND i.price_list_id <> $2 AND l.active AND i.oferta_hasta IS NULL AND i.price > 0
+		FOR UPDATE OF i`, variante, general)
+	if err != nil {
+		return err
+	}
+	type item struct{ lista, precio string }
+	var items []item
+	for rows.Next() {
+		var it item
+		if err := rows.Scan(&it.lista, &it.precio); err != nil {
+			rows.Close()
+			return err
+		}
+		items = append(items, it)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, it := range items {
+		nuevo := jsmath.Fijo2(RedondearSugerido(jsmath.Numero(it.precio)*factor, redondeo))
+		if jsmath.Numero(nuevo) == jsmath.Numero(it.precio) {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE price_list_items SET price = $3::numeric, updated_at = now()
+			WHERE price_list_id = $1 AND variant_id = $2`, it.lista, variante, nuevo); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO price_history (variant_id, price_list_id, precio_anterior, precio_nuevo, origen, motivo, lote_id, created_by_user_id)
+			VALUES ($1, $2, $3::numeric, $4::numeric, 'importacion', $5, $6::uuid, $7)`,
+			variante, it.lista, it.precio, nuevo, motivo, lote, usuario); err != nil {
+			return err
+		}
+	}
+	return nil
 }

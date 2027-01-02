@@ -13,7 +13,7 @@ para: admin
 
 5. Revisá el aviso amarillo y tocá **Guardar el cierre**.
 
-6. Listo: el sitio lo avisa arriba, Sucursales lo muestra y el bot lo contesta.
+6. Listo: el sitio lo avisa arriba, Sucursales lo muestra y los cortes corren su día estimado.
 
 > Ojo: si al final abren, borrá el cierre con el tachito y todo vuelve al horario de siempre.
 

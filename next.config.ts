@@ -365,6 +365,13 @@ const nextConfig: NextConfig = {
      * nuevo y vuelve a pagar la transformación.
      */
     deviceSizes: [640, 828, 1200, 1920],
+    /*
+     * AVIF primero y WebP para el navegador que no lo lee (2/1/2027): el
+     * banner de la portada en el teléfono pesa alrededor de un tercio menos
+     * a la misma calidad, que con red floja es lo que tarda en verse. Cuesta
+     * codificarla la primera vez; después sale de la caché de 30 días.
+     */
+    formats: ["image/avif", "image/webp"],
     imageSizes: [96, 256, 384],
     // 60 para las fotos de fondo de los encabezados (van bajo un velo y
     // eran lo más pesado de la página en el teléfono); 75 para el resto.

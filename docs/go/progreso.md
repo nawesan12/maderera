@@ -4571,3 +4571,30 @@ sin errores 500 ni contraste bajo (axe) en claro y oscuro.
 
 Queda: el profesional ve la ficha sin IVA y el selector de /corte con IVA
 (sin decirlo); la portada pesa en red floja (banners).
+
+## 2/1/2027: el IVA del profesional y el peso de la portada (rama `pro-iva-portada-2-1`, sin migraciones)
+
+- **Una sola base para el profesional.** El criterio vigente es el de
+  `catalogo.Vista`: con lista propia o responsable inscripto, **sin IVA**
+  (número grande + «+ IVA», el final debajo); el resto, el final. Ahora lo
+  siguen también `/corte` (selector de placas, barra, cuenta con «Total sin
+  IVA» y «Con IVA»), el carrito (renglones «+ IVA», fila de IVA y «Total con
+  IVA»), el PDF del corte (`cortes.GrupoSinIva`, «TOTAL SIN IVA» y el total
+  con IVA en la nota) y el del presupuesto (`catalogo.VistaDeLaFicha`:
+  columnas «S/IVA»; con el neto discriminado y precios finales, «C/IVA»).
+  La ficha daba la placa del m² con IVA junto al m² sin IVA. Material a la
+  alícuota del producto (Go manda `alicuotaIva` en las placas cortables y en
+  el carrito), corte y canto al 21. **Lo que se cobra no cambió.** Textos
+  nuevos editables (`corte.precio.mas-iva`, `corte.cuenta.*-sin-iva`,
+  `carrito.iva`, `carrito.total-con-iva`…).
+- **Portada.** Solo el primer banner baja al cargar; los demás, terminada la
+  carga y de a uno (en la pista horizontal `loading="lazy"` no frenaba
+  nada). Con foto del celular, `<picture>` y precarga con `media` (la
+  primera diapositiva bajaba las dos); AVIF antes que WebP; la barra del
+  carrusel es una animación CSS (era un reloj de 50 ms). El panel sigue con
+  consultas de contenedor. Medido con Playwright, 375 px, DPR 3, 1,6 Mbps y
+  150 ms, `next build && next start`, tres banners: **1057 → 736 kB**
+  (imágenes 588 → 265), `load` 5,5 → 2,9 s, LCP 1,56 → 1,34 s.
+- **Queda:** el pie de todas las páginas dice «Precios finales con IVA
+  incluido · Ley 27.743» también al profesional; el checkout muestra el
+  total final (es lo que paga).

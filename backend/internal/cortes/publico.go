@@ -36,6 +36,9 @@ type PlacaCortable struct {
 	PrecioMediaPct      float64  `json:"precioMediaPct"`
 	PrecioPorPasada     float64  `json:"precioPorPasada"`
 	PrecioPorMetroCanto float64  `json:"precioPorMetroCanto"`
+	// AlicuotaIva es la del producto: con ella el profesional que ve los
+	// precios sin IVA (catalogo.Vista) ve el mismo neto que en la ficha.
+	AlicuotaIva float64 `json:"alicuotaIva"`
 	// HayStock: alguna disponible en alguna sucursal. Las que no, al final:
 	// el armador arrancaba con el Fenólico de 18, la única sin stock (mes
 	// simulado, M2S1-106).
@@ -53,7 +56,8 @@ func (s *Servicio) Placas(ctx context.Context, l catalogo.Lista) ([]PlacaCortabl
 	filas, err := s.pool.Query(ctx, `
 		SELECT pv.id::text, p.name, pv.label, pv.largo_mm, pv.ancho_mm, pv.color, c.name, p.forma_de_venta::text,
 		       p.precio_media_pct, coalesce(pp.price, round((pg.price * $3::numeric)::numeric, 2)), p.fracciones,
-		       EXISTS (SELECT 1 FROM inventory i WHERE i.variant_id = pv.id AND i.qty - coalesce(i.reservado, 0) > 0)
+		       EXISTS (SELECT 1 FROM inventory i WHERE i.variant_id = pv.id AND i.qty - coalesce(i.reservado, 0) > 0),
+		       coalesce(p.alicuota_iva, 21)::float8
 		FROM product_variants pv
 		JOIN products p ON p.id = pv.product_id
 		JOIN categories c ON c.id = p.category_id
@@ -73,7 +77,7 @@ func (s *Servicio) Placas(ctx context.Context, l catalogo.Lista) ([]PlacaCortabl
 		// Numérico: la media puede ser 62,5 (00479); leída como entero se rompía.
 		var pct jsmath.Num
 		var precio *jsmath.Num
-		if err := filas.Scan(&p.VariantID, &producto, &medida, &largo, &ancho, &p.Color, &categoria, &forma, &pct, &precio, &p.Fracciones, &p.HayStock); err != nil {
+		if err := filas.Scan(&p.VariantID, &producto, &medida, &largo, &ancho, &p.Color, &categoria, &forma, &pct, &precio, &p.Fracciones, &p.HayStock, &p.AlicuotaIva); err != nil {
 			return nil, err
 		}
 		if precio == nil || precio.F() <= 0 {

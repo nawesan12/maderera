@@ -257,6 +257,7 @@ components:
         notas: { type: string, nullable: true }
         slug: { type: string, nullable: true }
         imagen: { type: string, nullable: true }
+        alicuotaIva: { type: number, format: double, description: "La del producto (21 si es texto libre): el profesional ve el renglón sin IVA con la misma cuenta que la ficha" }
     CorteEnCarrito:
       type: object
       required: [id, variantId, material, placaLargoMm, placaAnchoMm, mitad, cantoDescripcion, piezas, placas, pasadas, total]
@@ -272,6 +273,7 @@ components:
         placas: { type: integer }
         pasadas: { type: integer }
         total: { type: number, format: double }
+        alicuotaIva: { type: number, format: double, description: "La de la placa: el corte se muestra sin IVA al profesional con la misma cuenta que /corte" }
     Carrito:
       type: object
       required: [id, items, cortes, cantidadItems, subtotal, conPrecioDesactualizado, ahorroPorVolumen, listaDiferenciada]

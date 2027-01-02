@@ -73,6 +73,7 @@ export default async function CarritoPage({
         }}
         esProfesional={profesional.aprobado}
         whatsapp={whatsapp}
+        vista={vista}
         textos={resolver(tx.t, CARRITO)}
         textosPedir={resolver(tx.t, PEDIR_PRESUPUESTO)}
       />

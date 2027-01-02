@@ -334,6 +334,10 @@ func diferencia(a, b string) (float64, error) {
 //   - resumen-cuenta (2/1/2027, recorrido del contador): la columna
 //     «Comprobante» pasa de 38 a 46 mm (y «Concepto» de 72 a 64) para que la
 //     nota de crédito de la devolución a la cuenta entre entera.
+//   - presupuesto (2/1/2027, el IVA del profesional): con el neto
+//     discriminado abajo, las columnas dicen «C/IVA» y el total «TOTAL CON
+//     IVA»; con la vista sin IVA del cliente (inscripto-sin-iva) los
+//     renglones van netos, «S/IVA», como los ve en la ficha.
 func TestActualizarGolden(t *testing.T) {
 	pedido := os.Getenv("PDF_ACTUALIZAR")
 	if pedido == "" {

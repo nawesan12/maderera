@@ -60,6 +60,21 @@ export function presentarComparado(
   alicuota: number,
   vista: VistaDePrecio,
 ): number {
-  if (vista === "neto") return desagregar(precioAnterior, alicuota).neto;
-  return redondear(precioAnterior);
+  return montoEnVista(precioAnterior, alicuota, vista);
+}
+
+/**
+ * Un importe final en la vista de quien mira: el neto para el gremio, el
+ * final para el público. Es el número grande de la ficha, y lo usan también
+ * el carrito y /corte para que el profesional vea la misma base en todos
+ * lados (2/1/2027: la ficha decía sin IVA y el selector de /corte con IVA).
+ */
+export function montoEnVista(precioFinal: number, alicuota: number, vista: VistaDePrecio): number {
+  if (vista === "neto") return desagregar(precioFinal, alicuota).neto;
+  return redondear(precioFinal);
+}
+
+/** Lo que falta sumarle al neto para llegar al final: el IVA de la línea. */
+export function ivaDe(precioFinal: number, alicuota: number): number {
+  return desagregar(precioFinal, alicuota).iva;
 }

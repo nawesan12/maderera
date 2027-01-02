@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"mjbj/internal/auth"
+	"mjbj/internal/catalogo"
 	"mjbj/internal/documentos"
 	"mjbj/internal/pdf"
 )
@@ -64,7 +65,16 @@ func (s *Servicio) PresupuestoPdf(ctx context.Context, p *FichaDePresupuesto) ([
 	if err != nil {
 		return nil, err
 	}
-	return pdf.Presupuesto(pdf.DatosPresupuesto{Presupuesto: PresupuestoParaPdf(p), Emisor: emisor, Banco: banco}, s.ahora())
+	// La misma base que ve el cliente en el sitio (catalogo.Vista): con lista
+	// propia o responsable inscripto, los renglones sin IVA y el IVA sumado
+	// al final. Sin ficha, el precio final de siempre.
+	vista := "final"
+	if p.CustomerID != nil {
+		if vista, err = catalogo.Nuevo(s.pool).VistaDeLaFicha(ctx, *p.CustomerID); err != nil {
+			return nil, err
+		}
+	}
+	return pdf.Presupuesto(pdf.DatosPresupuesto{Presupuesto: PresupuestoParaPdf(p), Emisor: emisor, Banco: banco, Vista: vista}, s.ahora())
 }
 
 // DuenoDeLaSesion es la ficha de la cuenta para la que actúa quien entró

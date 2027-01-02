@@ -421,7 +421,8 @@ func (s *Servicio) leer(ctx context.Context, db lector, id string, lista catalog
 	}
 	filas, err := db.Query(ctx, `
 		SELECT id::text, variant_id::text, material_descripcion, placa_largo_mm, placa_ancho_mm, mitad, canto_descripcion,
-		       piezas, placas, pasadas, total::text
+		       piezas, placas, pasadas, total::text,
+		       (SELECT p.alicuota_iva::float8 FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id = cart_cortes.variant_id)
 		FROM cart_cortes WHERE cart_id = $1 ORDER BY created_at ASC`, id)
 	if err != nil {
 		return Carrito{}, err
@@ -430,7 +431,7 @@ func (s *Servicio) leer(ctx context.Context, db lector, id string, lista catalog
 		var c FilaDeCorte
 		var largo, ancho, placas, pasadas int32
 		err := r.Scan(&c.ID, &c.VariantID, &c.MaterialDescripcion, &largo, &ancho, &c.Mitad, &c.CantoDescripcion,
-			&c.Piezas, &placas, &pasadas, &c.Total)
+			&c.Piezas, &placas, &pasadas, &c.Total, &c.AlicuotaIva)
 		c.PlacaLargoMm, c.PlacaAnchoMm, c.Placas, c.Pasadas = int(largo), int(ancho), int(placas), int(pasadas)
 		return c, err
 	})
@@ -443,7 +444,8 @@ func (s *Servicio) leer(ctx context.Context, db lector, id string, lista catalog
 		SELECT ci.id::text, ci.variant_id::text, ci.descripcion, ci.unidad, ci.cantidad::text, ci.precio_unitario::text,
 		       ci.origen, ci.notas, ci.presentacion, p.unit::text, p.forma_de_venta::text, p.precio_media_pct::float8, p.slug,
 		       p.category_id::text,
-		       coalesce(propia.price, round((general.price * $4::numeric)::numeric, 2))::text, coalesce(p.fracciones, '{}')
+		       coalesce(propia.price, round((general.price * $4::numeric)::numeric, 2))::text, coalesce(p.fracciones, '{}'),
+		       p.alicuota_iva::float8
 		FROM cart_items ci
 		LEFT JOIN product_variants v ON v.id = ci.variant_id
 		LEFT JOIN products p ON p.id = v.product_id
@@ -456,7 +458,7 @@ func (s *Servicio) leer(ctx context.Context, db lector, id string, lista catalog
 	items, err := pgx.CollectRows(filas, func(r pgx.CollectableRow) (FilaDelCarrito, error) {
 		var f FilaDelCarrito
 		return f, r.Scan(&f.ID, &f.VariantID, &f.Descripcion, &f.Unidad, &f.Cantidad, &f.PrecioUnitario, &f.Origen, &f.Notas,
-			&f.Presentacion, &f.Unit, &f.FormaDeVenta, &f.PrecioMediaPct, &f.Slug, &f.CategoryID, &f.PrecioActual, &f.Fracciones)
+			&f.Presentacion, &f.Unit, &f.FormaDeVenta, &f.PrecioMediaPct, &f.Slug, &f.CategoryID, &f.PrecioActual, &f.Fracciones, &f.AlicuotaIva)
 	})
 	if err != nil {
 		return Carrito{}, err

@@ -119,6 +119,8 @@ type FilaDelCarrito struct {
 	PrecioActual   *string  `json:"precioActual"`
 	// Las fracciones que vende el producto (products.fracciones).
 	Fracciones []string `json:"fracciones,omitempty"`
+	// AlicuotaIva del producto; nil en el texto libre (cae al 21).
+	AlicuotaIva *float64 `json:"alicuotaIva,omitempty"`
 }
 
 // FilaDeCorte es una fila de cart_cortes.
@@ -134,6 +136,8 @@ type FilaDeCorte struct {
 	Placas              int     `json:"placas"`
 	Pasadas             int     `json:"pasadas"`
 	Total               string  `json:"total"`
+	// AlicuotaIva de la placa; nil si ya no está en el catálogo (cae al 21).
+	AlicuotaIva *float64 `json:"alicuotaIva,omitempty"`
 }
 
 // ItemCarrito es un renglón del presupuesto en curso.
@@ -153,6 +157,10 @@ type ItemCarrito struct {
 	Notas              *string  `json:"notas"`
 	Slug               *string  `json:"slug"`
 	Imagen             *string  `json:"imagen"`
+	// AlicuotaIva es la del producto (21 en el texto libre). Solo para
+	// mostrar: el profesional ve el renglón sin IVA (catalogo.Vista) con la
+	// misma cuenta que la ficha. Lo que se cobra sigue siendo el final.
+	AlicuotaIva float64 `json:"alicuotaIva"`
 }
 
 // CorteEnCarrito es un corte a medida del carrito.
@@ -168,6 +176,8 @@ type CorteEnCarrito struct {
 	Placas           int     `json:"placas"`
 	Pasadas          int     `json:"pasadas"`
 	Total            float64 `json:"total"`
+	// AlicuotaIva es la de la placa (21 si no se encuentra), solo para mostrar.
+	AlicuotaIva float64 `json:"alicuotaIva"`
 }
 
 // Carrito es lo que devuelve obtenerCarrito.
@@ -185,6 +195,15 @@ type Carrito struct {
 // CarritoVacio es CARRITO_VACIO.
 func CarritoVacio() Carrito {
 	return Carrito{Items: []ItemCarrito{}, Cortes: []CorteEnCarrito{}}
+}
+
+// alicuotaOVeintiuno es la alícuota del producto, o el 21 de la línea de
+// texto libre (como el presupuesto en PDF).
+func alicuotaOVeintiuno(a *float64) float64 {
+	if a == nil || *a <= 0 {
+		return 21
+	}
+	return *a
 }
 
 func numero(s *string) *float64 {
@@ -247,6 +266,7 @@ func ArmarCarrito(id string, filas []FilaDelCarrito, cortes []FilaDeCorte, escal
 			ID: f.ID, VariantID: f.VariantID, Descripcion: f.Descripcion, Unidad: f.Unidad, Cantidad: cantidad,
 			Presentacion: pres, PrecioUnitario: precio, PrecioActual: actual, Descuento: descuento, PrecioSinDescuento: sin,
 			Subtotal: float64(base * cantidad), Origen: f.Origen, Notas: f.Notas, Slug: f.Slug,
+			AlicuotaIva: alicuotaOVeintiuno(f.AlicuotaIva),
 		})
 	}
 	for _, x := range cortes {
@@ -259,6 +279,7 @@ func ArmarCarrito(id string, filas []FilaDelCarrito, cortes []FilaDeCorte, escal
 			ID: x.ID, VariantID: x.VariantID, Material: x.MaterialDescripcion, PlacaLargoMm: x.PlacaLargoMm,
 			PlacaAnchoMm: x.PlacaAnchoMm, Mitad: mitad, CantoDescripcion: x.CantoDescripcion, Piezas: ContarPiezas(x.Piezas),
 			Placas: x.Placas, Pasadas: x.Pasadas, Total: jsmath.Numero(x.Total),
+			AlicuotaIva: alicuotaOVeintiuno(x.AlicuotaIva),
 		})
 	}
 	c.CantidadItems = len(c.Items) + len(c.Cortes)

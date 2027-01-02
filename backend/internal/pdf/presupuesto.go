@@ -68,6 +68,18 @@ type DatosPresupuesto struct {
 	Presupuesto PresupuestoCompleto  `json:"presupuesto"`
 	Emisor      *Emisor              `json:"emisor"`
 	Banco       *DatosParaTransferir `json:"banco"`
+	// Vista es la del cliente en el sitio (catalogo.VistaDeLaFicha): "neto"
+	// pone los renglones sin IVA, como los ve en la ficha, y el IVA se suma
+	// al final. Vacía o "final", el precio final con IVA de siempre.
+	Vista string `json:"vista,omitempty"`
+}
+
+// alicuotaDelItem es la del renglón, o el 21 del texto libre.
+func alicuotaDelItem(item ItemPresupuesto) float64 {
+	if item.AlicuotaIva != nil {
+		return jsmath.Numero(*item.AlicuotaIva)
+	}
+	return 21
 }
 
 var condicionesPresupuesto = map[string]string{
@@ -170,13 +182,32 @@ func Presupuesto(d DatosPresupuesto, _ time.Time) ([]byte, error) {
 	anchoTotal := Mm(32)
 	anchoDescripcion := colPrecio - anchoPrecio - Mm(2) - colDescripcion
 
+	// Con la vista sin IVA los renglones van netos y el encabezado lo dice;
+	// con el neto discriminado abajo, el final de los renglones también lo
+	// dice («PRECIO» sobre un final y «Neto gravado» debajo no se leía).
+	neto := d.Vista == "neto"
+	inscriptoOMono := p.ClienteCondicionIva == "responsable_inscripto" || p.ClienteCondicionIva == "monotributista"
+	discrimina := neto || inscriptoOMono
+	colPrecioTitulo, colTotalTitulo := "PRECIO", "TOTAL"
+	if neto {
+		colPrecioTitulo, colTotalTitulo = "PRECIO S/IVA", "TOTAL S/IVA"
+	} else if discrimina {
+		colPrecioTitulo, colTotalTitulo = "PRECIO C/IVA", "TOTAL C/IVA"
+	}
+	enVista := func(final float64, item ItemPresupuesto) float64 {
+		if !neto {
+			return final
+		}
+		return Desagregar(final, alicuotaDelItem(item)).Neto
+	}
+
 	encabezado := func(c float64) float64 {
 		cab := Opciones{Y: c, Tamano: 6, Fuente: Negrita, Color: TintaSuave}
 		con := func(x float64, der bool) Opciones { o := cab; o.X, o.Derecha = x, der; return o }
 		h.Escribir("CANT.", con(colCantidad, true))
 		h.Escribir("DESCRIPCIÓN", con(colDescripcion, false))
-		h.Escribir("PRECIO", con(colPrecio, true))
-		h.Escribir("TOTAL", con(derecha, true))
+		h.Escribir(colPrecioTitulo, con(colPrecio, true))
+		h.Escribir(colTotalTitulo, con(derecha, true))
 		c -= 6
 		h.Raya(c, 1, Tinta)
 		return c - 14
@@ -199,15 +230,18 @@ func Presupuesto(d DatosPresupuesto, _ time.Time) ([]byte, error) {
 		h.EscribirNumero(formato.Cantidad(num(item.Cantidad)), Opciones{X: colCantidad, Y: cursor, Tamano: 9, Fuente: Mono, Derecha: true}, anchoCantidad)
 		altoUnidad := h.EscribirParrafo(unidad, Parrafo{Opciones: Opciones{X: colUnidad, Y: cursor, Tamano: 7, Color: TintaSuave, Derecha: true}, Ancho: anchoUnidad, Interlineado: 9})
 		alto := maximo(altoUnidad, h.EscribirParrafo(item.Descripcion, Parrafo{Opciones: Opciones{X: colDescripcion, Y: cursor, Tamano: 9}, Ancho: anchoDescripcion}))
-		h.EscribirNumero(Moneda2De(item.PrecioUnitario), Opciones{X: colPrecio, Y: cursor, Tamano: 9, Fuente: Mono, Derecha: true}, anchoPrecio)
-		h.EscribirNumero(Moneda2De(item.Subtotal), Opciones{X: derecha, Y: cursor, Tamano: 9, Fuente: Mono, Derecha: true}, anchoTotal)
+		precioRenglon, subtotalRenglon := Moneda2De(item.PrecioUnitario), Moneda2De(item.Subtotal)
+		if neto {
+			precioRenglon, subtotalRenglon = Moneda2(enVista(num(item.PrecioUnitario), item)), Moneda2(enVista(num(item.Subtotal), item))
+		}
+		h.EscribirNumero(precioRenglon, Opciones{X: colPrecio, Y: cursor, Tamano: 9, Fuente: Mono, Derecha: true}, anchoPrecio)
+		h.EscribirNumero(subtotalRenglon, Opciones{X: derecha, Y: cursor, Tamano: 9, Fuente: Mono, Derecha: true}, anchoTotal)
 
 		cursor -= maximo(alto, 12) + 4
 		h.Raya(cursor+8, 0, Color{})
 	}
 
 	// Totales
-	discrimina := p.ClienteCondicionIva == "responsable_inscripto" || p.ClienteCondicionIva == "monotributista"
 	total := num(p.Total)
 	subtotal := num(p.Subtotal)
 	descuento := subtotal - total
@@ -219,29 +253,39 @@ func Presupuesto(d DatosPresupuesto, _ time.Time) ([]byte, error) {
 		fuerte          bool
 	}
 	var filas []filaTotal
+	netoRenglones := 0.0
+	for _, item := range p.Items {
+		netoRenglones += Desagregar(num(item.Subtotal), alicuotaDelItem(item)).Neto
+	}
 	if descuento > 0.009 {
-		filas = append(filas, filaTotal{"Subtotal", Moneda2(subtotal), false}, filaTotal{"Descuento", "-" + Moneda2(descuento), false})
+		if neto {
+			// Con los renglones sin IVA, el subtotal y el descuento también.
+			netoConDescuento := netoRenglones * total / subtotal
+			filas = append(filas, filaTotal{"Subtotal sin IVA", Moneda2(netoRenglones), false},
+				filaTotal{"Descuento", "-" + Moneda2(netoRenglones-netoConDescuento), false})
+		} else {
+			filas = append(filas, filaTotal{"Subtotal", Moneda2(subtotal), false}, filaTotal{"Descuento", "-" + Moneda2(descuento), false})
+		}
 	}
 	if discrimina {
-		neto, ivaTotal := 0.0, 0.0
+		netoTotal := netoRenglones
+		ivaTotal := 0.0
 		for _, item := range p.Items {
-			alicuota := 21.0
-			if item.AlicuotaIva != nil {
-				alicuota = num(*item.AlicuotaIva)
-			}
-			parte := Desagregar(num(item.Subtotal), alicuota)
-			neto += parte.Neto
-			ivaTotal += parte.Iva
+			ivaTotal += Desagregar(num(item.Subtotal), alicuotaDelItem(item)).Iva
 		}
 		// El descuento se prorratea sobre el neto, como en la factura.
 		if descuento > 0.009 && subtotal > 0 {
 			factor := total / subtotal
-			neto *= factor
-			ivaTotal = total - neto
+			netoTotal *= factor
+			ivaTotal = total - netoTotal
 		}
-		filas = append(filas, filaTotal{"Neto gravado", Moneda2(neto), false}, filaTotal{"IVA", Moneda2(ivaTotal), false})
+		filas = append(filas, filaTotal{"Neto gravado", Moneda2(netoTotal), false}, filaTotal{"IVA", Moneda2(ivaTotal), false})
 	}
-	filas = append(filas, filaTotal{"TOTAL", Moneda2(total), true})
+	totalTitulo := "TOTAL"
+	if discrimina {
+		totalTitulo = "TOTAL CON IVA"
+	}
+	filas = append(filas, filaTotal{totalTitulo, Moneda2(total), true})
 
 	// Las etiquetas se alinean a la derecha de una misma columna, que se
 	// corre a la izquierda si el importe más ancho no entra: un total de diez
@@ -273,12 +317,15 @@ func Presupuesto(d DatosPresupuesto, _ time.Time) ([]byte, error) {
 	if !discrimina {
 		h.Escribir("Precios finales con IVA incluido", Opciones{X: derecha, Y: cursor, Tamano: 7, Color: TintaSuave, Derecha: true})
 		cursor -= 12
+	} else if neto {
+		h.Escribir("Precios sin IVA: el IVA se suma en el total", Opciones{X: derecha, Y: cursor, Tamano: 7, Color: TintaSuave, Derecha: true})
+		cursor -= 12
 	}
 
 	// Las leyendas del papel viejo: las reglas comerciales de la casa.
 	cursor -= Mm(4)
 	leyendas := []string{"Los precios sólo se fijan cuando se abone la totalidad del presupuesto. Los precios podrían variar sin previo aviso."}
-	if discrimina {
+	if inscriptoOMono {
 		leyendas = append(leyendas, "Los responsables inscriptos y monotributistas verán incrementados estos precios en el importe de la percepción de IIBB Pcia. Bs. As. que les corresponda.")
 	}
 	for _, l := range leyendas {

@@ -37,21 +37,51 @@ const DURACION = 7000;
  * **Todas miden lo mismo**: 4:5 en el teléfono y 12:5 en la computadora
  * (1080 × 1350 y 1920 × 800 son los tamaños que pide el panel). Con alturas
  * distintas la página salta cada vez que avanza.
+ *
+ * **Solo la primera foto baja al cargar** (2/1/2027: la portada pesaba 768 kB
+ * con red floja). En la pista horizontal `loading="lazy"` no frena nada
+ * —están todas a la altura de la pantalla—, así que las demás se piden recién
+ * cuando la página terminó de cargar, y de a una: la que sigue a la que se
+ * ve. Tocar o enfocar el carrusel las pide todas, porque alguien lo va a
+ * recorrer. La barra de progreso es una animación CSS y no un reloj que
+ * redibujaba veinte veces por segundo.
  */
 export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
-  const slides = banners.map((banner, i) => ({
-    clave: banner.id,
-    // La imagen sola se nombra por lo que dice (su bajada).
-    titulo: banner.titulo || banner.textoEnlace || banner.bajada || `Imagen ${i + 1}`,
-    contenido: <Banner banner={banner} alto deBordeABorde prioridad={i === 0} />,
-  }));
   const pista = useRef<HTMLDivElement>(null);
   const [actual, setActual] = useState(0);
   const [enPausa, setEnPausa] = useState(false);
   const [detenidoAMano, setDetenidoAMano] = useState(false);
-  const [avance, setAvance] = useState(0);
+  // Hasta qué diapositiva pueden bajar su foto: al principio, la primera.
+  const [hasta, setHasta] = useState(0);
+  const pedirHasta = useCallback((i: number) => setHasta((h) => Math.max(h, i)), []);
+  // Y siempre la próxima a la que se ve.
+  const conFoto = Math.max(hasta, actual > 0 ? actual + 1 : 0);
+
+  const slides = banners.map((banner, i) => ({
+    clave: banner.id,
+    // La imagen sola se nombra por lo que dice (su bajada).
+    titulo: banner.titulo || banner.textoEnlace || banner.bajada || `Imagen ${i + 1}`,
+    contenido: <Banner banner={banner} alto deBordeABorde prioridad={i === 0} diferida={i > conFoto} />,
+  }));
 
   const varios = slides.length > 1;
+
+  // Terminada la carga, la que sigue; después, siempre la próxima a la que
+  // se ve (con la que viene de vuelta, la primera ya está).
+  useEffect(() => {
+    if (!varios) return;
+    let espera: number | undefined;
+    const despues = () => {
+      espera = window.setTimeout(() => pedirHasta(1), 300);
+    };
+    if (document.readyState === "complete") despues();
+    else window.addEventListener("load", despues, { once: true });
+    return () => {
+      window.removeEventListener("load", despues);
+      window.clearTimeout(espera);
+    };
+  }, [varios, pedirHasta]);
+  const pedirTodas = () => pedirHasta(slides.length - 1);
 
   const irA = useCallback((indice: number) => {
     const contenedor = pista.current;
@@ -70,7 +100,6 @@ export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
         irA(siguiente);
         return siguiente;
       });
-      setAvance(0);
     },
     [slides.length, irA],
   );
@@ -87,27 +116,10 @@ export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
   const corriendo =
     varios && !enPausa && !detenidoAMano && pestanaVisible;
 
-  useEffect(() => {
-    if (!corriendo) return;
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    // Un tic corto mueve la barra; al llegar al final, pasa de promoción. Un
-    // solo intervalo hace las dos cosas y no pueden desincronizarse.
-    const paso = 50;
-    const reloj = setInterval(() => {
-      setAvance((previo) => {
-        const siguiente = previo + (paso / DURACION) * 100;
-        if (siguiente >= 100) {
-          mover(1);
-          return 0;
-        }
-        return siguiente;
-      });
-    }, paso);
-
-    return () => clearInterval(reloj);
-  }, [corriendo, mover]);
+  // La barra se llena con una animación CSS y, al terminar, pasa de
+  // promoción (`onAnimationEnd`): barra y cambio no pueden desincronizarse.
+  // En pausa la animación se congela donde está; con menos movimiento
+  // pedido en el sistema no corre, y no avanza sola.
 
   /** Qué banner quedó a la vista después de un desplazamiento con el dedo. */
   function alDesplazar() {
@@ -118,10 +130,7 @@ export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
     if (ancho === 0) return;
 
     const visible = Math.round(contenedor.scrollLeft / ancho);
-    if (visible !== actual) {
-      setActual(visible);
-      setAvance(0);
-    }
+    if (visible !== actual) setActual(visible);
   }
 
   return (
@@ -131,7 +140,11 @@ export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
       className="relative"
       onMouseEnter={() => setEnPausa(true)}
       onMouseLeave={() => setEnPausa(false)}
-      onFocusCapture={() => setEnPausa(true)}
+      onFocusCapture={() => {
+        setEnPausa(true);
+        pedirTodas();
+      }}
+      onPointerDown={pedirTodas}
       onBlurCapture={() => setEnPausa(false)}
       onKeyDown={(e) => {
         if (!varios) return;
@@ -193,7 +206,6 @@ export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
                 onClick={() => {
                   setActual(i);
                   irA(i);
-                  setAvance(0);
                 }}
                 aria-label={`Ver "${slide.titulo}"`}
                 aria-current={i === actual}
@@ -205,10 +217,16 @@ export function SliderDePromos({ banners }: { banners: BannerPublicado[] }) {
               >
                 {i === actual && (
                   <span
-                    className="block h-full rounded-full bg-white"
-                    // Sin transición: el ancho ya se actualiza cada 50 ms y
-                    // animarlo encima lo deja siempre atrasado.
-                    style={{ width: `${corriendo ? avance : 100}%` }}
+                    // La `key` la vuelve a arrancar en cada diapositiva.
+                    key={actual}
+                    className={`block h-full w-full origin-left rounded-full bg-white ${
+                      detenidoAMano ? "" : "motion-safe:animate-[avance-promo_linear_forwards]"
+                    }`}
+                    style={{
+                      animationDuration: `${DURACION}ms`,
+                      animationPlayState: corriendo ? "running" : "paused",
+                    }}
+                    onAnimationEnd={() => mover(1)}
                   />
                 )}
               </button>

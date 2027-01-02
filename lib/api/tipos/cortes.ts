@@ -1441,6 +1441,11 @@ export interface components {
             precioPorMetroCanto: number;
             /** @description Hay alguna disponible en alguna sucursal */
             hayStock?: boolean;
+            /**
+             * Format: double
+             * @description La del producto: el profesional que ve precios sin IVA ve el mismo neto que en la ficha
+             */
+            alicuotaIva?: number;
         };
         CorteCotizado: {
             variantId: string;

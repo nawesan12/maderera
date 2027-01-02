@@ -198,11 +198,19 @@ export async function preciosDeFicha(variantIds: string[]): Promise<PreciosDeFic
   );
 }
 
-/** El precio propio de una placa y de su corte, por id de variante. */
-export type PreciosDePlaca = Record<
-  string,
-  { precio: number; precioPorPasada: number; precioPorMetroCanto: number }
->;
+/**
+ * El precio propio de cada placa y de su corte, por id de variante, y cómo
+ * los ve quien mira: con IVA o sin IVA, la misma vista que la ficha
+ * (`vistaDePrecio`). Un responsable inscripto sin lista propia ve los precios
+ * de público, pero sin IVA.
+ */
+export interface PreciosDePlaca {
+  porVariante: Record<string, { precio: number; precioPorPasada: number; precioPorMetroCanto: number }>;
+  vista: VistaDePrecio;
+}
+
+/** Lo del público, y lo que queda si algo falla. */
+export const PRECIOS_DE_PLACA_PUBLICOS: PreciosDePlaca = { porVariante: {}, vista: "final" };
 
 /**
  * Las placas de `/corte` con la lista de quien mira.
@@ -212,26 +220,27 @@ export type PreciosDePlaca = Record<
  * que corregir solo el material dejaría el presupuesto a medias: la placa con
  * el precio del profesional y el corte con el de público.
  *
- * Vacío para el público y para quien no tiene lista propia. Lo que se cobra no
- * sale de acá en ningún caso: al agregar el corte al carrito el servidor
- * vuelve a buscar la placa y a presupuestar con la lista real.
+ * Sin precios propios para el público y para quien no tiene lista propia. Lo
+ * que se cobra no sale de acá en ningún caso: al agregar el corte al carrito
+ * el servidor vuelve a buscar la placa y a presupuestar con la lista real.
  */
 export async function preciosDePlacas(): Promise<PreciosDePlaca> {
   return degradar(
     "los precios de las placas para quien mira",
     async () => {
-      const lista = await listaVigente();
-      if (!lista.esDiferenciada) return {};
-      const porVariante: PreciosDePlaca = {};
-      for (const p of await placasCortables()) {
-        porVariante[p.variantId] = {
-          precio: p.precio,
-          precioPorPasada: p.precioPorPasada,
-          precioPorMetroCanto: p.precioPorMetroCanto,
-        };
+      const [lista, vista] = await Promise.all([listaVigente(), vistaDePrecio()]);
+      const porVariante: PreciosDePlaca["porVariante"] = {};
+      if (lista.esDiferenciada) {
+        for (const p of await placasCortables()) {
+          porVariante[p.variantId] = {
+            precio: p.precio,
+            precioPorPasada: p.precioPorPasada,
+            precioPorMetroCanto: p.precioPorMetroCanto,
+          };
+        }
       }
-      return porVariante;
+      return { porVariante, vista };
     },
-    {},
+    PRECIOS_DE_PLACA_PUBLICOS,
   );
 }

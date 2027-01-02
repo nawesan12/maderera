@@ -25,6 +25,7 @@ import { admiteDecimales, formatearCantidad, leerCantidad } from "@/lib/unidades
 import { nombreDePresentacion } from "@/lib/ventas/forma-de-venta";
 import { renglonParaWhatsapp } from "@/lib/carrito-mensaje";
 import { PrecioSecundario } from "@/components/precio";
+import { montoEnVista, type VistaDePrecio } from "@/lib/precios/vista";
 import { PedirPresupuesto, type SucursalElegible } from "./pedir";
 import { quitarCorteDelCarrito } from "@/app/(public)/corte/actions";
 import type { CorteEnCarrito } from "@/lib/dal/carrito";
@@ -54,9 +55,17 @@ export function VistaDelCarrito({
   esProfesional,
   whatsapp,
   cortes,
+  vista = "final",
   textos: tx,
   textosPedir,
 }: {
+  /**
+   * Con IVA o sin IVA, la misma de la ficha (`vistaDePrecio`). Sin IVA, cada
+   * renglón dice «+ IVA» y el resumen suma el IVA al final: el profesional
+   * veía la ficha sin IVA y el carrito con IVA, sin que lo dijera (2/1/2027).
+   * Lo que se cobra es siempre el final.
+   */
+  vista?: VistaDePrecio;
   textos: TextosDelCarrito;
   textosPedir: TextosDe<typeof PEDIR_PRESUPUESTO>;
   /** El número del presupuesto recién pedido: el carrito ya se vació. */
@@ -94,6 +103,17 @@ export function VistaDelCarrito({
   // El contexto solo conoce los productos: los cortes se suman acá.
   const subtotalCortes = cortes.reduce((total, c) => total + c.total, 0);
   const totalGeneral = subtotal + subtotalCortes;
+
+  // En la vista de quien mira: el neto de cada renglón con su alícuota, la
+  // misma cuenta que la ficha y que /corte.
+  const sinIva = vista === "neto";
+  const enVista = (final: number, alicuota?: number | null) => montoEnVista(final, alicuota || 21, vista);
+  const subtotalEnVista = items.reduce((t, i) => t + enVista(i.subtotal, i.alicuotaIva), 0);
+  const cortesEnVista = cortes.reduce((t, c) => t + enVista(c.total, c.alicuotaIva), 0);
+  const ivaDelCarrito = Math.round((totalGeneral - subtotalEnVista - cortesEnVista) * 100) / 100;
+  // El ahorro se reparte como el subtotal: exacto con una sola alícuota.
+  const ahorroEnVista = sinIva && subtotal > 0 ? (ahorroPorVolumen * subtotalEnVista) / subtotal : ahorroPorVolumen;
+  const masIva = sinIva ? ` ${tx.masIva}` : "";
 
   // Los cortes van también: antes el mensaje solo listaba los productos, y
   // quien pedía un corte a medida mandaba «quiero un presupuesto por:» y nada.
@@ -160,7 +180,7 @@ export function VistaDelCarrito({
                 {ahorroPorVolumen > 0 && (
                   <>
                     {" "}
-                    {rellenar(tx.ahorro, { monto: formatearPrecio(String(ahorroPorVolumen)) })}
+                    {rellenar(tx.ahorro, { monto: `${formatearPrecio(String(Math.round(ahorroEnVista)))}${masIva}` })}
                   </>
                 )}
                 .
@@ -238,7 +258,8 @@ export function VistaDelCarrito({
                         </div>
 
                         <p className="tabular ml-auto w-[110px] text-right text-base font-semibold sm:ml-0">
-                          {formatearPrecio(String(corte.total))}
+                          {formatearPrecio(String(enVista(corte.total, corte.alicuotaIva)))}
+                          {sinIva && <span className="block text-[12.5px] font-normal text-texto-3">{tx.masIva}</span>}
                         </p>
 
                         <button
@@ -294,7 +315,7 @@ export function VistaDelCarrito({
                             ? nombreDePresentacion(item.presentacion)
                             : formatearUnidad(unidad)}
                           {item.precioActual !== null &&
-                            ` · ${formatearPrecio(String(item.precioActual))} ${
+                            ` · ${formatearPrecio(String(enVista(item.precioActual, item.alicuotaIva)))}${masIva} ${
                               item.presentacion ? "cada una" : `por ${formatearUnidad(unidad)}`
                             }`}
                         </p>
@@ -320,7 +341,7 @@ export function VistaDelCarrito({
                               {rellenar(tx.porCantidad, { porcentaje: item.descuento })}
                             </span>{" "}
                             <span className="text-muted-foreground line-through">
-                              {formatearPrecio(String(item.precioSinDescuento))}
+                              {formatearPrecio(String(enVista(item.precioSinDescuento, item.alicuotaIva)))}
                             </span>
                           </p>
                         )}
@@ -389,8 +410,11 @@ export function VistaDelCarrito({
 
                       <p className="tabular w-[110px] text-right text-base font-semibold">
                         {item.subtotal > 0
-                          ? formatearPrecio(String(item.subtotal))
+                          ? formatearPrecio(String(enVista(item.subtotal, item.alicuotaIva)))
                           : tx.aConsultar}
+                        {sinIva && item.subtotal > 0 && (
+                          <span className="block text-[12.5px] font-normal text-texto-3">{tx.masIva}</span>
+                        )}
                       </p>
                       </div>
                     </li>
@@ -426,6 +450,7 @@ export function VistaDelCarrito({
                 <h2 className="text-[17px] font-bold tracking-[-0.01em]">
                   {tx.resumen}
                 </h2>
+                {sinIva && <p className="mt-0.5 text-[13.5px] text-texto-2">{tx.preciosSinIva}</p>}
 
                 <dl className="mt-3.5 flex flex-col gap-2.5 text-[15px]">
                   {items.length > 0 && (
@@ -436,7 +461,7 @@ export function VistaDelCarrito({
                           : rellenar(tx.productos, { n: items.length })}
                       </dt>
                       <dd className="tabular font-semibold">
-                        {formatearPrecio(String(subtotal))}
+                        {formatearPrecio(String(subtotalEnVista))}
                       </dd>
                     </div>
                   )}
@@ -448,8 +473,14 @@ export function VistaDelCarrito({
                           : rellenar(tx.cortes, { n: cortes.length })}
                       </dt>
                       <dd className="tabular font-semibold">
-                        {formatearPrecio(String(subtotalCortes))}
+                        {formatearPrecio(String(cortesEnVista))}
                       </dd>
+                    </div>
+                  )}
+                  {sinIva && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-texto-2">{tx.iva}</dt>
+                      <dd className="tabular font-semibold">{formatearPrecio(String(ivaDelCarrito))}</dd>
                     </div>
                   )}
                   <div className="flex justify-between gap-3">
@@ -463,7 +494,7 @@ export function VistaDelCarrito({
                 {/* El WhatsApp flotante se corre mientras tapa el total. */}
                 <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-linea-suave pt-3" data-no-tapar>
                   <span className="text-[17px] font-semibold">
-                    {tx.total}
+                    {sinIva ? tx.totalConIva : tx.total}
                   </span>
                   <span className="tabular text-[22px] font-bold tracking-[-0.02em]">
                     {formatearPrecio(String(totalGeneral))}
@@ -472,7 +503,7 @@ export function VistaDelCarrito({
 
                 {/* Ley 27.743: el neto también acá, que es donde se mira el
                     número que se va a pagar. */}
-                <PrecioSecundario precioFinal={totalGeneral} className="mt-2" />
+                {!sinIva && <PrecioSecundario precioFinal={totalGeneral} className="mt-2" />}
 
                 <div className="mt-4 space-y-2.5">
                   <Button
@@ -549,7 +580,7 @@ export function VistaDelCarrito({
       <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden" data-sin-flotantes>
         <div className="superficie flex items-center gap-3 rounded-t-[18px] px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(60_50_40_/_0.45)]">
           <div className="min-w-0 flex-1">
-            <p className="text-[13.5px] text-texto-2">{tx.total}</p>
+            <p className="text-[13.5px] text-texto-2">{sinIva ? tx.totalConIva : tx.total}</p>
             <p className="tabular text-[20px] font-bold leading-tight">{formatearPrecio(String(totalGeneral))}</p>
           </div>
           <Link

@@ -135,6 +135,36 @@ func (s *Servicio) Dada(ctx context.Context, id string) (Lista, error) {
 	}, nil
 }
 
+// VistaDeLaFicha es la vista de un cliente por su ficha, sin sesión: la del
+// presupuesto en PDF, que lo baja el cliente o lo imprime el mostrador y
+// tiene que decir lo mismo que la pantalla del cliente (2/1/2027: la ficha
+// decía sin IVA y el resto con IVA). La misma regla que Vista: lista propia
+// o responsable inscripto, "neto".
+func (s *Servicio) VistaDeLaFicha(ctx context.Context, clienteID string) (string, error) {
+	lista, err := s.q.ListaDeLaFicha(ctx, clienteID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
+	}
+	if lista != nil {
+		// Dada: la general o una apagada no son lista propia.
+		dada, err := s.Dada(ctx, *lista)
+		if err != nil {
+			return "", err
+		}
+		if dada.EsDiferenciada {
+			return "neto", nil
+		}
+	}
+	c, err := s.q.CondicionIvaDeLaFicha(ctx, clienteID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
+	}
+	if err == nil && c == sqlc.CondicionIvaResponsableInscripto {
+		return "neto", nil
+	}
+	return "final", nil
+}
+
 func (s *Servicio) Vista(ctx context.Context, ses *auth.Sesion, lista Lista) (string, error) {
 	if ses == nil {
 		return "final", nil

@@ -73,13 +73,17 @@ type GrupoDelPresupuesto struct {
 
 // DatosPresupuestoDeCorte es todo el documento.
 type DatosPresupuestoDeCorte struct {
-	Codigo   string
-	Enlace   string
-	Emisor   *Emisor
-	Grupos   []GrupoDelPresupuesto
-	Total    float64
-	ConIva   bool
-	Sucursal string
+	Codigo string
+	Enlace string
+	Emisor *Emisor
+	Grupos []GrupoDelPresupuesto
+	Total  float64
+	ConIva bool
+	// SinIva: los importes llegan sin IVA (la vista del profesional,
+	// catalogo.Vista) y TotalConIva es lo que se paga.
+	SinIva      bool
+	TotalConIva float64
+	Sucursal    string
 	// SaleAprox: «el jueves 07/01», el día en que saldría si se encarga hoy
 	// (cortes.SiEntraAhora, la misma cuenta que la cola).
 	SaleAprox string
@@ -88,9 +92,10 @@ type DatosPresupuestoDeCorte struct {
 const altoUtilMinimo = 60.0
 
 type armadoPresupuesto struct {
-	h     *Hoja
-	ancho float64
-	y     float64
+	sinIva bool
+	h      *Hoja
+	ancho  float64
+	y      float64
 }
 
 // lugar pasa de hoja si lo que sigue no entra.
@@ -140,7 +145,7 @@ func cantoTexto(largo, ancho float64) string {
 // PresupuestoDeCorte arma el PDF.
 func PresupuestoDeCorte(d DatosPresupuestoDeCorte, ahora time.Time) ([]byte, error) {
 	h := NuevaHoja()
-	a := &armadoPresupuesto{h: h, ancho: AnchoA4 - Margen*2}
+	a := &armadoPresupuesto{h: h, ancho: AnchoA4 - Margen*2, sinIva: d.SinIva}
 
 	y := h.EncabezadoEmisor(d.Emisor, h.Y)
 	h.Escribir("PRESUPUESTO DE CORTE", Opciones{X: AnchoA4 - Margen, Y: h.Y, Tamano: 15, Fuente: Negrita, Derecha: true})
@@ -239,7 +244,11 @@ func (a *armadoPresupuesto) grupo(gi int, g GrupoDelPresupuesto, cuantos int) {
 		a.y -= 13
 	}
 	if cuantos > 1 {
-		h.Escribir("Subtotal", Opciones{X: AnchoA4 - Margen - 200, Y: a.y, Tamano: 9.5, Fuente: Negrita})
+		subtotal := "Subtotal"
+		if a.sinIva {
+			subtotal = "Subtotal sin IVA"
+		}
+		h.Escribir(subtotal, Opciones{X: AnchoA4 - Margen - 200, Y: a.y, Tamano: 9.5, Fuente: Negrita})
 		h.Escribir(Moneda(g.Total), Opciones{X: AnchoA4 - Margen, Y: a.y, Tamano: 9.5, Fuente: Negrita, Derecha: true})
 		a.y -= 13
 	}
@@ -324,7 +333,11 @@ func (a *armadoPresupuesto) totalFinal(d DatosPresupuestoDeCorte) {
 	alto := 34.0
 	h.Pagina.DibujarRectangulo(Rectangulo{X: Margen, Y: a.y - alto + 12, Ancho: a.ancho, Alto: alto, Relleno: RGB(0.16, 0.14, 0.12)})
 	blanco := RGB(1, 1, 1)
-	h.Escribir("TOTAL", Opciones{X: Margen + 12, Y: a.y - 9, Tamano: 11, Fuente: Negrita, Color: blanco})
+	titulo := "TOTAL"
+	if d.SinIva {
+		titulo = "TOTAL SIN IVA"
+	}
+	h.Escribir(titulo, Opciones{X: Margen + 12, Y: a.y - 9, Tamano: 11, Fuente: Negrita, Color: blanco})
 	h.Escribir(Moneda(d.Total), Opciones{X: AnchoA4 - Margen - 12, Y: a.y - 9, Tamano: 15, Fuente: Negrita, Color: blanco, Derecha: true})
 	a.y -= alto + 8
 
@@ -332,7 +345,9 @@ func (a *armadoPresupuesto) totalFinal(d DatosPresupuestoDeCorte) {
 	if d.SaleAprox != "" {
 		notas = append(notas, "Si lo encargás hoy, sale "+d.SaleAprox+", más o menos.")
 	}
-	if d.ConIva {
+	if d.ConIva && d.SinIva {
+		notas = append(notas, "Precios sin IVA, del día de hoy. Con IVA, el total es "+Moneda(d.TotalConIva)+" (IVA "+Moneda(d.TotalConIva-d.Total)+").")
+	} else if d.ConIva {
 		notas = append(notas, "Precios finales con IVA incluido, del día de hoy.")
 	}
 	notas = append(notas,

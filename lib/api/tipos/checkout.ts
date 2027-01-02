@@ -292,6 +292,11 @@ export interface components {
             notas: string | null;
             slug: string | null;
             imagen: string | null;
+            /**
+             * Format: double
+             * @description La del producto (21 si es texto libre): el profesional ve el renglón sin IVA con la misma cuenta que la ficha
+             */
+            alicuotaIva?: number;
         };
         CorteEnCarrito: {
             id: string;
@@ -308,6 +313,11 @@ export interface components {
             pasadas: number;
             /** Format: double */
             total: number;
+            /**
+             * Format: double
+             * @description La de la placa: el corte se muestra sin IVA al profesional con la misma cuenta que /corte
+             */
+            alicuotaIva?: number;
         };
         Carrito: {
             id: string | null;

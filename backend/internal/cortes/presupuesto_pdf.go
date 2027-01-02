@@ -17,8 +17,9 @@ import (
 // con la lista de quien lo baja —nunca con los precios que mandó el
 // navegador—: qué comprar de cada placa, cada pasada y cada metro de canto.
 // conPrecios en falso deja los importes en cero (la tienda apagada y la regla
-// de la calculadora apagada).
-func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, token, enlace string, conPrecios bool, ahora time.Time) ([]byte, error) {
+// de la calculadora apagada). vista es la de quien lo baja (catalogo.Vista):
+// con "neto" los importes van sin IVA, como los ve en /corte y en la ficha.
+func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, vista, token, enlace string, conPrecios bool, ahora time.Time) ([]byte, error) {
 	c, err := s.Consulta(ctx, token)
 	if errors.Is(err, ErrConsultaNoExiste) || (err == nil && c == nil) {
 		return nil, nil
@@ -26,7 +27,7 @@ func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, 
 	if err != nil {
 		return nil, err
 	}
-	d := pdf.DatosPresupuestoDeCorte{Codigo: codigoDeConsulta(token), Enlace: enlace, ConIva: conPrecios}
+	d := pdf.DatosPresupuestoDeCorte{Codigo: codigoDeConsulta(token), Enlace: enlace, ConIva: conPrecios, SinIva: conPrecios && vista == "neto"}
 	if c.Sucursal != nil {
 		for _, su := range sucursales.Vigentes() {
 			if su.Slug == *c.Sucursal {
@@ -49,6 +50,7 @@ func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, 
 	for _, g := range grupos {
 		datos := DatosDeCompra{Piezas: g.Piezas, PlacaLargo: g.PlacaLargoMm, PlacaAncho: g.PlacaAnchoMm, AnchoSierra: c.AnchoSierraMm}
 		material := g.Material
+		alicuota := 21.0
 		if g.VariantID != nil {
 			placa, err := s.placa(ctx, l, *g.VariantID)
 			if err != nil {
@@ -60,14 +62,22 @@ func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, 
 				datos.PlacaLargo, datos.PlacaAncho = placa.LargoMm, placa.AnchoMm
 				datos.Fracciones, datos.PctMedia = placa.Fracciones, placa.PrecioMediaPct
 				material = placa.Descripcion
+				if placa.AlicuotaIva > 0 {
+					alicuota = placa.AlicuotaIva
+				}
 				if conPrecios {
 					datos.PrecioPorPlaca, datos.PrecioPorPasada, datos.PrecioPorMetroCanto = placa.Precio, placa.PrecioPorPasada, placa.PrecioPorMetroCanto
 				}
 			}
 		}
 		_, compra := ArmarCompra(datos)
-		d.Grupos = append(d.Grupos, grupoParaElPdf(material, g, compra))
-		d.Total = redondear(d.Total + compra.Total)
+		grupo := grupoParaElPdf(material, g, compra)
+		d.TotalConIva = redondear(d.TotalConIva + compra.Total)
+		if d.SinIva {
+			grupo = GrupoSinIva(grupo, alicuota)
+		}
+		d.Grupos = append(d.Grupos, grupo)
+		d.Total = redondear(d.Total + grupo.Total)
 		todo.Placas += len(compra.Placas)
 		todo.Pasadas += compra.Pasadas
 		for _, p := range g.Piezas {
@@ -89,6 +99,25 @@ func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, 
 		}
 	}
 	return pdf.PresupuestoDeCorte(d, ahora)
+}
+
+// GrupoSinIva pasa los importes de un grupo a sin IVA, con la cuenta de la
+// ficha (pdf.Desagregar): el material a la alícuota de la placa y el corte y
+// el tapacanto al 21, como se facturan. Solo para mostrar: lo que se cobra
+// sigue siendo el final.
+func GrupoSinIva(g pdf.GrupoDelPresupuesto, alicuota float64) pdf.GrupoDelPresupuesto {
+	neto := func(x, a float64) float64 { return pdf.Desagregar(x, a).Neto }
+	g.SubtotalMaterial = neto(g.SubtotalMaterial, alicuota)
+	g.PrecioPorPasada, g.SubtotalCorte = neto(g.PrecioPorPasada, 21), neto(g.SubtotalCorte, 21)
+	g.PrecioPorMetro, g.SubtotalCanto = neto(g.PrecioPorMetro, 21), neto(g.SubtotalCanto, 21)
+	g.Total = redondear(g.SubtotalMaterial + g.SubtotalCorte + g.SubtotalCanto)
+	placas := make([]pdf.PlacaDelPresupuesto, len(g.Placas))
+	for i, p := range g.Placas {
+		p.Precio = neto(p.Precio, alicuota)
+		placas[i] = p
+	}
+	g.Placas = placas
+	return g
 }
 
 // codigoDeConsulta es lo que se dicta: las primeras ocho letras del token, en

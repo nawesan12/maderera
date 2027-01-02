@@ -26,6 +26,7 @@ import {
   Users,
   Wallet,
   Share2,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import { EncabezadoPanel } from "@/components/admin/encabezado";
@@ -76,6 +77,7 @@ const GRUPOS: { titulo: string; items: { href: string; icon: LucideIcon; label: 
       { href: "/admin/pagos", icon: Wallet, label: "Mercado Pago y banco", texto: "La cuenta que cobra y los datos para transferir" },
       { href: "/admin/caja#cajas", icon: Banknote, label: "Cajas del mostrador", texto: "Las computadoras que cobran" },
       { href: "/admin/whatsapp/configuracion", icon: MessageCircle, label: "WhatsApp", texto: "Mensajes automáticos y el bot" },
+      { href: "/admin/agente-meta", icon: Sparkles, label: "Agente de Meta", texto: "El catálogo y el documento para la IA del WhatsApp" },
     ],
   },
   {

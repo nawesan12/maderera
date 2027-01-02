@@ -233,6 +233,8 @@ export const ACCESO: Record<string, readonly RolStaff[]> = {
   "/admin/conexiones": ["admin"],
   // Las conexiones con Claude de todo el personal (conector MCP, 29/12).
   "/admin/claude": ["admin"],
+  // El agente de IA de Meta del WhatsApp (1/1/2027): lo conecta el admin.
+  "/admin/agente-meta": ["admin"],
   "/admin/exportar": ["admin"],
   // Dar usuario al personal y cambiarle el puesto es repartir permisos.
   "/admin/personal": ["admin"],

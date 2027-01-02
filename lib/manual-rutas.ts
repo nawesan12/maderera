@@ -6,6 +6,7 @@
  */
 export const PANTALLA_DE_CADA_RUTA: Record<string, string> = {
   "/admin": "pantalla-resumen",
+  "/admin/agente-meta": "pantalla-agente-de-meta",
   "/admin/arca": "pantalla-arca-e-impuestos",
   "/admin/arca/libro-iva": "pantalla-libro-iva-ventas",
   "/admin/arca/libro-iva-compras": "pantalla-libro-iva-compras",

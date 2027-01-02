@@ -60,6 +60,9 @@ const FIJAS: {
   { ruta: "/documentacion", prioridad: 0.5, frecuencia: "monthly", soloConFichaTecnica: true },
   { ruta: "/nosotros", prioridad: 0.5, frecuencia: "yearly" },
   { ruta: "/contacto", prioridad: 0.5, frecuencia: "yearly" },
+  // Lo que más se pregunta, con los datos de hoy: la lee el agente de IA de
+  // Meta del WhatsApp (1/1/2027) y cambia con horarios, promos y tarifas.
+  { ruta: "/preguntas-frecuentes", prioridad: 0.6, frecuencia: "weekly" },
   { ruta: "/cambios-y-devoluciones", prioridad: 0.3, frecuencia: "yearly" },
 ];
 

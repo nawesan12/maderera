@@ -33,9 +33,6 @@ const DE_ENTRENAMIENTO = [
   "anthropic-ai",
   "Google-Extended",
   "Applebot-Extended",
-  "Meta-ExternalAgent",
-  "meta-externalagent",
-  "FacebookBot",
   "Bytespider",
   "Amazonbot",
   "Omgili",
@@ -58,6 +55,29 @@ const QUE_CITAN = [
   "Perplexity-User",
   "Claude-User",
   "Claude-SearchBot",
+];
+
+/**
+ * Los de Meta, que son de entrenamiento y a la vez **lo que lee el agente de
+ * IA del WhatsApp de la maderera** (Meta Business Agent, 1/1/2027): aprende
+ * del sitio. Entran solo a las páginas que le sirven para contestar —las
+ * preguntas frecuentes, `/llms.txt`, sucursales y las institucionales— y al
+ * feed; las fichas las recibe por el catálogo (`/feeds/meta-catalogo.xml`),
+ * así que el catálogo entero sigue cerrado para ellos.
+ */
+const DE_META = ["Meta-ExternalAgent", "meta-externalagent", "FacebookBot"];
+const PARA_EL_AGENTE_DE_META = [
+  "/$",
+  "/preguntas-frecuentes",
+  "/llms.txt",
+  "/sucursales",
+  "/nosotros",
+  "/contacto",
+  "/profesionales",
+  "/cambios-y-devoluciones",
+  "/moldava",
+  "/corte$",
+  "/feeds/",
 ];
 
 /** Lo que no es contenido y no vale la pena rastrear. */
@@ -91,6 +111,9 @@ export default function robots(): MetadataRoute.Robots {
 
       // Los de entrenamiento, afuera de todo.
       { userAgent: DE_ENTRENAMIENTO, disallow: "/" },
+
+      // Los de Meta, a lo que lee su agente de WhatsApp.
+      { userAgent: DE_META, allow: PARA_EL_AGENTE_DE_META, disallow: "/" },
 
       /*
        * El armador de cortes **ya no se bloquea** (1/10/2026).

@@ -59,6 +59,7 @@ import {
   Download,
   MailSearch,
   PlugZap,
+  Sparkles,
 } from "lucide-react";
 
 /**
@@ -259,6 +260,8 @@ export const secciones: { titulo: string; items: ItemNav[] }[] = [
       { href: "/admin/conexiones", icon: PlugZap, label: "Conexiones" },
       // El conector de Claude: quién lo tiene conectado (29/12/2026).
       { href: "/admin/claude", icon: Bot, label: "Claude" },
+      // El agente de IA de Meta del WhatsApp: catálogo, documento y pasos (1/1/2027).
+      { href: "/admin/agente-meta", icon: Sparkles, label: "Agente de Meta" },
       { href: "/admin/exportar", icon: Download, label: "Llevarse los datos" },
     ],
   },
@@ -407,10 +410,23 @@ export const menu: GrupoMenu[] = [
       "/admin/correos",
       "/admin/conexiones",
       "/admin/claude",
+      "/admin/agente-meta",
       "/admin/exportar",
     ],
   },
 ];
+
+/**
+ * La bandeja de WhatsApp sale del menú con el número en la app WhatsApp
+ * Business (ajuste «whatsapp_bandeja» en «no», 01420): no recibe nada y se
+ * prende de nuevo desde Agente de Meta. La pantalla sigue abriendo por su
+ * dirección: no se borra, se esconde.
+ */
+export const RUTA_BANDEJA = "/admin/whatsapp";
+
+export function ocultasPorAjustes(ajustes: Record<string, string>): string[] {
+  return ajustes.whatsapp_bandeja === "no" ? [RUTA_BANDEJA] : [];
+}
 
 /** El renglón del catálogo para una ruta (nombre e ícono de la pestaña). */
 export function itemDe(href: string): ItemNav | undefined {
@@ -432,8 +448,12 @@ export interface GrupoVisible {
  * enlace a la primera. Las mismas reglas que `seccionesPara` (atajos
  * incluidos): el contador ve «Números» y adentro el cierre y los libros IVA.
  */
-export function menuPara(rol?: RolStaff | null): GrupoVisible[] {
-  const permitidas = new Set(seccionesPara(rol).flatMap((s) => s.items.map((i) => i.href)));
+export function menuPara(rol?: RolStaff | null, ocultas: readonly string[] = []): GrupoVisible[] {
+  const permitidas = new Set(
+    seccionesPara(rol)
+      .flatMap((s) => s.items.map((i) => i.href))
+      .filter((h) => !ocultas.includes(h)),
+  );
   const puede = (href: string) =>
     href === RUTA_CONFIGURACION ? !rol || puedeEntrar(href, rol) : permitidas.has(href);
   return menu.flatMap((g) => {

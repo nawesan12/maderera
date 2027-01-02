@@ -4356,3 +4356,21 @@ la bandeja del panel y a las derivaciones a una persona.
   físico y devuelve lo que se movió, que es lo que va al movimiento (así la
   anulación devuelve lo mismo); el reservado también. Lo vendido por m² y lo
   entero no se tocan. `TestTresTerciosSonUnaPlaca`, `TestStockTrasMover`.
+## El agente de IA de Meta en el WhatsApp (1/1/2027, rama `agente-meta-1-1`)
+
+El número pasa a la app WhatsApp Business con el Meta Business Agent. Lo que
+le hace falta sale del ERP, en Next (lee de Go, no toca la base):
+- **`/feeds/meta-catalogo.xml`** (`lib/meta/catalogo.ts`): RSS con `g:`, que
+  Meta acepta; las fracciones de placa como artículos del grupo con su precio
+  (`precioDeFraccion`), la tarjeta de `/og/producto` si no hay foto y las WebP
+  en JPEG cuadrado por `/feeds/meta-foto`. Caché por la etiqueta del catálogo.
+  Con la tienda apagada sale vacío (el sitio no da precios).
+- **`/preguntas-frecuentes`** y **`/llms.txt`**: 20 preguntas editables
+  (`lib/sitio/editables/informacion.ts`) con llaves que completa el sistema
+  (sucursales, zonas, promos, tarifas del corte); `FAQPage`, sitemap y pie.
+  `robots.ts` deja entrar a los robots de Meta solo a esas páginas y al feed.
+- **Configuración › Agente de Meta** (solo admin): enlace del feed, lo que
+  queda afuera, el documento (PDF o texto) y los pasos.
+- **Migración 01420**: apaga `whatsapp_bot` y suma `whatsapp_bandeja` en
+  «no», que saca la bandeja del menú (el código queda; se prende en Agente de
+  Meta). Go: el ajuste entra en `interruptores` y `enOtraPantalla`.

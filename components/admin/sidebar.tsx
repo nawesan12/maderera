@@ -33,8 +33,11 @@ import { Marca } from "@/components/marca";
 export function AdminSidebar({
   whatsappSinLeer = 0,
   rol,
+  ocultas = [],
 }: {
   whatsappSinLeer?: number;
+  /** Pantallas que no van en el menú hoy (la bandeja, con el número en la app). */
+  ocultas?: string[];
   /** Qué secciones se muestran. Sin rol, se muestran todas. */
   rol?: RolStaff | null;
 }) {
@@ -50,7 +53,7 @@ export function AdminSidebar({
    * las que solo tres son suyas no es un problema de permisos: es que no
    * encuentra la que necesita.
    */
-  const grupos = menuPara(rol);
+  const grupos = menuPara(rol, ocultas);
   const activo = grupoActivo(grupos, pathname);
 
   const contenido = (

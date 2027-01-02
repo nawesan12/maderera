@@ -1216,15 +1216,13 @@ func descontarStock(ctx context.Context, tx pgx.Tx, sucursal, numero, usuario st
 		}
 	}
 	for _, x := range salidas {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO inventory (variant_id, branch_id, qty) VALUES ($1, $2, -$3::numeric)
-			ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = inventory.qty - $3::numeric, updated_at = now()`,
-			x.variante, sucursal, jsmath.Texto(x.unidades)); err != nil {
+		movido, err := reservas.MoverFisico(ctx, tx, x.variante, sucursal, -x.unidades)
+		if err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id)
-			VALUES ($1, $2, 'venta', $3::numeric, $4, $5)`, x.variante, sucursal, jsmath.Texto(-x.unidades), "Mostrador "+numero, usuario); err != nil {
+			VALUES ($1, $2, 'venta', $3::numeric, $4, $5)`, x.variante, sucursal, jsmath.Texto(movido), "Mostrador "+numero, usuario); err != nil {
 			return err
 		}
 	}

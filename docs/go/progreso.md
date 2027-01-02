@@ -4244,3 +4244,21 @@ reusado, renovación rotativa, revocación), vista previa ajena, vieja o ya
 usada, el vendedor sin costos ni reportes, el contador sin B en reportes,
 sucursales, cheques, deudores y paquete; los cortes del reporte suman lo
 mismo entre sí y contra mes a mes, métricas, cierre y stock valorizado.
+
+## 1/1/2027: recorrido del contador (rama `recorrido-contador-1-1`, sin migraciones)
+
+- **Libro IVA compras con el 1/1 en diciembre.** La causa estaba en Next:
+  `leerPeriodoMensual` armaba `desde`/`hasta` con la hora local del proceso,
+  y las facturas de compra (y gastos y retenciones sufridas) guardan el día a
+  medianoche UTC. En una Mac en hora argentina diciembre iba del 1/12 03:00Z
+  al 1/1 02:59Z: traía las del 1/1 y perdía las del 1/12. Ahora van en UTC
+  (en el servidor da lo mismo que antes). Go ya cortaba bien.
+- **Rango libre de Facturación** (`leerRango`): filtra facturas de venta, que
+  guardan el instante; en el servidor (UTC) «el 15» iba de las 21 del 14 a
+  las 21 del 15. Ahora es el día argentino.
+- **Tres tercios son una placa.** `ventas.StockTrasMover` asienta el stock en
+  el doceavo cuando lo que se mueve es una fracción (no entera, múltiplo de
+  1/12): el segundo tercio mueve 0,334. `reservas.MoverFisico` lo aplica al
+  físico y devuelve lo que se movió, que es lo que va al movimiento (así la
+  anulación devuelve lo mismo); el reservado también. Lo vendido por m² y lo
+  entero no se tocan. `TestTresTerciosSonUnaPlaca`, `TestStockTrasMover`.

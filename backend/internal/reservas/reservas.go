@@ -113,10 +113,38 @@ func moverReservado(ctx context.Context, tx Tx, variante, sucursal string, delta
 	if err := Bloquear(ctx, tx, variante, sucursal); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `
-		UPDATE inventory SET reservado = greatest(reservado + $3::numeric, 0), updated_at = now()
-		WHERE variant_id = $1 AND branch_id = $2`, variante, sucursal, num(ventas.CantidadDeStock(delta)))
+	// Con el doceavo, como el físico: tres tercios apartados son una placa.
+	var actual jsmath.Num
+	err := tx.QueryRow(ctx, `SELECT reservado FROM inventory WHERE variant_id = $1 AND branch_id = $2`, variante, sucursal).Scan(&actual)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		UPDATE inventory SET reservado = greatest($3::numeric, 0), updated_at = now()
+		WHERE variant_id = $1 AND branch_id = $2`, variante, sucursal, num(ventas.StockTrasMover(actual.F(), ventas.CantidadDeStock(delta))))
 	return err
+}
+
+// MoverFisico suma delta al físico de una medida en una sucursal (crea la
+// fila si no está) y devuelve lo que se movió de verdad, que es lo que va al
+// movimiento: con una fracción de placa el stock se asienta en el doceavo
+// (ventas.StockTrasMover) y un tercio puede mover 0,334. Quien llama ya tomó
+// el candado del stock.
+func MoverFisico(ctx context.Context, tx Tx, variante, sucursal string, delta float64) (float64, error) {
+	var actual jsmath.Num
+	err := tx.QueryRow(ctx, `SELECT qty FROM inventory WHERE variant_id = $1 AND branch_id = $2`, variante, sucursal).Scan(&actual)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, err
+	}
+	movido := ventas.CantidadDeStock(ventas.StockTrasMover(actual.F(), delta) - actual.F())
+	_, err = tx.Exec(ctx, `
+		INSERT INTO inventory (variant_id, branch_id, qty) VALUES ($1, $2, $3::numeric)
+		ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = inventory.qty + excluded.qty, updated_at = now()`,
+		variante, sucursal, num(movido))
+	return movido, err
 }
 
 // ReservarPedido reserva la mercadería de un pedido. Idempotente: si ya
@@ -411,22 +439,20 @@ func SalidaPorEntrega(ctx context.Context, tx Tx, s Salida) error {
 		return err
 	}
 	for _, r := range rs {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO inventory (variant_id, branch_id, qty) VALUES ($1, $2, -$3::numeric)
-			ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = inventory.qty - $3::numeric, updated_at = now()`,
-			r.variante, r.sucursal, num(r.cantidad)); err != nil {
+		movido, err := MoverFisico(ctx, tx, r.variante, r.sucursal, -r.cantidad)
+		if err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id)
-			VALUES ($1, $2, 'venta', $3::numeric, $4, $5)`, r.variante, r.sucursal, num(-r.cantidad), "Remito "+s.NumeroRemito, s.UsuarioID); err != nil {
+			VALUES ($1, $2, 'venta', $3::numeric, $4, $5)`, r.variante, r.sucursal, num(movido), "Remito "+s.NumeroRemito, s.UsuarioID); err != nil {
 			return err
 		}
 		// La reserva se lee de nuevo acá, ya con el candado: dos líneas del
 		// mismo renglón consumen una después de la otra.
 		var rid, rsuc string
 		var rcant jsmath.Num
-		err := tx.QueryRow(ctx, `
+		err = tx.QueryRow(ctx, `
 			SELECT id, branch_id, cantidad FROM stock_reservations
 			WHERE order_item_id = $1 AND estado = 'activa' ORDER BY created_at LIMIT 1`, r.item).Scan(&rid, &rsuc, &rcant)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -475,13 +501,13 @@ func DevolverAlStock(ctx context.Context, tx Tx, numeroRemito string, usuario *s
 		if !(l.Cantidad > 0) {
 			continue
 		}
-		if _, err := tx.Exec(ctx, `UPDATE inventory SET qty = qty + $3::numeric, updated_at = now() WHERE variant_id = $1 AND branch_id = $2`,
-			l.VariantID, l.BranchID, num(l.Cantidad)); err != nil {
+		movido, err := MoverFisico(ctx, tx, l.VariantID, l.BranchID, l.Cantidad)
+		if err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id)
-			VALUES ($1, $2, 'devolucion', $3::numeric, $4, $5)`, l.VariantID, l.BranchID, num(l.Cantidad), "Anulación del remito "+numeroRemito, usuario); err != nil {
+			VALUES ($1, $2, 'devolucion', $3::numeric, $4, $5)`, l.VariantID, l.BranchID, num(movido), "Anulación del remito "+numeroRemito, usuario); err != nil {
 			return err
 		}
 	}

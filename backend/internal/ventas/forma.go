@@ -2,6 +2,7 @@ package ventas
 
 import (
 	"errors"
+	"math"
 	"sort"
 	"strings"
 	"sync"
@@ -134,6 +135,37 @@ func FactorDeStock(p ProductoQueSeVende, presentacion *string) (float64, error) 
 
 // CantidadDeStock es cantidadDeStock: a tres decimales.
 func CantidadDeStock(v float64) float64 { return jsmath.Round(float64(v*1000)) / 1000 }
+
+// StockTrasMover es el stock que queda al sumarle delta a actual, a tres
+// decimales. Si lo que se mueve es una fracción de placa (un tercio, un
+// cuarto, dos tercios: un múltiplo de doceavo que no es entero), el
+// resultado se asienta en el doceavo más cercano: un tercio es 0,333 y tres
+// ventas sueltas de un tercio sacaban 0,999 y dejaban 0,001 de placa de más
+// (recorrido del contador, 1/1/2027). Así el segundo tercio sale 0,334 y los
+// tres suman una placa exacta; la media y el cuarto ya caían justos y no
+// cambian. Lo que se vende por m² (1/área) no es un doceavo y no se toca.
+func StockTrasMover(actual, delta float64) float64 {
+	n := CantidadDeStock(actual + delta)
+	if !esFraccionDePlaca(delta) {
+		return n
+	}
+	d := math.Round(n*12) / 12
+	if math.Abs(n-d) <= 0.0015 {
+		return CantidadDeStock(d)
+	}
+	return n
+}
+
+// esFraccionDePlaca: delta es k/12 (con el redondeo a milésimos) y no es
+// un entero.
+func esFraccionDePlaca(delta float64) bool {
+	a := math.Abs(delta)
+	if a == 0 || math.Abs(a-math.Round(a)) < 1e-9 {
+		return false
+	}
+	k := a * 12
+	return math.Abs(k-math.Round(k)) <= 0.0015*12
+}
 
 // UnidadesDeStock es cantidad × factor, a tres decimales.
 func UnidadesDeStock(cantidad, stockPorUnidad float64) float64 {

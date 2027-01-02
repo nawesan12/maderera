@@ -182,8 +182,27 @@ func (s *Servicio) Listar(ctx context.Context, f FiltrosDeClientes, hoy time.Tim
 	// Quien debe va primero, y entre ellos manda el atraso (la clienta: «que
 	// el sistema indique a quién darle prioridad»). Estable: a igual puntaje,
 	// queda el orden por nombre.
+	//
+	// Sin nada vencido el puntaje es cero para todos y el orden quedaba por
+	// nombre: «Carpintería Ruiz», que compró hace media hora, arriba de quien
+	// debe hace tres días, bajo «del más atrasado al menos» (semana del
+	// 2/1/2027). A igual puntaje, la deuda más vieja primero y después la
+	// más grande.
+	dias := func(c ClienteListado) int {
+		if c.Deuda == nil || c.Deuda.DiasDeLaMasVieja == nil {
+			return -1
+		}
+		return *c.Deuda.DiasDeLaMasVieja
+	}
 	sort.SliceStable(deudores, func(i, j int) bool {
-		return deudores[i].Deuda.Prioridad.Puntaje > deudores[j].Deuda.Prioridad.Puntaje
+		a, b := deudores[i], deudores[j]
+		if a.Deuda.Prioridad.Puntaje != b.Deuda.Prioridad.Puntaje {
+			return a.Deuda.Prioridad.Puntaje > b.Deuda.Prioridad.Puntaje
+		}
+		if dias(a) != dias(b) {
+			return dias(a) > dias(b)
+		}
+		return a.Saldo > b.Saldo
 	})
 	desde := min((max(f.PaginaDeudores, 1)-1)*DeudoresPorPagina, len(deudores))
 	deudores = deudores[desde:min(desde+DeudoresPorPagina, len(deudores))]

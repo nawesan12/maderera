@@ -1172,7 +1172,14 @@ export function VistaMostrador({
       const c = await clientePorId(r.customerId);
       if (c) await alElegirCliente(c as Cliente);
     }
-    setAviso({ tipo: "ok", texto: `${r.numero} cargado.` });
+    // El vencido trae los precios de hoy: sin decirlo, el cliente llegaba
+    // con el PDF de $ 828.126 y se le cobraba $ 897.606 sin que el vendedor
+    // lo supiera (semana del 2/1).
+    setAviso(
+      r.vencido
+        ? { tipo: "error", texto: `${r.numero} está vencido: van los precios de hoy, no los del presupuesto.` }
+        : { tipo: "ok", texto: `${r.numero} cargado.` },
+    );
     enfocar("buscador");
   }
 

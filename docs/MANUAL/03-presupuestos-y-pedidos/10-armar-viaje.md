@@ -23,6 +23,8 @@ para: admin, vendedor, deposito
 
 > Ojo: un pedido va en un solo viaje. Si no se pudo entregar, en la gira tocá **No se entregó**: vuelve al depósito y queda para sumarlo a otro. Un pedido cancelado sale solo del viaje.
 
+> El día del viaje manda: el pedido que tenía otro día de entrega pasa al del viaje, y el anterior queda en la bitácora.
+
 > Si otra persona cambió el viaje mientras lo tenías abierto, la pantalla te avisa y muestra cómo quedó: hacé el cambio de nuevo.
 
 Ver también: [¿Cómo imprimo la hoja de ruta?](hoja-de-ruta) · [¿Cómo despacho un envío y hago firmar el remito?](reparto)

@@ -4406,3 +4406,23 @@ omisión) lo pagado de más en un cobro a cuenta va al B; si después el saldo
 a favor paga una factura, Deudores del estudio queda con esa factura abierta
 (Silvia: 18.700 en el CSV, 1.000 en su cuenta). «Ventas por producto» del
 paquete da el neto 5 centavos distinto del libro (redondeo por producto).
+## 2/1/2027: arreglos del recorrido del contador (rama `arreglos-contador-2-1`, sin migraciones)
+
+- **La nota de crédito de Facturación sale a ARCA en el acto.** Anular y la
+  nota parcial la dejaban sin CAE hasta tocar Autorizar o el reintento; ahora
+  van por `AutorizarAlEmitir` (`Servicio.AutorizarLaNota`), como la
+  devolución. Sin ARCA queda pendiente y la toma el reintento.
+  `TestLaNotaDeFacturacionSeAutorizaEnElActo`.
+- **El envío reprogramado queda con el día del viaje.** Al guardar un viaje
+  (sumarle un pedido o cambiarle el día), `entregaAlDiaDelViaje` pasa el
+  `entregar_el` de sus pedidos al del viaje; el viejo queda en la bitácora del
+  pedido. Sin aviso al cliente; el pedido sin día no toma uno. Lo que ya
+  estaba mal en la base se corrige la próxima vez que se guarda su viaje.
+  `TestReprogramarEnOtroViajeDejaLaFechaNueva`.
+- **Resumen de cuenta:** la devolución a la cuenta trae `comprobante` (la nota
+  de crédito, por `devoluciones.account_movement_id`) aparte de la
+  `referencia` (la factura, que sigue enlazando). Lo usan la hoja impresa,
+  los dos PDF (la columna pasó a 46 mm; golden actualizado) y Mi cuenta. El
+  resumen no tiene CSV ni Excel. La nota de crédito sobre una factura sin
+  pedido sigue mostrando la factura (el movimiento no guarda la nota).
+  `TestLaDevolucionALaCuentaMuestraLaNota`, `TestElPdfDelResumenMuestraLaNota`.

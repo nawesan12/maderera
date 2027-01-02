@@ -19,7 +19,8 @@ import type { CampoEditable, PaginaEditable, SeccionEditable } from "./tipos";
 const DONDE_SECCION: Record<string, string> = {
   // Portada, de arriba hacia abajo.
   "portada.respaldo": "Arriba de todo, en la foto grande. Sale solo si no hay ningún banner del carrusel vigente.",
-  "portada.beneficios": "La franja con cuatro frases, debajo de la foto grande. También arriba del catálogo.",
+  "portada.buscador": "El campo para buscar productos, debajo de la foto grande.",
+  "portada.beneficios": "La franja con cuatro frases, debajo de la foto grande. También arriba del catálogo, en la computadora.",
   "portada.resenas": "El bloque de opiniones de clientes, con las estrellas.",
   "portada.ofertas": "La fila de productos en oferta.",
   "portada.categorias": "La grilla de categorías con fotos.",

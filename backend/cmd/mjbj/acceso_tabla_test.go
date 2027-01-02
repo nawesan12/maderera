@@ -69,6 +69,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"EfectivoFueraDeCaja":             "/admin/caja",                      // GET /api/v1/admin/caja/fuera-de-caja
 	"GuardarParametros":               "/admin/cortes/tarifas",            // PUT /api/v1/admin/calculadoras
 	"GuardarSierra":                   "/admin/cortes/tarifas",            // PUT /api/v1/admin/cortes/sierra
+	"PermisoDeConversion":             "publico",                          // POST /api/v1/catalogo/fotos/conversion
 	"GuardarConsultaDeCorte":          "publico",                          // POST /api/v1/cortes/consulta
 	"ConsultaDeCorte":                 "publico",                          // GET /api/v1/cortes/consulta/{token}
 	"PresupuestoDeConsultaPdf":        "publico",                          // GET /api/v1/cortes/consulta/{token}/pdf

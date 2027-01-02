@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { degradar } from "@/lib/degradar";
+import { ocultasPorAjustes } from "@/components/admin/secciones";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { AvisosDeConexion } from "@/components/admin/aviso-de-conexion";
 import { AvisoDelSistema } from "@/components/admin/servicios-del-sistema";
 import { avisosDeConexion, serviciosDelSistema } from "@/lib/dal/admin/conexiones";
@@ -194,8 +196,10 @@ export default async function ResumenPage() {
         ])
       : [[], []];
 
-  const principales = (PRINCIPALES[staffRole ?? ""] ?? []).filter((a) =>
-    puedeEntrar(a.href.split("?")[0], staffRole),
+  // La bandeja fuera del menú (número en la app) tampoco va en los botones.
+  const ocultas = ocultasPorAjustes(await degradar("los ajustes del menú", ajustesDelPanel, {} as Record<string, string>));
+  const principales = (PRINCIPALES[staffRole ?? ""] ?? []).filter(
+    (a) => puedeEntrar(a.href.split("?")[0], staffRole) && !ocultas.includes(a.href.split("?")[0]!),
   );
   const yaArriba = new Set(principales.map((a) => a.href));
   const acciones = ACCIONES.filter(

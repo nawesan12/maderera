@@ -271,8 +271,10 @@ func (s *Servicio) DejarResena(ctx context.Context, ses *auth.Sesion, r NuevaRes
 // «Qué muestra el sitio» de Contenido los lee de acá, y sin ellos los daba
 // por encendidos y solo ofrecía «Apagar» (mes 23).
 var enOtraPantalla = map[string]bool{
-	"whatsapp_bot":                   true,
-	"whatsapp_numero_humano":         true,
+	"whatsapp_bot":           true,
+	"whatsapp_numero_humano": true,
+	// La bandeja en el menú (01420): su interruptor está en Agente de Meta.
+	"whatsapp_bandeja":               true,
 	"catalogo.meses_sin_vender_baja": true,
 	// El aviso «No te vayas» (00520) tiene su tarjeta en Contenido, con la
 	// vista previa: suelto, el porcentaje era un campo de texto más.
@@ -295,6 +297,8 @@ var interruptores = map[string]string{
 	"tienda_activa": "la tienda online",
 	"stock_visible": "la disponibilidad en el sitio",
 	"whatsapp_bot":  "las respuestas automáticas de WhatsApp",
+	// 01420: con el número en la app WhatsApp Business, la bandeja no recibe.
+	"whatsapp_bandeja": "la bandeja de WhatsApp en el panel",
 }
 
 // reglas son las reglas del negocio (migración 00104), con sus valores

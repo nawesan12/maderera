@@ -11,7 +11,8 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/sidebar";
 import { PestanasDeSeccion } from "@/components/admin/pestanas-de-seccion";
 import { AvisoSinAcceso } from "@/components/admin/aviso-sin-acceso";
-import { rebote } from "@/components/admin/secciones";
+import { ocultasPorAjustes, rebote, RUTA_BANDEJA } from "@/components/admin/secciones";
+import { ajustesDelPanel } from "@/lib/dal/contenido";
 import { BuscadorGlobal } from "@/components/admin/buscador-global";
 import { TablasApilables } from "@/components/admin/tablas-apilables";
 import { MenuUsuario } from "@/components/admin/menu-usuario";
@@ -175,11 +176,14 @@ async function PanelConSesion({
 
   // El contador de conversaciones sin leer es un adorno del menú: si falla, el
   // panel tiene que abrirse igual y sin la pelotita.
+  // Lo que sale del menú por un ajuste: la bandeja de WhatsApp con el número
+  // en la app WhatsApp Business (01420). Si falla, el menú de siempre.
+  const ocultas = ocultasPorAjustes(await degradar("los ajustes del menú", ajustesDelPanel, {} as Record<string, string>));
   const [sinLeer, circuito, letra] = await Promise.all([
     // Solo para quien ve la bandeja: para el resto la API contesta 403 en cada
     // navegación, y un intento real de entrar sin permiso quedaba perdido
     // entre cientos iguales en el registro (mes simulado, M3S3-033).
-    puedeEntrar("/admin/whatsapp", usuario.staffRole)
+    puedeEntrar("/admin/whatsapp", usuario.staffRole) && !ocultas.includes(RUTA_BANDEJA)
       ? degradar("las conversaciones sin leer", conversacionesSinLeer, 0)
       : 0,
     // La palabra del circuito sin factura (H167); si falla, la de arranque.
@@ -209,7 +213,7 @@ async function PanelConSesion({
       <Suspense fallback={null}>
         <AvisoSinAcceso />
       </Suspense>
-      <AdminSidebar whatsappSinLeer={sinLeer} rol={usuario.staffRole} />
+      <AdminSidebar whatsappSinLeer={sinLeer} rol={usuario.staffRole} ocultas={ocultas} />
       {/* `min-w-0` no es decorativo: sin él este hijo de flex no baja del ancho
           de su contenido, así que el `overflow-x` del tablero no recorta nada y
           el documento entero se estira. Con el menú lateral fijo y la barra

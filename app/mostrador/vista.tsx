@@ -2067,6 +2067,7 @@ export function VistaMostrador({
             }
             focoAlCerrar={focoAlCerrar("corte")}
             cliente={cliente?.nombre ?? null}
+            sucursalId={sucursal.id}
             confirmado={
               corteExistente && corteTraido && cortando.variantId === corteTraido.variantId
                 ? {

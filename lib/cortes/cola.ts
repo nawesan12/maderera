@@ -8,6 +8,8 @@ import { hoyEnArgentina } from "@/lib/formato";
 export interface EnLaCola {
   antes: number;
   saleAprox?: string | null;
+  /** De dónde sale el día (placas, pasadas, horas de máquina): solo al personal. */
+  porque?: string;
 }
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -31,4 +33,26 @@ export function cuandoSale(cola: EnLaCola, ahora: Date = new Date()): string | n
   const dd = String(fecha.getUTCDate()).padStart(2, "0");
   const mm = String(fecha.getUTCMonth() + 1).padStart(2, "0");
   return `Sale el ${DIAS[fecha.getUTCDay()]} ${dd}/${mm}, más o menos`;
+}
+
+const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+
+/**
+ * El día estimado en corto, para una cifra: «hoy», «mañana», «jue 07/01», o
+ * null sin estimación. Las palabras de hoy y mañana las pone quien llama
+ * (en el sitio son textos editables).
+ */
+export function diaCorto(
+  cola: EnLaCola | null,
+  palabras: { hoy: string; manana: string },
+  ahora: Date = new Date(),
+): string | null {
+  if (!cola?.saleAprox) return null;
+  const hoy = Date.parse(`${hoyEnArgentina(ahora)}T00:00:00Z`);
+  const dia = Date.parse(`${cola.saleAprox}T00:00:00Z`);
+  const faltan = Math.round((dia - hoy) / 86_400_000);
+  if (faltan <= 0) return palabras.hoy;
+  if (faltan === 1) return palabras.manana;
+  const f = new Date(dia);
+  return `${DIAS_CORTOS[f.getUTCDay()]} ${String(f.getUTCDate()).padStart(2, "0")}/${String(f.getUTCMonth() + 1).padStart(2, "0")}`;
 }

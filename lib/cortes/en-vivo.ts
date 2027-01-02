@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { paths } from "@/lib/api/tipos";
 import type { PlanoDeCorte, PresupuestoDeCorte } from "@/lib/cortes/tipos";
 import type { components } from "@/lib/api/tipos/cortes";
+import type { EnLaCola } from "@/lib/cortes/cola";
 
 /** Qué comprar de cada placa y la cuenta con todas las pasadas (cortes.ArmarCompra). */
 export type CompraDeCorte = components["schemas"]["Compra"];
@@ -126,6 +127,8 @@ export function usePlano(pedido: PedidoDePlano): {
    * `presupuesto` desde el mostrador (Go lee las fracciones del producto).
    */
   compra: CompraDeCorte | null;
+  /** Con `cola`: qué día saldría si entra ahora (cortes.SiEntraAhora). */
+  cola: EnLaCola | null;
   calculando: boolean;
   error: string | null;
 } {
@@ -140,10 +143,11 @@ export function usePlano(pedido: PedidoDePlano): {
     placasParciales?: number;
     precioPorPasada?: number;
     compra?: CompraDeCorte;
+    cola?: EnLaCola | null;
   }>("/api/v1/cortes/plano", conPiezas ? pedido : null);
   const vacio = planoVacio(pedido.placaLargo, pedido.placaAncho, pedido.anchoSierra ?? 5);
   if (!conPiezas) {
-    return { plano: vacio, cuenta: null, placasACobrar: 0, pasadasACobrar: 0, placasParciales: 0, precioPorPasada: null, compra: null, calculando: false, error: null };
+    return { plano: vacio, cuenta: null, placasACobrar: 0, pasadasACobrar: 0, placasParciales: 0, precioPorPasada: null, compra: null, cola: null, calculando: false, error: null };
   }
   const plano = datos?.plano ?? vacio;
   return {
@@ -154,6 +158,7 @@ export function usePlano(pedido: PedidoDePlano): {
     placasParciales: datos?.placasParciales ?? Math.max(0, plano.placas.length - plano.placasEnteras),
     precioPorPasada: datos?.precioPorPasada ?? null,
     compra: datos?.compra ?? null,
+    cola: datos?.cola ?? null,
     calculando,
     error,
   };
@@ -262,4 +267,44 @@ export function piezasParaElPlano(
     cantoLargo: p.cantoLargo ?? 0,
     cantoAncho: p.cantoAncho ?? 0,
   }));
+}
+
+/**
+ * Qué día saldría un corte de estas placas y pasadas si se encarga ahora
+ * (`/api/v1/cortes/cuando-sale`, la misma cuenta de Go que la cola). Lo usa
+ * /corte con lo que suma el pedido entero; se pide un rato después de que
+ * deja de cambiar. `null` no pide nada.
+ */
+export function useCuandoSale(
+  pedido: { placas: number; pasadas: number; piezas: number; sucursal?: string | null } | null,
+): EnLaCola | null {
+  const [cola, setCola] = useState<EnLaCola | null>(null);
+  const clave =
+    pedido && pedido.placas > 0
+      ? new URLSearchParams({
+          placas: String(pedido.placas),
+          pasadas: String(Math.max(0, Math.round(pedido.pasadas))),
+          piezas: String(Math.max(0, Math.round(pedido.piezas))),
+          ...(pedido.sucursal ? { sucursal: pedido.sucursal } : {}),
+        }).toString()
+      : null;
+  useEffect(() => {
+    if (clave === null) return;
+    const control = new AbortController();
+    const reloj = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/v1/cortes/cuando-sale?${clave}`, { signal: control.signal });
+        if (!r.ok) return;
+        const j = (await r.json()) as EnLaCola;
+        if (!control.signal.aborted) setCola(j);
+      } catch {
+        // Sin el día, la pantalla no lo dice: no es algo por lo que avisar.
+      }
+    }, 400);
+    return () => {
+      clearTimeout(reloj);
+      control.abort();
+    };
+  }, [clave]);
+  return clave === null ? null : cola;
 }

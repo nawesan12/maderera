@@ -440,7 +440,10 @@ export function SelectorVariante({
                 Placa de {formatearCantidad((elegida.largoMm ?? 0) / 1000)} ×{" "}
                 {formatearCantidad((elegida.anchoMm ?? 0) / 1000)} m ={" "}
                 {formatearCantidad(Math.round(area * 100) / 100)} m² ·{" "}
-                {formatearPrecio(String(Math.round(precioElegido * area)))} {tx.laPlaca}
+                {/* En la vista de quien mira: el profesional veía el m² sin
+                    IVA y la placa con IVA (2/1/2027). */}
+                {formatearPrecio(String(Math.round(presentarComparado(precioElegido * area, alicuota, vistaVigente))))}
+                {mostrado.sufijo && ` ${mostrado.sufijo}`} {tx.laPlaca}
               </p>
             )}
             {/* La moldura y el zócalo se venden por tira (casos del cliente

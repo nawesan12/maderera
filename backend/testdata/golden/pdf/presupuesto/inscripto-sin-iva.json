@@ -1,0 +1,70 @@
+{
+  "ahora": "2026-03-05T15:04:05.000Z",
+  "datos": {
+    "presupuesto": {
+      "id": "p1",
+      "numero": "P-000123",
+      "cliente": "Carolina Méndez",
+      "email": null,
+      "telefono": null,
+      "empresa": "Estudio Méndez & Asoc.",
+      "customerId": "c1",
+      "clienteCodigo": "C-4471",
+      "clienteCuit": "27-23456789-4",
+      "clienteCondicionIva": "responsable_inscripto",
+      "clienteDireccion": "Güemes 2900, Mar del Plata",
+      "sucursal": "Casa Central",
+      "sucursalSlug": "casa-central",
+      "vendedor": "Juan Pérez",
+      "estado": "enviado",
+      "origen": "mostrador",
+      "subtotal": "134640.00",
+      "total": "134640.00",
+      "notas": null,
+      "asesor": null,
+      "validoHasta": "2026-03-20T03:00:00.000Z",
+      "createdAt": "2026-03-05T14:30:00.000Z",
+      "items": [
+        {
+          "descripcion": "Melamina Blanca 18 mm — 2,60 × 1,83 m",
+          "unidad": "placa",
+          "cantidad": "2",
+          "precioUnitario": "48400.00",
+          "subtotal": "96800.00",
+          "alicuotaIva": "21"
+        },
+        {
+          "descripcion": "Servicio de corte — pasada",
+          "unidad": "u.",
+          "cantidad": "12",
+          "precioUnitario": "1320.00",
+          "subtotal": "15840.00",
+          "alicuotaIva": null
+        },
+        {
+          "descripcion": "Tirante de pino 2×4\" — 3,05 m",
+          "unidad": "u.",
+          "cantidad": "4",
+          "precioUnitario": "5500.00",
+          "subtotal": "22000.00",
+          "alicuotaIva": "10.5"
+        }
+      ]
+    },
+    "emisor": {
+      "razonSocial": "Maderera Juan B. Justo S.R.L.",
+      "nombreFantasia": "MJBJ · Maderas y placas",
+      "domicilio": "Av. Juan B. Justo 5678, C1416 CABA",
+      "cuit": "30-71234567-8"
+    },
+    "banco": {
+      "banco": "Banco de la Provincia de Buenos Aires",
+      "titular": "Maderera Juan B. Justo S.R.L.",
+      "cuit": "30-71234567-8",
+      "cbu": "0140123401234567890123",
+      "alias": "MADERA.JUSTO.PINO",
+      "instrucciones": null
+    },
+    "vista": "neto"
+  }
+}

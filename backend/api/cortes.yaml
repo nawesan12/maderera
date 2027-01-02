@@ -1530,6 +1530,7 @@ components:
         precioPorPasada: { type: number, format: double }
         precioPorMetroCanto: { type: number, format: double }
         hayStock: { type: boolean, description: Hay alguna disponible en alguna sucursal }
+        alicuotaIva: { type: number, format: double, description: "La del producto: el profesional que ve precios sin IVA ve el mismo neto que en la ficha" }
     CorteCotizado:
       type: object
       required: [variantId, materialDescripcion, placaLargoMm, placaAnchoMm, mitad, cantoDescripcion, piezas, placas, pasadas, total]

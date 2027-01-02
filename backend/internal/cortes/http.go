@@ -788,8 +788,12 @@ func (a *API) PresupuestoDeConsultaPdf(ctx context.Context, r cortesapi.Presupue
 			enlace = "https://" + host + "/corte/c/" + r.Token
 		}
 	}
+	vista, err := a.s.cat.Vista(ctx, auth.DeContexto(ctx), l)
+	if err != nil {
+		return nil, err
+	}
 	ahora := time.Now()
-	b, err := a.s.PresupuestoDeConsulta(ctx, l, r.Token, enlace, conPrecios, ahora)
+	b, err := a.s.PresupuestoDeConsulta(ctx, l, vista, r.Token, enlace, conPrecios, ahora)
 	if err != nil {
 		return nil, err
 	}

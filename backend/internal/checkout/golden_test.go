@@ -71,7 +71,23 @@ func TestGoldenCarrito(t *testing.T) {
 	}
 	leerGolden(t, "carrito.json", &casos)
 	for i, c := range casos {
-		got := comoJSON(t, ArmarCarrito("c", c.Filas, c.Cortes, c.Escalas, c.Lista))
+		armado := ArmarCarrito("c", c.Filas, c.Cortes, c.Escalas, c.Lista)
+		// La alícuota de cada renglón es de Go (2/1/2027, para mostrarle el
+		// neto al profesional): el TS no la tenía. Sin la del producto, el 21.
+		for _, it := range armado.Items {
+			if it.AlicuotaIva != 21 {
+				t.Fatalf("%d: alícuota %v sin la del producto", i, it.AlicuotaIva)
+			}
+		}
+		got := comoJSON(t, armado)
+		if m, ok := got.(map[string]any); ok {
+			for _, clave := range []string{"items", "cortes"} {
+				lista, _ := m[clave].([]any)
+				for _, x := range lista {
+					delete(x.(map[string]any), "alicuotaIva")
+				}
+			}
+		}
 		if !reflect.DeepEqual(got, c.Carrito) {
 			t.Fatalf("%d:\n%v\nel TS\n%v", i, got, c.Carrito)
 		}

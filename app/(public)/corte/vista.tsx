@@ -35,6 +35,8 @@ import { LeyendaDelPlano, PlanoSimple } from "@/components/cortes/plano-simple";
 import { PreguntaUnidad } from "@/components/cortes/pregunta-mm";
 import { contarCanto, SelectorDeCanto, SIN_CANTO, type LadosConCanto } from "@/components/cortes/selector-canto";
 import { formatearMonto } from "@/lib/formato";
+import { montoEnVista, type VistaDePrecio } from "@/lib/precios/vista";
+import { ALICUOTA_DEL_CORTE, cuentaEnVista } from "@/lib/cortes/sin-iva";
 import { agregarCorteAlCarrito, guardarConsultaDeCorte } from "./actions";
 import { useTienda } from "@/lib/tienda-context";
 import { DONDE_SE_CORTA, cortaPlacas } from "@/lib/sucursales";
@@ -128,7 +130,7 @@ export function VistaDeCorteDeQuienMira({
   const hash = useHash();
   return (
     <Textos value={textos}>
-      <Suspense fallback={<VistaDeCorte key={hash} {...props} hash={hash} propios={{}} />}>
+      <Suspense fallback={<VistaDeCorte key={hash} {...props} hash={hash} propios={SIN_PRECIOS_PROPIOS} />}>
         <VistaConPrecios key={hash} promesa={precios} {...props} hash={hash} />
       </Suspense>
     </Textos>
@@ -147,6 +149,14 @@ function VistaConPrecios({
   promesa: Promise<PreciosDePlaca>;
 }) {
   return <VistaDeCorte {...props} propios={use(promesa)} />;
+}
+
+/** Lo del público mientras llega lo de quien mira: con IVA y sin lista propia. */
+const SIN_PRECIOS_PROPIOS: PreciosDePlaca = { porVariante: {}, vista: "final" };
+
+/** Lo que va junto al precio: «+ IVA» solo para quien ve sin IVA. */
+function conSufijo(monto: string, vista: VistaDePrecio, masIva: string): string {
+  return vista === "neto" ? `${monto} ${masIva}` : monto;
 }
 
 /** Las piezas que manda un grupo: las filas cargadas. */
@@ -192,9 +202,13 @@ function VistaDeCorte({
   sucursales: SucursalDelCorte[];
   /** El hash del enlace: `#placa=` o `#piezas=…&material=…` (ver `lib/cortes/enlace.ts`). */
   hash: string;
-  /** El precio propio de cada placa y de su corte. Vacío para el público. */
+  /**
+   * El precio propio de cada placa y de su corte (vacío para el público) y
+   * si quien mira ve sin IVA, como en la ficha.
+   */
   propios: PreciosDePlaca;
 }) {
+  const vista = propios.vista;
   const router = useRouter();
   const tx = useTextos();
   // Con la tienda apagada la API manda los precios en cero: el armador dibuja
@@ -204,10 +218,10 @@ function VistaDeCorte({
   const placas = useMemo(
     () =>
       deLaPagina.map((p) => {
-        const propio = propios[p.variantId];
+        const propio = propios.porVariante[p.variantId];
         return propio ? { ...p, ...propio } : p;
       }),
-    [deLaPagina, propios],
+    [deLaPagina, propios.porVariante],
   );
   // La placa y las piezas con que arranca: las del enlace («Pedila cortada»
   // de la ficha, o el despiece que armó el asistente) o la primera placa.
@@ -429,13 +443,15 @@ function VistaDeCorte({
 
   // Lo que suma el pedido: lo que hay que comprar, sus pasadas y su canto.
   const totales = resueltos.reduce(
-    (t, _, i) => {
+    (t, r, i) => {
       const c = compraDe(i);
       return {
         placas: t.placas + (c ? c.placas.length : planos[i]!.placas.length),
         pasadas: t.pasadas + (c ? c.pasadas : planos[i]!.pasadas),
         metros: t.metros + (c ? c.metrosCanto : cuentaDe(i).metrosCanto),
-        total: t.total + (c ? c.total : 0),
+        // En la vista de quien mira: el profesional, sin IVA (la misma
+        // cuenta que el PDF del corte).
+        total: t.total + (c ? cuentaEnVista(c, alicuotaDe(r.placa), vista).total : 0),
       };
     },
     { placas: 0, pasadas: 0, metros: 0, total: 0 },
@@ -523,7 +539,9 @@ function VistaDeCorte({
           <Cifra valor={totales.placas} nombre={totales.placas === 1 ? "placa" : "placas"} />
           <Cifra valor={totales.pasadas} nombre={totales.pasadas === 1 ? "pasada" : "pasadas"} />
           <Cifra valor={Math.round(totales.metros * 100) / 100} nombre={tx.mDeCanto} />
-          {conPrecios && totales.total > 0 && <Cifra valor={formatearMonto(totales.total)} nombre={tx.total} />}
+          {conPrecios && totales.total > 0 && (
+            <Cifra valor={formatearMonto(totales.total)} nombre={vista === "neto" ? tx.totalSinIva : tx.total} />
+          )}
           {sale && <Cifra valor={sale} nombre={tx.sale} />}
         </dl>
 
@@ -654,6 +672,7 @@ function VistaDeCorte({
             placas={placas}
             tapacantos={tapacantos}
             activa={activa}
+            vista={vista}
             alCambiar={(cambio) => cambiarGrupo(iActivo, cambio)}
             alSacar={varios ? () => sacarPlaca(iActivo) : undefined}
           />
@@ -676,7 +695,15 @@ function VistaDeCorte({
               <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-texto-3">{tx.queComprar}</h2>
               <div className="space-y-5">
                 {compraActual.placas.map((p, n) => (
-                  <PlacaComprada key={n} numero={n + 1} placa={p} piezas={actual.piezas} conPrecios={conPrecios} />
+                  <PlacaComprada
+                    key={n}
+                    numero={n + 1}
+                    placa={p}
+                    piezas={actual.piezas}
+                    conPrecios={conPrecios}
+                    vista={vista}
+                    alicuota={alicuotaDe(actual.placa)}
+                  />
                 ))}
               </div>
               <div className="mt-3">
@@ -685,7 +712,7 @@ function VistaDeCorte({
                   piezas={actual.piezas}
                 />
               </div>
-              <CuentaDelCorte compra={compraActual} conPrecios={conPrecios} />
+              <CuentaDelCorte compra={compraActual} conPrecios={conPrecios} vista={vista} alicuota={alicuotaDe(actual.placa)} />
             </>
           ) : planoActual.placas.length > 0 ? (
             <PlanoSimple plano={planoActual} unaColumna piezas={actual.piezas} enMetros />
@@ -713,7 +740,7 @@ function VistaDeCorte({
           </strong>
           <br />
           {conPrecios && totales.total > 0
-            ? formatearMonto(totales.total)
+            ? conSufijo(formatearMonto(totales.total), vista, tx.masIva)
             : `${totales.pasadas} ${totales.pasadas === 1 ? "pasada" : "pasadas"}`}
           {sale && (
             <>
@@ -748,6 +775,11 @@ function VistaDeCorte({
   );
 }
 
+/** La alícuota de la placa; la de antes de que Go la mandara, el 21. */
+function alicuotaDe(placa: PlacaCortable | undefined): number {
+  return placa?.alicuotaIva || ALICUOTA_DEL_CORTE;
+}
+
 /** «1 entera + ¼ en cruz», lo que dice la tarjeta de cada placa del pedido. */
 function queComprar(c: CompraDeCorte): string {
   const cuenta = new Map<string, number>();
@@ -769,12 +801,17 @@ function PlacaComprada({
   placa,
   piezas,
   conPrecios,
+  vista,
+  alicuota,
 }: {
   numero: number;
   placa: CompraDeCorte["placas"][number];
   piezas: PiezaDelPedido[];
   conPrecios: boolean;
+  vista: VistaDePrecio;
+  alicuota: number;
 }) {
+  const tx = useTextos();
   const f = placa.fraccion;
   return (
     <figure className="m-0 space-y-2">
@@ -788,7 +825,11 @@ function PlacaComprada({
             {placa.pasadas === 1 ? "pasada" : "pasadas"}
           </span>
         </span>
-        {conPrecios && <span className="tabular-nums text-base font-semibold">{formatearMonto(placa.precio)}</span>}
+        {conPrecios && (
+          <span className="tabular-nums text-base font-semibold">
+            {conSufijo(formatearMonto(montoEnVista(placa.precio, alicuota, vista)), vista, tx.masIva)}
+          </span>
+        )}
       </figcaption>
       <PlanoSimple plano={placa.plano} unaColumna piezas={piezas} sinTitulo sinLeyenda enMetros />
     </figure>
@@ -796,8 +837,21 @@ function PlacaComprada({
 }
 
 /** La cuenta del grupo: material, cada pasada y cada metro de canto. */
-function CuentaDelCorte({ compra, conPrecios }: { compra: CompraDeCorte; conPrecios: boolean }) {
+function CuentaDelCorte({
+  compra: final,
+  conPrecios,
+  vista,
+  alicuota,
+}: {
+  compra: CompraDeCorte;
+  conPrecios: boolean;
+  vista: VistaDePrecio;
+  alicuota: number;
+}) {
   const tx = useTextos();
+  // Sin IVA para el profesional, como en la ficha; el final va debajo.
+  const compra = cuentaEnVista(final, alicuota, vista);
+  const sinIva = vista === "neto";
   const metros = Math.round(compra.metrosCanto * 100) / 100;
   return (
     <dl className="mt-5 space-y-1.5 border-t border-linea-tenue pt-4 text-[14.5px]">
@@ -816,8 +870,14 @@ function CuentaDelCorte({ compra, conPrecios }: { compra: CompraDeCorte; conPrec
       )}
       {conPrecios && (
         <div className="flex items-baseline justify-between gap-3 pt-1.5 text-base font-bold">
-          <dt>{tx.totalCuenta}</dt>
+          <dt>{sinIva ? tx.totalCuentaSinIva : tx.totalCuenta}</dt>
           <dd className="tabular-nums">{formatearMonto(compra.total)}</dd>
+        </div>
+      )}
+      {conPrecios && sinIva && (
+        <div className="flex items-baseline justify-between gap-3 text-[14.5px] text-texto-2">
+          <dt>{tx.conIva}</dt>
+          <dd className="tabular-nums">{formatearMonto(final.total)}</dd>
         </div>
       )}
     </dl>
@@ -845,6 +905,7 @@ function EditorDeGrupo({
   placas,
   tapacantos,
   activa,
+  vista,
   alCambiar,
   alSacar,
 }: {
@@ -852,6 +913,8 @@ function EditorDeGrupo({
   placas: PlacaCortable[];
   tapacantos: Tapacanto[];
   activa: boolean;
+  /** Sin IVA para el profesional: el precio de cada placa dice «+ IVA». */
+  vista: VistaDePrecio;
   alCambiar: (cambio: Partial<GrupoDelArmador>) => void;
   alSacar?: () => void;
 }) {
@@ -901,7 +964,9 @@ function EditorDeGrupo({
           >
             {placas.map((p) => (
               <option key={p.variantId} value={p.variantId}>
-                {activa ? `${descripcionEnMetros(p.descripcion)} — ${formatearMonto(p.precio)}` : descripcionEnMetros(p.descripcion)}
+                {activa
+                  ? `${descripcionEnMetros(p.descripcion)} — ${conSufijo(formatearMonto(montoEnVista(p.precio, alicuotaDe(p), vista)), vista, tx.masIva)}`
+                  : descripcionEnMetros(p.descripcion)}
               </option>
             ))}
           </select>

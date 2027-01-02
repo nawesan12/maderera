@@ -20,9 +20,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCarrito } from "@/lib/carrito-context";
 import { actualizarPrecios } from "@/app/(public)/carrito-actions";
-import { cantidadConUnidad, formatearPrecio, formatearUnidad, unidadDeVenta, medidasEnMetros } from "@/lib/formato";
+import { formatearPrecio, formatearUnidad, unidadDeVenta, medidasEnMetros } from "@/lib/formato";
 import { admiteDecimales, formatearCantidad, leerCantidad } from "@/lib/unidades";
 import { nombreDePresentacion } from "@/lib/ventas/forma-de-venta";
+import { renglonParaWhatsapp } from "@/lib/carrito-mensaje";
 import { PrecioSecundario } from "@/components/precio";
 import { PedirPresupuesto, type SucursalElegible } from "./pedir";
 import { quitarCorteDelCarrito } from "@/app/(public)/corte/actions";
@@ -98,10 +99,7 @@ export function VistaDelCarrito({
   // quien pedía un corte a medida mandaba «quiero un presupuesto por:» y nada.
   const mensajeWhatsapp = encodeURIComponent(
     rellenar(tx.mensajeWhatsapp, { detalle: [
-      ...items.map(
-        (i) =>
-          `· ${i.descripcion}: ${cantidadConUnidad(i.cantidad, i.unidad, i.descripcion)}`,
-      ),
+      ...items.map(renglonParaWhatsapp),
       ...cortes.map(
         (c) =>
           `· Corte a medida en ${c.material}: ${c.piezas} ${c.piezas === 1 ? "pieza" : "piezas"} (${c.placas} ${c.placas === 1 ? "placa" : "placas"})${c.cantoDescripcion ? `, canto ${c.cantoDescripcion}` : ""}`,

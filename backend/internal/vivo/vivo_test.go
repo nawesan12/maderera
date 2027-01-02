@@ -2,6 +2,7 @@ package vivo
 
 import (
 	"bufio"
+	"encoding/json"
 	"context"
 	"io"
 	"log/slog"
@@ -172,5 +173,28 @@ func TestLosPedidosDelPanelSeAvisan(t *testing.T) {
 	}
 	if !strings.Contains(cargas[1], `"estado": "cancelado"`) || !strings.Contains(cargas[1], `"nuevo": false`) {
 		t.Errorf("la cancelación: %s", cargas[1])
+	}
+}
+
+// Semana del 2/1/2027: el cambio de estado de un pedido web volvía a salir
+// sin «nuevo» (omitempty con un bool) y la pantalla decía «Entró un pedido
+// web» cada vez que el depósito lo preparaba.
+func TestElCambioDeEstadoSaleConNuevoEnFalse(t *testing.T) {
+	for carga, quiere := range map[string]string{
+		`{"canal": "pedidos", "id": "1", "estado": "preparando", "origen": "tienda", "nuevo": false}`: `"nuevo":false`,
+		`{"canal": "pedidos", "id": "1", "estado": "pendiente", "origen": "tienda", "nuevo": true}`:   `"nuevo":true`,
+	} {
+		var e Evento
+		if err := json.Unmarshal([]byte(carga), &e); err != nil {
+			t.Fatal(err)
+		}
+		datos, _ := json.Marshal(e)
+		if !strings.Contains(string(datos), quiere) {
+			t.Errorf("%s salió %s", carga, datos)
+		}
+	}
+	datos, _ := json.Marshal(Evento{Canal: "cortes", ID: "1"})
+	if strings.Contains(string(datos), "nuevo") {
+		t.Errorf("otro canal no lleva «nuevo»: %s", datos)
 	}
 }

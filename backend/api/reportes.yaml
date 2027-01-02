@@ -916,7 +916,7 @@ components:
               type: array
               items:
                 type: object
-                required: [nombre, dejadoDeCobrar, autorizado, sinConexion, creditoSinAutorizar, anuladas, anuladasSinFirma, sinDevolver, retiros, firmo, aMano, recibosAnulados, recibosAnuladosConEfectivo]
+                required: [nombre, dejadoDeCobrar, autorizado, sinConexion, creditoSinAutorizar, anuladas, anuladasSinFirma, sinDevolver, retiros, firmo, aMano, recibosAnulados, recibosAnuladosConEfectivo, faltante]
                 properties:
                   nombre: { type: string }
                   dejadoDeCobrar: { type: number, format: double, description: bajo la lista más los descuentos tipeados }
@@ -931,6 +931,7 @@ components:
                   aMano: { $ref: "#/components/schemas/Monto", description: "renglones de sus ventas cargados a mano, sin producto del catálogo" }
                   recibosAnulados: { $ref: "#/components/schemas/Monto", description: "recibos que anuló desde el panel (no los del reintegro de Mercado Pago)" }
                   recibosAnuladosConEfectivo: { type: integer, description: de esos, cuántos tenían efectivo }
+                  faltante: { $ref: "#/components/schemas/Monto", description: "lo que faltó en los arqueos de los turnos que cerró (cantidad: los turnos con diferencia)" }
         meDeben:
           type: object
           required: [total, vencido, clientes, clientesConVencido, pedidosSinCobrar]

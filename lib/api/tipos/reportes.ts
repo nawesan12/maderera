@@ -1046,6 +1046,8 @@ export interface components {
                     recibosAnulados: components["schemas"]["Monto"];
                     /** @description de esos */
                     recibosAnuladosConEfectivo: number;
+                    /** @description lo que faltó en los arqueos de los turnos que cerró (cantidad: los turnos con diferencia) */
+                    faltante: components["schemas"]["Monto"];
                 }[];
             };
             meDeben: {

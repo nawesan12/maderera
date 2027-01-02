@@ -269,6 +269,10 @@ function ElPersonal({ personas }: { personas: Persona[] }) {
               `${plural(p.aMano.cantidad, "renglón a mano", "renglones a mano")} · ${formatearImporte(p.aMano.total)}`,
             p.firmo.cantidad > 0 &&
               `Firmó ${plural(p.firmo.cantidad, "autorización", "autorizaciones")} · ${formatearImporte(p.firmo.total)}`,
+            p.faltante.total > 0 && {
+              texto: `Faltó ${formatearImporte(p.faltante.total)} en la caja`,
+              problema: true,
+            },
             p.retiros.cantidad > 0 && {
               texto: `${plural(p.retiros.cantidad, "retiro")} tarde o bajo la base · ${formatearImporte(p.retiros.total)}`,
               problema: true,

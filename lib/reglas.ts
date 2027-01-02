@@ -44,6 +44,9 @@ export const OPCIONES_DE_REGLAS = {
   // La clienta (8/12/2026, 00483): la ficha técnica y la documentación en el
   // sitio. Arranca en «no» porque así lo pidió: es una decisión suya.
   ficha_tecnica: ["no", "si"],
+  // 2/1/2027 (01450): las horas de máquina de un día completo del
+  // aserradero, con las que Go estima qué día sale cada corte.
+  horas_de_corte: ["5", "3", "4", "6", "7"],
 } as const;
 
 /**

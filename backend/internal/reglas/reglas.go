@@ -144,6 +144,11 @@ const (
 	// decisión, no lo de antes. Usos y cuidados no son ficha técnica y se
 	// ven igual.
 	FichaTecnica = "ficha_tecnica"
+	// 2/1/2027 (01450): las horas de máquina que corta el aserradero en un
+	// día completo, con las que se estima qué día sale cada corte
+	// (cortes/estimacion.go). Arranca en 5 de las 8 que abre: el resto se
+	// va en atender, cargar y limpiar.
+	HorasDeCorte = "horas_de_corte"
 )
 
 // Opciones son los valores posibles de cada regla, el de arranque primero.
@@ -184,6 +189,7 @@ var Opciones = map[string][]string{
 	DespachoContraEntrega:         {"con_pin", "sin_pin"},
 	PresupuestoDelPedidoCancelado: {"queda_aceptado", "se_rechaza"},
 	FichaTecnica:                  {"no", "si"},
+	HorasDeCorte:                  {"5", "3", "4", "6", "7"},
 }
 
 // Arranque es el valor de una regla cuando la fila no está o tiene algo que

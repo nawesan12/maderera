@@ -17,6 +17,12 @@ import (
 // sigue: «18 mm».
 var reNumero = regexp.MustCompile(`^\d{1,4}([.,]\d{1,2})?$`)
 
+// reSigla es una sigla escrita con puntos: «m.d.f», «o.s.b».
+var reSigla = regexp.MustCompile(`^([a-z]\.){1,4}[a-z]?$`)
+
+// reFraccion es una fracción de pulgada suelta: «1/2», «3/4».
+var reFraccion = regexp.MustCompile(`^\d{1,2}/\d{1,2}$`)
+
 // unidades son las que se pegan al número de antes.
 var unidades = map[string]string{"mm": "mm", "cm": "cm", "m": "m", "mts": "m", "mt": "m", "metros": "m", "milimetros": "mm"}
 
@@ -25,7 +31,9 @@ var vacias = map[string]bool{"de": true, "del": true, "la": true, "el": true, "l
 	"para": true, "con": true, "y": true, "en": true, "un": true, "una": true,
 	// La parte de la placa no es parte del nombre: «media placa de mdf» busca
 	// el MDF («media» daba «Medida a consultar»).
-	"media": true, "medio": true, "mitad": true, "entera": true}
+	"media": true, "medio": true, "mitad": true, "entera": true,
+	// «machimbre 1/2 pulgada»: la pulgada ya la pide la fracción.
+	"pulgada": true, "pulgadas": true, "pulg": true}
 
 // genericas nombran la forma y no el material: en la segunda vuelta no
 // cuentan si hay otra palabra.
@@ -132,6 +140,14 @@ func condicionDeBusqueda(terminos []string, arg func(any) string, aproximada boo
 		// «2x4» es una medida: está en el nombre o en una medida como
 		// «2" x 4"» (el bot buscaba «pino 2x4», no encontraba nada y
 		// caía a todo el pino, con el machimbre primero).
+		// «1/2» o «3/4» solos son pulgadas del machimbre o la tabla
+		// («machimbre 1/2» no encontraba el 1/2" x 4"): coinciden con la
+		// fracción seguida de la marca de pulgada, no con cualquier «3/4».
+		if reFraccion.MatchString(t) {
+			r := arg(`(^|[^0-9/])` + t + `\s*("|”|''|pulg)`)
+			porTermino = append(porTermino, "(p.name ~* "+r+" OR EXISTS (SELECT 1 FROM product_variants fv WHERE fv.product_id = p.id AND fv.active AND fv.label ~* "+r+"))")
+			continue
+		}
 		if re, ok := busqueda.Medida(t); ok {
 			r := arg(re)
 			porTermino = append(porTermino, "(p.name ~* "+r+" OR EXISTS (SELECT 1 FROM product_variants mv WHERE mv.product_id = p.id AND mv.active AND mv.label ~* "+r+"))")
@@ -175,7 +191,13 @@ func condicionDeBusqueda(terminos []string, arg func(any) string, aproximada boo
 func terminosDeBusqueda(texto string) []string {
 	var t []string
 	for _, p := range unirUnidades(strings.Fields(texto)) {
-		p = strings.Trim(p, ".,;:¿?¡!\"'()")
+		p = strings.Trim(p, ".,;:¿?¡!\"'()”")
+		// «m.d.f» u «o.s.b.» son la sigla.
+		if reSigla.MatchString(p) {
+			p = strings.ReplaceAll(p, ".", "")
+		}
+		// «1/2pulg»: la pulgada la pone la condición de la fracción.
+		p = strings.TrimSuffix(p, "pulg")
 		if p == "" || vacias[p] {
 			continue
 		}
@@ -185,6 +207,26 @@ func terminosDeBusqueda(texto string) []string {
 		t = t[:6]
 	}
 	return t
+}
+
+// terminosEnElNombre cuenta los términos de texto que están en el nombre del
+// producto (por su raíz o un sinónimo): es lo que ordena una búsqueda.
+func terminosEnElNombre(nombre string, terminos []string) int {
+	n := strings.ToLower(quitarTildes(nombre))
+	puntos := 0
+	for _, t := range terminos {
+		if _, ok := busqueda.Medida(t); ok || reFraccion.MatchString(t) {
+			continue
+		}
+		for _, forma := range formasDelTermino(t) {
+			// Al principio de una palabra: «laca» está adentro de «placa».
+			if strings.Contains(" "+n, " "+forma) {
+				puntos++
+				break
+			}
+		}
+	}
+	return puntos
 }
 
 // tieneTexto dice si algún término se busca como texto (y no como medida):

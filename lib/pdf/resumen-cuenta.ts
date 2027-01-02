@@ -158,8 +158,9 @@ export async function resumenDeCuentaPdf(
   // Los movimientos, con el saldo corrido.
   const columnas: { titulo: string; ancho: number; derecha?: boolean }[] = [
     { titulo: "Fecha", ancho: mm(22) },
-    { titulo: "Concepto", ancho: mm(72) },
-    { titulo: "Comprobante", ancho: mm(38) },
+    // «Nota de crédito A 0015-00000001» entra entera: con 38 mm se cortaba.
+    { titulo: "Concepto", ancho: mm(64) },
+    { titulo: "Comprobante", ancho: mm(46) },
     { titulo: "Importe", ancho: mm(26), derecha: true },
     { titulo: "Saldo", ancho: mm(24), derecha: true },
   ];

@@ -426,6 +426,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cortes/cuando-sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Qué día saldría un corte de estas placas y pasadas si se encarga
+         *     ahora (cortes.SiEntraAhora, la misma cuenta que la cola): lo dice
+         *     /corte al lado del total. Con el freno del plano por IP.
+         */
+        get: operations["CuandoSaleElCorte"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cortes/cotizar": {
         parameters: {
             query?: never;
@@ -2258,6 +2279,33 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problema"];
+        };
+    };
+    CuandoSaleElCorte: {
+        parameters: {
+            query: {
+                placas: number;
+                pasadas: number;
+                piezas?: number;
+                /** @description El slug o el id de la sucursal; sin esto, la primera activa */
+                sucursal?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El día, y cuántos trabajos hay antes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnLaCola"];
+                };
+            };
+            429: components["responses"]["Problema"];
         };
     };
     CotizarCorte: {

@@ -1,6 +1,7 @@
 package cuadre
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -131,9 +132,17 @@ func TestElGastoTardioNoCambiaElArqueo(t *testing.T) {
 	if _, err := s.mos.CerrarCaja(s.ctx, s.ana, turno, contado, "faltan, se pagó un flete", &esp); err != nil {
 		fallo(t, err)
 	}
-	// El turno fue ayer.
-	s.exec(t, `update cash_sessions set abierta_at = abierta_at - interval '26 hours', cerrada_at = cerrada_at - interval '26 hours' where id = $1`, turno)
-	s.exec(t, `update cash_movements set created_at = created_at - interval '26 hours' where session_id = $1`, turno)
+	// El turno fue ayer al mediodía. El día 1 no hay «ayer» en el mes: el
+	// turno caería en el mes anterior y su ajuste en este, y el paquete de
+	// un solo mes no los junta.
+	hoy := time.Now().In(reportes.Argentina)
+	if hoy.Day() == 1 {
+		t.Skip("el día 1 el turno de ayer es del mes anterior")
+	}
+	mediodia := time.Date(hoy.Year(), hoy.Month(), hoy.Day()-1, 12, 0, 0, 0, reportes.Argentina)
+	antes := fmt.Sprintf("%d seconds", int(time.Since(mediodia).Seconds()))
+	s.exec(t, `update cash_sessions set abierta_at = abierta_at - $2::interval, cerrada_at = cerrada_at - $2::interval where id = $1`, turno, antes)
+	s.exec(t, `update cash_movements set created_at = created_at - $2::interval where session_id = $1`, turno, antes)
 	ayer := s.id(t, `select to_char(cerrada_at at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') from cash_sessions where id = $1`, turno)
 
 	if _, _, err := s.com.CargarGasto(s.ctx, s.admin, mapa(t, map[string]any{"fecha": ayer, "categoria": "flete", "descripcion": "Flete pagado del cajón",

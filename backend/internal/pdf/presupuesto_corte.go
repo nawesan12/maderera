@@ -231,7 +231,7 @@ func (a *armadoPresupuesto) grupo(gi int, g GrupoDelPresupuesto, cuantos int) {
 		{"Corte: " + strconv.Itoa(g.Pasadas) + " pasadas × " + Moneda(g.PrecioPorPasada), Moneda(g.SubtotalCorte)},
 	}
 	if g.MetrosCanto > 0 {
-		filas = append(filas, [2]string{"Tapacanto: " + intlUnDecimal(g.MetrosCanto, true) + " m × " + Moneda(g.PrecioPorMetro), Moneda(g.SubtotalCanto)})
+		filas = append(filas, [2]string{"Tapacanto: " + metrosCorte(g.MetrosCanto) + " m × " + Moneda(g.PrecioPorMetro), Moneda(g.SubtotalCanto)})
 	}
 	for _, f := range filas {
 		h.Escribir(f[0], Opciones{X: AnchoA4 - Margen - 200, Y: a.y, Tamano: 9, Color: TintaSuave})

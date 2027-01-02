@@ -31,6 +31,14 @@ func TestPresupuestoDeCorteArmaElPdf(t *testing.T) {
 	}
 }
 
+// Los metros de tapacanto van con dos decimales: «4,5 m × $ 1.500 = $ 6.720»
+// no daba la cuenta (eran 4,48 m; clientes del sitio, 2/1/2027).
+func TestLosMetrosDeCantoDanLaCuenta(t *testing.T) {
+	if got := metrosCorte(4.48); got != "4,48" {
+		t.Errorf("4,48 m: %q", got)
+	}
+}
+
 func TestLasMedidasDelPresupuestoVanEnMetros(t *testing.T) {
 	casos := map[float64]string{2600: "2,60", 606: "0,606", 700: "0,70", 1830: "1,83", 2150: "2,15", 3050: "3,05", 5: "0,005"}
 	for mm, quiere := range casos {

@@ -277,6 +277,16 @@ export function CargarFactura({
   // Una A con neto y sin ningún IVA ni exento: casi seguro un olvido.
   const sinIva =
     discriminaIva(tipo) && n(neto) > 0 && n(iva21) + n(iva105) + n(iva27) + n(exento) === 0;
+  // El neto que dan los IVA tipeados: si no es el neto cargado, un IVA está
+  // mal (un dígito, o el de la otra alícuota) y el Libro IVA Digital sale con
+  // una alícuota que ARCA rechaza (recorrido del contador, 2/1/2027). El
+  // margen cubre el redondeo de cada renglón del papel.
+  const netoDelIva = n(iva21) / 0.21 + n(iva105) / 0.105 + n(iva27) / 0.27;
+  const ivaNoCierra =
+    discriminaIva(tipo) &&
+    n(neto) > 0 &&
+    n(iva21) + n(iva105) + n(iva27) > 0 &&
+    Math.abs(netoDelIva - n(neto)) > Math.max(2, n(neto) * 0.0005);
   // Lo que la factura cobra de más (o de menos) sobre lo recibido.
   const contraRecibido = remitos.length > 0 && neto !== "" ? Math.round((n(neto) - netoRecibido) * 100) / 100 : 0;
   // Si la diferencia es justo lo que de la orden no llegó, cobra mercadería
@@ -690,9 +700,14 @@ export function CargarFactura({
               </span>
             )}
           </div>
-          <Campo etiqueta="IVA 21%" valor={iva21} onCambio={tocarIva(setIva21)} numerico invalido={sinIva} />
-          <Campo etiqueta="IVA 10,5%" valor={iva105} onCambio={tocarIva(setIva105)} numerico />
-          <Campo etiqueta="IVA 27%" valor={iva27} onCambio={tocarIva(setIva27)} numerico />
+          <Campo etiqueta="IVA 21%" valor={iva21} onCambio={tocarIva(setIva21)} numerico invalido={sinIva || ivaNoCierra} />
+          <Campo etiqueta="IVA 10,5%" valor={iva105} onCambio={tocarIva(setIva105)} numerico invalido={ivaNoCierra} />
+          <Campo etiqueta="IVA 27%" valor={iva27} onCambio={tocarIva(setIva27)} numerico invalido={ivaNoCierra} />
+          {ivaNoCierra && (
+            <p className="tabular text-base font-medium text-saldo-debe md:col-span-3" role="alert">
+              El IVA no da con el neto: con ese IVA el neto sería {formatearMonto(Math.round(netoDelIva * 100) / 100)}.
+            </p>
+          )}
           <Campo etiqueta="Exento o no gravado" valor={exento} onCambio={setExento} numerico />
           <div className="hidden md:block" />
           <Campo etiqueta="Percepción de IVA" valor={percepcionIva} onCambio={setPercepcionIva} numerico />

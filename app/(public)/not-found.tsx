@@ -3,6 +3,7 @@ import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { Compass, MessageCircle, Search } from "lucide-react";
 import { EncabezadoPublico } from "@/components/encabezado-publico";
 import { EntradaAlAsistente } from "@/components/asistente/entrada";
+import { BuscadorDelSitio } from "@/components/sitio/buscador-del-sitio";
 import { textos } from "@/lib/sitio/textos";
 import type { Metadata } from "next";
 
@@ -32,6 +33,13 @@ export default async function NoEncontrado() {
       />
 
       <div className="contenedor py-14">
+        {/* Lo más probable es que buscara un producto con otro nombre
+            (/melaminas): el campo acá, sin un paso más (clientes, 2/1). */}
+        <BuscadorDelSitio
+          texto={tx.t("menu.buscar")}
+          boton={tx.t("menu.buscar.boton")}
+          className="mx-auto mb-6 max-w-3xl"
+        />
         <div className="mx-auto grid max-w-3xl gap-3 sm:grid-cols-3">
           <Link
             href="/catalogo"

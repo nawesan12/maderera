@@ -8,11 +8,14 @@ import (
 
 func TestTerminosDeBusqueda(t *testing.T) {
 	casos := map[string][]string{
-		"fenolico 18 mm":   {"fenolico", "18mm"},
-		"placa de 18":      {"placa", "18"},
-		"mdf 15mm.":        {"mdf", "15mm"},
-		"tirante 3 metros": {"tirante", "3m"},
-		"pino 2x4":         {"pino", "2x4"},
+		"fenolico 18 mm":        {"fenolico", "18mm"},
+		"placa de 18":           {"placa", "18"},
+		"mdf 15mm.":             {"mdf", "15mm"},
+		"tirante 3 metros":      {"tirante", "3m"},
+		"pino 2x4":              {"pino", "2x4"},
+		"m.d.f":                 {"mdf"},
+		"o.s.b. 18":             {"osb", "18"},
+		"machimbre 1/2 pulgada": {"machimbre", "1/2"},
 	}
 	for entrada, quiero := range casos {
 		if got := terminosDeBusqueda(entrada); !reflect.DeepEqual(got, quiero) {
@@ -53,6 +56,9 @@ func TestBusquedasDelCliente(t *testing.T) {
 	tab := q(`insert into categories (slug, name, description) values ('tableros', 'Tableros', '') returning id`)
 	chp := q(`insert into products (slug, name, category_id, description) values ('chapadur', 'Chapadur', $1, '') returning id`, tab)
 	q(`insert into product_variants (product_id, sku, label) values ($1, 'CH3', '3 mm') returning id`, chp)
+	// Clientes del sitio (2/1/2027): la pulgada del machimbre.
+	mac := q(`insert into products (slug, name, category_id, description) values ('machimbre', 'Machimbre Pino', $1, '') returning id`, tab)
+	q(`insert into product_variants (product_id, sku, label) values ($1, 'MA12', '1/2" x 4"') returning id`, mac)
 	q(`insert into price_lists (slug, name, is_default) values ('general', 'General', true) returning id`)
 	general, err := Nuevo(e.pool).General(ctx)
 	if err != nil {
@@ -74,6 +80,9 @@ func TestBusquedasDelCliente(t *testing.T) {
 		"melamina baño":       {"melamina"},
 		"Plancha de chapadur": {"chapadur"},
 		"placa de yeso":       {"yeso"},
+		"machimbre 1/2":       {"machimbre"},
+		"machimbre 3/4":       {},
+		"m.d.f":               {"mdf"},
 	}
 	for b, quiero := range casos {
 		ps, err := Nuevo(e.pool).Claves(ctx, Filtros{Busqueda: b, Aproximada: true}, general)
@@ -87,5 +96,27 @@ func TestBusquedasDelCliente(t *testing.T) {
 		if !reflect.DeepEqual(got, quiero) {
 			t.Errorf("%q: %v, quiero %v", b, got, quiero)
 		}
+	}
+}
+
+// Con una búsqueda, lo que la nombra va primero (clientes del sitio, 2/1).
+func TestOrdenDeLaBusqueda(t *testing.T) {
+	ps := []ProductoListado{
+		{ID: "1", Name: "Fenólico"},
+		{ID: "2", Name: "Bisagra Cierre Suave"},
+		{ID: "4", Name: "Placa de Yeso"},
+		{ID: "3", Name: "Laca Poliuretánica"},
+	}
+	ordenar(ps, Filtros{Busqueda: "laca"})
+	if ps[0].ID != "3" {
+		t.Fatalf("laca: primero %q", ps[0].Name)
+	}
+	ordenar(ps, Filtros{Busqueda: "barniz"})
+	if ps[0].ID != "3" {
+		t.Fatalf("barniz (sinónimo): primero %q", ps[0].Name)
+	}
+	ordenar(ps, Filtros{})
+	if ps[0].Name != "Bisagra Cierre Suave" {
+		t.Fatalf("sin búsqueda, por nombre: %q", ps[0].Name)
 	}
 }

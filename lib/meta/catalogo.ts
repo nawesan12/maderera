@@ -30,6 +30,7 @@
 import type { StockLevel } from "@/lib/stock-level";
 import { escaparXml } from "@/lib/merchant";
 import { DONDE_SE_CORTA } from "@/lib/sucursales";
+import { enlaceDeMedida } from "@/lib/catalogo/enlace-de-medida";
 import {
   fraccionesQueVende,
   precioDeFraccion,
@@ -136,9 +137,17 @@ export function medidasDichas(v: Pick<VarianteParaMeta, "largoMm" | "anchoMm" | 
   return partes.length ? partes.join(", ") : null;
 }
 
-function titulo(nombre: string, medida: string, fraccion: string | null): string {
+/**
+ * Lo que se vende por metro lo dice el título: «Machimbre Pino 1/2" x 4"
+ * · $ 18.700» se leía como el precio de una tabla, y el agente de WhatsApp
+ * lo repetía así (clientes del sitio, 2/1/2027).
+ */
+const POR_UNIDAD: Record<string, string> = { metro_cuadrado: "por m²", metro_lineal: "por metro" };
+
+function titulo(nombre: string, medida: string, fraccion: string | null, unidad = ""): string {
   const base = medida && !nombre.includes(medida) ? `${nombre} ${medida}` : nombre;
-  const t = fraccion ? `${base} — ${fraccion}` : base;
+  const conParte = fraccion ? `${base} — ${fraccion}` : base;
+  const t = POR_UNIDAD[unidad] ? `${conParte} (${POR_UNIDAD[unidad]})` : conParte;
   return t.length > 200 ? `${t.slice(0, 199)}…` : t;
 }
 
@@ -175,7 +184,9 @@ function descripcion(
       ? `Se vende entera o en partes (${vende.map((f) => NOMBRE_DE_FRACCION[f].toLowerCase()).join(", ")}), con un 25 % sobre lo proporcional.`
       : null,
     producto.unidad === "placa" ? `Se corta a medida, con canto, ${DONDE_SE_CORTA.frase}.` : null,
-    "Precio final con IVA incluido, lista general.",
+    POR_UNIDAD[producto.unidad]
+      ? `Precio final ${POR_UNIDAD[producto.unidad]}, con IVA incluido, lista general.`
+      : "Precio final con IVA incluido, lista general.",
     !origen.stockVisible
       ? "Disponibilidad a confirmar al consultar."
       : producto.aPedido && v.disponibilidad === "sin-stock"
@@ -220,7 +231,6 @@ export function armarCatalogoMeta(
     const enGrupo = conPrecio.length > 1 || vende.length > 0;
     const foto = producto.imagenes[0];
     if (!foto) resumen.sinFoto.push({ slug: producto.slug, nombre: producto.nombre });
-    const link = absoluta(origen, `/catalogo/${producto.slug}`);
     const imagen = imagenParaMeta(origen, producto.slug, foto);
     const extras = producto.imagenes.slice(1, 11).map((i) => imagenParaMeta(origen, producto.slug, i));
     const tipo = [producto.categoria, producto.rubro].filter(Boolean).join(" > ");
@@ -232,12 +242,14 @@ export function armarCatalogoMeta(
         const precio = fraccion ? precioDeFraccion(entera, PARTE_DE_FRACCION[fraccion], producto.precioMediaPct) : entera;
         const campos: [string, string][] = [
           ["g:id", fraccion ? `${v.sku}-${enId(fraccion)}` : v.sku],
-          ["g:title", titulo(producto.nombre, v.medida, fraccion ? NOMBRE_DE_FRACCION[fraccion] : null)],
+          ["g:title", titulo(producto.nombre, v.medida, fraccion ? NOMBRE_DE_FRACCION[fraccion] : null, producto.unidad)],
           ["g:description", descripcion(producto, v, fraccion, vende, origen)],
           ["g:availability", disponibilidad(v.disponibilidad, producto, origen)],
           ["g:condition", "new"],
           ["g:price", `${precio.toFixed(2)} ARS`],
-          ["g:link", link],
+          // Con la medida y la parte elegidas en la ficha: todos llevaban a
+          // la entera de la primera medida, a otro precio (clientes, 2/1).
+          ["g:link", absoluta(origen, enlaceDeMedida(producto.slug, enGrupo ? v.sku : null, fraccion))],
           ["g:image_link", imagen],
           ...extras.map((i): [string, string] => ["g:additional_image_link", i]),
           ["g:brand", producto.marca || origen.nombreTienda],

@@ -4521,3 +4521,53 @@ Ahora (`cortes/estimacion.go`, puro y con pruebas):
   cada pedido: todo lo que arma `datosDelNegocio` ya pasa por
   `cachearPublico` (ajustes, sucursales, zonas, promos, cierres, placas,
   textos).
+
+## 2/1/2027: clientes usando el sitio público (rama `clientes-web-2-1`, sin migraciones)
+
+Unas treinta personas con Playwright sobre una copia de
+`mjbj_contador_0201` con la tienda prendida (como producción): 375 px casi
+todas, 320, 1440, oscuro con letra al 130 %, red floja y solo teclado; 56
+búsquedas con faltas.
+
+- **Buscador en la portada, en el menú del teléfono y en la 404**
+  (`components/sitio/buscador-del-sitio.tsx`, textos editables
+  `portada.buscador.*` y `menu.buscar*`): no había dónde escribir fuera del
+  catálogo. En el catálogo, «Buscar» del teclado busca y lo cierra; campo a
+  16 px (el iPhone agrandaba la pantalla; también la cantidad del carrito).
+- **Lo buscado en el primer pantallazo del teléfono**: la bajada, los
+  beneficios, cuatro filas de chips y el aviso al gremio empujaban el primer
+  resultado abajo del pliegue.
+- **Búsqueda**: primero lo que la nombra («laca» daba el fenólico antes que
+  la laca), «m.d.f» y las pulgadas sueltas («machimbre 1/2»). «mdf 15» sigue
+  vacío a propósito (la prueba lo pide): ofrece pedirlo por WhatsApp.
+- **Catálogo de Meta**: cada artículo abre la ficha con su medida y su parte
+  (`#medida=…&parte=1-2`, `lib/catalogo/enlace-de-medida.ts`); caía en la
+  entera de la primera medida a otro precio. Lo que va por m² o por metro lo
+  dice el título.
+- **Presupuesto por WhatsApp del carrito**: la media placa salía «1 placa».
+- **/corte con 35 piezas: de 2,2 s a 0,5 s** (el plano se armaba dos veces y
+  cada fracción se buscaba aunque no entrara por superficie:
+  `CompraSobre`, `puedeEntrar`). Mientras recalcula, la cuenta queda tenue.
+  El PDF daba «4,5 m × $ 1.500 = $ 6.720» (eran 4,48 m).
+- **Letra grande y 320 px**: el logo en rem sacaba el botón del menú de la
+  pantalla; la foto de la ficha sangraba de más.
+- **WhatsApp flotante**: se corre mientras tapa lo marcado `data-no-tapar`
+  (comprar en la ficha, el total del carrito, el precio de la tarjeta). A
+  1440 × 900 tapaba «Agregar al carrito».
+- **Teclado**: buscar desde la portada dejaba el foco en el pie (100 teclas
+  hasta el resultado, ahora 2: `FocoAlNavegar`); «Agregar» y el ± del
+  carrito perdían el foco al guardar.
+
+Medido: portada → resultado 0,3 s (buscador nuevo); búsqueda desde el menú
+de una ficha 0,8 s; enlace de Meta → ficha con la parte elegida 1,8 s;
+despiece de 15 medidas cargado en 77 toques; producción con red floja:
+portada LCP 4,9 s y 768 kB, búsqueda 2 s, ficha 0,75 s.
+
+Anduvo bien: precios iguales entre ficha, carrito, feed, /corte y PDF
+(entera, media, tercio, ¾; lista profesional), Factura A con CUIT mal y el
+foco en el campo, registro y vuelta con otro navegador (el carrito sigue),
+sucursales con horario y Maps en 2 toques, preguntas frecuentes, Moldava,
+sin errores 500 ni contraste bajo (axe) en claro y oscuro.
+
+Queda: el profesional ve la ficha sin IVA y el selector de /corte con IVA
+(sin decirlo); la portada pesa en red floja (banners).

@@ -20,9 +20,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCarrito } from "@/lib/carrito-context";
 import { actualizarPrecios } from "@/app/(public)/carrito-actions";
-import { cantidadConUnidad, formatearPrecio, formatearUnidad, unidadDeVenta, medidasEnMetros } from "@/lib/formato";
+import { formatearPrecio, formatearUnidad, unidadDeVenta, medidasEnMetros } from "@/lib/formato";
 import { admiteDecimales, formatearCantidad, leerCantidad } from "@/lib/unidades";
 import { nombreDePresentacion } from "@/lib/ventas/forma-de-venta";
+import { renglonParaWhatsapp } from "@/lib/carrito-mensaje";
 import { PrecioSecundario } from "@/components/precio";
 import { PedirPresupuesto, type SucursalElegible } from "./pedir";
 import { quitarCorteDelCarrito } from "@/app/(public)/corte/actions";
@@ -98,10 +99,7 @@ export function VistaDelCarrito({
   // quien pedía un corte a medida mandaba «quiero un presupuesto por:» y nada.
   const mensajeWhatsapp = encodeURIComponent(
     rellenar(tx.mensajeWhatsapp, { detalle: [
-      ...items.map(
-        (i) =>
-          `· ${i.descripcion}: ${cantidadConUnidad(i.cantidad, i.unidad, i.descripcion)}`,
-      ),
+      ...items.map(renglonParaWhatsapp),
       ...cortes.map(
         (c) =>
           `· Corte a medida en ${c.material}: ${c.piezas} ${c.piezas === 1 ? "pieza" : "piezas"} (${c.placas} ${c.placas === 1 ? "placa" : "placas"})${c.cantoDescripcion ? `, canto ${c.cantoDescripcion}` : ""}`,
@@ -339,10 +337,13 @@ export function VistaDelCarrito({
 
                       <div className="col-span-2 flex items-center justify-between gap-3.5 sm:contents">
                       <div className="flex h-11 items-center overflow-hidden rounded-[9px] border border-linea bg-card">
+                        {/* Sin `disabled` mientras guarda: el botón perdía el
+                            foco y con el teclado había que volver a buscarlo
+                            después de cada toque (clientes del sitio, 2/1). */}
                         <button
-                          onClick={() => cambiar(item.id, item.cantidad - 1)}
-                          disabled={guardando}
-                          className="flex h-full w-10 items-center justify-center transition-colors hover:bg-chip disabled:opacity-50"
+                          onClick={() => !guardando && cambiar(item.id, item.cantidad - 1)}
+                          aria-disabled={guardando || undefined}
+                          className="flex h-full w-10 items-center justify-center transition-colors hover:bg-chip aria-disabled:opacity-50"
                           aria-label={`Quitar uno de ${item.descripcion}`}
                         >
                           <Minus className="h-4 w-4" />
@@ -372,14 +373,14 @@ export function VistaDelCarrito({
                                 e.currentTarget.value = formatearCantidad(item.cantidad);
                               }
                             }}
-                            className="tabular h-full w-14 bg-transparent text-center text-[15.5px] font-semibold outline-none"
+                            className="tabular h-full w-14 bg-transparent text-center text-[16px] font-semibold outline-none"
                           />
                           );
                         })()}
                         <button
-                          onClick={() => cambiar(item.id, item.cantidad + 1)}
-                          disabled={guardando}
-                          className="flex h-full w-10 items-center justify-center transition-colors hover:bg-chip disabled:opacity-50"
+                          onClick={() => !guardando && cambiar(item.id, item.cantidad + 1)}
+                          aria-disabled={guardando || undefined}
+                          className="flex h-full w-10 items-center justify-center transition-colors hover:bg-chip aria-disabled:opacity-50"
                           aria-label={`Agregar uno de ${item.descripcion}`}
                         >
                           <Plus className="h-4 w-4" />
@@ -459,7 +460,8 @@ export function VistaDelCarrito({
                   </div>
                 </dl>
 
-                <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-linea-suave pt-3">
+                {/* El WhatsApp flotante se corre mientras tapa el total. */}
+                <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-linea-suave pt-3" data-no-tapar>
                   <span className="text-[17px] font-semibold">
                     {tx.total}
                   </span>
@@ -474,6 +476,7 @@ export function VistaDelCarrito({
 
                 <div className="mt-4 space-y-2.5">
                   <Button
+                    data-no-tapar
                     render={<Link href="/carrito/confirmar" />}
                     className="h-[52px] w-full rounded-[10px] bg-accion text-base font-semibold text-white hover:bg-accion-hover"
                   >

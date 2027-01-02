@@ -34,6 +34,7 @@ import { useTienda } from "@/lib/tienda-context";
 import { useEstado } from "@/lib/estado-context";
 import { primerNombre, telefonoParaMarcar, horarioParaLeer } from "@/lib/formato";
 import { Marca } from "@/components/marca";
+import { BuscadorDelSitio } from "@/components/sitio/buscador-del-sitio";
 
 /*
  * Los nombres y los íconos de los rubros. La descripción de cada uno y la
@@ -705,6 +706,15 @@ export function Navbar({
                     por su relleno— quedaba aplastado a una línea de 20 px. El
                     `px-3` despega la cuenta y el botón del borde del cajón. */}
                 <div className="mt-8 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-8 *:shrink-0">
+                  {/* Dónde escribir lo que se busca desde cualquier página
+                      (clientes del sitio, 2/1/2027): en la barra del
+                      teléfono no entra un ícono más. */}
+                  <BuscadorDelSitio
+                    texto={t("menu.buscar")}
+                    boton={t("menu.buscar.boton")}
+                    className="mb-3 mt-6"
+                    alBuscar={() => setMobileMenuOpen(false)}
+                  />
                   {/* La cuenta va arriba de todo en el teléfono: es lo que se
                       busca cuando el pedido ya está hecho. */}
                   <Suspense

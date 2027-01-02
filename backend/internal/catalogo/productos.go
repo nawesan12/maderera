@@ -533,6 +533,17 @@ func ordenar(ps []ProductoListado, f Filtros) {
 	case "nombre":
 		sort.SliceStable(ps, func(i, j int) bool { return colador.CompareString(ps[i].Name, ps[j].Name) < 0 })
 	default:
+		// Con una búsqueda, primero lo que la nombra: «laca» daba el fenólico
+		// y la melamina (que la mencionan en la descripción) antes que la
+		// Laca Poliuretánica, que quedaba sexta (clientes del sitio, 2/1).
+		if f.Busqueda != "" {
+			terminos := terminosDeBusqueda(f.Busqueda)
+			puntos := make(map[string]int, len(ps))
+			for _, p := range ps {
+				puntos[p.ID] = terminosEnElNombre(p.Name, terminos)
+			}
+			defer sort.SliceStable(ps, func(i, j int) bool { return puntos[ps[i].ID] > puntos[ps[j].ID] })
+		}
 		// Con la tienda apagada no hay precio ni oferta que ordenar, y lo
 		// destacado primero partía cada rubro en dos (Decks, Pisos y
 		// Tirantería salían dos veces, mes simulado H213): se agrupa por

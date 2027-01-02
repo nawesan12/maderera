@@ -283,10 +283,13 @@ async function Catalogo({
   return (
     <div className="min-h-screen bg-sitio-alt">
       <DatosEstructurados datos={migasJsonLd(tramos)} />
-      <Encabezado titulo={titulo} bajada={bajada} tramos={tramos} />
-      <FranjaBeneficios tono="claro" />
+      {/* En el teléfono, la bajada y los beneficios empujaban los productos
+          debajo del primer pantallazo: quien buscó «machimbre» no veía
+          ningún resultado sin desplazarse (clientes del sitio, 2/1/2027). */}
+      <Encabezado titulo={titulo} bajada={params.buscar?.trim() ? null : bajada} tramos={tramos} />
+      <FranjaBeneficios tono="claro" className="hidden md:block" />
 
-      <div className="contenedor py-8">
+      <div className="contenedor py-5 sm:py-8">
         <Suspense fallback={<div className="mb-6 h-11" />}>
           <Barra params={params} tx={tx} />
         </Suspense>
@@ -331,7 +334,7 @@ function Encabezado({
   tramos: { nombre: string; ruta: string }[];
 }) {
   return (
-    <div className="relative overflow-hidden bg-oscuro-marca pb-11 pt-10 text-white">
+    <div className="relative overflow-hidden bg-oscuro-marca pb-7 pt-6 text-white sm:pb-11 sm:pt-10">
       <div
         className="absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgb(236_125_56_/_0.07)_0_12px,transparent_12px_24px)]"
         aria-hidden="true"
@@ -359,7 +362,7 @@ function Encabezado({
           {titulo}
         </h1>
         {bajada && (
-          <p className="mt-2 max-w-[620px] text-[17px] text-white/70">{bajada}</p>
+          <p className="mt-2 line-clamp-2 max-w-[620px] text-[17px] text-white/70 sm:line-clamp-none">{bajada}</p>
         )}
       </div>
     </div>
@@ -672,6 +675,7 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
     );
   }
 
+  const buscando = Boolean(params.buscar?.trim());
   const enOferta = productos.filter((p) => p.descuento !== null).length;
   const marcasSinMoldava = marcas.filter(
     (m) => m.nombre.trim().toLowerCase() !== "moldava",
@@ -704,8 +708,10 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
           a los productos. */}
       <ZonaSinFlotante soloEnCelular>
         {/* Desde lg las categorías están en la columna de la izquierda: la
-            fila de arriba las repetía (M2S1-204). */}
-        <div className="lg:hidden">
+            fila de arriba las repetía (M2S1-204). Con una búsqueda no va: en
+            el teléfono eran cuatro filas de chips entre lo buscado y lo
+            encontrado, y un chip no conserva la búsqueda. */}
+        <div className={buscando ? "hidden" : "lg:hidden"}>
           <RailDeCategorias
             categorias={categorias.map((c) => ({
               slug: c.slug,
@@ -769,10 +775,13 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
         </div>
       )}
 
-      {/* Se retira solo si hay sesión: lo decide el navegador. */}
-      <AvisoGremio className="mb-4" textos={resolver(tx.t, AVISO_GREMIO)} />
+      {/* Se retira solo si hay sesión: lo decide el navegador. Con una
+          búsqueda va abajo de la grilla: primero lo que se buscó. */}
+      {!buscando && <AvisoGremio className="mb-4" textos={resolver(tx.t, AVISO_GREMIO)} />}
 
-      <p className="mb-4 text-[15px] text-texto-2">
+      {/* Con una búsqueda, el foco del teclado llega acá (FocoAlNavegar): el
+          Tab siguiente es el primer resultado. */}
+      <p className="mb-4 text-[15px] text-texto-2" {...(buscando ? { "data-foco-al-llegar": "" } : {})}>
         <span className="tabular font-semibold text-foreground">{total}</span>{" "}
         {total === 1 ? grilla.producto : grilla.productos}
         {enOferta > 0 && (
@@ -825,6 +834,7 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
           )}
         </div>
       )}
+      {buscando && <AvisoGremio className="mt-6" textos={resolver(tx.t, AVISO_GREMIO)} />}
     </div>
   );
 }

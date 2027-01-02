@@ -519,7 +519,7 @@ function VistaDeCorte({
           <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[24px]">{tx.titulo}</h1>
         </div>
 
-        <dl className="hidden items-center gap-6 sm:flex">
+        <dl aria-busy={calculando} className={`hidden items-center gap-6 transition-opacity sm:flex ${calculando ? "opacity-45" : ""}`}>
           <Cifra valor={totales.placas} nombre={totales.placas === 1 ? "placa" : "placas"} />
           <Cifra valor={totales.pasadas} nombre={totales.pasadas === 1 ? "pasada" : "pasadas"} />
           <Cifra valor={Math.round(totales.metros * 100) / 100} nombre={tx.mDeCanto} />
@@ -702,7 +702,12 @@ function VistaDeCorte({
       {/* En el teléfono, la cuenta y el botón abajo y fijos: con el teclado
           abierto y veinte medidas, el botón quedaba al final de todo. */}
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 bg-card px-4 py-3 min-[360px]:gap-3 shadow-[0_-8px_24px_-12px_rgb(60_50_40_/_0.35)] lg:hidden">
-        <p className="tabular mr-auto min-w-0 text-[14px] leading-tight text-texto-2">
+        {/* Mientras recalcula, la cuenta anterior queda tenue: se leía como
+            el total de lo recién cargado (clientes del sitio, 2/1/2027). */}
+        <p
+          aria-busy={calculando}
+          className={`tabular mr-auto min-w-0 text-[14px] leading-tight text-texto-2 transition-opacity ${calculando ? "opacity-45" : ""}`}
+        >
           <strong className="text-base text-foreground">
             {totales.placas} {totales.placas === 1 ? "placa" : "placas"}
           </strong>

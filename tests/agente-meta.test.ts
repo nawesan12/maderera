@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { armarCatalogoMeta, imagenParaMeta, sinFormato, type ProductoParaMeta } from "@/lib/meta/catalogo";
 import { armarPreguntas, ejemploDeFracciones, preguntasJsonLd, RECARGO_DE_FRACCION, type DatosDelNegocio } from "@/lib/meta/informacion";
 import { CAMPOS } from "@/lib/sitio/editables";
+import { eleccionDelEnlace } from "@/lib/catalogo/enlace-de-medida";
 
 const ORIGEN = { urlSitio: "https://mjbj.test", nombreTienda: "Maderera Juan B. Justo", stockVisible: true };
 
@@ -66,6 +67,26 @@ describe("el catálogo para Meta", () => {
       expect(i.additional_variant_attribute?.[0]).toMatch(/^Presentación:/);
     }
     expect(placa[1]!.title![0]).toBe("Melamina blanca 18 mm — Media placa");
+  });
+
+  it("cada artículo lleva a la ficha con su medida y su parte elegidas", () => {
+    const placa = todos.filter((i) => i.item_group_id?.[0] === "melamina-blanca");
+    expect(placa[0]!.link![0]).toBe("https://mjbj.test/catalogo/melamina-blanca#medida=MEL18");
+    expect(placa[1]!.link![0]).toBe("https://mjbj.test/catalogo/melamina-blanca#medida=MEL18&amp;parte=1-2");
+    // Un producto de una sola medida, sin hash.
+    expect(todos.find((i) => i.id?.[0] === "CLA")!.link![0]).toBe("https://mjbj.test/catalogo/clavos");
+    // La ficha entiende lo que arma el catálogo.
+    const elegido = eleccionDelEnlace("#medida=MEL18&parte=1-3", melamina.variantes);
+    expect(elegido.medida?.sku).toBe("MEL18");
+    expect(elegido.presentacion).toBe("1/3-largo");
+    expect(eleccionDelEnlace("#medida=NO&parte=9-9", melamina.variantes)).toEqual({ medida: null, presentacion: null });
+  });
+
+  it("lo que se vende por metro lo dice en el título y la descripción", () => {
+    const machimbre: ProductoParaMeta = { ...clavos, slug: "machimbre", nombre: "Machimbre Pino", unidad: "metro_cuadrado", variantes: [{ sku: "MAC", medida: '1/2" x 4"', precio: "18700", disponibilidad: "alto" }] };
+    const [m] = items(armarCatalogoMeta([machimbre], ORIGEN, { tiendaActiva: true }).xml);
+    expect(m!.title![0]).toBe("Machimbre Pino 1/2&quot; x 4&quot; (por m²)");
+    expect(m!.description![0]).toContain("Precio final por m², con IVA incluido");
   });
 
   it("la medida sin precio queda afuera y se cuenta", () => {

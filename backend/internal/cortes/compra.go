@@ -173,9 +173,32 @@ type DatosDeCompra struct {
 // placaSola es el plano de una sola placa con estas piezas, o nada si no
 // entran todas en una.
 func placaSola(piezas []PiezaAcortar, largo, ancho, sierra float64) (Plano, bool) {
+	// Antes de buscar un acomodo, lo que no puede entrar ni por superficie
+	// ni por medida: cada intento es una búsqueda entera, y con 35 piezas
+	// el plano del sitio tardaba dos segundos probando cuartos y tercios
+	// donde no entraban (clientes del sitio, 2/1/2027).
+	if !puedeEntrar(piezas, largo, ancho) {
+		return Plano{}, false
+	}
 	s := sierra
 	p := ConLaHoja(CalcularPlano(DatosDelPlano{Piezas: piezas, PlacaLargo: largo, PlacaAncho: ancho, AnchoSierra: &s}))
 	return p, len(p.Placas) == 1 && len(p.NoEntran) == 0
+}
+
+// puedeEntrar es la condición necesaria para que las piezas entren en una
+// placa de largo × ancho: que sumen menos superficie y que cada una quepa
+// de alguna forma (girada si la veta lo permite). Si da falso, no entran;
+// si da verdadero, lo dice la búsqueda.
+func puedeEntrar(piezas []PiezaAcortar, largo, ancho float64) bool {
+	superficie := 0.0
+	for i := range piezas {
+		p := &piezas[i]
+		if len(orientacionesPosibles(p, largo, ancho)) == 0 {
+			return false
+		}
+		superficie += p.LargoMm * p.AnchoMm * math.Max(1, math.Floor(p.Cantidad))
+	}
+	return superficie <= largo*ancho
 }
 
 // ClavesDeLaCompra es qué fracción se vende de cada placa del plano, en su
@@ -196,6 +219,14 @@ func ClavesDeLaCompra(c Compra) []string {
 func ArmarCompra(d DatosDeCompra) (Plano, Compra) {
 	sierra := d.AnchoSierra
 	plano := ConLaHoja(CalcularPlano(DatosDelPlano{Piezas: d.Piezas, PlacaLargo: d.PlacaLargo, PlacaAncho: d.PlacaAncho, AnchoSierra: &sierra}))
+	return plano, CompraSobre(plano, d)
+}
+
+// CompraSobre es ArmarCompra con el plano en placas enteras ya calculado
+// (el mismo que armaría ArmarCompra con estos datos): el plano del sitio lo
+// calculaba dos veces por pedido.
+func CompraSobre(plano Plano, d DatosDeCompra) Compra {
+	sierra := d.AnchoSierra
 	fracciones := FraccionesDe(d.PlacaLargo, d.PlacaAncho, sierra, d.PctMedia, d.Fracciones)
 
 	c := Compra{
@@ -270,5 +301,5 @@ func ArmarCompra(d DatosDeCompra) (Plano, Compra) {
 	} else if n > 1 {
 		c.Faltan = append(c.Faltan, "Hay piezas que no entran en la placa.")
 	}
-	return plano, c
+	return c
 }

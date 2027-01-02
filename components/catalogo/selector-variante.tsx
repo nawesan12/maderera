@@ -23,6 +23,7 @@ import type { DISPONIBILIDAD, SELECTOR, TextosDe } from "@/lib/sitio/editables/c
 
 type TextosDelSelector = TextosDe<typeof SELECTOR>;
 import { elegirPorAtributo, gruposDeEleccion } from "@/lib/catalogo/elegir";
+import { eleccionDelEnlace } from "@/lib/catalogo/enlace-de-medida";
 import {
   admiteMedia,
   areaDePlacaM2,
@@ -52,13 +53,34 @@ import {
  * tocado se perdía. Elegir «Media» mientras cargaba la página y tocar
  * «Agregar» mandaba la placa entera al carrito (coherencia del 17/12/2026).
  */
-function useEleccion(variantes: VarianteDetalle[]) {
-  const [medida, setMedida] = useState(variantes[0]);
+function useEleccion(variantes: VarianteDetalle[], hash = "") {
+  /*
+   * Del catálogo de Meta (o un enlace compartido) se llega con la medida y la
+   * parte en el hash: `#medida=PLA-MEL-BLA-15&parte=1-2`. Quien tocó «Media
+   * placa 15 mm · $ 51.438» en WhatsApp caía en la entera de 18 mm a otro
+   * precio (clientes del sitio, 2/1/2027). El hash lo lee quien envuelve
+   * (`useHash`) y rearma esto con su `key`: la ficha sigue siendo la misma
+   * página cacheada para todos.
+   */
+  const [delEnlace] = useState(() => eleccionDelEnlace(hash, variantes));
+  const [medida, setMedida] = useState(delEnlace.medida ?? variantes[0]);
   const [cantidad, setCantidad] = useState(1);
   /** Lo que se está tipeando en la cantidad, para dejar escribir «2,» a medias. */
   const [cantidadTexto, setCantidadTexto] = useState("1");
-  const [presentacion, setPresentacion] = useState<Presentacion>(null);
+  const [presentacion, setPresentacion] = useState<Presentacion>(delEnlace.presentacion);
   return { medida, setMedida, cantidad, setCantidad, cantidadTexto, setCantidadTexto, presentacion, setPresentacion };
+}
+
+/** El hash de la dirección: vacío en el servidor y al hidratar, el de verdad después. */
+function useHash(): string {
+  return useSyncExternalStore(
+    (avisar) => {
+      window.addEventListener("hashchange", avisar);
+      return () => window.removeEventListener("hashchange", avisar);
+    },
+    () => window.location.hash,
+    () => "",
+  );
 }
 
 type Eleccion = ReturnType<typeof useEleccion>;
@@ -494,7 +516,8 @@ export function SelectorVariante({
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-2.5">
+              {/* El WhatsApp flotante se corre mientras tapa esto. */}
+              <div className="flex items-center gap-2.5" data-no-tapar>
                 <div className="flex h-[50px] items-center overflow-hidden rounded-[10px] border border-linea bg-card">
                   <button
                     onClick={() => fijarCantidad(cantidad - 1)}
@@ -535,9 +558,15 @@ export function SelectorVariante({
 
                 <Button
                   // Hasta hidratar, no: lo elegido todavía no llegó al estado.
-                  disabled={guardando || !hidratado}
-                  className="h-[50px] flex-1 rounded-[10px] bg-accion text-base font-semibold text-white hover:bg-accion-hover"
+                  // Mientras guarda no se deshabilita: un botón deshabilitado
+                  // pierde el foco y quien usa el teclado quedaba en ninguna
+                  // parte (clientes del sitio, 2/1/2027). El segundo toque se
+                  // ignora.
+                  disabled={!hidratado}
+                  aria-disabled={guardando || undefined}
+                  className="h-[50px] flex-1 rounded-[10px] bg-accion text-base font-semibold text-white hover:bg-accion-hover aria-disabled:opacity-70"
                   onClick={() =>
+                    !guardando &&
                     agregar({
                       variantId: elegida.id,
                       descripcion: `${productName} — ${elegida.label}`,
@@ -763,14 +792,26 @@ function ConsultaDeLaMedida({
  * respuesta, antes de que se pueda tocar nada. La promesa trae solo las medidas
  * de este producto: el mapa completo de la lista no sale del servidor.
  */
-export function SelectorVarianteDeQuienMira({
+export function SelectorVarianteDeQuienMira(
+  props: Omit<ComponentProps<typeof SelectorVariante>, "precios" | "eleccion"> & {
+    precios: Promise<PreciosDeFicha>;
+  },
+) {
+  // Con otro hash (el enlace del catálogo de Meta), lo elegido arranca de ahí.
+  const hash = useHash();
+  return <SelectorConEleccion key={hash} hash={hash} {...props} />;
+}
+
+function SelectorConEleccion({
   precios,
+  hash,
   ...props
 }: Omit<ComponentProps<typeof SelectorVariante>, "precios" | "eleccion"> & {
   precios: Promise<PreciosDeFicha>;
+  hash: string;
 }) {
   // Lo elegido, de los dos: el respaldo se reemplaza al llegar los precios.
-  const eleccion = useEleccion(props.variantes);
+  const eleccion = useEleccion(props.variantes, hash);
   return (
     <Suspense fallback={<SelectorVariante {...props} eleccion={eleccion} />}>
       <SelectorConPrecios promesa={precios} {...props} eleccion={eleccion} />

@@ -111,16 +111,28 @@ export function BarraCatalogo({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="relative min-w-56 flex-1">
+      {/* Con «Buscar» del teclado del teléfono busca ya y lo cierra: antes
+          la tecla no hacía nada y el teclado tapaba los resultados. */}
+      <form
+        role="search"
+        className="relative min-w-56 flex-1"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (texto !== busquedaActual) actualizar({ buscar: texto });
+          (document.activeElement as HTMLElement | null)?.blur();
+        }}
+      >
         <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
+          type="search"
+          enterKeyHint="search"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           placeholder={textos.buscar}
-          className="h-12 rounded-[10px] border-linea bg-card pl-10 text-[15px]"
+          className="h-12 rounded-[10px] border-linea bg-card pl-10 text-[16px]"
           aria-label="Buscar productos"
         />
-      </div>
+      </form>
 
       {/* El asistente al lado del buscador: es donde está quien no sabe cómo
           se llama lo que busca. En el celular va en su propio renglón, abajo

@@ -47,9 +47,11 @@ export function GaleriaProducto({
   // En la ficha, sin el rubro escrito (ya va arriba del nombre) y, en el
   // teléfono, un bloque bajo: la banda de media pantalla con «DECKS» bajaba
   // el nombre a la mitad de la primera pantalla (mes simulado, M2S4-055).
+  // El sangrado es el del `.contenedor` (24 px, no rem): con la letra grande
+  // del sistema la foto corría la página de costado.
   if (imagenes.length === 0) {
     return (
-      <div role="img" aria-label={nombre} className="relative -mx-6 h-20 overflow-hidden shadow-sm sm:mx-0 sm:rounded-2xl lg:h-auto lg:aspect-[4/3]">
+      <div role="img" aria-label={nombre} className="relative -mx-[24px] h-20 overflow-hidden shadow-sm sm:mx-0 sm:rounded-2xl lg:h-auto lg:aspect-[4/3]">
         <MuestraDePlaca categoria={categoria} className="absolute inset-0" />
       </div>
     );
@@ -57,7 +59,7 @@ export function GaleriaProducto({
 
   return (
     <div>
-      <div className="relative -mx-6 aspect-[4/3] overflow-hidden bg-card sm:mx-0 sm:rounded-2xl sm:shadow-sm">
+      <div className="relative -mx-[24px] aspect-[4/3] overflow-hidden bg-card sm:mx-0 sm:rounded-2xl sm:shadow-sm">
         <Image
           src={imagenes[activa]}
           alt={`${nombre}${activa > 0 ? ` — foto ${activa + 1}` : ""}`}

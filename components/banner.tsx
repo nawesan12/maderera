@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { preload } from "react-dom";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { BannerPublicado } from "@/lib/dal/banners";
@@ -36,6 +37,7 @@ export function Banner({
   banner,
   alto = false,
   prioridad = false,
+  diferida = false,
   deBordeABorde = false,
   vistaPrevia = false,
   conTexto,
@@ -48,6 +50,13 @@ export function Banner({
   deBordeABorde?: boolean;
   /** Solo para el primero del carrusel: es imagen visible al cargar. */
   prioridad?: boolean;
+  /**
+   * Sin la foto todavía (2/1/2027): las diapositivas que no se ven al
+   * cargar la bajaban igual —en la pista horizontal `loading="lazy"` no
+   * frena nada— y con red floja le sacaban ancho de banda a la primera. El
+   * carrusel la pide cuando la próxima está por verse.
+   */
+  diferida?: boolean;
   /** En el editor del panel: se ve igual, pero tocarlo no lleva a ningún lado. */
   vistaPrevia?: boolean;
   /**
@@ -83,24 +92,41 @@ export function Banner({
     <>
       {banner.imagenUrl ? (
         <>
-          {banner.imagenMovilUrl && (
-            <Image
-              src={banner.imagenMovilUrl}
-              alt=""
-              fill
-              sizes="100vw"
-              className={`${zoom} @min-[40rem]:hidden`}
-              priority={prioridad}
+          {diferida ? (
+            // El lugar de la foto, del color del fondo, hasta que se pida.
+            <span aria-hidden className="absolute inset-0 bg-[#2c2621]" />
+          ) : banner.imagenMovilUrl && !vistaPrevia ? (
+            <FotoPorPantalla
+              movil={banner.imagenMovilUrl}
+              escritorio={banner.imagenUrl}
+              ancho={ancho}
+              className={zoom}
+              prioridad={prioridad}
             />
+          ) : (
+            <>
+              {/* En el panel, las dos con consultas de contenedor: la vista
+                  previa dibuja «como en el celular» dentro de una
+                  computadora, y un `<picture>` mira la pantalla. */}
+              {banner.imagenMovilUrl && (
+                <Image
+                  src={banner.imagenMovilUrl}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  className={`${zoom} @min-[40rem]:hidden`}
+                />
+              )}
+              <Image
+                src={banner.imagenUrl}
+                alt=""
+                fill
+                sizes={ancho}
+                className={`${zoom} ${banner.imagenMovilUrl ? "hidden @min-[40rem]:block" : ""}`}
+                preload={prioridad}
+              />
+            </>
           )}
-          <Image
-            src={banner.imagenUrl}
-            alt=""
-            fill
-            sizes={ancho}
-            className={`${zoom} ${banner.imagenMovilUrl ? "hidden @min-[40rem]:block" : ""}`}
-            priority={prioridad}
-          />
           {/* De izquierda a derecha: la columna del texto queda legible y la
               foto se ve del otro lado. En vertical el degradado va de abajo,
               que es donde el texto cae en un teléfono. Sin texto no hay nada
@@ -241,6 +267,54 @@ export function Banner({
     <Link href={banner.enlace} className={clases} aria-label={nombre}>
       {contenido}
     </Link>
+  );
+}
+
+/** Desde dónde el banner es de computadora: el `@min-[40rem]` del diseño. */
+const ESCRITORIO = "(min-width: 40rem)";
+
+/**
+ * La foto del celular y la de la computadora en un `<picture>` (2/1/2027).
+ *
+ * Eran dos `<Image>` y una se escondía con CSS: en la primera diapositiva
+ * las dos iban con prioridad y el teléfono bajaba también la de 1920. Con
+ * `<picture>` el navegador elige una sola, y la precarga de cada una lleva
+ * su `media`, así que tampoco se adelanta la que no va.
+ */
+function FotoPorPantalla({
+  movil,
+  escritorio,
+  ancho,
+  className,
+  prioridad,
+}: {
+  movil: string;
+  escritorio: string;
+  ancho: string;
+  className: string;
+  prioridad: boolean;
+}) {
+  const {
+    props: { srcSet: srcSetEscritorio, src: srcEscritorio },
+  } = getImageProps({ src: escritorio, alt: "", fill: true, sizes: ancho });
+  const { props } = getImageProps({
+    src: movil,
+    alt: "",
+    fill: true,
+    sizes: "100vw",
+    loading: prioridad ? "eager" : "lazy",
+    fetchPriority: prioridad ? "high" : undefined,
+  });
+  if (prioridad) {
+    preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: "100vw", media: `not all and ${ESCRITORIO}`, fetchPriority: "high" });
+    preload(srcEscritorio, { as: "image", imageSrcSet: srcSetEscritorio, imageSizes: ancho, media: ESCRITORIO, fetchPriority: "high" });
+  }
+  return (
+    <picture>
+      <source media={ESCRITORIO} srcSet={srcSetEscritorio} sizes={ancho} />
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- las props salen de getImageProps, con alt="" */}
+      <img {...props} className={className} />
+    </picture>
   );
 }
 

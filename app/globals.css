@@ -1859,6 +1859,17 @@ aside.textura *::-webkit-scrollbar-thumb:hover {
   }
 }
 
+/* La barra de la promoción que corre en el carrusel de la portada
+   (`slider-promos`): con `transform` la mueve el compositor, sin redibujar. */
+@keyframes avance-promo {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 .entra-en-orden > * {
   animation: entrada-menu 0.26s ease backwards;
   animation-delay: calc(var(--i, 0) * 25ms);

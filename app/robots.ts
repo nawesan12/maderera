@@ -98,7 +98,15 @@ const PRIVADO = [
 
 export default function robots(): MetadataRoute.Robots {
   if (!sitioIndexable()) {
-    return { rules: { userAgent: "*", disallow: "/" } };
+    // Sin indexar (el dominio provisorio de hoy), el agente de Meta igual
+    // tiene que poder leer lo que le sirve para contestar en el WhatsApp:
+    // los buscadores siguen afuera.
+    return {
+      rules: [
+        { userAgent: "*", disallow: "/" },
+        { userAgent: DE_META, allow: PARA_EL_AGENTE_DE_META, disallow: "/" },
+      ],
+    };
   }
 
   return {

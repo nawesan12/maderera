@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { Suspense, use, useEffect, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { useMedidaElegida } from "@/components/catalogo/medida-elegida";
 import { Check, Loader2, Plus, Scissors, TriangleAlert } from "lucide-react";
 import Link from "next/link";
@@ -23,6 +23,7 @@ import type { DISPONIBILIDAD, SELECTOR, TextosDe } from "@/lib/sitio/editables/c
 
 type TextosDelSelector = TextosDe<typeof SELECTOR>;
 import { elegirPorAtributo, gruposDeEleccion } from "@/lib/catalogo/elegir";
+import { eleccionDelEnlace } from "@/lib/catalogo/enlace-de-medida";
 import {
   admiteMedia,
   areaDePlacaM2,
@@ -58,6 +59,20 @@ function useEleccion(variantes: VarianteDetalle[]) {
   /** Lo que se está tipeando en la cantidad, para dejar escribir «2,» a medias. */
   const [cantidadTexto, setCantidadTexto] = useState("1");
   const [presentacion, setPresentacion] = useState<Presentacion>(null);
+  /*
+   * Del catálogo de Meta (o un enlace compartido) se llega con la medida y la
+   * parte en el hash: `#medida=PLA-MEL-BLA-15&parte=1-2`. Quien tocó «Media
+   * placa 15 mm · $ 51.438» en WhatsApp caía en la entera de 18 mm a otro
+   * precio (clientes del sitio, 2/1/2027). Va por hash y después de hidratar
+   * para que la ficha siga siendo la misma página cacheada para todos.
+   */
+  useEffect(() => {
+    const elegido = eleccionDelEnlace(window.location.hash, variantes);
+    if (elegido.medida) setMedida(elegido.medida);
+    if (elegido.presentacion) setPresentacion(elegido.presentacion);
+    // Solo al llegar: después manda lo que toque la persona.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return { medida, setMedida, cantidad, setCantidad, cantidadTexto, setCantidadTexto, presentacion, setPresentacion };
 }
 

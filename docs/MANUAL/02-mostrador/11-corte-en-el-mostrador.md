@@ -11,7 +11,7 @@ para: admin, vendedor
 
 4. Si una pieza queda en rojo, no entra en la placa: corregí la medida.
 
-5. Mirá a la derecha cuántas placas hacen falta y si se vende media. Abajo dicen las **Pasadas** y el **Canto**, con lo que cuestan.
+5. Mirá a la derecha cuántas placas hacen falta y si se vende media. Abajo dicen las **Pasadas**, el **Canto** y qué día sale si se vende ahora.
 
 6. Apretá **Ctrl + Enter** para sumarlo a la venta.
 

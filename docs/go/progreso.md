@@ -4470,3 +4470,33 @@ mucho (3 trabajos en cola: «jueves 14/01», un rato después «viernes 08/01»)
 mide trabajos, no placas ni capacidad. `/atencion` sigue abierta con la
 bandeja apagada. El simulador de ARCA no guarda estado entre corridas: con
 una base copiada, los CAE del otro simulador lo traban.
+## 2/1/2027: la fecha estimada del corte (rama `fecha-cortes-2-1`, migración 01450)
+
+Con poco historial la fecha era pesimista y saltaba (contaba trabajos
+contra los terminados de dos semanas; sin terminados no decía nada).
+Ahora (`cortes/estimacion.go`, puro y con pruebas):
+- **Carga en minutos de máquina:** 5 por trabajo, 3 por placa, 1 por
+  pasada (sin pasadas guardadas, una por pieza y una por placa). El que
+  está en la máquina cuenta la mitad.
+- **Capacidad:** regla nueva **Horas de máquina** (`horas_de_corte`,
+  Reglas › Cortes, 3 a 7, arranca en 5 de las 8 que abre). Cada día
+  aporta su parte del horario publicado de la sucursal (el sábado de 8 a
+  12, la mitad; el día de «abre hasta las 13», lo que abre), y de hoy lo
+  que queda. Saltea domingos, feriados fijos y Cierres y feriados.
+- **Historial:** lo configurado pesa como 10 días; se suman los días de las
+  últimas 4 semanas en que se terminó algo y quedó trabajo que ya esperaba
+  a la mañana (un día sin cola no mide lo que puede el taller). Cada día se
+  recorta al doble de lo configurado y el ritmo queda entre la mitad y el
+  doble: un día raro no mueve la fecha.
+- **Una sola cuenta:** `LugarEnLaCola` (ficha, pedido, taller, seguimiento)
+  y `SiEntraAhora` para lo que todavía no está en la cola: el mostrador
+  (el plano con `cola`), `/corte` (`GET /api/v1/cortes/cuando-sale`, con el
+  total del pedido) y el PDF de la consulta («Si lo encargás hoy, sale…»).
+  `porque` («Hasta este, 62 placas y 682 pasadas: 17 h 10 min de
+  máquina…») va solo al personal; la ficha lo muestra abajo del día.
+- Arreglado de paso: un cierre con horario reducido contaba como día cerrado.
+- Pruebas: `estimacion_test.go` (cola vacía, 3, 40, historial raro,
+  víspera de feriado, sábado, días medidos), `TestLugarEnLaCola` (sin
+  historial, regla en 3 h, cierre, taller lento), `cuando_sale_test.go`
+  (sitio sin porqué, panel, plano, PDF). Recorrido con Playwright a 375 y
+  1280 px sobre una copia de `mjbj_contador_0201` con 32 cortes en cola.

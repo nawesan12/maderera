@@ -299,8 +299,9 @@ type PaginaDeComprobantes struct {
 	// Total: cuántos comprobantes cumplen el filtro.
 	Total int `json:"total"`
 	// Suma: lo facturado por el filtro entero, sumado en la base. Las notas
-	// de crédito restan; las anuladas, las rechazadas y los borradores no
-	// cuentan (no son facturación).
+	// de crédito restan; las rechazadas, los borradores y la anulada sin nota
+	// no cuentan (no son facturación). La anulada con su nota cuenta, y el
+	// par da cero.
 	Suma float64 `json:"suma"`
 	// Cantidad: cuántos comprobantes suma Suma.
 	Cantidad int `json:"cantidad"`
@@ -311,7 +312,15 @@ type PaginaDeComprobantes struct {
 // que corregirlo o darlo de baja). Lo sin CAE de una venta anulada tampoco:
 // no se va a autorizar, se da de baja, y mientras tanto sumaba ventas que no
 // existen (mes simulado, M2S2-034).
-const cuentaComoFacturado = `i.estado NOT IN ('anulada', 'rechazada', 'borrador')
+//
+// La factura anulada con su nota de crédito sí cuenta: la nota resta, y sin
+// la factura el par quedaba en negativo (una venta anulada de $ 169.110 bajaba
+// el mes en $ 169.110, y el débito no era el del libro IVA). Solo no cuenta la
+// anulada sin nota, la del CAE de prueba que se cerró sin papel que corregir
+// (recorrido del contador, 2/1/2027).
+const cuentaComoFacturado = `i.estado NOT IN ('rechazada', 'borrador')
+	AND NOT (i.estado = 'anulada' AND NOT EXISTS (SELECT 1 FROM invoices ncf WHERE ncf.comprobante_origen_id = i.id
+	  AND ncf.tipo::text LIKE 'nota_credito%' AND ncf.estado NOT IN ('rechazada', 'borrador')))
 	AND NOT (i.cae IS NULL AND i.order_id IS NOT NULL AND EXISTS (SELECT 1 FROM orders ocf WHERE ocf.id = i.order_id AND ocf.estado = 'cancelado'))`
 
 // ListarPagina es el listado de a páginas. Antes la pantalla pedía 200 (o

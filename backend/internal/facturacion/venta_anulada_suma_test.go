@@ -56,7 +56,7 @@ func TestLaAnuladaConSuNotaDaCero(t *testing.T) {
 	if st != 200 {
 		t.Fatalf("anular: %d %s", st, b)
 	}
-	autorizarPorAPI(t, e, admin, leerJSON[map[string]string](t, b)["invoiceId"])
+	conCAE(t, e, leerJSON[map[string]string](t, b)["invoiceId"])
 	_, b = pedir(t, admin, "GET", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/pagina", nil)
 	if p := leerJSON[PaginaDeComprobantes](t, b); p.Suma != 12100 || p.Cantidad != 3 {
 		t.Fatalf("encabezado: %s", b)

@@ -685,6 +685,10 @@ func (a *API) AnularComprobante(ctx context.Context, r facturacionapi.AnularComp
 	if err != nil {
 		return nil, comoProblema(err)
 	}
+	// Sin nota (ya acreditada entera o de prueba) vuelve el mismo id.
+	if id != r.Id.String() {
+		a.s.AutorizarLaNota(ctx, id)
+	}
 	bitacora.Anotar(ctx, a.s.q, a.s.log, ses, sqlc.AccionAuditoriaAnular, "factura", r.Id.String(),
 		"Anuló un comprobante con nota de crédito: "+motivo, map[string]any{"notaDeCreditoId": id})
 	return emitido(id), nil
@@ -745,6 +749,7 @@ func (a *API) NotaDeCreditoParcial(ctx context.Context, r facturacionapi.NotaDeC
 	if err != nil {
 		return nil, comoProblema(err)
 	}
+	a.s.AutorizarLaNota(ctx, id)
 	bitacora.Anotar(ctx, a.s.q, a.s.log, ses, sqlc.AccionAuditoriaCrear, "factura", r.Id.String(),
 		"Emitió una nota de crédito parcial: "+motivo, map[string]any{"notaDeCreditoId": id})
 	return emitido(id), nil

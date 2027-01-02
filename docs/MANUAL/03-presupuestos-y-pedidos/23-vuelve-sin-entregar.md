@@ -11,7 +11,7 @@ para: admin, vendedor, deposito
 
 4. Listo: la mercadería vuelve al depósito, apartada para el cliente, y el pedido queda listo para otro viaje.
 
-5. Sumá el pedido al viaje que sigue en **Reparto**.
+5. Sumá el pedido al viaje que sigue en **Reparto**. El día de entrega del pedido pasa al de ese viaje; al cliente no le llega ningún aviso.
 
 > Ojo: **No se entregó** aparece en lo que ya salió con **Despachar**. Lo que no se cargó se saca del viaje con la cruz, en **Reparto**.
 

@@ -156,8 +156,10 @@ func ResumenCuenta(d DatosResumenCuenta, hoy time.Time) ([]byte, error) {
 
 	columnas := []resumenColumna{
 		{"Fecha", Mm(22), false},
-		{"Concepto", Mm(72), false},
-		{"Comprobante", Mm(38), false},
+		// «Nota de crédito A 0015-00000001» entra entera (la devolución a la
+		// cuenta muestra su nota): con 38 mm se cortaba el número.
+		{"Concepto", Mm(64), false},
+		{"Comprobante", Mm(46), false},
 		{"Importe", Mm(26), true},
 		{"Saldo", Mm(24), true},
 	}

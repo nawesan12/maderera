@@ -165,7 +165,13 @@ func resumenParaPdf(r *cobros.ResumenDeCuenta) pdf.ResumenDeCuenta {
 		out.Aging.Tramos = append(out.Aging.Tramos, pdf.TramoDeAging{Etiqueta: t.Etiqueta, Monto: t.Monto})
 	}
 	for i, m := range r.Movimientos {
-		out.Movimientos[i] = pdf.MovimientoDelResumen{ID: m.ID, Fecha: m.Fecha, Tipo: m.Tipo, Detalle: de(m.Detalle), Referencia: m.Referencia,
+		// La columna «Comprobante»: la nota de crédito de la devolución, no
+		// la factura que tiene de referencia.
+		ref := m.Referencia
+		if m.Comprobante != nil {
+			ref = m.Comprobante
+		}
+		out.Movimientos[i] = pdf.MovimientoDelResumen{ID: m.ID, Fecha: m.Fecha, Tipo: m.Tipo, Detalle: de(m.Detalle), Referencia: ref,
 			Monto: m.Monto, Saldo: m.Saldo}
 	}
 	return out

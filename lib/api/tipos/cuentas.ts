@@ -1152,6 +1152,8 @@ export interface components {
             referencia: string | null;
             receiptId: string | null;
             reciboNumero?: string | null;
+            /** @description Lo que va en la columna Comprobante cuando no es la referencia: la nota de crédito de la devolución a la cuenta («Nota de crédito B 0003-00000012»). La referencia sigue siendo la factura, que enlaza el movimiento */
+            comprobante?: string | null;
             /** Format: double */
             monto: number;
             /** Format: double */

@@ -331,6 +331,9 @@ func diferencia(a, b string) (float64, error) {
 //   - presupuesto, comprobante y reposicion (31/12, recorrido de stock):
 //     la cantidad con coma decimal, como el remito («35,5» y no «35.5»), y
 //     la alícuota de la columna igual que la del total («10,5%»).
+//   - resumen-cuenta (2/1/2027, recorrido del contador): la columna
+//     «Comprobante» pasa de 38 a 46 mm (y «Concepto» de 72 a 64) para que la
+//     nota de crédito de la devolución a la cuenta entre entera.
 func TestActualizarGolden(t *testing.T) {
 	pedido := os.Getenv("PDF_ACTUALIZAR")
 	if pedido == "" {

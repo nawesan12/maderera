@@ -254,6 +254,9 @@ export interface MovimientoConSaldo {
   /** El recibo del pago, si es un pago con recibo. */
   receiptId: string | null;
   reciboNumero: string | null;
+  /** Lo que se muestra como comprobante si no es la referencia: la nota de
+   * crédito de la devolución a la cuenta (la referencia es la factura). */
+  comprobante: string | null;
   createdAt: Date;
 }
 
@@ -286,6 +289,7 @@ export async function miCuentaCorriente(): Promise<CuentaCorriente> {
       referencia: m.referencia,
       receiptId: m.receiptId,
       reciboNumero: m.reciboNumero ?? null,
+      comprobante: m.comprobante ?? null,
       saldoDespues: m.saldo,
       createdAt: new Date(m.fecha),
     })),

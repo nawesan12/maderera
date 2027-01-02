@@ -502,10 +502,7 @@ func TestNotasYAnulacion(t *testing.T) {
 		t.Fatalf("parcial: %d %s", st, b)
 	}
 	nc := leerJSON[map[string]string](t, b)["invoiceId"]
-	_, b = pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/"+nc+"/autorizar", nil)
-	if leerJSON[map[string]string](t, b)["ok"] == "" {
-		t.Fatalf("la nota con su asociado: %s", b)
-	}
+	conCAE(t, e, nc)
 	c, _ = e.s.Obtener(context.Background(), id)
 	if c.Estado != "autorizada" || c.Acreditado != "24200.00" {
 		t.Fatalf("después de la parcial: %s %s", c.Estado, c.Acreditado)

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"mjbj/internal/fiscal"
 	"mjbj/internal/reglas"
 	"mjbj/internal/ventas/fragmentos"
 )
@@ -309,6 +310,26 @@ type MovimientoDelResumen struct {
 	// una nota de débito por un cheque rechazado es el número del cheque, y
 	// el portal decía «Recibo 55500321» (H303).
 	ReciboNumero *string `json:"reciboNumero,omitempty"`
+	// Comprobante es lo que va en la columna «Comprobante» del renglón,
+	// cuando no es la referencia: la devolución que va a la cuenta tiene de
+	// referencia la factura (con eso se enlaza el movimiento con su factura),
+	// pero el papel que la respalda es la nota de crédito, y el resumen
+	// mostraba la factura (recorrido del contador, 2/1/2027).
+	Comprobante *string `json:"comprobante,omitempty"`
+}
+
+// notaDeLaDevolucion trae, por el movimiento (m), la nota de crédito de la
+// devolución que lo asentó: tipo, punto de venta y número.
+const notaDeLaDevolucion = `LEFT JOIN devoluciones dv ON dv.account_movement_id = m.id
+	LEFT JOIN invoices nc ON nc.id = dv.nota_id`
+
+// comprobanteDeLaNota arma «Nota de crédito B 0003-00000012».
+func comprobanteDeLaNota(tipo *string, pv, numero *int64) *string {
+	if tipo == nil || pv == nil || numero == nil {
+		return nil
+	}
+	t := fiscal.NombreComprobante(*tipo) + " " + fiscal.NumeroFormateado(*pv, *numero)
+	return &t
 }
 
 // ClienteDelResumen es el encabezado del resumen.
@@ -343,15 +364,19 @@ func Resumen(ctx context.Context, pool *pgxpool.Pool, cliente string, hoy time.T
 	if err != nil {
 		return nil, err
 	}
-	filas, err := pool.Query(ctx, `SELECT id, created_at, tipo::text, detalle, referencia, receipt_id, monto::float8
-		FROM account_movements WHERE customer_id = $1 ORDER BY created_at`, cliente)
+	filas, err := pool.Query(ctx, `SELECT m.id, m.created_at, m.tipo::text, m.detalle, m.referencia, m.receipt_id, m.monto::float8,
+		nc.tipo::text, nc.punto_venta::int8, nc.numero::int8
+		FROM account_movements m `+notaDeLaDevolucion+` WHERE m.customer_id = $1 ORDER BY m.created_at`, cliente)
 	if err != nil {
 		return nil, err
 	}
 	acumulado := 0.0
 	r.Movimientos, err = pgx.CollectRows(filas, func(f pgx.CollectableRow) (MovimientoDelResumen, error) {
 		var m MovimientoDelResumen
-		err := f.Scan(&m.ID, &m.Fecha, &m.Tipo, &m.Detalle, &m.Referencia, &m.ReceiptID, &m.Monto)
+		var tipo *string
+		var pv, numero *int64
+		err := f.Scan(&m.ID, &m.Fecha, &m.Tipo, &m.Detalle, &m.Referencia, &m.ReceiptID, &m.Monto, &tipo, &pv, &numero)
+		m.Comprobante = comprobanteDeLaNota(tipo, pv, numero)
 		m.Detalle = DetalleParaElCliente(m.Detalle)
 		acumulado += m.Monto
 		m.Saldo = redondear2(acumulado)
@@ -382,14 +407,19 @@ type CuentaCorriente struct {
 // DelCliente es la cuenta corriente para el portal.
 func DelCliente(ctx context.Context, pool *pgxpool.Pool, cliente string, limite float64) (CuentaCorriente, error) {
 	c := CuentaCorriente{LimiteCredito: limite, Movimientos: []MovimientoDelResumen{}}
-	filas, err := pool.Query(ctx, `SELECT m.id, m.created_at, m.tipo::text, m.detalle, m.referencia, m.receipt_id, m.monto::float8, r.numero
-		FROM account_movements m LEFT JOIN receipts r ON r.id = m.receipt_id WHERE m.customer_id = $1 ORDER BY m.created_at`, cliente)
+	filas, err := pool.Query(ctx, `SELECT m.id, m.created_at, m.tipo::text, m.detalle, m.referencia, m.receipt_id, m.monto::float8, r.numero,
+		nc.tipo::text, nc.punto_venta::int8, nc.numero::int8
+		FROM account_movements m LEFT JOIN receipts r ON r.id = m.receipt_id `+notaDeLaDevolucion+`
+		WHERE m.customer_id = $1 ORDER BY m.created_at`, cliente)
 	if err != nil {
 		return c, err
 	}
 	movs, err := pgx.CollectRows(filas, func(f pgx.CollectableRow) (MovimientoDelResumen, error) {
 		var m MovimientoDelResumen
-		err := f.Scan(&m.ID, &m.Fecha, &m.Tipo, &m.Detalle, &m.Referencia, &m.ReceiptID, &m.Monto, &m.ReciboNumero)
+		var tipo *string
+		var pv, numero *int64
+		err := f.Scan(&m.ID, &m.Fecha, &m.Tipo, &m.Detalle, &m.Referencia, &m.ReceiptID, &m.Monto, &m.ReciboNumero, &tipo, &pv, &numero)
+		m.Comprobante = comprobanteDeLaNota(tipo, pv, numero)
 		m.Detalle = DetalleParaElCliente(m.Detalle)
 		c.Saldo += m.Monto
 		m.Saldo = c.Saldo

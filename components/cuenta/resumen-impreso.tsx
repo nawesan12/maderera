@@ -105,10 +105,9 @@ export function ResumenImpreso({
                   <td>
                     {m.detalle ?? NOMBRE_DEL_TIPO[m.tipo] ?? m.tipo}
                     {/* La referencia que el concepto ya nombra no se repite
-                        («PED-1004 · PED-1004», H388). */}
-                    {m.referencia && !(m.detalle ?? "").includes(m.referencia) && (
-                      <span className="chico"> · {m.referencia}</span>
-                    )}
+                        («PED-1004 · PED-1004», H388). La devolución a la
+                        cuenta muestra su nota de crédito, no la factura. */}
+                    <Comprobante movimiento={m} />
                   </td>
                   {/* Debe y haber en columnas separadas, como en cualquier
                       resumen: un solo importe con signo obliga a fijarse en el
@@ -186,4 +185,11 @@ export function ResumenImpreso({
       </div>
     </div>
   );
+}
+
+/** El comprobante del renglón, si el concepto no lo nombra ya. */
+function Comprobante({ movimiento: m }: { movimiento: ResumenDeCuenta["movimientos"][number] }) {
+  const comprobante = m.comprobante ?? m.referencia;
+  if (!comprobante || (m.detalle ?? "").includes(comprobante)) return null;
+  return <span className="chico"> · {comprobante}</span>;
 }

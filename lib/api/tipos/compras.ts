@@ -1683,6 +1683,11 @@ export interface components {
             proveedor: string;
             /** Format: double */
             total: number;
+            /**
+             * Format: double
+             * @description el total que tiene ARCA (solo en distintoTotal)
+             */
+            totalArca?: number;
         };
     };
     responses: {

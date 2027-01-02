@@ -104,7 +104,15 @@ function Cargado({ c, conEnlaces }: { c: CruceMisComprobantes["noEstanEnArca"][n
         )}
         <span className="block text-sm text-muted-foreground">{fecha(c.fecha)}</span>
       </span>
-      <span className="tabular font-semibold">{formatearMonto(c.total)}</span>
+      {c.totalArca != null ? (
+        // Los dos totales, para ver la diferencia sin volver a ARCA.
+        <span className="tabular text-right">
+          <span className="block font-semibold">Acá {formatearMonto(c.total)}</span>
+          <span className="block text-sm text-muted-foreground">En ARCA {formatearMonto(c.totalArca)}</span>
+        </span>
+      ) : (
+        <span className="tabular font-semibold">{formatearMonto(c.total)}</span>
+      )}
     </li>
   );
 }

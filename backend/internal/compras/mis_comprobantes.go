@@ -39,6 +39,9 @@ type ComprobanteCargado struct {
 	Numero    string  `json:"numero"`
 	Proveedor string  `json:"proveedor"`
 	Total     float64 `json:"total"`
+	// TotalArca: el de ARCA, en los que tienen otro total (con el de acá
+	// solo, el contador tenía que ir a buscar a ARCA cuánto era).
+	TotalArca *float64 `json:"totalArca,omitempty"`
 }
 
 // CruceMisComprobantes es lo que sale de cruzar.
@@ -220,6 +223,8 @@ func (s *Servicio) CruzarMisComprobantes(ctx context.Context, archivo []byte) (C
 		vistos[k] = true
 		out.Coinciden++
 		if d := arca.Total - x.Total; arca.Total != 0 && (d > 1 || d < -1) {
+			t := arca.Total
+			x.TotalArca = &t
 			out.DistintoTotal = append(out.DistintoTotal, x)
 		}
 	}

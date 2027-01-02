@@ -1752,3 +1752,4 @@ components:
         numero: { type: string }
         proveedor: { type: string }
         total: { type: number, format: double }
+        totalArca: { type: number, format: double, description: "el total que tiene ARCA (solo en distintoTotal)" }

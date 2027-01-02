@@ -37,7 +37,8 @@ func TestCruzarMisComprobantes(t *testing.T) {
 	if len(c.NoEstanEnArca) != 1 || c.NoEstanEnArca[0].Numero != "0004-00009000" {
 		t.Fatalf("no están en ARCA: %+v", c.NoEstanEnArca)
 	}
-	if len(c.DistintoTotal) != 1 || c.DistintoTotal[0].Numero != "0004-00008813" {
+	// Con el total de ARCA al lado (recorrido del contador, 2/1/2027).
+	if len(c.DistintoTotal) != 1 || c.DistintoTotal[0].Numero != "0004-00008813" || c.DistintoTotal[0].TotalArca == nil || *c.DistintoTotal[0].TotalArca != 65000 {
 		t.Fatalf("distinto total: %+v", c.DistintoTotal)
 	}
 	if c, _ := Nuevo(e.pool, silencio).CruzarMisComprobantes(context.Background(), []byte("Nombre;Precio\nPlaca;100\n")); c.Error == "" {

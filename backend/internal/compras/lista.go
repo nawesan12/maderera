@@ -575,10 +575,14 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 			// importación (M2S2-042): sin eso «Últimos cambios» no lo
 			// mostraba y el deshacer no tenía de dónde volver.
 			precio := jsmath.Fijo2(RedondearSugerido(f.PrecioSugerido, redondeo))
-			var anterior *string
+			var anterior, base *string
 			var sku string
+			// base es el precio normal de la general: en oferta, `price` es
+			// el de la oferta y el normal está en precio_anterior.
 			err := tx.QueryRow(ctx, `SELECT (SELECT price::text FROM price_list_items WHERE price_list_id = $1 AND variant_id = $2 FOR UPDATE),
-				coalesce((SELECT sku FROM product_variants WHERE id = $2), '')`, general, f.VariantID).Scan(&anterior, &sku)
+				(SELECT CASE WHEN oferta_hasta > now() AND precio_anterior IS NOT NULL THEN precio_anterior ELSE price END::text
+				   FROM price_list_items WHERE price_list_id = $1 AND variant_id = $2),
+				coalesce((SELECT sku FROM product_variants WHERE id = $2), '')`, general, f.VariantID).Scan(&anterior, &base, &sku)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return err
 			}
@@ -603,8 +607,8 @@ func (s *Servicio) AplicarLista(ctx context.Context, ses *auth.Sesion, form map[
 			// mayoristas) suben en la misma proporción que la general: si
 			// no, su descuento se agrandaba con cada lista del proveedor.
 			// Lo que está en oferta no se toca: la oferta es a propósito.
-			if anterior != nil && jsmath.Numero(*anterior) > 0 {
-				if err := arrastrarOtrasListas(ctx, tx, f.VariantID, general, jsmath.Numero(precio)/jsmath.Numero(*anterior),
+			if base != nil && jsmath.Numero(*base) > 0 {
+				if err := arrastrarOtrasListas(ctx, tx, f.VariantID, general, jsmath.Numero(precio)/jsmath.Numero(*base),
 					redondeo, motivo, lote, ses.UserID); err != nil {
 					return err
 				}

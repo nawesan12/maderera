@@ -43,4 +43,15 @@ func TestLaListaDelProveedorArrastraLaProfesional(t *testing.T) {
 	if precio(general) != 28500 || precio(pro) != 22800 {
 		t.Fatalf("deshacer no volvió las dos: %v %v", precio(general), precio(pro))
 	}
+
+	// La general en oferta (normal 28.500, oferta 20.000): el factor sale
+	// del precio normal, no del de la oferta.
+	_, _ = e.pool.Exec(ctx, `update price_list_items set price = 20000, precio_anterior = 28500, oferta_hasta = now() + interval '3 days'
+		where price_list_id = $1 and variant_id = $2`, general, e.placa)
+	if c, b := pedir(t, adm, "POST", u+"aplicar", aplicar); c != 200 {
+		t.Fatalf("aplicar con oferta: %d %s", c, b)
+	}
+	if n := precio(pro); n != 24000 {
+		t.Fatalf("con la general en oferta la profesional quedó en %v", n)
+	}
 }

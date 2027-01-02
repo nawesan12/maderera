@@ -104,6 +104,15 @@ export const PORTADA: PaginaEditable = {
       ],
     },
     {
+      id: "buscador",
+      titulo: "Buscador debajo del carrusel",
+      campos: [
+        mostrarSeccion("portada.buscador.mostrar"),
+        { clave: "portada.buscador.texto", etiqueta: "Texto del campo", porDefecto: "¿Qué buscás?" },
+        { clave: "portada.buscador.boton", etiqueta: "Botón", porDefecto: "Buscar" },
+      ],
+    },
+    {
       id: "beneficios",
       titulo: "Franja de beneficios",
       campos: [

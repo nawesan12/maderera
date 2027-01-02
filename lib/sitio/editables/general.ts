@@ -132,6 +132,8 @@ export const MENU: PaginaEditable = {
       id: "telefono",
       titulo: "El menú del teléfono",
       campos: [
+        { clave: "menu.buscar", etiqueta: "Buscador: texto del campo", porDefecto: "¿Qué buscás?" },
+        { clave: "menu.buscar.boton", etiqueta: "Buscador: botón", porDefecto: "Buscar" },
         { clave: "menu.telefono.productos", etiqueta: "Título de los productos", porDefecto: "Productos" },
         { clave: "menu.telefono.navegacion", etiqueta: "Título de la navegación", porDefecto: "Navegación" },
         { clave: "menu.telefono.ingresar", etiqueta: "Ingresar", porDefecto: "Ingresar o crear cuenta" },

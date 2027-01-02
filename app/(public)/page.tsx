@@ -40,6 +40,7 @@ import { BotonCrearCuenta } from "@/components/boton-crear-cuenta";
 import { MARCAS_DE_PAGO, marcaDelMedio, type MarcaDePago } from "@/lib/medios-de-pago";
 import { metadatosDePagina } from "@/lib/seo";
 import { BotonWhatsapp } from "@/components/whatsapp/boton";
+import { BuscadorDelSitio } from "@/components/sitio/buscador-del-sitio";
 import { horarioParaLeer } from "@/lib/formato";
 
 /*
@@ -154,6 +155,21 @@ export default async function HomePage() {
         sin el texto fijo de la izquierda.
       */}
       <SliderDePromos banners={avisos.length > 0 ? avisos : [portadaDeRespaldo(tx)]} />
+
+      {/* Dónde escribir lo que se busca, en el primer pantallazo del
+          teléfono: no había ningún campo fuera del catálogo (clientes del
+          sitio, 2/1/2027). */}
+      {tx.muestra("portada.buscador.mostrar") && (
+        <section className="border-b border-linea-suave bg-card">
+          <div className="contenedor py-4">
+            <BuscadorDelSitio
+              texto={tx.t("portada.buscador.texto")}
+              boton={tx.t("portada.buscador.boton")}
+              className="mx-auto max-w-[720px]"
+            />
+          </div>
+        </section>
+      )}
 
       <FranjaBeneficios />
 

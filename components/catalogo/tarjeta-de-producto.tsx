@@ -194,7 +194,8 @@ export function TarjetaDeProducto({
           </Link>
         </div>
 
-        {precio}
+        {/* El WhatsApp flotante se corre mientras tapa el precio. */}
+        <div data-no-tapar className="w-fit max-w-full">{precio}</div>
 
         {/* Las medidas que faltan ya las cuenta el «+N» del precio. */}
         <div className="hidden flex-wrap gap-[5px] sm:flex">
@@ -237,9 +238,10 @@ export function TarjetaDeProducto({
               </Link>
             ) : (
               <Button
-                disabled={guardando}
-                className="h-11 min-w-0 flex-1 rounded-[10px] bg-accion text-[14.5px] font-semibold text-white hover:bg-accion-hover"
+                aria-disabled={guardando || undefined}
+                className="h-11 min-w-0 flex-1 rounded-[10px] bg-accion text-[14.5px] font-semibold text-white hover:bg-accion-hover aria-disabled:opacity-70"
                 onClick={() =>
+                  !guardando &&
                   agregar({
                     // Con la medida: sin `variantId` el carrito no le busca
                     // precio y el renglón quedaba «a cotizar».

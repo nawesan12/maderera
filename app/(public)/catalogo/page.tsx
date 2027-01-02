@@ -779,7 +779,9 @@ async function Resultados({ params, tx }: { params: Params; tx: Textos }) {
           búsqueda va abajo de la grilla: primero lo que se buscó. */}
       {!buscando && <AvisoGremio className="mb-4" textos={resolver(tx.t, AVISO_GREMIO)} />}
 
-      <p className="mb-4 text-[15px] text-texto-2">
+      {/* Con una búsqueda, el foco del teclado llega acá (FocoAlNavegar): el
+          Tab siguiente es el primer resultado. */}
+      <p className="mb-4 text-[15px] text-texto-2" {...(buscando ? { "data-foco-al-llegar": "" } : {})}>
         <span className="tabular font-semibold text-foreground">{total}</span>{" "}
         {total === 1 ? grilla.producto : grilla.productos}
         {enOferta > 0 && (

@@ -1,5 +1,6 @@
 import { ContarVisita } from "@/components/sitio/contar-visita";
 import { SaltarAlContenido } from "@/components/saltar-al-contenido";
+import { FocoAlNavegar } from "@/components/sitio/foco-al-navegar";
 import { enlaceWhatsapp } from "@/lib/whatsapp/enlace";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -155,6 +156,10 @@ export default async function PublicLayout({
       </main>
       <Footer />
       <ScrollToTop />
+      {/* Lee la ruta y la búsqueda: va detrás de su `<Suspense>`. */}
+      <Suspense fallback={null}>
+        <FocoAlNavegar />
+      </Suspense>
       {/* Las visitas, contadas sin rastrear a nadie (casos, 64), y de qué
           link vino quien entra (63). Sale después de cargar. */}
       {/* Lee la ruta (usePathname): sin su `<Suspense>`, las páginas que se

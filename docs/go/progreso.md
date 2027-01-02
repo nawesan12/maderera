@@ -4500,3 +4500,24 @@ Ahora (`cortes/estimacion.go`, puro y con pruebas):
   historial, regla en 3 h, cierre, taller lento), `cuando_sale_test.go`
   (sitio sin porqué, panel, plano, PDF). Recorrido con Playwright a 375 y
   1280 px sobre una copia de `mjbj_contador_0201` con 32 cortes en cola.
+
+## 2/1/2027: arreglos de la revisión (rama `arreglos-revision-2-1`)
+
+- **Facturación:** la nota de crédito sin CAE de una venta cancelada (ARCA
+  caído, espera el reintento) resta en el encabezado y el resumen; antes
+  `cuentaComoFacturado` la dejaba afuera y el mes sumaba la venta entera.
+- **Aviso de la nota:** `notificaciones.Factura` con CAE sale una vez
+  (cerrojo por comprobante y el registro de envíos: si ya salió uno sin la
+  advertencia de «sin autorización», no repite). Emitir y autorizar en el
+  acto encolaban dos avisos que podían salir los dos con CAE.
+- **Reparto:** editar un viaje de un día que ya pasó (hora argentina) no le
+  mueve al pedido la fecha pactada.
+- **`/feeds/meta-foto`:** la convertida queda en disco al lado de la subida
+  (`<nombre>.meta.jpg`, volumen `subidas`; Go la borra con la foto), solo
+  acepta `?src=` canónico (otra forma → 308, inválido → 400) y convertir una
+  nueva pasa por `POST /api/v1/catalogo/fotos/conversion`
+  (`limites.FotoConvertida`, 300 cada 10 min por IP).
+- **No se tocó:** `/llms.txt` y `/preguntas-frecuentes` no consultan Go en
+  cada pedido: todo lo que arma `datosDelNegocio` ya pasa por
+  `cachearPublico` (ajustes, sucursales, zonas, promos, cierres, placas,
+  textos).

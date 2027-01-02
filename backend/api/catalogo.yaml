@@ -192,6 +192,13 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/ProductoListado" } }
+  /api/v1/catalogo/fotos/conversion:
+    post:
+      operationId: PermisoDeConversion
+      summary: Si quien pide puede hacer convertir una foto más (app/feeds/meta-foto, lo que no está guardado en disco). Frena por IP.
+      responses:
+        "204": { description: Puede }
+        "429": { $ref: "#/components/responses/Problema" }
   /api/v1/catalogo/numeros:
     get:
       operationId: Numeros

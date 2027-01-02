@@ -199,6 +199,39 @@ func TestLaBusquedaTieneTope(t *testing.T) {
 	}
 }
 
+// La conversión de fotos para Meta (app/feeds/meta-foto) tiene tope por IP:
+// es CPU y la ruta es anónima (revisión, 2/1/2027).
+func TestLaConversionDeFotosTieneTope(t *testing.T) {
+	e := armar(t)
+	u := e.srv.URL + "/api/v1/catalogo/fotos/conversion"
+	pedirDesde := func(ip string) int {
+		req, _ := http.NewRequest("POST", u, nil)
+		if ip != "" {
+			req.Header.Set("X-Forwarded-For", ip)
+		}
+		r, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+		return r.StatusCode
+	}
+	for range 300 {
+		if c := pedirDesde("200.1.1.1"); c != 204 {
+			t.Fatalf("antes del tope: %d", c)
+		}
+	}
+	if c := pedirDesde("200.1.1.1"); c != 429 {
+		t.Errorf("la 301: %d", c)
+	}
+	if c := pedirDesde("200.1.1.2"); c != 204 {
+		t.Errorf("otra IP: %d", c)
+	}
+	if c := pedirDesde(""); c != 204 {
+		t.Errorf("sin IP: %d", c)
+	}
+}
+
 func mustProductos(t *testing.T, s *Servicio, f Filtros) []ProductoListado {
 	t.Helper()
 	general, _ := s.General(context.Background())

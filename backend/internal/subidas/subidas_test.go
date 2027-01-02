@@ -35,8 +35,16 @@ func TestImagenes(t *testing.T) {
 			t.Errorf("%s: %v, tenía que decir %q", nombre, err, c.msg)
 		}
 	}
+	// La convertida para Meta (app/feeds/meta-foto) se va con la foto.
+	convertida := filepath.Join(d.carpeta, strings.TrimPrefix(url, "/subidas/")+ConvertidaParaMeta)
+	if err := os.WriteFile(convertida, []byte("jpeg"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if err := d.Borrar(url); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(convertida); !errors.Is(err, os.ErrNotExist) {
+		t.Error("quedó la convertida para Meta")
 	}
 	if err := d.Borrar(url); err != nil {
 		t.Error("borrar algo que ya no está no es error")

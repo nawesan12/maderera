@@ -298,6 +298,23 @@ func (a *API) frenarBusqueda(ctx context.Context, f Filtros) error {
 	return nil
 }
 
+// PermisoDeConversion frena por IP las fotos que el sitio convierte para el
+// catálogo de Meta (app/feeds/meta-foto). Lo ya convertido queda en disco y
+// no pregunta; cada conversión es CPU de sharp, y la ruta es anónima
+// (revisión, 2/1/2027). Sin IP pública (un pedido que no pasó por Caddy)
+// pasa, como la búsqueda: si no, todos compartirían un cupo.
+func (a *API) PermisoDeConversion(ctx context.Context, _ catalogoapi.PermisoDeConversionRequestObject) (catalogoapi.PermisoDeConversionResponseObject, error) {
+	if pedido := plataforma.PedidoDe(ctx); pedido != nil {
+		ip := plataforma.IPDelCliente(pedido)
+		if dir, err := netip.ParseAddr(ip); err == nil && !dir.IsPrivate() && !dir.IsLoopback() {
+			if v := a.lim.Permitido(ctx, limites.FotoConvertida, "ip:"+ip); !v.Permitido {
+				return nil, plataforma.NuevoProblema(http.StatusTooManyRequests, limites.AvisoDeEspera(v))
+			}
+		}
+	}
+	return catalogoapi.PermisoDeConversion204Response{}, nil
+}
+
 func (a *API) Producto(ctx context.Context, r catalogoapi.ProductoRequestObject) (catalogoapi.ProductoResponseObject, error) {
 	l, err := a.lista(ctx, r.Params.Publico, r.Params.Lista)
 	if err != nil {

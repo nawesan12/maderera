@@ -80,6 +80,10 @@ const (
 	ConectorToken Accion = "conector-token"
 	// ConectorLlamada: las herramientas que llama una conexión, por minuto.
 	ConectorLlamada Accion = "conector-llamada"
+	// FotoConvertida: las fotos que app/feeds/meta-foto convierte a JPEG
+	// (solo las que no estaban en disco), por IP. Alto: Meta baja todo el
+	// catálogo de una vez la primera vez, y con un 429 reintenta después.
+	FotoConvertida Accion = "foto-convertida"
 )
 
 // Los valores de LIMITES en lib/limites/index.ts.
@@ -107,6 +111,7 @@ var limites = map[Accion]Limite{
 	Exportacion:      {3, 24 * time.Hour},
 	ConectorRegistro: {30, time.Hour},
 	ConectorToken:    {60, time.Minute},
+	FotoConvertida:   {300, 10 * time.Minute},
 	ConectorLlamada:  {120, time.Minute},
 }
 

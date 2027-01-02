@@ -330,6 +330,10 @@ export default async function CuentaCorrientePage({
                       >
                         Recibo {m.reciboNumero ?? m.referencia}
                       </a>
+                    ) : m.comprobante ? (
+                      // La devolución a la cuenta: su nota de crédito, no la
+                      // factura de la referencia.
+                      <PedidoRelacionado referencia={m.comprobante} />
                     ) : (
                       m.referencia &&
                       !m.detalle?.includes(m.referencia) && <PedidoRelacionado referencia={m.referencia} />

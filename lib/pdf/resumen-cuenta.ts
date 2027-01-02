@@ -199,7 +199,8 @@ export async function resumenDeCuentaPdf(
     const celdas = [
       movimiento.fecha.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }),
       movimiento.detalle || CONCEPTOS[movimiento.tipo] || movimiento.tipo,
-      movimiento.referencia ?? "—",
+      // La nota de crédito de la devolución, no la factura de la referencia.
+      movimiento.comprobante ?? movimiento.referencia ?? "—",
       pesos(movimiento.monto),
       pesos(movimiento.saldo),
     ];

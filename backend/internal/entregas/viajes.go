@@ -105,6 +105,7 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 		vistos[p] = true
 	}
 	id := f.ID
+	var movidas []entregaMovida
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		// Los que ya iban en el viaje no se vuelven a controlar: un
 		// entregado sigue tildado en su parada.
@@ -202,14 +203,55 @@ func (s *Servicio) GuardarViaje(ctx context.Context, ses *auth.Sesion, f FormVia
 				return err
 			}
 		}
-		return nil
+		var err error
+		movidas, err = entregaAlDiaDelViaje(ctx, tx, id)
+		return err
 	})
 	if err != nil {
 		return "", err
 	}
 	bitacora.Anotar(ctx, sqlc.New(s.pool), s.log, ses, sqlc.AccionAuditoriaEditar, "reparto", id,
 		"Armó el viaje del "+f.Fecha.Format("2/1")+" con "+strconv.Itoa(len(f.Pedidos))+" paradas", nil)
+	for _, m := range movidas {
+		bitacora.Anotar(ctx, sqlc.New(s.pool), s.log, ses, sqlc.AccionAuditoriaEditar, "pedido", m.id,
+			"La entrega de "+m.numero+" pasó del "+m.antes.Format("02/01/2006")+" al "+m.ahora.Format("02/01/2006")+
+				": va en el viaje de ese día", map[string]any{"viajeId": id, "antes": m.antes.Format("2006-01-02")})
+	}
 	return id, nil
+}
+
+// entregaMovida es un pedido cuyo día comprometido pasó al del viaje.
+type entregaMovida struct {
+	id, numero   string
+	antes, ahora time.Time
+}
+
+// entregaAlDiaDelViaje pasa el día comprometido de los pedidos del viaje al
+// día del viaje. Reprogramar un envío en otro viaje (o cambiarle el día al
+// viaje) dejaba el pedido con la fecha pactada vieja al lado de la nueva: el
+// pedido la daba por atrasada y el reparto mostraba las dos (recorrido del
+// contador, 2/1/2027). La que vale es la del viaje; la vieja queda en la
+// bitácora. Al cliente no se le avisa nada desde acá. Lo entregado, lo
+// cancelado y el pedido sin día comprometido no se tocan.
+func entregaAlDiaDelViaje(ctx context.Context, tx pgx.Tx, viaje string) ([]entregaMovida, error) {
+	filas, err := tx.Query(ctx, `
+		WITH antes AS (
+			SELECT o.id, o.entregar_el FROM orders o JOIN paradas_de_reparto p ON p.order_id = o.id
+			JOIN viajes_de_reparto v ON v.id = p.viaje_id
+			WHERE p.viaje_id = $1 AND o.entregar_el IS NOT NULL AND o.entregar_el <> v.fecha
+			  AND o.estado NOT IN ('entregado', 'cancelado')
+			FOR UPDATE OF o)
+		UPDATE orders o SET entregar_el = v.fecha, updated_at = now()
+		FROM antes, viajes_de_reparto v
+		WHERE o.id = antes.id AND v.id = $1
+		RETURNING o.id::text, o.numero, antes.entregar_el, v.fecha`, viaje)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(filas, func(r pgx.CollectableRow) (entregaMovida, error) {
+		var m entregaMovida
+		return m, r.Scan(&m.id, &m.numero, &m.antes, &m.ahora)
+	})
 }
 
 // BorrarViaje borra un viaje; los pedidos quedan sin viaje.

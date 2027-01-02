@@ -17,15 +17,21 @@ export function VolverAlPedido() {
   // También la ficha del corte: la reposición sin cargo se firma desde ahí
   // (H321). Y la gira del camión: el chofer firmaba y quedaba en la
   // constancia sin botón para ir a la parada siguiente (la jornada del
-  // depósito, 27/12).
+  // depósito, 27/12). Y la pantalla de Reparto, que manda a firmar con
+  // `?volver=/admin/reparto` y quedaba sin botón (recorrido del 2/1/2027).
   const volverA =
-    volver && /^\/admin\/(pedidos|cortes|reparto\/viaje)\/[0-9a-f-]{36}$/.test(volver) ? volver : null;
+    volver &&
+    (volver === "/admin/reparto" || /^\/admin\/(pedidos|cortes|reparto\/viaje)\/[0-9a-f-]{36}$/.test(volver))
+      ? volver
+      : null;
   if (!volverA) return null;
   const texto = volverA.startsWith("/admin/cortes/")
     ? "Volver al corte"
-    : volverA.startsWith("/admin/reparto/")
-      ? "Volver a la gira"
-      : "Volver al pedido";
+    : volverA === "/admin/reparto"
+      ? "Volver al reparto"
+      : volverA.startsWith("/admin/reparto/")
+        ? "Volver a la gira"
+        : "Volver al pedido";
   return (
     <Link
       href={volverA}

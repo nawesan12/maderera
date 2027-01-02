@@ -937,8 +937,10 @@ export interface components {
         EnLaCola: {
             /** @description Los trabajos que se cortan antes que este */
             antes: number;
-            /** @description AAAA-MM-DD estimado con el ritmo de las dos últimas semanas */
+            /** @description AAAA-MM-DD estimado: placas y pasadas de la cola contra lo que corta el taller (cortes/estimacion.go) */
             saleAprox: string | null;
+            /** @description De dónde sale el día, para el personal: «Hasta este, 20 placas y 300 pasadas: 7 h 30 min de máquina…» */
+            porque?: string;
         } | null;
         FichaCorte: {
             cola: components["schemas"]["EnLaCola"];
@@ -2205,6 +2207,11 @@ export interface operations {
                     variantId?: string;
                     /** @description Con variantId */
                     customerId?: string;
+                    /** @description Con esto, también qué día saldría si entra ahora a la cola (cortes.SiEntraAhora) */
+                    cola?: {
+                        /** @description El taller de la venta; sin esto, el de la primera sucursal activa */
+                        sucursalId?: string;
+                    };
                     presupuesto?: {
                         tarifa?: components["schemas"]["TarifaDeCorte"];
                         /** Format: double */
@@ -2246,6 +2253,7 @@ export interface operations {
                         compra?: components["schemas"]["Compra"];
                         hoja?: components["schemas"]["HojaDeCorte"];
                         superficies?: number[];
+                        cola?: components["schemas"]["EnLaCola"];
                     };
                 };
             };

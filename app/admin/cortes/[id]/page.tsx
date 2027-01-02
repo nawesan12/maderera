@@ -224,11 +224,15 @@ export default async function FichaCortePage({
         <section className="tarjeta p-5">
           <Pasos etapas={ETAPAS_CORTE} actual={corte.estado} />
           {/* «¿Cuándo sale?» (casos de la dueña, 18): cuántos hay antes en
-              el taller y el día estimado con el ritmo de dos semanas. */}
+              el taller y el día estimado (placas y pasadas contra las horas
+              de corte, cortes/estimacion.go), con de dónde sale abajo. */}
           {ficha.cola && (
-            <p className="mt-4 text-[17px] font-semibold" data-cola-del-corte>
-              {[queTieneAdelante(corte.estado, ficha.cola), cuandoSale(ficha.cola)].filter(Boolean).join(" · ")}
-            </p>
+            <>
+              <p className="mt-4 text-[17px] font-semibold" data-cola-del-corte>
+                {[queTieneAdelante(corte.estado, ficha.cola), cuandoSale(ficha.cola)].filter(Boolean).join(" · ")}
+              </p>
+              {ficha.cola.porque && <p className="mt-1 text-sm text-muted-foreground">{ficha.cola.porque}</p>}
+            </>
           )}
           {/* Deshacer va con la barra que deshace, como botón (M3S2-047). */}
           {/* La placa de la casa que se falla en la máquina sale del stock

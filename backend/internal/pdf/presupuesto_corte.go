@@ -80,6 +80,9 @@ type DatosPresupuestoDeCorte struct {
 	Total    float64
 	ConIva   bool
 	Sucursal string
+	// SaleAprox: «el jueves 07/01», el día en que saldría si se encarga hoy
+	// (cortes.SiEntraAhora, la misma cuenta que la cola).
+	SaleAprox string
 }
 
 const altoUtilMinimo = 60.0
@@ -326,6 +329,9 @@ func (a *armadoPresupuesto) totalFinal(d DatosPresupuestoDeCorte) {
 	a.y -= alto + 8
 
 	notas := []string{}
+	if d.SaleAprox != "" {
+		notas = append(notas, "Si lo encargás hoy, sale "+d.SaleAprox+", más o menos.")
+	}
 	if d.ConIva {
 		notas = append(notas, "Precios finales con IVA incluido, del día de hoy.")
 	}

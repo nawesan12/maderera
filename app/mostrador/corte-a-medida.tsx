@@ -24,6 +24,7 @@ import {
 } from "@/lib/cortes/placa";
 import { metrosDeTapacanto } from "@/lib/cortes/tarifa";
 import { formatearMonto } from "@/lib/formato";
+import { cuandoSale } from "@/lib/cortes/cola";
 import { formatearDecimal } from "@/lib/unidades";
 import type { CorteDeMostrador } from "@/lib/mostrador/tipos";
 import type { LineaDeVenta } from "@/lib/mostrador/importes";
@@ -105,6 +106,7 @@ export function CorteAMedida({
   onAgregar,
   corrigiendo = false,
   confirmado = null,
+  sucursalId = null,
 }: {
   /** La placa elegida del catálogo, con su medida y su precio para este cliente. */
   placa: {
@@ -138,6 +140,8 @@ export function CorteAMedida({
   corrigiendo?: boolean;
   /** El corte de la cola que se cobra: sus pasadas confirmadas en el taller. */
   confirmado?: { piezas: PiezaDelDespiece[]; pasadas: number } | null;
+  /** La sucursal de la venta: el taller donde entra el trabajo. */
+  sucursalId?: string | null;
 }) {
   const [piezas, setPiezas] = useState<PiezaCargada[]>(() => inicial?.piezas ?? [vacia()]);
   const [canto, setCanto] = useState(inicial?.canto ?? "");
@@ -198,13 +202,16 @@ export function CorteAMedida({
   // El plano lo calcula Go mientras se tipea (ver `lib/cortes/en-vivo.ts`).
   // Con la variante y el precio, Go devuelve también qué comprar de cada
   // placa (`compra`), con las fracciones del producto.
-  const { plano, compra, calculando } = usePlano({
+  const { plano, compra, cola, calculando } = usePlano({
     piezas: validas,
     placaLargo,
     placaAncho,
     anchoSierra,
     fijadas,
     variantId: placa.variantId,
+    // Qué día saldría si se vende ahora: la misma cuenta que la cola. El
+    // corte traído de la cola ya tiene su día.
+    cola: confirmado ? undefined : { sucursalId: sucursalId ?? undefined },
     presupuesto: {
       precioPorPlaca: placa.precio,
       fraccion: 1,
@@ -776,6 +783,13 @@ export function CorteAMedida({
                 {subtotalCanto > 0 && <span className="font-normal text-muted-foreground"> · {formatearMonto(subtotalCanto)}</span>}
               </dd>
             </div>
+            {/* Lo primero que pregunta quien encarga un corte. */}
+            {!calculando && cola && cuandoSale(cola) && (
+              <div title={cola.porque}>
+                <dt className="sr-only">Cuándo sale</dt>
+                <dd className="inline font-semibold">{cuandoSale(cola)}</dd>
+              </div>
+            )}
             {validas.length > 0 && plano.noEntran.length === 0 && (
               <div title={[
                 subtotalPlacas > 0 ? `Placas: ${formatearMonto(subtotalPlacas)}` : "",

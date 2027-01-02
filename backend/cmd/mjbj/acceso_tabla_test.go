@@ -623,6 +623,7 @@ var pantallaDeCadaRuta = map[string]string{
 	"PlacasCortables":                 "publico",                          // GET /api/v1/cortes/placas
 	"TapacantosDelCatalogo":           "publico",                          // GET /api/v1/cortes/tapacantos
 	"CalcularPlano":                   "publico",                          // POST /api/v1/cortes/plano
+	"CuandoSaleElCorte":               "publico",                          // GET /api/v1/cortes/cuando-sale
 	"MisComprobantes":                 "sesion",                           // GET /api/v1/cuenta/comprobantes
 	"MiCuentaCorriente":               "sesion",                           // GET /api/v1/cuenta/corriente
 	"MiCredito":                       "publico",                          // GET /api/v1/cuenta/credito

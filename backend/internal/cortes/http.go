@@ -69,6 +69,7 @@ func (o respuesta) VisitAnularCorteResponse(w http.ResponseWriter) error       {
 func (o respuesta) VisitPasarCorteAPedidoResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitBorrarPerfilResponse(w http.ResponseWriter) error      { return o.escribir(w) }
 func (o respuesta) VisitCalcularPlanoResponse(w http.ResponseWriter) error     { return o.escribir(w) }
+func (o respuesta) VisitCuandoSaleElCorteResponse(w http.ResponseWriter) error { return o.escribir(w) }
 func (o respuesta) VisitCambiarSierraResponse(w http.ResponseWriter) error     { return o.escribir(w) }
 func (o respuesta) VisitCargarPasadasResponse(w http.ResponseWriter) error     { return o.escribir(w) }
 func (o respuesta) VisitCortesDelPedidoResponse(w http.ResponseWriter) error   { return o.escribir(w) }
@@ -694,7 +695,61 @@ func (a *API) CalcularPlano(ctx context.Context, r cortesapi.CalcularPlanoReques
 			_, out["compra"] = ArmarCompra(datos)
 		}
 	}
+	// Qué día saldría si entra ahora (2/1/2027): el mostrador lo dice antes
+	// de cobrar y /corte al lado del total, con la misma cuenta que la cola.
+	// El porqué (cuánto hay en la cola) es para el personal.
+	if b.Cola != nil && len(plano.Placas) > 0 {
+		sucursal := ""
+		if b.Cola.SucursalId != nil && auth.DeContexto(ctx).EsStaff() {
+			sucursal = *b.Cola.SucursalId
+		}
+		piezasTotal := 0
+		for _, p := range piezas {
+			piezasTotal += int(p.Cantidad)
+		}
+		pasadas := cobro.Pasadas
+		if pasadas <= 0 {
+			pasadas = plano.Pasadas
+		}
+		l, err := a.s.SiEntraAhora(ctx, sucursal, Trabajo{Placas: len(plano.Placas), Pasadas: pasadas, Piezas: piezasTotal}, time.Now())
+		if err != nil {
+			return nil, err
+		}
+		if !auth.DeContexto(ctx).EsStaff() {
+			l.Porque = ""
+		}
+		out["cola"] = l
+	}
 	return ok(out), nil
+}
+
+// CuandoSaleElCorte es qué día saldría un corte que se encarga ahora, para
+// /corte (2/1/2027). El porqué queda para el personal.
+func (a *API) CuandoSaleElCorte(ctx context.Context, r cortesapi.CuandoSaleElCorteRequestObject) (cortesapi.CuandoSaleElCorteResponseObject, error) {
+	staff := auth.DeContexto(ctx).EsStaff()
+	if !staff {
+		ip := plataforma.IPDelCliente(plataforma.PedidoDe(ctx))
+		if v := a.lim.Permitido(ctx, limites.Plano, "ip:"+ip); !v.Permitido {
+			return nil, plataforma.NuevoProblema(http.StatusTooManyRequests, limites.AvisoDeEspera(v))
+		}
+	}
+	p := r.Params
+	t := Trabajo{Placas: p.Placas, Pasadas: p.Pasadas}
+	if p.Piezas != nil {
+		t.Piezas = *p.Piezas
+	}
+	sucursal := ""
+	if p.Sucursal != nil {
+		sucursal = *p.Sucursal
+	}
+	l, err := a.s.SiEntraAhora(ctx, sucursal, t, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	if !staff {
+		l.Porque = ""
+	}
+	return ok(l), nil
 }
 
 // PresupuestoDeConsultaPdf es el presupuesto del corte del sitio, en PDF:

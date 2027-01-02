@@ -114,7 +114,13 @@ type CorteSeguido struct {
 
 // colaDe completa el lugar en la cola de cada corte que espera.
 func (s *Servicio) colaDe(ctx context.Context, ids []string) (map[string]cortes.EnLaCola, error) {
-	return cortes.Nuevo(s.pool, nil).LugarEnLaCola(ctx, ids, time.Now())
+	l, err := cortes.Nuevo(s.pool, nil).LugarEnLaCola(ctx, ids, time.Now())
+	// El porqué (cuánto trabajo hay en la cola) es para el personal.
+	for id, c := range l {
+		c.Porque = ""
+		l[id] = c
+	}
+	return l, err
 }
 
 // RenglonDelPedido es lo que la página muestra de cada renglón: ni el costo

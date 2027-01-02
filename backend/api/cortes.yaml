@@ -469,6 +469,12 @@ paths:
                 hoja: { type: boolean, description: Solo para el staff, la hoja de la máquina y lo que se lleva la sierra por placa }
                 variantId: { type: string, maxLength: 40, description: "Solo para el staff: la placa del catálogo, para devolver el precio de la pasada" }
                 customerId: { type: string, maxLength: 40, description: Con variantId, la lista de este cliente }
+                cola:
+                  type: object
+                  additionalProperties: false
+                  description: "Con esto, también qué día saldría si entra ahora a la cola (cortes.SiEntraAhora)"
+                  properties:
+                    sucursalId: { type: string, maxLength: 40, description: "El taller de la venta; sin esto, el de la primera sucursal activa" }
                 presupuesto:
                   type: object
                   required: [precioPorPlaca, fraccion]
@@ -501,7 +507,27 @@ paths:
                   compra: { $ref: "#/components/schemas/Compra" }
                   hoja: { $ref: "#/components/schemas/HojaDeCorte" }
                   superficies: { type: array, items: { type: number, format: double } }
+                  cola: { $ref: "#/components/schemas/EnLaCola" }
         "422": { $ref: "#/components/responses/Problema" }
+  /api/v1/cortes/cuando-sale:
+    get:
+      operationId: CuandoSaleElCorte
+      description: |
+        Qué día saldría un corte de estas placas y pasadas si se encarga
+        ahora (cortes.SiEntraAhora, la misma cuenta que la cola): lo dice
+        /corte al lado del total. Con el freno del plano por IP.
+      parameters:
+        - { name: placas, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 500 } }
+        - { name: pasadas, in: query, required: true, schema: { type: integer, minimum: 0, maximum: 50000 } }
+        - { name: piezas, in: query, schema: { type: integer, minimum: 0, maximum: 50000 } }
+        - { name: sucursal, in: query, description: "El slug o el id de la sucursal; sin esto, la primera activa", schema: { type: string, maxLength: 40 } }
+      responses:
+        "200":
+          description: El día, y cuántos trabajos hay antes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnLaCola" }
+        "429": { $ref: "#/components/responses/Problema" }
   /api/v1/cortes/cotizar:
     post:
       operationId: CotizarCorte
@@ -1042,7 +1068,8 @@ components:
       required: [antes, saleAprox]
       properties:
         antes: { type: integer, description: Los trabajos que se cortan antes que este }
-        saleAprox: { type: string, nullable: true, description: "AAAA-MM-DD estimado con el ritmo de las dos últimas semanas" }
+        saleAprox: { type: string, nullable: true, description: "AAAA-MM-DD estimado: placas y pasadas de la cola contra lo que corta el taller (cortes/estimacion.go)" }
+        porque: { type: string, description: "De dónde sale el día, para el personal: «Hasta este, 20 placas y 300 pasadas: 7 h 30 min de máquina…»" }
     FichaCorte:
       type: object
       required: [corte, tarifa, cargo, metrosCanto, cargoCanto, plano, superficies, cuenta, fijadas, modo, pasadasACobrar,

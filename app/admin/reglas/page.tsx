@@ -270,6 +270,19 @@ const SECCIONES: { titulo: string; reglas: Pregunta[] }[] = [
         ],
       },
       {
+        // 2/1/2027: con esto se estima qué día sale cada corte; con
+        // historial se mezcla con lo que de verdad se cortó.
+        clave: "horas_de_corte",
+        pregunta: "Horas de máquina en un día completo del aserradero",
+        opciones: [
+          { valor: "3", texto: "3 h" },
+          { valor: "4", texto: "4 h" },
+          { valor: "5", texto: "5 h" },
+          { valor: "6", texto: "6 h" },
+          { valor: "7", texto: "7 h" },
+        ],
+      },
+      {
         clave: "sucursal_del_corte_suelto",
         pregunta: "Dónde se corta un corte suelto",
         opciones: [

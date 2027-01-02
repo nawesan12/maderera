@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"mjbj/internal/pruebas"
+	"mjbj/internal/reglas"
 )
 
 // «¿Cuándo sale el corte de Pérez?» (casos de la dueña, 18): cuántos hay
@@ -33,8 +34,8 @@ func TestLugarEnLaCola(t *testing.T) {
 		if sucursal != "" {
 			suc = sucursal
 		}
-		if err := pool.QueryRow(ctx, `insert into cutting_orders (numero, contacto_nombre, material_descripcion, estado, urgente, branch_id, created_at)
-			values ($1, 'Pérez', 'MDF 18', $2, $3, $4, $5) returning id`, numero, estado, urgente, suc, ahora.Add(-time.Duration(haceHoras)*time.Hour)).Scan(&id); err != nil {
+		if err := pool.QueryRow(ctx, `insert into cutting_orders (numero, contacto_nombre, material_descripcion, estado, urgente, branch_id, created_at, placas, pasadas)
+			values ($1, 'Pérez', 'MDF 18', $2, $3, $4, $5, 4, 60) returning id`, numero, estado, urgente, suc, ahora.Add(-time.Duration(haceHoras)*time.Hour)).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		return id
@@ -61,56 +62,84 @@ func TestLugarEnLaCola(t *testing.T) {
 	if _, ok := l[terminado]; ok {
 		t.Error("un terminado figura en la cola")
 	}
-	if l[perez].SaleAprox != nil {
-		t.Errorf("sin nada terminado en dos semanas estimó %v", *l[perez].SaleAprox)
+	// Sin historial, con las 5 horas de la regla: 4 placas y 60 pasadas
+	// son 77 minutos; a Pérez le quedan el de la máquina por la mitad y
+	// tres enteros, más el suyo (346,5 minutos). Hoy, de 10 a 16, entran
+	// 225; el jueves 17, el resto.
+	if d := l[perez].SaleAprox; d == nil || *d != "2026-12-17" {
+		t.Errorf("sin historial Pérez sale %v, quería el jueves 17", d)
 	}
-
-	// Doce terminados en dos semanas: uno por día de trabajo.
-	if _, err := pool.Exec(ctx, `insert into cutting_orders (numero, contacto_nombre, material_descripcion, estado, branch_id, terminado_at)
-		select 'CRT-T' || g, 'Otro', 'MDF', 'retirado', $1, $2::timestamptz - g * interval '1 day' from generate_series(1, 12) g`, central, ahora); err != nil {
-		t.Fatal(err)
-	}
-	if l, err = s.LugarEnLaCola(ctx, []string{perez, maquina}, ahora); err != nil {
-		t.Fatal(err)
-	}
-	// Cuatro antes, uno por día: el lunes 21 (el domingo no se corta).
-	if d := l[perez].SaleAprox; d == nil || *d != "2026-12-21" {
-		t.Errorf("Pérez sale %v, quería el lunes 21", d)
+	if !strings.Contains(l[perez].Porque, "20 placas y 300 pasadas") || !strings.Contains(l[perez].Porque, "5 h por día") {
+		t.Errorf("porqué: %q", l[perez].Porque)
 	}
 	if d := l[maquina].SaleAprox; d == nil || *d != "2026-12-16" {
 		t.Errorf("el de la máquina sale %v, quería hoy", d)
+	}
+
+	// Con 3 horas por día (Reglas del negocio): 135 hoy, 180 el jueves y
+	// el viernes.
+	if err := reglas.Fijar(ctx, pool, reglas.HorasDeCorte, "3"); err != nil {
+		t.Fatal(err)
+	}
+	if l, err = s.LugarEnLaCola(ctx, []string{perez}, ahora); err != nil {
+		t.Fatal(err)
+	}
+	if d := l[perez].SaleAprox; d == nil || *d != "2026-12-18" {
+		t.Errorf("con 3 horas Pérez sale %v, quería el viernes 18", d)
+	}
+	if err := reglas.Fijar(ctx, pool, reglas.HorasDeCorte, "5"); err != nil {
+		t.Fatal(err)
 	}
 
 	// La dueña cierra Central del jueves 17 al sábado 19 (Cierres y
-	// feriados): Pérez sale el jueves 24, y el de la máquina no
-	// cambia (semana del 2/1/2027).
+	// feriados): Pérez sale el lunes 21, y el de la máquina no cambia.
 	if _, err := pool.Exec(ctx, `insert into cierres_del_local (desde, hasta, sucursal, motivo) values
-		('2026-12-17', '2026-12-19', 'central', 'por inventario'), ('2026-12-01', '2026-12-10', null, 'ya pasó')`); err != nil {
+		('2026-12-17', '2026-12-19', 'central', 'por inventario'), ('2026-12-01', '2026-12-03', null, 'ya pasó')`); err != nil {
 		t.Fatal(err)
 	}
 	if l, err = s.LugarEnLaCola(ctx, []string{perez, maquina}, ahora); err != nil {
 		t.Fatal(err)
 	}
-	if d := l[perez].SaleAprox; d == nil || *d != "2026-12-24" {
-		t.Errorf("con el cierre, Pérez sale %v, quería el jueves 24", d)
+	if d := l[perez].SaleAprox; d == nil || *d != "2026-12-21" {
+		t.Errorf("con el cierre, Pérez sale %v, quería el lunes 21", d)
 	}
 	if d := l[maquina].SaleAprox; d == nil || *d != "2026-12-16" {
 		t.Errorf("el de la máquina sale %v, quería hoy", d)
 	}
-}
 
-// El día estimado salta los domingos y los feriados de fecha fija.
-func TestDiaEstimadoSaltaFeriados(t *testing.T) {
-	// Miércoles 23/12/2026, doce terminados en dos semanas: uno por día.
-	ahora := time.Date(2026, 12, 23, 13, 0, 0, 0, time.UTC)
-	for antes, quiere := range map[int]string{0: "2026-12-23", 1: "2026-12-24", 2: "2026-12-26", 3: "2026-12-28"} {
-		if d, ok := DiaEstimado(antes, 12, ahora, nil); !ok || d.Format("2006-01-02") != quiere {
-			t.Errorf("%d antes: %v, quería %s", antes, d, quiere)
+	// Uno que se vendiera ahora en Central va detrás de los cinco.
+	nuevo, err := s.SiEntraAhora(ctx, central, Trabajo{Placas: 2, Pasadas: 24}, ahora)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nuevo.Antes != 5 || nuevo.SaleAprox == nil || *nuevo.SaleAprox != "2026-12-21" {
+		t.Errorf("si entra ahora: %+v", nuevo)
+	}
+	// Sin sucursal, el de la primera activa: el mismo.
+	if sin, err := s.SiEntraAhora(ctx, "", Trabajo{Placas: 2, Pasadas: 24}, ahora); err != nil || sin.Antes != 5 {
+		t.Errorf("sin sucursal: %+v %v", sin, err)
+	}
+
+	// Un taller más lento que lo configurado: diez días con cola de
+	// 40 minutos terminados cada uno. Lo configurado pesa como diez días y
+	// el ritmo baja a la mitad del camino, no de golpe.
+	for i := 1; i <= 14; i++ {
+		dia := time.Date(2026, 12, 16-i, 14, 0, 0, 0, zonaArgentina)
+		if dia.Weekday() == time.Sunday || dia.Weekday() == time.Saturday {
+			continue
+		}
+		if _, err := pool.Exec(ctx, `insert into cutting_orders (numero, contacto_nombre, material_descripcion, estado, branch_id, placas, pasadas, created_at, terminado_at)
+			values ($1, 'Otro', 'MDF', 'retirado', $2, 5, 20, $3, $4)`, "CRT-H"+dia.Format("0102"), central, dia.AddDate(0, 0, -3), dia); err != nil {
+			t.Fatal(err)
 		}
 	}
-	// Pedido el 25/12 (feriado), el primero sale el 26.
-	if d, _ := DiaEstimado(0, 12, time.Date(2026, 12, 25, 13, 0, 0, 0, time.UTC), nil); d.Format("2006-01-02") != "2026-12-26" {
-		t.Errorf("desde el feriado: %v", d)
+	tal, err := s.TallerDe(ctx, central, "central", ahora)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Del 2 al 15 son diez días hábiles, menos el 2 y el 3 (cerrado).
+	if tal.Ritmo < 150 || tal.Ritmo > 250 {
+		t.Errorf("ritmo con un taller lento: %v", tal.Ritmo)
 	}
 }
 

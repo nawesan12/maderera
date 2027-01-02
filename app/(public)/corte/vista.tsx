@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Check, Download, Info, Loader2, MessageCircle, Plus, RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
 import type { PlacaCortable } from "@/lib/dal/cortes-publico";
 import type { PreciosDePlaca } from "@/lib/dal/visitante";
-import { usePlanos, type CompraDeCorte, type PedidoDePlano } from "@/lib/cortes/en-vivo";
+import { useCuandoSale, usePlanos, type CompraDeCorte, type PedidoDePlano } from "@/lib/cortes/en-vivo";
+import { diaCorto } from "@/lib/cortes/cola";
 import { medidaDePlaca, type MedidaDePlaca, type Mitad } from "@/lib/cortes/placa";
 import { leerEnlaceDeCorte } from "@/lib/cortes/enlace";
 import {
@@ -439,6 +440,19 @@ function VistaDeCorte({
     },
     { placas: 0, pasadas: 0, metros: 0, total: 0 },
   );
+  // Qué día saldría si lo encarga hoy: lo mismo que va a decir el PDF y,
+  // después, el seguimiento (cortes.SiEntraAhora).
+  const cola = useCuandoSale(
+    calculando || totales.placas === 0
+      ? null
+      : {
+          placas: totales.placas,
+          pasadas: totales.pasadas,
+          piezas: resueltos.reduce((n, r) => n + r.piezas.reduce((m, p) => m + p.cantidad, 0), 0),
+          sucursal,
+        },
+  );
+  const sale = totales.placas > 0 ? diaCorto(cola, { hoy: tx.saleHoy, manana: tx.saleManana }) : null;
 
   // La placa que se está editando. Con una sola, siempre es esa.
   const [activo, setActivo] = useState(0);
@@ -510,6 +524,7 @@ function VistaDeCorte({
           <Cifra valor={totales.pasadas} nombre={totales.pasadas === 1 ? "pasada" : "pasadas"} />
           <Cifra valor={Math.round(totales.metros * 100) / 100} nombre={tx.mDeCanto} />
           {conPrecios && totales.total > 0 && <Cifra valor={formatearMonto(totales.total)} nombre={tx.total} />}
+          {sale && <Cifra valor={sale} nombre={tx.sale} />}
         </dl>
 
         {ofrecidas.length > 1 && (
@@ -695,6 +710,12 @@ function VistaDeCorte({
           {conPrecios && totales.total > 0
             ? formatearMonto(totales.total)
             : `${totales.pasadas} ${totales.pasadas === 1 ? "pasada" : "pasadas"}`}
+          {sale && (
+            <>
+              <br />
+              {rellenar(tx.saleMovil, { dia: sale })}
+            </>
+          )}
         </p>
         {preguntaMm ? (
           <PreguntaUnidad unidad={sospechosas ?? "mm"} onPasar={pasarAMetros} onCorregir={corregir} />

@@ -152,11 +152,13 @@ func (s *Servicio) AutorizarAlEmitir(ctx context.Context, id string) (string, er
 
 // ventaAnulada dice si el comprobante es de un pedido cancelado: una venta
 // anulada en el mostrador sin CAE no va a ARCA (sería IVA de una venta que no
-// existió); se da de baja.
+// existió); se da de baja. La nota de crédito no cuenta: es justamente la que
+// anula ante ARCA la factura con CAE de esa venta, y frenándola la factura
+// quedaba viva en ARCA para siempre (recorrido del contador, 2/1/2027).
 func ventaAnulada(ctx context.Context, c consultor, id string) (bool, error) {
 	var si bool
 	err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM invoices i JOIN orders o ON o.id = i.order_id
-		WHERE i.id = $1 AND o.estado = 'cancelado')`, id).Scan(&si)
+		WHERE i.id = $1 AND o.estado = 'cancelado' AND i.tipo::text NOT LIKE 'nota_credito%')`, id).Scan(&si)
 	return si, err
 }
 

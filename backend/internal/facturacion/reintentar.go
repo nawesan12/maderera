@@ -61,7 +61,7 @@ func (s *Servicio) ReintentarPendientes(ctx context.Context) (Reintento, error) 
 	desde := s.ahora().In(fiscal.Argentina).AddDate(0, 0, -diasConSuFecha)
 	filas, err := s.pool.Query(ctx, `SELECT i.id, i.punto_venta, i.tipo::text, i.numero FROM invoices i
 		WHERE i.estado = 'emitida' AND i.cae IS NULL AND i.fecha_emision >= $1
-		  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = i.order_id AND o.estado = 'cancelado')
+		  AND (i.tipo::text LIKE 'nota_credito%' OR NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = i.order_id AND o.estado = 'cancelado'))
 		ORDER BY i.punto_venta, i.tipo, i.numero`, desde)
 	if err != nil {
 		return r, err

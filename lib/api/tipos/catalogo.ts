@@ -188,6 +188,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogo/fotos/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Si quien pide puede hacer convertir una foto más (app/feeds/meta-foto, lo que no está guardado en disco). Frena por IP. */
+        post: operations["PermisoDeConversion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalogo/numeros": {
         parameters: {
             query?: never;
@@ -835,6 +852,25 @@ export interface operations {
                     "application/json": components["schemas"]["ProductoListado"][];
                 };
             };
+        };
+    };
+    PermisoDeConversion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Puede */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["Problema"];
         };
     };
     Numeros: {

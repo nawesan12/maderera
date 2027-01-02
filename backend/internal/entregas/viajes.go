@@ -232,7 +232,10 @@ type entregaMovida struct {
 // pedido la daba por atrasada y el reparto mostraba las dos (recorrido del
 // contador, 2/1/2027). La que vale es la del viaje; la vieja queda en la
 // bitácora. Al cliente no se le avisa nada desde acá. Lo entregado, lo
-// cancelado y el pedido sin día comprometido no se tocan.
+// cancelado y el pedido sin día comprometido no se tocan. Tampoco con el
+// viaje de un día que ya pasó (hora argentina): corregirle el chofer a un
+// viaje viejo le ponía al pedido que no salió una fecha pactada en el pasado
+// (revisión, 2/1/2027).
 func entregaAlDiaDelViaje(ctx context.Context, tx pgx.Tx, viaje string) ([]entregaMovida, error) {
 	filas, err := tx.Query(ctx, `
 		WITH antes AS (
@@ -240,6 +243,7 @@ func entregaAlDiaDelViaje(ctx context.Context, tx pgx.Tx, viaje string) ([]entre
 			JOIN viajes_de_reparto v ON v.id = p.viaje_id
 			WHERE p.viaje_id = $1 AND o.entregar_el IS NOT NULL AND o.entregar_el <> v.fecha
 			  AND o.estado NOT IN ('entregado', 'cancelado')
+			  AND v.fecha >= (now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
 			FOR UPDATE OF o)
 		UPDATE orders o SET entregar_el = v.fecha, updated_at = now()
 		FROM antes, viajes_de_reparto v

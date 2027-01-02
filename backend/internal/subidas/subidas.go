@@ -304,11 +304,17 @@ func (d *Disco) Borrar(url string) error {
 		return &ErrSubida{"Nombre de archivo inválido."}
 	}
 	err := os.Remove(filepath.Join(d.carpeta, nombre))
+	// Con ella, la que app/feeds/meta-foto convirtió para el catálogo de Meta.
+	_ = os.Remove(filepath.Join(d.carpeta, nombre+ConvertidaParaMeta))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
 	return err
 }
+
+// ConvertidaParaMeta es el sufijo de la foto que app/feeds/meta-foto guarda
+// al lado de la subida (SUFIJO_CONVERTIDA en el TS).
+const ConvertidaParaMeta = ".meta.jpg"
 
 // Entregar escribe un archivo leído con LeerGuardado. `inline` para que el
 // PDF o la foto se abran en el navegador, nosniff y un sandbox por si alguna

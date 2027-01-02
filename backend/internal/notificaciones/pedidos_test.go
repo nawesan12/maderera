@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -510,6 +511,41 @@ func TestLaFacturaSinCaeNoSaleSola(t *testing.T) {
 	e.uno(t, `update invoices set cae = '12345678901234', cae_vencimiento = now() + interval '10 days' where id = $1 returning 'ok'`, factura)
 	if err := e.s.Factura(ctx, factura); err != nil || e.correos() != antes+3 {
 		t.Fatalf("con CAE: %v, %d correos", err, e.correos()-antes)
+	}
+	// El definitivo ya salió: otro aviso del mismo comprobante no lo repite.
+	if err := e.s.Factura(ctx, factura); err != nil || e.correos() != antes+3 {
+		t.Fatalf("con CAE, otra vez: %v, %d correos", err, e.correos()-antes)
+	}
+}
+
+// **La nota con CAE llega una vez.** La nota de Facturación encola el aviso al
+// emitirse y otro al autorizarse en el acto (AutorizarLaNota). Si el primero
+// se atiende con el CAE ya puesto, los dos la mandaban: el cliente recibía la
+// misma nota dos veces (revisión, 2/1/2027). También si se atienden a la vez.
+func TestLaNotaConCaeLlegaUnaVez(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	cliente := e.uno(t, `insert into customers (nombre, email) values ('Sim Nota', 'sim.nota@prueba.test') returning id::text`)
+	nota := e.uno(t, `insert into invoices (tipo, punto_venta, numero, receptor_nombre, customer_id, total, estado, cae, cae_vencimiento)
+		values ('nota_credito_b', 15, 21, 'Sim Nota', $1, 1000, 'autorizada', '12345678901299', now() + interval '10 days') returning id::text`, cliente)
+	antes := e.correos()
+	var wg sync.WaitGroup
+	errs := make([]error, 3)
+	for i := range errs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = e.s.Factura(ctx, nota)
+		}()
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := e.correos() - antes; n != 1 {
+		t.Fatalf("la nota llegó %d veces", n)
 	}
 }
 

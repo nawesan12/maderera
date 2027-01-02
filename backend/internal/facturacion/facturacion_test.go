@@ -431,7 +431,7 @@ func TestAutorizarEnOrden(t *testing.T) {
 	id4, _ := e.s.EmitirComprobante(ctx, DatosEmision{ReceptorNombre: "CF", ReceptorCondicionIva: "consumidor_final",
 		Lineas: []Linea{{LineaEntrada: fiscal.LineaEntrada{Descripcion: "Placa", Cantidad: 1, PrecioFinalUnitario: 99}}}})
 	e.sim.Fijar(3, 6, 4)
-	if _, err := e.s.Autorizar(ctx, id4); !strings.Contains(Mensaje(err), "no lo tiene registrado") {
+	if _, err := e.s.Autorizar(ctx, id4); !strings.Contains(Mensaje(err), "no la tiene registrada") {
 		t.Fatalf("desfasado: %v", err)
 	}
 }

@@ -540,7 +540,7 @@ func (a *arca) anterior(ctx context.Context, despues *comprobanteArca, n int64) 
 	if anulada, err := ventaAnulada(ctx, a.s.pool, id); err != nil {
 		return err
 	} else if anulada {
-		return errEmision("Antes está la " + nombre + ", de una venta anulada: dalo de baja.")
+		return errEmision("Antes está la " + nombre + ", de una venta anulada: dala de baja.")
 	}
 	if a.sinMover && fiscal.FechaArca(c.fecha) < fiscal.FechaArca(a.s.ahora()) {
 		return errEmision("Antes está la " + nombre + ", del " + c.fecha.In(fiscal.Argentina).Format("02/01/2006") +

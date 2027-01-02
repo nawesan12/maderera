@@ -97,7 +97,7 @@ func TestLaVentaAnuladaNoSeAutoriza(t *testing.T) {
 	}
 	dos, _ := e.s.EmitirComprobante(ctx, DatosEmision{ReceptorNombre: "CF", ReceptorCondicionIva: "consumidor_final",
 		Lineas: []Linea{{LineaEntrada: fiscal.LineaEntrada{Descripcion: "Placa", Cantidad: 1, PrecioFinalUnitario: 2000}}}})
-	if _, err := e.s.Autorizar(ctx, dos); !strings.Contains(Mensaje(err), "de una venta anulada: dalo de baja") {
+	if _, err := e.s.Autorizar(ctx, dos); !strings.Contains(Mensaje(err), "de una venta anulada: dala de baja") {
 		t.Fatalf("detrás de la anulada: %v", err)
 	}
 	if e.sim.Llamadas("FECAESolicitar") != 0 {

@@ -4426,3 +4426,47 @@ paquete da el neto 5 centavos distinto del libro (redondeo por producto).
   resumen no tiene CSV ni Excel. La nota de crédito sobre una factura sin
   pedido sigue mostrando la factura (el movimiento no guarda la nota).
   `TestLaDevolucionALaCuentaMuestraLaNota`, `TestElPdfDelResumenMuestraLaNota`.
+## 2/1/2027: una semana entera con todos a la vez (rama `semana-completa-2-1`, sin migraciones)
+
+Sobre una copia de `mjbj_contador_0201`, en el navegador a 375 y 1440 con
+admin, vendedor, depósito y aserradero: ventas seguidas con el teclado
+(efectivo, débito con lote, a cuenta pasado el límite con PIN, media placa,
+transferencia con descuento, Factura A), un presupuesto que vuelve días
+después con el precio cambiado (vigente y vencido), un corte vendido en el
+mostrador cortado en `/taller` con una placa fallada y entregado con remito
+firmado, un cierre de caja con faltante, la apertura del día siguiente con
+el retiro a la caja fuerte, un cierre por inventario, una devolución parcial.
+
+- **El mostrador no encontraba «tirante 2x4» ni «18mm»**: busca en la copia
+  local también en línea, y esa búsqueda no tenía `busqueda.Medida` de Go;
+  decía «No hay nada» y abría la carga a mano. `medidaDe` en
+  `busqueda-local.ts`.
+- **El presupuesto vencido traído al mostrador** se cobraba a precio de hoy
+  sin decirlo (el cliente llega con el PDF de otro total): ahora lo avisa.
+- **Inicio sin la bandeja de WhatsApp** (agente de Meta): seguía contando
+  «10 clientes piden hablar con una persona» hacia una pantalla apagada.
+- **«Entró un pedido web»** salía cada vez que el depósito preparaba un
+  pedido de la tienda: `omitempty` se comía el `nuevo: false` (`vivo`).
+- **El día estimado del corte salta los cierres** de Cierres y feriados (la
+  cola y el seguimiento decían que salía un día con el local cerrado). El
+  aviso del cierre ya no dice que «el bot» lo contesta.
+- **El personal · 7 días** dice lo que faltó en la caja de cada uno (estaba
+  solo en Caja) y lo firmado a cuenta pasado el límite (sumaba $ 0).
+- **Por cobrar** sin vencidos salía por nombre bajo «del más atrasado»: va
+  por la deuda más vieja y después la más grande.
+- **Para entregar del depósito** mostraba el pedido listo y también su corte
+  terminado, con dos botones para la misma entrega.
+- El cierre Z con cobro de pedido y de cuenta del mismo cajero repetía la
+  clave de React; los avisos de numeración de ARCA decían «el Factura B».
+
+Anduvo bien: precios del presupuesto vigente, el de Pasar a pedido con
+«Actualizar / Respetar», el PIN de crédito, ¾ de placa al +25 % con las
+pasadas, el pedido que espera su corte y pasa a listo al terminarlo, entregar
+el pedido retira el corte, el faltante con explicación obligatoria, la caja
+fuerte en el inicio, sin scroll horizontal en las pantallas de cada rol.
+
+Queda: con poco historial el día estimado del corte es pesimista y salta
+mucho (3 trabajos en cola: «jueves 14/01», un rato después «viernes 08/01»):
+mide trabajos, no placas ni capacidad. `/atencion` sigue abierta con la
+bandeja apagada. El simulador de ARCA no guarda estado entre corridas: con
+una base copiada, los CAE del otro simulador lo traban.

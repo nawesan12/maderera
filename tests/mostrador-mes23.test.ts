@@ -81,3 +81,27 @@ describe("el renglón dice lo que falta antes de cobrar (M2S3-050)", () => {
     expect(faltan({ ...linea, cantidad: 3 })).toBe(0);
   });
 });
+
+describe("la medida de corrido en la copia local (semana del 2/1)", () => {
+  const conMedida = (id: string, producto: string, medida: string, orden: number): VarianteLocal => ({
+    ...variante(id, producto, orden),
+    medida,
+    busqueda: normalizar(`${producto} ${medida} ${id}`),
+  });
+  const indice = [
+    conMedida("TIR24", "Tirante Pino Tratado", '2" x 4" x 3.60m', 1),
+    conMedida("TIR26", "Tirante Pino Tratado", '2" x 6" x 4.20m', 2),
+    conMedida("MAC", "Machimbre Pino", '1/2" x 4"', 3),
+    conMedida("FEN", "Fenólico", "2440 x 1220 mm · 18 mm", 4),
+  ];
+
+  it("«tirante pino 2x4» es el tirante de 2\" x 4\", no el machimbre", () => {
+    expect(buscarVariantes(indice, "tirante pino 2x4").map((v) => v.variantId)).toEqual(["TIR24"]);
+    expect(buscarVariantes(indice, "2x4").map((v) => v.variantId)).toEqual(["TIR24"]);
+    expect(buscarVariantes(indice, "tirante 2x6").map((v) => v.variantId)).toEqual(["TIR26"]);
+  });
+
+  it("«18mm» encuentra «18 mm»", () => {
+    expect(buscarVariantes(indice, "fenolico 18mm").map((v) => v.variantId)).toEqual(["FEN"]);
+  });
+});

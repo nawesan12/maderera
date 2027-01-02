@@ -11,6 +11,6 @@ para: admin
 
 4. Elegí el local y el motivo, por ejemplo **Nochebuena**, y tocá **Guardar el horario**.
 
-5. El sitio, Sucursales y el bot de WhatsApp ya lo dicen. Para el 31, cargalo otra vez.
+5. El sitio y Sucursales ya lo dicen. Para el 31, cargalo otra vez.
 
 Ver también: [¿Cómo aviso que cerramos por vacaciones o un feriado?](cerrar-por-vacaciones)

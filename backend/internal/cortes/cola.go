@@ -41,7 +41,7 @@ func (s *Servicio) LugarEnLaCola(ctx context.Context, ids []string, ahora time.T
 			       coalesce(co.branch_id, (SELECT id FROM branches WHERE active ORDER BY sort_order LIMIT 1)) AS sucursal
 			FROM cutting_orders co WHERE co.estado IN ('en-cola', 'en-proceso')
 		)
-		SELECT t.id::text, t.estado::text,
+		SELECT t.id::text, t.estado::text, coalesce((SELECT b.slug FROM branches b WHERE b.id = t.sucursal), ''),
 		       (SELECT count(*)::int FROM taller o WHERE o.sucursal IS NOT DISTINCT FROM t.sucursal AND o.id <> t.id
 		          AND (o.estado = 'en-proceso' OR (t.estado = 'en-cola' AND (o.urgente > t.urgente
 		               OR (o.urgente = t.urgente AND (o.created_at, o.nro, o.id) < (t.created_at, t.nro, t.id)))))),
@@ -52,17 +52,21 @@ func (s *Servicio) LugarEnLaCola(ctx context.Context, ids []string, ahora time.T
 		return nil, err
 	}
 	defer filas.Close()
+	cierres, err := s.cierresQueVienen(ctx, ahora)
+	if err != nil {
+		return nil, err
+	}
 	for filas.Next() {
-		var id, estado string
+		var id, estado, slug string
 		var antes, terminados int
-		if err := filas.Scan(&id, &estado, &antes, &terminados); err != nil {
+		if err := filas.Scan(&id, &estado, &slug, &antes, &terminados); err != nil {
 			return nil, err
 		}
 		l := EnLaCola{Antes: antes}
 		if estado == "en-proceso" {
 			l.Antes = 0
 		}
-		if dia, ok := DiaEstimado(l.Antes, terminados, ahora); ok {
+		if dia, ok := DiaEstimado(l.Antes, terminados, ahora, cierres.de(slug)); ok {
 			d := dia.Format("2006-01-02")
 			l.SaleAprox = &d
 		}
@@ -71,11 +75,59 @@ func (s *Servicio) LugarEnLaCola(ctx context.Context, ids []string, ahora time.T
 	return out, filas.Err()
 }
 
+// cierres son los días que la dueña cargó en Cierres y feriados
+// (cierres_del_local, 00752) de hoy en adelante: el día estimado del corte
+// no los saltaba y, con el local cerrado por vacaciones, la cola y el
+// seguimiento del cliente decían que salía un día en que nadie corta (semana
+// del 2/1/2027). La sucursal es el slug; vacía, las dos.
+type cierres []struct {
+	desde, hasta time.Time
+	sucursal     string
+}
+
+func (s *Servicio) cierresQueVienen(ctx context.Context, ahora time.Time) (cierres, error) {
+	filas, err := s.pool.Query(ctx, `SELECT desde, hasta, coalesce(sucursal, '') FROM cierres_del_local
+		WHERE hasta >= ($1::timestamptz AT TIME ZONE 'America/Argentina/Buenos_Aires')::date`, ahora)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+	var out cierres
+	for filas.Next() {
+		var c struct {
+			desde, hasta time.Time
+			sucursal     string
+		}
+		if err := filas.Scan(&c.desde, &c.hasta, &c.sucursal); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, filas.Err()
+}
+
+// de dice si el taller de la sucursal `slug` está cerrado el día d.
+func (cs cierres) de(slug string) func(time.Time) bool {
+	return func(d time.Time) bool {
+		dia := d.Format("2006-01-02")
+		for _, c := range cs {
+			if (c.sucursal == "" || c.sucursal == slug) && dia >= c.desde.Format("2006-01-02") && dia <= c.hasta.Format("2006-01-02") {
+				return true
+			}
+		}
+		return false
+	}
+}
+
 // DiaEstimado es el día en que sale un trabajo con `antes` trabajos
 // adelante, si el taller terminó `terminados` en las dos últimas semanas.
-// Cuenta de lunes a sábado: el domingo no se corta. Sin ningún terminado no
-// estima.
-func DiaEstimado(antes, terminados int, ahora time.Time) (time.Time, bool) {
+// Cuenta de lunes a sábado: el domingo no se corta, ni los feriados de
+// fecha fija ni lo que diga `cerrado` (puede ser nil). Sin ningún terminado
+// no estima.
+func DiaEstimado(antes, terminados int, ahora time.Time, cerrado func(time.Time) bool) (time.Time, bool) {
+	sinTrabajo := func(d time.Time) bool {
+		return d.Weekday() == time.Sunday || feriadoFijo(d) || (cerrado != nil && cerrado(d))
+	}
 	if terminados <= 0 {
 		return time.Time{}, false
 	}
@@ -83,12 +135,13 @@ func DiaEstimado(antes, terminados int, ahora time.Time) (time.Time, bool) {
 	dias := int(math.Floor(float64(antes) / porDia))
 	d := ahora.In(zonaArgentina)
 	d = time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, zonaArgentina)
-	for d.Weekday() == time.Sunday || feriadoFijo(d) {
+	// Un cierre de meses (o mal cargado) no deja la cuenta dando vueltas.
+	for i := 0; sinTrabajo(d) && i < 400; i++ {
 		d = d.AddDate(0, 0, 1)
 	}
-	for dias > 0 {
+	for i := 0; dias > 0 && i < 800; i++ {
 		d = d.AddDate(0, 0, 1)
-		if d.Weekday() != time.Sunday && !feriadoFijo(d) {
+		if !sinTrabajo(d) {
 			dias--
 		}
 	}

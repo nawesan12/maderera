@@ -80,7 +80,11 @@ type Evento struct {
 	// El tablero se refresca con cualquier pedido nuevo o que cambia de
 	// estado; el aviso «Entró un pedido web», solo con los de la tienda
 	// (mes simulado 2: un pedido del panel no aparecía en otra pantalla).
-	Nuevo  bool   `json:"nuevo,omitempty"`
+	// Puntero: con un bool, `omitempty` se comía el false y el cambio de
+	// estado de un pedido web llegaba sin «nuevo», que la pantalla lee como
+	// uno que entra: «Entró un pedido web: PED-1116» al prepararlo (semana
+	// del 2/1).
+	Nuevo  *bool  `json:"nuevo,omitempty"`
 	Origen string `json:"origen,omitempty"`
 }
 

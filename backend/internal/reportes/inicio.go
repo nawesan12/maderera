@@ -345,7 +345,17 @@ func uno(n int, singular, plural string) string {
 // del taller es el trabajo de la mañana del depósito, y para quien atiende
 // es un dato; los presupuestos que esperan respuesta son al revés.
 func (s *Servicio) PendientesDelRol(ctx context.Context, rol sqlc.StaffRole) ([]Pendiente, error) {
-	ve := func(ruta string) bool { return roles.PuedeEntrar(ruta, &rol) }
+	// Con el número en la app WhatsApp Business (agente de Meta, 01420) la
+	// bandeja sale del menú y no recibe nada: las conversaciones viejas del
+	// bot seguían contándose y el inicio mandaba a una pantalla apagada
+	// («10 clientes piden hablar con una persona», semana del 2/1).
+	bandeja := s.ajuste(ctx, "whatsapp_bandeja", "si") != "no"
+	ve := func(ruta string) bool {
+		if ruta == "/admin/whatsapp" && !bandeja {
+			return false
+		}
+		return roles.PuedeEntrar(ruta, &rol)
+	}
 	vende := rol == sqlc.StaffRoleVendedor
 	var c struct {
 		porPreparar, listos, cortes, chequesVencidos, chequesPorVencer int

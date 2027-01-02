@@ -1030,7 +1030,7 @@ function ResumenDelCierre({ cerrado }: { cerrado: TurnoCerrado }) {
             {notas && <p>{notas}</p>}
             {cierre.length > 0 && <div className="separador" />}
             {cierre.map((r) => (
-              <p key={`${r.devolucion ? "d" : r.cobranza ? "c" : "v"}-${r.medioPago}-${r.quien ?? ""}`} className="linea-datos">
+              <p key={`${r.devolucion ? "d" : r.cobranza ? (r.dePedido ? "p" : "c") : "v"}-${r.medioPago}-${r.quien ?? ""}`} className="linea-datos">
                 <span>
                   {r.devolucion
                     ? "Devolución · "

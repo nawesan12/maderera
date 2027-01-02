@@ -92,4 +92,28 @@ func TestControlesDelPersonal(t *testing.T) {
 	if m := c.Personas[1]; m.Nombre != "Marta" || m.Firmo != (Monto{300, 1}) {
 		t.Fatalf("Marta: %+v", m)
 	}
+
+	// Semana del 2/1/2027: la venta a cuenta pasado el límite que firmó
+	// Marta cuenta lo anotado a la cuenta, y el turno que Juan cerró con
+	// $ 500 de menos sale en su renglón.
+	exec(`insert into orders (numero, contacto_nombre, origen, total, medio_pago, autorizado_por, created_by_user_id) values
+		('PED-7', 'G', 'mostrador', 536000, 'cuenta_corriente', 'marta', 'juan')`)
+	exec(`insert into cash_movements (session_id, tipo, monto, creado_por, created_at) values ($1, 'apertura', 1300, 'juan', now() - interval '1 hour')`, turno)
+	exec(`update cash_sessions set estado = 'cerrada', cerrada_por = 'juan', cerrada_at = now(), contado = 0 where id = $1`, turno)
+	c, err = s.ControlesDelPersonal(ctx, ahora)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range c.Personas {
+		switch p.Nombre {
+		case "Marta":
+			if p.Firmo != (Monto{536300, 2}) {
+				t.Errorf("Marta firmó %+v", p.Firmo)
+			}
+		case "Juan":
+			if p.Faltante != (Monto{500, 1}) {
+				t.Errorf("a Juan le faltó %+v", p.Faltante)
+			}
+		}
+	}
 }

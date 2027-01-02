@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"mjbj/internal/autorizacion"
+	"mjbj/internal/caja"
 	"mjbj/internal/jsmath"
 )
 
@@ -54,6 +55,11 @@ type ControlDePersona struct {
 	// dueño: acá se ve cuántas firmas lleva, para poder decir «esas no fui
 	// yo».
 	Firmo Monto `json:"firmo"`
+	// Faltante: lo que faltó en los arqueos de los turnos que cerró
+	// (caja.DiferenciasPorPersona, la misma cuenta que Caja). «Faltó $ 500»
+	// estaba solo en Caja; el inicio, que es lo que la dueña mira, no lo
+	// decía (semana del 2/1/2027).
+	Faltante Monto `json:"faltante"`
 }
 
 // Controles es el bloque entero.
@@ -226,7 +232,12 @@ func (s *Servicio) ControlesDelPersonal(ctx context.Context, ahora time.Time) (C
 	filas, err = s.pool.Query(ctx, `
 		SELECT f.quien, coalesce(u.name, 'Sin nombre'), count(*)::int, coalesce(sum(f.monto), 0)
 		FROM (
-		  SELECT o.autorizado_por AS quien, o.dejado_de_cobrar AS monto FROM orders o
+		  -- La venta a cuenta pasado el límite no deja de cobrar nada: lo que
+		  -- firmó es lo anotado a la cuenta («Firmó 4 · $ 734.080» sumaba 0
+		  -- por el crédito de $ 536.000, semana del 2/1/2027).
+		  SELECT o.autorizado_por AS quien,
+		         CASE WHEN o.dejado_de_cobrar > 0 OR o.medio_pago IS DISTINCT FROM 'cuenta_corriente' THEN o.dejado_de_cobrar ELSE o.total END AS monto
+		  FROM orders o
 		  WHERE o.autorizado_por IS NOT NULL AND o.autorizado_por IS DISTINCT FROM o.created_by_user_id
 		    AND o.created_at >= $1 AND o.created_at < $2
 		  UNION ALL
@@ -262,6 +273,16 @@ func (s *Servicio) ControlesDelPersonal(ctx context.Context, ahora time.Time) (C
 	if err := filas.Err(); err != nil {
 		return c, err
 	}
+	difs, err := caja.NuevoPanel(s.pool, s.log).DiferenciasPorPersona(ctx, desde, hasta)
+	if err != nil {
+		return c, err
+	}
+	for _, d := range difs {
+		// Cantidad: los turnos con diferencia (también los que sobraron).
+		if d.Faltante > 0 {
+			de(d.ID, d.Nombre).Faltante = Monto{Total: d.Faltante, Cantidad: d.ConDiferencia}
+		}
+	}
 	for _, p := range porID {
 		c.Personas = append(c.Personas, *p)
 	}
@@ -269,8 +290,8 @@ func (s *Servicio) ControlesDelPersonal(ctx context.Context, ahora time.Time) (C
 	// llevó», retiros.
 	sort.Slice(c.Personas, func(i, j int) bool {
 		a, b := c.Personas[i], c.Personas[j]
-		pa := a.SinConexion.Total + a.CreditoSinAutorizar.Total + a.Retiros.Total + float64(a.SinDevolver+a.RecibosAnuladosEfectivo)*1e9 + (a.DejadoDeCobrar - a.Autorizado)
-		pb := b.SinConexion.Total + b.CreditoSinAutorizar.Total + b.Retiros.Total + float64(b.SinDevolver+b.RecibosAnuladosEfectivo)*1e9 + (b.DejadoDeCobrar - b.Autorizado)
+		pa := a.SinConexion.Total + a.CreditoSinAutorizar.Total + a.Retiros.Total + a.Faltante.Total + float64(a.SinDevolver+a.RecibosAnuladosEfectivo)*1e9 + (a.DejadoDeCobrar - a.Autorizado)
+		pb := b.SinConexion.Total + b.CreditoSinAutorizar.Total + b.Retiros.Total + b.Faltante.Total + float64(b.SinDevolver+b.RecibosAnuladosEfectivo)*1e9 + (b.DejadoDeCobrar - b.Autorizado)
 		if pa != pb {
 			return pa > pb
 		}

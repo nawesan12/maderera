@@ -69,9 +69,14 @@ export async function InicioDelDeposito() {
   const entregar = paraEntregar(pedidos, TOPE);
   // Los cortes que salieron de la máquina también esperan que los retiren:
   // «Nada para entregar» con tres terminados abajo, en Pendientes, mandaba
-  // a buscarlos a otra pantalla (mes simulado, M2S4-047).
-  const cortesParaRetirar = terminados.slice(0, Math.max(TOPE - entregar.renglones.length, 0));
-  const totalEntregar = entregar.total + terminados.length;
+  // a buscarlos a otra pantalla (mes simulado, M2S4-047). El corte de un
+  // pedido que ya está listo no va aparte: entregar el pedido lo da por
+  // retirado, y se veía dos veces (PED-1181 y CRT-9 de Hernán Acosta, con
+  // dos botones para la misma entrega; semana del 2/1).
+  const listos = new Set(pedidos.filter((p) => p.estado === "listo").map((p) => p.id));
+  const sueltos = terminados.filter((c) => !c.orderId || !listos.has(c.orderId));
+  const cortesParaRetirar = sueltos.slice(0, Math.max(TOPE - entregar.renglones.length, 0));
+  const totalEntregar = entregar.total + sueltos.length;
   const preparar = paraPreparar(pedidos, TOPE);
   const maquinaLibre = enLaMaquina.length === 0;
 
@@ -81,12 +86,12 @@ export async function InicioDelDeposito() {
       <Lista
         titulo="Para entregar"
         total={totalEntregar}
-        href={entregar.total >= terminados.length ? "/admin/pedidos?estado=listo" : "/admin/cortes"}
+        href={entregar.total >= sueltos.length ? "/admin/pedidos?estado=listo" : "/admin/cortes"}
         partes={
-          entregar.total > 0 && terminados.length > 0
+          entregar.total > 0 && sueltos.length > 0
             ? [
                 { href: "/admin/pedidos?estado=listo", texto: plural(entregar.total, "pedido") },
-                { href: "/admin/cortes", texto: plural(terminados.length, "corte") },
+                { href: "/admin/cortes", texto: plural(sueltos.length, "corte") },
               ]
             : undefined
         }

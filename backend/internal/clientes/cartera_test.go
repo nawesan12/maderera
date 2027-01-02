@@ -325,3 +325,24 @@ func dias(d *int) string {
 	}
 	return fmt.Sprint(*d)
 }
+
+// Semana del 2/1/2027: sin nada vencido, «Por cobrar» salía por nombre. La
+// deuda más vieja va primero y, a igual antigüedad, la más grande.
+func TestPorCobrarSinVencidoVaPorAntiguedad(t *testing.T) {
+	pool := pruebas.Base(t)
+	s := Nuevo(pool, silencio)
+	cliente(t, pool, "Aaa compró hoy", "", [2]float64{5000, 0})
+	cliente(t, pool, "Bbb debe poco hace 3 días", "", [2]float64{1000, 3})
+	cliente(t, pool, "Ccc debe más hace 3 días", "", [2]float64{2000, 3})
+	c, err := s.Listar(context.Background(), FiltrosDeClientes{}, hoyDeLaCartera)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var orden []string
+	for _, x := range c.PorCobrar {
+		orden = append(orden, x.Nombre[:3])
+	}
+	if fmt.Sprint(orden) != "[Ccc Bbb Aaa]" {
+		t.Errorf("orden %v", orden)
+	}
+}

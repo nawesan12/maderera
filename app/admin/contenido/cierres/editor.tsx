@@ -90,7 +90,7 @@ export function CargarCierre({
         setError({ texto: r.error, campo: r.campo });
         return;
       }
-      toast.success(reducido ? "Horario cargado. El sitio y el bot ya lo dicen." : "Cierre cargado. El sitio y el bot ya lo dicen.");
+      toast.success(reducido ? "Horario cargado. El sitio ya lo dice." : "Cierre cargado. El sitio ya lo dice.");
       setDesde("");
       setHasta("");
       setMotivo("");
@@ -278,7 +278,7 @@ export function ListaDeCierres({ cierres }: { cierres: CierreDelLocal[] }) {
         abierto={borrar !== null}
         alCerrar={() => setBorrar(null)}
         titulo={borrar ? `¿Borrar el cierre del ${diaDicho(borrar.desde)}?` : ""}
-        detalle="El sitio y el bot vuelven al horario de siempre para esos días."
+        detalle="El sitio vuelve al horario de siempre para esos días."
         confirmar="Borrar"
         peligro
         pendiente={pendiente}

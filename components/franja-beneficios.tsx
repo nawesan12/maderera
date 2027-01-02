@@ -27,9 +27,11 @@ const BENEFICIOS = [
 
 export async function FranjaBeneficios({
   tono = "oscuro",
+  className = "",
 }: {
   /** "oscuro" para la portada; "claro" para el catálogo, sobre la tarjeta. */
   tono?: "oscuro" | "claro";
+  className?: string;
 }) {
   const esOscuro = tono === "oscuro";
   const tx = await textos();
@@ -41,11 +43,11 @@ export async function FranjaBeneficios({
 
   return (
     <section
-      className={
+      className={`${
         esOscuro
           ? "bg-[#3a352f] text-white"
           : "border-b border-linea-suave bg-card"
-      }
+      } ${className}`}
     >
       <ul className="contenedor grid grid-cols-2 gap-x-6 gap-y-4 py-5 lg:grid-cols-4">
         {beneficios.map((b, i) => (

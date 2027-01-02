@@ -4374,3 +4374,35 @@ le hace falta sale del ERP, en Next (lee de Go, no toca la base):
 - **Migración 01420**: apaga `whatsapp_bot` y suma `whatsapp_bandeja` en
   «no», que saca la bandeja del menú (el código queda; se prende en Agente de
   Meta). Go: el ajuste entra en `interruptores` y `enOtraPantalla`.
+## 2/1/2027: recorrido del contador con datos (rama `recorrido-contador-2-1`, sin migraciones)
+
+Base `mjbj_contador_0201` (copia de la de desarrollo, migrada), ARCA simulado
+como producción (`ARCA_AMBIENTE=produccion` con las URL al simulador: con
+homologación los CAE quedan fuera del libro y del reparto, y todo recibo iba
+al B). Enero cargado por la API y el panel: A, B, monotributo (A con la
+leyenda 27.618), exento, CUIT tipeado, descuento, pago partido, cuotas,
+cheque, cuenta corriente con límite, devoluciones parciales (caja y cuenta),
+venta anulada con su nota, cobros a cuenta, saldo a favor, dos cheques
+rechazados, compras A/C, nota de crédito de proveedor y percepciones.
+Libro IVA en pantalla, CSV, Excel, Libro IVA Digital, cierre y asientos dan
+lo mismo; asientos balanceados; CSV y Excel iguales columna por columna.
+
+- **La nota de crédito de una venta anulada no salía a ARCA** («dalo de
+  baja»): el freno de la venta anulada también la tomaba, y el reintento la
+  salteaba. `TestLaNotaDeUnaVentaAnuladaSeAutoriza`.
+- **Facturación sumaba la nota sin su factura anulada**: el mes daba la venta
+  anulada en negativo y el débito no era el del libro.
+  `TestLaAnuladaConSuNotaDaCero`.
+- **ARCA e impuestos**: «IVA a pagar» era débito − crédito (otro número que
+  el cierre); ahora es el «A depositar» del cierre. IIBB mostraba también las
+  percepciones de IVA.
+- Compras: aviso cuando el IVA tipeado no da con el neto (el Libro IVA
+  Digital salía con una alícuota que ARCA rechaza). El cruce con Mis
+  Comprobantes muestra el total de ARCA al lado.
+- Reparto: firmar desde Reparto deja el botón para volver.
+
+Para el contador: con `excedente_cuenta_corriente = circuito_b` (por
+omisión) lo pagado de más en un cobro a cuenta va al B; si después el saldo
+a favor paga una factura, Deudores del estudio queda con esa factura abierta
+(Silvia: 18.700 en el CSV, 1.000 en su cuenta). «Ventas por producto» del
+paquete da el neto 5 centavos distinto del libro (redondeo por producto).

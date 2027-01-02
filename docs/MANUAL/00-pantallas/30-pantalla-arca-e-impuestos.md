@@ -10,7 +10,7 @@ Los impuestos de cada mes y cómo está la conexión con ARCA para facturar.
 
 - **Mes**: el mes a declarar; se puede elegir otro.
 - **Sin conexión con ARCA** y **Configurar ARCA**: avisa si las facturas todavía no salen autorizadas y qué hay que completar.
-- **IVA débito**, **IVA crédito computable** e **IVA a pagar**: las tres cuentas del IVA del mes.
+- **IVA débito**, **IVA crédito computable** y **A depositar**: las cuentas del IVA del mes; lo que queda es el mismo número del cierre. Sin la última DDJJ cargada dice **Falta la última DDJJ**.
 - **IVA por alícuota** e **Ingresos Brutos**: el detalle de lo facturado y lo percibido.
 - **Retenciones sufridas**: las que nos hicieron los clientes; **Ver y cargar** para anotarlas.
 - **Abajo**: los accesos a los dos libros IVA y al cierre del mes.

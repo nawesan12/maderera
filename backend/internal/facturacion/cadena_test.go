@@ -105,6 +105,58 @@ func TestLaVentaAnuladaNoSeAutoriza(t *testing.T) {
 	}
 }
 
+// **La nota de crédito de una venta anulada sí va a ARCA.** La venta tenía
+// factura con CAE; se anuló en el mostrador y desde Facturación se le hizo la
+// nota de crédito. El freno de la venta anulada la tomaba por una factura
+// («dalo de baja») y la nota quedaba sin CAE para siempre: la factura seguía
+// viva en ARCA y en el libro IVA digital (recorrido del contador, 2/1/2027).
+func TestLaNotaDeUnaVentaAnuladaSeAutoriza(t *testing.T) {
+	e := armar(t, true)
+	ctx := context.Background()
+	pedido := pedidoConAlicuotas(t, e)
+	id, err := e.s.EmitirComprobante(ctx, DatosEmision{OrderID: &pedido, ReceptorNombre: "CF", ReceptorCondicionIva: "consumidor_final",
+		Lineas: []Linea{{LineaEntrada: fiscal.LineaEntrada{Descripcion: "Placa", Cantidad: 1, PrecioFinalUnitario: 1000}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.s.Autorizar(ctx, id); err != nil {
+		t.Fatalf("la factura: %v", err)
+	}
+	e.exec(t, `UPDATE orders SET estado = 'cancelado' WHERE id = $1`, pedido)
+	nota, err := e.s.Anular(ctx, id, "Anulación de la venta: se arrepintió", nil)
+	if err != nil {
+		t.Fatalf("la nota: %v", err)
+	}
+	if _, err := e.s.Autorizar(ctx, nota); err != nil {
+		t.Fatalf("la nota de la venta anulada no se autorizó: %v", err)
+	}
+	var cae *string
+	e.uno(t, `SELECT cae FROM invoices WHERE id = $1`, &cae, nota)
+	if cae == nil {
+		t.Fatal("la nota quedó sin CAE")
+	}
+	// Y el reintento automático también la toma.
+	var otra string
+	e.uno(t, `INSERT INTO orders (numero, contacto_nombre, costo_envio, total) VALUES ('PED-2001', 'Ana', 0, 2000) RETURNING id`, &otra)
+	f2, _ := e.s.EmitirComprobante(ctx, DatosEmision{OrderID: &otra, ReceptorNombre: "CF", ReceptorCondicionIva: "consumidor_final",
+		Lineas: []Linea{{LineaEntrada: fiscal.LineaEntrada{Descripcion: "Placa", Cantidad: 1, PrecioFinalUnitario: 2000}}}})
+	if _, err := e.s.Autorizar(ctx, f2); err != nil {
+		t.Fatal(err)
+	}
+	e.exec(t, `UPDATE orders SET estado = 'cancelado' WHERE id = $1`, otra)
+	n2, err := e.s.Anular(ctx, f2, "Anulación de la venta: otra", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, err := e.s.ReintentarPendientes(ctx); err != nil || r.Autorizados != 1 {
+		t.Fatalf("el reintento: %+v %v", r, err)
+	}
+	e.uno(t, `SELECT cae FROM invoices WHERE id = $1`, &cae, n2)
+	if cae == nil {
+		t.Fatal("el reintento no tomó la nota")
+	}
+}
+
 // **El CAE recuperado conserva la fecha de ARCA.** ARCA autorizó el 2 hoy y
 // el CAE se perdió; el reintento es tres días después. El camino corto lo
 // pasaba a la fecha nueva antes de enterarse (10016) de que ya estaba

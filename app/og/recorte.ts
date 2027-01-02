@@ -40,6 +40,34 @@ export async function fotoRecortada(ruta: string): Promise<Buffer | null> {
   }
 }
 
+/**
+ * La foto entera en un cuadrado de 1080 con fondo blanco, para el catálogo de
+ * Meta: una placa recortada al centro perdería el borde, y el cuadrado es lo
+ * que muestran WhatsApp y Facebook en la grilla del catálogo.
+ */
+const cuadradas = new Map<string, Buffer>();
+
+export async function fotoCuadrada(ruta: string): Promise<Buffer | null> {
+  if (!esFotoSubida(ruta)) return null;
+  const ya = cuadradas.get(ruta);
+  if (ya) return ya;
+  try {
+    const nombre = nombreDeSubida(ruta.slice("/subidas/".length));
+    if (!nombre) return null;
+    const datos = await readFile(rutaDeSubida(nombre));
+    const jpeg = await sharp(datos, { limitInputPixels: 50e6 })
+      .resize(1080, 1080, { fit: "contain", background: "#ffffff" })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toBuffer();
+    cuadradas.set(ruta, jpeg);
+    if (cuadradas.size > RECORDADAS) cuadradas.delete(cuadradas.keys().next().value!);
+    return jpeg;
+  } catch {
+    return null;
+  }
+}
+
 export function respuestaJpeg(jpeg: Buffer, segundos: number): Response {
   return new Response(new Uint8Array(jpeg), {
     headers: { "Content-Type": "image/jpeg", "Cache-Control": `public, max-age=${segundos}` },

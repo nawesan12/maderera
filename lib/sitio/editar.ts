@@ -95,6 +95,7 @@ const TABLA: Record<string, EdicionDeLaPagina> = {
   "/sucursales": { seccion: "sucursales", otras: [SUCURSALES, RESENAS] },
   "/contacto": { seccion: "contacto", otras: [SUCURSALES] },
   "/cambios-y-devoluciones": { seccion: "cambios", otras: [] },
+  "/preguntas-frecuentes": { seccion: "informacion", otras: [SUCURSALES, ENVIOS, PROMOCIONES, REGLAS] },
   "/documentacion": { seccion: "documentacion", otras: [DOCUMENTACION] },
   "/baja": { seccion: "baja", otras: [] },
 };

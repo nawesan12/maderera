@@ -169,6 +169,7 @@ export const NAVEGACION_DEL_PIE = [
   { id: "moldava", texto: "Moldava", enlace: "/moldava" },
   { id: "nosotros", texto: "Quiénes somos", enlace: "/nosotros" },
   { id: "contacto", texto: "Contacto", enlace: "/contacto" },
+  { id: "preguntas", texto: "Preguntas frecuentes", enlace: "/preguntas-frecuentes" },
   { id: "cambios", texto: "Cambios y devoluciones", enlace: "/cambios-y-devoluciones" },
 ] as const;
 

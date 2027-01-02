@@ -11,6 +11,7 @@ import { PAGINA_ERROR } from "./error";
 import { MOTIVOS } from "@/lib/contacto/consulta";
 import { CALENDARIO, SUCURSAL } from "./varios";
 import { SUCURSALES } from "@/lib/sucursales";
+import { PAGINA_INFORMACION } from "./informacion";
 
 /**
  * Las páginas de contenido del sitio: Moldava, Profesionales, Eventos,
@@ -923,6 +924,7 @@ export const PAGINAS_DE_CONTENIDO: PaginaEditable[] = [
   SUCURSALES_PAGINA,
   CONTACTO,
   CAMBIOS,
+  PAGINA_INFORMACION,
   DOCUMENTACION,
   NO_ENCONTRADA,
   PAGINA_ERROR,

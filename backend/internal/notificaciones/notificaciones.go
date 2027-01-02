@@ -360,6 +360,25 @@ func (s *Servicio) Factura(ctx context.Context, id string) error {
 		if recibio, err := s.loRecibio(ctx, id); err != nil || !recibio {
 			return err
 		}
+	} else {
+		// Con CAE sale una sola vez. La nota de Facturación encola el aviso
+		// al emitirse y otro al autorizarse en el acto (AutorizarLaNota): si
+		// el primero se atendía con el CAE ya puesto, el cliente recibía la
+		// misma nota dos veces (revisión, 2/1/2027). El cerrojo ordena dos
+		// avisos del mismo comprobante atendidos a la vez, y lo que se mandó
+		// sin CAE (con la advertencia) no cuenta: ese cliente espera el
+		// definitivo.
+		tx, err := s.pool.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('factura_emitida:' || $1))`, id); err != nil {
+			return err
+		}
+		if ya, err := recibioElDefinitivo(ctx, tx, id); err != nil || ya {
+			return err
+		}
 	}
 	para := paraLaFactura
 	if para == nil {
@@ -387,6 +406,18 @@ func (s *Servicio) Factura(ctx context.Context, id string) error {
 		Adjuntos: []email.Adjunto{{Nombre: nombreArchivo, Contenido: archivo, Tipo: "application/pdf"}},
 	})
 	return nil
+}
+
+// recibioElDefinitivo: ya salió el correo del comprobante con su CAE (el
+// cuerpo guardado no lleva la advertencia de «sin autorización»). El cuerpo
+// se borra a los 30 días (conexiones, limpieza de reenvíos); sin él no se
+// sabe y el aviso sale: mejor uno de más que el definitivo que no llega.
+func recibioElDefinitivo(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
+	var ya bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM notifications_log WHERE evento = 'factura_emitida'
+		AND entidad_id = $1::uuid AND estado IN ('enviada', 'simulada')
+		AND reenvio IS NOT NULL AND strpos(coalesce(reenvio->>'texto', ''), $2) = 0)`, id, avisos.ComprobanteSinCae).Scan(&ya)
+	return ya, err
 }
 
 // FacturaRenumerada le reenvía al cliente el comprobante sin CAE que cambió

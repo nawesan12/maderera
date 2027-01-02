@@ -119,12 +119,17 @@ func TransferenciaRechazada(sitio, nombre string, importe float64, motivo string
 	})
 }
 
+// ComprobanteSinCae es la frase que lleva el correo del comprobante sin CAE
+// (en el HTML y en el texto). Por ella se sabe, en el registro de envíos, si
+// el cliente ya recibió el definitivo (notificaciones.Factura).
+const ComprobanteSinCae = "este comprobante todavía no tiene autorización de ARCA"
+
 // FacturaEmitida es el correo con el comprobante adjunto.
 func FacturaEmitida(sitio, nombre, comprobante string, total float64, conCae bool) Correo {
 	parrafos := []string{"Te lo adjuntamos en PDF. También queda disponible en tu cuenta, junto con todos los anteriores."}
 	var atencion []email.HTML
 	if !conCae {
-		atencion = []email.HTML{"<strong>Atención:</strong> este comprobante todavía no tiene autorización de ARCA y no tiene validez fiscal. Te enviamos el definitivo apenas se autorice."}
+		atencion = []email.HTML{"<strong>Atención:</strong> " + email.HTML(ComprobanteSinCae) + " y no tiene validez fiscal. Te enviamos el definitivo apenas se autorice."}
 	}
 	return armar(sitio, "Comprobante "+comprobante, email.Opciones{
 		Titulo:       "Tu comprobante " + comprobante,

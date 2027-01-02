@@ -45,6 +45,7 @@ func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, 
 		grupos = []GrupoDeConsulta{{VariantID: c.VariantID, Material: c.Material, PlacaLargoMm: c.PlacaLargoMm,
 			PlacaAnchoMm: c.PlacaAnchoMm, CantoDescripcion: c.CantoDescripcion, Piezas: c.Piezas}}
 	}
+	var todo Trabajo
 	for _, g := range grupos {
 		datos := DatosDeCompra{Piezas: g.Piezas, PlacaLargo: g.PlacaLargoMm, PlacaAncho: g.PlacaAnchoMm, AnchoSierra: c.AnchoSierraMm}
 		material := g.Material
@@ -67,6 +68,25 @@ func (s *Servicio) PresupuestoDeConsulta(ctx context.Context, l catalogo.Lista, 
 		_, compra := ArmarCompra(datos)
 		d.Grupos = append(d.Grupos, grupoParaElPdf(material, g, compra))
 		d.Total = redondear(d.Total + compra.Total)
+		todo.Placas += len(compra.Placas)
+		todo.Pasadas += compra.Pasadas
+		for _, p := range g.Piezas {
+			todo.Piezas += int(p.Cantidad)
+		}
+	}
+	// El día que dice /corte al lado del total, con el taller que eligió.
+	if todo.Placas > 0 {
+		sucursal := ""
+		if c.Sucursal != nil {
+			sucursal = *c.Sucursal
+		}
+		l, err := s.SiEntraAhora(ctx, sucursal, todo, ahora)
+		if err != nil {
+			return nil, err
+		}
+		if l.SaleAprox != nil {
+			d.SaleAprox = DiaDicho(*l.SaleAprox, ahora)
+		}
 	}
 	return pdf.PresupuestoDeCorte(d, ahora)
 }

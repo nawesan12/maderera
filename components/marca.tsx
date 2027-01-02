@@ -16,7 +16,10 @@ import { TRAZO_ISOTIPO, TRAZO_NOMBRE, VISTA_ISOTIPO, VISTA_LOGOTIPO } from "@/li
 const ALTOS = {
   // Entre 1024 y 1280 la barra lleva todos los enlaces: ahí va un poco más
   // chica para no correr la página de costado.
-  barra: "h-10 xl:h-12",
+  // En píxeles y no en rem: con la letra grande del sistema (130 %) el logo
+  // crecía y empujaba el botón del menú fuera de la pantalla del teléfono
+  // (clientes del sitio, 2/1/2027). A 320 px tampoco entraba: va más chico.
+  barra: "h-[34px] min-[360px]:h-[40px] xl:h-[48px]",
   pie: "h-12",
   panel: "h-8",
   grande: "h-16 sm:h-20",

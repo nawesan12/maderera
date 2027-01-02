@@ -225,7 +225,7 @@ export function CarruselDeResenas({
           onScroll={medir}
           role={pestanas.length > 1 ? "tabpanel" : undefined}
           aria-label="Reseñas"
-          className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-5 overflow-x-auto px-6 pb-3 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-[24px] flex snap-x snap-mandatory scroll-px-[24px] gap-5 overflow-x-auto px-[24px] pb-3 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
         >
           {visibles.map((r) => (
             <Tarjeta key={r.id} resena={r} mostrarSucursal={activa === "todas"} textos={textos} />

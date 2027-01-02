@@ -110,6 +110,7 @@ func TestParaHoyCuentaComoSusPantallas(t *testing.T) {
 	// Presupuestos y WhatsApp para los enlaces.
 	e.exec(t, `insert into quotes (numero, contacto_nombre, estado) values ('P-2', 'Y', 'aceptado')`)
 	e.exec(t, `insert into quotes (numero, contacto_nombre, estado, responde_hasta) values ('P-3', 'Web', 'pendiente', '2026-10-16T15:00:00Z')`)
+	e.exec(t, `update site_settings set valor = 'si' where clave = 'whatsapp_bandeja'`)
 	e.exec(t, `insert into whatsapp_conversaciones (wa_jid, bot_estado) values ('1@s', 'derivada')`)
 	e.pedido(t, "L-1", e.central, "listo", "mostrador", ahoraDePrueba, nil)
 	e.pedido(t, "L-2", e.central, "pendiente", "mostrador", ahoraDePrueba, nil)

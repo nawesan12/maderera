@@ -175,6 +175,7 @@ func TestParaHoyLoQueSeSumo(t *testing.T) {
 	ahora := e.s.ahora()
 	cliente := e.id(t, `insert into customers (nombre, dias_credito) values ('A', 30) returning id`)
 	e.exec(t, `insert into account_movements (customer_id, tipo, monto, created_at) values ($1, 'compra', 1000, '2026-08-01T15:00:00Z')`, cliente)
+	e.exec(t, `update site_settings set valor = 'si' where clave = 'whatsapp_bandeja'`)
 	e.exec(t, `insert into whatsapp_conversaciones (wa_jid, no_leidos) values ('1@s', 2), ('2@s', 0)`)
 	e.exec(t, `insert into quotes (numero, contacto_nombre, estado, responde_hasta) values ('P-1', 'X', 'pendiente', $1), ('P-2', 'Y', 'pendiente', $2)`,
 		ahora.Add(-time.Hour), ahora.Add(time.Hour))

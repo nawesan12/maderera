@@ -82,6 +82,7 @@ func TestParaHoyDelMesSimulado(t *testing.T) {
 		('P-2', 'Y', 'aceptado', null)`)
 
 	// WhatsApp derivado por el bot y sin nadie.
+	e.exec(t, `update site_settings set valor = 'si' where clave = 'whatsapp_bandeja'`)
 	e.exec(t, `insert into whatsapp_conversaciones (wa_jid, bot_estado) values ('1@s', 'derivada'), ('2@s', 'activo')`)
 
 	// Cortes: uno en la cola y uno para retirar hoy.

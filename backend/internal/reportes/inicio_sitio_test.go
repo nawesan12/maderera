@@ -81,3 +81,31 @@ func TestPendientesDelSitio(t *testing.T) {
 		}
 	}
 }
+
+// Semana del 2/1/2027: con el número en la app WhatsApp Business la bandeja
+// sale del menú, y el inicio seguía diciendo «10 clientes piden hablar con
+// una persona» con un enlace a esa pantalla apagada.
+func TestSinBandejaNoHayWhatsAppEnElInicio(t *testing.T) {
+	e := armar(t)
+	e.exec(t, `insert into whatsapp_conversaciones (wa_jid, bot_estado, no_leidos) values ('1@s', 'derivada', 2)`)
+	claves := func() map[string]bool {
+		ps, err := e.s.PendientesDelRol(context.Background(), "vendedor")
+		if err != nil {
+			t.Fatal(err)
+		}
+		v := map[string]bool{}
+		for _, p := range ps {
+			v[p.Clave] = true
+		}
+		return v
+	}
+	e.exec(t, `insert into site_settings (clave, valor) values ('whatsapp_bandeja', 'si')
+		on conflict (clave) do update set valor = 'si'`)
+	if v := claves(); !v["whatsapp"] || !v["whatsapp-sin-asignar"] {
+		t.Errorf("con la bandeja prendida faltan los de WhatsApp: %v", v)
+	}
+	e.exec(t, `update site_settings set valor = 'no' where clave = 'whatsapp_bandeja'`)
+	if v := claves(); v["whatsapp"] || v["whatsapp-sin-asignar"] {
+		t.Errorf("con la bandeja apagada siguen los de WhatsApp: %v", v)
+	}
+}

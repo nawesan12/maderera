@@ -459,11 +459,11 @@ func (a *arca) recuperar(ctx context.Context, c *comprobanteArca) (string, error
 	q := fiscal.LeerConsulta(body)
 	nombre := etiqueta(c.tipo, c.puntoVenta, c.numero)
 	if !q.Existe {
-		return "", errEmision("ARCA ya numeró más allá del " + nombre + " pero no lo tiene registrado. Revisá la numeración del punto de venta. " + q.Errores)
+		return "", errEmision("ARCA ya numeró más allá de la " + nombre + " pero no la tiene registrada. Revisá la numeración del punto de venta. " + q.Errores)
 	}
 	tipoDoc, nroDoc := fiscal.DocumentoReceptor(c.receptorCuit)
 	if q.Resultado != "A" || q.Cae == "" || int(q.DocTipo) != tipoDoc || q.DocNro != nroDoc || math.Abs(q.ImpTotal-c.total) > 0.005 {
-		return "", errEmision("ARCA ya tiene autorizado el " + nombre + " con otros datos (total " + formato.Moneda(q.ImpTotal) +
+		return "", errEmision("ARCA ya tiene autorizada la " + nombre + " con otros datos (total " + formato.Moneda(q.ImpTotal) +
 			"): alguien facturó con este punto de venta desde otro sistema. Revisá la numeración antes de seguir.")
 	}
 	if err := a.fechaDeArca(ctx, c, q.CbteFch); err != nil {
@@ -522,7 +522,7 @@ func (a *arca) anterior(ctx context.Context, despues *comprobanteArca, n int64) 
 		despues.puntoVenta, despues.tipo, n).Scan(&id)
 	nombre := etiqueta(despues.tipo, despues.puntoVenta, n)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return errEmision("ARCA espera antes el " + nombre + ", que no está en este sistema: revisá el número inicial del punto de venta en ARCA › Puntos de venta.")
+		return errEmision("ARCA espera antes la " + nombre + ", que no está en este sistema: revisá el número inicial del punto de venta en ARCA › Puntos de venta.")
 	}
 	if err != nil {
 		return err
@@ -532,23 +532,23 @@ func (a *arca) anterior(ctx context.Context, despues *comprobanteArca, n int64) 
 		return err
 	}
 	if c.cae != nil {
-		return errEmision("El " + nombre + " tiene CAE pero ARCA no lo cuenta como autorizado: revisá que el ambiente (homologación o producción) sea el correcto.")
+		return errEmision("La " + nombre + " tiene CAE pero ARCA no la cuenta como autorizada: revisá que el ambiente (homologación o producción) sea el correcto.")
 	}
 	if c.estado == "anulada" {
-		return errEmision("Antes hay que autorizar el " + nombre + ", que está anulado sin CAE: ARCA no deja saltear números.")
+		return errEmision("Antes hay que autorizar la " + nombre + ", que está anulada sin CAE: ARCA no deja saltear números.")
 	}
 	if anulada, err := ventaAnulada(ctx, a.s.pool, id); err != nil {
 		return err
 	} else if anulada {
-		return errEmision("Antes está el " + nombre + ", de una venta anulada: dalo de baja.")
+		return errEmision("Antes está la " + nombre + ", de una venta anulada: dalo de baja.")
 	}
 	if a.sinMover && fiscal.FechaArca(c.fecha) < fiscal.FechaArca(a.s.ahora()) {
-		return errEmision("Antes está el " + nombre + ", del " + c.fecha.In(fiscal.Argentina).Format("02/01/2006") +
+		return errEmision("Antes está la " + nombre + ", del " + c.fecha.In(fiscal.Argentina).Format("02/01/2006") +
 			", sin CAE: se autoriza desde Facturación.")
 	}
 	if _, err := a.solicitar(ctx, c); err != nil {
 		if m := Mensaje(err); m != "" {
-			return errEmision("Antes hay que autorizar el " + nombre + ": " + m)
+			return errEmision("Antes hay que autorizar la " + nombre + ": " + m)
 		}
 		return err
 	}
@@ -618,7 +618,7 @@ func (a *arca) alDia(ctx context.Context, c *comprobanteArca) error {
 		if ok, err := a.conSuFecha(ctx, c, hoy); err != nil || ok {
 			return err
 		}
-		return errEmision("El " + etiqueta(c.tipo, c.puntoVenta, c.numero) + " es del " + c.fecha.In(fiscal.Argentina).Format("02/01/2006") +
+		return errEmision("La " + etiqueta(c.tipo, c.puntoVenta, c.numero) + " es del " + c.fecha.In(fiscal.Argentina).Format("02/01/2006") +
 			" y sigue sin CAE: se autoriza desde Facturación.")
 	}
 	tag, err := a.s.pool.Exec(ctx, `UPDATE invoices SET fecha_emision = $2, fecha_emision_original = coalesce(fecha_emision_original, fecha_emision),

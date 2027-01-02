@@ -692,7 +692,13 @@ func (a *API) CalcularPlano(ctx context.Context, r cortesapi.CalcularPlanoReques
 			if tarifa != nil {
 				datos.PrecioPorPasada, datos.PrecioPorMetroCanto = tarifa.PrecioPorPasada, tarifa.PrecioPorMetroCanto
 			}
-			_, out["compra"] = ArmarCompra(datos)
+			// Sin piezas fijadas y con la búsqueda de siempre, el plano de
+			// arriba es el mismo que armaría ArmarCompra: no se recalcula.
+			if len(d.Fijadas) == 0 && (b.Busqueda == nil || *b.Busqueda) && (b.AnchoSierra == nil || *b.AnchoSierra == datos.AnchoSierra) {
+				out["compra"] = CompraSobre(plano, datos)
+			} else {
+				_, out["compra"] = ArmarCompra(datos)
+			}
 		}
 	}
 	// Qué día saldría si entra ahora (2/1/2027): el mostrador lo dice antes

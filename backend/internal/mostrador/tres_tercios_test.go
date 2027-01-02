@@ -102,7 +102,7 @@ func TestStockTrasMover(t *testing.T) {
 		{10, -0.667, 9.333}, {9.333, -0.667, 8.667}, {8.667, -0.667, 8},
 		{0, 0.333, 0.333}, {0.333, 0.333, 0.667}, {0.667, 0.333, 1}, // el reservado
 		{10, -1, 9}, {10.001, -1, 9.001}, // lo entero no se toca
-		{10, -0.199, 9.801},              // lo que se vende por m² tampoco
+		{10, -0.199, 9.801}, // lo que se vende por m² tampoco
 	}
 	for _, c := range casos {
 		if got := ventas.StockTrasMover(c.actual, c.delta); got != c.queda {

@@ -73,23 +73,29 @@ describe("rango de fechas libre", () => {
     // La pregunta real: "¿cuánto facturamos de contado el sábado?". Pedir dos
     // veces la misma fecha para contestarla sería un paso de más.
     const rango = leerRango("2026-03-14", null)!;
-    expect(comoTexto(rango.desde)).toBe("2026-03-14");
-    expect(comoTexto(rango.hasta)).toBe("2026-03-14");
-    expect(rango.hasta.getHours()).toBe(23);
-    expect(rango.hasta.getMinutes()).toBe(59);
+    expect(rango.clave).toBe("2026-03-14_2026-03-14");
+    expect(rango.desde.toISOString()).toBe("2026-03-14T03:00:00.000Z");
+    expect(rango.hasta.toISOString()).toBe("2026-03-15T02:59:59.999Z");
+  });
+
+  it("el día es el argentino, corra en UTC o en la Mac", () => {
+    // Una factura de las 22 del 15 (01:00 UTC del 16) es del 15.
+    const rango = leerRango("2026-12-15", null)!;
+    const alas22 = new Date("2026-12-16T01:00:00Z");
+    expect(alas22 >= rango.desde && alas22 <= rango.hasta).toBe(true);
+    const alas22delanterior = new Date("2026-12-15T01:00:00Z");
+    expect(alas22delanterior < rango.desde).toBe(true);
   });
 
   it("toma las dos puntas", () => {
     const rango = leerRango("2026-03-01", "2026-03-15")!;
-    expect(comoTexto(rango.desde)).toBe("2026-03-01");
-    expect(comoTexto(rango.hasta)).toBe("2026-03-15");
+    expect(rango.clave).toBe("2026-03-01_2026-03-15");
   });
 
   it("da vuelta un rango escrito al revés", () => {
     // "Del 15 al 1" quiere decir del 1 al 15, no un resultado vacío.
     const rango = leerRango("2026-03-15", "2026-03-01")!;
-    expect(comoTexto(rango.desde)).toBe("2026-03-01");
-    expect(comoTexto(rango.hasta)).toBe("2026-03-15");
+    expect(rango.clave).toBe("2026-03-01_2026-03-15");
   });
 
   it("sin fechas no hay rango", () => {

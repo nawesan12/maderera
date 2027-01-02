@@ -955,11 +955,9 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 			VALUES ($1, $2, $3::movement_type, $4::numeric, $5, $6, 'devolucion', $7)`, variante, sucursal, tipo, jsmath.Texto(cantidad), nota, userID, id)
 		return err
 	}
-	fisico := func(variante, sucursal string, delta float64) error {
-		_, err := tx.Exec(ctx, `INSERT INTO inventory (variant_id, branch_id, qty) VALUES ($1, $2, $3::numeric)
-			ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = inventory.qty + excluded.qty, updated_at = now()`,
-			variante, sucursal, jsmath.Texto(delta))
-		return err
+	// Lo que se movió de verdad (el doceavo de las fracciones, reservas.MoverFisico).
+	fisico := func(variante, sucursal string, delta float64) (float64, error) {
+		return reservas.MoverFisico(ctx, tx, variante, sucursal, delta)
 	}
 	// Lo que vuelve al stock (o deja de estar apartado en el galpón) es
 	// primero de los pedidos que esperan esa medida (faltantes).
@@ -1000,10 +998,11 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 				}
 			} else {
 				for _, b := range bajadas {
-					if err := fisico(b.Variante, b.Sucursal, -b.Cantidad); err != nil {
+					movido, err := fisico(b.Variante, b.Sucursal, -b.Cantidad)
+					if err != nil {
 						return Devolucion{}, err
 					}
-					if err := movimiento(b.Variante, b.Sucursal, "ajuste", -b.Cantidad, nombre+": no vuelve al stock ("+p.SinStock+")"); err != nil {
+					if err := movimiento(b.Variante, b.Sucursal, "ajuste", movido, nombre+": no vuelve al stock ("+p.SinStock+")"); err != nil {
 						return Devolucion{}, err
 					}
 				}
@@ -1012,16 +1011,22 @@ func (s *Servicio) devolverEnTransaccion(ctx context.Context, tx pgx.Tx, pedido,
 		if traidas <= 0 {
 			continue
 		}
-		if err := movimiento(v.variante, sucursal, "devolucion", traidas, nombre); err != nil {
-			return Devolucion{}, err
-		}
 		if v.alStock {
-			if err := fisico(v.variante, sucursal, traidas); err != nil {
+			movido, err := fisico(v.variante, sucursal, traidas)
+			if err != nil {
+				return Devolucion{}, err
+			}
+			if err := movimiento(v.variante, sucursal, "devolucion", movido, nombre); err != nil {
 				return Devolucion{}, err
 			}
 			liberados = append(liberados, reservas.Stock{Variante: v.variante, Sucursal: sucursal})
-		} else if err := movimiento(v.variante, sucursal, "ajuste", -traidas, nombre+": no vuelve al stock ("+p.SinStock+")"); err != nil {
-			return Devolucion{}, err
+		} else {
+			if err := movimiento(v.variante, sucursal, "devolucion", traidas, nombre); err != nil {
+				return Devolucion{}, err
+			}
+			if err := movimiento(v.variante, sucursal, "ajuste", -traidas, nombre+": no vuelve al stock ("+p.SinStock+")"); err != nil {
+				return Devolucion{}, err
+			}
 		}
 	}
 

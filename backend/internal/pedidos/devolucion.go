@@ -341,13 +341,12 @@ func (s *Servicio) DevolverSinFacturaDesde(ctx context.Context, ses *auth.Sesion
 			if traidas <= 0 || sucursal == nil {
 				continue
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO inventory (variant_id, branch_id, qty) VALUES ($1, $2, $3::numeric)
-				ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = inventory.qty + excluded.qty, updated_at = now()`,
-				v.variante, *sucursal, jsmath.Texto(traidas)); err != nil {
+			movido, err := reservas.MoverFisico(ctx, tx, v.variante, *sucursal, traidas)
+			if err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id, documento_tipo, documento_id)
-				VALUES ($1, $2, 'devolucion', $3::numeric, $4, $5, 'devolucion', $6)`, v.variante, *sucursal, jsmath.Texto(traidas), nota, ses.UserID, out.ID); err != nil {
+				VALUES ($1, $2, 'devolucion', $3::numeric, $4, $5, 'devolucion', $6)`, v.variante, *sucursal, jsmath.Texto(movido), nota, ses.UserID, out.ID); err != nil {
 				return err
 			}
 			liberados = append(liberados, reservas.Stock{Variante: v.variante, Sucursal: *sucursal})

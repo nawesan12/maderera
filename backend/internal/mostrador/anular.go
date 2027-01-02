@@ -571,13 +571,13 @@ func devolverLoQueSalio(ctx context.Context, tx pgx.Tx, pedido, numero, usuario 
 		return err
 	}
 	for _, x := range vueltas {
-		if _, err := tx.Exec(ctx, `UPDATE inventory SET qty = qty + $3::numeric, updated_at = now() WHERE variant_id = $1 AND branch_id = $2`,
-			x.VariantID, x.BranchID, jsmath.Texto(x.Cantidad)); err != nil {
+		movido, err := reservas.MoverFisico(ctx, tx, x.VariantID, x.BranchID, x.Cantidad)
+		if err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO inventory_movements (variant_id, branch_id, type, qty, note, created_by_user_id)
-			VALUES ($1, $2, 'devolucion', $3::numeric, $4, $5)`, x.VariantID, x.BranchID, jsmath.Texto(x.Cantidad), "Anulación "+numero, usuario); err != nil {
+			VALUES ($1, $2, 'devolucion', $3::numeric, $4, $5)`, x.VariantID, x.BranchID, jsmath.Texto(movido), "Anulación "+numero, usuario); err != nil {
 			return err
 		}
 	}

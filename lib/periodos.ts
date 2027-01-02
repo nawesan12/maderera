@@ -187,6 +187,14 @@ export function mesADeclarar(ahora: Date = new Date()): string {
  *
  * `hasta` incluye el último milisegundo del último día: un comprobante emitido
  * a las 23:50 del 31 pertenece a ese mes.
+ *
+ * `desde` y `hasta` van en UTC porque lo que filtran (facturas de compra,
+ * gastos, retenciones) guarda el día a medianoche UTC. Armados con la hora
+ * local, en una máquina en hora argentina el libro IVA compras de diciembre
+ * traía las facturas del 1/1 y perdía las del 1/12 (recorrido del contador,
+ * 1/1/2027). En el servidor, que corre en UTC, da lo mismo que antes. Lo que
+ * guarda un instante (las facturas de venta) va por `clave` y lo corta Go en
+ * hora argentina.
  */
 export function leerPeriodoMensual(
   valor: string | null | undefined,
@@ -205,8 +213,8 @@ export function leerPeriodoMensual(
   return {
     anio,
     mes,
-    desde: new Date(anio, mes - 1, 1, 0, 0, 0, 0),
-    hasta: new Date(anio, mes, 0, 23, 59, 59, 999),
+    desde: new Date(Date.UTC(anio, mes - 1, 1, 0, 0, 0, 0)),
+    hasta: new Date(Date.UTC(anio, mes, 0, 23, 59, 59, 999)),
     clave: `${anio}-${String(mes).padStart(2, "0")}`,
   };
 }
@@ -227,6 +235,7 @@ export function leerPeriodoMensual(
  * - Si vienen al revés, se dan vuelta. Quien escribe «del 15 al 1» quiere del 1
  *   al 15, no un resultado vacío.
  * - `hasta` incluye el día entero: una factura de las 23:50 entra en su día.
+ * - Los días son de la Argentina, corra donde corra el proceso.
  */
 export function leerRango(
   desdeCrudo: string | null | undefined,
@@ -243,25 +252,15 @@ export function leerRango(
   const inicio = a <= b ? a : b;
   const fin = a <= b ? b : a;
 
+  /*
+   * Los días son argentinos: lo que filtra (las facturas de venta) guarda el
+   * instante, y el servidor corre en UTC. Con la hora local del proceso, en
+   * producción «el 15» iba de las 21 del 14 a las 21 del 15 (recorrido del
+   * contador, 1/1/2027).
+   */
   return {
-    desde: new Date(
-      inicio.getFullYear(),
-      inicio.getMonth(),
-      inicio.getDate(),
-      0,
-      0,
-      0,
-      0,
-    ),
-    hasta: new Date(
-      fin.getFullYear(),
-      fin.getMonth(),
-      fin.getDate(),
-      23,
-      59,
-      59,
-      999,
-    ),
+    desde: new Date(`${comoTexto(inicio)}T00:00:00.000-03:00`),
+    hasta: new Date(`${comoTexto(fin)}T23:59:59.999-03:00`),
     clave: `${comoTexto(inicio)}_${comoTexto(fin)}`,
   };
 }

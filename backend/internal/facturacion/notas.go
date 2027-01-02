@@ -415,6 +415,28 @@ func (s *Servicio) Anular(ctx context.Context, invoiceID, motivo string, userID 
 	return s.NotaDeCredito(ctx, invoiceID, motivo, userID, restante, true)
 }
 
+// AutorizarLaNota pide a ARCA el CAE de la nota recién emitida desde
+// Facturación (anular, nota de crédito parcial), como la devolución y la
+// venta del mostrador (AutorizarAlEmitir): antes quedaba sin CAE hasta que
+// alguien tocaba Autorizar o pasaba el reintento, diez minutos después
+// (recorrido del contador, 2/1/2027). Lo que conteste ARCA no deshace la
+// nota: si no contesta o la rechaza, queda pendiente en su ficha y el
+// reintento la toma. Con el CAE, el cliente recibe su nota.
+func (s *Servicio) AutorizarLaNota(ctx context.Context, id string) {
+	if s.env == nil || !s.env.UsaArca() {
+		return
+	}
+	if _, err := s.AutorizarAlEmitir(ctx, id); err != nil {
+		if Mensaje(err) == "" {
+			s.log.Error("autorizando la nota", "invoiceId", id, "error", err)
+		}
+		return
+	}
+	if err := s.AvisarFactura(ctx, id); err != nil {
+		s.log.Error("encolando el aviso de la nota", "invoiceId", id, "error", err)
+	}
+}
+
 // ventaVigente: el pedido no está cancelado.
 func ventaVigente(ctx context.Context, c consultor, pedido string) (bool, error) {
 	var vigente bool

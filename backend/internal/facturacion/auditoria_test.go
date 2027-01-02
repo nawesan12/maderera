@@ -54,13 +54,21 @@ func TestExentoNoVaAlNeto(t *testing.T) {
 	if nc.Total != "1000.00" || nc.Neto != "0.00" || nc.Exento != "1000.00" {
 		t.Fatalf("nota del exento: total %s, neto %s, exento %s", nc.Total, nc.Neto, nc.Exento)
 	}
-	st, b = pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/"+nc.ID+"/autorizar", nil)
-	if st != 200 || leerJSON[map[string]string](t, b)["ok"] == "" {
-		t.Fatalf("la nota: %d %s", st, b)
-	}
+	conCAE(t, e, nc.ID)
 }
 
 // autorizarPorAPI pide el CAE y falla si ARCA no lo da.
+// conCAE: la nota que sale de Facturación (anular, parcial) ya vino
+// autorizada (AutorizarLaNota).
+func conCAE(t *testing.T, e *entorno, id string) {
+	t.Helper()
+	var si bool
+	e.uno(t, `SELECT cae IS NOT NULL FROM invoices WHERE id = $1`, &si, id)
+	if !si {
+		t.Fatalf("la nota %s quedó sin CAE", id)
+	}
+}
+
 func autorizarPorAPI(t *testing.T, e *entorno, admin *http.Client, id string) {
 	t.Helper()
 	st, b := pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/"+id+"/autorizar", nil)
@@ -102,7 +110,7 @@ func TestNotasSobreNotas(t *testing.T) {
 	if nc.Tipo != "nota_credito_a" {
 		t.Fatalf("la nota de la factura: %s", nc.Tipo)
 	}
-	autorizarPorAPI(t, e, admin, nc.ID)
+	conCAE(t, e, nc.ID)
 	if s := saldo(); s != 121000-24200 {
 		t.Fatalf("saldo después de la nota de crédito: %v", s)
 	}
@@ -116,7 +124,7 @@ func TestNotasSobreNotas(t *testing.T) {
 	if nd.Tipo != "nota_debito_a" || nd.Total != "24200.00" {
 		t.Fatalf("el reverso de la nota de crédito: %s %s", nd.Tipo, nd.Total)
 	}
-	autorizarPorAPI(t, e, admin, nd.ID)
+	conCAE(t, e, nd.ID)
 	if s := saldo(); s != 121000 {
 		t.Fatalf("saldo después de revertir la nota de crédito: %v", s)
 	}
@@ -141,7 +149,7 @@ func TestNotasSobreNotas(t *testing.T) {
 	if ncFlete.Tipo != "nota_credito_a" {
 		t.Fatalf("el reverso de la nota de débito: %s", ncFlete.Tipo)
 	}
-	autorizarPorAPI(t, e, admin, ncFlete.ID)
+	conCAE(t, e, ncFlete.ID)
 	if s := saldo(); s != 121000 {
 		t.Fatalf("saldo final: %v", s)
 	}

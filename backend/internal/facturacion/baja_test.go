@@ -324,7 +324,7 @@ func TestReintentoConLaFechaDeHoy(t *testing.T) {
 	if st != 200 {
 		t.Fatalf("anular: %d %s", st, b)
 	}
-	autorizarPorAPI(t, e, admin, leerJSON[map[string]string](t, b)["invoiceId"])
+	conCAE(t, e, leerJSON[map[string]string](t, b)["invoiceId"])
 }
 
 // solicitarSinMover pide el CAE con la fecha que tiene, sin pasarla a hoy

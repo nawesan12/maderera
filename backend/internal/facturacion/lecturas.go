@@ -318,10 +318,15 @@ type PaginaDeComprobantes struct {
 // el mes en $ 169.110, y el débito no era el del libro IVA). Solo no cuenta la
 // anulada sin nota, la del CAE de prueba que se cerró sin papel que corregir
 // (recorrido del contador, 2/1/2027).
+//
+// La nota sin CAE de una venta anulada sí cuenta: es la que resta la factura
+// con CAE de esa venta. Con ARCA caído la nota espera el reintento, y sin
+// ella el mes sumaba entera una venta que ya no existe (revisión, 2/1/2027).
 const cuentaComoFacturado = `i.estado NOT IN ('rechazada', 'borrador')
 	AND NOT (i.estado = 'anulada' AND NOT EXISTS (SELECT 1 FROM invoices ncf WHERE ncf.comprobante_origen_id = i.id
 	  AND ncf.tipo::text LIKE 'nota_credito%' AND ncf.estado NOT IN ('rechazada', 'borrador')))
-	AND NOT (i.cae IS NULL AND i.order_id IS NOT NULL AND EXISTS (SELECT 1 FROM orders ocf WHERE ocf.id = i.order_id AND ocf.estado = 'cancelado'))`
+	AND NOT (i.cae IS NULL AND i.tipo::text NOT LIKE 'nota_credito%' AND i.order_id IS NOT NULL
+	  AND EXISTS (SELECT 1 FROM orders ocf WHERE ocf.id = i.order_id AND ocf.estado = 'cancelado'))`
 
 // ListarPagina es el listado de a páginas. Antes la pantalla pedía 200 (o
 // 500 con un rango o una búsqueda), sumaba en Next lo que había llegado y no

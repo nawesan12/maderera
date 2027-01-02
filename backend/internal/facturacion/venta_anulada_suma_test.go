@@ -66,3 +66,53 @@ func TestLaAnuladaConSuNotaDaCero(t *testing.T) {
 		t.Fatalf("resumen: %+v %v", r, err)
 	}
 }
+
+// **La nota que espera el CAE resta igual.** Factura B con CAE de un pedido
+// que se cancela, y la nota de crédito sale con ARCA caído (sin CAE, a la
+// espera del reintento): el mes da cero. Antes la regla de «lo sin CAE de una
+// venta anulada no cuenta» dejaba afuera también a la nota, y el mes sumaba
+// entera la venta cancelada (revisión, 2/1/2027).
+func TestLaNotaSinCAEDeUnaVentaCanceladaResta(t *testing.T) {
+	e := armar(t, true)
+	admin := e.staff(t, "a@mjbj.test", sqlc.StaffRoleAdmin)
+	var pedido string
+	e.uno(t, `INSERT INTO orders (numero, contacto_nombre, origen, subtotal, total, estado, estado_pago, medio_pago)
+		VALUES ('PED-1044', 'Ana', 'mostrador', 188000, 188000, 'entregado', 'pendiente', 'efectivo') RETURNING id`, &pedido)
+	e.exec(t, `INSERT INTO order_items (order_id, descripcion, unidad, cantidad, precio_unitario, subtotal) VALUES ($1, 'Placa', 'unidad', 1, 188000, 188000)`, pedido)
+	st, b := pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/pedidos/"+pedido+"/facturar", nil)
+	if st != 200 {
+		t.Fatalf("facturar: %d %s", st, b)
+	}
+	factura := leerJSON[map[string]string](t, b)["invoiceId"]
+	var tieneCAE bool
+	e.uno(t, `SELECT cae IS NOT NULL FROM invoices WHERE id = $1`, &tieneCAE, factura)
+	if !tieneCAE {
+		autorizarPorAPI(t, e, admin, factura)
+	}
+	conCAE(t, e, factura)
+	var tipo string
+	e.uno(t, `SELECT tipo::text FROM invoices WHERE id = $1`, &tipo, factura)
+	if tipo != "factura_b" {
+		t.Fatalf("tipo: %s", tipo)
+	}
+	e.exec(t, `UPDATE orders SET estado = 'cancelado' WHERE id = $1`, pedido)
+	e.sim.Caer(true)
+	st, b = pedir(t, admin, "POST", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/"+factura+"/anular", map[string]string{"motivo": "Se canceló la venta"})
+	if st != 200 {
+		t.Fatalf("anular: %d %s", st, b)
+	}
+	nota := leerJSON[map[string]string](t, b)["invoiceId"]
+	var notaConCAE bool
+	e.uno(t, `SELECT cae IS NOT NULL FROM invoices WHERE id = $1`, &notaConCAE, nota)
+	if notaConCAE {
+		t.Fatal("con ARCA caído la nota tenía que quedar sin CAE")
+	}
+	_, b = pedir(t, admin, "GET", e.srv.URL+"/api/v1/admin/facturacion/comprobantes/pagina", nil)
+	if p := leerJSON[PaginaDeComprobantes](t, b); p.Suma != 0 || p.Cantidad != 2 {
+		t.Fatalf("encabezado: %s", b)
+	}
+	r, err := e.s.ResumenDe(context.Background(), nil, nil)
+	if err != nil || r.TotalMes != 0 || r.CantidadMes != 2 {
+		t.Fatalf("resumen: %+v %v", r, err)
+	}
+}

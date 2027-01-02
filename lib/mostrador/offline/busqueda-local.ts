@@ -47,9 +47,29 @@ export function raiz(t: string): string {
   return t;
 }
 
+/**
+ * La medida escrita de corrido («2x4») o pegada a su unidad («18mm»), como
+ * la encuentra `busqueda.Medida` de Go: «2x4» es el tirante de 2" x 4" y no
+ * el machimbre de 1/2" x 4"; «18mm» es «18 mm». Sin esto el mostrador, que
+ * busca en la copia local también estando en línea, decía «No hay nada en el
+ * catálogo con "tirante 2x4"» y ofrecía cargarlo a mano (semana del 2/1).
+ * Los números sueltos («18») siguen como texto: el orden ya los prefiere
+ * enteros.
+ */
+export function medidaDe(termino: string): RegExp | null {
+  const porPor = /^(\d{1,4})x(\d{1,4})$/.exec(termino);
+  if (porPor) return new RegExp(`(^|[^0-9/.,])${porPor[1]}\\W{0,3}x\\W{0,3}${porPor[2]}([^0-9/.,]|$)`, "i");
+  const conUnidad = /^(\d{1,4}(?:[.,]\d{1,2})?)(mm|cm|m)$/.exec(termino);
+  if (conUnidad) {
+    const numero = conUnidad[1].replace(/[.,]/g, "[.,]");
+    return new RegExp(`(^|[^0-9.,])${numero}\\s*${conUnidad[2]}([^a-z]|$)`, "i");
+  }
+  return null;
+}
+
 /** ¿El heno ya normalizado contiene todos los términos? */
 export function coincideLocal(terminos: string[], heno: string): boolean {
-  return terminos.every((termino) => heno.includes(termino));
+  return terminos.every((termino) => medidaDe(termino)?.test(heno) ?? heno.includes(termino));
 }
 
 /**
@@ -58,6 +78,8 @@ export function coincideLocal(terminos: string[], heno: string): boolean {
  */
 export function coincidePorPalabra(terminos: string[], heno: string): boolean {
   return terminos.every((termino) => {
+    const medida = medidaDe(termino);
+    if (medida) return medida.test(heno);
     let i = heno.indexOf(termino);
     while (i >= 0) {
       if (i === 0 || !/[\p{L}\p{N}]/u.test(heno[i - 1])) return true;

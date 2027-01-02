@@ -22,7 +22,9 @@ func TestReprogramarEnOtroViajeDejaLaFechaNueva(t *testing.T) {
 	a, _, _ := e.pedido(t, "PED-1", "listo", nil)
 	b, _, _ := e.pedido(t, "PED-2", "listo", nil)
 	ahora := time.Now().UTC()
-	dia := func(n int) time.Time { return time.Date(ahora.Year(), ahora.Month(), ahora.Day()+n, 0, 0, 0, 0, time.UTC) }
+	dia := func(n int) time.Time {
+		return time.Date(ahora.Year(), ahora.Month(), ahora.Day()+n, 0, 0, 0, 0, time.UTC)
+	}
 	e.exec(t, `update orders set tipo_entrega = 'envio' where id in ($1, $2)`, a, b)
 	e.exec(t, `update orders set entregar_el = $2 where id = $1`, a, dia(1))
 	entregarEl := func(id string) string {

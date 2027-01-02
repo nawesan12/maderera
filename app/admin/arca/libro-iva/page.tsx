@@ -269,7 +269,7 @@ export default async function LibroIvaPage({
       )}
 
       <p className="text-base text-muted-foreground">
-        El IVA a declarar del período es{" "}
+        Débito fiscal del período:{" "}
         <span className="tabular font-medium text-foreground">
           {formatearMontoContable(libro.totales.iva21 + libro.totales.iva105 + libro.totales.iva27)}
         </span>

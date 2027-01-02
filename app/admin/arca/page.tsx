@@ -23,6 +23,7 @@ import { libroIvaCompras } from "@/lib/dal/admin/compras-fiscal";
 import { requireStaff } from "@/lib/dal/session";
 import { puedeModificar } from "@/lib/roles";
 import { creditoPorRetenciones } from "@/lib/dal/admin/retenciones-sufridas";
+import { resumenDelMes } from "@/lib/dal/admin/cierre-mensual";
 import { daCreditoFiscal } from "@/lib/fiscal/comprobantes-compra";
 
 import { nombreDelMesDe } from "@/lib/mes";
@@ -58,9 +59,10 @@ const IMPUESTOS: Record<string, string> = {
  *
  * La posición es débito menos crédito computable: solo dan crédito los
  * comprobantes que discriminan IVA (la B y la C lo llevan adentro y sumarlas
- * infla la posición contra un papel que no la respalda). Las retenciones
- * sufridas se muestran aparte y no se restan: cuáles se computan contra qué
- * lo decide el contador.
+ * infla la posición contra un papel que no la respalda). Lo que queda por
+ * depositar es el número del Cierre (PosicionDeIvaDelMes en Go), con las
+ * percepciones y retenciones de IVA; las retenciones de cada impuesto se
+ * listan aparte.
  */
 export default async function ArcaPage({
   searchParams,
@@ -75,7 +77,7 @@ export default async function ArcaPage({
   const { periodo: crudo } = await searchParams;
   const periodo = leerPeriodoMensual(crudo ?? mesADeclarar(), new Date());
 
-  const [emisor, estado, resumen, libro, compras, retenciones] =
+  const [emisor, estado, resumen, libro, compras, retenciones, delMes] =
     await Promise.all([
       configuracionFiscalActual(),
       estadoArca(),
@@ -83,6 +85,7 @@ export default async function ArcaPage({
       libroIvaVentas(periodo.clave),
       libroIvaCompras(periodo.desde, periodo.hasta),
       creditoPorRetenciones(periodo.desde, periodo.hasta),
+      resumenDelMes(periodo.clave),
     ]);
 
   const etiqueta = nombreDelMesDe(periodo.anio, periodo.mes);
@@ -90,7 +93,12 @@ export default async function ArcaPage({
   const credito = compras.filas
     .filter((f) => daCreditoFiscal(f.tipo))
     .reduce((s, f) => s + f.iva21 + f.iva105 + f.iva27, 0);
-  const posicion = debito - credito;
+  // Lo que queda del mes sale de la misma cuenta que el Cierre (con las
+  // percepciones y retenciones de IVA y los saldos de la DDJJ anterior): acá
+  // decía «IVA a pagar» débito menos crédito, y el mismo mes daba otro número
+  // que el Cierre (recorrido del contador, 2/1/2027).
+  const iva = delMes.iva;
+  const aFavor = iva.saldoTecnico + iva.saldoLibre;
   const conMes = (ruta: string) => `${ruta}?periodo=${periodo.clave}`;
   // Qué mes es el que se ve: abre en el que se declara (el anterior), y el
   // crédito en $ 0 de un mes vacío se leía como el de noviembre (M2S1-122).
@@ -136,11 +144,27 @@ export default async function ArcaPage({
       <section className="grid gap-4 lg:grid-cols-3">
         <Cifra titulo="IVA débito" valor={debito} />
         <Cifra titulo="IVA crédito computable" valor={credito} />
-        <Cifra
-          titulo={posicion > 0.005 ? "IVA a pagar" : posicion < -0.005 ? "Saldo a favor" : "Sin IVA a pagar"}
-          valor={Math.abs(posicion)}
-          destacado
-        />
+        {iva.sinArranque ? (
+          <div className="tarjeta p-5">
+            <p className="text-base font-semibold text-texto-2">A depositar</p>
+            {editable ? (
+              <Link
+                href="/admin/arca/configuracion"
+                className="mt-1 inline-flex min-h-11 items-center text-base font-medium text-acento-texto underline underline-offset-4"
+              >
+                Falta la última DDJJ
+              </Link>
+            ) : (
+              <p className="estado-espera mt-2 text-base font-medium">Falta la última DDJJ</p>
+            )}
+          </div>
+        ) : (
+          <Cifra
+            titulo={iva.aDepositar > 0 ? "A depositar" : aFavor > 0.005 ? "Saldo a favor" : "Sin IVA a depositar"}
+            valor={iva.aDepositar > 0 ? iva.aDepositar : aFavor}
+            destacado
+          />
+        )}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -176,7 +200,7 @@ export default async function ArcaPage({
               <Fila titulo="Percibido" valor={libro.totales.tributos} />
               <Fila
                 titulo="Percepciones sufridas en compras"
-                valor={compras.totales.percepciones}
+                valor={delMes.percepcionesIibb.total}
               />
             </tbody>
           </table>

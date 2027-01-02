@@ -70,3 +70,43 @@ func TestReprogramarEnOtroViajeDejaLaFechaNueva(t *testing.T) {
 		t.Fatalf("no se avisa nada: %s trabajos (antes %s)", n, trabajos)
 	}
 }
+
+// **Editar un viaje viejo no mueve la fecha pactada al pasado.** Al viaje de
+// anteayer se le corrige el chofer; el pedido que no salió ya tiene otro día
+// pactado (pasado mañana) y lo conserva. El viaje de hoy, en hora argentina,
+// sí la mueve (revisión, 2/1/2027).
+func TestEditarUnViajeViejoNoMueveLaFecha(t *testing.T) {
+	e := armar(t)
+	ctx := context.Background()
+	_, ses := e.staff(t, "deposito@prueba.test", sqlc.StaffRoleDeposito)
+	s := Nuevo(e.pool, silencio)
+	a, _, _ := e.pedido(t, "PED-1", "listo", nil)
+	e.exec(t, `update orders set tipo_entrega = 'envio' where id = $1`, a)
+	hoy := e.uno(t, `select to_char((now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date, 'YYYY-MM-DD')`)
+	base, err := time.Parse("2006-01-02", hoy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dia := func(n int) time.Time { return base.AddDate(0, 0, n) }
+	entregarEl := func() string {
+		return e.uno(t, `select coalesce(to_char(entregar_el, 'YYYY-MM-DD'), '') from orders where id = $1`, a)
+	}
+	viejo, err := s.GuardarViaje(ctx, ses, FormViaje{Fecha: dia(-2), Pedidos: []string{a}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.exec(t, `update orders set entregar_el = $2 where id = $1`, a, dia(2))
+	if _, err := s.GuardarViaje(ctx, ses, FormViaje{ID: viejo, Fecha: dia(-2), Chofer: "Rubén", Pedidos: []string{a}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := entregarEl(); got != dia(2).Format("2006-01-02") {
+		t.Fatalf("el viaje viejo le movió la fecha pactada: %s", got)
+	}
+	// Pasado a hoy, la mueve.
+	if _, err := s.GuardarViaje(ctx, ses, FormViaje{ID: viejo, Fecha: dia(0), Chofer: "Rubén", Pedidos: []string{a}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := entregarEl(); got != hoy {
+		t.Fatalf("el viaje de hoy: %s", got)
+	}
+}
